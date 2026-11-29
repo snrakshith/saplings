@@ -214,3 +214,20 @@ test('HTTP instrumentation records bounded route metrics once and never logs the
     await new Promise((resolve) => server.close(resolve));
   }
 });
+
+test('request context isolates parallel asynchronous operations', async () => {
+  const { createRequestContext } = await import('../dist/index.js');
+  const requestContext = createRequestContext();
+  const [first, second] = await Promise.all([
+    requestContext.run({ requestId: 'a' }, async () => {
+      await new Promise((resolve) => setTimeout(resolve, 5));
+      return requestContext.get()?.requestId;
+    }),
+    requestContext.run({ requestId: 'b' }, async () => {
+      await Promise.resolve();
+      return requestContext.get()?.requestId;
+    }),
+  ]);
+  assert.deepEqual([first, second], ['a', 'b']);
+  assert.equal(requestContext.get(), undefined);
+});

@@ -1,8 +1,8 @@
 import { useStarterFetch } from '../../../lib/api.js';
-import type { Session } from '../../auth/SessionFields.js';
+import { RequireSession } from '../../../app/RequireSession.js';
+import { useSession } from '../../../core/session.js';
 
 type AuditEvent = { id: string; at: string; action: string; resourceType: string };
-
 function ActivityList() {
   const { data, error } = useStarterFetch<{ events: AuditEvent[] }>('/api/starter/activity');
   if (error) return <p role="alert">{error}</p>;
@@ -20,24 +20,18 @@ function ActivityList() {
     </ul>
   );
 }
-
 export function ActivityPage() {
-  const { data, error } = useStarterFetch<Session>('/api/starter/session');
+  const { session } = useSession();
   return (
     <>
       <h1>Activity</h1>
-      {error && <p role="alert">{error}</p>}
-      {!error && !data && <p role="status">Loading workspace…</p>}
-      {data &&
-        (data.canReadActivity ? (
+      <RequireSession message="Sign in to view workspace activity">
+        {session?.canReadActivity ? (
           <ActivityList />
-        ) : data.signedIn ? (
-          <p>Only workspace authors and reviewers can view activity.</p>
         ) : (
-          <p>
-            <a href="/login">Sign in to view workspace activity</a>
-          </p>
-        ))}
+          <p>Only workspace authors and reviewers can view activity.</p>
+        )}
+      </RequireSession>
     </>
   );
 }

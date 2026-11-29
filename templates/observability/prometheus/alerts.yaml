@@ -1,0 +1,10 @@
+groups:
+  - name: saplings-starter
+    rules:
+      - alert: SaplingsStarterHighErrorRate
+        expr: sum(rate(starter_http_requests_total{http_response_status_code=~"5.."}[5m])) / clamp_min(sum(rate(starter_http_requests_total[5m])), 0.001) > 0.05
+        for: 10m
+        labels: { severity: warning }
+        annotations:
+          summary: 'Starter API 5xx rate exceeds 5%'
+          description: 'Example only: adjust the threshold and configure alert delivery for your service.'

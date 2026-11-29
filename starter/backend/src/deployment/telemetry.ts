@@ -7,6 +7,7 @@ import {
   createObservability,
   createNodeDiagnostics,
   createHttpInstrumentation,
+  createRequestContext,
   type LogEvent,
 } from '@saplings/observability';
 import type { RequestHandler } from 'express';
@@ -80,6 +81,7 @@ export function startTelemetry(component: 'api' | 'worker'): StarterTelemetry {
   const heap = telemetry.meter.createObservableGauge('starter.process.heap', { unit: 'By' });
   heap.addCallback((sample) => sample.observe(diagnostics.snapshot().heapUsedMb * 1048576));
 
+  const requestContext = createRequestContext<{ requestId: string }>();
   const instrument = createHttpInstrumentation<Parameters<RequestHandler>[0]>({
     telemetry,
     metricPrefix: 'starter.http',
@@ -87,10 +89,19 @@ export function startTelemetry(component: 'api' | 'worker'): StarterTelemetry {
     excludeRoutes: ['/metrics', '/health', '/ready'],
     route: (req) => (typeof req.route?.path === 'string' ? req.route.path : undefined),
   });
-  const http: RequestHandler = (req, res, next) => instrument(req, res, next);
+  const http: RequestHandler = (req, res, next) =>
+    instrument(req, res, () =>
+      requestContext.run({ requestId: String(res.getHeader('X-Request-ID') ?? '') }, next),
+    );
 
   return {
-    log: telemetry.log,
+    log(event) {
+      const requestId = requestContext.get()?.requestId;
+      return telemetry.log({
+        ...event,
+        fields: { ...event.fields, ...(requestId ? { request_id: requestId } : {}) },
+      });
+    },
     diagnostics,
     http,
     producerTrace() {

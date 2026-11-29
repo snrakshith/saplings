@@ -15,10 +15,11 @@
     "@saplings/quality-browser-runtime": "workspace:*",
     "@saplings/remote-config": "workspace:*",
     "@saplings/ui-core": "workspace:*",
+    "@saplings/utils": "workspace:*",
+    "@tanstack/react-query": "^5.108.4",
     "react": "^19.3.0",
     "react-dom": "^19.3.0",
-    "react-router-dom": "^7.18.7",
-    "@saplings/utils": "workspace:*"
+    "react-router-dom": "^7.18.7"
   },
   "devDependencies": {
     "@types/react": "^19.2.0",

@@ -2,6 +2,15 @@ import { lazy } from 'react';
 
 export const routes = [
   {
+    path: '/onboarding',
+    label: 'Get started',
+    Page: lazy(() =>
+      import('../features/onboarding/Onboarding.js').then(({ Onboarding }) => ({
+        default: Onboarding,
+      })),
+    ),
+  },
+  {
     path: '/',
     label: 'Home',
     Page: lazy(() => import('../features/home/Home.js').then(({ Home }) => ({ default: Home }))),

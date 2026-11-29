@@ -115,3 +115,16 @@ app.use((request, response, next) => instrument(request, response, next));
 The integration records a request counter and duration histogram, emits a completion log and closes the server span when the response closes. Unmatched routes use a fixed `unmatched` label. Untrusted HTTP methods are grouped as `_OTHER`. Set `metricPrefix` and `logEvent` to match an existing metric contract. Incoming trace headers are ignored by default; `trustIncomingTrace` should only be enabled when a trusted ingress sanitizes them. Do not enable this middleware together with automatic HTTP instrumentation for the same requests unless duplicate spans are intentional. Configure an OpenTelemetry provider and exporter as shown above.
 
 For a local collector and dashboards, see the repository's `templates/observability` directory. Production authentication, retention, alerting and SLOs must be configured for the deployment.
+
+## Request context
+
+Use `createRequestContext` to keep application-owned correlation metadata across asynchronous work. It creates an isolated `AsyncLocalStorage` container; it is not an authentication or authorization source. The Starter associates its generated request ID with request-scoped logs.
+
+```ts
+import { createRequestContext } from '@saplings/observability';
+const context = createRequestContext<{ requestId: string }>();
+await context.run({ requestId: 'request-123' }, async () => {
+  await processOrder();
+  console.log(context.get()?.requestId);
+});
+```

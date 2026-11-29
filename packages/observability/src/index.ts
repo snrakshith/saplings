@@ -4,6 +4,7 @@ import { createLogger, type LoggerOptions } from './logger.js';
 export { createLogger, type LoggerOptions, type LogEvent, type LogLevel } from './logger.js';
 export { createNodeDiagnostics } from './node-diagnostics.js';
 export { RequestMetrics } from './request-metrics.js';
+export { createRequestContext } from './request-context.js';
 export { createHttpInstrumentation, type HttpInstrumentationOptions } from './http.js';
 
 export function createObservability(options: LoggerOptions) {

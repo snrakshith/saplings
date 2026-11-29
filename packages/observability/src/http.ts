@@ -63,11 +63,18 @@ export function createHttpInstrumentation<Request extends IncomingMessage>(
               if (status >= 500) span.setStatus({ code: SpanStatusCode.ERROR });
               requests.add(1, attributes);
               duration.record(elapsed, attributes);
+              const requestId = res.getHeader('X-Request-ID');
               if (!excluded.has(route))
                 void telemetry.log({
                   level: status >= 500 ? 'error' : 'info',
                   event: options.logEvent ?? 'http.completed',
-                  fields: { ...attributes, duration_ms: Math.round(elapsed * 1000) },
+                  fields: {
+                    ...attributes,
+                    duration_ms: Math.round(elapsed * 1000),
+                    ...(typeof requestId === 'string' && /^[A-Za-z0-9._:-]{1,128}$/.test(requestId)
+                      ? { request_id: requestId }
+                      : {}),
+                  },
                 });
             } finally {
               span.end();
