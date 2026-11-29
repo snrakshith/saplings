@@ -491,12 +491,27 @@ export class IdentityPlatform {
       lookAhead > 2
     )
       throw new IdentityError('INVALID_MFA_POLICY', 'Unsupported OTP security settings', 503);
-    const stored = await this.store.get<{ secret: string }>(this.realm, 'mfa-totp', user.id);
+    const stored = await this.store.get<{ secret?: string; sealed?: string }>(
+      this.realm,
+      'mfa-totp',
+      user.id,
+    );
     if (!stored || typeof otp !== 'string' || !new RegExp(`^[0-9]{${digits}}$`).test(otp))
       throw new IdentityError('MFA_REQUIRED', 'Additional authentication required', 401);
+    const secret = stored.sealed
+      ? await this.deps.totpCipher?.decrypt(user.id, stored.sealed)
+      : this.config.metadata.environment === 'production'
+        ? undefined
+        : stored.secret;
+    if (!secret)
+      throw new IdentityError(
+        'MFA_KEY_PROVIDER_REQUIRED',
+        'Encrypted TOTP storage adapter required',
+        503,
+      );
     let matchedStep: number | undefined;
     for (let offset = -lookAhead; offset <= lookAhead; offset++)
-      if (safeEqual(this.totp(stored.secret, this.now() + offset * stepMs), otp)) {
+      if (safeEqual(this.totp(secret, this.now() + offset * stepMs), otp)) {
         matchedStep = Math.floor(this.now() / stepMs) + offset;
         break;
       }
@@ -516,14 +531,17 @@ export class IdentityPlatform {
   }
   /** Privileged enrollment requires caller to verify identity/step-up before using this API. Secret must be protected by the store. */
   async configureTotp(userId: string, secret: string) {
-    if (this.config.metadata.environment === 'production')
+    if (this.config.metadata.environment === 'production' && !this.deps.totpCipher)
       throw new IdentityError(
         'MFA_KEY_PROVIDER_REQUIRED',
         'Encrypted TOTP storage adapter required',
         503,
       );
     asStr(secret, 'TOTP secret');
-    await this.store.put(this.realm, 'mfa-totp', { id: userId, secret });
+    const stored = this.deps.totpCipher
+      ? { sealed: await this.deps.totpCipher.encrypt(userId, secret) }
+      : { secret };
+    await this.store.put(this.realm, 'mfa-totp', { id: userId, ...stored });
     return { configured: true };
   }
   async authenticatePassword(input: {
@@ -824,6 +842,7 @@ export class IdentityPlatform {
     redirectUri: string;
     codeVerifier: string;
   }) {
+    this.checkActive();
     const client = clientById(this.config, input.clientId);
     await this.checkClient(client, input.clientSecret);
     if (!client.grants?.authorizationCode || !/^[-._~a-zA-Z0-9]{43,128}$/.test(input.codeVerifier))

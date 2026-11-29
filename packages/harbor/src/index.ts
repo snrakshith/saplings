@@ -778,14 +778,21 @@ export class Gateway {
         return;
       }
       const u = this.upstream(service.upstream),
-        breaker = this.breaker(u);
+        breaker = this.breaker(u),
+        ownsProbe = breaker.probing;
       let response: Response | undefined;
       const retries = methodSafe(req.method ?? '') ? Math.min(5, service.retries ?? 0) : 0;
       let lastError: unknown;
       for (let attempt = 0; attempt <= retries; attempt++) {
         response = undefined;
-        const target = this.choose(u),
-          key = u.name + ':' + target.target;
+        let target: Target;
+        try {
+          target = this.choose(u);
+        } catch (error) {
+          if (ownsProbe) breaker.probing = false;
+          throw error;
+        }
+        const key = u.name + ':' + target.target;
         ctx.target = target.target;
         this.active.set(key, (this.active.get(key) ?? 0) + 1);
         try {
@@ -914,18 +921,33 @@ export class Gateway {
         if (route.version.deprecation.link)
           rheaders.link = `<${route.version.deprecation.link}>; rel="deprecation"`;
       }
-      if (canCache && response.ok && body.length <= 262144 && !response.headers.has('set-cookie')) {
+      const cacheControl = response.headers.get('cache-control') ?? '';
+      const vary = (response.headers.get('vary') ?? '')
+        .split(',')
+        .map((value) => value.trim().toLowerCase());
+      const maxAge = /(?:^|,)\s*max-age\s*=\s*(\d+)/i.exec(cacheControl);
+      if (
+        canCache &&
+        response.status === 200 &&
+        body.length <= 262144 &&
+        !response.headers.has('set-cookie') &&
+        !/\b(?:no-store|private|no-cache)\b/i.test(cacheControl) &&
+        vary.every((value) => value === '' || value === 'authorization')
+      ) {
         if (this.cache.size >= 500) this.cache.delete(this.cache.keys().next().value!);
         this.cache.set(cacheKey, {
           until:
             Date.now() +
-            duration(
-              cacheConfig.ttl === undefined
-                ? undefined
-                : /^\d+$/.test(String(cacheConfig.ttl))
-                  ? String(cacheConfig.ttl) + 's'
-                  : String(cacheConfig.ttl),
-              30000,
+            Math.min(
+              maxAge ? Number(maxAge[1]) * 1000 : Infinity,
+              duration(
+                cacheConfig.ttl === undefined
+                  ? undefined
+                  : /^\d+$/.test(String(cacheConfig.ttl))
+                    ? String(cacheConfig.ttl) + 's'
+                    : String(cacheConfig.ttl),
+                30000,
+              ),
             ),
           status: response.status,
           headers: rheaders,

@@ -622,3 +622,30 @@ test('gateway active healthchecks exclude failed upstream targets; no global ret
     await g.close();
   }
 });
+
+test('production TOTP requires encrypted storage and verifies sealed secrets', async () => {
+  const cipher = {
+    encrypt: async (userId, secret) => Buffer.from(`${userId}:${secret}`).toString('base64url'),
+    decrypt: async (userId, sealed) => {
+      const decoded = Buffer.from(sealed, 'base64url').toString();
+      assert.ok(decoded.startsWith(`${userId}:`));
+      return decoded.slice(userId.length + 1);
+    },
+  };
+  const idp = new IdentityPlatform(rc(), { ...deps(), totpCipher: cipher });
+  const user = await register(idp);
+  const row = await idp.store.get(idp.realm, 'users', user.id);
+  await idp.store.put(idp.realm, 'users', { ...row, roles: ['admin'] });
+  idp.config.metadata.environment = 'production';
+  const secret = randomBytes(20).toString('base64url');
+  await idp.configureTotp(user.id, secret);
+  const stored = await idp.store.get(idp.realm, 'mfa-totp', user.id);
+  assert.equal(stored.secret, undefined);
+  assert.ok(stored.sealed);
+  const session = await idp.authenticatePassword({
+    login: email,
+    password,
+    otp: idp.totp(secret, Date.now()),
+  });
+  assert.equal(session.user.id, user.id);
+});

@@ -1,3 +1,4 @@
+import { resolveTarget } from './core/target.js';
 import {
   assertWorkloadLimit,
   result,
@@ -11,7 +12,7 @@ export async function runBenchmark(ctx: RunContext): Promise<SuiteResult> {
   const started = Date.now(),
     cfg = ctx.config.backend!;
   const bench = cfg.benchmark ?? {};
-  const url = new URL(bench.path ?? cfg.endpoints[0]!.path, cfg.baseUrl).href;
+  const url = resolveTarget(cfg.baseUrl, bench.path ?? cfg.endpoints[0]!.path).href;
   assertWorkloadLimit(ctx.config, bench.connections ?? 10);
   if (
     !Number.isInteger(bench.durationSeconds ?? 10) ||

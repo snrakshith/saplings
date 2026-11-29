@@ -49,6 +49,17 @@ function sanitizeFields(fields: Record<string, unknown>, redact: Set<string>) {
     if (typeof value !== 'object') return undefined;
 
     if (ancestors.has(value)) return '[Circular]';
+    if (value instanceof Error) {
+      ancestors.add(value);
+      const error = {
+        name: value.name.slice(0, 128),
+        message: value.message.slice(0, 2048),
+        stack: value.stack?.split('\n').slice(0, 20).join('\n').slice(0, 8192),
+        ...(value.cause !== undefined ? { cause: copy(value.cause, depth + 1) } : {}),
+      };
+      ancestors.delete(value);
+      return error;
+    }
     const isArray = Array.isArray(value);
     const prototype = Object.getPrototypeOf(value);
     if (!isArray && prototype !== Object.prototype && prototype !== null) return '[Unsupported]';

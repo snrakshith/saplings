@@ -1,3 +1,4 @@
+import { resolveTarget } from './core/target.js';
 import path from 'node:path';
 import { writeFile, readFile } from 'node:fs/promises';
 import {
@@ -39,7 +40,10 @@ const defaults: Record<string, WorkloadProfile> = {
 };
 function scriptFor(ctx: RunContext, suite: BackendSuite, profile: WorkloadProfile): string {
   const cfg = ctx.config.backend!;
-  const endpoints = cfg.endpoints.map((e) => ({ ...e, url: new URL(e.path, cfg.baseUrl).href }));
+  const endpoints = cfg.endpoints.map((e) => ({
+    ...e,
+    url: resolveTarget(cfg.baseUrl, e.path).href,
+  }));
   const stages = profile.stages;
   const opts = {
     ...(stages ? { stages } : { vus: profile.vus ?? 10, duration: profile.duration ?? '30s' }),

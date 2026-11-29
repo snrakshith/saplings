@@ -48,6 +48,17 @@ export class DrizzleStore implements Store {
     if (this.scope !== undefined) return work(this.db);
     return this.transaction(tenant, (tx) => work((tx as DrizzleStore).db));
   }
+  private async scopedRead<T>(
+    tenant: string,
+    work: (db: NodePgDatabase<any>) => Promise<T>,
+  ): Promise<T> {
+    this.check(tenant);
+    if (this.scope !== undefined) return work(this.db);
+    return this.db.transaction(async (tx) => {
+      await tx.execute(sql`select set_config('sapling.tenant_id', ${tenant}, true)`);
+      return work(tx as unknown as NodePgDatabase<any>);
+    });
+  }
   async health() {
     if (!this.active) throw Error('Transaction is closed');
     const r = await this.db.execute(
@@ -67,7 +78,7 @@ export class DrizzleStore implements Store {
   ) {
     this.limit(limit);
     if (!fields.length || fields.length > 12 || query.length > 200) throw Error('Invalid search');
-    return this.scoped(tenantId, async (db) => {
+    return this.scopedRead(tenantId, async (db) => {
       const matches = fields.map(
         (f) => sql`strpos(lower(${saplingRecords.body}->>${f}),${query})>0`,
       );
@@ -92,7 +103,7 @@ export class DrizzleStore implements Store {
     this.limit(limit);
     if (typeof query !== 'string' || !query.trim() || query.length > 200)
       throw Error('Invalid full-text query');
-    return this.scoped(tenantId, async (db) => {
+    return this.scopedRead(tenantId, async (db) => {
       const vector = sql`to_tsvector('simple'::regconfig, coalesce(${saplingRecords.body}->>'name','') || ' ' || coalesce(${saplingRecords.body}->>'title','') || ' ' || coalesce(${saplingRecords.body}->>'description',''))`;
       const terms = sql`plainto_tsquery('simple'::regconfig, ${query})`;
       const rows = await db
@@ -123,7 +134,7 @@ export class DrizzleStore implements Store {
       !Number.isSafeInteger(to)
     )
       throw Error('Invalid Miner query');
-    return this.scoped(scope.tenantId, async (db) => {
+    return this.scopedRead(scope.tenantId, async (db) => {
       const time = sql`(body->>'time')::bigint`;
       const rows = await db
         .select({ body: saplingRecords.body })
@@ -144,7 +155,7 @@ export class DrizzleStore implements Store {
 
   async page<T>(tenantId: string, collection: string, limit: number, after?: string) {
     this.limit(limit);
-    return this.scoped(tenantId, async (db) => {
+    return this.scopedRead(tenantId, async (db) => {
       const rows = await db
         .select({ body: saplingRecords.body, id: saplingRecords.id })
         .from(saplingRecords)
@@ -179,7 +190,7 @@ export class DrizzleStore implements Store {
     });
   }
   async get<T>(tenantId: string, collection: string, id: string): Promise<T | undefined> {
-    return this.scoped(tenantId, async (db) => {
+    return this.scopedRead(tenantId, async (db) => {
       const rows = await db
         .select({ body: saplingRecords.body })
         .from(saplingRecords)
@@ -195,7 +206,7 @@ export class DrizzleStore implements Store {
     });
   }
   async list<T>(tenantId: string, collection: string): Promise<T[]> {
-    return this.scoped(tenantId, async (db) => {
+    return this.scopedRead(tenantId, async (db) => {
       const rows = await db
         .select({ body: saplingRecords.body })
         .from(saplingRecords)
@@ -223,7 +234,7 @@ export class DrizzleStore implements Store {
   }
   async claimableJobs<T>(tenantId: string, at: number, limit: number) {
     this.limit(limit);
-    return this.scoped(tenantId, async (db) => {
+    return this.scopedRead(tenantId, async (db) => {
       const rows = await db
         .select({ body: saplingRecords.body })
         .from(saplingRecords)

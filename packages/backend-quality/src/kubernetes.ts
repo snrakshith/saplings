@@ -1,3 +1,4 @@
+import { resolveTarget } from './core/target.js';
 import {
   execFileSafe,
   runExternal,
@@ -155,7 +156,7 @@ export async function runChaos(ctx: RunContext): Promise<SuiteResult> {
   try {
     await new Promise((r) => setTimeout(r, 10000));
     const probe = await fetch(
-      new URL(ctx.config.backend!.healthPath ?? '/health', ctx.config.backend!.baseUrl),
+      resolveTarget(ctx.config.backend!.baseUrl, ctx.config.backend!.healthPath ?? '/health'),
       { signal: AbortSignal.timeout(10000) },
     ).catch(() => null);
     checks.push({
