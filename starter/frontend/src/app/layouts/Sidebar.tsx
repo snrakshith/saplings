@@ -1,3 +1,4 @@
+import { Link } from 'react-router-dom';
 import { routes } from '../routes.js';
 
 export function Sidebar({ currentPath }: { currentPath: string }) {
@@ -5,9 +6,9 @@ export function Sidebar({ currentPath }: { currentPath: string }) {
     <aside className="sidebar">
       <nav aria-label="Main navigation">
         {routes.map(({ path, label }) => (
-          <a key={path} href={path} aria-current={currentPath === path ? 'page' : undefined}>
+          <Link key={path} to={path} aria-current={currentPath === path ? 'page' : undefined}>
             {label}
-          </a>
+          </Link>
         ))}
       </nav>
     </aside>

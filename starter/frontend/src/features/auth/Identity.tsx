@@ -2,6 +2,7 @@ import { useState, useEffect } from 'react';
 import { Button } from '@saplings/murphi-ui';
 import { createMinerClient } from '@saplings/miner/browser';
 import { post, request, useStarterFetch } from '../../lib/api.js';
+import { setTelemetryConsent } from '../../core/telemetry-consent.js';
 import { SessionFields, type Session } from './SessionFields.js';
 
 export function Identity() {
@@ -50,6 +51,7 @@ export function Identity() {
               await post('/api/starter/session', input);
               const next = await request<Session>('/api/starter/session');
               setSession(next);
+              setTelemetryConsent(next.consent);
               if (next.consent) await createMinerClient().identify();
             })
           }
@@ -64,6 +66,7 @@ export function Identity() {
               void run(async () => {
                 await post('/api/starter/session', { logout: true });
                 setOperator(undefined);
+                setTelemetryConsent(false);
                 setSession({
                   ...session,
                   signedIn: false,

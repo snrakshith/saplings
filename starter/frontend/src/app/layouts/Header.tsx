@@ -1,9 +1,11 @@
+import { Link } from 'react-router-dom';
+
 export function Header() {
   return (
     <header className="site-header">
-      <a className="brand" href="/">
+      <Link className="brand" to="/">
         Saplings Starter
-      </a>
+      </Link>
     </header>
   );
 }

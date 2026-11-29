@@ -1,9 +1,14 @@
-import { context, propagation, ROOT_CONTEXT, SpanKind, SpanStatusCode } from '@opentelemetry/api';
+import { context, propagation, ROOT_CONTEXT } from '@opentelemetry/api';
 import { NodeSDK } from '@opentelemetry/sdk-node';
 import { OTLPLogExporter } from '@opentelemetry/exporter-logs-otlp-proto';
 import { BatchLogRecordProcessor, LoggerProvider } from '@opentelemetry/sdk-logs';
 import { resourceFromAttributes } from '@opentelemetry/resources';
-import { createObservability, createNodeDiagnostics, type LogEvent } from '@saplings/observability';
+import {
+  createObservability,
+  createNodeDiagnostics,
+  createHttpInstrumentation,
+  type LogEvent,
+} from '@saplings/observability';
 import type { RequestHandler } from 'express';
 
 export type StarterTelemetry = {
@@ -70,46 +75,19 @@ export function startTelemetry(component: 'api' | 'worker'): StarterTelemetry {
       });
     },
   });
-  const duration = telemetry.meter.createHistogram('starter.http.duration', { unit: 's' });
-  const requests = telemetry.meter.createCounter('starter.http.requests');
   const jobs = telemetry.meter.createCounter('starter.worker.jobs');
   const diagnostics = createNodeDiagnostics();
   const heap = telemetry.meter.createObservableGauge('starter.process.heap', { unit: 'By' });
   heap.addCallback((sample) => sample.observe(diagnostics.snapshot().heapUsedMb * 1048576));
 
-  const http: RequestHandler = (req, res, next) => {
-    telemetry.tracer.startActiveSpan('HTTP ' + req.method, { kind: SpanKind.SERVER }, (span) => {
-      const scoped = context.active();
-      const started = performance.now();
-      const id = span.spanContext().traceId;
-      if (span.isRecording()) res.set('X-Trace-Id', id);
-      res.once('close', () =>
-        context.with(scoped, () => {
-          const route = typeof req.route?.path === 'string' ? req.route.path : 'unmatched';
-          const code = res.writableFinished ? res.statusCode : 499;
-          const attributes = {
-            'http.request.method': req.method,
-            'http.response.status_code': code,
-            'http.route': route,
-          };
-          const elapsed = (performance.now() - started) / 1000;
-          span.updateName(req.method + ' ' + route);
-          span.setAttributes(attributes);
-          if (code >= 500) span.setStatus({ code: SpanStatusCode.ERROR });
-          requests.add(1, attributes);
-          duration.record(elapsed, attributes);
-          if (!['/metrics', '/health', '/ready'].includes(route))
-            void telemetry.log({
-              level: code >= 500 ? 'error' : 'info',
-              event: 'starter.http.completed',
-              fields: { ...attributes, duration_ms: Math.round(elapsed * 1000) },
-            });
-          span.end();
-        }),
-      );
-      next();
-    });
-  };
+  const instrument = createHttpInstrumentation<Parameters<RequestHandler>[0]>({
+    telemetry,
+    metricPrefix: 'starter.http',
+    logEvent: 'starter.http.completed',
+    excludeRoutes: ['/metrics', '/health', '/ready'],
+    route: (req) => (typeof req.route?.path === 'string' ? req.route.path : undefined),
+  });
+  const http: RequestHandler = (req, res, next) => instrument(req, res, next);
 
   return {
     log: telemetry.log,

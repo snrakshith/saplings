@@ -15,6 +15,8 @@ export function startFrontendObservability(
     endpoint?: string;
     sampleRate?: number;
     onEvent?: (event: BrowserTelemetryEvent) => void;
+    /** Return true only when application consent permits telemetry collection and delivery. */
+    shouldCollect?: () => boolean;
   } = {},
 ) {
   if (typeof window === 'undefined') return () => {};
@@ -22,6 +24,11 @@ export function startFrontendObservability(
   let active = true;
   const deliver = (type: string, data: Record<string, unknown>) => {
     if (!active) return;
+    try {
+      if (options.shouldCollect && !options.shouldCollect()) return;
+    } catch {
+      return; // Consent lookup failures must not enable collection.
+    }
     const event: BrowserTelemetryEvent = { type, timestamp: new Date().toISOString(), data };
     (window.__SAPLING_QUALITY_EVENTS__ ??= []).push(event);
     if (window.__SAPLING_QUALITY_EVENTS__!.length > 200) window.__SAPLING_QUALITY_EVENTS__!.shift();

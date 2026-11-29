@@ -1,17 +1,11 @@
 import { useEffect } from 'react';
 import { useAsync } from '@saplings/hooks';
+import { createJsonClient } from '@saplings/utils/http';
 
 export type Capability = { id: string; title: string; description: string };
 export type CatalogEntry = { featureId: string; kind: string; actions: string[]; note: string };
 
-export async function request<T>(path: string, options?: RequestInit): Promise<T> {
-  const response = await fetch(path, options);
-  if (!response.ok) {
-    const detail = await response.json().catch(() => ({}));
-    throw new Error(detail.error ?? 'The starter API returned HTTP ' + response.status);
-  }
-  return response.json();
-}
+export const request = createJsonClient();
 
 export function post<T>(path: string, payload: unknown, headers: Record<string, string> = {}) {
   return request<T>(path, {

@@ -35,7 +35,9 @@
           "packages/remote-config",
           "packages/miner",
           "packages/realtime",
-          "packages/security"
+          "packages/security",
+          "packages/adapter-sentry",
+          "packages/adapter-redis"
         ]
       },
       {

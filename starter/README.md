@@ -23,8 +23,8 @@ pnpm dev
 | `backend/src/http/`, `backend/src/features/` | Request policy and application routes such as the workspace profile |
 | `backend/src/platform/`, `backend/src/services/` | Harbor and the HTTP adapters for Miner and Remote Config |
 | `backend/src/deployment/` | PostgreSQL, provider adapters, worker, migrations, and telemetry |
-| `frontend/src/app/`, `frontend/src/app/layouts/` | Page registry, app entry component, header, sidebar, content area, and footer |
-| `frontend/src/features/`, `frontend/src/lib/` | React feature screens, Settings and Activity pages, and shared client APIs |
+| `frontend/src/app/`, `frontend/src/app/layouts/` | Router, lazy page registry, shared providers, error boundary, header, sidebar, content area, and footer |
+| `frontend/src/features/`, `frontend/src/lib/`, `frontend/src/core/` | React feature screens, shared JSON client, and server-confirmed telemetry consent |
 | `deploy/` | Dockerfiles, reverse proxy, and Compose settings |
 | `scripts/`, `.env.example` | Local setup commands and the durable environment contract |
 
@@ -152,3 +152,10 @@ Use separate databases, buckets, and credentials for staging and production. Man
 ## Verify
 
 From `starter/`, install Playwright Chromium with `pnpm exec playwright install chromium`, then run `pnpm verify`. The launcher builds the needed workspace packages and runs the local Chromium journey and Cashfree contract test. PR CI also runs the durable stack and checks Harbor routing, authenticated profile persistence, provider workflows, and telemetry.
+
+
+## Frontend navigation and telemetry
+
+The frontend uses React Router and loads feature pages on demand. The top-level `Providers` component owns the router, theme, and error boundary. Add routes in `frontend/src/app/routes.ts`; client navigation improves the experience but does not authorize requests. Server-side authorization remains mandatory.
+
+Browser diagnostics are gated by the server-confirmed Miner analytics consent; the default is no collection. `VITE_TELEMETRY_URL` is an optional destination, and application owners should review the data and privacy policy before enabling it. Backend request instrumentation comes from `@saplings/observability`. For a local collector and Grafana, see `templates/observability/README.md`.

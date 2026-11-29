@@ -75,7 +75,15 @@ try {
   const webUrl = 'http://127.0.0.1:' + web.httpServer.address().port;
   await page.goto(webUrl);
   await page.getByRole('heading', { name: 'Saplings Starter', exact: true }).waitFor();
+  await page.evaluate(() => {
+    window.__navigationProbe = 'preserved';
+  });
   await page.getByRole('link', { name: 'Capabilities', exact: true }).click();
+  assert.equal(
+    await page.evaluate(() => window.__navigationProbe),
+    'preserved',
+    'sidebar navigation stays in the SPA',
+  );
   const { capabilities } = await (await fetch(apiUrl + '/api/starter')).json();
   assert.deepEqual(capabilities.map(({ id }) => id).sort(), Object.keys(expected).sort());
 

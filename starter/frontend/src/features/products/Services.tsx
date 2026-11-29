@@ -3,6 +3,7 @@ import { Button, Card } from '@saplings/murphi-ui';
 import { createConfigReader } from '@saplings/remote-config/browser';
 import { createMinerClient } from '@saplings/miner/browser';
 import { post, request } from '../../lib/api.js';
+import { setTelemetryConsent } from '../../core/telemetry-consent.js';
 import { SessionFields, type Session } from '../auth/SessionFields.js';
 
 const miner = createMinerClient();
@@ -69,6 +70,7 @@ export function Services() {
     privateConfig.reset();
     const next = await request<Session>('/api/starter/session');
     setSession(next);
+    setTelemetryConsent(next.consent);
     if (next.consent) await miner.identify();
     return next.consent ? 'Signed in and linked anonymous events.' : 'Signed in.';
   }
@@ -113,6 +115,7 @@ export function Services() {
               void run(async () => {
                 await post('/api/starter/session', { logout: true });
                 privateConfig.reset();
+                setTelemetryConsent(false);
                 setSession({
                   ...session,
                   signedIn: false,
@@ -141,6 +144,7 @@ export function Services() {
               void run(async () => {
                 const enabled = !session.consent;
                 await post('/api/miner/consent', { enabled });
+                setTelemetryConsent(enabled);
                 setSession({ ...session, consent: enabled });
                 return enabled ? 'Analytics consent saved.' : 'Analytics consent withdrawn.';
               })

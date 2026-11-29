@@ -1,0 +1,13 @@
+# Local development only. Supply GRAFANA_ADMIN_PASSWORD before starting.
+services:
+  observability:
+    image: grafana/otel-lgtm:0.41.1
+    environment:
+      GF_SECURITY_ADMIN_PASSWORD: ${GRAFANA_ADMIN_PASSWORD:?Set a strong local Grafana password}
+    ports:
+      - '127.0.0.1:${SAPLINGS_OTLP_PORT:-4318}:4318'
+      - '127.0.0.1:${SAPLINGS_GRAFANA_PORT:-3300}:3000'
+    volumes:
+      - observability-data:/data
+volumes:
+  observability-data:

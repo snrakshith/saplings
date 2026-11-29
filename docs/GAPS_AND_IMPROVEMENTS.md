@@ -48,6 +48,18 @@ previous release notes below are historical and do not supersede this register.
 | P3 design | Open: signed Harbor assertions and credential-store consolidation require implementations, migration and security review. OIDC conformance, independent audit and WAF configuration require external systems and evidence. |
 
 
+## Reusable templates and observability
+
+The starter uses reusable HTTP instrumentation, a shared JSON client, client-side routing, and consent-gated browser diagnostics. Optional Sentry and Redis cache adapters and a local observability template are available. Outstanding work before treating these capabilities as production-ready:
+
+- Validate the Redis cache with real Redis/Valkey, multi-replica failure and expiry tests; define application-specific authentication, TLS and eviction policies.
+- Validate local observability and collector configurations in the deployment environment; add service-specific dashboards, alerts, SLOs, retention, protected access and recovery procedures.
+- Connect the optional Sentry reporter to an application-managed SDK with appropriate consent, scrubbing, sampling and shutdown; validate delivery.
+- Consolidate starter session state and protected-route integration with Kingsman while keeping authorization on the server; add localization and a deliberate query-cache policy where needed.
+- Evaluate a BullMQ adapter against the existing SDK worker's delivery, idempotency and tenancy semantics before introducing another queue implementation.
+- Validate browser telemetry privacy, navigation, accessibility and failure recovery in a production-equivalent deployment.
+
+
 ## SDK findings
 
 - Direct resource mutations and durable job admission now check tenant state
