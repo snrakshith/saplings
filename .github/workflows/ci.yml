@@ -25,6 +25,7 @@ jobs:
           node-version-file: .node-version
       - run: pnpm install --frozen-lockfile
       - run: pnpm run typecheck
+      - run: pnpm run typecheck:icons
   build-and-test:
     runs-on: ubuntu-latest
     services:
@@ -60,6 +61,7 @@ jobs:
       - run: pnpm run build:ui
       - run: pnpm run typecheck:ui
       - run: pnpm run test:ui
+      - run: pnpm run test:icons
       - run: pnpm run typecheck:sdk
       - run: pnpm run ownership:refresh
       - run: pnpm run consolidation:verify
