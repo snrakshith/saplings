@@ -286,3 +286,24 @@ test('Miner browser retries keep the same event identity and clock', async () =>
   assert.equal((await miner.track('viewed')).duplicate, true);
   assert.deepEqual(bodies[0], bodies[1]);
 });
+
+test('config readers share in-flight reads and reset isolates old responses', async () => {
+  const requests = [];
+  const reader = createConfigReader(
+    '/config',
+    { message: 'fallback' },
+    { fetch: () => new Promise((resolve) => requests.push(resolve)) },
+  );
+  const first = reader.read(0, { force: true });
+  const second = reader.read(0, { force: true });
+  assert.equal(requests.length, 1);
+  reader.reset();
+  const fresh = reader.read(0, { force: true });
+  assert.equal(requests.length, 2);
+  requests[1](Response.json({ value: { message: 'fresh' } }));
+  assert.deepEqual(await fresh, { message: 'fresh' });
+  requests[0](Response.json({ value: { message: 'stale' } }));
+  assert.deepEqual(await first, { message: 'fresh' });
+  assert.deepEqual(await second, { message: 'fresh' });
+  assert.deepEqual(await reader.read(1), { message: 'fresh' });
+});

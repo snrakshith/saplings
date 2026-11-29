@@ -273,3 +273,39 @@ test('live PostgreSQL: approvals and indexed Miner queries preserve tenant bound
     await pool.end();
   }
 });
+
+test('live PostgreSQL: scoped reads do not wait for another transaction advisory lock', async () => {
+  if (!process.env.TEST_DATABASE_URL) throw Error('TEST_DATABASE_URL required');
+  const pool = new pg.Pool({ connectionString: process.env.TEST_DATABASE_URL, max: 10 });
+  const store = new DrizzleStore(drizzle(pool));
+  const tenant = randomUUID();
+  let unlock;
+  let entered;
+  const locked = new Promise((resolve) => {
+    entered = resolve;
+  });
+  const release = new Promise((resolve) => {
+    unlock = resolve;
+  });
+  await store.put(tenant, 'projects', { id: 'p', name: 'visible' });
+  const transaction = store.transaction(tenant, async () => {
+    entered();
+    await release;
+  });
+  try {
+    await locked;
+    const reads = Promise.all(Array.from({ length: 50 }, () => store.get(tenant, 'projects', 'p')));
+    const results = await Promise.race([
+      reads,
+      new Promise((_, reject) =>
+        setTimeout(() => reject(Error('Reads blocked on advisory lock')), 3000),
+      ),
+    ]);
+    assert.equal(results.length, 50);
+    assert.ok(results.every((row) => row?.name === 'visible'));
+  } finally {
+    unlock();
+    await transaction;
+    await pool.end();
+  }
+});

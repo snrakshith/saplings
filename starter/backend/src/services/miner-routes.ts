@@ -13,6 +13,7 @@ import { Router, type Request } from 'express';
 
 import { body, type createServiceAuth, RequestError } from './auth.js';
 import type { Services } from './runtime.js';
+import type { RateState } from '@saplings/security';
 
 function document<T>(input: unknown, name: string): T {
   if (!input || typeof input !== 'object' || Array.isArray(input))
@@ -24,6 +25,7 @@ export function minerRoutes(
   services: Services,
   auth: ReturnType<typeof createServiceAuth>,
   scope: Scope,
+  rateState: RateState,
 ): Router {
   const router = Router();
   async function actor(req: Request, admin = false): Promise<Actor> {
@@ -38,7 +40,14 @@ export function minerRoutes(
       permissions: principal?.permissions,
     };
   }
+  async function limit(req: Request, operation: string, maximum: number, subject?: string) {
+    const address = req.ip ?? req.socket.remoteAddress ?? 'unknown';
+    const key = JSON.stringify(['miner', scope.tenantId, operation, subject ?? address]);
+    const { count } = await rateState.increment(key, 60_000);
+    if (count > maximum) throw new RequestError('Too many requests. Try again shortly.', 429);
+  }
   router.post('/api/miner/consent', async (req, res) => {
+    await limit(req, 'consent-ip', 10);
     await actor(req);
     const { enabled } = body(req);
     if (typeof enabled !== 'boolean') throw new RequestError('Consent must be a boolean.');
@@ -46,6 +55,14 @@ export function minerRoutes(
     res.json({ enabled });
   });
   router.post('/api/miner/events', async (req, res) => {
+    await limit(req, 'events-ip', 300);
+    const visitor = auth.visitor(req);
+    if (visitor) await limit(req, 'events-visitor', 120, visitor);
+    const { count } = await rateState.increment(
+      JSON.stringify(['miner', scope.tenantId, 'events-daily']),
+      86_400_000,
+    );
+    if (count > 100_000) throw new RequestError('Daily analytics event limit reached.', 429);
     res.json(await services.miner.track(await actor(req), body(req) as EventInput));
   });
   router.post('/api/miner/server-event', async (req, res) => {

@@ -10,7 +10,7 @@ spec:
   template:
     metadata: { labels: { app: sapling-example-api } }
     spec:
-      terminationGracePeriodSeconds: 25
+      terminationGracePeriodSeconds: 40
       securityContext: { runAsNonRoot: true, runAsUser: 1000 }
       volumes:
         - { name: signing, secret: { secretName: saplings-starter-signing } }
@@ -31,6 +31,7 @@ spec:
             periodSeconds: 5
           readinessProbe:
             httpGet: { path: /ready, port: 3000 }
+            timeoutSeconds: 5
             periodSeconds: 3
           livenessProbe:
             httpGet: { path: /health, port: 3000 }
@@ -103,14 +104,14 @@ spec:
             requests: { cpu: 100m, memory: 64Mi }
             limits: { cpu: 500m, memory: 256Mi }
           startupProbe:
-            httpGet: { path: /health, port: 8443, scheme: HTTPS }
+            httpGet: { path: /healthz, port: 8443, scheme: HTTPS }
             failureThreshold: 10
             periodSeconds: 5
           readinessProbe:
-            httpGet: { path: /health, port: 8443, scheme: HTTPS }
+            httpGet: { path: /healthz, port: 8443, scheme: HTTPS }
             periodSeconds: 5
           livenessProbe:
-            httpGet: { path: /health, port: 8443, scheme: HTTPS }
+            httpGet: { path: /healthz, port: 8443, scheme: HTTPS }
             periodSeconds: 10
 ---
 apiVersion: v1

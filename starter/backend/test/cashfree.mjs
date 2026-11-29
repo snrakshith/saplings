@@ -22,8 +22,8 @@ const phone = '+919876543210';
 const principal = {
   tenantId: 'local',
   userId: 'tester-one',
-  roles: ['member'],
-  permissions: ['starter:jobs'],
+  roles: ['author'],
+  permissions: ['starter:jobs', 'payments:write'],
 };
 const upstream = new Map();
 let creates = 0;
@@ -103,6 +103,9 @@ const create = () =>
     body: JSON.stringify({ phone, amountMinor: 1, tenantId: 'other' }),
   });
 try {
+  principal.permissions = ['starter:jobs'];
+  assert.equal((await create()).status, 403);
+  principal.permissions = ['starter:jobs', 'payments:write'];
   const first = await create();
   assert.equal(first.status, 200, await first.clone().text());
   const order = await first.json();

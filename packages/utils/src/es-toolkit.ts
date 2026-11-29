@@ -366,12 +366,26 @@ export const once = <A extends unknown[], R>(fn: (...args: A) => R): ((...args: 
 export const memoize = <A extends unknown[], R>(
   fn: (...args: A) => R,
   keyOf: (...args: A) => unknown = (...args) => args[0],
+  options: { maxSize?: number } = {},
 ) => {
+  if (
+    options.maxSize !== undefined &&
+    (!Number.isSafeInteger(options.maxSize) || options.maxSize < 1)
+  )
+    throw new Error('maxSize must be a positive integer');
   const cache = new Map<unknown, R>();
   const wrapped = (...args: A): R => {
     const key = keyOf(...args);
     if (cache.has(key)) return cache.get(key)!;
-    const result = fn(...args);
+    let result = fn(...args);
+    if (result instanceof Promise) {
+      result = result.catch((error: unknown) => {
+        if (cache.get(key) === result) cache.delete(key);
+        throw error;
+      }) as R;
+    }
+    if (options.maxSize !== undefined && cache.size >= options.maxSize)
+      cache.delete(cache.keys().next().value);
     cache.set(key, result);
     return result;
   };

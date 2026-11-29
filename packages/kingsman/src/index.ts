@@ -544,6 +544,77 @@ export class IdentityPlatform {
     await this.store.put(this.realm, 'mfa-totp', { id: userId, ...stored });
     return { configured: true };
   }
+  /** Reserve a bounded in-flight attempt under the store transaction so parallel guesses cannot bypass lockout. */
+  private async reserveLoginAttempt(key: string): Promise<string> {
+    const reservation = randomUUID();
+    const policy = this.config.spec.security.bruteForce;
+    await this.store.transaction(this.realm, async (tx) => {
+      const now = this.now();
+      const current = await tx.get<{
+        id: string;
+        failures: number;
+        until: number;
+        permanent?: boolean;
+        pending?: Record<string, number>;
+      }>(this.realm, 'login-attempts', key);
+      const pending = Object.fromEntries(
+        Object.entries(current?.pending ?? {}).filter(([, expires]) => expires > now),
+      );
+      if (
+        current?.permanent ||
+        (current && current.until > now) ||
+        (policy?.enabled &&
+          Object.keys(pending).length >=
+            Math.max(1, (policy.failureFactor ?? 5) - (current?.failures ?? 0)))
+      )
+        throw new IdentityError('ACCOUNT_LOCKED', 'Account temporarily unavailable', 429);
+      pending[reservation] = now + 120_000;
+      await tx.put(this.realm, 'login-attempts', {
+        id: key,
+        failures: current?.failures ?? 0,
+        until: current?.until ?? 0,
+        permanent: current?.permanent ?? false,
+        pending,
+      });
+    });
+    return reservation;
+  }
+  private async finishLoginAttempt(
+    key: string,
+    reservation: string,
+    result: 'success' | 'failure' | 'neutral',
+  ): Promise<void> {
+    const policy = this.config.spec.security.bruteForce;
+    await this.store.transaction(this.realm, async (tx) => {
+      const current = await tx.get<{
+        id: string;
+        failures: number;
+        until: number;
+        permanent?: boolean;
+        pending?: Record<string, number>;
+      }>(this.realm, 'login-attempts', key);
+      if (!current?.pending?.[reservation]) return;
+      delete current.pending[reservation];
+      if (result === 'success') {
+        current.failures = 0;
+        current.until = 0;
+        current.permanent = false;
+      } else if (result === 'failure') {
+        current.failures++;
+        const factor = policy?.failureFactor ?? 5;
+        if (policy?.enabled && current.failures >= factor) {
+          const wait = Math.min(
+            period(policy.waitIncrement ?? '1m', 60000) * (current.failures - factor + 1),
+            period(policy.maxWait ?? '15m', 900000),
+          );
+          current.until = this.now() + wait;
+        }
+        if (policy?.permanentLockoutAfter && current.failures >= policy.permanentLockoutAfter)
+          current.permanent = true;
+      }
+      await tx.put(this.realm, 'login-attempts', current);
+    });
+  }
   async authenticatePassword(input: {
     login: string;
     password: string;
@@ -553,55 +624,40 @@ export class IdentityPlatform {
     this.checkActive();
     if (!this.hasher)
       throw new IdentityError('HASHER_REQUIRED', 'Argon2id hasher not configured', 503);
-    const login = asStr(input.login, 'login').toLowerCase(),
-      key = digest(login),
-      now = this.now(),
-      policy = this.config.spec.security.bruteForce;
-    const attempt = await this.store.get<{
-      id: string;
-      failures: number;
-      until: number;
-      permanent?: boolean;
-    }>(this.realm, 'login-attempts', key);
-    if (attempt?.permanent || (attempt && attempt.until > now))
-      throw new IdentityError('ACCOUNT_LOCKED', 'Account temporarily unavailable', 429);
-    const user = await this.findUser(login),
-      cred = user && (await this.store.get<Credential>(this.realm, 'credentials', user.id));
-    const valid =
-      !!user?.enabled && !!cred && (await this.hasher.verify(cred.hash, input.password));
-    if (!valid) {
-      await this.store.transaction(this.realm, async (tx) => {
-        const a = await tx.get<{
-            id: string;
-            failures: number;
-            until: number;
-            permanent?: boolean;
-          }>(this.realm, 'login-attempts', key),
-          failures = (a?.failures ?? 0) + 1,
-          wait =
-            policy?.enabled && failures >= (policy.failureFactor ?? 5)
-              ? Math.min(
-                  period(policy.waitIncrement ?? '1m', 60000) *
-                    (failures - (policy.failureFactor ?? 5) + 1),
-                  period(policy.maxWait ?? '15m', 900000),
-                )
-              : 0;
-        await tx.put(this.realm, 'login-attempts', {
-          id: key,
-          failures,
-          until: this.now() + wait,
-          permanent: !!policy?.permanentLockoutAfter && failures >= policy.permanentLockoutAfter,
-        });
-      });
-      await this.emit('LOGIN_ERROR', { reason: 'invalid-credentials' });
-      throw new IdentityError('INVALID_CREDENTIALS', 'Invalid credentials', 401);
+    const login = asStr(input.login, 'login').toLowerCase();
+    const key = digest(login);
+    const reservation = await this.reserveLoginAttempt(key);
+    let outcome: 'success' | 'failure' | 'neutral' = 'neutral';
+    try {
+      const user = await this.findUser(login);
+      const cred = user && (await this.store.get<Credential>(this.realm, 'credentials', user.id));
+      const valid =
+        !!user?.enabled && !!cred && (await this.hasher.verify(cred.hash, input.password));
+      if (!valid) {
+        outcome = 'failure';
+        await this.emit('LOGIN_ERROR', { reason: 'invalid-credentials' });
+        throw new IdentityError('INVALID_CREDENTIALS', 'Invalid credentials', 401);
+      }
+      if (this.config.spec.registration?.verifyEmail && !user.emailVerified)
+        throw new IdentityError('VERIFY_EMAIL_REQUIRED', 'Email verification required', 403);
+      try {
+        await this.verifyTotp(user, input.otp);
+      } catch (error) {
+        if (
+          input.otp !== undefined &&
+          error instanceof IdentityError &&
+          (error.code === 'MFA_REQUIRED' || error.code === 'MFA_REPLAY')
+        )
+          outcome = 'failure';
+        throw error;
+      }
+      outcome = 'success';
+      const session = await this.openSession(user.id, input.rememberMe ?? false);
+      await this.emit('LOGIN', { userId: user.id });
+      return { sessionId: session.id, user: this.publicUser(user) };
+    } finally {
+      await this.finishLoginAttempt(key, reservation, outcome);
     }
-    if (this.config.spec.registration?.verifyEmail && !user.emailVerified)
-      throw new IdentityError('VERIFY_EMAIL_REQUIRED', 'Email verification required', 403);
-    await this.verifyTotp(user, input.otp);
-    const session = await this.openSession(user.id, input.rememberMe ?? false, key);
-    await this.emit('LOGIN', { userId: user.id });
-    return { sessionId: session.id, user: this.publicUser(user) };
   }
   private async openSession(userId: string, remember: boolean, attemptKey?: string) {
     const now = this.now(),

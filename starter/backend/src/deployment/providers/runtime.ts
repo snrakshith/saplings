@@ -23,6 +23,7 @@ export const objectAllowed = (actorId: string, key: string) =>
 export async function openStarterProviders(settings: DurableSettings, store: Store) {
   const config = providerSettings(settings.environment);
   const readiness: Record<string, () => Promise<void>> = {};
+  const diagnostics: Record<string, () => Promise<void>> = {};
   const s3 =
     config.s3 &&
     new S3Client({
@@ -39,7 +40,7 @@ export async function openStarterProviders(settings: DurableSettings, store: Sto
       : undefined;
   if (s3 && config.s3) {
     const bucket = config.s3.bucket;
-    readiness.storage = async () => {
+    diagnostics.storage = async () => {
       await s3.send(new HeadBucketCommand({ Bucket: bucket }), {
         abortSignal: AbortSignal.timeout(2500),
       });
@@ -82,7 +83,7 @@ export async function openStarterProviders(settings: DurableSettings, store: Sto
           },
         };
   if (mail)
-    readiness.mail = async () => {
+    diagnostics.mail = async () => {
       await mail.verify();
     };
 
@@ -135,6 +136,7 @@ export async function openStarterProviders(settings: DurableSettings, store: Sto
     cashfree,
     webhook,
     readiness,
+    diagnostics,
     checkoutCrypto,
     checkout: config.cashfree && {
       environment: config.cashfree.environment,

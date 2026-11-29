@@ -26,3 +26,29 @@ test('logger preserves bounded error details and handles circular causes', async
   assert.equal(record.fields.error.message, 'broken');
   assert.equal(record.fields.error.cause, '[Circular]');
 });
+
+test('memoize evicts bounded entries and retries rejected promises', async () => {
+  const { memoize } = await import('@saplings/utils');
+  let calls = 0;
+  const cached = memoize(
+    (value) => {
+      calls++;
+      return value;
+    },
+    (value) => value,
+    { maxSize: 1 },
+  );
+  cached('a');
+  cached('a');
+  cached('b');
+  cached('a');
+  assert.equal(calls, 3);
+  let attempts = 0;
+  const flaky = memoize(async () => {
+    if (++attempts === 1) throw Error('temporary');
+    return 'ok';
+  });
+  await assert.rejects(flaky(), /temporary/);
+  assert.equal(await flaky(), 'ok');
+  assert.equal(attempts, 2);
+});
