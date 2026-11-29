@@ -1,6 +1,6 @@
 {
   "name": "@saplings/icons-core",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Shared Lucide-derived icon definitions",
   "type": "module",
   "sideEffects": false,
