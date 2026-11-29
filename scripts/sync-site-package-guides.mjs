@@ -31,7 +31,13 @@ for (const name of packageNames) {
     `description: ${JSON.stringify(intro)}`,
     '---',
     '',
-    sections.join('\n\n'),
+    // Package-relative license links work in npm archives but not in the exported site.
+    sections
+      .join('\n\n')
+      .replaceAll(
+        '](./LUCIDE-LICENSE)',
+        `](https://github.com/snrakshith/saplings/blob/main/packages/${name}/LUCIDE-LICENSE)`,
+      ),
     '',
   ].join('\n');
   const path = `sites/packages/${name}.mdx`;
