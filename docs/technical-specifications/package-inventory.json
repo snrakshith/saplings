@@ -1,42 +1,34 @@
 [
   {
     "package": "@saplings/adapter-app",
-    "version": "0.17.0",
+    "version": "0.17.4",
     "dependencies": {
       "@saplings/sdk": "workspace:*",
       "graphql": "^16.11.0",
-      "sharp": "^0.34.0"
+      "sharp": "^0.35.5"
     },
     "peerDependencies": {},
     "source": "packages/adapter-app"
   },
   {
-    "package": "@saplings/adapter-aws",
-    "version": "0.17.0",
-    "dependencies": {
-      "@saplings/sdk": "workspace:*",
+    "package": "@saplings/adapters",
+    "version": "0.1.0",
+    "dependencies": {},
+    "peerDependencies": {
+      "@saplings/sdk": "^0.17.4",
+      "@saplings/miner": "^0.1.0",
       "@aws-sdk/client-s3": "^3.0.0",
       "@aws-sdk/client-sesv2": "^3.0.0",
       "@aws-sdk/client-sns": "^3.0.0",
-      "@aws-sdk/s3-request-presigner": "^3.0.0"
-    },
-    "peerDependencies": {},
-    "source": "packages/adapter-aws"
-  },
-  {
-    "package": "@saplings/adapter-drizzle",
-    "version": "0.17.0",
-    "dependencies": {
-      "@saplings/sdk": "workspace:*",
-      "drizzle-orm": "^0.44.0",
+      "@aws-sdk/s3-request-presigner": "^3.0.0",
+      "drizzle-orm": "^0.45.2",
       "pg": "^8.0.0"
     },
-    "peerDependencies": {},
-    "source": "packages/adapter-drizzle"
+    "source": "packages/adapters"
   },
   {
     "package": "@saplings/backend-quality",
-    "version": "0.17.0",
+    "version": "0.18.2",
     "dependencies": {
       "@saplings/quality-core": "workspace:*",
       "autocannon": "^8.0.0",
@@ -50,14 +42,14 @@
   },
   {
     "package": "@saplings/catalog",
-    "version": "0.17.0",
+    "version": "0.17.2",
     "dependencies": {},
     "peerDependencies": {},
     "source": "packages/catalog"
   },
   {
     "package": "@saplings/cli",
-    "version": "0.17.0",
+    "version": "0.18.2",
     "dependencies": {
       "@saplings/backend-quality": "workspace:*",
       "@saplings/catalog": "workspace:*",
@@ -72,7 +64,7 @@
   },
   {
     "package": "@saplings/frontend-quality",
-    "version": "0.17.0",
+    "version": "0.17.2",
     "dependencies": {
       "@saplings/quality-core": "workspace:*",
       "playwright": "1.56.1",
@@ -88,7 +80,7 @@
   },
   {
     "package": "@saplings/harbor",
-    "version": "0.17.0",
+    "version": "0.17.3",
     "dependencies": {
       "yaml": "^2.8.1"
     },
@@ -97,7 +89,7 @@
   },
   {
     "package": "@saplings/hooks",
-    "version": "0.17.0",
+    "version": "0.17.2",
     "dependencies": {},
     "peerDependencies": {
       "react": "^18.2.0 || ^19.0.0"
@@ -105,15 +97,46 @@
     "source": "packages/hooks"
   },
   {
+    "package": "@saplings/icons-core",
+    "version": "0.2.0",
+    "dependencies": {},
+    "peerDependencies": {},
+    "source": "packages/icons-core"
+  },
+  {
+    "package": "@saplings/icons-native",
+    "version": "0.2.0",
+    "dependencies": {
+      "@saplings/icons-core": "workspace:*"
+    },
+    "peerDependencies": {
+      "react": "^18.3.0 || ^19.0.0",
+      "react-native": ">=0.76",
+      "react-native-svg": "^15.0.0"
+    },
+    "source": "packages/icons-native"
+  },
+  {
+    "package": "@saplings/icons-web",
+    "version": "0.2.0",
+    "dependencies": {
+      "@saplings/icons-core": "workspace:*"
+    },
+    "peerDependencies": {
+      "react": "^18.3.0 || ^19.0.0"
+    },
+    "source": "packages/icons-web"
+  },
+  {
     "package": "@saplings/kingsman",
-    "version": "0.17.0",
+    "version": "0.17.3",
     "dependencies": {},
     "peerDependencies": {},
     "source": "packages/kingsman"
   },
   {
     "package": "@saplings/middleware",
-    "version": "0.17.0",
+    "version": "0.17.2",
     "dependencies": {},
     "peerDependencies": {
       "compression": "^1.8.0",
@@ -122,8 +145,15 @@
     "source": "packages/middleware"
   },
   {
+    "package": "@saplings/miner",
+    "version": "0.1.0",
+    "dependencies": {},
+    "peerDependencies": {},
+    "source": "packages/miner"
+  },
+  {
     "package": "@saplings/murph-appui",
-    "version": "0.17.0",
+    "version": "0.17.2",
     "dependencies": {
       "@saplings/ui-core": "workspace:*"
     },
@@ -135,7 +165,7 @@
   },
   {
     "package": "@saplings/murphi-ui",
-    "version": "0.17.0",
+    "version": "0.17.2",
     "dependencies": {
       "@saplings/ui-core": "workspace:*",
       "@emotion/react": "^11.13.3",
@@ -149,7 +179,7 @@
   },
   {
     "package": "@saplings/observability",
-    "version": "0.0.0",
+    "version": "0.1.0",
     "dependencies": {
       "@opentelemetry/api": "^1.10.0"
     },
@@ -158,7 +188,7 @@
   },
   {
     "package": "@saplings/quality-browser-runtime",
-    "version": "0.17.0",
+    "version": "0.17.2",
     "dependencies": {
       "web-vitals": "^5.1.0"
     },
@@ -169,14 +199,14 @@
   },
   {
     "package": "@saplings/quality-contracts",
-    "version": "0.17.0",
+    "version": "0.17.2",
     "dependencies": {},
     "peerDependencies": {},
     "source": "packages/quality-contracts"
   },
   {
     "package": "@saplings/quality-core",
-    "version": "0.17.0",
+    "version": "0.17.2",
     "dependencies": {
       "jiti": "^2.6.0",
       "@saplings/quality-contracts": "workspace:*"
@@ -186,7 +216,7 @@
   },
   {
     "package": "@saplings/quality-node-diagnostics",
-    "version": "0.17.0",
+    "version": "0.17.3",
     "dependencies": {
       "@saplings/observability": "workspace:*"
     },
@@ -195,7 +225,7 @@
   },
   {
     "package": "@saplings/realtime",
-    "version": "0.17.0",
+    "version": "0.17.3",
     "dependencies": {},
     "peerDependencies": {
       "ws": "^8.0.0",
@@ -204,8 +234,15 @@
     "source": "packages/realtime"
   },
   {
+    "package": "@saplings/remote-config",
+    "version": "0.1.1",
+    "dependencies": {},
+    "peerDependencies": {},
+    "source": "packages/remote-config"
+  },
+  {
     "package": "@saplings/sdk",
-    "version": "0.17.0",
+    "version": "0.17.4",
     "dependencies": {
       "@saplings/catalog": "workspace:*",
       "@saplings/security": "workspace:*",
@@ -221,7 +258,7 @@
   },
   {
     "package": "@saplings/security",
-    "version": "0.17.0",
+    "version": "0.17.2",
     "dependencies": {
       "@saplings/catalog": "workspace:*"
     },
@@ -230,39 +267,25 @@
   },
   {
     "package": "@saplings/ui-core",
-    "version": "0.17.0",
+    "version": "0.17.2",
     "dependencies": {},
     "peerDependencies": {},
     "source": "packages/ui-core"
   },
   {
     "package": "@saplings/utils",
-    "version": "0.17.0",
+    "version": "0.17.3",
     "dependencies": {},
     "peerDependencies": {},
     "source": "packages/utils"
   },
   {
     "package": "@saplings/validations",
-    "version": "0.17.0",
+    "version": "0.17.3",
     "dependencies": {
       "zod": "4.6.7"
     },
     "peerDependencies": {},
     "source": "packages/validations"
-  },
-  {
-    "package": "@saplings/miner",
-    "version": "0.0.0",
-    "dependencies": {},
-    "peerDependencies": {},
-    "source": "packages/miner"
-  },
-  {
-    "package": "@saplings/remote-config",
-    "version": "0.0.0",
-    "dependencies": {},
-    "peerDependencies": {},
-    "source": "packages/remote-config"
   }
 ]

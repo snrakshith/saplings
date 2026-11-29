@@ -47,4 +47,4 @@ import { fileURLToPath } from 'node:url';
 const first = fileURLToPath(import.meta.resolve('@saplings/adapters/migrations/drizzle/0001_sapling_records.sql'));
 ```
 
-The original `@saplings/adapter-drizzle` package remains a compatible wrapper and retains its migration files.
+Migrate existing imports to `@saplings/adapters/database/drizzle` and use the migrations packaged with the hub.

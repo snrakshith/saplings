@@ -12,7 +12,7 @@ Each integration has a dedicated guide with installation, usage and operational 
 - [BullMQ](https://github.com/snrakshith/saplings/blob/main/packages/adapters/guides/bullmq/README.md) · [RabbitMQ](https://github.com/snrakshith/saplings/blob/main/packages/adapters/guides/rabbitmq/README.md)
 - [Redis and Valkey](https://github.com/snrakshith/saplings/blob/main/packages/adapters/guides/redis/README.md) · [Sentry](https://github.com/snrakshith/saplings/blob/main/packages/adapters/guides/sentry/README.md)
 
-For AWS use `@saplings/adapters/aws`; for PostgreSQL use `@saplings/adapters/database/drizzle`. Install only the providers needed for those imports as listed in their guides. The prior AWS and Drizzle packages remain compatibility wrappers.
+For AWS use `@saplings/adapters/aws`; for PostgreSQL use `@saplings/adapters/database/drizzle`. Install only the providers needed for those imports as listed in their guides. Existing consumers of the former standalone packages should switch their imports and install the relevant hub peers.
 
 ## Install
 

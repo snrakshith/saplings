@@ -2,19 +2,11 @@ import { test } from 'vitest';
 import assert from 'node:assert/strict';
 import { readdir, readFile } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
-import * as aws from '../packages/adapters/dist/aws/index.js';
-import * as awsLegacy from '../packages/adapter-aws/dist/index.js';
-import * as drizzle from '../packages/adapters/dist/database/drizzle.js';
-import * as drizzleLegacy from '../packages/adapter-drizzle/dist/index.js';
+import * as aws from '@saplings/adapters/aws';
+import { DrizzleStore } from '@saplings/adapters/database/drizzle';
 
-test('existing AWS and Drizzle packages re-export the same adapter implementations', () => {
-  assert.deepEqual(Object.keys(awsLegacy).sort(), Object.keys(aws).sort());
-  assert.deepEqual(Object.keys(drizzleLegacy).sort(), Object.keys(drizzle).sort());
-  for (const name of Object.keys(aws)) assert.equal(awsLegacy[name], aws[name]);
-  for (const name of Object.keys(drizzle)) assert.equal(drizzleLegacy[name], drizzle[name]);
-});
-
-test('hub ships the same PostgreSQL migrations through a resolvable package path', async () => {
+test('hub exposes the PostgreSQL adapter and all migrations through package paths', async () => {
+  assert.equal(typeof DrizzleStore, 'function');
   const first = fileURLToPath(
     import.meta.resolve('@saplings/adapters/migrations/drizzle/0001_sapling_records.sql'),
   );
@@ -22,16 +14,15 @@ test('hub ships the same PostgreSQL migrations through a resolvable package path
   const files = (await readdir('packages/adapters/migrations/drizzle'))
     .filter((name) => name.endsWith('.sql'))
     .sort();
-  const legacy = (await readdir('packages/adapter-drizzle/migrations'))
-    .filter((name) => name.endsWith('.sql'))
-    .sort();
-  assert.deepEqual(files, legacy);
-  assert.ok(files.length > 0);
+  assert.deepEqual(files, [
+    '0001_sapling_records.sql',
+    '0002_rls_and_indexes.sql',
+    '0003_integrity.sql',
+    '0004_search.sql',
+    '0005_miner.sql',
+  ]);
   for (const name of files)
-    assert.equal(
-      await readFile('packages/adapters/migrations/drizzle/' + name, 'utf8'),
-      await readFile('packages/adapter-drizzle/migrations/' + name, 'utf8'),
-    );
+    assert.ok((await readFile('packages/adapters/migrations/drizzle/' + name, 'utf8')).length);
 });
 
 test('migrated S3 adapter preserves tenant-scoped object writes', async () => {
