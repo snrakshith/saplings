@@ -72,6 +72,14 @@ assert.ok(
   indexed.some(({ type, title }) => type === 'docs' && title === 'Foundations/Design tokens'),
   `Missing shared design token documentation in the ${target} Storybook`,
 );
+assert.ok(
+  indexed.some(({ type, title }) => type === 'story' && title === 'Foundations/Icons'),
+  `Missing icon catalog in the ${target} Storybook`,
+);
+assert.ok(
+  indexed.some(({ type, title }) => type === 'docs' && title === 'Foundations/Icons'),
+  `Missing icon documentation in the ${target} Storybook`,
+);
 console.log(
-  `Verified stories and docs for all ${components.length} public ${target} components, ${compoundCount} compound parts, and shared design tokens`,
+  `Verified stories and docs for all ${components.length} public ${target} components, ${compoundCount} compound parts, shared design tokens, and the icon catalog`,
 );

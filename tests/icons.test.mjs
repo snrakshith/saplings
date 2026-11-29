@@ -63,3 +63,15 @@ test('native components use matching geometry and accessibility props', async ()
   expect(markup).toContain('accessibilityLabel="Home"');
   expect(markup).toContain('<path');
 });
+
+test('storybook catalog covers all web and native icon names and import paths', async () => {
+  const { iconMetadata } = await import('../sites/storybook/stories/shared/IconGallery.tsx');
+  const definitions = JSON.parse(readFileSync('packages/icons-core/src/icons.json'));
+  for (const platform of ['web', 'native']) {
+    const icons = await import(`../packages/icons-${platform}/dist/index.js`);
+    const catalog = iconMetadata(icons);
+    expect(catalog).toHaveLength(600);
+    expect(new Set(catalog.map((entry) => entry.slug))).toEqual(new Set(Object.keys(definitions)));
+    expect(catalog.find((entry) => entry.slug === 'house')?.componentName).toBe('House');
+  }
+});

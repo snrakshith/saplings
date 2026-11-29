@@ -589,6 +589,12 @@ importers:
 
   sites/storybook:
     devDependencies:
+      '@saplings/icons-native':
+        specifier: workspace:*
+        version: link:../../packages/icons-native
+      '@saplings/icons-web':
+        specifier: workspace:*
+        version: link:../../packages/icons-web
       '@saplings/murph-appui':
         specifier: workspace:*
         version: link:../../packages/murph-appui
