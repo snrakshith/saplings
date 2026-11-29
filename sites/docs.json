@@ -41,6 +41,9 @@
       {
         "group": "UI and shared utilities",
         "pages": [
+          "packages/icons-core",
+          "packages/icons-web",
+          "packages/icons-native",
           "packages/hooks",
           "packages/murphi-ui",
           "packages/murph-appui",
@@ -63,6 +66,11 @@
     ]
   },
   "navbar": {
-    "links": [{ "label": "GitHub", "href": "https://github.com/snrakshith/saplings" }]
+    "links": [
+      {
+        "label": "GitHub",
+        "href": "https://github.com/snrakshith/saplings"
+      }
+    ]
   }
 }

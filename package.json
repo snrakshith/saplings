@@ -59,7 +59,7 @@
     "build:ui-core": "tsc -p packages/ui-core",
     "build:murphi-ui": "pnpm run build:ui-core && tsc -p packages/murphi-ui",
     "build:murph-appui": "pnpm run build:ui-core && tsc -p packages/murph-appui",
-    "build:ui": "pnpm run build:ui-core && tsc -p packages/murphi-ui && tsc -p packages/murph-appui",
+    "build:ui": "pnpm run build:ui-core && tsc -p packages/murphi-ui && tsc -p packages/murph-appui && pnpm run build:icons",
     "typecheck:ui": "pnpm run build:ui-core && tsc --noEmit -p packages/murphi-ui && tsc --noEmit -p packages/murph-appui",
     "test:ui": "vitest run --config vitest.config.mts tests/ui014.test.mjs tests/ui014-native.test.mjs",
     "test:ui:native": "vitest run --config vitest.config.mts tests/ui014-native.test.mjs",
@@ -90,7 +90,10 @@
     "dev:starter": "pnpm run build:starter:dependencies && pnpm --parallel --filter @saplings/starter-api --filter @saplings/starter-web run dev",
     "starter:prepare": "node starter/scripts/prepare-starter.mjs",
     "build:starter:dependencies": "pnpm run build && pnpm run build:adapters && pnpm run build:hooks && pnpm run build:murphi-ui",
-    "verify:starter": "pnpm run build:starter:dependencies && pnpm run build:starter && pnpm run build:console && node starter/backend/test/platform-config.mjs && node starter/backend/test/cashfree.mjs && node starter/frontend/test/starter-browser.mjs"
+    "verify:starter": "pnpm run build:starter:dependencies && pnpm run build:starter && pnpm run build:console && node starter/backend/test/platform-config.mjs && node starter/backend/test/cashfree.mjs && node starter/frontend/test/starter-browser.mjs",
+    "build:icons": "tsc -p packages/icons-core && node scripts/icons/generate.mjs && tsc -p packages/icons-web && tsc -p packages/icons-native",
+    "test:icons": "vitest run --config vitest.config.mts tests/icons.test.mjs",
+    "typecheck:icons": "tsc --noEmit --strict --skipLibCheck --module NodeNext --moduleResolution NodeNext --jsx react-jsx --target ES2022 tests/types/icons.tsx"
   },
   "devDependencies": {
     "typescript": "^5.9.3",

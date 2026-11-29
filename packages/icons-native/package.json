@@ -1,0 +1,54 @@
+{
+  "name": "@saplings/icons-native",
+  "version": "0.1.0",
+  "description": "React Native SVG icons",
+  "type": "module",
+  "sideEffects": false,
+  "license": "MIT AND ISC",
+  "files": [
+    "dist",
+    "README.md",
+    "LICENSE",
+    "LUCIDE-LICENSE"
+  ],
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js",
+      "default": "./dist/index.js"
+    },
+    "./icons/*": {
+      "types": "./dist/icons/*.d.ts",
+      "import": "./dist/icons/*.js",
+      "default": "./dist/icons/*.js"
+    }
+  },
+  "scripts": {
+    "build": "pnpm --workspace-root run build:icons"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/snrakshith/saplings.git",
+    "directory": "packages/icons-native"
+  },
+  "publishConfig": {
+    "access": "public",
+    "registry": "https://registry.npmjs.org/"
+  },
+  "dependencies": {
+    "@saplings/icons-core": "workspace:*"
+  },
+  "peerDependencies": {
+    "react": "^18.3.0 || ^19.0.0",
+    "react-native": ">=0.76",
+    "react-native-svg": "^15.0.0"
+  },
+  "devDependencies": {
+    "@types/react": "^19.2.0",
+    "react": "^19.2.0",
+    "react-native-svg": "^15.0.0"
+  },
+  "react-native": "./dist/index.js"
+}

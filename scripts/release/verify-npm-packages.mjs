@@ -74,7 +74,13 @@ function verifyPackage(archive, manifest) {
   for (const target of targets) {
     if (!target) continue;
     const path = `package/${target.replace(/^\.\//, '')}`;
-    assert.ok(files.has(path), `${name} is missing ${target}`);
+    if (path.includes('*')) {
+      const [prefix, suffix] = path.split('*');
+      assert.ok(
+        [...files].some((file) => file.startsWith(prefix) && file.endsWith(suffix)),
+        `${name} has no files matching ${target}`,
+      );
+    } else assert.ok(files.has(path), `${name} is missing ${target}`);
   }
 
   for (const field of [
