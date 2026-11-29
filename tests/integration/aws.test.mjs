@@ -8,7 +8,7 @@ import {
   S3StorageAdapter,
   S3PresignAdapter,
   AwsNotificationsAdapter,
-} from '../../packages/adapter-aws/dist/index.js';
+} from '../../packages/adapters/dist/aws/index.js';
 function config() {
   if (
     process.env.SAPLING_SANDBOX_CONFIRM !== 'yes' ||

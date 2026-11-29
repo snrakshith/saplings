@@ -2,6 +2,9 @@
 
 Connect SDK object storage and notifications to AWS S3, SES, and SNS.
 
+
+This package remains available for compatibility. New projects should use `@saplings/adapters/aws`; see the [migration guide](https://github.com/snrakshith/saplings/blob/main/packages/adapters/guides/aws/README.md).
+
 ## Install
 
 ```bash

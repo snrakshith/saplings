@@ -12,7 +12,7 @@ try {
     '0004_search.sql',
     '0005_miner.sql',
   ])
-    await db.query(await readFile('packages/adapter-drizzle/migrations/' + path, 'utf8'));
+    await db.query(await readFile('packages/adapters/migrations/drizzle/' + path, 'utf8'));
   await db.query(
     "CREATE ROLE sapling_test_app LOGIN PASSWORD 'sapling_ci_only' NOSUPERUSER NOBYPASSRLS",
   );

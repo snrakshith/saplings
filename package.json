@@ -8,7 +8,7 @@
     "pnpm": ">=10 <11"
   },
   "scripts": {
-    "build": "pnpm run build:foundation && tsc -p packages/quality-contracts && tsc -p packages/catalog && tsc -p packages/security && tsc -p packages/kingsman && tsc -p packages/harbor && tsc -p packages/sdk && pnpm run build:quality",
+    "build": "pnpm run build:foundation && tsc -p packages/quality-contracts && tsc -p packages/catalog && tsc -p packages/security && tsc -p packages/kingsman && tsc -p packages/harbor && tsc -p packages/sdk && tsc -p packages/adapters && pnpm run build:quality",
     "test": "vitest run --config vitest.config.mts",
     "check:catalog": "node packages/cli/dist/index.js catalog",
     "scan": "node packages/cli/dist/index.js scan --path .",
@@ -34,7 +34,7 @@
     "build:quality:demo": "pnpm run build:starter",
     "typecheck:quality": "pnpm run build:quality && pnpm run build:hooks && pnpm run build:murphi-ui && tsc --noEmit -p starter/frontend/tsconfig.json && tsc -p starter/backend",
     "build:quality:local": "tsc -p packages/observability && tsc -p packages/quality-contracts && tsc -p packages/quality-node-diagnostics && tsc -p packages/quality-core && tsc -p packages/backend-quality && tsc -p packages/quality-browser-runtime && tsc -p packages/frontend-quality/tsconfig.local.json && tsc -p packages/cli",
-    "build:foundation": "tsc -p packages/observability && tsc -p packages/utils && tsc -p packages/validations && tsc -p packages/realtime && tsc -p packages/middleware && tsc -p packages/remote-config && tsc -p packages/miner && tsc -p packages/adapters",
+    "build:foundation": "tsc -p packages/observability && tsc -p packages/utils && tsc -p packages/validations && tsc -p packages/realtime && tsc -p packages/middleware && tsc -p packages/remote-config && tsc -p packages/miner",
     "test:foundation": "vitest run --config vitest.config.mts tests/foundation.test.mjs",
     "test:foundation:live": "vitest run --config vitest.integration.config.mts tests/integration/foundation-transports.test.mjs",
     "test:validation:compat": "vitest run --config vitest.integration.config.mts tests/integration/zod-compat.test.mjs",
@@ -153,7 +153,8 @@
     "@vitest/coverage-v8": "5.0.0",
     "@changesets/cli": "3.0.3",
     "prettier": "3.10.1",
-    "oxlint": "1.94.0"
+    "oxlint": "1.94.0",
+    "@saplings/adapters": "workspace:*"
   },
   "packageManager": "pnpm@10.11.0"
 }

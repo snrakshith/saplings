@@ -8,7 +8,8 @@
     "@saplings/sdk": "workspace:*",
     "drizzle-orm": "^0.45.2",
     "pg": "^8.0.0",
-    "@saplings/miner": "workspace:*"
+    "@saplings/miner": "workspace:*",
+    "@saplings/adapters": "workspace:*"
   },
   "devDependencies": {
     "@types/pg": "^8.0.0"

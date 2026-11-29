@@ -1,7 +1,7 @@
 {
   "name": "@saplings/adapters",
   "version": "0.1.0",
-  "description": "Optional external observability, cache, analytics and queue integrations",
+  "description": "Optional AWS, database, observability, cache, analytics and queue integrations",
   "type": "module",
   "sideEffects": false,
   "main": "./dist/index.js",
@@ -9,7 +9,9 @@
   "files": [
     "dist",
     "README.md",
-    "LICENSE"
+    "LICENSE",
+    "guides",
+    "migrations"
   ],
   "exports": {
     ".": {
@@ -39,13 +41,31 @@
     "./observability/sentry": {
       "types": "./dist/observability/sentry.d.ts",
       "default": "./dist/observability/sentry.js"
-    }
+    },
+    "./aws": {
+      "types": "./dist/aws/index.d.ts",
+      "default": "./dist/aws/index.js"
+    },
+    "./database/drizzle": {
+      "types": "./dist/database/drizzle.d.ts",
+      "default": "./dist/database/drizzle.js"
+    },
+    "./migrations/drizzle/*": "./migrations/drizzle/*"
   },
   "scripts": {
     "build": "tsc -p ."
   },
   "devDependencies": {
-    "@types/node": "^26.0.0"
+    "@types/node": "^26.0.0",
+    "@saplings/sdk": "workspace:*",
+    "@saplings/miner": "workspace:*",
+    "@aws-sdk/client-s3": "^3.0.0",
+    "@aws-sdk/client-sesv2": "^3.0.0",
+    "@aws-sdk/client-sns": "^3.0.0",
+    "@aws-sdk/s3-request-presigner": "^3.0.0",
+    "drizzle-orm": "^0.45.2",
+    "pg": "^8.0.0",
+    "@types/pg": "^8.0.0"
   },
   "license": "MIT",
   "repository": {
@@ -56,5 +76,41 @@
   "publishConfig": {
     "access": "public",
     "registry": "https://registry.npmjs.org/"
+  },
+  "peerDependencies": {
+    "@saplings/sdk": "^0.17.4",
+    "@saplings/miner": "^0.1.0",
+    "@aws-sdk/client-s3": "^3.0.0",
+    "@aws-sdk/client-sesv2": "^3.0.0",
+    "@aws-sdk/client-sns": "^3.0.0",
+    "@aws-sdk/s3-request-presigner": "^3.0.0",
+    "drizzle-orm": "^0.45.2",
+    "pg": "^8.0.0"
+  },
+  "peerDependenciesMeta": {
+    "@saplings/sdk": {
+      "optional": true
+    },
+    "@saplings/miner": {
+      "optional": true
+    },
+    "@aws-sdk/client-s3": {
+      "optional": true
+    },
+    "@aws-sdk/client-sesv2": {
+      "optional": true
+    },
+    "@aws-sdk/client-sns": {
+      "optional": true
+    },
+    "@aws-sdk/s3-request-presigner": {
+      "optional": true
+    },
+    "drizzle-orm": {
+      "optional": true
+    },
+    "pg": {
+      "optional": true
+    }
   }
 }

@@ -2,6 +2,9 @@
 
 Use PostgreSQL as the SDK store through Drizzle and node-postgres.
 
+
+This package remains available for compatibility. New projects should use `@saplings/adapters/database/drizzle`; see the [migration guide](https://github.com/snrakshith/saplings/blob/main/packages/adapters/guides/drizzle/README.md).
+
 ## Install
 
 ```bash

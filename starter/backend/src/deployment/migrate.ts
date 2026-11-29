@@ -1,5 +1,5 @@
 import { readdir, readFile } from 'node:fs/promises';
-import { resolve } from 'node:path';
+import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { Client } from 'pg';
 import { required } from './settings.js';
@@ -11,7 +11,11 @@ async function migrate() {
     throw new Error('DATABASE_URL must name the saplings_starter_runtime role with a password.');
   const migrationPath =
     process.env.SAPLINGS_MIGRATIONS_DIR ??
-    fileURLToPath(new URL('../../../../packages/adapter-drizzle/migrations/', import.meta.url));
+    dirname(
+      fileURLToPath(
+        import.meta.resolve('@saplings/adapters/migrations/drizzle/0001_sapling_records.sql'),
+      ),
+    );
   const files = (await readdir(migrationPath))
     .filter((file) => /^\d{4}_[\w-]+\.sql$/.test(file))
     .sort();

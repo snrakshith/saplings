@@ -1,7 +1,11 @@
 import { S3Client, HeadBucketCommand } from '@aws-sdk/client-s3';
 import { SESv2Client } from '@aws-sdk/client-sesv2';
 import { SNSClient } from '@aws-sdk/client-sns';
-import { AwsNotificationsAdapter, S3PresignAdapter, S3StorageAdapter } from '@saplings/adapter-aws';
+import {
+  AwsNotificationsAdapter,
+  S3PresignAdapter,
+  S3StorageAdapter,
+} from '@saplings/adapters/aws';
 import {
   CashfreeAdapter,
   EnvelopeCrypto,

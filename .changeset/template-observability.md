@@ -2,6 +2,8 @@
 '@saplings/observability': minor
 '@saplings/utils': minor
 '@saplings/adapters': minor
+'@saplings/adapter-aws': patch
+'@saplings/adapter-drizzle': patch
 '@saplings/quality-browser-runtime': minor
 ---
 

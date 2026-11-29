@@ -1,6 +1,18 @@
 # @saplings/adapters
 
-Optional provider integrations under independent import paths. The core package does not import provider SDKs or install them as dependencies; install only the providers your application uses. The interfaces have been type-checked with Mixpanel 2.x, PostHog 1.x, BullMQ 5.x, amqplib 0.10.x, Redis 5.x, and Sentry SDK clients. The application creates and closes provider clients and owns credentials, consent, retries, and infrastructure.
+Optional provider integrations under independent import paths. The root entry point does not load provider SDKs. Provider-specific imports load their required clients, which are declared as optional peers; install only the providers your application uses. The interfaces have been type-checked with Mixpanel 2.x, PostHog 1.x, BullMQ 5.x, amqplib 0.10.x, Redis 5.x, and Sentry SDK clients. The application creates and closes provider clients and owns credentials, consent, retries, and infrastructure.
+
+## Provider guides
+
+Each integration has a dedicated guide with installation, usage and operational notes:
+
+- [AWS S3, SES and SNS](https://github.com/snrakshith/saplings/blob/main/packages/adapters/guides/aws/README.md)
+- [Drizzle and PostgreSQL](https://github.com/snrakshith/saplings/blob/main/packages/adapters/guides/drizzle/README.md)
+- [Mixpanel](https://github.com/snrakshith/saplings/blob/main/packages/adapters/guides/mixpanel/README.md) · [PostHog](https://github.com/snrakshith/saplings/blob/main/packages/adapters/guides/posthog/README.md)
+- [BullMQ](https://github.com/snrakshith/saplings/blob/main/packages/adapters/guides/bullmq/README.md) · [RabbitMQ](https://github.com/snrakshith/saplings/blob/main/packages/adapters/guides/rabbitmq/README.md)
+- [Redis and Valkey](https://github.com/snrakshith/saplings/blob/main/packages/adapters/guides/redis/README.md) · [Sentry](https://github.com/snrakshith/saplings/blob/main/packages/adapters/guides/sentry/README.md)
+
+For AWS use `@saplings/adapters/aws`; for PostgreSQL use `@saplings/adapters/database/drizzle`. Install only the providers needed for those imports as listed in their guides. The prior AWS and Drizzle packages remain compatibility wrappers.
 
 ## Install
 
