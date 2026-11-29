@@ -17,11 +17,9 @@
     "@saplings/sdk": "workspace:*",
     "@saplings/remote-config": "workspace:*",
     "@saplings/miner": "workspace:*",
-    "@saplings/adapter-drizzle": "workspace:*",
     "@saplings/kingsman": "workspace:*",
     "drizzle-orm": "^0.45.2",
     "pg": "^8.0.0",
-    "@saplings/adapter-aws": "workspace:*",
     "@saplings/observability": "workspace:*",
     "@aws-sdk/client-s3": "^3.750.0",
     "@aws-sdk/client-sesv2": "^3.750.0",
@@ -37,7 +35,9 @@
     "@saplings/middleware": "workspace:*",
     "@saplings/security": "workspace:*",
     "@saplings/utils": "workspace:*",
-    "@saplings/validations": "workspace:*"
+    "@saplings/validations": "workspace:*",
+    "@saplings/adapters": "workspace:*",
+    "@aws-sdk/s3-request-presigner": "^3.750.0"
   },
   "devDependencies": {
     "@types/express": "^5.0.3",

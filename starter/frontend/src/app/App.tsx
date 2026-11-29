@@ -1,30 +1,43 @@
-import { useEffect } from 'react';
-import { MurphiThemeProvider } from '@saplings/murphi-ui';
-import { primaryColors } from '@saplings/ui-core';
+import { Suspense, useEffect } from 'react';
+import { Link, Route, Routes, useLocation } from 'react-router-dom';
 import { AppLayout } from './layouts/AppLayout.js';
+import { Providers } from './Providers.js';
+import { ErrorBoundary } from './ErrorBoundary.js';
 import { routes } from './routes.js';
-import { readColorMode } from '../features/settings/appearance.js';
 
-const overrides = { primary: primaryColors[700] };
-
-export function App() {
-  const path = location.pathname.replace(/\/+$/, '') || '/';
+function ApplicationRoutes() {
+  const path = useLocation().pathname.replace(/\/+$/, '') || '/';
   const route = routes.find((item) => item.path === path);
   useEffect(() => {
     document.title = (route?.label ?? 'Page not found') + ' · Saplings Starter';
   }, [route]);
   return (
-    <MurphiThemeProvider defaultMode={readColorMode()} overrides={overrides}>
-      <AppLayout currentPath={path}>
-        {route ? (
-          <route.Page />
-        ) : (
-          <>
-            <h1>Page not found</h1>
-            <a href="/">Return home</a>
-          </>
-        )}
-      </AppLayout>
-    </MurphiThemeProvider>
+    <AppLayout currentPath={path}>
+      <ErrorBoundary key={path}>
+        <Suspense fallback={<p role="status">Loading page…</p>}>
+          <Routes>
+            {routes.map(({ path, Page }) => (
+              <Route key={path} path={path} element={<Page />} />
+            ))}
+            <Route
+              path="*"
+              element={
+                <>
+                  <h1>Page not found</h1>
+                  <Link to="/">Return home</Link>
+                </>
+              }
+            />
+          </Routes>
+        </Suspense>
+      </ErrorBoundary>
+    </AppLayout>
+  );
+}
+export function App() {
+  return (
+    <Providers>
+      <ApplicationRoutes />
+    </Providers>
   );
 }

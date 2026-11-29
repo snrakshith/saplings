@@ -3,11 +3,12 @@ import { Button, Card } from '@saplings/murphi-ui';
 import { createConfigReader } from '@saplings/remote-config/browser';
 import { createMinerClient } from '@saplings/miner/browser';
 import { post, request } from '../../lib/api.js';
-import { SessionFields, type Session } from '../auth/SessionFields.js';
+import { useSession } from '../../core/session.js';
+import { SessionFields } from '../auth/SessionFields.js';
 
 const miner = createMinerClient();
 export function Services() {
-  const [session, setSession] = useState<Session>();
+  const { session, error: sessionError, signIn, signOut, setConsent } = useSession();
   const [welcome, setWelcome] = useState('Welcome to Saplings Starter');
   const [workspace, setWorkspace] = useState('Your workspace is ready');
   const [experiment, setExperiment] = useState('onboarding');
@@ -25,11 +26,6 @@ export function Services() {
     [],
   );
 
-  useEffect(() => {
-    void request<Session>('/api/starter/session').then(setSession, (error) =>
-      setError(error.message),
-    );
-  }, []);
   const signedIn = session?.signedIn ?? false;
   useEffect(() => {
     let active = true;
@@ -62,14 +58,16 @@ export function Services() {
       setBusy(false);
     }
   }
-  if (!session) return error ? <p role="alert">{error}</p> : <p role="status">Loading services…</p>;
+  if (!session)
+    return error || sessionError ? (
+      <p role="alert">{error || sessionError}</p>
+    ) : (
+      <p role="status">Loading services…</p>
+    );
 
   async function login(input: { login: string; password: string } | { token: string }) {
-    await post('/api/starter/session', input);
     privateConfig.reset();
-    const next = await request<Session>('/api/starter/session');
-    setSession(next);
-    if (next.consent) await miner.identify();
+    const next = await signIn(input);
     return next.consent ? 'Signed in and linked anonymous events.' : 'Signed in.';
   }
   return (
@@ -111,15 +109,8 @@ export function Services() {
             disabled={busy}
             onClick={() =>
               void run(async () => {
-                await post('/api/starter/session', { logout: true });
+                await signOut();
                 privateConfig.reset();
-                setSession({
-                  ...session,
-                  signedIn: false,
-                  consent: false,
-                  canOperate: false,
-                  canReadActivity: false,
-                });
                 return 'Signed out.';
               })
             }
@@ -140,8 +131,7 @@ export function Services() {
             onClick={() =>
               void run(async () => {
                 const enabled = !session.consent;
-                await post('/api/miner/consent', { enabled });
-                setSession({ ...session, consent: enabled });
+                await setConsent(enabled);
                 return enabled ? 'Analytics consent saved.' : 'Analytics consent withdrawn.';
               })
             }

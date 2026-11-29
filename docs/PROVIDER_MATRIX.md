@@ -11,7 +11,7 @@ Configure instances in the single `sapling.config.ts` under `providers`. All tar
 | SAAS-010/011/012 | `OidcFederationAdapter` + pinned access and ID `JwksAuthenticationAdapter` instances | OIDC issuer, client, callback, broker connections for SAML and social |
 | SAAS-043 | `StripePaymentMethodsAdapter` | Stripe test/live account, verified tenant/customer mapping, hosted card collection |
 | SAAS-050 | `RazorpayWebhookAdapter` | Raw request body and tenant routing from trusted merchant/order mapping |
-| SAAS-085 | `S3PresignAdapter` in adapter-aws | S3 bucket, scoped IAM, object ownership |
+| SAAS-085 | `S3PresignAdapter` in `@saplings/adapters/aws` | S3 bucket, scoped IAM, object ownership |
 | SAAS-092/165/166/168 | `GitHubWorkflowAdapter` | Reviewed workflows for migration, deployment/rollback, OpenTofu/provisioning, physical backup/restore/drill; fixed refs and permitted tenants |
 | SAAS-094 | `CloudflareCacheAdapter` purge; GitHub workflow for configure | Cloudflare zone/credentials; action routing to reviewed configuration workflow |
 | SAAS-095 | `MediaCapabilityAdapter` + `SharpTransformer` | S3/compatible storage; installed Sharp native dependency; worker isolation |

@@ -29,3 +29,14 @@ const stop = startFrontendObservability({
 - `@saplings/quality-browser-runtime/react` exports `SaplingProfiler`. Wrap a React subtree with a stable `id` and optionally collect `onSample` callbacks.
 
 Read the [integration guide](https://github.com/snrakshith/saplings/blob/main/docs/quality/frontend/GETTING_STARTED.md) for configuration and operational details.
+
+## Consent and privacy
+
+Set `shouldCollect` to a function backed by your application's consent state to gate both local collection and delivery. Review and redact error details before forwarding events. This diagnostic runtime is not a complete consent-management or production RUM platform.
+
+```ts
+startFrontendObservability({
+  endpoint: '/telemetry',
+  shouldCollect: () => hasAnalyticsConsent(),
+});
+```

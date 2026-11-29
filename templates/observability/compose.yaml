@@ -1,0 +1,18 @@
+# Local development only. Supply GRAFANA_ADMIN_PASSWORD before starting.
+services:
+  observability:
+    image: grafana/otel-lgtm:0.41.1
+    environment:
+      GF_AUTH_ANONYMOUS_ENABLED: 'false'
+      GF_SECURITY_ADMIN_PASSWORD: ${GRAFANA_ADMIN_PASSWORD:?Set a strong local Grafana password}
+    ports:
+      - '127.0.0.1:${SAPLINGS_OTLP_PORT:-4318}:4318'
+      - '127.0.0.1:${SAPLINGS_GRAFANA_PORT:-3300}:3000'
+    volumes:
+      - observability-data:/data
+      - ./prometheus/prometheus.yaml:/otel-lgtm/prometheus.yaml:ro
+      - ./prometheus/alerts.yaml:/etc/saplings/alerts.yaml:ro
+      - ./grafana/provider.yaml:/otel-lgtm/grafana/conf/provisioning/dashboards/saplings.yaml:ro
+      - ./grafana/dashboard.json:/etc/saplings/dashboard.json:ro
+volumes:
+  observability-data:

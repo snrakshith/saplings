@@ -1,16 +1,14 @@
 import { useState, useEffect } from 'react';
 import { Button } from '@saplings/murphi-ui';
-import { createMinerClient } from '@saplings/miner/browser';
-import { post, request, useStarterFetch } from '../../lib/api.js';
-import { SessionFields, type Session } from './SessionFields.js';
+import { post } from '../../lib/api.js';
+import { useSession } from '../../core/session.js';
+import { SessionFields } from './SessionFields.js';
 
 export function Identity() {
-  const { data, error: loadingError } = useStarterFetch<Session>('/api/starter/session');
-  const [session, setSession] = useState<Session>();
+  const { session, error: loadingError, signIn, signOut } = useSession();
   const [operator, setOperator] = useState<{ token: string; expiresIn: number }>();
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
-  useEffect(() => setSession(data), [data]);
   useEffect(() => {
     if (!operator) return;
     const timer = setTimeout(() => setOperator(undefined), operator.expiresIn * 1000);
@@ -47,10 +45,7 @@ export function Identity() {
           disabled={busy}
           signIn={(input) =>
             run(async () => {
-              await post('/api/starter/session', input);
-              const next = await request<Session>('/api/starter/session');
-              setSession(next);
-              if (next.consent) await createMinerClient().identify();
+              await signIn(input);
             })
           }
         />
@@ -62,15 +57,8 @@ export function Identity() {
             disabled={busy}
             onClick={() =>
               void run(async () => {
-                await post('/api/starter/session', { logout: true });
+                await signOut();
                 setOperator(undefined);
-                setSession({
-                  ...session,
-                  signedIn: false,
-                  canReadActivity: false,
-                  canOperate: false,
-                  consent: false,
-                });
               })
             }
           >

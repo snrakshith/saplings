@@ -1,19 +1,75 @@
-import { Identity } from '../features/auth/Identity.js';
-import { Catalog } from '../features/catalog/Catalog.js';
-import { Capabilities } from '../features/dashboard/Capabilities.js';
-import { Home } from '../features/home/Home.js';
-import { Services } from '../features/products/Services.js';
-import { Providers } from '../features/providers/Providers.js';
-import { SettingsPage } from '../features/settings/pages/SettingsPage.js';
-import { ActivityPage } from '../features/activity/pages/ActivityPage.js';
+import { lazy } from 'react';
 
 export const routes = [
-  { path: '/', label: 'Home', Page: Home },
-  { path: '/dashboard', label: 'Capabilities', Page: Capabilities },
-  { path: '/services', label: 'Services', Page: Services },
-  { path: '/providers', label: 'Providers', Page: Providers },
-  { path: '/catalog', label: 'SDK catalog', Page: Catalog },
-  { path: '/activity', label: 'Activity', Page: ActivityPage },
-  { path: '/settings', label: 'Settings', Page: SettingsPage },
-  { path: '/login', label: 'Identity', Page: Identity },
+  {
+    path: '/onboarding',
+    label: 'Get started',
+    Page: lazy(() =>
+      import('../features/onboarding/Onboarding.js').then(({ Onboarding }) => ({
+        default: Onboarding,
+      })),
+    ),
+  },
+  {
+    path: '/',
+    label: 'Home',
+    Page: lazy(() => import('../features/home/Home.js').then(({ Home }) => ({ default: Home }))),
+  },
+  {
+    path: '/dashboard',
+    label: 'Capabilities',
+    Page: lazy(() =>
+      import('../features/dashboard/Capabilities.js').then(({ Capabilities }) => ({
+        default: Capabilities,
+      })),
+    ),
+  },
+  {
+    path: '/services',
+    label: 'Services',
+    Page: lazy(() =>
+      import('../features/products/Services.js').then(({ Services }) => ({ default: Services })),
+    ),
+  },
+  {
+    path: '/providers',
+    label: 'Providers',
+    Page: lazy(() =>
+      import('../features/providers/Providers.js').then(({ Providers }) => ({
+        default: Providers,
+      })),
+    ),
+  },
+  {
+    path: '/catalog',
+    label: 'SDK catalog',
+    Page: lazy(() =>
+      import('../features/catalog/Catalog.js').then(({ Catalog }) => ({ default: Catalog })),
+    ),
+  },
+  {
+    path: '/activity',
+    label: 'Activity',
+    Page: lazy(() =>
+      import('../features/activity/pages/ActivityPage.js').then(({ ActivityPage }) => ({
+        default: ActivityPage,
+      })),
+    ),
+  },
+  {
+    path: '/settings',
+    label: 'Settings',
+    Page: lazy(() =>
+      import('../features/settings/pages/SettingsPage.js').then(({ SettingsPage }) => ({
+        default: SettingsPage,
+      })),
+    ),
+  },
+  {
+    path: '/login',
+    label: 'Identity',
+    Page: lazy(() =>
+      import('../features/auth/Identity.js').then(({ Identity }) => ({ default: Identity })),
+    ),
+  },
 ];

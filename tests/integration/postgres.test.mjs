@@ -2,7 +2,7 @@ import { test } from 'vitest';
 import assert from 'node:assert/strict';
 import pg from 'pg';
 import { drizzle } from 'drizzle-orm/node-postgres';
-import { DrizzleStore } from '../../packages/adapter-drizzle/dist/index.js';
+import { DrizzleStore } from '../../packages/adapters/dist/database/drizzle.js';
 import { createSapling } from '../../packages/sdk/dist/index.js';
 import { randomUUID } from 'node:crypto';
 test('live PostgreSQL: non-owner RLS, scoped transactions, immutable audit, atomic quotas', async () => {

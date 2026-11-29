@@ -48,6 +48,19 @@ previous release notes below are historical and do not supersede this register.
 | P3 design | Open: signed Harbor assertions and credential-store consolidation require implementations, migration and security review. OIDC conformance, independent audit and WAF configuration require external systems and evidence. |
 
 
+## Reusable templates and observability
+
+The starter uses reusable HTTP instrumentation and request context, a shared JSON client and TanStack Query, a session provider, client-side routing, and consent-gated browser diagnostics. Optional Sentry and Redis cache adapters and a local observability template are available. Outstanding work before treating these capabilities as production-ready:
+
+- Validate the Redis cache with real Redis/Valkey, multi-replica failure and expiry tests; define application-specific authentication, TLS and eviction policies.
+- Validate the example observability dashboard, Prometheus rule, and collector configuration in the deployment environment; configure service-specific SLOs, alert delivery, retention, protected access and recovery procedures.
+- Connect the optional Sentry reporter to an application-managed SDK with appropriate consent, scrubbing, sampling and shutdown; validate delivery.
+- Expand the starter session provider and private-route example with production identity lifecycle coverage and keep authorization on the server. Extend the starter’s profile-based onboarding with application-specific registration, policies and completion states; translate remaining pages beyond the English/Spanish navigation example, and review query-cache policy for each application.
+- Validate the optional BullMQ and RabbitMQ adapters against live brokers, and design integration with the SDK worker’s delivery, idempotency and tenancy semantics. The adapters are independent of the SDK worker today.
+- Validate Mixpanel and PostHog against provider test projects, including consent withdrawal and disabled automatic collection. Connect them to Miner only through an application-owned, consent-aware integration; automatic forwarding and guaranteed delivery are not implemented.
+- Validate browser telemetry privacy, navigation, accessibility and failure recovery in a production-equivalent deployment.
+
+
 ## SDK findings
 
 - Direct resource mutations and durable job admission now check tenant state

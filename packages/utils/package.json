@@ -52,6 +52,10 @@
     "./id": {
       "types": "./dist/id.d.ts",
       "default": "./dist/id.js"
+    },
+    "./http": {
+      "types": "./dist/http.d.ts",
+      "default": "./dist/http.js"
     }
   },
   "files": [

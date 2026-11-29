@@ -403,8 +403,7 @@ const groups = {
   'quality-browser-runtime': 'instrumentation',
   'quality-node-diagnostics': 'instrumentation',
   'adapter-app': 'providers',
-  'adapter-aws': 'providers',
-  'adapter-drizzle': 'providers',
+  adapters: 'providers',
   harbor: 'harbor',
   kingsman: 'kingsman',
 };

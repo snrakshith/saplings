@@ -1,0 +1,117 @@
+# @saplings/adapters
+
+Optional provider integrations under independent import paths. The root entry point does not load provider SDKs. Provider-specific imports load their required clients, which are declared as optional peers; install only the providers your application uses. The interfaces have been type-checked with Mixpanel 2.x, PostHog 1.x, BullMQ 5.x, amqplib 0.10.x, Redis 5.x, and Sentry SDK clients. The application creates and closes provider clients and owns credentials, consent, retries, and infrastructure.
+
+## Provider guides
+
+Each integration has a dedicated guide with installation, usage and operational notes:
+
+- [AWS S3, SES and SNS](https://github.com/snrakshith/saplings/blob/main/packages/adapters/guides/aws/README.md)
+- [Drizzle and PostgreSQL](https://github.com/snrakshith/saplings/blob/main/packages/adapters/guides/drizzle/README.md)
+- [Mixpanel](https://github.com/snrakshith/saplings/blob/main/packages/adapters/guides/mixpanel/README.md) · [PostHog](https://github.com/snrakshith/saplings/blob/main/packages/adapters/guides/posthog/README.md)
+- [BullMQ](https://github.com/snrakshith/saplings/blob/main/packages/adapters/guides/bullmq/README.md) · [RabbitMQ](https://github.com/snrakshith/saplings/blob/main/packages/adapters/guides/rabbitmq/README.md)
+- [Redis and Valkey](https://github.com/snrakshith/saplings/blob/main/packages/adapters/guides/redis/README.md) · [Sentry](https://github.com/snrakshith/saplings/blob/main/packages/adapters/guides/sentry/README.md)
+
+For AWS use `@saplings/adapters/aws`; for PostgreSQL use `@saplings/adapters/database/drizzle`. Install only the providers needed for those imports as listed in their guides. Existing consumers of the former standalone packages should switch their imports and install the relevant hub peers.
+
+## Install
+
+```bash
+npm install @saplings/adapters
+# Install only the provider(s) you choose, for example:
+npm install mixpanel-browser
+```
+
+## Analytics
+
+`./analytics/mixpanel` and `./analytics/posthog` wrap an initialized browser SDK with the same `track`, `identify`, `reset`, and `setConsent` interface. Both start disabled and only forward events after explicit consent. Initialize each provider **only after consent**, configure its automatic collection and privacy settings, and do not send secrets or sensitive personal information.
+
+```ts
+import mixpanel from 'mixpanel-browser';
+import { createMixpanelAdapter } from '@saplings/adapters/analytics/mixpanel';
+
+// Called only after the user has consented:
+mixpanel.init('project-token', { autocapture: false, track_pageview: false, record_sessions_percent: 0 });
+const analytics = createMixpanelAdapter(mixpanel);
+analytics.setConsent(true);
+analytics.track('project_created', { source: 'dashboard' });
+// On consent withdrawal:
+analytics.setConsent(false);
+```
+
+PostHog uses `createPostHogAdapter` from `@saplings/adapters/analytics/posthog` with an initialized PostHog client. For example, after consent:
+
+```ts
+import posthog from 'posthog-js';
+import { createPostHogAdapter } from '@saplings/adapters/analytics/posthog';
+
+posthog.init('project-key', { api_host: 'https://us.i.posthog.com', autocapture: false, capture_pageview: false, disable_session_recording: true });
+const analytics = createPostHogAdapter(posthog);
+analytics.setConsent(true);
+analytics.track('project_created', { source: 'dashboard' });
+```
+
+Use your project's actual PostHog host and review provider SDK defaults on each upgrade. These adapters do not replace Miner, automatically forward Miner events, or manage consent storage. After obtaining consent, applications can explicitly call `analytics.track` after a successful `miner.track` call. This is best-effort and is not an atomic or guaranteed cross-provider delivery; use a durable, privacy-reviewed outbox when guaranteed delivery is needed. Integrate them deliberately with your consent and Miner event flow; consult each provider's options to ensure automatic collection is disabled until consent. They do not initialize either SDK or send telemetry by themselves.
+
+## Queue publishing
+
+The `./queues/bullmq` and `./queues/rabbitmq` subpaths expose the same `publish({ id, type, payload })` shape. Supply a connected BullMQ `Queue` or an amqplib confirm channel. RabbitMQ queues must already be declared; RabbitMQ publishing uses persistent messages and publisher confirms.
+
+```ts
+import { Queue } from 'bullmq';
+import { createBullMqPublisher } from '@saplings/adapters/queues/bullmq';
+
+const queue = new Queue('reports', { connection: { host: 'localhost', port: 6379 } });
+const publisher = createBullMqPublisher(queue);
+await publisher.publish({ id: 'report_123', type: 'report.generate', payload: { reportId: '123' } });
+await queue.close();
+```
+
+```ts
+import amqp from 'amqplib';
+import { createRabbitMqPublisher } from '@saplings/adapters/queues/rabbitmq';
+
+const connection = await amqp.connect('amqp://localhost');
+const channel = await connection.createConfirmChannel();
+await channel.assertQueue('reports', { durable: true });
+const publisher = createRabbitMqPublisher(channel, 'reports');
+await publisher.publish({ id: 'report_123', type: 'report.generate', payload: { reportId: '123' } });
+await channel.close();
+await connection.close();
+```
+
+For BullMQ consumers, pass `createBullMqProcessor(handler)` to a BullMQ `Worker`; thrown errors are handled by its configured retry policy. For RabbitMQ, `startRabbitMqConsumer(channel, queue, handler, onError)` acknowledges after the handler succeeds and rejects failures without requeue. Configure a dead-letter exchange; its returned async function cancels the consumer. Drain in-flight work before closing the channel.
+
+These integrations do not replace the SDK worker contract or implement a transactional outbox, tenant isolation, or exactly-once delivery. BullMQ job IDs deduplicate only according to BullMQ's job retention semantics; RabbitMQ `messageId` is metadata and does not deduplicate. Use idempotent consumers and an outbox for effects that must survive crashes. Configure broker authentication, TLS, queue permissions, backpressure, dead letters, and monitoring in your deployment.
+
+
+## Redis and Valkey public cache
+
+Install `redis` and pass a connected node-redis-compatible client to `RedisCache` from `@saplings/adapters/cache/redis`. The adapter implements the `CacheStore` contract used by `@saplings/middleware`'s `publicJsonCache`, applies server-side TTLs and supports explicit `delete`. It limits entries to 128 KiB and TTLs to one day. Use unique prefixes and cache only public data unless your application separately enforces authorization and tenant isolation. The host owns connection, TLS, authentication and shutdown.
+
+```ts
+import { createClient } from 'redis';
+import { RedisCache } from '@saplings/adapters/cache/redis';
+import { publicJsonCache } from '@saplings/middleware';
+
+const client = createClient({ url: process.env.REDIS_URL });
+await client.connect();
+const cache = new RedisCache(client, 'my-service:public-cache:');
+const middleware = publicJsonCache(cache, 30000, async () => ({ status: 'ok' }));
+// Mount on an anonymous public GET route. Close the client at shutdown.
+```
+
+## Sentry error reporting
+
+Install `@sentry/node` or `@sentry/react` and pass the initialized SDK to `createSentryReporter` from `@saplings/adapters/observability/sentry`. The application owns initialization, consent, sampling, redaction and shutdown. This package does not transmit telemetry until its reporter is called.
+
+```ts
+import * as Sentry from '@sentry/node';
+import { createSentryReporter } from '@saplings/adapters/observability/sentry';
+
+Sentry.init({ dsn: process.env.SENTRY_DSN, tracesSampleRate: 0.05 });
+const reporter = createSentryReporter(Sentry, { enabled: Boolean(process.env.SENTRY_DSN) });
+try { await runTask(); } catch (error) { reporter.captureException(error); }
+```
+
+Pass the reporter to an application error boundary or error handler. `enabled: false` disables capture; `shouldCapture(error)` may exclude known errors. Configure SDK data scrubbing and obtain any required user consent.

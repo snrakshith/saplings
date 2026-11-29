@@ -1,6 +1,7 @@
 import { Button } from '@saplings/murphi-ui';
-import { useAsync } from '@saplings/hooks';
+import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { post, useStarterFetch } from '../../lib/api.js';
+import { currentSessionGeneration } from '../../core/session-generation.js';
 
 const endpoint = '/api/starter/profile';
 const areas = [
@@ -13,7 +14,15 @@ type Profile = { displayName: string; interests: string[] };
 
 export function WorkspaceProfile() {
   const { data, error } = useStarterFetch<Profile>(endpoint);
-  const save = useAsync((_signal, profile: Profile) => post<Profile>(endpoint, profile));
+  const cache = useQueryClient();
+  const save = useMutation({
+    mutationFn: (profile: Profile) => post<Profile>(endpoint, profile),
+    onMutate: () => currentSessionGeneration(),
+    onSuccess: (profile, _variables, generation) => {
+      if (generation === currentSessionGeneration())
+        cache.setQueryData(['starter', endpoint], profile);
+    },
+  });
 
   return (
     <section className="capability-card">
@@ -24,12 +33,10 @@ export function WorkspaceProfile() {
           onSubmit={(event) => {
             event.preventDefault();
             const form = new FormData(event.currentTarget);
-            void save
-              .run({
-                displayName: String(form.get('displayName') ?? ''),
-                interests: form.getAll('interests').map(String),
-              })
-              .catch(() => {});
+            save.mutate({
+              displayName: String(form.get('displayName') ?? ''),
+              interests: form.getAll('interests').map(String),
+            });
           }}
         >
           <label className="catalog-search">
@@ -50,15 +57,13 @@ export function WorkspaceProfile() {
               </label>
             ))}
           </fieldset>
-          <Button type="submit" disabled={save.state.status === 'pending'}>
+          <Button type="submit" disabled={save.isPending}>
             Save profile
           </Button>
-          {save.state.status === 'success' && <p role="status">Workspace profile saved.</p>}
-          {save.state.status === 'error' && (
+          {save.isSuccess && <p role="status">Workspace profile saved.</p>}
+          {save.isError && (
             <p role="alert">
-              {save.state.error instanceof Error
-                ? save.state.error.message
-                : 'Could not save the profile.'}
+              {save.error instanceof Error ? save.error.message : 'Could not save the profile.'}
             </p>
           )}
         </form>

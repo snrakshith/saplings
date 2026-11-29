@@ -1,5 +1,5 @@
 import { createPrivateKey, createPublicKey } from 'node:crypto';
-import { DrizzleStore } from '@saplings/adapter-drizzle';
+import { DrizzleStore } from '@saplings/adapters/database/drizzle';
 import { createSapling, defineSaplingConfig, EnvelopeCrypto } from '@saplings/sdk';
 import { drizzle } from 'drizzle-orm/node-postgres';
 import { Pool } from 'pg';

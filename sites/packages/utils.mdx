@@ -27,3 +27,21 @@ console.log(nanoid());
 - Keep server-only helpers in Node.js entry points. Use `@saplings/hooks` for the React hooks library.
 
 Read the [integration guide](https://github.com/snrakshith/saplings/blob/main/docs/UTILITIES_CATALOG.md) for configuration and operational details.
+
+## JSON HTTP client
+
+`createJsonClient` provides a small browser-compatible client with structured HTTP errors, a bounded timeout, and caller cancellation. Applications still own authentication, CSRF policy, validation and retry decisions.
+
+```ts
+import { createJsonClient, HttpRequestError } from '@saplings/utils/http';
+
+const request = createJsonClient({ baseUrl: 'https://api.example.com', timeoutMs: 10000 });
+try {
+  const projects = await request<{ id: string }[]>('/projects');
+  console.log(projects);
+} catch (error) {
+  if (error instanceof HttpRequestError) console.error(error.status);
+}
+```
+
+Only root-relative paths are accepted. A caller's `AbortSignal` and the timeout both cancel the request. Responses with status 204 or 205 return `undefined`.

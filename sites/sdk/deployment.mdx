@@ -5,7 +5,7 @@ description: 'Prepare persistence, worker processes, and readiness verification.
 
 ## Set up persistence and provider access
 
-Use the [Drizzle adapter](/packages/adapter-drizzle) or implement a durable SDK store. Apply migrations with a dedicated role and run the app with a restricted role. Run tenant isolation tests through the runtime role with data in two separate tenants.
+Use the [Drizzle adapter](/packages/adapters) or implement a durable SDK store. Apply migrations with a dedicated role and run the app with a restricted role. Run tenant isolation tests through the runtime role with data in two separate tenants.
 
 Use a shared limiter or broker for multiple replicas when your security and realtime setup needs one. Configure provider credentials through your runtime's secret store. Verify payment, notification, and storage error handling against the providers you enable.
 

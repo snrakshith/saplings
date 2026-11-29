@@ -156,3 +156,78 @@ test('SDK and quality diagnostics exports reuse the shared implementations', () 
     diagnostics.close();
   }
 });
+
+test('HTTP instrumentation records bounded route metrics once and never logs the request URL', async () => {
+  const { createServer } = await import('node:http');
+  const { createHttpInstrumentation } = await import('../dist/index.js');
+  const observations = [],
+    logs = [],
+    spans = [];
+  const span = {
+    isRecording: () => false,
+    spanContext: () => ({ traceId: '0'.repeat(32) }),
+    updateName(name) {
+      this.name = name;
+    },
+    setAttributes(attributes) {
+      this.attributes = attributes;
+    },
+    setStatus() {},
+    end() {
+      this.ended = true;
+      spans.push(this);
+    },
+  };
+  const telemetry = {
+    tracer: {
+      startActiveSpan(_name, _options, fn) {
+        return fn(span);
+      },
+    },
+    meter: {
+      createHistogram: () => ({ record: (value, attrs) => observations.push({ value, attrs }) }),
+      createCounter: () => ({ add() {} }),
+    },
+    log: async (entry) => logs.push(entry),
+  };
+  const instrument = createHttpInstrumentation({ telemetry, route: () => '/users/:id' });
+  const server = createServer((req, res) =>
+    instrument(req, res, () => {
+      res.statusCode = 201;
+      res.end('ok');
+    }),
+  );
+  await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve));
+  try {
+    const result = await fetch(
+      `http://127.0.0.1:${server.address().port}/users/sensitive?token=secret`,
+    );
+    assert.equal(result.status, 201);
+    await result.text();
+    assert.equal(observations.length, 1);
+    assert.equal(observations[0].attrs['http.route'], '/users/:id');
+    assert.equal(spans.length, 1);
+    assert.ok(spans[0].ended);
+    assert.equal(JSON.stringify(logs).includes('secret'), false);
+    assert.equal(JSON.stringify(logs).includes('sensitive'), false);
+  } finally {
+    await new Promise((resolve) => server.close(resolve));
+  }
+});
+
+test('request context isolates parallel asynchronous operations', async () => {
+  const { createRequestContext } = await import('../dist/index.js');
+  const requestContext = createRequestContext();
+  const [first, second] = await Promise.all([
+    requestContext.run({ requestId: 'a' }, async () => {
+      await new Promise((resolve) => setTimeout(resolve, 5));
+      return requestContext.get()?.requestId;
+    }),
+    requestContext.run({ requestId: 'b' }, async () => {
+      await Promise.resolve();
+      return requestContext.get()?.requestId;
+    }),
+  ]);
+  assert.deepEqual([first, second], ['a', 'b']);
+  assert.equal(requestContext.get(), undefined);
+});
