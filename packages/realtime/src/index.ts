@@ -476,6 +476,11 @@ export class RealtimeHub {
       if (heartbeat) clearInterval(heartbeat);
       if (!res.writableEnded) res.end();
     };
+    const send = (frame: string) => {
+      if (res.writableEnded || res.destroyed) return;
+      res.write(frame);
+      if (res.writableLength > 1024 * 1024) void session?.close();
+    };
     try {
       const principal = await this.authenticate(req);
       if (res.destroyed) return;
@@ -488,8 +493,7 @@ export class RealtimeHub {
             pending.push(event);
             return;
           }
-          if (!res.write(`id: ${event.id}\nevent: message\ndata: ${JSON.stringify(event)}\n\n`))
-            void session?.close();
+          send(`id: ${event.id}\nevent: message\ndata: ${JSON.stringify(event)}\n\n`);
         },
         stop,
       );
@@ -512,15 +516,11 @@ export class RealtimeHub {
       res.flushHeaders();
       started = true;
       res.write(': connected\n\n');
-      for (const e of pending)
-        if (!res.write(`id: ${e.id}\nevent: message\ndata: ${JSON.stringify(e)}\n\n`)) {
-          await session.close();
-          break;
-        }
+      for (const e of pending) send(`id: ${e.id}\nevent: message\ndata: ${JSON.stringify(e)}\n\n`);
       pending = [];
       if (!res.writableEnded) {
         heartbeat = setInterval(() => {
-          if (!res.write(': heartbeat\n\n')) void session?.close();
+          send(': heartbeat\n\n');
         }, this.settings.heartbeatMs);
         heartbeat.unref();
       }

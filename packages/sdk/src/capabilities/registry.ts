@@ -337,7 +337,14 @@ export class SaasServicesRegistry {
             deviceId: text(i.deviceId),
             status: 'pending',
           }),
-        revoke: (c, i) => update(s, c, 'trusted-devices', i.id, { status: 'revoked' }),
+        revoke: (c, i) =>
+          atomic(s, c.tenantId, async (tx) => {
+            const id = text(i.id);
+            const device = await tx.get<{ userId: string }>(c.tenantId, 'trusted-devices', id);
+            if (!device) return fail('Resource not found', 'NOT_FOUND', 404);
+            if (device.userId !== c.actorId) await sdk.access.require(c, 'devices:manage');
+            return update(tx, c, 'trusted-devices', id, { status: 'revoked' });
+          }),
       },
       'hybrid',
       'Device records only; hardware attestation requires provider.',
@@ -1146,7 +1153,12 @@ export class SaasServicesRegistry {
     });
     crud(175, 'resource-shares', required('resourceId', 'granteeId'));
     crud(176, 'contacts', required('name'));
-    bind(177, { list: (c) => a.directory(c) });
+    bind(177, {
+      list: async (c) => {
+        await sdk.access.require(c, 'users:read');
+        return a.directory(c);
+      },
+    });
     bind(178, {
       create: (c, i) => this.businessWorkflows.ticket(c, 'create', i),
       update: (c, i) => this.businessWorkflows.ticket(c, 'update', i),
