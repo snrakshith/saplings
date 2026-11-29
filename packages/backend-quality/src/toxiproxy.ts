@@ -1,3 +1,4 @@
+import { resolveTarget } from './core/target.js';
 import {
   assertTargetAllowed,
   result,
@@ -44,7 +45,7 @@ export async function runToxiproxy(ctx: RunContext): Promise<SuiteResult> {
     created = true;
     const now = Date.now();
     const check = await fetch(
-      new URL(options.probePath ?? cfg.healthPath ?? '/health', cfg.baseUrl),
+      resolveTarget(cfg.baseUrl, options.probePath ?? cfg.healthPath ?? '/health'),
       { redirect: 'error', signal: AbortSignal.timeout(15000) },
     ).catch(() => null);
     const elapsed = Date.now() - now;

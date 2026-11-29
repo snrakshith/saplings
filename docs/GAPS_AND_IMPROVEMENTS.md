@@ -14,6 +14,40 @@ skipped. All 24 published packages installed in a clean consumer. For 23
 packages, public Node entry points or CLI smoke checks passed. Murph AppUI still
 needs a supported native device or emulator run.
 
+
+## 29 November production-readiness review: implementation register
+
+This register records the review's current engineering status. Implemented code is not
+production validation. Findings not listed as implemented or partial remain open;
+previous release notes below are historical and do not supersede this register.
+
+| Finding | Status and remaining work |
+| --- | --- |
+| P0-1 required MFA | Implemented; validate supported flow semantics with the OIDC test suite. |
+| P0-2 MFA guesses and enrollment | Partial: transactional in-flight reservations limit parallel guesses, wrong OTPs are counted, and Starter wires encrypted TOTP storage. Validate distributed concurrency against PostgreSQL, key rotation, and authenticator compatibility. |
+| P0-3 trusted proxy client IP | Implemented for Harbor; validate actual ingress CIDRs and spoofing behavior. |
+| P0-4 PostgreSQL serialization | Partial: read-only operations bypass the advisory lock; writes remain serialized. Audit read-modify-write callers, run the new PostgreSQL concurrency test and representative load tests. |
+| P0-5 Starter authorization | Implemented for provider routes; audit all routes and roles. |
+| P0-6 Miner anonymous writes | Partial: shared IP and visitor rate limits and a tenant daily cap are present; worker already schedules retention. Configure trusted ingress IPs, test distributed limits and retention in deployment, and make quota policy configurable. |
+| P0-7 SDK directory/devices | Implemented for the reported actions; complete the action-wide authorization audit. |
+| P0-8 probes and shutdown | Partial: provider diagnostics, draining, worker manifest and probes are present. Validate a rolling deployment and PDBs for each deployment topology. |
+| P0-9 SSE backpressure | Implemented; exercise slow consumers and replay under load. |
+| P0-10 email ReDoS | Implemented for native validation; audit other regular expressions and root-export semantics. |
+| P1-1 idempotency | Open: establish safe claim recovery and reconciliation. Automatically releasing or expiring a claim after an ambiguous side effect can duplicate payments or other effects. |
+| P1-2, P1-3 Harbor breaker/cache | Partial: upstream selection failure releases its half-open slot and cache respects response restrictions. Verify concurrent breaker completions and cache semantics. |
+| P1-4, P1-5 Kingsman account lockout/audience | Open: account-wide lockout can be abused; design trusted client-IP and account step-up policy. Migrate hard-coded audiences with an explicit compatibility plan. |
+| P1-6 error logging | Partial: structured bounded Error values supported; review redaction and Starter correlation IDs. |
+| P1-7 Miner bucketing | Open: canonical identities and sticky assignment migration need implementation and tests. |
+| P1-8 realtime polling | Open: optimize reauthorization and topic lifecycle without weakening revocation or silently losing journal history. |
+| P1-9 backups | Partial: libpq credentials avoid command-line passwords, forced-RLS role is checked, and restore validates rows. Exercise on disposable and staging databases and review target identity controls. |
+| P1-10 deployment | Partial: worker and health fixes added; PostgreSQL TLS, online migrations, non-root web image, metrics protection, other manifests and frontend error boundary remain open. |
+| P1-11 k6 thresholds | Open: verify actual k6 summary format and correct if necessary. |
+| P1-12 quality targets | Partial: backend workload URLs are origin constrained; audit remaining runners, redirects and process termination. |
+| P1 smaller items | Partial: config reads coalesce and inactive-realm code exchange is blocked. Console discovery failures and bounded memoization are addressed. Realtime lifecycle, signing-key rotation, TOTP standardization and Defender body scoring remain open. |
+| P2 engineering process | Open: real lint gate, measured coverage floors, CI restructuring, action pinning, trusted npm publishing, build graph, test organization and repo hygiene need implementation and verification. Registry trust and environment protection also require external configuration. |
+| P3 design | Open: signed Harbor assertions and credential-store consolidation require implementations, migration and security review. OIDC conformance, independent audit and WAF configuration require external systems and evidence. |
+
+
 ## SDK findings
 
 - Direct resource mutations and durable job admission now check tenant state
@@ -56,7 +90,7 @@ runbook](RELEASE_VALIDATION.md) for exact-candidate evidence and approval.
 
 # v0.17.0 consolidation open gaps
 
-- **P0:** Real Vitest runtime and V8 coverage not executed due missing installed dependencies; full release regressions cannot be asserted. Registry access/lockfile remain a blocker.
+- **Historical P0:** Earlier offline v0.17 assessment lacked Vitest runtime and coverage. Current exact-candidate CI coverage and release evidence still need verification.
 - **P0:** Kingsman's scrypt legacy account engine remains separate from Argon2id realm credential storage. Identity migration, verification, session revocation and role compatibility need approved strategy and live proof.
 - **P0:** Harbor forward-principal headers are not signed. Require secure upstream channels and strict trust boundary or signed assertions before relying on identity headers; gateway auth does not replace SDK resource authorization.
 - **P0:** Live OIDC conformance, SAML/social federation, hardware device attestation and Bot/WAF/DDoS integration remain unimplemented or configuration-only.

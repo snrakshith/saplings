@@ -217,7 +217,12 @@ export class StringSchema<In = string> extends Schema<string, In> {
     return this.min(1);
   }
   email() {
-    return this.check((s) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(s), 'Invalid email');
+    return this.check((s) => {
+      if (s.length > 254 || /\s/.test(s)) return false;
+      const at = s.indexOf('@');
+      if (at < 1 || at !== s.lastIndexOf('@')) return false;
+      return s.slice(at + 2, -1).includes('.');
+    }, 'Invalid email');
   }
   url() {
     return this.check((s) => {

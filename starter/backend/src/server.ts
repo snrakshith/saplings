@@ -55,6 +55,7 @@ async function main(telemetry: StarterTelemetry) {
       scope: { ...starterScope, environment: settings.environment },
       origin: settings.origin,
       reviewPolicy: 'distinct-reviewer',
+      rateState: runtime.providers.rateState,
     });
     const issuerPath = new URL(runtime.identity.issuer).pathname;
     const oidc = createIdentityHttpHandler(runtime.identity, {
@@ -108,6 +109,19 @@ async function main(telemetry: StarterTelemetry) {
     const result = await (await sdk()).readiness();
     res.status(result.status === 'ready' ? 200 : 503).json(result);
   });
+  app.get('/ready/dependencies', async (_req, res) => {
+    const results = await Promise.all(
+      Object.entries(runtime?.providers.diagnostics ?? {}).map(async ([name, check]) => {
+        try {
+          await check();
+          return [name, 'ok'];
+        } catch {
+          return [name, 'degraded'];
+        }
+      }),
+    );
+    res.json(Object.fromEntries(results));
+  });
   app.get('/metrics', (_req, res) => {
     const stats = diagnostics.snapshot();
     res
@@ -160,9 +174,15 @@ async function main(telemetry: StarterTelemetry) {
   async function shutdown(code: number) {
     if (closing) return;
     closing = true;
-    const timeout = setTimeout(() => process.exit(1), 12000).unref();
+    const drainMs = profile === 'local' ? 0 : Number(process.env.SHUTDOWN_DRAIN_MS ?? 10000);
+    const safeDrainMs =
+      Number.isFinite(drainMs) && drainMs >= 0 && drainMs <= 30000 ? drainMs : 10000;
+    const timeout = setTimeout(() => process.exit(1), safeDrainMs + 15000).unref();
     try {
-      await new Promise<void>((resolve) => server.close(() => resolve()));
+      await new Promise((resolve) => setTimeout(resolve, safeDrainMs));
+      const closed = new Promise<void>((resolve) => server.close(() => resolve()));
+      server.closeIdleConnections();
+      await closed;
       if (runtime) {
         const gateway = await catalogGateway?.catch(() => undefined);
         await gateway?.close();

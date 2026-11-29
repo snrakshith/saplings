@@ -5,7 +5,11 @@ import type { ConsoleStore } from '../store.js';
 export function projectRoutes(store: ConsoleStore, discoverSample?: () => Promise<void>) {
   const router = Router();
   router.get('/projects', async (_req, res) => {
-    await discoverSample?.();
+    try {
+      await discoverSample?.();
+    } catch {
+      console.warn('Starter discovery failed; returning cached projects.');
+    }
     res.json(store.projects());
   });
   router.post('/projects', (req, res) => {

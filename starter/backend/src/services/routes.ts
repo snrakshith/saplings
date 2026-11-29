@@ -2,7 +2,8 @@ import { randomBytes } from 'node:crypto';
 import { ConfigError, type ReviewPolicy, type Scope } from '@saplings/remote-config';
 import { MinerError } from '@saplings/miner';
 import { IdentityError } from '@saplings/kingsman';
-import { SaplingError } from '@saplings/sdk';
+import { SaplingError, StoreRateState, type Store } from '@saplings/sdk';
+import type { RateState } from '@saplings/security';
 import { Router, type ErrorRequestHandler } from 'express';
 
 import { HttpError } from '@saplings/middleware';
@@ -41,8 +42,9 @@ export function serviceRoutes(options: {
   scope: Scope;
   origin?: URL;
   reviewPolicy?: ReviewPolicy;
+  rateState: RateState;
 }): { router: Router; auth: ReturnType<typeof createServiceAuth> } {
-  const { store, login, secret, scope, origin, reviewPolicy } = options;
+  const { store, login, secret, scope, origin, reviewPolicy, rateState } = options;
   const router = Router();
   const auth = createServiceAuth(login, secret, Boolean(origin));
   const services = createServices(store, { reviewPolicy });
@@ -96,7 +98,7 @@ export function serviceRoutes(options: {
       res.json(await auth.operatorToken(req));
     });
   router.use(configRoutes(services, auth, scope, publicTenantId));
-  router.use(minerRoutes(services, auth, scope));
+  router.use(minerRoutes(services, auth, scope, rateState));
   return { router, auth };
 }
 
@@ -136,7 +138,7 @@ export const serviceErrors: ErrorRequestHandler = (error, _req, res, next) => {
   res.status(500).json({ error: 'Could not complete the service request.' });
 };
 
-export function localServices(store: ServiceStore): {
+export function localServices(store: ServiceStore & Store): {
   router: Router;
   auth: ReturnType<typeof createServiceAuth>;
   credentials: ReturnType<typeof createLocalLogin>['credentials'];
@@ -151,6 +153,7 @@ export function localServices(store: ServiceStore): {
     secret: randomBytes(32).toString('hex'),
     scope: starterScope,
     reviewPolicy: policy as ReviewPolicy | undefined,
+    rateState: new StoreRateState(store),
   });
   return { ...routes, credentials };
 }

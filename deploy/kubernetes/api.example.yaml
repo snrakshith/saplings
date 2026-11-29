@@ -12,6 +12,8 @@ spec:
     metadata:
       labels: { app: sapling-api }
     spec:
+      terminationGracePeriodSeconds: 40
+      automountServiceAccountToken: false
       securityContext:
         { runAsNonRoot: true, runAsUser: 1000, seccompProfile: { type: RuntimeDefault } }
       containers:
@@ -26,8 +28,22 @@ spec:
           resources:
             requests: { cpu: 100m, memory: 128Mi }
             limits: { cpu: '1', memory: 512Mi }
-          readinessProbe: { httpGet: { path: /ready, port: 3000 }, periodSeconds: 10 }
-          livenessProbe: { httpGet: { path: /health, port: 3000 }, periodSeconds: 20 }
+          readinessProbe:
+            {
+              httpGet: { path: /ready, port: 3000 },
+              periodSeconds: 10,
+              timeoutSeconds: 5,
+              failureThreshold: 3,
+            }
+          livenessProbe:
+            {
+              httpGet: { path: /health, port: 3000 },
+              periodSeconds: 20,
+              timeoutSeconds: 3,
+              failureThreshold: 3,
+            }
+          startupProbe:
+            { httpGet: { path: /health, port: 3000 }, periodSeconds: 5, failureThreshold: 24 }
       volumes:
         - { name: signing, secret: { secretName: saplings-starter-signing } }
 ---
@@ -37,3 +53,43 @@ metadata: { name: sapling-api }
 spec:
   selector: { app: sapling-api }
   ports: [{ port: 80, targetPort: 3000 }]
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata: { name: sapling-worker }
+spec:
+  replicas: 1
+  selector: { matchLabels: { app: sapling-worker } }
+  template:
+    metadata: { labels: { app: sapling-worker } }
+    spec:
+      terminationGracePeriodSeconds: 40
+      automountServiceAccountToken: false
+      securityContext:
+        { runAsNonRoot: true, runAsUser: 1000, seccompProfile: { type: RuntimeDefault } }
+      containers:
+        - name: worker
+          image: example.invalid/saplings-starter-api:replace-me
+          command: ['node', 'dist/worker.js']
+          env:
+            - { name: SAPLINGS_SIGNING_KEY_FILE, value: /run/starter/signing-key.pem }
+          envFrom: [{ secretRef: { name: saplings-starter-env } }]
+          volumeMounts: [{ name: signing, mountPath: /run/starter, readOnly: true }]
+          securityContext:
+            {
+              allowPrivilegeEscalation: false,
+              readOnlyRootFilesystem: true,
+              capabilities: { drop: [ALL] },
+            }
+          resources:
+            requests: { cpu: 50m, memory: 128Mi }
+            limits: { cpu: 500m, memory: 512Mi }
+      volumes:
+        - { name: signing, secret: { secretName: saplings-starter-signing } }
+---
+apiVersion: policy/v1
+kind: PodDisruptionBudget
+metadata: { name: sapling-api }
+spec:
+  minAvailable: 1
+  selector: { matchLabels: { app: sapling-api } }

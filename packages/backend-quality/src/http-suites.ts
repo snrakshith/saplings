@@ -1,3 +1,4 @@
+import { resolveTarget } from './core/target.js';
 import {
   execFileSafe,
   runExternal,
@@ -48,7 +49,7 @@ export async function runObservability(ctx: RunContext): Promise<SuiteResult> {
     ['metrics', cfg.metricsPath ?? '/metrics'],
   ] as const) {
     const begin = Date.now();
-    const res = await get(new URL(route, cfg.baseUrl).href);
+    const res = await get(resolveTarget(cfg.baseUrl, route).href);
     measured[`${name}.responseMs`] = Date.now() - begin;
     const text = await res.text();
     checks.push({
@@ -88,7 +89,7 @@ export async function runConcurrency(ctx: RunContext): Promise<SuiteResult> {
   const headers: Record<string, string> = { 'Content-Type': 'application/json' };
   if (scenario.idempotencyHeader) headers[scenario.idempotencyHeader] = key;
   const requests = Array.from({ length: count }, () =>
-    get(new URL(scenario.path, cfg.baseUrl).href, {
+    get(resolveTarget(cfg.baseUrl, scenario.path).href, {
       method: scenario.method ?? 'POST',
       headers,
       body: JSON.stringify(scenario.body ?? {}),

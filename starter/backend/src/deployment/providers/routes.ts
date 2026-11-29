@@ -25,7 +25,13 @@ export function providerRoutes(
       !principal.permissions.includes('starter:jobs')
     )
       throw new RequestError('Starter membership required.', 403);
-    return { tenantId: principal.tenantId, actorId: principal.userId, permissions };
+    if (permissions.some((permission) => !principal.permissions.includes(permission)))
+      throw new RequestError('You do not have access to this action.', 403);
+    return {
+      tenantId: principal.tenantId,
+      actorId: principal.userId,
+      permissions: principal.permissions,
+    };
   }
   async function account(ctx: ActorContext) {
     const user = await runtime.identity.store.get<RealmUser>(

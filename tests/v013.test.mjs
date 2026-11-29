@@ -622,3 +622,73 @@ test('gateway active healthchecks exclude failed upstream targets; no global ret
     await g.close();
   }
 });
+
+test('production TOTP requires encrypted storage and verifies sealed secrets', async () => {
+  const cipher = {
+    encrypt: async (userId, secret) => Buffer.from(`${userId}:${secret}`).toString('base64url'),
+    decrypt: async (userId, sealed) => {
+      const decoded = Buffer.from(sealed, 'base64url').toString();
+      assert.ok(decoded.startsWith(`${userId}:`));
+      return decoded.slice(userId.length + 1);
+    },
+  };
+  const idp = new IdentityPlatform(rc(), { ...deps(), totpCipher: cipher });
+  const user = await register(idp);
+  const row = await idp.store.get(idp.realm, 'users', user.id);
+  await idp.store.put(idp.realm, 'users', { ...row, roles: ['admin'] });
+  idp.config.metadata.environment = 'production';
+  const secret = randomBytes(20).toString('base64url');
+  await idp.configureTotp(user.id, secret);
+  const stored = await idp.store.get(idp.realm, 'mfa-totp', user.id);
+  assert.equal(stored.secret, undefined);
+  assert.ok(stored.sealed);
+  const session = await idp.authenticatePassword({
+    login: email,
+    password,
+    otp: idp.totp(secret, Date.now()),
+  });
+  assert.equal(session.user.id, user.id);
+});
+
+test('parallel password guesses reserve bounded slots atomically', async () => {
+  const config = rc();
+  config.spec.security.bruteForce.failureFactor = 5;
+  const identity = new IdentityPlatform(config, deps());
+  await register(identity);
+  const results = await Promise.allSettled(
+    Array.from({ length: 20 }, () =>
+      identity.authenticatePassword({ login: email, password: 'wrong' }),
+    ),
+  );
+  assert.equal(
+    results.filter((r) => r.status === 'rejected' && r.reason.code === 'INVALID_CREDENTIALS')
+      .length,
+    5,
+  );
+  assert.equal(
+    results.filter((r) => r.status === 'rejected' && r.reason.code === 'ACCOUNT_LOCKED').length,
+    15,
+  );
+});
+
+test('wrong OTP guesses are limited but an MFA prompt is not counted', async () => {
+  const config = rc();
+  config.spec.security.bruteForce.failureFactor = 3;
+  const identity = new IdentityPlatform(config, deps());
+  const user = await register(identity);
+  const row = await identity.store.get(identity.realm, 'users', user.id);
+  await identity.store.put(identity.realm, 'users', { ...row, roles: ['admin'] });
+  await identity.configureTotp(user.id, randomBytes(20).toString('base64url'));
+  for (let i = 0; i < 4; i++)
+    await assert.rejects(identity.authenticatePassword({ login: email, password }), {
+      code: 'MFA_REQUIRED',
+    });
+  for (let i = 0; i < 3; i++)
+    await assert.rejects(
+      identity.authenticatePassword({ login: email, password, otp: 'not-a-valid-code' }),
+      { code: 'MFA_REQUIRED' },
+    );
+  await assert.rejects(identity.authenticatePassword({ login: email, password }), {
+    code: 'ACCOUNT_LOCKED',
+  });
+});

@@ -169,6 +169,10 @@ export interface RealmKeyPair {
 export interface IdentityDependencies {
   store?: IdentityStore;
   passwordHasher?: RealmPasswordHasher;
+  totpCipher?: {
+    encrypt(userId: string, secret: string): Promise<string>;
+    decrypt(userId: string, sealed: string): Promise<string>;
+  };
   signingKey?: RealmKeyPair;
   resolveSecret?: (ref: string) => Promise<string>;
   sendAction?: (event: {

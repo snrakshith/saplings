@@ -1,6 +1,6 @@
 import { createPrivateKey, createPublicKey } from 'node:crypto';
 import { DrizzleStore } from '@saplings/adapter-drizzle';
-import { createSapling, defineSaplingConfig } from '@saplings/sdk';
+import { createSapling, defineSaplingConfig, EnvelopeCrypto } from '@saplings/sdk';
 import { drizzle } from 'drizzle-orm/node-postgres';
 import { Pool } from 'pg';
 
@@ -25,6 +25,24 @@ export async function openDurableRuntime(settings: DurableSettings, telemetry?: 
     await store.health();
     const external = await openStarterProviders(settings, store);
     providers = external;
+    const totpCrypto =
+      external.encryptionKey && new EnvelopeCrypto(external.encryptionKey, 'starter-totp-v1');
+    const totpCipher = totpCrypto && {
+      async encrypt(userId: string, secret: string) {
+        return JSON.stringify(
+          totpCrypto.encrypt(
+            { tenantId: realm.config.metadata.name + ':' + userId, actorId: userId },
+            secret,
+          ),
+        );
+      },
+      async decrypt(userId: string, sealed: string) {
+        return totpCrypto.decrypt(
+          { tenantId: realm.config.metadata.name + ':' + userId, actorId: userId },
+          JSON.parse(sealed),
+        );
+      },
+    };
     const workerActor = { tenantId: tenant.id, actorId: 'starter-worker' };
     let login: ReturnType<typeof durableLogin>;
     const sdk = createSapling(
@@ -59,7 +77,10 @@ export async function openDurableRuntime(settings: DurableSettings, telemetry?: 
           encryptionKey: external.encryptionKey,
         },
         platforms: {
-          kingsman: { config: realm.config, dependencies: { passwordHasher, signingKey } },
+          kingsman: {
+            config: realm.config,
+            dependencies: { passwordHasher, signingKey, totpCipher },
+          },
         },
       }),
     );

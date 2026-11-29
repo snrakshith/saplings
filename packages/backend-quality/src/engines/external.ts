@@ -1,3 +1,4 @@
+import { resolveTarget } from '../core/target.js';
 import { fileURLToPath } from 'node:url';
 import { createRequire } from 'node:module';
 import { mkdtemp, readFile, rm, stat } from 'node:fs/promises';
@@ -15,7 +16,7 @@ export async function external(
 ): Promise<{ failures: string[]; metrics?: Metrics }> {
   const target = s.target ? c.targets[s.target] : undefined;
   const probe = s.probes?.[0] ?? { path: '/health', statuses: [200] };
-  const url = target ? new URL(probe.path, target).href : '';
+  const url = target ? resolveTarget(target, probe.path).href : '';
   const ms =
     s.timeoutMs ??
     Math.min(
