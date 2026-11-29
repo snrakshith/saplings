@@ -389,16 +389,24 @@ export class Gateway {
     };
   }
   private ip(req: IncomingMessage) {
-    const direct = req.socket.remoteAddress ?? 'unknown';
-    if (
-      this.deps.trustProxy &&
-      this.deps.trustedProxyCidrs?.some((range) => ipAllowed(direct, range))
-    ) {
-      const f = req.headers['x-forwarded-for'];
-      const first = typeof f === 'string' ? f.split(',')[0].trim() : '';
-      if (isIP(first)) return first;
+    const normalize = (value: string) => value.trim().replace(/^::ffff:/, '');
+    const direct = normalize(req.socket.remoteAddress ?? 'unknown');
+    const trusted = (address: string) =>
+      Boolean(
+        this.deps.trustProxy &&
+        this.deps.trustedProxyCidrs?.some((range) => ipAllowed(address, range)),
+      );
+    if (!trusted(direct)) return direct;
+    const forwarded = req.headers['x-forwarded-for'];
+    if (!forwarded) return direct;
+    const hops = (Array.isArray(forwarded) ? forwarded.join(',') : forwarded)
+      .split(',')
+      .map(normalize);
+    for (let index = hops.length - 1; index >= 0; index--) {
+      if (!isIP(hops[index])) return direct;
+      if (!trusted(hops[index])) return hops[index];
     }
-    return direct.replace(/^::ffff:/, '');
+    return hops[0] || direct;
   }
   private async readBody(req: IncomingMessage, max: number) {
     const declared = Number(req.headers['content-length'] ?? 0);

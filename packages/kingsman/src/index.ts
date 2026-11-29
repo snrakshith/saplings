@@ -466,15 +466,18 @@ export class IdentityPlatform {
     return String((result.readUInt32BE(offset) & 0x7fffffff) % 10 ** digits).padStart(digits, '0');
   }
   private async verifyTotp(user: RealmUser, otp?: string) {
-    const requiredRole = this.config.spec.authenticationFlows
-      ?.flatMap((f) => f.steps)
-      .find(
-        (s) =>
-          s.authenticator === 'otp-form' &&
-          s.requirement === 'conditional' &&
-          s.condition?.type === 'user-role',
-      )?.condition?.role;
-    if (!requiredRole || !this.effectiveRoles(user).includes(String(requiredRole))) return;
+    const roles = this.effectiveRoles(user);
+    const required = this.config.spec.authenticationFlows?.some((flow) =>
+      flow.steps.some(
+        (step) =>
+          step.authenticator === 'otp-form' &&
+          (step.requirement === 'required' ||
+            (step.requirement === 'conditional' &&
+              step.condition?.type === 'user-role' &&
+              roles.includes(String(step.condition.role)))),
+      ),
+    );
+    if (!required) return;
     const p = this.config.spec.security.otpPolicy,
       digits = p?.digits ?? 6,
       lookAhead = p?.lookAhead ?? 1,
