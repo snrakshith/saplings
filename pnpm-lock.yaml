@@ -282,17 +282,11 @@ importers:
         specifier: ^8.0.0
         version: 8.23.1
 
-  packages/adapter-redis:
-    dependencies:
-      redis:
-        specifier: '>=5 <6'
-        version: 5.12.4(@opentelemetry/api@1.10.0)
-
-  packages/adapter-sentry:
-    dependencies:
-      '@sentry/core':
-        specifier: '>=9 <12'
-        version: 11.20.0
+  packages/adapters:
+    devDependencies:
+      '@types/node':
+        specifier: ^26.0.0
+        version: 26.6.6
 
   packages/backend-quality:
     dependencies:
@@ -2254,14 +2248,6 @@ packages:
     resolution: {integrity: sha512-XY9DYHO5UxxVR8G6AErXDlccQmDpvGTLgKHFpvkgsyjwG/PrQuInRjQQfpEzBRuT+bhBtwfS8yDe9sPhVcq/9A==}
     cpu: [x64]
     os: [win32]
-
-  '@sentry/conventions@0.36.0':
-    resolution: {integrity: sha512-FedIjtJSiTZa3VARAds2ok7Q9Xt2LjrZJ1SeaxMvGhRgMw4V+eOaECGa/JbJWe30tw6yehE1W7T4HmgK5XJRTQ==}
-    engines: {node: '>=14'}
-
-  '@sentry/core@11.20.0':
-    resolution: {integrity: sha512-ay0RpDFVsFzaRBeX8mGDygWkaNVoQbepz+pYu7t3aBP/E6+wFsQnP56bQjAonlHfPR/5zvgYCKUphLznnFiY+Q==}
-    engines: {node: '>=20.19.0 <22.0.0 || >=22.12.0 <23.0.0 || >=23.2.0'}
 
   '@sinclair/typebox@0.27.12':
     resolution: {integrity: sha512-hhyNJ+nbR6ZR7pToHvllEFun9TL0sbL+tk/ON75lo+Xas054uez98qRbsuNt7MBCyZKK4+8Yli/OAGZhmfBZ/g==}
@@ -6337,12 +6323,6 @@ snapshots:
 
   '@rollup/rollup-win32-x64-msvc@4.68.7':
     optional: true
-
-  '@sentry/conventions@0.36.0': {}
-
-  '@sentry/core@11.20.0':
-    dependencies:
-      '@sentry/conventions': 0.36.0
 
   '@sinclair/typebox@0.27.12': {}
 

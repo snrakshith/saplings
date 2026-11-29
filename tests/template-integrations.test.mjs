@@ -6,7 +6,7 @@ vi.mock('../packages/quality-browser-runtime/node_modules/web-vitals', () => ({
   onLCP() {},
 }));
 import { createJsonClient, HttpRequestError } from '../packages/utils/dist/http.js';
-import { createSentryReporter } from '../packages/adapter-sentry/dist/index.js';
+import { createSentryReporter } from '../packages/adapters/dist/observability/sentry.js';
 
 test('JSON client preserves response semantics and rejects off-origin paths', async () => {
   let target;
@@ -121,7 +121,7 @@ test('starter consent refresh cannot override a newer consent decision', async (
 });
 
 test('Redis cache shares JSON entries with bounded TTL and supports invalidation', async () => {
-  const { RedisCache } = await import('../packages/adapter-redis/dist/index.js');
+  const { RedisCache } = await import('../packages/adapters/dist/cache/redis.js');
   const entries = new Map();
   const redis = {
     async get(key) {

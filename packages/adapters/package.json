@@ -1,0 +1,60 @@
+{
+  "name": "@saplings/adapters",
+  "version": "0.1.0",
+  "description": "Optional external observability, cache, analytics and queue integrations",
+  "type": "module",
+  "sideEffects": false,
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "files": [
+    "dist",
+    "README.md",
+    "LICENSE"
+  ],
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    },
+    "./analytics/mixpanel": {
+      "types": "./dist/analytics/mixpanel.d.ts",
+      "default": "./dist/analytics/mixpanel.js"
+    },
+    "./analytics/posthog": {
+      "types": "./dist/analytics/posthog.d.ts",
+      "default": "./dist/analytics/posthog.js"
+    },
+    "./queues/bullmq": {
+      "types": "./dist/queues/bullmq.d.ts",
+      "default": "./dist/queues/bullmq.js"
+    },
+    "./queues/rabbitmq": {
+      "types": "./dist/queues/rabbitmq.d.ts",
+      "default": "./dist/queues/rabbitmq.js"
+    },
+    "./cache/redis": {
+      "types": "./dist/cache/redis.d.ts",
+      "default": "./dist/cache/redis.js"
+    },
+    "./observability/sentry": {
+      "types": "./dist/observability/sentry.d.ts",
+      "default": "./dist/observability/sentry.js"
+    }
+  },
+  "scripts": {
+    "build": "tsc -p ."
+  },
+  "devDependencies": {
+    "@types/node": "^26.0.0"
+  },
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/snrakshith/saplings.git",
+    "directory": "packages/adapters"
+  },
+  "publishConfig": {
+    "access": "public",
+    "registry": "https://registry.npmjs.org/"
+  }
+}

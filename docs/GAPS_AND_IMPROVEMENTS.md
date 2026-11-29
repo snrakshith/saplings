@@ -56,7 +56,8 @@ The starter uses reusable HTTP instrumentation, a shared JSON client, client-sid
 - Validate local observability and collector configurations in the deployment environment; add service-specific dashboards, alerts, SLOs, retention, protected access and recovery procedures.
 - Connect the optional Sentry reporter to an application-managed SDK with appropriate consent, scrubbing, sampling and shutdown; validate delivery.
 - Consolidate starter session state and protected-route integration with Kingsman while keeping authorization on the server; add localization and a deliberate query-cache policy where needed.
-- Evaluate a BullMQ adapter against the existing SDK worker's delivery, idempotency and tenancy semantics before introducing another queue implementation.
+- Validate the optional BullMQ and RabbitMQ adapters against live brokers, and design integration with the SDK worker’s delivery, idempotency and tenancy semantics. The adapters are independent of the SDK worker today.
+- Validate Mixpanel and PostHog against provider test projects, including consent withdrawal and disabled automatic collection. Connect them to Miner only through an application-owned, consent-aware integration; automatic forwarding and guaranteed delivery are not implemented.
 - Validate browser telemetry privacy, navigation, accessibility and failure recovery in a production-equivalent deployment.
 
 

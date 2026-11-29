@@ -36,8 +36,7 @@
           "packages/miner",
           "packages/realtime",
           "packages/security",
-          "packages/adapter-sentry",
-          "packages/adapter-redis"
+          "packages/adapters"
         ]
       },
       {
