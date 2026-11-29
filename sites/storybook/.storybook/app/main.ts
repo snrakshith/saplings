@@ -8,6 +8,21 @@ export default createConfig('app', {
     // Resolve from the private preview workspace so imports in compiled packages use the adapter.
     alias: [
       { find: /^react-native$/, replacement: require.resolve('react-native-web/dist/index.js') },
+      {
+        find: /^@react-native\/assets-registry\/registry$/,
+        replacement: require.resolve('react-native-web/dist/modules/AssetRegistry/index.js'),
+      },
+    ],
+    extensions: [
+      '.web.mjs',
+      '.mjs',
+      '.web.js',
+      '.js',
+      '.web.ts',
+      '.ts',
+      '.web.tsx',
+      '.tsx',
+      '.json',
     ],
     dedupe: ['react', 'react-dom'],
   },
