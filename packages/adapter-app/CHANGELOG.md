@@ -1,5 +1,11 @@
 # @saplings/adapter-app
 
+## 0.17.5
+
+### Patch Changes
+
+- @saplings/sdk@0.17.5
+
 ## 0.17.4
 
 ### Patch Changes

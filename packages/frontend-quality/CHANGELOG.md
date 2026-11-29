@@ -1,5 +1,12 @@
 # @saplings/frontend-quality
 
+## 0.17.3
+
+### Patch Changes
+
+- Updated dependencies [d1c9968]
+  - @saplings/quality-browser-runtime@0.18.0
+
 ## 0.17.2
 
 ### Patch Changes

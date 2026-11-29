@@ -1,5 +1,12 @@
 # @saplings/sdk
 
+## 0.17.5
+
+### Patch Changes
+
+- Updated dependencies [d1c9968]
+  - @saplings/observability@0.2.0
+
 ## 0.17.4
 
 ### Patch Changes

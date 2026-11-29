@@ -1,5 +1,11 @@
 # @saplings/utils
 
+## 0.18.0
+
+### Minor Changes
+
+- d1c9968: Consolidate AWS and Drizzle into the adapter hub. Add reusable HTTP instrumentation, a bounded JSON client, optional analytics, queue, Sentry and shared-cache adapters, and consent-gated browser diagnostics.
+
 ## 0.17.3
 
 ### Patch Changes
