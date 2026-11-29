@@ -1,5 +1,15 @@
 # @saplings/sdk
 
+## 0.17.4
+
+### Patch Changes
+
+- 98f90ee: Harden required MFA, trusted proxy identity, SDK authorization, SSE backpressure, and native email validation, login attempt limits, concurrent config reads, and memoization of failing requests.
+- Updated dependencies [98f90ee]
+  - @saplings/kingsman@0.17.3
+  - @saplings/harbor@0.17.3
+  - @saplings/realtime@0.17.3
+
 ## 0.17.3
 
 ### Patch Changes

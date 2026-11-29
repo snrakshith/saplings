@@ -1,5 +1,12 @@
 # @saplings/adapter-drizzle
 
+## 0.18.1
+
+### Patch Changes
+
+- Updated dependencies [98f90ee]
+  - @saplings/sdk@0.17.4
+
 ## 0.18.0
 
 ### Minor Changes
