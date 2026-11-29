@@ -1,5 +1,11 @@
 # @saplings/remote-config
 
+## 0.1.1
+
+### Patch Changes
+
+- 98f90ee: Harden required MFA, trusted proxy identity, SDK authorization, SSE backpressure, and native email validation, login attempt limits, concurrent config reads, and memoization of failing requests.
+
 ## 0.1.0
 
 ### Minor Changes
