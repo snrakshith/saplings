@@ -30,9 +30,32 @@ const prompts = [
   arguments: [{ name: 'goal', description: 'Application goal or review context', required: true }],
 }));
 
-export function createMcpServer(snapshot: PackageSnapshot = loadSnapshot()) {
+export interface McpOptions {
+  /** Explicitly enabled by trusted local host code, never by tool arguments. */
+  scanWorkspace?: () => Promise<unknown>;
+}
+
+export function createMcpServer(snapshot: PackageSnapshot = loadSnapshot(), options: McpOptions = {}) {
   const catalog = createCatalog(snapshot);
   const tools = createTools(catalog);
+  if (options.scanWorkspace) {
+    const scan = options.scanWorkspace;
+    let running = false;
+    tools.push({
+      name: 'scan_security',
+      description: 'Run a bounded source scan of the host-selected local workspace.',
+      inputSchema: { type: 'object', properties: {}, required: [], additionalProperties: false },
+      async run() {
+        if (running) throw new Error('Scan already running');
+        running = true;
+        try {
+          return await scan();
+        } finally {
+          running = false;
+        }
+      },
+    });
+  }
   const entries = new Map(tools.map((tool) => [tool.name, tool]));
   const packageUri = (name: string) => 'saplings://package/' + encodeURIComponent(name);
   const resources = [
@@ -98,8 +121,11 @@ export function createMcpServer(snapshot: PackageSnapshot = loadSnapshot()) {
           try {
             const args = validateArguments(params.arguments, tool.inputSchema);
             const result = await tool.run(args);
+            const output = JSON.stringify(result, null, 2);
+            if (output === undefined || Buffer.byteLength(output) > 1024 * 1024)
+              throw new Error('Tool output exceeds limit');
             return ok(replyId, {
-              content: [{ type: 'text', text: JSON.stringify(result, null, 2) }],
+              content: [{ type: 'text', text: output }],
             });
           } catch {
             return ok(replyId, {

@@ -9,11 +9,15 @@ npm install --save-dev @saplings/cli
 npx sapling mcp
 ```
 
-Configure your MCP client to execute `sapling mcp` over stdio (after installing the CLI version containing this feature). For a repository checkout, run `pnpm run build` and use `node packages/cli/dist/index.js mcp`. Stdout is reserved for JSON-RPC; diagnostics use stderr. No file writes, shell commands, deployments, or arbitrary filesystem reads are performed by built-in tools.
+Configure your MCP client to execute `sapling mcp` over stdio (after installing the CLI version containing this feature). For a repository checkout, run `pnpm run build` and use `node packages/cli/dist/index.js mcp`. Stdout is reserved for JSON-RPC; diagnostics use stderr. By default, no file writes, shell commands, deployments, or arbitrary filesystem reads are performed.
 
 ## Capabilities
 
 The server uses the real Saplings catalog and a build-time snapshot of published package manifests and README guides. Tool calls provide package discovery, capability search, examples, safe application/component/API/test/CI previews, compatibility comparison and readiness evidence guidance. Resource URIs `saplings://packages`, `saplings://package/%40saplings%2Fclient (example)` and `saplings://catalog` expose bundled reference data. Prompts guide SaaS architecture and security review. The build also embeds allowlisted Kingsman and Harbor example configuration, Helm quality runner, Kubernetes starter deployment and quality configuration files. The billing and project-analysis tools return reference contracts and evidence requirements. Examples are documentation, not certification.
+
+## Opt-in local source scanning
+
+Launch `sapling mcp --scan-root /absolute/path/to/project` to enable the real Saplings source scanner for that one host-selected project. This is stdio-only, requires a project manifest, accepts no tool-supplied paths or URLs, and returns bounded findings without source excerpts or filenames. Scan only a trusted checkout you are authorized to inspect; this is not a filesystem sandbox. Regex findings require review and do not establish security. Concurrent scan calls are rejected.
 
 ## HTTP
 
@@ -21,4 +25,4 @@ Run `sapling mcp --http` with `SAPLINGS_MCP_TOKEN` set to a random secret of at 
 
 ## Compatibility and limits
 
-Supports a bounded JSON-RPC implementation of the 2025-11-25 MCP handshake and 2025-06-18/2025-03-26 compatibility, with JSON-only Streamable HTTP and stdio. It is not the official MCP SDK; independent client conformance, the 2026-07-28 stateless revision, live client integration, arbitrary package type introspection, actual quality execution, full SaaS/infra generators and custom tool registration remain open. Review generated code before applying it. Package versions describe the source tree at build time rather than npm's live state.
+Supports a bounded JSON-RPC implementation of the 2025-11-25 MCP handshake and 2025-06-18/2025-03-26 compatibility, with JSON-only Streamable HTTP and stdio. It is not the official MCP SDK; independent client conformance, the 2026-07-28 stateless revision, live client integration, arbitrary package type introspection, actual quality engine execution (other than opt-in source scanning), full SaaS/infra generators and custom tool registration remain open. Review generated code before applying it. Package versions describe the source tree at build time rather than npm's live state.

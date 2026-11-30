@@ -117,3 +117,25 @@ test('reference generators return bundled files and no arbitrary path access', a
   );
   assert.deepEqual(JSON.parse(result.result.content[0].text).declared, ['@saplings/client']);
 });
+
+test('workspace scanning is opt-in and accepts no agent-controlled target', async () => {
+  const standard = createMcpServer().createSession(true);
+  assert.equal((await standard.dispatch(call(1, 'scan_security'))).error.code, -32602);
+  let scans = 0;
+  const local = createMcpServer(undefined, {
+    scanWorkspace: async () => ({ scannedFiles: ++scans }),
+  }).createSession(true);
+  const invalid = await local.dispatch(call(2, 'scan_security', { root: '/other' }));
+  assert.equal(invalid.result.isError, true);
+  assert.equal(scans, 0);
+  const result = await local.dispatch(call(3, 'scan_security'));
+  assert.deepEqual(JSON.parse(result.result.content[0].text), { scannedFiles: 1 });
+});
+
+test('business module preview uses server-side authorization', async () => {
+  const session = createMcpServer().createSession(true);
+  const result = await session.dispatch(call(1, 'generate_module', { name: 'projects' }));
+  const plan = JSON.parse(result.result.content[0].text);
+  assert.match(plan.files[0].content, /sdk.authorize/);
+  assert.equal(plan.files[0].path, 'src/modules/projects/index.ts');
+});

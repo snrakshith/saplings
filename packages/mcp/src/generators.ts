@@ -120,6 +120,28 @@ export function ${component}({ data }: { data: readonly { label: string; value: 
         ['The caller supplies authorized data and validates chart values.'],
       );
     },
+    module(name: string): GenerationPlan {
+      const content = `import type { ActorContext, SaplingSDK } from '@saplings/sdk';
+
+export function createModule(sdk: SaplingSDK) {
+  return {
+    async read(actor: ActorContext, id: string) {
+      await sdk.authorize(actor, '${name}:read');
+      // The caller derives actor from verified server authentication.
+      return { id };
+    },
+  };
+}
+`;
+      return plan(
+        [{ path: 'src/modules/' + name + '/index.ts', content }],
+        ['npm install @saplings/sdk@' + version('sdk')],
+        [
+          'Authorization-first module skeleton; implement domain data access and resource policies.',
+          'Never construct actor identity from unverified client headers.',
+        ],
+      );
+    },
     api(name: string): GenerationPlan {
       return plan(
         [

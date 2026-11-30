@@ -1,5 +1,6 @@
 #!/usr/bin/env node
 import { promises as fs } from 'node:fs';
+import { resolve, parse } from 'node:path';
 import { runScan, generateSarif } from '@saplings/security';
 import { coverageSummary, saasFeatures, securityScanners } from '@saplings/catalog';
 function arg(name: string) {
@@ -10,7 +11,39 @@ const command = process.argv[2] ?? 'help';
 async function main() {
   if (command === 'mcp') {
     const { runMcp } = await import('@saplings/mcp');
-    await runMcp(process.argv.slice(3));
+    const args = process.argv.slice(3);
+    if (args[0] === '--scan-root' && args.length === 2) {
+      const root = await fs.realpath(resolve(args[1]));
+      if (root === parse(root).root || !(await fs.stat(root)).isDirectory())
+        throw new Error('Choose a specific project directory');
+      await fs.access(resolve(root, 'package.json'));
+      await runMcp([], {
+        scanWorkspace: async () => {
+          const report = await runScan({
+            root,
+            maxFiles: 500,
+            maxFileBytes: 100000,
+            maxFindings: 100,
+          });
+          return {
+            scannedFiles: report.scannedFiles,
+            executedScannerIds: report.executedScannerIds,
+            notExecutedScannerIds: report.notExecutedScannerIds,
+            failedScannerIds: report.failedScannerIds,
+            coverage: report.coverage,
+            findings: report.findings.map(({ scannerId, checkId, severity, remediation }) => ({
+              scannerId,
+              checkId,
+              severity,
+              remediation,
+            })),
+            notes: report.notes,
+          };
+        },
+      });
+      return;
+    }
+    await runMcp(args);
     return;
   }
   if (command === 'quality') {
@@ -74,7 +107,7 @@ async function main() {
     return;
   }
   console.log(
-    'Sapling CLI\n  mcp [--http]                    Run the Saplings MCP server\n  catalog                         Print master feature/scanner catalog\n  scan --path . [--url URL --allow-host hostname] [--format sarif|json] [--reports FILE] [--dns-config FILE] [--threat-intel FILE] [--require-all]\n  quality [command]               Run full-stack quality checks\n  doctor                          Display production-readiness warnings',
+    'Sapling CLI\n  mcp [--http | --scan-root DIR]                    Run the Saplings MCP server\n  catalog                         Print master feature/scanner catalog\n  scan --path . [--url URL --allow-host hostname] [--format sarif|json] [--reports FILE] [--dns-config FILE] [--threat-intel FILE] [--require-all]\n  quality [command]               Run full-stack quality checks\n  doctor                          Display production-readiness warnings',
   );
 }
 main().catch((error) => {

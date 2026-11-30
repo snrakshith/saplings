@@ -61,6 +61,18 @@ export function createTools(catalog: Catalog): ToolDefinition[] {
       run: (args) => generators.application(identifier(args), string(args, 'profile')),
     },
     {
+      name: 'generate_module',
+      description: 'Preview an authorization-first TypeScript business module skeleton.',
+      inputSchema: nameSchema,
+      run: (args) => generators.module(identifier(args)),
+    },
+    {
+      name: 'generate_component',
+      description: 'Preview a reusable grid or chart component.',
+      inputSchema: schema({ name: text(64), kind: enumeration('grid', 'chart') }, ['name', 'kind']),
+      run: (args) => generators.component(identifier(args), string(args, 'kind')),
+    },
+    {
       name: 'generate_api',
       description: 'Preview a typed Saplings client endpoint contract.',
       inputSchema: nameSchema,
