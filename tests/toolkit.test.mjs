@@ -375,3 +375,17 @@ test('invalid persisted state leaves the store intact and reports storage errors
   assert.equal(errors.length, 2);
   persistence.dispose();
 });
+
+test('search ranks records matching a term in multiple fields first and keeps ties stable', () => {
+  const rows = [
+    { name: 'blue', description: 'other' },
+    { name: 'blue', description: 'blue sky' },
+    { name: 'blue', description: 'nothing' },
+  ];
+  assert.deepEqual(
+    search(rows, 'blue', { fields: (row) => [row.name, row.description] }).map(
+      (result) => result.item,
+    ),
+    [rows[1], rows[0], rows[2]],
+  );
+});
