@@ -15,6 +15,10 @@ for (const name of readdirSync('packages').sort()) {
     exports: Object.keys(manifest.exports ?? { '.': manifest.main }),
     dependencies: manifest.dependencies ?? {},
     readme: readme.slice(0, 24000),
+    declarations: (() => {
+      const path = join(directory, manifest.types ?? 'dist/index.d.ts');
+      return existsSync(path) ? readFileSync(path, 'utf8').slice(0, 48000) : null;
+    })(),
   });
 }
 const groups = {
@@ -27,6 +31,10 @@ const groups = {
   ],
   kubernetes: ['deploy/kubernetes/api.example.yaml'],
   quality: ['examples/configs/fullstack-quality-profile.ts'],
+  aws: readdirSync('infra/opentofu/aws')
+    .filter((name) => name.endsWith('.tf') || name === 'README.md')
+    .sort()
+    .map((name) => 'infra/opentofu/aws/' + name),
 };
 const templates = Object.fromEntries(
   Object.entries(groups).map(([name, paths]) => [

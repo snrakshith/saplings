@@ -10,7 +10,7 @@ export function createCatalog(snapshot: PackageSnapshot) {
   const entries = new Map(snapshot.packages.map((entry) => [entry.name, entry]));
   return {
     list() {
-      return [...entries.values()].map(({ readme: _readme, ...entry }) => entry);
+      return [...entries.values()].map(({ readme: _readme, declarations: _declarations, ...entry }) => entry);
     },
     get(name: string) {
       const entry = entries.get(name);

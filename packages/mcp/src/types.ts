@@ -5,6 +5,7 @@ export interface PackageEntry {
   exports: string[];
   dependencies: Record<string, string>;
   readme: string;
+  declarations?: string | null;
 }
 
 export interface PackageSnapshot {

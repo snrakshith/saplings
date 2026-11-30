@@ -36,6 +36,29 @@ export function createTools(catalog: Catalog): ToolDefinition[] {
       run: (args) => catalog.get(string(args, 'package', 128)),
     },
     {
+      name: 'get_package_contract',
+      description: 'Read exact-version package metadata and available entry-point declarations.',
+      inputSchema: schema({ package: text(128), version: text(64) }, ['package', 'version']),
+      run: (args) => {
+        const entry = catalog.get(string(args, 'package', 128));
+        if (entry.version !== string(args, 'version', 64)) throw new Error('Version mismatch');
+        return {
+          ...entry,
+          declarationScope: 'Entry point only; follow re-exports in installed package',
+        };
+      },
+    },
+    {
+      name: 'generate_aws_infra',
+      description: 'Preview the checked-in OpenTofu AWS infrastructure; never provision resources.',
+      inputSchema: schema(),
+      run: () => ({
+        files: catalog.template('aws'),
+        commands: ['tofu fmt -check -recursive', 'tofu init -backend=false', 'tofu validate'],
+        notes: ['Review costs, IAM, region, TLS, network isolation and plan before any apply.'],
+      }),
+    },
+    {
       name: 'get_usage_examples',
       description: 'Read documented examples from a package guide.',
       inputSchema: packageSchema,

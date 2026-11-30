@@ -231,3 +231,54 @@ test('apply creates a new project only, rejects traversal and never executes gen
     rmSync(directory, { recursive: true, force: true });
   }
 });
+
+test('exact-version API lookup and AWS previews are bounded', async () => {
+  const session = createMcpServer().createSession(true);
+  const list = await session.dispatch(call(1, 'list_packages'));
+  const entries = JSON.parse(list.result.content[0].text);
+  const client = entries.find((entry) => entry.name === '@saplings/client');
+  const contract = await session.dispatch(
+    call(2, 'get_package_contract', { package: client.name, version: client.version }),
+  );
+  assert.equal(JSON.parse(contract.result.content[0].text).version, client.version);
+  const mismatch = await session.dispatch(
+    call(3, 'get_package_contract', { package: client.name, version: '0.0.0' }),
+  );
+  assert.equal(mismatch.result.isError, true);
+  const aws = await session.dispatch(call(4, 'generate_aws_infra'));
+  const plan = JSON.parse(aws.result.content[0].text);
+  assert.ok(plan.files.some((file) => file.path.endsWith('/network.tf')));
+  assert.ok(plan.commands.every((command) => !command.includes('apply')));
+});
+
+test('official Express transport fails closed without valid credentials', async () => {
+  const { createOfficialHttpApp } = await import('../packages/mcp/dist/index.js');
+  const token = 'fixture-token-abcdefghijklmnopqrstuvwxyz';
+  const listener = createOfficialHttpApp(token).listen(0, '127.0.0.1');
+  try {
+    if (!listener.listening) await new Promise((resolve) => listener.once('listening', resolve));
+    const url = 'http://127.0.0.1:' + listener.address().port + '/mcp';
+    const request = {
+      method: 'POST',
+      headers: {
+        'content-type': 'application/json',
+        accept: 'application/json, text/event-stream',
+      },
+      body: JSON.stringify(initialize),
+    };
+    assert.equal((await fetch(url, request)).status, 401);
+    const denied = await fetch(url, {
+      ...request,
+      headers: { ...request.headers, authorization: 'Bearer ' + token, origin: 'https://bad.test' },
+    });
+    assert.equal(denied.status, 403);
+    const accepted = await fetch(url, {
+      ...request,
+      headers: { ...request.headers, authorization: 'Bearer ' + token },
+    });
+    assert.equal(accepted.status, 200);
+    assert.match(await accepted.text(), /saplings-mcp/);
+  } finally {
+    await new Promise((resolve) => listener.close(resolve));
+  }
+});

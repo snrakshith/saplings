@@ -8,10 +8,24 @@ export * from './server.js';
 export * from './stdio.js';
 export * from './http.js';
 export * from './apply.js';
+export * from './official.js';
 
 export async function runMcp(args: string[] = [], options: McpOptions = {}) {
   if (args.length === 0) {
     await serveStdio(createMcpServer(undefined, options));
+    return;
+  }
+  if (args.length === 1 && args[0] === '--http-sdk') {
+    if (options.scanWorkspace) throw new Error('Workspace scanning is stdio-only');
+    const { createOfficialHttpApp } = await import('./official.js');
+    const port = Number(process.env.SAPLINGS_MCP_PORT ?? '8765');
+    if (!Number.isInteger(port) || port < 1 || port > 65535) throw new Error('Invalid port');
+    const listener = createOfficialHttpApp(process.env.SAPLINGS_MCP_TOKEN ?? '').listen(
+      port,
+      '127.0.0.1',
+    );
+    process.once('SIGINT', () => listener.close());
+    process.once('SIGTERM', () => listener.close());
     return;
   }
   if (args.length !== 1 || args[0] !== '--http') throw new Error('Usage: sapling mcp [--http]');
