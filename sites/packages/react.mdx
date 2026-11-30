@@ -53,3 +53,12 @@ function Profile() {
 Pass a stable loader. The hook aborts on unmount or loader change and ignores
 superseded results. Authentication, data validation, retries and cache policy
 belong to the application.
+
+## Authentication lifecycle
+
+`createAuthController(adapter)` coordinates refresh, sign-in and sign-out,
+cancelling superseded operations and ignoring stale completions. The application
+must supply an adapter backed by its own verified identity service, secure
+cookies, refresh policy and CSRF protection. Subscribe to state changes and
+dispose the controller when it is no longer needed. A failed sign-out clears the
+local session and reports an error; revoke the server session separately.

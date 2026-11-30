@@ -29,7 +29,7 @@ const project = await client.request(getProject, 'project-1');
 
 ## API and operational notes
 
-Request paths must remain on the configured origin. The supplied parser must validate response data. Configure authentication, CSRF protection, cross-origin credentials, retries and API policy in the consuming application. Requests time out after 12 seconds by default and support AbortSignal. Errors expose the HTTP status, not response bodies.
+Request paths must remain on the configured origin and redirects are rejected. The supplied parser must validate response data. Configure authentication, CSRF protection, cross-origin credentials, retries and API policy in the consuming application. Requests time out after 12 seconds by default and support AbortSignal. Errors expose the HTTP status, not response bodies.
 
 ## Validation
 

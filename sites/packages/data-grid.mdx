@@ -42,3 +42,11 @@ columns. Sorting and server fetching remain application-owned. The virtual
 window helper calculates a fixed-height slice and spacer dimensions; it does
 not render spacers or attach scrolling listeners. Variable-height
 virtualization and keyboard interaction require further work.
+
+## Remote data
+
+`createGridController(provider)` runs application-provided server queries,
+aborts superseded requests and discards stale responses. The provider receives
+page, page size, optional sorting and filters plus an AbortSignal. It must
+validate filters and enforce authentication and tenant isolation on the server.
+The table remains controlled: pass the returned rows and current sort state.

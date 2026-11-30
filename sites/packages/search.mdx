@@ -47,3 +47,11 @@ Facets use OR within one field and AND across facets. Counts deduplicate each
 item's values. Debounce and throttle reuse `@saplings/utils/es-toolkit`.
 These helpers operate on already-authorized local data; they do not provide a
 server index, durable pagination or tenant filtering.
+
+## Server provider contract
+
+`createSearchService(provider)` validates request limits and passes an
+application-owned authorization context, query, cursor and cancellation signal
+to the provider. The provider must enforce tenant isolation and permissions on
+the server, and implement indexing and cursor semantics for its backend. This
+contract does not itself supply a database index or authorize requests.

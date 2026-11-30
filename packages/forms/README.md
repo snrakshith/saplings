@@ -44,3 +44,7 @@ The adapter uses `safeParseAsync`, including asynchronous refinements, and
 maps the first issue for each top-level field. Form-wide errors are returned
 separately. The application decides when to validate and submit each step;
 the server must repeat authorization and validation.
+
+`groupIssues(issues)` retains nested schema paths and array indexes as
+JSON-encoded path arrays, and returns form-wide errors separately. This avoids
+conflating literal dots in field names with nested paths.

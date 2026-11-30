@@ -59,6 +59,7 @@ export function createClient(options: ClientOptions) {
           headers,
           body,
           credentials: options.credentials ?? 'same-origin',
+          redirect: 'error',
           signal: signal ? AbortSignal.any([signal, controller.signal]) : controller.signal,
         });
         if (!response.ok)

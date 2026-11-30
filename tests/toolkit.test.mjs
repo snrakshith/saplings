@@ -389,3 +389,104 @@ test('search ranks records matching a term in multiple fields first and keeps ti
     [rows[1], rows[0], rows[2]],
   );
 });
+
+test('auth controller prevents stale refresh from restoring a signed out session', async () => {
+  const { createAuthController } = await import('../packages/react/dist/index.js');
+  let resolveRefresh;
+  const controller = createAuthController({
+    current: () =>
+      new Promise((resolve) => {
+        resolveRefresh = resolve;
+      }),
+    signIn: async () => ({ userId: 'user' }),
+    signOut: async () => {},
+  });
+  const pending = controller.refresh();
+  await controller.signOut();
+  resolveRefresh({ userId: 'old' });
+  await pending;
+  assert.deepEqual(controller.getSnapshot(), { status: 'anonymous', session: null });
+  await controller.signIn({});
+  assert.equal(controller.getSnapshot().status, 'authenticated');
+  controller.dispose();
+  assert.equal(controller.getSnapshot().status, 'anonymous');
+});
+
+test('server search provider receives authorization context and validates bounds', async () => {
+  const { createSearchService } = await import('../packages/search/dist/index.js');
+  const service = createSearchService({
+    search: async (context) => ({ items: [context.tenant], facets: {} }),
+  });
+  assert.deepEqual((await service.search({ tenant: 'a' }, { text: 'query', limit: 2 })).items, [
+    'a',
+  ]);
+  assert.throws(() => service.search({}, { text: 'q', limit: 501 }));
+});
+
+test('nested validation issues retain indexes and distinct paths', async () => {
+  const { groupIssues } = await import('../packages/forms/dist/index.js');
+  const result = groupIssues([
+    { path: ['members', 0, 'email'], message: 'invalid' },
+    { path: [], message: 'form error' },
+  ]);
+  assert.deepEqual(result.fields.get('["members","0","email"]'), ['invalid']);
+  assert.deepEqual(result.formErrors, ['form error']);
+});
+
+test('remote grid discards outdated pages and enforces page bounds', async () => {
+  const { createGridController } = await import('../packages/data-grid/dist/index.js');
+  let resolveFirst;
+  const grid = createGridController({
+    load: (query) =>
+      query.page === 0
+        ? new Promise((resolve) => {
+            resolveFirst = resolve;
+          })
+        : Promise.resolve({ rows: ['new'], total: 1 }),
+  });
+  const old = grid.load({ page: 0, pageSize: 10 });
+  assert.deepEqual(await grid.load({ page: 1, pageSize: 10 }), { rows: ['new'], total: 1 });
+  resolveFirst({ rows: ['old'], total: 1 });
+  assert.equal(await old, undefined);
+  await assert.rejects(() => grid.load({ page: -1, pageSize: 10 }), /pagination/);
+  grid.cancel();
+});
+
+test('client forbids following redirects across its origin boundary', async () => {
+  let mode;
+  const client = createClient({
+    baseUrl: 'https://example.test',
+    fetch: async (_url, init) => {
+      mode = init.redirect;
+      return new Response('{}', { status: 200 });
+    },
+  });
+  await client.request({ method: 'GET', path: '/', parse: (value) => value }, undefined);
+  assert.equal(mode, 'error');
+});
+
+test('external state synchronization validates incoming updates and unsubscribes', async () => {
+  const { syncExternalState } = await import('../packages/state/dist/index.js');
+  const store = createStore({ count: 0 });
+  let listener;
+  let closed = false;
+  const stop = syncExternalState(
+    store,
+    (next) => {
+      listener = next;
+      return () => {
+        closed = true;
+      };
+    },
+    (value) => {
+      if (typeof value.count !== 'number') throw Error('invalid');
+      return value;
+    },
+  );
+  listener('{"count":3}');
+  assert.equal(store.getState().count, 3);
+  listener('invalid');
+  assert.equal(store.getState().count, 3);
+  stop();
+  assert.equal(closed, true);
+});

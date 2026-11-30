@@ -50,3 +50,8 @@ Hydrate after the browser becomes available. Parse and validate untrusted stored
 data; the adapter catches storage and parse failures and invokes `onError`
 when supplied. Persistence is synchronous and is not cross-tab synchronization.
 Never persist credentials or secrets.
+
+For cross-tab or other external updates, `syncExternalState(store, subscribe,
+parse, onError)` accepts an application-owned channel and validates each
+serialized update. Unsubscribe when finished. Coordinate ordering and echo
+suppression in the channel; this helper does not resolve concurrent edits.

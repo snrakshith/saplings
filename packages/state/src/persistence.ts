@@ -32,3 +32,20 @@ export function persistStore<T>(store: Store<T>, options: PersistOptions<T>) {
   });
   return { hydrate, dispose: unsubscribe };
 }
+
+/** Consume external updates from an application-owned channel (for example, a storage event). */
+export function syncExternalState<T>(
+  store: Store<T>,
+  subscribe: (listener: (serialized: string) => void) => () => void,
+  parse: (value: unknown) => T,
+  onError?: (error: unknown) => void,
+) {
+  return subscribe((serialized) => {
+    try {
+      const value = parse(JSON.parse(serialized));
+      store.setState(value);
+    } catch (error) {
+      onError?.(error);
+    }
+  });
+}
