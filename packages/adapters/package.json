@@ -66,6 +66,10 @@
     "./aws/secrets": {
       "types": "./dist/aws/secrets.d.ts",
       "default": "./dist/aws/secrets.js"
+    },
+    "./cache/nonce": {
+      "types": "./dist/cache/nonce.d.ts",
+      "default": "./dist/cache/nonce.js"
     }
   },
   "scripts": {

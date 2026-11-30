@@ -410,3 +410,5 @@ export async function uploadSingle(
         : cb(new HttpError('UNSUPPORTED_MEDIA_TYPE', 'Unsupported file type', 415)),
   }).single(field);
 }
+
+export * from './gateway-assertion.js';

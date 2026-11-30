@@ -123,3 +123,7 @@ Pass the reporter to an application error boundary or error handler. `enabled: f
 ## EventBridge, KMS and Secrets Manager
 
 Independent imports `@saplings/adapters/aws/eventbridge`, `@saplings/adapters/aws/kms` and `@saplings/adapters/aws/secrets` accept the corresponding application-created AWS SDK v3 aggregate clients. EventBridge checks individual entry acknowledgements, preserves application event IDs for downstream deduplication and does not retry ambiguous writes. KMS supports direct symmetric encryption for up to 4 KiB with tenant and purpose encryption context; the host must authorize those values and enforce IAM/key policy. Encryption context is not confidential. Secrets Manager reads only configured logical names from AWSCURRENT without caching; the host must restrict caller access and scope IAM to allowed secrets. Never log secret values. Live AWS, key rotation and cross-account tests remain required.
+
+## Shared gateway nonce claims
+
+`createRedisNonceClaim` from `@saplings/adapters/cache/nonce` implements atomic SET NX EXAT replay claims for Harbor assertions. Use the same issuer/audience namespace across receiving replicas, a dedicated non-evicting security store, synchronized clocks, authenticated TLS, and a failover policy that preserves claims. Expiry includes a 60-second safety margin. Store errors propagate; never fall back to accepting an assertion. Live replica tests cover concurrent claims; failover and clock-skew drills remain required.
