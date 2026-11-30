@@ -20,7 +20,7 @@
       },
       {
         "group": "CLI and catalog",
-        "pages": ["packages/cli", "packages/catalog"]
+        "pages": ["packages/cli", "packages/catalog", "packages/mcp"]
       },
       {
         "group": "Server and adapters",

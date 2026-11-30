@@ -57,3 +57,9 @@ Each run writes JSON, HTML, and JUnit outputs in `quality-results/` by default. 
 Install `@saplings/cli` in place of `@saplings/quality-cli`. Replace `sapling-quality <args>` with `sapling quality <args>` and replace `sapling-quality-legacy <args>` with `sapling quality legacy <args>`. The repository's `pnpm run quality <args>` script uses the unified CLI.
 
 See the [quality integration guide](https://github.com/snrakshith/saplings/blob/main/docs/QUALITY_INTEGRATION.md) for profile examples and CI configuration.
+
+## MCP server
+
+Run `sapling mcp` for local AI tooling or `sapling mcp --http` for authenticated loopback access. To explicitly enable source scanning of one trusted checkout, launch `sapling mcp --scan-root /absolute/path/to/project`. See the @saplings/mcp package guide for security boundaries and client setup.
+
+Save reviewed MCP generator output and use `sapling mcp apply plan.json ./new-app --confirm` to materialize it into a new directory without overwriting files or executing commands.
