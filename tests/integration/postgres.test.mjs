@@ -309,3 +309,34 @@ test('live PostgreSQL: scoped reads do not wait for another transaction advisory
     await pool.end();
   }
 });
+
+test('live PostgreSQL: resource pages preserve tenant scope, filtering and chronological offsets', async () => {
+  if (!process.env.TEST_DATABASE_URL) throw Error('TEST_DATABASE_URL required');
+  const pool = new pg.Pool({ connectionString: process.env.TEST_DATABASE_URL });
+  const store = new DrizzleStore(drizzle(pool));
+  const a = randomUUID();
+  const b = randomUUID();
+  try {
+    for (const [tenant, id, day, kind] of [
+      [a, 'z', '01', 'public'],
+      [a, 'b', '02', 'private'],
+      [a, 'a', '03', 'public'],
+      [b, 'x', '01', 'public'],
+    ]) {
+      const createdAt = `2026-01-${day}T00:00:00.000Z`;
+      await store.put(tenant, 'projects', { id, createdAt, updatedAt: createdAt, kind });
+    }
+    const first = await store.resourcePage(a, 'projects', 1);
+    assert.equal(first.items[0].id, 'z');
+    assert.equal((await store.resourcePage(a, 'projects', 1, first.next)).items[0].id, 'b');
+    const sdk = createSapling({
+      app: { id: 'resource-pages', environment: 'test' },
+      providers: { store },
+    });
+    const ctx = { tenantId: a, actorId: 'admin', permissions: ['*'] };
+    const result = await sdk.projects.list(ctx, { filter: { kind: 'public' }, offset: 1, limit: 1 });
+    assert.deepEqual(result.map((row) => row.id), ['a']);
+  } finally {
+    await pool.end();
+  }
+});

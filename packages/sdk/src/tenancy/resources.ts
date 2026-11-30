@@ -51,6 +51,26 @@ export class ResourceService {
     const offset = Math.max(0, requestedOffset);
     if (!Number.isSafeInteger(offset + limit))
       throw new SaplingError('INVALID_INPUT', 'Invalid resource pagination', 400);
+    if (this.store.resourcePage) {
+      const visible: ResourceRecord[] = [];
+      let skipped = 0;
+      let after: import('../types.js').ResourceCursor | undefined;
+      do {
+        const page = await this.store.resourcePage(ctx.tenantId, this.collection, 250, after);
+        for (const record of page.items) {
+          if (options.filter && !Object.entries(options.filter).every(([k, v]) => record[k] === v))
+            continue;
+          if (!(await this.access.has(ctx, `${this.collection}:read`, record))) continue;
+          if (skipped < offset) skipped++;
+          else visible.push(record);
+          if (visible.length === limit) return visible;
+        }
+        if (page.next && after?.id === page.next.id && after.createdAt === page.next.createdAt)
+          throw new SaplingError('INVALID_STORE', 'Resource cursor did not advance', 500);
+        after = page.next;
+      } while (after);
+      return visible;
+    }
     let records = await this.store.list<ResourceRecord>(ctx.tenantId, this.collection);
     if (options.filter)
       records = records.filter((row) =>
@@ -61,7 +81,7 @@ export class ResourceService {
       if (await this.access.has(ctx, `${this.collection}:read`, record)) visible.push(record);
     }
     return visible
-      .sort((a, b) => a.createdAt.localeCompare(b.createdAt))
+      .sort((a, b) => a.createdAt.localeCompare(b.createdAt) || a.id.localeCompare(b.id))
       .slice(offset, offset + limit);
   }
   async update(ctx: ActorContext, id: string, changes: JsonRecord): Promise<ResourceRecord> {

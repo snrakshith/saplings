@@ -20,6 +20,7 @@ test('hub exposes the PostgreSQL adapter and all migrations through package path
     '0003_integrity.sql',
     '0004_search.sql',
     '0005_miner.sql',
+    '0006_resource_order.sql',
   ]);
   for (const name of files)
     assert.ok((await readFile('packages/adapters/migrations/drizzle/' + name, 'utf8')).length);

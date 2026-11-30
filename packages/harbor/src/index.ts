@@ -66,8 +66,19 @@ const ipAllowed = (ip: string, network: string) => {
 };
 export class MemoryRateLimitStore implements RateLimitStore {
   private buckets = new Map<string, { count: number; resetAt: number }>();
-  constructor(private maxKeys = 50000) {}
+  constructor(private maxKeys = 50000) {
+    if (!Number.isSafeInteger(maxKeys) || maxKeys < 1)
+      throw new GatewayError('CONFIG_INVALID', 'Invalid rate limit capacity');
+  }
   async check(key: string, max: number, windowMs: number) {
+    if (
+      !key ||
+      !Number.isSafeInteger(max) ||
+      max < 1 ||
+      !Number.isSafeInteger(windowMs) ||
+      windowMs < 1
+    )
+      throw new GatewayError('CONFIG_INVALID', 'Invalid rate limit request');
     const now = Date.now();
     let b = this.buckets.get(key);
     if (!b || b.resetAt <= now) {
