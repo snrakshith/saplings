@@ -1,4 +1,5 @@
 export * from './state.js';
+export * from './assertions.js';
 import { createServer, type IncomingMessage, type ServerResponse, type Server } from 'node:http';
 import { createServer as createHttpsServer, type Server as HttpsServer } from 'node:https';
 import { createSecureContext } from 'node:tls';
@@ -833,8 +834,22 @@ export class Gateway {
               typeof v === 'string'
             )
               headers.set(k, v);
-          if (ctx.principal?.sub) headers.set('x-sapling-principal', ctx.principal.sub);
-          if (ctx.principal?.tenantId) headers.set('x-sapling-tenant', ctx.principal.tenantId);
+          if (ctx.principal?.sub && this.deps.signPrincipalAssertion) {
+            headers.set(
+              'x-sapling-assertion',
+              await this.deps.signPrincipalAssertion({
+                subject: ctx.principal.sub,
+                tenantId: ctx.principal.tenantId,
+                audience: service.name,
+                method: req.method ?? 'GET',
+                target: new URL(urlTarget).pathname + new URL(urlTarget).search,
+                body: methodSafe(req.method ?? '') ? undefined : requestBody,
+              }),
+            );
+          } else {
+            if (ctx.principal?.sub) headers.set('x-sapling-principal', ctx.principal.sub);
+            if (ctx.principal?.tenantId) headers.set('x-sapling-tenant', ctx.principal.tenantId);
+          }
           headers.set('x-correlation-id', id);
           response = await this.httpFetch(urlTarget, {
             method: req.method,

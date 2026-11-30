@@ -27,13 +27,16 @@ export async function verifyPluginArtifact(
     signed.signature.byteLength !== 64
   )
     return false;
+  const expectedDigest = signed.sha256;
+  const signature = new Uint8Array(signed.signature);
+  const canonicalPermissions = [...permissions].sort();
   const digest = Array.from(
     new Uint8Array(await crypto.subtle.digest('SHA-256', new Uint8Array(artifact))),
     (byte) => byte.toString(16).padStart(2, '0'),
   ).join('');
-  if (digest !== signed.sha256) return false;
+  if (digest !== expectedDigest) return false;
   const message = new TextEncoder().encode(
-    JSON.stringify(['saplings-plugin-v1', id, apiVersion, [...permissions].sort(), digest]),
+    JSON.stringify(['saplings-plugin-v1', id, apiVersion, canonicalPermissions, digest]),
   );
-  return crypto.subtle.verify('Ed25519', publicKey, new Uint8Array(signed.signature), message);
+  return crypto.subtle.verify('Ed25519', publicKey, signature, message);
 }
