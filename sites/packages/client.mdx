@@ -65,3 +65,5 @@ await session.change({ logout: true });
 The client validates the response from the starter’s cookie-backed session endpoint. GET requests can retry HTTP 429, 502, 503 and 504 within the original deadline. Set `readRetries` between 0 (default) and 4. Writes execute once; callers can reconcile an uncertain outcome by reading the session again.
 
 The typed `starterCatalogPage` endpoint accepts text, page, pageSize and optional sorting. Use `client.request(starterCatalogPage, { text: 'billing', page: 0, pageSize: 20 })` to get validated SDK feature rows and counts.
+
+A request aborted before it begins does not call the dynamic header provider or send a network request. HTTP error response bodies are discarded on a best-effort basis before returning the typed error.

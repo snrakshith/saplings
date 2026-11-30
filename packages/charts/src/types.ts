@@ -34,3 +34,18 @@ export interface ChartValuesProps<T> {
   label: (point: T) => string;
   onSelect?: (point: T, index: number) => void;
 }
+
+export interface LineSeries {
+  id: string;
+  label: string;
+  values: readonly number[];
+  color?: string;
+}
+
+export interface MultiLineChartProps {
+  title: string;
+  labels: readonly string[];
+  series: readonly LineSeries[];
+  width?: number;
+  height?: number;
+}
