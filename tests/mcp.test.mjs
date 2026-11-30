@@ -1,0 +1,102 @@
+import { test } from 'vitest';
+import assert from 'node:assert/strict';
+import { Readable, Writable } from 'node:stream';
+import { createMcpServer, serveStdio, serveHttp } from '../packages/mcp/dist/index.js';
+
+const rpc = (id, method, params = {}) => ({ jsonrpc: '2.0', id, method, params });
+const initialize = rpc(1, 'initialize', {
+  protocolVersion: '2025-11-25',
+  capabilities: {},
+  clientInfo: { name: 'test', version: '1' },
+});
+const ready = { jsonrpc: '2.0', method: 'notifications/initialized' };
+const call = (id, name, args = {}) => rpc(id, 'tools/call', { name, arguments: args });
+
+test('MCP handshake, actual package discovery, resources and prompts', async () => {
+  const session = createMcpServer().createSession();
+  assert.equal((await session.dispatch(rpc(0, 'tools/list'))).error.code, -32000);
+  const hello = await session.dispatch(initialize);
+  assert.equal(hello.result.protocolVersion, '2025-11-25');
+  assert.equal(await session.dispatch(ready), undefined);
+  const list = await session.dispatch(rpc(2, 'tools/list'));
+  assert.ok(list.result.tools.some((tool) => tool.name === 'create_application'));
+  const packages = await session.dispatch(call(3, 'list_packages'));
+  const entries = JSON.parse(packages.result.content[0].text);
+  assert.ok(entries.some((entry) => entry.name === '@saplings/client'));
+  const resource = await session.dispatch(
+    rpc(4, 'resources/read', { uri: 'saplings://package/%40saplings%2Fclient' }),
+  );
+  assert.match(resource.result.contents[0].text, /createClient/);
+  const prompt = await session.dispatch(
+    rpc(5, 'prompts/get', { name: 'security_review', arguments: { goal: 'test' } }),
+  );
+  assert.match(prompt.result.messages[0].content.text, /tenant isolation/);
+});
+
+test('generator previews and strict validation never perform filesystem writes', async () => {
+  const session = createMcpServer().createSession(true);
+  const result = await session.dispatch(call(1, 'create_application', {
+    name: 'my-app',
+    profile: 'react',
+  }));
+  const plan = JSON.parse(result.result.content[0].text);
+  assert.ok(plan.files.some((file) => file.path === 'src/main.tsx'));
+  assert.match(plan.files.find((file) => file.path === 'src/main.tsx').content, /DataGrid/);
+  for (const name of ['../outside', 'bad--name', 'bad-']) {
+    const invalid = await session.dispatch(call(2, 'generate_data_grid', { name }));
+    assert.equal(invalid.result.isError, true);
+  }
+  const extra = await session.dispatch(call(3, 'list_packages', { unknown: true }));
+  assert.equal(extra.result.isError, true);
+  const unknown = await session.dispatch(call(4, 'constructor'));
+  assert.equal(unknown.error.code, -32602);
+  const arbitraryFile = await session.dispatch(rpc(5, 'resources/read', { uri: 'file:///etc/passwd' }));
+  assert.equal(arbitraryFile.error.code, -32002);
+});
+
+test('stdio supports split messages, parse errors and notifications without responses', async () => {
+  const output = [];
+  const wire = [initialize, ready, rpc(2, 'tools/list')].map(JSON.stringify).join('\n') + '\n';
+  await serveStdio(
+    createMcpServer(),
+    Readable.from([wire.slice(0, 7), wire.slice(7), 'not json\n']),
+    new Writable({
+      write(chunk, _encoding, callback) {
+        output.push(chunk.toString());
+        callback();
+      },
+    }),
+  );
+  const messages = output.join('').trim().split('\n').map(JSON.parse);
+  assert.equal(messages.length, 3);
+  assert.equal(messages[0].id, 1);
+  assert.equal(messages[1].id, 2);
+  assert.equal(messages[2].error.code, -32700);
+});
+
+test('HTTP loopback requires credentials and rejects origins and unsupported methods', async () => {
+  const token = 'fixture-token-abcdefghijklmnopqrstuvwxyz';
+  const server = await serveHttp(createMcpServer(), { token, port: 0 });
+  const url = 'http://127.0.0.1:' + server.address().port + '/mcp';
+  const headers = {
+    Authorization: 'Bearer ' + token,
+    'Content-Type': 'application/json',
+    Accept: 'application/json, text/event-stream',
+  };
+  const post = (extra = {}) =>
+    fetch(url, {
+      method: 'POST',
+      headers: { ...headers, ...extra },
+      body: JSON.stringify(initialize),
+    });
+  try {
+    assert.equal((await post({ Authorization: 'Bearer wrong' })).status, 401);
+    assert.equal((await post({ Origin: 'https://example.test' })).status, 403);
+    assert.equal((await fetch(url, { headers })).status, 405);
+    const response = await post();
+    assert.equal(response.status, 200);
+    assert.equal((await response.json()).result.protocolVersion, '2025-11-25');
+  } finally {
+    await new Promise((resolve) => server.close(resolve));
+  }
+});

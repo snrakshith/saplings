@@ -13,12 +13,12 @@ Configure your MCP client to execute `sapling mcp` over stdio (after installing 
 
 ## Capabilities
 
-The server uses the real Saplings catalog and a build-time snapshot of published package manifests and README guides. Tool calls provide package discovery, capability search, examples, safe application/component/API/test/CI previews, compatibility comparison and readiness evidence guidance. Resource URIs `saplings://packages`, `saplings://package/<name>` and `saplings://catalog` expose bundled reference data. Prompts guide SaaS architecture and security review. Examples are documentation, not certification.
+The server uses the real Saplings catalog and a build-time snapshot of published package manifests and README guides. Tool calls provide package discovery, capability search, examples, safe application/component/API/test/CI previews, compatibility comparison and readiness evidence guidance. Resource URIs `saplings://packages`, `saplings://package/%40saplings%2Fclient (example)` and `saplings://catalog` expose bundled reference data. Prompts guide SaaS architecture and security review. Examples are documentation, not certification.
 
 ## HTTP
 
-Run `sapling mcp --http` with `SAPLINGS_MCP_TOKEN` set to a random secret of at least 32 characters and optionally `SAPLINGS_MCP_PORT` (default 8765). The HTTP transport is loopback-only at `/mcp` and requires the bearer token; no browser origins are allowed. Do not expose it on a public interface. OAuth, multi-tenant hosting and external gateway integration require separate work.
+Run `sapling mcp --http` with `SAPLINGS_MCP_TOKEN` set to a random secret of at least 32 characters and optionally `SAPLINGS_MCP_PORT` (default 8765). The HTTP transport is loopback-only at `/mcp` and requires the bearer token; no browser origins are allowed; use the exact host 127.0.0.1. Do not expose it on a public interface. OAuth, multi-tenant hosting and external gateway integration require separate work.
 
 ## Compatibility and limits
 
-Supports a bounded JSON-RPC implementation of the 2025-11-25 MCP handshake and 2025-06-18/2025-03-26 compatibility, with JSON-only Streamable HTTP and stdio. It is not the official MCP SDK; independent client conformance, the 2026-07-28 stateless revision, live client integration, arbitrary package type introspection, actual quality execution and full SaaS/infra generators remain open. Review generated code before applying it. Package versions describe the source tree at build time rather than npm's live state.
+Supports a bounded JSON-RPC implementation of the 2025-11-25 MCP handshake and 2025-06-18/2025-03-26 compatibility, with JSON-only Streamable HTTP and stdio. It is not the official MCP SDK; independent client conformance, the 2026-07-28 stateless revision, live client integration, arbitrary package type introspection, actual quality execution, full SaaS/infra generators and custom tool registration remain open. Review generated code before applying it. Package versions describe the source tree at build time rather than npm's live state.

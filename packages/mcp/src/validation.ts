@@ -15,7 +15,7 @@ export function string(args: Arguments, key: string, max = 256): string {
 
 export function identifier(args: Arguments, key = 'name'): string {
   const value = string(args, key, 64);
-  if (!/^[a-z][a-z0-9-]{0,63}$/.test(value)) throw new Error('Invalid identifier: ' + key);
+  if (!/^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$/.test(value)) throw new Error('Invalid identifier: ' + key);
   return value;
 }
 
