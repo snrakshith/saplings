@@ -25,6 +25,8 @@ jobs:
       - run: pnpm run build:console
       - name: Verify console onboarding in Chromium
         run: node console/test/browser.mjs
+      - name: Verify durable offline queue in Chromium
+        run: node tests/offline-browser.mjs
       - name: Verify starter workflows in Chromium
         run: node starter/frontend/test/starter-browser.mjs
       - name: Start backend and frontend

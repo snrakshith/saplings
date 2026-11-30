@@ -72,3 +72,6 @@ export function createOfflineQueue<T>(
     },
   };
 }
+
+export { createIndexedDbOfflineStore } from './indexeddb.js';
+export type { IndexedDbOfflineStore } from './indexeddb.js';

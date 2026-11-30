@@ -20,4 +20,19 @@ await queue.enqueue({ id: crypto.randomUUID(), payload: { title: 'Draft' } });
 await queue.flush();
 ```
 
-The queue replays a snapshot in FIFO order, stops on failure, and removes only acknowledged operations. Concurrent flush calls on one queue share a promise. Server-side idempotency is mandatory because delivery can succeed before removal fails. The memory store is bounded but not persistent. Supply an account-scoped durable adapter for reload recovery; coordinate multiple tabs externally. Do not store secrets, and clear or isolate data on logout. IndexedDB and conflict resolution are not implemented.
+The queue replays a snapshot in FIFO order, stops on failure, and removes only acknowledged operations. Concurrent flush calls on one queue share a promise. Server-side idempotency is mandatory because delivery can succeed before removal fails. The memory store is bounded but not persistent. Use the IndexedDB adapter for reload recovery. Coordinate multiple tabs externally; conflict resolution remains application-owned. Do not store secrets, and clear or isolate data on logout.
+
+## Durable browser storage
+
+```ts
+import { createIndexedDbOfflineStore, createOfflineQueue } from '@saplings/offline';
+
+const store = await createIndexedDbOfflineStore<{ title: string }>('opaque-account-scope');
+const queue = createOfflineQueue(store, deliver);
+await queue.enqueue({ id: crypto.randomUUID(), payload: { title: 'Draft' } });
+// On logout, stop active replay before clearing the account queue.
+await store.clear();
+store.close();
+```
+
+The adapter preserves FIFO order across reloads and atomically checks a pending-count limit and unique operation IDs. Use a different opaque account scope for each authenticated tenant and user. Browser quota and eviction policies still apply; this storage is not a security boundary. Cross-tab replay locking and server-side conflict resolution are not provided. Use server-side idempotency for all queued mutations.
