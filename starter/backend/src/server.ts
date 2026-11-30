@@ -6,6 +6,7 @@ import { activityRoutes } from './features/activity.js';
 import { workspaceProfileRoutes } from './features/workspace-profile.js';
 import { requestPolicy } from './http/request-policy.js';
 import { openCatalogGateway } from './platform/harbor.js';
+import { searchCatalog } from './starter/catalog-search.js';
 import { internalCatalogPath, sdkCatalogPath } from './config/harbor.js';
 import { jobRoutes } from './deployment/job-routes.js';
 import { cashfreeRoutes, providerRoutes } from './deployment/providers/routes.js';
@@ -81,6 +82,15 @@ async function main(telemetry: StarterTelemetry) {
     app.get(internalCatalogPath, (req, res) => {
       if (req.socket.remoteAddress !== '127.0.0.1') return res.sendStatus(404);
       res.json(runtime.sdk.featureManifest());
+    });
+    app.get('/api/starter/catalog-search', async (req, res) => {
+      if (typeof req.query.q !== 'string' || req.query.q.length > 200)
+        return res.status(400).json({ error: 'Invalid catalog query' });
+      const gateway = await catalogGateway;
+      if (!gateway) return res.sendStatus(503);
+      return res
+        .set('Cache-Control', 'no-store')
+        .json(searchCatalog(await gateway.read(), req.query.q));
     });
     app.get(sdkCatalogPath, async (_req, res) => {
       const gateway = await catalogGateway;

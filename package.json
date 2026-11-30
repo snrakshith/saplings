@@ -8,7 +8,7 @@
     "pnpm": ">=10 <11"
   },
   "scripts": {
-    "build": "pnpm run build:foundation && tsc -p packages/quality-contracts && tsc -p packages/catalog && tsc -p packages/security && tsc -p packages/kingsman && tsc -p packages/harbor && tsc -p packages/sdk && tsc -p packages/adapters && pnpm run build:quality",
+    "build": "pnpm run build:foundation && tsc -p packages/quality-contracts && tsc -p packages/catalog && tsc -p packages/security && tsc -p packages/kingsman && tsc -p packages/harbor && tsc -p packages/sdk && tsc -p packages/adapters && pnpm run build:quality && pnpm run build:toolkit",
     "test": "vitest run --config vitest.config.mts",
     "check:catalog": "node packages/cli/dist/index.js catalog",
     "scan": "node packages/cli/dist/index.js scan --path .",
@@ -71,7 +71,7 @@
     "test:coverage": "vitest run --config vitest.config.mts --coverage",
     "test:coverage:integration": "vitest run --config vitest.integration.config.mts --coverage",
     "test:unit": "vitest run --config vitest.config.mts",
-    "test:types": "pnpm run typecheck:sdk && pnpm run typecheck:hooks",
+    "test:types": "pnpm run typecheck:sdk && pnpm run typecheck:hooks && pnpm run typecheck:toolkit",
     "test:vitest:verify": "node scripts/verify-vitest-migration.mjs",
     "ownership:refresh": "node scripts/release/feature-ownership.mjs && node scripts/annotate-v017-ownership.mjs",
     "consolidation:verify": "node scripts/verify-v017-consolidation.mjs && node scripts/verify-consolidation-runtime.mjs",
@@ -93,7 +93,9 @@
     "verify:starter": "pnpm run build:starter:dependencies && pnpm run build:starter && pnpm run build:console && node starter/backend/test/platform-config.mjs && node starter/backend/test/cashfree.mjs && node starter/frontend/test/starter-browser.mjs",
     "build:icons": "tsc -p packages/icons-core && node scripts/icons/generate.mjs && tsc -p packages/icons-web && tsc -p packages/icons-native",
     "test:icons": "vitest run --config vitest.config.mts tests/icons.test.mjs",
-    "typecheck:icons": "tsc --noEmit --strict --skipLibCheck --module NodeNext --moduleResolution NodeNext --jsx react-jsx --target ES2022 tests/types/icons.tsx"
+    "typecheck:icons": "tsc --noEmit --strict --skipLibCheck --module NodeNext --moduleResolution NodeNext --jsx react-jsx --target ES2022 tests/types/icons.tsx",
+    "build:toolkit": "tsc -p packages/client && tsc -p packages/react && tsc -p packages/testing && tsc -p packages/forms && tsc -p packages/state && tsc -p packages/i18n && tsc -p packages/data-grid && tsc -p packages/charts && tsc -p packages/search",
+    "typecheck:toolkit": "tsc --noEmit --strict --skipLibCheck --module NodeNext --moduleResolution NodeNext --target ES2022 --jsx react-jsx tests/types/toolkit-schema.ts"
   },
   "devDependencies": {
     "typescript": "^5.9.3",

@@ -48,7 +48,16 @@
           "packages/murph-appui",
           "packages/ui-core",
           "packages/utils",
-          "packages/validations"
+          "packages/validations",
+          "packages/client",
+          "packages/react",
+          "packages/testing",
+          "packages/forms",
+          "packages/state",
+          "packages/i18n",
+          "packages/data-grid",
+          "packages/charts",
+          "packages/search"
         ]
       },
       {

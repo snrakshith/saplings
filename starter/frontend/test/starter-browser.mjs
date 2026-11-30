@@ -103,6 +103,14 @@ try {
   await page.getByText('182 of 182 features', { exact: true }).waitFor();
   await page.getByRole('searchbox').fill('SAAS-001');
   await page.getByText('1 of 182 features', { exact: true }).waitFor();
+  const catalogChecks = await page.evaluate(async () => {
+    const result = await fetch('/api/starter/catalog-search?q=SAAS-001');
+    const invalid = await fetch('/api/starter/catalog-search?q=' + 'x'.repeat(201));
+    return { status: result.status, entries: await result.json(), invalid: invalid.status };
+  });
+  assert.equal(catalogChecks.status, 200);
+  assert.ok(catalogChecks.entries.some((entry) => entry.featureId === 'SAAS-001'));
+  assert.equal(catalogChecks.invalid, 400);
 
   await page.getByRole('link', { name: 'Settings', exact: true }).click();
   await page.getByRole('link', { name: 'Sign in to edit your workspace profile' }).waitFor();

@@ -189,6 +189,7 @@ lint fixes. Pull requests run `pnpm run format:check`, `pnpm run lint`, and
 - `packages/catalog`: generated master inventory.
 - `packages/adapters`: PostgreSQL store and migrations, AWS S3/SES/SNS, and other provider integrations; `adapter-app`: GraphQL/Sharp.
 - `packages/cli`: catalog, scanner, doctor; `starter`: the full-stack Saplings Starter.
+- `packages/client`, `react`, `testing`, `forms`, `state`, `i18n`, `data-grid`, `charts`, and `search`: initial application toolkit packages; see each README for its API and limitations.
 - `tests`: local suite and live PostgreSQL integration; `.github/workflows`: CI; `deploy`: Kubernetes template; `starter/deploy/Dockerfile.api`: Starter API and worker image.
 - `docs`: design, operations, verification and explicit release gaps.
 

@@ -302,6 +302,15 @@ importers:
 
   packages/catalog: {}
 
+  packages/charts:
+    devDependencies:
+      '@types/react':
+        specifier: ^19.2.0
+        version: 19.3.0
+      react:
+        specifier: ^19.2.0
+        version: 19.3.1
+
   packages/cli:
     dependencies:
       '@saplings/backend-quality':
@@ -325,6 +334,26 @@ importers:
       playwright:
         specifier: 1.56.1
         version: 1.56.1
+
+  packages/client: {}
+
+  packages/data-grid:
+    devDependencies:
+      '@types/react':
+        specifier: ^19.2.0
+        version: 19.3.0
+      react:
+        specifier: ^19.2.0
+        version: 19.3.1
+
+  packages/forms:
+    devDependencies:
+      '@types/react':
+        specifier: ^19.2.0
+        version: 19.3.0
+      react:
+        specifier: ^19.2.0
+        version: 19.3.1
 
   packages/frontend-quality:
     dependencies:
@@ -381,6 +410,8 @@ importers:
       react:
         specifier: ^19.2.0
         version: 19.3.1
+
+  packages/i18n: {}
 
   packages/icons-core: {}
 
@@ -526,6 +557,15 @@ importers:
         specifier: workspace:*
         version: link:../observability
 
+  packages/react:
+    devDependencies:
+      '@types/react':
+        specifier: ^19.2.0
+        version: 19.3.0
+      react:
+        specifier: ^19.2.0
+        version: 19.3.1
+
   packages/realtime:
     devDependencies:
       socket.io:
@@ -564,11 +604,21 @@ importers:
         specifier: workspace:*
         version: link:../security
 
+  packages/search:
+    dependencies:
+      '@saplings/utils':
+        specifier: workspace:*
+        version: link:../utils
+
   packages/security:
     dependencies:
       '@saplings/catalog':
         specifier: workspace:*
         version: link:../catalog
+
+  packages/state: {}
+
+  packages/testing: {}
 
   packages/ui-core: {}
 
@@ -686,6 +736,9 @@ importers:
       '@saplings/sdk':
         specifier: workspace:*
         version: link:../../packages/sdk
+      '@saplings/search':
+        specifier: workspace:*
+        version: link:../../packages/search
       '@saplings/security':
         specifier: workspace:*
         version: link:../../packages/security

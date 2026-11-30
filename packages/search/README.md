@@ -1,0 +1,66 @@
+# @saplings/search
+
+An in-memory, field-selectable search helper for small local datasets.
+
+## Install
+
+```bash
+npm install @saplings/search
+```
+
+## Quick start
+
+```ts
+import { search } from '@saplings/search';
+
+const results = search([{ title: 'First project' }], 'first', {
+  fields: (item) => [item.title],
+  limit: 10,
+});
+console.log(results[0]?.item.title);
+```
+
+## API and operational notes
+
+All whitespace-separated terms must match at least one selected field. Results preserve input order on ties and default to at most 20 items. This helper is not an index, fuzzy search, a database query, or an authorization boundary. Apply tenant and access filtering before searching.
+
+## Validation
+
+Run the workspace build and `pnpm test` after making changes. Confirm application-specific behavior and accessibility in the consuming environment.
+
+## Facets and input scheduling
+
+```ts
+import { filterFacets, facetCounts, debounce, throttle } from '@saplings/search';
+
+const items = [{ tags: ['blue', 'small'] }, { tags: ['red'] }];
+const filtered = filterFacets(items, [{ field: (item) => item.tags, selected: ['blue'] }]);
+const counts = facetCounts(items, (item) => item.tags);
+const update = debounce((query: string) => console.log(query), 200);
+update('blue');
+update.cancel(); // Call when the component unmounts.
+const onScroll = throttle(() => console.log('scroll'), 100);
+```
+
+Facets use OR within one field and AND across facets. Counts deduplicate each
+item's values. Debounce and throttle reuse `@saplings/utils/es-toolkit`.
+These helpers operate on already-authorized local data; they do not provide a
+server index, durable pagination or tenant filtering.
+
+## Server provider contract
+
+`createSearchService(provider)` validates request limits and passes an
+application-owned authorization context, query, cursor and cancellation signal
+to the provider. The provider must enforce tenant isolation and permissions on
+the server, and implement indexing and cursor semantics for its backend. This
+contract does not itself supply a database index or authorize requests.
+
+## Local tenant-isolated fixture
+
+`createMemorySearchProvider({ tenant, authorize })` provides an in-process
+provider with text matching, filtering, facets and offset cursors. Authorization
+is applied before results and facet counts are computed. Insert synthetic
+documents with `upsert`; supply the resulting provider to
+`createSearchService`. The store is non-durable, and offset cursors can shift
+when records change. Use a persistent backend and its authorization policy for
+production.

@@ -6,12 +6,10 @@ export function Catalog() {
   const { data, error } = useStarterFetch<CatalogEntry[]>('/api/starter/catalog');
   const [query, setQuery] = useState('');
   const search = useDebounce(query, 180).trim().toLowerCase();
-  const entries = data?.filter((entry) =>
-    [entry.featureId, entry.kind, entry.note, ...entry.actions]
-      .join(' ')
-      .toLowerCase()
-      .includes(search),
+  const { data: matches, error: searchError } = useStarterFetch<CatalogEntry[]>(
+    `/api/starter/catalog-search?q=${encodeURIComponent(search)}`,
   );
+  const entries = search ? matches : data;
   return (
     <>
       <header className="page-intro">
@@ -27,7 +25,7 @@ export function Catalog() {
           placeholder="Feature ID or action"
         />
       </label>
-      {error && <p role="alert">{error}</p>}
+      {(error || searchError) && <p role="alert">{error || searchError}</p>}
       {!data && !error && <p role="status">Loading the SDK catalog…</p>}
       {entries && (
         <>

@@ -1,0 +1,57 @@
+# @saplings/state
+
+A tiny framework-independent store with subscriptions and selectors.
+
+## Install
+
+```bash
+npm install @saplings/state
+```
+
+## Quick start
+
+```ts
+import { createStore, subscribeSelector } from '@saplings/state';
+
+const store = createStore({ count: 0 });
+const unsubscribe = subscribeSelector(store, (s) => s.count, (count) => console.log(count));
+store.setState((previous) => ({ count: previous.count + 1 }));
+unsubscribe();
+```
+
+## API and operational notes
+
+Updates replace state; use immutable values. Subscribers run synchronously. A selector listener runs only when its result changes according to the provided equality function. Persistence is opt-in using a supplied storage adapter; cross-tab synchronization is not provided. Avoid storing credentials in browser storage.
+
+## Validation
+
+Run the workspace build and `pnpm test` after making changes. Confirm application-specific behavior and accessibility in the consuming environment.
+
+## Explicit persistence
+
+```ts
+import { createStore, persistStore } from '@saplings/state';
+
+const store = createStore({ count: 0 });
+const persistence = persistStore(store, {
+  storage: localStorage,
+  key: 'counter',
+  parse(value) {
+    if (!value || typeof value !== 'object' || !('count' in value) || typeof value.count !== 'number')
+      throw new Error('Invalid saved state');
+    return { count: value.count };
+  },
+});
+persistence.hydrate();
+persistence.dispose();
+```
+
+Hydrate after the browser becomes available. Parse and validate untrusted stored
+data; the adapter catches storage and parse failures and invokes `onError`
+when supplied. Persistence is synchronous and is not cross-tab synchronization.
+Never persist credentials or secrets.
+
+For cross-tab or other external updates, `syncExternalState(store, subscribe,
+parse, onError)` accepts an application-owned channel and validates each
+serialized update. Unsubscribe when finished. Coordinate ordering and echo
+suppression in the channel; this helper does not resolve concurrent edits.

@@ -61,6 +61,30 @@ The starter uses reusable HTTP instrumentation and request context, a shared JSO
 - Validate browser telemetry privacy, navigation, accessibility and failure recovery in a production-equivalent deployment.
 
 
+## Initial SaaS toolkit packages
+
+The client, React bindings, testing fixtures, forms, state, i18n, data-grid,
+charts and search packages expose initial contracts and examples. They do not
+close production gates. Outstanding work includes authenticated session
+lifecycle and typed SDK integration; provider simulators and live integration
+tests; nested form field mapping and full multi-step orchestration; cross-tab state synchronization;
+full locale and RTL coverage; fully integrated variable-height virtualization and server-driven data grids;
+responsive chart layout and additional chart types; and indexed, faceted, tenant-authorized
+search. Review accessibility, security, cross-runtime and performance against
+real applications before treating these packages as production ready.
+
+Local toolkit fixtures now include a mock identity adapter and an in-memory,
+tenant-partitioned search provider. These support development and tests; neither
+is a production identity service or durable search index. The form controller
+supports schema validation and guarded submission, while full nested and
+multi-step UI orchestration remains open.
+
+The Starter catalog now searches its bounded public feature manifest on the
+backend and returns results to the frontend. This demonstrates the search
+package end to end; it does not implement a tenant-data search index. Identity
+and grid provider contracts still require application-specific server
+integrations, tenant authorization, and production-equivalent validation.
+
 ## SDK findings
 
 - Direct resource mutations and durable job admission now check tenant state

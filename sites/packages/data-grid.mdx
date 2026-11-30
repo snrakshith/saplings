@@ -1,0 +1,52 @@
+---
+title: "@saplings/data-grid"
+description: "A semantic, generic React table and bounded client-side pagination helper."
+---
+
+## Install
+
+```bash
+npm install @saplings/data-grid react
+```
+
+## Quick start
+
+```tsx
+import { DataGrid, paginate } from '@saplings/data-grid';
+
+const rows = [{ id: '1', name: 'Ada' }];
+const view = <DataGrid caption="Members" rows={paginate(rows, 0, 25)} rowKey={(row) => row.id}
+  columns={[{ id: 'name', header: 'Name', render: (row) => row.name }]} />;
+```
+
+## API and operational notes
+
+The table renders a caption and column headers and supports custom cell rendering. Pagination is zero-based. Server-side filtering is application-owned; row selection can be controlled through selectedKeys and onSelect. Enforce authorization on the server.
+
+## Validation
+
+Run the workspace build and `pnpm test` after making changes. Confirm application-specific behavior and accessibility in the consuming environment.
+
+## Sorting and virtual windows
+
+```ts
+import { sortRows, virtualWindow } from '@saplings/data-grid';
+
+const rows = [{ id: 'a', name: 'Zoe' }, { id: 'b', name: 'Ada' }];
+const sorted = sortRows(rows, (a, b) => a.name.localeCompare(b.name));
+const visible = virtualWindow(sorted, 0, 400, 40);
+```
+
+`DataGrid` accepts controlled `sort` and `onSort` props and sortable
+columns. Sorting and server fetching remain application-owned. The virtual
+window helper calculates a fixed-height slice and spacer dimensions; it does
+not render spacers or attach scrolling listeners. Variable-height
+virtualization and keyboard interaction require further work.
+
+## Remote data
+
+`createGridController(provider)` runs application-provided server queries,
+aborts superseded requests and discards stale responses. The provider receives
+page, page size, optional sorting and filters plus an AbortSignal. It must
+validate filters and enforce authentication and tenant isolation on the server.
+The table remains controlled: pass the returned rows and current sort state.
