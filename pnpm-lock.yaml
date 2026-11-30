@@ -604,7 +604,11 @@ importers:
         specifier: workspace:*
         version: link:../security
 
-  packages/search: {}
+  packages/search:
+    dependencies:
+      '@saplings/utils':
+        specifier: workspace:*
+        version: link:../utils
 
   packages/security:
     dependencies:

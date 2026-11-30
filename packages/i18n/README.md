@@ -24,3 +24,17 @@ Missing keys fall back to the fallback catalog and then the key. Plurals use Int
 ## Validation
 
 Run the workspace build and `pnpm test` after making changes. Confirm application-specific behavior and accessibility in the consuming environment.
+
+## Locale selection and formatting
+
+```ts
+import { resolveLocale, formatNumber, formatDate } from '@saplings/i18n';
+
+const locale = resolveLocale(['fr-CA', 'en'], ['en', 'fr'], 'en');
+console.log(formatNumber(1200, locale));
+console.log(formatDate(new Date('2026-01-01T00:00:00Z'), locale, { timeZone: 'UTC' }));
+```
+
+Locale resolution tries an exact supported tag, then a matching language, then
+the required supported fallback. Number and date formatting use the runtime's
+`Intl` implementation.

@@ -31,3 +31,18 @@ Each fixture owns its call history and records method, URL, headers and body. Su
 ## Validation
 
 Run the workspace build and `pnpm test` after making changes. Confirm application-specific behavior and accessibility in the consuming environment.
+
+## Route fixtures
+
+```ts
+import { createMockRouter, jsonResponse } from '@saplings/testing';
+
+const mock = createMockRouter([
+  { method: 'GET', path: '/api/projects', handler: () => jsonResponse({ items: [] }) },
+]);
+const response = await mock.fetch('https://example.test/api/projects');
+```
+
+Routes match the method and pathname exactly. Unmatched calls return 404;
+requests never fall through to the network. Inspect `mock.calls` and reset it
+between tests.

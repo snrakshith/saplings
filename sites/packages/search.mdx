@@ -28,3 +28,22 @@ All whitespace-separated terms must match at least one selected field. Results p
 ## Validation
 
 Run the workspace build and `pnpm test` after making changes. Confirm application-specific behavior and accessibility in the consuming environment.
+
+## Facets and input scheduling
+
+```ts
+import { filterFacets, facetCounts, debounce, throttle } from '@saplings/search';
+
+const items = [{ tags: ['blue', 'small'] }, { tags: ['red'] }];
+const filtered = filterFacets(items, [{ field: (item) => item.tags, selected: ['blue'] }]);
+const counts = facetCounts(items, (item) => item.tags);
+const update = debounce((query: string) => console.log(query), 200);
+update('blue');
+update.cancel(); // Call when the component unmounts.
+const onScroll = throttle(() => console.log('scroll'), 100);
+```
+
+Facets use OR within one field and AND across facets. Counts deduplicate each
+item's values. Debounce and throttle reuse `@saplings/utils/es-toolkit`.
+These helpers operate on already-authorized local data; they do not provide a
+server index, durable pagination or tenant filtering.

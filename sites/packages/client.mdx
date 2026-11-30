@@ -35,3 +35,13 @@ Request paths must remain on the configured origin. The supplied parser must val
 ## Validation
 
 Run the workspace build and `pnpm test` after making changes. Confirm application-specific behavior and accessibility in the consuming environment.
+
+## Query parameters
+
+```ts
+import { withQuery } from '@saplings/client';
+const path = withQuery('/api/projects', { query: 'design & research', page: 0 });
+```
+
+Query values are URL-encoded; null and undefined values are omitted. Choose
+retry, caching, CSRF and authentication behavior explicitly for your API.

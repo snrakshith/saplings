@@ -21,8 +21,24 @@ const view = <DataGrid caption="Members" rows={paginate(rows, 0, 25)} rowKey={(r
 
 ## API and operational notes
 
-The table renders a caption and column headers and supports custom cell rendering. Pagination is zero-based. Server-side filtering, sorting, virtualization and selection are not included; enforce authorization on the server and add those capabilities when required.
+The table renders a caption and column headers and supports custom cell rendering. Pagination is zero-based. Server-side filtering and selection are application-owned; enforce authorization on the server.
 
 ## Validation
 
 Run the workspace build and `pnpm test` after making changes. Confirm application-specific behavior and accessibility in the consuming environment.
+
+## Sorting and virtual windows
+
+```ts
+import { sortRows, virtualWindow } from '@saplings/data-grid';
+
+const rows = [{ id: 'a', name: 'Zoe' }, { id: 'b', name: 'Ada' }];
+const sorted = sortRows(rows, (a, b) => a.name.localeCompare(b.name));
+const visible = virtualWindow(sorted, 0, 400, 40);
+```
+
+`DataGrid` accepts controlled `sort` and `onSort` props and sortable
+columns. Sorting and server fetching remain application-owned. The virtual
+window helper calculates a fixed-height slice and spacer dimensions; it does
+not render spacers or attach scrolling listeners. Variable-height
+virtualization and keyboard interaction require further work.

@@ -32,3 +32,24 @@ The application supplies verified session data and flag decisions. Missing sessi
 ## Validation
 
 Run the workspace build and `pnpm test` after making changes. Confirm application-specific behavior and accessibility in the consuming environment.
+
+## Loading application data
+
+```tsx
+import { useCallback } from 'react';
+import { useAsyncResource } from '@saplings/react';
+
+function Profile() {
+  const load = useCallback(async (signal: AbortSignal) => {
+    const response = await fetch('/api/profile', { signal });
+    if (!response.ok) throw new Error('Profile unavailable');
+    return response.json() as Promise<{ name: string }>;
+  }, []);
+  const state = useAsyncResource(load);
+  return <p>{state.status === 'ready' ? state.data.name : state.status}</p>;
+}
+```
+
+Pass a stable loader. The hook aborts on unmount or loader change and ignores
+superseded results. Authentication, data validation, retries and cache policy
+belong to the application.

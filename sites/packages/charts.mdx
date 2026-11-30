@@ -21,8 +21,22 @@ const view = <BarChart title="Projects by team" data={[
 
 ## API and operational notes
 
-The SVG has a text alternative and an accompanying list of values. Values must be finite and nonnegative. This initial chart does not support negative values, time series, interactive tooltips or automatic responsive layout.
+The SVG has a text alternative and an accompanying list of values. Values must be finite and nonnegative. Bar charts do not support negative values, interactive tooltips or automatic responsive layout; use the line chart for signed series.
 
 ## Validation
 
 Run the workspace build and `pnpm test` after making changes. Confirm application-specific behavior and accessibility in the consuming environment.
+
+## Line and donut charts
+
+```tsx
+import { LineChart, DonutChart } from '@saplings/charts';
+
+const data = [{ label: 'January', value: 2 }, { label: 'February', value: 5 }];
+const trend = <LineChart title="Monthly activity" data={data} />;
+const shares = <DonutChart title="Activity share" data={data} />;
+```
+
+Line charts support negative values. Donut charts accept finite nonnegative
+values, including zero totals. Both provide a list of exact values; configure
+dimensions and test contrast in the consuming application.

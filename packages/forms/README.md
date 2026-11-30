@@ -22,8 +22,25 @@ const view = <SchemaForm fields={[{ name: 'email', label: 'Email', type: 'email'
 
 ## API and operational notes
 
-Fields are controlled; supply state, synchronous validation and submission handling. Errors are associated with fields for assistive technology. Server-side validation remains required. Multi-step forms, nested data and asynchronous validation are not implemented.
+Fields are controlled; supply state, synchronous validation and submission handling. Errors are associated with fields for assistive technology. Server-side validation remains required. Nested field mapping and automatic submission state are not implemented.
 
 ## Validation
 
 Run the workspace build and `pnpm test` after making changes. Confirm application-specific behavior and accessibility in the consuming environment.
+
+## Schema validation and steps
+
+```tsx
+import { z } from '@saplings/validations';
+import { validateSchema, moveStep } from '@saplings/forms';
+
+const schema = z.object({ email: z.string().email() });
+const result = await validateSchema(schema, { email: '' });
+if (!result.success) console.log(result.errors.email, result.formErrors);
+const nextStep = moveStep(0, 3, 1);
+```
+
+The adapter uses `safeParseAsync`, including asynchronous refinements, and
+maps the first issue for each top-level field. Form-wide errors are returned
+separately. The application decides when to validate and submit each step;
+the server must repeat authorization and validation.

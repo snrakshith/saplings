@@ -190,3 +190,188 @@ test('form instances have separate accessible error references', () => {
   assert.notEqual(ids[0], ids[1]);
   for (const id of ids) assert.ok(html.includes(`id="${id}"`));
 });
+
+test('forms validate with the Saplings schema package, including absent required fields and async rules', async () => {
+  const { z } = await import('@saplings/validations');
+  const { validateSchema, moveStep } = await import('../packages/forms/dist/index.js');
+  const schema = z.object({
+    email: z.string().email(),
+    name: z
+      .string()
+      .min(2)
+      .refine(async (value) => value !== 'no', 'Not allowed'),
+  });
+  const invalid = await validateSchema(schema, { name: 'no' });
+  assert.equal(invalid.success, false);
+  assert.ok(invalid.errors.email);
+  assert.equal(invalid.errors.name, 'Not allowed');
+  const valid = await validateSchema(schema, { email: 'a@example.test', name: 'yes' });
+  assert.equal(valid.success, true);
+  assert.equal(moveStep(1, 3, 1), 2);
+  assert.equal(moveStep(2, 3, 1), 2);
+  assert.throws(() => moveStep(3, 3, 1));
+});
+
+test('search facets filter and count unique values with shared debounce', async () => {
+  const { filterFacets, facetCounts, debounce } = await import('../packages/search/dist/index.js');
+  const rows = [{ tags: ['a', 'a', 'b'] }, { tags: ['b'] }];
+  assert.deepEqual(filterFacets(rows, [{ field: (v) => v.tags, selected: ['a'] }]), [rows[0]]);
+  assert.equal(facetCounts(rows, (v) => v.tags).get('a'), 1);
+  const calls = [];
+  const update = debounce((v) => calls.push(v), 50);
+  update('first');
+  update('last');
+  update.flush();
+  assert.deepEqual(calls, ['last']);
+  update('cancelled');
+  update.cancel();
+});
+
+test('line and donut charts render data alternatives and reject invalid values', async () => {
+  const { LineChart, DonutChart } = await import('../packages/charts/dist/index.js');
+  const data = [
+    { label: 'A', value: 2 },
+    { label: 'B', value: 3 },
+  ];
+  assert.match(
+    renderToStaticMarkup(createElement(LineChart, { title: 'Trend', data })),
+    /polyline/,
+  );
+  const chart = renderToStaticMarkup(createElement(DonutChart, { title: 'Share', data }));
+  assert.match(chart, /aria-label="Share"/);
+  assert.match(chart, /B: 3/);
+  assert.throws(() =>
+    renderToStaticMarkup(
+      createElement(DonutChart, { title: 'Bad', data: [{ label: 'x', value: -1 }] }),
+    ),
+  );
+});
+
+test('grid stable sorting and viewport window are bounded', async () => {
+  const { sortRows, virtualWindow } = await import('../packages/data-grid/dist/index.js');
+  const rows = [
+    { v: 2, id: 'a' },
+    { v: 1, id: 'b' },
+    { v: 2, id: 'c' },
+  ];
+  assert.deepEqual(
+    sortRows(rows, (a, b) => a.v - b.v).map((row) => row.id),
+    ['b', 'a', 'c'],
+  );
+  assert.deepEqual(
+    rows.map((row) => row.id),
+    ['a', 'b', 'c'],
+  );
+  assert.deepEqual(virtualWindow([0, 1, 2, 3, 4], 20, 20, 10, 0), {
+    rows: [2, 3],
+    start: 2,
+    offset: 20,
+    totalHeight: 50,
+  });
+  assert.throws(() => virtualWindow([], 0, 1, 0));
+});
+
+test('state persistence validates hydration and can be disposed', async () => {
+  const { persistStore } = await import('../packages/state/dist/index.js');
+  let value = '{"count":3}';
+  const storage = {
+    getItem: () => value,
+    setItem: (_key, data) => {
+      value = data;
+    },
+  };
+  const store = createStore({ count: 0 });
+  const persistence = persistStore(store, {
+    storage,
+    key: 'state',
+    parse: (v) => {
+      if (typeof v.count !== 'number') throw Error('bad data');
+      return v;
+    },
+  });
+  assert.equal(persistence.hydrate(), true);
+  assert.equal(store.getState().count, 3);
+  store.setState({ count: 4 });
+  assert.equal(value, '{"count":4}');
+  persistence.dispose();
+  store.setState({ count: 5 });
+  assert.equal(value, '{"count":4}');
+});
+
+test('locale resolution, query encoding, and mock routing', async () => {
+  const { resolveLocale, formatNumber } = await import('../packages/i18n/dist/index.js');
+  const { withQuery } = await import('../packages/client/dist/index.js');
+  const { createMockRouter } = await import('../packages/testing/dist/index.js');
+  assert.equal(resolveLocale(['fr-CA'], ['en', 'fr'], 'en'), 'fr');
+  assert.equal(formatNumber(1000, 'en-US'), '1,000');
+  assert.equal(withQuery('/items', { q: 'a & b', page: 0, skip: null }), '/items?q=a+%26+b&page=0');
+  assert.throws(() => withQuery('//evil.test', {}));
+  const router = createMockRouter([
+    { method: 'GET', path: '/ok', handler: () => jsonResponse({ ok: true }) },
+  ]);
+  assert.equal((await router.fetch('https://example.test/ok')).status, 200);
+  assert.equal((await router.fetch('https://example.test/missing')).status, 404);
+});
+
+test('async React resources ignore superseded requests and abort on unmount', async () => {
+  const { create, act } = await import('react-test-renderer');
+  const { useAsyncResource } = await import('../packages/react/dist/index.js');
+  globalThis.IS_REACT_ACT_ENVIRONMENT = true;
+  let resolveFirst;
+  let firstSignal;
+  const first = (signal) => {
+    firstSignal = signal;
+    return new Promise((resolve) => {
+      resolveFirst = resolve;
+    });
+  };
+  const second = async () => 'new';
+  function View({ load }) {
+    const state = useAsyncResource(load);
+    return createElement('span', null, state.status === 'ready' ? state.data : state.status);
+  }
+  let root;
+  try {
+    await act(async () => {
+      root = create(createElement(View, { load: first }));
+    });
+    await act(async () => {
+      root.update(createElement(View, { load: second }));
+    });
+    assert.equal(firstSignal.aborted, true);
+    await act(async () => {
+      resolveFirst('old');
+      await Promise.resolve();
+    });
+    assert.equal(root.toJSON().children[0], 'new');
+    await act(async () => {
+      root.unmount();
+    });
+  } finally {
+    delete globalThis.IS_REACT_ACT_ENVIRONMENT;
+  }
+});
+
+test('invalid persisted state leaves the store intact and reports storage errors', async () => {
+  const { persistStore } = await import('../packages/state/dist/index.js');
+  const store = createStore({ count: 1 });
+  const errors = [];
+  const persistence = persistStore(store, {
+    key: 'state',
+    storage: {
+      getItem: () => '{invalid',
+      setItem: () => {
+        throw Error('quota');
+      },
+    },
+    parse: () => {
+      throw Error('invalid');
+    },
+    onError: (error) => errors.push(error),
+  });
+  assert.equal(persistence.hydrate(), false);
+  assert.deepEqual(store.getState(), { count: 1 });
+  store.setState({ count: 2 });
+  assert.equal(errors.length, 2);
+  persistence.dispose();
+});

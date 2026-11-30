@@ -67,9 +67,9 @@ The client, React bindings, testing fixtures, forms, state, i18n, data-grid,
 charts and search packages expose initial contracts and examples. They do not
 close production gates. Outstanding work includes authenticated session
 lifecycle and typed SDK integration; provider simulators and live integration
-tests; asynchronous and multi-step forms; state persistence and hydration;
-full locale and RTL coverage; virtualized and server-driven data grids;
-additional responsive chart types; and indexed, faceted, tenant-authorized
+tests; nested form field mapping and full multi-step orchestration; cross-tab state synchronization;
+full locale and RTL coverage; fully integrated variable-height virtualization and server-driven data grids;
+responsive chart layout and additional chart types; and indexed, faceted, tenant-authorized
 search. Review accessibility, security, cross-runtime and performance against
 real applications before treating these packages as production ready.
 
