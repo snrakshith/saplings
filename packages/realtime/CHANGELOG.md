@@ -1,5 +1,11 @@
 # @saplings/realtime
 
+## 0.17.4
+
+### Patch Changes
+
+- 4abba0b: Harden resource pagination, event listener lifecycle, cache limits, broker subscriptions and cancelled test requests.
+
 ## 0.17.3
 
 ### Patch Changes

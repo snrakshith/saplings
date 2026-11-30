@@ -1,5 +1,24 @@
 # @saplings/adapters
 
+## 0.3.0
+
+### Minor Changes
+
+- 4abba0b: Add independent EventBridge publishing, KMS tenant-context encryption, and Secrets Manager allowlisted resolution adapters.
+- 4abba0b: Add shared Redis/Valkey assertion replay protection and fail-closed receiving-service identity middleware.
+- 4abba0b: Preserve regional locale preference, validate billing inputs and keys, add an SQS publisher and provide a safe quality-config initializer.
+- 4abba0b: Add bounded chronological resource reads, preserve per-record authorization, reserve HTTP idempotency records from retention, and validate identity signing keys and rate limit inputs.
+
+### Patch Changes
+
+- 4abba0b: Harden resource pagination, event listener lifecycle, cache limits, broker subscriptions and cancelled test requests.
+- Updated dependencies [4abba0b]
+- Updated dependencies [4abba0b]
+- Updated dependencies [4abba0b]
+- Updated dependencies [4abba0b]
+- Updated dependencies [4abba0b]
+  - @saplings/sdk@0.18.0
+
 ## 0.2.0
 
 ### Minor Changes

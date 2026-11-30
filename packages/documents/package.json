@@ -1,6 +1,6 @@
 {
   "name": "@saplings/documents",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Bounded document export primitives",
   "type": "module",
   "sideEffects": false,

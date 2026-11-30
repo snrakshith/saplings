@@ -1,5 +1,25 @@
 # @saplings/cli
 
+## 0.20.0
+
+### Minor Changes
+
+- 4abba0b: Preserve regional locale preference, validate billing inputs and keys, add an SQS publisher and provide a safe quality-config initializer.
+- 4abba0b: Add local service scaffolding, headless row grouping and page selection, and signed plugin artifact verification.
+- 4abba0b: Expose version-specific declaration files, protected-resource discovery and authenticated MCP SDK transport. Keep host tools scoped to stdio and support catalog selection by verified tenant.
+
+### Patch Changes
+
+- Updated dependencies [4abba0b]
+- Updated dependencies [4abba0b]
+- Updated dependencies [4abba0b]
+- Updated dependencies [4abba0b]
+- Updated dependencies [4abba0b]
+- Updated dependencies [4abba0b]
+  - @saplings/sdk@0.18.0
+  - @saplings/mcp@0.3.0
+  - @saplings/backend-quality@0.18.4
+
 ## 0.19.0
 
 ### Minor Changes

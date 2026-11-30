@@ -1,5 +1,11 @@
 # @saplings/kingsman
 
+## 0.17.4
+
+### Patch Changes
+
+- 4abba0b: Add bounded chronological resource reads, preserve per-record authorization, reserve HTTP idempotency records from retention, and validate identity signing keys and rate limit inputs.
+
 ## 0.17.3
 
 ### Patch Changes

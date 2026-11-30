@@ -1,5 +1,15 @@
 # @saplings/harbor
 
+## 0.18.0
+
+### Minor Changes
+
+- 4abba0b: Add opt-in request-bound Ed25519 upstream assertions with replay claim contract and snapshot plugin verification inputs.
+
+### Patch Changes
+
+- 4abba0b: Add bounded chronological resource reads, preserve per-record authorization, reserve HTTP idempotency records from retention, and validate identity signing keys and rate limit inputs.
+
 ## 0.17.3
 
 ### Patch Changes

@@ -1,5 +1,11 @@
 # @saplings/testing
 
+## 0.3.1
+
+### Patch Changes
+
+- 4abba0b: Harden resource pagination, event listener lifecycle, cache limits, broker subscriptions and cancelled test requests.
+
 ## 0.3.0
 
 ### Minor Changes

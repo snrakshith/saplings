@@ -1,6 +1,6 @@
 {
   "name": "@saplings/adapters",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "description": "Optional AWS, database, observability, cache, analytics and queue integrations",
   "type": "module",
   "sideEffects": false,
@@ -98,7 +98,7 @@
     "registry": "https://registry.npmjs.org/"
   },
   "peerDependencies": {
-    "@saplings/sdk": "^0.17.5",
+    "@saplings/sdk": "^0.18.0",
     "@saplings/miner": "^0.1.0",
     "@aws-sdk/client-s3": "^3.0.0",
     "@aws-sdk/client-sesv2": "^3.0.0",
