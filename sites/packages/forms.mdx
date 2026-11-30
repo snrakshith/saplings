@@ -23,7 +23,7 @@ const view = <SchemaForm fields={[{ name: 'email', label: 'Email', type: 'email'
 
 ## API and operational notes
 
-Fields are controlled; supply state, synchronous validation and submission handling. Errors are associated with fields for assistive technology. Server-side validation remains required. Nested field mapping and automatic submission state are not implemented.
+Fields are controlled; supply state, synchronous validation and submission handling. Errors are associated with fields for assistive technology. Server-side validation remains required. The controller below supports nested updates and submission state.
 
 ## Validation
 
@@ -56,3 +56,20 @@ conflating literal dots in field names with nested paths.
 Saplings-compatible schema, publishes validation issues and submission state,
 and prevents duplicate submissions. While a submission is pending, edits and
 reset are rejected; callers must handle server errors and server-side validation.
+
+## Nested forms and validated steps
+
+```tsx
+const wizard = createFormWizard({ profile: { name: '' } }, [
+  { id: 'profile', validate: v => v.profile.name.trim() ? [] :
+    [{ path: ['profile', 'name'], message: 'Enter your name' }] },
+  { id: 'review', validate: () => [] },
+], schema, save);
+
+<WizardForm wizard={wizard}>{state => state.stepId === 'profile'
+  ? <label>Name<input value={state.values.profile.name}
+      onChange={e => wizard.setField(['profile', 'name'], e.target.value)} /></label>
+  : <p>{state.values.profile.name}</p>}</WizardForm>
+```
+
+Import both functions from `@saplings/forms`. Create the wizard once per form instance. Use numeric segments to update existing array entries. Steps can validate asynchronously; editing a field invalidates an older step check. Final submission validates the complete schema and passes the parsed data to `save`.

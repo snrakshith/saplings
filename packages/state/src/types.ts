@@ -16,3 +16,7 @@ export interface Store<T> {
   setState(next: T | ((previous: T) => T)): void;
   subscribe(listener: () => void): () => void;
 }
+export interface StateChannel {
+  publish(message: string): void;
+  subscribe(listener: (message: string) => void): () => void;
+}

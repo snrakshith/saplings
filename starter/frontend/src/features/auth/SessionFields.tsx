@@ -1,13 +1,7 @@
 import { useState } from 'react';
 import { Button } from '@saplings/murphi-ui';
 
-export type Session = {
-  profile: 'local' | 'durable';
-  signedIn: boolean;
-  consent: boolean;
-  canReadActivity: boolean;
-  canOperate: boolean;
-};
+export type { StarterSession as Session } from '@saplings/client';
 
 export function SessionFields({
   durable,

@@ -1,14 +1,7 @@
-import type { Point } from './line.js';
+import { ChartValues } from './values.js';
+import type { DonutChartProps } from './types.js';
 /** Donut chart for nonnegative values. A textual list provides the exact values. */
-export function DonutChart({
-  data,
-  title,
-  size = 240,
-}: {
-  data: readonly Point[];
-  title: string;
-  size?: number;
-}) {
+export function DonutChart({ data, onSelect, title, size = 240 }: DonutChartProps) {
   if (
     !Number.isFinite(size) ||
     size <= 0 ||
@@ -22,7 +15,14 @@ export function DonutChart({
   return (
     <figure>
       <figcaption>{title}</figcaption>
-      <svg role="img" aria-label={title} viewBox="0 0 100 100" width={size} height={size}>
+      <svg
+        style={{ maxWidth: '100%', height: 'auto', display: 'block' }}
+        role="img"
+        aria-label={title}
+        viewBox="0 0 100 100"
+        width={size}
+        height={size}
+      >
         {data.map((item, index) => {
           const length = total ? (item.value / total) * 100 : 0;
           const previous = offset;
@@ -48,13 +48,11 @@ export function DonutChart({
           );
         })}
       </svg>
-      <ul>
-        {data.map((p, index) => (
-          <li key={index}>
-            {p.label}: {p.value}
-          </li>
-        ))}
-      </ul>
+      <ChartValues
+        data={data}
+        onSelect={onSelect}
+        label={(point) => point.label + ': ' + point.value}
+      />
     </figure>
   );
 }

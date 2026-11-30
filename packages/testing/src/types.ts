@@ -12,3 +12,7 @@ export interface MockRoute {
   path: string;
   handler: MockHandler;
 }
+export interface SessionFixture<S> {
+  anonymous: S;
+  authenticate(input: unknown): Promise<S | null> | S | null;
+}

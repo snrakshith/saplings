@@ -61,3 +61,22 @@ must supply an adapter backed by its own verified identity service, secure
 cookies, refresh policy and CSRF protection. Subscribe to state changes and
 dispose the controller when it is no longer needed. A failed sign-out clears the
 local session and reports an error; revoke the server session separately.
+
+## Kingsman-backed starter sessions
+
+```tsx
+import { createCookieSessionAdapter, createAuthController, useAuthState } from '@saplings/react';
+import { createStarterSessionClient, type StarterLogin, type StarterSession } from '@saplings/client';
+
+const transport = createStarterSessionClient({ baseUrl: location.origin });
+const adapter = createCookieSessionAdapter<StarterSession, StarterLogin>(transport);
+const auth = createAuthController(adapter);
+await auth.refresh();
+
+function AccountStatus() {
+  const state = useAuthState(auth);
+  return <output>{state.status}</output>;
+}
+```
+
+Create the controller per browser session or SSR request. Sign-in reads the session back from the server after the cookie is set. The starter serializes session mutations and clears identity-dependent query data when the session changes. The server checks permissions on every protected operation.

@@ -21,7 +21,7 @@ unsubscribe();
 
 ## API and operational notes
 
-Updates replace state; use immutable values. Subscribers run synchronously. A selector listener runs only when its result changes according to the provided equality function. Persistence is opt-in using a supplied storage adapter; cross-tab synchronization is not provided. Avoid storing credentials in browser storage.
+Updates replace state; use immutable values. Subscribers run synchronously. A selector listener runs only when its result changes according to the provided equality function. Persistence is opt-in using a supplied storage adapter. Use the replication API below for cross-tab updates. Avoid storing credentials in browser storage.
 
 ## Validation
 
@@ -55,3 +55,17 @@ For cross-tab or other external updates, `syncExternalState(store, subscribe,
 parse, onError)` accepts an application-owned channel and validates each
 serialized update. Unsubscribe when finished. Coordinate ordering and echo
 suppression in the channel; this helper does not resolve concurrent edits.
+
+## Synchronize open browser tabs
+
+```ts
+import { broadcastStateChannel, replicateStore } from '@saplings/state';
+
+const channel = new BroadcastChannel('project/theme');
+const stop = replicateStore(store, crypto.randomUUID(), broadcastStateChannel(channel), parseTheme);
+// On unmount
+stop();
+channel.close();
+```
+
+Use a distinct writer ID per tab and scope channel names to the account and store. A logical clock orders updates; writer ID breaks ties. Duplicate or older updates are ignored. The channel delivers changes to open tabs. Hydrate newly opened tabs from persisted state before subscribing. Each update replaces the complete state.

@@ -65,3 +65,19 @@ documents with `upsert`; supply the resulting provider to
 `createSearchService`. The store is non-durable, and offset cursors can shift
 when records change. Use a persistent backend and its authorization policy for
 production.
+
+## Durable tenant search with SQLite FTS5
+
+```ts
+import { DatabaseSync } from 'node:sqlite';
+import { createSqliteSearch, type SearchScope } from '@saplings/search';
+const db = new DatabaseSync('catalog.sqlite');
+const index = createSqliteSearch(db, (principal: SearchScope) => principal, String);
+index.upsert({ tenantId: 'acme', id: 'guide', text: 'Getting started', item: 'Guide',
+  readers: ['alice'], facets: { kind: ['guide'] } });
+const page = await index.provider.search({ tenantId: 'acme', reader: 'alice' },
+  { text: 'get', filters: { kind: ['guide'] }, limit: 20 });
+db.close();
+```
+
+Run this adapter on the server with a trusted writer and an FTS5-enabled database. Resolve the scope from verified identity. Each read filters by tenant and reader before counting facets or paging by document ID. Writes update the index atomically. Replace a document’s reader list when access changes. The synchronous SQLite driver suits a single-node backend or worker; it performs local disk I/O on the calling thread.

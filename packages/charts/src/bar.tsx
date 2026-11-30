@@ -1,17 +1,8 @@
-import type { BarDatum } from './types.js';
+import { ChartValues } from './values.js';
+import type { SeriesChartProps } from './types.js';
 export type { BarDatum } from './types.js';
 
-export function BarChart({
-  data,
-  title,
-  width = 480,
-  height = 240,
-}: {
-  data: readonly BarDatum[];
-  title: string;
-  width?: number;
-  height?: number;
-}) {
+export function BarChart({ data, onSelect, title, width = 480, height = 240 }: SeriesChartProps) {
   if (
     !Number.isFinite(width) ||
     width <= 0 ||
@@ -20,12 +11,13 @@ export function BarChart({
     data.some((item) => !Number.isFinite(item.value) || item.value < 0)
   )
     throw new Error('Invalid chart data or dimensions');
-  const max = Math.max(1, ...data.map((item) => item.value));
+  const max = data.reduce((max, p) => Math.max(max, p.value), 1);
   const slot = width / Math.max(1, data.length);
   return (
     <figure>
       <figcaption>{title}</figcaption>
       <svg
+        style={{ maxWidth: '100%', height: 'auto', display: 'block' }}
         role="img"
         aria-label={title}
         viewBox={`0 0 ${width} ${height}`}
@@ -50,13 +42,11 @@ export function BarChart({
           );
         })}
       </svg>
-      <ul>
-        {data.map((item, index) => (
-          <li key={index}>
-            {item.label}: {item.value}
-          </li>
-        ))}
-      </ul>
+      <ChartValues
+        data={data}
+        onSelect={onSelect}
+        label={(point) => point.label + ': ' + point.value}
+      />
     </figure>
   );
 }

@@ -63,29 +63,19 @@ The starter uses reusable HTTP instrumentation and request context, a shared JSO
 - Validate browser telemetry privacy, navigation, accessibility and failure recovery in a production-equivalent deployment.
 
 
-## Initial SaaS toolkit packages
+## SaaS toolkit implementation and release evidence
 
-The client, React bindings, testing fixtures, forms, state, i18n, data-grid,
-charts and search packages expose initial contracts and examples. They do not
-close production gates. Outstanding work includes authenticated session
-lifecycle and typed SDK integration; provider simulators and live integration
-tests; nested form field mapping and full multi-step orchestration; cross-tab state synchronization;
-full locale and RTL coverage; fully integrated variable-height virtualization and server-driven data grids;
-responsive chart layout and additional chart types; and indexed, faceted, tenant-authorized
-search. Review accessibility, security, cross-runtime and performance against
-real applications before treating these packages as production ready.
+| Packages | Implemented path | Local regression evidence |
+| --- | --- | --- |
+| Client, React, testing | Typed session reads and writes, validated acknowledgements, bounded GET retries, cookie session adapter and isolated HTTP simulator | Starter sign-in/sign-out in Chromium and HTTP contract tests |
+| Forms | Immutable nested field edits, async step validation, stale-result suppression and complete-schema submission | Nested array, validation race and duplicate submission tests |
+| State | Cross-tab replication with logical clocks and deterministic writer ordering | Concurrent writes and reordered/duplicate delivery |
+| i18n | Script selection, direction, catalog fallback and ICU messages | Script matching, fallback plural rules and English ordinal formatting |
+| Data grid | Server pagination and sorting in the starter catalog, cancellation, retry and measured row virtualization | Browser search and paging, virtual table markup and controller tests |
+| Charts | Responsive bar, line, area, donut and scatter charts with text equivalents | Accessible SVG rendering and signed series tests |
+| Search | Persistent SQLite FTS5, transactional index maintenance, tenant and reader filtering, facets and keyset pagination | Reopened file-backed index, tenant separation, ACL filtering, updates and deletion |
 
-Local toolkit fixtures now include a mock identity adapter and an in-memory,
-tenant-partitioned search provider. These support development and tests; neither
-is a production identity service or durable search index. The form controller
-supports schema validation and guarded submission, while full nested and
-multi-step UI orchestration remains open.
-
-The Starter catalog now searches its bounded public feature manifest on the
-backend and returns results to the frontend. This demonstrates the search
-package end to end; it does not implement a tenant-data search index. Identity
-and grid provider contracts still require application-specific server
-integrations, tenant authorization, and production-equivalent validation.
+Package behavior is covered in `tests/toolkit.test.mjs` and the starter browser suite. Deployment owners still need representative load and accessibility evidence, identity configuration, access-revocation propagation into their indexes, and integration testing against their supported browsers, devices and data stores. SQLite is a single-node implementation. Cross-tab state uses whole-value conflict resolution. These scope limits matter when selecting deployment profiles.
 
 ## SDK findings
 

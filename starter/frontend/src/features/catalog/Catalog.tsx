@@ -1,15 +1,53 @@
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import { useDebounce } from '@saplings/hooks';
-import { useStarterFetch, type CatalogEntry } from '../../lib/api.js';
+import { RemoteDataGrid, type GridQuery, type GridProvider } from '@saplings/data-grid';
+import {
+  createClient,
+  starterCatalogPage,
+  type CatalogRow as CatalogEntry,
+} from '@saplings/client';
 
+const provider: GridProvider<CatalogEntry> = {
+  load(query, signal) {
+    const sort = query.sort?.columnId ?? 'featureId';
+    if (sort !== 'featureId' && sort !== 'kind') throw new Error('Unknown catalog column');
+    return createClient({ baseUrl: window.location.origin }).request(
+      starterCatalogPage,
+      {
+        text: query.filters?.text ?? '',
+        page: query.page,
+        pageSize: query.pageSize,
+        sort,
+        direction: query.sort?.direction,
+      },
+      signal,
+    );
+  },
+};
+const columns = [
+  {
+    id: 'featureId',
+    header: 'Feature ID',
+    sortable: true,
+    render: (row: CatalogEntry) => row.featureId,
+  },
+  { id: 'kind', header: 'Kind', sortable: true, render: (row: CatalogEntry) => row.kind },
+  { id: 'actions', header: 'Actions', render: (row: CatalogEntry) => row.actions.join(', ') },
+  { id: 'note', header: 'Notes', render: (row: CatalogEntry) => row.note },
+];
+const rowKey = (row: CatalogEntry) => row.featureId;
 export function Catalog() {
-  const { data, error } = useStarterFetch<CatalogEntry[]>('/api/starter/catalog');
-  const [query, setQuery] = useState('');
-  const search = useDebounce(query, 180).trim().toLowerCase();
-  const { data: matches, error: searchError } = useStarterFetch<CatalogEntry[]>(
-    `/api/starter/catalog-search?q=${encodeURIComponent(search)}`,
+  const [text, setText] = useState('');
+  const search = useDebounce(text, 180).trim();
+  const [options, setOptions] = useState<GridQuery>({ page: 0, pageSize: 20 });
+  const query = useMemo(
+    () => ({
+      ...options,
+      page: options.filters?.text === search ? options.page : 0,
+      filters: { text: search },
+    }),
+    [options, search],
   );
-  const entries = search ? matches : data;
   return (
     <>
       <header className="page-intro">
@@ -20,29 +58,23 @@ export function Catalog() {
         Search the SDK catalog
         <input
           type="search"
-          value={query}
-          onChange={(event) => setQuery(event.target.value)}
+          value={text}
+          onChange={(e) => setText(e.target.value)}
           placeholder="Feature ID or action"
         />
       </label>
-      {(error || searchError) && <p role="alert">{error || searchError}</p>}
-      {!data && !error && <p role="status">Loading the SDK catalog…</p>}
-      {entries && (
-        <>
-          <p role="status">
-            {entries.length} of {data?.length} features
-          </p>
-          <ul className="catalog-list">
-            {entries.map((entry) => (
-              <li key={entry.featureId}>
-                <strong>{entry.featureId}</strong> <span>{entry.kind}</span>
-                {entry.note && <p>{entry.note}</p>}
-                <p>{entry.actions.join(', ')}</p>
-              </li>
-            ))}
-          </ul>
-        </>
-      )}
+      <div style={{ overflowX: 'auto' }}>
+        <RemoteDataGrid
+          caption="SDK features"
+          viewport={{ height: 400, estimatedRowHeight: 64 }}
+          renderSummary={(page) => page.total + ' of ' + page.unfilteredTotal + ' features'}
+          columns={columns}
+          rowKey={rowKey}
+          provider={provider}
+          query={query}
+          onQueryChange={setOptions}
+        />
+      </div>
     </>
   );
 }
