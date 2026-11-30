@@ -49,6 +49,7 @@ try {
 
   const member = await signIn('member');
   const reviewer = await signIn('reviewer');
+  const author = await signIn('author');
   assert.equal((await get(origin + services)).status, 401);
   await member.goto(origin + '/providers');
   const text = 'Starter object ' + randomUUID();
@@ -62,7 +63,9 @@ try {
   const { id } = await created.json();
   await member.getByRole('button', { name: 'Read object' }).click();
   await member.getByText(text, { exact: true }).waitFor();
-  assert.equal((await reviewer.request.get(origin + services + '/storage/' + id)).status(), 404);
+  const objectUrl = origin + services + '/storage/' + id;
+  assert.equal((await reviewer.request.get(objectUrl)).status(), 403);
+  assert.equal((await author.request.get(objectUrl)).status(), 404);
   await member.getByRole('button', { name: 'Delete object' }).click();
   await member.getByText('Object deleted.', { exact: true }).waitFor();
   assert.equal((await member.request.get(origin + services + '/storage/' + id)).status(), 404);
