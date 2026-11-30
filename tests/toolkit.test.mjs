@@ -498,3 +498,176 @@ test('mock fetch aborts a pending handler promptly', async () => {
   controller.abort(new Error('cancelled'));
   await assert.rejects(pending, /cancelled/);
 });
+
+test('memory search isolates tenants, filters unauthorized records before facets and pages', async () => {
+  const { createMemorySearchProvider, createSearchService } =
+    await import('../packages/search/dist/index.js');
+  const store = createMemorySearchProvider({
+    tenant: (ctx) => ctx.tenant,
+    authorize: (ctx, doc) => doc.item.visibleTo === ctx.user,
+  });
+  store.upsert({
+    tenantId: 'a',
+    id: '1',
+    item: { visibleTo: 'u', name: 'One' },
+    text: ['blue'],
+    facets: { color: ['blue'] },
+  });
+  store.upsert({
+    tenantId: 'a',
+    id: '2',
+    item: { visibleTo: 'other', name: 'Secret' },
+    text: ['blue'],
+    facets: { color: ['blue', 'secret'] },
+  });
+  store.upsert({
+    tenantId: 'b',
+    id: '3',
+    item: { visibleTo: 'u', name: 'Other tenant' },
+    text: ['blue'],
+    facets: { color: ['blue'] },
+  });
+  const service = createSearchService(store.provider);
+  const page = await service.search(
+    { tenant: 'a', user: 'u' },
+    { text: 'blue', filters: { color: ['blue'] } },
+  );
+  assert.deepEqual(
+    page.items.map((v) => v.name),
+    ['One'],
+  );
+  assert.equal(page.facets.color.blue, 1);
+  assert.equal(page.facets.color.secret, undefined);
+  assert.throws(() => service.search({ tenant: 'a', user: 'u' }, { text: 'x', limit: 0 }));
+  await assert.rejects(
+    () => service.search({ tenant: 'a', user: 'u' }, { text: '', cursor: '-1' }),
+    /cursor/,
+  );
+});
+
+test('schema-backed form controller prevents duplicate submissions and handles failures', async () => {
+  const { z } = await import('@saplings/validations');
+  const { createFormController } = await import('../packages/forms/dist/index.js');
+  let finish;
+  let submitted;
+  const form = createFormController(
+    { name: '' },
+    z.object({ name: z.string().min(1) }),
+    async (value) => {
+      submitted = value;
+      await new Promise((resolve) => {
+        finish = resolve;
+      });
+    },
+  );
+  assert.equal(await form.submit(), false);
+  assert.ok(form.getSnapshot().issues.length);
+  form.setValues({ name: 'Ada' });
+  const pending = form.submit();
+  await Promise.resolve();
+  await new Promise((r) => setTimeout(r, 0));
+  assert.equal(await form.submit(), false);
+  assert.throws(() => form.setValues({ name: 'Other' }), /progress/);
+  finish();
+  assert.equal(await pending, true);
+  assert.deepEqual(submitted, { name: 'Ada' });
+  assert.equal(form.getSnapshot().submitting, false);
+});
+
+test('scatter chart and script-aware text direction', async () => {
+  const { ScatterChart } = await import('../packages/charts/dist/index.js');
+  assert.match(
+    renderToStaticMarkup(
+      createElement(ScatterChart, { title: 'Points', data: [{ label: 'A', x: -1, y: 2 }] }),
+    ),
+    /A: -1, 2/,
+  );
+  assert.equal(textDirection('az-Arab'), 'rtl');
+  assert.equal(textDirection('az-Latn'), 'ltr');
+});
+
+test('mock identity adapter integrates with the authentication lifecycle controller', async () => {
+  const { createMockAuthAdapter } = await import('../packages/testing/dist/index.js');
+  const { createAuthController } = await import('../packages/react/dist/index.js');
+  const adapter = createMockAuthAdapter({
+    authenticate: ({ token }) => (token === 'ok' ? { userId: 'user-1' } : null),
+  });
+  const controller = createAuthController(adapter);
+  await assert.rejects(() => controller.signIn({ token: 'bad' }));
+  await controller.signIn({ token: 'ok' });
+  assert.equal(controller.getSnapshot().session.userId, 'user-1');
+  await controller.refresh();
+  assert.equal(controller.getSnapshot().status, 'authenticated');
+  await controller.signOut();
+  assert.equal(controller.getSnapshot().status, 'anonymous');
+  controller.dispose();
+});
+
+test('client resolves current authentication and CSRF headers for every request', async () => {
+  const calls = [];
+  let token = 'first';
+  const client = createClient({
+    baseUrl: 'https://example.test',
+    headers: { accept: 'application/json' },
+    getHeaders: async () => ({ authorization: 'Bearer ' + token, 'x-csrf-token': 'csrf' }),
+    fetch: async (_url, init) => {
+      calls.push(new Headers(init.headers));
+      return new Response('{}');
+    },
+  });
+  const endpoint = { method: 'GET', path: '/', parse: (value) => value };
+  await client.request(endpoint, undefined);
+  token = 'second';
+  await client.request(endpoint, undefined);
+  assert.equal(calls[0].get('authorization'), 'Bearer first');
+  assert.equal(calls[1].get('authorization'), 'Bearer second');
+  assert.equal(calls[1].get('x-csrf-token'), 'csrf');
+});
+
+test('grid exposes controlled row selection with accessible labels', () => {
+  const grid = renderToStaticMarkup(
+    createElement(DataGrid, {
+      caption: 'People',
+      rows: [{ id: 'a', name: 'Ada' }],
+      rowKey: (row) => row.id,
+      selectedKeys: new Set(['a']),
+      onSelect() {},
+      columns: [{ id: 'name', header: 'Name', render: (row) => row.name }],
+    }),
+  );
+  assert.match(grid, /aria-label="Select a"/);
+  assert.match(grid, /checked=""/);
+});
+
+test('client timeout also bounds asynchronous authentication header resolution', async () => {
+  const client = createClient({
+    baseUrl: 'https://example.test',
+    timeoutMs: 10,
+    getHeaders: () => new Promise(() => {}),
+    fetch: async () => {
+      throw new Error('fetch must not run');
+    },
+  });
+  await assert.rejects(
+    () => client.request({ method: 'GET', path: '/', parse: (value) => value }, undefined),
+    (error) => error.name === 'TimeoutError',
+  );
+});
+
+test('memory search checks cancellation after asynchronous authorization', async () => {
+  const { createMemorySearchProvider } = await import('../packages/search/dist/index.js');
+  let release;
+  const store = createMemorySearchProvider({
+    tenant: () => 't',
+    authorize: () =>
+      new Promise((resolve) => {
+        release = resolve;
+      }),
+  });
+  store.upsert({ tenantId: 't', id: '1', item: 'a', text: ['a'] });
+  const controller = new AbortController();
+  const pending = store.provider.search({}, { text: 'a' }, controller.signal);
+  controller.abort(new Error('cancelled'));
+  release(true);
+  await assert.rejects(pending, /cancelled/);
+});

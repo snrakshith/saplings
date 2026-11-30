@@ -1,6 +1,15 @@
 export function textDirection(locale: string): 'ltr' | 'rtl' {
-  const language = new Intl.Locale(locale).language;
-  return new Set(['ar', 'fa', 'he', 'ur', 'ps', 'sd', 'ug', 'yi']).has(language) ? 'rtl' : 'ltr';
+  const parsed = new Intl.Locale(locale);
+  const candidate = parsed as Intl.Locale & {
+    getTextInfo?: () => { direction: string };
+    textInfo?: { direction: string };
+  };
+  const info = candidate.getTextInfo?.() ?? candidate.textInfo;
+  if (info?.direction === 'rtl' || info?.direction === 'ltr') return info.direction;
+  const script = parsed.maximize().script;
+  return script && new Set(['Arab', 'Hebr', 'Thaa', 'Nkoo', 'Adlm', 'Syrc', 'Rohg']).has(script)
+    ? 'rtl'
+    : 'ltr';
 }
 
 export function resolveLocale(

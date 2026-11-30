@@ -8,6 +8,8 @@ export function DataGrid<T>({
   rowKey,
   caption,
   emptyMessage = 'No results',
+  selectedKeys,
+  onSelect,
   sort,
   onSort,
 }: DataGridProps<T>) {
@@ -16,6 +18,7 @@ export function DataGrid<T>({
       <caption>{caption}</caption>
       <thead>
         <tr>
+          {onSelect && <th scope="col">Select</th>}
           {columns.map((column) => (
             <th
               key={column.id}
@@ -47,6 +50,16 @@ export function DataGrid<T>({
         {rows.length ? (
           rows.map((row) => (
             <tr key={rowKey(row)}>
+              {onSelect && (
+                <td>
+                  <input
+                    type="checkbox"
+                    aria-label={`Select ${rowKey(row)}`}
+                    checked={selectedKeys?.has(rowKey(row)) ?? false}
+                    onChange={(event) => onSelect(rowKey(row), event.target.checked)}
+                  />
+                </td>
+              )}
               {columns.map((column) => (
                 <td key={column.id}>{column.render(row)}</td>
               ))}
@@ -54,7 +67,7 @@ export function DataGrid<T>({
           ))
         ) : (
           <tr>
-            <td colSpan={Math.max(1, columns.length)}>{emptyMessage}</td>
+            <td colSpan={Math.max(1, columns.length + (onSelect ? 1 : 0))}>{emptyMessage}</td>
           </tr>
         )}
       </tbody>

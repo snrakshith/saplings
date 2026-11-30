@@ -21,7 +21,7 @@ const view = <DataGrid caption="Members" rows={paginate(rows, 0, 25)} rowKey={(r
 
 ## API and operational notes
 
-The table renders a caption and column headers and supports custom cell rendering. Pagination is zero-based. Server-side filtering and selection are application-owned; enforce authorization on the server.
+The table renders a caption and column headers and supports custom cell rendering. Pagination is zero-based. Server-side filtering is application-owned; row selection can be controlled through selectedKeys and onSelect. Enforce authorization on the server.
 
 ## Validation
 

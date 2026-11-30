@@ -73,6 +73,12 @@ responsive chart layout and additional chart types; and indexed, faceted, tenant
 search. Review accessibility, security, cross-runtime and performance against
 real applications before treating these packages as production ready.
 
+Local toolkit fixtures now include a mock identity adapter and an in-memory,
+tenant-partitioned search provider. These support development and tests; neither
+is a production identity service or durable search index. The form controller
+supports schema validation and guarded submission, while full nested and
+multi-step UI orchestration remains open.
+
 The Starter catalog now searches its bounded public feature manifest on the
 backend and returns results to the frontend. This demonstrates the search
 package end to end; it does not implement a tenant-data search index. Identity

@@ -44,3 +44,8 @@ const path = withQuery('/api/projects', { query: 'design & research', page: 0 })
 
 Query values are URL-encoded; null and undefined values are omitted. Choose
 retry, caching, CSRF and authentication behavior explicitly for your API.
+
+Use `getHeaders(signal)` to resolve short-lived authorization or CSRF headers
+for each request. Dynamic headers override static headers. The callback receives
+the request cancellation signal; it must avoid logging credentials. The client
+does not automatically retry unsafe operations.

@@ -39,3 +39,6 @@ const shares = <DonutChart title="Activity share" data={data} />;
 Line charts support negative values. Donut charts accept finite nonnegative
 values, including zero totals. Both provide a list of exact values; configure
 dimensions and test contrast in the consuming application.
+
+`ScatterChart` plots finite `{ label, x, y }` points and includes an
+accessible text list of values. Layout remains caller-sized.

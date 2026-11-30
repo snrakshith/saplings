@@ -45,3 +45,7 @@ const response = await mock.fetch('https://example.test/api/projects');
 Routes match the method and pathname exactly. Unmatched calls return 404;
 requests never fall through to the network. Inspect `mock.calls` and reset it
 between tests.
+
+`createMockAuthAdapter({ authenticate })` supplies an isolated in-memory
+authentication fixture compatible with the React auth controller. Use synthetic
+credentials only; the fixture is not an identity server.

@@ -10,5 +10,7 @@ export interface ClientOptions {
   fetch?: typeof fetch;
   timeoutMs?: number;
   headers?: HeadersInit;
+  /** Resolve short-lived credentials or CSRF headers per request; never log secrets. */
+  getHeaders?: (signal: AbortSignal) => HeadersInit | Promise<HeadersInit>;
   credentials?: RequestCredentials;
 }

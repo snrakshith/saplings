@@ -55,3 +55,13 @@ application-owned authorization context, query, cursor and cancellation signal
 to the provider. The provider must enforce tenant isolation and permissions on
 the server, and implement indexing and cursor semantics for its backend. This
 contract does not itself supply a database index or authorize requests.
+
+## Local tenant-isolated fixture
+
+`createMemorySearchProvider({ tenant, authorize })` provides an in-process
+provider with text matching, filtering, facets and offset cursors. Authorization
+is applied before results and facet counts are computed. Insert synthetic
+documents with `upsert`; supply the resulting provider to
+`createSearchService`. The store is non-durable, and offset cursors can shift
+when records change. Use a persistent backend and its authorization policy for
+production.

@@ -38,8 +38,29 @@ export function createClient(options: ClientOptions) {
         () => controller.abort(new DOMException('Request timed out', 'TimeoutError')),
         timeoutMs,
       );
+      const requestSignal = signal
+        ? AbortSignal.any([signal, controller.signal])
+        : controller.signal;
+      const signalForRequest = () => requestSignal;
       try {
+        const signal = signalForRequest();
         const headers = new Headers(options.headers);
+        if (options.getHeaders) {
+          const resolveHeaders = options.getHeaders;
+          const dynamic = new Headers(
+            await new Promise<HeadersInit>((resolve, reject) => {
+              const abort = () => reject(signal.reason);
+              signal.addEventListener('abort', abort, { once: true });
+              if (signal.aborted) abort();
+              Promise.resolve()
+                .then(() => resolveHeaders(signal))
+                .then(resolve, reject)
+                .finally(() => signal.removeEventListener('abort', abort));
+            }),
+          );
+          dynamic.forEach((value, name) => headers.set(name, value));
+        }
+        if (signal.aborted) throw signal.reason;
         let body: string | undefined;
         if (endpoint.body) {
           body = JSON.stringify(endpoint.body(input));
@@ -51,7 +72,7 @@ export function createClient(options: ClientOptions) {
           body,
           credentials: options.credentials ?? 'same-origin',
           redirect: 'error',
-          signal: signal ? AbortSignal.any([signal, controller.signal]) : controller.signal,
+          signal,
         });
         if (!response.ok)
           throw new ClientError(response.status, `API returned HTTP ${response.status}`);

@@ -12,6 +12,8 @@ export interface DataGridProps<T> {
   rowKey: (row: T) => string;
   caption: string;
   emptyMessage?: string;
+  selectedKeys?: ReadonlySet<string>;
+  onSelect?: (key: string, selected: boolean) => void;
   sort?: { columnId: string; direction: SortDirection };
   onSort?: (columnId: string, direction: SortDirection) => void;
 }
