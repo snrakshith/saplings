@@ -2,10 +2,22 @@ import { test } from 'vitest';
 import assert from 'node:assert/strict';
 import { Readable, Writable } from 'node:stream';
 import { execFileSync } from 'node:child_process';
-import { mkdtempSync, writeFileSync, readFileSync, rmSync, realpathSync, existsSync } from 'node:fs';
+import {
+  mkdtempSync,
+  writeFileSync,
+  readFileSync,
+  rmSync,
+  realpathSync,
+  existsSync,
+} from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { createMcpServer, serveStdio, serveHttp, applyGenerationPlan } from '../packages/mcp/dist/index.js';
+import {
+  createMcpServer,
+  serveStdio,
+  serveHttp,
+  applyGenerationPlan,
+} from '../packages/mcp/dist/index.js';
 
 const rpc = (id, method, params = {}) => ({ jsonrpc: '2.0', id, method, params });
 const initialize = rpc(1, 'initialize', {
@@ -145,9 +157,10 @@ test('business module preview uses server-side authorization', async () => {
 });
 
 test('CLI stdio entry point completes an actual MCP subprocess conversation', () => {
-  const input = [initialize, ready, call(2, 'search_capabilities', { query: 'billing' })]
-    .map(JSON.stringify)
-    .join('\n') + '\n';
+  const input =
+    [initialize, ready, call(2, 'search_capabilities', { query: 'billing' })]
+      .map(JSON.stringify)
+      .join('\n') + '\n';
   const output = execFileSync(process.execPath, ['packages/cli/dist/index.js', 'mcp'], {
     input,
     encoding: 'utf8',
@@ -167,7 +180,8 @@ test('CLI opt-in source scanning invokes the real scanner in a disposable worksp
   try {
     writeFileSync(join(directory, 'package.json'), '{"name":"fixture"}');
     writeFileSync(join(directory, 'example.js'), 'const demo = 1;\n');
-    const input = [initialize, ready, call(2, 'scan_security')].map(JSON.stringify).join('\n') + '\n';
+    const input =
+      [initialize, ready, call(2, 'scan_security')].map(JSON.stringify).join('\n') + '\n';
     const output = execFileSync(
       process.execPath,
       ['packages/cli/dist/index.js', 'mcp', '--scan-root', directory],
@@ -201,9 +215,15 @@ test('apply creates a new project only, rejects traversal and never executes gen
     assert.equal(readFileSync(join(target, 'src/main.ts'), 'utf8'), plan.files[0].content);
     await assert.rejects(applyGenerationPlan(plan, target), { code: 'EEXIST' });
     await assert.rejects(
-      applyGenerationPlan({
-        files: [{ path: 'A', content: '1' }, { path: 'a/b', content: '2' }],
-      }, join(directory, 'conflict')),
+      applyGenerationPlan(
+        {
+          files: [
+            { path: 'A', content: '1' },
+            { path: 'a/b', content: '2' },
+          ],
+        },
+        join(directory, 'conflict'),
+      ),
       /Conflicting/,
     );
     assert.equal(existsSync(join(directory, 'conflict')), false);

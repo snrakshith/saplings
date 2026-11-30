@@ -230,7 +230,8 @@ export function createTools(catalog: Catalog): ToolDefinition[] {
     },
     {
       name: 'upgrade_packages',
-      description: 'Preview exact Saplings dependency version changes; never modify or install packages.',
+      description:
+        'Preview exact Saplings dependency version changes; never modify or install packages.',
       inputSchema: schema({ manifest: text(24000) }, ['manifest']),
       run: (args) => {
         const manifest = object(JSON.parse(string(args, 'manifest', 24000)));
@@ -250,7 +251,9 @@ export function createTools(catalog: Catalog): ToolDefinition[] {
         return {
           changes,
           applied: false,
-          notes: ['Review compatibility, changelogs and npm availability before changing versions.'],
+          notes: [
+            'Review compatibility, changelogs and npm availability before changing versions.',
+          ],
         };
       },
     },
