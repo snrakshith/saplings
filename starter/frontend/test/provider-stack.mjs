@@ -44,7 +44,8 @@ const datasourcePath = (datasource, path) =>
 
 try {
   const ready = await (await get(origin + '/ready')).json();
-  for (const provider of ['storage', 'mail', 'valkey']) assert.equal(ready.checks[provider], true);
+  assert.equal(ready.checks.valkey, true);
+  // S3 and SMTP are diagnostic dependencies. Exercise their operations below.
 
   const member = await signIn('member');
   const reviewer = await signIn('reviewer');
