@@ -275,6 +275,8 @@ importers:
         specifier: ^8.0.0
         version: 8.23.1
 
+  packages/ai: {}
+
   packages/backend-quality:
     dependencies:
       '@saplings/quality-core':
@@ -336,6 +338,8 @@ importers:
         version: 1.56.1
 
   packages/client: {}
+
+  packages/collaboration: {}
 
   packages/data-grid:
     devDependencies:
@@ -534,6 +538,8 @@ importers:
         version: 26.6.6
 
   packages/offline: {}
+
+  packages/plugins: {}
 
   packages/quality-browser-runtime:
     dependencies:

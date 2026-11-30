@@ -59,7 +59,10 @@
           "packages/charts",
           "packages/search",
           "packages/documents",
-          "packages/offline"
+          "packages/offline",
+          "packages/ai",
+          "packages/collaboration",
+          "packages/plugins"
         ]
       },
       {
