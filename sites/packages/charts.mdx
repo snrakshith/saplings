@@ -21,7 +21,7 @@ const view = <BarChart title="Projects by team" data={[
 
 ## API and operational notes
 
-The SVG has a text alternative and an accompanying list of values. Values must be finite and nonnegative. Bar charts do not support negative values, interactive tooltips or automatic responsive layout; use the line chart for signed series.
+The SVG has a text alternative and an accompanying list of values. Values must be finite and nonnegative. Bar charts do not support negative values, interactive tooltips; use the line chart for signed series.
 
 ## Validation
 
@@ -42,4 +42,16 @@ values, including zero totals. Both provide a list of exact values; configure
 dimensions and test contrast in the consuming application.
 
 `ScatterChart` plots finite `{ label, x, y }` points and includes an
-accessible text list of values. Layout remains caller-sized.
+accessible text list of values. The SVG scales down in narrower containers.
+
+## Responsive area charts
+
+```tsx
+import { AreaChart } from '@saplings/charts';
+<AreaChart title="Net movement" width={640} height={240}
+  data={[{ label: 'Monday', value: -3 }, { label: 'Tuesday', value: 5 }]} />
+```
+
+Bar, line, area, donut and scatter plots fit narrower containers while preserving aspect ratio. Width and height set the intrinsic size. The area fills to zero for signed values, and the accompanying list exposes exact values to assistive technology.
+
+Pass `onSelect={(point, index) => openDetail(point)}` to enable keyboard-accessible selection from the chart’s value list.

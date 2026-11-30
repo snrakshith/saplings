@@ -1,9 +1,11 @@
+import { useGridViewport } from './viewport.js';
 import type { DataGridProps } from './types.js';
 export type { Column, DataGridProps } from './types.js';
 
 /** Semantic table. Server sorting, pagination and virtualization are application-owned. */
 export function DataGrid<T>({
   rows,
+  viewport,
   columns,
   rowKey,
   caption,
@@ -13,8 +15,16 @@ export function DataGrid<T>({
   sort,
   onSort,
 }: DataGridProps<T>) {
-  return (
-    <table>
+  const view = useGridViewport(rows, rowKey, viewport);
+  const span = Math.max(1, columns.length + Number(Boolean(onSelect)));
+  const spacer = (height: number) =>
+    height > 0 && (
+      <tr aria-hidden="true">
+        <td colSpan={span} style={{ height, padding: 0, border: 0 }} />
+      </tr>
+    );
+  const table = (
+    <table ref={view.table} aria-rowcount={viewport ? rows.length + 1 : undefined}>
       <caption>{caption}</caption>
       <thead>
         <tr>
@@ -47,9 +57,14 @@ export function DataGrid<T>({
         </tr>
       </thead>
       <tbody>
+        {spacer(view.top)}
         {rows.length ? (
-          rows.map((row) => (
-            <tr key={rowKey(row)}>
+          rows.slice(view.start, view.end).map((row, index) => (
+            <tr
+              key={rowKey(row)}
+              data-row-key={rowKey(row)}
+              aria-rowindex={viewport ? view.start + index + 2 : undefined}
+            >
               {onSelect && (
                 <td>
                   <input
@@ -70,7 +85,21 @@ export function DataGrid<T>({
             <td colSpan={Math.max(1, columns.length + (onSelect ? 1 : 0))}>{emptyMessage}</td>
           </tr>
         )}
+        {spacer(view.bottom)}
       </tbody>
     </table>
+  );
+  return viewport ? (
+    <div
+      role="region"
+      aria-label={caption}
+      tabIndex={0}
+      style={{ height: viewport.height, overflow: 'auto' }}
+      onScroll={(e) => view.setScroll(e.currentTarget.scrollTop)}
+    >
+      {table}
+    </div>
+  ) : (
+    table
   );
 }

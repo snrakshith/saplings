@@ -1,6 +1,6 @@
 # ADK delivery plan — P0–P3
 
-Baseline: main commit 1da929c5ec06883eefe349511b9b4d00aa37b1e9 (PR #26).
+Baseline: main commit 3d16e330af97c36a1adbd598084a89bf97c2ea92 (PR #28, package versioning after PR #26).
 This plan supplements SAAS_TOOLKIT_ROADMAP.md and does not close release gates.
 
 ## Reconciliation
@@ -23,16 +23,18 @@ Extend rather than duplicate these packages.
   auditing and source scanning exist. Enforce measured coverage floors,
   harden policy checks, and evaluate remaining DevSecOps controls.
 
-PR #29 (P1-02) starts a narrow, independent data-grid pagination contract fix.
-It is draft, not merged, with isolated checks only; full workspace CI remains
-required. This independent package fix does not defer or close P0 gates.
+The data-grid pagination contract fix from PR #29 (P1-02) is incorporated
+into this consolidated draft PR #27. Full workspace CI remains required;
+no P0 gate is closed.
 
 Remaining proposed work is not automatically a verified gap; inspect current
-source and tests before each PR, especially after new merges.
+source and tests before each implementation batch, especially after new merges.
 
 ## Delivery queue
-Each row is a proposed independently reviewable PR against main; rebase and
-reconcile with merged changes before starting. No row is marked complete.
+All 21 workstreams belong to one draft PR (#27) against main. Each row
+is a proposed separately reviewable commit batch, not a separate PR.
+Synchronize the integration branch with main before implementation batches.
+No row is marked complete.
 Prioritize P0-03/04 security and storage correctness, P0-01/02 quality and
 supply-chain gaps, then P0-05/07 verification and P0-06 staging evidence.
 Independent package fixes may proceed concurrently without bypassing gates.
@@ -62,12 +64,15 @@ Independent package fixes may proceed concurrently without bypassing gates.
 | P3-02 | Additional language SDKs and cloud adapters | Contract compatibility and provider-specific acceptance |
 
 ## Definition of done
-Each implementation PR must document public contracts, migration, threat
+Each implementation batch must document public contracts, migration, threat
 model where applicable, unit/integration tests, operational guidance and
 remaining limitations. Use Vitest and Playwright where applicable. Keep
 provider-dependent features fail closed and distinguish local tests from live
 evidence. Do not merge automatically or mark production gates closed without
 accepted evidence. Preserve compatibility and avoid duplicate package ownership.
+Keep the consolidated PR in draft until all agreed workstreams have been
+implemented or explicitly dispositioned with evidence, and the full suite
+has passed. External production gates remain tracked separately.
 
 ## External dependencies
 Repository protection, npm trust configuration, AWS credentials and staging,

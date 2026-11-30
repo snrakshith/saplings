@@ -101,8 +101,17 @@ try {
   assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
   await page.getByRole('link', { name: 'SDK catalog' }).click();
   await page.getByText('182 of 182 features', { exact: true }).waitFor();
+  const viewport = page.getByRole('region', { name: 'SDK features' });
+  await viewport.evaluate((node) => {
+    node.scrollTop = node.scrollHeight;
+  });
+  await page.getByRole('cell', { name: 'SAAS-020', exact: true }).waitFor();
+  await page.getByRole('button', { name: 'Next', exact: true }).click();
+  await page.getByRole('cell', { name: 'SAAS-021', exact: true }).waitFor();
   await page.getByRole('searchbox').fill('SAAS-001');
   await page.getByText('1 of 182 features', { exact: true }).waitFor();
+  await page.getByRole('cell', { name: 'SAAS-001', exact: true }).waitFor();
+  assert.equal(await page.getByRole('button', { name: 'Next', exact: true }).isDisabled(), true);
   const catalogChecks = await page.evaluate(async () => {
     const result = await fetch('/api/starter/catalog-search?q=SAAS-001');
     const invalid = await fetch('/api/starter/catalog-search?q=' + 'x'.repeat(201));

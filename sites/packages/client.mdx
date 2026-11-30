@@ -50,3 +50,18 @@ Use `getHeaders(signal)` to resolve short-lived authorization or CSRF headers
 for each request. Dynamic headers override static headers. The callback receives
 the request cancellation signal; it must avoid logging credentials. The client
 does not automatically retry unsafe operations.
+
+## Typed starter session
+
+```ts
+import { createStarterSessionClient } from '@saplings/client';
+
+const session = createStarterSessionClient({ baseUrl: location.origin, readRetries: 1 });
+await session.change({ login, password });
+const { signedIn, canOperate } = await session.read();
+await session.change({ logout: true });
+```
+
+The client validates the response from the starter’s cookie-backed session endpoint. GET requests can retry HTTP 429, 502, 503 and 504 within the original deadline. Set `readRetries` between 0 (default) and 4. Writes execute once; callers can reconcile an uncertain outcome by reading the session again.
+
+The typed `starterCatalogPage` endpoint accepts text, page, pageSize and optional sorting. Use `client.request(starterCatalogPage, { text: 'billing', page: 0, pageSize: 20 })` to get validated SDK feature rows and counts.

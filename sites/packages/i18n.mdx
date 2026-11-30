@@ -39,3 +39,15 @@ console.log(formatDate(new Date('2026-01-01T00:00:00Z'), locale, { timeZone: 'UT
 Locale resolution tries an exact supported tag, then a matching language, then
 the required supported fallback. Number and date formatting use the runtime's
 `Intl` implementation.
+
+## Script selection and ICU messages
+
+```ts
+import { localize, createIcuTranslator } from '@saplings/i18n';
+const page = localize(['zh-Hant-HK'], { en: { title: 'Orders' }, 'zh-Hant': {} }, 'en');
+const title = page.t('title');
+const t = createIcuTranslator('en', { items: '{n, plural, one {# item} other {# items}}' });
+t('items', { n: 2 }); // '2 items'
+```
+
+Set the document language and direction from `page.locale` and `page.dir`. Fallback messages use the fallback language’s plural rules. ICU catalogs support select, plural, ordinal, date and number formatting. Compile trusted catalogs once per locale and render their results as text.

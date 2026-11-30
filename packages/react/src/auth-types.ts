@@ -9,3 +9,7 @@ export interface AuthAdapter<S, Credentials> {
   signIn(credentials: Credentials, signal: AbortSignal): Promise<S>;
   signOut(signal: AbortSignal): Promise<void>;
 }
+export interface CookieSessionTransport<S extends { signedIn: boolean }, C> {
+  read(signal: AbortSignal): Promise<S>;
+  change(input: C | { logout: true }, signal: AbortSignal): Promise<void>;
+}

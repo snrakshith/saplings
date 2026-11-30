@@ -5,12 +5,16 @@ export function createGridController<T>(provider: GridProvider<T>) {
   let active: AbortController | undefined;
   return {
     async load(query: GridQuery): Promise<GridPage<T> | undefined> {
+      const { page: pageIndex, pageSize } = query;
+      const offset = pageIndex * pageSize;
       if (
-        !Number.isSafeInteger(query.page) ||
-        query.page < 0 ||
-        !Number.isSafeInteger(query.pageSize) ||
-        query.pageSize < 1 ||
-        query.pageSize > 500
+        !Number.isSafeInteger(pageIndex) ||
+        pageIndex < 0 ||
+        !Number.isSafeInteger(pageSize) ||
+        pageSize < 1 ||
+        pageSize > 500 ||
+        !Number.isSafeInteger(offset) ||
+        !Number.isSafeInteger(offset + pageSize)
       )
         throw Error('Invalid grid pagination');
       active?.abort();
@@ -21,9 +25,13 @@ export function createGridController<T>(provider: GridProvider<T>) {
         const page = await provider.load(query, controller.signal);
         if (current !== sequence || controller.signal.aborted) return undefined;
         if (
+          !page ||
+          !Array.isArray(page.rows) ||
           !Number.isSafeInteger(page.total) ||
           page.total < 0 ||
-          page.rows.length > query.pageSize
+          page.rows.length > Math.min(pageSize, Math.max(0, page.total - offset)) ||
+          (page.unfilteredTotal !== undefined &&
+            (!Number.isSafeInteger(page.unfilteredTotal) || page.unfilteredTotal < page.total))
         )
           throw Error('Invalid grid response');
         return page;

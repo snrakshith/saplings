@@ -1,23 +1,25 @@
 import { createContext, useContext, useMemo, type ReactNode } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { createMinerClient } from '@saplings/miner/browser';
-import { post, request } from '../lib/api.js';
+import { createStarterSessionClient, type StarterLogin as Login } from '@saplings/client';
+import { createCookieSessionAdapter } from '@saplings/react';
+import { post } from '../lib/api.js';
 import type { Session } from '../features/auth/SessionFields.js';
 import { setTelemetryConsent } from './telemetry-consent.js';
 import { advanceSessionGeneration } from './session-generation.js';
 
-type Login = { login: string; password: string } | { token: string };
+const sessionClient = () => createStarterSessionClient({ baseUrl: window.location.origin });
 const key = ['starter', '/api/starter/session'] as const;
 function useSessionState() {
   const cache = useQueryClient();
   const query = useQuery({
     queryKey: key,
-    queryFn: ({ signal }) => request<Session>('/api/starter/session', { signal }),
+    queryFn: ({ signal }) => sessionClient().read(signal),
     retry: false,
     staleTime: 10000,
   });
-  async function updateSession(input: Record<string, unknown>) {
-    await post('/api/starter/session', input);
+  async function change(input: Login | { logout: true }, signal: AbortSignal) {
+    await sessionClient().change(input, signal);
     advanceSessionGeneration();
     await cache.cancelQueries({ queryKey: ['starter'] });
     // Fail closed and clear cached data before re-reading an identity after a session change.
@@ -37,19 +39,31 @@ function useSessionState() {
       predicate: (entry) =>
         entry.queryKey[0] === 'starter' && entry.queryKey[1] !== '/api/starter/session',
     });
-    const next = await request<Session>('/api/starter/session');
+  }
+  const adapter = createCookieSessionAdapter<Session, Login>({
+    change,
+    read: (signal) => sessionClient().read(signal),
+  });
+  function cacheSession(next: Session) {
     setTelemetryConsent(next.consent);
     cache.setQueryData(key, next);
     return next;
   }
   const login = useMutation({
+    scope: { id: 'starter-session' },
     mutationFn: async (input: Login) => {
-      const next = await updateSession(input);
+      const next = cacheSession(await adapter.signIn(input, new AbortController().signal));
       if (next.consent) await createMinerClient().identify();
       return next;
     },
   });
-  const logout = useMutation({ mutationFn: () => updateSession({ logout: true }) });
+  const logout = useMutation({
+    scope: { id: 'starter-session' },
+    mutationFn: async () => {
+      await adapter.signOut(new AbortController().signal);
+      return cacheSession(await sessionClient().read());
+    },
+  });
   const consent = useMutation({
     mutationFn: async (enabled: boolean) => {
       await post('/api/miner/consent', { enabled });

@@ -50,3 +50,23 @@ between tests.
 `createMockAuthAdapter({ authenticate })` supplies an isolated in-memory
 authentication fixture compatible with the React auth controller. Use synthetic
 credentials only; the fixture is not an identity server.
+
+## Test session changes through HTTP
+
+```ts
+import { createSessionFixture } from '@saplings/testing';
+import { createStarterSessionClient } from '@saplings/client';
+
+const anonymous = { profile: 'local', signedIn: false, consent: false,
+  canReadActivity: false, canOperate: false };
+const fixture = createSessionFixture({
+  anonymous,
+  authenticate: input => input && typeof input === 'object' && 'token' in input &&
+    input.token === 'fixture' ? { ...anonymous, signedIn: true } : null,
+});
+const client = createStarterSessionClient({ baseUrl: 'https://app.test', fetch: fixture.fetch });
+await client.change({ token: 'fixture' });
+await client.change({ logout: true });
+```
+
+Create one fixture per simulated browser. Invalid credentials return HTTP 401. The fixture records request bodies in memory, so use synthetic credentials.

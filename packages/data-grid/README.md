@@ -39,8 +39,7 @@ const visible = virtualWindow(sorted, 0, 400, 40);
 `DataGrid` accepts controlled `sort` and `onSort` props and sortable
 columns. Sorting and server fetching remain application-owned. The virtual
 window helper calculates a fixed-height slice and spacer dimensions; it does
-not render spacers or attach scrolling listeners. Variable-height
-virtualization and keyboard interaction require further work.
+not render spacers or attach scrolling listeners. Use the viewport option below for measured variable-height rows.
 
 ## Remote data
 
@@ -49,3 +48,15 @@ aborts superseded requests and discards stale responses. The provider receives
 page, page size, optional sorting and filters plus an AbortSignal. It must
 validate filters and enforce authentication and tenant isolation on the server.
 The table remains controlled: pass the returned rows and current sort state.
+
+## Remote pages and measured rows
+
+```tsx
+const [query, onQueryChange] = useState<GridQuery>({ page: 0, pageSize: 25 });
+<RemoteDataGrid caption="Orders" provider={provider} query={query} onQueryChange={onQueryChange}
+  columns={columns} rowKey={row => row.id} viewport={{ height: 400, estimatedRowHeight: 44 }} />
+```
+
+Import `RemoteDataGrid` and `GridQuery` from `@saplings/data-grid`. Keep the provider and query stable between renders. The provider returns `{ rows, total }` and receives an abort signal. The component handles sort, previous/next, errors and retry. A viewport enables windowing with measured row heights where ResizeObserver is available. The starter SDK catalog includes both the paged server route and its consumer.
+
+Remote pagination requires safe integer offsets and page boundaries. Return a nonnegative safe-integer filtered total, no more rows than remain at the requested offset, and (if supplied) a safe-integer unfiltered total at least as large as the filtered total. Empty out-of-range pages remain valid when a dataset shrinks. Use a consistent server-side snapshot for rows and counts.

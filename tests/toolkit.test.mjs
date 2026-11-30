@@ -442,10 +442,10 @@ test('remote grid discards outdated pages and enforces page bounds', async () =>
         ? new Promise((resolve) => {
             resolveFirst = resolve;
           })
-        : Promise.resolve({ rows: ['new'], total: 1 }),
+        : Promise.resolve({ rows: ['new'], total: 11 }),
   });
   const old = grid.load({ page: 0, pageSize: 10 });
-  assert.deepEqual(await grid.load({ page: 1, pageSize: 10 }), { rows: ['new'], total: 1 });
+  assert.deepEqual(await grid.load({ page: 1, pageSize: 10 }), { rows: ['new'], total: 11 });
   resolveFirst({ rows: ['old'], total: 1 });
   assert.equal(await old, undefined);
   await assert.rejects(() => grid.load({ page: -1, pageSize: 10 }), /pagination/);

@@ -5,3 +5,6 @@ export * from './steps.js';
 export * from './issues.js';
 export * from './controller.js';
 export type { FormSchema, FormState } from './controller-types.js';
+export * from './wizard.js';
+export * from './wizard-view.js';
+export type { WizardViewProps, WizardStep } from './controller-types.js';

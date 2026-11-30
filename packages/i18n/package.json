@@ -1,6 +1,6 @@
 {
   "name": "@saplings/i18n",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "description": "Reusable Saplings i18n toolkit",
   "type": "module",
   "sideEffects": false,
@@ -28,5 +28,8 @@
   "publishConfig": {
     "access": "public",
     "registry": "https://registry.npmjs.org/"
+  },
+  "dependencies": {
+    "intl-messageformat": "12.2.1"
   }
 }
