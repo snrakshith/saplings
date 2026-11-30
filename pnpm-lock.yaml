@@ -736,6 +736,9 @@ importers:
       '@saplings/sdk':
         specifier: workspace:*
         version: link:../../packages/sdk
+      '@saplings/search':
+        specifier: workspace:*
+        version: link:../../packages/search
       '@saplings/security':
         specifier: workspace:*
         version: link:../../packages/security

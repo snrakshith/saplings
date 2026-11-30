@@ -73,6 +73,12 @@ responsive chart layout and additional chart types; and indexed, faceted, tenant
 search. Review accessibility, security, cross-runtime and performance against
 real applications before treating these packages as production ready.
 
+The Starter catalog now searches its bounded public feature manifest on the
+backend and returns results to the frontend. This demonstrates the search
+package end to end; it does not implement a tenant-data search index. Identity
+and grid provider contracts still require application-specific server
+integrations, tenant authorization, and production-equivalent validation.
+
 ## SDK findings
 
 - Direct resource mutations and durable job admission now check tenant state

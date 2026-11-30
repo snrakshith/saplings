@@ -1,15 +1,4 @@
-export type AuthState<S> =
-  | { status: 'loading'; session: null }
-  | { status: 'authenticated'; session: S }
-  | { status: 'anonymous'; session: null }
-  | { status: 'error'; session: null; error: unknown };
-
-export interface AuthAdapter<S, Credentials> {
-  current(signal: AbortSignal): Promise<S | null>;
-  signIn(credentials: Credentials, signal: AbortSignal): Promise<S>;
-  signOut(signal: AbortSignal): Promise<void>;
-}
-
+import type { AuthState, AuthAdapter } from './auth-types.js';
 /** The application adapter owns secure cookies, CSRF, refresh, and server verification. */
 export function createAuthController<S, Credentials>(adapter: AuthAdapter<S, Credentials>) {
   let state: AuthState<S> = { status: 'anonymous', session: null };
