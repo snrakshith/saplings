@@ -1,5 +1,16 @@
 # @saplings/cli
 
+## 0.19.0
+
+### Minor Changes
+
+- 5e530ba: Introduce the Saplings MCP server, catalog resources, generator previews and CLI transport entry point.
+
+### Patch Changes
+
+- Updated dependencies [5e530ba]
+  - @saplings/mcp@0.2.0
+
 ## 0.18.3
 
 ### Patch Changes
