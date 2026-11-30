@@ -25,7 +25,9 @@ export default defineConfig({
       // TypeScript source maps are emitted by the workspace build.
       include: ['packages/**/dist/**/*.{js,mjs}'],
       exclude: ['**/*.d.ts', '**/*.test.*', '**/node_modules/**'],
-      // Baseline first; CI records real percentages. No invented thresholds.
+      // Rounded down from CI run 46399016991: 58.56 / 51.43 / 44.06 / 61.62.
+      // Ratchet upward only with measured evidence; never use as a readiness score.
+      thresholds: { statements: 58, branches: 51, functions: 44, lines: 61 },
     },
   },
 });
