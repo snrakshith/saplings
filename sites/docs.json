@@ -57,7 +57,9 @@
           "packages/i18n",
           "packages/data-grid",
           "packages/charts",
-          "packages/search"
+          "packages/search",
+          "packages/documents",
+          "packages/offline"
         ]
       },
       {
