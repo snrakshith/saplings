@@ -1,6 +1,6 @@
 {
   "name": "@saplings/i18n",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Reusable Saplings i18n toolkit",
   "type": "module",
   "sideEffects": false,
