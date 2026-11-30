@@ -5,11 +5,14 @@ import { createMemoryOfflineStore, createOfflineQueue } from '../packages/offlin
 
 test('CSV escapes quotes, multiline values and formula-like headers and cells', () => {
   assert.equal(
-    exportCsv([{ name: 'a,"b"\nc', value: '=1+1' }], [
-      { header: '+Name', value: (row) => row.name },
-      { header: 'Value', value: (row) => row.value },
-    ]),
-    "'+Name,Value\r\n\"a,\"\"b\"\"\nc\",'=1+1\r\n",
+    exportCsv(
+      [{ name: 'a,"b"\nc', value: '=1+1' }],
+      [
+        { header: '+Name', value: (row) => row.name },
+        { header: 'Value', value: (row) => row.value },
+      ],
+    ),
+    '\'+Name,Value\r\n"a,""b""\nc",\'=1+1\r\n',
   );
 });
 
@@ -31,7 +34,10 @@ test('offline queue retains failed and subsequent operations, then retries in or
   });
   for (const id of ['a', 'b', 'c']) await queue.enqueue({ id, payload: id });
   assert.equal((await queue.flush()).stopped, 'failed');
-  assert.deepEqual((await store.list()).map((item) => item.id), ['b', 'c']);
+  assert.deepEqual(
+    (await store.list()).map((item) => item.id),
+    ['b', 'c'],
+  );
   fail = false;
   assert.deepEqual(await queue.flush(), { delivered: 2, stopped: 'empty' });
   assert.deepEqual(calls, ['a', 'b', 'b', 'c']);

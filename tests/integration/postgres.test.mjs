@@ -339,7 +339,10 @@ test('live PostgreSQL: resource pages preserve tenant scope, filtering and chron
       offset: 1,
       limit: 1,
     });
-    assert.deepEqual(result.map((row) => row.id), ['a']);
+    assert.deepEqual(
+      result.map((row) => row.id),
+      ['a'],
+    );
   } finally {
     await pool.end();
   }

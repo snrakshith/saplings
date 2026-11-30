@@ -22,7 +22,10 @@ test('bounded resource pages apply record authorization before offset and limit'
   const access = { requireService, has };
   const service = new ResourceService('projects', store, access, {});
   const result = await service.list({ tenantId: 'a' }, { offset: 1, limit: 1 });
-  assert.deepEqual(result.map((row) => row.id), ['result']);
+  assert.deepEqual(
+    result.map((row) => row.id),
+    ['result'],
+  );
   assert.equal(calls, 3);
 });
 

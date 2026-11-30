@@ -26,7 +26,10 @@ test('generation checks authorization before reservation and reconciles actual u
   await assert.rejects(client.generate({ ...request, tenantId: 'b' }), /denied/);
   assert.deepEqual(calls, []);
   assert.deepEqual(await client.generate(request), result);
-  assert.deepEqual(calls, [['a', 6], ['reservation', result]]);
+  assert.deepEqual(calls, [
+    ['a', 6],
+    ['reservation', result],
+  ]);
 });
 
 test('collaboration isolates tenants and rejects concurrent stale revisions', async () => {
