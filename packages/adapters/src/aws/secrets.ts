@@ -15,7 +15,9 @@ export function createSecretResolver(
     throw new Error('Invalid secret byte limit');
   const allowed = new Map(Object.entries(names));
   if (
-    [...allowed].some(([name, id]) => !/^[A-Za-z0-9_.-]{1,128}$/.test(name) || !id || id.length > 2048)
+    [...allowed].some(
+      ([name, id]) => !/^[A-Za-z0-9_.-]{1,128}$/.test(name) || !id || id.length > 2048,
+    )
   )
     throw new Error('Invalid secret allowlist');
   return {

@@ -33,7 +33,11 @@ export function createEventBridgePublisher(
   return {
     async publish(message) {
       validateMessage(message);
-      const detail = JSON.stringify({ id: message.id, type: message.type, payload: message.payload });
+      const detail = JSON.stringify({
+        id: message.id,
+        type: message.type,
+        payload: message.payload,
+      });
       const encoder = new TextEncoder();
       const bytes = [source, message.type, detail].reduce(
         (total, value) => total + encoder.encode(value).byteLength,
@@ -44,7 +48,12 @@ export function createEventBridgePublisher(
         Entries: [{ EventBusName: bus, Source: source, DetailType: message.type, Detail: detail }],
       });
       const entry = result.Entries?.[0];
-      if (result.FailedEntryCount !== 0 || result.Entries?.length !== 1 || !entry?.EventId || entry.ErrorCode)
+      if (
+        result.FailedEntryCount !== 0 ||
+        result.Entries?.length !== 1 ||
+        !entry?.EventId ||
+        entry.ErrorCode
+      )
         throw new Error('EventBridge did not acknowledge the event');
     },
   };
