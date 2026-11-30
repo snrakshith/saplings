@@ -1,5 +1,11 @@
 # @saplings/client
 
+## 0.3.1
+
+### Patch Changes
+
+- 4abba0b: Skip credential callbacks for pre-aborted requests, release unread error bodies, and add responsive multi-series line charts with legends and accessible values.
+
 ## 0.3.0
 
 ### Minor Changes

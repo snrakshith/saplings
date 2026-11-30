@@ -1,6 +1,6 @@
 {
   "name": "@saplings/collaboration",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Optimistic document revision primitives",
   "type": "module",
   "sideEffects": false,

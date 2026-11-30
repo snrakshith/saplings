@@ -1,6 +1,6 @@
 {
   "name": "@saplings/data-grid",
-  "version": "0.3.0",
+  "version": "0.4.0",
   "description": "Reusable Saplings data-grid toolkit",
   "type": "module",
   "sideEffects": false,

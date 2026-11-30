@@ -1,5 +1,16 @@
 # @saplings/data-grid
 
+## 0.4.0
+
+### Minor Changes
+
+- 4abba0b: Add local service scaffolding, headless row grouping and page selection, and signed plugin artifact verification.
+- 4abba0b: Add schema-validated JSON generation with usage reconciliation and controlled data-grid column visibility.
+
+### Patch Changes
+
+- 4abba0b: Reject unsafe pagination arithmetic and inconsistent remote page metadata. Providers must return rows and counts consistent with the requested page offset.
+
 ## 0.3.0
 
 ### Minor Changes

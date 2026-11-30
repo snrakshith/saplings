@@ -1,5 +1,26 @@
 # @saplings/sdk
 
+## 0.18.0
+
+### Minor Changes
+
+- 4abba0b: Add bounded chronological resource reads, preserve per-record authorization, reserve HTTP idempotency records from retention, and validate identity signing keys and rate limit inputs.
+
+### Patch Changes
+
+- 4abba0b: Fence stale concurrent circuit completions, interrupt worker polling delay on shutdown, and protect the local idempotency ledger from generic retention.
+- 4abba0b: Preserve regional locale preference, validate billing inputs and keys, add an SQS publisher and provide a safe quality-config initializer.
+- 4abba0b: Add an OpenAI Responses provider, bounded HTML text interpolation and single-flight lifecycle shutdown.
+- 4abba0b: Harden resource pagination, event listener lifecycle, cache limits, broker subscriptions and cancelled test requests.
+- Updated dependencies [4abba0b]
+- Updated dependencies [4abba0b]
+- Updated dependencies [4abba0b]
+- Updated dependencies [4abba0b]
+  - @saplings/middleware@0.18.0
+  - @saplings/harbor@0.18.0
+  - @saplings/realtime@0.17.4
+  - @saplings/kingsman@0.17.4
+
 ## 0.17.5
 
 ### Patch Changes

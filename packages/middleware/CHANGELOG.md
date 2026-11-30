@@ -1,5 +1,15 @@
 # @saplings/middleware
 
+## 0.18.0
+
+### Minor Changes
+
+- 4abba0b: Add shared Redis/Valkey assertion replay protection and fail-closed receiving-service identity middleware.
+
+### Patch Changes
+
+- 4abba0b: Harden resource pagination, event listener lifecycle, cache limits, broker subscriptions and cancelled test requests.
+
 ## 0.17.2
 
 ### Patch Changes
