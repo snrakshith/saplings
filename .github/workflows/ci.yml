@@ -6,6 +6,25 @@ concurrency:
   group: ci-${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}-${{ github.event_name }}
   cancel-in-progress: true
 jobs:
+  mcp-lockfile-evidence:
+    if: github.event_name == 'pull_request' && github.head_ref == 'adk/p0-p3-rebaseline'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7
+        with:
+          node-version-file: .node-version
+      - run: pnpm install --lockfile-only --no-frozen-lockfile --ignore-scripts
+      - run: git diff --no-ext-diff -- pnpm-lock.yaml
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: mcp-lockfile-evidence
+          path: pnpm-lock.yaml
+          if-no-files-found: error
   format-and-lint:
     runs-on: ubuntu-latest
     steps:

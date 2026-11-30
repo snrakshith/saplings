@@ -8,7 +8,7 @@
     "pnpm": ">=10 <11"
   },
   "scripts": {
-    "build": "pnpm run build:foundation && tsc -p packages/quality-contracts && tsc -p packages/catalog && tsc -p packages/security && tsc -p packages/kingsman && tsc -p packages/harbor && tsc -p packages/sdk && tsc -p packages/adapters && pnpm run build:quality && pnpm run build:toolkit",
+    "build": "pnpm run build:foundation && tsc -p packages/quality-contracts && tsc -p packages/catalog && tsc -p packages/security && tsc -p packages/kingsman && tsc -p packages/harbor && tsc -p packages/sdk && tsc -p packages/adapters && pnpm run build:quality && pnpm run build:toolkit && pnpm run build:mcp",
     "test": "vitest run --config vitest.config.mts",
     "check:catalog": "node packages/cli/dist/index.js catalog",
     "scan": "node packages/cli/dist/index.js scan --path .",
@@ -96,7 +96,9 @@
     "typecheck:icons": "tsc --noEmit --strict --skipLibCheck --module NodeNext --moduleResolution NodeNext --jsx react-jsx --target ES2022 tests/types/icons.tsx",
     "build:affected:plan": "node scripts/affected-packages.mjs",
     "build:toolkit": "tsc -p packages/client && tsc -p packages/react && tsc -p packages/testing && tsc -p packages/forms && tsc -p packages/state && tsc -p packages/i18n && tsc -p packages/data-grid && tsc -p packages/charts && tsc -p packages/search && tsc -p packages/documents && tsc -p packages/offline && tsc -p packages/ai && tsc -p packages/collaboration && tsc -p packages/plugins",
-    "typecheck:toolkit": "tsc --noEmit --strict --skipLibCheck --module NodeNext --moduleResolution NodeNext --target ES2022 --jsx react-jsx tests/types/toolkit-schema.ts"
+    "typecheck:toolkit": "tsc --noEmit --strict --skipLibCheck --module NodeNext --moduleResolution NodeNext --target ES2022 --jsx react-jsx tests/types/toolkit-schema.ts",
+    "build:mcp": "pnpm --filter @saplings/mcp run build",
+    "test:mcp": "vitest run --config vitest.config.mts tests/mcp.test.mjs"
   },
   "devDependencies": {
     "typescript": "^5.9.3",
