@@ -12,6 +12,23 @@ npx sapling mcp
 
 Configure your MCP client to execute `sapling mcp` over stdio (after installing the CLI version containing this feature). For a repository checkout, run `pnpm run build` and use `node packages/cli/dist/index.js mcp`. Stdout is reserved for JSON-RPC; diagnostics use stderr. By default, no file writes, shell commands, deployments, or arbitrary filesystem reads are performed.
 
+## Client configuration
+
+For MCP clients that accept the common stdio server configuration, use:
+
+```json
+{
+  "mcpServers": {
+    "saplings": {
+      "command": "node",
+      "args": ["/absolute/path/to/saplings/packages/cli/dist/index.js", "mcp"]
+    }
+  }
+}
+```
+
+Build the checkout first and replace the path. For clients with a different configuration schema, use the equivalent command and argument array. For VS Code, the top-level configuration key is `servers` rather than `mcpServers`. Client-specific live interoperability still needs validation. No npm publication has been performed by this PR.
+
 ## Capabilities
 
 The server uses the real Saplings catalog and a build-time snapshot of published package manifests and README guides. Tool calls provide package discovery, capability search, examples, safe application/component/API/test/CI previews, compatibility comparison and readiness evidence guidance. Resource URIs `saplings://packages`, `saplings://package/%40saplings%2Fclient (example)` and `saplings://catalog` expose bundled reference data. Prompts guide SaaS architecture and security review. The build also embeds allowlisted Kingsman and Harbor example configuration, Helm quality runner, Kubernetes starter deployment and quality configuration files. The billing and project-analysis tools return reference contracts and evidence requirements. Examples are documentation, not certification.

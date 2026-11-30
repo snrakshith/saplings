@@ -1,6 +1,10 @@
 import { test } from 'vitest';
 import assert from 'node:assert/strict';
 import { Readable, Writable } from 'node:stream';
+import { execFileSync } from 'node:child_process';
+import { mkdtempSync, writeFileSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { createMcpServer, serveStdio, serveHttp } from '../packages/mcp/dist/index.js';
 
 const rpc = (id, method, params = {}) => ({ jsonrpc: '2.0', id, method, params });
@@ -138,4 +142,44 @@ test('business module preview uses server-side authorization', async () => {
   const plan = JSON.parse(result.result.content[0].text);
   assert.match(plan.files[0].content, /sdk.authorize/);
   assert.equal(plan.files[0].path, 'src/modules/projects/index.ts');
+});
+
+test('CLI stdio entry point completes an actual MCP subprocess conversation', () => {
+  const input = [initialize, ready, call(2, 'search_capabilities', { query: 'billing' })]
+    .map(JSON.stringify)
+    .join('\n') + '\n';
+  const output = execFileSync(process.execPath, ['packages/cli/dist/index.js', 'mcp'], {
+    input,
+    encoding: 'utf8',
+    timeout: 10000,
+    maxBuffer: 1024 * 1024,
+  });
+  const messages = output.trim().split('\n').map(JSON.parse);
+  assert.equal(messages.length, 2);
+  assert.equal(messages[0].result.serverInfo.name, 'saplings-mcp');
+  const features = JSON.parse(messages[1].result.content[0].text);
+  assert.ok(features.length > 0);
+  assert.ok(features.every((feature) => feature.id.startsWith('SAAS-')));
+});
+
+test('CLI opt-in source scanning invokes the real scanner in a disposable workspace', () => {
+  const directory = mkdtempSync(join(tmpdir(), 'saplings-mcp-fixture-'));
+  try {
+    writeFileSync(join(directory, 'package.json'), '{"name":"fixture"}');
+    writeFileSync(join(directory, 'example.js'), 'const demo = 1;\n');
+    const input = [initialize, ready, call(2, 'scan_security')].map(JSON.stringify).join('\n') + '\n';
+    const output = execFileSync(
+      process.execPath,
+      ['packages/cli/dist/index.js', 'mcp', '--scan-root', directory],
+      { input, encoding: 'utf8', timeout: 10000, maxBuffer: 1024 * 1024 },
+    );
+    const messages = output.trim().split('\n').map(JSON.parse);
+    assert.equal(messages.length, 2);
+    const report = JSON.parse(messages[1].result.content[0].text);
+    assert.ok(report.scannedFiles > 0);
+    assert.ok(Array.isArray(report.notExecutedScannerIds));
+    assert.equal(Object.hasOwn(report, 'root'), false);
+  } finally {
+    rmSync(directory, { recursive: true, force: true });
+  }
 });
