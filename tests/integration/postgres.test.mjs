@@ -334,7 +334,11 @@ test('live PostgreSQL: resource pages preserve tenant scope, filtering and chron
       providers: { store },
     });
     const ctx = { tenantId: a, actorId: 'admin', permissions: ['*'] };
-    const result = await sdk.projects.list(ctx, { filter: { kind: 'public' }, offset: 1, limit: 1 });
+    const result = await sdk.projects.list(ctx, {
+      filter: { kind: 'public' },
+      offset: 1,
+      limit: 1,
+    });
     assert.deepEqual(result.map((row) => row.id), ['a']);
   } finally {
     await pool.end();

@@ -153,12 +153,7 @@ export class DrizzleStore implements Store {
     });
   }
 
-  async resourcePage(
-    tenantId: string,
-    collection: string,
-    limit: number,
-    after?: ResourceCursor,
-  ) {
+  async resourcePage(tenantId: string, collection: string, limit: number, after?: ResourceCursor) {
     this.limit(limit);
     const created = sql`coalesce(${saplingRecords.body}->>'createdAt', '') COLLATE "C"`;
     const id = sql`${saplingRecords.id} COLLATE "C"`;

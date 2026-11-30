@@ -1,7 +1,10 @@
 import { test } from 'vitest';
 import assert from 'node:assert/strict';
 import { createGenerationClient } from '../packages/ai/dist/index.js';
-import { createCollaborationService, createMemoryRevisionStore } from '../packages/collaboration/dist/index.js';
+import {
+  createCollaborationService,
+  createMemoryRevisionStore,
+} from '../packages/collaboration/dist/index.js';
 import { createPluginRegistry } from '../packages/plugins/dist/index.js';
 
 test('generation checks authorization before reservation and reconciles actual usage', async () => {

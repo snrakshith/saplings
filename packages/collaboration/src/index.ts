@@ -40,7 +40,11 @@ export class RevisionConflict extends Error {
 
 export function createCollaborationService<T, Actor>(options: {
   store: RevisionStore<T>;
-  authorize(actor: Actor, scope: DocumentScope, action: 'read' | 'write'): boolean | Promise<boolean>;
+  authorize(
+    actor: Actor,
+    scope: DocumentScope,
+    action: 'read' | 'write',
+  ): boolean | Promise<boolean>;
   parse(value: unknown): T;
 }) {
   async function requireAccess(actor: Actor, scope: DocumentScope, action: 'read' | 'write') {
@@ -65,7 +69,8 @@ export function createCollaborationService<T, Actor>(options: {
       if (!Number.isSafeInteger(expected) || expected < 0 || expected >= Number.MAX_SAFE_INTEGER)
         throw new Error('Invalid document revision');
       const next = { version: expected + 1, value: options.parse(value) };
-      if (!(await options.store.compareAndSet(target, expected, next))) throw new RevisionConflict();
+      if (!(await options.store.compareAndSet(target, expected, next)))
+        throw new RevisionConflict();
       return next;
     },
   };

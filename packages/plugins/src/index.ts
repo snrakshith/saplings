@@ -16,7 +16,11 @@ export interface PluginDefinition {
 
 /** Registry for trusted, application-installed plugins. Not an untrusted code sandbox. */
 export function createPluginRegistry(
-  authorize: (context: PluginContext, plugin: string, permission: string) => boolean | Promise<boolean>,
+  authorize: (
+    context: PluginContext,
+    plugin: string,
+    permission: string,
+  ) => boolean | Promise<boolean>,
 ) {
   const installed = new Map<string, PluginDefinition>();
   const valid = (id: string) => /^[a-z][a-z0-9.-]{0,127}$/.test(id);

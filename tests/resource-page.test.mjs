@@ -17,10 +17,9 @@ test('bounded resource pages apply record authorization before offset and limit'
       throw Error('Unbounded list called');
     },
   };
-  const access = {
-    requireService: async () => {},
-    has: async (_ctx, _action, row) => row.id !== 'denied',
-  };
+  const requireService = async () => {};
+  const has = async (_ctx, _action, row) => row.id !== 'denied';
+  const access = { requireService, has };
   const service = new ResourceService('projects', store, access, {});
   const result = await service.list({ tenantId: 'a' }, { offset: 1, limit: 1 });
   assert.deepEqual(result.map((row) => row.id), ['result']);

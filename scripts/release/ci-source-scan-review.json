@@ -1,7 +1,7 @@
 [
   {
     "checkId": "SQL_INTERPOLATION",
-    "location": "integrations/integrations.ts:366",
+    "location": "integrations/integrations.ts:372",
     "lineSha256": "a7692bffa26e970d8af18089b3a441f7ad4db3c062cdc7090e9a659aec48573a",
     "reason": "The interpolated string is input to an HMAC signature."
   },
