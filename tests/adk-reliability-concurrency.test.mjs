@@ -19,7 +19,10 @@ test('stale successful request cannot close a newer open circuit', async () => {
   );
   finish('old');
   assert.equal(await old, 'old');
-  await assert.rejects(breaker.run(async () => 'unexpected'), { code: 'CIRCUIT_OPEN' });
+  await assert.rejects(
+    breaker.run(async () => 'unexpected'),
+    { code: 'CIRCUIT_OPEN' },
+  );
 });
 
 test('late closed-state failure cannot interfere with an active half-open probe', async () => {
@@ -50,7 +53,10 @@ test('late closed-state failure cannot interfere with an active half-open probe'
     );
     failOld(Error('late'));
     await rejection;
-    await assert.rejects(breaker.run(async () => 'unexpected'), { code: 'CIRCUIT_OPEN' });
+    await assert.rejects(
+      breaker.run(async () => 'unexpected'),
+      { code: 'CIRCUIT_OPEN' },
+    );
     finish('healthy');
     assert.equal(await probe, 'healthy');
     assert.equal(await breaker.run(async () => 'ready'), 'ready');

@@ -23,7 +23,9 @@ function bounded(value: unknown, max: number): value is string {
 }
 
 function digest(body?: Uint8Array) {
-  return createHash('sha256').update(body ?? new Uint8Array()).digest('hex');
+  return createHash('sha256')
+    .update(body ?? new Uint8Array())
+    .digest('hex');
 }
 
 function requestValid(request: AssertionRequest) {
@@ -95,8 +97,7 @@ export function createPrincipalAssertionVerifier(options: {
     request: Pick<AssertionRequest, 'method' | 'target' | 'body'>,
   ): Promise<PrincipalAssertion> => {
     const invalid = () => Error('Invalid principal assertion');
-    if (!bounded(token, 16384) || !/^[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+$/.test(token))
-      throw invalid();
+    if (!bounded(token, 16384) || !/^[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+$/.test(token)) throw invalid();
     const [payload, signature] = token.split('.');
     const bytes = Buffer.from(signature, 'base64url');
     if (bytes.length !== 64 || !verify(null, Buffer.from(payload), key, bytes)) throw invalid();

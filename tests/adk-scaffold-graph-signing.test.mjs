@@ -37,8 +37,15 @@ test('scaffolder creates runnable service files and refuses overwrite', async ()
 });
 
 test('grid groups stable rows and selection preserves off-page keys', () => {
-  const rows = [{ id: 'a', group: 1 }, { id: 'b', group: 2 }, { id: 'c', group: 1 }];
-  assert.deepEqual(groupRows(rows, (row) => row.group).map((group) => group.rows.length), [2, 1]);
+  const rows = [
+    { id: 'a', group: 1 },
+    { id: 'b', group: 2 },
+    { id: 'c', group: 1 },
+  ];
+  assert.deepEqual(
+    groupRows(rows, (row) => row.group).map((group) => group.rows.length),
+    [2, 1],
+  );
   const initial = new Set(['outside', 'a']);
   assert.deepEqual([...selectPage(rows, (row) => row.id, initial, false)], ['outside']);
   assert.deepEqual([...initial], ['outside', 'a']);

@@ -19,7 +19,7 @@ resource "aws_subnet" "public" {
   availability_zone       = each.key
   cidr_block              = cidrsubnet(var.vpc_cidr, 4, each.value)
   map_public_ip_on_launch = false
-  tags                    = {
+  tags = {
     Name                     = "${var.name}-public-${each.key}"
     "kubernetes.io/role/elb" = "1"
   }
@@ -31,7 +31,7 @@ resource "aws_subnet" "app" {
   availability_zone       = each.key
   cidr_block              = cidrsubnet(var.vpc_cidr, 4, each.value + 2)
   map_public_ip_on_launch = false
-  tags                    = {
+  tags = {
     Name                              = "${var.name}-app-${each.key}"
     "kubernetes.io/role/internal-elb" = "1"
   }
@@ -43,7 +43,7 @@ resource "aws_subnet" "data" {
   availability_zone       = each.key
   cidr_block              = cidrsubnet(var.vpc_cidr, 4, each.value + 4)
   map_public_ip_on_launch = false
-  tags                    = { Name = "${var.name}-data-${each.key}" }
+  tags = { Name = "${var.name}-data-${each.key}" }
 }
 
 resource "aws_route_table" "public" {

@@ -32,7 +32,10 @@ test('signed assertions bind audience, method, path and body, and reject replay'
   await assert.rejects(check(token, { ...request, method: 'GET' }), /Invalid principal/);
   await assert.rejects(check(token, { ...request, target: '/other' }), /Invalid principal/);
   await assert.rejects(check(token, { ...request, body: Uint8Array.of(3) }), /Invalid principal/);
-  await assert.rejects(check(issue({ ...request, audience: 'billing' }), request), /Invalid principal/);
+  await assert.rejects(
+    check(issue({ ...request, audience: 'billing' }), request),
+    /Invalid principal/,
+  );
   const claims = await check(token, request);
   assert.equal(claims.tenantId, 'tenant');
   assert.equal(claims.subject, 'user');

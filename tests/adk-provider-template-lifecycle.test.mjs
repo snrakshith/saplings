@@ -48,7 +48,10 @@ test('HTML templates escape values and reject missing, malformed and oversized o
   assert.equal(renderHtmlTemplate('<p>{{name}}</p>', { name: '<&>' }), '<p>&lt;&amp;&gt;</p>');
   assert.throws(() => renderHtmlTemplate('{{missing}}', {}), /Missing/);
   assert.throws(() => renderHtmlTemplate('{{a.b}}', {}), /Invalid template token/);
-  assert.throws(() => renderHtmlTemplate('{{name}}', { name: 'é' }, { maxOutputBytes: 1 }), /limit/);
+  assert.throws(
+    () => renderHtmlTemplate('{{name}}', { name: 'é' }, { maxOutputBytes: 1 }),
+    /limit/,
+  );
 });
 
 test('lifecycle closes each resource exactly once and collects synchronous failures', async () => {
@@ -63,6 +66,9 @@ test('lifecycle closes each resource exactly once and collects synchronous failu
   const first = lifecycle.close();
   assert.equal(lifecycle.close(), first);
   assert.equal(lifecycle.ready, false);
-  assert.deepEqual((await first).map((result) => result.status), ['rejected', 'fulfilled']);
+  assert.deepEqual(
+    (await first).map((result) => result.status),
+    ['rejected', 'fulfilled'],
+  );
   assert.equal(calls, 1);
 });
