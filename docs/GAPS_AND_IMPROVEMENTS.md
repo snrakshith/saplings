@@ -1,5 +1,7 @@
 # Core deployment readiness assessment
 
+The broader SaaS toolkit assessment and delivery order are tracked in the [toolkit roadmap](SAAS_TOOLKIT_ROADMAP.md).
+
 The first production profile uses Node.js 26, PostgreSQL, Valkey, Harbor, and
 Kingsman. Its [readiness register](readiness/core-register.json) covers all 24
 packages, all 182 SaaS feature IDs, and the 45 existing release gates. It maps
