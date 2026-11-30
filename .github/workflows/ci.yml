@@ -19,6 +19,11 @@ jobs:
       - run: pnpm install --frozen-lockfile
       - run: node scripts/check-workflow-security.mjs
       - run: pnpm run format:check
+      - name: Show formatting fixes for the ADK implementation batch
+        if: failure()
+        run: |
+          pnpm run format >/tmp/saplings-format.log
+          git diff -- packages/ai packages/collaboration packages/plugins packages/offline packages/cli packages/adapters packages/sdk packages/i18n tests .github/workflows
       - run: pnpm run docs:site:check
       - run: pnpm run lint
   typecheck:
