@@ -1,0 +1,36 @@
+# @saplings/client
+
+Typed, application-defined JSON endpoints for browser and Node fetch clients.
+
+## Install
+
+```bash
+npm install @saplings/client
+```
+
+## Quick start
+
+```ts
+import { createClient, type Endpoint } from '@saplings/client';
+
+type Project = { id: string };
+const getProject: Endpoint<string, Project> = {
+  method: 'GET',
+  path: (id) => `/api/projects/${encodeURIComponent(id)}`,
+  parse(value) {
+    if (!value || typeof value !== 'object' || !('id' in value) || typeof value.id !== 'string')
+      throw new Error('Invalid project response');
+    return { id: value.id };
+  },
+};
+const client = createClient({ baseUrl: 'https://api.example.com' });
+const project = await client.request(getProject, 'project-1');
+```
+
+## API and operational notes
+
+Request paths must remain on the configured origin. The supplied parser must validate response data. Configure authentication, CSRF protection, cross-origin credentials, retries and API policy in the consuming application. Requests time out after 12 seconds by default and support AbortSignal. Errors expose the HTTP status, not response bodies.
+
+## Validation
+
+Run the workspace build and `pnpm test` after making changes. Confirm application-specific behavior and accessibility in the consuming environment.

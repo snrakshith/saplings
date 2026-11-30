@@ -1,0 +1,32 @@
+# @saplings/testing
+
+Small, isolated fetch fixtures for exercising HTTP clients without a network.
+
+## Install
+
+```bash
+npm install @saplings/testing
+```
+
+## Quick start
+
+```ts
+import { createMockFetch, jsonResponse } from '@saplings/testing';
+
+const mock = createMockFetch((request) => {
+  if (request.method === 'GET' && new URL(request.url).pathname === '/projects')
+    return jsonResponse({ items: [] });
+  return jsonResponse({ error: 'Not found' }, { status: 404 });
+});
+const response = await mock.fetch('https://example.test/projects');
+console.log(await response.json(), mock.calls.length);
+mock.reset();
+```
+
+## API and operational notes
+
+Each fixture owns its call history and records method, URL, headers and body. Supply synthetic credentials and tenant data only. The fixture is an in-process fetch stub, not a provider simulator, browser or server integration test.
+
+## Validation
+
+Run the workspace build and `pnpm test` after making changes. Confirm application-specific behavior and accessibility in the consuming environment.
