@@ -27,7 +27,17 @@ export function resolveLocale(
     }
     const exact = supported.find((locale) => locale.toLowerCase() === canonical.toLowerCase());
     if (exact) return exact;
-    const language = new Intl.Locale(canonical).language;
+    const desired = new Intl.Locale(canonical).maximize();
+    const sameScript = supported.find((tag) => {
+      try {
+        const candidate = new Intl.Locale(tag).maximize();
+        return candidate.language === desired.language && candidate.script === desired.script;
+      } catch {
+        return false;
+      }
+    });
+    if (sameScript) return sameScript;
+    const language = desired.language;
     const match = supported.find((locale) => {
       try {
         return new Intl.Locale(locale).language === language;

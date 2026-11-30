@@ -21,8 +21,10 @@ export function createGridController<T>(provider: GridProvider<T>) {
         const page = await provider.load(query, controller.signal);
         if (current !== sequence || controller.signal.aborted) return undefined;
         if (
+          !page ||
+          !Array.isArray(page.rows) ||
           !Number.isSafeInteger(page.total) ||
-          page.total < 0 ||
+          page.total < page.rows.length ||
           page.rows.length > query.pageSize
         )
           throw Error('Invalid grid response');

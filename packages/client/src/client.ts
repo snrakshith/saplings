@@ -1,3 +1,4 @@
+import { sendReadWithRetry } from './retry.js';
 import type { Endpoint, ClientOptions } from './types.js';
 export type { Endpoint, ClientOptions } from './types.js';
 /** An endpoint describes its complete input and output at compile time. Validate untrusted responses separately. */
@@ -25,6 +26,9 @@ export function createClient(options: ClientOptions) {
   const timeoutMs = options.timeoutMs ?? 12000;
   if (!Number.isSafeInteger(timeoutMs) || timeoutMs < 1 || timeoutMs > 300000)
     throw new Error('Invalid request timeout');
+  const retries = options.readRetries ?? 0;
+  if (!Number.isInteger(retries) || retries < 0 || retries > 4)
+    throw new Error('Invalid read retries');
   const send = options.fetch ?? fetch;
   return {
     async request<I, O>(endpoint: Endpoint<I, O>, input: I, signal?: AbortSignal): Promise<O> {
@@ -66,14 +70,19 @@ export function createClient(options: ClientOptions) {
           body = JSON.stringify(endpoint.body(input));
           if (!headers.has('content-type')) headers.set('content-type', 'application/json');
         }
-        const response = await send(target, {
-          method: endpoint.method,
-          headers,
-          body,
-          credentials: options.credentials ?? 'same-origin',
-          redirect: 'error',
-          signal,
-        });
+        const response = await sendReadWithRetry(
+          send,
+          target,
+          {
+            method: endpoint.method,
+            headers,
+            body,
+            credentials: options.credentials ?? 'same-origin',
+            redirect: 'error',
+            signal,
+          },
+          retries,
+        );
         if (!response.ok)
           throw new ClientError(response.status, `API returned HTTP ${response.status}`);
         return endpoint.parse(

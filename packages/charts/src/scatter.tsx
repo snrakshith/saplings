@@ -1,16 +1,13 @@
-import type { ScatterPoint } from './scatter-types.js';
+import { ChartValues } from './values.js';
+import type { ScatterChartProps } from './types.js';
 /** Scatter plot with a textual equivalent for assistive technology. */
 export function ScatterChart({
   data,
+  onSelect,
   title,
   width = 480,
   height = 240,
-}: {
-  data: readonly ScatterPoint[];
-  title: string;
-  width?: number;
-  height?: number;
-}) {
+}: ScatterChartProps) {
   if (
     !Number.isFinite(width) ||
     width <= 0 ||
@@ -35,6 +32,7 @@ export function ScatterChart({
     <figure>
       <figcaption>{title}</figcaption>
       <svg
+        style={{ maxWidth: '100%', height: 'auto', display: 'block' }}
         role="img"
         aria-label={title}
         viewBox={`0 0 ${width} ${height}`}
@@ -55,13 +53,11 @@ export function ScatterChart({
           </circle>
         ))}
       </svg>
-      <ul>
-        {data.map((point, index) => (
-          <li key={index}>
-            {point.label}: {point.x}, {point.y}
-          </li>
-        ))}
-      </ul>
+      <ChartValues
+        data={data}
+        onSelect={onSelect}
+        label={(point) => point.label + ': ' + point.x + ', ' + point.y}
+      />
     </figure>
   );
 }

@@ -38,3 +38,20 @@ export type PublicContracts = [
   Facet<string>,
   SearchProvider<string, string>,
 ];
+
+import type { DatabaseSync } from 'node:sqlite';
+import { createSqliteSearch, type SearchScope } from '../../packages/search/dist/index.js';
+import { createCookieSessionAdapter } from '../../packages/react/dist/index.js';
+import {
+  createStarterSessionClient,
+  type StarterSession,
+  type StarterLogin,
+} from '../../packages/client/dist/index.js';
+export function verifySqliteConsumer(database: DatabaseSync) {
+  return createSqliteSearch(database, (principal: SearchScope) => principal, String);
+}
+export function verifyCookieConsumer(baseUrl: string) {
+  return createCookieSessionAdapter<StarterSession, StarterLogin>(
+    createStarterSessionClient({ baseUrl }),
+  );
+}

@@ -1,7 +1,7 @@
 import { Router, type RequestHandler } from 'express';
 
 import { sdkCatalogPath } from '../config/harbor.js';
-import { searchCatalog } from './catalog-search.js';
+import { catalogResult } from './catalog-page.js';
 import { capabilities, runStarterCheck } from './checks.js';
 import type { StarterRuntime } from './runtime.js';
 
@@ -30,7 +30,7 @@ export function starterRoutes(runtime: () => Promise<StarterRuntime>): Router {
   router.get('/api/starter/catalog-search', localOnly, async (req, res) => {
     if (typeof req.query.q !== 'string' || req.query.q.length > 200)
       return res.status(400).json({ error: 'Invalid catalog query' });
-    return res.json(searchCatalog((await runtime()).sdk.featureManifest(), req.query.q));
+    return res.json(catalogResult((await runtime()).sdk.featureManifest(), req.query));
   });
   router.get(sdkCatalogPath, localOnly, async (_req, res) => {
     res.json((await runtime()).sdk.featureManifest());

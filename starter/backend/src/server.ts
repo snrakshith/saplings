@@ -6,7 +6,7 @@ import { activityRoutes } from './features/activity.js';
 import { workspaceProfileRoutes } from './features/workspace-profile.js';
 import { requestPolicy } from './http/request-policy.js';
 import { openCatalogGateway } from './platform/harbor.js';
-import { searchCatalog } from './starter/catalog-search.js';
+import { catalogResult } from './starter/catalog-page.js';
 import { internalCatalogPath, sdkCatalogPath } from './config/harbor.js';
 import { jobRoutes } from './deployment/job-routes.js';
 import { cashfreeRoutes, providerRoutes } from './deployment/providers/routes.js';
@@ -90,7 +90,7 @@ async function main(telemetry: StarterTelemetry) {
       if (!gateway) return res.sendStatus(503);
       return res
         .set('Cache-Control', 'no-store')
-        .json(searchCatalog(await gateway.read(), req.query.q));
+        .json(catalogResult(await gateway.read(), req.query));
     });
     app.get(sdkCatalogPath, async (_req, res) => {
       const gateway = await catalogGateway;

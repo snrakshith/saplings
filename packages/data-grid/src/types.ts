@@ -8,6 +8,7 @@ export interface Column<T> {
 
 export interface DataGridProps<T> {
   rows: readonly T[];
+  viewport?: VirtualGridOptions;
   columns: readonly Column<T>[];
   rowKey: (row: T) => string;
   caption: string;
@@ -19,3 +20,8 @@ export interface DataGridProps<T> {
 }
 
 export type SortDirection = 'ascending' | 'descending';
+export interface VirtualGridOptions {
+  height: number;
+  estimatedRowHeight: number;
+  overscan?: number;
+}

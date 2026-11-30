@@ -1,3 +1,4 @@
+import { replaceField } from './path.js';
 import type { FormSchema, FormState } from './controller-types.js';
 /** Controlled form workflow. Values are replaced immutably; stale async validations are ignored. */
 export function createFormController<T>(
@@ -20,6 +21,12 @@ export function createFormController<T>(
     },
     setValues(values: T) {
       if (state.submitting) throw new Error('Form submission in progress');
+      revision++;
+      update({ ...state, values, issues: [], submitError: undefined });
+    },
+    setField(path: readonly (string | number)[], value: unknown) {
+      if (state.submitting) throw new Error('Form submission in progress');
+      const values = replaceField(state.values, path, value);
       revision++;
       update({ ...state, values, issues: [], submitError: undefined });
     },
