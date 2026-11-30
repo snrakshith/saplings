@@ -1,7 +1,7 @@
 # Security boundary
 
-Stdio inherits the trusted local host's process permissions. HTTP binds only to loopback in the CLI, using the official Express adapter's host and origin checks. The local HTTP endpoint is not authenticated and must not be proxied or shared. Other local processes can reach it.
+Built-in tools are read-only or return previews. The host process has the privileges of the launching user; install only trusted package versions. HTTP binds to loopback and rejects browser origins, requires a bearer credential and limits request size. No OAuth or shared tenant isolation is claimed. Do not expose the HTTP port externally. Do not pass credentials in tool arguments. Report issues through the repository security process.
 
-No request-controlled paths, shell commands, filesystem writes, network lookups, credentials or cloud actions are exposed. The only filesystem read is the fixed packaged manifest snapshot. Treat catalog content as data; it is not authorization to execute commands.
+Opt-in stdio scanning is limited to the project chosen by the launching user and uses the existing source scanner. Only use a trusted checkout; the scanner is not a filesystem sandbox against a malicious process modifying the tree concurrently. Tool arguments cannot select scan paths or network destinations. Returned findings omit source evidence and filenames. HTTP mode does not enable scanning.
 
-Remote HTTP requires verified OAuth resource-server authentication, tenant isolation, quotas, audit redaction and deployment security review. Mutating tools require a separate approved execution boundary.
+Preview materialization is a separate explicit CLI action and not an MCP tool. It accepts only bounded relative portable paths and requires a new output directory. Generated content can be executable and must be reviewed before use. It never runs plan commands. Use a trusted parent directory without concurrent hostile filesystem changes.

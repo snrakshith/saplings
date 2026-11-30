@@ -19,6 +19,7 @@
     "@saplings/backend-quality": "workspace:*",
     "@saplings/catalog": "workspace:*",
     "@saplings/frontend-quality": "workspace:*",
+    "@saplings/mcp": "workspace:*",
     "@saplings/quality-core": "workspace:*",
     "@saplings/sdk": "workspace:*",
     "@saplings/security": "workspace:*",

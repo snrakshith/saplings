@@ -1,5 +1,6 @@
 #!/usr/bin/env node
 import { promises as fs } from 'node:fs';
+import { resolve } from 'node:path';
 import { runScan, generateSarif } from '@saplings/security';
 import { coverageSummary, saasFeatures, securityScanners } from '@saplings/catalog';
 function arg(name: string) {
@@ -8,6 +9,48 @@ function arg(name: string) {
 }
 const command = process.argv[2] ?? 'help';
 async function main() {
+  if (command === 'mcp') {
+    const { runMcp, applyPlanFile } = await import('@saplings/mcp');
+    const args = process.argv.slice(3);
+    if (args[0] === 'apply' && args.length === 4 && args[3] === '--confirm') {
+      const result = await applyPlanFile(args[1], args[2]);
+      console.log(JSON.stringify(result, null, 2));
+      return;
+    }
+    if (args[0] === '--scan-root' && args.length === 2) {
+      const root = await fs.realpath(resolve(args[1]));
+      if (root === resolve(root, '..') || !(await fs.stat(root)).isDirectory())
+        throw new Error('Choose a specific project directory');
+      await fs.access(resolve(root, 'package.json'));
+      await runMcp([], {
+        scanWorkspace: async () => {
+          const report = await runScan({
+            root,
+            maxFiles: 500,
+            maxFileBytes: 100000,
+            maxFindings: 100,
+          });
+          return {
+            scannedFiles: report.scannedFiles,
+            executedScannerIds: report.executedScannerIds,
+            notExecutedScannerIds: report.notExecutedScannerIds,
+            failedScannerIds: report.failedScannerIds,
+            coverage: report.coverage,
+            findings: report.findings.map(({ scannerId, checkId, severity, remediation }) => ({
+              scannerId,
+              checkId,
+              severity,
+              remediation,
+            })),
+            notes: report.notes,
+          };
+        },
+      });
+      return;
+    }
+    await runMcp(args);
+    return;
+  }
   if (command === 'create') {
     const { scaffoldApp } = await import('./scaffold.js');
     const path = arg('--path');
@@ -85,7 +128,7 @@ async function main() {
     return;
   }
   console.log(
-    'Sapling CLI\n  create --path DIR --name NAME  Scaffold a local HTTP service\n  init [--path FILE] [--base-url URL]  Create a quality starter config\n  catalog                         Print master feature/scanner catalog\n  scan --path . [--url URL --allow-host hostname] [--format sarif|json] [--reports FILE] [--dns-config FILE] [--threat-intel FILE] [--require-all]\n  quality [command]               Run full-stack quality checks\n  doctor                          Display production-readiness warnings',
+    'Sapling CLI\n  mcp [--http | --scan-root DIR] Run the Saplings MCP server\n  mcp apply PLAN NEW_DIR --confirm Materialize a reviewed preview\n  create --path DIR --name NAME  Scaffold a local HTTP service\n  init [--path FILE] [--base-url URL]  Create a quality starter config\n  catalog                         Print master feature/scanner catalog\n  scan --path . [--url URL --allow-host hostname] [--format sarif|json] [--reports FILE] [--dns-config FILE] [--threat-intel FILE] [--require-all]\n  quality [command]               Run full-stack quality checks\n  doctor                          Display production-readiness warnings',
   );
 }
 main().catch((error) => {

@@ -324,6 +324,9 @@ importers:
       '@saplings/frontend-quality':
         specifier: workspace:*
         version: link:../frontend-quality
+      '@saplings/mcp':
+        specifier: workspace:*
+        version: link:../mcp
       '@saplings/quality-core':
         specifier: workspace:*
         version: link:../quality-core

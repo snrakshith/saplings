@@ -1,51 +1,233 @@
-import { once } from 'node:events';
-import { describe, expect, it } from 'vitest';
+import { test } from 'vitest';
+import assert from 'node:assert/strict';
+import { Readable, Writable } from 'node:stream';
+import { execFileSync } from 'node:child_process';
 import {
-  createLocalHttpApp,
-  getPackageContract,
-  loadPackages,
-  searchCapabilities,
+  mkdtempSync,
+  writeFileSync,
+  readFileSync,
+  rmSync,
+  realpathSync,
+  existsSync,
+} from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import {
+  createMcpServer,
+  serveStdio,
+  serveHttp,
+  applyGenerationPlan,
 } from '../packages/mcp/dist/index.js';
 
-describe('Saplings MCP discovery', () => {
-  it('resolves exact versions without substituting another version', () => {
-    const packages = loadPackages();
-    const catalog = packages.find((item) => item.name === '@saplings/catalog');
-    expect(catalog).toBeDefined();
-    expect(getPackageContract(packages, catalog.name, catalog.version)).toEqual(catalog);
-    expect(getPackageContract(packages, catalog.name, '0.0.0')).toBeUndefined();
-  });
+const rpc = (id, method, params = {}) => ({ jsonrpc: '2.0', id, method, params });
+const initialize = rpc(1, 'initialize', {
+  protocolVersion: '2025-11-25',
+  capabilities: {},
+  clientInfo: { name: 'test', version: '1' },
+});
+const ready = { jsonrpc: '2.0', method: 'notifications/initialized' };
+const call = (id, name, args = {}) => rpc(id, 'tools/call', { name, arguments: args });
 
-  it('retains capability limitations and bounds query input', () => {
-    expect(searchCapabilities('tenant isolation', 1)).toHaveLength(1);
-    expect(searchCapabilities('tenant isolation', 1)[0].limitations).toBeTruthy();
-    expect(() => searchCapabilities('')).toThrow();
-    expect(() => searchCapabilities('tenant', 51)).toThrow();
-  });
+test('MCP handshake, actual package discovery, resources and prompts', async () => {
+  const session = createMcpServer().createSession();
+  assert.equal((await session.dispatch(rpc(0, 'tools/list'))).error.code, -32000);
+  const hello = await session.dispatch(initialize);
+  assert.equal(hello.result.protocolVersion, '2025-11-25');
+  assert.equal(await session.dispatch(ready), undefined);
+  const list = await session.dispatch(rpc(2, 'tools/list'));
+  assert.ok(list.result.tools.some((tool) => tool.name === 'create_application'));
+  const packages = await session.dispatch(call(3, 'list_packages'));
+  const entries = JSON.parse(packages.result.content[0].text);
+  assert.ok(entries.some((entry) => entry.name === '@saplings/client'));
+  const resource = await session.dispatch(
+    rpc(4, 'resources/read', { uri: 'saplings://package/%40saplings%2Fclient' }),
+  );
+  assert.match(resource.result.contents[0].text, /createClient/);
+  const prompt = await session.dispatch(
+    rpc(5, 'prompts/get', { name: 'security_review', arguments: { goal: 'test' } }),
+  );
+  assert.match(prompt.result.messages[0].content.text, /tenant isolation/);
+});
 
-  it('rejects non-local origins and serves discovery over loopback', async () => {
-    const listener = createLocalHttpApp().listen(0, '127.0.0.1');
-    try {
-      await once(listener, 'listening');
-      const url = 'http://127.0.0.1:' + listener.address().port + '/mcp';
-      const request = {
-        method: 'POST',
-        headers: { 'content-type': 'application/json', accept: 'application/json, text/event-stream' },
-        body: JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'tools/list' }),
-      };
-      const blocked = await fetch(url, {
-        ...request,
-        headers: { ...request.headers, origin: 'https://untrusted.example' },
-      });
-      expect(blocked.status).toBe(403);
-      await blocked.text();
-      const response = await fetch(url, request);
-      expect(response.status).toBe(200);
-      expect(await response.text()).toContain('search_capabilities');
-    } finally {
-      await new Promise((resolve, reject) =>
-        listener.close((error) => (error ? reject(error) : resolve())),
-      );
-    }
+test('generator previews and strict validation never perform filesystem writes', async () => {
+  const session = createMcpServer().createSession(true);
+  const result = await session.dispatch(
+    call(1, 'create_application', {
+      name: 'my-app',
+      profile: 'react',
+    }),
+  );
+  const plan = JSON.parse(result.result.content[0].text);
+  assert.ok(plan.files.some((file) => file.path === 'src/main.tsx'));
+  assert.match(plan.files.find((file) => file.path === 'src/main.tsx').content, /DataGrid/);
+  for (const name of ['../outside', 'bad--name', 'bad-']) {
+    const invalid = await session.dispatch(call(2, 'generate_data_grid', { name }));
+    assert.equal(invalid.result.isError, true);
+  }
+  const extra = await session.dispatch(call(3, 'list_packages', { unknown: true }));
+  assert.equal(extra.result.isError, true);
+  const unknown = await session.dispatch(call(4, 'constructor'));
+  assert.equal(unknown.error.code, -32602);
+  const arbitraryFile = await session.dispatch(
+    rpc(5, 'resources/read', { uri: 'file:///etc/passwd' }),
+  );
+  assert.equal(arbitraryFile.error.code, -32002);
+});
+
+test('stdio supports split messages, parse errors and notifications without responses', async () => {
+  const output = [];
+  const wire = [initialize, ready, rpc(2, 'tools/list')].map(JSON.stringify).join('\n') + '\n';
+  await serveStdio(
+    createMcpServer(),
+    Readable.from([wire.slice(0, 7), wire.slice(7), 'not json\n']),
+    new Writable({
+      write(chunk, _encoding, callback) {
+        output.push(chunk.toString());
+        callback();
+      },
+    }),
+  );
+  const messages = output.join('').trim().split('\n').map(JSON.parse);
+  assert.equal(messages.length, 3);
+  assert.equal(messages[0].id, 1);
+  assert.equal(messages[1].id, 2);
+  assert.equal(messages[2].error.code, -32700);
+});
+
+test('HTTP loopback requires credentials and rejects origins and unsupported methods', async () => {
+  const token = 'fixture-token-abcdefghijklmnopqrstuvwxyz';
+  const server = await serveHttp(createMcpServer(), { token, port: 0 });
+  const url = 'http://127.0.0.1:' + server.address().port + '/mcp';
+  const headers = {
+    Authorization: 'Bearer ' + token,
+    'Content-Type': 'application/json',
+    Accept: 'application/json, text/event-stream',
+  };
+  const post = (extra = {}) =>
+    fetch(url, {
+      method: 'POST',
+      headers: { ...headers, ...extra },
+      body: JSON.stringify(initialize),
+    });
+  try {
+    assert.equal((await post({ Authorization: 'Bearer wrong' })).status, 401);
+    assert.equal((await post({ Origin: 'https://example.test' })).status, 403);
+    assert.equal((await fetch(url, { headers })).status, 405);
+    const response = await post();
+    assert.equal(response.status, 200);
+    assert.equal((await response.json()).result.protocolVersion, '2025-11-25');
+  } finally {
+    await new Promise((resolve) => server.close(resolve));
+  }
+});
+
+test('reference generators return bundled files and no arbitrary path access', async () => {
+  const session = createMcpServer().createSession(true);
+  const helm = await session.dispatch(call(1, 'generate_helm_chart'));
+  const preview = JSON.parse(helm.result.content[0].text);
+  assert.ok(preview.files.some((file) => file.path.endsWith('/Chart.yaml')));
+  const invalid = await session.dispatch(call(2, 'configure_auth', { path: '/etc/passwd' }));
+  assert.equal(invalid.result.isError, true);
+  const result = await session.dispatch(
+    call(3, 'analyze_project', { manifest: '{"dependencies":{"@saplings/client":"0.3.0"}}' }),
+  );
+  assert.deepEqual(JSON.parse(result.result.content[0].text).declared, ['@saplings/client']);
+});
+
+test('workspace scanning is opt-in and accepts no agent-controlled target', async () => {
+  const standard = createMcpServer().createSession(true);
+  assert.equal((await standard.dispatch(call(1, 'scan_security'))).error.code, -32602);
+  let scans = 0;
+  const local = createMcpServer(undefined, {
+    scanWorkspace: async () => ({ scannedFiles: ++scans }),
+  }).createSession(true);
+  const invalid = await local.dispatch(call(2, 'scan_security', { root: '/other' }));
+  assert.equal(invalid.result.isError, true);
+  assert.equal(scans, 0);
+  const result = await local.dispatch(call(3, 'scan_security'));
+  assert.deepEqual(JSON.parse(result.result.content[0].text), { scannedFiles: 1 });
+});
+
+test('business module preview uses server-side authorization', async () => {
+  const session = createMcpServer().createSession(true);
+  const result = await session.dispatch(call(1, 'generate_module', { name: 'projects' }));
+  const plan = JSON.parse(result.result.content[0].text);
+  assert.match(plan.files[0].content, /sdk.authorize/);
+  assert.equal(plan.files[0].path, 'src/modules/projects/index.ts');
+});
+
+test('CLI stdio entry point completes an actual MCP subprocess conversation', () => {
+  const input =
+    [initialize, ready, call(2, 'search_capabilities', { query: 'billing' })]
+      .map(JSON.stringify)
+      .join('\n') + '\n';
+  const output = execFileSync(process.execPath, ['packages/cli/dist/index.js', 'mcp'], {
+    input,
+    encoding: 'utf8',
+    timeout: 10000,
+    maxBuffer: 1024 * 1024,
   });
+  const messages = output.trim().split('\n').map(JSON.parse);
+  assert.equal(messages.length, 2);
+  assert.equal(messages[0].result.serverInfo.name, 'saplings-mcp');
+  const features = JSON.parse(messages[1].result.content[0].text);
+  assert.ok(features.length > 0);
+  assert.ok(features.every((feature) => feature.id.startsWith('SAAS-')));
+});
+
+test('CLI opt-in source scanning invokes the real scanner in a disposable workspace', () => {
+  const directory = mkdtempSync(join(tmpdir(), 'saplings-mcp-fixture-'));
+  try {
+    writeFileSync(join(directory, 'package.json'), '{"name":"fixture"}');
+    writeFileSync(join(directory, 'example.js'), 'const demo = 1;\n');
+    const input =
+      [initialize, ready, call(2, 'scan_security')].map(JSON.stringify).join('\n') + '\n';
+    const output = execFileSync(
+      process.execPath,
+      ['packages/cli/dist/index.js', 'mcp', '--scan-root', directory],
+      { input, encoding: 'utf8', timeout: 10000, maxBuffer: 1024 * 1024 },
+    );
+    const messages = output.trim().split('\n').map(JSON.parse);
+    assert.equal(messages.length, 2);
+    const report = JSON.parse(messages[1].result.content[0].text);
+    assert.ok(report.scannedFiles > 0);
+    assert.ok(Array.isArray(report.notExecutedScannerIds));
+    assert.equal(Object.hasOwn(report, 'root'), false);
+  } finally {
+    rmSync(directory, { recursive: true, force: true });
+  }
+});
+
+test('apply creates a new project only, rejects traversal and never executes generated commands', async () => {
+  const directory = realpathSync(mkdtempSync(join(tmpdir(), 'saplings-mcp-apply-')));
+  try {
+    const target = join(directory, 'new-project');
+    const plan = {
+      files: [{ path: 'src/main.ts', content: 'export const value = 1;\n' }],
+      commands: ['never execute this'],
+    };
+    await assert.rejects(
+      applyGenerationPlan({ files: [{ path: '../outside', content: 'no' }] }, target),
+      /Unsafe/,
+    );
+    assert.equal(existsSync(target), false);
+    await applyGenerationPlan(plan, target);
+    assert.equal(readFileSync(join(target, 'src/main.ts'), 'utf8'), plan.files[0].content);
+    await assert.rejects(applyGenerationPlan(plan, target), { code: 'EEXIST' });
+    await assert.rejects(
+      applyGenerationPlan(
+        {
+          files: [
+            { path: 'A', content: '1' },
+            { path: 'a/b', content: '2' },
+          ],
+        },
+        join(directory, 'conflict'),
+      ),
+      /Conflicting/,
+    );
+    assert.equal(existsSync(join(directory, 'conflict')), false);
+  } finally {
+    rmSync(directory, { recursive: true, force: true });
+  }
 });

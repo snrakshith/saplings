@@ -43,7 +43,7 @@ resource "aws_subnet" "data" {
   availability_zone       = each.key
   cidr_block              = cidrsubnet(var.vpc_cidr, 4, each.value + 4)
   map_public_ip_on_launch = false
-  tags = { Name = "${var.name}-data-${each.key}" }
+  tags                    = { Name = "${var.name}-data-${each.key}" }
 }
 
 resource "aws_route_table" "public" {
