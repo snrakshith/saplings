@@ -1,3 +1,5 @@
+import type { SortDirection } from './types.js';
+export type { SortDirection } from './types.js';
 export function paginate<T>(rows: readonly T[], page: number, pageSize: number) {
   if (
     !Number.isSafeInteger(page) ||
@@ -10,7 +12,6 @@ export function paginate<T>(rows: readonly T[], page: number, pageSize: number) 
   return rows.slice(page * pageSize, (page + 1) * pageSize);
 }
 
-export type SortDirection = 'ascending' | 'descending';
 /** Stable sort over a caller-supplied comparison; never mutates the input. */
 export function sortRows<T>(
   rows: readonly T[],

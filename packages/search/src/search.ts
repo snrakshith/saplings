@@ -1,11 +1,6 @@
-export interface SearchResult<T> {
-  item: T;
-  score: number;
-}
-export interface SearchOptions<T> {
-  fields: (item: T) => readonly string[];
-  limit?: number;
-}
+import type { SearchResult, SearchOptions } from './types.js';
+export type { SearchResult, SearchOptions } from './types.js';
+
 export function search<T>(
   items: readonly T[],
   query: string,

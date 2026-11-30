@@ -1,7 +1,6 @@
-export interface Facet<T> {
-  field: (item: T) => readonly string[];
-  selected?: readonly string[];
-}
+import type { Facet } from './types.js';
+export type { Facet } from './types.js';
+
 export function filterFacets<T>(items: readonly T[], facets: readonly Facet<T>[]): T[] {
   return items.filter((item) =>
     facets.every(

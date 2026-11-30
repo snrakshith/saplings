@@ -1,7 +1,6 @@
-export interface Point {
-  label: string;
-  value: number;
-}
+import type { Point } from './types.js';
+export type { Point } from './types.js';
+
 function bounds(data: readonly Point[], width: number, height: number) {
   if (
     !Number.isFinite(width) ||

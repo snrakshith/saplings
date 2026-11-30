@@ -1,0 +1,19 @@
+import type { ReactNode } from 'react';
+export interface Column<T> {
+  id: string;
+  header: ReactNode;
+  render: (row: T) => ReactNode;
+  sortable?: boolean;
+}
+
+export interface DataGridProps<T> {
+  rows: readonly T[];
+  columns: readonly Column<T>[];
+  rowKey: (row: T) => string;
+  caption: string;
+  emptyMessage?: string;
+  sort?: { columnId: string; direction: SortDirection };
+  onSort?: (columnId: string, direction: SortDirection) => void;
+}
+
+export type SortDirection = 'ascending' | 'descending';

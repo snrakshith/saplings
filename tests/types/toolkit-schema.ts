@@ -3,3 +3,38 @@ import { validateSchema } from '../../packages/forms/dist/index.js';
 const schema = z.object({ email: z.string().email() });
 const result = validateSchema(schema, { email: 'a@example.test' });
 void result;
+
+import type { Endpoint, ClientOptions } from '../../packages/client/dist/index.js';
+import type { SaplingsSession, AsyncState, AuthAdapter } from '../../packages/react/dist/index.js';
+import type { MockRoute, RecordedRequest } from '../../packages/testing/dist/index.js';
+import type { Field, FormErrors, ValidationIssue } from '../../packages/forms/dist/index.js';
+import type { Store, PersistOptions } from '../../packages/state/dist/index.js';
+import type { Message, Messages } from '../../packages/i18n/dist/index.js';
+import type { Column, DataGridProps, GridProvider } from '../../packages/data-grid/dist/index.js';
+import type { Point, BarDatum } from '../../packages/charts/dist/index.js';
+import type { SearchOptions, Facet, SearchProvider } from '../../packages/search/dist/index.js';
+
+export type PublicContracts = [
+  Endpoint<string, string>,
+  ClientOptions,
+  SaplingsSession,
+  AsyncState<string>,
+  AuthAdapter<string, string>,
+  MockRoute,
+  RecordedRequest,
+  Field<{ name: string }>,
+  FormErrors<{ name: string }>,
+  ValidationIssue,
+  Store<string>,
+  PersistOptions<string>,
+  Message,
+  Messages,
+  Column<string>,
+  DataGridProps<string>,
+  GridProvider<string>,
+  Point,
+  BarDatum,
+  SearchOptions<string>,
+  Facet<string>,
+  SearchProvider<string, string>,
+];

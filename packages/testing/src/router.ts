@@ -1,9 +1,7 @@
-import { createMockFetch, jsonResponse, type MockHandler } from './fetch.js';
-export interface MockRoute {
-  method: string;
-  path: string;
-  handler: MockHandler;
-}
+import type { MockRoute } from './types.js';
+export type { MockRoute } from './types.js';
+import { createMockFetch, jsonResponse } from './fetch.js';
+
 /** Reject unmatched requests instead of accidentally reaching the network. */
 export function createMockRouter(routes: readonly MockRoute[]) {
   return createMockFetch((request) => {

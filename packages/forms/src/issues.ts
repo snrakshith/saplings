@@ -1,7 +1,6 @@
-export interface ValidationIssue {
-  path: readonly PropertyKey[];
-  message: string;
-}
+import type { ValidationIssue } from './types.js';
+export type { ValidationIssue } from './types.js';
+
 /** Preserve array indexes and nested field paths without interpreting them as object properties. */
 export function groupIssues(issues: readonly ValidationIssue[]) {
   const fields = new Map<string, string[]>();

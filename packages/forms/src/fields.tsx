@@ -1,11 +1,9 @@
 'use client';
+import type { FormErrors, Field } from './types.js';
+export type { FormErrors, Field } from './types.js';
+
 import { useId, type FormEvent, type ReactNode } from 'react';
-export type FormErrors<T> = Partial<Record<keyof T, string>>;
-export interface Field<T> {
-  name: keyof T & string;
-  label: string;
-  type?: 'text' | 'email' | 'password' | 'number';
-}
+
 export function validateForm<T>(
   values: T,
   validators: Partial<{ [K in keyof T]: (value: T[K], values: T) => string | undefined }>,

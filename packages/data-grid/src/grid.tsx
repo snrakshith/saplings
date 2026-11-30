@@ -1,20 +1,6 @@
-import type { ReactNode } from 'react';
-import type { SortDirection } from './operations.js';
-export interface Column<T> {
-  id: string;
-  header: ReactNode;
-  render: (row: T) => ReactNode;
-  sortable?: boolean;
-}
-export interface DataGridProps<T> {
-  rows: readonly T[];
-  columns: readonly Column<T>[];
-  rowKey: (row: T) => string;
-  caption: string;
-  emptyMessage?: string;
-  sort?: { columnId: string; direction: SortDirection };
-  onSort?: (columnId: string, direction: SortDirection) => void;
-}
+import type { DataGridProps } from './types.js';
+export type { Column, DataGridProps } from './types.js';
+
 /** Semantic table. Server sorting, pagination and virtualization are application-owned. */
 export function DataGrid<T>({
   rows,

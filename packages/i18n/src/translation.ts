@@ -1,5 +1,6 @@
-export type Message = string | Readonly<Record<string, string>>;
-export type Messages = Readonly<Record<string, Message>>;
+import type { Message, Messages } from './types.js';
+export type { Message, Messages } from './types.js';
+
 export function createTranslator(locale: string, messages: Messages, fallback: Messages = {}) {
   const plurals = new Intl.PluralRules(locale);
   return (key: string, variables: Readonly<Record<string, string | number>> = {}) => {

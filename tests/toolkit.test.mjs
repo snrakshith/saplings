@@ -490,3 +490,11 @@ test('external state synchronization validates incoming updates and unsubscribes
   stop();
   assert.equal(closed, true);
 });
+
+test('mock fetch aborts a pending handler promptly', async () => {
+  const mock = createMockFetch(() => new Promise(() => {}));
+  const controller = new AbortController();
+  const pending = mock.fetch('https://example.test/', { signal: controller.signal });
+  controller.abort(new Error('cancelled'));
+  await assert.rejects(pending, /cancelled/);
+});

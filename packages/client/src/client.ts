@@ -1,10 +1,7 @@
+import type { Endpoint, ClientOptions } from './types.js';
+export type { Endpoint, ClientOptions } from './types.js';
 /** An endpoint describes its complete input and output at compile time. Validate untrusted responses separately. */
-export interface Endpoint<Input, Output> {
-  method: 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE';
-  path: string | ((input: Input) => string);
-  body?: (input: Input) => unknown;
-  parse: (value: unknown) => Output;
-}
+
 export class ClientError extends Error {
   constructor(
     readonly status: number,
@@ -14,13 +11,7 @@ export class ClientError extends Error {
     this.name = 'ClientError';
   }
 }
-export interface ClientOptions {
-  baseUrl: string;
-  fetch?: typeof fetch;
-  timeoutMs?: number;
-  headers?: HeadersInit;
-  credentials?: RequestCredentials;
-}
+
 export function createClient(options: ClientOptions) {
   const base = new URL(options.baseUrl);
   if (

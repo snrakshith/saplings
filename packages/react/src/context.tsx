@@ -1,14 +1,9 @@
 'use client';
+import type { SaplingsSession, SaplingsContextValue } from './types.js';
+export type { SaplingsSession, SaplingsContextValue } from './types.js';
+
 import { createContext, useContext, type ReactNode } from 'react';
-export interface SaplingsSession {
-  userId: string;
-  tenantId: string;
-  permissions: readonly string[];
-}
-export interface SaplingsContextValue {
-  session: SaplingsSession | null;
-  flags: Readonly<Record<string, boolean>>;
-}
+
 const Context = createContext<SaplingsContextValue | undefined>(undefined);
 /** Supply verified application session state; this component does not authenticate requests. */
 export function SaplingsProvider({

@@ -1,10 +1,6 @@
-export interface RecordedRequest {
-  url: string;
-  method: string;
-  headers: Headers;
-  body: string;
-}
-export type MockHandler = (request: RecordedRequest) => Response | Promise<Response>;
+import type { RecordedRequest, MockHandler } from './types.js';
+export type { RecordedRequest, MockHandler } from './types.js';
+
 /** An isolated fetch fixture. Never use with production credentials or as an HTTP server. */
 export function createMockFetch(handler: MockHandler) {
   const calls: RecordedRequest[] = [];
@@ -18,9 +14,16 @@ export function createMockFetch(handler: MockHandler) {
       body: await request.text(),
     };
     calls.push(call);
-    const response = await handler(call);
     if (request.signal.aborted) throw request.signal.reason;
-    return response;
+    return await new Promise<Response>((resolve, reject) => {
+      const abort = () => reject(request.signal.reason);
+      request.signal.addEventListener('abort', abort, { once: true });
+      if (request.signal.aborted) abort();
+      Promise.resolve()
+        .then(() => handler(call))
+        .then(resolve, reject)
+        .finally(() => request.signal.removeEventListener('abort', abort));
+    });
   };
   return {
     fetch: fetcher,

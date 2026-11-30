@@ -1,7 +1,9 @@
 'use client';
+import type { AsyncState } from './types.js';
+export type { AsyncState } from './types.js';
+
 import { useEffect, useState } from 'react';
-export type AsyncState<T> =
-  { status: 'loading' } | { status: 'ready'; data: T } | { status: 'error'; error: unknown };
+
 /** Loader owns validation and authentication; aborted and superseded results are ignored. */
 export function useAsyncResource<T>(load: (signal: AbortSignal) => Promise<T>): AsyncState<T> {
   const [state, setState] = useState<AsyncState<T>>({ status: 'loading' });

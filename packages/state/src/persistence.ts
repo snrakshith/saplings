@@ -1,15 +1,7 @@
+import type { StorageAdapter, PersistOptions } from './types.js';
+export type { StorageAdapter, PersistOptions } from './types.js';
 import type { Store } from './store.js';
-export interface StorageAdapter {
-  getItem(key: string): string | null;
-  setItem(key: string, value: string): void;
-}
-export interface PersistOptions<T> {
-  storage: StorageAdapter;
-  key: string;
-  /** Validate and migrate parsed untrusted data before using it. */
-  parse: (value: unknown) => T;
-  onError?: (error: unknown) => void;
-}
+
 /** Explicit hydration avoids accessing browser globals during server rendering. */
 export function persistStore<T>(store: Store<T>, options: PersistOptions<T>) {
   function hydrate(): boolean {

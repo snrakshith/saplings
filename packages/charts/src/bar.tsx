@@ -1,7 +1,6 @@
-export interface BarDatum {
-  label: string;
-  value: number;
-}
+import type { BarDatum } from './types.js';
+export type { BarDatum } from './types.js';
+
 export function BarChart({
   data,
   title,

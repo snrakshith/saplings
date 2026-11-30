@@ -1,8 +1,6 @@
-export interface Store<T> {
-  getState(): T;
-  setState(next: T | ((previous: T) => T)): void;
-  subscribe(listener: () => void): () => void;
-}
+import type { Store } from './types.js';
+export type { Store } from './types.js';
+
 export function createStore<T>(initial: T): Store<T> {
   let state = initial;
   const listeners = new Set<() => void>();
