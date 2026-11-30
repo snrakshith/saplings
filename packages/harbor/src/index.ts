@@ -1,4 +1,5 @@
 export * from './state.js';
+export * from './assertions.js';
 import { createServer, type IncomingMessage, type ServerResponse, type Server } from 'node:http';
 import { createServer as createHttpsServer, type Server as HttpsServer } from 'node:https';
 import { createSecureContext } from 'node:tls';
@@ -66,8 +67,19 @@ const ipAllowed = (ip: string, network: string) => {
 };
 export class MemoryRateLimitStore implements RateLimitStore {
   private buckets = new Map<string, { count: number; resetAt: number }>();
-  constructor(private maxKeys = 50000) {}
+  constructor(private maxKeys = 50000) {
+    if (!Number.isSafeInteger(maxKeys) || maxKeys < 1)
+      throw new GatewayError('CONFIG_INVALID', 'Invalid rate limit capacity');
+  }
   async check(key: string, max: number, windowMs: number) {
+    if (
+      !key ||
+      !Number.isSafeInteger(max) ||
+      max < 1 ||
+      !Number.isSafeInteger(windowMs) ||
+      windowMs < 1
+    )
+      throw new GatewayError('CONFIG_INVALID', 'Invalid rate limit request');
     const now = Date.now();
     let b = this.buckets.get(key);
     if (!b || b.resetAt <= now) {
@@ -822,8 +834,22 @@ export class Gateway {
               typeof v === 'string'
             )
               headers.set(k, v);
-          if (ctx.principal?.sub) headers.set('x-sapling-principal', ctx.principal.sub);
-          if (ctx.principal?.tenantId) headers.set('x-sapling-tenant', ctx.principal.tenantId);
+          if (ctx.principal?.sub && this.deps.signPrincipalAssertion) {
+            headers.set(
+              'x-sapling-assertion',
+              await this.deps.signPrincipalAssertion({
+                subject: ctx.principal.sub,
+                tenantId: ctx.principal.tenantId,
+                audience: service.name,
+                method: req.method ?? 'GET',
+                target: new URL(urlTarget).pathname + new URL(urlTarget).search,
+                body: methodSafe(req.method ?? '') ? undefined : requestBody,
+              }),
+            );
+          } else {
+            if (ctx.principal?.sub) headers.set('x-sapling-principal', ctx.principal.sub);
+            if (ctx.principal?.tenantId) headers.set('x-sapling-tenant', ctx.principal.tenantId);
+          }
           headers.set('x-correlation-id', id);
           response = await this.httpFetch(urlTarget, {
             method: req.method,

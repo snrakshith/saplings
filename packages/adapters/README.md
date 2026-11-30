@@ -115,3 +115,15 @@ try { await runTask(); } catch (error) { reporter.captureException(error); }
 ```
 
 Pass the reporter to an application error boundary or error handler. `enabled: false` disables capture; `shouldCapture(error)` may exclude known errors. Configure SDK data scrubbing and obtain any required user consent.
+
+## Amazon SQS
+
+`createSqsPublisher` from `@saplings/adapters/queues/sqs` accepts an application-created AWS SDK v3 `SQS` client. Use a trusted HTTPS queue URL and configure IAM, encryption and dead-letter queues externally. FIFO queues require an explicit group ID and use the message ID for deduplication. Standard queues and expired FIFO deduplication windows still require idempotent consumers. The adapter defaults to a 256 KiB envelope limit and does not implement consumer polling or retry policy.
+
+## EventBridge, KMS and Secrets Manager
+
+Independent imports `@saplings/adapters/aws/eventbridge`, `@saplings/adapters/aws/kms` and `@saplings/adapters/aws/secrets` accept the corresponding application-created AWS SDK v3 aggregate clients. EventBridge checks individual entry acknowledgements, preserves application event IDs for downstream deduplication and does not retry ambiguous writes. KMS supports direct symmetric encryption for up to 4 KiB with tenant and purpose encryption context; the host must authorize those values and enforce IAM/key policy. Encryption context is not confidential. Secrets Manager reads only configured logical names from AWSCURRENT without caching; the host must restrict caller access and scope IAM to allowed secrets. Never log secret values. Live AWS, key rotation and cross-account tests remain required.
+
+## Shared gateway nonce claims
+
+`createRedisNonceClaim` from `@saplings/adapters/cache/nonce` implements atomic SET NX EXAT replay claims for Harbor assertions. Use the same issuer/audience namespace across receiving replicas, a dedicated non-evicting security store, synchronized clocks, authenticated TLS, and a failover policy that preserves claims. Expiry includes a 60-second safety margin. Store errors propagate; never fall back to accepting an assertion. Live replica tests cover concurrent claims; failover and clock-skew drills remain required.

@@ -1,0 +1,61 @@
+export interface PluginManifest {
+  id: string;
+  apiVersion: 1;
+  permissions: readonly string[];
+}
+
+export interface PluginContext {
+  tenantId: string;
+  actorId: string;
+}
+
+export interface PluginDefinition {
+  manifest: PluginManifest;
+  execute(context: Readonly<PluginContext>, input: unknown): Promise<unknown>;
+}
+
+/** Registry for trusted, application-installed plugins. Not an untrusted code sandbox. */
+export function createPluginRegistry(
+  authorize: (
+    context: PluginContext,
+    plugin: string,
+    permission: string,
+  ) => boolean | Promise<boolean>,
+) {
+  const installed = new Map<string, PluginDefinition>();
+  const valid = (id: string) => /^[a-z][a-z0-9.-]{0,127}$/.test(id);
+  return {
+    register(plugin: PluginDefinition) {
+      const { id, apiVersion, permissions } = plugin.manifest;
+      if (
+        !valid(id) ||
+        apiVersion !== 1 ||
+        !Array.isArray(permissions) ||
+        permissions.length > 64 ||
+        permissions.some((permission) => !valid(permission)) ||
+        new Set(permissions).size !== permissions.length ||
+        installed.has(id)
+      )
+        throw new Error('Invalid or duplicate plugin');
+      installed.set(id, {
+        manifest: { id, apiVersion, permissions: [...permissions] },
+        execute: plugin.execute,
+      });
+    },
+    revoke(id: string) {
+      return installed.delete(id);
+    },
+    async invoke(context: PluginContext, id: string, input: unknown) {
+      const plugin = installed.get(id);
+      if (!plugin || !context.tenantId || !context.actorId) throw new Error('Plugin unavailable');
+      const actor = Object.freeze({ ...context });
+      // Every invocation requires a plugin-specific grant, including zero-permission plugins.
+      for (const permission of ['invoke', ...plugin.manifest.permissions])
+        if (!(await authorize(actor, id, permission))) throw new Error('Plugin access denied');
+      if (installed.get(id) !== plugin) throw new Error('Plugin revoked');
+      return plugin.execute(actor, input);
+    },
+  };
+}
+
+export * from './signature.js';

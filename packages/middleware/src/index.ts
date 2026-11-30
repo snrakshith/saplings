@@ -232,7 +232,9 @@ export interface CacheStore {
 }
 export class MemoryCache implements CacheStore {
   private data = new Map<string, { expiresAt: number; body: unknown }>();
-  constructor(private maxEntries = 1000) {}
+  constructor(private maxEntries = 1000) {
+    if (!Number.isSafeInteger(maxEntries) || maxEntries < 1) throw Error('Invalid cache capacity');
+  }
   async get(k: string) {
     const v = this.data.get(k);
     if (v && v.expiresAt > Date.now()) return structuredClone(v);
@@ -240,8 +242,10 @@ export class MemoryCache implements CacheStore {
     return undefined;
   }
   async set(k: string, v: { expiresAt: number; body: unknown }) {
-    if (this.data.size >= this.maxEntries) this.data.delete(this.data.keys().next().value!);
-    this.data.set(k, structuredClone(v));
+    const copy = structuredClone(v);
+    if (!this.data.has(k) && this.data.size >= this.maxEntries)
+      this.data.delete(this.data.keys().next().value!);
+    this.data.set(k, copy);
   }
 }
 /** Explicitly public, anonymous GET endpoint only; never caches authenticated or personalized data. */
@@ -406,3 +410,5 @@ export async function uploadSingle(
         : cb(new HttpError('UNSUPPORTED_MEDIA_TYPE', 'Unsupported file type', 415)),
   }).single(field);
 }
+
+export * from './gateway-assertion.js';

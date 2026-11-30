@@ -55,3 +55,7 @@ import { AreaChart } from '@saplings/charts';
 Bar, line, area, donut and scatter plots fit narrower containers while preserving aspect ratio. Width and height set the intrinsic size. The area fills to zero for signed values, and the accompanying list exposes exact values to assistive technology.
 
 Pass `onSelect={(point, index) => openDetail(point)}` to enable keyboard-accessible selection from the chart’s value list.
+
+## Multiple line series
+
+`MultiLineChart` compares aligned categories using a shared signed scale, a visual legend, and a semantic table of exact values. Provide unique series IDs and one finite value per category. Set distinct colors for more than five series; verify contrast in the consuming application. The component supports up to 20 series and 10,000 categories, but large tables require application-specific performance testing.

@@ -119,6 +119,10 @@ export type RateLimitStore = {
   ): Promise<{ allowed: boolean; remaining: number; resetAt: number }>;
 };
 export interface GatewayDependencies {
+  /** When configured, replace unsigned identity headers with a service-bound assertion. */
+  signPrincipalAssertion?: (
+    request: import('./assertions.js').AssertionRequest,
+  ) => string | Promise<string>;
   /** Server-owned API key verifier; must derive tenant from trusted route/host mappings. */
   /** Must map verified hostname/route to a tenant without using untrusted user headers. */
   keyTenantForRequest?: (context: GatewayContext) => Promise<string | undefined>;

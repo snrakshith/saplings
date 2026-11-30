@@ -15,7 +15,18 @@ export interface ResourceRecord extends JsonRecord {
   createdAt: string;
   updatedAt: string;
 }
+export interface ResourceCursor {
+  createdAt: string;
+  id: string;
+}
 export interface Store {
+  /** Ordered resource pages (createdAt, id), scoped to a single tenant. */
+  resourcePage?(
+    tenantId: string,
+    collection: string,
+    limit: number,
+    after?: ResourceCursor,
+  ): Promise<{ items: ResourceRecord[]; next?: ResourceCursor }>;
   transaction?<T>(tenantId: string, work: (tx: Store) => Promise<T>): Promise<T>;
   page?<T>(
     tenantId: string,

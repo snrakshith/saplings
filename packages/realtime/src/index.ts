@@ -44,7 +44,7 @@ export class LocalBroker implements Broker {
     this.topics.set(topic, listeners);
     return () => {
       listeners.delete(f);
-      if (!listeners.size) this.topics.delete(topic);
+      if (!listeners.size && this.topics.get(topic) === listeners) this.topics.delete(topic);
     };
   }
   async close() {

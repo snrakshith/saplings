@@ -30,6 +30,10 @@
       "types": "./dist/queues/bullmq.d.ts",
       "default": "./dist/queues/bullmq.js"
     },
+    "./queues/sqs": {
+      "types": "./dist/queues/sqs.d.ts",
+      "default": "./dist/queues/sqs.js"
+    },
     "./queues/rabbitmq": {
       "types": "./dist/queues/rabbitmq.d.ts",
       "default": "./dist/queues/rabbitmq.js"
@@ -50,7 +54,23 @@
       "types": "./dist/database/drizzle.d.ts",
       "default": "./dist/database/drizzle.js"
     },
-    "./migrations/drizzle/*": "./migrations/drizzle/*"
+    "./migrations/drizzle/*": "./migrations/drizzle/*",
+    "./aws/eventbridge": {
+      "types": "./dist/aws/eventbridge.d.ts",
+      "default": "./dist/aws/eventbridge.js"
+    },
+    "./aws/kms": {
+      "types": "./dist/aws/kms.d.ts",
+      "default": "./dist/aws/kms.js"
+    },
+    "./aws/secrets": {
+      "types": "./dist/aws/secrets.d.ts",
+      "default": "./dist/aws/secrets.js"
+    },
+    "./cache/nonce": {
+      "types": "./dist/cache/nonce.d.ts",
+      "default": "./dist/cache/nonce.js"
+    }
   },
   "scripts": {
     "build": "tsc -p ."

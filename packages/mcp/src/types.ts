@@ -5,6 +5,8 @@ export interface PackageEntry {
   exports: string[];
   dependencies: Record<string, string>;
   readme: string;
+  declarations?: string | null;
+  declarationSnapshot?: { files: GeneratedFile[]; incomplete: boolean };
 }
 
 export interface PackageSnapshot {
@@ -31,4 +33,18 @@ export interface ToolDefinition {
   description: string;
   inputSchema: Schema;
   run(args: Arguments): unknown | Promise<unknown>;
+}
+
+export interface McpDiscoveryOptions {
+  resourceUrl: string;
+  issuerUrl: string;
+}
+export interface AuthorizedHttpOptions {
+  authorize: (
+    token: string,
+  ) => Promise<import('./authorization.js').VerifiedMcpPrincipal | undefined>;
+  snapshotFor: (
+    principal: import('./authorization.js').VerifiedMcpPrincipal,
+  ) => Promise<PackageSnapshot>;
+  discovery?: McpDiscoveryOptions;
 }

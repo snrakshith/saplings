@@ -141,6 +141,10 @@ export class IdentityPlatform {
       (keys.publicKey.asymmetricKeyDetails?.modulusLength ?? 0) < 2048
     )
       throw new IdentityError('INSECURE_KEY', 'RSA 2048+ required');
+    const proof = randomBytes(32);
+    const signature = createSign('RSA-SHA256').update(proof).sign(keys.privateKey);
+    if (!createVerify('RSA-SHA256').update(proof).verify(keys.publicKey, signature))
+      throw new IdentityError('INSECURE_KEY', 'Signing key pair does not match');
     const kid =
       deps.signingKey?.kid ??
       digest(keys.publicKey.export({ type: 'spki', format: 'der' }).toString('base64')).slice(

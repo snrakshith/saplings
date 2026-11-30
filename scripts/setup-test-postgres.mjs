@@ -11,6 +11,7 @@ try {
     '0003_integrity.sql',
     '0004_search.sql',
     '0005_miner.sql',
+    '0006_resource_order.sql',
   ])
     await db.query(await readFile('packages/adapters/migrations/drizzle/' + path, 'utf8'));
   await db.query(

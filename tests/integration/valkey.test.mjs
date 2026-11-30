@@ -2,6 +2,7 @@ import { test } from 'vitest';
 import assert from 'node:assert/strict';
 import { createClient } from 'redis';
 import { randomUUID } from 'node:crypto';
+import { createRedisNonceClaim } from '../../packages/adapters/dist/cache/nonce.js';
 import { ValkeyRateState } from '../../packages/sdk/dist/index.js';
 test('live Valkey: independent clients, atomic rate windows and alert expiry', async () => {
   if (!process.env.TEST_VALKEY_URL) throw Error('TEST_VALKEY_URL required');
@@ -183,6 +184,27 @@ test('live Valkey hierarchical limits across independent clients', async () => {
     assert.ok(third);
     await second();
     await third();
+  } finally {
+    await Promise.all([a.quit(), b.quit()]);
+  }
+});
+
+test('live Valkey: gateway nonce can only be claimed once across independent clients', async () => {
+  if (!process.env.TEST_VALKEY_URL) throw Error('TEST_VALKEY_URL required');
+  const a = createClient({ url: process.env.TEST_VALKEY_URL }),
+    b = a.duplicate();
+  await Promise.all([a.connect(), b.connect()]);
+  try {
+    const scope = 'test:' + randomUUID();
+    const x = createRedisNonceClaim(a, scope);
+    const y = createRedisNonceClaim(b, scope);
+    const nonce = randomUUID();
+    const expiresAt = Math.floor(Date.now() / 1000) + 30;
+    const claims = await Promise.all([x(nonce, expiresAt), y(nonce, expiresAt)]);
+    assert.equal(claims.filter(Boolean).length, 1);
+    assert.equal(await y(nonce, expiresAt), false);
+    assert.equal(await x(randomUUID(), expiresAt - 60), false);
+    assert.equal(await createRedisNonceClaim(b, scope + ':other')(nonce, expiresAt), true);
   } finally {
     await Promise.all([a.quit(), b.quit()]);
   }

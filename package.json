@@ -23,8 +23,6 @@
     "test:providers:live": "node scripts/release/providers-live.mjs",
     "release:gate": "node scripts/release/gate.mjs",
     "test:aws": "vitest run --config vitest.integration.config.mts tests/integration/aws.test.mjs",
-    "test:mcp": "vitest run --config vitest.config.mts tests/mcp.test.mjs",
-    "build:mcp": "tsc -p packages/mcp && node scripts/build-mcp-catalog.mjs",
     "build:quality": "tsc -p packages/observability && tsc -p packages/quality-contracts && tsc -p packages/quality-node-diagnostics && tsc -p packages/quality-browser-runtime && tsc -p packages/quality-core && tsc -p packages/backend-quality && tsc -p packages/frontend-quality && pnpm run build:mcp && tsc -p packages/cli",
     "quality": "node packages/cli/dist/index.js quality",
     "quality:test": "vitest run --config vitest.config.mts tests/quality.test.mjs tests/fullstack-quality.test.mjs",
@@ -49,7 +47,7 @@
     "typecheck:sdk": "tsc --noEmit --strict --skipLibCheck --module NodeNext --target ES2022 tests/types/sdk-api.ts",
     "typecheck:hooks": "tsc --noEmit -p tests/types/hooks.tsconfig.json",
     "install:locked": "pnpm install --frozen-lockfile",
-    "build:all": "pnpm run build && pnpm run build:adapters && pnpm run build:hooks && pnpm run build:ui && pnpm run build:console",
+    "build:all": "pnpm run build && pnpm run build:adapters && pnpm run build:hooks && pnpm run build:ui && pnpm run build:console && node scripts/build-mcp-catalog.mjs",
     "docs:features": "node scripts/generate-feature-specs.mjs && node scripts/annotate-v015-saas.mjs && pnpm run ownership:refresh",
     "docs:site:sync": "node scripts/sync-site-package-guides.mjs",
     "docs:site:check": "node scripts/sync-site-package-guides.mjs --check",
@@ -96,8 +94,11 @@
     "build:icons": "tsc -p packages/icons-core && node scripts/icons/generate.mjs && tsc -p packages/icons-web && tsc -p packages/icons-native",
     "test:icons": "vitest run --config vitest.config.mts tests/icons.test.mjs",
     "typecheck:icons": "tsc --noEmit --strict --skipLibCheck --module NodeNext --moduleResolution NodeNext --jsx react-jsx --target ES2022 tests/types/icons.tsx",
-    "build:toolkit": "tsc -p packages/client && tsc -p packages/react && tsc -p packages/testing && tsc -p packages/forms && tsc -p packages/state && tsc -p packages/i18n && tsc -p packages/data-grid && tsc -p packages/charts && tsc -p packages/search",
-    "typecheck:toolkit": "tsc --noEmit --strict --skipLibCheck --module NodeNext --moduleResolution NodeNext --target ES2022 --jsx react-jsx tests/types/toolkit-schema.ts"
+    "build:affected:plan": "node scripts/affected-packages.mjs",
+    "build:toolkit": "tsc -p packages/client && tsc -p packages/react && tsc -p packages/testing && tsc -p packages/forms && tsc -p packages/state && tsc -p packages/i18n && tsc -p packages/data-grid && tsc -p packages/charts && tsc -p packages/search && tsc -p packages/documents && tsc -p packages/offline && tsc -p packages/ai && tsc -p packages/collaboration && tsc -p packages/plugins && node scripts/build-mcp-catalog.mjs",
+    "typecheck:toolkit": "tsc --noEmit --strict --skipLibCheck --module NodeNext --moduleResolution NodeNext --target ES2022 --jsx react-jsx tests/types/toolkit-schema.ts",
+    "build:mcp": "tsc -p packages/mcp && node scripts/build-mcp-catalog.mjs",
+    "test:mcp": "vitest run --config vitest.config.mts tests/mcp.test.mjs packages/mcp/tests"
   },
   "devDependencies": {
     "typescript": "^5.9.3",

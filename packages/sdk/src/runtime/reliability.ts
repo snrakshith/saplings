@@ -1,7 +1,23 @@
 import { SaplingError } from '../types.js';
 import type { ActorContext, JsonRecord, Store } from '../types.js';
 import { atomic, hash, now, integer, text, fail } from './primitives.js';
-export const sleep = (ms: number) => new Promise<void>((r) => setTimeout(r, ms));
+export function sleep(ms: number, signal?: AbortSignal): Promise<void> {
+  return new Promise((resolve, reject) => {
+    if (signal?.aborted) {
+      reject(signal.reason);
+      return;
+    }
+    const abort = () => {
+      clearTimeout(timer);
+      reject(signal?.reason);
+    };
+    const timer = setTimeout(() => {
+      signal?.removeEventListener('abort', abort);
+      resolve();
+    }, ms);
+    signal?.addEventListener('abort', abort, { once: true });
+  });
+}
 export async function retry<T>(
   fn: (attempt: number) => Promise<T>,
   options: {
@@ -60,6 +76,7 @@ export class CircuitBreaker {
   private failures = 0;
   private until = 0;
   private probe = false;
+  private generation = 0;
   constructor(
     private threshold = 5,
     private cooldown = 30000,
@@ -70,17 +87,27 @@ export class CircuitBreaker {
   async run<T>(fn: () => Promise<T>) {
     if (this.until > Date.now() || this.probe)
       throw new SaplingError('CIRCUIT_OPEN', 'Dependency unavailable', 503);
-    if (this.until) this.probe = true;
+    const isProbe = this.until !== 0;
+    if (isProbe) this.probe = true;
+    const generation = this.generation;
     try {
       const result = await fn();
-      this.failures = 0;
-      this.until = 0;
+      if (generation === this.generation) {
+        this.failures = 0;
+        this.until = 0;
+        if (isProbe) this.generation++;
+      }
       return result;
     } catch (e) {
-      if (++this.failures >= this.threshold) this.until = Date.now() + this.cooldown;
+      if (generation === this.generation) {
+        if (isProbe || ++this.failures >= this.threshold) {
+          this.until = Date.now() + this.cooldown;
+          this.generation++;
+        }
+      }
       throw e;
     } finally {
-      this.probe = false;
+      if (isProbe) this.probe = false;
     }
   }
 }
@@ -123,6 +150,7 @@ export async function idempotent<T>(
 export class Lifecycle {
   private closing = false;
   private tasks = new Set<() => Promise<void>>();
+  private completion?: Promise<PromiseSettledResult<void>[]>;
   register(close: () => Promise<void>) {
     if (this.closing) throw new Error('Already closing');
     this.tasks.add(close);
@@ -131,9 +159,13 @@ export class Lifecycle {
   get ready() {
     return !this.closing;
   }
-  async close() {
+  close(): Promise<PromiseSettledResult<void>[]> {
+    if (this.completion) return this.completion;
     this.closing = true;
-    return Promise.allSettled([...this.tasks].map((fn) => fn()));
+    const tasks = [...this.tasks];
+    this.tasks.clear();
+    this.completion = Promise.allSettled(tasks.map((fn) => Promise.resolve().then(fn)));
+    return this.completion;
   }
 }
 export { RequestMetrics as Metrics } from '@saplings/observability';

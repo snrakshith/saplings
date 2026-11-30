@@ -1,7 +1,7 @@
 import type { Event, Scope } from '@saplings/miner';
 import { eq, and, gt, asc, sql, or } from 'drizzle-orm';
 import { pgTable, text, jsonb, primaryKey, timestamp } from 'drizzle-orm/pg-core';
-import type { Store } from '@saplings/sdk';
+import type { ResourceCursor, ResourceRecord, Store } from '@saplings/sdk';
 import type { NodePgDatabase } from 'drizzle-orm/node-postgres';
 export const saplingRecords = pgTable(
   'sapling_records',
@@ -153,6 +153,33 @@ export class DrizzleStore implements Store {
     });
   }
 
+  async resourcePage(tenantId: string, collection: string, limit: number, after?: ResourceCursor) {
+    this.limit(limit);
+    const created = sql`coalesce(${saplingRecords.body}->>'createdAt', '') COLLATE "C"`;
+    const id = sql`${saplingRecords.id} COLLATE "C"`;
+    return this.scopedRead(tenantId, async (db) => {
+      const rows = await db
+        .select({ body: saplingRecords.body })
+        .from(saplingRecords)
+        .where(
+          and(
+            eq(saplingRecords.tenantId, tenantId),
+            eq(saplingRecords.collection, collection),
+            after ? sql`(${created}, ${id}) > (${after.createdAt}, ${after.id})` : undefined,
+          ),
+        )
+        .orderBy(asc(created), asc(id))
+        .limit(limit + 1);
+      const items = rows.slice(0, limit).map(({ body }) => body as ResourceRecord);
+      if (items.some((item) => typeof item.createdAt !== 'string'))
+        throw Error('Resource is missing creation timestamp');
+      const last = items.at(-1);
+      return {
+        items,
+        next: rows.length > limit && last ? { createdAt: last.createdAt, id: last.id } : undefined,
+      };
+    });
+  }
   async page<T>(tenantId: string, collection: string, limit: number, after?: string) {
     this.limit(limit);
     return this.scopedRead(tenantId, async (db) => {

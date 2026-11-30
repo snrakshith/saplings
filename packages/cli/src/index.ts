@@ -17,6 +17,12 @@ async function main() {
       console.log(JSON.stringify(result, null, 2));
       return;
     }
+    if (args[0] === '--quality-bundle' && args.length === 3) {
+      const { createBundleQualityCheck } = await import('./mcp-quality.js');
+      const runQualityChecks = await createBundleQualityCheck(args[1], Number(args[2]));
+      await runMcp([], { runQualityChecks });
+      return;
+    }
     if (args[0] === '--scan-root' && args.length === 2) {
       const root = await fs.realpath(resolve(args[1]));
       if (root === resolve(root, '..') || !(await fs.stat(root)).isDirectory())
@@ -49,6 +55,22 @@ async function main() {
       return;
     }
     await runMcp(args);
+    return;
+  }
+  if (command === 'create') {
+    const { scaffoldApp } = await import('./scaffold.js');
+    const path = arg('--path');
+    const name = arg('--name');
+    if (!path || !name) throw Error('create requires --path and --name');
+    await scaffoldApp(path, name);
+    console.log('Created ' + path);
+    return;
+  }
+  if (command === 'init') {
+    const { initializeQualityConfig } = await import('./init.js');
+    const path = arg('--path') ?? 'sapling.config.mjs';
+    await initializeQualityConfig(path, arg('--base-url'));
+    console.log('Created ' + path);
     return;
   }
   if (command === 'quality') {
@@ -112,7 +134,7 @@ async function main() {
     return;
   }
   console.log(
-    'Sapling CLI\n  mcp [--http | --scan-root DIR]                    Run the Saplings MCP server\n  mcp apply PLAN NEW_DIR --confirm Materialize a reviewed preview\n  catalog                         Print master feature/scanner catalog\n  scan --path . [--url URL --allow-host hostname] [--format sarif|json] [--reports FILE] [--dns-config FILE] [--threat-intel FILE] [--require-all]\n  quality [command]               Run full-stack quality checks\n  doctor                          Display production-readiness warnings',
+    'Sapling CLI\n  mcp [--http | --http-sdk | --scan-root DIR] Run the Saplings MCP server\n  mcp --quality-bundle DIR BUDGET_KB Run host-selected bundle checks\n  mcp apply PLAN NEW_DIR --confirm Materialize a reviewed preview\n  create --path DIR --name NAME  Scaffold a local HTTP service\n  init [--path FILE] [--base-url URL]  Create a quality starter config\n  catalog                         Print master feature/scanner catalog\n  scan --path . [--url URL --allow-host hostname] [--format sarif|json] [--reports FILE] [--dns-config FILE] [--threat-intel FILE] [--require-all]\n  quality [command]               Run full-stack quality checks\n  doctor                          Display production-readiness warnings',
   );
 }
 main().catch((error) => {

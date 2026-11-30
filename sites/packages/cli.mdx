@@ -14,6 +14,7 @@ npm exec -- sapling --help
 
 | Command | What it does |
 | --- | --- |
+| `sapling init --path sapling.config.mjs` | Creates a quality starter config without overwriting an existing file. |
 | `sapling catalog` | Prints feature and scanner catalogs as JSON. |
 | `sapling doctor` | Prints SDK readiness guidance and the catalog coverage summary. |
 | `sapling scan --path ./src --format sarif` | Writes a SARIF report for files in your project. The default format is JSON. |
@@ -57,6 +58,10 @@ Each run writes JSON, HTML, and JUnit outputs in `quality-results/` by default. 
 Install `@saplings/cli` in place of `@saplings/quality-cli`. Replace `sapling-quality <args>` with `sapling quality <args>` and replace `sapling-quality-legacy <args>` with `sapling quality legacy <args>`. The repository's `pnpm run quality <args>` script uses the unified CLI.
 
 See the [quality integration guide](https://github.com/snrakshith/saplings/blob/main/docs/QUALITY_INTEGRATION.md) for profile examples and CI configuration.
+
+## Scaffold a local service
+
+Run `sapling create --path ./my-app --name my-app` to generate a dependency-free Node HTTP service, health endpoint and executable smoke test. The destination must not already exist. Run `npm test` and `npm start` inside it. This is a minimal local service, not a multi-tenant authenticated starter.
 
 ## MCP server
 

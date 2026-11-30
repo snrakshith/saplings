@@ -10,6 +10,8 @@ export interface DataGridProps<T> {
   rows: readonly T[];
   viewport?: VirtualGridOptions;
   columns: readonly Column<T>[];
+  /** Controlled presentation-only visibility; never use to hide unauthorized data. */
+  hiddenColumnIds?: ReadonlySet<string>;
   rowKey: (row: T) => string;
   caption: string;
   emptyMessage?: string;

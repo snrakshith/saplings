@@ -1,4 +1,4 @@
-import { atomic, hash, text, now } from '../runtime/primitives.js';
+import { atomic, hash, text, now, scope } from '../runtime/primitives.js';
 import { randomUUID } from 'node:crypto';
 import type { ActorContext, Store } from '../types.js';
 import { SaplingError } from '../types.js';
@@ -16,6 +16,12 @@ interface Quota {
   period: string;
   updatedAt: string;
 }
+function usageKey(period: string, metric: string): string {
+  text(period, 'period', 100);
+  text(metric, 'metric', 100);
+  if (period.includes(':')) throw new SaplingError('INVALID_INPUT', 'Invalid billing period');
+  return period + ':' + metric;
+}
 export class BillingService {
   constructor(
     private store: Store,
@@ -27,7 +33,7 @@ export class BillingService {
     if (!Number.isSafeInteger(limit) || limit < 0)
       throw new SaplingError('BAD_QUOTA', 'Quota must be a nonnegative safe integer');
     const row: Quota = {
-      id: `${period}:${metric}`,
+      id: usageKey(period, metric),
       limit,
       period,
       updatedAt: new Date().toISOString(),
@@ -40,7 +46,7 @@ export class BillingService {
   }
   async getUsage(ctx: ActorContext, metric: string, period = 'monthly') {
     await this.access.requireService(ctx, 'billing:read');
-    const id = `${period}:${metric}`;
+    const id = usageKey(period, metric);
     const [usage, quota] = await Promise.all([
       this.store.get<Usage>(ctx.tenantId, 'usage', id),
       this.store.get<Quota>(ctx.tenantId, 'quotas', id),
@@ -64,10 +70,8 @@ export class BillingService {
     await this.access.requireService(ctx, 'billing:meter');
     if (!Number.isSafeInteger(quantity) || quantity <= 0)
       throw new SaplingError('BAD_USAGE', 'Meter increments must be positive safe integers');
-    text(metric, 'metric', 100);
-    text(period, 'period', 100);
     if (eventId !== undefined) text(eventId, 'event ID', 200);
-    const id = `${period}:${metric}`;
+    const id = usageKey(period, metric);
     return atomic(this.store, ctx.tenantId, async (tx) => {
       const eventKey = eventId ? hash(JSON.stringify([metric, period, eventId])) : undefined;
       if (eventKey) {
@@ -123,11 +127,26 @@ export class BillingService {
     await this.access.requireService(ctx, 'plans:write');
     if (!Number.isSafeInteger(input.priceMinor) || input.priceMinor < 0)
       throw new SaplingError('BAD_PRICE', 'Invalid price');
-    const plan = { id: randomUUID(), ...input, createdAt: new Date().toISOString() };
+    text(input.name, 'plan name', 200);
+    if (typeof input.currency !== 'string' || !/^[A-Z]{3}$/.test(input.currency))
+      throw new SaplingError('INVALID_INPUT', 'ISO currency code required');
+    if (!Array.isArray(input.features) || input.features.length > 1000)
+      throw new SaplingError('INVALID_INPUT', 'Invalid plan features');
+    for (const feature of input.features) text(feature, 'feature', 200);
+    const plan = {
+      id: randomUUID(),
+      name: input.name,
+      priceMinor: input.priceMinor,
+      currency: input.currency,
+      features: [...new Set(input.features)],
+      createdAt: new Date().toISOString(),
+    };
     await this.store.put(ctx.tenantId, 'plans', plan);
     return plan;
   }
   async hasEntitlement(ctx: ActorContext, feature: string) {
+    scope(ctx);
+    text(feature, 'feature', 200);
     const ent = await this.store.get<{ id: string; enabled: boolean }>(
       ctx.tenantId,
       'entitlements',
@@ -137,6 +156,9 @@ export class BillingService {
   }
   async setEntitlement(ctx: ActorContext, feature: string, enabled: boolean) {
     await this.access.requireService(ctx, 'billing:write');
+    text(feature, 'feature', 200);
+    if (typeof enabled !== 'boolean')
+      throw new SaplingError('INVALID_INPUT', 'Entitlement state must be boolean');
     await atomic(this.store, ctx.tenantId, async (tx) => {
       await tx.put(ctx.tenantId, 'entitlements', { id: feature, enabled });
       await this.audit.record(ctx, 'entitlement.changed', 'entitlements', feature, { enabled }, tx);

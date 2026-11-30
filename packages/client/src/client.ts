@@ -48,6 +48,7 @@ export function createClient(options: ClientOptions) {
       const signalForRequest = () => requestSignal;
       try {
         const signal = signalForRequest();
+        signal.throwIfAborted();
         const headers = new Headers(options.headers);
         if (options.getHeaders) {
           const resolveHeaders = options.getHeaders;
@@ -83,8 +84,10 @@ export function createClient(options: ClientOptions) {
           },
           retries,
         );
-        if (!response.ok)
+        if (!response.ok) {
+          void response.body?.cancel().catch(() => undefined);
           throw new ClientError(response.status, `API returned HTTP ${response.status}`);
+        }
         return endpoint.parse(
           response.status === 204 || response.status === 205 ? undefined : await response.json(),
         );

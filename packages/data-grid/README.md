@@ -58,3 +58,13 @@ const [query, onQueryChange] = useState<GridQuery>({ page: 0, pageSize: 25 });
 ```
 
 Import `RemoteDataGrid` and `GridQuery` from `@saplings/data-grid`. Keep the provider and query stable between renders. The provider returns `{ rows, total }` and receives an abort signal. The component handles sort, previous/next, errors and retry. A viewport enables windowing with measured row heights where ResizeObserver is available. The starter SDK catalog includes both the paged server route and its consumer.
+
+Remote pagination requires safe integer offsets and page boundaries. Return a nonnegative safe-integer filtered total, no more rows than remain at the requested offset, and (if supplied) a safe-integer unfiltered total at least as large as the filtered total. Empty out-of-range pages remain valid when a dataset shrinks. Use a consistent server-side snapshot for rows and counts.
+
+## Column visibility
+
+Pass `hiddenColumnIds` as a controlled set of column IDs to omit their headers and cells. Selection, virtualization and remote paging remain available. This is presentation only: authorize and project sensitive fields at the server before sending data to the browser.
+
+## Grouping and page selection
+
+`groupRows(rows, keyOf)` groups supplied rows in first-seen order. `selectPage(rows, rowKey, current, selected)` returns a new selection set and preserves keys from other pages. These are headless operations; grouping display and selection controls remain application-owned. Server-wide selection requires a separate authorized server contract.

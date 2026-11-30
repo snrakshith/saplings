@@ -2,11 +2,16 @@ name: CI
 on: [push, pull_request]
 permissions:
   contents: read
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}-${{ github.event_name }}
+  cancel-in-progress: true
 jobs:
   format-and-lint:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
       - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7
         with:
@@ -14,17 +19,37 @@ jobs:
       - run: pnpm install --frozen-lockfile
       - run: node scripts/check-workflow-security.mjs
       - run: pnpm run format:check
-      - name: Show formatting diff
-        if: failure()
+        id: format
+      - name: Report formatter diff
+        if: failure() && steps.format.outcome == 'failure'
         run: |
           pnpm run format
-          git diff --no-ext-diff
+          git diff --no-ext-diff --
       - run: pnpm run docs:site:check
       - run: pnpm run lint
+  infrastructure-validation:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: infra/opentofu/aws
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - uses: opentofu/setup-opentofu@a1320f892987e89d278cc92dc5adc984fb93aca4 # v2.0.2
+        with:
+          tofu_version: '1.13.10'
+          tofu_wrapper: false
+      - run: tofu fmt -check -diff -recursive
+      - run: tofu init -backend=false -input=false
+      - run: tofu validate -no-color
   typecheck:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
       - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7
         with:
@@ -50,6 +75,8 @@ jobs:
           --health-cmd "valkey-cli ping" --health-interval 10s --health-timeout 5s --health-retries 5
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
       - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7
         with:
@@ -87,6 +114,13 @@ jobs:
         env:
           LOAD_OUTPUT: local-load.json
       - run: node scripts/release/verify-npm-packages.mjs
+      - name: Record production dependency inventory
+        run: pnpm list --recursive --prod --depth Infinity --json > production-dependencies.json
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: production-dependencies
+          path: production-dependencies.json
+          if-no-files-found: error
       - run: pnpm audit --audit-level=high
       - run: node scripts/release/check-ci-source-scan.mjs > scan.sarif
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7

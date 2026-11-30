@@ -22,7 +22,7 @@ export class RedisCache {
   }
   async get(key: string): Promise<CacheEntry | undefined> {
     const raw = await this.client.get(this.key(key));
-    if (raw === null || raw.length > 131072) return undefined;
+    if (raw === null || new TextEncoder().encode(raw).byteLength > 131072) return undefined;
     try {
       const value: unknown = JSON.parse(raw);
       if (

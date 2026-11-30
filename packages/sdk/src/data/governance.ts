@@ -53,7 +53,7 @@ export class GovernanceService {
     scope(ctx);
     await this.authorize(ctx, 'governance:retention');
     const reserved =
-      /^(audit|legal-holds|tenant-|billing-|invoices|subscriptions|wallet|payment|provider-|stripe-|outbox|durable-jobs|worker-|transactional-http|realtime-consumer|retention-)/;
+      /^(audit|legal-holds|tenant-|billing-|invoices|subscriptions|wallet|payment|provider-|stripe-|outbox|durable-jobs|worker-|transactional-http|http-idempotency|idempotency(?:$|[-:])|realtime-consumer|retention-)/;
     if (reserved.test(collection) || !Object.hasOwn(this.policies, collection))
       return fail('Retention collection not permitted', 'FORBIDDEN', 403);
     const rule = this.policies[collection],

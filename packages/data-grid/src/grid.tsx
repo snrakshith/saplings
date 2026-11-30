@@ -7,6 +7,7 @@ export function DataGrid<T>({
   rows,
   viewport,
   columns,
+  hiddenColumnIds,
   rowKey,
   caption,
   emptyMessage = 'No results',
@@ -16,7 +17,8 @@ export function DataGrid<T>({
   onSort,
 }: DataGridProps<T>) {
   const view = useGridViewport(rows, rowKey, viewport);
-  const span = Math.max(1, columns.length + Number(Boolean(onSelect)));
+  const visibleColumns = columns.filter((column) => !hiddenColumnIds?.has(column.id));
+  const span = Math.max(1, visibleColumns.length + Number(Boolean(onSelect)));
   const spacer = (height: number) =>
     height > 0 && (
       <tr aria-hidden="true">
@@ -29,7 +31,7 @@ export function DataGrid<T>({
       <thead>
         <tr>
           {onSelect && <th scope="col">Select</th>}
-          {columns.map((column) => (
+          {visibleColumns.map((column) => (
             <th
               key={column.id}
               scope="col"
@@ -75,14 +77,14 @@ export function DataGrid<T>({
                   />
                 </td>
               )}
-              {columns.map((column) => (
+              {visibleColumns.map((column) => (
                 <td key={column.id}>{column.render(row)}</td>
               ))}
             </tr>
           ))
         ) : (
           <tr>
-            <td colSpan={Math.max(1, columns.length + (onSelect ? 1 : 0))}>{emptyMessage}</td>
+            <td colSpan={span}>{emptyMessage}</td>
           </tr>
         )}
         {spacer(view.bottom)}

@@ -50,3 +50,31 @@ export function virtualWindow<T>(
     totalHeight: rows.length * rowHeight,
   };
 }
+
+/** Group rows in first-seen order without mutating input. Keys are application-defined. */
+export function groupRows<T, K>(rows: readonly T[], keyOf: (row: T) => K) {
+  const groups = new Map<K, T[]>();
+  for (const row of rows) {
+    const key = keyOf(row);
+    const group = groups.get(key);
+    if (group) group.push(row);
+    else groups.set(key, [row]);
+  }
+  return [...groups].map(([key, items]) => ({ key, rows: items }));
+}
+
+/** Compute a new controlled selection for the supplied page, never for unseen server rows. */
+export function selectPage<T>(
+  rows: readonly T[],
+  keyOf: (row: T) => string,
+  current: ReadonlySet<string>,
+  selected: boolean,
+): Set<string> {
+  const next = new Set(current);
+  for (const row of rows) {
+    const key = keyOf(row);
+    if (selected) next.add(key);
+    else next.delete(key);
+  }
+  return next;
+}

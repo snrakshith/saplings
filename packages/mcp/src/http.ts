@@ -76,7 +76,7 @@ export async function serveHttp(server: SaplingsMcpServer, options: HttpOptions)
         finish(400, rpcError(null, -32700, 'Parse error'));
         return;
       }
-      const response = await server.createSession(true).dispatch(value);
+      const response = await server.createSession(true, 'http').dispatch(value);
       finish(response ? 200 : 202, response);
     } catch {
       finish(400, rpcError(null, -32600, 'Invalid request'));

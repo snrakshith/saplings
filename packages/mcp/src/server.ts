@@ -1,5 +1,7 @@
+import { serverInfo } from './server-info.js';
 import { createCatalog, loadSnapshot } from './catalog.js';
 import { createTools } from './tools.js';
+import { createLocalTools, toolAnnotations, type LocalOptions } from './local-tools.js';
 import { object, string, validateArguments } from './validation.js';
 import type { Arguments, PackageSnapshot } from './types.js';
 
@@ -30,36 +32,15 @@ const prompts = [
   arguments: [{ name: 'goal', description: 'Application goal or review context', required: true }],
 }));
 
-export interface McpOptions {
-  /** Explicitly enabled by trusted local host code, never by tool arguments. */
-  scanWorkspace?: () => Promise<unknown>;
-}
+export type McpOptions = LocalOptions;
 
 export function createMcpServer(
   snapshot: PackageSnapshot = loadSnapshot(),
   options: McpOptions = {},
 ) {
   const catalog = createCatalog(snapshot);
-  const tools = createTools(catalog);
-  if (options.scanWorkspace) {
-    const scan = options.scanWorkspace;
-    let running = false;
-    tools.push({
-      name: 'scan_security',
-      description: 'Run a bounded source scan of the host-selected local workspace.',
-      inputSchema: { type: 'object', properties: {}, required: [], additionalProperties: false },
-      async run() {
-        if (running) throw new Error('Scan already running');
-        running = true;
-        try {
-          return await scan();
-        } finally {
-          running = false;
-        }
-      },
-    });
-  }
-  const entries = new Map(tools.map((tool) => [tool.name, tool]));
+  const publicTools = createTools(catalog);
+  const hostTools = [...publicTools, ...createLocalTools(options)];
   const packageUri = (name: string) => 'saplings://package/' + encodeURIComponent(name);
   const resources = [
     { uri: 'saplings://packages', name: 'Package index', mimeType: 'application/json' },
@@ -73,11 +54,9 @@ export function createMcpServer(
   const resourceNames = new Map(
     catalog.list().map((entry) => [packageUri(entry.name), entry.name]),
   );
-  const serverInfo = {
-    name: 'saplings-mcp',
-    version: catalog.get('@saplings/mcp').version,
-  };
-  function createSession(stateless = false) {
+  function createSession(stateless = false, transport: 'stdio' | 'http' = 'stdio') {
+    const tools = transport === 'http' ? publicTools : hostTools;
+    const entries = new Map(tools.map((tool) => [tool.name, tool]));
     let version: string | undefined;
     let initialized = false;
     async function dispatch(message: unknown): Promise<RpcResponse | undefined> {
@@ -115,7 +94,7 @@ export function createMcpServer(
               name,
               description,
               inputSchema,
-              annotations: { readOnlyHint: true, destructiveHint: false, openWorldHint: false },
+              annotations: toolAnnotations(name),
             })),
           });
         if (method === 'tools/call') {
