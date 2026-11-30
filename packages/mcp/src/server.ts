@@ -6,7 +6,8 @@ import type { Arguments, PackageSnapshot } from './types.js';
 export const protocolVersions = ['2025-11-25', '2025-06-18', '2025-03-26'] as const;
 const supported = (version: unknown) => protocolVersions.some((item) => item === version);
 const capabilities = { tools: {}, resources: {}, prompts: {} };
-const instructions = 'Reuse Saplings capabilities; review all previews and release evidence before applying.';
+const instructions =
+  'Reuse Saplings capabilities; review all previews and release evidence before applying.';
 type Id = string | number | null;
 type RpcResponse =
   | { jsonrpc: '2.0'; id: Id; result: unknown }
@@ -20,7 +21,10 @@ const ok = (id: Id, result: unknown): RpcResponse => ({ jsonrpc: '2.0', id, resu
 
 const prompts = [
   { name: 'saas_architecture', description: 'Plan a SaaS app using existing Saplings modules.' },
-  { name: 'security_review', description: 'Review tenant isolation, authentication and release gates.' },
+  {
+    name: 'security_review',
+    description: 'Review tenant isolation, authentication and release gates.',
+  },
 ].map((item) => ({
   ...item,
   arguments: [{ name: 'goal', description: 'Application goal or review context', required: true }],
@@ -40,7 +44,9 @@ export function createMcpServer(snapshot: PackageSnapshot = loadSnapshot()) {
       mimeType: 'text/markdown',
     })),
   ];
-  const resourceNames = new Map(catalog.list().map((entry) => [packageUri(entry.name), entry.name]));
+  const resourceNames = new Map(
+    catalog.list().map((entry) => [packageUri(entry.name), entry.name]),
+  );
   const serverInfo = {
     name: 'saplings-mcp',
     version: catalog.get('@saplings/mcp').version,
@@ -56,14 +62,11 @@ export function createMcpServer(snapshot: PackageSnapshot = loadSnapshot()) {
         return rpcError(null, -32600, 'Invalid request');
       }
       const id = req.id;
-      const validId = typeof id === 'string' || (typeof id === 'number' && Number.isSafeInteger(id));
+      const validId =
+        typeof id === 'string' || (typeof id === 'number' && Number.isSafeInteger(id));
       const hasId = Object.hasOwn(req, 'id');
       const replyId = validId ? (id as string | number) : null;
-      if (
-        req.jsonrpc !== '2.0' ||
-        typeof req.method !== 'string' ||
-        (hasId && !validId)
-      )
+      if (req.jsonrpc !== '2.0' || typeof req.method !== 'string' || (hasId && !validId))
         return rpcError(replyId, -32600, 'Invalid request');
       const method = req.method;
       if (!hasId) {
@@ -79,8 +82,7 @@ export function createMcpServer(snapshot: PackageSnapshot = loadSnapshot()) {
           return ok(replyId, { protocolVersion: version, capabilities, serverInfo, instructions });
         }
         if (method === 'ping') return ok(replyId, {});
-        if (!stateless && !initialized)
-          return rpcError(replyId, -32000, 'Server not initialized');
+        if (!stateless && !initialized) return rpcError(replyId, -32000, 'Server not initialized');
         if (method === 'tools/list')
           return ok(replyId, {
             tools: tools.map(({ name, description, inputSchema }) => ({
@@ -101,7 +103,9 @@ export function createMcpServer(snapshot: PackageSnapshot = loadSnapshot()) {
             });
           } catch {
             return ok(replyId, {
-              content: [{ type: 'text', text: 'Tool failed: invalid input or unavailable catalog entry.' }],
+              content: [
+                { type: 'text', text: 'Tool failed: invalid input or unavailable catalog entry.' },
+              ],
               isError: true,
             });
           }

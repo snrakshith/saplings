@@ -37,7 +37,8 @@ export function createGenerators(catalog: Catalog) {
             ...base,
             {
               path: 'index.html',
-              content: '<!doctype html><html lang="en"><meta charset="utf-8"><title>App</title><div id="root"></div><script type="module" src="/src/main.tsx"></script></html>\n',
+              content:
+                '<!doctype html><html lang="en"><meta charset="utf-8"><title>App</title><div id="root"></div><script type="module" src="/src/main.tsx"></script></html>\n',
             },
             {
               path: 'src/main.tsx',
@@ -56,7 +57,9 @@ createRoot(document.getElementById('root')!).render(<main>
             },
           ],
           ['npm install', 'npm run dev', 'npm run build'],
-          ['Local UI starter with synthetic data; connect authenticated tenant-scoped APIs before release.'],
+          [
+            'Local UI starter with synthetic data; connect authenticated tenant-scoped APIs before release.',
+          ],
         );
       }
       return plan(
@@ -90,7 +93,10 @@ test('health', () => assert.deepEqual(health(), { status: 'ok' }));
       );
     },
     component(name: string, kind: string): GenerationPlan {
-      const component = name.split('-').map((part) => part[0].toUpperCase() + part.slice(1)).join('');
+      const component = name
+        .split('-')
+        .map((part) => part[0].toUpperCase() + part.slice(1))
+        .join('');
       const content =
         kind === 'grid'
           ? `import React from 'react';
@@ -133,7 +139,9 @@ export const read: Endpoint<string, { id: string }> = {
           },
         ],
         ['npm install @saplings/client@' + version('client')],
-        ['Typed client contract only. Implement server authorization, tenant filtering and validation.'],
+        [
+          'Typed client contract only. Implement server authorization, tenant filtering and validation.',
+        ],
       );
     },
     tests(name: string, kind: string): GenerationPlan {
@@ -161,7 +169,9 @@ test('request fixture', async () => {
             : 'npm install -D vitest @saplings/testing@' + version('testing'),
           kind === 'e2e' ? 'npx playwright test' : 'npx vitest run',
         ],
-        ['Configure the Playwright baseURL and webServer for E2E. Add application-specific negative cases.'],
+        [
+          'Configure the Playwright baseURL and webServer for E2E. Add application-specific negative cases.',
+        ],
       );
     },
     pipeline(): GenerationPlan {
@@ -190,7 +200,9 @@ jobs:
           },
         ],
         [],
-        ['Requires committed npm lockfile and test script. Add SAST, DAST and deployment gates separately.'],
+        [
+          'Requires committed npm lockfile and test script. Add SAST, DAST and deployment gates separately.',
+        ],
       );
     },
   };

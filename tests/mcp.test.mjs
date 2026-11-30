@@ -35,10 +35,12 @@ test('MCP handshake, actual package discovery, resources and prompts', async () 
 
 test('generator previews and strict validation never perform filesystem writes', async () => {
   const session = createMcpServer().createSession(true);
-  const result = await session.dispatch(call(1, 'create_application', {
-    name: 'my-app',
-    profile: 'react',
-  }));
+  const result = await session.dispatch(
+    call(1, 'create_application', {
+      name: 'my-app',
+      profile: 'react',
+    }),
+  );
   const plan = JSON.parse(result.result.content[0].text);
   assert.ok(plan.files.some((file) => file.path === 'src/main.tsx'));
   assert.match(plan.files.find((file) => file.path === 'src/main.tsx').content, /DataGrid/);
@@ -50,7 +52,9 @@ test('generator previews and strict validation never perform filesystem writes',
   assert.equal(extra.result.isError, true);
   const unknown = await session.dispatch(call(4, 'constructor'));
   assert.equal(unknown.error.code, -32602);
-  const arbitraryFile = await session.dispatch(rpc(5, 'resources/read', { uri: 'file:///etc/passwd' }));
+  const arbitraryFile = await session.dispatch(
+    rpc(5, 'resources/read', { uri: 'file:///etc/passwd' }),
+  );
   assert.equal(arbitraryFile.error.code, -32002);
 });
 
