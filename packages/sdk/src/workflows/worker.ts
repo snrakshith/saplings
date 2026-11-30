@@ -209,6 +209,7 @@ export class WorkerRuntime {
     }
   }
   async run(tenants: () => Promise<ActorContext[]>, signal: AbortSignal, intervalMs = 1000) {
+    integer(intervalMs, 'intervalMs', 1, 300000);
     if (this.running) throw Error('Worker already running');
     this.running = true;
     try {
@@ -218,7 +219,13 @@ export class WorkerRuntime {
         } catch {
           await this.sdk.telemetry.log('error', 'worker.tick.failed');
         }
-        if (!signal.aborted) await sleep(intervalMs);
+        if (!signal.aborted) {
+          try {
+            await sleep(intervalMs, signal);
+          } catch (error) {
+            if (!signal.aborted) throw error;
+          }
+        }
       }
     } finally {
       this.running = false;

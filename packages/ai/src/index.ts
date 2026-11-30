@@ -41,7 +41,10 @@ export function createGenerationClient(options: GenerationOptions) {
     if (!Number.isSafeInteger(limit) || limit < 1) throw new Error('Invalid generation limit');
   if (!models.size || timeoutMs > 300000) throw new Error('Invalid generation settings');
 
-  async function generate(request: GenerationRequest, signal?: AbortSignal): Promise<GenerationResult> {
+  async function generate(
+    request: GenerationRequest,
+    signal?: AbortSignal,
+  ): Promise<GenerationResult> {
     signal?.throwIfAborted();
     if (
       !request.tenantId ||
