@@ -6,7 +6,8 @@ import { z } from 'zod/v4';
 import { createCatalog, loadSnapshot } from './catalog.js';
 import { createTools } from './tools.js';
 import { object, validateArguments } from './validation.js';
-import type { Schema } from './types.js';
+import type { PackageSnapshot, Schema } from './types.js';
+import type { VerifiedMcpPrincipal } from './authorization.js';
 
 function schemaFor(definition: Schema) {
   const required = definition.required as string[];
@@ -16,14 +17,17 @@ function schemaFor(definition: Schema) {
     const rule =
       field.type === 'integer'
         ? z.number().int().min(Number(field.minimum)).max(Number(field.maximum))
-        : z.string().min(Number(field.minLength ?? 1)).max(Number(field.maxLength ?? 4096));
+        : z
+            .string()
+            .min(Number(field.minLength ?? 1))
+            .max(Number(field.maxLength ?? 4096));
     fields[name] = required.includes(name) ? rule : rule.optional();
   }
   return z.strictObject(fields);
 }
 
-export function createOfficialServer() {
-  const catalog = createCatalog(loadSnapshot());
+export function createOfficialServer(snapshot: PackageSnapshot = loadSnapshot()) {
+  const catalog = createCatalog(snapshot);
   const server = new McpServer({
     name: 'saplings-mcp',
     version: catalog.get('@saplings/mcp').version,
@@ -58,6 +62,43 @@ export function createOfficialServer() {
     async (uri) => ({
       contents: [
         { uri: uri.href, mimeType: 'application/json', text: JSON.stringify(catalog.list()) },
+      ],
+    }),
+  );
+  server.registerResource(
+    'catalog-summary',
+    'saplings://catalog',
+    { mimeType: 'application/json' },
+    async (uri) => ({
+      contents: [
+        { uri: uri.href, mimeType: 'application/json', text: JSON.stringify(catalog.summary()) },
+      ],
+    }),
+  );
+  for (const entry of catalog.list()) {
+    server.registerResource(
+      entry.name,
+      'saplings://package/' + encodeURIComponent(entry.name),
+      { mimeType: 'text/markdown' },
+      async (uri) => ({
+        contents: [
+          { uri: uri.href, mimeType: 'text/markdown', text: catalog.get(entry.name).readme },
+        ],
+      }),
+    );
+  }
+  server.registerPrompt(
+    'security_review',
+    {
+      description: 'Review tenant isolation, authentication and release gates.',
+      argsSchema: z.object({ goal: z.string().trim().min(1).max(4000) }),
+    },
+    ({ goal }) => ({
+      messages: [
+        {
+          role: 'user',
+          content: { type: 'text', text: 'Review tenant isolation and release gates.\n' + goal },
+        },
       ],
     }),
   );
@@ -102,6 +143,52 @@ export function createOfficialHttpApp(token: string) {
     }
     res.setHeader('Cache-Control', 'no-store');
     void handler(req, res, req.body);
+  });
+  return app;
+}
+
+/** Gateway-facing reference adapter. The host must bind to loopback and terminate TLS upstream. */
+export function createAuthorizedHttpApp(options: {
+  authorize: (token: string) => Promise<VerifiedMcpPrincipal | undefined>;
+  snapshotFor: (principal: VerifiedMcpPrincipal) => Promise<PackageSnapshot>;
+}) {
+  const app = createMcpExpressApp({ host: '127.0.0.1' });
+  app.disable('x-powered-by');
+  let active = 0;
+  app.all('/mcp', async (req, res) => {
+    res.setHeader('Cache-Control', 'no-store');
+    if (req.headers.origin !== undefined) {
+      res.sendStatus(403);
+      return;
+    }
+    const credential = req.headers.authorization?.match(/^Bearer ([^\s]+)$/i)?.[1];
+    if (!credential || credential.length > 16384) {
+      res.setHeader('WWW-Authenticate', 'Bearer');
+      res.sendStatus(401);
+      return;
+    }
+    if (active >= 16) {
+      res.sendStatus(503);
+      return;
+    }
+    active++;
+    try {
+      const principal = await options.authorize(credential);
+      if (!principal?.actorId || !principal.tenantId) {
+        res.setHeader('WWW-Authenticate', 'Bearer');
+        res.sendStatus(401);
+        return;
+      }
+      // No tenant identifiers from request headers or tool arguments.
+      const snapshot = await options.snapshotFor(Object.freeze({ ...principal }));
+      const handler = toNodeHandler(createMcpHandler(() => createOfficialServer(snapshot)));
+      await handler(req, res, req.body);
+    } catch {
+      if (!res.headersSent) res.sendStatus(503);
+      else res.end();
+    } finally {
+      active--;
+    }
   });
   return app;
 }

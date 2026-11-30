@@ -1,5 +1,6 @@
 import { createCatalog, loadSnapshot } from './catalog.js';
 import { createTools } from './tools.js';
+import { createLocalTools, toolAnnotations, type LocalOptions } from './local-tools.js';
 import { object, string, validateArguments } from './validation.js';
 import type { Arguments, PackageSnapshot } from './types.js';
 
@@ -30,35 +31,14 @@ const prompts = [
   arguments: [{ name: 'goal', description: 'Application goal or review context', required: true }],
 }));
 
-export interface McpOptions {
-  /** Explicitly enabled by trusted local host code, never by tool arguments. */
-  scanWorkspace?: () => Promise<unknown>;
-}
+export type McpOptions = LocalOptions;
 
 export function createMcpServer(
   snapshot: PackageSnapshot = loadSnapshot(),
   options: McpOptions = {},
 ) {
   const catalog = createCatalog(snapshot);
-  const tools = createTools(catalog);
-  if (options.scanWorkspace) {
-    const scan = options.scanWorkspace;
-    let running = false;
-    tools.push({
-      name: 'scan_security',
-      description: 'Run a bounded source scan of the host-selected local workspace.',
-      inputSchema: { type: 'object', properties: {}, required: [], additionalProperties: false },
-      async run() {
-        if (running) throw new Error('Scan already running');
-        running = true;
-        try {
-          return await scan();
-        } finally {
-          running = false;
-        }
-      },
-    });
-  }
+  const tools = [...createTools(catalog), ...createLocalTools(options)];
   const entries = new Map(tools.map((tool) => [tool.name, tool]));
   const packageUri = (name: string) => 'saplings://package/' + encodeURIComponent(name);
   const resources = [
@@ -115,7 +95,7 @@ export function createMcpServer(
               name,
               description,
               inputSchema,
-              annotations: { readOnlyHint: true, destructiveHint: false, openWorldHint: false },
+              annotations: toolAnnotations(name),
             })),
           });
         if (method === 'tools/call') {

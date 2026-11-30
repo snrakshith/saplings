@@ -57,6 +57,16 @@ Run `sapling mcp --http-sdk` with the same random local bearer credential and po
 
 The exact-version contract tool provides available bundled entry-point declarations, not a recursively resolved API graph. The AWS generator previews the checked-in OpenTofu root without provisioning.
 
+## Host-approved quality checks and extensions
+
+Run `sapling mcp --quality-bundle ./dist 1024` to enable the existing frontend gzip bundle quality engine for a trusted build directory and a 1024 KiB budget. The MCP tool accepts no path or threshold arguments, returns only status and metrics, and rejects concurrent calls. The preflight bounds file count and size; do not use a directory concurrently modified by an untrusted process.
+
+Trusted local hosts may supply organization template previews or explicit plugin callbacks through `McpOptions`. Use the existing Saplings plugin registry to enforce invocation permissions and revocation inside callbacks. No dynamic loading, installation, or untrusted plugin sandbox is provided.
+
+## Gateway authorization reference
+
+`createKingsmanAuthorizer` adapts Kingsman's access-token verifier with a required audience, `saplings:mcp` scope and explicit tenant allowlist. `createAuthorizedHttpApp` constructs a request-specific server from a host-selected snapshot using only the verified principal. Bind to loopback behind a reviewed Harbor/TLS deployment. OAuth discovery, gateway wiring, distributed quotas and production deployment evidence remain required.
+
 ## Compatibility and limits
 
 Supports a bounded JSON-RPC implementation of the 2025-11-25 MCP handshake and 2025-06-18/2025-03-26 compatibility, with JSON-only Streamable HTTP and stdio. The default stdio and legacy HTTP paths use the compatibility implementation; independent client conformance, the 2026-07-28 stateless revision, live client integration, arbitrary package type introspection, actual quality engine execution (other than opt-in source scanning), full SaaS/infra generators and custom tool registration remain open. Review generated code before applying it. Package versions describe the source tree at build time rather than npm's live state.

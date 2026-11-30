@@ -282,3 +282,63 @@ test('official Express transport fails closed without valid credentials', async 
     await new Promise((resolve) => listener.close(resolve));
   }
 });
+
+test('host-only quality, templates and plugins are not exposed by default', async () => {
+  const defaultSession = createMcpServer().createSession(true);
+  assert.equal((await defaultSession.dispatch(call(1, 'run_quality_checks'))).error.code, -32602);
+  const session = createMcpServer(undefined, {
+    runQualityChecks: async () => ({ status: 'passed' }),
+    organizationTemplates: { demo: { files: [], commands: [], notes: [] } },
+    plugins: { echo: async (input) => input },
+  }).createSession(true);
+  const quality = await session.dispatch(call(2, 'run_quality_checks'));
+  assert.equal(JSON.parse(quality.result.content[0].text).status, 'passed');
+  const invalid = await session.dispatch(call(3, 'run_quality_checks', { root: '/other' }));
+  assert.equal(invalid.result.isError, true);
+  const plugin = await session.dispatch(
+    call(4, 'invoke_host_plugin', { name: 'echo', input: '{"ok":true}' }),
+  );
+  assert.deepEqual(JSON.parse(plugin.result.content[0].text), { ok: true });
+  const template = await session.dispatch(call(5, 'get_organization_template', { name: 'other' }));
+  assert.equal(template.result.isError, true);
+});
+
+test('Kingsman adapter requires audience, scope and an allowed verified tenant', async () => {
+  const { createKingsmanAuthorizer } = await import('../packages/mcp/dist/index.js');
+  const authorize = createKingsmanAuthorizer(
+    {
+      async verifyAccessToken(token, options) {
+        assert.deepEqual(options.audiences, ['mcp-client']);
+        if (token === 'bad') throw new Error('invalid signature');
+        return {
+          sub: 'actor',
+          tenantId: token === 'cross' ? 'other' : 'tenant',
+          scope: token === 'missing' ? 'profile' : 'saplings:mcp',
+        };
+      },
+    },
+    'mcp-client',
+    ['tenant'],
+  );
+  assert.deepEqual(await authorize('good'), { actorId: 'actor', tenantId: 'tenant' });
+  for (const token of ['bad', 'cross', 'missing']) assert.equal(await authorize(token), undefined);
+});
+
+test('CLI quality bundle tool invokes the existing engine on a disposable build', () => {
+  const directory = mkdtempSync(join(tmpdir(), 'saplings-mcp-quality-'));
+  try {
+    writeFileSync(join(directory, 'index.js'), 'console.log("fixture");');
+    const input =
+      [initialize, ready, call(2, 'run_quality_checks')].map(JSON.stringify).join('\n') + '\n';
+    const output = execFileSync(
+      process.execPath,
+      ['packages/cli/dist/index.js', 'mcp', '--quality-bundle', directory, '64'],
+      { input, encoding: 'utf8', timeout: 10000, maxBuffer: 1024 * 1024 },
+    );
+    const result = JSON.parse(output.trim().split('\n').map(JSON.parse)[1].result.content[0].text);
+    assert.equal(result.status, 'passed');
+    assert.equal(result.metrics['bundle.fileCount'].value, 1);
+  } finally {
+    rmSync(directory, { recursive: true, force: true });
+  }
+});
