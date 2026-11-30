@@ -30,6 +30,10 @@
       "types": "./dist/queues/bullmq.d.ts",
       "default": "./dist/queues/bullmq.js"
     },
+    "./queues/sqs": {
+      "types": "./dist/queues/sqs.d.ts",
+      "default": "./dist/queues/sqs.js"
+    },
     "./queues/rabbitmq": {
       "types": "./dist/queues/rabbitmq.d.ts",
       "default": "./dist/queues/rabbitmq.js"

@@ -2,6 +2,9 @@ name: CI
 on: [push, pull_request]
 permissions:
   contents: read
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}-${{ github.event_name }}
+  cancel-in-progress: true
 jobs:
   format-and-lint:
     runs-on: ubuntu-latest
@@ -88,6 +91,13 @@ jobs:
         env:
           LOAD_OUTPUT: local-load.json
       - run: node scripts/release/verify-npm-packages.mjs
+      - name: Record production dependency inventory
+        run: pnpm list --recursive --prod --depth Infinity --json > production-dependencies.json
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: production-dependencies
+          path: production-dependencies.json
+          if-no-files-found: error
       - run: pnpm audit --audit-level=high
       - run: node scripts/release/check-ci-source-scan.mjs > scan.sarif
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7

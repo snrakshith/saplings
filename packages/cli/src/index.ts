@@ -8,6 +8,13 @@ function arg(name: string) {
 }
 const command = process.argv[2] ?? 'help';
 async function main() {
+  if (command === 'init') {
+    const { initializeQualityConfig } = await import('./init.js');
+    const path = arg('--path') ?? 'sapling.config.mjs';
+    await initializeQualityConfig(path, arg('--base-url'));
+    console.log('Created ' + path);
+    return;
+  }
   if (command === 'quality') {
     const { runQualityCli } = await import('./quality.js');
     await runQualityCli(process.argv.slice(3));
@@ -69,7 +76,7 @@ async function main() {
     return;
   }
   console.log(
-    'Sapling CLI\n  catalog                         Print master feature/scanner catalog\n  scan --path . [--url URL --allow-host hostname] [--format sarif|json] [--reports FILE] [--dns-config FILE] [--threat-intel FILE] [--require-all]\n  quality [command]               Run full-stack quality checks\n  doctor                          Display production-readiness warnings',
+    'Sapling CLI\n  init [--path FILE] [--base-url URL]  Create a quality starter config\n  catalog                         Print master feature/scanner catalog\n  scan --path . [--url URL --allow-host hostname] [--format sarif|json] [--reports FILE] [--dns-config FILE] [--threat-intel FILE] [--require-all]\n  quality [command]               Run full-stack quality checks\n  doctor                          Display production-readiness warnings',
   );
 }
 main().catch((error) => {

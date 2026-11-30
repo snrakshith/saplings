@@ -13,6 +13,7 @@ npm exec -- sapling --help
 
 | Command | What it does |
 | --- | --- |
+| `sapling init --path sapling.config.mjs` | Creates a quality starter config without overwriting an existing file. |
 | `sapling catalog` | Prints feature and scanner catalogs as JSON. |
 | `sapling doctor` | Prints SDK readiness guidance and the catalog coverage summary. |
 | `sapling scan --path ./src --format sarif` | Writes a SARIF report for files in your project. The default format is JSON. |

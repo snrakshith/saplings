@@ -25,9 +25,28 @@ export function resolveLocale(
     } catch {
       continue;
     }
-    const exact = supported.find((locale) => locale.toLowerCase() === canonical.toLowerCase());
+    const exact = supported.find((locale) => {
+      try {
+        return Intl.getCanonicalLocales(locale)[0] === canonical;
+      } catch {
+        return false;
+      }
+    });
     if (exact) return exact;
     const desired = new Intl.Locale(canonical).maximize();
+    const sameRegion = supported.find((tag) => {
+      try {
+        const candidate = new Intl.Locale(tag).maximize();
+        return (
+          candidate.language === desired.language &&
+          candidate.script === desired.script &&
+          candidate.region === desired.region
+        );
+      } catch {
+        return false;
+      }
+    });
+    if (sameRegion) return sameRegion;
     const sameScript = supported.find((tag) => {
       try {
         const candidate = new Intl.Locale(tag).maximize();

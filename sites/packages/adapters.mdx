@@ -116,3 +116,7 @@ try { await runTask(); } catch (error) { reporter.captureException(error); }
 ```
 
 Pass the reporter to an application error boundary or error handler. `enabled: false` disables capture; `shouldCapture(error)` may exclude known errors. Configure SDK data scrubbing and obtain any required user consent.
+
+## Amazon SQS
+
+`createSqsPublisher` from `@saplings/adapters/queues/sqs` accepts an application-created AWS SDK v3 `SQS` client. Use a trusted HTTPS queue URL and configure IAM, encryption and dead-letter queues externally. FIFO queues require an explicit group ID and use the message ID for deduplication. Standard queues and expired FIFO deduplication windows still require idempotent consumers. The adapter defaults to a 256 KiB envelope limit and does not implement consumer polling or retry policy.
