@@ -19,8 +19,31 @@ jobs:
       - run: pnpm install --frozen-lockfile
       - run: node scripts/check-workflow-security.mjs
       - run: pnpm run format:check
+        id: format
+      - name: Report formatter diff
+        if: failure() && steps.format.outcome == 'failure'
+        run: |
+          pnpm run format
+          git diff --no-ext-diff --
       - run: pnpm run docs:site:check
       - run: pnpm run lint
+  infrastructure-validation:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: infra/opentofu/aws
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - uses: opentofu/setup-opentofu@a1320f892987e89d278cc92dc5adc984fb93aca4 # v2.0.2
+        with:
+          tofu_version: '1.13.10'
+          tofu_wrapper: false
+      - run: tofu fmt -check -diff -recursive
+      - run: tofu init -backend=false -input=false
+      - run: tofu validate -no-color
   typecheck:
     runs-on: ubuntu-latest
     steps:

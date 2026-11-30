@@ -18,30 +18,30 @@ resource "aws_db_subnet_group" "postgres" {
 }
 
 resource "aws_db_instance" "postgres" {
-  identifier                    = "${var.name}-postgres"
-  engine                        = "postgres"
-  engine_version                = var.postgres_engine_version
-  instance_class                = var.postgres_instance_class
-  allocated_storage             = 50
-  max_allocated_storage         = 200
-  storage_type                  = "gp3"
-  storage_encrypted             = true
-  multi_az                      = true
-  publicly_accessible           = false
-  db_subnet_group_name          = aws_db_subnet_group.postgres.name
-  vpc_security_group_ids        = [aws_security_group.postgres.id]
-  db_name                       = "saplings"
-  username                      = "saplings_admin"
-  manage_master_user_password   = true
-  backup_retention_period       = 14
-  copy_tags_to_snapshot         = true
-  deletion_protection           = true
-  skip_final_snapshot           = false
-  final_snapshot_identifier     = "${var.name}-postgres-final"
-  auto_minor_version_upgrade    = true
-  apply_immediately             = false
+  identifier                      = "${var.name}-postgres"
+  engine                          = "postgres"
+  engine_version                  = var.postgres_engine_version
+  instance_class                  = var.postgres_instance_class
+  allocated_storage               = 50
+  max_allocated_storage           = 200
+  storage_type                    = "gp3"
+  storage_encrypted               = true
+  multi_az                        = true
+  publicly_accessible             = false
+  db_subnet_group_name            = aws_db_subnet_group.postgres.name
+  vpc_security_group_ids          = [aws_security_group.postgres.id]
+  db_name                         = "saplings"
+  username                        = "saplings_admin"
+  manage_master_user_password     = true
+  backup_retention_period         = 14
+  copy_tags_to_snapshot           = true
+  deletion_protection             = true
+  skip_final_snapshot             = false
+  final_snapshot_identifier       = "${var.name}-postgres-final"
+  auto_minor_version_upgrade      = true
+  apply_immediately               = false
   enabled_cloudwatch_logs_exports = ["postgresql", "upgrade"]
-  depends_on                    = [aws_route_table_association.data]
+  depends_on                      = [aws_route_table_association.data]
 }
 
 resource "aws_security_group" "cache" {
