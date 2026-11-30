@@ -137,7 +137,7 @@
     "@types/react-dom": "^19.3.0",
     "pg": "^8.0.0",
     "drizzle-orm": "^0.45.2",
-    "playwright": "1.56.1",
+    "playwright": "1.65.1",
     "vite": "^7.1.10",
     "web-vitals": "^5.1.0",
     "graphql": "^16.0.0",
