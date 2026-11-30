@@ -32,6 +32,16 @@ Build the checkout first and replace the path. For clients with a different conf
 
 The server uses the real Saplings catalog and a build-time snapshot of published package manifests and README guides. Tool calls provide package discovery, capability search, examples, safe application/component/API/test/CI previews, compatibility comparison and readiness evidence guidance. Resource URIs `saplings://packages`, `saplings://package/%40saplings%2Fclient (example)` and `saplings://catalog` expose bundled reference data. Prompts guide SaaS architecture and security review. The build also embeds allowlisted Kingsman and Harbor example configuration, Helm quality runner, Kubernetes starter deployment and quality configuration files. The billing and project-analysis tools return reference contracts and evidence requirements. Examples are documentation, not certification.
 
+## Materialize a reviewed preview
+
+Save the generated plan JSON to a file, review every file and command, then explicitly run:
+
+```bash
+sapling mcp apply plan.json ./new-app --confirm
+```
+
+The CLI requires a new destination directory with a canonical existing parent, validates all paths and size limits before writing, refuses overwrites and never executes the proposed commands. MCP tool calls cannot invoke this operation. Use a trusted parent directory; if a filesystem write fails, partial output may remain for inspection and manual cleanup.
+
 ## Opt-in local source scanning
 
 Launch `sapling mcp --scan-root /absolute/path/to/project` to enable the real Saplings source scanner for that one host-selected project. This is stdio-only, requires a project manifest, accepts no tool-supplied paths or URLs, and returns bounded findings without source excerpts or filenames. Scan only a trusted checkout you are authorized to inspect; this is not a filesystem sandbox. Regex findings require review and do not establish security. Concurrent scan calls are rejected.

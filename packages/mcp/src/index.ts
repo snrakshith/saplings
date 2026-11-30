@@ -7,6 +7,7 @@ export * from './catalog.js';
 export * from './server.js';
 export * from './stdio.js';
 export * from './http.js';
+export * from './apply.js';
 
 export async function runMcp(args: string[] = [], options: McpOptions = {}) {
   if (args.length === 0) {

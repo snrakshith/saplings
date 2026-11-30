@@ -2,10 +2,10 @@ import { test } from 'vitest';
 import assert from 'node:assert/strict';
 import { Readable, Writable } from 'node:stream';
 import { execFileSync } from 'node:child_process';
-import { mkdtempSync, writeFileSync, rmSync } from 'node:fs';
+import { mkdtempSync, writeFileSync, readFileSync, rmSync, realpathSync, existsSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { createMcpServer, serveStdio, serveHttp } from '../packages/mcp/dist/index.js';
+import { createMcpServer, serveStdio, serveHttp, applyGenerationPlan } from '../packages/mcp/dist/index.js';
 
 const rpc = (id, method, params = {}) => ({ jsonrpc: '2.0', id, method, params });
 const initialize = rpc(1, 'initialize', {
@@ -179,6 +179,34 @@ test('CLI opt-in source scanning invokes the real scanner in a disposable worksp
     assert.ok(report.scannedFiles > 0);
     assert.ok(Array.isArray(report.notExecutedScannerIds));
     assert.equal(Object.hasOwn(report, 'root'), false);
+  } finally {
+    rmSync(directory, { recursive: true, force: true });
+  }
+});
+
+test('apply creates a new project only, rejects traversal and never executes generated commands', async () => {
+  const directory = realpathSync(mkdtempSync(join(tmpdir(), 'saplings-mcp-apply-')));
+  try {
+    const target = join(directory, 'new-project');
+    const plan = {
+      files: [{ path: 'src/main.ts', content: 'export const value = 1;\n' }],
+      commands: ['never execute this'],
+    };
+    await assert.rejects(
+      applyGenerationPlan({ files: [{ path: '../outside', content: 'no' }] }, target),
+      /Unsafe/,
+    );
+    assert.equal(existsSync(target), false);
+    await applyGenerationPlan(plan, target);
+    assert.equal(readFileSync(join(target, 'src/main.ts'), 'utf8'), plan.files[0].content);
+    await assert.rejects(applyGenerationPlan(plan, target), { code: 'EEXIST' });
+    await assert.rejects(
+      applyGenerationPlan({
+        files: [{ path: 'A', content: '1' }, { path: 'a/b', content: '2' }],
+      }, join(directory, 'conflict')),
+      /Conflicting/,
+    );
+    assert.equal(existsSync(join(directory, 'conflict')), false);
   } finally {
     rmSync(directory, { recursive: true, force: true });
   }

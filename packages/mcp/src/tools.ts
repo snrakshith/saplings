@@ -229,6 +229,32 @@ export function createTools(catalog: Catalog): ToolDefinition[] {
       },
     },
     {
+      name: 'upgrade_packages',
+      description: 'Preview exact Saplings dependency version changes; never modify or install packages.',
+      inputSchema: schema({ manifest: text(24000) }, ['manifest']),
+      run: (args) => {
+        const manifest = object(JSON.parse(string(args, 'manifest', 24000)));
+        const changes = [];
+        for (const field of ['dependencies', 'devDependencies']) {
+          const deps = object(manifest[field] ?? {});
+          for (const entry of catalog.list()) {
+            if (Object.hasOwn(deps, entry.name) && deps[entry.name] !== entry.version)
+              changes.push({
+                field,
+                name: entry.name,
+                from: deps[entry.name],
+                candidate: entry.version,
+              });
+          }
+        }
+        return {
+          changes,
+          applied: false,
+          notes: ['Review compatibility, changelogs and npm availability before changing versions.'],
+        };
+      },
+    },
+    {
       name: 'assess_production_readiness',
       description:
         'Return catalog reference coverage and required release evidence; no invented readiness score.',

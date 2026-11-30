@@ -60,3 +60,5 @@ See the [quality integration guide](https://github.com/snrakshith/saplings/blob/
 ## MCP server
 
 Run `sapling mcp` for local AI tooling or `sapling mcp --http` for authenticated loopback access. To explicitly enable source scanning of one trusted checkout, launch `sapling mcp --scan-root /absolute/path/to/project`. See the @saplings/mcp package guide for security boundaries and client setup.
+
+Save reviewed MCP generator output and use `sapling mcp apply plan.json ./new-app --confirm` to materialize it into a new directory without overwriting files or executing commands.

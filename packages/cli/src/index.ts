@@ -10,8 +10,13 @@ function arg(name: string) {
 const command = process.argv[2] ?? 'help';
 async function main() {
   if (command === 'mcp') {
-    const { runMcp } = await import('@saplings/mcp');
+    const { runMcp, applyPlanFile } = await import('@saplings/mcp');
     const args = process.argv.slice(3);
+    if (args[0] === 'apply' && args.length === 4 && args[3] === '--confirm') {
+      const result = await applyPlanFile(args[1], args[2]);
+      console.log(JSON.stringify(result, null, 2));
+      return;
+    }
     if (args[0] === '--scan-root' && args.length === 2) {
       const root = await fs.realpath(resolve(args[1]));
       if (root === parse(root).root || !(await fs.stat(root)).isDirectory())
@@ -107,7 +112,7 @@ async function main() {
     return;
   }
   console.log(
-    'Sapling CLI\n  mcp [--http | --scan-root DIR]                    Run the Saplings MCP server\n  catalog                         Print master feature/scanner catalog\n  scan --path . [--url URL --allow-host hostname] [--format sarif|json] [--reports FILE] [--dns-config FILE] [--threat-intel FILE] [--require-all]\n  quality [command]               Run full-stack quality checks\n  doctor                          Display production-readiness warnings',
+    'Sapling CLI\n  mcp [--http | --scan-root DIR]                    Run the Saplings MCP server\n  mcp apply PLAN NEW_DIR --confirm Materialize a reviewed preview\n  catalog                         Print master feature/scanner catalog\n  scan --path . [--url URL --allow-host hostname] [--format sarif|json] [--reports FILE] [--dns-config FILE] [--threat-intel FILE] [--require-all]\n  quality [command]               Run full-stack quality checks\n  doctor                          Display production-readiness warnings',
   );
 }
 main().catch((error) => {
