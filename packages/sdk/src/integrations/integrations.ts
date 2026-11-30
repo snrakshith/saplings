@@ -30,7 +30,10 @@ export class EventService {
     const set = this.listeners.get(type) ?? new Set();
     set.add(handler);
     this.listeners.set(type, set);
-    return () => set.delete(handler);
+    return () => {
+      set.delete(handler);
+      if (!set.size && this.listeners.get(type) === set) this.listeners.delete(type);
+    };
   }
   async emit(ctx: ActorContext, type: string, data: JsonRecord) {
     const event: SaplingEvent = {
@@ -41,7 +44,10 @@ export class EventService {
       data,
       correlationId: ctx.correlationId,
     };
-    for (const fn of [...(this.listeners.get(type) ?? []), ...(this.listeners.get('*') ?? [])])
+    for (const fn of new Set([
+      ...(this.listeners.get(type) ?? []),
+      ...(this.listeners.get('*') ?? []),
+    ]))
       await fn(event);
     return event;
   }

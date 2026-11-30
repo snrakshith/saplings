@@ -43,8 +43,14 @@ export class ResourceService {
     options: { limit?: number; offset?: number; filter?: JsonRecord } = {},
   ): Promise<ResourceRecord[]> {
     await this.access.requireService(ctx, `${this.collection}:read`);
-    const limit = Math.max(1, Math.min(options.limit ?? 50, 500));
-    const offset = Math.max(0, options.offset ?? 0);
+    const requestedLimit = options.limit ?? 50;
+    const requestedOffset = options.offset ?? 0;
+    if (!Number.isSafeInteger(requestedLimit) || !Number.isSafeInteger(requestedOffset))
+      throw new SaplingError('INVALID_INPUT', 'Invalid resource pagination', 400);
+    const limit = Math.max(1, Math.min(requestedLimit, 500));
+    const offset = Math.max(0, requestedOffset);
+    if (!Number.isSafeInteger(offset + limit))
+      throw new SaplingError('INVALID_INPUT', 'Invalid resource pagination', 400);
     let records = await this.store.list<ResourceRecord>(ctx.tenantId, this.collection);
     if (options.filter)
       records = records.filter((row) =>

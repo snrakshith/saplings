@@ -19,8 +19,7 @@ export interface FlushResult {
 
 /** In-memory adapter for ephemeral queues and tests. Not durable across reloads. */
 export function createMemoryOfflineStore<T>(maxPending = 1000): OfflineStore<T> {
-  if (!Number.isSafeInteger(maxPending) || maxPending < 1)
-    throw new Error('Invalid pending limit');
+  if (!Number.isSafeInteger(maxPending) || maxPending < 1) throw new Error('Invalid pending limit');
   const operations = new Map<string, OfflineOperation<T>>();
   return {
     async list() {

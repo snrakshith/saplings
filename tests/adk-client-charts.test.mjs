@@ -41,10 +41,9 @@ test('HTTP errors discard unread bodies without replacing ClientError', async ()
         { status: 403 },
       ),
   });
-  await assert.rejects(
-    client.request({ method: 'GET', path: '/', parse: (x) => x }, undefined),
-    { status: 403 },
-  );
+  await assert.rejects(client.request({ method: 'GET', path: '/', parse: (x) => x }, undefined), {
+    status: 403,
+  });
   assert.equal(cancelled, true);
 });
 

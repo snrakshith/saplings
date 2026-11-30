@@ -20,7 +20,10 @@ export function createMockFetch(handler: MockHandler) {
       request.signal.addEventListener('abort', abort, { once: true });
       if (request.signal.aborted) abort();
       Promise.resolve()
-        .then(() => handler(call))
+        .then(() => {
+          request.signal.throwIfAborted();
+          return handler(call);
+        })
         .then(resolve, reject)
         .finally(() => request.signal.removeEventListener('abort', abort));
     });

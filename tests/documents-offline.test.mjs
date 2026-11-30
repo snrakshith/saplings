@@ -40,7 +40,13 @@ test('offline queue retains failed and subsequent operations, then retries in or
 test('offline queue coalesces flush, respects cancellation and bounds pending writes', async () => {
   const store = createMemoryOfflineStore(1);
   let release;
-  const queue = createOfflineQueue(store, () => new Promise((resolve) => { release = resolve; }));
+  const queue = createOfflineQueue(
+    store,
+    () =>
+      new Promise((resolve) => {
+        release = resolve;
+      }),
+  );
   await queue.enqueue({ id: 'a', payload: 1 });
   await assert.rejects(queue.enqueue({ id: 'a', payload: 2 }), /Duplicate/);
   await assert.rejects(queue.enqueue({ id: 'b', payload: 2 }), /full/);
