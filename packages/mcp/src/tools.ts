@@ -33,7 +33,10 @@ export function createTools(catalog: Catalog): ToolDefinition[] {
       description:
         'Read package metadata, exported entry points and bundled README; not full type declarations.',
       inputSchema: packageSchema,
-      run: (args) => catalog.get(string(args, 'package', 128)),
+      run: (args) => {
+        const { declarationSnapshot: _files, ...entry } = catalog.get(string(args, 'package', 128));
+        return entry;
+      },
     },
     {
       name: 'get_package_contract',
@@ -42,10 +45,30 @@ export function createTools(catalog: Catalog): ToolDefinition[] {
       run: (args) => {
         const entry = catalog.get(string(args, 'package', 128));
         if (entry.version !== string(args, 'version', 64)) throw new Error('Version mismatch');
+        const { declarationSnapshot, ...metadata } = entry;
         return {
-          ...entry,
-          declarationScope: 'Entry point only; follow re-exports in installed package',
+          ...metadata,
+          declarationFiles: declarationSnapshot?.files.map((file) => file.path) ?? [],
+          incomplete: declarationSnapshot?.incomplete ?? true,
+          declarationScope: 'Bundled package declarations; external dependencies are not included',
         };
+      },
+    },
+    {
+      name: 'get_package_declaration',
+      description: 'Read one allowlisted declaration file from the exact-version build snapshot.',
+      inputSchema: schema({ package: text(128), version: text(64), path: text(512) }, [
+        'package',
+        'version',
+        'path',
+      ]),
+      run: (args) => {
+        const entry = catalog.get(string(args, 'package', 128));
+        if (entry.version !== string(args, 'version', 64)) throw new Error('Version mismatch');
+        const path = string(args, 'path', 512);
+        const file = entry.declarationSnapshot?.files.find((item) => item.path === path);
+        if (!file) throw new Error('Declaration unavailable');
+        return { package: entry.name, version: entry.version, ...file };
       },
     },
     {

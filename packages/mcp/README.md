@@ -54,7 +54,7 @@ Run `sapling mcp --http` with `SAPLINGS_MCP_TOKEN` set to a random secret of at 
 
 Run `sapling mcp --http-sdk` with the same random local bearer credential and port settings. The official MCP server, Node and Express adapters serve the canonical tool registry. The SDK path is loopback-only and does not expose host-selected scan callbacks. The compatibility transport remains available while protocol conformance is validated.
 
-The exact-version contract tool provides available bundled entry-point declarations, not a recursively resolved API graph. The AWS generator previews the checked-in OpenTofu root without provisioning.
+The exact-version contract tool indexes bounded, compiled declaration files from each package. Use `get_package_declaration` with a listed path to follow internal re-exports. External dependency declarations are not embedded, and the contract reports whether the snapshot is incomplete. The generated Node starter has an executable smoke-test regression; README examples are still not individually certified. The AWS generator previews the checked-in OpenTofu root without provisioning.
 
 ## Host-approved quality checks and extensions
 
@@ -68,4 +68,4 @@ Trusted local hosts may supply organization template previews or explicit plugin
 
 ## Compatibility and limits
 
-Supports a bounded JSON-RPC implementation of the 2025-11-25 MCP handshake and 2025-06-18/2025-03-26 compatibility, with JSON-only Streamable HTTP and stdio. The default stdio and legacy HTTP paths use the compatibility implementation; independent client conformance, the 2026-07-28 stateless revision, live client integration, arbitrary package type introspection, actual quality engine execution (other than opt-in source scanning), full SaaS/infra generators and custom tool registration remain open. Review generated code before applying it. Package versions describe the source tree at build time rather than npm's live state.
+Supports a bounded JSON-RPC implementation of the 2025-11-25 MCP handshake and 2025-06-18/2025-03-26 compatibility, with JSON-only Streamable HTTP and stdio. The default stdio and legacy HTTP paths use the compatibility implementation; independent client conformance, the 2026-07-28 stateless revision, live client integration, arbitrary package type introspection, broader quality suite coverage beyond opt-in bundle checks and source scanning, full SaaS/infra generators and untrusted plugin execution remain open. Review generated code before applying it. Package versions describe the source tree at build time rather than npm's live state.

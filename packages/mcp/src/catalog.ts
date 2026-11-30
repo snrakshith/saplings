@@ -11,7 +11,8 @@ export function createCatalog(snapshot: PackageSnapshot) {
   return {
     list() {
       return [...entries.values()].map(
-        ({ readme: _readme, declarations: _declarations, ...entry }) => entry,
+        ({ readme: _readme, declarations: _declarations, declarationSnapshot: _files, ...entry }) =>
+          entry,
       );
     },
     get(name: string) {

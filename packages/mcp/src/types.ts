@@ -6,6 +6,7 @@ export interface PackageEntry {
   dependencies: Record<string, string>;
   readme: string;
   declarations?: string | null;
+  declarationSnapshot?: { files: GeneratedFile[]; incomplete: boolean };
 }
 
 export interface PackageSnapshot {

@@ -1,5 +1,34 @@
 import { readdirSync, readFileSync, existsSync, writeFileSync } from 'node:fs';
-import { join } from 'node:path';
+import { join, relative, sep } from 'node:path';
+
+function declarationSnapshot(directory) {
+  const root = join(directory, 'dist');
+  const paths = [];
+  function walk(path) {
+    if (!existsSync(path)) return;
+    for (const entry of readdirSync(path, { withFileTypes: true })) {
+      const child = join(path, entry.name);
+      if (entry.isDirectory()) walk(child);
+      else if (entry.isFile() && /\.d\.(ts|mts|cts)$/.test(entry.name)) paths.push(child);
+    }
+  }
+  walk(root);
+  paths.sort();
+  let bytes = 0;
+  let incomplete = false;
+  const files = [];
+  for (const path of paths) {
+    const content = readFileSync(path, 'utf8');
+    const size = Buffer.byteLength(content);
+    if (files.length >= 256 || size > 128 * 1024 || bytes + size > 2 * 1024 * 1024) {
+      incomplete = true;
+      continue;
+    }
+    bytes += size;
+    files.push({ path: relative(directory, path).split(sep).join('/'), content });
+  }
+  return { files, incomplete: incomplete || paths.length === 0 };
+}
 
 const packages = [];
 for (const name of readdirSync('packages').sort()) {
@@ -15,6 +44,7 @@ for (const name of readdirSync('packages').sort()) {
     exports: Object.keys(manifest.exports ?? { '.': manifest.main }),
     dependencies: manifest.dependencies ?? {},
     readme: readme.slice(0, 24000),
+    declarationSnapshot: declarationSnapshot(directory),
     declarations: (() => {
       const path = join(directory, manifest.types ?? 'dist/index.d.ts');
       return existsSync(path) ? readFileSync(path, 'utf8').slice(0, 48000) : null;

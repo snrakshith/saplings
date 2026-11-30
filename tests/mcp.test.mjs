@@ -383,3 +383,48 @@ test('authorized HTTP uses only the verified principal for snapshot selection', 
     await new Promise((resolve) => listener.close(resolve));
   }
 });
+
+test('declaration snapshots expose exact files without arbitrary filesystem access', async () => {
+  const session = createMcpServer().createSession(true);
+  const list = await session.dispatch(call(1, 'list_packages'));
+  const client = JSON.parse(list.result.content[0].text).find(
+    (entry) => entry.name === '@saplings/client',
+  );
+  assert.equal(Object.hasOwn(client, 'declarationSnapshot'), false);
+  const contract = await session.dispatch(
+    call(2, 'get_package_contract', { package: client.name, version: client.version }),
+  );
+  const metadata = JSON.parse(contract.result.content[0].text);
+  assert.ok(metadata.declarationFiles.includes('dist/index.d.ts'));
+  const args = { package: client.name, version: client.version, path: 'dist/index.d.ts' };
+  const declaration = await session.dispatch(call(3, 'get_package_declaration', args));
+  assert.match(JSON.parse(declaration.result.content[0].text).content, /createClient/);
+  const denied = await session.dispatch(
+    call(4, 'get_package_declaration', { ...args, path: '../../package.json' }),
+  );
+  assert.equal(denied.result.isError, true);
+  const mismatch = await session.dispatch(
+    call(5, 'get_package_declaration', { ...args, version: '0.0.0' }),
+  );
+  assert.equal(mismatch.result.isError, true);
+});
+
+test('generated Node application passes its own smoke test after reviewed materialization', async () => {
+  const directory = realpathSync(mkdtempSync(join(tmpdir(), 'saplings-mcp-node-')));
+  try {
+    const session = createMcpServer().createSession(true);
+    const result = await session.dispatch(
+      call(1, 'create_application', { name: 'smoke-app', profile: 'node' }),
+    );
+    const target = join(directory, 'app');
+    await applyGenerationPlan(JSON.parse(result.result.content[0].text), target);
+    const output = execFileSync(process.execPath, ['--test', 'health.test.mjs'], {
+      cwd: target,
+      encoding: 'utf8',
+      timeout: 10000,
+    });
+    assert.match(output, /pass 1/);
+  } finally {
+    rmSync(directory, { recursive: true, force: true });
+  }
+});
