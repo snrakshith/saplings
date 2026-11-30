@@ -1,6 +1,8 @@
 import { test } from 'vitest';
 import assert from 'node:assert/strict';
 import { once } from 'node:events';
+import { fileURLToPath } from 'node:url';
+import { StdioClientTransport } from '@modelcontextprotocol/client/stdio';
 import { Client, StreamableHTTPClientTransport } from '@modelcontextprotocol/client';
 import { createAuthorizedHttpApp, loadSnapshot } from '../dist/index.js';
 
@@ -45,6 +47,7 @@ test('official clients discover and use only their verified package snapshot', a
             requestInit: { headers: { authorization: 'Bearer ' + token } },
           }),
         );
+        if (token === 'second') assert.equal(client.getNegotiatedProtocolVersion(), '2026-07-28');
         const tools = await client.listTools();
         assert.deepEqual(
           tools.tools.find((t) => t.name === 'create_application').inputSchema.properties.profile
@@ -81,5 +84,26 @@ test('official clients discover and use only their verified package snapshot', a
     }
   } finally {
     await new Promise((resolve) => listener.close(resolve));
+  }
+});
+
+test('official SDK client connects to the shipped CLI over stdio', async () => {
+  const cli = fileURLToPath(new URL('../../cli/dist/index.js', import.meta.url));
+  const transport = new StdioClientTransport({ command: process.execPath, args: [cli, 'mcp'] });
+  const client = new Client({ name: 'stdio-consumer', version: '1.0.0' });
+  try {
+    await client.connect(transport);
+    const result = await client.callTool({
+      name: 'search_capabilities',
+      arguments: { query: 'billing', limit: 1 },
+    });
+    const [feature] = JSON.parse(result.content[0].text);
+    assert.match(feature.id, /^SAAS-/);
+    assert.equal(
+      (await client.listTools()).tools.some((t) => t.name === 'invoke_host_plugin'),
+      false,
+    );
+  } finally {
+    await client.close();
   }
 });
