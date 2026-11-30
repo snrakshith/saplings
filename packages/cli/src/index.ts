@@ -8,6 +8,15 @@ function arg(name: string) {
 }
 const command = process.argv[2] ?? 'help';
 async function main() {
+  if (command === 'create') {
+    const { scaffoldApp } = await import('./scaffold.js');
+    const path = arg('--path');
+    const name = arg('--name');
+    if (!path || !name) throw Error('create requires --path and --name');
+    await scaffoldApp(path, name);
+    console.log('Created ' + path);
+    return;
+  }
   if (command === 'init') {
     const { initializeQualityConfig } = await import('./init.js');
     const path = arg('--path') ?? 'sapling.config.mjs';
@@ -76,7 +85,7 @@ async function main() {
     return;
   }
   console.log(
-    'Sapling CLI\n  init [--path FILE] [--base-url URL]  Create a quality starter config\n  catalog                         Print master feature/scanner catalog\n  scan --path . [--url URL --allow-host hostname] [--format sarif|json] [--reports FILE] [--dns-config FILE] [--threat-intel FILE] [--require-all]\n  quality [command]               Run full-stack quality checks\n  doctor                          Display production-readiness warnings',
+    'Sapling CLI\n  create --path DIR --name NAME  Scaffold a local HTTP service\n  init [--path FILE] [--base-url URL]  Create a quality starter config\n  catalog                         Print master feature/scanner catalog\n  scan --path . [--url URL --allow-host hostname] [--format sarif|json] [--reports FILE] [--dns-config FILE] [--threat-intel FILE] [--require-all]\n  quality [command]               Run full-stack quality checks\n  doctor                          Display production-readiness warnings',
   );
 }
 main().catch((error) => {

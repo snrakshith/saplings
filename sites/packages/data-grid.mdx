@@ -65,3 +65,7 @@ Remote pagination requires safe integer offsets and page boundaries. Return a no
 ## Column visibility
 
 Pass `hiddenColumnIds` as a controlled set of column IDs to omit their headers and cells. Selection, virtualization and remote paging remain available. This is presentation only: authorize and project sensitive fields at the server before sending data to the browser.
+
+## Grouping and page selection
+
+`groupRows(rows, keyOf)` groups supplied rows in first-seen order. `selectPage(rows, rowKey, current, selected)` returns a new selection set and preserves keys from other pages. These are headless operations; grouping display and selection controls remain application-owned. Server-wide selection requires a separate authorized server contract.

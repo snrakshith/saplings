@@ -94,6 +94,7 @@
     "build:icons": "tsc -p packages/icons-core && node scripts/icons/generate.mjs && tsc -p packages/icons-web && tsc -p packages/icons-native",
     "test:icons": "vitest run --config vitest.config.mts tests/icons.test.mjs",
     "typecheck:icons": "tsc --noEmit --strict --skipLibCheck --module NodeNext --moduleResolution NodeNext --jsx react-jsx --target ES2022 tests/types/icons.tsx",
+    "build:affected:plan": "node scripts/affected-packages.mjs",
     "build:toolkit": "tsc -p packages/client && tsc -p packages/react && tsc -p packages/testing && tsc -p packages/forms && tsc -p packages/state && tsc -p packages/i18n && tsc -p packages/data-grid && tsc -p packages/charts && tsc -p packages/search && tsc -p packages/documents && tsc -p packages/offline && tsc -p packages/ai && tsc -p packages/collaboration && tsc -p packages/plugins",
     "typecheck:toolkit": "tsc --noEmit --strict --skipLibCheck --module NodeNext --moduleResolution NodeNext --target ES2022 --jsx react-jsx tests/types/toolkit-schema.ts"
   },

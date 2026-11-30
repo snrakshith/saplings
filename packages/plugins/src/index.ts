@@ -57,3 +57,5 @@ export function createPluginRegistry(
     },
   };
 }
+
+export * from './signature.js';
