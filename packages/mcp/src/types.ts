@@ -1,0 +1,33 @@
+export interface PackageEntry {
+  name: string;
+  version: string;
+  description: string;
+  exports: string[];
+  dependencies: Record<string, string>;
+  readme: string;
+}
+
+export interface PackageSnapshot {
+  packages: PackageEntry[];
+}
+
+export interface GeneratedFile {
+  path: string;
+  content: string;
+}
+
+export interface GenerationPlan {
+  files: GeneratedFile[];
+  commands: string[];
+  notes: string[];
+}
+
+export type Arguments = Record<string, unknown>;
+export type Schema = Record<string, unknown>;
+
+export interface ToolDefinition {
+  name: string;
+  description: string;
+  inputSchema: Schema;
+  run(args: Arguments): unknown | Promise<unknown>;
+}

@@ -8,6 +8,11 @@ function arg(name: string) {
 }
 const command = process.argv[2] ?? 'help';
 async function main() {
+  if (command === 'mcp') {
+    const { runMcp } = await import('@saplings/mcp');
+    await runMcp(process.argv.slice(3));
+    return;
+  }
   if (command === 'quality') {
     const { runQualityCli } = await import('./quality.js');
     await runQualityCli(process.argv.slice(3));
@@ -69,7 +74,7 @@ async function main() {
     return;
   }
   console.log(
-    'Sapling CLI\n  catalog                         Print master feature/scanner catalog\n  scan --path . [--url URL --allow-host hostname] [--format sarif|json] [--reports FILE] [--dns-config FILE] [--threat-intel FILE] [--require-all]\n  quality [command]               Run full-stack quality checks\n  doctor                          Display production-readiness warnings',
+    'Sapling CLI\n  mcp [--http]                    Run the Saplings MCP server\n  catalog                         Print master feature/scanner catalog\n  scan --path . [--url URL --allow-host hostname] [--format sarif|json] [--reports FILE] [--dns-config FILE] [--threat-intel FILE] [--require-all]\n  quality [command]               Run full-stack quality checks\n  doctor                          Display production-readiness warnings',
   );
 }
 main().catch((error) => {
