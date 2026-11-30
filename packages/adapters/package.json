@@ -54,7 +54,19 @@
       "types": "./dist/database/drizzle.d.ts",
       "default": "./dist/database/drizzle.js"
     },
-    "./migrations/drizzle/*": "./migrations/drizzle/*"
+    "./migrations/drizzle/*": "./migrations/drizzle/*",
+    "./aws/eventbridge": {
+      "types": "./dist/aws/eventbridge.d.ts",
+      "default": "./dist/aws/eventbridge.js"
+    },
+    "./aws/kms": {
+      "types": "./dist/aws/kms.d.ts",
+      "default": "./dist/aws/kms.js"
+    },
+    "./aws/secrets": {
+      "types": "./dist/aws/secrets.d.ts",
+      "default": "./dist/aws/secrets.js"
+    }
   },
   "scripts": {
     "build": "tsc -p ."
