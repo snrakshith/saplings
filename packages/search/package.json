@@ -1,6 +1,6 @@
 {
   "name": "@saplings/search",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "description": "Reusable Saplings search toolkit",
   "type": "module",
   "sideEffects": false,
