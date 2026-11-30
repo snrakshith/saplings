@@ -342,3 +342,44 @@ test('CLI quality bundle tool invokes the existing engine on a disposable build'
     rmSync(directory, { recursive: true, force: true });
   }
 });
+
+test('authorized HTTP uses only the verified principal for snapshot selection', async () => {
+  const { createAuthorizedHttpApp, loadSnapshot } = await import('../packages/mcp/dist/index.js');
+  const selected = [];
+  const listener = createAuthorizedHttpApp({
+    authorize: async (token) =>
+      token === 'approved' ? { actorId: 'actor-a', tenantId: 'tenant-a' } : undefined,
+    snapshotFor: async (principal) => {
+      selected.push(principal);
+      return loadSnapshot();
+    },
+  }).listen(0, '127.0.0.1');
+  try {
+    if (!listener.listening) await new Promise((resolve) => listener.once('listening', resolve));
+    const url = 'http://127.0.0.1:' + listener.address().port + '/mcp';
+    const request = {
+      method: 'POST',
+      headers: {
+        'content-type': 'application/json',
+        accept: 'application/json, text/event-stream',
+        'x-tenant-id': 'tenant-b',
+      },
+      body: JSON.stringify(initialize),
+    };
+    const denied = await fetch(url, {
+      ...request,
+      headers: { ...request.headers, authorization: 'Bearer rejected' },
+    });
+    assert.equal(denied.status, 401);
+    assert.deepEqual(selected, []);
+    const accepted = await fetch(url, {
+      ...request,
+      headers: { ...request.headers, authorization: 'Bearer approved' },
+    });
+    assert.equal(accepted.status, 200);
+    assert.match(await accepted.text(), /saplings-mcp/);
+    assert.deepEqual(selected, [{ actorId: 'actor-a', tenantId: 'tenant-a' }]);
+  } finally {
+    await new Promise((resolve) => listener.close(resolve));
+  }
+});

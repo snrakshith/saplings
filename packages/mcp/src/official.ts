@@ -129,7 +129,7 @@ export function createOfficialHttpApp(token: string) {
   const expected = Buffer.from('Bearer ' + token);
   const app = createMcpExpressApp({ host: '127.0.0.1' });
   app.disable('x-powered-by');
-  const handler = toNodeHandler(createMcpHandler(createOfficialServer));
+  const handler = toNodeHandler(createMcpHandler(() => createOfficialServer()));
   app.all('/mcp', (req, res) => {
     if (req.headers.origin !== undefined) {
       res.sendStatus(403);

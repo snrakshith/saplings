@@ -30,7 +30,8 @@ export async function runMcp(args: string[] = [], options: McpOptions = {}) {
     process.once('SIGTERM', () => listener.close());
     return;
   }
-  if (args.length !== 1 || args[0] !== '--http') throw new Error('Usage: sapling mcp [--http | --http-sdk]');
+  if (args.length !== 1 || args[0] !== '--http')
+    throw new Error('Usage: sapling mcp [--http | --http-sdk]');
   if (Object.keys(options).length) throw new Error('Host extensions are stdio-only');
   const server = await serveHttp(createMcpServer(), {
     token: process.env.SAPLINGS_MCP_TOKEN ?? '',
