@@ -39,6 +39,7 @@
     "registry": "https://registry.npmjs.org/"
   },
   "devDependencies": {
+    "@modelcontextprotocol/client": "^2.4.0",
     "@types/express": "^5.0.0"
   }
 }

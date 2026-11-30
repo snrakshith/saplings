@@ -96,7 +96,11 @@ test('stdio supports split messages, parse errors and notifications without resp
 
 test('HTTP loopback requires credentials and rejects origins and unsupported methods', async () => {
   const token = 'fixture-token-abcdefghijklmnopqrstuvwxyz';
-  const server = await serveHttp(createMcpServer(), { token, port: 0 });
+  let runs = 0;
+  const server = await serveHttp(
+    createMcpServer(undefined, { runQualityChecks: async () => ++runs }),
+    { token, port: 0 },
+  );
   const url = 'http://127.0.0.1:' + server.address().port + '/mcp';
   const headers = {
     Authorization: 'Bearer ' + token,
@@ -116,6 +120,15 @@ test('HTTP loopback requires credentials and rejects origins and unsupported met
     const response = await post();
     assert.equal(response.status, 200);
     assert.equal((await response.json()).result.protocolVersion, '2025-11-25');
+    const dispatch = async (message) =>
+      (await fetch(url, { method: 'POST', headers, body: JSON.stringify(message) })).json();
+    const list = await dispatch(rpc(2, 'tools/list'));
+    assert.equal(
+      list.result.tools.some((tool) => tool.name === 'run_quality_checks'),
+      false,
+    );
+    assert.equal((await dispatch(call(3, 'run_quality_checks'))).error.code, -32602);
+    assert.equal(runs, 0);
   } finally {
     await new Promise((resolve) => server.close(resolve));
   }
@@ -398,7 +411,17 @@ test('declaration snapshots expose exact files without arbitrary filesystem acce
   assert.ok(metadata.declarationFiles.includes('dist/index.d.ts'));
   const args = { package: client.name, version: client.version, path: 'dist/index.d.ts' };
   const declaration = await session.dispatch(call(3, 'get_package_declaration', args));
-  assert.match(JSON.parse(declaration.result.content[0].text).content, /createClient/);
+  const root = JSON.parse(declaration.result.content[0].text);
+  assert.equal(
+    root.content,
+    readFileSync(new URL('../packages/client/dist/index.d.ts', import.meta.url), 'utf8'),
+  );
+  assert.match(root.content, /export \* from ['"]\.\/client\.js['"]/);
+  assert.ok(metadata.declarationFiles.includes('dist/client.d.ts'));
+  const module = await session.dispatch(
+    call(6, 'get_package_declaration', { ...args, path: 'dist/client.d.ts' }),
+  );
+  assert.match(JSON.parse(module.result.content[0].text).content, /function createClient\(/);
   const denied = await session.dispatch(
     call(4, 'get_package_declaration', { ...args, path: '../../package.json' }),
   );

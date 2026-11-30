@@ -7,7 +7,9 @@ import { createCatalog, loadSnapshot } from './catalog.js';
 import { createTools } from './tools.js';
 import { object, validateArguments } from './validation.js';
 import type { PackageSnapshot, Schema } from './types.js';
-import type { VerifiedMcpPrincipal } from './authorization.js';
+import type { AuthorizedHttpOptions } from './types.js';
+import { resourceDiscovery } from './discovery.js';
+import { serverInfo } from './server-info.js';
 
 function schemaFor(definition: Schema) {
   const required = definition.required as string[];
@@ -17,10 +19,12 @@ function schemaFor(definition: Schema) {
     const rule =
       field.type === 'integer'
         ? z.number().int().min(Number(field.minimum)).max(Number(field.maximum))
-        : z
-            .string()
-            .min(Number(field.minLength ?? 1))
-            .max(Number(field.maxLength ?? 4096));
+        : Array.isArray(field.enum)
+          ? z.enum(field.enum as [string, ...string[]])
+          : z
+              .string()
+              .min(Number(field.minLength ?? 1))
+              .max(Number(field.maxLength ?? 4096));
     fields[name] = required.includes(name) ? rule : rule.optional();
   }
   return z.strictObject(fields);
@@ -28,10 +32,7 @@ function schemaFor(definition: Schema) {
 
 export function createOfficialServer(snapshot: PackageSnapshot = loadSnapshot()) {
   const catalog = createCatalog(snapshot);
-  const server = new McpServer({
-    name: 'saplings-mcp',
-    version: catalog.get('@saplings/mcp').version,
-  });
+  const server = new McpServer(serverInfo);
   for (const tool of createTools(catalog)) {
     server.registerTool(
       tool.name,
@@ -148,12 +149,11 @@ export function createOfficialHttpApp(token: string) {
 }
 
 /** Gateway-facing reference adapter. The host must bind to loopback and terminate TLS upstream. */
-export function createAuthorizedHttpApp(options: {
-  authorize: (token: string) => Promise<VerifiedMcpPrincipal | undefined>;
-  snapshotFor: (principal: VerifiedMcpPrincipal) => Promise<PackageSnapshot>;
-}) {
+export function createAuthorizedHttpApp(options: AuthorizedHttpOptions) {
   const app = createMcpExpressApp({ host: '127.0.0.1' });
   app.disable('x-powered-by');
+  const discovery = options.discovery && resourceDiscovery(options.discovery);
+  if (discovery) app.get(discovery.path, (_req, res) => res.json(discovery.metadata));
   let active = 0;
   app.all('/mcp', async (req, res) => {
     res.setHeader('Cache-Control', 'no-store');
@@ -163,7 +163,7 @@ export function createAuthorizedHttpApp(options: {
     }
     const credential = req.headers.authorization?.match(/^Bearer ([^\s]+)$/i)?.[1];
     if (!credential || credential.length > 16384) {
-      res.setHeader('WWW-Authenticate', 'Bearer');
+      res.setHeader('WWW-Authenticate', discovery?.challenge ?? 'Bearer');
       res.sendStatus(401);
       return;
     }
@@ -175,7 +175,7 @@ export function createAuthorizedHttpApp(options: {
     try {
       const principal = await options.authorize(credential);
       if (!principal?.actorId || !principal.tenantId) {
-        res.setHeader('WWW-Authenticate', 'Bearer');
+        res.setHeader('WWW-Authenticate', discovery?.challenge ?? 'Bearer');
         res.sendStatus(401);
         return;
       }

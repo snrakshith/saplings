@@ -64,8 +64,19 @@ Trusted local hosts may supply organization template previews or explicit plugin
 
 ## Gateway authorization reference
 
-`createKingsmanAuthorizer` adapts Kingsman's access-token verifier with a required audience, `saplings:mcp` scope and explicit tenant allowlist. `createAuthorizedHttpApp` constructs a request-specific server from a host-selected snapshot using only the verified principal. Bind to loopback behind a reviewed Harbor/TLS deployment. OAuth discovery, gateway wiring, distributed quotas and production deployment evidence remain required.
+`createKingsmanAuthorizer` adapts Kingsman's access-token verifier with a required audience, `saplings:mcp` scope and explicit tenant allowlist. `createAuthorizedHttpApp` constructs a request-specific server from a host-selected snapshot using only the verified principal. Bind to loopback behind a reviewed Harbor/TLS deployment. To advertise a Kingsman issuer to OAuth clients, supply public HTTPS URLs:
+```ts
+const app = createAuthorizedHttpApp({
+  authorize: createKingsmanAuthorizer(identity, audience, allowedTenants),
+  snapshotFor: selectTenantSnapshot,
+  discovery: {
+    resourceUrl: 'https://gateway.example/mcp',
+    issuerUrl: 'https://identity.example/realms/developers',
+  },
+});
+```
+Route both `/mcp` and `/.well-known/oauth-protected-resource/mcp` through Harbor. The bearer challenge links to the RFC 9728 metadata document. Set the resource and issuer from trusted deployment configuration. The issuer handles authorization-server discovery and token issuance. Tenant snapshots may contain only packages visible to that tenant.
 
 ## Compatibility and limits
 
-Supports a bounded JSON-RPC implementation of the 2025-11-25 MCP handshake and 2025-06-18/2025-03-26 compatibility, with JSON-only Streamable HTTP and stdio. The default stdio and legacy HTTP paths use the compatibility implementation; independent client conformance, the 2026-07-28 stateless revision, live client integration, arbitrary package type introspection, broader quality suite coverage beyond opt-in bundle checks and source scanning, full SaaS/infra generators and untrusted plugin execution remain open. Review generated code before applying it. Package versions describe the source tree at build time rather than npm's live state.
+Supports a bounded JSON-RPC implementation of the 2025-11-25 MCP handshake and 2025-06-18/2025-03-26 compatibility, with JSON-only Streamable HTTP and stdio. The default stdio and legacy HTTP paths use the compatibility implementation; the official HTTP adapter is tested with the official TypeScript client using both legacy negotiation and pinned 2026-07-28. Broader client interoperability, live gateway validation, arbitrary package type introspection, broader quality suite coverage beyond opt-in bundle checks and source scanning, full SaaS/infra generators and untrusted plugin execution remain open. Review generated code before applying it. Package versions describe the source tree at build time rather than npm's live state.
