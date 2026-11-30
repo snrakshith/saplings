@@ -13,4 +13,8 @@ const csv = exportCsv([{ name: 'Ada', total: 42 }], [
 ]);
 ```
 
-CSV uses CRLF, quotes embedded delimiters, and defaults to 10,000 rows and 5 MiB of UTF-8 output. Formula-like strings receive an apostrophe prefix; this reduces spreadsheet injection risk but is not a universal spreadsheet security guarantee. Disable protection only for trusted data. Authorize and filter source rows before exporting. PDF, XLSX and template rendering are not implemented.
+CSV uses CRLF, quotes embedded delimiters, and defaults to 10,000 rows and 5 MiB of UTF-8 output. Formula-like strings receive an apostrophe prefix; this reduces spreadsheet injection risk but is not a universal spreadsheet security guarantee. Disable protection only for trusted data. Authorize and filter source rows before exporting. PDF and XLSX are not implemented.
+
+## HTML text templates
+
+`renderHtmlTemplate('<p>Hello {{name}}</p>', { name: 'Ada' })` interpolates bounded, HTML-escaped scalar values. Use only trusted templates and placeholders in HTML text nodes; never interpolate into scripts, styles, URLs or attributes. This is not a general HTML sanitizer or PDF renderer.

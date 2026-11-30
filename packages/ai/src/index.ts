@@ -65,10 +65,7 @@ export function createGenerationClient(options: GenerationOptions) {
     if (!Number.isSafeInteger(reserve)) throw new Error('Invalid budget reservation');
     const reservation = await options.budget.reserve(input.tenantId, reserve);
     const controller = new AbortController();
-    const timer = setTimeout(
-      () => controller.abort(new Error('Generation timed out')),
-      timeoutMs,
-    );
+    const timer = setTimeout(() => controller.abort(new Error('Generation timed out')), timeoutMs);
     const combined = signal ? AbortSignal.any([signal, controller.signal]) : controller.signal;
     try {
       combined.throwIfAborted();
@@ -105,3 +102,5 @@ export function createGenerationClient(options: GenerationOptions) {
     },
   };
 }
+
+export * from './openai.js';

@@ -150,6 +150,7 @@ export async function idempotent<T>(
 export class Lifecycle {
   private closing = false;
   private tasks = new Set<() => Promise<void>>();
+  private completion?: Promise<PromiseSettledResult<void>[]>;
   register(close: () => Promise<void>) {
     if (this.closing) throw new Error('Already closing');
     this.tasks.add(close);
@@ -158,9 +159,13 @@ export class Lifecycle {
   get ready() {
     return !this.closing;
   }
-  async close() {
+  close(): Promise<PromiseSettledResult<void>[]> {
+    if (this.completion) return this.completion;
     this.closing = true;
-    return Promise.allSettled([...this.tasks].map((fn) => fn()));
+    const tasks = [...this.tasks];
+    this.tasks.clear();
+    this.completion = Promise.allSettled(tasks.map((fn) => Promise.resolve().then(fn)));
+    return this.completion;
   }
 }
 export { RequestMetrics as Metrics } from '@saplings/observability';
