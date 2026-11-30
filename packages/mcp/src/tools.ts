@@ -89,6 +89,98 @@ export function createTools(catalog: Catalog): ToolDefinition[] {
       run: () => generators.pipeline(),
     },
     {
+      name: 'configure_auth',
+      description: 'Preview the actual Kingsman example realm and required integration guide.',
+      inputSchema: schema(),
+      run: () => ({
+        files: catalog.template('kingsman'),
+        guide: catalog.get('@saplings/kingsman').readme,
+        notes: [
+          'Development example only; replace sample values and configure durable identity providers.',
+        ],
+      }),
+    },
+    {
+      name: 'configure_gateway',
+      description: 'Preview the actual Harbor example gateway and integration guide.',
+      inputSchema: schema(),
+      run: () => ({
+        files: catalog.template('harbor'),
+        guide: catalog.get('@saplings/harbor').readme,
+        notes: ['Configure TLS, shared rate limits, upstream allowlists and verified identity.'],
+      }),
+    },
+    {
+      name: 'configure_billing',
+      description: 'Discover actual billing capability contracts and provider requirements.',
+      inputSchema: schema(),
+      run: () => ({
+        features: catalog.search('billing', 100),
+        guide: catalog.get('@saplings/sdk').readme,
+        notes: [
+          'Configure the application billing provider and test idempotency and webhook verification.',
+        ],
+      }),
+    },
+    {
+      name: 'generate_helm_chart',
+      description: 'Return the bundled Saplings quality runner Helm chart as an editable preview.',
+      inputSchema: schema(),
+      run: () => ({
+        files: catalog.template('helm'),
+        commands: [
+          'helm lint infra/helm/sapling-quality',
+          'helm template quality infra/helm/sapling-quality',
+        ],
+        notes: ['Replace placeholder image and environment values. Does not install or deploy the chart.'],
+      }),
+    },
+    {
+      name: 'generate_kubernetes',
+      description: 'Preview existing canonical Starter API and worker deployment manifests.',
+      inputSchema: schema(),
+      run: () => ({
+        files: catalog.template('kubernetes'),
+        notes: [
+          'Requires a real image, managed secrets, network policy, TLS, migrations and staging validation.',
+        ],
+      }),
+    },
+    {
+      name: 'generate_quality_config',
+      description: 'Preview the actual full-stack quality configuration and dry-run command.',
+      inputSchema: schema(),
+      run: () => ({
+        files: catalog.template('quality'),
+        commands: [
+          'sapling quality run --config examples/configs/fullstack-quality-profile.ts --profile pr --dry-run',
+        ],
+        notes: ['Review configured targets and engines before execution; the server does not execute them.'],
+      }),
+    },
+    {
+      name: 'analyze_project',
+      description: 'Inspect supplied package manifest text for known Saplings packages and missing core building blocks.',
+      inputSchema: schema({ manifest: text(24000) }, ['manifest']),
+      run: (args) => {
+        const manifest = object(JSON.parse(string(args, 'manifest', 24000)));
+        const deps = {
+          ...object(manifest.dependencies ?? {}),
+          ...object(manifest.devDependencies ?? {}),
+        };
+        const installed = catalog.list().filter((entry) => Object.hasOwn(deps, entry.name));
+        const recommended = ['sdk', 'security', 'observability', 'client', 'testing'];
+        return {
+          declared: installed.map((entry) => entry.name),
+          candidates: recommended
+            .map((name) => '@saplings/' + name)
+            .filter((name) => !Object.hasOwn(deps, name)),
+          verified: false,
+          notes: ['Manifest-only analysis; package absence is not necessarily a defect.'],
+        };
+      },
+    },
+    {
       name: 'check_compatibility',
       description: 'Compare supplied package versions against the bundled snapshot, not a live registry.',
       inputSchema: schema({ manifest: text(24000) }, ['manifest']),

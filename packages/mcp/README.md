@@ -13,7 +13,7 @@ Configure your MCP client to execute `sapling mcp` over stdio (after installing 
 
 ## Capabilities
 
-The server uses the real Saplings catalog and a build-time snapshot of published package manifests and README guides. Tool calls provide package discovery, capability search, examples, safe application/component/API/test/CI previews, compatibility comparison and readiness evidence guidance. Resource URIs `saplings://packages`, `saplings://package/%40saplings%2Fclient (example)` and `saplings://catalog` expose bundled reference data. Prompts guide SaaS architecture and security review. Examples are documentation, not certification.
+The server uses the real Saplings catalog and a build-time snapshot of published package manifests and README guides. Tool calls provide package discovery, capability search, examples, safe application/component/API/test/CI previews, compatibility comparison and readiness evidence guidance. Resource URIs `saplings://packages`, `saplings://package/%40saplings%2Fclient (example)` and `saplings://catalog` expose bundled reference data. Prompts guide SaaS architecture and security review. The build also embeds allowlisted Kingsman and Harbor example configuration, Helm quality runner, Kubernetes starter deployment and quality configuration files. The billing and project-analysis tools return reference contracts and evidence requirements. Examples are documentation, not certification.
 
 ## HTTP
 

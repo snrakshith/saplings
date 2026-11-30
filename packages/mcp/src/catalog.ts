@@ -31,6 +31,11 @@ export function createCatalog(snapshot: PackageSnapshot) {
       if (!feature) throw new Error('Unknown feature');
       return feature;
     },
+    template(name: string) {
+      if (!snapshot.templates || !Object.hasOwn(snapshot.templates, name))
+        throw new Error('Unknown template');
+      return snapshot.templates[name];
+    },
     scanners: () => securityScanners,
     summary: () => coverageSummary(),
   };

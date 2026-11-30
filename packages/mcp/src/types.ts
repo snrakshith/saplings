@@ -9,6 +9,7 @@ export interface PackageEntry {
 
 export interface PackageSnapshot {
   packages: PackageEntry[];
+  templates?: Record<string, GeneratedFile[]>;
 }
 
 export interface GeneratedFile {

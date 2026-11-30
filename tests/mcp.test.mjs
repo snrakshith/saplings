@@ -100,3 +100,16 @@ test('HTTP loopback requires credentials and rejects origins and unsupported met
     await new Promise((resolve) => server.close(resolve));
   }
 });
+
+test('reference generators return bundled files and no arbitrary path access', async () => {
+  const session = createMcpServer().createSession(true);
+  const helm = await session.dispatch(call(1, 'generate_helm_chart'));
+  const preview = JSON.parse(helm.result.content[0].text);
+  assert.ok(preview.files.some((file) => file.path.endsWith('/Chart.yaml')));
+  const invalid = await session.dispatch(call(2, 'configure_auth', { path: '/etc/passwd' }));
+  assert.equal(invalid.result.isError, true);
+  const result = await session.dispatch(
+    call(3, 'analyze_project', { manifest: '{"dependencies":{"@saplings/client":"0.3.0"}}' }),
+  );
+  assert.deepEqual(JSON.parse(result.result.content[0].text).declared, ['@saplings/client']);
+});
