@@ -35,7 +35,10 @@ export interface McpOptions {
   scanWorkspace?: () => Promise<unknown>;
 }
 
-export function createMcpServer(snapshot: PackageSnapshot = loadSnapshot(), options: McpOptions = {}) {
+export function createMcpServer(
+  snapshot: PackageSnapshot = loadSnapshot(),
+  options: McpOptions = {},
+) {
   const catalog = createCatalog(snapshot);
   const tools = createTools(catalog);
   if (options.scanWorkspace) {

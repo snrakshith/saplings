@@ -65,9 +65,17 @@ export async function applyPlanFile(path: string, destination: string) {
     const info = await handle.stat();
     if (!info.isFile() || info.size > maxBytes * 2) throw new Error('Invalid plan file size');
     const buffer = Buffer.alloc(maxBytes * 2 + 1);
-    const { bytesRead } = await handle.read(buffer, 0, buffer.length, 0);
-    if (bytesRead > maxBytes * 2) throw new Error('Plan file exceeds limit');
-    return await applyGenerationPlan(JSON.parse(buffer.subarray(0, bytesRead).toString('utf8')), destination);
+    let offset = 0;
+    while (offset < buffer.length) {
+      const { bytesRead } = await handle.read(buffer, offset, buffer.length - offset, offset);
+      if (bytesRead === 0) break;
+      offset += bytesRead;
+    }
+    if (offset > maxBytes * 2) throw new Error('Plan file exceeds limit');
+    return await applyGenerationPlan(
+      JSON.parse(buffer.subarray(0, offset).toString('utf8')),
+      destination,
+    );
   } finally {
     await handle.close();
   }

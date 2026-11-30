@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 import { promises as fs } from 'node:fs';
-import { resolve, parse } from 'node:path';
+import { resolve } from 'node:path';
 import { runScan, generateSarif } from '@saplings/security';
 import { coverageSummary, saasFeatures, securityScanners } from '@saplings/catalog';
 function arg(name: string) {
@@ -19,7 +19,7 @@ async function main() {
     }
     if (args[0] === '--scan-root' && args.length === 2) {
       const root = await fs.realpath(resolve(args[1]));
-      if (root === parse(root).root || !(await fs.stat(root)).isDirectory())
+      if (root === resolve(root, '..') || !(await fs.stat(root)).isDirectory())
         throw new Error('Choose a specific project directory');
       await fs.access(resolve(root, 'package.json'));
       await runMcp([], {
