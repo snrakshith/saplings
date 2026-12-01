@@ -59,6 +59,10 @@
         "deploy/egress-policy.example.yaml",
         "deploy/observability-rules.yaml",
         "deploy/grafana-dashboard.json",
+        "deploy/acceptance-browser.mjs",
+        "deploy/package.json",
+        "deploy/.gitignore",
+        "deploy/ACCEPTANCE.md",
         "README.md"
       ]
     }

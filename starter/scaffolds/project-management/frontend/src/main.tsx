@@ -25,6 +25,7 @@ function Workspace({ token, signOut }: { token?: string; signOut: () => void }) 
     intervalDays: number;
   }>();
   const [consent, setConsent] = useState(false);
+  const pendingMandate = useRef<{ fingerprint: string; key: string } | undefined>(undefined);
   const pendingProject = useRef<{ name: string; key: string } | undefined>(undefined);
   async function api(path: string, method = 'GET', body?: object, idempotencyKey?: string) {
     const response = await fetch('/api/' + path, {
@@ -37,6 +38,7 @@ function Workspace({ token, signOut }: { token?: string; signOut: () => void }) 
       },
       ...(body ? { body: JSON.stringify(body) } : {}),
     });
+    if (response.status === 401 && !token) signOut();
     if (!response.ok) throw new Error('Request failed (' + response.status + ')');
     return response.json();
   }
@@ -182,6 +184,9 @@ function Workspace({ token, signOut }: { token?: string; signOut: () => void }) 
                 disabled={busy || !consent}
                 onClick={() =>
                   void action(async () => {
+                    const fingerprint = JSON.stringify(terms);
+                    if (pendingMandate.current?.fingerprint !== fingerprint)
+                      pendingMandate.current = { fingerprint, key: crypto.randomUUID() };
                     const result = await api(
                       'billing/mandate/start',
                       'POST',
@@ -192,7 +197,7 @@ function Workspace({ token, signOut }: { token?: string; signOut: () => void }) 
                         intervalDays: terms.intervalDays,
                         consent,
                       },
-                      crypto.randomUUID(),
+                      pendingMandate.current.key,
                     );
                     window.location.assign(result.url);
                   })

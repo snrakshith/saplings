@@ -174,3 +174,7 @@ activation requires a matching consent receipt. Setup itself does not create a c
 The optional flow defaults to test credentials. Review customer terms, mandate revocation,
 regional compliance, webhook delivery, and sandbox evidence before approving live use.
 Ambiguous setup creation fails closed; review the provider before creating another attempt.
+
+Use deploy/ACCEPTANCE.md and the optional deploy acceptance-browser test for staging
+promotion. The script requires explicit disposable-staging confirmation and two separately
+authenticated browser states. No live environment is touched by generation or default CI.
