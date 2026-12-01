@@ -6,6 +6,14 @@ const rolePermissions: Readonly<Record<string, readonly string[]>> = {
   member: ['starter:jobs', 'storage:read', 'storage:write', 'storage:delete'],
   author: [
     'console:jobs:read',
+    'console:jobs:retry',
+    'console:inbox:read',
+    'console:inbox:write',
+    'capabilities:SAAS-075:list',
+    'capabilities:SAAS-075:read',
+    'capabilities:SAAS-075:send',
+    'governance:retention',
+    'governance:outbox',
     'console:outbox:read',
     'console:notifications:read',
     'console:subscriptions:read',
@@ -32,6 +40,8 @@ const rolePermissions: Readonly<Record<string, readonly string[]>> = {
   ],
   reviewer: [
     'console:jobs:read',
+    'console:inbox:read',
+    'capabilities:SAAS-075:list',
     'console:outbox:read',
     'console:notifications:read',
     'console:subscriptions:read',

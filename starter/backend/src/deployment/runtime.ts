@@ -4,7 +4,7 @@ import { createSapling, defineSaplingConfig, EnvelopeCrypto } from '@saplings/sd
 import { drizzle } from 'drizzle-orm/node-postgres';
 import { Pool } from 'pg';
 
-import { project, tenant } from '../config/sapling.js';
+import { project, setup, tenant } from '../config/sapling.js';
 import { durableRealm } from '../config/kingsman.js';
 import { durableLogin } from './login.js';
 import { registerStarterReports } from './reports.js';
@@ -73,6 +73,7 @@ export async function openDurableRuntime(settings: DurableSettings, telemetry?: 
         audit: { enabled: true },
         services: {
           worker: { maxPerTenant: 10 },
+          retentionPolicies: { [setup.governance.collection]: { days: setup.governance.days } },
           operations: { readiness: external.readiness },
           encryptionKey: external.encryptionKey,
         },

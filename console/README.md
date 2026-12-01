@@ -177,3 +177,13 @@ summaries, SARIF finding-level counts and release preflight results. Imported
 files never leave the browser, are size-limited and do not establish provenance
 or automatically close gates. Search Packages for "validation" to run sample
 JSON through the actual Saplings native validation package.
+
+### Operational recovery and inbox
+
+In **Operations**, connect an application operator to the intended environment.
+Runtime capabilities distinguish available and provider-configured features from
+repository catalog metadata. Authors can send a fixed test notification to their
+own inbox and mark it read, preview a configured retention policy without deleting
+records, reconcile outbox state without sending events, and retry a dead registered
+starter report. Reviewers have read-only inbox access. External sends and payment
+retries are not enabled by this interface.

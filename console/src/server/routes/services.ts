@@ -114,6 +114,8 @@ export function serviceRoutes(targets: ServiceTarget[] = []) {
   router.post(`${base}/miner`, (req, res) => forward(req, res, 'miner'));
   for (const section of [
     'health',
+    'capabilities',
+    'inbox',
     'billing',
     'governance',
     'jobs',
@@ -128,7 +130,7 @@ export function serviceRoutes(targets: ServiceTarget[] = []) {
       forward(req, res, 'operations/' + section),
     );
   }
-  for (const section of ['billing', 'governance']) {
+  for (const section of ['billing', 'governance', 'inbox', 'jobs', 'outbox', 'retention']) {
     router.post(base + '/operations/' + section, (req, res) =>
       forward(req, res, 'operations/' + section),
     );

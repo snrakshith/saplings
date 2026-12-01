@@ -10,7 +10,11 @@ import { starterScope } from '../starter/backend/src/services/runtime.ts';
 import { createConsoleApp } from '../console/src/server/app.ts';
 import { ConsoleStore } from '../console/src/server/store.ts';
 
-const sdk = createSapling({ app: { id: 'console-operations-test', environment: 'test' } });
+const sdk = createSapling({
+  app: { id: 'console-operations-test', environment: 'test' },
+  services: { retentionPolicies: { 'starter-reports': { days: 1 } } },
+});
+sdk.automation.register('starter.report', async () => {});
 const { login, credentials } = createLocalLogin(starterScope.tenantId);
 const auth = createServiceAuth(login, 'x'.repeat(32), false);
 const author = credentials.find((item) => item.label === 'author').token;
@@ -164,4 +168,98 @@ test('explicit environment target selection is allowlisted and verified by the a
   assert.equal((await get('development')).status, 200);
   assert.equal((await get('production')).status, 403);
   assert.equal((await get('unknown')).status, 404);
+});
+
+test('runtime capabilities report configured availability without exposing settings', async () => {
+  const response = await throughConsole('capabilities', reviewer);
+  assert.equal(response.status, 200);
+  const result = await response.json();
+  assert.ok(result.items.length > 0);
+  assert.ok(result.items.every((item) => typeof item.available === 'boolean'));
+  assert.equal((await throughConsole('capabilities', member)).status, 403);
+});
+
+test('inbox test delivery is self-only and read is recipient scoped', async () => {
+  const sent = await throughConsole('inbox', author, { action: 'test' });
+  assert.equal(sent.status, 200);
+  const { id } = await sent.json();
+  assert.ok(id);
+  const inbox = await (await throughConsole('inbox', author)).json();
+  assert.ok(inbox.items.some((item) => item.id === id && item.read === false));
+  const other = await (await throughConsole('inbox', reviewer)).json();
+  assert.ok(!other.items.some((item) => item.id === id));
+  assert.equal((await throughConsole('inbox', reviewer, { action: 'read', id })).status, 403);
+  assert.equal(
+    (await throughConsole('inbox', author, { action: 'test', to: 'reviewer' })).status,
+    400,
+  );
+  assert.equal((await throughConsole('inbox', author, { action: 'read', id })).status, 200);
+});
+
+test('retry permits only dead registered starter reports and denies replay of external work', async () => {
+  for (const [id, type] of [
+    ['report-retry', 'starter.report'],
+    ['payment-retry', 'billing.dunning'],
+  ]) {
+    await sdk.store.put(starterScope.tenantId, 'durable-jobs', {
+      id,
+      type,
+      status: 'dead',
+      attempts: 3,
+      maxAttempts: 3,
+      payload: {},
+    });
+  }
+  const input = { action: 'retry', id: 'report-retry' };
+  assert.equal((await throughConsole('jobs', reviewer, input)).status, 403);
+  assert.equal((await throughConsole('jobs', author, input)).status, 200);
+  assert.equal((await throughConsole('jobs', author, input)).status, 409);
+  assert.equal(
+    (await throughConsole('jobs', author, { action: 'retry', id: 'payment-retry' })).status,
+    403,
+  );
+  assert.equal(
+    (await sdk.store.get(starterScope.tenantId, 'durable-jobs', 'payment-retry')).status,
+    'dead',
+  );
+});
+
+test('retention preview never deletes and honors hold and scope', async () => {
+  const tenant = starterScope.tenantId;
+  await sdk.store.put(tenant, 'starter-reports', {
+    id: 'old-report',
+    createdAt: '2000-01-01T00:00:00.000Z',
+  });
+  const input = { collection: 'starter-reports' };
+  assert.equal((await throughConsole('retention', reviewer, input)).status, 403);
+  const response = await throughConsole('retention', author, input);
+  assert.equal(response.status, 200);
+  assert.equal((await response.json()).eligible, 1);
+  assert.ok(await sdk.store.get(tenant, 'starter-reports', 'old-report'));
+  assert.equal(
+    (await throughConsole('retention', author, { ...input, confirm: true })).status,
+    400,
+  );
+  assert.equal((await throughConsole('retention', author, { collection: 'audit' })).status, 403);
+  const held = await throughConsole('governance', author, { action: 'hold', reason: 'preview' });
+  const { revision } = await held.json();
+  assert.equal((await throughConsole('retention', author, input)).status, 409);
+  await throughConsole('governance', reviewer, { action: 'release', revision });
+});
+
+test('outbox reconciliation repairs metadata without dispatch and denies reviewers', async () => {
+  const tenant = starterScope.tenantId;
+  await sdk.store.put(tenant, 'outbox', { id: 'repair-event', status: 'pending' });
+  await sdk.store.put(tenant, 'durable-jobs', {
+    id: 'outbox:repair-event',
+    type: 'event.dispatch',
+    outboxId: 'repair-event',
+    status: 'completed',
+  });
+  const input = { action: 'reconcile' };
+  assert.equal((await throughConsole('outbox', reviewer, input)).status, 403);
+  const result = await throughConsole('outbox', author, input);
+  assert.equal(result.status, 200);
+  assert.equal((await result.json()).repaired, 1);
+  assert.equal((await sdk.store.get(tenant, 'outbox', 'repair-event')).status, 'delivered');
 });

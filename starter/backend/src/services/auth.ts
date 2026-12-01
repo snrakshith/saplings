@@ -109,6 +109,14 @@ export function createLocalLogin(tenantId: string) {
       label: 'author',
       permissions: [
         'console:jobs:read',
+        'console:jobs:retry',
+        'console:inbox:read',
+        'console:inbox:write',
+        'capabilities:SAAS-075:list',
+        'capabilities:SAAS-075:read',
+        'capabilities:SAAS-075:send',
+        'governance:retention',
+        'governance:outbox',
         'console:outbox:read',
         'console:notifications:read',
         'console:subscriptions:read',
@@ -134,6 +142,8 @@ export function createLocalLogin(tenantId: string) {
       label: 'reviewer',
       permissions: [
         'console:jobs:read',
+        'console:inbox:read',
+        'capabilities:SAAS-075:list',
         'console:outbox:read',
         'console:notifications:read',
         'console:subscriptions:read',

@@ -65,3 +65,13 @@ counts and preflight results without executing scans or transmitting artifacts.
 A native validation playground executes fixed sample schemas against user JSON.
 Automatic artifact collection, verified source provenance, quality trends and
 other frontend component examples remain open.
+
+## Operational closure increment
+
+The operations workspace now exposes live capability availability, a recipient-only
+in-app inbox with a fixed self-test notification and mark-read action, bounded
+outbox reconciliation, non-destructive retention preview, and retry for the
+registered, idempotent starter report job only. Retry eligibility is enforced
+inside the SDK tenant transaction; external payment, webhook, and notification
+jobs cannot be requeued via this console. Retention deletion, external notification
+sending, and arbitrary workflow execution remain intentionally unavailable.

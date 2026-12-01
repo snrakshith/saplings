@@ -81,6 +81,116 @@ export function operationRoutes(
     });
   }
 
+  router.get(prefix + '/capabilities', async (req, res) => {
+    await actor(req, 'console:health:read');
+    const service = await sdk();
+    res.json({
+      environment: scope.environment,
+      columns: ['id', 'name', 'status', 'available', 'providerConfigured'],
+      items: service.listCapabilities().map((feature) => ({
+        id: feature.id,
+        name: feature.name,
+        status: feature.status,
+        available: feature.available,
+        providerConfigured: feature.providerConfigured,
+      })),
+    });
+  });
+
+  router.get(prefix + '/inbox', async (req, res) => {
+    const ctx = await actor(req, 'console:inbox:read');
+    const after = req.query.before;
+    if (after !== undefined && (typeof after !== 'string' || !after || after.length > 512))
+      throw new RequestError('Invalid page cursor.');
+    const result = (await (await sdk()).invokeCapability(ctx, 'SAAS-075', 'list', {
+      limit: 50,
+      ...(after ? { after } : {}),
+    })) as { items: Row[]; next?: string };
+    res.json({
+      environment: scope.environment,
+      columns: ['id', 'body', 'read', 'createdAt'],
+      items: result.items.map((row) => ({
+        id: scalar(row.id),
+        body: scalar(row.body),
+        read: scalar(row.read),
+        createdAt: scalar(row.createdAt),
+      })),
+      next: result.next,
+    });
+  });
+
+  router.post(prefix + '/inbox', async (req, res) => {
+    const ctx = await actor(req, 'console:inbox:write');
+    const input = body(req);
+    const service = await sdk();
+    if (input.action === 'test' && Object.keys(input).length === 1) {
+      const row = (await service.invokeCapability(ctx, 'SAAS-075', 'send', {
+        to: ctx.actorId,
+        body: 'Saplings console test notification',
+      })) as Row;
+      res.json({ id: scalar(row.id), sent: true });
+    } else if (
+      input.action === 'read' &&
+      Object.keys(input).length === 2 &&
+      typeof input.id === 'string' &&
+      input.id.length > 0 &&
+      input.id.length <= 200
+    ) {
+      await service.invokeCapability(ctx, 'SAAS-075', 'read', { id: input.id });
+      res.json({ read: true });
+    } else {
+      throw new RequestError('Invalid inbox action.');
+    }
+  });
+
+  router.post(prefix + '/jobs', async (req, res) => {
+    const ctx = await actor(req, 'console:jobs:retry');
+    const input = body(req);
+    if (
+      Object.keys(input).length !== 2 ||
+      input.action !== 'retry' ||
+      typeof input.id !== 'string' ||
+      !input.id ||
+      input.id.length > 200
+    )
+      throw new RequestError('Invalid retry request.');
+    const service = await sdk();
+    const row = await service.automation.requeue(ctx, input.id, ['starter.report']);
+    res.json({ id: row.id, status: row.status });
+  });
+
+  router.post(prefix + '/outbox', async (req, res) => {
+    const ctx = await actor(req, 'governance:outbox');
+    const input = body(req);
+    if (
+      input.action !== 'reconcile' ||
+      Object.keys(input).some((key) => !['action', 'after'].includes(key)) ||
+      (input.after !== undefined &&
+        (typeof input.after !== 'string' || !input.after || input.after.length > 512))
+    )
+      throw new RequestError('Invalid reconciliation request.');
+    const result = await (await sdk()).governance.reconcileOutbox(ctx, input.after, 50);
+    res.json(result);
+  });
+
+  router.post(prefix + '/retention', async (req, res) => {
+    const ctx = await actor(req, 'governance:retention');
+    const input = body(req);
+    if (
+      Object.keys(input).some((key) => !['collection', 'after'].includes(key)) ||
+      typeof input.collection !== 'string' ||
+      (input.after !== undefined &&
+        (typeof input.after !== 'string' || !input.after || input.after.length > 512))
+    )
+      throw new RequestError('Invalid retention preview.');
+    const result = await (await sdk()).governance.sweep(ctx, input.collection, {
+      after: input.after,
+      limit: 50,
+      confirm: false,
+    });
+    res.json(result);
+  });
+
   router.get(prefix + '/health', async (req, res) => {
     await actor(req, 'console:health:read');
     const service = await sdk();

@@ -12,9 +12,12 @@ type Snapshot = {
   active?: boolean;
   revision?: number | null;
   limit?: number | null;
+  policies?: { collection: string; days: number }[];
 };
 const sections = [
   ['health', 'Service health'],
+  ['capabilities', 'Runtime capabilities'],
+  ['inbox', 'My notification inbox'],
   ['billing', 'Billing quota'],
   ['plans', 'Plans'],
   ['subscriptions', 'Subscriptions'],
@@ -34,6 +37,8 @@ export function Operations({ request }: { request: Request }) {
   const [quota, setQuota] = useState('');
   const [reason, setReason] = useState('');
   const [confirmRelease, setConfirmRelease] = useState(false);
+  const [operationResult, setOperationResult] = useState<Record<string, unknown>>();
+  const [collection, setCollection] = useState('');
   async function load(nextSection = section, cursor?: string) {
     setBusy(true);
     setError('');
@@ -50,15 +55,17 @@ export function Operations({ request }: { request: Request }) {
       setBusy(false);
     }
   }
-  async function mutate(input: unknown) {
+  async function mutate(input: unknown, endpoint = section, refresh = true) {
     setBusy(true);
     setError('');
     try {
-      await request('/operations/' + section, input);
+      const result = await request<Record<string, unknown>>('/operations/' + endpoint, input);
+      setOperationResult(result);
       setReason('');
       setQuota('');
       setConfirmRelease(false);
-      await load();
+      if (refresh) await load();
+      else setBusy(false);
     } catch (error) {
       setError(message(error));
       setBusy(false);
@@ -78,6 +85,8 @@ export function Operations({ request }: { request: Request }) {
           disabled={busy}
           onChange={(event) => {
             setSection(event.target.value);
+            setOperationResult(undefined);
+            setCollection('');
             setReason('');
             setQuota('');
             setConfirmRelease(false);
@@ -96,6 +105,11 @@ export function Operations({ request }: { request: Request }) {
       </Button>
       {busy && <p role="status">Loading application data…</p>}
       <FormError error={error} />
+      {operationResult && (
+        <pre role="status" style={{ whiteSpace: 'pre-wrap', overflowWrap: 'anywhere' }}>
+          {JSON.stringify(operationResult, null, 2)}
+        </pre>
+      )}
       {snapshot && (
         <>
           <p>
@@ -110,6 +124,7 @@ export function Operations({ request }: { request: Request }) {
                       {snapshot.columns.map((column) => (
                         <th key={column}>{column}</th>
                       ))}
+                      {(section === 'jobs' || section === 'inbox') && <th>Actions</th>}
                     </tr>
                   </thead>
                   <tbody>
@@ -118,6 +133,30 @@ export function Operations({ request }: { request: Request }) {
                         {snapshot.columns!.map((column) => (
                           <td key={column}>{String(row[column] ?? '—')}</td>
                         ))}
+                        {(section === 'jobs' || section === 'inbox') && (
+                          <td>
+                            {section === 'jobs' &&
+                              row.type === 'starter.report' &&
+                              row.status === 'dead' && (
+                                <Button
+                                  type="button"
+                                  disabled={busy}
+                                  onClick={() => void mutate({ action: 'retry', id: row.id })}
+                                >
+                                  Retry report
+                                </Button>
+                              )}
+                            {section === 'inbox' && row.read === false && (
+                              <Button
+                                type="button"
+                                disabled={busy}
+                                onClick={() => void mutate({ action: 'read', id: row.id })}
+                              >
+                                Mark read
+                              </Button>
+                            )}
+                          </td>
+                        )}
                       </tr>
                     ))}
                   </tbody>
@@ -138,6 +177,74 @@ export function Operations({ request }: { request: Request }) {
             <pre style={{ whiteSpace: 'pre-wrap', overflowWrap: 'anywhere' }}>
               {JSON.stringify(snapshot, null, 2)}
             </pre>
+          )}
+          {section === 'inbox' && (
+            <Button type="button" disabled={busy} onClick={() => void mutate({ action: 'test' })}>
+              Send test notification to myself
+            </Button>
+          )}
+          {section === 'outbox' && (
+            <>
+              <p>Reconcile one page of recorded job state without redispatching deliveries.</p>
+              <Button
+                type="button"
+                disabled={busy}
+                onClick={() =>
+                  void mutate(
+                    {
+                      action: 'reconcile',
+                      ...(typeof operationResult?.next === 'string'
+                        ? { after: operationResult.next }
+                        : {}),
+                    },
+                    'outbox',
+                    false,
+                  )
+                }
+              >
+                Reconcile outbox page
+              </Button>
+            </>
+          )}
+          {section === 'governance' && !snapshot.active && Boolean(snapshot.policies?.length) && (
+            <form
+              onSubmit={(event) => {
+                event.preventDefault();
+                void mutate(
+                  {
+                    collection,
+                    ...(typeof operationResult?.next === 'string'
+                      ? { after: operationResult.next }
+                      : {}),
+                  },
+                  'retention',
+                  false,
+                );
+              }}
+            >
+              <label className="field">
+                Retention collection
+                <select
+                  required
+                  value={collection}
+                  onChange={(event) => {
+                    setCollection(event.target.value);
+                    setOperationResult(undefined);
+                  }}
+                >
+                  <option value="">Choose a policy</option>
+                  {snapshot.policies?.map((policy) => (
+                    <option key={policy.collection} value={policy.collection}>
+                      {policy.collection} ({policy.days} days)
+                    </option>
+                  ))}
+                </select>
+              </label>
+              <Button type="submit" disabled={busy || !collection}>
+                Preview eligible records
+              </Button>
+              <p>No records are deleted by this preview.</p>
+            </form>
           )}
           {section === 'notifications' && (
             <p>
