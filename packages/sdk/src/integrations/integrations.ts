@@ -69,7 +69,7 @@ export class NotificationService {
     },
   ) {
     if (!this.provider) throw new SaplingError('NOT_CONFIGURED', 'Notification provider required');
-    const result = await this.provider.send({ tenantId: ctx.tenantId, ...input });
+    const result = await this.provider.send({ ...input, tenantId: ctx.tenantId });
     await this.audit.record(ctx, 'notification.sent', 'notifications', result.id, {
       channel: input.channel,
     });

@@ -67,7 +67,7 @@ test('verified delivery suppresses cross-tenant and nonconsenting recipients', a
     adapter: {
       async send(message) {
         sent.push(message);
-        return { id: 'accepted', status: 'sent' };
+        return { id: 'accepted', status: 'queued' };
       },
     },
     resolveContact: async () => contact,
