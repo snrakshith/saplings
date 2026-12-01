@@ -29,9 +29,11 @@
   {
     "id": "dynamodb",
     "category": "database",
-    "status": "planned",
-    "scope": "Optimistic transactional Store, size and transaction limits",
-    "liveVerified": false
+    "status": "implemented",
+    "scope": "Optimistic tenant Store with 99-write transaction bound; external writers prohibited, live tests pending",
+    "liveVerified": false,
+    "package": "@saplings/adapters",
+    "entry": "./database/dynamodb"
   },
   {
     "id": "opensearch",

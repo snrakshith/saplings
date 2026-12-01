@@ -186,3 +186,14 @@ application-owned database credentials and restrict direct writes; MongoDB does 
 append-only audit outside the adapter. Neither implementation retries application callbacks.
 Use the scoped transaction handle exclusively; cross-tenant operations fail. Large list scans fail
 at 10,000 records; prefer pages. Both require real integration, concurrent writer and failover tests.
+
+## DynamoDB
+
+The database/dynamodb path provides DynamoDbStore with strongly consistent reads and an optimistic
+tenant revision check in every transaction. It stages at most 99 record mutations plus the revision
+item and checks a bounded transaction byte budget. Create an encrypted table with string partition
+key pk and sort key sk; inject an AWS SDK v3 DynamoDBDocument aggregate client and a trusted readiness
+probe. All writes must go through this adapter; external writers would bypass revision validation.
+Use scoped IAM, backups/PITR, short callbacks and provider-specific reconciliation. Conflicts fail
+closed without automatic callback retries. This is not an RLS store, and the per-tenant revision
+can be a hot key. Validate DynamoDB limits, pagination, contention and actual costs before use.

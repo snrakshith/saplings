@@ -156,7 +156,11 @@
       "types": "./dist/database/mongodb.d.ts",
       "default": "./dist/database/mongodb.js"
     },
-    "./migrations/mysql/*": "./migrations/mysql/*"
+    "./migrations/mysql/*": "./migrations/mysql/*",
+    "./database/dynamodb": {
+      "types": "./dist/database/dynamodb.d.ts",
+      "default": "./dist/database/dynamodb.js"
+    }
   },
   "scripts": {
     "build": "tsc -p ."
