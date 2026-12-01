@@ -24,8 +24,8 @@
   },
   "dependencies": {
     "@saplings/quality-core": "workspace:*",
-    "playwright": "1.56.1",
-    "@axe-core/playwright": "^4.10.2",
+    "playwright": "1.65.1",
+    "@axe-core/playwright": "^4.14.1",
     "pixelmatch": "^7.1.0",
     "pngjs": "^7.0.0",
     "@saplings/quality-browser-runtime": "workspace:*"
