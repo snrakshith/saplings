@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { fileURLToPath } from 'node:url';
 import { test } from 'vitest';
 import { createCatalog } from '../packages/mcp/src/catalog.ts';
+import { infrastructureTools } from '../packages/mcp/src/tools/infrastructure/index.ts';
 import { scaffoldingTools } from '../packages/mcp/src/tools/scaffolding/index.ts';
 import { consoleScaffoldSnapshot } from '../scripts/console-scaffolds.mjs';
 import { adapterPlan } from '../console/src/web/catalog/adapter-plan.ts';
@@ -43,4 +44,18 @@ test('adapter plans cover the declared setup contract and reject raw values and 
       assert.throws(() => adapterPlan(setup, 'staging', {}));
     }
   }
+});
+
+test('infrastructure plans reuse the canonical MCP reference assets', async () => {
+  const snapshot = consoleScaffoldSnapshot(root);
+  const tools = infrastructureTools(createCatalog(snapshot));
+  assert.equal(tools.length, 5);
+  for (const tool of tools) {
+    const plan = await tool.run({});
+    assert.ok(plan.files.length);
+    assert.equal(new Set(plan.files.map((file) => file.path)).size, plan.files.length);
+  }
+  const aws = await tools.find((tool) => tool.name === 'generate_aws_infra').run({});
+  assert.deepEqual(aws.files, snapshot.templates.aws);
+  assert.ok(aws.commands.every((command) => !command.includes('apply')));
 });

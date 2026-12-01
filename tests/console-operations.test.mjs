@@ -22,6 +22,7 @@ const reviewer = credentials.find((item) => item.label === 'reviewer').token;
 const member = credentials.find((item) => item.label === 'member').token;
 const consoleToken = 'console-operations-token-123456789';
 let server, proxy, store, origin, proxyOrigin;
+let diagnosticCalls = 0;
 const prefix = '/api/services/operations/';
 const proxyPath =
   '/api/projects/' +
@@ -34,7 +35,14 @@ beforeAll(async () => {
   const app = express();
   app.use(
     express.json(),
-    operationRoutes(async () => sdk, auth, starterScope),
+    operationRoutes(async () => sdk, auth, starterScope, {
+      storage: async () => {
+        diagnosticCalls++;
+      },
+      mail: async () => {
+        throw Error('private provider error');
+      },
+    }),
     serviceErrors,
   );
   server = app.listen(0, '127.0.0.1');
@@ -338,4 +346,25 @@ test('report and retention evidence pages expose only fixed tenant projections',
     assert.equal(serialized.includes('private-'), false);
     assert.equal(serialized.includes('other-report'), false);
   }
+});
+
+test('provider diagnostics are authorized, coalesced, cached and redact provider errors', async () => {
+  assert.equal((await throughConsole('providers', member)).status, 403);
+  assert.equal(diagnosticCalls, 0);
+  const responses = await Promise.all([
+    throughConsole('providers', reviewer),
+    throughConsole('providers', author),
+  ]);
+  for (const response of responses) {
+    assert.equal(response.status, 200);
+    const result = await response.json();
+    assert.deepEqual(result.items, [
+      { name: 'storage', status: 'ok' },
+      { name: 'mail', status: 'degraded' },
+    ]);
+    assert.equal(JSON.stringify(result).includes('private provider error'), false);
+  }
+  assert.equal(diagnosticCalls, 1);
+  assert.equal((await throughConsole('providers', author)).status, 200);
+  assert.equal(diagnosticCalls, 1);
 });

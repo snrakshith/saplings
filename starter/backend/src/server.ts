@@ -75,7 +75,12 @@ async function main(telemetry: StarterTelemetry) {
     app.use(express.json({ limit: '1mb', inflate: false }));
     app.use(
       routes.router,
-      operationRoutes(sdk, routes.auth, { ...starterScope, environment: settings.environment }),
+      operationRoutes(
+        sdk,
+        routes.auth,
+        { ...starterScope, environment: settings.environment },
+        runtime.providers.diagnostics,
+      ),
       jobRoutes(runtime, routes.auth, telemetry),
       providerRoutes(runtime, routes.auth),
       workspaceProfileRoutes(runtime.store, sdk, routes.auth),

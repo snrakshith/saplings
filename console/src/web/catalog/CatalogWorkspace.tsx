@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Button } from '@saplings/murphi-ui';
 import catalog from 'virtual:saplings-console-catalog';
+import { InfrastructurePreview } from './InfrastructurePreview.js';
 import { AdapterSetup } from './AdapterSetup.js';
 import { QualityEvidence } from './QualityEvidence.js';
 import { ValidationPlayground } from './ValidationPlayground.js';
@@ -77,6 +78,7 @@ export function CatalogWorkspace() {
         ))}
       </nav>
       {group.id === 'scaffolds' && <ScaffoldPreview />}
+      {group.id === 'scaffolds' && <InfrastructurePreview />}
       {group.id === 'readiness' && <QualityEvidence />}
       {group.id === 'packages' && query.toLowerCase().includes('validation') && (
         <ValidationPlayground />

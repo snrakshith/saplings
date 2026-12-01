@@ -1,5 +1,6 @@
 import { readFileSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
+import { referenceTemplates } from './reference-templates.mjs';
 
 /** Public build inputs for the same MCP generators. No declarations or runtime configuration. */
 export function consoleScaffoldSnapshot(root) {
@@ -44,5 +45,5 @@ export function consoleScaffoldSnapshot(root) {
       ];
     }),
   );
-  return { packages, templates, scaffolds };
+  return { packages, templates: { ...templates, ...referenceTemplates(root) }, scaffolds };
 }

@@ -14,9 +14,12 @@ type Snapshot = {
   limit?: number | null;
   policies?: { collection: string; days: number }[];
   reportSubmissionAvailable?: boolean;
+  checkedAt?: string;
+  configured?: Record<string, boolean>;
 };
 const sections = [
   ['health', 'Service health'],
+  ['providers', 'Provider diagnostics'],
   ['capabilities', 'Runtime capabilities'],
   ['inbox', 'My notification inbox'],
   ['billing', 'Billing quota'],
@@ -127,6 +130,20 @@ export function Operations({ request }: { request: Request }) {
           <p>
             Target environment: <strong>{snapshot.environment ?? 'Not reported'}</strong>
           </p>
+          {section === 'providers' && (
+            <>
+              <p>Last probe: {snapshot.checkedAt ?? 'Not reported'}</p>
+              <p>Only configured host probes are checked; results are cached for 30 seconds.</p>
+              <ul>
+                {Object.entries(snapshot.configured ?? {}).map(([name, configured]) => (
+                  <li key={name}>
+                    {name}: {configured ? 'configured' : 'not configured'}
+                  </li>
+                ))}
+              </ul>
+              <p>A configured adapter does not establish live delivery or payment verification.</p>
+            </>
+          )}
           {snapshot.items && snapshot.columns ? (
             <>
               <div style={{ overflowX: 'auto' }}>

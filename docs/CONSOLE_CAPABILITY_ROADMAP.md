@@ -91,3 +91,14 @@ supported. New generated reports record createdAt for the existing retention
 policy; legacy records without createdAt are not silently backfilled. Retention
 deletion, external notification sending, shared console authentication, verified
 provider connectivity, AI execution and automated deployment remain open.
+
+## Infrastructure and provider diagnostic increment
+
+The console previews and exports the same AWS OpenTofu, Kubernetes, Helm,
+observability and CI pipeline plans as MCP. A shared reference-template loader
+removes drift between the two builds. Nothing provisions resources or executes
+commands. The application operations API exposes only registered S3 and SMTP
+diagnostics with separate configured indicators, bounded waits, coalesced
+requests and a short cache. It never exposes raw provider errors, endpoints,
+credentials or arbitrary network targets. Payment and notification delivery
+verification remain separate acceptance work.

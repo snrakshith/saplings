@@ -4,6 +4,7 @@ import type { ActorContext, SaplingSDK } from '@saplings/sdk';
 import { body, RequestError, type createServiceAuth } from './auth.js';
 import type { starterScope } from './runtime.js';
 import { setup } from '../config/sapling.js';
+import { providerDiagnostics } from './provider-diagnostics.js';
 
 type Scope = Omit<typeof starterScope, 'environment'> & { environment: string };
 type Row = Record<string, unknown>;
@@ -56,9 +57,11 @@ export function operationRoutes(
   sdk: () => Promise<SaplingSDK>,
   auth: ReturnType<typeof createServiceAuth>,
   scope: Scope,
+  checks?: Readonly<Record<string, () => Promise<void>>>,
 ): Router {
   const router = Router();
   const prefix = '/api/services/operations';
+  const diagnose = providerDiagnostics(checks);
   async function actor(req: Request, permission: string): Promise<ActorContext> {
     // Console operations are bearer-only and must address this exact application.
     if (!req.get('authorization')) throw new RequestError('Operator token required.', 401);
@@ -263,6 +266,23 @@ export function operationRoutes(
       confirm: false,
     });
     res.json(result);
+  });
+
+  router.get(prefix + '/providers', async (req, res) => {
+    await actor(req, 'console:health:read');
+    const service = await sdk();
+    const result = await diagnose();
+    res.json({
+      environment: scope.environment,
+      checkedAt: new Date(result.at).toISOString(),
+      configured: {
+        notifications: Boolean(service.config.providers?.notifications),
+        payments: Boolean(service.config.providers?.payments),
+        storage: Boolean(service.config.providers?.storage),
+      },
+      columns: ['name', 'status'],
+      items: result.items,
+    });
   });
 
   router.get(prefix + '/health', async (req, res) => {

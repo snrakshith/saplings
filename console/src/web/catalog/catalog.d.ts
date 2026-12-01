@@ -34,3 +34,12 @@ declare module 'virtual:saplings-console-scaffolds' {
   }[];
   export default plans;
 }
+
+declare module 'virtual:saplings-console-infrastructure' {
+  const plans: {
+    id: string;
+    description: string;
+    plan: { files: { path: string; content: string }[]; commands: string[]; notes: string[] };
+  }[];
+  export default plans;
+}

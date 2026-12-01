@@ -201,3 +201,10 @@ using an actor-scoped idempotency key, reviewing report results, deciding existi
 workflow approvals as a designated reviewer, reviewing approval history, and
 reading retention evidence. The target application checks permissions and scope;
 no arbitrary workflow or retention deletion is exposed.
+
+The Starter / MCP profiles section also previews canonical AWS OpenTofu,
+Kubernetes, Helm, observability and pipeline plans. Download the JSON plan for
+review; the console never executes its commands. Operations → Provider diagnostics
+shows application-owned S3/SMTP probes when available, including a probe
+timestamp and separate adapter configuration flags. These checks do not send
+messages or initiate payments, and do not imply live delivery verification.
