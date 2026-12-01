@@ -163,3 +163,13 @@ requests; MinIO server-side encryption must be configured. The host owns bucket 
 credentials and client shutdown. The observability/datadog adapter forwards only explicitly
 allowlisted log event names; use OpenTelemetry for metrics/traces and review buffering, costs,
 redaction and exporter availability. All require real provider integration validation.
+
+## SQLite
+
+The database/sqlite subpath exposes SQLiteStore, using Node's built-in node:sqlite module.
+It persists tenant-scoped JSON records, serializes transactions with BEGIN IMMEDIATE, rejects
+cross-tenant access through transaction handles and protects audit records with triggers.
+Use one store instance per process, a private local persistent filesystem, backup procedures
+and short transactions. Concurrent external writers may receive SQLITE_BUSY; never blindly
+retry callbacks with external effects. This is a single-host reference, not a multi-replica
+HA substitute for PostgreSQL RLS. Close the store at shutdown. No additional npm dependency.

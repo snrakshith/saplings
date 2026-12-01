@@ -241,3 +241,41 @@ test('AI adapters preserve usage, reject malformed responses and pass cancellati
     text: 'C', inputTokens: 2, outputTokens: 3,
   });
 });
+
+import { mkdtempSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { SQLiteStore } from '../packages/adapters/dist/database/sqlite.js';
+
+test('SQLite preserves transaction rollback, tenant scope, audit and restart durability', async () => {
+  const directory = mkdtempSync(join(tmpdir(), 'saplings-sqlite-'));
+  const path = join(directory, 'records.db');
+  let store = new SQLiteStore(path);
+  try {
+    await store.put('a', 'projects', { id: '1', name: 'Example' });
+    assert.equal(await store.get('b', 'projects', '1'), undefined);
+    await assert.rejects(store.transaction('a', async (tx) => {
+      await tx.put('a', 'projects', { id: '2' });
+      await tx.get('b', 'projects', '1');
+    }), /Cross-tenant/);
+    assert.equal(await store.get('a', 'projects', '2'), undefined);
+    await store.put('a', 'audit', { id: '1' });
+    await assert.rejects(store.put('a', 'audit', { id: '1', changed: true }));
+    await assert.rejects(store.delete('a', 'audit', '1'));
+    await Promise.all(Array.from({ length: 8 }, () => store.transaction('a', async (tx) => {
+      const row = await tx.get('a', 'counters', 'count');
+      await tx.put('a', 'counters', { id: 'count', count: (row?.count ?? 0) + 1 });
+    })));
+    assert.equal((await store.get('a', 'counters', 'count')).count, 8);
+    await store.close();
+    store = new SQLiteStore(path);
+    assert.deepEqual(await store.get('a', 'projects', '1'), { id: '1', name: 'Example' });
+    await store.put('a', 'projects', { id: '2' });
+    const first = await store.page('a', 'projects', 1);
+    assert.equal(first.next, '1');
+    assert.deepEqual((await store.page('a', 'projects', 1, first.next)).items, [{ id: '2' }]);
+  } finally {
+    await store.close();
+    rmSync(directory, { recursive: true, force: true });
+  }
+});

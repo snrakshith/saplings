@@ -142,6 +142,10 @@
     "./observability/datadog": {
       "types": "./dist/observability/datadog.d.ts",
       "default": "./dist/observability/datadog.js"
+    },
+    "./database/sqlite": {
+      "types": "./dist/database/sqlite.d.ts",
+      "default": "./dist/database/sqlite.js"
     }
   },
   "scripts": {
