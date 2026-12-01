@@ -145,3 +145,10 @@ collector/Prometheus/Grafana reference stack. The expressions assume standard OT
 metric and label translation; verify names/units in the actual collector, configure routing and
 thresholds, and exercise alerts before promotion. Restrict dashboard/collector access. The API
 and worker never include tenant IDs, secrets, tokens or request bodies in metric dimensions.
+
+The optional deploy/egress-policy.example.yaml restricts API/worker and edge egress.
+Replace documentation-only CIDRs with the approved database and HTTPS egress destinations,
+and validate actual DNS/collector labels and ports. Use a trusted egress proxy or FQDN-aware
+network policy for dynamic provider addresses; do not allow unrestricted outbound traffic.
+The optional AWS reference can attach a regional WAF to an existing ALB via project_alb_arn.
+Do not apply either reference without staging connectivity and load validation.
