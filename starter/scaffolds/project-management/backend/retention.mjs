@@ -1,4 +1,4 @@
-// Bounded, restart-safe sweep; never delete an unexpired session or flow.
+// Bounded, restart-safe sweep; recheck candidates inside the same tenant transaction.
 export async function cleanupBrowserState(store, tenantId, cursors = {}, now = Date.now()) {
   const next = {};
   for (const collection of ['project-browser-flows', 'project-browser-sessions']) {

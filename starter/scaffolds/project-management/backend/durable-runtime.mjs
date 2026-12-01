@@ -86,12 +86,13 @@ export async function openDurableProjectRuntime({
         payments: { enabled: false },
       }),
     );
+    const rateState = new StoreRateState(store);
     const server = createProjectApi({
       sdk,
       authenticate,
       planForTenant,
       inboxForActor: inbox.inboxForActor,
-      rateState: new StoreRateState(store),
+      rateState,
       requireIdempotencyKey: true,
       billing,
       browserSession: browser
@@ -108,8 +109,10 @@ export async function openDurableProjectRuntime({
     return {
       server,
       sdk,
-      cleanupBrowserState(cursors) {
-        return cleanupBrowserState(store, authorization.tenantId, cursors);
+      async cleanupBrowserState(cursors = {}) {
+        const browser = await cleanupBrowserState(store, authorization.tenantId, cursors.browser);
+        const rate = await rateState.pruneExpired(cursors.rate);
+        return { browser, rate };
       },
       async billingTick(cursors = {}, signal) {
         if (!billing) throw new Error('Recurring billing is disabled');

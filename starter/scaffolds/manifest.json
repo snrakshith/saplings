@@ -44,6 +44,7 @@
         "backend/server.mjs",
         "backend/production.mjs",
         "backend/retention.mjs",
+        "backend/retention.test.mjs",
         "backend/telemetry.mjs",
         "backend/Dockerfile",
         "backend/projects.mjs",
