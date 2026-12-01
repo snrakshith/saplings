@@ -17,7 +17,8 @@ export function scaffoldingTools(catalog: Catalog): ToolDefinition[] {
   return [
     {
       name: 'list_scaffolds',
-      description: 'Discover available starter profiles and their exact-version package requirements.',
+      description:
+        'Discover available starter profiles and their exact-version package requirements.',
       inputSchema: schema(),
       run: () => availableScaffolds(catalog),
     },

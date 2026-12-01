@@ -17,7 +17,10 @@ function Workspace({ token, signOut }: { token: string; signOut: () => void }) {
   async function api(path: string, method = 'GET', body?: object) {
     const response = await fetch('/api/' + path, {
       method,
-      headers: { Authorization: 'Bearer ' + token, ...(body ? { 'Content-Type': 'application/json' } : {}) },
+      headers: {
+        Authorization: 'Bearer ' + token,
+        ...(body ? { 'Content-Type': 'application/json' } : {}),
+      },
       ...(body ? { body: JSON.stringify(body) } : {}),
     });
     if (!response.ok) throw new Error('Request failed (' + response.status + ')');
@@ -35,44 +38,132 @@ function Workspace({ token, signOut }: { token: string; signOut: () => void }) {
     if (busy) return;
     setBusy(true);
     setError('');
-    try { await operation(); await refresh(); }
-    catch (e) { setError(e instanceof Error ? e.message : 'Request failed'); }
-    finally { setBusy(false); }
+    try {
+      await operation();
+      await refresh();
+    } catch (e) {
+      setError(e instanceof Error ? e.message : 'Request failed');
+    } finally {
+      setBusy(false);
+    }
   }
-  useEffect(() => { void refresh().catch(() => setError('Unable to authenticate or load workspace')); }, []);
+  useEffect(() => {
+    void refresh().catch(() => setError('Unable to authenticate or load workspace'));
+  }, []);
   const allowed = (permission: string) => session?.permissions.includes(permission);
-  const errors = validateForm(values, { name: (value) => value.trim() && value.trim().length <= 120 ? undefined : 'Enter 1–120 characters' });
-  return <main>
-    <h1>Project workspace</h1>
-    <button onClick={signOut}>Sign out</button>
-    <p>{session ? 'Tenant: ' + session.tenantId : 'Authenticating'}</p>
-    {error && <p role="alert">{error}</p>}
-    {allowed('projects:write') && <SchemaForm fields={[{ name: 'name', label: 'Project name' }]}
-      values={values} errors={errors} onChange={(_name, value) => setValues({ name: value })}
-      onSubmit={event => { event.preventDefault(); if (!errors.name) void action(async () => {
-        await api('projects', 'POST', { name: values.name.trim() }); setValues({ name: '' });
-      }); }}><button disabled={busy}>Create project</button></SchemaForm>}
-    <DataGrid caption="Projects" rows={projects} rowKey={row => row.id}
-      columns={[{ id: 'name', header: 'Name', render: row => row.name }]} />
-    <BarChart title="Visible projects" data={[{ label: 'Projects', value: projects.length }]} />
-    {allowed('billing:read') && <section><h2>Subscriptions</h2>
-      <p>Local trial only; no live payment processing.</p>
-      <ul>{billing?.subscriptions.map(item => <li key={item.id}>{item.status}</li>)}</ul>
-      {allowed('billing:write') && <button disabled={busy} onClick={() => void action(() => api('billing/trial', 'POST'))}>Start trial</button>}
-    </section>}
-    {allowed('audit:read') && <section><h2>Audit log</h2><ul>{audit.map(item => <li key={item.id}>{item.action}</li>)}</ul></section>}
-    <section><h2>Notifications</h2><ul>{inbox.map(item => <li key={item.id}>{item.body}</li>)}</ul>
-      {allowed('notifications:write') && <button disabled={busy} onClick={() => void action(() => api('notifications/test', 'POST'))}>Send test notification</button>}
-    </section>
-  </main>;
+  const errors = validateForm(values, {
+    name: (value) =>
+      value.trim() && value.trim().length <= 120 ? undefined : 'Enter 1–120 characters',
+  });
+  return (
+    <main>
+      <h1>Project workspace</h1>
+      <button onClick={signOut}>Sign out</button>
+      <p>{session ? 'Tenant: ' + session.tenantId : 'Authenticating'}</p>
+      {error && <p role="alert">{error}</p>}
+      {allowed('projects:write') && (
+        <SchemaForm
+          fields={[{ name: 'name', label: 'Project name' }]}
+          values={values}
+          errors={errors}
+          onChange={(_name, value) => setValues({ name: value })}
+          onSubmit={(event) => {
+            event.preventDefault();
+            if (!errors.name)
+              void action(async () => {
+                await api('projects', 'POST', { name: values.name.trim() });
+                setValues({ name: '' });
+              });
+          }}
+        >
+          <button disabled={busy}>Create project</button>
+        </SchemaForm>
+      )}
+      <DataGrid
+        caption="Projects"
+        rows={projects}
+        rowKey={(row) => row.id}
+        columns={[{ id: 'name', header: 'Name', render: (row) => row.name }]}
+      />
+      <BarChart title="Visible projects" data={[{ label: 'Projects', value: projects.length }]} />
+      {allowed('billing:read') && (
+        <section>
+          <h2>Subscriptions</h2>
+          <p>Local trial only; no live payment processing.</p>
+          <ul>
+            {billing?.subscriptions.map((item) => (
+              <li key={item.id}>{item.status}</li>
+            ))}
+          </ul>
+          {allowed('billing:write') && (
+            <button disabled={busy} onClick={() => void action(() => api('billing/trial', 'POST'))}>
+              Start trial
+            </button>
+          )}
+        </section>
+      )}
+      {allowed('audit:read') && (
+        <section>
+          <h2>Audit log</h2>
+          <ul>
+            {audit.map((item) => (
+              <li key={item.id}>{item.action}</li>
+            ))}
+          </ul>
+        </section>
+      )}
+      <section>
+        <h2>Notifications</h2>
+        <ul>
+          {inbox.map((item) => (
+            <li key={item.id}>{item.body}</li>
+          ))}
+        </ul>
+        {allowed('notifications:write') && (
+          <button
+            disabled={busy}
+            onClick={() => void action(() => api('notifications/test', 'POST'))}
+          >
+            Send test notification
+          </button>
+        )}
+      </section>
+    </main>
+  );
 }
 function App() {
   const [token, setToken] = useState('');
   const [draft, setDraft] = useState('');
-  return token ? <Workspace key={token} token={token} signOut={() => { setToken(''); setDraft(''); }} /> :
-    <form onSubmit={event => { event.preventDefault(); setToken(draft); setDraft(''); }}>
-      <h1>Development sign-in</h1><label>Access token <input type="password" autoComplete="off" value={draft}
-        onChange={event => setDraft(event.target.value)} required /></label><button>Sign in</button>
-    </form>;
+  return token ? (
+    <Workspace
+      key={token}
+      token={token}
+      signOut={() => {
+        setToken('');
+        setDraft('');
+      }}
+    />
+  ) : (
+    <form
+      onSubmit={(event) => {
+        event.preventDefault();
+        setToken(draft);
+        setDraft('');
+      }}
+    >
+      <h1>Development sign-in</h1>
+      <label>
+        Access token{' '}
+        <input
+          type="password"
+          autoComplete="off"
+          value={draft}
+          onChange={(event) => setDraft(event.target.value)}
+          required
+        />
+      </label>
+      <button>Sign in</button>
+    </form>
+  );
 }
 createRoot(document.getElementById('root')!).render(<App />);

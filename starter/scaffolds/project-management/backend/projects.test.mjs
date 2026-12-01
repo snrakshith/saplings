@@ -3,7 +3,9 @@ import assert from 'node:assert/strict';
 import { createSapling, defineSaplingConfig } from '@saplings/sdk';
 import { projectService } from './projects.mjs';
 test('tenant separation and role enforcement in the SDK fixture', async () => {
-  const sdk = createSapling(defineSaplingConfig({ app: { id: 'projects', environment: 'development' } }));
+  const sdk = createSapling(
+    defineSaplingConfig({ app: { id: 'projects', environment: 'development' } }),
+  );
   const service = projectService(sdk);
   const a = { tenantId: 'a', actorId: 'owner', permissions: ['projects:read', 'projects:write'] };
   const b = { tenantId: 'b', actorId: 'viewer', permissions: ['projects:read'] };

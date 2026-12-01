@@ -50,7 +50,8 @@ export function registerPrompts(server: McpServer) {
           content: {
             type: 'text',
             text:
-              'Discover existing capabilities, call list_scaffolds and create_application for a matching profile, and review release gates before applying.\n' + goal,
+              'Discover existing capabilities, call list_scaffolds and create_application for a matching profile, and review release gates before applying.\n' +
+              goal,
           },
         },
       ],
