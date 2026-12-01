@@ -15,7 +15,7 @@ export function registerPrompts(server: McpServer) {
           content: {
             type: 'text',
             text:
-              'Use list_packages, search_capabilities and exact-version contracts. Call scaffold_project_management, generate_form, generate_data_grid and generate_dashboard. Configure verified Kingsman identity, server-side RBAC, tenant storage, billing, audit and notifications. Generate Vitest and Playwright tests, AWS and quality previews. Review release blockers; never auto-apply. Goal: ' +
+              'Use list_packages, search_capabilities and exact-version contracts. Call list_scaffolds and create_application with profile project-management, then generate_form, generate_data_grid and generate_dashboard. Configure verified Kingsman identity, server-side RBAC, tenant storage, billing, audit and notifications. Generate Vitest and Playwright tests, AWS and quality previews. Review release blockers; never auto-apply. Goal: ' +
               goal,
           },
         },
@@ -50,7 +50,7 @@ export function registerPrompts(server: McpServer) {
           content: {
             type: 'text',
             text:
-              'Discover existing capabilities and review release gates before applying.\n' + goal,
+              'Discover existing capabilities, call list_scaffolds and create_application for a matching profile, and review release gates before applying.\n' + goal,
           },
         },
       ],

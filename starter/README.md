@@ -1,5 +1,7 @@
 # Saplings Starter
 
+For a new application, prefer MCP `list_scaffolds` and `create_application`. The [canonical scaffold library](scaffolds/README.md) supplies the generated source, while this durable Starter is the runnable integration reference and CI fixture for the shared SDK and providers. Do not fork its internal demo workflows as production business logic.
+
 Use these applications as the starting point for a Saplings project. The starter pairs a React and TypeScript frontend using Murphi UI and UI Core tokens with an Express API using the Saplings SDK. The developer console discovers the project in development.
 
 ## Run your first app

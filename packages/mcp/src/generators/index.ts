@@ -1,5 +1,6 @@
 import type { Catalog } from '../catalog.js';
 import type { GenerationPlan } from '../types.js';
+import { scaffoldFiles } from './scaffolds.js';
 
 const plan = (
   files: GenerationPlan['files'],
@@ -31,65 +32,14 @@ export function createGenerators(catalog: Catalog) {
         ...(react && { devDependencies: { vite: '^7.0.0', typescript: '^5.9.0' } }),
       };
       const base = [{ path: 'package.json', content: JSON.stringify(pkg, null, 2) + '\n' }];
-      if (react) {
-        return plan(
-          [
-            ...base,
-            {
-              path: 'index.html',
-              content:
-                '<!doctype html><html lang="en"><meta charset="utf-8"><title>App</title><div id="root"></div><script type="module" src="/src/main.tsx"></script></html>\n',
-            },
-            {
-              path: 'src/main.tsx',
-              content: `import React from 'react';
-import { createRoot } from 'react-dom/client';
-import { DataGrid } from '@saplings/data-grid';
-import { BarChart } from '@saplings/charts';
-const rows = [{ id: '1', name: 'Example' }];
-createRoot(document.getElementById('root')!).render(<main>
-  <h1>${name}</h1>
-  <DataGrid caption="Projects" rows={rows} rowKey={row => row.id}
-    columns={[{ id: 'name', header: 'Name', render: row => row.name }]} />
-  <BarChart title="Projects" data={[{ label: 'Active', value: rows.length }]} />
-</main>);
-`,
-            },
-          ],
-          ['npm install', 'npm run dev', 'npm run build'],
-          [
-            'Local UI starter with synthetic data; connect authenticated tenant-scoped APIs before release.',
-          ],
-        );
-      }
       return plan(
+        [...base, ...scaffoldFiles(catalog, react ? 'react' : 'node', name)],
+        react ? ['npm install', 'npm run dev', 'npm run build'] : ['npm install', 'npm test', 'npm start'],
         [
-          ...base,
-          {
-            path: 'server.mjs',
-            content: `import { createServer } from 'node:http';
-import { health } from './health.mjs';
-createServer((req, res) => {
-  if (req.method !== 'GET' || req.url !== '/health') {
-    res.writeHead(404).end();
-    return;
-  }
-  res.writeHead(200, { 'content-type': 'application/json' }).end(JSON.stringify(health()));
-}).listen(3000, '127.0.0.1');
-`,
-          },
-          { path: 'health.mjs', content: "export const health = () => ({ status: 'ok' });\n" },
-          {
-            path: 'health.test.mjs',
-            content: `import { test } from 'node:test';
-import assert from 'node:assert/strict';
-import { health } from './health.mjs';
-test('health', () => assert.deepEqual(health(), { status: 'ok' }));
-`,
-          },
+          react
+            ? 'Local UI starter with synthetic data; connect authenticated tenant-scoped APIs before release.'
+            : 'Local health-only service; use the SDK starter for authenticated business APIs.',
         ],
-        ['npm install', 'npm test', 'npm start'],
-        ['Local health-only service; use the SDK starter for authenticated business APIs.'],
       );
     },
     component(name: string, kind: string): GenerationPlan {

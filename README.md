@@ -4,7 +4,7 @@ Start with the [SDK quickstart](sites/quickstart.mdx), [SDK API signatures](pack
 
 The SDK's source is grouped by domain under `packages/sdk/src/`. Start at `index.ts` for SDK construction, then look in folders such as `billing/`, `data/`, `feature-flags/`, or `workflows/` for the implementation. Applications continue to import from `@saplings/sdk`.
 
-The [Saplings Starter](starter/README.md) provides a runnable React and Express foundation with the SDK wired in.
+Use [Saplings MCP](packages/mcp/README.md) to discover and create applications from [canonical scaffold profiles](starter/scaffolds/README.md). The [Saplings Starter](starter/README.md) is the runnable React and Express integration reference for SDK and provider capabilities.
 
 The [Saplings Developer Console](console/README.md) guides application and tenant onboarding, Kingsman identity setup, and Harbor route registration.
 

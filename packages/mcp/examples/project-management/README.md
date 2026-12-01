@@ -4,7 +4,7 @@ Use the official SDK client with the shipped CLI, or the authenticated loopback 
 
 1. Request prompt `project_management_saas` with your application goal.
 2. Call `list_packages`, `search_capabilities`, `get_package_contract` and `get_package_declaration`.
-3. Call `scaffold_project_management` with name `team-projects`. Review the preview and capability evidence.
+3. Call `list_scaffolds`, then `create_application` with name `team-projects` and profile `project-management`. Review the preview and capability evidence.
 4. Call `generate_form`, `generate_data_grid`, `generate_dashboard`, `configure_auth`, `configure_billing` and `configure_gateway`.
 5. Generate unit/E2E tests, quality configuration, pipeline and AWS/Helm/Kubernetes previews.
 6. Explicitly materialize reviewed files with the CLI. Never apply infrastructure or execute commands from a tool response automatically.

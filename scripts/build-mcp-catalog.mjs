@@ -51,7 +51,15 @@ for (const name of readdirSync('packages').sort()) {
     })(),
   });
 }
+const scaffoldManifest = JSON.parse(readFileSync('starter/scaffolds/manifest.json', 'utf8'));
+const scaffoldGroups = Object.fromEntries(
+  scaffoldManifest.profiles.map(({ id, files }) => [
+    'scaffold-' + id,
+    files.map((file) => 'starter/scaffolds/' + id + '/' + file),
+  ]),
+);
 const groups = {
+  ...scaffoldGroups,
   kingsman: ['examples/platform/RealmConfig-full.json'],
   harbor: ['examples/platform/GatewayConfig.json'],
   helm: [
@@ -85,4 +93,4 @@ const templates = Object.fromEntries(
     }),
   ]),
 );
-writeFileSync('packages/mcp/dist/catalog.json', JSON.stringify({ packages, templates }) + '\n');
+writeFileSync('packages/mcp/dist/catalog.json', JSON.stringify({ packages, templates, scaffolds: scaffoldManifest.profiles }) + '\n');

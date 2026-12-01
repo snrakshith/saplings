@@ -34,6 +34,7 @@ export function createCatalog(snapshot: PackageSnapshot) {
       if (!feature) throw new Error('Unknown feature');
       return feature;
     },
+    scaffolds: () => snapshot.scaffolds ?? [],
     template(name: string) {
       if (!snapshot.templates || !Object.hasOwn(snapshot.templates, name))
         throw new Error('Unknown template');

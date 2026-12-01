@@ -1,6 +1,6 @@
 # Saplings examples and reusable local configurations
 
-Use [Starter](../starter/README.md) as the executable full-stack reference, the owning [packages](../packages) for implementation and API contracts, and [Storybook](../sites/storybook) for interactive UI examples. This directory holds reusable reference configurations, not separate product implementations.
+Use [Starter](../starter/README.md) as the executable full-stack reference, the owning [packages](../packages) for implementation and API contracts, and [Storybook](../sites/storybook) for interactive UI examples. This directory holds reusable reference configurations, not separate product implementations. Start new applications with MCP `list_scaffolds` and `create_application`; source profiles live in [the canonical scaffold library](../starter/scaffolds/README.md).
 
 | Directory | Purpose | Owner and validation |
 | --- | --- | --- |

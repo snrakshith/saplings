@@ -9,9 +9,18 @@ export interface PackageEntry {
   declarationSnapshot?: { files: GeneratedFile[]; incomplete: boolean };
 }
 
+export interface ScaffoldProfile {
+  id: string;
+  description: string;
+  packages: string[];
+  sources: string[];
+  files: string[];
+}
+
 export interface PackageSnapshot {
   packages: PackageEntry[];
   templates?: Record<string, GeneratedFile[]>;
+  scaffolds?: ScaffoldProfile[];
 }
 
 export interface GeneratedFile {

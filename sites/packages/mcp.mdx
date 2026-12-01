@@ -33,6 +33,12 @@ Build the checkout first and replace the path. For clients with a different conf
 
 The server uses the real Saplings catalog and a build-time snapshot of published package manifests and README guides. Tool calls provide package discovery, capability search, examples, safe application/component/API/test/CI previews, compatibility comparison and readiness evidence guidance. Resource URIs `saplings://packages`, `saplings://package/%40saplings%2Fclient (example)` and `saplings://catalog` expose bundled reference data. Prompts guide SaaS architecture and security review. The build also embeds allowlisted Kingsman and Harbor example configuration, Helm quality runner, Kubernetes starter deployment, quality configuration and the shared local observability example. Use `generate_observability` to preview the canonical Compose stack, dashboards, rule and SLO guide without executing commands. The billing and project-analysis tools return reference contracts and evidence requirements. Examples are documentation, not certification.
 
+## MCP-first application creation
+
+Call `list_scaffolds` to discover available profiles and their exact-version Saplings package requirements. Call `create_application` with a validated app name and profile `react`, `node`, or `project-management`. The former `scaffold_project_management` tool is a compatibility alias for the same project-management plan. All application source comes from the canonical repository `starter/scaffolds` library, embedded at build time; generators compose manifests and evidence rather than maintain duplicate source strings. Scoped snapshots without the required assets and packages cannot generate that profile.
+
+The durable Starter is an integration reference and CI fixture, not a production app copied into every scaffold. Configuration examples and package API contracts are available through the existing MCP tools.
+
 ## Materialize a reviewed preview
 
 Save the generated plan JSON to a file, review every file and command, then explicitly run:
@@ -84,6 +90,6 @@ Both stdio and HTTP use the official MCP TypeScript SDK v2. The SDK owns framing
 
 ## Project management SaaS reference workflow
 
-Start with the `project_management_saas` prompt and `scaffold_project_management` tool. The preview contains a React dashboard connected to a Node API, SDK-backed project and trial operations, audit history, local in-app notifications, tenant and RBAC fixture tests, exact-version capability evidence and an integration checklist. Use `generate_form` alongside the grid and dashboard tools. Review and explicitly materialize the plan. The local API verifies host-supplied development credentials, not a production Kingsman login. Provider billing, durable storage and live AWS deployment are integration work, not automatic or production-ready.
+Start with the `project_management_saas` prompt and `create_application` with profile `project-management`. The preview contains a React dashboard connected to a Node API, SDK-backed project and trial operations, audit history, local in-app notifications, tenant and RBAC fixture tests, exact-version capability evidence and an integration checklist. Use `generate_form` alongside the grid and dashboard tools. Review and explicitly materialize the plan. The local API verifies host-supplied development credentials, not a production Kingsman login. Provider billing, durable storage and live AWS deployment are integration work, not automatic or production-ready.
 
 The domain folders under `src/tools/` separate discovery, scaffolding, frontend, backend, security, testing, infrastructure and quality. Resources, prompts, validation, authorization, telemetry and transports have independent modules. Tool telemetry emits names, durations and outcomes only through a trusted host callback. SDK client regression tests live under `packages/mcp/tests`.
