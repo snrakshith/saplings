@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import { SchemaForm, validateForm } from '@saplings/forms';
 import { DataGrid } from '@saplings/data-grid';
@@ -14,11 +14,13 @@ function Workspace({ token, signOut }: { token: string; signOut: () => void }) {
   const [billing, setBilling] = useState<{ subscriptions: { id: string; status: string }[] }>();
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
-  async function api(path: string, method = 'GET', body?: object) {
+  const pendingProject = useRef<{ name: string; key: string } | undefined>(undefined);
+  async function api(path: string, method = 'GET', body?: object, idempotencyKey?: string) {
     const response = await fetch('/api/' + path, {
       method,
       headers: {
         Authorization: 'Bearer ' + token,
+        ...(idempotencyKey ? { 'Idempotency-Key': idempotencyKey } : {}),
         ...(body ? { 'Content-Type': 'application/json' } : {}),
       },
       ...(body ? { body: JSON.stringify(body) } : {}),
@@ -71,7 +73,11 @@ function Workspace({ token, signOut }: { token: string; signOut: () => void }) {
             event.preventDefault();
             if (!errors.name)
               void action(async () => {
-                await api('projects', 'POST', { name: values.name.trim() });
+                const name = values.name.trim();
+                if (pendingProject.current?.name !== name)
+                  pendingProject.current = { name, key: crypto.randomUUID() };
+                await api('projects', 'POST', { name }, pendingProject.current.key);
+                pendingProject.current = undefined;
                 setValues({ name: '' });
               });
           }}

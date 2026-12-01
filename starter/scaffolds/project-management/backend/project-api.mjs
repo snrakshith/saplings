@@ -1,4 +1,5 @@
 import { createServer } from 'node:http';
+import { createHash, randomUUID } from 'node:crypto';
 import { projectService } from './projects.mjs';
 
 async function readJson(req) {
@@ -20,10 +21,36 @@ async function readJson(req) {
   }
 }
 
+// Bounded labels: never use the raw URL, IDs or query parameters in telemetry.
+export function projectRoute(req) {
+  const route = req.url;
+  if (/^\/api\/projects\/[a-f0-9-]{36}$/.test(route ?? '')) return '/api/projects/:id';
+  return [
+    '/health',
+    '/ready',
+    '/api/session',
+    '/api/projects',
+    '/api/audit',
+    '/api/billing',
+    '/api/billing/trial',
+    '/api/notifications',
+    '/api/notifications/test',
+  ].includes(route)
+    ? route
+    : undefined;
+}
+
 // All principal information comes from the supplied trusted verifier, not HTTP headers or bodies.
-export function createProjectApi({ sdk, authenticate, planForTenant, inboxForActor }) {
+export function createProjectApi({
+  sdk,
+  authenticate,
+  planForTenant,
+  inboxForActor,
+  rateState,
+  instrument,
+}) {
   const projects = projectService(sdk);
-  const server = createServer(async (req, res) => {
+  const handle = async (req, res) => {
     const reply = (status, body) => {
       res.writeHead(status, {
         'content-type': 'application/json',
@@ -41,6 +68,26 @@ export function createProjectApi({ sdk, authenticate, planForTenant, inboxForAct
       const token = req.headers.authorization?.match(/^Bearer ([^\s]+)$/i)?.[1];
       const actor = token && token.length <= 16384 ? await authenticate(token) : undefined;
       if (!actor?.tenantId || !actor.actorId) return reply(401, { error: 'Unauthorized' });
+      if (rateState) {
+        const key = (parts) => createHash('sha256').update(JSON.stringify(parts)).digest('hex');
+        let windows;
+        try {
+          windows = await Promise.all([
+            rateState.increment('project:actor:' + key([actor.tenantId, actor.actorId]), 60000),
+            rateState.increment('project:tenant:' + key([actor.tenantId]), 60000),
+          ]);
+        } catch {
+          return reply(503, { error: 'Rate policy unavailable' });
+        }
+        const blocked = windows.filter((window, i) => window.count > (i === 0 ? 120 : 1200));
+        if (blocked.length) {
+          res.setHeader(
+            'Retry-After',
+            Math.max(1, Math.ceil((Math.max(...blocked.map((w) => w.resetAt)) - Date.now()) / 1000)),
+          );
+          return reply(429, { error: 'Rate limit exceeded' });
+        }
+      }
       if (req.method === 'GET' && req.url === '/api/session')
         return reply(200, {
           tenantId: actor.tenantId,
@@ -58,7 +105,13 @@ export function createProjectApi({ sdk, authenticate, planForTenant, inboxForAct
           input.name.trim().length > 120
         )
           return reply(400, { error: 'Invalid project name' });
-        return reply(201, await projects.create(actor, input));
+        const key = req.headers['idempotency-key'];
+        if (
+          key !== undefined &&
+          (typeof key !== 'string' || !/^[A-Za-z0-9._:-]{1,128}$/.test(key))
+        )
+          return reply(400, { error: 'Invalid idempotency key' });
+        return reply(201, await projects.create(actor, input, key));
       }
       const projectId = req.url?.match(/^\/api\/projects\/([a-f0-9-]{36})$/)?.[1];
       if (req.method === 'GET' && projectId) {
@@ -119,6 +172,11 @@ export function createProjectApi({ sdk, authenticate, planForTenant, inboxForAct
           error: 'Request failed',
         });
     }
+  };
+  const server = createServer((req, res) => {
+    res.setHeader('X-Request-ID', randomUUID());
+    if (instrument) instrument(req, res, () => void handle(req, res));
+    else void handle(req, res);
   });
   server.requestTimeout = 15000;
   server.headersTimeout = 5000;

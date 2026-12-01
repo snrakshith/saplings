@@ -5,11 +5,11 @@ export function projectService(sdk) {
       await sdk.authorize(actor, 'projects:read');
       return sdk.projects.list(actor, { limit: 100 });
     },
-    async create(actor, input) {
+    async create(actor, input, idempotencyKey) {
       await sdk.authorize(actor, 'projects:write');
       const name = typeof input?.name === 'string' ? input.name.trim() : '';
       if (!name || name.length > 120) throw new Error('Invalid project name');
-      return sdk.projects.create(actor, { name });
+      return sdk.projects.create(actor, { name }, idempotencyKey);
     },
     async read(actor, id) {
       await sdk.authorize(actor, 'projects:read');

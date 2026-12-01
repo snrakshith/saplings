@@ -1,9 +1,10 @@
 import pg from 'pg';
 import { drizzle } from 'drizzle-orm/node-postgres';
 import { DrizzleStore } from '@saplings/adapters/database/drizzle';
-import { createSapling, defineSaplingConfig } from '@saplings/sdk';
+import { createSapling, defineSaplingConfig, StoreRateState } from '@saplings/sdk';
 import { createProjectAuthorizer } from './authorization.mjs';
-import { createProjectApi } from './project-api.mjs';
+import { createProjectApi, projectRoute } from './project-api.mjs';
+import { createHttpInstrumentation, createObservability } from '@saplings/observability';
 import { createProjectInbox } from './inbox.mjs';
 
 // Host-owned integration factory, not a deploy command. Apply adapter migrations separately
@@ -63,6 +64,12 @@ export async function openDurableProjectRuntime({
       authenticate,
       planForTenant,
       inboxForActor: inbox.inboxForActor,
+      rateState: new StoreRateState(store),
+      instrument: createHttpInstrumentation({
+        telemetry: createObservability({ serviceName: 'project-api' }),
+        route: projectRoute,
+        excludeRoutes: ['/health', '/ready'],
+      }),
     });
     let closing;
     return {

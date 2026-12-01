@@ -1,7 +1,8 @@
 import { createHash, timingSafeEqual } from 'node:crypto';
 import { once } from 'node:events';
-import { createSapling, defineSaplingConfig, InMemoryStore } from '@saplings/sdk';
-import { createProjectApi } from './project-api.mjs';
+import { createSapling, defineSaplingConfig, InMemoryStore, StoreRateState } from '@saplings/sdk';
+import { createProjectApi, projectRoute } from './project-api.mjs';
+import { createHttpInstrumentation, createObservability } from '@saplings/observability';
 import { createProjectInbox } from './inbox.mjs';
 
 if (process.env.NODE_ENV === 'production') throw new Error('Development fixture only');
@@ -59,6 +60,12 @@ const server = createProjectApi({
     credentials.find(([expected]) => timingSafeEqual(expected, digest(token)))?.[1],
   planForTenant: async (tenantId) => (tenantId === owner.tenantId ? plan.id : undefined),
   inboxForActor: inbox.inboxForActor,
+  rateState: new StoreRateState(store),
+  instrument: createHttpInstrumentation({
+    telemetry: createObservability({ serviceName: 'project-api' }),
+    route: projectRoute,
+    excludeRoutes: ['/health', '/ready'],
+  }),
 });
 const port = Number(process.env.PROJECT_DEMO_PORT ?? '3000');
 if (!Number.isInteger(port) || port < 0 || port > 65535)

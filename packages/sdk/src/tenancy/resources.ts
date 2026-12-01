@@ -4,6 +4,7 @@ import type { ActorContext, Store, JsonRecord, ResourceRecord } from '../types.j
 import { SaplingError } from '../types.js';
 import { AuditService } from '../audit/audit.js';
 import { AccessService } from '../identity/access.js';
+import { transactionalHttpOperation } from '../runtime/transactional-processing.js';
 export class ResourceService {
   constructor(
     public collection: string,
@@ -11,12 +12,16 @@ export class ResourceService {
     private access: AccessService,
     private audit: AuditService,
   ) {}
-  async create(ctx: ActorContext, data: JsonRecord): Promise<ResourceRecord> {
+  async create(
+    ctx: ActorContext,
+    data: JsonRecord,
+    idempotencyKey?: string,
+  ): Promise<ResourceRecord> {
     data = object(data);
     for (const field of ['id', 'tenantId', 'createdAt', 'updatedAt'])
       if (Object.hasOwn(data, field))
         throw new SaplingError('FORBIDDEN', `Immutable resource field: ${field}`, 403);
-    return atomic(this.store, ctx.tenantId, async (tx) => {
+    const write = async (tx: Store) => {
       await requireActiveTenant(tx, ctx.tenantId);
       await this.access.requireService(ctx, `${this.collection}:write`, data, tx);
       const at = new Date().toISOString();
@@ -31,7 +36,17 @@ export class ResourceService {
         tx,
       );
       return record;
-    });
+    };
+    if (idempotencyKey === undefined) return atomic(this.store, ctx.tenantId, write);
+    // Reauthorize before replay, and atomically store the resource, audit and response.
+    await this.access.requireService(ctx, `${this.collection}:write`, data);
+    const result = await transactionalHttpOperation(
+      this.store,
+      ctx,
+      { operation: `${this.collection}:create`, key: idempotencyKey, method: 'POST', input: data },
+      async (tx) => ({ status: 201, body: await write(tx) }),
+    );
+    return result.body as ResourceRecord;
   }
   async get(ctx: ActorContext, id: string): Promise<ResourceRecord | undefined> {
     const row = await this.store.get<ResourceRecord>(ctx.tenantId, this.collection, id);

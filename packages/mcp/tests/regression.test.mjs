@@ -591,12 +591,13 @@ test('generated project API executes tenant-scoped SDK operations over HTTP', as
     });
     await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve));
     const url = 'http://127.0.0.1:' + server.address().port;
-    const request = (path, token, method = 'GET', body) =>
+    const request = (path, token, method = 'GET', body, key) =>
       fetch(url + path, {
         method,
         headers: {
           authorization: 'Bearer ' + token,
           'x-tenant-id': 'a',
+          ...(key ? { 'idempotency-key': key } : {}),
           ...(body ? { 'content-type': 'application/json' } : {}),
         },
         ...(body ? { body: JSON.stringify(body) } : {}),
@@ -610,9 +611,17 @@ test('generated project API executes tenant-scoped SDK operations over HTTP', as
       (await request('/api/projects', 'owner', 'POST', { name: 'Invalid', tenantId: 'b' })).status,
       400,
     );
-    const created = await request('/api/projects', 'owner', 'POST', { name: 'Project A' });
+    const created = await request('/api/projects', 'owner', 'POST', { name: 'Project A' }, 'one');
     assert.equal(created.status, 201);
     const project = await created.json();
+    const replay = await request('/api/projects', 'owner', 'POST', { name: 'Project A' }, 'one');
+    assert.equal(replay.status, 201);
+    assert.deepEqual(await replay.json(), project);
+    assert.equal(
+      (await request('/api/projects', 'owner', 'POST', { name: 'Changed' }, 'one')).status,
+      409,
+    );
+    assert.equal((await (await request('/api/projects', 'owner')).json()).length, 1);
     assert.deepEqual(await (await request('/api/projects', 'viewer')).json(), []);
     assert.equal((await request('/api/projects/' + project.id, 'viewer')).status, 404);
     assert.equal((await request('/api/audit', 'viewer')).status, 403);

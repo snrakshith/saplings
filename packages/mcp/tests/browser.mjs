@@ -41,7 +41,7 @@ try {
   await applyGenerationPlan(JSON.parse(result.content[0].text), target);
   const backend = join(target, 'backend');
   const frontend = join(target, 'frontend');
-  linkPackages(backend, ['sdk']);
+  linkPackages(backend, ['sdk', 'observability']);
   linkPackages(
     frontend,
     ['forms', 'data-grid', 'charts', 'client'],
