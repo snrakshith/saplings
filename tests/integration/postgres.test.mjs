@@ -5,6 +5,10 @@ import { drizzle } from 'drizzle-orm/node-postgres';
 import { DrizzleStore } from '../../packages/adapters/dist/database/drizzle.js';
 import { createSapling } from '../../packages/sdk/dist/index.js';
 import { randomUUID } from 'node:crypto';
+import { mkdtempSync, realpathSync, rmSync, symlinkSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { fileURLToPath, pathToFileURL } from 'node:url';
 test('live PostgreSQL: non-owner RLS, scoped transactions, immutable audit, atomic quotas', async () => {
   if (!process.env.TEST_DATABASE_URL) throw Error('TEST_DATABASE_URL required; use disposable DB');
   const pool = new pg.Pool({ connectionString: process.env.TEST_DATABASE_URL });
@@ -348,7 +352,12 @@ test('live PostgreSQL: resource pages preserve tenant scope, filtering and chron
   }
 });
 
-import { openDurableProjectRuntime } from '../../starter/scaffolds/project-management/backend/durable-runtime.mjs';
+import {
+  applyGenerationPlan,
+  createCatalog,
+  loadSnapshot,
+} from '../../packages/mcp/dist/index.js';
+import { projectManagementPlan } from '../../packages/mcp/dist/generators/project-management.js';
 
 test('live PostgreSQL: generated project runtime persists data across restarts and rejects other tenants', async () => {
   const databaseUrl = process.env.TEST_DATABASE_URL;
@@ -363,10 +372,10 @@ test('live PostgreSQL: generated project runtime persists data across restarts a
       identity: {
         async verifyAccessToken(token, { audiences }) {
           assert.deepEqual(audiences, ['projects-api']);
-          if (token !== 'owner' && token !== 'other') throw Error('Invalid token');
+          if (!['owner', 'viewer', 'other'].includes(token)) throw Error('Invalid token');
           return {
-            sub: 'user',
-            tenantId: token === 'owner' ? tenantId : other,
+            sub: token,
+            tenantId: token === 'other' ? other : tenantId,
             client_id: 'projects-web',
             sid: 'test-session',
             scope: 'projects:access',
@@ -377,13 +386,17 @@ test('live PostgreSQL: generated project runtime persists data across restarts a
       audience: 'projects-api',
       clientId: 'projects-web',
       requiredScope: 'projects:access',
-      resolvePermissions: async () => ['projects:read', 'projects:write'],
+      resolvePermissions: async ({ actorId }) =>
+        actorId === 'viewer' ? ['projects:read'] : ['projects:read', 'projects:write'],
     },
     planForTenant: async () => undefined,
     inboxForActor: async () => [],
     notifications: { send: async () => ({ id: randomUUID(), status: 'sent' }) },
   };
+  const root = fileURLToPath(new URL('../../', import.meta.url));
+  const directory = realpathSync(mkdtempSync(join(tmpdir(), 'saplings-durable-scaffold-')));
   let runtime;
+  let openDurableProjectRuntime;
   async function open() {
     runtime = await openDurableProjectRuntime(options);
     await new Promise((resolve) => runtime.server.listen(0, '127.0.0.1', resolve));
@@ -391,7 +404,17 @@ test('live PostgreSQL: generated project runtime persists data across restarts a
   }
   const headers = { authorization: 'Bearer owner', 'content-type': 'application/json' };
   try {
+    const target = join(directory, 'app');
+    const plan = projectManagementPlan(createCatalog(loadSnapshot()), 'durable-generated-app');
+    await applyGenerationPlan(plan, target);
+    symlinkSync(join(root, 'node_modules'), join(target, 'node_modules'), 'junction');
+    ({ openDurableProjectRuntime } = await import(
+      pathToFileURL(join(target, 'backend/durable-runtime.mjs')).href
+    ));
     let origin = await open();
+    const ready = await fetch(origin + '/ready');
+    assert.equal(ready.status, 200);
+    assert.deepEqual(await ready.json(), { status: 'ready' });
     const created = await fetch(origin + '/api/projects', {
       method: 'POST',
       headers,
@@ -399,17 +422,36 @@ test('live PostgreSQL: generated project runtime persists data across restarts a
     });
     assert.equal(created.status, 201);
     const project = await created.json();
-    await runtime.close();
+    await Promise.all([runtime.close(), runtime.close()]);
     runtime = undefined;
     origin = await open();
     const result = await fetch(origin + '/api/projects/' + project.id, { headers });
     assert.equal(result.status, 200);
     assert.equal((await result.json()).name, 'Durable generated project');
+    const viewer = { authorization: 'Bearer viewer', 'content-type': 'application/json' };
+    assert.equal(
+      (await fetch(origin + '/api/projects/' + project.id, { headers: viewer })).status,
+      200,
+    );
+    assert.equal(
+      (
+        await fetch(origin + '/api/projects', {
+          method: 'POST',
+          headers: viewer,
+          body: JSON.stringify({ name: 'Denied' }),
+        })
+      ).status,
+      403,
+    );
     const denied = await fetch(origin + '/api/projects/' + project.id, {
       headers: { authorization: 'Bearer other', 'x-tenant-id': tenantId },
     });
     assert.equal(denied.status, 401);
   } finally {
-    await runtime?.close();
+    try {
+      await runtime?.close();
+    } finally {
+      rmSync(directory, { recursive: true, force: true });
+    }
   }
 });

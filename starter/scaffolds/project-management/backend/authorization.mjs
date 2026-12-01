@@ -38,6 +38,7 @@ export function createProjectAuthorizer({
         claims.client_id !== clientId ||
         typeof claims.sub !== 'string' ||
         !claims.sub ||
+        typeof claims.sid !== 'string' ||
         !claims.sid ||
         typeof claims.scope !== 'string' ||
         !claims.scope.split(/\s+/).includes(requiredScope)

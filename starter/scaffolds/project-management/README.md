@@ -8,7 +8,7 @@ storage, cannot run in production, and does not collect payments.
 ## Workflow
 
 1. Review docs/capability-evidence.json and exact-version declarations.
-2. Replace the local fixture authenticator with Kingsman verified authentication and a durable SDK store.
+2. Wire the supplied Kingsman authorizer and PostgreSQL runtime factory to your host configuration.
 3. Extend the existing project routes with domain-specific resource policies and idempotent writes.
 4. Integrate billing plans, entitlements, provider subscription lifecycle and verified idempotent webhooks.
 5. Connect the frontend form, grid and dashboard to authenticated endpoints. Keep tokens out of logs.
@@ -32,4 +32,4 @@ Verify npm versions exist before installing. No generated command executes autom
 
 The generated `backend/durable-runtime.mjs` composes the existing DrizzleStore and Kingsman verifier with the same HTTP routes. It is a host-wired factory, not a production launch script. Apply the adapter SQL migrations using a separate owner role; provision a non-owner, non-BYPASSRLS runtime role and enable TLS on the database connection. The factory checks runtime role and forced RLS via `store.health()` before exposing a server. It has no fallback to memory. Supply a configured Kingsman identity, explicit realm/tenant, audience, client ID and dedicated access scope, plus a trusted current membership lookup returning only the supported application permissions. Missing, revoked, wrongly scoped or unauthorized credentials fail closed. For multiple realms, route through a trusted host configuration rather than accepting tenant headers.
 
-The factory also requires tenant-bound plan and inbox callbacks and a real notification adapter. Live payment processing and object storage are disabled. Before binding the HTTP server, configure trusted TLS ingress, rate limits, security headers, request limits, monitoring, retention, durable provider operations and deployment evidence. Close the runtime on shutdown. Never use the development fixture for production.
+The factory also requires tenant-bound plan and inbox callbacks and a real notification adapter. Live payment processing and object storage are disabled. Before binding the HTTP server, configure trusted TLS ingress, rate limits, security headers, request limits, monitoring, retention, durable provider operations and deployment evidence. The `/health` route is liveness only; use `/ready` for the SDK database readiness check. Close the runtime on shutdown; repeated close calls share the same promise. Never use the development fixture for production.

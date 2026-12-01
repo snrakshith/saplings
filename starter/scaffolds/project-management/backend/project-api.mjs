@@ -34,6 +34,10 @@ export function createProjectApi({ sdk, authenticate, planForTenant, inboxForAct
     };
     try {
       if (req.method === 'GET' && req.url === '/health') return reply(200, { status: 'ok' });
+      if (req.method === 'GET' && req.url === '/ready') {
+        const ready = await sdk.readiness();
+        return reply(ready.status === 'ready' ? 200 : 503, { status: ready.status });
+      }
       const token = req.headers.authorization?.match(/^Bearer ([^\s]+)$/i)?.[1];
       const actor = token && token.length <= 16384 ? await authenticate(token) : undefined;
       if (!actor?.tenantId || !actor.actorId) return reply(401, { error: 'Unauthorized' });

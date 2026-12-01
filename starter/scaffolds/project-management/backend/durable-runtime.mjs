@@ -57,16 +57,19 @@ export async function openDurableProjectRuntime({
       }),
     );
     const server = createProjectApi({ sdk, authenticate, planForTenant, inboxForActor });
+    let closing;
     return {
       server,
       sdk,
-      async close() {
-        try {
-          if (server.listening) await new Promise((resolve) => server.close(resolve));
-          await sdk.lifecycle.close();
-        } finally {
-          await pool.end();
-        }
+      close() {
+        return (closing ??= (async () => {
+          try {
+            if (server.listening) await new Promise((resolve) => server.close(resolve));
+            await sdk.lifecycle.close();
+          } finally {
+            await pool.end();
+          }
+        })());
       },
     };
   } catch (error) {
