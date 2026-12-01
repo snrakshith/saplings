@@ -288,7 +288,7 @@
     "status": "implemented",
     "package": "@saplings/adapters",
     "entry": "./authentication/workos",
-    "scope": "Connect audience-bound API access tokens; not default AuthKit sessions, SAML or SCIM",
+    "scope": "Connect JWT verification, brokered SAML/OIDC login, and WorkOS-managed SCIM user sync; host sessions, group and deletion reconciliation pending",
     "liveVerified": false,
     "setup": {
       "symbol": "createWorkOSAdapter",

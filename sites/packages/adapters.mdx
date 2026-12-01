@@ -275,3 +275,16 @@ explicit suite fails if configuration or a provider factory is missing; it never
 The module must use real clients and separate instances, and the host must clean up disposable
 resources. No remote database is contacted by the default suite. Conflict failures are permitted
 but lost committed updates are not. Provider driver install and actual execution remain required.
+
+## WorkOS enterprise SSO and directory sync
+
+The authentication/workos entry now exposes createWorkosEnterpriseSso for brokered SAML/OIDC
+login, with durable single-use state, browser binding, PKCE and fixed connection/organization.
+The host sets a Secure HttpOnly binding cookie, passes it to complete, and creates its own session
+only after local membership resolution. Expired state cleanup, issuer configuration and real login
+acceptance remain host tasks. createWorkosDirectorySync fetches a specific WorkOS-managed SCIM
+user from the configured directory and atomically invokes host membership provisioning/deactivation
+using a monotonic provider update timestamp. No permissions are imported from provider roles.
+Use verified directory events to trigger sync and separately reconcile deletions, group mappings,
+full directory snapshots and revoked sessions. This is not a standalone SCIM protocol server.
+See https://workos.com/docs/sso and https://workos.com/docs/directory-sync.

@@ -4,3 +4,6 @@ import { createExternalOidcAdapter, type ExternalOidcOptions } from './oidc.js';
 export function createWorkOSAdapter(options: Omit<ExternalOidcOptions, 'organizationClaim'>) {
   return createExternalOidcAdapter({ ...options, organizationClaim: 'org_id' });
 }
+
+export { createWorkosEnterpriseSso, createWorkosDirectorySync } from './enterprise.js';
+export type { DirectoryMembership } from './enterprise.js';
