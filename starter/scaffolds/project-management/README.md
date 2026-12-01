@@ -53,7 +53,7 @@ code exchange and verifies the access token through the existing authorizer; the
 not used. HttpOnly Secure host-only cookies carry opaque handles, not tokens. One-time flow
 records and encrypted short-lived access tokens reside in the tenant store. Cookie-authenticated
 mutations require the exact Origin. Logout deletes the shared session and attempts access-token
-revocation; issuer SSO logout and refresh are not included. Rotate the encryption key by
+revocation. Optional refreshSessionSeconds (1–28800) enables encrypted rotating refresh tokens with a fixed maximum browser lifetime. The issuer must enable refresh grants. A durable single-use claim prevents concurrent replicas from rotating the same token; an ambiguous refresh fails closed and requires sign-in, not blind retries. Logout revokes access and refresh tokens. Issuer-wide SSO logout remains host-owned. Rotate the encryption key by
 invalidating existing sessions. Schedule expiry cleanup of project-browser-flows and
 project-browser-sessions, and rate-limit login/callback at ingress. Without browser configuration,
 the durable API remains bearer-only and the frontend does not offer demo token entry.

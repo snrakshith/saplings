@@ -38,6 +38,7 @@ export function createBrowserSession({
   origin,
   encryptionKey,
   clientSecret,
+  refreshSessionSeconds = 0,
 }) {
   const { identity, tenantId, clientId, requiredScope } = authorization;
   const url = new URL(origin);
@@ -56,7 +57,11 @@ export function createBrowserSession({
     typeof clientSecret !== 'string' ||
     !clientSecret ||
     typeof identity.exchangeCode !== 'function' ||
-    typeof identity.revokeToken !== 'function'
+    typeof identity.revokeToken !== 'function' ||
+    !Number.isInteger(refreshSessionSeconds) ||
+    refreshSessionSeconds < 0 ||
+    refreshSessionSeconds > 28800 ||
+    (refreshSessionSeconds > 0 && typeof identity.refresh !== 'function')
   )
     throw new Error('Trusted HTTPS origins, confidential client and 32-byte session key required');
   const callback = origin + '/api/auth/callback';
@@ -87,13 +92,96 @@ export function createBrowserSession({
       if (row) await tx.delete(tenantId, collection, id);
       return row;
     });
+  const collection = 'project-browser-sessions';
+  const tokenTtl = (result) => Math.min(900, Math.floor(result?.expires_in));
+  const usableRefresh = (token) =>
+    typeof token === 'string' && token.length > 0 && token.length <= 16384;
+  async function revoke(row) {
+    const tokens = [
+      ...(row.refresh ? [open(row.refresh, row.id + ':refresh')] : []),
+      open(row.token, row.id),
+    ];
+    const results = await Promise.allSettled(
+      tokens.map((token) => identity.revokeToken({ clientId, clientSecret, token })),
+    );
+    if (results.some((result) => result.status === 'rejected'))
+      throw new Error('Issuer revocation unavailable');
+  }
   async function accessToken(req) {
     const raw = cookie(req, sessionCookie);
     if (!raw) return;
     const id = digest(raw);
-    const row = await store.get(tenantId, 'project-browser-sessions', id);
-    if (!row || row.expiresAt <= Date.now()) return;
-    return open(row.token, id);
+    const row = await store.get(tenantId, collection, id);
+    const now = Date.now();
+    if (!row || row.expiresAt <= now) return;
+    if ((row.accessExpiresAt ?? row.expiresAt) > now) return open(row.token, id);
+    if (!row.refresh || !refreshSessionSeconds) return;
+    const claim = random();
+    const acquired = await store.transaction(tenantId, async (tx) => {
+      const current = await tx.get(tenantId, collection, id);
+      if (!current || current.expiresAt <= Date.now()) return;
+      if ((current.accessExpiresAt ?? current.expiresAt) > Date.now())
+        return { current, ready: true };
+      if (!current.refresh) return;
+      if (current.refreshClaim) {
+        // Never reuse an ambiguously consumed rotating refresh token after a crash.
+        if (Date.now() - current.refreshStartedAt > 15000) return;
+        throw Object.assign(new Error('Session refresh in progress'), { status: 503 });
+      }
+      await tx.put(tenantId, collection, {
+        ...current,
+        refreshClaim: claim,
+        refreshStartedAt: Date.now(),
+      });
+      return { current, ready: false };
+    });
+    if (!acquired) return;
+    if (acquired.ready) return open(acquired.current.token, id);
+    let result;
+    try {
+      result = await identity.refresh({
+        clientId,
+        clientSecret,
+        refreshToken: open(acquired.current.refresh, id + ':refresh'),
+      });
+      const ttl = tokenTtl(result);
+      const actor = await authenticate(result.access_token);
+      if (
+        !Number.isFinite(ttl) ||
+        ttl < 1 ||
+        !actor ||
+        actor.actorId !== acquired.current.actorId ||
+        actor.tenantId !== tenantId ||
+        !usableRefresh(result.refresh_token)
+      )
+        throw new Error('Refresh rejected');
+      const saved = await store.transaction(tenantId, async (tx) => {
+        const current = await tx.get(tenantId, collection, id);
+        if (!current || current.refreshClaim !== claim || current.expiresAt <= Date.now())
+          return false;
+        await tx.put(tenantId, collection, {
+          id,
+          actorId: current.actorId,
+          expiresAt: current.expiresAt,
+          accessExpiresAt: Math.min(current.expiresAt, Date.now() + ttl * 1000),
+          token: seal(result.access_token, id),
+          refresh: seal(result.refresh_token, id + ':refresh'),
+        });
+        return true;
+      });
+      if (saved) return result.access_token;
+    } catch {
+      // Reauthentication is required after a failed/ambiguous rotation.
+      await store.transaction(tenantId, async (tx) => {
+        const current = await tx.get(tenantId, collection, id);
+        if (current?.refreshClaim === claim) await tx.delete(tenantId, collection, id);
+      });
+    }
+    // Logout or expiry may have won the race. Never resurrect a deleted session.
+    const tokens = [result?.refresh_token, result?.access_token].filter(usableRefresh);
+    await Promise.allSettled(
+      tokens.map((token) => identity.revokeToken({ clientId, clientSecret, token })),
+    );
   }
   return {
     origin,
@@ -154,19 +242,29 @@ export function createBrowserSession({
         } catch {
           return reply(401, { error: 'Invalid sign-in' });
         }
-        const ttl = Math.min(900, Math.floor(result.expires_in));
-        if (!Number.isFinite(ttl) || ttl < 1 || !(await authenticate(result.access_token)))
+        const ttl = tokenTtl(result);
+        const actor = await authenticate(result.access_token);
+        if (!Number.isFinite(ttl) || ttl < 1 || !actor || actor.tenantId !== tenantId)
           return reply(401, { error: 'Invalid sign-in' });
         const old = cookie(req, sessionCookie);
-        if (old) await take('project-browser-sessions', digest(old));
+        if (old) {
+          const prior = await take(collection, digest(old));
+          if (prior) await revoke(prior).catch(() => undefined);
+        }
         const session = random();
         const id = digest(session);
-        await store.put(tenantId, 'project-browser-sessions', {
+        const canRefresh = refreshSessionSeconds > 0 && usableRefresh(result.refresh_token);
+        const sessionTtl = canRefresh ? refreshSessionSeconds : ttl;
+        const expiresAt = Date.now() + sessionTtl * 1000;
+        await store.put(tenantId, collection, {
           id,
-          expiresAt: Date.now() + ttl * 1000,
+          actorId: actor.actorId,
+          expiresAt,
+          accessExpiresAt: Math.min(expiresAt, Date.now() + ttl * 1000),
           token: seal(result.access_token, id),
+          ...(canRefresh ? { refresh: seal(result.refresh_token, id + ':refresh') } : {}),
         });
-        setCookie(res, sessionCookie, session, ttl);
+        setCookie(res, sessionCookie, session, sessionTtl);
         return redirect(res, '/');
       }
       if (req.method === 'POST' && path.pathname === '/api/auth/logout') {
@@ -176,7 +274,7 @@ export function createBrowserSession({
         setCookie(res, sessionCookie, '', 0);
         if (row && row.expiresAt > Date.now()) {
           try {
-            await identity.revokeToken({ clientId, clientSecret, token: open(row.token, row.id) });
+            await revoke(row);
           } catch {
             return reply(503, { error: 'Local session closed; issuer revocation unavailable' });
           }
