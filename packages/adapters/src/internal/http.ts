@@ -25,7 +25,10 @@ export function createHttp(options: HttpOptions = {}) {
   const send = options.fetch ?? fetch;
   return async (url: string, init: RequestInit, signal?: AbortSignal) => {
     const deadline = AbortSignal.timeout(timeout);
-    const response = await send(url, {
+    const endpoint = new URL(url);
+    if (endpoint.protocol !== 'https:' || endpoint.username || endpoint.password || endpoint.hash)
+      throw new Error('Invalid provider endpoint');
+    const response = await send(endpoint.href, {
       ...init,
       redirect: 'error',
       signal: signal ? AbortSignal.any([signal, deadline]) : deadline,

@@ -210,3 +210,13 @@ Signed PayPal webhook processing and live acceptance are not implemented. The pa
 path re-exports the canonical SDK integration, now extended with read-only provider order and
 captured-payment reconciliation. Existing verified webhook support remains; ambiguous Razorpay
 refund recovery is still limited. See guides/payments-expansion.md.
+
+## Shared adapter lifecycle
+
+The root entry exports createAdapterRuntime for host-owned provider operations. Configure a real
+health probe, timeout, concurrency limit and optional shutdown callback. Use runtime.run(signal =>
+providerOperation(signal)) to bound caller wait and reject new work at capacity. A timed-out
+operation retains its capacity slot until the underlying transport settles; no implicit retry is
+performed. Readiness fails closed without exposing provider credentials. close() drains pending
+work before invoking the host cleanup hook. Clients must cooperate with cancellation and configure
+their own socket deadlines; this wrapper cannot force an injected client to stop.
