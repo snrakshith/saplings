@@ -79,23 +79,23 @@ const scaffoldGroups = Object.fromEntries(
 );
 const groups = {
   ...scaffoldGroups,
-  kingsman: ['examples/platform/RealmConfig-full.json'],
-  harbor: ['examples/platform/GatewayConfig.json'],
+  kingsman: ['starter/examples/platform/RealmConfig-full.json'],
+  harbor: ['starter/examples/platform/GatewayConfig.json'],
   helm: [
     'infra/helm/sapling-quality/Chart.yaml',
     'infra/helm/sapling-quality/values.yaml',
     'infra/helm/sapling-quality/templates/runner.yaml',
   ],
   kubernetes: ['deploy/kubernetes/api.example.yaml'],
-  quality: ['examples/configs/fullstack-quality-profile.ts'],
+  quality: ['starter/examples/configs/fullstack-quality-profile.ts'],
   observability: [
-    'examples/observability/README.md',
-    'examples/observability/compose.yaml',
-    'examples/observability/grafana/dashboard.json',
-    'examples/observability/grafana/provider.yaml',
-    'examples/observability/prometheus/alerts.yaml',
-    'examples/observability/prometheus/prometheus.yaml',
-    'examples/observability/slos.md',
+    'starter/examples/observability/README.md',
+    'starter/examples/observability/compose.yaml',
+    'starter/examples/observability/grafana/dashboard.json',
+    'starter/examples/observability/grafana/provider.yaml',
+    'starter/examples/observability/prometheus/alerts.yaml',
+    'starter/examples/observability/prometheus/prometheus.yaml',
+    'starter/examples/observability/slos.md',
   ],
   aws: readdirSync('infra/opentofu/aws')
     .filter((name) => name.endsWith('.tf') || name === 'README.md')

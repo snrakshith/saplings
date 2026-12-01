@@ -1,4 +1,4 @@
-# Starter-specific wiring only. Load examples/observability/compose.yaml first.
+# Starter-specific wiring only. Load starter/examples/observability/compose.yaml first.
 services:
   api:
     environment:

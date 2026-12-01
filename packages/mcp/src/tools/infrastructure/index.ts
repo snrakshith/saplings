@@ -24,7 +24,7 @@ export function infrastructureTools(catalog: Catalog): ToolDefinition[] {
       run: () => ({
         files: catalog.template('observability'),
         commands: [
-          'docker compose --project-directory . -p saplings-observability -f examples/observability/compose.yaml config --quiet',
+          'docker compose --project-directory . -p saplings-observability -f starter/examples/observability/compose.yaml config --quiet',
         ],
         notes: [
           'Set GRAFANA_ADMIN_PASSWORD securely before validation or startup.',

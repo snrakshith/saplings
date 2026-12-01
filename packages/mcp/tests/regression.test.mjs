@@ -102,7 +102,7 @@ test('observability preview matches the canonical local examples and never execu
   assert.equal(plan.files.length, 7);
   const root = fileURLToPath(new URL('../../../', import.meta.url));
   for (const file of plan.files) {
-    assert.ok(file.path.startsWith('examples/observability/'));
+    assert.ok(file.path.startsWith('starter/examples/observability/'));
     assert.equal(file.content, readFileSync(join(root, file.path), 'utf8'));
   }
   const compose = plan.files.find((file) => file.path.endsWith('/compose.yaml')).content;
@@ -634,9 +634,8 @@ test('generated project API executes tenant-scoped SDK operations over HTTP', as
 });
 
 test('canonical inbox shares bounded tenant and recipient isolation across runtimes', async () => {
-  const { createProjectInbox } = await import(
-    '../../../starter/scaffolds/project-management/backend/inbox.mjs'
-  );
+  const { createProjectInbox } =
+    await import('../../../starter/scaffolds/project-management/backend/inbox.mjs');
   const { InMemoryStore } = await import('../../sdk/dist/index.js');
   const store = new InMemoryStore();
   const inbox = createProjectInbox(store);
@@ -654,9 +653,15 @@ test('canonical inbox shares bounded tenant and recipient isolation across runti
     Array.from({ length: 100 }, (_, index) => String(104 - index)),
   );
   const viewer = await reopened.inboxForActor({ tenantId: 'a', actorId: 'viewer' });
-  assert.deepEqual(viewer.map((message) => message.body), ['same tenant']);
+  assert.deepEqual(
+    viewer.map((message) => message.body),
+    ['same tenant'],
+  );
   const other = await reopened.inboxForActor({ tenantId: 'b', actorId: 'owner' });
-  assert.deepEqual(other.map((message) => message.body), ['other tenant']);
+  assert.deepEqual(
+    other.map((message) => message.body),
+    ['other tenant'],
+  );
   await assert.rejects(
     inbox.notifications.send({ tenantId: 'a', to: 'owner', body: 'external', channel: 'email' }),
   );

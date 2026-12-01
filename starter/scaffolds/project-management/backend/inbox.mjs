@@ -43,11 +43,13 @@ export function createProjectInbox(store) {
       },
     },
     async inboxForActor(actor) {
-      const { items, next } = await store.page(actor.tenantId, collection(actor.actorId), capacity + 1);
+      const { items, next } = await store.page(
+        actor.tenantId,
+        collection(actor.actorId),
+        capacity + 1,
+      );
       if (next || items.length > capacity) throw new Error('Inbox capacity invariant violated');
-      return items
-        .sort((a, b) => b.sequence - a.sequence)
-        .map(({ id, body }) => ({ id, body }));
+      return items.sort((a, b) => b.sequence - a.sequence).map(({ id, body }) => ({ id, body }));
     },
   };
 }

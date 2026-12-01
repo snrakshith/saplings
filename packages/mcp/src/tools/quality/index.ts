@@ -11,7 +11,7 @@ export function qualityTools(catalog: Catalog): ToolDefinition[] {
       run: () => ({
         files: catalog.template('quality'),
         commands: [
-          'sapling quality run --config examples/configs/fullstack-quality-profile.ts --profile pr --dry-run',
+          'sapling quality run --config starter/examples/configs/fullstack-quality-profile.ts --profile pr --dry-run',
         ],
         notes: [
           'Review configured targets and engines before execution; the server does not execute them.',
