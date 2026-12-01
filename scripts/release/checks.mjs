@@ -33,7 +33,7 @@ const plans = [
   [
     'ui-native-build',
     ['build:murph-appui', 'typecheck:ui'],
-    ['react-native', 'react', '@types/react'],
+    ['react-native', 'react', '@types/react/package.json'],
   ],
   [
     'vitest-migration',
