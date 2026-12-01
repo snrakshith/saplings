@@ -44,14 +44,22 @@ test('local project roles fence reads and mutations and audit request metadata',
     for (const id of ['portal', 'other']) {
       assert.equal((await call(admin, '/projects', 'POST', { id, name: id })).status, 201);
     }
-    const tenant = { id: 'north', name: 'North', mode: 'new', issuerBase: 'https://auth.example.com' };
+    const tenant = {
+      id: 'north',
+      name: 'North',
+      mode: 'new',
+      issuerBase: 'https://auth.example.com',
+    };
     const base = '/projects/portal/tenants';
     assert.equal((await call(viewer, base, 'POST', tenant)).status, 403);
     assert.equal((await call(operator, base, 'POST', tenant)).status, 403);
     assert.equal((await call(editor, base, 'POST', tenant)).status, 201);
     assert.equal((await call(editor, '/projects/other/tenants', 'POST', tenant)).status, 403);
     const list = await (await call(viewer, '/projects')).json();
-    assert.deepEqual(list.map((project) => project.id), ['portal']);
+    assert.deepEqual(
+      list.map((project) => project.id),
+      ['portal'],
+    );
     assert.equal((await call(viewer, base + '/north')).status, 200);
     assert.equal((await call(viewer, '/projects/other/tenants/north')).status, 403);
     assert.equal((await call(viewer, '/projects/%6fther/tenants/north')).status, 403);
@@ -60,14 +68,19 @@ test('local project roles fence reads and mutations and audit request metadata',
     const input = { revision: 0, values };
     assert.equal((await call(editor, draft, 'PUT', input)).status, 200);
     assert.equal((await call(operator, draft, 'PUT', input)).status, 403);
-    assert.equal((await call(editor, base + '/north/services/operations/jobs', 'POST', {})).status, 403);
+    assert.equal(
+      (await call(editor, base + '/north/services/operations/jobs', 'POST', {})).status,
+      403,
+    );
     assert.equal((await call(viewer, '/console-audit')).status, 403);
     assert.deepEqual(await (await call(editor, '/session')).json(), {
       id: 'draft-editor',
       role: 'editor',
     });
     const events = await (await call(admin, '/console-audit')).json();
-    const saved = events.filter((event) => event.actor === 'draft-editor' && event.action === 'setup.request');
+    const saved = events.filter(
+      (event) => event.actor === 'draft-editor' && event.action === 'setup.request',
+    );
     assert.equal(saved.length, 2);
     assert.equal(saved[0].status, 200);
     assert.equal(saved[1].status, null);

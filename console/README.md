@@ -229,3 +229,7 @@ an outcome may represent an interrupted request. SQLite triggers prevent
 ordinary updates/deletes, but a database administrator can alter the file;
 this is not a remote, tamper-proof audit service. Shared hosting still needs
 verified operator identity, environment-level authorization and external audit.
+
+Application operations responses advertise action eligibility for the connected
+operator. Read-only users do not see unauthorized retry, quota, inbox,
+reconciliation or legal-hold controls. The target still checks every mutation.

@@ -86,6 +86,7 @@ export function TenantWorkspace({
             <label className="field">
               SDK draft environment
               <select
+                aria-label="SDK draft environment"
                 value={draftEnvironment}
                 onChange={(event) =>
                   setDraftEnvironment(

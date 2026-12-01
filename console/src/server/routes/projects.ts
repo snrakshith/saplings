@@ -13,7 +13,9 @@ export function projectRoutes(store: ConsoleStore, discoverSample?: () => Promis
     }
     const operator = currentOperator(res);
     res.json(
-      store.projects().filter((project) => operator.role === 'admin' || operator.projects.includes(project.id)),
+      store
+        .projects()
+        .filter((project) => operator.role === 'admin' || operator.projects.includes(project.id)),
     );
   });
   router.post('/projects', (req, res) => {

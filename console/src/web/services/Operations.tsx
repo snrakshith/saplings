@@ -14,6 +14,12 @@ type Snapshot = {
   limit?: number | null;
   policies?: { collection: string; days: number }[];
   reportSubmissionAvailable?: boolean;
+  canWrite?: boolean;
+  canRetry?: boolean;
+  canReconcile?: boolean;
+  canHold?: boolean;
+  canRelease?: boolean;
+  canPreviewRetention?: boolean;
   checkedAt?: string;
   configured?: Record<string, boolean>;
 };
@@ -167,6 +173,7 @@ export function Operations({ request }: { request: Request }) {
                         {(section === 'jobs' || section === 'inbox' || section === 'approvals') && (
                           <td>
                             {section === 'jobs' &&
+                              snapshot.canRetry &&
                               row.type === 'starter.report' &&
                               row.status === 'dead' && (
                                 <Button
@@ -205,7 +212,7 @@ export function Operations({ request }: { request: Request }) {
                                 </Button>
                               </>
                             )}
-                            {section === 'inbox' && row.read === false && (
+                            {section === 'inbox' && snapshot.canWrite && row.read === false && (
                               <Button
                                 type="button"
                                 disabled={busy}
@@ -265,12 +272,12 @@ export function Operations({ request }: { request: Request }) {
           {section === 'retention-evidence' && (
             <p>Recorded deletion evidence only; underlying records are not exposed.</p>
           )}
-          {section === 'inbox' && (
+          {section === 'inbox' && snapshot.canWrite && (
             <Button type="button" disabled={busy} onClick={() => void mutate({ action: 'test' })}>
               Send test notification to myself
             </Button>
           )}
-          {section === 'outbox' && (
+          {section === 'outbox' && snapshot.canReconcile && (
             <>
               <p>Reconcile one page of recorded job state without redispatching deliveries.</p>
               <Button
@@ -293,7 +300,10 @@ export function Operations({ request }: { request: Request }) {
               </Button>
             </>
           )}
-          {section === 'governance' && !snapshot.active && Boolean(snapshot.policies?.length) && (
+          {section === 'governance' &&
+            snapshot.canPreviewRetention &&
+            !snapshot.active &&
+            Boolean(snapshot.policies?.length) && (
             <form
               onSubmit={(event) => {
                 event.preventDefault();
@@ -339,7 +349,7 @@ export function Operations({ request }: { request: Request }) {
               notifications were sent.
             </p>
           )}
-          {section === 'billing' && (
+          {section === 'billing' && snapshot.canWrite && (
             <form
               onSubmit={(event) => {
                 event.preventDefault();
@@ -363,7 +373,7 @@ export function Operations({ request }: { request: Request }) {
             </form>
           )}
           {section === 'governance' &&
-            (snapshot.active ? (
+            (snapshot.active ? snapshot.canRelease && (
               <form
                 onSubmit={(event) => {
                   event.preventDefault();
@@ -384,7 +394,7 @@ export function Operations({ request }: { request: Request }) {
                   Release hold
                 </Button>
               </form>
-            ) : (
+            ) : snapshot.canHold && (
               <form
                 onSubmit={(event) => {
                   event.preventDefault();

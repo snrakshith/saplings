@@ -17,7 +17,7 @@ export function auditRequests(store: ConsoleStore): RequestHandler {
       parts[4] === 'environments'
         ? safeKey(parts[5])
         : parts[4] === 'services'
-          ? safeKey(req.get('x-saplings-environment')) ?? 'default'
+          ? (safeKey(req.get('x-saplings-environment')) ?? 'default')
           : null;
     const action =
       parts.length === 1 && parts[0] === 'projects'

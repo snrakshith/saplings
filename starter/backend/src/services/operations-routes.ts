@@ -106,7 +106,11 @@ export function operationRoutes(
           }),
         })),
         next: page.next,
+        ...(name === 'outbox' && {
+          canReconcile: ctx.permissions?.includes('governance:outbox') === true,
+        }),
         ...(name === 'jobs' && {
+          canRetry: ctx.permissions?.includes('console:jobs:retry') === true,
           reportSubmissionAvailable:
             ctx.permissions?.includes('console:jobs:submit') === true &&
             service.automation.registered('starter.report'),
@@ -152,6 +156,7 @@ export function operationRoutes(
         createdAt: scalar(row.createdAt),
       })),
       next: result.next,
+      canWrite: ctx.permissions?.includes('console:inbox:write') === true,
     });
   });
 
@@ -308,6 +313,7 @@ export function operationRoutes(
     res.json({
       environment: scope.environment,
       ...(await service.billing.getUsage(ctx, setup.billing.metric)),
+      canWrite: ctx.permissions?.includes('billing:write') === true,
     });
   });
   router.post(prefix + '/billing', async (req, res) => {
@@ -336,6 +342,10 @@ export function operationRoutes(
       environment: scope.environment,
       active: hold?.active === true,
       revision: typeof hold?.revision === 'number' ? hold.revision : null,
+      canHold: ctx.permissions?.includes('governance:hold') === true,
+      canRelease:
+        ctx.permissions?.includes('governance:release') === true && hold?.setBy !== ctx.actorId,
+      canPreviewRetention: ctx.permissions?.includes('governance:retention') === true,
       policies: Object.entries(service.config.services?.retentionPolicies ?? {}).map(
         ([collection, rule]) => ({ collection, days: rule.days }),
       ),

@@ -100,7 +100,9 @@ export function Sidebar({
         </nav>
       )}
       <footer className="sidebar-footer">
-        <span>Local workspace · {operator.id} ({operator.role})</span>
+        <span>
+          Local workspace · {operator.id} ({operator.role})
+        </span>
         <Button type="button" variant="text" onClick={lock}>
           Lock console
         </Button>

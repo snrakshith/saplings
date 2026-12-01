@@ -368,3 +368,19 @@ test('provider diagnostics are authorized, coalesced, cached and redact provider
   assert.equal((await throughConsole('providers', author)).status, 200);
   assert.equal(diagnosticCalls, 1);
 });
+
+test('operations advertise only actor-authorized mutation controls', async () => {
+  const read = async (section, token) => (await throughConsole(section, token)).json();
+  assert.equal((await read('inbox', author)).canWrite, true);
+  assert.equal((await read('inbox', reviewer)).canWrite, false);
+  assert.equal((await read('jobs', author)).canRetry, true);
+  assert.equal((await read('jobs', reviewer)).canRetry, false);
+  assert.equal((await read('outbox', reviewer)).canReconcile, false);
+  assert.equal((await read('billing', reviewer)).canWrite, false);
+  const a = await read('governance', author);
+  const b = await read('governance', reviewer);
+  assert.equal(a.canHold, true);
+  assert.equal(a.canRelease, false);
+  assert.equal(b.canHold, false);
+  assert.equal(b.canPreviewRetention, false);
+});

@@ -113,3 +113,37 @@ own operator tokens. Local mutation requests record an append-only intent and
 outcome without bodies or credentials. This is local access control, not a
 shared-hosting deployment: no remote bind, SSO, dynamic grants, per-environment
 role assignments or external immutable audit sink is enabled.
+
+## Current engineering tracker
+
+The following is an implementation inventory, not a production-readiness score.
+A scoped feature may be implemented while the wider workstream remains partial.
+All rows require CI acceptance on the latest head.
+
+| Priority | Workstream | Current scope | Remaining acceptance |
+| --- | --- | --- | --- |
+| P0 | Capability discovery | Implemented catalog and live availability | Current release evidence |
+| P0 | Readiness discovery | Implemented historical register viewer | Signed current evidence |
+| P0 | Environment configuration | SDK drafts and target selection | Native realm/gateway environment revisions and apply |
+| P0 | Operator authorization | Local project-scoped roles | Shared SSO, environment grants and deployment controls |
+| P0 | Adapter configuration | Reference plans and S3/SMTP diagnostics | Remaining provider-specific live checks |
+| P0 | Typed operations | Fixed routes and actor grants | Additional domain-specific contracts |
+| P0 | Audit and approvals | Local request ledger and assigned approval decisions | External audit sink and richer approval detail |
+| P1 | MCP generation | Canonical scaffold and infrastructure previews | Reviewed filesystem apply and test evidence |
+| P1 | AI | Capability discovery only | Host-owned model allowlist, budget and execution |
+| P1 | Billing | Quotas, plans, subscriptions and payment metadata | Authorized lifecycle mutations and reconciliation |
+| P1 | Notifications and workflows | Self-inbox, receipts, report submission/retry, outbox | External channel verification and additional workflow definitions |
+| P1 | Quality | Local coverage, SARIF and preflight viewer | Provenance and automatic history |
+| P1 | Observability | Health, readiness and telemetry stack previews | Live metrics and traces |
+| P1 | Search and realtime | Catalog discovery only | Scoped diagnostic operations |
+| P1 | Governance | Legal holds, retention preview and evidence | Approved deletion and domain-specific export |
+| P2 | Frontend SDK and components | Package/export discovery | Interactive examples |
+| P2 | Validation | Fixed schema playground | Expanded schema examples |
+| P2 | Infrastructure | Canonical AWS, Helm, Kubernetes and CI previews | Deployment evidence and approved pipeline |
+| P2 | Plugins | Package discovery | Host configuration and lifecycle |
+| P2 | Integration docs | Setup examples and catalog metadata | Broader API/reference documentation |
+
+Runtime operations now advertise actor-specific mutation eligibility so the UI
+does not offer quota writes, inbox writes, retries, reconciliation or legal hold
+actions to read-only reviewers. Authorization remains enforced on every server
+mutation; UI visibility is not a security boundary.

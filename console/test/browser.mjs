@@ -187,6 +187,16 @@ try {
   await draftEnvironment.selectOption('');
   await page.getByText('11 of 11 SDK setup drafts saved', { exact: true }).waitFor();
 
+  await button('Console audit').click();
+  await button('Load audit events').click();
+  await page.getByRole('cell', { name: 'PUT setup.request', exact: true }).first().waitFor();
+  await button('Capability catalog').click();
+  await page.getByRole('button', { name: /^Starter \/ MCP profiles/ }).click();
+  await page.getByRole('heading', { name: 'Infrastructure and observability plans' }).waitFor();
+  await page.getByRole('button', { name: 'Download infrastructure plan' }).waitFor();
+  await button('North').click();
+  await page.getByRole('heading', { name: 'North', exact: true }).waitFor();
+
   await page.setViewportSize({ width: 375, height: 812 });
   assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
   await button('Lock console').click();

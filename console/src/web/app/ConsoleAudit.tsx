@@ -23,8 +23,8 @@ export function ConsoleAudit({ api }: { api: ReturnType<typeof consoleApi> }) {
     <section className="panel">
       <h2>Console audit</h2>
       <p>
-        Latest 200 local request events. Intent and outcome share a request ID. No tokens or
-        request bodies are stored. This local ledger is not an external tamper-proof audit service.
+        Latest 200 local request events. Intent and outcome share a request ID. No tokens or request
+        bodies are stored. This local ledger is not an external tamper-proof audit service.
       </p>
       <Button type="button" disabled={busy} onClick={() => void refresh()}>
         Load audit events
@@ -35,9 +35,18 @@ export function ConsoleAudit({ api }: { api: ReturnType<typeof consoleApi> }) {
           <table>
             <thead>
               <tr>
-                {['Time', 'Actor', 'Action', 'Project', 'Tenant', 'Environment', 'Status', 'Request'].map(
-                  (label) => <th key={label}>{label}</th>,
-                )}
+                {[
+                  'Time',
+                  'Actor',
+                  'Action',
+                  'Project',
+                  'Tenant',
+                  'Environment',
+                  'Status',
+                  'Request',
+                ].map((label) => (
+                  <th key={label}>{label}</th>
+                ))}
               </tr>
             </thead>
             <tbody>
@@ -45,7 +54,9 @@ export function ConsoleAudit({ api }: { api: ReturnType<typeof consoleApi> }) {
                 <tr key={event.id}>
                   <td>{event.at}</td>
                   <td>{event.actor}</td>
-                  <td>{event.method} {event.action}</td>
+                  <td>
+                    {event.method} {event.action}
+                  </td>
                   <td>{event.project ?? '—'}</td>
                   <td>{event.tenant ?? '—'}</td>
                   <td>{event.environment ?? '—'}</td>

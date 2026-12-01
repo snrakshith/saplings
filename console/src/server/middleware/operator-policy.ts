@@ -61,11 +61,7 @@ export function operatorMayAccess(grant: Grant, method: string, path: string) {
   if (read && (path === '/projects' || path === '/session')) return true;
   const parts = path.split('/').slice(1);
   if (parts.some((part) => !/^[a-zA-Z0-9_.:-]{1,128}$/.test(part))) return false;
-  if (
-    parts[0] !== 'projects' ||
-    !grant.projects.includes(parts[1]) ||
-    parts[2] !== 'tenants'
-  )
+  if (parts[0] !== 'projects' || !grant.projects.includes(parts[1]) || parts[2] !== 'tenants')
     return false;
   if (read) return parts.length >= 4;
   if (grant.role === 'viewer') return false;
@@ -73,7 +69,8 @@ export function operatorMayAccess(grant: Grant, method: string, path: string) {
     return method === 'POST' && parts.length >= 6 && parts[4] === 'services';
   if (method === 'POST' && parts.length === 3) return true;
   if (method === 'PUT' && parts.length === 4) return true;
-  const setup = parts[4] === 'setup' ? 4 : parts[4] === 'environments' && parts[6] === 'setup' ? 6 : -1;
+  const setup =
+    parts[4] === 'setup' ? 4 : parts[4] === 'environments' && parts[6] === 'setup' ? 6 : -1;
   if (setup === -1) return false;
   return (
     (method === 'PUT' && parts.length === setup + 2) ||

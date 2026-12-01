@@ -63,6 +63,7 @@ export function ServiceWorkspace({
         <label className="field">
           Target environment
           <select
+            aria-label="Target environment"
             required
             value={environment}
             onChange={(event) => {

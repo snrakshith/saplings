@@ -34,14 +34,17 @@ if (!Array.isArray(serviceTargets)) throw new Error('SAPLINGS_SERVICE_TARGETS mu
 const operators: unknown = process.env.SAPLINGS_CONSOLE_OPERATORS
   ? JSON.parse(process.env.SAPLINGS_CONSOLE_OPERATORS)
   : [];
-const server = createConsoleApp({ store, token, webRoot, starterPort, serviceTargets, operators }).listen(
-  port,
-  '127.0.0.1',
-  () => {
-    console.log(`Saplings Developer Console http://127.0.0.1:${port}`);
-    if (!process.env.SAPLINGS_CONSOLE_TOKEN) console.log(`Console access token ${token}`);
-  },
-);
+const server = createConsoleApp({
+  store,
+  token,
+  webRoot,
+  starterPort,
+  serviceTargets,
+  operators,
+}).listen(port, '127.0.0.1', () => {
+  console.log(`Saplings Developer Console http://127.0.0.1:${port}`);
+  if (!process.env.SAPLINGS_CONSOLE_TOKEN) console.log(`Console access token ${token}`);
+});
 server.once('close', () => store.close());
 for (const signal of ['SIGINT', 'SIGTERM'] as const) {
   process.once(signal, () => server.close());
