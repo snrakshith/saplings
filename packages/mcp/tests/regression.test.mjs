@@ -576,6 +576,26 @@ test('project management workflow yields bounded scaffold and real package versi
   );
 });
 
+test('materialized project backend executes its node test suite', async () => {
+  const root = fileURLToPath(new URL('../../../', import.meta.url));
+  const directory = realpathSync(mkdtempSync(join(tmpdir(), 'saplings-mcp-backend-')));
+  try {
+    const client = await connect();
+    const result = await invoke(client, 1, 'create_application', {
+      name: 'backend-test',
+      profile: 'project-management',
+    });
+    await applyGenerationPlan(JSON.parse(result.content[0].text), directory);
+    const backend = join(directory, 'backend');
+    const modules = join(backend, 'node_modules', '@saplings');
+    mkdirSync(modules, { recursive: true });
+    symlinkSync(join(root, 'packages/sdk'), join(modules, 'sdk'), 'junction');
+    execFileSync(process.execPath, ['--test'], { cwd: backend, encoding: 'utf8', timeout: 30000 });
+  } finally {
+    rmSync(directory, { recursive: true, force: true });
+  }
+}, 45000);
+
 test('generated project API executes tenant-scoped SDK operations over HTTP', async () => {
   const directory = realpathSync(mkdtempSync(join(tmpdir(), 'saplings-mcp-project-api-')));
   let server;

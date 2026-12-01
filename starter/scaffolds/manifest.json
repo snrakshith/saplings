@@ -37,6 +37,8 @@
         "backend/browser-session.test.mjs",
         "backend/durable-runtime.mjs",
         "backend/inbox.mjs",
+        "backend/notification-delivery.mjs",
+        "backend/notification-delivery.test.mjs",
         "backend/server.mjs",
         "backend/projects.mjs",
         "backend/projects.test.mjs",

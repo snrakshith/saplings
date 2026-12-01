@@ -6,6 +6,7 @@ import { createProjectAuthorizer } from './authorization.mjs';
 import { createProjectApi, projectRoute } from './project-api.mjs';
 import { createHttpInstrumentation, createObservability } from '@saplings/observability';
 import { createBrowserSession } from './browser-session.mjs';
+import { projectDeliveryHandler } from './notification-delivery.mjs';
 import { createProjectInbox } from './inbox.mjs';
 
 // Host-owned integration factory, not a deploy command. Apply adapter migrations separately
@@ -17,11 +18,13 @@ export async function openDurableProjectRuntime({
   inboxForActor,
   notifications,
   browser,
+  externalDelivery,
 }) {
   if (
     typeof databaseUrl !== 'string' ||
     !databaseUrl ||
     typeof planForTenant !== 'function' ||
+    (externalDelivery !== undefined && (typeof externalDelivery !== 'function' || notifications)) ||
     ((notifications !== undefined || inboxForActor !== undefined) &&
       (typeof inboxForActor !== 'function' || typeof notifications?.send !== 'function'))
   )
@@ -37,7 +40,9 @@ export async function openDurableProjectRuntime({
   let sdk;
   try {
     await store.health();
-    const inbox = notifications ? { notifications, inboxForActor } : createProjectInbox(store);
+    const inbox = notifications
+      ? { notifications, inboxForActor }
+      : createProjectInbox(store, { externalDelivery: Boolean(externalDelivery) });
     sdk = createSapling(
       defineSaplingConfig({
         app: { id: '__SAPLINGS_APP_NAME__', environment: 'production' },
@@ -57,6 +62,9 @@ export async function openDurableProjectRuntime({
           },
           notifications: inbox.notifications,
         },
+        services: externalDelivery
+          ? { worker: { eventHandlers: { 'project.notification': projectDeliveryHandler(externalDelivery) } } }
+          : undefined,
         storage: { enabled: false },
         payments: { enabled: false },
       }),
@@ -81,6 +89,10 @@ export async function openDurableProjectRuntime({
     return {
       server,
       sdk,
+      async deliveryTick() {
+        if (!externalDelivery) throw new Error('External delivery is disabled');
+        return sdk.worker.tick([{ tenantId: authorization.tenantId, actorId: 'project-delivery-worker', permissions: [] }]);
+      },
       close() {
         return (closing ??= (async () => {
           try {

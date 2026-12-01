@@ -67,3 +67,17 @@ For EKS, keep the API service private, use a restrictive NetworkPolicy, and enfo
 client-IP policy at the load balancer. Nginx limits are per edge replica; use an AWS WAF or other
 shared edge policy for fleet-wide abuse controls. Mount trusted certificates, never commit keys.
 Validate this config against the chosen container and run a TLS and load smoke test before release.
+
+## Durable notification delivery
+
+Set externalDelivery to a trusted async callback to enable external delivery alongside the in-app
+inbox. The inbox insertion and outbox event are written in the same tenant transaction. Run
+runtime.deliveryTick() in an independent worker process with the same database, identity and
+configuration. The SDK relays outbox events into leased durable jobs, retries with backoff and
+marks exhausted jobs dead. Monitor pending, relayed and dead events; use the SDK operator-only
+requeue service for reviewed failures. The callback receives tenantId, recipientId, body,
+idempotencyKey and AbortSignal. It must resolve the verified contact and notification preferences
+from trusted tenant records, honor cancellation and deduplicate by the stable delivery key.
+External effects are at-least-once, not exactly-once. The inbox status describes local persistence,
+not external delivery. Set retention and privacy policies for the outbox and job payloads.
+The external callback is optional; no external messages are sent by the default runtime.

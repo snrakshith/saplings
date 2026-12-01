@@ -8,7 +8,7 @@ function collection(recipient) {
   return 'project-inbox:' + createHash('sha256').update(recipient).digest('hex');
 }
 
-export function createProjectInbox(store) {
+export function createProjectInbox(store, { externalDelivery = false } = {}) {
   if (typeof store?.transaction !== 'function' || typeof store.page !== 'function')
     throw new Error('Transactional paginated inbox store required');
   return {
@@ -38,6 +38,17 @@ export function createProjectInbox(store) {
             sequence,
             createdAt: new Date().toISOString(),
           });
+          if (externalDelivery) {
+            const at = new Date().toISOString();
+            await tx.put(message.tenantId, 'outbox', {
+              id: 'project-notification:' + id,
+              type: 'project.notification',
+              payload: { recipient: message.to, body: message.body, notificationId: id },
+              status: 'pending',
+              createdAt: at,
+              updatedAt: at,
+            });
+          }
         });
         return { id, status: 'sent' };
       },
