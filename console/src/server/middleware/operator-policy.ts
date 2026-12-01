@@ -1,5 +1,6 @@
 import { createHash, timingSafeEqual } from 'node:crypto';
 import type { ConsoleRole, ConsoleSession } from '../../contracts.js';
+import { environments } from '../../environments.js';
 
 type Grant = ConsoleSession & { projects: readonly string[]; digest: Buffer };
 type Delegate = {
@@ -7,6 +8,7 @@ type Delegate = {
   role: Exclude<ConsoleRole, 'admin'>;
   projects: string[];
   tokenSha256: string;
+  environments?: string[];
 };
 const key = /^[a-z0-9](?:[a-z0-9-]{0,38}[a-z0-9])?$/;
 const digest = (value: string) => createHash('sha256').update(value).digest();
@@ -16,6 +18,7 @@ export function consoleGrants(token: string, input: unknown = []) {
   if (!Array.isArray(input) || input.length > 100) throw Error('Invalid console operators.');
   const admin: Grant = { id: 'local-admin', role: 'admin', projects: [], digest: digest(token) };
   const grants: Grant[] = [admin];
+  const allowedEnvironments: readonly string[] = [...environments, 'shared', 'default'];
   for (const item of input) {
     const entry = item as Partial<Delegate> | null;
     if (
@@ -29,6 +32,11 @@ export function consoleGrants(token: string, input: unknown = []) {
       entry.projects.length > 100 ||
       entry.projects.some((project) => typeof project !== 'string' || !key.test(project)) ||
       new Set(entry.projects).size !== entry.projects.length ||
+      (entry.environments !== undefined &&
+        (!Array.isArray(entry.environments) ||
+          !entry.environments.length ||
+          entry.environments.some((environment) => !allowedEnvironments.includes(environment)) ||
+          new Set(entry.environments).size !== entry.environments.length)) ||
       typeof entry.tokenSha256 !== 'string' ||
       !/^[a-f0-9]{64}$/.test(entry.tokenSha256)
     )
@@ -40,6 +48,7 @@ export function consoleGrants(token: string, input: unknown = []) {
       id: entry.id,
       role: entry.role,
       projects: [...entry.projects],
+      ...(entry.environments && { environments: [...entry.environments] }),
       digest: hashed,
     });
   }
@@ -55,7 +64,16 @@ export function consoleGrants(token: string, input: unknown = []) {
 }
 
 /** Authorize canonical API paths; delegates cannot use encoded or ambiguous path segments. */
-export function operatorMayAccess(grant: Grant, method: string, path: string) {
+export function environmentAllowed(grant: Grant, environment: string) {
+  return grant.role === 'admin' || !grant.environments || grant.environments.includes(environment);
+}
+
+export function operatorMayAccess(
+  grant: Grant,
+  method: string,
+  path: string,
+  targetEnvironment = 'default',
+) {
   if (grant.role === 'admin') return true;
   const read = method === 'GET' || method === 'HEAD';
   if (read && (path === '/projects' || path === '/session')) return true;
@@ -63,7 +81,16 @@ export function operatorMayAccess(grant: Grant, method: string, path: string) {
   if (parts.some((part) => !/^[a-zA-Z0-9_.:-]{1,128}$/.test(part))) return false;
   if (parts[0] !== 'projects' || !grant.projects.includes(parts[1]) || parts[2] !== 'tenants')
     return false;
+  if (parts[4] === 'environments' && !environmentAllowed(grant, parts[5])) return false;
+  if (parts[4] === 'setup' && !environmentAllowed(grant, 'shared')) return false;
+  if (
+    parts[4] === 'services' &&
+    parts[5] !== 'targets' &&
+    !environmentAllowed(grant, targetEnvironment)
+  )
+    return false;
   if (read) return parts.length >= 4;
+  if (parts.length <= 4 && !environmentAllowed(grant, 'shared')) return false;
   if (grant.role === 'viewer') return false;
   if (grant.role === 'operator')
     return method === 'POST' && parts.length >= 6 && parts[4] === 'services';

@@ -147,3 +147,11 @@ Runtime operations now advertise actor-specific mutation eligibility so the UI
 does not offer quota writes, inbox writes, retries, reconciliation or legal hold
 actions to read-only reviewers. Authorization remains enforced on every server
 mutation; UI visibility is not a security boundary.
+
+### Environment authorization
+
+Delegated local operators can now be constrained to named environments, including
+explicit shared/default grants. The SDK draft API and service proxy enforce
+the restriction and the target list is filtered. Shared platform configuration
+is still readable within assigned projects; native environment-specific
+realm/gateway drafts and shared SSO remain separate work.

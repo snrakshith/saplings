@@ -35,8 +35,8 @@ export function createConsoleApp({
   api.use(authorizeConsole(token, operators));
   api.use(auditRequests(store));
   api.get('/session', (_req, res) => {
-    const { id, role } = currentOperator(res);
-    res.json({ id, role });
+    const { id, role, environments } = currentOperator(res);
+    res.json({ id, role, ...(environments && { environments }) });
   });
   api.get('/console-audit', (_req, res) => {
     res.json(store.consoleAudit());

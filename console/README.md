@@ -233,3 +233,11 @@ verified operator identity, environment-level authorization and external audit.
 Application operations responses advertise action eligibility for the connected
 operator. Read-only users do not see unauthorized retry, quota, inbox,
 reconciliation or legal-hold controls. The target still checks every mutation.
+
+Delegates may optionally declare an `environments` array containing explicit
+development, staging, production, test, shared and/or default grants. Omitted
+grants retain the earlier project-wide behavior. Shared grants control shared
+draft writes and shared SDK drafts; basic tenant metadata and shared platform
+configuration remain readable for assigned projects. Default refers to legacy
+unnamed service targets. The service target list filters out unauthorized
+environments and requests are denied before contacting the application.

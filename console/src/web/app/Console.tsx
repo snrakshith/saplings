@@ -127,6 +127,7 @@ export function Console({
             api={api}
             project={project}
             tenantId={tenantId}
+            operator={operator}
           />
         ) : (
           <>

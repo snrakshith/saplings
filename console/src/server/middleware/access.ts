@@ -31,7 +31,7 @@ export function authorizeConsole(token: string, operators?: unknown): RequestHan
       res.status(401).json({ error: 'Enter a valid console access token.' });
       return;
     }
-    if (!operatorMayAccess(grant, req.method, req.path)) {
+    if (!operatorMayAccess(grant, req.method, req.path, req.get('x-saplings-environment'))) {
       res.status(403).json({ error: 'Console operator permission required.' });
       return;
     }

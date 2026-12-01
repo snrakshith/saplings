@@ -1,5 +1,7 @@
 import { Router, type Request, type Response } from 'express';
 import { InputError } from '../input.js';
+import { currentOperator } from '../middleware/access.js';
+import { environmentAllowed } from '../middleware/operator-policy.js';
 
 export type ServiceTarget = {
   origin: string;
@@ -51,7 +53,9 @@ export function serviceRoutes(targets: ServiceTarget[] = []) {
     if (typeof projectId !== 'string' || typeof tenantId !== 'string')
       throw new InputError('Invalid service scope.', 400);
     res.json({
-      environments: [...(origins.get(targetKey(projectId, tenantId))?.keys() ?? [])].sort(),
+      environments: [...(origins.get(targetKey(projectId, tenantId))?.keys() ?? [])]
+        .filter((environment) => environmentAllowed(currentOperator(res), environment))
+        .sort(),
     });
   });
   async function forward(req: Request, res: Response, route: string) {

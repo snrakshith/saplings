@@ -28,6 +28,7 @@ export type ConsoleRole = 'admin' | 'viewer' | 'editor' | 'operator';
 export interface ConsoleSession {
   id: string;
   role: ConsoleRole;
+  environments?: readonly string[];
 }
 export interface ConsoleAuditEvent {
   id: number;

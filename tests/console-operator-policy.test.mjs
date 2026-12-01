@@ -11,6 +11,7 @@ const admin = token();
 const viewer = token();
 const editor = token();
 const operator = token();
+const scoped = token();
 const grant = (id, role, secret) => ({
   id,
   role,
@@ -21,17 +22,30 @@ const operators = [
   grant('read-only', 'viewer', viewer),
   grant('draft-editor', 'editor', editor),
   grant('live-operator', 'operator', operator),
+  { ...grant('staging-editor', 'editor', scoped), environments: ['staging'] },
 ];
 
 test('operator grants reject invalid roles and duplicate credentials', () => {
   assert.throws(() => consoleGrants(admin, [grant('bad', 'admin', viewer)]));
   assert.throws(() => consoleGrants(admin, [grant('bad', 'viewer', admin)]));
+  assert.throws(() =>
+    consoleGrants(admin, [{ ...grant('bad', 'viewer', viewer), environments: ['*'] }]),
+  );
   assert.throws(() => consoleGrants(admin, [...operators, grant('duplicate', 'viewer', viewer)]));
 });
 
 test('local project roles fence reads and mutations and audit request metadata', async () => {
   const store = new ConsoleStore(':memory:');
-  const server = createConsoleApp({ store, token: admin, operators }).listen(0, '127.0.0.1');
+  const serviceTargets = ['staging', 'production'].map((environment) => ({
+    origin: 'http://127.0.0.1:1',
+    projectId: 'portal',
+    tenantId: 'north',
+    environment,
+  }));
+  const server = createConsoleApp({ store, token: admin, operators, serviceTargets }).listen(
+    0,
+    '127.0.0.1',
+  );
   await once(server, 'listening');
   const origin = 'http://127.0.0.1:' + server.address().port + '/api';
   const call = (secret, path, method = 'GET', body) =>
@@ -67,6 +81,14 @@ test('local project roles fence reads and mutations and audit request metadata',
     const values = { flag: 'local-test', enabled: true, rollout: 10, subject: 'private-subject' };
     const input = { revision: 0, values };
     assert.equal((await call(editor, draft, 'PUT', input)).status, 200);
+    assert.equal((await call(scoped, draft, 'PUT', { ...input, revision: 1 })).status, 200);
+    assert.equal((await call(scoped, draft.replace('staging', 'production'), 'PUT', input)).status, 403);
+    assert.equal((await call(scoped, base + '/north/setup')).status, 403);
+    assert.equal((await call(scoped, base + '/north', 'PUT', {})).status, 403);
+    assert.deepEqual(await (await call(scoped, base + '/north/services/targets')).json(), {
+      environments: ['staging'],
+    });
+    assert.equal((await call(scoped, base + '/north/services/operations/jobs')).status, 403);
     assert.equal((await call(operator, draft, 'PUT', input)).status, 403);
     assert.equal(
       (await call(editor, base + '/north/services/operations/jobs', 'POST', {})).status,

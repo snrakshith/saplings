@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Button } from '@saplings/murphi-ui';
 import { environments, type Environment } from '../../environments.js';
-import type { Project, Tenant } from '../../contracts.js';
+import type { ConsoleSession, Project, Tenant } from '../../contracts.js';
 import { type consoleApi, message, tenantPath } from '../api.js';
 import { FormError } from '../forms/FormError.js';
 import { Gateway } from '../gateway/Gateway.js';
@@ -28,17 +28,25 @@ export function TenantWorkspace({
   api,
   project,
   initial,
+  operator,
 }: {
   api: ReturnType<typeof consoleApi>;
   project: Project;
   initial: Tenant;
+  operator: ConsoleSession;
 }) {
   const [tenant, setTenant] = useState(initial);
   const [tab, setTab] = useState<Tab>('Onboarding');
   const [notice, setNotice] = useState('');
   const [reloadError, setReloadError] = useState('');
   const [onboardingRefresh, refreshOnboarding] = useState(0);
-  const [draftEnvironment, setDraftEnvironment] = useState<Environment | ''>('');
+  const shared = !operator.environments || operator.environments.includes('shared');
+  const allowed = environments.filter(
+    (environment) => !operator.environments || operator.environments.includes(environment),
+  );
+  const [draftEnvironment, setDraftEnvironment] = useState<Environment | ''>(
+    shared ? '' : (allowed[0] ?? ''),
+  );
   const path = tenantPath(project.id, tenant.id);
   const { kingsman, harbor } = tenant;
   const save = async (config: unknown) => {
@@ -94,8 +102,8 @@ export function TenantWorkspace({
                   )
                 }
               >
-                <option value="">Shared onboarding draft</option>
-                {environments.map((item) => (
+                {shared && <option value="">Shared onboarding draft</option>}
+                {allowed.map((item) => (
                   <option key={item} value={item}>
                     {item}
                   </option>
@@ -107,6 +115,9 @@ export function TenantWorkspace({
               target. Kingsman and Harbor drafts remain shared.
             </p>
           </section>
+          {!shared && !allowed.length ? (
+            <p>No SDK draft environments are granted to this operator.</p>
+          ) : (
           <TenantOnboarding
             key={onboardingRefresh + '/' + draftEnvironment}
             api={api}
@@ -125,6 +136,7 @@ export function TenantWorkspace({
               )
             }
           />
+          )}
         </>
       )}
       {tab === 'Kingsman' && (
