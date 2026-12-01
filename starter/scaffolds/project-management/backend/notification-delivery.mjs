@@ -24,3 +24,39 @@ export function projectDeliveryHandler(deliver) {
     });
   };
 }
+
+/** Compose an existing notification adapter with a trusted, tenant-scoped consent lookup. */
+export function createVerifiedNotificationDelivery({ adapter, resolveContact }) {
+  if (typeof adapter?.send !== 'function' || typeof resolveContact !== 'function')
+    throw new Error('Notification adapter and verified contact resolver required');
+  return async ({ tenantId, recipientId, body, idempotencyKey, signal }) => {
+    if (signal.aborted) throw new Error('Delivery aborted');
+    const contact = await resolveContact({ tenantId, recipientId, signal });
+    if (
+      !contact ||
+      contact.tenantId !== tenantId ||
+      contact.recipientId !== recipientId ||
+      contact.verified !== true ||
+      contact.consent !== true
+    )
+      return; // Intentional suppression; never send to an unverified or opted-out contact.
+    const validEmail =
+      contact.channel === 'email' &&
+      typeof contact.address === 'string' &&
+      contact.address.length <= 254 &&
+      /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(contact.address);
+    const validSms = contact.channel === 'sms' && /^\+[1-9][0-9]{7,14}$/.test(contact.address);
+    if (!validEmail && !validSms) throw new Error('Invalid verified contact');
+    if (signal.aborted) throw new Error('Delivery aborted');
+    const result = await adapter.send({
+      tenantId,
+      channel: contact.channel,
+      to: contact.address,
+      subject: 'Project workspace notification',
+      body,
+      idempotencyKey,
+      signal,
+    });
+    if (result?.status !== 'sent' || !result.id) throw new Error('Provider did not accept delivery');
+  };
+}

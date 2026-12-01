@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { createSapling, defineSaplingConfig, InMemoryStore } from '@saplings/sdk';
 import { createProjectInbox } from './inbox.mjs';
-import { projectDeliveryHandler } from './notification-delivery.mjs';
+import { createVerifiedNotificationDelivery, projectDeliveryHandler } from './notification-delivery.mjs';
 
 test('inbox commit queues one durable event and worker retries with a stable delivery key', async () => {
   const store = new InMemoryStore();
@@ -48,4 +48,41 @@ test('inbox commit queues one durable event and worker retries with a stable del
   assert.equal(delivered[1].recipientId, 'owner');
   assert.equal(await sdk.worker.tick([ctx]), 0);
   await sdk.lifecycle.close();
+});
+
+test('verified delivery suppresses cross-tenant and nonconsenting recipients', async () => {
+  const sent = [];
+  let contact = {
+    tenantId: 'other',
+    recipientId: 'owner',
+    verified: true,
+    consent: true,
+    channel: 'email',
+    address: 'owner@example.test',
+  };
+  const delivery = createVerifiedNotificationDelivery({
+    adapter: {
+      async send(message) {
+        sent.push(message);
+        return { id: 'accepted', status: 'sent' };
+      },
+    },
+    resolveContact: async () => contact,
+  });
+  const message = {
+    tenantId: 'a',
+    recipientId: 'owner',
+    body: 'Example',
+    idempotencyKey: 'event-1',
+    signal: new AbortController().signal,
+  };
+  await delivery(message);
+  contact = { ...contact, tenantId: 'a', consent: false };
+  await delivery(message);
+  assert.equal(sent.length, 0);
+  contact = { ...contact, consent: true };
+  await delivery(message);
+  assert.equal(sent.length, 1);
+  assert.equal(sent[0].to, 'owner@example.test');
+  assert.equal(sent[0].idempotencyKey, 'event-1');
 });

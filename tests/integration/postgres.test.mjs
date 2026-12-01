@@ -368,7 +368,7 @@ test('live PostgreSQL: generated project runtime persists data across restarts a
       identity: {
         async verifyAccessToken(token, { audiences }) {
           assert.deepEqual(audiences, ['projects-api']);
-          if (!['owner', 'viewer', 'other'].includes(token)) throw Error('Invalid token');
+          if (!['owner', 'viewer', 'other', 'rate-test'].includes(token)) throw Error('Invalid token');
           return {
             sub: token,
             tenantId: token === 'other' ? other : tenantId,
@@ -392,6 +392,7 @@ test('live PostgreSQL: generated project runtime persists data across restarts a
   const root = fileURLToPath(new URL('../../', import.meta.url));
   const directory = realpathSync(mkdtempSync(join(tmpdir(), 'saplings-durable-scaffold-')));
   let runtime;
+  let replica;
   let openDurableProjectRuntime;
   async function open() {
     runtime = await openDurableProjectRuntime(options);
@@ -417,13 +418,38 @@ test('live PostgreSQL: generated project runtime persists data across restarts a
       body: JSON.stringify({ name: 'Missing key' }),
     });
     assert.equal(missingKey.status, 400);
-    const created = await fetch(origin + '/api/projects', {
-      method: 'POST',
-      headers: { ...headers, 'idempotency-key': 'durable-project-create' },
-      body: JSON.stringify({ name: 'Durable generated project' }),
-    });
+    replica = await openDurableProjectRuntime(options);
+    await new Promise((resolve) => replica.server.listen(0, '127.0.0.1', resolve));
+    const second = 'http://127.0.0.1:' + replica.server.address().port;
+    const create = (base) =>
+      fetch(base + '/api/projects', {
+        method: 'POST',
+        headers: { ...headers, 'idempotency-key': 'durable-project-create' },
+        body: JSON.stringify({ name: 'Durable generated project' }),
+      });
+    const [created, concurrent] = await Promise.all([create(origin), create(second)]);
     assert.equal(created.status, 201);
+    assert.equal(concurrent.status, 201);
     const project = await created.json();
+    assert.deepEqual(await concurrent.json(), project);
+    const rateHeaders = { authorization: 'Bearer rate-test' };
+    for (let offset = 0; offset < 120; offset += 10) {
+      const responses = await Promise.all(
+        Array.from({ length: 10 }, (_, i) =>
+          fetch((i % 2 ? second : origin) + '/api/session', { headers: rateHeaders }),
+        ),
+      );
+      for (const response of responses) {
+        assert.equal(response.status, 200);
+        await response.arrayBuffer();
+      }
+    }
+    const limited = await fetch(second + '/api/session', { headers: rateHeaders });
+    assert.equal(limited.status, 429);
+    assert.ok(Number(limited.headers.get('retry-after')) > 0);
+    await limited.arrayBuffer();
+    await replica.close();
+    replica = undefined;
     const notification = await fetch(origin + '/api/notifications/test', {
       method: 'POST',
       headers,
@@ -474,7 +500,7 @@ test('live PostgreSQL: generated project runtime persists data across restarts a
     assert.equal(denied.status, 401);
   } finally {
     try {
-      await runtime?.close();
+      await Promise.all([runtime?.close(), replica?.close()]);
     } finally {
       rmSync(directory, { recursive: true, force: true });
     }

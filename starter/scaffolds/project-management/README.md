@@ -152,3 +152,12 @@ and validate actual DNS/collector labels and ports. Use a trusted egress proxy o
 network policy for dynamic provider addresses; do not allow unrestricted outbound traffic.
 The optional AWS reference can attach a regional WAF to an existing ALB via project_alb_arn.
 Do not apply either reference without staging connectivity and load validation.
+
+For email/SMS, compose createVerifiedNotificationDelivery from backend/notification-delivery.mjs
+with the existing Saplings AwsNotificationsAdapter (or another approved adapter) and a host
+resolveContact callback. The callback must resolve the current tenant and recipient, verified
+address, channel and consent at delivery time. Absent, unverified or opted-out contacts are
+suppressed. Adapter acceptance is not proof of recipient delivery. SES/SNS do not guarantee
+deduplication by the application delivery key; duplicates remain possible after ambiguous sends.
+Use workload identity and provider timeouts, verify sending identities and sandbox restrictions,
+and review delivery, bounce and complaint operations before activation.
