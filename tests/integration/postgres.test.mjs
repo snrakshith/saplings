@@ -411,6 +411,12 @@ test('live PostgreSQL: generated project runtime persists data across restarts a
     const ready = await fetch(origin + '/ready');
     assert.equal(ready.status, 200);
     assert.deepEqual(await ready.json(), { status: 'ready' });
+    const missingKey = await fetch(origin + '/api/projects', {
+      method: 'POST',
+      headers,
+      body: JSON.stringify({ name: 'Missing key' }),
+    });
+    assert.equal(missingKey.status, 400);
     const created = await fetch(origin + '/api/projects', {
       method: 'POST',
       headers: { ...headers, 'idempotency-key': 'durable-project-create' },

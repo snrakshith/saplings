@@ -65,6 +65,7 @@ export async function openDurableProjectRuntime({
       planForTenant,
       inboxForActor: inbox.inboxForActor,
       rateState: new StoreRateState(store),
+      requireIdempotencyKey: true,
       instrument: createHttpInstrumentation({
         telemetry: createObservability({ serviceName: 'project-api' }),
         route: projectRoute,

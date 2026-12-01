@@ -14,13 +14,13 @@ export function schemaFor(definition: Schema) {
             .max(Number(field.maxItems))
             .refine((items) => !field.uniqueItems || new Set(items).size === items.length)
         : field.type === 'integer'
-        ? z.number().int().min(Number(field.minimum)).max(Number(field.maximum))
-        : Array.isArray(field.enum)
-          ? z.enum(field.enum as [string, ...string[]])
-          : z
-              .string()
-              .min(Number(field.minLength ?? 1))
-              .max(Number(field.maxLength ?? 4096));
+          ? z.number().int().min(Number(field.minimum)).max(Number(field.maximum))
+          : Array.isArray(field.enum)
+            ? z.enum(field.enum as [string, ...string[]])
+            : z
+                .string()
+                .min(Number(field.minLength ?? 1))
+                .max(Number(field.maxLength ?? 4096));
     fields[name] = required.includes(name) ? rule : rule.optional();
   }
   return z.strictObject(fields);

@@ -14,9 +14,11 @@ export const referenceBundleIds = Object.keys(groups);
 type Bundle = keyof typeof groups;
 
 function bundleFiles(catalog: Catalog, bundle: Bundle): GeneratedFile[] {
-  const files = groups[bundle].flatMap((group) => catalog.template(group));
-  if (!files.length) throw new Error('Reference bundle unavailable');
-  return files;
+  return groups[bundle].flatMap((group) => {
+    const files = catalog.template(group);
+    if (!files.length) throw new Error('Reference bundle unavailable');
+    return files;
+  });
 }
 
 export function availableReferenceBundles(catalog: Catalog) {

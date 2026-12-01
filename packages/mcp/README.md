@@ -36,7 +36,7 @@ The server uses the real Saplings catalog and a build-time snapshot of published
 
 Call `list_scaffolds` to discover available profiles and their exact-version Saplings package requirements. Call `create_application` with a validated app name and profile `react`, `node`, or `project-management`. The former `scaffold_project_management` tool is a compatibility alias for the same project-management plan. All application source comes from the canonical repository `starter/scaffolds` library, embedded at build time; generators compose manifests and evidence rather than maintain duplicate source strings. Scoped snapshots without the required assets and packages cannot generate that profile.
 
-The durable Starter is an integration reference and CI fixture, not a production app copied into every scaffold. Configuration examples and package API contracts are available through the existing MCP tools.
+The durable Starter is an integration reference and CI fixture, not a production app copied into every scaffold. Canonical configuration examples live in `starter/examples/`. Compose optional `references` (`observability`, `quality`, `platform`, `aws`, `kubernetes`, `helm`) into the same `create_application` preview; `list_scaffolds` reports which are available. The existing individual tools consume the same canonical assets. These references do not activate providers or deploy resources.
 
 ## Materialize a reviewed preview
 

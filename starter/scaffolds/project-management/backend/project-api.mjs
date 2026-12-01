@@ -47,6 +47,7 @@ export function createProjectApi({
   planForTenant,
   inboxForActor,
   rateState,
+  requireIdempotencyKey = false,
   instrument,
 }) {
   const projects = projectService(sdk);
@@ -108,7 +109,10 @@ export function createProjectApi({
           input.name.trim().length > 120
         )
           return reply(400, { error: 'Invalid project name' });
+        await sdk.authorize(actor, 'projects:write');
         const key = req.headers['idempotency-key'];
+        if (requireIdempotencyKey && key === undefined)
+          return reply(400, { error: 'Idempotency key required' });
         if (key !== undefined && (typeof key !== 'string' || !/^[A-Za-z0-9._:-]{1,128}$/.test(key)))
           return reply(400, { error: 'Invalid idempotency key' });
         return reply(201, await projects.create(actor, input, key));

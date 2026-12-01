@@ -682,7 +682,10 @@ test('generated project API executes tenant-scoped SDK operations over HTTP', as
     rateUnavailable = false;
     const { createHash } = await import('node:crypto');
     const actorKey =
-      'project:actor:' + createHash('sha256').update(JSON.stringify(['a', 'owner'])).digest('hex');
+      'project:actor:' +
+      createHash('sha256')
+        .update(JSON.stringify(['a', 'owner']))
+        .digest('hex');
     const secondRateState = new StoreRateState(sdk.store);
     for (let i = 0; i < 120; i++) await secondRateState.increment(actorKey, 60000);
     const limited = await request('/api/session', 'owner');
