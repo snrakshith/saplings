@@ -1,6 +1,6 @@
 import { defineSaplingConfig } from '@saplings/sdk';
 import { starterConfig } from './starter/backend/src/config/sapling.ts';
-import quality from './examples/configs/fullstack-quality-profile.ts';
+import quality from './starter/examples/configs/fullstack-quality-profile.ts';
 
 // Use the same SDK and platform configuration as the starter API.
 export default defineSaplingConfig({

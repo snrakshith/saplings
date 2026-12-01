@@ -55,7 +55,7 @@ export default defineQualityConfig({
     },
     metricsPath: '/metrics',
     healthPath: '/health',
-    openapi: 'examples/configs/openapi.yaml',
+    openapi: 'starter/examples/configs/openapi.yaml',
     kubernetes: {
       namespace: process.env.QUALITY_NAMESPACE ?? 'sapling-quality',
       deployment: 'sapling-example-api',
