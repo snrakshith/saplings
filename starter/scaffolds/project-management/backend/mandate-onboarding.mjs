@@ -207,8 +207,8 @@ export function createMandateOnboarding(
     matches(mandate, terms) {
       return Boolean(
         mandate?.offSessionApproved &&
-          mandate.terms &&
-          digest(termKey(mandate.terms)) === digest(termKey(terms)),
+        mandate.terms &&
+        digest(termKey(mandate.terms)) === digest(termKey(terms)),
       );
     },
     async approve(terms) {

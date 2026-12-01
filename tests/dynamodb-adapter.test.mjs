@@ -14,13 +14,17 @@ test('DynamoDB store detects tenant revision conflicts and preserves staged reco
         .filter((item) => item.pk === values[':tenant'] && item.sk.startsWith(values[':prefix']))
         .filter((item) => !cursor || item.sk > cursor.sk)
         .sort((a, b) => (a.sk < b.sk ? -1 : a.sk > b.sk ? 1 : 0));
-      return { Items: rows.slice(0, Limit), LastEvaluatedKey: rows.length > Limit ? rows[Limit - 1] : undefined };
+      return {
+        Items: rows.slice(0, Limit),
+        LastEvaluatedKey: rows.length > Limit ? rows[Limit - 1] : undefined,
+      };
     },
     async transactWrite({ TransactItems }) {
       const first = TransactItems[0].Put ?? TransactItems[0].ConditionCheck;
       const current = data.get(key(first.Item ?? first.Key));
       if (first.ExpressionAttributeValues) {
-        if (current?.revision !== first.ExpressionAttributeValues[':expected']) throw Error('Conflict');
+        if (current?.revision !== first.ExpressionAttributeValues[':expected'])
+          throw Error('Conflict');
       } else if (current) throw Error('Conflict');
       for (const write of TransactItems) {
         if (write.Put) data.set(key(write.Put.Item), write.Put.Item);
@@ -53,5 +57,8 @@ test('DynamoDB store detects tenant revision conflicts and preserves staged reco
   assert.ok(await a.get('a', 'projects', 'winner'));
   await a.put('a', 'audit', { id: 'event' });
   await assert.rejects(a.put('a', 'audit', { id: 'event' }), /append-only/);
-  await assert.rejects(a.transaction('a', (tx) => tx.get('b', 'projects', '1')), /Cross-tenant/);
+  await assert.rejects(
+    a.transaction('a', (tx) => tx.get('b', 'projects', '1')),
+    /Cross-tenant/,
+  );
 });

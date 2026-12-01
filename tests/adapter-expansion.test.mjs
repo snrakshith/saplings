@@ -80,20 +80,24 @@ import { createAlgoliaAdapter } from '../packages/adapters/dist/search/algolia.j
 test('Kafka and JetStream require acknowledgements and preserve stable event IDs', async () => {
   const event = { id: 'event-1', type: 'created', payload: { name: 'Example' } };
   const kafka = createKafkaPublisher(
-    { send: async (input) => {
-      assert.equal(input.acks, -1);
-      assert.equal(input.messages[0].key, event.id);
-      return [{ errorCode: 0 }];
-    } },
+    {
+      send: async (input) => {
+        assert.equal(input.acks, -1);
+        assert.equal(input.messages[0].key, event.id);
+        return [{ errorCode: 0 }];
+      },
+    },
     'events',
   );
   await kafka.publish(event);
   const jet = createJetStreamPublisher(
-    { publish: async (_subject, data, options) => {
-      assert.deepEqual(JSON.parse(Buffer.from(data).toString()), event);
-      assert.equal(options.msgID, event.id);
-      return { stream: 'events', seq: 1, duplicate: false };
-    } },
+    {
+      publish: async (_subject, data, options) => {
+        assert.deepEqual(JSON.parse(Buffer.from(data).toString()), event);
+        assert.equal(options.msgID, event.id);
+        return { stream: 'events', seq: 1, duplicate: false };
+      },
+    },
     'events.created',
   );
   await jet.publish(event);
@@ -146,7 +150,10 @@ test('search scopes indexes by verified tenant and projects allowed fields', asy
     assert.deepEqual(await adapter.search({ actor, query: 'A' }), [
       { id: '1', document: { name: 'A' } },
     ]);
-    await assert.rejects(adapter.search({ actor: { ...actor, tenantId: 'b' }, query: 'A' }), /denied/);
+    await assert.rejects(
+      adapter.search({ actor: { ...actor, tenantId: 'b' }, query: 'A' }),
+      /denied/,
+    );
   }
   const algolia = createAlgoliaAdapter({
     ...options,
@@ -202,7 +209,11 @@ test('Datadog sends only allowlisted event names, never arbitrary fields', async
   assert.ok(!JSON.stringify(calls[0]).includes('hidden'));
 });
 
-import { createAnthropicProvider, createGeminiProvider, createBedrockProvider } from '../packages/ai/dist/index.js';
+import {
+  createAnthropicProvider,
+  createGeminiProvider,
+  createBedrockProvider,
+} from '../packages/ai/dist/index.js';
 
 test('AI adapters preserve usage, reject malformed responses and pass cancellation', async () => {
   const request = { tenantId: 'a', model: 'approved', prompt: 'Hi', maxOutputTokens: 100 };
@@ -218,27 +229,37 @@ test('AI adapters preserve usage, reject malformed responses and pass cancellati
     },
   });
   assert.deepEqual(await anthropic.generate(request, signal), {
-    text: 'A', inputTokens: 6, outputTokens: 3,
+    text: 'A',
+    inputTokens: 6,
+    outputTokens: 3,
   });
   const gemini = createGeminiProvider({
     apiKey: () => 'fixture',
-    fetch: async () => Response.json({
-      candidates: [{ content: { parts: [{ text: 'B' }] } }],
-      usageMetadata: { promptTokenCount: 2, candidatesTokenCount: 3, thoughtsTokenCount: 4 },
-    }),
+    fetch: async () =>
+      Response.json({
+        candidates: [{ content: { parts: [{ text: 'B' }] } }],
+        usageMetadata: { promptTokenCount: 2, candidatesTokenCount: 3, thoughtsTokenCount: 4 },
+      }),
   });
   assert.deepEqual(await gemini.generate(request, signal), {
-    text: 'B', inputTokens: 2, outputTokens: 7,
+    text: 'B',
+    inputTokens: 2,
+    outputTokens: 7,
   });
   const bedrock = createBedrockProvider({
     async converse(input, options) {
       assert.equal(input.modelId, request.model);
       assert.equal(options.abortSignal, signal);
-      return { output: { message: { content: [{ text: 'C' }] } }, usage: { inputTokens: 2, outputTokens: 3 } };
+      return {
+        output: { message: { content: [{ text: 'C' }] } },
+        usage: { inputTokens: 2, outputTokens: 3 },
+      };
     },
   });
   assert.deepEqual(await bedrock.generate(request, signal), {
-    text: 'C', inputTokens: 2, outputTokens: 3,
+    text: 'C',
+    inputTokens: 2,
+    outputTokens: 3,
   });
 });
 
@@ -254,18 +275,25 @@ test('SQLite preserves transaction rollback, tenant scope, audit and restart dur
   try {
     await store.put('a', 'projects', { id: '1', name: 'Example' });
     assert.equal(await store.get('b', 'projects', '1'), undefined);
-    await assert.rejects(store.transaction('a', async (tx) => {
-      await tx.put('a', 'projects', { id: '2' });
-      await tx.get('b', 'projects', '1');
-    }), /Cross-tenant/);
+    await assert.rejects(
+      store.transaction('a', async (tx) => {
+        await tx.put('a', 'projects', { id: '2' });
+        await tx.get('b', 'projects', '1');
+      }),
+      /Cross-tenant/,
+    );
     assert.equal(await store.get('a', 'projects', '2'), undefined);
     await store.put('a', 'audit', { id: '1' });
     await assert.rejects(store.put('a', 'audit', { id: '1', changed: true }));
     await assert.rejects(store.delete('a', 'audit', '1'));
-    await Promise.all(Array.from({ length: 8 }, () => store.transaction('a', async (tx) => {
-      const row = await tx.get('a', 'counters', 'count');
-      await tx.put('a', 'counters', { id: 'count', count: (row?.count ?? 0) + 1 });
-    })));
+    await Promise.all(
+      Array.from({ length: 8 }, () =>
+        store.transaction('a', async (tx) => {
+          const row = await tx.get('a', 'counters', 'count');
+          await tx.put('a', 'counters', { id: 'count', count: (row?.count ?? 0) + 1 });
+        }),
+      ),
+    );
     assert.equal((await store.get('a', 'counters', 'count')).count, 8);
     await store.close();
     store = new SQLiteStore(path);
