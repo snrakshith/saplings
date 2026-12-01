@@ -68,7 +68,7 @@
     "status": "implemented",
     "package": "@saplings/adapters",
     "entry": "./notifications/twilio",
-    "scope": "SMS only; WhatsApp and Verify not included",
+    "scope": "SMS only; WhatsApp and Verify not included; verified-event receipt normalization and transactional handler available (host signature verifier required)",
     "liveVerified": false
   },
   {
@@ -77,7 +77,7 @@
     "status": "implemented",
     "package": "@saplings/adapters",
     "entry": "./notifications/sendgrid",
-    "scope": "Email acceptance; delivery webhooks not included",
+    "scope": "Email acceptance; delivery webhooks not included; verified-event receipt normalization and transactional handler available (host signature verifier required)",
     "liveVerified": false
   },
   {
@@ -86,7 +86,7 @@
     "status": "implemented",
     "package": "@saplings/adapters",
     "entry": "./notifications/resend",
-    "scope": "Email acceptance and optional scoped idempotency header",
+    "scope": "Email acceptance and optional scoped idempotency header; verified-event receipt normalization and transactional handler available (host signature verifier required)",
     "liveVerified": false
   },
   {

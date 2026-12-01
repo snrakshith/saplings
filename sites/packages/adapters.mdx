@@ -251,3 +251,14 @@ jobs cannot return. Reserve saplings_deleted as internal metadata. Algolia uses 
 key and confirms task publication; serialize each tenant/document in a durable worker and reconcile
 pending tasks before later writes. There is no cross-provider exactly-once guarantee. Deploy indexes,
 source outbox and access-aware projections separately.
+
+## Delivery receipts
+
+notifications/receipts provides a transactional handler and normalizers for Resend, SendGrid
+and Twilio. Inject the official provider signature verifier for original raw request bytes and
+an account-specific trusted outbound message-to-tenant mapping. Do not resolve tenant from
+callback payloads or trust normalizers as signature verifiers. Verify before parsing; pass
+verified events to the handler. The ledger deduplicates event IDs, prevents older or lower-state
+updates and stores only message IDs and delivery state, not recipient/body data. Map SendGrid
+callback IDs to outbound IDs explicitly. Bounce/complaint suppression policies, official SDK
+verification configuration and actual callback tests remain host acceptance requirements.

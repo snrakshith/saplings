@@ -168,6 +168,10 @@
     "./payments/razorpay": {
       "types": "./dist/payments/razorpay.d.ts",
       "default": "./dist/payments/razorpay.js"
+    },
+    "./notifications/receipts": {
+      "types": "./dist/notifications/receipts.d.ts",
+      "default": "./dist/notifications/receipts.js"
     }
   },
   "scripts": {
