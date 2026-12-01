@@ -764,10 +764,10 @@ test('adapter discovery distinguishes planned work and real exported contracts',
   })).content[0].text);
   assert.equal(implemented.importPath, '@saplings/adapters/notifications/resend');
   assert.equal(implemented.liveVerified, false);
-  const planned = JSON.parse((await invoke(session, 3, 'get_adapter_contract', {
+  const paypal = JSON.parse((await invoke(session, 3, 'get_adapter_contract', {
     id: 'paypal',
   })).content[0].text);
-  assert.equal(planned.status, 'planned');
-  assert.equal(planned.importPath, undefined);
+  assert.equal(paypal.importPath, '@saplings/adapters/payments/paypal');
+  assert.equal(paypal.liveVerified, false);
   await expectToolError(session, 'get_adapter_contract', { id: 'not-a-provider' });
 });

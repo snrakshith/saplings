@@ -113,7 +113,7 @@ export interface PaymentAdapter {
 }
 export interface PaymentConfig {
   enabled?: boolean;
-  provider?: 'cashfree' | 'razorpay' | 'stripe' | 'custom';
+  provider?: 'cashfree' | 'razorpay' | 'stripe' | 'paypal' | 'custom';
   cashfree?: import('./payments/cashfree.js').CashfreeOptions;
   razorpay?: { keyId: string; secret: string; webhookSecret?: string };
   stripe?: { secret: string };

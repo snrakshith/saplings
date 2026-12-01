@@ -196,3 +196,17 @@ probe. All writes must go through this adapter; external writers would bypass re
 Use scoped IAM, backups/PITR, short callbacks and provider-specific reconciliation. Conflicts fail
 closed without automatic callback retries. This is not an RLS store, and the per-tenant revision
 can be a hot key. Validate DynamoDB limits, pagination, contention and actual costs before use.
+
+## PayPal and Razorpay
+
+The payments/paypal adapter uses the SDK PaymentAdapter contract with sandbox-first PayPal
+Checkout Orders v2, a host OAuth token resolver, tenant-bound order fingerprints, durable capture
+claims, verified completed capture reconciliation and bounded refund recovery. Configure
+payments.provider=paypal with providers.payments set to the adapter, and supply the same
+transactional Store to both. Hosted buyer approval and the trusted capture route are application
+responsibilities; never accept raw card data or treat an approval as a completed capture.
+Live mode is opt-in; lost provider identifiers require operator reconciliation, not blind retry.
+Signed PayPal webhook processing and live acceptance are not implemented. The payments/razorpay
+path re-exports the canonical SDK integration, now extended with read-only provider order and
+captured-payment reconciliation. Existing verified webhook support remains; ambiguous Razorpay
+refund recovery is still limited. See guides/payments-expansion.md.

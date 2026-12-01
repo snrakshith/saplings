@@ -137,18 +137,20 @@
   {
     "id": "razorpay",
     "category": "payments",
-    "status": "existing-partial",
-    "package": "@saplings/sdk",
-    "entry": ".",
-    "scope": "Existing order/refund/webhook support; provider reconciliation extension pending",
+    "status": "implemented",
+    "package": "@saplings/adapters",
+    "entry": "./payments/razorpay",
+    "scope": "Canonical SDK order/refund/webhook plus provider-read capture reconciliation; ambiguous refund recovery pending",
     "liveVerified": false
   },
   {
     "id": "paypal",
     "category": "payments",
-    "status": "planned",
-    "scope": "Order, capture reconciliation, refund and webhook contract",
-    "liveVerified": false
+    "status": "implemented",
+    "scope": "Sandbox-first order, capture, refund and verified reconciliation; webhook and live tests pending",
+    "liveVerified": false,
+    "package": "@saplings/adapters",
+    "entry": "./payments/paypal"
   },
   {
     "id": "kafka",

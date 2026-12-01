@@ -160,6 +160,14 @@
     "./database/dynamodb": {
       "types": "./dist/database/dynamodb.d.ts",
       "default": "./dist/database/dynamodb.js"
+    },
+    "./payments/paypal": {
+      "types": "./dist/payments/paypal.d.ts",
+      "default": "./dist/payments/paypal.js"
+    },
+    "./payments/razorpay": {
+      "types": "./dist/payments/razorpay.d.ts",
+      "default": "./dist/payments/razorpay.js"
     }
   },
   "scripts": {
