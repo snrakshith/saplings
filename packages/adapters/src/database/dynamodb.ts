@@ -37,11 +37,7 @@ function decode(item: Item): StoredRow {
  * Callbacks are not retried; reconcile ambiguous commit outcomes at the SDK operation layer.
  */
 export class DynamoDbStore extends ScopedRecordStore {
-  constructor(
-    client: DynamoDocumentTransport,
-    table: string,
-    health: () => Promise<void>,
-  ) {
+  constructor(client: DynamoDocumentTransport, table: string, health: () => Promise<void>) {
     if (!/^[A-Za-z0-9_.-]{3,255}$/.test(table) || typeof health !== 'function')
       throw new Error('Invalid DynamoDB configuration');
     super({

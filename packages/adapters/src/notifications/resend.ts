@@ -4,10 +4,11 @@ import { email, validateNotification, type NotificationPolicy } from './types.js
 import { createHash } from 'node:crypto';
 
 export function createResendAdapter(
-  options: HttpOptions & NotificationPolicy & {
-    apiKey: () => string | Promise<string>;
-    from: string;
-  },
+  options: HttpOptions &
+    NotificationPolicy & {
+      apiKey: () => string | Promise<string>;
+      from: string;
+    },
 ): NotificationAdapter {
   const from = email(options.from);
   const request = createHttp(options);

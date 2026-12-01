@@ -9,7 +9,9 @@ export interface ExternalOidcOptions {
   resolveMembership(input: {
     subject: string;
     organization: string;
-  }): Promise<{ tenantId: string; userId: string; roles: string[]; permissions: string[] } | undefined>;
+  }): Promise<
+    { tenantId: string; userId: string; roles: string[]; permissions: string[] } | undefined
+  >;
 }
 export function createExternalOidcAdapter(options: ExternalOidcOptions): AuthenticationAdapter {
   const issuer = new URL(options.issuer);

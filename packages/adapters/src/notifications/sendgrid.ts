@@ -3,10 +3,11 @@ import { createHttp, credential, identifier, type HttpOptions } from '../interna
 import { email, validateNotification, type NotificationPolicy } from './types.js';
 
 export function createSendGridAdapter(
-  options: HttpOptions & NotificationPolicy & {
-    apiKey: () => string | Promise<string>;
-    from: string;
-  },
+  options: HttpOptions &
+    NotificationPolicy & {
+      apiKey: () => string | Promise<string>;
+      from: string;
+    },
 ): NotificationAdapter {
   const from = email(options.from);
   const request = createHttp(options);

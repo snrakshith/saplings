@@ -22,15 +22,29 @@ export interface MongoCursor {
 }
 export interface MongoCollection {
   findOne(filter: Filter, options: { session: MongoSession }): Promise<unknown>;
-  find(filter: Filter, options: { session: MongoSession; collation: { locale: 'simple' } }): MongoCursor;
+  find(
+    filter: Filter,
+    options: { session: MongoSession; collation: { locale: 'simple' } },
+  ): MongoCursor;
   insertOne(doc: Doc, options: { session: MongoSession }): Promise<unknown>;
-  updateOne(filter: Filter, update: Filter, options: { session: MongoSession; upsert?: boolean }): Promise<unknown>;
+  updateOne(
+    filter: Filter,
+    update: Filter,
+    options: { session: MongoSession; upsert?: boolean },
+  ): Promise<unknown>;
   deleteOne(filter: Filter, options: { session: MongoSession }): Promise<{ deletedCount: number }>;
 }
-const digest = (parts: string[]) => createHash('sha256').update(JSON.stringify(parts)).digest('hex');
+const digest = (parts: string[]) =>
+  createHash('sha256').update(JSON.stringify(parts)).digest('hex');
 function row(value: unknown): StoredRow {
-  if (!value || typeof value !== 'object' || !('id' in value) || !('body' in value) ||
-      typeof value.id !== 'string' || typeof value.body !== 'string')
+  if (
+    !value ||
+    typeof value !== 'object' ||
+    !('id' in value) ||
+    !('body' in value) ||
+    typeof value.id !== 'string' ||
+    typeof value.body !== 'string'
+  )
     throw new Error('Invalid MongoDB record');
   return { id: value.id, body: value.body };
 }
@@ -48,7 +62,10 @@ export class MongoStore extends ScopedRecordStore {
         const session = options.client.startSession();
         const id = (collection: string, value: string) => digest([tenant, collection, value]);
         try {
-          session.startTransaction({ readConcern: { level: 'snapshot' }, writeConcern: { w: 'majority' } });
+          session.startTransaction({
+            readConcern: { level: 'snapshot' },
+            writeConcern: { w: 'majority' },
+          });
           // A write to the same tenant lock document forces concurrent writers to conflict.
           await options.locks.updateOne(
             { _id: digest([tenant]) },
@@ -66,17 +83,22 @@ export class MongoStore extends ScopedRecordStore {
             async put(collection, key, body, insertOnly) {
               const doc = { _id: id(collection, key), tenant, collection, id: key, body };
               if (insertOnly) await options.records.insertOne(doc, { session });
-              else await options.records.updateOne(
-                { _id: doc._id, tenant, collection, id: key },
-                { $set: { tenant, collection, id: key, body } },
-                { session, upsert: true },
-              );
+              else
+                await options.records.updateOne(
+                  { _id: doc._id, tenant, collection, id: key },
+                  { $set: { tenant, collection, id: key, body } },
+                  { session, upsert: true },
+                );
             },
             async scan(collection, after, limit) {
-              const result = await options.records.find(
-                { tenant, collection, ...(after === undefined ? {} : { id: { $gt: after } }) },
-                { session, collation: { locale: 'simple' } },
-              ).sort({ id: 1 }).limit(limit).toArray();
+              const result = await options.records
+                .find(
+                  { tenant, collection, ...(after === undefined ? {} : { id: { $gt: after } }) },
+                  { session, collation: { locale: 'simple' } },
+                )
+                .sort({ id: 1 })
+                .limit(limit)
+                .toArray();
               return result.map(row);
             },
             async delete(collection, key) {

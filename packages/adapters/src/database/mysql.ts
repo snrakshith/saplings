@@ -47,7 +47,10 @@ export class MySqlStore extends ScopedRecordStore {
             'INSERT INTO sapling_tenant_locks (tenant_id) VALUES (?) ON DUPLICATE KEY UPDATE tenant_id = tenant_id',
             [t],
           );
-          await db.execute('SELECT tenant_id FROM sapling_tenant_locks WHERE tenant_id = ? FOR UPDATE', [t]);
+          await db.execute(
+            'SELECT tenant_id FROM sapling_tenant_locks WHERE tenant_id = ? FOR UPDATE',
+            [t],
+          );
           const session: RecordSession = {
             async get(collection, id) {
               const [result] = await db.execute(
@@ -57,17 +60,27 @@ export class MySqlStore extends ScopedRecordStore {
               return rows(result)[0];
             },
             async put(collection, id, body, insertOnly) {
-              const insert = 'INSERT INTO sapling_records (tenant_id, collection, id, body) VALUES (?, ?, ?, ?)';
-              await db.execute(
-                insert + (insertOnly ? '' : ' ON DUPLICATE KEY UPDATE body = ?'),
-                [t, Buffer.from(collection), Buffer.from(id), body, ...(insertOnly ? [] : [body])],
-              );
+              const insert =
+                'INSERT INTO sapling_records (tenant_id, collection, id, body) VALUES (?, ?, ?, ?)';
+              await db.execute(insert + (insertOnly ? '' : ' ON DUPLICATE KEY UPDATE body = ?'), [
+                t,
+                Buffer.from(collection),
+                Buffer.from(id),
+                body,
+                ...(insertOnly ? [] : [body]),
+              ]);
             },
             async scan(collection, after, limit) {
-              const sql = 'SELECT id, body FROM sapling_records WHERE tenant_id = ? AND collection = ?';
+              const sql =
+                'SELECT id, body FROM sapling_records WHERE tenant_id = ? AND collection = ?';
               const [result] = await db.execute(
                 sql + (after === undefined ? '' : ' AND id > ?') + ' ORDER BY id LIMIT ?',
-                [t, Buffer.from(collection), ...(after === undefined ? [] : [Buffer.from(after)]), limit],
+                [
+                  t,
+                  Buffer.from(collection),
+                  ...(after === undefined ? [] : [Buffer.from(after)]),
+                  limit,
+                ],
               );
               return rows(result);
             },

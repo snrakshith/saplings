@@ -4,11 +4,12 @@ import { validateNotification, type NotificationPolicy } from './types.js';
 
 const phone = (value: string) => /^\+[1-9][0-9]{7,14}$/.test(value);
 export function createTwilioSmsAdapter(
-  options: HttpOptions & NotificationPolicy & {
-    accountSid: string;
-    authToken: () => string | Promise<string>;
-    from: string;
-  },
+  options: HttpOptions &
+    NotificationPolicy & {
+      accountSid: string;
+      authToken: () => string | Promise<string>;
+      from: string;
+    },
 ): NotificationAdapter {
   const { accountSid, from } = options;
   if (!/^AC[a-fA-F0-9]{32}$/.test(accountSid) || !phone(from))

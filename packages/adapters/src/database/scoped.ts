@@ -81,7 +81,8 @@ export class ScopedRecordStore implements Store {
             const result = await page<R>(t, collection, 500, after);
             records.push(...result.items);
             if (records.length > 10000) throw new Error('Collection exceeds bounded list limit');
-            if (result.next && result.next === after) throw new Error('Storage cursor did not advance');
+            if (result.next && result.next === after)
+              throw new Error('Storage cursor did not advance');
             after = result.next;
           } while (after);
           return records;

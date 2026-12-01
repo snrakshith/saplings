@@ -20,21 +20,33 @@ type Order = {
   paymentId?: string;
   status?: string;
 };
-const digest = (parts: unknown[]) => createHash('sha256').update(JSON.stringify(parts)).digest('hex');
+const digest = (parts: unknown[]) =>
+  createHash('sha256').update(JSON.stringify(parts)).digest('hex');
 const id = (value: unknown) => {
   if (typeof value !== 'string' || !/^[A-Za-z0-9]{1,64}$/.test(value))
     throw new Error('Invalid PayPal reference');
   return value;
 };
 const decimals: Readonly<Record<string, number>> = {
-  USD: 2, EUR: 2, GBP: 2, CAD: 2, AUD: 2, NZD: 2, SGD: 2, HKD: 2, JPY: 0,
+  USD: 2,
+  EUR: 2,
+  GBP: 2,
+  CAD: 2,
+  AUD: 2,
+  NZD: 2,
+  SGD: 2,
+  HKD: 2,
+  JPY: 0,
 };
 function amount(minor: number, currency: string) {
   const places = Object.hasOwn(decimals, currency) ? decimals[currency] : undefined;
   if (places === undefined || !Number.isSafeInteger(minor) || minor < 1)
     throw new Error('Unsupported PayPal currency or amount');
   const digits = String(minor).padStart(places + 1, '0');
-  return { currency_code: currency, value: places ? digits.slice(0, -places) + '.' + digits.slice(-places) : digits };
+  return {
+    currency_code: currency,
+    value: places ? digits.slice(0, -places) + '.' + digits.slice(-places) : digits,
+  };
 }
 function sameAmount(value: unknown, minor: number, currency: string) {
   const expected = amount(minor, currency);
@@ -59,7 +71,8 @@ export class PayPalAdapter implements PaymentAdapter {
   ) {
     if (!options.store.transaction || typeof options.authorizeCapture !== 'function')
       throw new Error('Transactional store and capture authorization required');
-    this.origin = options.allowLive === true ? 'https://api-m.paypal.com' : 'https://api-m.sandbox.paypal.com';
+    this.origin =
+      options.allowLive === true ? 'https://api-m.paypal.com' : 'https://api-m.sandbox.paypal.com';
     this.request = createHttp(options);
   }
   private async call(path: string, body?: unknown, requestId?: string) {
@@ -77,11 +90,18 @@ export class PayPalAdapter implements PaymentAdapter {
     );
   }
   private verifyOrder(remote: Record<string, unknown>, tenant: string, order: Order) {
-    if (remote.id !== order.id || remote.intent !== 'CAPTURE' ||
-        !Array.isArray(remote.purchase_units) || remote.purchase_units.length !== 1)
+    if (
+      remote.id !== order.id ||
+      remote.intent !== 'CAPTURE' ||
+      !Array.isArray(remote.purchase_units) ||
+      remote.purchase_units.length !== 1
+    )
       throw new Error('PayPal order mismatch');
     const unit = record(remote.purchase_units[0]);
-    if (unit.custom_id !== customId(tenant, order) || !sameAmount(unit.amount, order.amountMinor, order.currency))
+    if (
+      unit.custom_id !== customId(tenant, order) ||
+      !sameAmount(unit.amount, order.amountMinor, order.currency)
+    )
       throw new Error('PayPal amount or tenant mismatch');
     return unit;
   }
@@ -92,29 +112,52 @@ export class PayPalAdapter implements PaymentAdapter {
   }
   async createOrder(input: PaymentOrderInput): Promise<PaymentResult> {
     const key = this.orderKey(input);
-    const remote = await this.call('/v2/checkout/orders', {
-      intent: 'CAPTURE',
-      purchase_units: [{ custom_id: customId(input.tenantId, input), amount: amount(input.amountMinor, input.currency) }],
-    }, key);
+    const remote = await this.call(
+      '/v2/checkout/orders',
+      {
+        intent: 'CAPTURE',
+        purchase_units: [
+          {
+            custom_id: customId(input.tenantId, input),
+            amount: amount(input.amountMinor, input.currency),
+          },
+        ],
+      },
+      key,
+    );
     const orderId = id(remote.id);
     this.verifyOrder(remote, input.tenantId, { ...input, id: orderId });
     if (!['CREATED', 'PAYER_ACTION_REQUIRED', 'APPROVED'].includes(String(remote.status)))
       throw new Error('Unexpected PayPal order state');
     await this.options.store.put(input.tenantId, 'paypal-order-receipts', {
-      id: key, orderId, fingerprint: customId(input.tenantId, input),
+      id: key,
+      orderId,
+      fingerprint: customId(input.tenantId, input),
     });
-    return { id: orderId, status: String(remote.status), provider: 'paypal', checkoutSessionId: orderId };
+    return {
+      id: orderId,
+      status: String(remote.status),
+      provider: 'paypal',
+      checkoutSessionId: orderId,
+    };
   }
   async recoverOrder(input: PaymentOrderInput): Promise<PaymentResult> {
     const receipt = await this.options.store.get<{ orderId: string; fingerprint: string }>(
-      input.tenantId, 'paypal-order-receipts', this.orderKey(input),
+      input.tenantId,
+      'paypal-order-receipts',
+      this.orderKey(input),
     );
     if (!receipt || receipt.fingerprint !== customId(input.tenantId, input))
       throw new Error('PayPal order requires operator reconciliation');
     const orderId = id(receipt.orderId);
     const remote = await this.call('/v2/checkout/orders/' + orderId);
     this.verifyOrder(remote, input.tenantId, { ...input, id: orderId });
-    return { id: orderId, status: String(remote.status), provider: 'paypal', checkoutSessionId: orderId };
+    return {
+      id: orderId,
+      status: String(remote.status),
+      provider: 'paypal',
+      checkoutSessionId: orderId,
+    };
   }
   private async localOrder(store: Store, tenant: string, orderId: string) {
     const order = await store.get<Order>(tenant, 'payment-orders', id(orderId));
@@ -123,7 +166,8 @@ export class PayPalAdapter implements PaymentAdapter {
   }
   private verifiedCapture(unit: Record<string, unknown>, order: Order, paymentId?: string) {
     const captures = record(unit.payments).captures;
-    if (!Array.isArray(captures) || captures.length !== 1) throw new Error('PayPal capture not final');
+    if (!Array.isArray(captures) || captures.length !== 1)
+      throw new Error('PayPal capture not final');
     const capture = record(captures[0]);
     const captureId = id(capture.id);
     if (
@@ -145,7 +189,12 @@ export class PayPalAdapter implements PaymentAdapter {
   }
   /** Trusted server route after buyer approval. A durable claim prevents blind capture retries. */
   async captureOrder(ctx: ActorContext, orderId: string) {
-    if (!ctx.tenantId || !ctx.actorId || ctx.impersonatorId || !(await this.options.authorizeCapture(ctx)))
+    if (
+      !ctx.tenantId ||
+      !ctx.actorId ||
+      ctx.impersonatorId ||
+      !(await this.options.authorizeCapture(ctx))
+    )
       throw new Error('Capture denied');
     const store = this.options.store;
     const order = await this.localOrder(store, ctx.tenantId, orderId);
@@ -159,9 +208,14 @@ export class PayPalAdapter implements PaymentAdapter {
       const existing = await tx.get(ctx.tenantId, 'paypal-capture-claims', claim);
       const current = await this.localOrder(tx, ctx.tenantId, order.id);
       const profile = await tx.get<{ status: string }>(ctx.tenantId, 'tenant-profile', 'profile');
-      if (existing || current.paymentId || (profile && profile.status !== 'active') ||
-          current.amountMinor !== order.amountMinor || current.currency !== order.currency ||
-          current.reference !== order.reference)
+      if (
+        existing ||
+        current.paymentId ||
+        (profile && profile.status !== 'active') ||
+        current.amountMinor !== order.amountMinor ||
+        current.currency !== order.currency ||
+        current.reference !== order.reference
+      )
         throw new Error('PayPal capture pending reconciliation or denied');
       await tx.put(ctx.tenantId, 'paypal-capture-claims', { id: claim, orderId: order.id });
     });
@@ -173,44 +227,74 @@ export class PayPalAdapter implements PaymentAdapter {
     const store = this.options.store;
     const order = await this.localOrder(store, input.tenantId, id(input.orderId));
     const payment = await store.get<{ orderId: string; status: string; provider: string }>(
-      input.tenantId, 'verified-payments', id(input.paymentId),
+      input.tenantId,
+      'verified-payments',
+      id(input.paymentId),
     );
-    if (!payment || payment.orderId !== order.id || payment.status !== 'captured' ||
-        payment.provider !== 'paypal' || !input.idempotencyKey ||
-        !Number.isSafeInteger(input.amountMinor) || input.amountMinor! < 1 ||
-        input.amountMinor! > order.amountMinor)
+    if (
+      !payment ||
+      payment.orderId !== order.id ||
+      payment.status !== 'captured' ||
+      payment.provider !== 'paypal' ||
+      !input.idempotencyKey ||
+      !Number.isSafeInteger(input.amountMinor) ||
+      input.amountMinor! < 1 ||
+      input.amountMinor! > order.amountMinor
+    )
       throw new Error('Verified PayPal refund reservation required');
     const key = digest(['paypal-refund', input.tenantId, input.idempotencyKey]);
     return { order, key, amount: amount(input.amountMinor!, order.currency) };
   }
-  private verifyRefund(remote: Record<string, unknown>, input: PaymentRefundInput, order: Order, key: string) {
+  private verifyRefund(
+    remote: Record<string, unknown>,
+    input: PaymentRefundInput,
+    order: Order,
+    key: string,
+  ) {
     if (
       remote.invoice_id !== key ||
       !sameAmount(remote.amount, input.amountMinor!, order.currency) ||
       !Array.isArray(remote.links) ||
       !remote.links.some((link) => {
         const item = record(link);
-        return item.rel === 'up' && typeof item.href === 'string' &&
-          new URL(item.href).pathname === '/v2/payments/captures/' + input.paymentId;
+        return (
+          item.rel === 'up' &&
+          typeof item.href === 'string' &&
+          new URL(item.href).pathname === '/v2/payments/captures/' + input.paymentId
+        );
       })
     )
       throw new Error('PayPal refund mismatch');
     const status = String(remote.status);
     if (!['COMPLETED', 'PENDING', 'FAILED', 'CANCELLED'].includes(status))
       throw new Error('Invalid PayPal refund status');
-    return { id: id(remote.id), provider: 'paypal', status: status === 'COMPLETED' ? 'processed' : status === 'PENDING' ? 'pending' : 'failed' };
+    return {
+      id: id(remote.id),
+      provider: 'paypal',
+      status: status === 'COMPLETED' ? 'processed' : status === 'PENDING' ? 'pending' : 'failed',
+    };
   }
   async refund(input: PaymentRefundInput): Promise<PaymentResult> {
     const { order, key, amount: value } = await this.refundContext(input);
-    const remote = await this.call('/v2/payments/captures/' + id(input.paymentId) + '/refund',
-      { amount: value, invoice_id: key }, key);
+    const remote = await this.call(
+      '/v2/payments/captures/' + id(input.paymentId) + '/refund',
+      { amount: value, invoice_id: key },
+      key,
+    );
     const result = this.verifyRefund(remote, input, order, key);
-    await this.options.store.put(input.tenantId, 'paypal-refund-receipts', { id: key, refundId: result.id });
+    await this.options.store.put(input.tenantId, 'paypal-refund-receipts', {
+      id: key,
+      refundId: result.id,
+    });
     return result;
   }
   async recoverRefund(input: PaymentRefundInput): Promise<PaymentResult> {
     const { order, key } = await this.refundContext(input);
-    const receipt = await this.options.store.get<{ refundId: string }>(input.tenantId, 'paypal-refund-receipts', key);
+    const receipt = await this.options.store.get<{ refundId: string }>(
+      input.tenantId,
+      'paypal-refund-receipts',
+      key,
+    );
     if (!receipt) throw new Error('PayPal refund requires operator reconciliation');
     const remote = await this.call('/v2/payments/refunds/' + id(receipt.refundId));
     if (remote.id !== receipt.refundId) throw new Error('PayPal refund identity mismatch');

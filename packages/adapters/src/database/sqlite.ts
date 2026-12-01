@@ -80,21 +80,26 @@ export class SQLiteStore implements Store {
         if (Buffer.byteLength(body) > 1048576) throw new Error('SQLite record too large');
         const insert =
           'INSERT INTO sapling_records (tenant_id, collection, id, body) VALUES (?, ?, ?, ?)';
-        const update =
-          ' ON CONFLICT(tenant_id, collection, id) DO UPDATE SET body = excluded.body';
-        this.db.prepare(insert + (collection === 'audit' ? '' : update)).run(t, collection, record.id, body);
+        const update = ' ON CONFLICT(tenant_id, collection, id) DO UPDATE SET body = excluded.body';
+        this.db
+          .prepare(insert + (collection === 'audit' ? '' : update))
+          .run(t, collection, record.id, body);
       },
       get: async <T>(t: string, collection: string, id: string) => {
         check(t, collection, id);
         const row = this.db
-          .prepare('SELECT body FROM sapling_records WHERE tenant_id = ? AND collection = ? AND id = ?')
+          .prepare(
+            'SELECT body FROM sapling_records WHERE tenant_id = ? AND collection = ? AND id = ?',
+          )
           .get(t, collection, id);
         return row ? decode<T>(row) : undefined;
       },
       list: async <T>(t: string, collection: string) => {
         check(t, collection);
         return this.db
-          .prepare('SELECT body FROM sapling_records WHERE tenant_id = ? AND collection = ? ORDER BY id')
+          .prepare(
+            'SELECT body FROM sapling_records WHERE tenant_id = ? AND collection = ? ORDER BY id',
+          )
           .all(t, collection)
           .map(decode<T>);
       },
