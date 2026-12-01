@@ -348,7 +348,6 @@ test('live PostgreSQL: resource pages preserve tenant scope, filtering and chron
   }
 });
 
-
 import { openDurableProjectRuntime } from '../../starter/scaffolds/project-management/backend/durable-runtime.mjs';
 
 test('live PostgreSQL: generated project runtime persists data across restarts and rejects other tenants', async () => {

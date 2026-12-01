@@ -25,7 +25,9 @@ export function createProjectAuthorizer({
       (value) => typeof value !== 'string' || !value.trim() || /\s/.test(value),
     )
   )
-    throw new Error('Explicit trusted verifier, tenant, audience, client, scope and membership required');
+    throw new Error(
+      'Explicit trusted verifier, tenant, audience, client, scope and membership required',
+    );
   return async (token) => {
     if (typeof token !== 'string' || !token || token.length > 16384) return;
     try {

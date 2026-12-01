@@ -23,7 +23,11 @@ export async function openDurableProjectRuntime({
   )
     throw new Error('Database and explicit provider callbacks are required');
   const authenticate = createProjectAuthorizer(authorization);
-  const pool = new pg.Pool({ connectionString: databaseUrl, connectionTimeoutMillis: 3000, max: 10 });
+  const pool = new pg.Pool({
+    connectionString: databaseUrl,
+    connectionTimeoutMillis: 3000,
+    max: 10,
+  });
   pool.on('error', () => console.error('Project database connection dropped.'));
   const store = new DrizzleStore(drizzle(pool));
   let sdk;
@@ -37,8 +41,13 @@ export async function openDurableProjectRuntime({
           authentication: {
             async verifyAccessToken(token) {
               const actor = await authenticate(token);
-              if (!actor) throw new Error('Invalid access token');
-              return { ...actor, userId: actor.actorId };
+              if (!actor) return;
+              return {
+                tenantId: actor.tenantId,
+                userId: actor.actorId,
+                roles: [],
+                permissions: [...actor.permissions],
+              };
             },
           },
           notifications,
