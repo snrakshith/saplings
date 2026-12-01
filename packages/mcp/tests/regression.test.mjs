@@ -93,6 +93,23 @@ test('reference generators return bundled files and no arbitrary path access', a
   assert.deepEqual(JSON.parse(result.content[0].text).declared, ['@saplings/client']);
 });
 
+test('observability preview matches the canonical local examples and never executes commands', async () => {
+  const session = await connect();
+  const response = await invoke(session, 1, 'generate_observability');
+  const plan = JSON.parse(response.content[0].text);
+  assert.equal(plan.files.length, 7);
+  const root = fileURLToPath(new URL('../../../', import.meta.url));
+  for (const file of plan.files) {
+    assert.ok(file.path.startsWith('examples/observability/'));
+    assert.equal(file.content, readFileSync(join(root, file.path), 'utf8'));
+  }
+  const compose = plan.files.find((file) => file.path.endsWith('/compose.yaml')).content;
+  assert.match(compose, /GRAFANA_ADMIN_PASSWORD/);
+  assert.match(compose, /127\.0\.0\.1/);
+  assert.ok(plan.commands.every((command) => command.endsWith('config --quiet')));
+  await expectToolError(session, 'generate_observability', { path: '/etc/passwd' });
+});
+
 test('business module preview uses server-side authorization', async () => {
   const session = await connect();
   const result = await invoke(session, 1, 'generate_module', { name: 'projects' });

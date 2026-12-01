@@ -8,7 +8,7 @@ backend: {
   custom: {
     'contract': {
       command: 'node',
-      args: ['scripts/check-api-contract.mjs'],
+      args: ['examples/custom-suites/check-api-contract.mjs'],
       timeoutMs: 30000,
     },
   },

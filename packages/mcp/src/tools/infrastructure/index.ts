@@ -17,6 +17,22 @@ export function infrastructureTools(catalog: Catalog): ToolDefinition[] {
       }),
     },
     {
+      name: 'generate_observability',
+      description: 'Preview the shared local telemetry stack, dashboards, alert rule and SLO guide.',
+      inputSchema: schema(),
+      run: () => ({
+        files: catalog.template('observability'),
+        commands: [
+          'docker compose --project-directory . -p saplings-observability -f examples/observability/compose.yaml config --quiet',
+        ],
+        notes: [
+          'Set GRAFANA_ADMIN_PASSWORD securely before validation or startup.',
+          'Local-only collector; production requires private access, TLS, retention and alert delivery.',
+          'This is a preview of checked-in files; no commands are executed.',
+        ],
+      }),
+    },
+    {
       name: 'generate_pipeline',
       description: 'Preview a pinned npm CI workflow; does not run it.',
       inputSchema: schema(),

@@ -54,6 +54,10 @@ jobs:
           node-version-file: .node-version
       - run: pnpm install --frozen-lockfile
       - run: pnpm run starter:prepare
+      - name: Validate the independent observability Compose example
+        run: >-
+          docker compose --project-directory . --env-file starter/.starter/compose.env
+          -p saplings-observability -f examples/observability/compose.yaml config --quiet
       - name: Start the canonical Starter
         run: >-
           docker compose --project-directory . --env-file starter/.starter/compose.env -f starter/deploy/compose.yaml

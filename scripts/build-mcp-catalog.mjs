@@ -61,6 +61,15 @@ const groups = {
   ],
   kubernetes: ['deploy/kubernetes/api.example.yaml'],
   quality: ['examples/configs/fullstack-quality-profile.ts'],
+  observability: [
+    'examples/observability/README.md',
+    'examples/observability/compose.yaml',
+    'examples/observability/grafana/dashboard.json',
+    'examples/observability/grafana/provider.yaml',
+    'examples/observability/prometheus/alerts.yaml',
+    'examples/observability/prometheus/prometheus.yaml',
+    'examples/observability/slos.md',
+  ],
   aws: readdirSync('infra/opentofu/aws')
     .filter((name) => name.endsWith('.tf') || name === 'README.md')
     .sort()

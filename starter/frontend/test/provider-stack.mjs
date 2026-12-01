@@ -103,7 +103,10 @@ try {
     'The report worker did not complete.',
   );
   await until(async () => {
-    const response = await get(grafana + '/api/dashboards/uid/saplings-starter-http', grafanaHeaders);
+    const response = await get(
+      grafana + '/api/dashboards/uid/saplings-starter-http',
+      grafanaHeaders,
+    );
     return response.ok && (await response.json()).dashboard?.uid === 'saplings-starter-http';
   }, 'Grafana did not provision the shared Starter dashboard.');
   const datasources = await until(async () => {

@@ -1,4 +1,5 @@
 import { defineQualityConfig } from '@saplings/quality-contracts';
+// Canonical local Starter quality profile, also bundled by MCP. Adapt before using elsewhere.
 export default defineQualityConfig({
   name: 'sapling-example-fullstack',
   environment: (process.env.QUALITY_ENV as 'local' | 'ci' | 'staging' | 'production') ?? 'local',
