@@ -169,3 +169,11 @@ runtime SDK configuration parser. The MCP scaffold section shows file previews
 and downloads generation plans from the canonical MCP application tools. These
 build-time plans use a fixed example app name, do not apply files or run commands,
 and do not include the optional infrastructure reference bundles.
+
+### Quality evidence and validation
+
+The readiness catalog includes a local CI artifact viewer for Vitest coverage
+summaries, SARIF finding-level counts and release preflight results. Imported
+files never leave the browser, are size-limited and do not establish provenance
+or automatically close gates. Search Packages for "validation" to run sample
+JSON through the actual Saplings native validation package.

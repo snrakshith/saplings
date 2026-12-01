@@ -57,3 +57,11 @@ The console uses the existing MCP scaffold tools to produce file previews and
 downloadable generation plans. No generator execution against an operator's
 filesystem, live provider connectivity or automated infrastructure apply is
 introduced. Plan validation and canonical-generator tests are included.
+
+## Quality and developer tools
+
+A browser-local quality artifact viewer summarizes CI coverage, SARIF severity
+counts and preflight results without executing scans or transmitting artifacts.
+A native validation playground executes fixed sample schemas against user JSON.
+Automatic artifact collection, verified source provenance, quality trends and
+other frontend component examples remain open.
