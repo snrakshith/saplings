@@ -204,9 +204,16 @@ export function createMandateOnboarding(
         return undefined;
       return row;
     },
+    matches(mandate, terms) {
+      return Boolean(
+        mandate?.offSessionApproved &&
+          mandate.terms &&
+          digest(termKey(mandate.terms)) === digest(termKey(terms)),
+      );
+    },
     async approve(terms) {
       const mandate = await this.mandate(tenantId, tenantId);
-      return Boolean(mandate && digest(termKey(mandate.terms)) === digest(termKey(terms)));
+      return this.matches(mandate, terms);
     },
   };
 }

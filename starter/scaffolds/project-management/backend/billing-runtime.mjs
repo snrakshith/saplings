@@ -34,34 +34,28 @@ export function createProjectBilling(
       throw error('Provider mode not approved', 503);
     return value;
   };
-  const stripe = new StripeRecurringGateway(
-    store,
-    providerToken,
-    async (...args) => (await resolveMandate(...args)) ?? { offSessionApproved: false },
-  );
-  const gateway = setup
-    ? {
-        async charge(request) {
-          if (request.tenantId !== tenantId || request.customerId !== tenantId)
-            throw error('Charge tenant mismatch', 403);
-          const invoice = await store.get(tenantId, 'invoices', request.invoiceId);
-          const schedule =
-            invoice && (await store.get(tenantId, 'billing-schedules', invoice.subscriptionId));
-          if (
-            !invoice ||
-            !schedule ||
-            !(await setup.approve({
-              subscriptionId: invoice.subscriptionId,
-              amountMinor: request.amountMinor,
-              currency: request.currency,
-              intervalDays: schedule.intervalDays,
-            }))
-          )
-            throw error('Charge does not match approved mandate terms', 403);
-          return stripe.charge(request);
-        },
-      }
-    : stripe;
+  const gateway = new StripeRecurringGateway(store, providerToken, async (tenant, customer, req) => {
+    const row = await resolveMandate(tenant, customer);
+    if (setup) {
+      if (!row || tenant !== tenantId || customer !== tenantId)
+        throw error('Charge tenant or mandate mismatch', 403);
+      const invoice = await store.get(tenantId, 'invoices', req.invoiceId);
+      const schedule =
+        invoice && (await store.get(tenantId, 'billing-schedules', invoice.subscriptionId));
+      if (
+        !invoice ||
+        !schedule ||
+        !setup.matches(row, {
+          subscriptionId: invoice.subscriptionId,
+          amountMinor: req.amountMinor,
+          currency: req.currency,
+          intervalDays: schedule.intervalDays,
+        })
+      )
+        throw error('Charge does not match approved mandate terms', 403);
+    }
+    return row ?? { offSessionApproved: false };
+  });
   const webhook = new StripeRecurringWebhook(store, webhookSecret);
   const subscription = async (ctx, id) => {
     if (ctx.tenantId !== tenantId || !validId(id)) throw error('Subscription not found', 404);
