@@ -19,16 +19,31 @@ const member = credentials.find((item) => item.label === 'member').token;
 const consoleToken = 'console-operations-token-123456789';
 let server, proxy, store, origin, proxyOrigin;
 const prefix = '/api/services/operations/';
-const proxyPath = '/api/projects/' + starterScope.projectId + '/tenants/' + starterScope.tenantId + '/services/operations/';
+const proxyPath =
+  '/api/projects/' +
+  starterScope.projectId +
+  '/tenants/' +
+  starterScope.tenantId +
+  '/services/operations/';
 
 beforeAll(async () => {
   const app = express();
-  app.use(express.json(), operationRoutes(async () => sdk, auth, starterScope), serviceErrors);
+  app.use(
+    express.json(),
+    operationRoutes(async () => sdk, auth, starterScope),
+    serviceErrors,
+  );
   server = app.listen(0, '127.0.0.1');
   await once(server, 'listening');
   origin = 'http://127.0.0.1:' + server.address().port;
   store = new ConsoleStore(':memory:');
-  proxy = createConsoleApp({ store, token: consoleToken, serviceTargets: [{ origin, projectId: starterScope.projectId, tenantId: starterScope.tenantId }] }).listen(0, '127.0.0.1');
+  proxy = createConsoleApp({
+    store,
+    token: consoleToken,
+    serviceTargets: [
+      { origin, projectId: starterScope.projectId, tenantId: starterScope.tenantId },
+    ],
+  }).listen(0, '127.0.0.1');
   await once(proxy, 'listening');
   proxyOrigin = 'http://127.0.0.1:' + proxy.address().port;
 });
@@ -42,14 +57,23 @@ afterAll(async () => {
 function direct(section, token = author, input, tenant = starterScope.tenantId) {
   return fetch(origin + prefix + section, {
     method: input === undefined ? 'GET' : 'POST',
-    headers: { authorization: 'Bearer ' + token, 'x-saplings-project': starterScope.projectId, 'x-saplings-tenant': tenant, 'content-type': 'application/json' },
+    headers: {
+      authorization: 'Bearer ' + token,
+      'x-saplings-project': starterScope.projectId,
+      'x-saplings-tenant': tenant,
+      'content-type': 'application/json',
+    },
     body: input === undefined ? undefined : JSON.stringify(input),
   });
 }
 function throughConsole(section, token = author, input) {
   return fetch(proxyOrigin + proxyPath + section, {
     method: input === undefined ? 'GET' : 'POST',
-    headers: { authorization: 'Bearer ' + consoleToken, 'x-saplings-operator': token, 'content-type': 'application/json' },
+    headers: {
+      authorization: 'Bearer ' + consoleToken,
+      'x-saplings-operator': token,
+      'content-type': 'application/json',
+    },
     body: input === undefined ? undefined : JSON.stringify(input),
   });
 }
@@ -63,11 +87,23 @@ test('operator permissions and explicit target scope are mandatory', async () =>
 });
 
 test('job and receipt pages are scoped and omit payload and provider identifiers', async () => {
-  await sdk.store.put(starterScope.tenantId, 'durable-jobs', { id: 'job-a', status: 'queued', payload: { secret: 'do-not-expose' } });
+  await sdk.store.put(starterScope.tenantId, 'durable-jobs', {
+    id: 'job-a',
+    status: 'queued',
+    payload: { secret: 'do-not-expose' },
+  });
   await sdk.store.put('other-tenant', 'durable-jobs', { id: 'job-b', status: 'queued' });
-  await sdk.store.put(starterScope.tenantId, 'delivery-receipts', { id: 'receipt-a', provider: 'resend', state: 'delivered', messageId: 'private-provider-id' });
+  await sdk.store.put(starterScope.tenantId, 'delivery-receipts', {
+    id: 'receipt-a',
+    provider: 'resend',
+    state: 'delivered',
+    messageId: 'private-provider-id',
+  });
   const jobs = await (await throughConsole('jobs')).json();
-  assert.deepEqual(jobs.items.map((row) => row.id), ['job-a']);
+  assert.deepEqual(
+    jobs.items.map((row) => row.id),
+    ['job-a'],
+  );
   assert.equal(JSON.stringify(jobs).includes('do-not-expose'), false);
   const receipts = await (await throughConsole('notifications')).json();
   assert.equal(receipts.items[0].state, 'delivered');
@@ -87,8 +123,18 @@ test('legal hold uses SDK revision and independent release', async () => {
   const held = await throughConsole('governance', author, { action: 'hold', reason: 'regression' });
   assert.equal(held.status, 200);
   const { revision } = await held.json();
-  assert.equal((await throughConsole('governance', author, { action: 'release', revision })).status, 403);
-  assert.equal((await throughConsole('governance', reviewer, { action: 'release', revision: revision + 1 })).status, 409);
-  assert.equal((await throughConsole('governance', reviewer, { action: 'release', revision })).status, 200);
+  assert.equal(
+    (await throughConsole('governance', author, { action: 'release', revision })).status,
+    403,
+  );
+  assert.equal(
+    (await throughConsole('governance', reviewer, { action: 'release', revision: revision + 1 }))
+      .status,
+    409,
+  );
+  assert.equal(
+    (await throughConsole('governance', reviewer, { action: 'release', revision })).status,
+    200,
+  );
   assert.equal((await (await throughConsole('governance', author)).json()).active, false);
 });

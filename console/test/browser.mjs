@@ -32,11 +32,11 @@ try {
   await button('Capability catalog').click();
   await page.getByRole('heading', { name: 'Capability catalog' }).waitFor();
   await fill('Search catalog', '@saplings/sdk');
-  await page.getByText('@saplings/sdk', { exact: true }).first().waitFor();
+  await page.locator('summary').getByText('@saplings/sdk', { exact: true }).waitFor();
   await page.getByRole('button', { name: /^Adapter Hub/ }).click();
   await fill('Search catalog', 'mongodb');
   await page.getByText('1 matching entries', { exact: true }).waitFor();
-  await page.getByText('mongodb', { exact: true }).click();
+  await page.locator('summary').getByText('mongodb', { exact: true }).click();
   await page.getByText('MongoStore', { exact: true }).waitFor();
   await fill('Search catalog', 'no-such-adapter-123');
   await page.getByText('No matching capabilities.').waitFor();

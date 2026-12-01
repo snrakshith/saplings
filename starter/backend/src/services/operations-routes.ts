@@ -7,14 +7,30 @@ import { setup } from '../config/sapling.js';
 type Scope = Omit<typeof starterScope, 'environment'> & { environment: string };
 type Row = Record<string, unknown>;
 const scalar = (value: unknown) =>
-  typeof value === 'string' ? value.slice(0, 512) : typeof value === 'number' || typeof value === 'boolean' ? value : null;
+  typeof value === 'string'
+    ? value.slice(0, 512)
+    : typeof value === 'number' || typeof value === 'boolean'
+      ? value
+      : null;
 
 const views = {
-  jobs: { collection: 'durable-jobs', fields: ['id', 'type', 'status', 'attempts', 'maxAttempts', 'dueAt', 'createdAt'] },
+  jobs: {
+    collection: 'durable-jobs',
+    fields: ['id', 'type', 'status', 'attempts', 'maxAttempts', 'dueAt', 'createdAt'],
+  },
   outbox: { collection: 'outbox', fields: ['id', 'status', 'createdAt', 'updatedAt'] },
-  notifications: { collection: 'delivery-receipts', fields: ['id', 'provider', 'state', 'occurredAt'] },
-  subscriptions: { collection: 'subscriptions', fields: ['id', 'planId', 'status', 'createdAt', 'trialEndsAt'] },
-  payments: { collection: 'payment-orders', fields: ['id', 'status', 'provider', 'amountMinor', 'currency'] },
+  notifications: {
+    collection: 'delivery-receipts',
+    fields: ['id', 'provider', 'state', 'occurredAt'],
+  },
+  subscriptions: {
+    collection: 'subscriptions',
+    fields: ['id', 'planId', 'status', 'createdAt', 'trialEndsAt'],
+  },
+  payments: {
+    collection: 'payment-orders',
+    fields: ['id', 'status', 'provider', 'amountMinor', 'currency'],
+  },
   audit: { collection: 'audit', fields: ['id', 'at', 'action', 'resourceType'] },
   plans: { collection: 'plans', fields: ['id', 'name', 'priceMinor', 'currency', 'createdAt'] },
 } as const;
@@ -29,8 +45,11 @@ export function operationRoutes(
   async function actor(req: Request, permission: string): Promise<ActorContext> {
     // Console operations are bearer-only and must address this exact application.
     if (!req.get('authorization')) throw new RequestError('Operator token required.', 401);
-    if (req.get('origin') || req.get('x-saplings-project') !== scope.projectId ||
-        req.get('x-saplings-tenant') !== scope.tenantId)
+    if (
+      req.get('origin') ||
+      req.get('x-saplings-project') !== scope.projectId ||
+      req.get('x-saplings-tenant') !== scope.tenantId
+    )
       throw new RequestError('Target scope does not match the application.', 403);
     const user = await auth.identity(req, true);
     if (!user || user.tenantId !== scope.tenantId || !user.permissions.includes(permission))
@@ -51,7 +70,9 @@ export function operationRoutes(
       res.json({
         environment: scope.environment,
         columns: view.fields,
-        items: page.items.map((row) => Object.fromEntries(view.fields.map((key) => [key, scalar(row[key])]))),
+        items: page.items.map((row) =>
+          Object.fromEntries(view.fields.map((key) => [key, scalar(row[key])])),
+        ),
         next: page.next,
       });
     });
@@ -62,7 +83,10 @@ export function operationRoutes(
     const service = await sdk();
     const health = service.health();
     const readiness = await service.readiness();
-    res.json({ environment: scope.environment, health, readiness,
+    res.json({
+      environment: scope.environment,
+      health,
+      readiness,
       providers: {
         notifications: Boolean(service.config.providers?.notifications),
         payments: Boolean(service.config.providers?.payments),
@@ -74,17 +98,27 @@ export function operationRoutes(
   router.get(prefix + '/billing', async (req, res) => {
     const ctx = await actor(req, 'billing:read');
     const service = await sdk();
-    res.json({ environment: scope.environment, ...(await service.billing.getUsage(ctx, setup.billing.metric)) });
+    res.json({
+      environment: scope.environment,
+      ...(await service.billing.getUsage(ctx, setup.billing.metric)),
+    });
   });
   router.post(prefix + '/billing', async (req, res) => {
     const ctx = await actor(req, 'billing:write');
     const input = body(req);
-    if (Object.keys(input).length !== 1 || typeof input.limit !== 'number' ||
-        !Number.isSafeInteger(input.limit) || input.limit < 0)
+    if (
+      Object.keys(input).length !== 1 ||
+      typeof input.limit !== 'number' ||
+      !Number.isSafeInteger(input.limit) ||
+      input.limit < 0
+    )
       throw new RequestError('Enter a nonnegative integer quota.');
     const service = await sdk();
     await service.billing.setQuota(ctx, setup.billing.metric, input.limit);
-    res.json({ environment: scope.environment, ...(await service.billing.getUsage(ctx, setup.billing.metric)) });
+    res.json({
+      environment: scope.environment,
+      ...(await service.billing.getUsage(ctx, setup.billing.metric)),
+    });
   });
 
   router.get(prefix + '/governance', async (req, res) => {
@@ -95,18 +129,30 @@ export function operationRoutes(
       environment: scope.environment,
       active: hold?.active === true,
       revision: typeof hold?.revision === 'number' ? hold.revision : null,
-      policies: Object.entries(service.config.services?.retentionPolicies ?? {}).map(([collection, rule]) => ({ collection, days: rule.days })),
+      policies: Object.entries(service.config.services?.retentionPolicies ?? {}).map(
+        ([collection, rule]) => ({ collection, days: rule.days }),
+      ),
     });
   });
   router.post(prefix + '/governance', async (req, res) => {
     const input = body(req);
-    if (input.action === 'hold' && Object.keys(input).length === 2 && typeof input.reason === 'string' &&
-        input.reason.trim() && input.reason.length <= 500) {
+    if (
+      input.action === 'hold' &&
+      Object.keys(input).length === 2 &&
+      typeof input.reason === 'string' &&
+      input.reason.trim() &&
+      input.reason.length <= 500
+    ) {
       const ctx = await actor(req, 'governance:hold');
       const row = await (await sdk()).governance.setHold(ctx, input.reason);
       res.json({ active: row.active === true, revision: row.revision });
-    } else if (input.action === 'release' && Object.keys(input).length === 2 && typeof input.revision === 'number' &&
-        Number.isSafeInteger(input.revision) && input.revision > 0) {
+    } else if (
+      input.action === 'release' &&
+      Object.keys(input).length === 2 &&
+      typeof input.revision === 'number' &&
+      Number.isSafeInteger(input.revision) &&
+      input.revision > 0
+    ) {
       const ctx = await actor(req, 'governance:release');
       const row = await (await sdk()).governance.releaseHold(ctx, input.revision);
       res.json({ active: row.active === true, revision: row.revision });

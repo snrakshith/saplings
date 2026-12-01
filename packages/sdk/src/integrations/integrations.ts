@@ -370,7 +370,9 @@ export class WebhookService {
     return {
       timestamp: timestampSeconds,
       signature: createHmac('sha256', secret)
-        .update(`${timestampSeconds}.${payload}`)
+        .update(String(timestampSeconds))
+        .update('.')
+        .update(payload)
         .digest('hex'),
     };
   }
