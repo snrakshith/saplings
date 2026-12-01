@@ -443,7 +443,10 @@ test('canonical scaffold profiles share one discoverable generation contract', a
   for (const profile of profiles) {
     assert.ok(profile.previewOnly);
     for (const dependency of profile.packages) {
-      assert.equal(dependency.version, packages.find((pkg) => pkg.name === dependency.name).version);
+      assert.equal(
+        dependency.version,
+        packages.find((pkg) => pkg.name === dependency.name).version,
+      );
     }
     const result = await invoke(client, 3, 'create_application', {
       name: 'canonical-app',
@@ -460,7 +463,9 @@ test('canonical scaffold profiles share one discoverable generation contract', a
       );
     }
     if (profile.id === 'project-management') {
-      const alias = await invoke(client, 4, 'scaffold_project_management', { name: 'canonical-app' });
+      const alias = await invoke(client, 4, 'scaffold_project_management', {
+        name: 'canonical-app',
+      });
       assert.deepEqual(JSON.parse(alias.content[0].text), plan);
     }
   }

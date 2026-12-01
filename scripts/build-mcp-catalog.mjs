@@ -112,4 +112,7 @@ const templates = Object.fromEntries(
     }),
   ]),
 );
-writeFileSync('packages/mcp/dist/catalog.json', JSON.stringify({ packages, templates, scaffolds: scaffoldManifest.profiles }) + '\n');
+writeFileSync(
+  'packages/mcp/dist/catalog.json',
+  JSON.stringify({ packages, templates, scaffolds: scaffoldManifest.profiles }) + '\n',
+);
