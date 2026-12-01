@@ -1,4 +1,4 @@
-import type { Arguments, Schema } from './types.js';
+import type { Arguments, Schema } from '../types.js';
 
 export function object(value: unknown): Arguments {
   if (!value || typeof value !== 'object' || Array.isArray(value))

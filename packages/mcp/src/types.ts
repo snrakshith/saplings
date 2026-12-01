@@ -42,9 +42,9 @@ export interface McpDiscoveryOptions {
 export interface AuthorizedHttpOptions {
   authorize: (
     token: string,
-  ) => Promise<import('./authorization.js').VerifiedMcpPrincipal | undefined>;
+  ) => Promise<import('./authorization/index.js').VerifiedMcpPrincipal | undefined>;
   snapshotFor: (
-    principal: import('./authorization.js').VerifiedMcpPrincipal,
+    principal: import('./authorization/index.js').VerifiedMcpPrincipal,
   ) => Promise<PackageSnapshot>;
   discovery?: McpDiscoveryOptions;
 }

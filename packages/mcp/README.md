@@ -48,11 +48,11 @@ Launch `sapling mcp --scan-root /absolute/path/to/project` to enable the real Sa
 
 ## HTTP
 
-Run `sapling mcp --http` with `SAPLINGS_MCP_TOKEN` set to a random secret of at least 32 characters and optionally `SAPLINGS_MCP_PORT` (default 8765). The HTTP transport is loopback-only at `/mcp` and requires the bearer token; no browser origins are allowed; use the exact host 127.0.0.1. Do not expose it on a public interface. OAuth, multi-tenant hosting and external gateway integration require separate work.
+Run `sapling mcp --http` with `SAPLINGS_MCP_TOKEN` set to a random secret of at least 32 characters and optionally `SAPLINGS_MCP_PORT` (default 8765). The HTTP transport is loopback-only at `/mcp` and requires the bearer token; no browser origins are allowed; use the exact host 127.0.0.1. Do not expose it on a public interface. Remote operation requires the reviewed gateway authorization adapter and production configuration.
 
 ## Official Express transport
 
-Run `sapling mcp --http-sdk` with the same random local bearer credential and port settings. The official MCP server, Node and Express adapters serve the canonical tool registry. The SDK path is loopback-only and does not expose host-selected scan callbacks. The compatibility transport remains available while protocol conformance is validated.
+Run `sapling mcp --http-sdk` with the same random local bearer credential and port settings. The official MCP server, Node and Express adapters serve the canonical tool registry. The SDK path is loopback-only and does not expose host-selected scan callbacks. Both HTTP flags select the same official SDK transport.
 
 The exact-version contract tool indexes bounded, compiled declaration files from each package. Use `get_package_declaration` with a listed path to follow internal re-exports. External dependency declarations are not embedded, and the contract reports whether the snapshot is incomplete. The generated Node starter has an executable smoke-test regression; README examples are still not individually certified. The AWS generator previews the checked-in OpenTofu root without provisioning.
 
@@ -79,4 +79,4 @@ Route both `/mcp` and `/.well-known/oauth-protected-resource/mcp` through Harbor
 
 ## Compatibility and limits
 
-Supports a bounded JSON-RPC implementation of the 2025-11-25 MCP handshake and 2025-06-18/2025-03-26 compatibility, with JSON-only Streamable HTTP and stdio. The official TypeScript client also exercises the shipped CLI through stdio. The default stdio and legacy HTTP paths use the compatibility implementation; the official HTTP adapter is tested with the official TypeScript client using both legacy negotiation and pinned 2026-07-28. Broader client interoperability, live gateway validation, arbitrary package type introspection, broader quality suite coverage beyond opt-in bundle checks and source scanning, full SaaS/infra generators and untrusted plugin execution remain open. Review generated code before applying it. Package versions describe the source tree at build time rather than npm's live state.
+Both stdio and HTTP use the official MCP TypeScript SDK v2. The SDK owns framing, negotiation, request dispatch and protocol errors. `--http-sdk` remains an alias for `--http`; there is no custom JSON-RPC server. The old `createSession` testing API is removed; consumers should use an official SDK client. Generated output remains preview-only; review code and provider-specific release evidence before applying.

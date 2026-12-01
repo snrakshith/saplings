@@ -1,5 +1,5 @@
-import type { GenerationPlan, ToolDefinition } from './types.js';
-import { schema, string, text } from './validation.js';
+import type { GenerationPlan, ToolDefinition } from '../types.js';
+import { schema, string, text } from '../validation/index.js';
 
 export interface LocalOptions {
   scanWorkspace?: () => Promise<unknown>;

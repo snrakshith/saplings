@@ -1,5 +1,5 @@
-import type { Catalog } from './catalog.js';
-import type { GenerationPlan } from './types.js';
+import type { Catalog } from '../catalog.js';
+import type { GenerationPlan } from '../types.js';
 
 const plan = (
   files: GenerationPlan['files'],
