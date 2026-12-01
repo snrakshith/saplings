@@ -289,6 +289,12 @@ test('approval decisions require a distinct assigned reviewer and produce histor
     approvers: ['reviewer'],
   });
   const input = { id: approval.id, decision: 'approved' };
+  const page = async (token) => (await throughConsole('approvals', token)).json();
+  assert.equal((await page(author)).items.find((row) => row.id === approval.id).canDecide, false);
+  const visible = (await page(reviewer)).items.find((row) => row.id === approval.id);
+  assert.equal(visible.canDecide, true);
+  assert.equal(visible.resourceId, 'test-resource');
+  assert.equal(Object.hasOwn(visible, 'approvers'), false);
   assert.equal((await throughConsole('approvals', author, input)).status, 403);
   assert.equal((await throughConsole('approvals', member, input)).status, 403);
   assert.equal((await throughConsole('approvals', reviewer, input)).status, 200);

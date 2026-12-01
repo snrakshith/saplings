@@ -158,23 +158,25 @@ export function Operations({ request }: { request: Request }) {
                                   Retry report
                                 </Button>
                               )}
-                            {section === 'approvals' && row.status === 'pending' && (
+                            {section === 'approvals' && row.canDecide === true && (
                               <>
                                 <Button
                                   type="button"
                                   disabled={busy}
-                                  onClick={() =>
-                                    void mutate({ id: row.id, decision: 'approved' })
-                                  }
+                                  onClick={() => {
+                                    if (window.confirm('Approve this reviewed application resource?'))
+                                      void mutate({ id: row.id, decision: 'approved' });
+                                  }}
                                 >
                                   Approve
                                 </Button>
                                 <Button
                                   type="button"
                                   disabled={busy}
-                                  onClick={() =>
-                                    void mutate({ id: row.id, decision: 'rejected' })
-                                  }
+                                  onClick={() => {
+                                    if (window.confirm('Reject this reviewed application resource?'))
+                                      void mutate({ id: row.id, decision: 'rejected' });
+                                  }}
                                 >
                                   Reject
                                 </Button>
@@ -232,7 +234,10 @@ export function Operations({ request }: { request: Request }) {
             </>
           )}
           {section === 'approvals' && (
-            <p>Decisions require a designated approver distinct from the requester.</p>
+            <p>
+              Review the resource in its application before deciding. Decisions require a
+              designated approver distinct from the requester.
+            </p>
           )}
           {section === 'retention-evidence' && (
             <p>Recorded deletion evidence only; underlying records are not exposed.</p>

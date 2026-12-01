@@ -165,6 +165,28 @@ try {
   assert.equal(setup.setup.flags.values.flag, 'beta-access');
   assert.equal(setup.setup.analytics.values.event, 'onboarding.completed');
 
+  const draftEnvironment = page.getByLabel('SDK draft environment', { exact: true });
+  await draftEnvironment.selectOption('staging');
+  await page.getByText('0 of 11 SDK setup drafts saved', { exact: true }).waitFor();
+  await button('Set up Feature flags').click();
+  await fill('Flag key', 'staging-only');
+  await button('Save setup draft').click();
+  await page.getByText('Setup draft saved.').waitFor();
+  await button('Back to onboarding').click();
+  await page.getByText('1 of 11 SDK setup drafts saved', { exact: true }).waitFor();
+  const [environmentDownload] = await Promise.all([
+    page.waitForEvent('download'),
+    button('Download setup drafts').click(),
+  ]);
+  assert.equal(environmentDownload.suggestedFilename(), 'customer-portal-north-staging.setup.json');
+  const environmentSetup = JSON.parse(await readFile(await environmentDownload.path(), 'utf8'));
+  assert.equal(environmentSetup.environment, 'staging');
+  assert.equal(environmentSetup.setup.flags.values.flag, 'staging-only');
+  await draftEnvironment.selectOption('production');
+  await page.getByText('0 of 11 SDK setup drafts saved', { exact: true }).waitFor();
+  await draftEnvironment.selectOption('');
+  await page.getByText('11 of 11 SDK setup drafts saved', { exact: true }).waitFor();
+
   await page.setViewportSize({ width: 375, height: 812 });
   assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
   await button('Lock console').click();

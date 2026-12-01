@@ -44,7 +44,7 @@ const views = {
   },
   approvals: {
     collection: 'approvals',
-    fields: ['id', 'status', 'createdAt', 'decidedAt'],
+    fields: ['id', 'resourceId', 'status', 'createdAt', 'decidedAt'],
   },
   'approval-history': {
     collection: 'approval-history',
@@ -91,12 +91,22 @@ export function operationRoutes(
       res.json({
         environment: scope.environment,
         columns: view.fields,
-        items: page.items.map((row) =>
-          Object.fromEntries(view.fields.map((key) => [key, scalar(row[key])])),
-        ),
+        items: page.items.map((row) => ({
+          ...Object.fromEntries(view.fields.map((key) => [key, scalar(row[key])])),
+          ...(name === 'approvals' && {
+            canDecide:
+              ctx.permissions?.includes('console:approvals:decide') === true &&
+              row.status === 'pending' &&
+              row.requestedBy !== ctx.actorId &&
+              Array.isArray(row.approvers) &&
+              row.approvers.includes(ctx.actorId),
+          }),
+        })),
         next: page.next,
         ...(name === 'jobs' && {
-          reportSubmissionAvailable: service.automation.registered('starter.report'),
+          reportSubmissionAvailable:
+            ctx.permissions?.includes('console:jobs:submit') === true &&
+            service.automation.registered('starter.report'),
         }),
       });
     });
