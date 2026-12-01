@@ -81,3 +81,23 @@ from trusted tenant records, honor cancellation and deduplicate by the stable de
 External effects are at-least-once, not exactly-once. The inbox status describes local persistence,
 not external delivery. Set retention and privacy policies for the outbox and job payloads.
 The external callback is optional; no external messages are sent by the default runtime.
+
+## Opt-in Stripe recurring billing
+
+Configure recurringBilling with a secret-manager token callback, a trusted tenant/customer
+mandate resolver, the Stripe webhook signing secret and an intervalDays value (fixed days,
+not calendar-month billing). This activates the existing SDK StripeRecurringGateway and
+StripeRecurringWebhook; one-time payment orders remain disabled. Provision paid plans and
+obtain verified off-session consent in a separate hosted payment-method setup flow. No card
+data enters this application. An authorized billing administrator can enable a recurring
+schedule after creating a trial, or cancel it. Plan prices and customer identity come from
+trusted tenant records. A cancellation stops future attempts; an in-flight charge may still
+settle and requires reconciliation.
+
+Register POST /api/webhooks/stripe for the configured Stripe account and tenant. The raw-body
+signature is checked by the SDK before reconciliation, and events are deduplicated. Webhooks
+wake verified provider polling; they never mark invoices paid from payloads alone. Run
+runtime.billingTick({ scheduleAfter, attemptAfter }, signal) in a supervised worker and persist
+or rotate returned cursors. Track errors, pending attempts, requires_action and exhausted
+retries. Do not activate live billing without sandbox verification, mandate onboarding,
+customer communication, tax/pricing policies, and operator approval. The default remains off.

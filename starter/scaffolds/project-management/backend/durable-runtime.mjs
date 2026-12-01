@@ -6,6 +6,7 @@ import { createProjectAuthorizer } from './authorization.mjs';
 import { createProjectApi, projectRoute } from './project-api.mjs';
 import { createHttpInstrumentation, createObservability } from '@saplings/observability';
 import { createBrowserSession } from './browser-session.mjs';
+import { createProjectBilling } from './billing-runtime.mjs';
 import { projectDeliveryHandler } from './notification-delivery.mjs';
 import { createProjectInbox } from './inbox.mjs';
 
@@ -19,6 +20,7 @@ export async function openDurableProjectRuntime({
   notifications,
   browser,
   externalDelivery,
+  recurringBilling,
 }) {
   if (
     typeof databaseUrl !== 'string' ||
@@ -43,6 +45,9 @@ export async function openDurableProjectRuntime({
     const inbox = notifications
       ? { notifications, inboxForActor }
       : createProjectInbox(store, { externalDelivery: Boolean(externalDelivery) });
+    const billing = recurringBilling
+      ? createProjectBilling(store, authorization.tenantId, recurringBilling)
+      : undefined;
     sdk = createSapling(
       defineSaplingConfig({
         app: { id: '__SAPLINGS_APP_NAME__', environment: 'production' },
@@ -62,9 +67,12 @@ export async function openDurableProjectRuntime({
           },
           notifications: inbox.notifications,
         },
-        services: externalDelivery
-          ? { worker: { eventHandlers: { 'project.notification': projectDeliveryHandler(externalDelivery) } } }
-          : undefined,
+        services: {
+          ...(externalDelivery
+            ? { worker: { eventHandlers: { 'project.notification': projectDeliveryHandler(externalDelivery) } } }
+            : {}),
+          ...(billing ? { recurring: { gateway: billing.gateway } } : {}),
+        },
         storage: { enabled: false },
         payments: { enabled: false },
       }),
@@ -76,6 +84,7 @@ export async function openDurableProjectRuntime({
       inboxForActor: inbox.inboxForActor,
       rateState: new StoreRateState(store),
       requireIdempotencyKey: true,
+      billing,
       browserSession: browser
         ? createBrowserSession({ ...browser, store, authorization, authenticate })
         : undefined,
@@ -89,6 +98,14 @@ export async function openDurableProjectRuntime({
     return {
       server,
       sdk,
+      async billingTick(cursors = {}, signal) {
+        if (!billing) throw new Error('Recurring billing is disabled');
+        return sdk.recurring.sweep(
+          { tenantId: authorization.tenantId, actorId: 'project-billing-worker', permissions: [] },
+          cursors,
+          signal,
+        );
+      },
       async deliveryTick() {
         if (!externalDelivery) throw new Error('External delivery is disabled');
         return sdk.worker.tick([{ tenantId: authorization.tenantId, actorId: 'project-delivery-worker', permissions: [] }]);

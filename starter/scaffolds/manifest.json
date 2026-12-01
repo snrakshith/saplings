@@ -35,6 +35,7 @@
         "backend/authorization.mjs",
         "backend/browser-session.mjs",
         "backend/browser-session.test.mjs",
+        "backend/billing-runtime.mjs",
         "backend/durable-runtime.mjs",
         "backend/inbox.mjs",
         "backend/notification-delivery.mjs",

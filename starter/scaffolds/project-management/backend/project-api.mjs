@@ -37,6 +37,9 @@ export function projectRoute(req) {
     '/api/audit',
     '/api/billing',
     '/api/billing/trial',
+    '/api/billing/schedule',
+    '/api/billing/cancel',
+    '/api/webhooks/stripe',
     '/api/notifications',
     '/api/notifications/test',
   ].includes(route)
@@ -55,6 +58,7 @@ export function createProjectApi({
   instrument,
   browserSession,
   developmentSignIn = false,
+  billing,
 }) {
   const projects = projectService(sdk);
   const handle = async (req, res) => {
@@ -78,6 +82,8 @@ export function createProjectApi({
         return browserSession
           ? await browserSession.handle(req, res, reply)
           : reply(404, { error: 'Not found' });
+      if (req.method === 'POST' && req.url === '/api/webhooks/stripe')
+        return billing ? reply(200, await billing.receive(req)) : reply(404, { error: 'Not found' });
       const bearer = req.headers.authorization;
       if (!bearer && browserSession && !['GET', 'HEAD'].includes(req.method) &&
           req.headers.origin !== browserSession.origin)
@@ -154,6 +160,7 @@ export function createProjectApi({
         const subscriptions = await sdk.store.list(actor.tenantId, 'subscriptions');
         return reply(200, {
           usage,
+          recurringEnabled: Boolean(billing),
           subscriptions: subscriptions
             .slice(0, 100)
             .map(({ id, status, trialEndsAt }) => ({ id, status, trialEndsAt })),
@@ -170,6 +177,17 @@ export function createProjectApi({
           idempotencyKey: 'initial-trial',
         });
         return reply(200, { id: sub.id, status: sub.status, trialEndsAt: sub.trialEndsAt });
+      }
+      if (req.method === 'POST' && ['/api/billing/schedule', '/api/billing/cancel'].includes(req.url)) {
+        await sdk.authorize(actor, 'billing:write');
+        if (!billing) return reply(503, { error: 'Recurring billing not configured' });
+        const input = await readJson(req);
+        if (Object.keys(input).length !== 1 || typeof input.id !== 'string')
+          return reply(400, { error: 'Subscription ID required' });
+        const result = req.url === '/api/billing/schedule'
+          ? await billing.schedule(sdk, actor, input.id)
+          : await billing.cancel(sdk, actor, input.id);
+        return reply(200, result);
       }
       if (req.method === 'GET' && req.url === '/api/notifications') {
         await sdk.authorize(actor, 'notifications:read');
