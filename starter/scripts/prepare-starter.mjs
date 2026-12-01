@@ -1,6 +1,6 @@
 import { execFileSync } from 'node:child_process';
 import { createHash, randomBytes } from 'node:crypto';
-import { existsSync, mkdirSync, writeFileSync } from 'node:fs';
+import { appendFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 
 process.umask(0o077);
@@ -68,8 +68,14 @@ if (!exists('compose.env')) {
         '@postgres:5432/sapling_dev',
       'DATABASE_URL=postgres://saplings_starter_runtime:' + runtime + '@postgres:5432/sapling_dev',
       'SAPLINGS_VISITOR_SECRET=' + hex(),
+      'GRAFANA_ADMIN_PASSWORD=' + hex(),
       '',
     ].join('\n'),
   );
+}
+// Upgrade existing local configurations without rotating other credentials.
+const env = readFileSync(root + 'compose.env', 'utf8');
+if (!/^GRAFANA_ADMIN_PASSWORD=/m.test(env)) {
+  appendFileSync(root + 'compose.env', '\nGRAFANA_ADMIN_PASSWORD=' + hex() + '\n');
 }
 console.log('Starter configuration is ready in .starter/.');

@@ -7,6 +7,10 @@ import { chromium } from 'playwright';
 const origin = 'https://localhost:8443';
 const services = '/api/starter/providers';
 const accounts = JSON.parse(await readFile('starter/.starter/accounts.json', 'utf8'));
+const env = await readFile('starter/.starter/compose.env', 'utf8');
+const grafanaPassword =
+  process.env.GRAFANA_ADMIN_PASSWORD ?? env.match(/^GRAFANA_ADMIN_PASSWORD=(.+)$/m)?.[1];
+assert.ok(grafanaPassword, 'Run Starter preparation before testing Grafana');
 const browser = await chromium.launch({
   executablePath: process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH,
 });
@@ -37,7 +41,9 @@ async function signIn(role) {
 }
 
 const grafana = 'http://127.0.0.1:3300';
-const grafanaHeaders = { authorization: 'Basic ' + Buffer.from('admin:admin').toString('base64') };
+const grafanaHeaders = {
+  authorization: 'Basic ' + Buffer.from('admin:' + grafanaPassword).toString('base64'),
+};
 const get = (url, headers) => fetch(url, { headers, signal: AbortSignal.timeout(3000) });
 const datasourcePath = (datasource, path) =>
   grafana + '/api/datasources/proxy/uid/' + encodeURIComponent(datasource.uid) + path;
@@ -96,6 +102,10 @@ try {
       'completed',
     'The report worker did not complete.',
   );
+  await until(async () => {
+    const response = await get(grafana + '/api/dashboards/uid/saplings-starter-http', grafanaHeaders);
+    return response.ok && (await response.json()).dashboard?.uid === 'saplings-starter-http';
+  }, 'Grafana did not provision the shared Starter dashboard.');
   const datasources = await until(async () => {
     const response = await get(grafana + '/api/datasources', grafanaHeaders);
     if (!response.ok) return;

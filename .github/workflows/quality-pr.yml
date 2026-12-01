@@ -57,7 +57,7 @@ jobs:
       - name: Start the canonical Starter
         run: >-
           docker compose --project-directory . --env-file starter/.starter/compose.env -f starter/deploy/compose.yaml
-          -f starter/deploy/compose.providers.yaml -f starter/deploy/compose.observability.yaml
+          -f starter/deploy/compose.providers.yaml -f examples/observability/compose.yaml -f starter/deploy/compose.observability.yaml
           --profile starter up --build --wait --wait-timeout 180
       - name: Verify startup rejects incomplete secrets and privileged database roles
         run: |
@@ -86,12 +86,12 @@ jobs:
       - name: Report stack state
         if: failure()
         run: |
-          starter=(docker compose --project-directory . --env-file starter/.starter/compose.env -f starter/deploy/compose.yaml -f starter/deploy/compose.providers.yaml -f starter/deploy/compose.observability.yaml --profile starter)
+          starter=(docker compose --project-directory . --env-file starter/.starter/compose.env -f starter/deploy/compose.yaml -f starter/deploy/compose.providers.yaml -f examples/observability/compose.yaml -f starter/deploy/compose.observability.yaml --profile starter)
           "${starter[@]}" ps --all
           "${starter[@]}" logs --no-color --tail 60 provider-init bootstrap api worker web observability
       - name: Shut down the disposable stack
         if: always()
         run: |
           if test -f starter/.starter/compose.env; then
-            docker compose --project-directory . --env-file starter/.starter/compose.env -f starter/deploy/compose.yaml -f starter/deploy/compose.providers.yaml -f starter/deploy/compose.observability.yaml --profile starter down --volumes
+            docker compose --project-directory . --env-file starter/.starter/compose.env -f starter/deploy/compose.yaml -f starter/deploy/compose.providers.yaml -f examples/observability/compose.yaml -f starter/deploy/compose.observability.yaml --profile starter down --volumes
           fi

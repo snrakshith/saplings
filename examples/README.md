@@ -1,0 +1,15 @@
+# Saplings examples and reusable local configurations
+
+Use [Starter](../starter/README.md) as the executable full-stack reference, the owning [packages](../packages) for implementation and API contracts, and [Storybook](../sites/storybook) for interactive UI examples. This directory holds reusable reference configurations, not separate product implementations.
+
+| Directory | Purpose | Owner and validation |
+| --- | --- | --- |
+| [observability](observability/README.md) | Shared local telemetry Compose, dashboard, rule and SLO guidance | Observability package and Starter provider-stack CI |
+| [configs](configs) | Quality profiles and OpenAPI/ZAP/Lighthouse inputs | Quality contracts and engines; adapt target routes and workloads |
+| [custom-suites](custom-suites/README.md) | Executable application-specific contract example | Backend quality custom suite API |
+| [platform](platform) | Kingsman realm and Harbor gateway input samples | Kingsman and Harbor configuration contracts |
+| [ui-platforms](ui-platforms) | Minimal native and web package consumer snippets | Murph and Murphi UI packages; see Storybook for supported components |
+
+The MCP build embeds an explicit allowlist of reference files; it does not discover or execute arbitrary examples. The project-management generation example is documented in [the MCP package](../packages/mcp/examples/project-management/README.md). Legacy quality profiles remain compatibility examples, not the preferred setup for new applications. Prefer the current full-stack profile and adapt it for your actual service. The standalone sample routes are not guaranteed to exist in Starter.
+
+Do not add another implementation of a package, a duplicate Starter app, or a separate observability stack here. Keep runtime logic in its owning package and use these references to demonstrate consumption. Local examples are not production certification.

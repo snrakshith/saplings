@@ -3,4 +3,4 @@ providers:
   - name: Saplings Starter
     type: file
     options:
-      path: /etc/saplings/dashboard.json
+      path: /etc/saplings/dashboards
