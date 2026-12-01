@@ -74,7 +74,9 @@ async function main() {
       401,
     );
     assert.deepEqual(errors, []);
-    console.log('Staging browser acceptance passed: TLS, cookies, RBAC, CSRF, persistence, logout.');
+    console.log(
+      'Staging browser acceptance passed: TLS, cookies, RBAC, CSRF, persistence, logout.',
+    );
   } finally {
     await browser.close();
   }

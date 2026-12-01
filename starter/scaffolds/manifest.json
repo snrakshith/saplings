@@ -61,7 +61,6 @@
         "deploy/grafana-dashboard.json",
         "deploy/acceptance-browser.mjs",
         "deploy/package.json",
-        "deploy/.gitignore",
         "deploy/ACCEPTANCE.md",
         "README.md"
       ]
