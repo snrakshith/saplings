@@ -67,6 +67,7 @@ export class PayPalAdapter implements PaymentAdapter {
       accessToken: () => string | Promise<string>;
       allowLive?: boolean;
       authorizeCapture: (ctx: ActorContext) => boolean | Promise<boolean>;
+      webhookId?: string;
     },
   ) {
     if (!options.store.transaction || typeof options.authorizeCapture !== 'function')
@@ -223,6 +224,51 @@ export class PayPalAdapter implements PaymentAdapter {
     const capturedUnit = this.verifyOrder(captured, ctx.tenantId, order);
     return this.reconcilePayment(store, ctx, order.id, this.verifiedCapture(capturedUnit, order));
   }
+  /** Host must resolve tenant from a trusted provider-account/order mapping, not the event body. */
+  async receiveWebhook(ctx: ActorContext, raw: Uint8Array, headers: Headers) {
+    if (!this.options.webhookId || !ctx.tenantId || !ctx.actorId || ctx.impersonatorId)
+      throw new Error('Trusted PayPal webhook context required');
+    if (!(raw instanceof Uint8Array) || raw.byteLength > 1048576)
+      throw new Error('Invalid webhook body');
+    const header = (name: string, limit: number) => {
+      const value = headers.get(name);
+      if (!value || value.length > limit || /[\r\n]/.test(value))
+        throw new Error('Missing or invalid PayPal webhook header');
+      return value;
+    };
+    const transmissionTime = header('paypal-transmission-time', 100);
+    const timestamp = Date.parse(transmissionTime);
+    if (!Number.isFinite(timestamp) || timestamp > Date.now() + 300000 ||
+        timestamp < Date.now() - 7 * 86400000)
+      throw new Error('PayPal webhook timestamp outside accepted window');
+    const event = record(JSON.parse(new TextDecoder('utf-8', { fatal: true }).decode(raw)));
+    if (typeof event.id !== 'string' || !/^[A-Za-z0-9_-]{1,128}$/.test(event.id))
+      throw new Error('Invalid PayPal event ID');
+    const verified = await this.call('/v1/notifications/verify-webhook-signature', {
+      auth_algo: header('paypal-auth-algo', 100),
+      cert_url: header('paypal-cert-url', 2048),
+      transmission_id: header('paypal-transmission-id', 128),
+      transmission_sig: header('paypal-transmission-sig', 2048),
+      transmission_time: transmissionTime,
+      webhook_id: this.options.webhookId,
+      webhook_event: event,
+    });
+    if (verified.verification_status !== 'SUCCESS')
+      throw new Error('PayPal webhook signature rejected');
+    if (event.event_type !== 'PAYMENT.CAPTURE.COMPLETED')
+      return { processed: false, reason: 'unsupported-event' };
+    const resource = record(event.resource);
+    const related = record(record(resource.supplementary_data).related_ids);
+    // Fetch and validate the provider order independently; local capture reconciliation is atomic
+    // and idempotent across duplicate webhook deliveries.
+    return this.reconcilePayment(
+      this.options.store,
+      ctx,
+      id(related.order_id),
+      id(resource.id),
+    );
+  }
+
   private async refundContext(input: PaymentRefundInput) {
     const store = this.options.store;
     const order = await this.localOrder(store, input.tenantId, id(input.orderId));

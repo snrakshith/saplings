@@ -232,3 +232,9 @@ deadlines and bounded pull concurrency. Failed dead-letter persistence never ack
 message. Neither handler promises exactly-once processing; use SDK idempotent mutations/outbox.
 The host owns start, stop, reconnect, draining and broker credentials. Fixture tests exercise
 negative acknowledgement, offset precision and poison-message failure; live broker tests remain.
+
+PayPal receiveWebhook(ctx, rawBytes, headers) accepts a configured webhook ID and a trusted
+server-resolved tenant context. It verifies the event with PayPal's verification API (never
+fetches a caller-provided certificate URL directly), then independently reconciles a completed
+capture against the provider order and local ledger. Other event types are ignored; refund
+recovery still uses the SDK read-only reconciliation flow. See https://developer.paypal.com/api/webhooks/v1.

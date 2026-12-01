@@ -147,7 +147,7 @@
     "id": "paypal",
     "category": "payments",
     "status": "implemented",
-    "scope": "Sandbox-first order, capture, refund and verified reconciliation; webhook and live tests pending",
+    "scope": "Sandbox-first order/capture/refund and provider-verified completed-capture webhook; live tests and lost-receipt recovery pending",
     "liveVerified": false,
     "package": "@saplings/adapters",
     "entry": "./payments/paypal"
