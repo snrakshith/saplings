@@ -70,6 +70,26 @@
     "./cache/nonce": {
       "types": "./dist/cache/nonce.d.ts",
       "default": "./dist/cache/nonce.js"
+    },
+    "./notifications/resend": {
+      "types": "./dist/notifications/resend.d.ts",
+      "default": "./dist/notifications/resend.js"
+    },
+    "./notifications/sendgrid": {
+      "types": "./dist/notifications/sendgrid.d.ts",
+      "default": "./dist/notifications/sendgrid.js"
+    },
+    "./notifications/twilio": {
+      "types": "./dist/notifications/twilio.d.ts",
+      "default": "./dist/notifications/twilio.js"
+    },
+    "./notifications/nodemailer": {
+      "types": "./dist/notifications/nodemailer.d.ts",
+      "default": "./dist/notifications/nodemailer.js"
+    },
+    "./notifications/firebase": {
+      "types": "./dist/notifications/firebase.d.ts",
+      "default": "./dist/notifications/firebase.js"
     }
   },
   "scripts": {

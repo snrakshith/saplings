@@ -127,3 +127,14 @@ Independent imports `@saplings/adapters/aws/eventbridge`, `@saplings/adapters/aw
 ## Shared gateway nonce claims
 
 `createRedisNonceClaim` from `@saplings/adapters/cache/nonce` implements atomic SET NX EXAT replay claims for Harbor assertions. Use the same issuer/audience namespace across receiving replicas, a dedicated non-evicting security store, synchronized clocks, authenticated TLS, and a failover policy that preserves claims. Expiry includes a 60-second safety margin. Store errors propagate; never fall back to accepting an assertion. Live replica tests cover concurrent claims; failover and clock-skew drills remain required.
+
+## Additional notification providers (expansion baseline)
+
+Opt-in imports notifications/resend, notifications/sendgrid, notifications/twilio,
+notifications/nodemailer and notifications/firebase implement the existing SDK NotificationAdapter.
+Every adapter requires a trusted authorize callback for tenant, recipient and consent. The host
+owns credentials, sender verification, contact lookup and outbox retries. Provider acceptance is
+returned as queued, not proof of delivery. Resend accepts an optional metadata.idempotencyKey,
+scoped by tenant; provider retention still limits deduplication. No adapter retries an ambiguous
+send. Twilio currently supports SMS only; Firebase supports a single device token. SMTP and Firebase
+accept initialized clients with host-managed timeouts. See guides/notification-expansion.md.
