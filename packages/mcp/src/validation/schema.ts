@@ -20,4 +20,3 @@ export function schemaFor(definition: Schema) {
   }
   return z.strictObject(fields);
 }
-

@@ -5,7 +5,10 @@ export interface ToolEvent {
 }
 
 /** Only names, durations and outcomes; never arguments, results or credentials. */
-export function emitToolEvent(observer: ((event: ToolEvent) => void) | undefined, event: ToolEvent) {
+export function emitToolEvent(
+  observer: ((event: ToolEvent) => void) | undefined,
+  event: ToolEvent,
+) {
   try {
     observer?.(event);
   } catch {

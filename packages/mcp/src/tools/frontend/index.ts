@@ -15,10 +15,12 @@ export function frontendTools(catalog: Catalog): ToolDefinition[] {
         const name = identifier(args);
         const version = catalog.get('@saplings/forms').version;
         return {
-          files: [{
-            path: 'src/forms/' + name + '.tsx',
-            content: `import React, { useState } from 'react';\nimport { SchemaForm, validateForm } from '@saplings/forms';\nexport function ProjectForm({ save }: { save: (name: string) => void }) {\n  const [values, setValues] = useState({ name: '' });\n  const errors = validateForm(values, { name: v => v.trim() ? undefined : 'Required' });\n  return <SchemaForm fields={[{ name: 'name', label: 'Name' }]} values={values} errors={errors}\n    onChange={(_name, value) => setValues({ name: value })}\n    onSubmit={event => { event.preventDefault(); if (values.name.trim()) save(values.name.trim()); }}>\n    <button>Save</button></SchemaForm>;\n}\n`,
-          }],
+          files: [
+            {
+              path: 'src/forms/' + name + '.tsx',
+              content: `import React, { useState } from 'react';\nimport { SchemaForm, validateForm } from '@saplings/forms';\nexport function ProjectForm({ save }: { save: (name: string) => void }) {\n  const [values, setValues] = useState({ name: '' });\n  const errors = validateForm(values, { name: v => v.trim() ? undefined : 'Required' });\n  return <SchemaForm fields={[{ name: 'name', label: 'Name' }]} values={values} errors={errors}\n    onChange={(_name, value) => setValues({ name: value })}\n    onSubmit={event => { event.preventDefault(); if (values.name.trim()) save(values.name.trim()); }}>\n    <button>Save</button></SchemaForm>;\n}\n`,
+            },
+          ],
           commands: ['npm install @saplings/forms@' + version + ' react'],
           notes: ['Repeat validation and authorization on the server.'],
         };

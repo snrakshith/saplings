@@ -1,11 +1,22 @@
 import { test, afterEach } from 'vitest';
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
-import { mkdtempSync, writeFileSync, readFileSync, rmSync, realpathSync, existsSync } from 'node:fs';
+import {
+  mkdtempSync,
+  writeFileSync,
+  readFileSync,
+  rmSync,
+  realpathSync,
+  existsSync,
+} from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { Client, InMemoryTransport, StreamableHTTPClientTransport } from '@modelcontextprotocol/client';
+import {
+  Client,
+  InMemoryTransport,
+  StreamableHTTPClientTransport,
+} from '@modelcontextprotocol/client';
 import { StdioClientTransport } from '@modelcontextprotocol/client/stdio';
 import { createMcpServer, applyGenerationPlan, createOfficialHttpApp } from '../dist/index.js';
 
@@ -18,7 +29,10 @@ afterEach(async () => {
 async function connect(options = {}) {
   const server = createMcpServer(undefined, options);
   servers.push(server);
-  const client = new Client({ name: 'test', version: '1' }, { versionNegotiation: { mode: 'legacy' } });
+  const client = new Client(
+    { name: 'test', version: '1' },
+    { versionNegotiation: { mode: 'legacy' } },
+  );
   clients.push(client);
   const [clientTransport, serverTransport] = InMemoryTransport.createLinkedPair();
   await server.connect(serverTransport);
@@ -44,16 +58,18 @@ async function cliClient(args) {
   const cli = fileURLToPath(new URL('../../cli/dist/index.js', import.meta.url));
   const client = new Client({ name: 'test', version: '1' });
   clients.push(client);
-  await client.connect(new StdioClientTransport({ command: process.execPath, args: [cli, 'mcp', ...args] }));
+  await client.connect(
+    new StdioClientTransport({ command: process.execPath, args: [cli, 'mcp', ...args] }),
+  );
   return client;
 }
 
 test('generator previews and strict validation never perform filesystem writes', async () => {
   const session = await connect();
   const result = await invoke(session, 1, 'create_application', {
-      name: 'my-app',
-      profile: 'react',
-    });
+    name: 'my-app',
+    profile: 'react',
+  });
   const plan = JSON.parse(result.content[0].text);
   assert.ok(plan.files.some((file) => file.path === 'src/main.tsx'));
   assert.match(plan.files.find((file) => file.path === 'src/main.tsx').content, /DataGrid/);
@@ -71,7 +87,9 @@ test('reference generators return bundled files and no arbitrary path access', a
   const preview = JSON.parse(helm.content[0].text);
   assert.ok(preview.files.some((file) => file.path.endsWith('/Chart.yaml')));
   await expectToolError(session, 'configure_auth', { path: '/etc/passwd' });
-  const result = await invoke(session, 3, 'analyze_project', { manifest: '{"dependencies":{"@saplings/client":"0.3.0"}}' });
+  const result = await invoke(session, 3, 'analyze_project', {
+    manifest: '{"dependencies":{"@saplings/client":"0.3.0"}}',
+  });
   assert.deepEqual(JSON.parse(result.content[0].text).declared, ['@saplings/client']);
 });
 
@@ -122,9 +140,15 @@ test('exact-version API lookup and AWS previews are bounded', async () => {
   const list = await invoke(session, 1, 'list_packages');
   const entries = JSON.parse(list.content[0].text);
   const client = entries.find((entry) => entry.name === '@saplings/client');
-  const contract = await invoke(session, 2, 'get_package_contract', { package: client.name, version: client.version });
+  const contract = await invoke(session, 2, 'get_package_contract', {
+    package: client.name,
+    version: client.version,
+  });
   assert.equal(JSON.parse(contract.content[0].text).version, client.version);
-  const mismatch = await invoke(session, 3, 'get_package_contract', { package: client.name, version: '0.0.0' });
+  const mismatch = await invoke(session, 3, 'get_package_contract', {
+    package: client.name,
+    version: '0.0.0',
+  });
   assert.equal(mismatch.isError, true);
   const aws = await invoke(session, 4, 'generate_aws_infra');
   const plan = JSON.parse(aws.content[0].text);
@@ -233,7 +257,10 @@ test('declaration snapshots expose exact files without arbitrary filesystem acce
     (entry) => entry.name === '@saplings/client',
   );
   assert.equal(Object.hasOwn(client, 'declarationSnapshot'), false);
-  const contract = await invoke(session, 2, 'get_package_contract', { package: client.name, version: client.version });
+  const contract = await invoke(session, 2, 'get_package_contract', {
+    package: client.name,
+    version: client.version,
+  });
   const metadata = JSON.parse(contract.content[0].text);
   assert.ok(metadata.declarationFiles.includes('dist/index.d.ts'));
   const args = { package: client.name, version: client.version, path: 'dist/index.d.ts' };
@@ -245,11 +272,20 @@ test('declaration snapshots expose exact files without arbitrary filesystem acce
   );
   assert.match(root.content, /export \* from ['"]\.\/client\.js['"]/);
   assert.ok(metadata.declarationFiles.includes('dist/client.d.ts'));
-  const module = await invoke(session, 6, 'get_package_declaration', { ...args, path: 'dist/client.d.ts' });
+  const module = await invoke(session, 6, 'get_package_declaration', {
+    ...args,
+    path: 'dist/client.d.ts',
+  });
   assert.match(JSON.parse(module.content[0].text).content, /function createClient\(/);
-  const denied = await invoke(session, 4, 'get_package_declaration', { ...args, path: '../../package.json' });
+  const denied = await invoke(session, 4, 'get_package_declaration', {
+    ...args,
+    path: '../../package.json',
+  });
   assert.equal(denied.isError, true);
-  const mismatch = await invoke(session, 5, 'get_package_declaration', { ...args, version: '0.0.0' });
+  const mismatch = await invoke(session, 5, 'get_package_declaration', {
+    ...args,
+    version: '0.0.0',
+  });
   assert.equal(mismatch.isError, true);
 });
 
@@ -257,7 +293,10 @@ test('generated Node application passes its own smoke test after reviewed materi
   const directory = realpathSync(mkdtempSync(join(tmpdir(), 'saplings-mcp-node-')));
   try {
     const session = await connect();
-    const result = await invoke(session, 1, 'create_application', { name: 'smoke-app', profile: 'node' });
+    const result = await invoke(session, 1, 'create_application', {
+      name: 'smoke-app',
+      profile: 'node',
+    });
     const target = join(directory, 'app');
     await applyGenerationPlan(JSON.parse(result.content[0].text), target);
     const output = execFileSync(process.execPath, ['--test', 'health.test.mjs'], {
@@ -271,14 +310,23 @@ test('generated Node application passes its own smoke test after reviewed materi
   }
 });
 
-
 test('SDK registers discovery, prompts, host-only operations and safe telemetry', async () => {
   const plain = await connect();
   const list = (await plain.listTools()).tools;
-  assert.equal(list.some((tool) => tool.name === 'scan_security'), false);
-  assert.equal(list.some((tool) => tool.name === 'invoke_host_plugin'), false);
+  assert.equal(
+    list.some((tool) => tool.name === 'scan_security'),
+    false,
+  );
+  assert.equal(
+    list.some((tool) => tool.name === 'invoke_host_plugin'),
+    false,
+  );
   assert.ok((await plain.listResources()).resources.some((r) => r.uri === 'saplings://packages'));
-  assert.match((await plain.getPrompt({ name: 'security_review', arguments: { goal: 'test' } })).messages[0].content.text, /tenant isolation/);
+  assert.match(
+    (await plain.getPrompt({ name: 'security_review', arguments: { goal: 'test' } })).messages[0]
+      .content.text,
+    /tenant isolation/,
+  );
   const events = [];
   let scans = 0;
   const local = await connect({
@@ -292,11 +340,22 @@ test('SDK registers discovery, prompts, host-only operations and safe telemetry'
   assert.equal(scans, 0);
   const result = await invoke(local, 1, 'scan_security');
   assert.deepEqual(JSON.parse(result.content[0].text), { scannedFiles: 1 });
-  assert.equal(JSON.parse((await invoke(local, 2, 'run_quality_checks')).content[0].text).status, 'passed');
-  assert.deepEqual(JSON.parse((await invoke(local, 3, 'invoke_host_plugin', { name: 'echo', input: '{"ok":true}' })).content[0].text), { ok: true });
+  assert.equal(
+    JSON.parse((await invoke(local, 2, 'run_quality_checks')).content[0].text).status,
+    'passed',
+  );
+  assert.deepEqual(
+    JSON.parse(
+      (await invoke(local, 3, 'invoke_host_plugin', { name: 'echo', input: '{"ok":true}' }))
+        .content[0].text,
+    ),
+    { ok: true },
+  );
   await expectToolError(local, 'get_organization_template', { name: 'other' });
   assert.ok(events.some((event) => event.outcome === 'error'));
-  assert.ok(events.every((event) => Object.keys(event).sort().join(',') === 'durationMs,outcome,tool'));
+  assert.ok(
+    events.every((event) => Object.keys(event).sort().join(',') === 'durationMs,outcome,tool'),
+  );
 });
 
 test('default HTTP transport does not expose host-only operations', async () => {
@@ -305,8 +364,16 @@ test('default HTTP transport does not expose host-only operations', async () => 
   const client = new Client({ name: 'test', version: '1' });
   try {
     if (!listener.listening) await new Promise((resolve) => listener.once('listening', resolve));
-    await client.connect(new StreamableHTTPClientTransport(new URL('http://127.0.0.1:' + listener.address().port + '/mcp'), { requestInit: { headers: { authorization: 'Bearer ' + token } } }));
-    assert.equal((await client.listTools()).tools.some((tool) => tool.name === 'run_quality_checks'), false);
+    await client.connect(
+      new StreamableHTTPClientTransport(
+        new URL('http://127.0.0.1:' + listener.address().port + '/mcp'),
+        { requestInit: { headers: { authorization: 'Bearer ' + token } } },
+      ),
+    );
+    assert.equal(
+      (await client.listTools()).tools.some((tool) => tool.name === 'run_quality_checks'),
+      false,
+    );
     await expectToolError(client, 'run_quality_checks');
   } finally {
     await client.close();
@@ -354,14 +421,28 @@ test('project management workflow yields bounded scaffold and real package versi
   const plan = JSON.parse(result.content[0].text);
   const paths = plan.files.map((file) => file.path);
   assert.equal(new Set(paths).size, paths.length);
-  for (const path of ['backend/projects.mjs', 'backend/projects.test.mjs', 'frontend/package.json', 'docs/capability-evidence.json']) {
+  for (const path of [
+    'backend/projects.mjs',
+    'backend/projects.test.mjs',
+    'frontend/package.json',
+    'docs/capability-evidence.json',
+  ]) {
     assert.ok(paths.includes(path));
   }
-  const backend = JSON.parse(plan.files.find((file) => file.path === 'backend/package.json').content);
+  const backend = JSON.parse(
+    plan.files.find((file) => file.path === 'backend/package.json').content,
+  );
   const packages = JSON.parse((await invoke(client, 1, 'list_packages')).content[0].text);
-  assert.equal(backend.dependencies['@saplings/sdk'], packages.find((pkg) => pkg.name === '@saplings/sdk').version);
+  assert.equal(
+    backend.dependencies['@saplings/sdk'],
+    packages.find((pkg) => pkg.name === '@saplings/sdk').version,
+  );
   assert.ok(plan.notes.some((note) => note.includes('not a complete SaaS')));
   const form = await invoke(client, 2, 'generate_form', { name: 'project' });
   assert.match(JSON.parse(form.content[0].text).files[0].content, /SchemaForm/);
-  assert.ok((await client.listPrompts()).prompts.some((prompt) => prompt.name === 'project_management_saas'));
+  assert.ok(
+    (await client.listPrompts()).prompts.some(
+      (prompt) => prompt.name === 'project_management_saas',
+    ),
+  );
 });

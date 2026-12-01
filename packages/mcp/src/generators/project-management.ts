@@ -33,15 +33,19 @@ export function projectManagementPlan(catalog: Catalog, name: string): Generatio
     matches: catalog.search(query, 8),
   }));
   const files = [
-    ...web.files.filter((file) => file.path !== 'package.json').map((file) => ({
-      ...file,
-      path: 'frontend/' + file.path,
-    })),
+    ...web.files
+      .filter((file) => file.path !== 'package.json')
+      .map((file) => ({
+        ...file,
+        path: 'frontend/' + file.path,
+      })),
     { path: 'frontend/package.json', content: JSON.stringify(webPackage, null, 2) + '\n' },
-    ...api.files.filter((file) => file.path !== 'package.json').map((file) => ({
-      ...file,
-      path: 'backend/' + file.path,
-    })),
+    ...api.files
+      .filter((file) => file.path !== 'package.json')
+      .map((file) => ({
+        ...file,
+        path: 'backend/' + file.path,
+      })),
     { path: 'backend/package.json', content: JSON.stringify(apiPackage, null, 2) + '\n' },
     {
       path: 'backend/projects.mjs',
@@ -123,7 +127,10 @@ Verify npm versions exist before installing. No generated command executes autom
   ];
   return {
     files,
-    commands: ['cd backend && npm install && npm test', 'cd frontend && npm install && npm run build'],
+    commands: [
+      'cd backend && npm install && npm test',
+      'cd frontend && npm install && npm run build',
+    ],
     notes: [
       'Reference scaffold, not a complete SaaS. Provider wiring and deployment require review.',
       'In-memory SDK tests do not establish production tenant isolation or payment compliance.',

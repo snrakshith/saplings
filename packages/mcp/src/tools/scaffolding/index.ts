@@ -9,7 +9,8 @@ export function scaffoldingTools(catalog: Catalog): ToolDefinition[] {
   return [
     {
       name: 'scaffold_project_management',
-      description: 'Preview a multi-tenant project management reference scaffold and integration evidence.',
+      description:
+        'Preview a multi-tenant project management reference scaffold and integration evidence.',
       inputSchema: schema({ name: text(48) }, ['name']),
       run: (args) => projectManagementPlan(catalog, identifier(args)),
     },
