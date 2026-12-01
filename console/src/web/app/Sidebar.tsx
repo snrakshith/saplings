@@ -7,6 +7,8 @@ export function Sidebar({
   project,
   activeTenantId,
   open,
+  openCatalog,
+  catalogActive,
   newProject,
   newTenant,
   lock,
@@ -15,6 +17,8 @@ export function Sidebar({
   project?: ProjectSummary;
   activeTenantId?: string;
   open: (projectId: string, tenantId?: string) => void;
+  openCatalog: () => void;
+  catalogActive: boolean;
   newProject: () => void;
   newTenant: () => void;
   lock: () => void;
@@ -22,6 +26,11 @@ export function Sidebar({
   return (
     <aside className="sidebar">
       <Brand />
+      <nav aria-label="Developer tools" className="projects">
+        <button type="button" className="project-link" aria-current={catalogActive ? 'page' : undefined} onClick={openCatalog}>
+          Capability catalog
+        </button>
+      </nav>
       <nav aria-label="Projects" className="projects">
         <div className="sidebar-heading">
           <h2>Projects</h2>

@@ -2,6 +2,7 @@ import { useCallback, useMemo, useState } from 'react';
 import { Button } from '@saplings/murphi-ui';
 import type { Project, ProjectSummary, Tenant } from '../../contracts.js';
 import { consoleApi } from '../api.js';
+import { CatalogWorkspace } from '../catalog/CatalogWorkspace.js';
 import { ProjectForm } from '../projects/ProjectForm.js';
 import { useProjectRefresh } from '../projects/useProjectRefresh.js';
 import { TenantForm } from '../tenants/TenantForm.js';
@@ -9,7 +10,7 @@ import { TenantLoader } from '../tenants/TenantLoader.js';
 import { Sidebar } from './Sidebar.js';
 
 type Selection = { projectId: string; tenantId?: string };
-type Screen = 'project' | 'tenant' | 'workspace';
+type Screen = 'project' | 'tenant' | 'workspace' | 'catalog';
 
 export function Console({
   token,
@@ -60,12 +61,16 @@ export function Console({
         project={screen === 'project' ? undefined : project}
         activeTenantId={screen === 'workspace' ? tenantId : undefined}
         open={open}
+        openCatalog={() => setScreen('catalog')}
+        catalogActive={screen === 'catalog'}
         newProject={() => setScreen('project')}
         newTenant={() => setScreen('tenant')}
         lock={lock}
       />
       <main className="workspace" id="workspace" tabIndex={-1}>
-        {screen === 'project' ? (
+        {screen === 'catalog' ? (
+          <CatalogWorkspace />
+        ) : screen === 'project' ? (
           <>
             <header className="page-heading">
               <h1>Project onboarding</h1>

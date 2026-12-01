@@ -113,3 +113,24 @@ pnpm test tests/developer-console.test.mjs
 The integration tests cover tenant creation, native file import, persistence, concurrent edits, access token checks, and the SDK consuming the saved configuration to serve a Harbor route.
 
 Run the browser smoke test with `node console/test/browser.mjs` after building. It uses the Chromium bundled with Playwright. If you already have a local Chromium, set `PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH` to its executable path. The PR quality workflow runs the smoke test in its pinned Playwright image.
+
+## Capability catalog
+
+After unlocking, open **Capability catalog** even before creating a project. Search
+current package manifests, canonical SDK capabilities and scanner contracts, the
+Adapter Hub expansion catalog, starter/MCP scaffold profiles, and historical
+readiness gates and gaps. Expand an entry for source metadata, limits, required
+binding names and acceptance criteria. Download the read-only inventory as JSON.
+
+The Vite build derives the snapshot directly from repository metadata; rebuild
+the console after changing those sources. No runtime secrets or provider
+credentials are read. A declared export is not an executed import, and a
+catalogued adapter is not necessarily live verified. Historical evidence is
+explicitly labeled; matching versions do not certify the current build.
+The catalog does not execute MCP tools, deploy services or change tenant state.
+
+```bash
+pnpm test tests/console-catalog.test.mjs
+pnpm run build:console
+node console/test/browser.mjs
+```

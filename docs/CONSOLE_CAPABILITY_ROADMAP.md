@@ -1,0 +1,30 @@
+# Developer console capability alignment
+
+## Scope and evidence
+
+Baseline main: e38e12188a0ee078882002c1007d84aac0ea5763. The console had 11 SDK draft forms, native Kingsman/Harbor configuration, and live Remote Config/Miner workspaces. The repository has 43 package manifests, 182 SaaS catalog entries, 41 scanner entries and 25 implemented expansion adapters with no live-provider verification recorded. The historical readiness register covers 24 package records and 45 blocked gates. Its package names and versions must not be treated as the current inventory.
+
+The first increment adds a generated, read-only discovery workspace with package manifests, capability details, adapter export and binding metadata, scanners, scaffold profiles and historical release evidence. No new database or credential handling is introduced.
+
+## Package-to-console gaps
+
+| Priority | Workstream / packages | Missing workflow and acceptance |
+| --- | --- | --- |
+| P0 | SDK, catalog | Discover all operations; separate draft/configured/live-verified state; only schema-defined, authorized service operations |
+| P0 | Kingsman, Harbor, security, middleware | Structured roles/scopes, route policy preview, environment-specific authorization and immutable audit; cross-tenant denial and revision tests |
+| P0 | adapters, adapter-app | Provider selection, secret references and safe health validation; no provider credentials in browser storage or logs; no generic outbound proxy |
+| P0 | console access | Keep loopback by default; shared mode requires operator identity, project/environment RBAC, CSRF controls and audit before deployment |
+| P0 | readiness | Show exact source/version evidence, gate reasons and missing evidence; never infer acceptance from implementation |
+| P1 | MCP, CLI, starter | Profile preview, dependency plan, safe generation/diff, explicit apply and generated test results; reuse canonical generators |
+| P1 | SDK commerce, jobs, notifications, data | Tenant-scoped billing, inbox, job/outbox recovery, governance and audit workspaces through application-owned APIs |
+| P1 | AI, search, documents, collaboration, realtime, offline | Provider/configuration discovery, quotas, scoped test requests and observability; no unrestricted execution |
+| P1 | backend-quality, frontend-quality, quality-core, quality-contracts, quality-browser-runtime, quality-node-diagnostics, testing, observability | Import immutable CI artifacts; trend failures, coverage and scanner limits; independent test and artifact provenance |
+| P1 | remote-config, miner | Extend current live views with environment identity, approval history and permission-aware actions |
+| P2 | client, react, hooks, state, forms, validations, data-grid, charts, i18n, ui-core, murphi-ui, murph-appui, icons, utils, plugins | Developer examples, public types and package compatibility; prefer docs/playgrounds over fake operational management |
+| P2 | AWS infrastructure / Helm / deployment | Read-only plans and deployment evidence first; apply only through approved deployment pipeline |
+
+## Design constraints
+
+Use the same source catalogs as SDK, MCP and starter; do not add a second capability registry. Keep project, tenant and environment explicit. Runtime state belongs to the target application, not the local draft store. Add allowlisted, typed operation contracts and target-owned authorization rather than arbitrary HTTP or SDK operation forwarding. Separate draft, staged, applied and observed states. Use secret references, redaction, idempotency and audit for mutations. Tests must include denied access, tenant isolation, stale revisions, bounded requests, provider failure and browser behavior.
+
+The remaining workstreams are planned, not implemented by this increment. Current release acceptance remains unverified.
