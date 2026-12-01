@@ -12,7 +12,8 @@ export function createOfficialHttpApp(token: string) {
   const app = createMcpExpressApp({ host: '127.0.0.1' });
   app.disable('x-powered-by');
   const handler = toNodeHandler(createMcpHandler(() => createMcpServer()));
-  app.all('/mcp', (req, res) => {
+  let active = 0;
+  app.all('/mcp', async (req, res) => {
     if (req.headers.origin !== undefined) {
       res.sendStatus(403);
       return;
@@ -24,7 +25,19 @@ export function createOfficialHttpApp(token: string) {
       return;
     }
     res.setHeader('Cache-Control', 'no-store');
-    void handler(req, res, req.body);
+    if (active >= 16) {
+      res.sendStatus(503);
+      return;
+    }
+    active++;
+    try {
+      await handler(req, res, req.body);
+    } catch {
+      if (!res.headersSent) res.sendStatus(503);
+      else res.end();
+    } finally {
+      active--;
+    }
   });
   return app;
 }

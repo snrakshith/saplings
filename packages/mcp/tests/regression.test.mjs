@@ -417,7 +417,7 @@ test('project management workflow yields bounded scaffold and real package versi
     name: 'scaffold_project_management',
     arguments: { name: 'team-projects' },
   });
-  assert.equal(result.isError, undefined);
+  assert.notEqual(result.isError, true);
   const plan = JSON.parse(result.content[0].text);
   const paths = plan.files.map((file) => file.path);
   assert.equal(new Set(paths).size, paths.length);
