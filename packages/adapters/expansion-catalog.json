@@ -10,15 +10,8 @@
     "setup": {
       "symbol": "MongoStore",
       "kind": "constructor",
-      "hostDependencies": [
-        "mongodb"
-      ],
-      "requiredBindings": [
-        "client",
-        "records",
-        "locks",
-        "ping"
-      ]
+      "hostDependencies": ["mongodb"],
+      "requiredBindings": ["client", "records", "locks", "ping"]
     }
   },
   {
@@ -32,12 +25,8 @@
     "setup": {
       "symbol": "MySqlStore",
       "kind": "constructor",
-      "hostDependencies": [
-        "mysql2"
-      ],
-      "requiredBindings": [
-        "pool"
-      ]
+      "hostDependencies": ["mysql2"],
+      "requiredBindings": ["pool"]
     }
   },
   {
@@ -52,9 +41,7 @@
       "symbol": "SQLiteStore",
       "kind": "constructor",
       "hostDependencies": [],
-      "requiredBindings": [
-        "filename"
-      ]
+      "requiredBindings": ["filename"]
     }
   },
   {
@@ -68,15 +55,8 @@
     "setup": {
       "symbol": "DynamoDbStore",
       "kind": "constructor",
-      "hostDependencies": [
-        "@aws-sdk/client-dynamodb",
-        "@aws-sdk/lib-dynamodb"
-      ],
-      "requiredBindings": [
-        "client",
-        "table",
-        "health"
-      ]
+      "hostDependencies": ["@aws-sdk/client-dynamodb", "@aws-sdk/lib-dynamodb"],
+      "requiredBindings": ["client", "table", "health"]
     }
   },
   {
@@ -91,13 +71,7 @@
       "symbol": "createOpenSearchAdapter",
       "kind": "factory",
       "hostDependencies": [],
-      "requiredBindings": [
-        "origin",
-        "authorization",
-        "indexPrefix",
-        "fields",
-        "authorize"
-      ]
+      "requiredBindings": ["origin", "authorization", "indexPrefix", "fields", "authorize"]
     }
   },
   {
@@ -112,13 +86,7 @@
       "symbol": "createElasticsearchAdapter",
       "kind": "factory",
       "hostDependencies": [],
-      "requiredBindings": [
-        "origin",
-        "authorization",
-        "indexPrefix",
-        "fields",
-        "authorize"
-      ]
+      "requiredBindings": ["origin", "authorization", "indexPrefix", "fields", "authorize"]
     }
   },
   {
@@ -133,13 +101,7 @@
       "symbol": "createAlgoliaAdapter",
       "kind": "factory",
       "hostDependencies": [],
-      "requiredBindings": [
-        "applicationId",
-        "apiKey",
-        "indexPrefix",
-        "fields",
-        "authorize"
-      ]
+      "requiredBindings": ["applicationId", "apiKey", "indexPrefix", "fields", "authorize"]
     }
   },
   {
@@ -154,12 +116,7 @@
       "symbol": "createTwilioSmsAdapter",
       "kind": "factory",
       "hostDependencies": [],
-      "requiredBindings": [
-        "accountSid",
-        "authToken",
-        "from",
-        "authorize"
-      ]
+      "requiredBindings": ["accountSid", "authToken", "from", "authorize"]
     }
   },
   {
@@ -174,11 +131,7 @@
       "symbol": "createSendGridAdapter",
       "kind": "factory",
       "hostDependencies": [],
-      "requiredBindings": [
-        "apiKey",
-        "from",
-        "authorize"
-      ]
+      "requiredBindings": ["apiKey", "from", "authorize"]
     }
   },
   {
@@ -193,11 +146,7 @@
       "symbol": "createResendAdapter",
       "kind": "factory",
       "hostDependencies": [],
-      "requiredBindings": [
-        "apiKey",
-        "from",
-        "authorize"
-      ]
+      "requiredBindings": ["apiKey", "from", "authorize"]
     }
   },
   {
@@ -211,14 +160,8 @@
     "setup": {
       "symbol": "createNodemailerAdapter",
       "kind": "factory",
-      "hostDependencies": [
-        "nodemailer"
-      ],
-      "requiredBindings": [
-        "transport",
-        "from",
-        "authorize"
-      ]
+      "hostDependencies": ["nodemailer"],
+      "requiredBindings": ["transport", "from", "authorize"]
     }
   },
   {
@@ -232,13 +175,8 @@
     "setup": {
       "symbol": "createFirebasePushAdapter",
       "kind": "factory",
-      "hostDependencies": [
-        "firebase-admin"
-      ],
-      "requiredBindings": [
-        "messaging",
-        "authorize"
-      ]
+      "hostDependencies": ["firebase-admin"],
+      "requiredBindings": ["messaging", "authorize"]
     }
   },
   {
@@ -253,12 +191,7 @@
       "symbol": "createAuth0Adapter",
       "kind": "factory",
       "hostDependencies": [],
-      "requiredBindings": [
-        "issuer",
-        "audience",
-        "jwksUrl",
-        "resolveMembership"
-      ]
+      "requiredBindings": ["issuer", "audience", "jwksUrl", "resolveMembership"]
     }
   },
   {
@@ -294,12 +227,7 @@
       "symbol": "createWorkOSAdapter",
       "kind": "factory",
       "hostDependencies": [],
-      "requiredBindings": [
-        "issuer",
-        "audience",
-        "jwksUrl",
-        "resolveMembership"
-      ]
+      "requiredBindings": ["issuer", "audience", "jwksUrl", "resolveMembership"]
     }
   },
   {
@@ -314,10 +242,7 @@
       "symbol": "RazorpayAdapter",
       "kind": "constructor",
       "hostDependencies": [],
-      "requiredBindings": [
-        "keyId",
-        "secret"
-      ]
+      "requiredBindings": ["keyId", "secret"]
     }
   },
   {
@@ -332,11 +257,7 @@
       "symbol": "PayPalAdapter",
       "kind": "constructor",
       "hostDependencies": [],
-      "requiredBindings": [
-        "store",
-        "accessToken",
-        "authorizeCapture"
-      ]
+      "requiredBindings": ["store", "accessToken", "authorizeCapture"]
     }
   },
   {
@@ -350,13 +271,8 @@
     "setup": {
       "symbol": "createKafkaPublisher",
       "kind": "factory",
-      "hostDependencies": [
-        "kafkajs"
-      ],
-      "requiredBindings": [
-        "producer",
-        "topic"
-      ]
+      "hostDependencies": ["kafkajs"],
+      "requiredBindings": ["producer", "topic"]
     }
   },
   {
@@ -370,13 +286,8 @@
     "setup": {
       "symbol": "createJetStreamPublisher",
       "kind": "factory",
-      "hostDependencies": [
-        "nats"
-      ],
-      "requiredBindings": [
-        "client",
-        "subject"
-      ]
+      "hostDependencies": ["nats"],
+      "requiredBindings": ["client", "subject"]
     }
   },
   {
@@ -391,12 +302,7 @@
       "symbol": "createVaultSecrets",
       "kind": "factory",
       "hostDependencies": [],
-      "requiredBindings": [
-        "origin",
-        "mount",
-        "token",
-        "secrets"
-      ]
+      "requiredBindings": ["origin", "mount", "token", "secrets"]
     }
   },
   {
@@ -416,12 +322,7 @@
         "@aws-sdk/client-sns",
         "@aws-sdk/s3-request-presigner"
       ],
-      "requiredBindings": [
-        "endpoint",
-        "bucket",
-        "config.credentials",
-        "config.region"
-      ]
+      "requiredBindings": ["endpoint", "bucket", "config.credentials", "config.region"]
     }
   },
   {
@@ -436,12 +337,7 @@
       "symbol": "createDatadogLogAdapter",
       "kind": "factory",
       "hostDependencies": [],
-      "requiredBindings": [
-        "site",
-        "service",
-        "apiKey",
-        "events"
-      ]
+      "requiredBindings": ["site", "service", "apiKey", "events"]
     }
   },
   {
@@ -456,9 +352,7 @@
       "symbol": "createAnthropicProvider",
       "kind": "factory",
       "hostDependencies": [],
-      "requiredBindings": [
-        "apiKey"
-      ]
+      "requiredBindings": ["apiKey"]
     }
   },
   {
@@ -473,9 +367,7 @@
       "symbol": "createGeminiProvider",
       "kind": "factory",
       "hostDependencies": [],
-      "requiredBindings": [
-        "apiKey"
-      ]
+      "requiredBindings": ["apiKey"]
     }
   },
   {
@@ -489,12 +381,8 @@
     "setup": {
       "symbol": "createBedrockProvider",
       "kind": "factory",
-      "hostDependencies": [
-        "@aws-sdk/client-bedrock-runtime"
-      ],
-      "requiredBindings": [
-        "client"
-      ]
+      "hostDependencies": ["@aws-sdk/client-bedrock-runtime"],
+      "requiredBindings": ["client"]
     }
   }
 ]

@@ -45,7 +45,8 @@ test('Algolia sync checks asynchronous task publication before acknowledging', a
     authorizeWrite: () => true,
     resolveDocument: async () => ({ version: 1, document: { name: 'A' } }),
     fetch: async (url, init) => {
-      if (url.endsWith('/task/1')) return Response.json({ status: published ? 'published' : 'notPublished' });
+      if (url.endsWith('/task/1'))
+        return Response.json({ status: published ? 'published' : 'notPublished' });
       assert.equal(init.method, 'PUT');
       assert.deepEqual(JSON.parse(init.body), { name: 'A', objectID: '1' });
       return Response.json({ taskID: 1 });

@@ -240,8 +240,11 @@ export class PayPalAdapter implements PaymentAdapter {
     };
     const transmissionTime = header('paypal-transmission-time', 100);
     const timestamp = Date.parse(transmissionTime);
-    if (!Number.isFinite(timestamp) || timestamp > Date.now() + 300000 ||
-        timestamp < Date.now() - 7 * 86400000)
+    if (
+      !Number.isFinite(timestamp) ||
+      timestamp > Date.now() + 300000 ||
+      timestamp < Date.now() - 7 * 86400000
+    )
       throw new Error('PayPal webhook timestamp outside accepted window');
     const event = record(JSON.parse(new TextDecoder('utf-8', { fatal: true }).decode(raw)));
     if (typeof event.id !== 'string' || !/^[A-Za-z0-9_-]{1,128}$/.test(event.id))
@@ -263,12 +266,7 @@ export class PayPalAdapter implements PaymentAdapter {
     const related = record(record(resource.supplementary_data).related_ids);
     // Fetch and validate the provider order independently; local capture reconciliation is atomic
     // and idempotent across duplicate webhook deliveries.
-    return this.reconcilePayment(
-      this.options.store,
-      ctx,
-      id(related.order_id),
-      id(resource.id),
-    );
+    return this.reconcilePayment(this.options.store, ctx, id(related.order_id), id(resource.id));
   }
 
   private async refundContext(input: PaymentRefundInput) {
