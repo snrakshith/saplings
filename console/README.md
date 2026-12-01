@@ -134,3 +134,20 @@ pnpm test tests/console-catalog.test.mjs
 pnpm run build:console
 node console/test/browser.mjs
 ```
+
+## Application operations
+
+The tenant **Operations** tab connects to the same configured application origin
+as Remote Config and Miner. It shows the environment reported by the application,
+readiness and provider configuration presence, paginated durable jobs and outbox,
+delivery receipts, plans, subscriptions, payments and audit metadata. Billing
+quota updates use the SDK's configured Starter metric. Data governance supports
+placing a legal hold and independent reviewer release at the current revision.
+The app checks explicit operator permissions and exact project/tenant headers;
+a console token alone cannot authorize application operations. Only projected
+fields are returned, never job payloads, notification bodies or credentials.
+
+Local and durable Starter expose the same fixed operation routes. Empty receipt
+pages mean no recorded receipts, not proof of delivery. Shared console hosting,
+provider credential onboarding, destructive retention sweeps, replay, payments
+mutations, and arbitrary MCP/SDK execution remain outside this increment.

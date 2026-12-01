@@ -1,6 +1,7 @@
 import { useCallback, useState } from 'react';
 import { Button } from '@saplings/murphi-ui';
 import type { consoleApi } from '../api.js';
+import { Operations } from './Operations.js';
 import { Miner } from './Miner.js';
 import { RemoteConfig } from './RemoteConfig.js';
 
@@ -11,7 +12,7 @@ export function ServiceWorkspace({
 }: {
   api: ReturnType<typeof consoleApi>;
   path: string;
-  section: 'Remote Config' | 'Miner';
+  section: 'Remote Config' | 'Miner' | 'Operations';
 }) {
   const [input, setInput] = useState('');
   const [operator, setOperator] = useState('');
@@ -47,6 +48,8 @@ export function ServiceWorkspace({
       {operator &&
         (section === 'Remote Config' ? (
           <RemoteConfig key={session} request={request} />
+        ) : section === 'Operations' ? (
+          <Operations key={session} request={request} />
         ) : (
           <Miner key={session} request={request} />
         ))}

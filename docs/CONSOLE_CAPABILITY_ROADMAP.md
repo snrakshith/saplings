@@ -28,3 +28,16 @@ The first increment adds a generated, read-only discovery workspace with package
 Use the same source catalogs as SDK, MCP and starter; do not add a second capability registry. Keep project, tenant and environment explicit. Runtime state belongs to the target application, not the local draft store. Add allowlisted, typed operation contracts and target-owned authorization rather than arbitrary HTTP or SDK operation forwarding. Separate draft, staged, applied and observed states. Use secret references, redaction, idempotency and audit for mutations. Tests must include denied access, tenant isolation, stale revisions, bounded requests, provider failure and browser behavior.
 
 The remaining workstreams are planned, not implemented by this increment. Current release acceptance remains unverified.
+
+## Second increment: live operations
+
+Fixed application-owned bearer routes, exact project/tenant checks, explicit
+read/write grants, cursor pages and field projections now support health,
+billing quota, plans, subscriptions, payments, durable jobs, outbox, notification
+delivery receipts, audit and legal hold. Author and reviewer roles have distinct
+hold/release authority. Tests exercise the console proxy and real SDK store.
+The environment is reported by the selected application; per-environment target
+selection is still pending. This does not imply live-provider verification or
+production acceptance. Full notification sending/inbox, safe job retry, provider
+configuration, quality/AI/MCP execution, shared operator authentication and
+remaining P2 developer tools are still open.

@@ -18,6 +18,7 @@ const tabs = [
   'Configuration',
   'Remote Config',
   'Miner',
+  'Operations',
   'Export',
 ] as const;
 type Tab = (typeof tabs)[number];
@@ -103,7 +104,7 @@ export function TenantWorkspace({
       {tab === 'Configuration' && (
         <ConfigEditor key={tenant.revision} config={{ kingsman, harbor }} save={save} />
       )}
-      {(tab === 'Remote Config' || tab === 'Miner') && (
+      {(tab === 'Remote Config' || tab === 'Miner' || tab === 'Operations') && (
         <ServiceWorkspace key={tab} api={api} path={path} section={tab} />
       )}
       {tab === 'Export' && (

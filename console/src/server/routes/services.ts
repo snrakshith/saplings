@@ -92,5 +92,17 @@ export function serviceRoutes(targets: ServiceTarget[] = []) {
   );
   router.get(`${base}/miner`, (req, res) => forward(req, res, 'miner'));
   router.post(`${base}/miner`, (req, res) => forward(req, res, 'miner'));
+  for (const section of [
+    'health', 'billing', 'governance', 'jobs', 'outbox', 'notifications', 'subscriptions', 'payments', 'audit', 'plans',
+  ]) {
+    router.get(base + '/operations/' + section, (req, res) =>
+      forward(req, res, 'operations/' + section),
+    );
+  }
+  for (const section of ['billing', 'governance']) {
+    router.post(base + '/operations/' + section, (req, res) =>
+      forward(req, res, 'operations/' + section),
+    );
+  }
   return router;
 }
