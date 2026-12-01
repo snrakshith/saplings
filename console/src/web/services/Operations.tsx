@@ -304,45 +304,45 @@ export function Operations({ request }: { request: Request }) {
             snapshot.canPreviewRetention &&
             !snapshot.active &&
             Boolean(snapshot.policies?.length) && (
-            <form
-              onSubmit={(event) => {
-                event.preventDefault();
-                void mutate(
-                  {
-                    collection,
-                    ...(typeof operationResult?.next === 'string'
-                      ? { after: operationResult.next }
-                      : {}),
-                  },
-                  'retention',
-                  false,
-                );
-              }}
-            >
-              <label className="field">
-                Retention collection
-                <select
-                  required
-                  value={collection}
-                  onChange={(event) => {
-                    setCollection(event.target.value);
-                    setOperationResult(undefined);
-                  }}
-                >
-                  <option value="">Choose a policy</option>
-                  {snapshot.policies?.map((policy) => (
-                    <option key={policy.collection} value={policy.collection}>
-                      {policy.collection} ({policy.days} days)
-                    </option>
-                  ))}
-                </select>
-              </label>
-              <Button type="submit" disabled={busy || !collection}>
-                Preview eligible records
-              </Button>
-              <p>No records are deleted by this preview.</p>
-            </form>
-          )}
+              <form
+                onSubmit={(event) => {
+                  event.preventDefault();
+                  void mutate(
+                    {
+                      collection,
+                      ...(typeof operationResult?.next === 'string'
+                        ? { after: operationResult.next }
+                        : {}),
+                    },
+                    'retention',
+                    false,
+                  );
+                }}
+              >
+                <label className="field">
+                  Retention collection
+                  <select
+                    required
+                    value={collection}
+                    onChange={(event) => {
+                      setCollection(event.target.value);
+                      setOperationResult(undefined);
+                    }}
+                  >
+                    <option value="">Choose a policy</option>
+                    {snapshot.policies?.map((policy) => (
+                      <option key={policy.collection} value={policy.collection}>
+                        {policy.collection} ({policy.days} days)
+                      </option>
+                    ))}
+                  </select>
+                </label>
+                <Button type="submit" disabled={busy || !collection}>
+                  Preview eligible records
+                </Button>
+                <p>No records are deleted by this preview.</p>
+              </form>
+            )}
           {section === 'notifications' && (
             <p>
               Only recorded, verified provider receipts are shown. An empty page does not mean no
@@ -373,48 +373,50 @@ export function Operations({ request }: { request: Request }) {
             </form>
           )}
           {section === 'governance' &&
-            (snapshot.active ? snapshot.canRelease && (
-              <form
-                onSubmit={(event) => {
-                  event.preventDefault();
-                  if (confirmRelease && snapshot.revision)
-                    void mutate({ action: 'release', revision: snapshot.revision });
-                }}
-              >
-                <label>
-                  <input
-                    type="checkbox"
-                    checked={confirmRelease}
-                    onChange={(event) => setConfirmRelease(event.target.checked)}
-                  />{' '}
-                  Request release of the current legal hold
-                </label>
-                <p>Release requires a distinct authorized reviewer and the current revision.</p>
-                <Button type="submit" disabled={busy || !confirmRelease}>
-                  Release hold
-                </Button>
-              </form>
-            ) : snapshot.canHold && (
-              <form
-                onSubmit={(event) => {
-                  event.preventDefault();
-                  void mutate({ action: 'hold', reason });
-                }}
-              >
-                <label className="field">
-                  Legal hold reason
-                  <input
-                    required
-                    maxLength={500}
-                    value={reason}
-                    onChange={(event) => setReason(event.target.value)}
-                  />
-                </label>
-                <Button type="submit" disabled={busy}>
-                  Place legal hold
-                </Button>
-              </form>
-            ))}
+            (snapshot.active
+              ? snapshot.canRelease && (
+                  <form
+                    onSubmit={(event) => {
+                      event.preventDefault();
+                      if (confirmRelease && snapshot.revision)
+                        void mutate({ action: 'release', revision: snapshot.revision });
+                    }}
+                  >
+                    <label>
+                      <input
+                        type="checkbox"
+                        checked={confirmRelease}
+                        onChange={(event) => setConfirmRelease(event.target.checked)}
+                      />{' '}
+                      Request release of the current legal hold
+                    </label>
+                    <p>Release requires a distinct authorized reviewer and the current revision.</p>
+                    <Button type="submit" disabled={busy || !confirmRelease}>
+                      Release hold
+                    </Button>
+                  </form>
+                )
+              : snapshot.canHold && (
+                  <form
+                    onSubmit={(event) => {
+                      event.preventDefault();
+                      void mutate({ action: 'hold', reason });
+                    }}
+                  >
+                    <label className="field">
+                      Legal hold reason
+                      <input
+                        required
+                        maxLength={500}
+                        value={reason}
+                        onChange={(event) => setReason(event.target.value)}
+                      />
+                    </label>
+                    <Button type="submit" disabled={busy}>
+                      Place legal hold
+                    </Button>
+                  </form>
+                ))}
         </>
       )}
     </section>
