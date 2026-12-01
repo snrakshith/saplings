@@ -41,3 +41,19 @@ Both supplied runtime launch paths use the SDK StoreRateState: 120 authenticated
 For POST /api/projects, pass a stable Idempotency-Key (1–128 ASCII letters, digits, dots, underscores, colons or hyphens). The resource, audit event and saved result commit in a single store transaction. Replays recheck permission; a different normalized name with the same key conflicts. The browser retains the key while retrying the same pending name; clients must persist their own keys across reloads if required. The durable runtime requires a key for every project creation; only the loopback development fixture supports legacy keyless clients. Set a retention policy for stored responses before deployment.
 
 Both runtime paths use the existing Saplings HTTP instrumentation with bounded route names, generated request IDs, status, duration, and structured logs. Tokens, raw URLs and request bodies are not logged. Configure a host OpenTelemetry SDK and exporter before opening the durable runtime to collect metrics and traces; instrumentation alone does not provision a collector.
+
+## Browser sign-in
+
+The durable runtime accepts an optional browser configuration with origin (exact HTTPS public
+origin), encryptionKey (32-byte Buffer from the secret manager, shared by replicas) and
+clientSecret (confidential Kingsman client credential). Register origin + /api/auth/callback
+as the exact redirect URI and enable Authorization Code with S256 PKCE and the application
+scope. Configure the Kingsman issuer browser login handler separately. The app uses server-side
+code exchange and verifies the access token through the existing authorizer; the ID token is
+not used. HttpOnly Secure host-only cookies carry opaque handles, not tokens. One-time flow
+records and encrypted short-lived access tokens reside in the tenant store. Cookie-authenticated
+mutations require the exact Origin. Logout deletes the shared session and attempts access-token
+revocation; issuer SSO logout and refresh are not included. Rotate the encryption key by
+invalidating existing sessions. Schedule expiry cleanup of project-browser-flows and
+project-browser-sessions, and rate-limit login/callback at ingress. Without browser configuration,
+the durable API remains bearer-only and the frontend does not offer demo token entry.

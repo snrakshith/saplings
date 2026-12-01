@@ -5,7 +5,7 @@ import { DataGrid } from '@saplings/data-grid';
 import { BarChart } from '@saplings/charts';
 
 type Project = { id: string; name: string };
-function Workspace({ token, signOut }: { token: string; signOut: () => void }) {
+function Workspace({ token, signOut }: { token?: string; signOut: () => void }) {
   const [session, setSession] = useState<{ tenantId: string; permissions: string[] }>();
   const [projects, setProjects] = useState<Project[]>([]);
   const [values, setValues] = useState({ name: '' });
@@ -18,8 +18,9 @@ function Workspace({ token, signOut }: { token: string; signOut: () => void }) {
   async function api(path: string, method = 'GET', body?: object, idempotencyKey?: string) {
     const response = await fetch('/api/' + path, {
       method,
+      credentials: 'same-origin',
       headers: {
-        Authorization: 'Bearer ' + token,
+        ...(token ? { Authorization: 'Bearer ' + token } : {}),
         ...(idempotencyKey ? { 'Idempotency-Key': idempotencyKey } : {}),
         ...(body ? { 'Content-Type': 'application/json' } : {}),
       },
@@ -140,6 +141,38 @@ function Workspace({ token, signOut }: { token: string; signOut: () => void }) {
 function App() {
   const [token, setToken] = useState('');
   const [draft, setDraft] = useState('');
+  const [mode, setMode] = useState('loading');
+  const [signedIn, setSignedIn] = useState(false);
+  useEffect(() => {
+    void (async () => {
+      try {
+        const config = await fetch('/api/auth/config', { cache: 'no-store' });
+        if (!config.ok) throw new Error();
+        const { mode } = await config.json();
+        if (mode === 'browser') {
+          const session = await fetch('/api/session', { cache: 'no-store' });
+          setSignedIn(session.ok);
+        }
+        setMode(mode);
+      } catch {
+        setMode('disabled');
+      }
+    })();
+  }, []);
+  if (mode === 'loading') return <p>Loading sign-in</p>;
+  if (mode === 'browser')
+    return signedIn ? (
+      <Workspace signOut={() => {
+        void fetch('/api/auth/logout', { method: 'POST' })
+          .then((response) => {
+            if (response.ok || response.status === 503) setSignedIn(false);
+          })
+          .catch(() => undefined);
+      }} />
+    ) : (
+      <main><h1>Project sign-in</h1><a href="/api/auth/login">Sign in with identity provider</a></main>
+    );
+  if (mode !== 'development') return <p>Browser sign-in is not configured.</p>;
   return token ? (
     <Workspace
       key={token}

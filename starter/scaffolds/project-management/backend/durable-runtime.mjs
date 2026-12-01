@@ -5,6 +5,7 @@ import { createSapling, defineSaplingConfig, StoreRateState } from '@saplings/sd
 import { createProjectAuthorizer } from './authorization.mjs';
 import { createProjectApi, projectRoute } from './project-api.mjs';
 import { createHttpInstrumentation, createObservability } from '@saplings/observability';
+import { createBrowserSession } from './browser-session.mjs';
 import { createProjectInbox } from './inbox.mjs';
 
 // Host-owned integration factory, not a deploy command. Apply adapter migrations separately
@@ -15,6 +16,7 @@ export async function openDurableProjectRuntime({
   planForTenant,
   inboxForActor,
   notifications,
+  browser,
 }) {
   if (
     typeof databaseUrl !== 'string' ||
@@ -66,6 +68,9 @@ export async function openDurableProjectRuntime({
       inboxForActor: inbox.inboxForActor,
       rateState: new StoreRateState(store),
       requireIdempotencyKey: true,
+      browserSession: browser
+        ? createBrowserSession({ ...browser, store, authorization, authenticate })
+        : undefined,
       instrument: createHttpInstrumentation({
         telemetry: createObservability({ serviceName: 'project-api' }),
         route: projectRoute,

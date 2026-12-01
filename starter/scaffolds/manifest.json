@@ -33,6 +33,7 @@
       "files": [
         "backend/project-api.mjs",
         "backend/authorization.mjs",
+        "backend/browser-session.mjs",
         "backend/durable-runtime.mjs",
         "backend/inbox.mjs",
         "backend/server.mjs",

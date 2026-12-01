@@ -56,6 +56,7 @@ const plan = await sdk.billing.createPlan(owner, {
 });
 const server = createProjectApi({
   sdk,
+  developmentSignIn: true,
   authenticate: async (token) =>
     credentials.find(([expected]) => timingSafeEqual(expected, digest(token)))?.[1],
   planForTenant: async (tenantId) => (tenantId === owner.tenantId ? plan.id : undefined),

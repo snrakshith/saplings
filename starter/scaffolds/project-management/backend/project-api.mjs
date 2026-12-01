@@ -23,12 +23,16 @@ async function readJson(req) {
 
 // Bounded labels: never use the raw URL, IDs or query parameters in telemetry.
 export function projectRoute(req) {
-  const route = req.url;
+  const route = req.url?.split('?')[0];
   if (/^\/api\/projects\/[a-f0-9-]{36}$/.test(route ?? '')) return '/api/projects/:id';
   return [
     '/health',
     '/ready',
     '/api/session',
+    '/api/auth/config',
+    '/api/auth/login',
+    '/api/auth/callback',
+    '/api/auth/logout',
     '/api/projects',
     '/api/audit',
     '/api/billing',
@@ -49,6 +53,8 @@ export function createProjectApi({
   rateState,
   requireIdempotencyKey = false,
   instrument,
+  browserSession,
+  developmentSignIn = false,
 }) {
   const projects = projectService(sdk);
   const handle = async (req, res) => {
@@ -66,7 +72,19 @@ export function createProjectApi({
         const ready = await sdk.readiness();
         return reply(ready.status === 'ready' ? 200 : 503, { status: ready.status });
       }
-      const token = req.headers.authorization?.match(/^Bearer ([^\s]+)$/i)?.[1];
+      if (req.method === 'GET' && req.url === '/api/auth/config')
+        return reply(200, { mode: browserSession ? 'browser' : developmentSignIn ? 'development' : 'disabled' });
+      if (req.url?.startsWith('/api/auth/'))
+        return browserSession
+          ? await browserSession.handle(req, res, reply)
+          : reply(404, { error: 'Not found' });
+      const bearer = req.headers.authorization;
+      if (!bearer && browserSession && !['GET', 'HEAD'].includes(req.method) &&
+          req.headers.origin !== browserSession.origin)
+        return reply(403, { error: 'Forbidden' });
+      const token = bearer
+        ? bearer.match(/^Bearer ([^\s]+)$/i)?.[1]
+        : await browserSession?.accessToken(req);
       const actor = token && token.length <= 16384 ? await authenticate(token) : undefined;
       if (!actor?.tenantId || !actor.actorId) return reply(401, { error: 'Unauthorized' });
       if (rateState) {
