@@ -58,6 +58,7 @@ export function operationRoutes(
   auth: ReturnType<typeof createServiceAuth>,
   scope: Scope,
   checks?: Readonly<Record<string, () => Promise<void>>>,
+  processMetrics?: () => Record<string, number>,
 ): Router {
   const router = Router();
   const prefix = '/api/services/operations';
@@ -287,6 +288,24 @@ export function operationRoutes(
       },
       columns: ['name', 'status'],
       items: result.items,
+    });
+  });
+
+  router.get(prefix + '/metrics', async (req, res) => {
+    await actor(req, 'console:health:read');
+    const snapshot = processMetrics?.();
+    const keys = ['uptimeSeconds', 'heapUsedMb', 'rssMb', 'eventLoopLagP95Ms', 'totalRequests'];
+    res.json({
+      environment: scope.environment,
+      scope: 'application-process',
+      capturedAt: new Date().toISOString(),
+      columns: ['name', 'value'],
+      items: keys.flatMap((name) => {
+        const value = snapshot?.[name];
+        return typeof value === 'number' && Number.isFinite(value) && value >= 0
+          ? [{ name, value }]
+          : [];
+      }),
     });
   });
 

@@ -84,3 +84,13 @@ test('adapter setup metadata preserves live verification and validates declared 
     );
   }
 });
+
+test('integration references use checked-in package README files and version metadata', () => {
+  assert.ok(snapshot.packageDocs.length > 0);
+  for (const doc of snapshot.packageDocs) {
+    const source = readFileSync(new URL('../' + doc.path, import.meta.url), 'utf8');
+    assert.equal(doc.content, source.slice(0, 24000));
+    assert.equal(doc.truncated, source.length > 24000);
+    assert.equal(doc.version, json(doc.path.replace(/README\.md$/, 'package.json')).version);
+  }
+});

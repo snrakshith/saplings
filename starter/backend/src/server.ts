@@ -49,6 +49,7 @@ async function main(telemetry: StarterTelemetry) {
   let credentials:
     { store: InMemoryStore; values: ReturnType<typeof localServices>['credentials'] } | undefined;
   const sdk = async () => runtime?.sdk ?? (await starter).sdk;
+  const metrics = () => ({ ...diagnostics.snapshot(), totalRequests });
   if (runtime && settings) {
     const routes = serviceRoutes({
       store: runtime.store,
@@ -80,6 +81,7 @@ async function main(telemetry: StarterTelemetry) {
         routes.auth,
         { ...starterScope, environment: settings.environment },
         runtime.providers.diagnostics,
+        metrics,
       ),
       jobRoutes(runtime, routes.auth, telemetry),
       providerRoutes(runtime, routes.auth),
@@ -112,7 +114,7 @@ async function main(telemetry: StarterTelemetry) {
     app.use(express.json({ limit: '1mb' }));
     app.use(
       services.router,
-      operationRoutes(sdk, services.auth, starterScope),
+      operationRoutes(sdk, services.auth, starterScope, undefined, metrics),
       workspaceProfileRoutes(store, sdk, services.auth),
       activityRoutes(sdk, services.auth),
       starterRoutes(() => starter),

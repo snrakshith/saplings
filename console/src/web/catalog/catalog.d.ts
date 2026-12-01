@@ -21,6 +21,13 @@ declare module 'virtual:saplings-console-catalog' {
     historicalPackageCount: number;
     orphanedPackages: string[];
     groups: CatalogGroup[];
+    packageDocs: {
+      name: string;
+      path: string;
+      version: string;
+      content: string;
+      truncated: boolean;
+    }[];
     adapterSetups: import('./adapter-plan.js').AdapterSetup[];
   };
 

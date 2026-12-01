@@ -35,14 +35,20 @@ beforeAll(async () => {
   const app = express();
   app.use(
     express.json(),
-    operationRoutes(async () => sdk, auth, starterScope, {
-      storage: async () => {
-        diagnosticCalls++;
+    operationRoutes(
+      async () => sdk,
+      auth,
+      starterScope,
+      {
+        storage: async () => {
+          diagnosticCalls++;
+        },
+        mail: async () => {
+          throw Error('private provider error');
+        },
       },
-      mail: async () => {
-        throw Error('private provider error');
-      },
-    }),
+      () => ({ uptimeSeconds: 42, heapUsedMb: 10, rssMb: 30, totalRequests: 8, private: 99 }),
+    ),
     serviceErrors,
   );
   server = app.listen(0, '127.0.0.1');
@@ -383,4 +389,13 @@ test('operations advertise only actor-authorized mutation controls', async () =>
   assert.equal(a.canRelease, false);
   assert.equal(b.canHold, false);
   assert.equal(b.canPreviewRetention, false);
+});
+
+test('process metrics are authorized and strictly projected', async () => {
+  assert.equal((await throughConsole('metrics', member)).status, 403);
+  assert.equal((await direct('metrics', author, undefined, 'another-tenant')).status, 403);
+  const result = await (await throughConsole('metrics', reviewer)).json();
+  assert.equal(result.scope, 'application-process');
+  assert.ok(result.items.some((item) => item.name === 'totalRequests' && item.value === 8));
+  assert.ok(!result.items.some((item) => item.name === 'private'));
 });

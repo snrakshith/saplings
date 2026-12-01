@@ -69,6 +69,22 @@ export function buildConsoleCatalog(root, features, scanners) {
     historicalResult: register.result,
     historicalPackageCount: register.packages.length,
     orphanedPackages: orphaned.map((record) => record.name),
+    packageDocs: manifests.filter((manifest) => !manifest.private).flatMap((manifest) => {
+      const path = manifest.path.replace(/package\.json$/, 'README.md');
+      try {
+        const content = readFileSync(join(root, path), 'utf8');
+        return [{
+          name: manifest.name,
+          path,
+          version: manifest.version,
+          content: content.slice(0, 24000),
+          truncated: content.length > 24000,
+        }];
+      } catch (error) {
+        if (error.code === 'ENOENT') return [];
+        throw error;
+      }
+    }),
     adapterSetups: adapters.flatMap((adapter) => {
       const owner = current.get(adapter.package);
       if (!adapter.setup || !owner || !Object.hasOwn(owner.exports ?? {}, adapter.entry)) return [];

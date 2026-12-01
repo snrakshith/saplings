@@ -155,3 +155,12 @@ explicit shared/default grants. The SDK draft API and service proxy enforce
 the restriction and the target list is filtered. Shared platform configuration
 is still readable within assigned projects; native environment-specific
 realm/gateway drafts and shared SSO remain separate work.
+
+### Developer tooling and observability
+
+Added package integration README discovery, AI budget/generation and
+tenant-authorized search fixtures using the actual package implementations,
+live process metrics from Starter telemetry and projected report, audit and
+retention-evidence page exports. The AI and search fixtures are not live
+provider tests. Remote trace queries, live AI execution with durable budgets,
+and domain-specific data export/deletion approval remain outstanding.

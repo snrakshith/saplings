@@ -241,3 +241,11 @@ draft writes and shared SDK drafts; basic tenant metadata and shared platform
 configuration remain readable for assigned projects. Default refers to legacy
 unnamed service targets. The service target list filters out unauthorized
 environments and requests are denied before contacting the application.
+
+The package catalog includes checked-in integration README previews and exports.
+The SDK developer playground runs actual AI generation budget orchestration
+and tenant-aware search with synthetic, browser-local fixtures. It does not
+connect to providers. Operations exposes bounded process metrics from the
+Starter telemetry collector and JSON exports of the current projected reports,
+retention-evidence and audit pages. Process metrics are application-wide,
+not tenant-exclusive. The exports are not unrestricted data exports.

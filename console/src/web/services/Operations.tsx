@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Button } from '@saplings/murphi-ui';
-import { message } from '../api.js';
+import { download, message } from '../api.js';
 import { FormError } from '../forms/FormError.js';
 
 type Request = <T>(endpoint: string, body?: unknown) => Promise<T>;
@@ -21,10 +21,12 @@ type Snapshot = {
   canRelease?: boolean;
   canPreviewRetention?: boolean;
   checkedAt?: string;
+  capturedAt?: string;
   configured?: Record<string, boolean>;
 };
 const sections = [
   ['health', 'Service health'],
+  ['metrics', 'Process observability'],
   ['providers', 'Provider diagnostics'],
   ['capabilities', 'Runtime capabilities'],
   ['inbox', 'My notification inbox'],
@@ -136,6 +138,12 @@ export function Operations({ request }: { request: Request }) {
           <p>
             Target environment: <strong>{snapshot.environment ?? 'Not reported'}</strong>
           </p>
+          {section === 'metrics' && (
+            <p>
+              Application-process metrics, not tenant-exclusive usage. Captured:{' '}
+              {snapshot.capturedAt ?? 'Not reported'}. Refresh to take another sample.
+            </p>
+          )}
           {section === 'providers' && (
             <>
               <p>Last probe: {snapshot.checkedAt ?? 'Not reported'}</p>
@@ -229,6 +237,23 @@ export function Operations({ request }: { request: Request }) {
                 </table>
               </div>
               {snapshot.items.length === 0 && <p>No records in this page.</p>}
+              {['reports', 'retention-evidence', 'audit'].includes(section) && (
+                <Button
+                  type="button"
+                  variant="outlined"
+                  disabled={busy}
+                  onClick={() =>
+                    download(section + '.page.json', {
+                      environment: snapshot.environment,
+                      columns: snapshot.columns,
+                      items: snapshot.items,
+                      next: snapshot.next,
+                    })
+                  }
+                >
+                  Export this projected page
+                </Button>
+              )}
               {snapshot.next && (
                 <Button
                   type="button"

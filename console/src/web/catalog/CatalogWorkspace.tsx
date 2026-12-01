@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Button } from '@saplings/murphi-ui';
 import catalog from 'virtual:saplings-console-catalog';
 import { InfrastructurePreview } from './InfrastructurePreview.js';
+import { DeveloperPlayground } from './DeveloperPlayground.js';
 import { AdapterSetup } from './AdapterSetup.js';
 import { QualityEvidence } from './QualityEvidence.js';
 import { ValidationPlayground } from './ValidationPlayground.js';
@@ -80,6 +81,7 @@ export function CatalogWorkspace() {
       {group.id === 'scaffolds' && <ScaffoldPreview />}
       {group.id === 'scaffolds' && <InfrastructurePreview />}
       {group.id === 'readiness' && <QualityEvidence />}
+      {group.id === 'packages' && <DeveloperPlayground />}
       {group.id === 'packages' && query.toLowerCase().includes('validation') && (
         <ValidationPlayground />
       )}
@@ -112,6 +114,21 @@ export function CatalogWorkspace() {
                 </div>
               ))}
             </dl>
+            {group.id === 'packages' &&
+              catalog.packageDocs
+                .filter((doc) => doc.name === entry.id)
+                .map((doc) => (
+                  <details key={doc.name}>
+                    <summary>Package integration README · {doc.version}</summary>
+                    <p>{doc.path}{doc.truncated ? ' (truncated preview)' : ''}</p>
+                    <pre style={{ whiteSpace: 'pre-wrap', overflowWrap: 'anywhere', maxHeight: '24rem', overflowY: 'auto' }}>
+                      {doc.content}
+                    </pre>
+                    <Button type="button" variant="outlined" onClick={() => download('package-integration.json', doc)}>
+                      Export integration reference
+                    </Button>
+                  </details>
+                ))}
             {group.id === 'adapters' &&
               catalog.adapterSetups
                 .filter((setup) => setup.id === entry.id)
