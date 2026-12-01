@@ -83,7 +83,10 @@ export function createProjectApi({
         if (blocked.length) {
           res.setHeader(
             'Retry-After',
-            Math.max(1, Math.ceil((Math.max(...blocked.map((w) => w.resetAt)) - Date.now()) / 1000)),
+            Math.max(
+              1,
+              Math.ceil((Math.max(...blocked.map((w) => w.resetAt)) - Date.now()) / 1000),
+            ),
           );
           return reply(429, { error: 'Rate limit exceeded' });
         }
@@ -106,10 +109,7 @@ export function createProjectApi({
         )
           return reply(400, { error: 'Invalid project name' });
         const key = req.headers['idempotency-key'];
-        if (
-          key !== undefined &&
-          (typeof key !== 'string' || !/^[A-Za-z0-9._:-]{1,128}$/.test(key))
-        )
+        if (key !== undefined && (typeof key !== 'string' || !/^[A-Za-z0-9._:-]{1,128}$/.test(key)))
           return reply(400, { error: 'Invalid idempotency key' });
         return reply(201, await projects.create(actor, input, key));
       }

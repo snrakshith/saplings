@@ -559,7 +559,8 @@ test('generated project API executes tenant-scoped SDK operations over HTTP', as
     const { createProjectApi } = await import(
       pathToFileURL(join(target, 'backend/project-api.mjs')).href
     );
-    const { createSapling, defineSaplingConfig } = await import('../../sdk/dist/index.js');
+    const { createSapling, defineSaplingConfig, StoreRateState } =
+      await import('../../sdk/dist/index.js');
     const sdk = createSapling(
       defineSaplingConfig({ app: { id: 'test-projects', environment: 'development' } }),
     );
@@ -582,8 +583,16 @@ test('generated project API executes tenant-scoped SDK operations over HTTP', as
       currency: 'USD',
       features: ['projects'],
     });
+    const sharedRateState = new StoreRateState(sdk.store);
+    let rateUnavailable = false;
     server = createProjectApi({
       sdk,
+      rateState: {
+        increment(key, windowMs) {
+          if (rateUnavailable) throw Error('Rate store unavailable');
+          return sharedRateState.increment(key, windowMs);
+        },
+      },
       authenticate: async (token) =>
         token === 'owner' ? owner : token === 'viewer' ? viewer : undefined,
       planForTenant: async (tenant) => (tenant === 'a' ? planRow.id : undefined),
@@ -636,6 +645,18 @@ test('generated project API executes tenant-scoped SDK operations over HTTP', as
       (await (await request('/api/billing/trial', 'owner', 'POST')).json()).id,
       trial.id,
     );
+    rateUnavailable = true;
+    assert.equal((await request('/api/session', 'owner')).status, 503);
+    rateUnavailable = false;
+    const { createHash } = await import('node:crypto');
+    const actorKey =
+      'project:actor:' + createHash('sha256').update(JSON.stringify(['a', 'owner'])).digest('hex');
+    const secondRateState = new StoreRateState(sdk.store);
+    for (let i = 0; i < 120; i++) await secondRateState.increment(actorKey, 60000);
+    const limited = await request('/api/session', 'owner');
+    assert.equal(limited.status, 429);
+    assert.ok(Number(limited.headers.get('retry-after')) > 0);
+    assert.equal((await request('/api/session', 'viewer')).status, 200);
   } finally {
     if (server) await new Promise((resolve) => server.close(resolve));
     rmSync(directory, { recursive: true, force: true });

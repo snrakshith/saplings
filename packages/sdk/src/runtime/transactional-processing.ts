@@ -54,6 +54,7 @@ export async function transactionalHttpOperation(
   ctx: ActorContext,
   request: TransactionalHttpRequest,
   execute: (tx: Store) => Promise<TransactionalHttpResponse>,
+  authorize?: (tx: Store) => Promise<void>,
 ): Promise<TransactionalHttpResponse & { replayed: boolean }> {
   scope(ctx);
   const operation = text(request.operation, 'operation', 200),
@@ -68,6 +69,7 @@ export async function transactionalHttpOperation(
     id = hash(JSON.stringify([ctx.actorId, operation, method, key]));
   return atomic(store, ctx.tenantId, async (tx) => {
     await requireActiveTenant(tx, ctx.tenantId);
+    await authorize?.(tx);
     const previous = await tx.get<{
       id: string;
       fingerprint: string;

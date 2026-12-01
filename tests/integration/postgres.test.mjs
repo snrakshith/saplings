@@ -413,7 +413,7 @@ test('live PostgreSQL: generated project runtime persists data across restarts a
     assert.deepEqual(await ready.json(), { status: 'ready' });
     const created = await fetch(origin + '/api/projects', {
       method: 'POST',
-      headers,
+      headers: { ...headers, 'idempotency-key': 'durable-project-create' },
       body: JSON.stringify({ name: 'Durable generated project' }),
     });
     assert.equal(created.status, 201);
@@ -430,6 +430,14 @@ test('live PostgreSQL: generated project runtime persists data across restarts a
     const result = await fetch(origin + '/api/projects/' + project.id, { headers });
     assert.equal(result.status, 200);
     assert.equal((await result.json()).name, 'Durable generated project');
+    const replay = await fetch(origin + '/api/projects', {
+      method: 'POST',
+      headers: { ...headers, 'idempotency-key': 'durable-project-create' },
+      body: JSON.stringify({ name: 'Durable generated project' }),
+    });
+    assert.equal(replay.status, 201);
+    assert.deepEqual(await replay.json(), project);
+    assert.equal((await (await fetch(origin + '/api/projects', { headers })).json()).length, 1);
     const inbox = await fetch(origin + '/api/notifications', { headers });
     assert.equal(inbox.status, 200);
     assert.deepEqual(await inbox.json(), [

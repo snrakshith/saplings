@@ -39,12 +39,14 @@ export class ResourceService {
     };
     if (idempotencyKey === undefined) return atomic(this.store, ctx.tenantId, write);
     // Reauthorize before replay, and atomically store the resource, audit and response.
-    await this.access.requireService(ctx, `${this.collection}:write`, data);
     const result = await transactionalHttpOperation(
       this.store,
       ctx,
       { operation: `${this.collection}:create`, key: idempotencyKey, method: 'POST', input: data },
       async (tx) => ({ status: 201, body: await write(tx) }),
+      async (tx) => {
+        await this.access.requireService(ctx, `${this.collection}:write`, data, tx);
+      },
     );
     return result.body as ResourceRecord;
   }
