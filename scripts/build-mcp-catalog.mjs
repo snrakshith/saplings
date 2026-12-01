@@ -125,6 +125,8 @@ for (const item of adapters) {
     continue;
   }
   const owner = packages.find((pkg) => pkg.name === item.package);
+  if (!item.setup || !/^[A-Za-z_$][A-Za-z0-9_$]*$/.test(item.setup.symbol))
+    throw Error('Adapter setup unavailable: ' + item.id);
   if (!owner || !owner.exports.includes(item.entry))
     throw Error('Adapter entry unavailable: ' + item.id);
 }

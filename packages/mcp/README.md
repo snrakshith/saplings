@@ -104,3 +104,11 @@ import path and declaration file list. Use get_package_declaration for the actua
 The host-selected snapshot controls package visibility; implemented adapter entries without
 visible exported packages are omitted. Discovery does not configure credentials, invoke
 providers or establish production readiness.
+
+Adapter setup previews: configure_adapter accepts only an adapter ID and returns a typed
+factory/constructor wrapper, exact package version, host dependency names and required binding
+names. It never accepts secrets or invokes a provider. recommend_adapter_stack accepts aws,
+portable or managed profiles and returns only visible implemented expansion entries, with
+unavailable entries explicitly reported. Review actual scopes; the preview is not a complete
+production configuration or installation. The host supplies credentials, SDK clients, policy,
+provider infrastructure and acceptance evidence.

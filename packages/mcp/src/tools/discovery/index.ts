@@ -43,6 +43,76 @@ export function discoveryTools(catalog: Catalog): ToolDefinition[] {
       },
     },
     {
+      name: 'configure_adapter',
+      description: 'Preview typed adapter wiring and host bindings, without accepting secrets or invoking providers.',
+      inputSchema: schema({ id: text(64) }, ['id']),
+      run: (args) => {
+        const adapter = catalog.adapters().find((item) => item.id === string(args, 'id', 64));
+        if (!adapter || adapter.status !== 'implemented' || !adapter.package || !adapter.entry || !adapter.setup)
+          throw new Error('Adapter setup unavailable');
+        const pkg = catalog.get(adapter.package);
+        const setup = adapter.setup;
+        if (!/^[A-Za-z_$][A-Za-z0-9_$]*$/.test(setup.symbol))
+          throw new Error('Invalid adapter setup symbol');
+        const importPath = adapter.entry === '.' ? pkg.name : pkg.name + adapter.entry.slice(1);
+        const parameters = setup.kind === 'constructor' ? 'ConstructorParameters' : 'Parameters';
+        const invoke = setup.kind === 'constructor' ? 'new ' + setup.symbol : setup.symbol;
+        return {
+          previewOnly: true,
+          package: pkg.name,
+          version: pkg.version,
+          importPath,
+          hostDependencies: setup.hostDependencies,
+          requiredBindings: setup.requiredBindings,
+          scope: adapter.scope,
+          liveVerified: adapter.liveVerified,
+          files: [{
+            path: 'adapter-setup.ts',
+            content: [
+              'import { ' + setup.symbol + ' } from ' + JSON.stringify(importPath) + ';',
+              'export function createAdapter(...args: ' + parameters + '<typeof ' + setup.symbol + '>) {',
+              '  return ' + invoke + '(...args);',
+              '}',
+              '',
+            ].join('\n'),
+          }],
+          notes: [
+            'Host supplies trusted clients, authorization and credential resolvers; no values are generated.',
+            'Review exact provider SDK versions, infrastructure, scope and sandbox evidence before activation.',
+          ],
+        };
+      },
+    },
+    {
+      name: 'recommend_adapter_stack',
+      description: 'Preview a curated stack of visible implemented adapters for a deployment profile.',
+      inputSchema: schema({
+        profile: { type: 'string', enum: ['aws', 'portable', 'managed'] },
+      }, ['profile']),
+      run: (args) => {
+        const profiles: Record<string, string[]> = {
+          aws: ['dynamodb', 'bedrock', 'opensearch'],
+          portable: ['mysql', 'minio', 'keycloak', 'kafka', 'vault', 'elasticsearch', 'nodemailer'],
+          managed: ['mongodb', 'auth0', 'resend', 'twilio', 'paypal', 'algolia', 'anthropic', 'datadog'],
+        };
+        const profile = string(args, 'profile', 32);
+        const selected = profiles[profile];
+        if (!selected) throw new Error('Unknown adapter profile');
+        const visible = catalog.adapters().filter((item) => item.status === 'implemented');
+        return {
+          previewOnly: true,
+          profile,
+          adapters: selected.map((id) => visible.find((item) => item.id === id)).filter(Boolean),
+          unavailable: selected.filter((id) => !visible.some((item) => item.id === id)),
+          notes: [
+            'Curated expansion providers, not a complete production architecture.',
+            'AWS-native profile also requires host-selected existing AWS storage, notification and queue adapters.',
+            'Provider-specific limitations and live validation remain mandatory.',
+          ],
+        };
+      },
+    },
+    {
       name: 'list_packages',
       description: 'List bundled Saplings package versions and exported entry points.',
       inputSchema: schema(),

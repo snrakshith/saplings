@@ -779,3 +779,22 @@ test('adapter discovery distinguishes planned work and real exported contracts',
   assert.equal(paypal.liveVerified, false);
   await expectToolError(session, 'get_adapter_contract', { id: 'not-a-provider' });
 });
+
+test('MCP adapter setup previews exact imports and only recommends visible implemented providers', async () => {
+  const client = await connect();
+  const plan = JSON.parse(
+    (await invoke(client, 1, 'configure_adapter', { id: 'mysql' })).content[0].text,
+  );
+  assert.equal(plan.previewOnly, true);
+  assert.equal(plan.importPath, '@saplings/adapters/database/mysql');
+  assert.match(plan.files[0].content, /ConstructorParameters<typeof MySqlStore>/);
+  assert.match(plan.files[0].content, /new MySqlStore/);
+  assert.deepEqual(plan.hostDependencies, ['mysql2']);
+  await expectToolError(client, 'configure_adapter', { id: 'mysql', secret: 'fixture' });
+  const stack = JSON.parse(
+    (await invoke(client, 2, 'recommend_adapter_stack', { profile: 'portable' })).content[0].text,
+  );
+  assert.equal(stack.previewOnly, true);
+  assert.ok(stack.adapters.some((item) => item.id === 'mysql'));
+  assert.ok(stack.adapters.every((item) => item.status === 'implemented'));
+});

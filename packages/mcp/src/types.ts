@@ -25,6 +25,12 @@ export interface AdapterEntry {
   entry?: string;
   scope: string;
   liveVerified: boolean;
+  setup?: {
+    symbol: string;
+    kind: 'factory' | 'constructor';
+    hostDependencies: string[];
+    requiredBindings: string[];
+  };
 }
 
 export interface PackageSnapshot {

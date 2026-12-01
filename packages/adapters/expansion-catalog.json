@@ -6,7 +6,20 @@
     "scope": "Replica-set Store with tenant conflict detection; live driver and transaction tests pending",
     "liveVerified": false,
     "package": "@saplings/adapters",
-    "entry": "./database/mongodb"
+    "entry": "./database/mongodb",
+    "setup": {
+      "symbol": "MongoStore",
+      "kind": "constructor",
+      "hostDependencies": [
+        "mongodb"
+      ],
+      "requiredBindings": [
+        "client",
+        "records",
+        "locks",
+        "ping"
+      ]
+    }
   },
   {
     "id": "mysql",
@@ -15,7 +28,17 @@
     "scope": "InnoDB tenant-serialized Store; migration, permissions and live validation required",
     "liveVerified": false,
     "package": "@saplings/adapters",
-    "entry": "./database/mysql"
+    "entry": "./database/mysql",
+    "setup": {
+      "symbol": "MySqlStore",
+      "kind": "constructor",
+      "hostDependencies": [
+        "mysql2"
+      ],
+      "requiredBindings": [
+        "pool"
+      ]
+    }
   },
   {
     "id": "sqlite",
@@ -24,7 +47,15 @@
     "package": "@saplings/adapters",
     "entry": "./database/sqlite",
     "scope": "Single-host durable Store; no database-enforced tenant RLS or HA",
-    "liveVerified": false
+    "liveVerified": false,
+    "setup": {
+      "symbol": "SQLiteStore",
+      "kind": "constructor",
+      "hostDependencies": [],
+      "requiredBindings": [
+        "filename"
+      ]
+    }
   },
   {
     "id": "dynamodb",
@@ -33,7 +64,20 @@
     "scope": "Optimistic tenant Store with 99-write transaction bound; external writers prohibited, live tests pending",
     "liveVerified": false,
     "package": "@saplings/adapters",
-    "entry": "./database/dynamodb"
+    "entry": "./database/dynamodb",
+    "setup": {
+      "symbol": "DynamoDbStore",
+      "kind": "constructor",
+      "hostDependencies": [
+        "@aws-sdk/client-dynamodb",
+        "@aws-sdk/lib-dynamodb"
+      ],
+      "requiredBindings": [
+        "client",
+        "table",
+        "health"
+      ]
+    }
   },
   {
     "id": "opensearch",
@@ -42,7 +86,19 @@
     "package": "@saplings/adapters",
     "entry": "./search/opensearch",
     "scope": "Tenant query and external-version source synchronization with retained deletion markers; SigV4 and live tests pending",
-    "liveVerified": false
+    "liveVerified": false,
+    "setup": {
+      "symbol": "createOpenSearchAdapter",
+      "kind": "factory",
+      "hostDependencies": [],
+      "requiredBindings": [
+        "origin",
+        "authorization",
+        "indexPrefix",
+        "fields",
+        "authorize"
+      ]
+    }
   },
   {
     "id": "elasticsearch",
@@ -51,7 +107,19 @@
     "package": "@saplings/adapters",
     "entry": "./search/elasticsearch",
     "scope": "Tenant query and external-version source synchronization with retained deletion markers; SigV4 and live tests pending",
-    "liveVerified": false
+    "liveVerified": false,
+    "setup": {
+      "symbol": "createElasticsearchAdapter",
+      "kind": "factory",
+      "hostDependencies": [],
+      "requiredBindings": [
+        "origin",
+        "authorization",
+        "indexPrefix",
+        "fields",
+        "authorize"
+      ]
+    }
   },
   {
     "id": "algolia",
@@ -60,7 +128,19 @@
     "package": "@saplings/adapters",
     "entry": "./search/algolia",
     "scope": "Tenant query and trusted source synchronization; host must serialize indexing and reconcile pending tasks",
-    "liveVerified": false
+    "liveVerified": false,
+    "setup": {
+      "symbol": "createAlgoliaAdapter",
+      "kind": "factory",
+      "hostDependencies": [],
+      "requiredBindings": [
+        "applicationId",
+        "apiKey",
+        "indexPrefix",
+        "fields",
+        "authorize"
+      ]
+    }
   },
   {
     "id": "twilio",
@@ -69,7 +149,18 @@
     "package": "@saplings/adapters",
     "entry": "./notifications/twilio",
     "scope": "SMS only; WhatsApp and Verify not included; verified-event receipt normalization and transactional handler available (host signature verifier required)",
-    "liveVerified": false
+    "liveVerified": false,
+    "setup": {
+      "symbol": "createTwilioSmsAdapter",
+      "kind": "factory",
+      "hostDependencies": [],
+      "requiredBindings": [
+        "accountSid",
+        "authToken",
+        "from",
+        "authorize"
+      ]
+    }
   },
   {
     "id": "sendgrid",
@@ -78,7 +169,17 @@
     "package": "@saplings/adapters",
     "entry": "./notifications/sendgrid",
     "scope": "Email acceptance; delivery webhooks not included; verified-event receipt normalization and transactional handler available (host signature verifier required)",
-    "liveVerified": false
+    "liveVerified": false,
+    "setup": {
+      "symbol": "createSendGridAdapter",
+      "kind": "factory",
+      "hostDependencies": [],
+      "requiredBindings": [
+        "apiKey",
+        "from",
+        "authorize"
+      ]
+    }
   },
   {
     "id": "resend",
@@ -87,7 +188,17 @@
     "package": "@saplings/adapters",
     "entry": "./notifications/resend",
     "scope": "Email acceptance and optional scoped idempotency header; verified-event receipt normalization and transactional handler available (host signature verifier required)",
-    "liveVerified": false
+    "liveVerified": false,
+    "setup": {
+      "symbol": "createResendAdapter",
+      "kind": "factory",
+      "hostDependencies": [],
+      "requiredBindings": [
+        "apiKey",
+        "from",
+        "authorize"
+      ]
+    }
   },
   {
     "id": "nodemailer",
@@ -96,7 +207,19 @@
     "package": "@saplings/adapters",
     "entry": "./notifications/nodemailer",
     "scope": "Injected SMTP transport; host TLS/timeouts",
-    "liveVerified": false
+    "liveVerified": false,
+    "setup": {
+      "symbol": "createNodemailerAdapter",
+      "kind": "factory",
+      "hostDependencies": [
+        "nodemailer"
+      ],
+      "requiredBindings": [
+        "transport",
+        "from",
+        "authorize"
+      ]
+    }
   },
   {
     "id": "firebase-fcm",
@@ -105,7 +228,18 @@
     "package": "@saplings/adapters",
     "entry": "./notifications/firebase",
     "scope": "Single verified device token; no topic or bulk delivery",
-    "liveVerified": false
+    "liveVerified": false,
+    "setup": {
+      "symbol": "createFirebasePushAdapter",
+      "kind": "factory",
+      "hostDependencies": [
+        "firebase-admin"
+      ],
+      "requiredBindings": [
+        "messaging",
+        "authorize"
+      ]
+    }
   },
   {
     "id": "auth0",
@@ -114,7 +248,18 @@
     "package": "@saplings/adapters",
     "entry": "./authentication/auth0",
     "scope": "RS256 API tokens and local membership; hosted login excluded",
-    "liveVerified": false
+    "liveVerified": false,
+    "setup": {
+      "symbol": "createAuth0Adapter",
+      "kind": "factory",
+      "hostDependencies": [],
+      "requiredBindings": [
+        "issuer",
+        "audience",
+        "jwksUrl",
+        "resolveMembership"
+      ]
+    }
   },
   {
     "id": "keycloak",
@@ -123,7 +268,19 @@
     "package": "@saplings/adapters",
     "entry": "./authentication/keycloak",
     "scope": "RS256 tokens with scalar organization mapper",
-    "liveVerified": false
+    "liveVerified": false,
+    "setup": {
+      "symbol": "createKeycloakAdapter",
+      "kind": "factory",
+      "hostDependencies": [],
+      "requiredBindings": [
+        "issuer",
+        "audience",
+        "jwksUrl",
+        "organizationClaim",
+        "resolveMembership"
+      ]
+    }
   },
   {
     "id": "workos",
@@ -132,7 +289,18 @@
     "package": "@saplings/adapters",
     "entry": "./authentication/workos",
     "scope": "Connect audience-bound API access tokens; not default AuthKit sessions, SAML or SCIM",
-    "liveVerified": false
+    "liveVerified": false,
+    "setup": {
+      "symbol": "createWorkOSAdapter",
+      "kind": "factory",
+      "hostDependencies": [],
+      "requiredBindings": [
+        "issuer",
+        "audience",
+        "jwksUrl",
+        "resolveMembership"
+      ]
+    }
   },
   {
     "id": "razorpay",
@@ -141,7 +309,16 @@
     "package": "@saplings/adapters",
     "entry": "./payments/razorpay",
     "scope": "Canonical SDK order/refund/webhook plus provider-read capture reconciliation; ambiguous refund recovery pending",
-    "liveVerified": false
+    "liveVerified": false,
+    "setup": {
+      "symbol": "RazorpayAdapter",
+      "kind": "constructor",
+      "hostDependencies": [],
+      "requiredBindings": [
+        "keyId",
+        "secret"
+      ]
+    }
   },
   {
     "id": "paypal",
@@ -150,7 +327,17 @@
     "scope": "Sandbox-first order/capture/refund and provider-verified completed-capture webhook; live tests and lost-receipt recovery pending",
     "liveVerified": false,
     "package": "@saplings/adapters",
-    "entry": "./payments/paypal"
+    "entry": "./payments/paypal",
+    "setup": {
+      "symbol": "PayPalAdapter",
+      "kind": "constructor",
+      "hostDependencies": [],
+      "requiredBindings": [
+        "store",
+        "accessToken",
+        "authorizeCapture"
+      ]
+    }
   },
   {
     "id": "kafka",
@@ -159,7 +346,18 @@
     "package": "@saplings/adapters",
     "entry": "./queues/kafka",
     "scope": "Acknowledged publishing and manual offset commit handler; host owns consumer lifecycle and poison recovery",
-    "liveVerified": false
+    "liveVerified": false,
+    "setup": {
+      "symbol": "createKafkaPublisher",
+      "kind": "factory",
+      "hostDependencies": [
+        "kafkajs"
+      ],
+      "requiredBindings": [
+        "producer",
+        "topic"
+      ]
+    }
   },
   {
     "id": "nats-jetstream",
@@ -168,7 +366,18 @@
     "package": "@saplings/adapters",
     "entry": "./queues/nats",
     "scope": "Acknowledged publishing and explicit ack/retry/dead-letter handler; host owns durable pull loop",
-    "liveVerified": false
+    "liveVerified": false,
+    "setup": {
+      "symbol": "createJetStreamPublisher",
+      "kind": "factory",
+      "hostDependencies": [
+        "nats"
+      ],
+      "requiredBindings": [
+        "client",
+        "subject"
+      ]
+    }
   },
   {
     "id": "vault",
@@ -177,7 +386,18 @@
     "package": "@saplings/adapters",
     "entry": "./secrets/vault",
     "scope": "KV v2 allowlisted read; renewal and dynamic secrets host-owned",
-    "liveVerified": false
+    "liveVerified": false,
+    "setup": {
+      "symbol": "createVaultSecrets",
+      "kind": "factory",
+      "hostDependencies": [],
+      "requiredBindings": [
+        "origin",
+        "mount",
+        "token",
+        "secrets"
+      ]
+    }
   },
   {
     "id": "minio",
@@ -186,7 +406,23 @@
     "package": "@saplings/adapters",
     "entry": "./storage/minio",
     "scope": "S3 reuse; requires compatible encryption/versioning and live tests",
-    "liveVerified": false
+    "liveVerified": false,
+    "setup": {
+      "symbol": "createMinioStorage",
+      "kind": "factory",
+      "hostDependencies": [
+        "@aws-sdk/client-s3",
+        "@aws-sdk/client-sesv2",
+        "@aws-sdk/client-sns",
+        "@aws-sdk/s3-request-presigner"
+      ],
+      "requiredBindings": [
+        "endpoint",
+        "bucket",
+        "config.credentials",
+        "config.region"
+      ]
+    }
   },
   {
     "id": "datadog",
@@ -195,7 +431,18 @@
     "package": "@saplings/adapters",
     "entry": "./observability/datadog",
     "scope": "Allowlisted log events; traces and metrics via existing OpenTelemetry",
-    "liveVerified": false
+    "liveVerified": false,
+    "setup": {
+      "symbol": "createDatadogLogAdapter",
+      "kind": "factory",
+      "hostDependencies": [],
+      "requiredBindings": [
+        "site",
+        "service",
+        "apiKey",
+        "events"
+      ]
+    }
   },
   {
     "id": "anthropic",
@@ -204,7 +451,15 @@
     "package": "@saplings/ai",
     "entry": ".",
     "scope": "Text generation and reported usage; streaming/tools not included",
-    "liveVerified": false
+    "liveVerified": false,
+    "setup": {
+      "symbol": "createAnthropicProvider",
+      "kind": "factory",
+      "hostDependencies": [],
+      "requiredBindings": [
+        "apiKey"
+      ]
+    }
   },
   {
     "id": "gemini",
@@ -213,7 +468,15 @@
     "package": "@saplings/ai",
     "entry": ".",
     "scope": "Text generation and reported usage; streaming/tools not included",
-    "liveVerified": false
+    "liveVerified": false,
+    "setup": {
+      "symbol": "createGeminiProvider",
+      "kind": "factory",
+      "hostDependencies": [],
+      "requiredBindings": [
+        "apiKey"
+      ]
+    }
   },
   {
     "id": "bedrock",
@@ -222,6 +485,16 @@
     "package": "@saplings/ai",
     "entry": ".",
     "scope": "Injected Converse client; text and usage only",
-    "liveVerified": false
+    "liveVerified": false,
+    "setup": {
+      "symbol": "createBedrockProvider",
+      "kind": "factory",
+      "hostDependencies": [
+        "@aws-sdk/client-bedrock-runtime"
+      ],
+      "requiredBindings": [
+        "client"
+      ]
+    }
   }
 ]
