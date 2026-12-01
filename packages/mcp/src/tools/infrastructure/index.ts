@@ -18,7 +18,8 @@ export function infrastructureTools(catalog: Catalog): ToolDefinition[] {
     },
     {
       name: 'generate_observability',
-      description: 'Preview the shared local telemetry stack, dashboards, alert rule and SLO guide.',
+      description:
+        'Preview the shared local telemetry stack, dashboards, alert rule and SLO guide.',
       inputSchema: schema(),
       run: () => ({
         files: catalog.template('observability'),
