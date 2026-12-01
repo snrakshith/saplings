@@ -37,3 +37,38 @@ export function createKafkaPublisher(
     },
   };
 }
+
+import { decodeEnvelope, type QueueHandler } from './consumer.js';
+
+/** KafkaJS eachMessage handler; configure autoCommit=false and eachMessage heartbeat externally. */
+export function createKafkaConsumerHandler(options: {
+  handle: QueueHandler;
+  commitOffsets(offsets: { topic: string; partition: number; offset: string }[]): Promise<void>;
+  timeoutMs?: number;
+}) {
+  const timeout = options.timeoutMs ?? 30000;
+  if (!Number.isSafeInteger(timeout) || timeout < 1 || timeout > 120000)
+    throw new Error('Invalid Kafka consumer timeout');
+  return async (input: {
+    topic: string;
+    partition: number;
+    message: { value: Uint8Array | null; offset: string };
+    heartbeat(): Promise<void>;
+  }) => {
+    if (!input.message.value || !/^\d+$/.test(input.message.offset))
+      throw new Error('Invalid Kafka delivery');
+    const signal = AbortSignal.timeout(timeout);
+    const message = decodeEnvelope(input.message.value);
+    await input.heartbeat();
+    await options.handle(message, signal);
+    signal.throwIfAborted();
+    await input.heartbeat();
+    await options.commitOffsets([
+      {
+        topic: input.topic,
+        partition: input.partition,
+        offset: String(BigInt(input.message.offset) + 1n),
+      },
+    ]);
+  };
+}

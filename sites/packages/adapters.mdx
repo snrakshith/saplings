@@ -221,3 +221,15 @@ operation retains its capacity slot until the underlying transport settles; no i
 performed. Readiness fails closed without exposing provider credentials. close() drains pending
 work before invoking the host cleanup hook. Clients must cooperate with cancellation and configure
 their own socket deadlines; this wrapper cannot force an injected client to stop.
+
+## Stream consumers
+
+createKafkaConsumerHandler accepts KafkaJS eachMessage input with autoCommit=false and a trusted
+commitOffsets callback. It commits the next offset only after successful handling and heartbeat.
+Use short handlers, broker-managed group lifecycle and operator-approved poison-event recovery.
+createJetStreamConsumerHandler supports explicit confirmed ack, delayed nak and a required durable
+dead-letter callback. Configure maxDeliver at the broker consistently, ackWait above operation
+deadlines and bounded pull concurrency. Failed dead-letter persistence never acknowledges the
+message. Neither handler promises exactly-once processing; use SDK idempotent mutations/outbox.
+The host owns start, stop, reconnect, draining and broker credentials. Fixture tests exercise
+negative acknowledgement, offset precision and poison-message failure; live broker tests remain.

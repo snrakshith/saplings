@@ -158,7 +158,7 @@
     "status": "implemented",
     "package": "@saplings/adapters",
     "entry": "./queues/kafka",
-    "scope": "Acknowledged publishing only; consumer contracts pending",
+    "scope": "Acknowledged publishing and manual offset commit handler; host owns consumer lifecycle and poison recovery",
     "liveVerified": false
   },
   {
@@ -167,7 +167,7 @@
     "status": "implemented",
     "package": "@saplings/adapters",
     "entry": "./queues/nats",
-    "scope": "Acknowledged publishing only; consumer contracts pending",
+    "scope": "Acknowledged publishing and explicit ack/retry/dead-letter handler; host owns durable pull loop",
     "liveVerified": false
   },
   {
