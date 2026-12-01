@@ -5,6 +5,7 @@ import { createSapling, defineSaplingConfig, StoreRateState } from '@saplings/sd
 import { createProjectAuthorizer } from './authorization.mjs';
 import { createProjectApi, projectRoute } from './project-api.mjs';
 import { createHttpInstrumentation, createObservability } from '@saplings/observability';
+import { cleanupBrowserState } from './retention.mjs';
 import { createBrowserSession } from './browser-session.mjs';
 import { createProjectBilling } from './billing-runtime.mjs';
 import { projectDeliveryHandler } from './notification-delivery.mjs';
@@ -21,6 +22,7 @@ export async function openDurableProjectRuntime({
   browser,
   externalDelivery,
   recurringBilling,
+  telemetry = createObservability({ serviceName: 'project-api' }),
 }) {
   if (
     typeof databaseUrl !== 'string' ||
@@ -66,6 +68,7 @@ export async function openDurableProjectRuntime({
             },
           },
           notifications: inbox.notifications,
+          telemetry: { log: (event) => telemetry.log({ level: event.level, event: event.event }) },
         },
         services: {
           ...(externalDelivery
@@ -89,7 +92,7 @@ export async function openDurableProjectRuntime({
         ? createBrowserSession({ ...browser, store, authorization, authenticate })
         : undefined,
       instrument: createHttpInstrumentation({
-        telemetry: createObservability({ serviceName: 'project-api' }),
+        telemetry,
         route: projectRoute,
         excludeRoutes: ['/health', '/ready'],
       }),
@@ -98,6 +101,9 @@ export async function openDurableProjectRuntime({
     return {
       server,
       sdk,
+      cleanupBrowserState(cursors) {
+        return cleanupBrowserState(store, authorization.tenantId, cursors);
+      },
       async billingTick(cursors = {}, signal) {
         if (!billing) throw new Error('Recurring billing is disabled');
         return sdk.recurring.sweep(

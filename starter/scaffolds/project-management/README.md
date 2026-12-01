@@ -101,3 +101,24 @@ runtime.billingTick({ scheduleAfter, attemptAfter }, signal) in a supervised wor
 or rotate returned cursors. Track errors, pending attempts, requires_action and exhausted
 retries. Do not activate live billing without sandbox verification, mandate onboarding,
 customer communication, tax/pricing policies, and operator approval. The default remains off.
+
+## Production launcher and worker
+
+Run npm run start:production or npm run worker with NODE_ENV=production,
+PROJECT_HOST_MODULE set to an absolute read-only module path, and OTEL_EXPORTER_OTLP_ENDPOINT
+set to your trusted collector. The host module default export is an async function returning
+openDurableProjectRuntime options (databaseUrl, authorization, planForTenant, and optional browser,
+recurringBilling, externalDelivery) plus optional close(). The module owns identity initialization,
+verified membership, secrets and provider configuration; do not accept it from a request.
+The launcher never starts the demo fixture. API listens on 3000; worker exposes only health and
+readiness on 3001. The supervised worker runs outbox, billing and bounded expired-session cleanup.
+SIGTERM drains the runtime and flushes OpenTelemetry logs, traces and metrics. Worker cursors
+rotate in memory; restart safely replays SDK idempotent state transitions. Use one dedicated
+worker initially and review throughput and lease behavior before scaling. Configure collector
+TLS/credentials and alerts for worker failures and stale readiness. The telemetry module uses
+the same Saplings instrumentation as the rest of the repository.
+
+Generate and review package-lock.json in both backend and frontend after the exact package
+versions are published or provided from your private registry. Build the API from backend/
+and the edge using deploy/edge.Dockerfile from the application root. Pin approved image digests
+and scan both containers. Supply the host module and certificates at runtime, not in image layers.

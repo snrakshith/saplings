@@ -42,11 +42,16 @@
         "backend/notification-delivery.mjs",
         "backend/notification-delivery.test.mjs",
         "backend/server.mjs",
+        "backend/production.mjs",
+        "backend/retention.mjs",
+        "backend/telemetry.mjs",
+        "backend/Dockerfile",
         "backend/projects.mjs",
         "backend/projects.test.mjs",
         "frontend/src/main.tsx",
         "frontend/vite.config.ts",
         "deploy/nginx.conf",
+        "deploy/edge.Dockerfile",
         "README.md"
       ]
     }

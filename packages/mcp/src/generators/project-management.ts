@@ -18,8 +18,19 @@ export function projectManagementPlan(catalog: Catalog, name: string): Generatio
   webPackage.dependencies['@saplings/forms'] = version('forms');
   webPackage.dependencies['@saplings/client'] = version('client');
   const apiPackage = JSON.parse(api.files.find((file) => file.path === 'package.json')!.content);
-  apiPackage.dependencies = { ...dependencies, 'drizzle-orm': '^0.45.2', pg: '^8.0.0' };
+  apiPackage.dependencies = {
+    ...dependencies,
+    'drizzle-orm': '^0.45.2',
+    pg: '^8.0.0',
+    '@opentelemetry/api': '^1.10.0',
+    '@opentelemetry/sdk-node': '0.301.2',
+    '@opentelemetry/resources': '3.1.1',
+    '@opentelemetry/sdk-logs': '3.1.1',
+    '@opentelemetry/exporter-logs-otlp-proto': '0.301.2',
+  };
   apiPackage.scripts.test = 'node --test';
+  apiPackage.scripts['start:production'] = 'node production.mjs api';
+  apiPackage.scripts.worker = 'node production.mjs worker';
   const featureQueries = [
     'authentication',
     'tenant',
