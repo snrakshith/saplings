@@ -12,7 +12,8 @@
       ],
       "files": [
         "index.html",
-        "src/main.tsx"
+        "src/main.tsx",
+        "tsconfig.json"
       ]
     },
     {

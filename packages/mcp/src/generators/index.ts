@@ -26,15 +26,24 @@ export function createGenerators(catalog: Catalog) {
         private: true,
         type: 'module',
         scripts: react
-          ? { dev: 'vite', build: 'vite build' }
+          ? { dev: 'vite', typecheck: 'tsc --noEmit', build: 'tsc --noEmit && vite build' }
           : { start: 'node server.mjs', test: 'node --test' },
         dependencies,
-        ...(react && { devDependencies: { vite: '^7.0.0', typescript: '^5.9.0' } }),
+        ...(react && {
+          devDependencies: {
+            vite: '^7.0.0',
+            typescript: '^5.9.0',
+            '@types/react': '^19.0.0',
+            '@types/react-dom': '^19.0.0',
+          },
+        }),
       };
       const base = [{ path: 'package.json', content: JSON.stringify(pkg, null, 2) + '\n' }];
       return plan(
         [...base, ...scaffoldFiles(catalog, react ? 'react' : 'node', name)],
-        react ? ['npm install', 'npm run dev', 'npm run build'] : ['npm install', 'npm test', 'npm start'],
+        react
+          ? ['npm install', 'npm run dev', 'npm run build']
+          : ['npm install', 'npm test', 'npm start'],
         [
           react
             ? 'Local UI starter with synthetic data; connect authenticated tenant-scoped APIs before release.'

@@ -52,6 +52,25 @@ for (const name of readdirSync('packages').sort()) {
   });
 }
 const scaffoldManifest = JSON.parse(readFileSync('starter/scaffolds/manifest.json', 'utf8'));
+const profileIds = scaffoldManifest.profiles.map(({ id }) => id);
+if (
+  new Set(profileIds).size !== profileIds.length ||
+  profileIds.some((id) => !/^[a-z][a-z0-9-]*$/.test(id))
+)
+  throw Error('Invalid scaffold profile IDs');
+for (const profile of scaffoldManifest.profiles) {
+  if (
+    !profile.sources.includes(profile.id) ||
+    profile.sources.some((id) => !profileIds.includes(id)) ||
+    profile.packages.some((name) => !packages.some((pkg) => pkg.name === '@saplings/' + name)) ||
+    !profile.files.length ||
+    new Set(profile.files).size !== profile.files.length ||
+    profile.files.some((path) =>
+      path.split('/').some((part) => !/^[a-zA-Z0-9_-][a-zA-Z0-9_.-]*$/.test(part)),
+    )
+  )
+    throw Error('Invalid scaffold profile: ' + profile.id);
+}
 const scaffoldGroups = Object.fromEntries(
   scaffoldManifest.profiles.map(({ id, files }) => [
     'scaffold-' + id,

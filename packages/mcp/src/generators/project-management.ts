@@ -53,7 +53,6 @@ export function projectManagementPlan(catalog: Catalog, name: string): Generatio
       path: 'docs/capability-evidence.json',
       content: JSON.stringify({ packages: catalog.list(), features, verified: false }, null, 2),
     },
-
   ];
   return {
     files,

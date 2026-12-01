@@ -8,6 +8,8 @@ import {
   rmSync,
   realpathSync,
   existsSync,
+  mkdirSync,
+  symlinkSync,
 } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -427,6 +429,79 @@ test('CLI opt-in bundle quality invokes the real quality engine', async () => {
     rmSync(directory, { recursive: true, force: true });
   }
 });
+
+test('canonical scaffold profiles share one discoverable generation contract', async () => {
+  const client = await connect();
+  const root = fileURLToPath(new URL('../../../', import.meta.url));
+  const manifest = JSON.parse(readFileSync(join(root, 'starter/scaffolds/manifest.json'), 'utf8'));
+  const profiles = JSON.parse((await invoke(client, 1, 'list_scaffolds')).content[0].text);
+  assert.deepEqual(
+    profiles.map((profile) => profile.id),
+    manifest.profiles.map((profile) => profile.id),
+  );
+  const packages = JSON.parse((await invoke(client, 2, 'list_packages')).content[0].text);
+  for (const profile of profiles) {
+    assert.ok(profile.previewOnly);
+    for (const dependency of profile.packages) {
+      assert.equal(dependency.version, packages.find((pkg) => pkg.name === dependency.name).version);
+    }
+    const result = await invoke(client, 3, 'create_application', {
+      name: 'canonical-app',
+      profile: profile.id,
+    });
+    assert.notEqual(result.isError, true);
+    const plan = JSON.parse(result.content[0].text);
+    const definition = manifest.profiles.find((entry) => entry.id === profile.id);
+    for (const path of definition.files) {
+      const canonical = readFileSync(join(root, profile.source, path), 'utf8');
+      assert.equal(
+        plan.files.find((file) => file.path === path).content,
+        canonical.replaceAll('__SAPLINGS_APP_NAME__', 'canonical-app'),
+      );
+    }
+    if (profile.id === 'project-management') {
+      const alias = await invoke(client, 4, 'scaffold_project_management', { name: 'canonical-app' });
+      assert.deepEqual(JSON.parse(alias.content[0].text), plan);
+    }
+  }
+  await expectToolError(client, 'create_application', { name: 'canonical-app', profile: '../' });
+});
+
+test('materialized React profiles typecheck and build against the actual workspace packages', async () => {
+  const root = fileURLToPath(new URL('../../../', import.meta.url));
+  const directory = realpathSync(mkdtempSync(join(tmpdir(), 'saplings-mcp-web-')));
+  try {
+    const client = await connect();
+    for (const profile of ['react', 'project-management']) {
+      const result = await invoke(client, 1, 'create_application', { name: 'web-test', profile });
+      const target = join(directory, profile);
+      await applyGenerationPlan(JSON.parse(result.content[0].text), target);
+      const frontend = profile === 'react' ? target : join(target, 'frontend');
+      const modules = join(frontend, 'node_modules');
+      mkdirSync(join(modules, '@saplings'), { recursive: true });
+      mkdirSync(join(modules, '@types'), { recursive: true });
+      for (const name of ['forms', 'data-grid', 'charts', 'client']) {
+        symlinkSync(join(root, 'packages', name), join(modules, '@saplings', name), 'junction');
+      }
+      for (const name of ['react', 'react-dom', 'vite', '@types/react', '@types/react-dom']) {
+        symlinkSync(join(root, 'node_modules', name), join(modules, name), 'junction');
+      }
+      execFileSync(process.execPath, [join(root, 'node_modules/typescript/bin/tsc'), '--noEmit'], {
+        cwd: frontend,
+        encoding: 'utf8',
+        timeout: 15000,
+      });
+      execFileSync(process.execPath, [join(root, 'node_modules/vite/bin/vite.js'), 'build'], {
+        cwd: frontend,
+        encoding: 'utf8',
+        timeout: 15000,
+      });
+      assert.ok(existsSync(join(frontend, 'dist/index.html')));
+    }
+  } finally {
+    rmSync(directory, { recursive: true, force: true });
+  }
+}, 60000);
 
 test('project management workflow yields bounded scaffold and real package versions', async () => {
   const client = await connect();
