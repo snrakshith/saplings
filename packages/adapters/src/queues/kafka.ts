@@ -30,9 +30,7 @@ export function createKafkaPublisher(
         topic,
         acks: -1,
         timeout: timeoutMs,
-        messages: [
-          { key: message.id, value: body, headers: { 'sapling-type': message.type } },
-        ],
+        messages: [{ key: message.id, value: body, headers: { 'sapling-type': message.type } }],
       });
       if (!result.length || result.some((item) => item.errorCode !== 0))
         throw new Error('Kafka did not acknowledge the message');

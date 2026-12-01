@@ -759,14 +759,22 @@ test('adapter discovery distinguishes planned work and real exported contracts',
   const adapters = JSON.parse(result.content[0].text);
   assert.equal(adapters.length, 25);
   assert.equal(new Set(adapters.map((entry) => entry.id)).size, 25);
-  const implemented = JSON.parse((await invoke(session, 2, 'get_adapter_contract', {
-    id: 'resend',
-  })).content[0].text);
+  const implemented = JSON.parse(
+    (
+      await invoke(session, 2, 'get_adapter_contract', {
+        id: 'resend',
+      })
+    ).content[0].text,
+  );
   assert.equal(implemented.importPath, '@saplings/adapters/notifications/resend');
   assert.equal(implemented.liveVerified, false);
-  const paypal = JSON.parse((await invoke(session, 3, 'get_adapter_contract', {
-    id: 'paypal',
-  })).content[0].text);
+  const paypal = JSON.parse(
+    (
+      await invoke(session, 3, 'get_adapter_contract', {
+        id: 'paypal',
+      })
+    ).content[0].text,
+  );
   assert.equal(paypal.importPath, '@saplings/adapters/payments/paypal');
   assert.equal(paypal.liveVerified, false);
   await expectToolError(session, 'get_adapter_contract', { id: 'not-a-provider' });

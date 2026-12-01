@@ -11,11 +11,7 @@ export function createVaultSecrets(
 ) {
   const origin = new URL(options.origin);
   const segment = (value: string) => /^[A-Za-z0-9_-]{1,128}$/.test(value);
-  if (
-    origin.protocol !== 'https:' ||
-    origin.origin !== options.origin ||
-    !segment(options.mount)
-  )
+  if (origin.protocol !== 'https:' || origin.origin !== options.origin || !segment(options.mount))
     throw new Error('Invalid Vault origin or mount');
   const mount = options.mount;
   const allowed = new Map(

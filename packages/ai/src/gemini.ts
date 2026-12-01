@@ -1,5 +1,12 @@
 import type { GenerationProvider } from './index.js';
-import { providerHttp, record, result, tokens, validate, type ProviderHttpOptions } from './provider-http.js';
+import {
+  providerHttp,
+  record,
+  result,
+  tokens,
+  validate,
+  type ProviderHttpOptions,
+} from './provider-http.js';
 
 export function createGeminiProvider(options: ProviderHttpOptions): GenerationProvider {
   const send = providerHttp(options);
@@ -22,7 +29,9 @@ export function createGeminiProvider(options: ProviderHttpOptions): GenerationPr
       const candidates = data.candidates ?? [];
       if (!Array.isArray(candidates) || candidates.length > 1)
         throw new Error('Invalid generation candidates');
-      const parts = candidates.length ? record(record(candidates[0]).content ?? {}).parts ?? [] : [];
+      const parts = candidates.length
+        ? (record(record(candidates[0]).content ?? {}).parts ?? [])
+        : [];
       if (!Array.isArray(parts)) throw new Error('Invalid generation content');
       const text = parts
         .map(record)

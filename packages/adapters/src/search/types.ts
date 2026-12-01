@@ -55,7 +55,9 @@ export function searchScope(policy: SearchPolicy) {
     },
     project(source: Record<string, unknown>) {
       return Object.fromEntries(
-        fields.filter((field) => Object.hasOwn(source, field)).map((field) => [field, source[field]]),
+        fields
+          .filter((field) => Object.hasOwn(source, field))
+          .map((field) => [field, source[field]]),
       );
     },
   };

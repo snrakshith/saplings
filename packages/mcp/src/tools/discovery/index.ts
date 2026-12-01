@@ -7,7 +7,8 @@ export function discoveryTools(catalog: Catalog): ToolDefinition[] {
   return [
     {
       name: 'list_adapters',
-      description: 'List adapter expansion entries, with actual import paths and explicit limitations.',
+      description:
+        'List adapter expansion entries, with actual import paths and explicit limitations.',
       inputSchema: schema(),
       run: () => catalog.adapters(),
     },
@@ -17,12 +18,15 @@ export function discoveryTools(catalog: Catalog): ToolDefinition[] {
       inputSchema: schema({ query: text(128) }, ['query']),
       run: (args) => {
         const query = string(args, 'query', 128).toLowerCase();
-        return catalog.adapters().filter((item) => JSON.stringify(item).toLowerCase().includes(query));
+        return catalog
+          .adapters()
+          .filter((item) => JSON.stringify(item).toLowerCase().includes(query));
       },
     },
     {
       name: 'get_adapter_contract',
-      description: 'Read an adapter entry, including exact package version and available declarations.',
+      description:
+        'Read an adapter entry, including exact package version and available declarations.',
       inputSchema: schema({ id: text(64) }, ['id']),
       run: (args) => {
         const adapter = catalog.adapters().find((item) => item.id === string(args, 'id', 64));

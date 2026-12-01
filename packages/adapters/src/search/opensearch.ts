@@ -1,4 +1,11 @@
-import { createHttp, credential, identifier, json, record, type HttpOptions } from '../internal/http.js';
+import {
+  createHttp,
+  credential,
+  identifier,
+  json,
+  record,
+  type HttpOptions,
+} from '../internal/http.js';
 import { searchScope, type SearchAdapter, type SearchPolicy } from './types.js';
 
 export interface SearchOptions extends HttpOptions, SearchPolicy {

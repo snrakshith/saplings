@@ -31,7 +31,11 @@ export function createBedrockProvider(client: BedrockConverse): GenerationProvid
       const content = record(record(data.output).message).content;
       if (!Array.isArray(content)) throw new Error('Invalid generation content');
       return result(
-        content.map(record).filter((part) => typeof part.text === 'string').map((part) => part.text).join(''),
+        content
+          .map(record)
+          .filter((part) => typeof part.text === 'string')
+          .map((part) => part.text)
+          .join(''),
         tokens(usage.inputTokens) +
           tokens(usage.cacheReadInputTokens ?? 0) +
           tokens(usage.cacheWriteInputTokens ?? 0),

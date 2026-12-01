@@ -1,12 +1,20 @@
-import { createHttp, credential, identifier, json, record, type HttpOptions } from '../internal/http.js';
+import {
+  createHttp,
+  credential,
+  identifier,
+  json,
+  record,
+  type HttpOptions,
+} from '../internal/http.js';
 import { searchScope, type SearchAdapter, type SearchPolicy } from './types.js';
 
 export function createAlgoliaAdapter(
-  options: HttpOptions & SearchPolicy & {
-    applicationId: string;
-    /** Search-only key scoped to the approved tenant indexes; never an admin key. */
-    apiKey: () => string | Promise<string>;
-  },
+  options: HttpOptions &
+    SearchPolicy & {
+      applicationId: string;
+      /** Search-only key scoped to the approved tenant indexes; never an admin key. */
+      apiKey: () => string | Promise<string>;
+    },
 ): SearchAdapter {
   const app = options.applicationId;
   if (!/^[A-Za-z0-9]{1,32}$/.test(app)) throw new Error('Invalid Algolia application ID');
