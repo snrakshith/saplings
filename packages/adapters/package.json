@@ -90,6 +90,34 @@
     "./notifications/firebase": {
       "types": "./dist/notifications/firebase.d.ts",
       "default": "./dist/notifications/firebase.js"
+    },
+    "./queues/kafka": {
+      "types": "./dist/queues/kafka.d.ts",
+      "default": "./dist/queues/kafka.js"
+    },
+    "./queues/nats": {
+      "types": "./dist/queues/nats.d.ts",
+      "default": "./dist/queues/nats.js"
+    },
+    "./secrets/vault": {
+      "types": "./dist/secrets/vault.d.ts",
+      "default": "./dist/secrets/vault.js"
+    },
+    "./search/types": {
+      "types": "./dist/search/types.d.ts",
+      "default": "./dist/search/types.js"
+    },
+    "./search/opensearch": {
+      "types": "./dist/search/opensearch.d.ts",
+      "default": "./dist/search/opensearch.js"
+    },
+    "./search/elasticsearch": {
+      "types": "./dist/search/elasticsearch.d.ts",
+      "default": "./dist/search/elasticsearch.js"
+    },
+    "./search/algolia": {
+      "types": "./dist/search/algolia.d.ts",
+      "default": "./dist/search/algolia.js"
     }
   },
   "scripts": {

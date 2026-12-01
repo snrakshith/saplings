@@ -138,3 +138,15 @@ returned as queued, not proof of delivery. Resend accepts an optional metadata.i
 scoped by tenant; provider retention still limits deduplication. No adapter retries an ambiguous
 send. Twilio currently supports SMS only; Firebase supports a single device token. SMTP and Firebase
 accept initialized clients with host-managed timeouts. See guides/notification-expansion.md.
+
+## Event streaming, search and Vault
+
+New opt-in paths queues/kafka and queues/nats implement acknowledged QueuePublisher publishing
+with stable event IDs. The host owns connected KafkaJS or JetStream clients, topic/stream ACLs,
+consumer retries, dead letters and idempotent handlers. Publishing alone is not exactly-once.
+Search paths search/opensearch, search/elasticsearch and search/algolia provide bounded read-only
+search with explicit actor authorization, tenant-hashed indexes and field projection. Populate
+and maintain dedicated indexes via a trusted indexing pipeline; document-level RBAC must be
+handled before indexing or by a separate authorized search layer. AWS SigV4 is not implemented.
+Secrets path secrets/vault provides allowlisted KV v2 reads using a trusted HTTPS origin and token.
+See guides/stream-search-vault.md for host responsibilities and integration examples.
