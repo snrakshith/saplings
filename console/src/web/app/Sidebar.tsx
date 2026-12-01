@@ -27,7 +27,12 @@ export function Sidebar({
     <aside className="sidebar">
       <Brand />
       <nav aria-label="Developer tools" className="projects">
-        <button type="button" className="project-link" aria-current={catalogActive ? 'page' : undefined} onClick={openCatalog}>
+        <button
+          type="button"
+          className="project-link"
+          aria-current={catalogActive ? 'page' : undefined}
+          onClick={openCatalog}
+        >
           Capability catalog
         </button>
       </nav>

@@ -18,7 +18,12 @@ export function buildConsoleCatalog(root, features, scanners) {
     .filter((entry) => entry.isDirectory())
     .flatMap(({ name }) => {
       try {
-        return [{ path: 'packages/' + name + '/package.json', ...read('packages/' + name + '/package.json') }];
+        return [
+          {
+            path: 'packages/' + name + '/package.json',
+            ...read('packages/' + name + '/package.json'),
+          },
+        ];
       } catch (error) {
         if (error.code === 'ENOENT') return [];
         throw error;
@@ -40,7 +45,14 @@ export function buildConsoleCatalog(root, features, scanners) {
       details: [
         detail('Current manifest version', manifest.version),
         detail('Export paths', list(Object.keys(manifest.exports ?? { '.': manifest.main }))),
-        detail('Workspace dependencies', list(Object.keys(manifest.dependencies ?? {}).filter((name) => name.startsWith('@saplings/')))),
+        detail(
+          'Workspace dependencies',
+          list(
+            Object.keys(manifest.dependencies ?? {}).filter((name) =>
+              name.startsWith('@saplings/'),
+            ),
+          ),
+        ),
         detail('Recorded version', record?.version),
         detail('Historical acceptance', record?.acceptanceStatus),
         detail('Recorded acceptance criteria', record?.acceptance),
@@ -59,93 +71,117 @@ export function buildConsoleCatalog(root, features, scanners) {
     orphanedPackages: orphaned.map((record) => record.name),
     groups: [
       { id: 'packages', title: 'Packages', entries: packages },
-      { id: 'features', title: 'SDK capabilities', entries: features.map((feature) => {
-        const record = featureEvidence.get(feature.id);
-        return {
-          id: feature.id,
-          name: feature.name,
-          category: feature.category,
-          status: feature.status,
+      {
+        id: 'features',
+        title: 'SDK capabilities',
+        entries: features.map((feature) => {
+          const record = featureEvidence.get(feature.id);
+          return {
+            id: feature.id,
+            name: feature.name,
+            category: feature.category,
+            status: feature.status,
+            details: [
+              detail('Module', feature.module),
+              detail('Delivery', feature.delivery),
+              detail('Operations', feature.operations),
+              detail('Provider contract', feature.providerPath || 'None recorded'),
+              detail('Limitations', feature.limitations),
+              detail('Historical acceptance', record?.evidenceStatus),
+              detail('Historical acceptance criteria', record?.acceptance),
+            ],
+          };
+        }),
+      },
+      {
+        id: 'adapters',
+        title: 'Adapter Hub',
+        entries: adapters.map((adapter) => {
+          const owner = current.get(adapter.package);
+          const exported = Boolean(
+            owner && adapter.entry && Object.hasOwn(owner.exports ?? {}, adapter.entry),
+          );
+          return {
+            id: adapter.id,
+            name: adapter.id,
+            category: adapter.category,
+            status:
+              adapter.status +
+              (adapter.liveVerified === true ? ' · live verified (catalog)' : ' · live unverified'),
+            details: [
+              detail('Scope', adapter.scope),
+              detail('Package', adapter.package),
+              detail('Export path', adapter.entry),
+              detail('Declared export exists', exported ? 'Yes' : 'No'),
+              detail('Setup symbol', adapter.setup?.symbol),
+              detail('Setup kind', adapter.setup?.kind),
+              detail('Host dependencies', list(adapter.setup?.hostDependencies)),
+              detail('Required binding names (not values)', list(adapter.setup?.requiredBindings)),
+            ],
+          };
+        }),
+      },
+      {
+        id: 'scanners',
+        title: 'Security scanners',
+        entries: scanners.map((scanner) => ({
+          id: scanner.id,
+          name: scanner.name,
+          category: scanner.category,
+          status: scanner.status,
           details: [
-            detail('Module', feature.module),
-            detail('Delivery', feature.delivery),
-            detail('Operations', feature.operations),
-            detail('Provider contract', feature.providerPath || 'None recorded'),
-            detail('Limitations', feature.limitations),
-            detail('Historical acceptance', record?.evidenceStatus),
-            detail('Historical acceptance criteria', record?.acceptance),
-          ],
-        };
-      }) },
-      { id: 'adapters', title: 'Adapter Hub', entries: adapters.map((adapter) => {
-        const owner = current.get(adapter.package);
-        const exported = Boolean(owner && adapter.entry && Object.hasOwn(owner.exports ?? {}, adapter.entry));
-        return {
-          id: adapter.id,
-          name: adapter.id,
-          category: adapter.category,
-          status: adapter.status + (adapter.liveVerified === true ? ' · live verified (catalog)' : ' · live unverified'),
-          details: [
-            detail('Scope', adapter.scope),
-            detail('Package', adapter.package),
-            detail('Export path', adapter.entry),
-            detail('Declared export exists', exported ? 'Yes' : 'No'),
-            detail('Setup symbol', adapter.setup?.symbol),
-            detail('Setup kind', adapter.setup?.kind),
-            detail('Host dependencies', list(adapter.setup?.hostDependencies)),
-            detail('Required binding names (not values)', list(adapter.setup?.requiredBindings)),
-          ],
-        };
-      }) },
-      { id: 'scanners', title: 'Security scanners', entries: scanners.map((scanner) => ({
-        id: scanner.id,
-        name: scanner.name,
-        category: scanner.category,
-        status: scanner.status,
-        details: [
-          detail('Delivery', scanner.delivery),
-          detail('Execution', scanner.execution),
-          detail('Limitations', scanner.limitations),
-        ],
-      })) },
-      { id: 'scaffolds', title: 'Starter / MCP profiles', entries: scaffolds.map((profile) => ({
-        id: profile.id,
-        name: profile.id,
-        category: 'Scaffold',
-        status: 'Declared profile',
-        details: [
-          detail('Description', profile.description),
-          detail('Packages', list(profile.packages)),
-          detail('Source profiles', list(profile.sources)),
-          detail('Files', list(profile.files)),
-        ],
-      })) },
-      { id: 'readiness', title: 'Readiness evidence', entries: [
-        ...register.gates.map((gate) => ({
-          id: gate.id,
-          name: gate.id,
-          category: 'Historical release gate',
-          status: gate.officialStatus,
-          details: [
-            detail('Reason', gate.reason),
-            detail('Scope review', gate.scopeReview),
-            detail('Local evidence', gate.localEvidence),
+            detail('Delivery', scanner.delivery),
+            detail('Execution', scanner.execution),
+            detail('Limitations', scanner.limitations),
           ],
         })),
-        ...register.backlog.map((gap) => ({
-          id: gap.id,
-          name: gap.id,
-          category: 'Historical gap · ' + gap.priority,
-          status: gap.status,
+      },
+      {
+        id: 'scaffolds',
+        title: 'Starter / MCP profiles',
+        entries: scaffolds.map((profile) => ({
+          id: profile.id,
+          name: profile.id,
+          category: 'Scaffold',
+          status: 'Declared profile',
           details: [
-            detail('Owner', gap.ownerRole),
-            detail('Finding', gap.finding),
-            detail('Remediation', gap.remediation),
-            detail('Acceptance', gap.acceptance),
-            detail('Source', gap.source),
+            detail('Description', profile.description),
+            detail('Packages', list(profile.packages)),
+            detail('Source profiles', list(profile.sources)),
+            detail('Files', list(profile.files)),
           ],
         })),
-      ] },
+      },
+      {
+        id: 'readiness',
+        title: 'Readiness evidence',
+        entries: [
+          ...register.gates.map((gate) => ({
+            id: gate.id,
+            name: gate.id,
+            category: 'Historical release gate',
+            status: gate.officialStatus,
+            details: [
+              detail('Reason', gate.reason),
+              detail('Scope review', gate.scopeReview),
+              detail('Local evidence', gate.localEvidence),
+            ],
+          })),
+          ...register.backlog.map((gap) => ({
+            id: gap.id,
+            name: gap.id,
+            category: 'Historical gap · ' + gap.priority,
+            status: gap.status,
+            details: [
+              detail('Owner', gap.ownerRole),
+              detail('Finding', gap.finding),
+              detail('Remediation', gap.remediation),
+              detail('Acceptance', gap.acceptance),
+              detail('Source', gap.source),
+            ],
+          })),
+        ],
+      },
     ],
   };
 }

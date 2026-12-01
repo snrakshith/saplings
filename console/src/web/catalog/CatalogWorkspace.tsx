@@ -21,28 +21,38 @@ export function CatalogWorkspace() {
     <>
       <header className="page-heading">
         <h1>Capability catalog</h1>
-        <p className="muted">Build-time repository inventory · read-only, not a live tenant status.</p>
+        <p className="muted">
+          Build-time repository inventory · read-only, not a live tenant status.
+        </p>
       </header>
       <section className="panel">
         <h2>Repository evidence</h2>
         <p>
-          Historical release result: <strong>{catalog.historicalResult}</strong>. Recorded evidence is
-          not proof of acceptance for this build, even when package versions match.
+          Historical release result: <strong>{catalog.historicalResult}</strong>. Recorded evidence
+          is not proof of acceptance for this build, even when package versions match.
         </p>
-        <p>Historical baseline: <code>{catalog.baselineCommit}</code></p>
         <p>
-          {catalog.historicalPackageCount} historical package records.
-          {' '}{catalog.orphanedPackages.length} records have no matching current package.
+          Historical baseline: <code>{catalog.baselineCommit}</code>
+        </p>
+        <p>
+          {catalog.historicalPackageCount} historical package records.{' '}
+          {catalog.orphanedPackages.length} records have no matching current package.
         </p>
         {catalog.orphanedPackages.length > 0 && (
           <details>
             <summary>Unmatched historical packages</summary>
             <ul>
-              {catalog.orphanedPackages.map((name) => <li key={name}>{name}</li>)}
+              {catalog.orphanedPackages.map((name) => (
+                <li key={name}>{name}</li>
+              ))}
             </ul>
           </details>
         )}
-        <Button type="button" variant="outlined" onClick={() => download('saplings-capability-catalog.json', catalog)}>
+        <Button
+          type="button"
+          variant="outlined"
+          onClick={() => download('saplings-capability-catalog.json', catalog)}
+        >
           Download catalog
         </Button>
       </section>
@@ -66,20 +76,27 @@ export function CatalogWorkspace() {
         <h2>{group.title}</h2>
         <label className="field">
           Search catalog
-          <input value={query} onChange={(event) => {
-            setQuery(event.target.value);
-            setPage(0);
-          }} />
+          <input
+            value={query}
+            onChange={(event) => {
+              setQuery(event.target.value);
+              setPage(0);
+            }}
+          />
         </label>
         <p role="status">{matches.length} matching entries</p>
         {matches.length === 0 && <p>No matching capabilities.</p>}
         {matches.slice(page * pageSize, (page + 1) * pageSize).map((entry) => (
           <details key={entry.id} className="panel">
-            <summary><strong>{entry.name}</strong> · {entry.category} · {entry.status}</summary>
+            <summary>
+              <strong>{entry.name}</strong> · {entry.category} · {entry.status}
+            </summary>
             <dl>
               {entry.details.map(({ label, value }) => (
                 <div key={label}>
-                  <dt><strong>{label}</strong></dt>
+                  <dt>
+                    <strong>{label}</strong>
+                  </dt>
                   <dd style={{ overflowWrap: 'anywhere', margin: '0 0 0.5rem' }}>{value}</dd>
                 </div>
               ))}
@@ -88,11 +105,21 @@ export function CatalogWorkspace() {
         ))}
         {pages > 1 && (
           <div>
-            <Button type="button" variant="outlined" disabled={page === 0} onClick={() => setPage((value) => value - 1)}>
+            <Button
+              type="button"
+              variant="outlined"
+              disabled={page === 0}
+              onClick={() => setPage((value) => value - 1)}
+            >
               Previous page
-            </Button>
-            {' '}Page {page + 1} of {pages}{' '}
-            <Button type="button" variant="outlined" disabled={page + 1 >= pages} onClick={() => setPage((value) => value + 1)}>
+            </Button>{' '}
+            Page {page + 1} of {pages}{' '}
+            <Button
+              type="button"
+              variant="outlined"
+              disabled={page + 1 >= pages}
+              onClick={() => setPage((value) => value + 1)}
+            >
               Next page
             </Button>
           </div>

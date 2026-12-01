@@ -21,33 +21,66 @@ test('console inventory reflects canonical catalogs and current manifests', () =
         throw error;
       }
     });
-  assert.deepEqual(entries('packages').map((entry) => entry.id).sort(), manifests.sort());
-  assert.deepEqual(entries('features').map((entry) => entry.id), saasFeatures.map((entry) => entry.id));
-  assert.deepEqual(entries('scanners').map((entry) => entry.id), securityScanners.map((entry) => entry.id));
-  assert.deepEqual(entries('adapters').map((entry) => entry.id), json('packages/adapters/expansion-catalog.json').map((entry) => entry.id));
-  assert.deepEqual(entries('scaffolds').map((entry) => entry.id), json('starter/scaffolds/manifest.json').profiles.map((entry) => entry.id));
+  assert.deepEqual(
+    entries('packages')
+      .map((entry) => entry.id)
+      .sort(),
+    manifests.sort(),
+  );
+  assert.deepEqual(
+    entries('features').map((entry) => entry.id),
+    saasFeatures.map((entry) => entry.id),
+  );
+  assert.deepEqual(
+    entries('scanners').map((entry) => entry.id),
+    securityScanners.map((entry) => entry.id),
+  );
+  assert.deepEqual(
+    entries('adapters').map((entry) => entry.id),
+    json('packages/adapters/expansion-catalog.json').map((entry) => entry.id),
+  );
+  assert.deepEqual(
+    entries('scaffolds').map((entry) => entry.id),
+    json('starter/scaffolds/manifest.json').profiles.map((entry) => entry.id),
+  );
 });
 
 test('historical evidence never implies current acceptance and missing records are explicit', () => {
   assert.equal(packageEvidence({ version: '2' }, undefined), 'No historical record');
   assert.equal(packageEvidence({ version: '2' }, { version: '1' }), 'Historical version mismatch');
-  assert.equal(packageEvidence({ version: '2' }, { version: '2', acceptanceStatus: 'passed' }), 'Historical version match; current acceptance unverified');
+  assert.equal(
+    packageEvidence({ version: '2' }, { version: '2', acceptanceStatus: 'passed' }),
+    'Historical version match; current acceptance unverified',
+  );
   const register = json('docs/readiness/core-register.json');
   assert.equal(snapshot.historicalResult, register.result);
   assert.equal(snapshot.baselineCommit, register.baselineCommit);
   assert.equal(entries('readiness').length, register.gates.length + register.backlog.length);
   const names = new Set(entries('packages').map((entry) => entry.id));
-  assert.deepEqual(snapshot.orphanedPackages, register.packages.filter((record) => !names.has(record.name)).map((record) => record.name));
+  assert.deepEqual(
+    snapshot.orphanedPackages,
+    register.packages.filter((record) => !names.has(record.name)).map((record) => record.name),
+  );
 });
 
 test('adapter setup metadata preserves live verification and validates declared exports', () => {
   const source = json('packages/adapters/expansion-catalog.json');
   for (const adapter of source) {
     const entry = entries('adapters').find((item) => item.id === adapter.id);
-    assert.ok(entry.status.endsWith(adapter.liveVerified === true ? 'live verified (catalog)' : 'live unverified'));
+    assert.ok(
+      entry.status.endsWith(
+        adapter.liveVerified === true ? 'live verified (catalog)' : 'live unverified',
+      ),
+    );
     if (adapter.status === 'implemented') {
-      assert.equal(entry.details.find((item) => item.label === 'Declared export exists').value, 'Yes');
+      assert.equal(
+        entry.details.find((item) => item.label === 'Declared export exists').value,
+        'Yes',
+      );
     }
-    assert.equal(entry.details.find((item) => item.label === 'Required binding names (not values)').value, adapter.setup?.requiredBindings?.join(', ') || 'None recorded');
+    assert.equal(
+      entry.details.find((item) => item.label === 'Required binding names (not values)').value,
+      adapter.setup?.requiredBindings?.join(', ') || 'None recorded',
+    );
   }
 });

@@ -15,7 +15,10 @@ export default defineConfig({
       },
       load(id) {
         if (id === '\0virtual:saplings-console-catalog') {
-          return 'export default ' + JSON.stringify(buildConsoleCatalog(root, saasFeatures, securityScanners));
+          return (
+            'export default ' +
+            JSON.stringify(buildConsoleCatalog(root, saasFeatures, securityScanners))
+          );
         }
       },
     },
