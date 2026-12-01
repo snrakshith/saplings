@@ -48,7 +48,11 @@ export function serviceRoutes(targets: ServiceTarget[] = []) {
   const base = '/projects/:projectId/tenants/:tenantId/services';
   router.get(base + '/targets', (req, res) => {
     const { projectId, tenantId } = req.params;
-    res.json({ environments: [...(origins.get(targetKey(projectId, tenantId))?.keys() ?? [])].sort() });
+    if (typeof projectId !== 'string' || typeof tenantId !== 'string')
+      throw new InputError('Invalid service scope.', 400);
+    res.json({
+      environments: [...(origins.get(targetKey(projectId, tenantId))?.keys() ?? [])].sort(),
+    });
   });
   async function forward(req: Request, res: Response, route: string) {
     const { projectId, tenantId } = req.params;

@@ -28,6 +28,9 @@ declare module 'virtual:saplings-console-catalog' {
 }
 
 declare module 'virtual:saplings-console-scaffolds' {
-  const plans: { id: string; plan: { files: { path: string; content: string }[]; commands: string[]; notes: string[] } }[];
+  const plans: {
+    id: string;
+    plan: { files: { path: string; content: string }[]; commands: string[]; notes: string[] };
+  }[];
   export default plans;
 }

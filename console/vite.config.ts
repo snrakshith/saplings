@@ -14,7 +14,11 @@ export default defineConfig({
     {
       name: 'saplings-console-catalog',
       resolveId(id) {
-        if (id === 'virtual:saplings-console-catalog' || id === 'virtual:saplings-console-scaffolds') return '\0' + id;
+        if (
+          id === 'virtual:saplings-console-catalog' ||
+          id === 'virtual:saplings-console-scaffolds'
+        )
+          return '\0' + id;
       },
       async load(id) {
         if (id === '\0virtual:saplings-console-scaffolds') {
@@ -22,8 +26,13 @@ export default defineConfig({
           const tools = scaffoldingTools(catalog);
           const list = tools.find((tool) => tool.name === 'list_scaffolds')!;
           const create = tools.find((tool) => tool.name === 'create_application')!;
-          const profiles = await list.run({}) as { id: string }[];
-          const plans = await Promise.all(profiles.map(async ({ id }) => ({ id, plan: await create.run({ profile: id, name: 'saplings-console-preview' }) })));
+          const profiles = (await list.run({})) as { id: string }[];
+          const plans = await Promise.all(
+            profiles.map(async ({ id }) => ({
+              id,
+              plan: await create.run({ profile: id, name: 'saplings-console-preview' }),
+            })),
+          );
           return 'export default ' + JSON.stringify(plans);
         }
         if (id === '\0virtual:saplings-console-catalog') {

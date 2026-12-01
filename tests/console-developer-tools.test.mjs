@@ -15,7 +15,10 @@ test('console snapshot works with the canonical MCP application tools', async ()
   const list = tools.find((tool) => tool.name === 'list_scaffolds');
   const create = tools.find((tool) => tool.name === 'create_application');
   const profiles = await list.run({});
-  assert.deepEqual(profiles.map((profile) => profile.id), snapshot.scaffolds.map((profile) => profile.id));
+  assert.deepEqual(
+    profiles.map((profile) => profile.id),
+    snapshot.scaffolds.map((profile) => profile.id),
+  );
   for (const { id } of profiles) {
     const plan = await create.run({ profile: id, name: 'saplings-console-preview' });
     assert.ok(plan.files.length > 1);
@@ -34,7 +37,9 @@ test('adapter plans cover the declared setup contract and reject raw values and 
     assert.throws(() => adapterPlan(setup, 'unknown', bindings));
     assert.throws(() => adapterPlan(setup, 'staging', { ...bindings, unexpected: 'host:example' }));
     if (setup.requiredBindings.length) {
-      assert.throws(() => adapterPlan(setup, 'staging', { ...bindings, [setup.requiredBindings[0]]: 'raw-value' }));
+      assert.throws(() =>
+        adapterPlan(setup, 'staging', { ...bindings, [setup.requiredBindings[0]]: 'raw-value' }),
+      );
       assert.throws(() => adapterPlan(setup, 'staging', {}));
     }
   }

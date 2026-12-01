@@ -42,8 +42,18 @@ beforeAll(async () => {
     token: consoleToken,
     serviceTargets: [
       { origin, projectId: starterScope.projectId, tenantId: starterScope.tenantId },
-      { origin, projectId: starterScope.projectId, tenantId: starterScope.tenantId, environment: 'development' },
-      { origin, projectId: starterScope.projectId, tenantId: starterScope.tenantId, environment: 'production' },
+      {
+        origin,
+        projectId: starterScope.projectId,
+        tenantId: starterScope.tenantId,
+        environment: 'development',
+      },
+      {
+        origin,
+        projectId: starterScope.projectId,
+        tenantId: starterScope.tenantId,
+        environment: 'production',
+      },
     ],
   }).listen(0, '127.0.0.1');
   await once(proxy, 'listening');
@@ -143,11 +153,14 @@ test('legal hold uses SDK revision and independent release', async () => {
 
 test('explicit environment target selection is allowlisted and verified by the application', async () => {
   const headers = { authorization: 'Bearer ' + consoleToken, 'x-saplings-operator': author };
-  const targets = await fetch(proxyOrigin + proxyPath.replace(/operations\/$/, 'targets'), { headers });
-  assert.deepEqual((await targets.json()).environments, ['default', 'development', 'production']);
-  const get = (environment) => fetch(proxyOrigin + proxyPath + 'health', {
-    headers: { ...headers, 'x-saplings-environment': environment },
+  const targets = await fetch(proxyOrigin + proxyPath.replace(/operations\/$/, 'targets'), {
+    headers,
   });
+  assert.deepEqual((await targets.json()).environments, ['default', 'development', 'production']);
+  const get = (environment) =>
+    fetch(proxyOrigin + proxyPath + 'health', {
+      headers: { ...headers, 'x-saplings-environment': environment },
+    });
   assert.equal((await get('development')).status, 200);
   assert.equal((await get('production')).status, 403);
   assert.equal((await get('unknown')).status, 404);

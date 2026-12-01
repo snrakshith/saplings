@@ -29,13 +29,23 @@ export function ServiceWorkspace({
         setTargets(environments);
         setEnvironment(environments.length === 1 ? environments[0] : '');
       },
-      (error) => { if (active) setTargetError(message(error)); },
+      (error) => {
+        if (active) setTargetError(message(error));
+      },
     );
-    return () => { active = false; };
+    return () => {
+      active = false;
+    };
   }, [api, path]);
   const request = useCallback(
     <T,>(endpoint: string, body?: unknown) =>
-      api<T>(path + '/services' + endpoint, body === undefined ? 'GET' : 'POST', body, operator, environment),
+      api<T>(
+        path + '/services' + endpoint,
+        body === undefined ? 'GET' : 'POST',
+        body,
+        operator,
+        environment,
+      ),
     [api, path, operator, environment],
   );
   return (
@@ -52,13 +62,21 @@ export function ServiceWorkspace({
       >
         <label className="field">
           Target environment
-          <select required value={environment} onChange={(event) => {
-            setEnvironment(event.target.value);
-            setOperator('');
-            setInput('');
-          }}>
+          <select
+            required
+            value={environment}
+            onChange={(event) => {
+              setEnvironment(event.target.value);
+              setOperator('');
+              setInput('');
+            }}
+          >
             <option value="">Choose an environment</option>
-            {targets.map((target) => <option key={target} value={target}>{target === 'default' ? 'Configured default target' : target}</option>)}
+            {targets.map((target) => (
+              <option key={target} value={target}>
+                {target === 'default' ? 'Configured default target' : target}
+              </option>
+            ))}
           </select>
         </label>
         <FormError error={targetError} />
@@ -73,7 +91,9 @@ export function ServiceWorkspace({
             autoComplete="off"
           />
         </label>
-        <Button type="submit" disabled={!environment}>{operator ? 'Switch operator' : 'Connect service'}</Button>
+        <Button type="submit" disabled={!environment}>
+          {operator ? 'Switch operator' : 'Connect service'}
+        </Button>
       </form>
       {operator &&
         (section === 'Remote Config' ? (

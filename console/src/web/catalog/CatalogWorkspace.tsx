@@ -104,7 +104,10 @@ export function CatalogWorkspace() {
                 </div>
               ))}
             </dl>
-            {group.id === 'adapters' && catalog.adapterSetups.filter((setup) => setup.id === entry.id).map((setup) => <AdapterSetup key={setup.id} setup={setup} />)}
+            {group.id === 'adapters' &&
+              catalog.adapterSetups
+                .filter((setup) => setup.id === entry.id)
+                .map((setup) => <AdapterSetup key={setup.id} setup={setup} />)}
           </details>
         ))}
         {pages > 1 && (
