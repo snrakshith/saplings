@@ -8,7 +8,12 @@ export function schemaFor(definition: Schema) {
   for (const [name, value] of Object.entries(object(definition.properties))) {
     const field = object(value);
     const rule =
-      field.type === 'integer'
+      field.type === 'array'
+        ? z
+            .array(z.enum(object(field.items).enum as [string, ...string[]]))
+            .max(Number(field.maxItems))
+            .refine((items) => !field.uniqueItems || new Set(items).size === items.length)
+        : field.type === 'integer'
         ? z.number().int().min(Number(field.minimum)).max(Number(field.maximum))
         : Array.isArray(field.enum)
           ? z.enum(field.enum as [string, ...string[]])

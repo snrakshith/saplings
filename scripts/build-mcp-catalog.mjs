@@ -87,7 +87,11 @@ const groups = {
     'infra/helm/sapling-quality/templates/runner.yaml',
   ],
   kubernetes: ['deploy/kubernetes/api.example.yaml'],
-  quality: ['starter/examples/configs/fullstack-quality-profile.ts'],
+  quality: [
+    'starter/examples/configs/fullstack-quality-profile.ts',
+    'starter/examples/configs/openapi.yaml',
+    'infra/kubernetes/chaos-pod.yaml',
+  ],
   observability: [
     'starter/examples/observability/README.md',
     'starter/examples/observability/compose.yaml',

@@ -472,6 +472,38 @@ test('canonical scaffold profiles share one discoverable generation contract', a
   await expectToolError(client, 'create_application', { name: 'canonical-app', profile: '../' });
 });
 
+test('scaffolds compose canonical reference bundles without duplicate assets', async () => {
+  const client = await connect();
+  const root = fileURLToPath(new URL('../../../', import.meta.url));
+  const args = { name: 'composed-app', profile: 'node' };
+  const references = ['quality', 'observability', 'platform'];
+  const first = await invoke(client, 1, 'create_application', { ...args, references });
+  assert.notEqual(first.isError, true);
+  const plan = JSON.parse(first.content[0].text);
+  const second = await invoke(client, 2, 'create_application', {
+    ...args,
+    references: [...references].reverse(),
+  });
+  assert.deepEqual(JSON.parse(second.content[0].text), plan);
+  const paths = plan.files.map((file) => file.path);
+  assert.equal(new Set(paths).size, paths.length);
+  for (const path of [
+    'starter/examples/configs/openapi.yaml',
+    'starter/examples/observability/compose.yaml',
+    'starter/examples/platform/RealmConfig-full.json',
+  ]) {
+    assert.equal(
+      plan.files.find((file) => file.path === path).content,
+      readFileSync(join(root, path), 'utf8'),
+    );
+  }
+  await expectToolError(client, 'create_application', { ...args, references: ['../'] });
+  await expectToolError(client, 'create_application', {
+    ...args,
+    references: ['quality', 'quality'],
+  });
+});
+
 test('materialized React profiles typecheck and build against the actual workspace packages', async () => {
   const root = fileURLToPath(new URL('../../../', import.meta.url));
   const directory = realpathSync(mkdtempSync(join(tmpdir(), 'saplings-mcp-web-')));

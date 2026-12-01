@@ -15,3 +15,5 @@ The MCP build embeds an explicit allowlist of reference files; it does not disco
 Do not add another implementation of a package, a duplicate Starter app, or a separate observability stack here. Keep runtime logic in its owning package and use these references to demonstrate consumption. Local examples are not production certification.
 
 The root `examples` symlink is a temporary compatibility alias for existing checkout commands. All new references and generated configuration paths must use `starter/examples/`. No independent source is maintained at the old path. On platforms without symlink support, use the canonical paths directly.
+
+Use the optional `references` array on MCP `create_application` to compose these assets into a starter preview instead of manually copying them. The `quality` bundle includes its OpenAPI input and chaos manifest; `platform` combines Kingsman and Harbor; `observability` contains the single local telemetry stack. The AWS, Kubernetes and Helm bundles consume their owning infrastructure references. Application profiles remain independently runnable without those optional previews.

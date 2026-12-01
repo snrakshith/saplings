@@ -9,3 +9,13 @@ The durable Starter at `starter/backend` and `starter/frontend` is the integrati
 All profiles are development references. Configure trusted authentication, authorization, durable storage, secrets, infrastructure and provider release evidence for real deployments.
 
 The project-management profile includes a host-wired Kingsman authorization adapter and PostgreSQL/Drizzle runtime factory. These reuse the existing packages, do not auto-provision a database or identity service, and require explicit tenant membership and provider callbacks. The local fixture stays separate and refuses production startup.
+
+## Compose reference capabilities
+
+`list_scaffolds` reports the reference bundles available in the current package snapshot. Pass `references` to `create_application`, for example:
+
+```json
+{"name":"project-workspace","profile":"project-management","references":["observability","quality","platform","aws"]}
+```
+
+The supported bundles are `observability`, `quality`, `platform`, `aws`, `kubernetes`, and `helm`. The generator appends the exact canonical reference files in deterministic order, rejects collisions and duplicate or unknown selections, and does not run commands. Reference bundles do not activate runtime providers, install their dependencies or certify a generated app. The full-stack quality example targets the runnable Starter fixtures, so replace routes, workload, bundle location and auth policy for the generated application. The AWS root and Kubernetes/Helm references need separate environment-specific review.

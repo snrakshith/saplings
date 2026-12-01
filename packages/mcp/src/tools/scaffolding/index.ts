@@ -3,16 +3,23 @@ import { createGenerators } from '../../generators/index.js';
 import { enumeration, identifier, schema, string, text } from '../../validation/index.js';
 import { projectManagementPlan } from '../../generators/project-management.js';
 import { availableScaffolds } from '../../generators/scaffolds.js';
+import {
+  availableReferenceBundles,
+  referenceBundleIds,
+  withReferenceBundles,
+} from '../../generators/reference-bundles.js';
 import type { ToolDefinition } from '../../types.js';
 
 export function scaffoldingTools(catalog: Catalog): ToolDefinition[] {
   const generators = createGenerators(catalog);
-  const create = (name: string, profile: string) => {
+  const create = (name: string, profile: string, references?: unknown) => {
     if (!availableScaffolds(catalog).some((entry) => entry.id === profile))
       throw new Error('Scaffold unavailable');
-    return profile === 'project-management'
-      ? projectManagementPlan(catalog, name)
-      : generators.application(name, profile);
+    const plan =
+      profile === 'project-management'
+        ? projectManagementPlan(catalog, name)
+        : generators.application(name, profile);
+    return withReferenceBundles(catalog, plan, references);
   };
   return [
     {
@@ -20,16 +27,30 @@ export function scaffoldingTools(catalog: Catalog): ToolDefinition[] {
       description:
         'Discover available starter profiles and their exact-version package requirements.',
       inputSchema: schema(),
-      run: () => availableScaffolds(catalog),
+      run: () =>
+        availableScaffolds(catalog).map((profile) => ({
+          ...profile,
+          references: availableReferenceBundles(catalog),
+        })),
     },
     {
       name: 'create_application',
-      description: 'Preview a canonical React, Node or project management starter. No writes.',
+      description:
+        'Preview a canonical React, Node or project management starter with optional reference bundles. No writes.',
       inputSchema: schema(
-        { name: text(64), profile: enumeration('react', 'node', 'project-management') },
+        {
+          name: text(64),
+          profile: enumeration('react', 'node', 'project-management'),
+          references: {
+            type: 'array',
+            items: enumeration(...referenceBundleIds),
+            maxItems: referenceBundleIds.length,
+            uniqueItems: true,
+          },
+        },
         ['name', 'profile'],
       ),
-      run: (args) => create(identifier(args), string(args, 'profile')),
+      run: (args) => create(identifier(args), string(args, 'profile'), args.references),
     },
     {
       name: 'scaffold_project_management',

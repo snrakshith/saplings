@@ -50,6 +50,16 @@ export function validateArguments(value: unknown, definition: Schema): Arguments
         (Array.isArray(property.enum) && !property.enum.includes(value))
       )
         throw new Error('Invalid argument: ' + name);
+    } else if (property.type === 'array') {
+      const items = object(property.items);
+      if (
+        !Array.isArray(value) ||
+        value.length > Number(property.maxItems) ||
+        (property.uniqueItems && new Set(value).size !== value.length) ||
+        !Array.isArray(items.enum) ||
+        value.some((item) => typeof item !== 'string' || !(items.enum as string[]).includes(item))
+      )
+        throw new Error('Invalid argument: ' + name);
     } else if (property.type === 'integer') {
       if (
         typeof value !== 'number' ||
