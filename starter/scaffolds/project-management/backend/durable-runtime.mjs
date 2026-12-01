@@ -1,7 +1,12 @@
 import pg from 'pg';
 import { drizzle } from 'drizzle-orm/node-postgres';
 import { DrizzleStore } from '@saplings/adapters/database/drizzle';
-import { createSapling, defineSaplingConfig, StoreRateState } from '@saplings/sdk';
+import {
+  createSapling,
+  defineSaplingConfig,
+  StoreRateState,
+  compactTransactionalHttpResponses,
+} from '@saplings/sdk';
 import { createProjectAuthorizer } from './authorization.mjs';
 import { createProjectApi, projectRoute } from './project-api.mjs';
 import { createHttpInstrumentation, createObservability } from '@saplings/observability';
@@ -22,12 +27,17 @@ export async function openDurableProjectRuntime({
   browser,
   externalDelivery,
   recurringBilling,
+  responseRetentionDays,
   telemetry = createObservability({ serviceName: 'project-api' }),
 }) {
   if (
     typeof databaseUrl !== 'string' ||
     !databaseUrl ||
     typeof planForTenant !== 'function' ||
+    (responseRetentionDays !== undefined &&
+      (!Number.isInteger(responseRetentionDays) ||
+        responseRetentionDays < 1 ||
+        responseRetentionDays > 3650)) ||
     (externalDelivery !== undefined && (typeof externalDelivery !== 'function' || notifications)) ||
     ((notifications !== undefined || inboxForActor !== undefined) &&
       (typeof inboxForActor !== 'function' || typeof notifications?.send !== 'function'))
@@ -112,7 +122,17 @@ export async function openDurableProjectRuntime({
       async cleanupBrowserState(cursors = {}) {
         const browser = await cleanupBrowserState(store, authorization.tenantId, cursors.browser);
         const rate = await rateState.pruneExpired(cursors.rate);
-        return { browser, rate };
+        const responses =
+          responseRetentionDays === undefined
+            ? undefined
+            : await compactTransactionalHttpResponses(
+                store,
+                authorization.tenantId,
+                'projects:create',
+                responseRetentionDays,
+                cursors.responses,
+              );
+        return { browser, rate, responses };
       },
       async billingTick(cursors = {}, signal) {
         if (!billing) throw new Error('Recurring billing is disabled');

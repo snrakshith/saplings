@@ -73,11 +73,14 @@ export async function transactionalHttpOperation(
     const previous = await tx.get<{
       id: string;
       fingerprint: string;
-      result: TransactionalHttpResponse;
+      result?: TransactionalHttpResponse;
+      compacted?: boolean;
     }>(ctx.tenantId, 'transactional-http', id);
     if (previous) {
       if (previous.fingerprint !== fingerprint)
         return fail('Operation key conflict', 'CONFLICT', 409);
+      if (previous.compacted || !previous.result)
+        return fail('Operation response expired; do not retry with a new key', 'CONFLICT', 409);
       return { ...previous.result, replayed: true };
     }
     const result = await execute(tx);
@@ -87,11 +90,57 @@ export async function transactionalHttpOperation(
     await tx.put(ctx.tenantId, 'transactional-http', {
       id,
       fingerprint,
+      operation,
       result: saved,
       createdAt: new Date().toISOString(),
     });
     return { ...saved, replayed: false };
   });
+}
+/** Retire response payloads, never key fingerprints. A late retry must not repeat a mutation. */
+export async function compactTransactionalHttpResponses(
+  store: Store,
+  tenantId: string,
+  operation: string,
+  retentionDays: number,
+  after?: string,
+) {
+  text(tenantId, 'tenant', 200);
+  text(operation, 'operation', 200);
+  integer(retentionDays, 'retentionDays', 1, 3650);
+  if (!store.page) return fail('Paged store required', 'INVALID_STORE', 503);
+  const cutoff = Date.now() - retentionDays * 86400000;
+  type Receipt = {
+    id: string;
+    fingerprint: string;
+    operation?: string;
+    createdAt: string;
+    result?: TransactionalHttpResponse;
+    compacted?: boolean;
+  };
+  const eligible = (row: Receipt) =>
+    row.operation === operation &&
+    !row.compacted &&
+    Boolean(row.result) &&
+    Number.isFinite(Date.parse(row.createdAt)) &&
+    Date.parse(row.createdAt) <= cutoff;
+  const batch = await store.page<Receipt>(tenantId, 'transactional-http', 100, after);
+  await atomic(store, tenantId, async (tx) => {
+    if ((await tx.get<{ active: boolean }>(tenantId, 'legal-holds', 'current'))?.active) return;
+    for (const candidate of batch.items) {
+      if (!eligible(candidate)) continue;
+      const row = await tx.get<Receipt>(tenantId, 'transactional-http', candidate.id);
+      if (!row || !eligible(row)) continue;
+      await tx.put(tenantId, 'transactional-http', {
+        id: row.id,
+        fingerprint: row.fingerprint,
+        operation,
+        createdAt: row.createdAt,
+        compacted: true,
+      });
+    }
+  });
+  return batch.next;
 }
 const identifier = (s: string) =>
   typeof s === 'string' && /^[A-Za-z0-9_.:-]{1,128}$/.test(s) && !s.startsWith('__sapling_');
