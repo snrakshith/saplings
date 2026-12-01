@@ -42,7 +42,11 @@ try {
   const backend = join(target, 'backend');
   const frontend = join(target, 'frontend');
   linkPackages(backend, ['sdk']);
-  linkPackages(frontend, ['forms', 'data-grid', 'charts', 'client'], ['react', 'react-dom', 'vite']);
+  linkPackages(
+    frontend,
+    ['forms', 'data-grid', 'charts', 'client'],
+    ['react', 'react-dom', 'vite'],
+  );
 
   const variables = {
     NODE_ENV: 'development',
@@ -63,7 +67,12 @@ try {
   const apiOrigin = 'http://127.0.0.1:' + api.address().port;
   web = await createViteServer({
     root: frontend,
-    server: { host: '127.0.0.1', port: 0, proxy: { '/api': apiOrigin } },
+    server: {
+      host: '127.0.0.1',
+      port: 0,
+      proxy: { '/api': apiOrigin },
+      fs: { allow: [frontend, root] },
+    },
     logLevel: 'error',
   });
   await web.listen();
@@ -111,7 +120,9 @@ try {
   assert.equal(await page.getByRole('heading', { name: 'Audit log' }).count(), 0);
   assert.equal(await page.getByText('Project workspace notification', { exact: true }).count(), 0);
   assert.deepEqual(errors, []);
-  console.log('Verified MCP-generated application in Chromium: projects, audit, trial, notifications and tenant isolation.');
+  console.log(
+    'Verified MCP-generated application in Chromium: projects, audit, trial, notifications and tenant isolation.',
+  );
 } finally {
   await browser?.close();
   await web?.close();
