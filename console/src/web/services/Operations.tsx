@@ -136,7 +136,9 @@ export function Operations({ request }: { request: Request }) {
                       {snapshot.columns.map((column) => (
                         <th key={column}>{column}</th>
                       ))}
-                      {(section === 'jobs' || section === 'inbox' || section === 'approvals') && <th>Actions</th>}
+                      {(section === 'jobs' || section === 'inbox' || section === 'approvals') && (
+                        <th>Actions</th>
+                      )}
                     </tr>
                   </thead>
                   <tbody>
@@ -164,7 +166,9 @@ export function Operations({ request }: { request: Request }) {
                                   type="button"
                                   disabled={busy}
                                   onClick={() => {
-                                    if (window.confirm('Approve this reviewed application resource?'))
+                                    if (
+                                      window.confirm('Approve this reviewed application resource?')
+                                    )
                                       void mutate({ id: row.id, decision: 'approved' });
                                   }}
                                 >
@@ -174,7 +178,9 @@ export function Operations({ request }: { request: Request }) {
                                   type="button"
                                   disabled={busy}
                                   onClick={() => {
-                                    if (window.confirm('Reject this reviewed application resource?'))
+                                    if (
+                                      window.confirm('Reject this reviewed application resource?')
+                                    )
                                       void mutate({ id: row.id, decision: 'rejected' });
                                   }}
                                 >
@@ -235,8 +241,8 @@ export function Operations({ request }: { request: Request }) {
           )}
           {section === 'approvals' && (
             <p>
-              Review the resource in its application before deciding. Decisions require a
-              designated approver distinct from the requester.
+              Review the resource in its application before deciding. Decisions require a designated
+              approver distinct from the requester.
             </p>
           )}
           {section === 'retention-evidence' && (

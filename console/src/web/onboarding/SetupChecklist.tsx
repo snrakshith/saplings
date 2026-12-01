@@ -33,13 +33,20 @@ export function SetupChecklist({
               type="button"
               variant="outlined"
               onClick={() =>
-                download(projectId + '-' + tenantId + (environment ? '-' + environment : '') + '.setup.json', {
-                  version: 1,
-                  project: projectId,
-                  tenant: tenantId,
-                  ...(environment && { environment }),
-                  setup: drafts,
-                })
+                download(
+                  projectId +
+                    '-' +
+                    tenantId +
+                    (environment ? '-' + environment : '') +
+                    '.setup.json',
+                  {
+                    version: 1,
+                    project: projectId,
+                    tenant: tenantId,
+                    ...(environment && { environment }),
+                    setup: drafts,
+                  },
+                )
               }
             >
               Download setup drafts

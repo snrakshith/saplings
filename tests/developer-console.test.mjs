@@ -419,10 +419,7 @@ test('environment SDK drafts are isolated, revisioned, and survive restart', asy
   assert.equal((await save(base + 'staging/setup', 1, { ...values, rollout: -1 })).status, 400);
   assert.deepEqual(await (await request(tenantPath + '/setup')).json(), {});
   assert.deepEqual(await (await request(base + 'development/setup')).json(), {});
-  assert.equal(
-    (await request(stage.replace('/north/', '/missing/'))).status,
-    404,
-  );
+  assert.equal((await request(stage.replace('/north/', '/missing/'))).status, 404);
   await stop();
   await start();
   assert.deepEqual((await (await request(stage)).json()).flags, { revision: 1, values });
