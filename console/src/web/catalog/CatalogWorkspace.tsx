@@ -78,7 +78,9 @@ export function CatalogWorkspace() {
       </nav>
       {group.id === 'scaffolds' && <ScaffoldPreview />}
       {group.id === 'readiness' && <QualityEvidence />}
-      {group.id === 'packages' && query.toLowerCase().includes('validation') && <ValidationPlayground />}
+      {group.id === 'packages' && query.toLowerCase().includes('validation') && (
+        <ValidationPlayground />
+      )}
       <section className="panel">
         <h2>{group.title}</h2>
         <label className="field">
