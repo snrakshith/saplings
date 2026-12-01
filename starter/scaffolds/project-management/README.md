@@ -122,3 +122,26 @@ Generate and review package-lock.json in both backend and frontend after the exa
 versions are published or provided from your private registry. Build the API from backend/
 and the edge using deploy/edge.Dockerfile from the application root. Pin approved image digests
 and scan both containers. Supply the host module and certificates at runtime, not in image layers.
+
+## Kubernetes and AWS deployment reference
+
+The generated deploy/kubernetes.yaml defines separate API, worker and TLS edge deployments,
+internal ClusterIP services, private API/worker ingress policies, readiness/liveness probes,
+resource limits, non-root containers and disruption budgets. Review and render into a dedicated
+namespace. Replace example.invalid images with reviewed ECR image digests. Create the runtime
+Secret through your approved secrets delivery process, the project-host ConfigMap from reviewed
+non-secret module source, and the project-edge-tls Secret with a trusted certificate. ConfigMap
+changes require a controlled rollout. Do not put credentials in the host source. Use a distinct
+least-privilege database runtime role and a separately approved migration job. Enable EKS network
+policy enforcement; the reference restricts ingress only, so add destination-specific egress
+policy or security groups for RDS, identity, telemetry and approved providers. The services do
+not create a public load balancer. Attach an approved AWS ingress/NLB, DNS and WAF or equivalent
+edge controls; review client-IP preservation and TLS termination. For multi-AZ deployments add
+zone spread/affinity according to actual capacity. Run server-side dry-run and rollout tests.
+The optional AWS reference supplies VPC/EKS/RDS/Valkey foundations; no infrastructure is applied.
+
+Import deploy/grafana-dashboard.json and deploy/observability-rules.yaml into the existing
+collector/Prometheus/Grafana reference stack. The expressions assume standard OTLP-to-Prometheus
+metric and label translation; verify names/units in the actual collector, configure routing and
+thresholds, and exercise alerts before promotion. Restrict dashboard/collector access. The API
+and worker never include tenant IDs, secrets, tokens or request bodies in metric dimensions.

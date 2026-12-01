@@ -65,6 +65,7 @@ const server = createProjectApi({
   instrument: createHttpInstrumentation({
     telemetry: createObservability({ serviceName: 'project-api' }),
     route: projectRoute,
+    metricPrefix: 'project.http',
     excludeRoutes: ['/health', '/ready'],
   }),
 });

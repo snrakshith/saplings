@@ -94,6 +94,7 @@ export async function openDurableProjectRuntime({
       instrument: createHttpInstrumentation({
         telemetry,
         route: projectRoute,
+        metricPrefix: 'project.http',
         excludeRoutes: ['/health', '/ready'],
       }),
     });

@@ -52,6 +52,9 @@
         "frontend/vite.config.ts",
         "deploy/nginx.conf",
         "deploy/edge.Dockerfile",
+        "deploy/kubernetes.yaml",
+        "deploy/observability-rules.yaml",
+        "deploy/grafana-dashboard.json",
         "README.md"
       ]
     }
