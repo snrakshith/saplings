@@ -103,6 +103,7 @@ export class RazorpayWebhookAdapter implements FeatureAdapter {
             ...req,
             status: state,
             result: { id: refundId, status: state },
+            reconciled: true,
           });
         await tx.put(tenant, 'verified-payments', {
           ...payment,

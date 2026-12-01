@@ -1,5 +1,5 @@
 import { boundedResponseText } from '../http/http.js';
-import { atomic, fail, hash, integer, text } from '../runtime/primitives.js';
+import { atomic, fail, hash, integer, text, requireActiveTenant } from '../runtime/primitives.js';
 import type { Row } from '../runtime/primitives.js';
 import { randomUUID, createHmac, timingSafeEqual } from 'node:crypto';
 import type {
@@ -69,7 +69,7 @@ export class NotificationService {
     },
   ) {
     if (!this.provider) throw new SaplingError('NOT_CONFIGURED', 'Notification provider required');
-    const result = await this.provider.send({ tenantId: ctx.tenantId, ...input });
+    const result = await this.provider.send({ ...input, tenantId: ctx.tenantId });
     await this.audit.record(ctx, 'notification.sent', 'notifications', result.id, {
       channel: input.channel,
     });
@@ -316,7 +316,8 @@ export class PaymentService {
         return fail('Refund reference conflict', 'CONFLICT', 409);
       if (row.reconciled === true) return row.result as PaymentResult;
       const terminal =
-        ['cashfree', 'stripe'].includes(this.providerName) &&
+        (['cashfree', 'stripe', 'paypal'].includes(this.providerName) ||
+          (this.providerName === 'razorpay' && recover)) &&
         ['processed', 'failed'].includes(result.status);
       if (terminal) {
         const payment = await tx.get<Row>(ctx.tenantId, 'verified-payments', input.paymentId);
@@ -402,12 +403,68 @@ export class S3StorageAdapterExample {
     'Implement StorageAdapter using @aws-sdk/client-s3 commands; prefix object keys with tenant-scoped IDs, enforce IAM, SSE-KMS, and size controls.';
 }
 /** Razorpay: provider owns payment verification and idempotency; do not treat an order as paid. */
+/** Trusted provider reconciliation helper. The caller must independently verify the capture first. */
+export async function commitVerifiedProviderCapture(
+  store: Store,
+  ctx: ActorContext,
+  provider: string,
+  order: Row,
+  paymentId: string,
+) {
+  return atomic(store, ctx.tenantId, async (tx) => {
+    await requireActiveTenant(tx, ctx.tenantId);
+    const current = await tx.get<Row>(ctx.tenantId, 'payment-orders', order.id);
+    if (
+      !current ||
+      (current.provider ?? 'razorpay') !== provider ||
+      current.amountMinor !== order.amountMinor ||
+      current.currency !== order.currency ||
+      current.reference !== order.reference ||
+      current.invoiceId !== order.invoiceId ||
+      (current.paymentId && current.paymentId !== paymentId)
+    )
+      return fail('Payment order changed', 'PAYMENT_MISMATCH', 409);
+    const previous = await tx.get<Row>(ctx.tenantId, 'verified-payments', paymentId);
+    if (previous) {
+      if (previous.provider !== provider || previous.orderId !== order.id)
+        return fail('Payment identity conflict', 'CONFLICT', 409);
+      return { processed: false, duplicate: true, paymentId };
+    }
+    if (current.invoiceId) {
+      const invoice = await tx.get<Row>(ctx.tenantId, 'invoices', String(current.invoiceId));
+      if (
+        !invoice ||
+        invoice.status !== 'open' ||
+        invoice.totalMinor !== current.amountMinor ||
+        invoice.currency !== current.currency
+      )
+        return fail('Invoice mismatch', 'PAYMENT_MISMATCH', 409);
+      await tx.put(ctx.tenantId, 'invoices', {
+        ...invoice,
+        status: 'paid',
+        paymentId,
+        paidAt: new Date().toISOString(),
+      });
+    }
+    await tx.put(ctx.tenantId, 'verified-payments', {
+      id: paymentId,
+      provider,
+      orderId: order.id,
+      status: 'captured',
+      amountMinor: current.amountMinor,
+      currency: current.currency,
+    });
+    await tx.put(ctx.tenantId, 'payment-orders', { ...current, status: 'captured', paymentId });
+    return { processed: true, paymentId };
+  });
+}
 export class RazorpayAdapter implements PaymentAdapter {
   readonly name = 'razorpay';
   constructor(
     private keyId: string,
     private secret: string,
     private apiBase = 'https://api.razorpay.com/v1',
+    private fetcher?: typeof fetch,
   ) {
     const url = new URL(apiBase);
     if (url.protocol !== 'https:' || url.username || url.password || url.search || url.hash)
@@ -415,7 +472,7 @@ export class RazorpayAdapter implements PaymentAdapter {
   }
   private async request(path: string, body: JsonRecord) {
     const header = 'Basic ' + Buffer.from(`${this.keyId}:${this.secret}`).toString('base64');
-    const response = await fetch(`${this.apiBase}${path}`, {
+    const response = await (this.fetcher ?? fetch)(`${this.apiBase}${path}`, {
       method: 'POST',
       signal: AbortSignal.timeout(10000),
       redirect: 'error',
@@ -444,9 +501,99 @@ export class RazorpayAdapter implements PaymentAdapter {
       notes: { tenantId: input.tenantId },
     });
   }
-  async refund(input: { tenantId: string; paymentId: string; amountMinor?: number }) {
-    const payload: JsonRecord = { notes: { tenantId: input.tenantId } };
+  private refundMarker(input: PaymentRefundInput) {
+    return hash(JSON.stringify(['razorpay-refund', input.tenantId, text(input.idempotencyKey)]));
+  }
+  async refund(input: PaymentRefundInput) {
+    const payload: JsonRecord = {
+      notes: {
+        tenantId: input.tenantId,
+        ...(input.idempotencyKey ? { sapling_refund: this.refundMarker(input) } : {}),
+      },
+    };
     if (input.amountMinor !== undefined) payload.amount = input.amountMinor;
     return this.request(`/payments/${encodeURIComponent(input.paymentId)}/refund`, payload);
+  }
+  /** Recover a previously reserved refund by an exact provider-side marker; never POST again. */
+  async recoverRefund(input: PaymentRefundInput): Promise<PaymentResult> {
+    if (!/^pay_[A-Za-z0-9]+$/.test(input.paymentId))
+      return fail('Invalid Razorpay payment identifier');
+    integer(input.amountMinor, 'refund amount', 1);
+    const marker = this.refundMarker(input);
+    const matches = new Map<string, JsonRecord>();
+    for (let page = 0; page < 10; page++) {
+      const data = await this.readProvider(
+        '/payments/' + input.paymentId + '/refunds?count=100&skip=' + page * 100,
+      );
+      if (!Array.isArray(data.items) || data.items.length > 100)
+        return fail('Invalid Razorpay refund page', 'PAYMENT_MISMATCH', 409);
+      for (const value of data.items) {
+        if (!value || typeof value !== 'object' || Array.isArray(value)) continue;
+        const refund = value as JsonRecord;
+        const notes = refund.notes as JsonRecord | undefined;
+        if (notes?.sapling_refund !== marker) continue;
+        if (
+          notes.tenantId !== input.tenantId ||
+          refund.payment_id !== input.paymentId ||
+          refund.amount !== input.amountMinor ||
+          typeof refund.id !== 'string' ||
+          !/^rfnd_[A-Za-z0-9]+$/.test(refund.id)
+        )
+          return fail('Razorpay refund mismatch', 'PAYMENT_MISMATCH', 409);
+        matches.set(refund.id, refund);
+      }
+      if (data.items.length < 100) break;
+      if (page === 9)
+        return fail('Razorpay refund lookup exceeds page budget', 'PAYMENT_PENDING', 409);
+    }
+    if (matches.size !== 1)
+      return fail('Razorpay refund requires operator reconciliation', 'PAYMENT_PENDING', 409);
+    const refund = [...matches.values()][0];
+    if (!['processed', 'pending', 'failed'].includes(String(refund.status)))
+      return fail('Unexpected Razorpay refund status', 'PAYMENT_MISMATCH', 409);
+    return { id: String(refund.id), status: String(refund.status), provider: 'razorpay' };
+  }
+  private async readProvider(path: string) {
+    const response = await (this.fetcher ?? fetch)(this.apiBase + path, {
+      headers: {
+        authorization: 'Basic ' + Buffer.from(this.keyId + ':' + this.secret).toString('base64'),
+      },
+      redirect: 'error',
+      signal: AbortSignal.timeout(10000),
+    });
+    const raw = await boundedResponseText(response, 1000000);
+    if (!response.ok) return fail('Razorpay lookup failed', 'PAYMENT_PROVIDER_ERROR', 502);
+    const value: unknown = JSON.parse(raw);
+    if (!value || typeof value !== 'object' || Array.isArray(value))
+      return fail('Invalid Razorpay response', 'PAYMENT_MISMATCH', 409);
+    return value as JsonRecord;
+  }
+  async reconcilePayment(store: Store, ctx: ActorContext, orderId: string, paymentId: string) {
+    if (!/^order_[A-Za-z0-9]+$/.test(orderId) || !/^pay_[A-Za-z0-9]+$/.test(paymentId))
+      return fail('Invalid Razorpay identifiers');
+    const order = await store.get<Row>(ctx.tenantId, 'payment-orders', orderId);
+    if (!order || (order.provider ?? 'razorpay') !== 'razorpay')
+      return fail('Razorpay tenant order not found', 'PAYMENT_MISMATCH', 409);
+    const [remote, payment] = await Promise.all([
+      this.readProvider('/orders/' + orderId),
+      this.readProvider('/payments/' + paymentId),
+    ]);
+    const notes = remote.notes as JsonRecord | undefined;
+    if (
+      remote.id !== orderId ||
+      remote.amount !== order.amountMinor ||
+      remote.currency !== order.currency ||
+      remote.status !== 'paid' ||
+      remote.receipt !== order.reference ||
+      notes?.tenantId !== ctx.tenantId ||
+      payment.id !== paymentId ||
+      payment.order_id !== orderId ||
+      payment.status !== 'captured' ||
+      payment.captured !== true ||
+      payment.amount !== order.amountMinor ||
+      payment.currency !== order.currency
+    )
+      return fail('Razorpay payment not matched or captured', 'PAYMENT_MISMATCH', 409);
+    return commitVerifiedProviderCapture(store, ctx, 'razorpay', order, paymentId);
   }
 }

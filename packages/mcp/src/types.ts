@@ -9,9 +9,35 @@ export interface PackageEntry {
   declarationSnapshot?: { files: GeneratedFile[]; incomplete: boolean };
 }
 
+export interface ScaffoldProfile {
+  id: string;
+  description: string;
+  packages: string[];
+  sources: string[];
+  files: string[];
+}
+
+export interface AdapterEntry {
+  id: string;
+  category: string;
+  status: 'implemented' | 'existing-partial' | 'planned';
+  package?: string;
+  entry?: string;
+  scope: string;
+  liveVerified: boolean;
+  setup?: {
+    symbol: string;
+    kind: 'factory' | 'constructor';
+    hostDependencies: string[];
+    requiredBindings: string[];
+  };
+}
+
 export interface PackageSnapshot {
   packages: PackageEntry[];
   templates?: Record<string, GeneratedFile[]>;
+  scaffolds?: ScaffoldProfile[];
+  adapters?: AdapterEntry[];
 }
 
 export interface GeneratedFile {
@@ -42,9 +68,9 @@ export interface McpDiscoveryOptions {
 export interface AuthorizedHttpOptions {
   authorize: (
     token: string,
-  ) => Promise<import('./authorization.js').VerifiedMcpPrincipal | undefined>;
+  ) => Promise<import('./authorization/index.js').VerifiedMcpPrincipal | undefined>;
   snapshotFor: (
-    principal: import('./authorization.js').VerifiedMcpPrincipal,
+    principal: import('./authorization/index.js').VerifiedMcpPrincipal,
   ) => Promise<PackageSnapshot>;
   discovery?: McpDiscoveryOptions;
 }

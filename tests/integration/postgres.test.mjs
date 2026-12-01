@@ -5,6 +5,10 @@ import { drizzle } from 'drizzle-orm/node-postgres';
 import { DrizzleStore } from '../../packages/adapters/dist/database/drizzle.js';
 import { createSapling } from '../../packages/sdk/dist/index.js';
 import { randomUUID } from 'node:crypto';
+import { mkdtempSync, realpathSync, rmSync, symlinkSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { fileURLToPath, pathToFileURL } from 'node:url';
 test('live PostgreSQL: non-owner RLS, scoped transactions, immutable audit, atomic quotas', async () => {
   if (!process.env.TEST_DATABASE_URL) throw Error('TEST_DATABASE_URL required; use disposable DB');
   const pool = new pg.Pool({ connectionString: process.env.TEST_DATABASE_URL });
@@ -345,5 +349,161 @@ test('live PostgreSQL: resource pages preserve tenant scope, filtering and chron
     );
   } finally {
     await pool.end();
+  }
+});
+
+import { applyGenerationPlan, createCatalog, loadSnapshot } from '../../packages/mcp/dist/index.js';
+import { projectManagementPlan } from '../../packages/mcp/dist/generators/project-management.js';
+
+test('live PostgreSQL: generated project runtime persists data across restarts and rejects other tenants', async () => {
+  const databaseUrl = process.env.TEST_DATABASE_URL;
+  if (!databaseUrl) throw Error('TEST_DATABASE_URL required');
+  const tenantId = randomUUID();
+  const other = randomUUID();
+  const options = {
+    databaseUrl,
+    authorization: {
+      // Real Kingsman JWT verification is covered by the consolidation suite; this test
+      // isolates the generated runtime's PostgreSQL and host membership contract.
+      identity: {
+        async verifyAccessToken(token, { audiences }) {
+          assert.deepEqual(audiences, ['projects-api']);
+          if (!['owner', 'viewer', 'other', 'rate-test'].includes(token))
+            throw Error('Invalid token');
+          return {
+            sub: token,
+            tenantId: token === 'other' ? other : tenantId,
+            client_id: 'projects-web',
+            sid: 'test-session',
+            scope: 'projects:access',
+          };
+        },
+      },
+      tenantId,
+      audience: 'projects-api',
+      clientId: 'projects-web',
+      requiredScope: 'projects:access',
+      resolvePermissions: async ({ actorId }) =>
+        actorId === 'viewer'
+          ? ['projects:read', 'notifications:read']
+          : ['projects:read', 'projects:write', 'notifications:read', 'notifications:write'],
+    },
+    planForTenant: async () => undefined,
+  };
+  const root = fileURLToPath(new URL('../../', import.meta.url));
+  const directory = realpathSync(mkdtempSync(join(tmpdir(), 'saplings-durable-scaffold-')));
+  let runtime;
+  let replica;
+  let openDurableProjectRuntime;
+  async function open() {
+    runtime = await openDurableProjectRuntime(options);
+    await new Promise((resolve) => runtime.server.listen(0, '127.0.0.1', resolve));
+    return 'http://127.0.0.1:' + runtime.server.address().port;
+  }
+  const headers = { authorization: 'Bearer owner', 'content-type': 'application/json' };
+  try {
+    const target = join(directory, 'app');
+    const plan = projectManagementPlan(createCatalog(loadSnapshot()), 'durable-generated-app');
+    await applyGenerationPlan(plan, target);
+    symlinkSync(join(root, 'node_modules'), join(target, 'node_modules'), 'junction');
+    ({ openDurableProjectRuntime } = await import(
+      pathToFileURL(join(target, 'backend/durable-runtime.mjs')).href
+    ));
+    let origin = await open();
+    const ready = await fetch(origin + '/ready');
+    assert.equal(ready.status, 200);
+    assert.deepEqual(await ready.json(), { status: 'ready' });
+    const missingKey = await fetch(origin + '/api/projects', {
+      method: 'POST',
+      headers,
+      body: JSON.stringify({ name: 'Missing key' }),
+    });
+    assert.equal(missingKey.status, 400);
+    replica = await openDurableProjectRuntime(options);
+    await new Promise((resolve) => replica.server.listen(0, '127.0.0.1', resolve));
+    const second = 'http://127.0.0.1:' + replica.server.address().port;
+    const create = (base) =>
+      fetch(base + '/api/projects', {
+        method: 'POST',
+        headers: { ...headers, 'idempotency-key': 'durable-project-create' },
+        body: JSON.stringify({ name: 'Durable generated project' }),
+      });
+    const [created, concurrent] = await Promise.all([create(origin), create(second)]);
+    assert.equal(created.status, 201);
+    assert.equal(concurrent.status, 201);
+    const project = await created.json();
+    assert.deepEqual(await concurrent.json(), project);
+    const rateHeaders = { authorization: 'Bearer rate-test' };
+    for (let offset = 0; offset < 120; offset += 10) {
+      const responses = await Promise.all(
+        Array.from({ length: 10 }, (_, i) =>
+          fetch((i % 2 ? second : origin) + '/api/session', { headers: rateHeaders }),
+        ),
+      );
+      for (const response of responses) {
+        assert.equal(response.status, 200);
+        await response.arrayBuffer();
+      }
+    }
+    const limited = await fetch(second + '/api/session', { headers: rateHeaders });
+    assert.equal(limited.status, 429);
+    assert.ok(Number(limited.headers.get('retry-after')) > 0);
+    await limited.arrayBuffer();
+    await replica.close();
+    replica = undefined;
+    const notification = await fetch(origin + '/api/notifications/test', {
+      method: 'POST',
+      headers,
+    });
+    assert.equal(notification.status, 202);
+    const delivered = await notification.json();
+    await Promise.all([runtime.close(), runtime.close()]);
+    runtime = undefined;
+    origin = await open();
+    const result = await fetch(origin + '/api/projects/' + project.id, { headers });
+    assert.equal(result.status, 200);
+    assert.equal((await result.json()).name, 'Durable generated project');
+    const replay = await fetch(origin + '/api/projects', {
+      method: 'POST',
+      headers: { ...headers, 'idempotency-key': 'durable-project-create' },
+      body: JSON.stringify({ name: 'Durable generated project' }),
+    });
+    assert.equal(replay.status, 201);
+    assert.deepEqual(await replay.json(), project);
+    assert.equal((await (await fetch(origin + '/api/projects', { headers })).json()).length, 1);
+    const inbox = await fetch(origin + '/api/notifications', { headers });
+    assert.equal(inbox.status, 200);
+    assert.deepEqual(await inbox.json(), [
+      { id: delivered.id, body: 'Project workspace notification' },
+    ]);
+    const viewer = { authorization: 'Bearer viewer', 'content-type': 'application/json' };
+    assert.deepEqual(
+      await (await fetch(origin + '/api/notifications', { headers: viewer })).json(),
+      [],
+    );
+    assert.equal(
+      (await fetch(origin + '/api/projects/' + project.id, { headers: viewer })).status,
+      200,
+    );
+    assert.equal(
+      (
+        await fetch(origin + '/api/projects', {
+          method: 'POST',
+          headers: viewer,
+          body: JSON.stringify({ name: 'Denied' }),
+        })
+      ).status,
+      403,
+    );
+    const denied = await fetch(origin + '/api/projects/' + project.id, {
+      headers: { authorization: 'Bearer other', 'x-tenant-id': tenantId },
+    });
+    assert.equal(denied.status, 401);
+  } finally {
+    try {
+      await Promise.all([runtime?.close(), replica?.close()]);
+    } finally {
+      rmSync(directory, { recursive: true, force: true });
+    }
   }
 });

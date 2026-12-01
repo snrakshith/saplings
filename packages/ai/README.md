@@ -20,3 +20,30 @@ Supply a trusted server-side tenant context and an atomic budget implementation.
 ## OpenAI provider
 
 `createOpenAIProvider({ apiKey })` implements the server-side Responses API transport with a fixed HTTPS endpoint, redirect rejection, bounded response decoding and actual usage extraction. Use it as the provider in `createGenerationClient`; configure authorized models and a durable budget. No live API calls are part of the regression suite. Responses without text may represent refusals or incomplete generation; structured parsing can reject them after usage settlement. Do not expose API credentials to the browser.
+
+## Anthropic, Gemini and Bedrock
+
+createAnthropicProvider({ apiKey }) and createGeminiProvider({ apiKey }) use fixed HTTPS APIs,
+bounded responses, cooperative cancellation and actual reported usage. createBedrockProvider(client)
+accepts an initialized AWS SDK v3 BedrockRuntime aggregate client with Converse support.
+Pass the provider to createGenerationClient with a trusted model allowlist, tenant authorization
+and atomic budget. Text only; streaming, tools, provider-native structured decoding and full
+currency cost accounting remain separate. No live provider calls are made by the tests.
+Gemini includes reported thinking tokens; cached tokens are included in input usage where reported.
+The host configures model access, IAM, quotas, client timeouts, and retry policy. Ambiguous calls
+must be reconciled before retrying.
+
+## Streaming, tool proposals and cost estimates
+
+The generation client now supports stream(request, signal) and generateWithTools(request, tools,
+signal) when the configured provider exposes those capabilities. Anthropic and Gemini use bounded
+SSE streams; Bedrock requires an injected ConverseStream-capable client. The client reserves budget
+before starting and settles only on confirmed final usage. Cancellation, malformed streams and
+ambiguous calls keep reservations for reconciliation. Partial text is provisional, not evidence of
+successful settlement. Tool calls are proposals only; the host must validate arguments against the
+schema, authorize each action and execute with its own idempotency policy. No tools auto-execute.
+The estimateGenerationCost helper uses a host-approved rate card in integer micro-currency units
+per million tokens; it rounds up using integer arithmetic. It is an estimate, not a provider bill,
+and does not distinguish caching, tier, reasoning or batch prices. Persist rate-card version and
+actual usage in the host budget ledger. Live provider/model compatibility and pricing reconciliation
+remain required. OpenAI streaming/tool transport is not added by this expansion.

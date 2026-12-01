@@ -80,10 +80,10 @@
     "changeset": "changeset",
     "release:version": "changeset version && pnpm install --lockfile-only",
     "release:verify": "pnpm run build:all && pnpm test && node scripts/release/verify-npm-packages.mjs",
-    "format": "prettier --write starter console examples packages scripts tests deploy infra sites/docs.json sites/storybook .github package.json pnpm-workspace.yaml tsconfig.base.json sapling.config.ts 'vitest*.mts' types .prettierrc.json .oxlintrc.json",
-    "format:check": "prettier --check starter console examples packages scripts tests deploy infra sites/docs.json sites/storybook .github package.json pnpm-workspace.yaml tsconfig.base.json sapling.config.ts 'vitest*.mts' types .prettierrc.json .oxlintrc.json",
-    "lint": "oxlint --quiet starter console examples packages scripts tests sites/storybook",
-    "lint:fix": "oxlint --fix starter console examples packages scripts tests sites/storybook",
+    "format": "prettier --write starter console packages scripts tests deploy infra sites/docs.json sites/storybook .github package.json pnpm-workspace.yaml tsconfig.base.json sapling.config.ts 'vitest*.mts' types .prettierrc.json .oxlintrc.json",
+    "format:check": "prettier --check starter console packages scripts tests deploy infra sites/docs.json sites/storybook .github package.json pnpm-workspace.yaml tsconfig.base.json sapling.config.ts 'vitest*.mts' types .prettierrc.json .oxlintrc.json",
+    "lint": "oxlint --quiet starter console packages scripts tests sites/storybook",
+    "lint:fix": "oxlint --fix starter console packages scripts tests sites/storybook",
     "typecheck": "pnpm run build:all && pnpm run test:types && pnpm run typecheck:platforms && pnpm run typecheck:validation:compat && pnpm run typecheck:quality",
     "build:console": "pnpm --filter @saplings/console run build",
     "start:console": "pnpm --filter @saplings/console run start",
@@ -98,7 +98,8 @@
     "build:toolkit": "tsc -p packages/client && tsc -p packages/react && tsc -p packages/testing && tsc -p packages/forms && tsc -p packages/state && tsc -p packages/i18n && tsc -p packages/data-grid && tsc -p packages/charts && tsc -p packages/search && tsc -p packages/documents && tsc -p packages/offline && tsc -p packages/ai && tsc -p packages/collaboration && tsc -p packages/plugins && node scripts/build-mcp-catalog.mjs",
     "typecheck:toolkit": "tsc --noEmit --strict --skipLibCheck --module NodeNext --moduleResolution NodeNext --target ES2022 --jsx react-jsx tests/types/toolkit-schema.ts",
     "build:mcp": "tsc -p packages/mcp && node scripts/build-mcp-catalog.mjs",
-    "test:mcp": "vitest run --config vitest.config.mts tests/mcp.test.mjs packages/mcp/tests"
+    "test:mcp": "vitest run --config vitest.config.mts packages/mcp/tests",
+    "test:adapters:stores": "vitest run --config vitest.integration.config.mts tests/integration/adapter-stores.test.mjs"
   },
   "devDependencies": {
     "typescript": "^5.9.3",
@@ -137,9 +138,9 @@
     "@types/react-dom": "^19.3.0",
     "pg": "^8.0.0",
     "drizzle-orm": "^0.45.2",
-    "playwright": "1.56.1",
+    "playwright": "1.65.1",
     "vite": "^7.1.10",
-    "web-vitals": "^5.1.0",
+    "web-vitals": "^6.2.3",
     "graphql": "^16.0.0",
     "sharp": "^0.35.5",
     "@aws-sdk/client-s3": "^3.0.0",
@@ -156,7 +157,7 @@
     "@vitest/coverage-v8": "5.0.0",
     "@changesets/cli": "3.0.3",
     "prettier": "3.10.1",
-    "oxlint": "1.94.0",
+    "oxlint": "1.95.0",
     "@saplings/adapters": "workspace:*"
   },
   "packageManager": "pnpm@10.11.0"

@@ -20,6 +20,8 @@ import {
   KingsmanMembership,
 } from '@saplings/kingsman';
 import { Gateway, GatewayHttpPolicies as OwnedHttp, GatewayTlsPolicy } from '@saplings/harbor';
+import { createProjectAuthorizer } from '../starter/scaffolds/project-management/backend/authorization.mjs';
+import { createBrowserSession } from '../starter/scaffolds/project-management/backend/browser-session.mjs';
 const ctx = { tenantId: 'school-a', actorId: 'owner', permissions: ['*'] },
   other = { ...ctx, tenantId: 'school-b' };
 const app = { id: 'consolidation-test', environment: 'test' };
@@ -245,6 +247,18 @@ export const cases = [
     run: async () => {
       const realm = JSON.parse(readFileSync('examples/platform/RealmConfig-full.json', 'utf8'));
       realm.metadata.environment = 'test';
+      const origin = 'https://projects.school.com';
+      const clientSecret = randomBytes(32).toString('hex');
+      realm.spec.clients.push({
+        ...realm.spec.clients[0],
+        clientId: 'project-web',
+        accessType: 'confidential',
+        authenticator: 'client-secret',
+        secret: realm.spec.clients[1].secret,
+        redirectUris: [origin + '/api/auth/callback'],
+        webOrigins: [origin],
+        postLogoutRedirectUris: [origin + '/'],
+      });
       const actions = [];
       // Test-only KDF fixture. Production Kingsman requires a genuine Argon2id implementation.
       const passwordHasher = {
@@ -268,6 +282,7 @@ export const cases = [
             config: realm,
             dependencies: {
               passwordHasher,
+              resolveSecret: async () => clientSecret,
               breachedPassword: async () => false,
               sendAction: async (event) => {
                 actions.push(event);
@@ -311,6 +326,24 @@ export const cases = [
         { token: tokens.access_token, audience: 'school-platform' },
       );
       assert.equal(valid.tenantId, 'school-platform');
+      let permissions = ['projects:read'];
+      const authorize = createProjectAuthorizer({
+        identity: s.kingsman,
+        tenantId: 'school-platform',
+        audience: 'school-platform',
+        clientId: 'school-web',
+        requiredScope: 'openid',
+        resolvePermissions: async () => permissions,
+      });
+      const actor = await authorize(tokens.access_token);
+      assert.equal(actor.tenantId, 'school-platform');
+      assert.deepEqual(actor.permissions, ['projects:read']);
+      permissions = [];
+      assert.equal(await authorize(tokens.access_token), undefined);
+      permissions = ['*'];
+      assert.equal(await authorize(tokens.access_token), undefined);
+      permissions = ['projects:read'];
+      assert.equal(await authorize(tokens.access_token + 'invalid'), undefined);
       await assert.rejects(
         s.invokeCapability(ctx, 'SAAS-007', 'verify', {
           token: tokens.access_token,
@@ -318,6 +351,81 @@ export const cases = [
         }),
         { code: 'UNAUTHENTICATED' },
       );
+      const authorization = {
+        identity: s.kingsman,
+        tenantId: 'school-platform',
+        audience: 'project-web',
+        clientId: 'project-web',
+        requiredScope: 'openid',
+        resolvePermissions: async () => ['projects:read'],
+      };
+      const browser = createBrowserSession({
+        store: s.store,
+        authorization,
+        authenticate: createProjectAuthorizer(authorization),
+        origin,
+        encryptionKey: randomBytes(32),
+        clientSecret,
+        refreshSessionSeconds: 3600,
+        issuerSessionLogout: true,
+      });
+      const headers = new Map();
+      const res = {
+        getHeader: (name) => headers.get(name),
+        setHeader: (name, value) => headers.set(name, value),
+        writeHead: (_status, values) => headers.set('location', values.location),
+        end() {},
+      };
+      const unexpected = () => assert.fail('Unexpected browser authentication error');
+      await browser.handle({ method: 'GET', url: '/api/auth/login', headers: {} }, res, unexpected);
+      const flow = headers.get('Set-Cookie')[0].split(';')[0];
+      const target = new URL(headers.get('location'));
+      const browserCode = await s.kingsman.authorizeCode({
+        sessionId: signedIn.sessionId,
+        clientId: target.searchParams.get('client_id'),
+        redirectUri: target.searchParams.get('redirect_uri'),
+        codeChallenge: target.searchParams.get('code_challenge'),
+        state: target.searchParams.get('state'),
+        scope: target.searchParams.get('scope'),
+      });
+      await browser.handle(
+        {
+          method: 'GET',
+          url: '/api/auth/callback?' + new URLSearchParams(browserCode),
+          headers: { cookie: flow },
+        },
+        res,
+        unexpected,
+      );
+      const session = headers
+        .get('Set-Cookie')
+        .find((value) => value.startsWith('__Host-project-session='))
+        .split(';')[0];
+      const request = { headers: { cookie: session } };
+      const initial = await browser.accessToken(request);
+      assert.ok(await createProjectAuthorizer(authorization)(initial));
+      const [stored] = await s.store.list('school-platform', 'project-browser-sessions');
+      await s.store.put('school-platform', 'project-browser-sessions', {
+        ...stored,
+        accessExpiresAt: 1,
+      });
+      const rotated = await browser.accessToken(request);
+      assert.notEqual(rotated, initial);
+      assert.ok(await createProjectAuthorizer(authorization)(rotated));
+      await browser.handle(
+        {
+          method: 'POST',
+          url: '/api/auth/logout',
+          headers: { cookie: session, origin },
+        },
+        res,
+        (status) => assert.equal(status, 200),
+      );
+      assert.equal(await browser.accessToken(request), undefined);
+      assert.equal(await createProjectAuthorizer(authorization)(rotated), undefined);
+      // Issuer-session logout also invalidates a token issued to another client of that SSO session.
+      assert.equal(await authorize(tokens.access_token), undefined);
+      await s.kingsman.revokeSession(signedIn.sessionId);
     },
   },
   {

@@ -109,7 +109,7 @@ export function resolveSaplingConfig(config: SaplingConfig): ResolvedConfig {
     workflows: { enabled: true, maxAttempts: 3, ...config.workflows },
     observability: { enabled: true, ...config.observability },
   };
-  if (!['cashfree', 'razorpay', 'stripe', 'custom'].includes(resolved.payments.provider))
+  if (!['cashfree', 'razorpay', 'stripe', 'paypal', 'custom'].includes(resolved.payments.provider))
     throw new SaplingError('CONFIG_INVALID', 'Unknown payment provider');
   if (
     config.providers?.payments &&

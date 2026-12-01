@@ -1,6 +1,6 @@
 FROM node:26.13.1-bookworm-slim AS node-runtime
 # Browser-capable quality runner. Install pinned external engines and use isolated approved targets.
-FROM mcr.microsoft.com/playwright:v1.56.1-noble
+FROM mcr.microsoft.com/playwright:v1.65.1-noble
 COPY --from=node-runtime /usr/local/ /opt/node/
 ENV PATH=/opt/node/bin:${PATH}
 WORKDIR /repo

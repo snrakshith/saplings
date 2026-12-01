@@ -7,7 +7,7 @@ jobs:
     runs-on: ubuntu-24.04
     container:
       # Match the locked Playwright package so the browser and OS libraries are preinstalled.
-      image: mcr.microsoft.com/playwright:v1.56.1-noble
+      image: mcr.microsoft.com/playwright:v1.65.1-noble
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
@@ -19,6 +19,8 @@ jobs:
           node-version-file: .node-version
       - run: pnpm install --frozen-lockfile
       - run: pnpm run build
+      - name: Verify MCP-generated SaaS in Chromium
+        run: node packages/mcp/tests/browser.mjs
       - run: pnpm run build:starter
       - run: node starter/backend/test/platform-config.mjs
       - run: node starter/backend/test/cashfree.mjs
@@ -54,10 +56,14 @@ jobs:
           node-version-file: .node-version
       - run: pnpm install --frozen-lockfile
       - run: pnpm run starter:prepare
+      - name: Validate the independent observability Compose example
+        run: >-
+          docker compose --project-directory . --env-file starter/.starter/compose.env
+          -p saplings-observability -f starter/examples/observability/compose.yaml config --quiet
       - name: Start the canonical Starter
         run: >-
           docker compose --project-directory . --env-file starter/.starter/compose.env -f starter/deploy/compose.yaml
-          -f starter/deploy/compose.providers.yaml -f starter/deploy/compose.observability.yaml
+          -f starter/deploy/compose.providers.yaml -f starter/examples/observability/compose.yaml -f starter/deploy/compose.observability.yaml
           --profile starter up --build --wait --wait-timeout 180
       - name: Verify startup rejects incomplete secrets and privileged database roles
         run: |
@@ -86,12 +92,12 @@ jobs:
       - name: Report stack state
         if: failure()
         run: |
-          starter=(docker compose --project-directory . --env-file starter/.starter/compose.env -f starter/deploy/compose.yaml -f starter/deploy/compose.providers.yaml -f starter/deploy/compose.observability.yaml --profile starter)
+          starter=(docker compose --project-directory . --env-file starter/.starter/compose.env -f starter/deploy/compose.yaml -f starter/deploy/compose.providers.yaml -f starter/examples/observability/compose.yaml -f starter/deploy/compose.observability.yaml --profile starter)
           "${starter[@]}" ps --all
           "${starter[@]}" logs --no-color --tail 60 provider-init bootstrap api worker web observability
       - name: Shut down the disposable stack
         if: always()
         run: |
           if test -f starter/.starter/compose.env; then
-            docker compose --project-directory . --env-file starter/.starter/compose.env -f starter/deploy/compose.yaml -f starter/deploy/compose.providers.yaml -f starter/deploy/compose.observability.yaml --profile starter down --volumes
+            docker compose --project-directory . --env-file starter/.starter/compose.env -f starter/deploy/compose.yaml -f starter/deploy/compose.providers.yaml -f starter/examples/observability/compose.yaml -f starter/deploy/compose.observability.yaml --profile starter down --volumes
           fi

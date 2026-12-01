@@ -28,3 +28,15 @@ database roles; never use the managed master credential in the application.
 Database deletion protection is intentional. Final snapshot identifiers must be
 reviewed before planned destruction. This module has not been initialized,
 planned, applied or tested against AWS in this change.
+
+## Optional shared ingress WAF
+
+Provide project_alb_arn only after a reviewed regional Application Load Balancer exists.
+The opt-in web ACL applies a source-IP rate limit and AWS IP reputation and known-bad-input
+managed groups. It is chargeable and replaces any existing ALB web ACL association; coordinate
+ownership before applying. It does not attach to an NLB. The default leaves WAF disabled.
+Use an internet-facing ALB with HTTPS and a private edge target group; do not expose API pods.
+Rate limits use the source IP observed by WAF, not an untrusted forwarded header.
+Review NAT client behavior and false positives in staging, test signed webhook traffic,
+and configure privacy-reviewed logging and alerts. Sampled requests are disabled.
+No AWS resources have been provisioned by adding this reference.

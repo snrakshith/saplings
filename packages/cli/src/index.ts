@@ -134,7 +134,7 @@ async function main() {
     return;
   }
   console.log(
-    'Sapling CLI\n  mcp [--http | --http-sdk | --scan-root DIR] Run the Saplings MCP server\n  mcp --quality-bundle DIR BUDGET_KB Run host-selected bundle checks\n  mcp apply PLAN NEW_DIR --confirm Materialize a reviewed preview\n  create --path DIR --name NAME  Scaffold a local HTTP service\n  init [--path FILE] [--base-url URL]  Create a quality starter config\n  catalog                         Print master feature/scanner catalog\n  scan --path . [--url URL --allow-host hostname] [--format sarif|json] [--reports FILE] [--dns-config FILE] [--threat-intel FILE] [--require-all]\n  quality [command]               Run full-stack quality checks\n  doctor                          Display production-readiness warnings',
+    'Sapling CLI\n  mcp [--http | --scan-root DIR] Run the Saplings MCP server\n  mcp --quality-bundle DIR BUDGET_KB Run host-selected bundle checks\n  mcp apply PLAN NEW_DIR --confirm Materialize a reviewed preview\n  create --path DIR --name NAME  Scaffold a local HTTP service\n  init [--path FILE] [--base-url URL]  Create a quality starter config\n  catalog                         Print master feature/scanner catalog\n  scan --path . [--url URL --allow-host hostname] [--format sarif|json] [--reports FILE] [--dns-config FILE] [--threat-intel FILE] [--require-all]\n  quality [command]               Run full-stack quality checks\n  doctor                          Display production-readiness warnings',
   );
 }
 main().catch((error) => {

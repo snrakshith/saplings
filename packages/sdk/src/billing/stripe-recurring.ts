@@ -27,7 +27,11 @@ export class StripeRecurringGateway implements RecurringGateway {
   constructor(
     private store: Store,
     private token: () => Promise<string>,
-    private mandate: (tenantId: string, customerId: string) => Promise<StripeCustomerMandate>,
+    private mandate: (
+      tenantId: string,
+      customerId: string,
+      request: Charge,
+    ) => Promise<StripeCustomerMandate>,
   ) {}
   private async request(
     path: string,
@@ -80,7 +84,7 @@ export class StripeRecurringGateway implements RecurringGateway {
     text(req.idempotencyKey, 'idempotency key', 200);
     integer(req.amountMinor, 'amount', 1);
     if (!/^[A-Za-z]{3}$/.test(req.currency)) throw Error('Invalid currency');
-    const mandate = await timeout(() => this.mandate(req.tenantId, req.customerId), 5000);
+    const mandate = await timeout(() => this.mandate(req.tenantId, req.customerId, req), 5000);
     if (
       !mandate.offSessionApproved ||
       !/^cus_[A-Za-z0-9]+$/.test(mandate.customer) ||

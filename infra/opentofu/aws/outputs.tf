@@ -21,3 +21,7 @@ output "postgres_master_secret_arn" {
 output "valkey_endpoint" {
   value = aws_elasticache_replication_group.cache.primary_endpoint_address
 }
+
+output "project_waf_arn" {
+  value = try(aws_wafv2_web_acl.project[0].arn, null)
+}

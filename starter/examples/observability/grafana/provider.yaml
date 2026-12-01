@@ -1,0 +1,6 @@
+apiVersion: 1
+providers:
+  - name: Saplings Starter
+    type: file
+    options:
+      path: /etc/saplings/dashboards

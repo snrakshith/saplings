@@ -23,7 +23,7 @@
     "@saplings/quality-core": "workspace:*",
     "@saplings/sdk": "workspace:*",
     "@saplings/security": "workspace:*",
-    "playwright": "1.56.1"
+    "playwright": "1.65.1"
   },
   "bin": {
     "sapling": "./dist/index.js"

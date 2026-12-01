@@ -52,8 +52,15 @@ test('official clients discover and use only their verified package snapshot', a
         assert.deepEqual(
           tools.tools.find((t) => t.name === 'create_application').inputSchema.properties.profile
             .enum,
-          ['react', 'node'],
+          ['react', 'node', 'project-management'],
         );
+        const scaffolds = await client.callTool({ name: 'list_scaffolds', arguments: {} });
+        assert.deepEqual(JSON.parse(scaffolds.content[0].text), []);
+        const unavailable = await client.callTool({
+          name: 'create_application',
+          arguments: { name: 'hidden', profile: 'project-management' },
+        });
+        assert.equal(unavailable.isError, true);
         const result = await client.callTool({ name: 'list_packages', arguments: {} });
         assert.deepEqual(
           JSON.parse(result.content[0].text).map((p) => p.name),

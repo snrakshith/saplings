@@ -1,44 +1,38 @@
-import { createMcpServer, type McpOptions } from './server.js';
-import { serveStdio } from './stdio.js';
-import { serveHttp } from './http.js';
+import type { McpOptions } from './server.js';
+import { serveStdio } from './transports/stdio.js';
+import { createOfficialHttpApp } from './transports/http.js';
 
 export * from './types.js';
 export * from './catalog.js';
 export * from './server.js';
-export * from './stdio.js';
-export * from './http.js';
+export * from './transports/stdio.js';
+export * from './transports/http.js';
 export * from './apply.js';
-export * from './official.js';
-export * from './local-tools.js';
-export * from './authorization.js';
+export * from './tools/local.js';
+export * from './authorization/index.js';
+export * from './telemetry/index.js';
 
 export async function runMcp(args: string[] = [], options: McpOptions = {}) {
   if (args.length === 0) {
-    await serveStdio(createMcpServer(undefined, options));
+    await serveStdio(options);
     return;
   }
-  if (args.length === 1 && args[0] === '--http-sdk') {
-    if (Object.keys(options).length) throw new Error('Host extensions are stdio-only');
-    const { createOfficialHttpApp } = await import('./official.js');
-    const port = Number(process.env.SAPLINGS_MCP_PORT ?? '8765');
-    if (!Number.isInteger(port) || port < 1 || port > 65535) throw new Error('Invalid port');
-    const listener = createOfficialHttpApp(process.env.SAPLINGS_MCP_TOKEN ?? '').listen(
-      port,
-      '127.0.0.1',
-    );
-    process.once('SIGINT', () => listener.close());
-    process.once('SIGTERM', () => listener.close());
-    return;
-  }
-  if (args.length !== 1 || args[0] !== '--http')
-    throw new Error('Usage: sapling mcp [--http | --http-sdk]');
+  if (args.length !== 1 || !['--http', '--http-sdk'].includes(args[0]))
+    throw new Error('Usage: sapling mcp [--http]');
   if (Object.keys(options).length) throw new Error('Host extensions are stdio-only');
-  const server = await serveHttp(createMcpServer(), {
-    token: process.env.SAPLINGS_MCP_TOKEN ?? '',
-    port: Number(process.env.SAPLINGS_MCP_PORT ?? '8765'),
+  const port = Number(process.env.SAPLINGS_MCP_PORT ?? '8765');
+  if (!Number.isInteger(port) || port < 1 || port > 65535) throw new Error('Invalid port');
+  const app = createOfficialHttpApp(process.env.SAPLINGS_MCP_TOKEN ?? '');
+  const listener = app.listen(port, '127.0.0.1');
+  listener.requestTimeout = 15000;
+  listener.headersTimeout = 5000;
+  listener.keepAliveTimeout = 5000;
+  listener.maxConnections = 32;
+  await new Promise<void>((resolve, reject) => {
+    listener.once('listening', resolve);
+    listener.once('error', reject);
   });
-  const close = () => server.close();
-  process.once('SIGINT', close);
-  process.once('SIGTERM', close);
+  process.once('SIGINT', () => listener.close());
+  process.once('SIGTERM', () => listener.close());
   process.stderr.write('Saplings MCP listening on loopback\n');
 }

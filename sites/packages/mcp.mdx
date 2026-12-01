@@ -31,7 +31,13 @@ Build the checkout first and replace the path. For clients with a different conf
 
 ## Capabilities
 
-The server uses the real Saplings catalog and a build-time snapshot of published package manifests and README guides. Tool calls provide package discovery, capability search, examples, safe application/component/API/test/CI previews, compatibility comparison and readiness evidence guidance. Resource URIs `saplings://packages`, `saplings://package/%40saplings%2Fclient (example)` and `saplings://catalog` expose bundled reference data. Prompts guide SaaS architecture and security review. The build also embeds allowlisted Kingsman and Harbor example configuration, Helm quality runner, Kubernetes starter deployment and quality configuration files. The billing and project-analysis tools return reference contracts and evidence requirements. Examples are documentation, not certification.
+The server uses the real Saplings catalog and a build-time snapshot of published package manifests and README guides. Tool calls provide package discovery, capability search, examples, safe application/component/API/test/CI previews, compatibility comparison and readiness evidence guidance. Resource URIs `saplings://packages`, `saplings://package/%40saplings%2Fclient (example)` and `saplings://catalog` expose bundled reference data. Prompts guide SaaS architecture and security review. The build also embeds allowlisted Kingsman and Harbor example configuration, Helm quality runner, Kubernetes starter deployment, quality configuration and the shared local observability example. Use `generate_observability` to preview the canonical Compose stack, dashboards, rule and SLO guide without executing commands. The billing and project-analysis tools return reference contracts and evidence requirements. Examples are documentation, not certification.
+
+## MCP-first application creation
+
+Call `list_scaffolds` to discover available profiles and their exact-version Saplings package requirements. Call `create_application` with a validated app name and profile `react`, `node`, or `project-management`. The former `scaffold_project_management` tool is a compatibility alias for the same project-management plan. All application source comes from the canonical repository `starter/scaffolds` library, embedded at build time; generators compose manifests and evidence rather than maintain duplicate source strings. Scoped snapshots without the required assets and packages cannot generate that profile.
+
+The durable Starter is an integration reference and CI fixture, not a production app copied into every scaffold. Canonical configuration examples live in `starter/examples/`. Compose optional `references` (`observability`, `quality`, `platform`, `aws`, `kubernetes`, `helm`) into the same `create_application` preview; `list_scaffolds` reports which are available. The existing individual tools consume the same canonical assets. These references do not activate providers or deploy resources.
 
 ## Materialize a reviewed preview
 
@@ -49,11 +55,11 @@ Launch `sapling mcp --scan-root /absolute/path/to/project` to enable the real Sa
 
 ## HTTP
 
-Run `sapling mcp --http` with `SAPLINGS_MCP_TOKEN` set to a random secret of at least 32 characters and optionally `SAPLINGS_MCP_PORT` (default 8765). The HTTP transport is loopback-only at `/mcp` and requires the bearer token; no browser origins are allowed; use the exact host 127.0.0.1. Do not expose it on a public interface. OAuth, multi-tenant hosting and external gateway integration require separate work.
+Run `sapling mcp --http` with `SAPLINGS_MCP_TOKEN` set to a random secret of at least 32 characters and optionally `SAPLINGS_MCP_PORT` (default 8765). The HTTP transport is loopback-only at `/mcp` and requires the bearer token; no browser origins are allowed; use the exact host 127.0.0.1. Do not expose it on a public interface. Remote operation requires the reviewed gateway authorization adapter and production configuration.
 
 ## Official Express transport
 
-Run `sapling mcp --http-sdk` with the same random local bearer credential and port settings. The official MCP server, Node and Express adapters serve the canonical tool registry. The SDK path is loopback-only and does not expose host-selected scan callbacks. The compatibility transport remains available while protocol conformance is validated.
+Run `sapling mcp --http-sdk` with the same random local bearer credential and port settings. The official MCP server, Node and Express adapters serve the canonical tool registry. The SDK path is loopback-only and does not expose host-selected scan callbacks. Both HTTP flags select the same official SDK transport.
 
 The exact-version contract tool indexes bounded, compiled declaration files from each package. Use `get_package_declaration` with a listed path to follow internal re-exports. External dependency declarations are not embedded, and the contract reports whether the snapshot is incomplete. The generated Node starter has an executable smoke-test regression; README examples are still not individually certified. The AWS generator previews the checked-in OpenTofu root without provisioning.
 
@@ -80,4 +86,30 @@ Route both `/mcp` and `/.well-known/oauth-protected-resource/mcp` through Harbor
 
 ## Compatibility and limits
 
-Supports a bounded JSON-RPC implementation of the 2025-11-25 MCP handshake and 2025-06-18/2025-03-26 compatibility, with JSON-only Streamable HTTP and stdio. The official TypeScript client also exercises the shipped CLI through stdio. The default stdio and legacy HTTP paths use the compatibility implementation; the official HTTP adapter is tested with the official TypeScript client using both legacy negotiation and pinned 2026-07-28. Broader client interoperability, live gateway validation, arbitrary package type introspection, broader quality suite coverage beyond opt-in bundle checks and source scanning, full SaaS/infra generators and untrusted plugin execution remain open. Review generated code before applying it. Package versions describe the source tree at build time rather than npm's live state.
+Both stdio and HTTP use the official MCP TypeScript SDK v2. The SDK owns framing, negotiation, request dispatch and protocol errors. `--http-sdk` remains an alias for `--http`; there is no custom JSON-RPC server. The old `createSession` testing API is removed; consumers should use an official SDK client. Generated output remains preview-only; review code and provider-specific release evidence before applying.
+
+## Project management SaaS reference workflow
+
+Start with the `project_management_saas` prompt and `create_application` with profile `project-management`. The preview contains a React dashboard connected to a Node API, SDK-backed project and trial operations, audit history, local in-app notifications, tenant and RBAC fixture tests, exact-version capability evidence and an integration checklist. Use `generate_form` alongside the grid and dashboard tools. Review and explicitly materialize the plan. The local API verifies host-supplied development credentials, not a production Kingsman login. The profile includes an explicit host-wired Kingsman authorization and PostgreSQL/Drizzle runtime factory. Live identity setup, provider billing, TLS ingress and AWS deployment remain integration work, not automatic or production-ready.
+
+The quality pipeline includes a Chromium smoke test of the actual materialized project-management profile, with development credentials and local SDK operations. This is not evidence for live providers or production deployment.
+
+The domain folders under `src/tools/` separate discovery, scaffolding, frontend, backend, security, testing, infrastructure and quality. Resources, prompts, validation, authorization, telemetry and transports have independent modules. Tool telemetry emits names, durations and outcomes only through a trusted host callback. SDK client regression tests live under `packages/mcp/tests`.
+
+## Adapter expansion discovery
+
+Use list_adapters and search_adapters to inspect the 25-provider expansion catalog. Each entry
+states its implemented scope and whether live provider validation exists. Planned entries do
+not advertise imports. get_adapter_contract returns the exact available package version,
+import path and declaration file list. Use get_package_declaration for the actual declarations.
+The host-selected snapshot controls package visibility; implemented adapter entries without
+visible exported packages are omitted. Discovery does not configure credentials, invoke
+providers or establish production readiness.
+
+Adapter setup previews: configure_adapter accepts only an adapter ID and returns a typed
+factory/constructor wrapper, exact package version, host dependency names and required binding
+names. It never accepts secrets or invokes a provider. recommend_adapter_stack accepts aws,
+portable or managed profiles and returns only visible implemented expansion entries, with
+unavailable entries explicitly reported. Review actual scopes; the preview is not a complete
+production configuration or installation. The host supplies credentials, SDK clients, policy,
+provider infrastructure and acceptance evidence.

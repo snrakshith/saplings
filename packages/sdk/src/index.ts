@@ -70,7 +70,7 @@ export {
   TelemetryService,
   CapabilityService,
 };
-export { RazorpayAdapter } from './integrations/integrations.js';
+export { RazorpayAdapter, commitVerifiedProviderCapture } from './integrations/integrations.js';
 export * from './payments/cashfree.js';
 export * from './payments/stripe-payment.js';
 export { Defender, runScan } from '@saplings/security';

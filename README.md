@@ -4,7 +4,7 @@ Start with the [SDK quickstart](sites/quickstart.mdx), [SDK API signatures](pack
 
 The SDK's source is grouped by domain under `packages/sdk/src/`. Start at `index.ts` for SDK construction, then look in folders such as `billing/`, `data/`, `feature-flags/`, or `workflows/` for the implementation. Applications continue to import from `@saplings/sdk`.
 
-The [Saplings Starter](starter/README.md) provides a runnable React and Express foundation with the SDK wired in.
+Use [Saplings MCP](packages/mcp/README.md) to discover and create applications from [canonical scaffold profiles](starter/scaffolds/README.md). The [Saplings Starter](starter/README.md) is the runnable React and Express integration reference for SDK and provider capabilities.
 
 The [Saplings Developer Console](console/README.md) guides application and tenant onboarding, Kingsman identity setup, and Harbor route registration.
 
@@ -80,7 +80,7 @@ pnpm run build:web
 
 # v0.13.0 — Gateway and Identity Platform
 
-Added **`@saplings/harbor`** and **`@saplings/kingsman`** as separate TypeScript packages. They use the uploaded `GatewayConfig.json`, `GatewayConfig.yaml` and `RealmConfig-full(1).json`, preserved in `examples/platform/`. Existing 19 packages and 182 SaaS feature IDs remain unchanged; total workspace library packages: **21**.
+Added **`@saplings/harbor`** and **`@saplings/kingsman`** as separate TypeScript packages. They use the uploaded `GatewayConfig.json`, `GatewayConfig.yaml` and `RealmConfig-full(1).json`, preserved in `starter/examples/platform/`. Existing 19 packages and 182 SaaS feature IDs remain unchanged; total workspace library packages: **21**.
 
 ```ts
 const sapling=createSapling({app:{id:'school-platform',environment:'development'},platforms:{gateway:{config:gatewayConfig,dependencies:gatewayDeps},identity:{config:realmConfig,dependencies:identityDeps}}});
@@ -189,6 +189,7 @@ lint fixes. Pull requests run `pnpm run format:check`, `pnpm run lint`, and
 - `packages/catalog`: generated master inventory.
 - `packages/adapters`: PostgreSQL store and migrations, AWS S3/SES/SNS, and other provider integrations; `adapter-app`: GraphQL/Sharp.
 - `packages/cli`: catalog, scanner, doctor; `starter`: the full-stack Saplings Starter.
+- [`starter/examples/`](starter/examples/README.md): canonical reusable examples, including the shared local observability stack consumed by the Starter.
 - `packages/client`, `react`, `testing`, `forms`, `state`, `i18n`, `data-grid`, `charts`, and `search`: initial application toolkit packages; see each README for its API and limitations.
 - `tests`: local suite and live PostgreSQL integration; `.github/workflows`: CI; `deploy`: Kubernetes template; `starter/deploy/Dockerfile.api`: Starter API and worker image.
 - `docs`: design, operations, verification and explicit release gaps.

@@ -1,0 +1,69 @@
+{
+  "profiles": [
+    {
+      "id": "react",
+      "description": "Minimal React dashboard with Saplings grid and charts.",
+      "packages": ["data-grid", "charts"],
+      "sources": ["react"],
+      "files": ["index.html", "src/main.tsx", "tsconfig.json"]
+    },
+    {
+      "id": "node",
+      "description": "Minimal loopback Node HTTP service with executable health test.",
+      "packages": ["client"],
+      "sources": ["node"],
+      "files": ["server.mjs", "health.mjs", "health.test.mjs"]
+    },
+    {
+      "id": "project-management",
+      "description": "Connected React and Node multi-tenant development reference.",
+      "packages": [
+        "client",
+        "data-grid",
+        "charts",
+        "forms",
+        "sdk",
+        "kingsman",
+        "harbor",
+        "adapters",
+        "observability",
+        "validations"
+      ],
+      "sources": ["react", "node", "project-management"],
+      "files": [
+        "backend/project-api.mjs",
+        "backend/authorization.mjs",
+        "backend/browser-session.mjs",
+        "backend/browser-session.test.mjs",
+        "backend/billing-runtime.mjs",
+        "backend/billing-runtime.test.mjs",
+        "backend/mandate-onboarding.mjs",
+        "backend/mandate-onboarding.test.mjs",
+        "backend/durable-runtime.mjs",
+        "backend/inbox.mjs",
+        "backend/notification-delivery.mjs",
+        "backend/notification-delivery.test.mjs",
+        "backend/server.mjs",
+        "backend/production.mjs",
+        "backend/retention.mjs",
+        "backend/retention.test.mjs",
+        "backend/telemetry.mjs",
+        "backend/Dockerfile",
+        "backend/projects.mjs",
+        "backend/projects.test.mjs",
+        "frontend/src/main.tsx",
+        "frontend/vite.config.ts",
+        "deploy/nginx.conf",
+        "deploy/edge.Dockerfile",
+        "deploy/kubernetes.yaml",
+        "deploy/egress-policy.example.yaml",
+        "deploy/observability-rules.yaml",
+        "deploy/grafana-dashboard.json",
+        "deploy/acceptance-browser.mjs",
+        "deploy/package.json",
+        "deploy/ACCEPTANCE.md",
+        "README.md"
+      ]
+    }
+  ]
+}
