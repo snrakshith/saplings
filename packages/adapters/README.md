@@ -238,3 +238,15 @@ server-resolved tenant context. It verifies the event with PayPal's verification
 fetches a caller-provided certificate URL directly), then independently reconciles a completed
 capture against the provider order and local ledger. Other event types are ignored; refund
 recovery still uses the SDK read-only reconciliation flow. See https://developer.paypal.com/api/webhooks/v1.
+
+## Search synchronization
+
+createOpenSearchIndexer, createElasticsearchIndexer and createAlgoliaIndexer accept a verified
+worker actor, separate write authorization and trusted resolveDocument callback. They sync the
+latest source record rather than trusting event payloads. Project only allowlisted scalar fields.
+OpenSearch/Elasticsearch use external_gte monotonic versions and retained deletion marker documents;
+query excludes markers. Never reuse a version for different content; keep tombstones until stale
+jobs cannot return. Reserve saplings_deleted as internal metadata. Algolia uses a separate write
+key and confirms task publication; serialize each tenant/document in a durable worker and reconcile
+pending tasks before later writes. There is no cross-provider exactly-once guarantee. Deploy indexes,
+source outbox and access-aware projections separately.

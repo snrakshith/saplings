@@ -23,7 +23,7 @@ export function createHttp(options: HttpOptions = {}) {
   if (!Number.isSafeInteger(timeout) || timeout < 1 || timeout > 120000)
     throw new Error('Invalid provider timeout');
   const send = options.fetch ?? fetch;
-  return async (url: string, init: RequestInit, signal?: AbortSignal) => {
+  return async (url: string, init: RequestInit, signal?: AbortSignal, accepted: readonly number[] = []) => {
     const deadline = AbortSignal.timeout(timeout);
     const endpoint = new URL(url);
     if (endpoint.protocol !== 'https:' || endpoint.username || endpoint.password || endpoint.hash)
@@ -33,7 +33,7 @@ export function createHttp(options: HttpOptions = {}) {
       redirect: 'error',
       signal: signal ? AbortSignal.any([signal, deadline]) : deadline,
     });
-    if (!response.ok) {
+    if (!response.ok && !accepted.includes(response.status)) {
       await response.body?.cancel().catch(() => undefined);
       throw new Error('Provider returned HTTP ' + response.status);
     }

@@ -41,7 +41,7 @@
     "status": "implemented",
     "package": "@saplings/adapters",
     "entry": "./search/opensearch",
-    "scope": "Read-only tenant index search; indexing and SigV4 not included",
+    "scope": "Tenant query and external-version source synchronization with retained deletion markers; SigV4 and live tests pending",
     "liveVerified": false
   },
   {
@@ -50,7 +50,7 @@
     "status": "implemented",
     "package": "@saplings/adapters",
     "entry": "./search/elasticsearch",
-    "scope": "Read-only tenant index search; indexing not included",
+    "scope": "Tenant query and external-version source synchronization with retained deletion markers; SigV4 and live tests pending",
     "liveVerified": false
   },
   {
@@ -59,7 +59,7 @@
     "status": "implemented",
     "package": "@saplings/adapters",
     "entry": "./search/algolia",
-    "scope": "Read-only tenant index search; indexing not included",
+    "scope": "Tenant query and trusted source synchronization; host must serialize indexing and reconcile pending tasks",
     "liveVerified": false
   },
   {

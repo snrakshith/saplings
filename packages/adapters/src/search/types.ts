@@ -62,3 +62,40 @@ export function searchScope(policy: SearchPolicy) {
     },
   };
 }
+
+export interface IndexPolicy extends SearchPolicy {
+  authorizeWrite(actor: ActorContext): boolean | Promise<boolean>;
+  /** Trusted current source, including deletion tombstone and monotonic version. */
+  resolveDocument(actor: ActorContext, id: string): Promise<{
+    version: number;
+    document: Record<string, unknown> | null;
+  }>;
+}
+export interface SearchIndexer {
+  sync(actor: ActorContext, id: string, signal?: AbortSignal): Promise<void>;
+}
+export function indexScope(policy: IndexPolicy) {
+  const scope = searchScope({ ...policy, authorize: policy.authorizeWrite });
+  return {
+    async resolve(actor: ActorContext, id: string) {
+      if (typeof id !== 'string' || !/^[A-Za-z0-9_-]{1,128}$/.test(id))
+        throw new Error('Invalid search document ID');
+      const { index } = await scope.resolve({ actor, query: 'index' });
+      const current = await policy.resolveDocument(actor, id);
+      if (!current || !Number.isSafeInteger(current.version) || current.version < 1)
+        throw new Error('Invalid source document version');
+      const document = current.document === null ? null : scope.project(current.document);
+      if (
+        document &&
+        (Object.values(document).some(
+          (value) =>
+            value !== null &&
+            !['string', 'number', 'boolean'].includes(typeof value),
+        ) ||
+          Buffer.byteLength(JSON.stringify(document)) > 32768)
+      )
+        throw new Error('Invalid index document fields or size');
+      return { index, document, version: current.version };
+    },
+  };
+}
