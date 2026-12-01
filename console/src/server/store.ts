@@ -1,6 +1,7 @@
 import { DatabaseSync } from 'node:sqlite';
 
 import type { ConfigPair, Project, ProjectSummary, Tenant, TenantSummary } from '../contracts.js';
+import type { Environment } from '../environments.js';
 import type { DomainId, SetupDraft, SetupValues, TenantSetup } from '../onboarding.js';
 import type { StarterManifest } from './discovery/manifest.js';
 import { reconcileStarter } from './discovery/reconcile.js';
@@ -127,6 +128,58 @@ export class ConsoleStore {
       `,
             )
             .run(settings, projectId, tenantId, domain, revision);
+    if (!result.changes)
+      throw new InputError('This setup changed elsewhere. Reload it before editing.', 409);
+    return { revision: revision + 1, values };
+  }
+
+  environmentSetup(projectId: string, tenantId: string, environment: Environment): TenantSetup {
+    this.tenant(projectId, tenantId);
+    const rows = this.db
+      .prepare(
+        'SELECT domain, revision, settings FROM environment_setup WHERE project_id = ? AND tenant_id = ? AND environment = ?',
+      )
+      .all(projectId, tenantId, environment) as {
+      domain: DomainId;
+      revision: number;
+      settings: string;
+    }[];
+    return Object.fromEntries(
+      rows.map(({ domain, revision, settings }) => [
+        domain,
+        { revision, values: JSON.parse(settings) as SetupValues },
+      ]),
+    );
+  }
+
+  saveEnvironmentSetup(
+    projectId: string,
+    tenantId: string,
+    environment: Environment,
+    domain: DomainId,
+    revision: number,
+    values: SetupValues,
+  ): SetupDraft {
+    this.tenant(projectId, tenantId);
+    const settings = JSON.stringify(values);
+    const result =
+      revision === 0
+        ? this.db
+            .prepare(
+              `
+        INSERT INTO environment_setup (project_id, tenant_id, environment, domain, revision, settings)
+        VALUES (?, ?, ?, ?, 1, ?) ON CONFLICT(project_id, tenant_id, environment, domain) DO NOTHING
+      `,
+            )
+            .run(projectId, tenantId, environment, domain, settings)
+        : this.db
+            .prepare(
+              `
+        UPDATE environment_setup SET settings = ?, revision = revision + 1
+        WHERE project_id = ? AND tenant_id = ? AND environment = ? AND domain = ? AND revision = ?
+      `,
+            )
+            .run(settings, projectId, tenantId, environment, domain, revision);
     if (!result.changes)
       throw new InputError('This setup changed elsewhere. Reload it before editing.', 409);
     return { revision: revision + 1, values };

@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { Button } from '@saplings/murphi-ui';
+import { environments, type Environment } from '../../environments.js';
 import type { Project, Tenant } from '../../contracts.js';
 import { type consoleApi, message, tenantPath } from '../api.js';
 import { FormError } from '../forms/FormError.js';
@@ -37,6 +38,7 @@ export function TenantWorkspace({
   const [notice, setNotice] = useState('');
   const [reloadError, setReloadError] = useState('');
   const [onboardingRefresh, refreshOnboarding] = useState(0);
+  const [draftEnvironment, setDraftEnvironment] = useState<Environment | ''>('');
   const path = tenantPath(project.id, tenant.id);
   const { kingsman, harbor } = tenant;
   const save = async (config: unknown) => {
@@ -79,21 +81,50 @@ export function TenantWorkspace({
         {notice}
       </div>
       {tab === 'Onboarding' && (
-        <TenantOnboarding
-          key={onboardingRefresh}
-          api={api}
-          path={path}
-          projectId={project.id}
-          tenantId={tenant.id}
-          platforms={
-            <PlatformSummary
-              kingsman={kingsman}
-              harbor={harbor}
-              onIdentity={() => setTab('Kingsman')}
-              onRoutes={() => setTab('Harbor')}
-            />
-          }
-        />
+        <>
+          <section className="panel">
+            <label className="field">
+              SDK draft environment
+              <select
+                value={draftEnvironment}
+                onChange={(event) =>
+                  setDraftEnvironment(
+                    environments.find((item) => item === event.target.value) ?? '',
+                  )
+                }
+              >
+                <option value="">Shared onboarding draft</option>
+                {environments.map((item) => (
+                  <option key={item} value={item}>
+                    {item}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <p>
+              Each environment has independent SDK draft revisions. These are not applied to the
+              target. Kingsman and Harbor drafts remain shared.
+            </p>
+          </section>
+          <TenantOnboarding
+            key={onboardingRefresh + '/' + draftEnvironment}
+            api={api}
+            path={path}
+            projectId={project.id}
+            tenantId={tenant.id}
+            environment={draftEnvironment || undefined}
+            platforms={
+              !draftEnvironment && (
+                <PlatformSummary
+                  kingsman={kingsman}
+                  harbor={harbor}
+                  onIdentity={() => setTab('Kingsman')}
+                  onRoutes={() => setTab('Harbor')}
+                />
+              )
+            }
+          />
+        </>
       )}
       {tab === 'Kingsman' && (
         <Identity config={kingsman} save={(config) => save({ kingsman: config, harbor })} />

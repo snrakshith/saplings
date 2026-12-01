@@ -75,3 +75,19 @@ registered, idempotent starter report job only. Retry eligibility is enforced
 inside the SDK tenant transaction; external payment, webhook, and notification
 jobs cannot be requeued via this console. Retention deletion, external notification
 sending, and arbitrary workflow execution remain intentionally unavailable.
+
+## Environment draft and workflow increment
+
+Independent development, staging, production and test SDK onboarding drafts are
+now persisted with separate optimistic revisions and environment-labelled JSON
+exports. Shared legacy drafts and starter discovery are unchanged. Native
+Kingsman/Harbor documents remain shared and no drafts are automatically applied.
+
+Live operations now include idempotent submission of the registered starter
+report, report result metadata, assigned-reviewer approval decisions and history,
+and retention evidence projections. Report submissions are explicitly permissioned
+and only available where a worker is registered; arbitrary job submission is not
+supported. New generated reports record createdAt for the existing retention
+policy; legacy records without createdAt are not silently backfilled. Retention
+deletion, external notification sending, shared console authentication, verified
+provider connectivity, AI execution and automated deployment remain open.

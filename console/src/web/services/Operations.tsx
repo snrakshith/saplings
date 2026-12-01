@@ -13,6 +13,7 @@ type Snapshot = {
   revision?: number | null;
   limit?: number | null;
   policies?: { collection: string; days: number }[];
+  reportSubmissionAvailable?: boolean;
 };
 const sections = [
   ['health', 'Service health'],
@@ -23,10 +24,14 @@ const sections = [
   ['subscriptions', 'Subscriptions'],
   ['payments', 'Payments'],
   ['jobs', 'Durable jobs'],
+  ['reports', 'Generated reports'],
+  ['approvals', 'Workflow approvals'],
+  ['approval-history', 'Approval history'],
   ['outbox', 'Outbox'],
   ['notifications', 'Delivery receipts'],
   ['audit', 'Audit history'],
   ['governance', 'Data governance'],
+  ['retention-evidence', 'Retention evidence'],
 ] as const;
 
 export function Operations({ request }: { request: Request }) {
@@ -39,6 +44,7 @@ export function Operations({ request }: { request: Request }) {
   const [confirmRelease, setConfirmRelease] = useState(false);
   const [operationResult, setOperationResult] = useState<Record<string, unknown>>();
   const [collection, setCollection] = useState('');
+  const [reportKey, setReportKey] = useState(() => crypto.randomUUID());
   async function load(nextSection = section, cursor?: string) {
     setBusy(true);
     setError('');
@@ -55,12 +61,18 @@ export function Operations({ request }: { request: Request }) {
       setBusy(false);
     }
   }
-  async function mutate(input: unknown, endpoint = section, refresh = true) {
+  async function mutate(
+    input: unknown,
+    endpoint = section,
+    refresh = true,
+    onSuccess?: () => void,
+  ) {
     setBusy(true);
     setError('');
     try {
       const result = await request<Record<string, unknown>>('/operations/' + endpoint, input);
       setOperationResult(result);
+      onSuccess?.();
       setReason('');
       setQuota('');
       setConfirmRelease(false);
@@ -124,7 +136,7 @@ export function Operations({ request }: { request: Request }) {
                       {snapshot.columns.map((column) => (
                         <th key={column}>{column}</th>
                       ))}
-                      {(section === 'jobs' || section === 'inbox') && <th>Actions</th>}
+                      {(section === 'jobs' || section === 'inbox' || section === 'approvals') && <th>Actions</th>}
                     </tr>
                   </thead>
                   <tbody>
@@ -133,7 +145,7 @@ export function Operations({ request }: { request: Request }) {
                         {snapshot.columns!.map((column) => (
                           <td key={column}>{String(row[column] ?? '—')}</td>
                         ))}
-                        {(section === 'jobs' || section === 'inbox') && (
+                        {(section === 'jobs' || section === 'inbox' || section === 'approvals') && (
                           <td>
                             {section === 'jobs' &&
                               row.type === 'starter.report' &&
@@ -146,6 +158,28 @@ export function Operations({ request }: { request: Request }) {
                                   Retry report
                                 </Button>
                               )}
+                            {section === 'approvals' && row.status === 'pending' && (
+                              <>
+                                <Button
+                                  type="button"
+                                  disabled={busy}
+                                  onClick={() =>
+                                    void mutate({ id: row.id, decision: 'approved' })
+                                  }
+                                >
+                                  Approve
+                                </Button>
+                                <Button
+                                  type="button"
+                                  disabled={busy}
+                                  onClick={() =>
+                                    void mutate({ id: row.id, decision: 'rejected' })
+                                  }
+                                >
+                                  Reject
+                                </Button>
+                              </>
+                            )}
                             {section === 'inbox' && row.read === false && (
                               <Button
                                 type="button"
@@ -177,6 +211,31 @@ export function Operations({ request }: { request: Request }) {
             <pre style={{ whiteSpace: 'pre-wrap', overflowWrap: 'anywhere' }}>
               {JSON.stringify(snapshot, null, 2)}
             </pre>
+          )}
+          {section === 'jobs' && (
+            <>
+              <p>
+                Only the registered starter report can be submitted here. A retry of the same
+                request uses the same idempotency key.
+              </p>
+              <Button
+                type="button"
+                disabled={busy || !snapshot.reportSubmissionAvailable}
+                onClick={() =>
+                  void mutate({ action: 'enqueue-report', key: reportKey }, 'jobs', true, () =>
+                    setReportKey(crypto.randomUUID()),
+                  )
+                }
+              >
+                Queue starter report
+              </Button>
+            </>
+          )}
+          {section === 'approvals' && (
+            <p>Decisions require a designated approver distinct from the requester.</p>
+          )}
+          {section === 'retention-evidence' && (
+            <p>Recorded deletion evidence only; underlying records are not exposed.</p>
           )}
           {section === 'inbox' && (
             <Button type="button" disabled={busy} onClick={() => void mutate({ action: 'test' })}>

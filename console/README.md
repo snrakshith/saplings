@@ -187,3 +187,17 @@ own inbox and mark it read, preview a configured retention policy without deleti
 records, reconcile outbox state without sending events, and retry a dead registered
 starter report. Reviewers have read-only inbox access. External sends and payment
 retries are not enabled by this interface.
+
+### Environment drafts and additional operations
+
+Select an SDK draft environment on the onboarding page to maintain separate
+development, staging, production or test revisions. The shared onboarding draft
+remains compatible with starter discovery. Exported environment drafts include
+the environment name. They are not automatically applied to any runtime, and the
+Kingsman and Harbor documents remain shared.
+
+The Operations workspace supports submitting the registered starter report
+using an actor-scoped idempotency key, reviewing report results, deciding existing
+workflow approvals as a designated reviewer, reviewing approval history, and
+reading retention evidence. The target application checks permissions and scope;
+no arbitrary workflow or retention deletion is exposed.

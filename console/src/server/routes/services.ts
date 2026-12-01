@@ -125,12 +125,24 @@ export function serviceRoutes(targets: ServiceTarget[] = []) {
     'payments',
     'audit',
     'plans',
+    'reports',
+    'retention-evidence',
+    'approvals',
+    'approval-history',
   ]) {
     router.get(base + '/operations/' + section, (req, res) =>
       forward(req, res, 'operations/' + section),
     );
   }
-  for (const section of ['billing', 'governance', 'inbox', 'jobs', 'outbox', 'retention']) {
+  for (const section of [
+    'billing',
+    'governance',
+    'inbox',
+    'jobs',
+    'outbox',
+    'retention',
+    'approvals',
+  ]) {
     router.post(base + '/operations/' + section, (req, res) =>
       forward(req, res, 'operations/' + section),
     );

@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto';
 import { Router, type Request } from 'express';
 import type { ActorContext, SaplingSDK } from '@saplings/sdk';
 import { body, RequestError, type createServiceAuth } from './auth.js';
@@ -33,6 +34,22 @@ const views = {
   },
   audit: { collection: 'audit', fields: ['id', 'at', 'action', 'resourceType'] },
   plans: { collection: 'plans', fields: ['id', 'name', 'priceMinor', 'currency', 'createdAt'] },
+  reports: {
+    collection: 'starter-reports',
+    fields: ['id', 'completedAt', 'visits'],
+  },
+  'retention-evidence': {
+    collection: 'retention-evidence',
+    fields: ['id', 'collection', 'recordHash', 'deletedAt'],
+  },
+  approvals: {
+    collection: 'approvals',
+    fields: ['id', 'status', 'createdAt', 'decidedAt'],
+  },
+  'approval-history': {
+    collection: 'approval-history',
+    fields: ['id', 'approvalId', 'decision', 'createdAt'],
+  },
 } as const;
 
 export function operationRoutes(
@@ -64,7 +81,8 @@ export function operationRoutes(
   for (const [name, view] of Object.entries(views)) {
     router.get(prefix + '/' + name, async (req, res) => {
       const ctx = await actor(req, 'console:' + name + ':read');
-      const { store } = await sdk();
+      const service = await sdk();
+      const { store } = service;
       const after = req.query.before;
       if (after !== undefined && (typeof after !== 'string' || !after || after.length > 512))
         throw new RequestError('Invalid page cursor.');
@@ -77,6 +95,9 @@ export function operationRoutes(
           Object.fromEntries(view.fields.map((key) => [key, scalar(row[key])])),
         ),
         next: page.next,
+        ...(name === 'jobs' && {
+          reportSubmissionAvailable: service.automation.registered('starter.report'),
+        }),
       });
     });
   }
@@ -102,7 +123,9 @@ export function operationRoutes(
     const after = req.query.before;
     if (after !== undefined && (typeof after !== 'string' || !after || after.length > 512))
       throw new RequestError('Invalid page cursor.');
-    const result = (await (await sdk()).invokeCapability(ctx, 'SAAS-075', 'list', {
+    const result = (await (
+      await sdk()
+    ).invokeCapability(ctx, 'SAAS-075', 'list', {
       limit: 50,
       ...(after ? { after } : {}),
     })) as { items: Row[]; next?: string };
@@ -144,8 +167,31 @@ export function operationRoutes(
   });
 
   router.post(prefix + '/jobs', async (req, res) => {
-    const ctx = await actor(req, 'console:jobs:retry');
     const input = body(req);
+    if (input.action === 'enqueue-report') {
+      const ctx = await actor(req, 'console:jobs:submit');
+      if (
+        Object.keys(input).length !== 2 ||
+        typeof input.key !== 'string' ||
+        !/^[a-zA-Z0-9_-]{16,128}$/.test(input.key)
+      )
+        throw new RequestError('A valid report request key is required.');
+      const service = await sdk();
+      if (!service.automation.registered('starter.report'))
+        throw new RequestError('Report worker is not configured.', 503);
+      const idempotencyKey = createHash('sha256')
+        .update(JSON.stringify(['console-report', ctx.actorId, input.key]))
+        .digest('hex');
+      const row = await service.automation.enqueue(ctx, {
+        type: 'starter.report',
+        idempotencyKey,
+        payload: {},
+        maxAttempts: setup.workflows.attempts,
+      });
+      res.status(202).json({ id: row.id, status: row.status });
+      return;
+    }
+    const ctx = await actor(req, 'console:jobs:retry');
     if (
       Object.keys(input).length !== 2 ||
       input.action !== 'retry' ||
@@ -157,6 +203,22 @@ export function operationRoutes(
     const service = await sdk();
     const row = await service.automation.requeue(ctx, input.id, ['starter.report']);
     res.json({ id: row.id, status: row.status });
+  });
+
+  router.post(prefix + '/approvals', async (req, res) => {
+    const ctx = await actor(req, 'console:approvals:decide');
+    const input = body(req);
+    if (
+      Object.keys(input).length !== 2 ||
+      typeof input.id !== 'string' ||
+      !input.id ||
+      input.id.length > 200 ||
+      (input.decision !== 'approved' && input.decision !== 'rejected')
+    )
+      throw new RequestError('Invalid approval decision.');
+    const service = await sdk();
+    const row = await service.automation.decide(ctx, input);
+    res.json({ id: scalar(row.id), decision: input.decision });
   });
 
   router.post(prefix + '/outbox', async (req, res) => {
@@ -183,7 +245,9 @@ export function operationRoutes(
         (typeof input.after !== 'string' || !input.after || input.after.length > 512))
     )
       throw new RequestError('Invalid retention preview.');
-    const result = await (await sdk()).governance.sweep(ctx, input.collection, {
+    const result = await (
+      await sdk()
+    ).governance.sweep(ctx, input.collection, {
       after: input.after,
       limit: 50,
       confirm: false,

@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react';
 import { Button } from '@saplings/murphi-ui';
+import type { Environment } from '../../environments.js';
 import { domains, type DomainId, type TenantSetup } from '../../onboarding.js';
 import { download } from '../api.js';
 import { areas, groups } from './sections.js';
@@ -11,6 +12,7 @@ export function SetupChecklist({
   projectId,
   tenantId,
   platforms,
+  environment,
 }: {
   drafts: TenantSetup;
   next?: DomainId;
@@ -18,6 +20,7 @@ export function SetupChecklist({
   projectId: string;
   tenantId: string;
   platforms: ReactNode;
+  environment?: Environment;
 }) {
   const savedCount = areas.filter((id) => drafts[id]).length;
   return (
@@ -30,10 +33,11 @@ export function SetupChecklist({
               type="button"
               variant="outlined"
               onClick={() =>
-                download(projectId + '-' + tenantId + '.setup.json', {
+                download(projectId + '-' + tenantId + (environment ? '-' + environment : '') + '.setup.json', {
                   version: 1,
                   project: projectId,
                   tenant: tenantId,
+                  ...(environment && { environment }),
                   setup: drafts,
                 })
               }

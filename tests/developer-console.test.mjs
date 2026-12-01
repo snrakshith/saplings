@@ -402,3 +402,32 @@ test('leaves a manually created project with the starter key under manual contro
     { id: manifest.project.id, name: 'Customer portal', tenants: [] },
   ]);
 });
+
+test('environment SDK drafts are isolated, revisioned, and survive restart', async () => {
+  await createProject();
+  await newTenant();
+  const base = tenantPath + '/environments/';
+  const values = { flag: 'env-flag', enabled: true, rollout: 10, subject: 'test-user' };
+  const stage = base + 'staging/setup';
+  const prod = base + 'production/setup';
+  const save = (path, revision, data) =>
+    request(path + '/flags', { revision, values: data }, 'PUT');
+  assert.equal((await save(stage, 0, values)).status, 200);
+  assert.equal((await save(prod, 0, { ...values, rollout: 90 })).status, 200);
+  assert.equal((await save(stage, 0, values)).status, 409);
+  assert.equal((await save(base + 'unknown/setup', 0, values)).status, 404);
+  assert.equal((await save(base + 'staging/setup', 1, { ...values, rollout: -1 })).status, 400);
+  assert.deepEqual(await (await request(tenantPath + '/setup')).json(), {});
+  assert.deepEqual(await (await request(base + 'development/setup')).json(), {});
+  assert.equal(
+    (await request(stage.replace('/north/', '/missing/'))).status,
+    404,
+  );
+  await stop();
+  await start();
+  assert.deepEqual((await (await request(stage)).json()).flags, { revision: 1, values });
+  assert.deepEqual((await (await request(prod)).json()).flags, {
+    revision: 1,
+    values: { ...values, rollout: 90 },
+  });
+});

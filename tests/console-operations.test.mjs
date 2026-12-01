@@ -263,3 +263,73 @@ test('outbox reconciliation repairs metadata without dispatch and denies reviewe
   assert.equal((await result.json()).repaired, 1);
   assert.equal((await sdk.store.get(tenant, 'outbox', 'repair-event')).status, 'delivered');
 });
+
+test('report submission is fixed, idempotent, permission checked, and tenant fenced', async () => {
+  const input = { action: 'enqueue-report', key: 'report-request-unique' };
+  assert.equal((await throughConsole('jobs', reviewer, input)).status, 403);
+  assert.equal((await throughConsole('jobs', author, { ...input, type: 'payment' })).status, 400);
+  const first = await throughConsole('jobs', author, input);
+  assert.equal(first.status, 202);
+  const { id } = await first.json();
+  const second = await throughConsole('jobs', author, input);
+  assert.equal(second.status, 202);
+  assert.equal((await second.json()).id, id);
+  const row = await sdk.store.get(starterScope.tenantId, 'durable-jobs', id);
+  assert.equal(row.type, 'starter.report');
+  assert.equal(row.actorId, 'author');
+  assert.equal(await sdk.store.get('other-tenant', 'durable-jobs', id), undefined);
+  assert.equal((await direct('jobs', author, input, 'other-tenant')).status, 403);
+});
+
+test('approval decisions require a distinct assigned reviewer and produce history', async () => {
+  const tenantId = starterScope.tenantId;
+  const ctx = { tenantId, actorId: 'author' };
+  const approval = await sdk.automation.approval(ctx, {
+    resourceId: 'test-resource',
+    approvers: ['reviewer'],
+  });
+  const input = { id: approval.id, decision: 'approved' };
+  assert.equal((await throughConsole('approvals', author, input)).status, 403);
+  assert.equal((await throughConsole('approvals', member, input)).status, 403);
+  assert.equal((await throughConsole('approvals', reviewer, input)).status, 200);
+  assert.equal((await throughConsole('approvals', reviewer, input)).status, 403);
+  const history = await (await throughConsole('approval-history', reviewer)).json();
+  assert.ok(history.items.some((row) => row.approvalId === approval.id));
+  const unrelated = await sdk.automation.approval(ctx, {
+    resourceId: 'another-resource',
+    approvers: ['unrelated-actor'],
+  });
+  assert.equal(
+    (await throughConsole('approvals', reviewer, { id: unrelated.id, decision: 'rejected' }))
+      .status,
+    403,
+  );
+});
+
+test('report and retention evidence pages expose only fixed tenant projections', async () => {
+  const tenantId = starterScope.tenantId;
+  await sdk.store.put(tenantId, 'starter-reports', {
+    id: 'console-report',
+    visits: 4,
+    completedAt: '2026-01-01T00:00:00.000Z',
+    secret: 'private-payload',
+  });
+  await sdk.store.put('other-tenant', 'starter-reports', { id: 'other-report', visits: 100 });
+  await sdk.store.put(tenantId, 'retention-evidence', {
+    id: 'console-evidence',
+    collection: 'starter-reports',
+    recordHash: 'record-hash',
+    deletedAt: '2026-01-02T00:00:00.000Z',
+    actorId: 'private-actor',
+  });
+  for (const section of ['reports', 'retention-evidence']) {
+    assert.equal((await throughConsole(section, member)).status, 403);
+    const response = await throughConsole(section, reviewer);
+    assert.equal(response.status, 200);
+    const result = await response.json();
+    assert.ok(result.items.some((row) => row.id.startsWith('console-')));
+    const serialized = JSON.stringify(result);
+    assert.equal(serialized.includes('private-'), false);
+    assert.equal(serialized.includes('other-report'), false);
+  }
+});
