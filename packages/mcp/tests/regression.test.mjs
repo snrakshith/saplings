@@ -632,3 +632,30 @@ test('generated project API executes tenant-scoped SDK operations over HTTP', as
     rmSync(directory, { recursive: true, force: true });
   }
 });
+
+test('canonical inbox shares bounded tenant and recipient isolation across runtimes', async () => {
+  const { createProjectInbox } = await import(
+    '../../../starter/scaffolds/project-management/backend/inbox.mjs'
+  );
+  const { InMemoryStore } = await import('../../sdk/dist/index.js');
+  const store = new InMemoryStore();
+  const inbox = createProjectInbox(store);
+  const send = (tenantId, to, body) =>
+    inbox.notifications.send({ tenantId, to, body, channel: 'inapp' });
+  for (let index = 0; index < 105; index++) await send('a', 'owner', String(index));
+  await send('a', 'viewer', 'same tenant');
+  await send('b', 'owner', 'other tenant');
+  const reopened = createProjectInbox(store);
+  const owner = await reopened.inboxForActor({ tenantId: 'a', actorId: 'owner' });
+  assert.equal(owner.length, 100);
+  assert.equal(new Set(owner.map((message) => message.id)).size, 100);
+  assert.ok(owner.some((message) => message.body === '104'));
+  assert.ok(!owner.some((message) => message.body === 'same tenant' || message.body === 'other tenant'));
+  const viewer = await reopened.inboxForActor({ tenantId: 'a', actorId: 'viewer' });
+  assert.deepEqual(viewer.map((message) => message.body), ['same tenant']);
+  const other = await reopened.inboxForActor({ tenantId: 'b', actorId: 'owner' });
+  assert.deepEqual(other.map((message) => message.body), ['other tenant']);
+  await assert.rejects(
+    inbox.notifications.send({ tenantId: 'a', to: 'owner', body: 'external', channel: 'email' }),
+  );
+});

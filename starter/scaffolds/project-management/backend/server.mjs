@@ -1,7 +1,8 @@
-import { createHash, randomUUID, timingSafeEqual } from 'node:crypto';
+import { createHash, timingSafeEqual } from 'node:crypto';
 import { once } from 'node:events';
-import { createSapling, defineSaplingConfig } from '@saplings/sdk';
+import { createSapling, defineSaplingConfig, InMemoryStore } from '@saplings/sdk';
 import { createProjectApi } from './project-api.mjs';
+import { createProjectInbox } from './inbox.mjs';
 
 if (process.env.NODE_ENV === 'production') throw new Error('Development fixture only');
 const ownerToken = process.env.PROJECT_DEMO_OWNER_TOKEN;
@@ -38,20 +39,12 @@ const credentials = [
   [digest(ownerToken), owner],
   [digest(viewerToken), viewer],
 ];
-const messages = [];
+const store = new InMemoryStore();
+const inbox = createProjectInbox(store);
 const sdk = createSapling(
   defineSaplingConfig({
     app: { id: 'project-management-demo', environment: 'development' },
-    providers: {
-      notifications: {
-        async send(message) {
-          const id = randomUUID();
-          messages.push({ id, ...message });
-          if (messages.length > 1000) messages.shift();
-          return { id, status: 'sent' };
-        },
-      },
-    },
+    providers: { store, notifications: inbox.notifications },
   }),
 );
 const plan = await sdk.billing.createPlan(owner, {
@@ -65,10 +58,7 @@ const server = createProjectApi({
   authenticate: async (token) =>
     credentials.find(([expected]) => timingSafeEqual(expected, digest(token)))?.[1],
   planForTenant: async (tenantId) => (tenantId === owner.tenantId ? plan.id : undefined),
-  inboxForActor: async (actor) =>
-    messages
-      .filter((message) => message.tenantId === actor.tenantId && message.to === actor.actorId)
-      .map(({ id, body }) => ({ id, body })),
+  inboxForActor: inbox.inboxForActor,
 });
 const port = Number(process.env.PROJECT_DEMO_PORT ?? '3000');
 if (!Number.isInteger(port) || port < 0 || port > 65535)

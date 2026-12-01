@@ -383,11 +383,11 @@ test('live PostgreSQL: generated project runtime persists data across restarts a
       clientId: 'projects-web',
       requiredScope: 'projects:access',
       resolvePermissions: async ({ actorId }) =>
-        actorId === 'viewer' ? ['projects:read'] : ['projects:read', 'projects:write'],
+        actorId === 'viewer'
+          ? ['projects:read', 'notifications:read']
+          : ['projects:read', 'projects:write', 'notifications:read', 'notifications:write'],
     },
     planForTenant: async () => undefined,
-    inboxForActor: async () => [],
-    notifications: { send: async () => ({ id: randomUUID(), status: 'sent' }) },
   };
   const root = fileURLToPath(new URL('../../', import.meta.url));
   const directory = realpathSync(mkdtempSync(join(tmpdir(), 'saplings-durable-scaffold-')));
@@ -418,13 +418,25 @@ test('live PostgreSQL: generated project runtime persists data across restarts a
     });
     assert.equal(created.status, 201);
     const project = await created.json();
+    const notification = await fetch(origin + '/api/notifications/test', {
+      method: 'POST',
+      headers,
+    });
+    assert.equal(notification.status, 202);
+    const delivered = await notification.json();
     await Promise.all([runtime.close(), runtime.close()]);
     runtime = undefined;
     origin = await open();
     const result = await fetch(origin + '/api/projects/' + project.id, { headers });
     assert.equal(result.status, 200);
     assert.equal((await result.json()).name, 'Durable generated project');
+    const inbox = await fetch(origin + '/api/notifications', { headers });
+    assert.equal(inbox.status, 200);
+    assert.deepEqual(await inbox.json(), [
+      { id: delivered.id, body: 'Project workspace notification' },
+    ]);
     const viewer = { authorization: 'Bearer viewer', 'content-type': 'application/json' };
+    assert.deepEqual(await (await fetch(origin + '/api/notifications', { headers: viewer })).json(), []);
     assert.equal(
       (await fetch(origin + '/api/projects/' + project.id, { headers: viewer })).status,
       200,

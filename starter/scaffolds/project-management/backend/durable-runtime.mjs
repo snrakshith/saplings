@@ -4,6 +4,7 @@ import { DrizzleStore } from '@saplings/adapters/database/drizzle';
 import { createSapling, defineSaplingConfig } from '@saplings/sdk';
 import { createProjectAuthorizer } from './authorization.mjs';
 import { createProjectApi } from './project-api.mjs';
+import { createProjectInbox } from './inbox.mjs';
 
 // Host-owned integration factory, not a deploy command. Apply adapter migrations separately
 // as a migration owner; the runtime accepts only a non-owner, non-BYPASSRLS connection.
@@ -18,10 +19,10 @@ export async function openDurableProjectRuntime({
     typeof databaseUrl !== 'string' ||
     !databaseUrl ||
     typeof planForTenant !== 'function' ||
-    typeof inboxForActor !== 'function' ||
-    typeof notifications?.send !== 'function'
+    ((notifications !== undefined || inboxForActor !== undefined) &&
+      (typeof inboxForActor !== 'function' || typeof notifications?.send !== 'function'))
   )
-    throw new Error('Database and explicit provider callbacks are required');
+    throw new Error('Database, plan resolver and paired optional notification callbacks required');
   const authenticate = createProjectAuthorizer(authorization);
   const pool = new pg.Pool({
     connectionString: databaseUrl,
@@ -33,6 +34,7 @@ export async function openDurableProjectRuntime({
   let sdk;
   try {
     await store.health();
+    const inbox = notifications ? { notifications, inboxForActor } : createProjectInbox(store);
     sdk = createSapling(
       defineSaplingConfig({
         app: { id: '__SAPLINGS_APP_NAME__', environment: 'production' },
@@ -50,13 +52,18 @@ export async function openDurableProjectRuntime({
               };
             },
           },
-          notifications,
+          notifications: inbox.notifications,
         },
         storage: { enabled: false },
         payments: { enabled: false },
       }),
     );
-    const server = createProjectApi({ sdk, authenticate, planForTenant, inboxForActor });
+    const server = createProjectApi({
+      sdk,
+      authenticate,
+      planForTenant,
+      inboxForActor: inbox.inboxForActor,
+    });
     let closing;
     return {
       server,
