@@ -1,6 +1,7 @@
 import type { Catalog } from '../catalog.js';
 import type { GenerationPlan } from '../types.js';
 import { createGenerators } from './index.js';
+import { projectApi, projectFixture, projectFrontend, projectVite } from './project-management-files.js';
 
 export function projectManagementPlan(catalog: Catalog, name: string): GenerationPlan {
   const generators = createGenerators(catalog);
@@ -34,19 +35,23 @@ export function projectManagementPlan(catalog: Catalog, name: string): Generatio
   }));
   const files = [
     ...web.files
-      .filter((file) => file.path !== 'package.json')
+      .filter((file) => file.path !== 'package.json' && file.path !== 'src/main.tsx')
       .map((file) => ({
         ...file,
         path: 'frontend/' + file.path,
       })),
     { path: 'frontend/package.json', content: JSON.stringify(webPackage, null, 2) + '\n' },
     ...api.files
-      .filter((file) => file.path !== 'package.json')
+      .filter((file) => file.path !== 'package.json' && file.path !== 'server.mjs')
       .map((file) => ({
         ...file,
         path: 'backend/' + file.path,
       })),
     { path: 'backend/package.json', content: JSON.stringify(apiPackage, null, 2) + '\n' },
+    { path: 'backend/project-api.mjs', content: projectApi },
+    { path: 'backend/server.mjs', content: projectFixture },
+    { path: 'frontend/src/main.tsx', content: projectFrontend },
+    { path: 'frontend/vite.config.ts', content: projectVite },
     {
       path: 'backend/projects.mjs',
       content: `// Pass a server-verified actor and configured Saplings SDK; never trust tenant headers.
@@ -98,16 +103,16 @@ test('tenant separation and role enforcement in the SDK fixture', async () => {
       path: 'README.md',
       content: `# ${name}
 
-Saplings project-management reference scaffold. The UI and health API start independently.
-The SDK project service is reusable, with a tenant/RBAC fixture. This is not a deployed or
-production-ready SaaS: the HTTP routes, identity login, provider checkout, audit UI, notifications,
-and deployment require integration.
+Saplings project-management development reference. The React UI connects to a loopback Node API.
+Token-authenticated fixtures, SDK tenant/RBAC checks, project creation/listing, audit history,
+a local subscription trial and in-app notification delivery are wired. The demo uses volatile
+storage, cannot run in production, and does not collect payments.
 
 ## Workflow
 
 1. Review docs/capability-evidence.json and exact-version declarations.
-2. Configure Kingsman verified authentication and a durable SDK store; construct actors on the server.
-3. Wire project routes to projectService, with bounded validation and resource-level checks.
+2. Replace the local fixture authenticator with Kingsman verified authentication and a durable SDK store.
+3. Extend the existing project routes with domain-specific resource policies and idempotent writes.
 4. Integrate billing plans, entitlements, provider subscription lifecycle and verified idempotent webhooks.
 5. Connect the frontend form, grid and dashboard to authenticated endpoints. Keep tokens out of logs.
 6. List tenant-filtered audit events and deliver notifications through durable workers.
@@ -120,7 +125,10 @@ the canonical reference files. These are previews, not configured production res
 
 ## Local smoke
 
-Run npm install and npm test in backend, and npm install and npm run dev in frontend.
+Run npm install and npm test in backend, then set PROJECT_DEMO_OWNER_TOKEN and
+PROJECT_DEMO_VIEWER_TOKEN to distinct securely generated random values of at least 32 characters.
+Run npm start in backend and npm install / npm run dev in frontend. Sign in with one of the
+configured tokens; the owner and viewer belong to separate tenants. Do not expose the demo externally.
 Verify npm versions exist before installing. No generated command executes automatically.
 `,
     },
@@ -132,7 +140,7 @@ Verify npm versions exist before installing. No generated command executes autom
       'cd frontend && npm install && npm run build',
     ],
     notes: [
-      'Reference scaffold, not a complete SaaS. Provider wiring and deployment require review.',
+      'Working local reference, not a complete SaaS. Live identity, payments, durable storage and deployment remain open.',
       'In-memory SDK tests do not establish production tenant isolation or payment compliance.',
     ],
   };

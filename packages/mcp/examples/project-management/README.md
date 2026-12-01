@@ -12,3 +12,5 @@ Use the official SDK client with the shipped CLI, or the authenticated loopback 
 8. Run local smoke, Vitest, Playwright, dependency/security scans and infrastructure validation. Record missing provider and deployment evidence as blockers.
 
 This is an executable-development workflow and reference scaffold, not a complete production SaaS.
+
+The generated reference now includes a connected frontend and loopback backend. Set the two distinct random development token environment variables described in the generated README. The fixture has separate tenants and role permissions; it does not run in production or process payments.

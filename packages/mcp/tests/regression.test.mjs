@@ -446,3 +446,51 @@ test('project management workflow yields bounded scaffold and real package versi
     ),
   );
 });
+
+test('generated project API executes tenant-scoped SDK operations over HTTP', async () => {
+  const directory = realpathSync(mkdtempSync(join(tmpdir(), 'saplings-mcp-project-api-')));
+  let server;
+  try {
+    const session = await connect();
+    const result = await invoke(session, 1, 'scaffold_project_management', { name: 'team-projects' });
+    const plan = JSON.parse(result.content[0].text);
+    const target = join(directory, 'app');
+    await applyGenerationPlan(plan, target);
+    const { pathToFileURL } = await import('node:url');
+    const { createProjectApi } = await import(pathToFileURL(join(target, 'backend/project-api.mjs')).href);
+    const { createSapling, defineSaplingConfig } = await import('../../sdk/dist/index.js');
+    const sdk = createSapling(defineSaplingConfig({ app: { id: 'test-projects', environment: 'development' } }));
+    const owner = { tenantId: 'a', actorId: 'owner', permissions: ['projects:read', 'projects:write', 'audit:read', 'billing:read', 'billing:write', 'plans:write'] };
+    const viewer = { tenantId: 'b', actorId: 'viewer', permissions: ['projects:read'] };
+    const planRow = await sdk.billing.createPlan(owner, { name: 'Trial', priceMinor: 0, currency: 'USD', features: ['projects'] });
+    server = createProjectApi({
+      sdk,
+      authenticate: async (token) => token === 'owner' ? owner : token === 'viewer' ? viewer : undefined,
+      planForTenant: async (tenant) => tenant === 'a' ? planRow.id : undefined,
+      inboxForActor: async () => [],
+    });
+    await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve));
+    const url = 'http://127.0.0.1:' + server.address().port;
+    const request = (path, token, method = 'GET', body) => fetch(url + path, {
+      method,
+      headers: { authorization: 'Bearer ' + token, 'x-tenant-id': 'a', ...(body ? { 'content-type': 'application/json' } : {}) },
+      ...(body ? { body: JSON.stringify(body) } : {}),
+    });
+    assert.equal((await request('/api/projects', 'bad')).status, 401);
+    assert.equal((await request('/api/projects', 'viewer', 'POST', { name: 'Denied' })).status, 403);
+    assert.equal((await request('/api/projects', 'owner', 'POST', { name: 'Invalid', tenantId: 'b' })).status, 400);
+    const created = await request('/api/projects', 'owner', 'POST', { name: 'Project A' });
+    assert.equal(created.status, 201);
+    const project = await created.json();
+    assert.deepEqual(await (await request('/api/projects', 'viewer')).json(), []);
+    assert.equal((await request('/api/projects/' + project.id, 'viewer')).status, 404);
+    assert.equal((await request('/api/audit', 'viewer')).status, 403);
+    assert.ok((await (await request('/api/audit', 'owner')).json()).some((event) => event.action === 'projects.created'));
+    const trial = await (await request('/api/billing/trial', 'owner', 'POST')).json();
+    assert.equal(trial.status, 'trialing');
+    assert.equal((await (await request('/api/billing/trial', 'owner', 'POST')).json()).id, trial.id);
+  } finally {
+    if (server) await new Promise((resolve) => server.close(resolve));
+    rmSync(directory, { recursive: true, force: true });
+  }
+});
