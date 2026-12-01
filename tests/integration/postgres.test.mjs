@@ -352,11 +352,7 @@ test('live PostgreSQL: resource pages preserve tenant scope, filtering and chron
   }
 });
 
-import {
-  applyGenerationPlan,
-  createCatalog,
-  loadSnapshot,
-} from '../../packages/mcp/dist/index.js';
+import { applyGenerationPlan, createCatalog, loadSnapshot } from '../../packages/mcp/dist/index.js';
 import { projectManagementPlan } from '../../packages/mcp/dist/generators/project-management.js';
 
 test('live PostgreSQL: generated project runtime persists data across restarts and rejects other tenants', async () => {
