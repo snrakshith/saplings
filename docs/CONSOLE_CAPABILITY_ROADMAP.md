@@ -164,3 +164,11 @@ live process metrics from Starter telemetry and projected report, audit and
 retention-evidence page exports. The AI and search fixtures are not live
 provider tests. Remote trace queries, live AI execution with durable budgets,
 and domain-specific data export/deletion approval remain outstanding.
+
+### Native platform environment configuration
+
+Named environments now have independent native Kingsman/Harbor configuration
+drafts with optimistic revisions, metadata matching, validation, role-scoped
+access and export. The shared configuration remains backwards compatible.
+Runtime apply, promotion and deployment approvals remain outside this local
+draft workflow.

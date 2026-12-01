@@ -3,6 +3,7 @@ import { DatabaseSync } from 'node:sqlite';
 import type {
   ConfigPair,
   ConsoleAuditEvent,
+  EnvironmentPlatformDraft,
   Project,
   ProjectSummary,
   Tenant,
@@ -138,6 +139,46 @@ export class ConsoleStore {
     if (!result.changes)
       throw new InputError('This setup changed elsewhere. Reload it before editing.', 409);
     return { revision: revision + 1, values };
+  }
+
+  environmentPlatform(
+    projectId: string,
+    tenantId: string,
+    environment: Environment,
+  ): EnvironmentPlatformDraft | null {
+    this.tenant(projectId, tenantId);
+    const row = this.db
+      .prepare(
+        'SELECT revision, config FROM environment_platform WHERE project_id = ? AND tenant_id = ? AND environment = ?',
+      )
+      .get(projectId, tenantId, environment) as { revision: number; config: string } | undefined;
+    return row ? { revision: row.revision, config: JSON.parse(row.config) as ConfigPair } : null;
+  }
+
+  saveEnvironmentPlatform(
+    projectId: string,
+    tenantId: string,
+    environment: Environment,
+    revision: number,
+    config: ConfigPair,
+  ): EnvironmentPlatformDraft {
+    this.tenant(projectId, tenantId);
+    const serialized = JSON.stringify(config);
+    const result =
+      revision === 0
+        ? this.db
+            .prepare(
+              'INSERT INTO environment_platform (project_id, tenant_id, environment, revision, config) VALUES (?, ?, ?, 1, ?) ON CONFLICT(project_id, tenant_id, environment) DO NOTHING',
+            )
+            .run(projectId, tenantId, environment, serialized)
+        : this.db
+            .prepare(
+              'UPDATE environment_platform SET config = ?, revision = revision + 1 WHERE project_id = ? AND tenant_id = ? AND environment = ? AND revision = ?',
+            )
+            .run(serialized, projectId, tenantId, environment, revision);
+    if (!result.changes)
+      throw new InputError('This platform draft changed elsewhere. Reload before editing.', 409);
+    return { revision: revision + 1, config };
   }
 
   environmentSetup(projectId: string, tenantId: string, environment: Environment): TenantSetup {

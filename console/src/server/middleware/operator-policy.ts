@@ -96,6 +96,13 @@ export function operatorMayAccess(
     return method === 'POST' && parts.length >= 6 && parts[4] === 'services';
   if (method === 'POST' && parts.length === 3) return true;
   if (method === 'PUT' && parts.length === 4) return true;
+  if (
+    method === 'PUT' &&
+    parts.length === 7 &&
+    parts[4] === 'environments' &&
+    parts[6] === 'platform'
+  )
+    return true;
   const setup =
     parts[4] === 'setup' ? 4 : parts[4] === 'environments' && parts[6] === 'setup' ? 6 : -1;
   if (setup === -1) return false;

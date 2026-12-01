@@ -8,6 +8,7 @@ import { Gateway } from '../gateway/Gateway.js';
 import { Identity } from '../identity/Identity.js';
 import { TenantOnboarding } from '../onboarding/TenantOnboarding.js';
 import { ServiceWorkspace } from '../services/ServiceWorkspace.js';
+import { EnvironmentPlatform } from './EnvironmentPlatform.js';
 import { ConfigEditor } from './ConfigEditor.js';
 import { ConfigExport } from './ConfigExport.js';
 import { PlatformSummary } from './PlatformSummary.js';
@@ -17,6 +18,7 @@ const tabs = [
   'Kingsman',
   'Harbor',
   'Configuration',
+  'Environment platform',
   'Remote Config',
   'Miner',
   'Operations',
@@ -112,7 +114,7 @@ export function TenantWorkspace({
             </label>
             <p>
               Each environment has independent SDK draft revisions. These are not applied to the
-              target. Kingsman and Harbor drafts remain shared.
+              target. Native environment platform drafts are managed separately.
             </p>
           </section>
           {!shared && !allowed.length ? (
@@ -144,6 +146,15 @@ export function TenantWorkspace({
       )}
       {tab === 'Harbor' && (
         <Gateway config={harbor} save={(config) => save({ kingsman, harbor: config })} />
+      )}
+      {tab === 'Environment platform' && (
+        <EnvironmentPlatform
+          api={api}
+          path={path}
+          allowed={allowed}
+          sharedConfig={{ kingsman, harbor }}
+          canEdit={operator.role === 'admin' || operator.role === 'editor'}
+        />
       )}
       {tab === 'Configuration' && (
         <ConfigEditor key={tenant.revision} config={{ kingsman, harbor }} save={save} />

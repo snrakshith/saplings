@@ -428,3 +428,27 @@ test('environment SDK drafts are isolated, revisioned, and survive restart', asy
     values: { ...values, rollout: 90 },
   });
 });
+
+test('native platform drafts have independent environment revisions and metadata validation', async () => {
+  await createProject();
+  const { kingsman, harbor } = await newTenant();
+  const scoped = (environment) => tenantPath + '/environments/' + environment + '/platform';
+  const config = (environment) => ({
+    kingsman: { ...kingsman, metadata: { ...kingsman.metadata, environment } },
+    harbor: { ...harbor, metadata: { ...harbor.metadata, environment } },
+  });
+  const save = (environment, revision, pair) =>
+    request(scoped(environment), { revision, config: pair }, 'PUT');
+  assert.deepEqual(await (await request(scoped('development'))).json(), { draft: null });
+  assert.equal((await save('development', 0, config('development'))).status, 200);
+  assert.equal((await save('development', 0, config('development'))).status, 409);
+  assert.equal((await save('staging', 0, config('development'))).status, 400);
+  assert.equal((await request(scoped('bogus'))).status, 404);
+  assert.deepEqual(await (await request(scoped('staging'))).json(), { draft: null });
+  await stop();
+  await start();
+  const result = await (await request(scoped('development'))).json();
+  assert.equal(result.draft.revision, 1);
+  assert.equal(result.draft.config.kingsman.metadata.environment, 'development');
+  assert.equal((await (await request(tenantPath)).json()).revision, 1);
+});

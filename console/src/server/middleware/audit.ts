@@ -28,7 +28,9 @@ export function auditRequests(store: ConsoleStore): RequestHandler {
             ? 'tenant.config'
             : parts[4] === 'services'
               ? 'service.request'
-              : parts[4] === 'setup' || parts[6] === 'setup'
+              : parts[4] === 'environments' && parts[6] === 'platform'
+                ? 'environment.platform'
+                : parts[4] === 'setup' || parts[6] === 'setup'
                 ? 'setup.request'
                 : 'other.request';
     const event = {

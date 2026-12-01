@@ -249,3 +249,8 @@ connect to providers. Operations exposes bounded process metrics from the
 Starter telemetry collector and JSON exports of the current projected reports,
 retention-evidence and audit pages. Process metrics are application-wide,
 not tenant-exclusive. The exports are not unrestricted data exports.
+
+The Environment platform tab provides separate persisted native Kingsman and
+Harbor drafts with optimistic revisions, validated metadata matching the
+selected environment, and explicit JSON export. A new draft uses the shared
+configuration only as an editable baseline; no runtime apply occurs.

@@ -26,6 +26,13 @@ CREATE TABLE IF NOT EXISTS environment_setup (
   PRIMARY KEY (project_id, tenant_id, environment, domain),
   FOREIGN KEY (project_id, tenant_id) REFERENCES tenants(project_id, id)
 ) STRICT;
+CREATE TABLE IF NOT EXISTS environment_platform (
+  project_id TEXT NOT NULL, tenant_id TEXT NOT NULL, environment TEXT NOT NULL,
+  revision INTEGER NOT NULL, config TEXT NOT NULL CHECK (json_valid(config)),
+  CHECK (environment IN ('development', 'staging', 'production', 'test')),
+  PRIMARY KEY (project_id, tenant_id, environment),
+  FOREIGN KEY (project_id, tenant_id) REFERENCES tenants(project_id, id)
+) STRICT;
 CREATE TABLE IF NOT EXISTS console_audit (
   id INTEGER PRIMARY KEY, at TEXT NOT NULL, actor TEXT NOT NULL, method TEXT NOT NULL,
   action TEXT NOT NULL, project TEXT, tenant TEXT, environment TEXT, status INTEGER,

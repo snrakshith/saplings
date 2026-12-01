@@ -24,6 +24,11 @@ export interface Tenant extends TenantSummary, ConfigPair {
   revision: number;
 }
 
+export interface EnvironmentPlatformDraft {
+  revision: number;
+  config: ConfigPair;
+}
+
 export type ConsoleRole = 'admin' | 'viewer' | 'editor' | 'operator';
 export interface ConsoleSession {
   id: string;
