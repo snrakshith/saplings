@@ -1,7 +1,12 @@
 import type { Catalog } from '../catalog.js';
 import type { GenerationPlan } from '../types.js';
 import { createGenerators } from './index.js';
-import { projectApi, projectFixture, projectFrontend, projectVite } from './project-management-files.js';
+import {
+  projectApi,
+  projectFixture,
+  projectFrontend,
+  projectVite,
+} from './project-management-files.js';
 
 export function projectManagementPlan(catalog: Catalog, name: string): GenerationPlan {
   const generators = createGenerators(catalog);
