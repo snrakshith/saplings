@@ -41,3 +41,11 @@ selection is still pending. This does not imply live-provider verification or
 production acceptance. Full notification sending/inbox, safe job retry, provider
 configuration, quality/AI/MCP execution, shared operator authentication and
 remaining P2 developer tools are still open.
+
+## Environment target selection
+
+Live service connections now support named development, staging, production and
+test targets, selected per project/tenant from server configuration. Tokens are
+cleared when switching target, and the application validates the environment.
+Legacy single-target settings remain compatible. Environment-specific persisted
+configuration drafts and shared hosting remain open.

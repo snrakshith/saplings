@@ -151,3 +151,12 @@ Local and durable Starter expose the same fixed operation routes. Empty receipt
 pages mean no recorded receipts, not proof of delivery. Shared console hosting,
 provider credential onboarding, destructive retention sweeps, replay, payments
 mutations, and arbitrary MCP/SDK execution remain outside this increment.
+
+### Explicit environments
+
+A target entry may include `environment` (development, staging, production or
+test). Multiple entries for the same project and tenant may use distinct
+environments. The console lists configured labels and requires a selection if
+more than one is configured; switching clears the operator token. The application
+rejects a mismatched environment header. Existing targets without an environment
+remain available as the legacy default. No automatic fallback to another target.

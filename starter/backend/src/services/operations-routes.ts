@@ -51,6 +51,9 @@ export function operationRoutes(
       req.get('x-saplings-tenant') !== scope.tenantId
     )
       throw new RequestError('Target scope does not match the application.', 403);
+    const environment = req.get('x-saplings-environment');
+    if (environment && environment !== scope.environment)
+      throw new RequestError('Target environment does not match the application.', 403);
     const user = await auth.identity(req, true);
     if (!user || user.tenantId !== scope.tenantId || !user.permissions.includes(permission))
       throw new RequestError('Operation permission required.', 403);
@@ -155,7 +158,7 @@ export function operationRoutes(
     ) {
       const ctx = await actor(req, 'governance:release');
       const row = await (await sdk()).governance.releaseHold(ctx, input.revision);
-      res.json({ active: row.active === true, revision: row.revision });
+      res.json({ active: row.active === true, revision: input.revision });
     } else {
       throw new RequestError('Invalid governance action.');
     }

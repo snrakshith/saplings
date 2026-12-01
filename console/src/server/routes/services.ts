@@ -1,14 +1,20 @@
 import { Router, type Request, type Response } from 'express';
 import { InputError } from '../input.js';
 
-export type ServiceTarget = { origin: string; projectId: string; tenantId: string };
+export type ServiceTarget = {
+  origin: string;
+  projectId: string;
+  tenantId: string;
+  environment?: 'development' | 'staging' | 'production' | 'test';
+};
 
 const targetKey = (project: string, tenant: string) => JSON.stringify([project, tenant]);
+const environments = ['development', 'staging', 'production', 'test'];
 const identifier = /^[a-zA-Z0-9][a-zA-Z0-9_.:-]{0,127}$/;
 
 export function serviceRoutes(targets: ServiceTarget[] = []) {
   const router = Router();
-  const origins = new Map<string, URL>();
+  const origins = new Map<string, Map<string, URL>>();
   for (const target of targets) {
     if (
       !target ||
@@ -16,7 +22,8 @@ export function serviceRoutes(targets: ServiceTarget[] = []) {
       typeof target.projectId !== 'string' ||
       !identifier.test(target.projectId) ||
       typeof target.tenantId !== 'string' ||
-      !identifier.test(target.tenantId)
+      !identifier.test(target.tenantId) ||
+      (target.environment !== undefined && !environments.includes(target.environment))
     )
       throw new Error('Invalid service target.');
     const origin = new URL(target.origin);
@@ -31,16 +38,24 @@ export function serviceRoutes(targets: ServiceTarget[] = []) {
     )
       throw new Error('Invalid service origin.');
     const key = targetKey(target.projectId, target.tenantId);
-    if (origins.has(key)) throw new Error('Duplicate service target.');
-    origins.set(key, origin);
+    const scoped = origins.get(key) ?? new Map<string, URL>();
+    const environment = target.environment ?? 'default';
+    if (scoped.has(environment)) throw new Error('Duplicate service target.');
+    scoped.set(environment, origin);
+    origins.set(key, scoped);
   }
 
   const base = '/projects/:projectId/tenants/:tenantId/services';
+  router.get(base + '/targets', (req, res) => {
+    const { projectId, tenantId } = req.params;
+    res.json({ environments: [...(origins.get(targetKey(projectId, tenantId))?.keys() ?? [])].sort() });
+  });
   async function forward(req: Request, res: Response, route: string) {
     const { projectId, tenantId } = req.params;
     if (typeof projectId !== 'string' || typeof tenantId !== 'string')
       throw new InputError('Invalid service scope.', 400);
-    const origin = origins.get(targetKey(projectId, tenantId));
+    const selected = req.get('x-saplings-environment') ?? 'default';
+    const origin = origins.get(targetKey(projectId, tenantId))?.get(selected);
     if (!origin) throw new InputError('This tenant has no configured service target.', 404);
     const operator = req.get('x-saplings-operator');
     if (!operator || !/^\S{16,8192}$/.test(operator))
@@ -59,6 +74,7 @@ export function serviceRoutes(targets: ServiceTarget[] = []) {
           Authorization: 'Bearer ' + operator,
           'x-saplings-project': projectId,
           'x-saplings-tenant': tenantId,
+          ...(selected !== 'default' && { 'x-saplings-environment': selected }),
           'content-type': 'application/json',
         },
         body: payload,
