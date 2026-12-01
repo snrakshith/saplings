@@ -80,3 +80,24 @@ export function providerHttp(options: ProviderHttpOptions) {
     }
   };
 }
+
+export async function openProviderStream(
+  options: ProviderHttpOptions,
+  url: string,
+  headers: (key: string) => Record<string, string>,
+  body: unknown,
+  signal: AbortSignal,
+) {
+  signal.throwIfAborted();
+  const key = await options.apiKey();
+  if (typeof key !== 'string' || !key.trim() || /[\r\n]/.test(key))
+    throw new Error('Invalid provider credential');
+  signal.throwIfAborted();
+  return (options.fetch ?? fetch)(url, {
+    method: 'POST',
+    redirect: 'error',
+    signal,
+    headers: { ...headers(key), 'content-type': 'application/json', accept: 'text/event-stream' },
+    body: JSON.stringify(body),
+  });
+}

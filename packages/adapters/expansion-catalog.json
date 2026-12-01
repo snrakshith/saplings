@@ -450,7 +450,7 @@
     "status": "implemented",
     "package": "@saplings/ai",
     "entry": ".",
-    "scope": "Text generation and reported usage; streaming/tools not included",
+    "scope": "Text generation, streaming and tool-call proposals with reported usage; Bedrock streaming requires ConverseStream client; live tests pending",
     "liveVerified": false,
     "setup": {
       "symbol": "createAnthropicProvider",
@@ -467,7 +467,7 @@
     "status": "implemented",
     "package": "@saplings/ai",
     "entry": ".",
-    "scope": "Text generation and reported usage; streaming/tools not included",
+    "scope": "Text generation, streaming and tool-call proposals with reported usage; Bedrock streaming requires ConverseStream client; live tests pending",
     "liveVerified": false,
     "setup": {
       "symbol": "createGeminiProvider",
@@ -484,7 +484,7 @@
     "status": "implemented",
     "package": "@saplings/ai",
     "entry": ".",
-    "scope": "Injected Converse client; text and usage only",
+    "scope": "Text generation, streaming and tool-call proposals with reported usage; Bedrock streaming requires ConverseStream client; live tests pending",
     "liveVerified": false,
     "setup": {
       "symbol": "createBedrockProvider",
