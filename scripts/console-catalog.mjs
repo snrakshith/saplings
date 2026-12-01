@@ -69,6 +69,11 @@ export function buildConsoleCatalog(root, features, scanners) {
     historicalResult: register.result,
     historicalPackageCount: register.packages.length,
     orphanedPackages: orphaned.map((record) => record.name),
+    adapterSetups: adapters.flatMap((adapter) => {
+      const owner = current.get(adapter.package);
+      if (!adapter.setup || !owner || !Object.hasOwn(owner.exports ?? {}, adapter.entry)) return [];
+      return [{ id: adapter.id, package: owner.name, entry: adapter.entry, version: owner.version, ...adapter.setup }];
+    }),
     groups: [
       { id: 'packages', title: 'Packages', entries: packages },
       {

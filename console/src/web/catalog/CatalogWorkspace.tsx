@@ -1,6 +1,8 @@
 import { useState } from 'react';
 import { Button } from '@saplings/murphi-ui';
 import catalog from 'virtual:saplings-console-catalog';
+import { AdapterSetup } from './AdapterSetup.js';
+import { ScaffoldPreview } from './ScaffoldPreview.js';
 import { download } from '../api.js';
 
 const pageSize = 24;
@@ -72,6 +74,7 @@ export function CatalogWorkspace() {
           </button>
         ))}
       </nav>
+      {group.id === 'scaffolds' && <ScaffoldPreview />}
       <section className="panel">
         <h2>{group.title}</h2>
         <label className="field">
@@ -101,6 +104,7 @@ export function CatalogWorkspace() {
                 </div>
               ))}
             </dl>
+            {group.id === 'adapters' && catalog.adapterSetups.filter((setup) => setup.id === entry.id).map((setup) => <AdapterSetup key={setup.id} setup={setup} />)}
           </details>
         ))}
         {pages > 1 && (

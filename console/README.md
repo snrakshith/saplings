@@ -160,3 +160,12 @@ environments. The console lists configured labels and requires a selection if
 more than one is configured; switching clears the operator token. The application
 rejects a mismatched environment header. Existing targets without an environment
 remain available as the legacy default. No automatic fallback to another target.
+
+### Developer plans
+
+The Adapter Hub can export an environment-specific host-wiring plan using only
+binding references. The reference syntax is a console draft convention, not a
+runtime SDK configuration parser. The MCP scaffold section shows file previews
+and downloads generation plans from the canonical MCP application tools. These
+build-time plans use a fixed example app name, do not apply files or run commands,
+and do not include the optional infrastructure reference bundles.

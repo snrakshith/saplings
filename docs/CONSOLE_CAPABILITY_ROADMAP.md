@@ -49,3 +49,11 @@ test targets, selected per project/tenant from server configuration. Tokens are
 cleared when switching target, and the application validates the environment.
 Legacy single-target settings remain compatible. Environment-specific persisted
 configuration drafts and shared hosting remain open.
+
+## Developer plans
+
+Adapter entries now export environment-specific host-wiring reference drafts.
+The console uses the existing MCP scaffold tools to produce file previews and
+downloadable generation plans. No generator execution against an operator's
+filesystem, live provider connectivity or automated infrastructure apply is
+introduced. Plan validation and canonical-generator tests are included.

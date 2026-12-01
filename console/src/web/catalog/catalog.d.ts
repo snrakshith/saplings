@@ -21,7 +21,13 @@ declare module 'virtual:saplings-console-catalog' {
     historicalPackageCount: number;
     orphanedPackages: string[];
     groups: CatalogGroup[];
+    adapterSetups: import('./adapter-plan.js').AdapterSetup[];
   };
 
   export default catalog;
+}
+
+declare module 'virtual:saplings-console-scaffolds' {
+  const plans: { id: string; plan: { files: { path: string; content: string }[]; commands: string[]; notes: string[] } }[];
+  export default plans;
 }
