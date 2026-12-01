@@ -19,6 +19,8 @@ jobs:
           node-version-file: .node-version
       - run: pnpm install --frozen-lockfile
       - run: pnpm run build
+      - name: Verify MCP-generated SaaS in Chromium
+        run: node packages/mcp/tests/browser.mjs
       - run: pnpm run build:starter
       - run: node starter/backend/test/platform-config.mjs
       - run: node starter/backend/test/cashfree.mjs

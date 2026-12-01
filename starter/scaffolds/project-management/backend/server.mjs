@@ -1,4 +1,5 @@
 import { createHash, randomUUID, timingSafeEqual } from 'node:crypto';
+import { once } from 'node:events';
 import { createSapling, defineSaplingConfig } from '@saplings/sdk';
 import { createProjectApi } from './project-api.mjs';
 
@@ -69,4 +70,9 @@ const server = createProjectApi({
       .filter((message) => message.tenantId === actor.tenantId && message.to === actor.actorId)
       .map(({ id, body }) => ({ id, body })),
 });
-server.listen(3000, '127.0.0.1');
+const port = Number(process.env.PROJECT_DEMO_PORT ?? '3000');
+if (!Number.isInteger(port) || port < 0 || port > 65535)
+  throw new Error('Invalid development port');
+server.listen(port, '127.0.0.1');
+await once(server, 'listening');
+export { server };
