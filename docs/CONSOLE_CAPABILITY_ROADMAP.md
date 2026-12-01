@@ -102,3 +102,14 @@ diagnostics with separate configured indicators, bounded waits, coalesced
 requests and a short cache. It never exposes raw provider errors, endpoints,
 credentials or arbitrary network targets. Payment and notification delivery
 verification remain separate acceptance work.
+
+## Local operator access and audit increment
+
+Optional server-configured, hashed tokens identify viewer, draft-editor and
+live-operator roles with explicit project grants. The existing admin token
+remains compatible. The console filters project discovery and rejects delegated
+writes outside the assigned role; target applications still authorize their
+own operator tokens. Local mutation requests record an append-only intent and
+outcome without bodies or credentials. This is local access control, not a
+shared-hosting deployment: no remote bind, SSO, dynamic grants, per-environment
+role assignments or external immutable audit sink is enabled.

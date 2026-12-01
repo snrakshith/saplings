@@ -26,6 +26,15 @@ CREATE TABLE IF NOT EXISTS environment_setup (
   PRIMARY KEY (project_id, tenant_id, environment, domain),
   FOREIGN KEY (project_id, tenant_id) REFERENCES tenants(project_id, id)
 ) STRICT;
+CREATE TABLE IF NOT EXISTS console_audit (
+  id INTEGER PRIMARY KEY, at TEXT NOT NULL, actor TEXT NOT NULL, method TEXT NOT NULL,
+  action TEXT NOT NULL, project TEXT, tenant TEXT, environment TEXT, status INTEGER,
+  request_id TEXT NOT NULL
+) STRICT;
+CREATE TRIGGER IF NOT EXISTS console_audit_no_update BEFORE UPDATE ON console_audit
+BEGIN SELECT RAISE(ABORT, 'console audit is append-only'); END;
+CREATE TRIGGER IF NOT EXISTS console_audit_no_delete BEFORE DELETE ON console_audit
+BEGIN SELECT RAISE(ABORT, 'console audit is append-only'); END;
 CREATE TABLE IF NOT EXISTS sample_imports (
   project_id TEXT NOT NULL, tenant_id TEXT NOT NULL,
   revisions TEXT NOT NULL CHECK (json_valid(revisions)),

@@ -1,0 +1,82 @@
+import assert from 'node:assert/strict';
+import { createHash, randomBytes } from 'node:crypto';
+import { once } from 'node:events';
+import { test } from 'vitest';
+import { createConsoleApp } from '../console/src/server/app.ts';
+import { ConsoleStore } from '../console/src/server/store.ts';
+import { consoleGrants } from '../console/src/server/middleware/operator-policy.ts';
+
+const token = () => randomBytes(32).toString('base64url');
+const admin = token();
+const viewer = token();
+const editor = token();
+const operator = token();
+const grant = (id, role, secret) => ({
+  id,
+  role,
+  projects: ['portal'],
+  tokenSha256: createHash('sha256').update(secret).digest('hex'),
+});
+const operators = [
+  grant('read-only', 'viewer', viewer),
+  grant('draft-editor', 'editor', editor),
+  grant('live-operator', 'operator', operator),
+];
+
+test('operator grants reject invalid roles and duplicate credentials', () => {
+  assert.throws(() => consoleGrants(admin, [grant('bad', 'admin', viewer)]));
+  assert.throws(() => consoleGrants(admin, [grant('bad', 'viewer', admin)]));
+  assert.throws(() => consoleGrants(admin, [...operators, grant('duplicate', 'viewer', viewer)]));
+});
+
+test('local project roles fence reads and mutations and audit request metadata', async () => {
+  const store = new ConsoleStore(':memory:');
+  const server = createConsoleApp({ store, token: admin, operators }).listen(0, '127.0.0.1');
+  await once(server, 'listening');
+  const origin = 'http://127.0.0.1:' + server.address().port + '/api';
+  const call = (secret, path, method = 'GET', body) =>
+    fetch(origin + path, {
+      method,
+      headers: { authorization: 'Bearer ' + secret, 'content-type': 'application/json' },
+      body: body === undefined ? undefined : JSON.stringify(body),
+    });
+  try {
+    for (const id of ['portal', 'other']) {
+      assert.equal((await call(admin, '/projects', 'POST', { id, name: id })).status, 201);
+    }
+    const tenant = { id: 'north', name: 'North', mode: 'new', issuerBase: 'https://auth.example.com' };
+    const base = '/projects/portal/tenants';
+    assert.equal((await call(viewer, base, 'POST', tenant)).status, 403);
+    assert.equal((await call(operator, base, 'POST', tenant)).status, 403);
+    assert.equal((await call(editor, base, 'POST', tenant)).status, 201);
+    assert.equal((await call(editor, '/projects/other/tenants', 'POST', tenant)).status, 403);
+    const list = await (await call(viewer, '/projects')).json();
+    assert.deepEqual(list.map((project) => project.id), ['portal']);
+    assert.equal((await call(viewer, base + '/north')).status, 200);
+    assert.equal((await call(viewer, '/projects/other/tenants/north')).status, 403);
+    assert.equal((await call(viewer, '/projects/%6fther/tenants/north')).status, 403);
+    const draft = base + '/north/environments/staging/setup/flags';
+    const values = { flag: 'local-test', enabled: true, rollout: 10, subject: 'private-subject' };
+    const input = { revision: 0, values };
+    assert.equal((await call(editor, draft, 'PUT', input)).status, 200);
+    assert.equal((await call(operator, draft, 'PUT', input)).status, 403);
+    assert.equal((await call(editor, base + '/north/services/operations/jobs', 'POST', {})).status, 403);
+    assert.equal((await call(viewer, '/console-audit')).status, 403);
+    assert.deepEqual(await (await call(editor, '/session')).json(), {
+      id: 'draft-editor',
+      role: 'editor',
+    });
+    const events = await (await call(admin, '/console-audit')).json();
+    const saved = events.filter((event) => event.actor === 'draft-editor' && event.action === 'setup.request');
+    assert.equal(saved.length, 2);
+    assert.equal(saved[0].status, 200);
+    assert.equal(saved[1].status, null);
+    assert.equal(saved[0].requestId, saved[1].requestId);
+    assert.equal(saved[0].environment, 'staging');
+    assert.equal(JSON.stringify(events).includes('private-subject'), false);
+    assert.equal(JSON.stringify(events).includes(editor), false);
+  } finally {
+    await new Promise((resolve) => server.close(resolve));
+    store.close();
+  }
+});

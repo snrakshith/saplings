@@ -208,3 +208,24 @@ review; the console never executes its commands. Operations → Provider diagnos
 shows application-owned S3/SMTP probes when available, including a probe
 timestamp and separate adapter configuration flags. These checks do not send
 messages or initiate payments, and do not imply live delivery verification.
+
+### Optional delegated local access
+
+The server remains loopback-only. Configure `SAPLINGS_CONSOLE_OPERATORS` as a
+JSON array of objects with `id`, `role` (viewer, editor or operator),
+`projects` (explicit project IDs), and `tokenSha256` (SHA-256 of a randomly
+generated high-entropy bearer token, lowercase hexadecimal). Supply the raw
+token privately to that operator, not in the configuration array. The primary
+console token remains an administrator. Viewer can read assigned projects,
+editor can save local drafts and create tenants in assigned projects, and
+operator can request allowlisted live service actions using a separately
+authorized target token. Only the administrator can create projects or read
+the local console audit ledger. Delegated users cannot create grants via the UI.
+Restart the local console to rotate or revoke grants.
+
+The audit ledger records request intent and completion status for authorized
+mutation requests, not tokens, bodies or response content. An intent without
+an outcome may represent an interrupted request. SQLite triggers prevent
+ordinary updates/deletes, but a database administrator can alter the file;
+this is not a remote, tamper-proof audit service. Shared hosting still needs
+verified operator identity, environment-level authorization and external audit.

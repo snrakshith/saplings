@@ -1,9 +1,11 @@
 import { Button } from '@saplings/murphi-ui';
-import type { ProjectSummary } from '../../contracts.js';
+import type { ConsoleSession, ProjectSummary } from '../../contracts.js';
 import { Brand } from './Brand.js';
 
 export function Sidebar({
   projects,
+  operator,
+  openAudit,
   project,
   activeTenantId,
   open,
@@ -14,6 +16,8 @@ export function Sidebar({
   lock,
 }: {
   projects: ProjectSummary[];
+  operator: ConsoleSession;
+  openAudit: () => void;
   project?: ProjectSummary;
   activeTenantId?: string;
   open: (projectId: string, tenantId?: string) => void;
@@ -35,13 +39,20 @@ export function Sidebar({
         >
           Capability catalog
         </button>
+        {operator.role === 'admin' && (
+          <button type="button" className="project-link" onClick={openAudit}>
+            Console audit
+          </button>
+        )}
       </nav>
       <nav aria-label="Projects" className="projects">
         <div className="sidebar-heading">
           <h2>Projects</h2>
-          <Button type="button" variant="outlined" onClick={newProject}>
-            New project
-          </Button>
+          {operator.role === 'admin' && (
+            <Button type="button" variant="outlined" onClick={newProject}>
+              New project
+            </Button>
+          )}
         </div>
         {projects.length === 0 && <p className="muted">No projects yet</p>}
         <ul>
@@ -66,9 +77,11 @@ export function Sidebar({
         <nav className="projects tenants" aria-label="Tenants">
           <div className="sidebar-heading">
             <h2>Tenants</h2>
-            <Button type="button" variant="outlined" onClick={newTenant}>
-              Add tenant
-            </Button>
+            {(operator.role === 'admin' || operator.role === 'editor') && (
+              <Button type="button" variant="outlined" onClick={newTenant}>
+                Add tenant
+              </Button>
+            )}
           </div>
           <ul>
             {project.tenants.map((tenant) => (
@@ -87,7 +100,7 @@ export function Sidebar({
         </nav>
       )}
       <footer className="sidebar-footer">
-        <span>Local workspace</span>
+        <span>Local workspace · {operator.id} ({operator.role})</span>
         <Button type="button" variant="text" onClick={lock}>
           Lock console
         </Button>

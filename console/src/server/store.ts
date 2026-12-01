@@ -1,6 +1,13 @@
 import { DatabaseSync } from 'node:sqlite';
 
-import type { ConfigPair, Project, ProjectSummary, Tenant, TenantSummary } from '../contracts.js';
+import type {
+  ConfigPair,
+  ConsoleAuditEvent,
+  Project,
+  ProjectSummary,
+  Tenant,
+  TenantSummary,
+} from '../contracts.js';
 import type { Environment } from '../environments.js';
 import type { DomainId, SetupDraft, SetupValues, TenantSetup } from '../onboarding.js';
 import type { StarterManifest } from './discovery/manifest.js';
@@ -183,6 +190,32 @@ export class ConsoleStore {
     if (!result.changes)
       throw new InputError('This setup changed elsewhere. Reload it before editing.', 409);
     return { revision: revision + 1, values };
+  }
+
+  appendConsoleAudit(event: Omit<ConsoleAuditEvent, 'id' | 'at'>) {
+    this.db
+      .prepare(
+        'INSERT INTO console_audit (at, actor, method, action, project, tenant, environment, status, request_id) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)',
+      )
+      .run(
+        new Date().toISOString(),
+        event.actor,
+        event.method,
+        event.action,
+        event.project,
+        event.tenant,
+        event.environment,
+        event.status,
+        event.requestId,
+      );
+  }
+
+  consoleAudit(): ConsoleAuditEvent[] {
+    return this.db
+      .prepare(
+        'SELECT id, at, actor, method, action, project, tenant, environment, status, request_id AS requestId FROM console_audit ORDER BY id DESC LIMIT 200',
+      )
+      .all() as unknown as ConsoleAuditEvent[];
   }
 
   syncStarter(manifest: StarterManifest) {

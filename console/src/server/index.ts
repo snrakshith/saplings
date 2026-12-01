@@ -31,7 +31,10 @@ const serviceTargets: unknown = process.env.SAPLINGS_SERVICE_TARGETS
   ? JSON.parse(process.env.SAPLINGS_SERVICE_TARGETS)
   : [starterTarget];
 if (!Array.isArray(serviceTargets)) throw new Error('SAPLINGS_SERVICE_TARGETS must be an array.');
-const server = createConsoleApp({ store, token, webRoot, starterPort, serviceTargets }).listen(
+const operators: unknown = process.env.SAPLINGS_CONSOLE_OPERATORS
+  ? JSON.parse(process.env.SAPLINGS_CONSOLE_OPERATORS)
+  : [];
+const server = createConsoleApp({ store, token, webRoot, starterPort, serviceTargets, operators }).listen(
   port,
   '127.0.0.1',
   () => {
