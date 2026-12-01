@@ -1168,6 +1168,37 @@ export class IdentityPlatform {
     });
     return { revoked: true };
   }
+  /** Explicit issuer session logout, bound to an authenticated confidential client and its token. */
+  async revokeClientSession(input: { clientId: string; clientSecret?: string; token: string }) {
+    this.checkActive();
+    const client = clientById(this.config, asStr(input.clientId, 'clientId'));
+    if (client.accessType !== 'confidential')
+      throw new IdentityError('CLIENT_AUTH_REQUIRED', 'Confidential client required', 401);
+    await this.checkClient(client, input.clientSecret);
+    const token = asStr(input.token, 'token', 16384);
+    let principal: AuthPrincipal | undefined;
+    if (token.split('.').length === 3) {
+      try {
+        principal = await this.verifyAccessToken(token, { audiences: [client.clientId] });
+      } catch {
+        // Unknown tokens cannot select an issuer session.
+      }
+    }
+    await this.store.transaction(this.realm, async (tx) => {
+      const refresh = await tx.get<Refresh>(this.realm, 'refresh-tokens', digest(token));
+      const owned = refresh?.clientId === client.clientId ? refresh : undefined;
+      const access = principal?.client_id === client.clientId ? principal : undefined;
+      const sid = owned?.sessionId ?? access?.sid;
+      const userId = owned?.userId ?? access?.sub;
+      if (!sid || !userId) return;
+      const session = await tx.get<Session>(this.realm, 'sessions', sid);
+      if (!session || session.userId !== userId) return;
+      await tx.put(this.realm, 'sessions', { ...session, revoked: true });
+      if (owned)
+        await tx.put(this.realm, 'refresh-families', { id: owned.family, revoked: true });
+    });
+    return { revoked: true };
+  }
   /** RFC 7662-like active/token claims for authenticated confidential clients only. */
   async introspectToken(input: {
     clientId: string;

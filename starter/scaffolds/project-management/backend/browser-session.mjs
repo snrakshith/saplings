@@ -39,6 +39,7 @@ export function createBrowserSession({
   encryptionKey,
   clientSecret,
   refreshSessionSeconds = 0,
+  issuerSessionLogout = false,
 }) {
   const { identity, tenantId, clientId, requiredScope } = authorization;
   const url = new URL(origin);
@@ -61,7 +62,9 @@ export function createBrowserSession({
     !Number.isInteger(refreshSessionSeconds) ||
     refreshSessionSeconds < 0 ||
     refreshSessionSeconds > 28800 ||
-    (refreshSessionSeconds > 0 && typeof identity.refresh !== 'function')
+    (refreshSessionSeconds > 0 && typeof identity.refresh !== 'function') ||
+    typeof issuerSessionLogout !== 'boolean' ||
+    (issuerSessionLogout && typeof identity.revokeClientSession !== 'function')
   )
     throw new Error('Trusted HTTPS origins, confidential client and 32-byte session key required');
   const callback = origin + '/api/auth/callback';
@@ -96,15 +99,23 @@ export function createBrowserSession({
   const tokenTtl = (result) => Math.min(900, Math.floor(result?.expires_in));
   const usableRefresh = (token) =>
     typeof token === 'string' && token.length > 0 && token.length <= 16384;
-  async function revoke(row) {
+  async function revoke(row, issuerLogout = false) {
     const tokens = [
       ...(row.refresh ? [open(row.refresh, row.id + ':refresh')] : []),
       open(row.token, row.id),
     ];
+    let issuerFailed = false;
+    if (issuerLogout && issuerSessionLogout) {
+      try {
+        await identity.revokeClientSession({ clientId, clientSecret, token: tokens[0] });
+      } catch {
+        issuerFailed = true;
+      }
+    }
     const results = await Promise.allSettled(
       tokens.map((token) => identity.revokeToken({ clientId, clientSecret, token })),
     );
-    if (results.some((result) => result.status === 'rejected'))
+    if (issuerFailed || results.some((result) => result.status === 'rejected'))
       throw new Error('Issuer revocation unavailable');
   }
   async function accessToken(req) {
@@ -274,7 +285,7 @@ export function createBrowserSession({
         setCookie(res, sessionCookie, '', 0);
         if (row && row.expiresAt > Date.now()) {
           try {
-            await revoke(row);
+            await revoke(row, true);
           } catch {
             return reply(503, { error: 'Local session closed; issuer revocation unavailable' });
           }
