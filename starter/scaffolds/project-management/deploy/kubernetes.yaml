@@ -17,7 +17,12 @@ spec:
       automountServiceAccountToken: false
       terminationGracePeriodSeconds: 60
       securityContext:
-        { runAsNonRoot: true, runAsUser: 1000, runAsGroup: 1000, seccompProfile: { type: RuntimeDefault } }
+        {
+          runAsNonRoot: true,
+          runAsUser: 1000,
+          runAsGroup: 1000,
+          seccompProfile: { type: RuntimeDefault },
+        }
       containers:
         - name: api
           image: example.invalid/project-api:replace-me
@@ -30,13 +35,19 @@ spec:
             - { name: host, mountPath: /app/host.mjs, subPath: host.mjs, readOnly: true }
             - { name: tmp, mountPath: /tmp }
           securityContext:
-            { allowPrivilegeEscalation: false, readOnlyRootFilesystem: true, capabilities: { drop: [ALL] } }
+            {
+              allowPrivilegeEscalation: false,
+              readOnlyRootFilesystem: true,
+              capabilities: { drop: [ALL] },
+            }
           resources:
             requests: { cpu: 100m, memory: 128Mi }
             limits: { cpu: '1', memory: 512Mi }
-          readinessProbe: { httpGet: { path: /ready, port: http }, periodSeconds: 10, timeoutSeconds: 5 }
+          readinessProbe:
+            { httpGet: { path: /ready, port: http }, periodSeconds: 10, timeoutSeconds: 5 }
           livenessProbe: { httpGet: { path: /health, port: http }, periodSeconds: 20 }
-          startupProbe: { httpGet: { path: /health, port: http }, periodSeconds: 5, failureThreshold: 24 }
+          startupProbe:
+            { httpGet: { path: /health, port: http }, periodSeconds: 5, failureThreshold: 24 }
       volumes:
         - { name: host, configMap: { name: project-host } }
         - { name: tmp, emptyDir: { sizeLimit: 64Mi } }
@@ -63,7 +74,12 @@ spec:
       automountServiceAccountToken: false
       terminationGracePeriodSeconds: 300
       securityContext:
-        { runAsNonRoot: true, runAsUser: 1000, runAsGroup: 1000, seccompProfile: { type: RuntimeDefault } }
+        {
+          runAsNonRoot: true,
+          runAsUser: 1000,
+          runAsGroup: 1000,
+          seccompProfile: { type: RuntimeDefault },
+        }
       containers:
         - name: worker
           image: example.invalid/project-api:replace-me
@@ -77,13 +93,19 @@ spec:
             - { name: host, mountPath: /app/host.mjs, subPath: host.mjs, readOnly: true }
             - { name: tmp, mountPath: /tmp }
           securityContext:
-            { allowPrivilegeEscalation: false, readOnlyRootFilesystem: true, capabilities: { drop: [ALL] } }
+            {
+              allowPrivilegeEscalation: false,
+              readOnlyRootFilesystem: true,
+              capabilities: { drop: [ALL] },
+            }
           resources:
             requests: { cpu: 100m, memory: 128Mi }
             limits: { cpu: '1', memory: 512Mi }
-          readinessProbe: { httpGet: { path: /ready, port: health }, periodSeconds: 10, timeoutSeconds: 3 }
+          readinessProbe:
+            { httpGet: { path: /ready, port: health }, periodSeconds: 10, timeoutSeconds: 3 }
           livenessProbe: { httpGet: { path: /health, port: health }, periodSeconds: 20 }
-          startupProbe: { httpGet: { path: /health, port: health }, periodSeconds: 5, failureThreshold: 24 }
+          startupProbe:
+            { httpGet: { path: /health, port: health }, periodSeconds: 5, failureThreshold: 24 }
       volumes:
         - { name: host, configMap: { name: project-host } }
         - { name: tmp, emptyDir: { sizeLimit: 64Mi } }
@@ -101,7 +123,12 @@ spec:
       automountServiceAccountToken: false
       terminationGracePeriodSeconds: 40
       securityContext:
-        { runAsNonRoot: true, runAsUser: 101, runAsGroup: 101, seccompProfile: { type: RuntimeDefault } }
+        {
+          runAsNonRoot: true,
+          runAsUser: 101,
+          runAsGroup: 101,
+          seccompProfile: { type: RuntimeDefault },
+        }
       containers:
         - name: edge
           image: example.invalid/project-edge:replace-me
@@ -110,11 +137,16 @@ spec:
             - { name: tls, mountPath: /run/project, readOnly: true }
             - { name: tmp, mountPath: /tmp }
           securityContext:
-            { allowPrivilegeEscalation: false, readOnlyRootFilesystem: true, capabilities: { drop: [ALL] } }
+            {
+              allowPrivilegeEscalation: false,
+              readOnlyRootFilesystem: true,
+              capabilities: { drop: [ALL] },
+            }
           resources:
             requests: { cpu: 50m, memory: 64Mi }
             limits: { cpu: 500m, memory: 256Mi }
-          readinessProbe: { httpGet: { path: /health, port: https, scheme: HTTPS }, periodSeconds: 10 }
+          readinessProbe:
+            { httpGet: { path: /health, port: https, scheme: HTTPS }, periodSeconds: 10 }
           livenessProbe: { tcpSocket: { port: https }, periodSeconds: 20 }
       volumes:
         - name: tls

@@ -11,7 +11,10 @@ function Workspace({ token, signOut }: { token?: string; signOut: () => void }) 
   const [values, setValues] = useState({ name: '' });
   const [audit, setAudit] = useState<{ id: string; action: string }[]>([]);
   const [inbox, setInbox] = useState<{ id: string; body: string }[]>([]);
-  const [billing, setBilling] = useState<{ recurringEnabled?: boolean; subscriptions: { id: string; status: string }[] }>();
+  const [billing, setBilling] = useState<{
+    recurringEnabled?: boolean;
+    subscriptions: { id: string; status: string }[];
+  }>();
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
   const pendingProject = useRef<{ name: string; key: string } | undefined>(undefined);
@@ -96,21 +99,37 @@ function Workspace({ token, signOut }: { token?: string; signOut: () => void }) 
       {allowed('billing:read') && (
         <section>
           <h2>Subscriptions</h2>
-          <p>{billing?.recurringEnabled ? 'Recurring billing requires a verified payment mandate.' : 'Local trial only; no live payment processing.'}</p>
+          <p>
+            {billing?.recurringEnabled
+              ? 'Recurring billing requires a verified payment mandate.'
+              : 'Local trial only; no live payment processing.'}
+          </p>
           <ul>
             {billing?.subscriptions.map((item) => (
               <li key={item.id}>
                 {item.status}
-                {billing?.recurringEnabled && allowed('billing:write') && ['trialing', 'active'].includes(item.status) && (
-                  <>
-                    <button disabled={busy} onClick={() => void action(() => api('billing/schedule', 'POST', { id: item.id }))}>
-                      Enable recurring billing
-                    </button>
-                    <button disabled={busy} onClick={() => void action(() => api('billing/cancel', 'POST', { id: item.id }))}>
-                      Cancel subscription
-                    </button>
-                  </>
-                )}
+                {billing?.recurringEnabled &&
+                  allowed('billing:write') &&
+                  ['trialing', 'active'].includes(item.status) && (
+                    <>
+                      <button
+                        disabled={busy}
+                        onClick={() =>
+                          void action(() => api('billing/schedule', 'POST', { id: item.id }))
+                        }
+                      >
+                        Enable recurring billing
+                      </button>
+                      <button
+                        disabled={busy}
+                        onClick={() =>
+                          void action(() => api('billing/cancel', 'POST', { id: item.id }))
+                        }
+                      >
+                        Cancel subscription
+                      </button>
+                    </>
+                  )}
               </li>
             ))}
           </ul>
@@ -174,15 +193,20 @@ function App() {
   if (mode === 'loading') return <p>Loading sign-in</p>;
   if (mode === 'browser')
     return signedIn ? (
-      <Workspace signOut={() => {
-        void fetch('/api/auth/logout', { method: 'POST' })
-          .then((response) => {
-            if (response.ok || response.status === 503) setSignedIn(false);
-          })
-          .catch(() => undefined);
-      }} />
+      <Workspace
+        signOut={() => {
+          void fetch('/api/auth/logout', { method: 'POST' })
+            .then((response) => {
+              if (response.ok || response.status === 503) setSignedIn(false);
+            })
+            .catch(() => undefined);
+        }}
+      />
     ) : (
-      <main><h1>Project sign-in</h1><a href="/api/auth/login">Sign in with identity provider</a></main>
+      <main>
+        <h1>Project sign-in</h1>
+        <a href="/api/auth/login">Sign in with identity provider</a>
+      </main>
     );
   if (mode !== 'development') return <p>Browser sign-in is not configured.</p>;
   return token ? (

@@ -77,16 +77,24 @@ export function createProjectApi({
         return reply(ready.status === 'ready' ? 200 : 503, { status: ready.status });
       }
       if (req.method === 'GET' && req.url === '/api/auth/config')
-        return reply(200, { mode: browserSession ? 'browser' : developmentSignIn ? 'development' : 'disabled' });
+        return reply(200, {
+          mode: browserSession ? 'browser' : developmentSignIn ? 'development' : 'disabled',
+        });
       if (req.url?.startsWith('/api/auth/'))
         return browserSession
           ? await browserSession.handle(req, res, reply)
           : reply(404, { error: 'Not found' });
       if (req.method === 'POST' && req.url === '/api/webhooks/stripe')
-        return billing ? reply(200, await billing.receive(req)) : reply(404, { error: 'Not found' });
+        return billing
+          ? reply(200, await billing.receive(req))
+          : reply(404, { error: 'Not found' });
       const bearer = req.headers.authorization;
-      if (!bearer && browserSession && !['GET', 'HEAD'].includes(req.method) &&
-          req.headers.origin !== browserSession.origin)
+      if (
+        !bearer &&
+        browserSession &&
+        !['GET', 'HEAD'].includes(req.method) &&
+        req.headers.origin !== browserSession.origin
+      )
         return reply(403, { error: 'Forbidden' });
       const token = bearer
         ? bearer.match(/^Bearer ([^\s]+)$/i)?.[1]
@@ -178,15 +186,19 @@ export function createProjectApi({
         });
         return reply(200, { id: sub.id, status: sub.status, trialEndsAt: sub.trialEndsAt });
       }
-      if (req.method === 'POST' && ['/api/billing/schedule', '/api/billing/cancel'].includes(req.url)) {
+      if (
+        req.method === 'POST' &&
+        ['/api/billing/schedule', '/api/billing/cancel'].includes(req.url)
+      ) {
         await sdk.authorize(actor, 'billing:write');
         if (!billing) return reply(503, { error: 'Recurring billing not configured' });
         const input = await readJson(req);
         if (Object.keys(input).length !== 1 || typeof input.id !== 'string')
           return reply(400, { error: 'Subscription ID required' });
-        const result = req.url === '/api/billing/schedule'
-          ? await billing.schedule(sdk, actor, input.id)
-          : await billing.cancel(sdk, actor, input.id);
+        const result =
+          req.url === '/api/billing/schedule'
+            ? await billing.schedule(sdk, actor, input.id)
+            : await billing.cancel(sdk, actor, input.id);
         return reply(200, result);
       }
       if (req.method === 'GET' && req.url === '/api/notifications') {

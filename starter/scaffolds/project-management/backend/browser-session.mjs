@@ -1,4 +1,10 @@
-import { createCipheriv, createDecipheriv, createHash, randomBytes, timingSafeEqual } from 'node:crypto';
+import {
+  createCipheriv,
+  createDecipheriv,
+  createHash,
+  randomBytes,
+  timingSafeEqual,
+} from 'node:crypto';
 
 const flowCookie = '__Host-project-flow';
 const sessionCookie = '__Host-project-session';
@@ -25,7 +31,14 @@ const redirect = (res, location) => {
   res.end();
 };
 
-export function createBrowserSession({ store, authorization, authenticate, origin, encryptionKey, clientSecret }) {
+export function createBrowserSession({
+  store,
+  authorization,
+  authenticate,
+  origin,
+  encryptionKey,
+  clientSecret,
+}) {
   const { identity, tenantId, clientId, requiredScope } = authorization;
   const url = new URL(origin);
   const endpoint = new URL(identity.discovery().authorization_endpoint);
@@ -52,14 +65,21 @@ export function createBrowserSession({ store, authorization, authenticate, origi
     const iv = randomBytes(12);
     const cipher = createCipheriv('aes-256-gcm', key, iv);
     cipher.setAAD(Buffer.from(id));
-    return Buffer.concat([iv, cipher.update(token, 'utf8'), cipher.final(), cipher.getAuthTag()]).toString('base64url');
+    return Buffer.concat([
+      iv,
+      cipher.update(token, 'utf8'),
+      cipher.final(),
+      cipher.getAuthTag(),
+    ]).toString('base64url');
   };
   const open = (value, id) => {
     const data = Buffer.from(value, 'base64url');
     const decipher = createDecipheriv('aes-256-gcm', key, data.subarray(0, 12));
     decipher.setAAD(Buffer.from(id));
     decipher.setAuthTag(data.subarray(-16));
-    return Buffer.concat([decipher.update(data.subarray(12, -16)), decipher.final()]).toString('utf8');
+    return Buffer.concat([decipher.update(data.subarray(12, -16)), decipher.final()]).toString(
+      'utf8',
+    );
   };
   const take = (collection, id) =>
     store.transaction(tenantId, async (tx) => {
@@ -81,7 +101,8 @@ export function createBrowserSession({ store, authorization, authenticate, origi
     async handle(req, res, reply) {
       const path = new URL(req.url, origin);
       if (req.method === 'GET' && path.pathname === '/api/auth/login') {
-        if (req.headers['sec-fetch-site'] === 'cross-site') return reply(403, { error: 'Forbidden' });
+        if (req.headers['sec-fetch-site'] === 'cross-site')
+          return reply(403, { error: 'Forbidden' });
         const flow = random();
         const state = random();
         const verifier = random();

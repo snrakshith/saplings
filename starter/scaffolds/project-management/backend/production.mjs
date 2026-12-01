@@ -7,13 +7,16 @@ import { openDurableProjectRuntime } from './durable-runtime.mjs';
 import { startProjectTelemetry } from './telemetry.mjs';
 
 async function main() {
-  if (process.env.NODE_ENV !== 'production') throw new Error('Production launcher requires NODE_ENV=production');
+  if (process.env.NODE_ENV !== 'production')
+    throw new Error('Production launcher requires NODE_ENV=production');
   const component = process.argv[2] ?? 'api';
   if (!['api', 'worker'].includes(component)) throw new Error('Use api or worker');
   const modulePath = process.env.PROJECT_HOST_MODULE;
-  if (!modulePath || !isAbsolute(modulePath)) throw new Error('Absolute trusted host module path required');
+  if (!modulePath || !isAbsolute(modulePath))
+    throw new Error('Absolute trusted host module path required');
   const host = await import(pathToFileURL(modulePath).href);
-  if (typeof host.default !== 'function') throw new Error('Host module must export an async configuration factory');
+  if (typeof host.default !== 'function')
+    throw new Error('Host module must export an async configuration factory');
   const stop = new AbortController();
   const shutdown = () => stop.abort();
   process.once('SIGINT', shutdown);
@@ -29,16 +32,19 @@ async function main() {
     if (component === 'api') {
       runtime.server.listen(3000, '0.0.0.0');
       await once(runtime.server, 'listening');
-      if (!stop.signal.aborted)
-        await once(stop.signal, 'abort');
+      if (!stop.signal.aborted) await once(stop.signal, 'abort');
     } else {
       let lastSuccess = 0;
       let cursors = {};
       let cleanup = {};
       const outcomes = signals.telemetry.meter.createCounter('project.worker.ticks');
       workerHealth = createServer((req, res) => {
-        const ok = req.url === '/health' || (req.url === '/ready' && Date.now() - lastSuccess < 120000);
-        res.writeHead(ok ? 200 : 503, { 'content-type': 'application/json', 'cache-control': 'no-store' });
+        const ok =
+          req.url === '/health' || (req.url === '/ready' && Date.now() - lastSuccess < 120000);
+        res.writeHead(ok ? 200 : 503, {
+          'content-type': 'application/json',
+          'cache-control': 'no-store',
+        });
         res.end(JSON.stringify({ status: ok ? 'ok' : 'unavailable' }));
       });
       workerHealth.listen(3001, '0.0.0.0');

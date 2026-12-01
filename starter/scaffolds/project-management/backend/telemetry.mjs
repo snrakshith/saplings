@@ -8,7 +8,13 @@ import { createObservability } from '@saplings/observability';
 export function startProjectTelemetry(component, env = process.env) {
   if (!['api', 'worker'].includes(component)) throw new Error('Unknown telemetry component');
   const endpoint = new URL(env.OTEL_EXPORTER_OTLP_ENDPOINT ?? '');
-  if (!['http:', 'https:'].includes(endpoint.protocol) || endpoint.username || endpoint.password || endpoint.search || endpoint.hash)
+  if (
+    !['http:', 'https:'].includes(endpoint.protocol) ||
+    endpoint.username ||
+    endpoint.password ||
+    endpoint.search ||
+    endpoint.hash
+  )
     throw new Error('Trusted OTLP collector endpoint required');
   const serviceName = 'project-' + component;
   process.env.OTEL_EXPORTER_OTLP_PROTOCOL ??= 'http/protobuf';

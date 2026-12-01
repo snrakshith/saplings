@@ -15,7 +15,9 @@ test('recurring schedule is tenant-bound, mandate-gated, idempotent and cancella
   let approved = false;
   const signingSecret = randomBytes(32).toString('hex');
   const billing = createProjectBilling(store, 'a', {
-    token: async () => { throw new Error('Unexpected live provider call'); },
+    token: async () => {
+      throw new Error('Unexpected live provider call');
+    },
     mandate: async () => ({
       customer: 'cus_Example',
       paymentMethod: 'pm_Example',
@@ -50,7 +52,9 @@ test('recurring schedule is tenant-bound, mandate-gated, idempotent and cancella
   // The signed raw payload is accepted without making an outbound payment request.
   const raw = JSON.stringify({ id: 'evt_Example', type: 'unrelated.event' });
   const timestamp = Math.floor(Date.now() / 1000);
-  const signature = createHmac('sha256', signingSecret).update(timestamp + '.' + raw).digest('hex');
+  const signature = createHmac('sha256', signingSecret)
+    .update(timestamp + '.' + raw)
+    .digest('hex');
   const request = (header) => ({
     headers: { 'content-type': 'application/json', 'stripe-signature': header },
     async *[Symbol.asyncIterator]() {

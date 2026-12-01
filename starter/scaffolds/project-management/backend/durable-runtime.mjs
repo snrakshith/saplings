@@ -72,7 +72,13 @@ export async function openDurableProjectRuntime({
         },
         services: {
           ...(externalDelivery
-            ? { worker: { eventHandlers: { 'project.notification': projectDeliveryHandler(externalDelivery) } } }
+            ? {
+                worker: {
+                  eventHandlers: {
+                    'project.notification': projectDeliveryHandler(externalDelivery),
+                  },
+                },
+              }
             : {}),
           ...(billing ? { recurring: { gateway: billing.gateway } } : {}),
         },
@@ -115,7 +121,9 @@ export async function openDurableProjectRuntime({
       },
       async deliveryTick() {
         if (!externalDelivery) throw new Error('External delivery is disabled');
-        return sdk.worker.tick([{ tenantId: authorization.tenantId, actorId: 'project-delivery-worker', permissions: [] }]);
+        return sdk.worker.tick([
+          { tenantId: authorization.tenantId, actorId: 'project-delivery-worker', permissions: [] },
+        ]);
       },
       close() {
         return (closing ??= (async () => {

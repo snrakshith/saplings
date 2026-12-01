@@ -585,8 +585,9 @@ test('materialized project backend executes its node test suite', async () => {
       name: 'backend-test',
       profile: 'project-management',
     });
-    await applyGenerationPlan(JSON.parse(result.content[0].text), directory);
-    const backend = join(directory, 'backend');
+    const target = join(directory, 'app');
+    await applyGenerationPlan(JSON.parse(result.content[0].text), target);
+    const backend = join(target, 'backend');
     const modules = join(backend, 'node_modules', '@saplings');
     mkdirSync(modules, { recursive: true });
     symlinkSync(join(root, 'packages/sdk'), join(modules, 'sdk'), 'junction');

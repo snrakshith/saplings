@@ -2,7 +2,11 @@ import { StripeRecurringGateway, StripeRecurringWebhook } from '@saplings/sdk';
 
 const error = (message, status) => Object.assign(new Error(message), { status });
 const validId = (value) => typeof value === 'string' && /^[a-f0-9-]{36}$/.test(value);
-export function createProjectBilling(store, tenantId, { token, mandate, webhookSecret, intervalDays = 30 }) {
+export function createProjectBilling(
+  store,
+  tenantId,
+  { token, mandate, webhookSecret, intervalDays = 30 },
+) {
   if (
     typeof token !== 'function' ||
     typeof mandate !== 'function' ||
@@ -12,7 +16,9 @@ export function createProjectBilling(store, tenantId, { token, mandate, webhookS
     intervalDays < 1 ||
     intervalDays > 366
   )
-    throw new Error('Stripe recurring gateway, verified mandate, webhook secret and interval required');
+    throw new Error(
+      'Stripe recurring gateway, verified mandate, webhook secret and interval required',
+    );
   const gateway = new StripeRecurringGateway(store, token, mandate);
   const webhook = new StripeRecurringWebhook(store, webhookSecret);
   const subscription = async (ctx, id) => {
@@ -25,7 +31,8 @@ export function createProjectBilling(store, tenantId, { token, mandate, webhookS
     gateway,
     async schedule(sdk, ctx, id) {
       const sub = await subscription(ctx, id);
-      if (!['trialing', 'active'].includes(sub.status)) throw error('Subscription not billable', 409);
+      if (!['trialing', 'active'].includes(sub.status))
+        throw error('Subscription not billable', 409);
       const plan = await store.get(tenantId, 'plans', sub.planId);
       if (!plan || !Number.isSafeInteger(plan.priceMinor) || plan.priceMinor < 1)
         throw error('Paid plan required', 409);
@@ -42,7 +49,9 @@ export function createProjectBilling(store, tenantId, { token, mandate, webhookS
           throw error('Schedule conflict', 409);
         return { id, status: existing.status };
       }
-      const firstDueAt = new Date(Math.max(Date.now(), Date.parse(sub.trialEndsAt) || 0)).toISOString();
+      const firstDueAt = new Date(
+        Math.max(Date.now(), Date.parse(sub.trialEndsAt) || 0),
+      ).toISOString();
       try {
         const schedule = await sdk.recurring.schedule(ctx, { id, intervalDays, firstDueAt });
         return { id, status: schedule.status };
@@ -63,8 +72,7 @@ export function createProjectBilling(store, tenantId, { token, mandate, webhookS
           if ((await subscription(ctx, id)).status !== 'cancelled') throw cause;
         }
       }
-      if (await store.get(tenantId, 'billing-schedules', id))
-        await sdk.recurring.cancel(ctx, id);
+      if (await store.get(tenantId, 'billing-schedules', id)) await sdk.recurring.cancel(ctx, id);
       return { id, status: 'cancelled' };
     },
     async receive(req) {
@@ -85,7 +93,9 @@ export function createProjectBilling(store, tenantId, { token, mandate, webhookS
       }
       let raw;
       try {
-        raw = new TextDecoder('utf-8', { fatal: true, ignoreBOM: true }).decode(Buffer.concat(chunks));
+        raw = new TextDecoder('utf-8', { fatal: true, ignoreBOM: true }).decode(
+          Buffer.concat(chunks),
+        );
       } catch {
         throw error('Invalid UTF-8', 400);
       }
