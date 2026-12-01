@@ -68,7 +68,14 @@ export function createOpenSearchIndexer(options: SearchOptions & IndexPolicy): S
     async sync(actor, id, signal) {
       const { index, document, version } = await scope.resolve(actor, id);
       const response = await request(
-        origin.origin + '/' + index + '/_doc/' + id + '?version=' + version + '&version_type=external_gte',
+        origin.origin +
+          '/' +
+          index +
+          '/_doc/' +
+          id +
+          '?version=' +
+          version +
+          '&version_type=external_gte',
         {
           method: 'PUT',
           headers: {

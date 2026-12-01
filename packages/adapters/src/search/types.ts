@@ -66,7 +66,10 @@ export function searchScope(policy: SearchPolicy) {
 export interface IndexPolicy extends SearchPolicy {
   authorizeWrite(actor: ActorContext): boolean | Promise<boolean>;
   /** Trusted current source, including deletion tombstone and monotonic version. */
-  resolveDocument(actor: ActorContext, id: string): Promise<{
+  resolveDocument(
+    actor: ActorContext,
+    id: string,
+  ): Promise<{
     version: number;
     document: Record<string, unknown> | null;
   }>;
@@ -88,9 +91,7 @@ export function indexScope(policy: IndexPolicy) {
       if (
         document &&
         (Object.values(document).some(
-          (value) =>
-            value !== null &&
-            !['string', 'number', 'boolean'].includes(typeof value),
+          (value) => value !== null && !['string', 'number', 'boolean'].includes(typeof value),
         ) ||
           Buffer.byteLength(JSON.stringify(document)) > 32768)
       )

@@ -50,10 +50,11 @@ import { indexScope, type IndexPolicy, type SearchIndexer } from './types.js';
 
 /** Host must serialize each tenant/document sync through a durable ordered worker. */
 export function createAlgoliaIndexer(
-  options: HttpOptions & IndexPolicy & {
-    applicationId: string;
-    writeKey: () => string | Promise<string>;
-  },
+  options: HttpOptions &
+    IndexPolicy & {
+      applicationId: string;
+      writeKey: () => string | Promise<string>;
+    },
 ): SearchIndexer {
   if (!/^[A-Za-z0-9]{1,32}$/.test(options.applicationId))
     throw new Error('Invalid Algolia application ID');
