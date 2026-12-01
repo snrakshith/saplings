@@ -118,6 +118,30 @@
     "./search/algolia": {
       "types": "./dist/search/algolia.d.ts",
       "default": "./dist/search/algolia.js"
+    },
+    "./authentication/oidc": {
+      "types": "./dist/authentication/oidc.d.ts",
+      "default": "./dist/authentication/oidc.js"
+    },
+    "./authentication/auth0": {
+      "types": "./dist/authentication/auth0.d.ts",
+      "default": "./dist/authentication/auth0.js"
+    },
+    "./authentication/keycloak": {
+      "types": "./dist/authentication/keycloak.d.ts",
+      "default": "./dist/authentication/keycloak.js"
+    },
+    "./authentication/workos": {
+      "types": "./dist/authentication/workos.d.ts",
+      "default": "./dist/authentication/workos.js"
+    },
+    "./storage/minio": {
+      "types": "./dist/storage/minio.d.ts",
+      "default": "./dist/storage/minio.js"
+    },
+    "./observability/datadog": {
+      "types": "./dist/observability/datadog.d.ts",
+      "default": "./dist/observability/datadog.js"
     }
   },
   "scripts": {

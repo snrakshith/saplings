@@ -128,3 +128,39 @@ Independent imports `@saplings/adapters/aws/eventbridge`, `@saplings/adapters/aw
 ## Shared gateway nonce claims
 
 `createRedisNonceClaim` from `@saplings/adapters/cache/nonce` implements atomic SET NX EXAT replay claims for Harbor assertions. Use the same issuer/audience namespace across receiving replicas, a dedicated non-evicting security store, synchronized clocks, authenticated TLS, and a failover policy that preserves claims. Expiry includes a 60-second safety margin. Store errors propagate; never fall back to accepting an assertion. Live replica tests cover concurrent claims; failover and clock-skew drills remain required.
+
+## Additional notification providers (expansion baseline)
+
+Opt-in imports notifications/resend, notifications/sendgrid, notifications/twilio,
+notifications/nodemailer and notifications/firebase implement the existing SDK NotificationAdapter.
+Every adapter requires a trusted authorize callback for tenant, recipient and consent. The host
+owns credentials, sender verification, contact lookup and outbox retries. Provider acceptance is
+returned as queued, not proof of delivery. Resend accepts an optional metadata.idempotencyKey,
+scoped by tenant; provider retention still limits deduplication. No adapter retries an ambiguous
+send. Twilio currently supports SMS only; Firebase supports a single device token. SMTP and Firebase
+accept initialized clients with host-managed timeouts. See guides/notification-expansion.md.
+
+## Event streaming, search and Vault
+
+New opt-in paths queues/kafka and queues/nats implement acknowledged QueuePublisher publishing
+with stable event IDs. The host owns connected KafkaJS or JetStream clients, topic/stream ACLs,
+consumer retries, dead letters and idempotent handlers. Publishing alone is not exactly-once.
+Search paths search/opensearch, search/elasticsearch and search/algolia provide bounded read-only
+search with explicit actor authorization, tenant-hashed indexes and field projection. Populate
+and maintain dedicated indexes via a trusted indexing pipeline; document-level RBAC must be
+handled before indexing or by a separate authorized search layer. AWS SigV4 is not implemented.
+Secrets path secrets/vault provides allowlisted KV v2 reads using a trusted HTTPS origin and token.
+See guides/stream-search-vault.md for host responsibilities and integration examples.
+
+## Identity, MinIO and Datadog
+
+The authentication/auth0, authentication/keycloak and authentication/workos adapters reuse the
+SDK RS256 JWKS verifier, pin issuer and audience, and resolve current local membership from
+verified subject/organization. Keycloak needs a scalar organization claim mapper; WorkOS needs
+Connect access tokens with an explicit audience, not default AuthKit session tokens. These are
+API token verification integrations, not hosted login, SAML or SCIM provisioning.
+The storage/minio adapter reuses the S3 implementation with a trusted TLS endpoint and path-style
+requests; MinIO server-side encryption must be configured. The host owns bucket policy, versioning,
+credentials and client shutdown. The observability/datadog adapter forwards only explicitly
+allowlisted log event names; use OpenTelemetry for metrics/traces and review buffering, costs,
+redaction and exporter availability. All require real provider integration validation.

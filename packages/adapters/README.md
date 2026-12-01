@@ -150,3 +150,16 @@ and maintain dedicated indexes via a trusted indexing pipeline; document-level R
 handled before indexing or by a separate authorized search layer. AWS SigV4 is not implemented.
 Secrets path secrets/vault provides allowlisted KV v2 reads using a trusted HTTPS origin and token.
 See guides/stream-search-vault.md for host responsibilities and integration examples.
+
+## Identity, MinIO and Datadog
+
+The authentication/auth0, authentication/keycloak and authentication/workos adapters reuse the
+SDK RS256 JWKS verifier, pin issuer and audience, and resolve current local membership from
+verified subject/organization. Keycloak needs a scalar organization claim mapper; WorkOS needs
+Connect access tokens with an explicit audience, not default AuthKit session tokens. These are
+API token verification integrations, not hosted login, SAML or SCIM provisioning.
+The storage/minio adapter reuses the S3 implementation with a trusted TLS endpoint and path-style
+requests; MinIO server-side encryption must be configured. The host owns bucket policy, versioning,
+credentials and client shutdown. The observability/datadog adapter forwards only explicitly
+allowlisted log event names; use OpenTelemetry for metrics/traces and review buffering, costs,
+redaction and exporter availability. All require real provider integration validation.

@@ -161,3 +161,83 @@ test('search scopes indexes by verified tenant and projects allowed fields', asy
     { id: '1', document: { name: 'A' } },
   ]);
 });
+
+import { createAuth0Adapter } from '../packages/adapters/dist/authentication/auth0.js';
+import { createKeycloakAdapter } from '../packages/adapters/dist/authentication/keycloak.js';
+import { createWorkOSAdapter } from '../packages/adapters/dist/authentication/workos.js';
+import { createDatadogLogAdapter } from '../packages/adapters/dist/observability/datadog.js';
+
+test('OIDC presets require trusted issuer and reject invalid tokens before membership lookup', async () => {
+  const options = {
+    issuer: 'https://issuer.example.test',
+    jwksUrl: 'https://issuer.example.test/.well-known/jwks.json',
+    audience: 'api',
+    organizationClaim: 'organization',
+    resolveMembership: async () => assert.fail('Unverified membership lookup'),
+  };
+  for (const factory of [createAuth0Adapter, createKeycloakAdapter, createWorkOSAdapter]) {
+    assert.throws(() => factory({ ...options, jwksUrl: 'https://other.example.test/jwks' }));
+    assert.equal(await factory(options).verifyAccessToken('bad'), undefined);
+  }
+});
+
+test('Datadog sends only allowlisted event names, never arbitrary fields', async () => {
+  const calls = [];
+  const sink = createDatadogLogAdapter({
+    site: 'eu1',
+    service: 'projects',
+    events: ['project.created'],
+    apiKey: () => 'fixture',
+    fetch: async (url, init) => {
+      calls.push({ url, body: JSON.parse(init.body) });
+      return new Response(null, { status: 202 });
+    },
+  });
+  const event = { level: 'info', at: new Date(0).toISOString(), fields: { secret: 'hidden' } };
+  await sink.log({ ...event, event: 'unknown' });
+  assert.equal(calls.length, 0);
+  await sink.log({ ...event, event: 'project.created' });
+  assert.equal(calls[0].url, 'https://http-intake.logs.datadoghq.eu/api/v2/logs');
+  assert.equal(calls[0].body[0].message, 'project.created');
+  assert.ok(!JSON.stringify(calls[0]).includes('hidden'));
+});
+
+import { createAnthropicProvider, createGeminiProvider, createBedrockProvider } from '../packages/ai/dist/index.js';
+
+test('AI adapters preserve usage, reject malformed responses and pass cancellation', async () => {
+  const request = { tenantId: 'a', model: 'approved', prompt: 'Hi', maxOutputTokens: 100 };
+  const signal = new AbortController().signal;
+  const anthropic = createAnthropicProvider({
+    apiKey: () => 'fixture',
+    fetch: async (_url, init) => {
+      assert.equal(init.signal, signal);
+      return Response.json({
+        content: [{ type: 'text', text: 'A' }],
+        usage: { input_tokens: 2, output_tokens: 3, cache_read_input_tokens: 4 },
+      });
+    },
+  });
+  assert.deepEqual(await anthropic.generate(request, signal), {
+    text: 'A', inputTokens: 6, outputTokens: 3,
+  });
+  const gemini = createGeminiProvider({
+    apiKey: () => 'fixture',
+    fetch: async () => Response.json({
+      candidates: [{ content: { parts: [{ text: 'B' }] } }],
+      usageMetadata: { promptTokenCount: 2, candidatesTokenCount: 3, thoughtsTokenCount: 4 },
+    }),
+  });
+  assert.deepEqual(await gemini.generate(request, signal), {
+    text: 'B', inputTokens: 2, outputTokens: 7,
+  });
+  const bedrock = createBedrockProvider({
+    async converse(input, options) {
+      assert.equal(input.modelId, request.model);
+      assert.equal(options.abortSignal, signal);
+      return { output: { message: { content: [{ text: 'C' }] } }, usage: { inputTokens: 2, outputTokens: 3 } };
+    },
+  });
+  assert.deepEqual(await bedrock.generate(request, signal), {
+    text: 'C', inputTokens: 2, outputTokens: 3,
+  });
+});

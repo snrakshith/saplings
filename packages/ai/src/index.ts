@@ -104,3 +104,7 @@ export function createGenerationClient(options: GenerationOptions) {
 }
 
 export * from './openai.js';
+
+export * from './anthropic.js';
+export * from './gemini.js';
+export * from './bedrock.js';
