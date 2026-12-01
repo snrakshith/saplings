@@ -261,3 +261,16 @@ verified events to the handler. The ledger deduplicates event IDs, prevents olde
 updates and stores only message IDs and delivery state, not recipient/body data. Map SendGrid
 callback IDs to outbound IDs explicitly. Bounce/complaint suppression policies, official SDK
 verification configuration and actual callback tests remain host acceptance requirements.
+
+## Independent database contract acceptance
+
+The reusable tests/contracts/store-contract.mjs suite checks persistence across reopen, rollback,
+transaction-handle expiry, tenant isolation, pagination, audit immutability and lost-update
+prevention. SQLite runs in the standard unit suite. To run MySQL/MongoDB/DynamoDB against actual
+engines, prepare disposable databases and the absolute host module illustrated in
+ tests/integration/adapter-stores.example.mjs, then run pnpm run test:adapters:stores with
+SAPLINGS_ADAPTER_TEST_CONFIRM=disposable-databases and SAPLINGS_ADAPTER_TEST_MODULE set. The
+explicit suite fails if configuration or a provider factory is missing; it never silently skips.
+The module must use real clients and separate instances, and the host must clean up disposable
+resources. No remote database is contacted by the default suite. Conflict failures are permitted
+but lost committed updates are not. Provider driver install and actual execution remain required.
