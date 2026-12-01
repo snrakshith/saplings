@@ -147,7 +147,16 @@
     "./database/sqlite": {
       "types": "./dist/database/sqlite.d.ts",
       "default": "./dist/database/sqlite.js"
-    }
+    },
+    "./database/mysql": {
+      "types": "./dist/database/mysql.d.ts",
+      "default": "./dist/database/mysql.js"
+    },
+    "./database/mongodb": {
+      "types": "./dist/database/mongodb.d.ts",
+      "default": "./dist/database/mongodb.js"
+    },
+    "./migrations/mysql/*": "./migrations/mysql/*"
   },
   "scripts": {
     "build": "tsc -p ."

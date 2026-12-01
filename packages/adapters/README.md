@@ -173,3 +173,15 @@ Use one store instance per process, a private local persistent filesystem, backu
 and short transactions. Concurrent external writers may receive SQLITE_BUSY; never blindly
 retry callbacks with external effects. This is a single-host reference, not a multi-replica
 HA substitute for PostgreSQL RLS. Close the store at shutdown. No additional npm dependency.
+
+## MySQL and MongoDB
+
+The database/mysql and database/mongodb subpaths add Store implementations with scoped transaction
+handles, bounded keyset pages, append-only audit via the adapter and tenant serialization/conflict
+control. Apply migrations/mysql/0001_records.sql with a migration owner, use InnoDB and inject a
+mysql2/promise pool. MongoStore requires replica-set transactions with majority writes, dedicated
+records/locks collections and a simple-collation compound index on tenant, collection, id. Use
+application-owned database credentials and restrict direct writes; MongoDB does not enforce RLS or
+append-only audit outside the adapter. Neither implementation retries application callbacks.
+Use the scoped transaction handle exclusively; cross-tenant operations fail. Large list scans fail
+at 10,000 records; prefer pages. Both require real integration, concurrent writer and failover tests.

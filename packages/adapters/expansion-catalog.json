@@ -2,16 +2,20 @@
   {
     "id": "mongodb",
     "category": "database",
-    "status": "planned",
-    "scope": "Replica-set transactions, tenant lock, cursor and audit contracts",
-    "liveVerified": false
+    "status": "implemented",
+    "scope": "Replica-set Store with tenant conflict detection; live driver and transaction tests pending",
+    "liveVerified": false,
+    "package": "@saplings/adapters",
+    "entry": "./database/mongodb"
   },
   {
     "id": "mysql",
     "category": "database",
-    "status": "planned",
-    "scope": "InnoDB transaction, tenant locking, schema and migration contracts",
-    "liveVerified": false
+    "status": "implemented",
+    "scope": "InnoDB tenant-serialized Store; migration, permissions and live validation required",
+    "liveVerified": false,
+    "package": "@saplings/adapters",
+    "entry": "./database/mysql"
   },
   {
     "id": "sqlite",
