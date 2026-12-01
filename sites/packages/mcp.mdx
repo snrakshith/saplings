@@ -81,3 +81,9 @@ Route both `/mcp` and `/.well-known/oauth-protected-resource/mcp` through Harbor
 ## Compatibility and limits
 
 Both stdio and HTTP use the official MCP TypeScript SDK v2. The SDK owns framing, negotiation, request dispatch and protocol errors. `--http-sdk` remains an alias for `--http`; there is no custom JSON-RPC server. The old `createSession` testing API is removed; consumers should use an official SDK client. Generated output remains preview-only; review code and provider-specific release evidence before applying.
+
+## Project management SaaS reference workflow
+
+Start with the `project_management_saas` prompt and `scaffold_project_management` tool. The preview contains separate React and Node starters, an SDK-backed project service, tenant and RBAC fixture tests, exact-version capability evidence and an integration checklist. Use `generate_form` alongside the grid and dashboard tools. Review and explicitly materialize the plan. Authentication routes, provider billing, audit/notification UI and live AWS deployment are integration work, not automatic or production-ready.
+
+The domain folders under `src/tools/` separate discovery, scaffolding, frontend, backend, security, testing, infrastructure and quality. Resources, prompts, validation, authorization, telemetry and transports have independent modules. Tool telemetry emits names, durations and outcomes only through a trusted host callback. SDK client regression tests live under `packages/mcp/tests`.

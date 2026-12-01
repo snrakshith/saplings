@@ -2,6 +2,10 @@ import type { McpServer } from '@modelcontextprotocol/server';
 import { z } from 'zod/v4';
 
 export function registerPrompts(server: McpServer) {
+  server.registerPrompt('project_management_saas', {
+    description: 'Guide an agent through a multi-tenant project management SaaS implementation.',
+    argsSchema: z.object({ goal: z.string().trim().min(1).max(4000) }),
+  }, ({ goal }) => ({ messages: [{ role: 'user', content: { type: 'text', text: 'Use list_packages, search_capabilities and exact-version contracts. Call scaffold_project_management, generate_form, generate_data_grid and generate_dashboard. Configure verified Kingsman identity, server-side RBAC, tenant storage, billing, audit and notifications. Generate Vitest and Playwright tests, AWS and quality previews. Review release blockers; never auto-apply. Goal: ' + goal } }] }));
   server.registerPrompt(
     'security_review',
     {

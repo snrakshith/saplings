@@ -343,3 +343,25 @@ test('CLI opt-in bundle quality invokes the real quality engine', async () => {
     rmSync(directory, { recursive: true, force: true });
   }
 });
+
+test('project management workflow yields bounded scaffold and real package versions', async () => {
+  const client = await connect();
+  const result = await client.callTool({
+    name: 'scaffold_project_management',
+    arguments: { name: 'team-projects' },
+  });
+  assert.equal(result.isError, undefined);
+  const plan = JSON.parse(result.content[0].text);
+  const paths = plan.files.map((file) => file.path);
+  assert.equal(new Set(paths).size, paths.length);
+  for (const path of ['backend/projects.mjs', 'backend/projects.test.mjs', 'frontend/package.json', 'docs/capability-evidence.json']) {
+    assert.ok(paths.includes(path));
+  }
+  const backend = JSON.parse(plan.files.find((file) => file.path === 'backend/package.json').content);
+  const packages = JSON.parse((await invoke(client, 1, 'list_packages')).content[0].text);
+  assert.equal(backend.dependencies['@saplings/sdk'], packages.find((pkg) => pkg.name === '@saplings/sdk').version);
+  assert.ok(plan.notes.some((note) => note.includes('not a complete SaaS')));
+  const form = await invoke(client, 2, 'generate_form', { name: 'project' });
+  assert.match(JSON.parse(form.content[0].text).files[0].content, /SchemaForm/);
+  assert.ok((await client.listPrompts()).prompts.some((prompt) => prompt.name === 'project_management_saas'));
+});
