@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'vitest';
-import { parseQualityEvidence } from '../console/src/web/catalog/quality-evidence.ts';
+import { compareQualityEvidence, parseQualityEvidence } from '../console/src/web/catalog/quality-evidence.ts';
 import { validateExample } from '../console/src/web/catalog/validation-playground.ts';
 
 test('coverage summary recalculates percentages and rejects impossible counts', () => {
@@ -53,4 +53,21 @@ test('validation playground executes actual native schemas without arbitrary cod
     false,
   );
   assert.throws(() => validateExample('tags', 'not JSON'));
+});
+
+test('quality evidence comparisons preserve added, missing and changed checks', () => {
+  const previous = {
+    kind: 'preflight',
+    rows: [{ name: 'old', value: 'ready' }, { name: 'build', value: 'blocked' }],
+  };
+  const current = {
+    kind: 'preflight',
+    rows: [{ name: 'new', value: 'ready' }, { name: 'build', value: 'executed-pass' }],
+  };
+  const rows = compareQualityEvidence(previous, current);
+  assert.deepEqual(rows.map((row) => row.name), ['build', 'new', 'old']);
+  assert.ok(rows.every((row) => row.changed));
+  assert.equal(rows[1].before, 'Not recorded');
+  assert.equal(rows[2].after, 'Not recorded');
+  assert.throws(() => compareQualityEvidence(previous, { kind: 'coverage', rows: [] }));
 });

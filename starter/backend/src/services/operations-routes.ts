@@ -1,6 +1,6 @@
 import { createHash } from 'node:crypto';
 import { Router, type Request } from 'express';
-import type { ActorContext, SaplingSDK } from '@saplings/sdk';
+import { quotePlanChange, type ActorContext, type SaplingSDK } from '@saplings/sdk';
 import { body, RequestError, type createServiceAuth } from './auth.js';
 import type { starterScope } from './runtime.js';
 import { setup } from '../config/sapling.js';
@@ -35,6 +35,10 @@ const views = {
   },
   audit: { collection: 'audit', fields: ['id', 'at', 'action', 'resourceType'] },
   plans: { collection: 'plans', fields: ['id', 'name', 'priceMinor', 'currency', 'createdAt'] },
+  invoices: {
+    collection: 'invoices',
+    fields: ['id', 'status', 'currency', 'subtotalMinor', 'taxMinor', 'totalMinor', 'createdAt'],
+  },
   reports: {
     collection: 'starter-reports',
     fields: ['id', 'completedAt', 'visits'],
@@ -324,6 +328,45 @@ export function operationRoutes(
         storage: Boolean(service.config.providers?.storage),
       },
     });
+  });
+
+  router.post(prefix + '/billing-quote', async (req, res) => {
+    const ctx = await actor(req, 'billing:read');
+    const input = body(req);
+    if (
+      Object.keys(input).length !== 5 ||
+      typeof input.oldPlan !== 'string' ||
+      typeof input.newPlan !== 'string' ||
+      !input.oldPlan || input.oldPlan.length > 200 ||
+      !input.newPlan || input.newPlan.length > 200 ||
+      input.oldPlan === input.newPlan ||
+      !Number.isSafeInteger(input.periodDays) ||
+      Number(input.periodDays) < 1 || Number(input.periodDays) > 366 ||
+      !Number.isSafeInteger(input.elapsedDays) ||
+      Number(input.elapsedDays) < 0 || Number(input.elapsedDays) > Number(input.periodDays) ||
+      !Number.isSafeInteger(input.taxBps) ||
+      Number(input.taxBps) < 0 || Number(input.taxBps) > 10000
+    )
+      throw new RequestError('Invalid fixed-period plan quote.');
+    const service = await sdk();
+    const oldPlan = await service.store.get<Row>(ctx.tenantId, 'plans', input.oldPlan);
+    const newPlan = await service.store.get<Row>(ctx.tenantId, 'plans', input.newPlan);
+    if (!oldPlan || !newPlan) throw new RequestError('Plan not found.', 404);
+    if (
+      typeof oldPlan.priceMinor !== 'number' || typeof newPlan.priceMinor !== 'number' ||
+      typeof oldPlan.currency !== 'string' || !/^[A-Z]{3}$/.test(oldPlan.currency) ||
+      oldPlan.currency !== newPlan.currency
+    )
+      throw new RequestError('Plans must have fixed prices in the same currency.');
+    const quote = quotePlanChange({
+      oldMinor: oldPlan.priceMinor,
+      newMinor: newPlan.priceMinor,
+      periodStart: 0,
+      periodEnd: Number(input.periodDays) * 86400000,
+      effectiveAt: Number(input.elapsedDays) * 86400000,
+      taxBps: Number(input.taxBps),
+    });
+    res.json({ currency: oldPlan.currency, quote, applied: false });
   });
 
   router.get(prefix + '/billing', async (req, res) => {

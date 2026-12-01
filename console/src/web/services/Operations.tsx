@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Button } from '@saplings/murphi-ui';
 import { download, message } from '../api.js';
+import { BillingQuote } from './BillingQuote.js';
 import { FormError } from '../forms/FormError.js';
 
 type Request = <T>(endpoint: string, body?: unknown) => Promise<T>;
@@ -32,6 +33,7 @@ const sections = [
   ['inbox', 'My notification inbox'],
   ['billing', 'Billing quota'],
   ['plans', 'Plans'],
+  ['invoices', 'Invoices'],
   ['subscriptions', 'Subscriptions'],
   ['payments', 'Payments'],
   ['jobs', 'Durable jobs'],
@@ -373,6 +375,9 @@ export function Operations({ request }: { request: Request }) {
               Only recorded, verified provider receipts are shown. An empty page does not mean no
               notifications were sent.
             </p>
+          )}
+          {section === 'plans' && (
+            <BillingQuote request={request} />
           )}
           {section === 'billing' && snapshot.canWrite && (
             <form

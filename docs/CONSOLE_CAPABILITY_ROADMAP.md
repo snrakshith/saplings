@@ -172,3 +172,11 @@ drafts with optimistic revisions, metadata matching, validation, role-scoped
 access and export. The shared configuration remains backwards compatible.
 Runtime apply, promotion and deployment approvals remain outside this local
 draft workflow.
+
+### Quality comparison and billing quote
+
+Quality imports now have SHA-256 byte digests and a browser-local baseline
+comparison for like artifact formats. Digests identify content but do not
+establish CI provenance. Billing exposes projected invoices and a read-only
+fixed-period plan-change quote using actual tenant plan prices and the SDK
+proration function; no subscription or provider state changes.

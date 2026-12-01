@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Button } from '@saplings/murphi-ui';
 import type { ConfigPair, EnvironmentPlatformDraft } from '../../contracts.js';
 import type { Environment } from '../../environments.js';
@@ -23,10 +23,12 @@ export function EnvironmentPlatform({
   const [draft, setDraft] = useState<EnvironmentPlatformDraft | null>();
   const [error, setError] = useState('');
   const [reload, setReload] = useState(0);
+  const generation = useRef(0);
   const endpoint = path + '/environments/' + environment + '/platform';
   useEffect(() => {
     if (!environment) return;
     let active = true;
+    generation.current++;
     setDraft(undefined);
     setError('');
     api<{ draft: EnvironmentPlatformDraft | null }>(endpoint).then(
@@ -53,6 +55,7 @@ export function EnvironmentPlatform({
           aria-label="Platform environment"
           value={environment}
           onChange={(event) => {
+            generation.current++;
             setDraft(undefined);
             setEnvironment(allowed.find((item) => item === event.target.value) ?? '');
           }}
@@ -75,11 +78,12 @@ export function EnvironmentPlatform({
               key={environment + '/' + (draft?.revision ?? 0)}
               config={config as ConfigPair}
               save={async (config) => {
+                const current = generation.current;
                 const updated = await api<EnvironmentPlatformDraft>(endpoint, 'PUT', {
                   revision: draft?.revision ?? 0,
                   config,
                 });
-                setDraft(updated);
+                if (generation.current === current) setDraft(updated);
               }}
             />
           )}

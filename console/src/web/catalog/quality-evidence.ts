@@ -76,3 +76,16 @@ export function parseQualityEvidence(text: string): QualityEvidence {
   }
   throw new Error('Unsupported evidence format.');
 }
+
+/** Compare like formats only. A digest identifies bytes, not CI authenticity. */
+export function compareQualityEvidence(previous: QualityEvidence, current: QualityEvidence) {
+  if (previous.kind !== current.kind) throw Error('Compare artifacts of the same format.');
+  const before = new Map(previous.rows.map((row) => [row.name, row.value]));
+  const after = new Map(current.rows.map((row) => [row.name, row.value]));
+  return [...new Set([...before.keys(), ...after.keys()])].sort().map((name) => ({
+    name,
+    before: before.get(name) ?? 'Not recorded',
+    after: after.get(name) ?? 'Not recorded',
+    changed: before.get(name) !== after.get(name),
+  }));
+}

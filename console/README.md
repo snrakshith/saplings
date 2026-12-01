@@ -254,3 +254,9 @@ The Environment platform tab provides separate persisted native Kingsman and
 Harbor drafts with optimistic revisions, validated metadata matching the
 selected environment, and explicit JSON export. A new draft uses the shared
 configuration only as an editable baseline; no runtime apply occurs.
+
+The quality viewer supports SHA-256 fingerprints and a same-format comparison
+baseline for the current browser session. The plans workspace can calculate a
+fixed-period proration quote from tenant-owned plans using the SDK policy;
+invoices expose only the documented metadata projection. Neither operation
+applies a plan change, refunds a payment or establishes provider reconciliation.

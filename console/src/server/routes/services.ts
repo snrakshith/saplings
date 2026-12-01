@@ -131,6 +131,7 @@ export function serviceRoutes(targets: ServiceTarget[] = []) {
     'payments',
     'audit',
     'plans',
+    'invoices',
     'reports',
     'retention-evidence',
     'approvals',
@@ -142,6 +143,7 @@ export function serviceRoutes(targets: ServiceTarget[] = []) {
   }
   for (const section of [
     'billing',
+    'billing-quote',
     'governance',
     'inbox',
     'jobs',
