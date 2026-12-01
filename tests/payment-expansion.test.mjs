@@ -84,7 +84,9 @@ test('PayPal sandbox checkout, verified capture and bounded refund use the SDK l
     await sdk.payments.refund(actor, refund);
     assert.equal(refundPosts, 1);
     assert.equal((await store.get('a', 'verified-payments', 'CAPTURE123')).refundedMinor, 200);
-    await assert.rejects(sdk.payments.refund(actor, { ...refund, amountMinor: 900, idempotencyKey: 'refund-two' }));
+    await assert.rejects(
+      sdk.payments.refund(actor, { ...refund, amountMinor: 900, idempotencyKey: 'refund-two' }),
+    );
   } finally {
     await sdk.lifecycle.close();
   }
@@ -94,27 +96,55 @@ test('Razorpay reconciles only captured payments matched to a tenant order and i
   const store = new InMemoryStore();
   const ctx = { tenantId: 'a', actorId: 'owner', permissions: [] };
   let amount = 999;
-  const gateway = new RazorpayAdapter('fixture', 'fixture', 'https://api.razorpay.com/v1', async (url) => {
-    if (url.endsWith('/orders/order_Example')) {
+  const gateway = new RazorpayAdapter(
+    'fixture',
+    'fixture',
+    'https://api.razorpay.com/v1',
+    async (url) => {
+      if (url.endsWith('/orders/order_Example')) {
+        return Response.json({
+          id: 'order_Example',
+          amount: 1000,
+          currency: 'INR',
+          status: 'paid',
+          receipt: 'ref',
+          notes: { tenantId: 'a' },
+        });
+      }
       return Response.json({
-        id: 'order_Example', amount: 1000, currency: 'INR', status: 'paid',
-        receipt: 'ref', notes: { tenantId: 'a' },
+        id: 'pay_Example',
+        order_id: 'order_Example',
+        amount,
+        currency: 'INR',
+        status: 'captured',
+        captured: true,
       });
-    }
-    return Response.json({
-      id: 'pay_Example', order_id: 'order_Example', amount, currency: 'INR',
-      status: 'captured', captured: true,
-    });
-  });
+    },
+  );
   await store.put('a', 'payment-orders', {
-    id: 'order_Example', provider: 'razorpay', amountMinor: 1000, currency: 'INR',
-    reference: 'ref', invoiceId: 'invoice',
+    id: 'order_Example',
+    provider: 'razorpay',
+    amountMinor: 1000,
+    currency: 'INR',
+    reference: 'ref',
+    invoiceId: 'invoice',
   });
-  await store.put('a', 'invoices', { id: 'invoice', status: 'open', totalMinor: 1000, currency: 'INR' });
+  await store.put('a', 'invoices', {
+    id: 'invoice',
+    status: 'open',
+    totalMinor: 1000,
+    currency: 'INR',
+  });
   await assert.rejects(gateway.reconcilePayment(store, ctx, 'order_Example', 'pay_Example'));
   assert.equal((await store.get('a', 'invoices', 'invoice')).status, 'open');
   amount = 1000;
-  assert.equal((await gateway.reconcilePayment(store, ctx, 'order_Example', 'pay_Example')).processed, true);
-  assert.equal((await gateway.reconcilePayment(store, ctx, 'order_Example', 'pay_Example')).duplicate, true);
+  assert.equal(
+    (await gateway.reconcilePayment(store, ctx, 'order_Example', 'pay_Example')).processed,
+    true,
+  );
+  assert.equal(
+    (await gateway.reconcilePayment(store, ctx, 'order_Example', 'pay_Example')).duplicate,
+    true,
+  );
   assert.equal((await store.get('a', 'invoices', 'invoice')).status, 'paid');
 });
