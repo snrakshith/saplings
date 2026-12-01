@@ -752,3 +752,22 @@ test('canonical inbox shares bounded tenant and recipient isolation across runti
     inbox.notifications.send({ tenantId: 'a', to: 'owner', body: 'external', channel: 'email' }),
   );
 });
+
+test('adapter discovery distinguishes planned work and real exported contracts', async () => {
+  const session = await connect();
+  const result = await invoke(session, 1, 'list_adapters');
+  const adapters = JSON.parse(result.content[0].text);
+  assert.equal(adapters.length, 25);
+  assert.equal(new Set(adapters.map((entry) => entry.id)).size, 25);
+  const implemented = JSON.parse((await invoke(session, 2, 'get_adapter_contract', {
+    id: 'resend',
+  })).content[0].text);
+  assert.equal(implemented.importPath, '@saplings/adapters/notifications/resend');
+  assert.equal(implemented.liveVerified, false);
+  const planned = JSON.parse((await invoke(session, 3, 'get_adapter_contract', {
+    id: 'dynamodb',
+  })).content[0].text);
+  assert.equal(planned.status, 'planned');
+  assert.equal(planned.importPath, undefined);
+  await expectToolError(session, 'get_adapter_contract', { id: 'not-a-provider' });
+});

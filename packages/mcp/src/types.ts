@@ -17,10 +17,21 @@ export interface ScaffoldProfile {
   files: string[];
 }
 
+export interface AdapterEntry {
+  id: string;
+  category: string;
+  status: 'implemented' | 'existing-partial' | 'planned';
+  package?: string;
+  entry?: string;
+  scope: string;
+  liveVerified: boolean;
+}
+
 export interface PackageSnapshot {
   packages: PackageEntry[];
   templates?: Record<string, GeneratedFile[]>;
   scaffolds?: ScaffoldProfile[];
+  adapters?: AdapterEntry[];
 }
 
 export interface GeneratedFile {

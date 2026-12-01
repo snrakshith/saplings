@@ -35,6 +35,12 @@ export function createCatalog(snapshot: PackageSnapshot) {
       return feature;
     },
     scaffolds: () => snapshot.scaffolds ?? [],
+    adapters: () =>
+      (snapshot.adapters ?? []).filter((item) => {
+        if (item.status === 'planned') return true;
+        const pkg = item.package && entries.get(item.package);
+        return Boolean(pkg && item.entry && pkg.exports.includes(item.entry));
+      }),
     template(name: string) {
       if (!snapshot.templates || !Object.hasOwn(snapshot.templates, name))
         throw new Error('Unknown template');

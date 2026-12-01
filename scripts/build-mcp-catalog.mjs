@@ -116,7 +116,19 @@ const templates = Object.fromEntries(
     }),
   ]),
 );
+const adapters = JSON.parse(readFileSync('packages/adapters/expansion-catalog.json', 'utf8'));
+if (new Set(adapters.map((item) => item.id)).size !== adapters.length)
+  throw Error('Duplicate adapter ID');
+for (const item of adapters) {
+  if (item.status === 'planned') {
+    if (item.package || item.entry) throw Error('Planned adapter advertises an import');
+    continue;
+  }
+  const owner = packages.find((pkg) => pkg.name === item.package);
+  if (!owner || !owner.exports.includes(item.entry))
+    throw Error('Adapter entry unavailable: ' + item.id);
+}
 writeFileSync(
   'packages/mcp/dist/catalog.json',
-  JSON.stringify({ packages, templates, scaffolds: scaffoldManifest.profiles }) + '\n',
+  JSON.stringify({ packages, templates, scaffolds: scaffoldManifest.profiles, adapters }) + '\n',
 );

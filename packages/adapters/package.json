@@ -11,7 +11,8 @@
     "README.md",
     "LICENSE",
     "guides",
-    "migrations"
+    "migrations",
+    "expansion-catalog.json"
   ],
   "exports": {
     ".": {

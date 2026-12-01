@@ -94,3 +94,13 @@ Start with the `project_management_saas` prompt and `create_application` with pr
 The quality pipeline includes a Chromium smoke test of the actual materialized project-management profile, with development credentials and local SDK operations. This is not evidence for live providers or production deployment.
 
 The domain folders under `src/tools/` separate discovery, scaffolding, frontend, backend, security, testing, infrastructure and quality. Resources, prompts, validation, authorization, telemetry and transports have independent modules. Tool telemetry emits names, durations and outcomes only through a trusted host callback. SDK client regression tests live under `packages/mcp/tests`.
+
+## Adapter expansion discovery
+
+Use list_adapters and search_adapters to inspect the 25-provider expansion catalog. Each entry
+states its implemented scope and whether live provider validation exists. Planned entries do
+not advertise imports. get_adapter_contract returns the exact available package version,
+import path and declaration file list. Use get_package_declaration for the actual declarations.
+The host-selected snapshot controls package visibility; implemented adapter entries without
+visible exported packages are omitted. Discovery does not configure credentials, invoke
+providers or establish production readiness.

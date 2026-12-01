@@ -1,0 +1,219 @@
+[
+  {
+    "id": "mongodb",
+    "category": "database",
+    "status": "planned",
+    "scope": "Replica-set transactions, tenant lock, cursor and audit contracts",
+    "liveVerified": false
+  },
+  {
+    "id": "mysql",
+    "category": "database",
+    "status": "planned",
+    "scope": "InnoDB transaction, tenant locking, schema and migration contracts",
+    "liveVerified": false
+  },
+  {
+    "id": "sqlite",
+    "category": "database",
+    "status": "implemented",
+    "package": "@saplings/adapters",
+    "entry": "./database/sqlite",
+    "scope": "Single-host durable Store; no database-enforced tenant RLS or HA",
+    "liveVerified": false
+  },
+  {
+    "id": "dynamodb",
+    "category": "database",
+    "status": "planned",
+    "scope": "Optimistic transactional Store, size and transaction limits",
+    "liveVerified": false
+  },
+  {
+    "id": "opensearch",
+    "category": "search",
+    "status": "implemented",
+    "package": "@saplings/adapters",
+    "entry": "./search/opensearch",
+    "scope": "Read-only tenant index search; indexing and SigV4 not included",
+    "liveVerified": false
+  },
+  {
+    "id": "elasticsearch",
+    "category": "search",
+    "status": "implemented",
+    "package": "@saplings/adapters",
+    "entry": "./search/elasticsearch",
+    "scope": "Read-only tenant index search; indexing not included",
+    "liveVerified": false
+  },
+  {
+    "id": "algolia",
+    "category": "search",
+    "status": "implemented",
+    "package": "@saplings/adapters",
+    "entry": "./search/algolia",
+    "scope": "Read-only tenant index search; indexing not included",
+    "liveVerified": false
+  },
+  {
+    "id": "twilio",
+    "category": "notifications",
+    "status": "implemented",
+    "package": "@saplings/adapters",
+    "entry": "./notifications/twilio",
+    "scope": "SMS only; WhatsApp and Verify not included",
+    "liveVerified": false
+  },
+  {
+    "id": "sendgrid",
+    "category": "notifications",
+    "status": "implemented",
+    "package": "@saplings/adapters",
+    "entry": "./notifications/sendgrid",
+    "scope": "Email acceptance; delivery webhooks not included",
+    "liveVerified": false
+  },
+  {
+    "id": "resend",
+    "category": "notifications",
+    "status": "implemented",
+    "package": "@saplings/adapters",
+    "entry": "./notifications/resend",
+    "scope": "Email acceptance and optional scoped idempotency header",
+    "liveVerified": false
+  },
+  {
+    "id": "nodemailer",
+    "category": "notifications",
+    "status": "implemented",
+    "package": "@saplings/adapters",
+    "entry": "./notifications/nodemailer",
+    "scope": "Injected SMTP transport; host TLS/timeouts",
+    "liveVerified": false
+  },
+  {
+    "id": "firebase-fcm",
+    "category": "notifications",
+    "status": "implemented",
+    "package": "@saplings/adapters",
+    "entry": "./notifications/firebase",
+    "scope": "Single verified device token; no topic or bulk delivery",
+    "liveVerified": false
+  },
+  {
+    "id": "auth0",
+    "category": "authentication",
+    "status": "implemented",
+    "package": "@saplings/adapters",
+    "entry": "./authentication/auth0",
+    "scope": "RS256 API tokens and local membership; hosted login excluded",
+    "liveVerified": false
+  },
+  {
+    "id": "keycloak",
+    "category": "authentication",
+    "status": "implemented",
+    "package": "@saplings/adapters",
+    "entry": "./authentication/keycloak",
+    "scope": "RS256 tokens with scalar organization mapper",
+    "liveVerified": false
+  },
+  {
+    "id": "workos",
+    "category": "authentication",
+    "status": "implemented",
+    "package": "@saplings/adapters",
+    "entry": "./authentication/workos",
+    "scope": "Connect audience-bound API access tokens; not default AuthKit sessions, SAML or SCIM",
+    "liveVerified": false
+  },
+  {
+    "id": "razorpay",
+    "category": "payments",
+    "status": "existing-partial",
+    "package": "@saplings/sdk",
+    "entry": ".",
+    "scope": "Existing order/refund/webhook support; provider reconciliation extension pending",
+    "liveVerified": false
+  },
+  {
+    "id": "paypal",
+    "category": "payments",
+    "status": "planned",
+    "scope": "Order, capture reconciliation, refund and webhook contract",
+    "liveVerified": false
+  },
+  {
+    "id": "kafka",
+    "category": "streaming",
+    "status": "implemented",
+    "package": "@saplings/adapters",
+    "entry": "./queues/kafka",
+    "scope": "Acknowledged publishing only; consumer contracts pending",
+    "liveVerified": false
+  },
+  {
+    "id": "nats-jetstream",
+    "category": "streaming",
+    "status": "implemented",
+    "package": "@saplings/adapters",
+    "entry": "./queues/nats",
+    "scope": "Acknowledged publishing only; consumer contracts pending",
+    "liveVerified": false
+  },
+  {
+    "id": "vault",
+    "category": "secrets",
+    "status": "implemented",
+    "package": "@saplings/adapters",
+    "entry": "./secrets/vault",
+    "scope": "KV v2 allowlisted read; renewal and dynamic secrets host-owned",
+    "liveVerified": false
+  },
+  {
+    "id": "minio",
+    "category": "storage",
+    "status": "implemented",
+    "package": "@saplings/adapters",
+    "entry": "./storage/minio",
+    "scope": "S3 reuse; requires compatible encryption/versioning and live tests",
+    "liveVerified": false
+  },
+  {
+    "id": "datadog",
+    "category": "observability",
+    "status": "implemented",
+    "package": "@saplings/adapters",
+    "entry": "./observability/datadog",
+    "scope": "Allowlisted log events; traces and metrics via existing OpenTelemetry",
+    "liveVerified": false
+  },
+  {
+    "id": "anthropic",
+    "category": "ai",
+    "status": "implemented",
+    "package": "@saplings/ai",
+    "entry": ".",
+    "scope": "Text generation and reported usage; streaming/tools not included",
+    "liveVerified": false
+  },
+  {
+    "id": "gemini",
+    "category": "ai",
+    "status": "implemented",
+    "package": "@saplings/ai",
+    "entry": ".",
+    "scope": "Text generation and reported usage; streaming/tools not included",
+    "liveVerified": false
+  },
+  {
+    "id": "bedrock",
+    "category": "ai",
+    "status": "implemented",
+    "package": "@saplings/ai",
+    "entry": ".",
+    "scope": "Injected Converse client; text and usage only",
+    "liveVerified": false
+  }
+]
