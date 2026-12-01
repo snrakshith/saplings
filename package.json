@@ -98,7 +98,7 @@
     "build:toolkit": "tsc -p packages/client && tsc -p packages/react && tsc -p packages/testing && tsc -p packages/forms && tsc -p packages/state && tsc -p packages/i18n && tsc -p packages/data-grid && tsc -p packages/charts && tsc -p packages/search && tsc -p packages/documents && tsc -p packages/offline && tsc -p packages/ai && tsc -p packages/collaboration && tsc -p packages/plugins && node scripts/build-mcp-catalog.mjs",
     "typecheck:toolkit": "tsc --noEmit --strict --skipLibCheck --module NodeNext --moduleResolution NodeNext --target ES2022 --jsx react-jsx tests/types/toolkit-schema.ts",
     "build:mcp": "tsc -p packages/mcp && node scripts/build-mcp-catalog.mjs",
-    "test:mcp": "vitest run --config vitest.config.mts tests/mcp.test.mjs packages/mcp/tests"
+    "test:mcp": "vitest run --config vitest.config.mts packages/mcp/tests"
   },
   "devDependencies": {
     "typescript": "^5.9.3",

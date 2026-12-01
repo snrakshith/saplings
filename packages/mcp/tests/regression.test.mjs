@@ -1,0 +1,345 @@
+import { test, afterEach } from 'vitest';
+import assert from 'node:assert/strict';
+import { execFileSync } from 'node:child_process';
+import { mkdtempSync, writeFileSync, readFileSync, rmSync, realpathSync, existsSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { Client, InMemoryTransport, StreamableHTTPClientTransport } from '@modelcontextprotocol/client';
+import { StdioClientTransport } from '@modelcontextprotocol/client/stdio';
+import { createMcpServer, applyGenerationPlan, createOfficialHttpApp } from '../dist/index.js';
+
+const clients = [];
+const servers = [];
+afterEach(async () => {
+  for (const client of clients.splice(0)) await client.close();
+  for (const server of servers.splice(0)) await server.close();
+});
+async function connect(options = {}) {
+  const server = createMcpServer(undefined, options);
+  servers.push(server);
+  const client = new Client({ name: 'test', version: '1' }, { versionNegotiation: { mode: 'legacy' } });
+  clients.push(client);
+  const [clientTransport, serverTransport] = InMemoryTransport.createLinkedPair();
+  await server.connect(serverTransport);
+  await client.connect(clientTransport);
+  return client;
+}
+const invoke = (client, _id, name, args = {}) => client.callTool({ name, arguments: args });
+async function expectToolError(client, name, args = {}) {
+  const result = await client.callTool({ name, arguments: args }).catch(() => ({ isError: true }));
+  assert.equal(result.isError, true);
+}
+const initialize = {
+  jsonrpc: '2.0',
+  id: 1,
+  method: 'initialize',
+  params: {
+    protocolVersion: '2025-11-25',
+    capabilities: {},
+    clientInfo: { name: 'test', version: '1' },
+  },
+};
+async function cliClient(args) {
+  const cli = fileURLToPath(new URL('../../cli/dist/index.js', import.meta.url));
+  const client = new Client({ name: 'test', version: '1' });
+  clients.push(client);
+  await client.connect(new StdioClientTransport({ command: process.execPath, args: [cli, 'mcp', ...args] }));
+  return client;
+}
+
+test('generator previews and strict validation never perform filesystem writes', async () => {
+  const session = await connect();
+  const result = await invoke(session, 1, 'create_application', {
+      name: 'my-app',
+      profile: 'react',
+    });
+  const plan = JSON.parse(result.content[0].text);
+  assert.ok(plan.files.some((file) => file.path === 'src/main.tsx'));
+  assert.match(plan.files.find((file) => file.path === 'src/main.tsx').content, /DataGrid/);
+  for (const name of ['../outside', 'bad--name', 'bad-']) {
+    const invalid = await invoke(session, 2, 'generate_data_grid', { name });
+    assert.equal(invalid.isError, true);
+  }
+  await expectToolError(session, 'list_packages', { unknown: true });
+  await assert.rejects(session.readResource({ uri: 'file:///etc/passwd' }));
+});
+
+test('reference generators return bundled files and no arbitrary path access', async () => {
+  const session = await connect();
+  const helm = await invoke(session, 1, 'generate_helm_chart');
+  const preview = JSON.parse(helm.content[0].text);
+  assert.ok(preview.files.some((file) => file.path.endsWith('/Chart.yaml')));
+  await expectToolError(session, 'configure_auth', { path: '/etc/passwd' });
+  const result = await invoke(session, 3, 'analyze_project', { manifest: '{"dependencies":{"@saplings/client":"0.3.0"}}' });
+  assert.deepEqual(JSON.parse(result.content[0].text).declared, ['@saplings/client']);
+});
+
+test('business module preview uses server-side authorization', async () => {
+  const session = await connect();
+  const result = await invoke(session, 1, 'generate_module', { name: 'projects' });
+  const plan = JSON.parse(result.content[0].text);
+  assert.match(plan.files[0].content, /sdk.authorize/);
+  assert.equal(plan.files[0].path, 'src/modules/projects/index.ts');
+});
+
+test('apply creates a new project only, rejects traversal and never executes generated commands', async () => {
+  const directory = realpathSync(mkdtempSync(join(tmpdir(), 'saplings-mcp-apply-')));
+  try {
+    const target = join(directory, 'new-project');
+    const plan = {
+      files: [{ path: 'src/main.ts', content: 'export const value = 1;\n' }],
+      commands: ['never execute this'],
+    };
+    await assert.rejects(
+      applyGenerationPlan({ files: [{ path: '../outside', content: 'no' }] }, target),
+      /Unsafe/,
+    );
+    assert.equal(existsSync(target), false);
+    await applyGenerationPlan(plan, target);
+    assert.equal(readFileSync(join(target, 'src/main.ts'), 'utf8'), plan.files[0].content);
+    await assert.rejects(applyGenerationPlan(plan, target), { code: 'EEXIST' });
+    await assert.rejects(
+      applyGenerationPlan(
+        {
+          files: [
+            { path: 'A', content: '1' },
+            { path: 'a/b', content: '2' },
+          ],
+        },
+        join(directory, 'conflict'),
+      ),
+      /Conflicting/,
+    );
+    assert.equal(existsSync(join(directory, 'conflict')), false);
+  } finally {
+    rmSync(directory, { recursive: true, force: true });
+  }
+});
+
+test('exact-version API lookup and AWS previews are bounded', async () => {
+  const session = await connect();
+  const list = await invoke(session, 1, 'list_packages');
+  const entries = JSON.parse(list.content[0].text);
+  const client = entries.find((entry) => entry.name === '@saplings/client');
+  const contract = await invoke(session, 2, 'get_package_contract', { package: client.name, version: client.version });
+  assert.equal(JSON.parse(contract.content[0].text).version, client.version);
+  const mismatch = await invoke(session, 3, 'get_package_contract', { package: client.name, version: '0.0.0' });
+  assert.equal(mismatch.isError, true);
+  const aws = await invoke(session, 4, 'generate_aws_infra');
+  const plan = JSON.parse(aws.content[0].text);
+  assert.ok(plan.files.some((file) => file.path.endsWith('/network.tf')));
+  assert.ok(plan.commands.every((command) => !command.includes('apply')));
+});
+
+test('official Express transport fails closed without valid credentials', async () => {
+  const { createOfficialHttpApp } = await import('../dist/index.js');
+  const token = 'fixture-token-abcdefghijklmnopqrstuvwxyz';
+  const listener = createOfficialHttpApp(token).listen(0, '127.0.0.1');
+  try {
+    if (!listener.listening) await new Promise((resolve) => listener.once('listening', resolve));
+    const url = 'http://127.0.0.1:' + listener.address().port + '/mcp';
+    const request = {
+      method: 'POST',
+      headers: {
+        'content-type': 'application/json',
+        accept: 'application/json, text/event-stream',
+      },
+      body: JSON.stringify(initialize),
+    };
+    assert.equal((await fetch(url, request)).status, 401);
+    const denied = await fetch(url, {
+      ...request,
+      headers: { ...request.headers, authorization: 'Bearer ' + token, origin: 'https://bad.test' },
+    });
+    assert.equal(denied.status, 403);
+    const accepted = await fetch(url, {
+      ...request,
+      headers: { ...request.headers, authorization: 'Bearer ' + token },
+    });
+    assert.equal(accepted.status, 200);
+    assert.match(await accepted.text(), /saplings-mcp/);
+  } finally {
+    await new Promise((resolve) => listener.close(resolve));
+  }
+});
+
+test('Kingsman adapter requires audience, scope and an allowed verified tenant', async () => {
+  const { createKingsmanAuthorizer } = await import('../dist/index.js');
+  const authorize = createKingsmanAuthorizer(
+    {
+      async verifyAccessToken(token, options) {
+        assert.deepEqual(options.audiences, ['mcp-client']);
+        if (token === 'bad') throw new Error('invalid signature');
+        return {
+          sub: 'actor',
+          tenantId: token === 'cross' ? 'other' : 'tenant',
+          scope: token === 'missing' ? 'profile' : 'saplings:mcp',
+        };
+      },
+    },
+    'mcp-client',
+    ['tenant'],
+  );
+  assert.deepEqual(await authorize('good'), { actorId: 'actor', tenantId: 'tenant' });
+  for (const token of ['bad', 'cross', 'missing']) assert.equal(await authorize(token), undefined);
+});
+
+test('authorized HTTP uses only the verified principal for snapshot selection', async () => {
+  const { createAuthorizedHttpApp, loadSnapshot } = await import('../dist/index.js');
+  const selected = [];
+  const listener = createAuthorizedHttpApp({
+    authorize: async (token) =>
+      token === 'approved' ? { actorId: 'actor-a', tenantId: 'tenant-a' } : undefined,
+    snapshotFor: async (principal) => {
+      selected.push(principal);
+      return loadSnapshot();
+    },
+  }).listen(0, '127.0.0.1');
+  try {
+    if (!listener.listening) await new Promise((resolve) => listener.once('listening', resolve));
+    const url = 'http://127.0.0.1:' + listener.address().port + '/mcp';
+    const request = {
+      method: 'POST',
+      headers: {
+        'content-type': 'application/json',
+        accept: 'application/json, text/event-stream',
+        'x-tenant-id': 'tenant-b',
+      },
+      body: JSON.stringify(initialize),
+    };
+    const denied = await fetch(url, {
+      ...request,
+      headers: { ...request.headers, authorization: 'Bearer rejected' },
+    });
+    assert.equal(denied.status, 401);
+    assert.deepEqual(selected, []);
+    const accepted = await fetch(url, {
+      ...request,
+      headers: { ...request.headers, authorization: 'Bearer approved' },
+    });
+    assert.equal(accepted.status, 200);
+    assert.match(await accepted.text(), /saplings-mcp/);
+    assert.deepEqual(selected, [{ actorId: 'actor-a', tenantId: 'tenant-a' }]);
+  } finally {
+    await new Promise((resolve) => listener.close(resolve));
+  }
+});
+
+test('declaration snapshots expose exact files without arbitrary filesystem access', async () => {
+  const session = await connect();
+  const list = await invoke(session, 1, 'list_packages');
+  const client = JSON.parse(list.content[0].text).find(
+    (entry) => entry.name === '@saplings/client',
+  );
+  assert.equal(Object.hasOwn(client, 'declarationSnapshot'), false);
+  const contract = await invoke(session, 2, 'get_package_contract', { package: client.name, version: client.version });
+  const metadata = JSON.parse(contract.content[0].text);
+  assert.ok(metadata.declarationFiles.includes('dist/index.d.ts'));
+  const args = { package: client.name, version: client.version, path: 'dist/index.d.ts' };
+  const declaration = await invoke(session, 3, 'get_package_declaration', args);
+  const root = JSON.parse(declaration.content[0].text);
+  assert.equal(
+    root.content,
+    readFileSync(new URL('../../client/dist/index.d.ts', import.meta.url), 'utf8'),
+  );
+  assert.match(root.content, /export \* from ['"]\.\/client\.js['"]/);
+  assert.ok(metadata.declarationFiles.includes('dist/client.d.ts'));
+  const module = await invoke(session, 6, 'get_package_declaration', { ...args, path: 'dist/client.d.ts' });
+  assert.match(JSON.parse(module.content[0].text).content, /function createClient\(/);
+  const denied = await invoke(session, 4, 'get_package_declaration', { ...args, path: '../../package.json' });
+  assert.equal(denied.isError, true);
+  const mismatch = await invoke(session, 5, 'get_package_declaration', { ...args, version: '0.0.0' });
+  assert.equal(mismatch.isError, true);
+});
+
+test('generated Node application passes its own smoke test after reviewed materialization', async () => {
+  const directory = realpathSync(mkdtempSync(join(tmpdir(), 'saplings-mcp-node-')));
+  try {
+    const session = await connect();
+    const result = await invoke(session, 1, 'create_application', { name: 'smoke-app', profile: 'node' });
+    const target = join(directory, 'app');
+    await applyGenerationPlan(JSON.parse(result.content[0].text), target);
+    const output = execFileSync(process.execPath, ['--test', 'health.test.mjs'], {
+      cwd: target,
+      encoding: 'utf8',
+      timeout: 10000,
+    });
+    assert.match(output, /pass 1/);
+  } finally {
+    rmSync(directory, { recursive: true, force: true });
+  }
+});
+
+
+test('SDK registers discovery, prompts, host-only operations and safe telemetry', async () => {
+  const plain = await connect();
+  const list = (await plain.listTools()).tools;
+  assert.equal(list.some((tool) => tool.name === 'scan_security'), false);
+  assert.equal(list.some((tool) => tool.name === 'invoke_host_plugin'), false);
+  assert.ok((await plain.listResources()).resources.some((r) => r.uri === 'saplings://packages'));
+  assert.match((await plain.getPrompt({ name: 'security_review', arguments: { goal: 'test' } })).messages[0].content.text, /tenant isolation/);
+  const events = [];
+  let scans = 0;
+  const local = await connect({
+    scanWorkspace: async () => ({ scannedFiles: ++scans }),
+    runQualityChecks: async () => ({ status: 'passed' }),
+    organizationTemplates: { demo: { files: [], commands: [], notes: [] } },
+    plugins: { echo: async (input) => input },
+    onToolEvent: (event) => events.push(event),
+  });
+  await expectToolError(local, 'scan_security', { root: '/other' });
+  assert.equal(scans, 0);
+  const result = await invoke(local, 1, 'scan_security');
+  assert.deepEqual(JSON.parse(result.content[0].text), { scannedFiles: 1 });
+  assert.equal(JSON.parse((await invoke(local, 2, 'run_quality_checks')).content[0].text).status, 'passed');
+  assert.deepEqual(JSON.parse((await invoke(local, 3, 'invoke_host_plugin', { name: 'echo', input: '{"ok":true}' })).content[0].text), { ok: true });
+  await expectToolError(local, 'get_organization_template', { name: 'other' });
+  assert.ok(events.some((event) => event.outcome === 'error'));
+  assert.ok(events.every((event) => Object.keys(event).sort().join(',') === 'durationMs,outcome,tool'));
+});
+
+test('default HTTP transport does not expose host-only operations', async () => {
+  const token = 'fixture-token-abcdefghijklmnopqrstuvwxyz';
+  const listener = createOfficialHttpApp(token).listen(0, '127.0.0.1');
+  const client = new Client({ name: 'test', version: '1' });
+  try {
+    if (!listener.listening) await new Promise((resolve) => listener.once('listening', resolve));
+    await client.connect(new StreamableHTTPClientTransport(new URL('http://127.0.0.1:' + listener.address().port + '/mcp'), { requestInit: { headers: { authorization: 'Bearer ' + token } } }));
+    assert.equal((await client.listTools()).tools.some((tool) => tool.name === 'run_quality_checks'), false);
+    await expectToolError(client, 'run_quality_checks');
+  } finally {
+    await client.close();
+    await new Promise((resolve) => listener.close(resolve));
+  }
+});
+
+test('CLI opt-in source scanning invokes the real scanner', async () => {
+  const directory = mkdtempSync(join(tmpdir(), 'saplings-mcp-fixture-'));
+  try {
+    writeFileSync(join(directory, 'package.json'), '{"name":"fixture"}');
+    writeFileSync(join(directory, 'example.js'), 'const demo = 1;\n');
+    const client = await cliClient(['--scan-root', directory]);
+    const report = JSON.parse((await invoke(client, 1, 'scan_security')).content[0].text);
+    assert.ok(report.scannedFiles > 0);
+    assert.ok(Array.isArray(report.notExecutedScannerIds));
+    assert.equal(Object.hasOwn(report, 'root'), false);
+    await client.close();
+  } finally {
+    rmSync(directory, { recursive: true, force: true });
+  }
+});
+
+test('CLI opt-in bundle quality invokes the real quality engine', async () => {
+  const directory = mkdtempSync(join(tmpdir(), 'saplings-mcp-quality-'));
+  try {
+    writeFileSync(join(directory, 'index.js'), 'console.log("fixture");');
+    const client = await cliClient(['--quality-bundle', directory, '64']);
+    const result = JSON.parse((await invoke(client, 1, 'run_quality_checks')).content[0].text);
+    assert.equal(result.status, 'passed');
+    assert.equal(result.metrics['bundle.fileCount'].value, 1);
+    await client.close();
+  } finally {
+    rmSync(directory, { recursive: true, force: true });
+  }
+});

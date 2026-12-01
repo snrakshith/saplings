@@ -1,5 +1,5 @@
 import { getOAuthProtectedResourceMetadataUrl } from '@modelcontextprotocol/server';
-import type { McpDiscoveryOptions } from './types.js';
+import type { McpDiscoveryOptions } from '../types.js';
 
 function httpsUrl(value: string) {
   const url = new URL(value);

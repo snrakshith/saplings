@@ -14,7 +14,10 @@ export interface McpOptions extends LocalOptions {
   onToolEvent?: (event: ToolEvent) => void;
 }
 
-export function createMcpServer(snapshot: PackageSnapshot = loadSnapshot(), options: McpOptions = {}) {
+export function createMcpServer(
+  snapshot: PackageSnapshot = loadSnapshot(),
+  options: McpOptions = {},
+) {
   const catalog = createCatalog(snapshot);
   const server = new McpServer(serverInfo);
   for (const tool of [...createTools(catalog), ...createLocalTools(options)]) {
@@ -31,10 +34,18 @@ export function createMcpServer(snapshot: PackageSnapshot = loadSnapshot(), opti
           const value = await tool.run(validateArguments(input, tool.inputSchema));
           const output = JSON.stringify(value);
           if (!output || Buffer.byteLength(output) > 1024 * 1024) throw new Error('Output limit');
-          emitToolEvent(options.onToolEvent, { tool: tool.name, outcome: 'success', durationMs: performance.now() - started });
+          emitToolEvent(options.onToolEvent, {
+            tool: tool.name,
+            outcome: 'success',
+            durationMs: performance.now() - started,
+          });
           return { content: [{ type: 'text' as const, text: output }] };
         } catch {
-          emitToolEvent(options.onToolEvent, { tool: tool.name, outcome: 'error', durationMs: performance.now() - started });
+          emitToolEvent(options.onToolEvent, {
+            tool: tool.name,
+            outcome: 'error',
+            durationMs: performance.now() - started,
+          });
           return {
             content: [{ type: 'text' as const, text: 'Invalid input or unavailable result.' }],
             isError: true,
