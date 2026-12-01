@@ -24,9 +24,44 @@ export function createProjectBilling(
     ? createMandateOnboarding(store, tenantId, { ...onboarding, token })
     : undefined;
   const resolveMandate = setup ? setup.mandate.bind(setup) : mandate;
-  const gateway = new StripeRecurringGateway(store, token, async (...args) =>
-    (await resolveMandate(...args)) ?? { offSessionApproved: false },
+  const providerToken = async () => {
+    const value = await token();
+    if (
+      setup &&
+      (typeof value !== 'string' ||
+        !(onboarding.allowLive === true ? /^(sk|rk)_live_/ : /^(sk|rk)_test_/).test(value))
+    )
+      throw error('Provider mode not approved', 503);
+    return value;
+  };
+  const stripe = new StripeRecurringGateway(
+    store,
+    providerToken,
+    async (...args) => (await resolveMandate(...args)) ?? { offSessionApproved: false },
   );
+  const gateway = setup
+    ? {
+        async charge(request) {
+          if (request.tenantId !== tenantId || request.customerId !== tenantId)
+            throw error('Charge tenant mismatch', 403);
+          const invoice = await store.get(tenantId, 'invoices', request.invoiceId);
+          const schedule =
+            invoice && (await store.get(tenantId, 'billing-schedules', invoice.subscriptionId));
+          if (
+            !invoice ||
+            !schedule ||
+            !(await setup.approve({
+              subscriptionId: invoice.subscriptionId,
+              amountMinor: request.amountMinor,
+              currency: request.currency,
+              intervalDays: schedule.intervalDays,
+            }))
+          )
+            throw error('Charge does not match approved mandate terms', 403);
+          return stripe.charge(request);
+        },
+      }
+    : stripe;
   const webhook = new StripeRecurringWebhook(store, webhookSecret);
   const subscription = async (ctx, id) => {
     if (ctx.tenantId !== tenantId || !validId(id)) throw error('Subscription not found', 404);

@@ -57,6 +57,7 @@ export function createVerifiedNotificationDelivery({ adapter, resolveContact }) 
       idempotencyKey,
       signal,
     });
-    if (result?.status !== 'sent' || !result.id) throw new Error('Provider did not accept delivery');
+    if (result?.status !== 'sent' || !result.id)
+      throw new Error('Provider did not accept delivery');
   };
 }

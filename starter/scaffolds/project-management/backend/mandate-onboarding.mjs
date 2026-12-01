@@ -7,6 +7,7 @@ const sessionId = (value) =>
   typeof value === 'string' && /^cs_(test|live)_[A-Za-z0-9]+$/.test(value);
 const collection = 'project-mandate-setups';
 const digest = (value) => createHash('sha256').update(JSON.stringify(value)).digest('hex');
+const termKey = (terms) => [terms.subscriptionId, terms.amountMinor, terms.currency, terms.intervalDays];
 
 // Hosted setup only. The browser never supplies a customer or payment-method identifier.
 export function createMandateOnboarding(
@@ -29,7 +30,7 @@ export function createMandateOnboarding(
     if (
       typeof credential !== 'string' ||
       !/^(sk|rk)_(test|live)_/.test(credential) ||
-      (!allowLive && !/^(sk|rk)_test_/.test(credential))
+      !(allowLive ? /^(sk|rk)_live_/ : /^(sk|rk)_test_/).test(credential)
     )
       throw error('Provider mode not approved', 503);
     const response = await fetcher('https://api.stripe.com/v1' + path, {
@@ -68,7 +69,7 @@ export function createMandateOnboarding(
         throw error('Stable idempotency key required', 400);
       const id = digest([tenantId, ctx.actorId, key]);
       const expected = await customer();
-      const fingerprint = digest([expected, terms]);
+      const fingerprint = digest([expected, termKey(terms)]);
       const claimed = await store.transaction(tenantId, async (tx) => {
         const previous = await tx.get(tenantId, collection, id);
         if (previous) {
@@ -114,7 +115,7 @@ export function createMandateOnboarding(
         url.origin !== 'https://checkout.stripe.com' ||
         url.username ||
         url.password ||
-        (!allowLive && checkout.livemode !== false)
+        checkout.livemode !== allowLive
       )
         throw error('Provider setup mismatch', 409);
       await store.transaction(tenantId, async (tx) => {
@@ -147,7 +148,7 @@ export function createMandateOnboarding(
         checkout.client_reference_id !== id ||
         checkout.metadata?.sapling_setup !== id ||
         !setupId(checkout.setup_intent) ||
-        (!allowLive && checkout.livemode !== false)
+        checkout.livemode !== allowLive
       )
         throw error('Payment setup not verified', 409);
       const intent = await request('/setup_intents/' + encodeURIComponent(checkout.setup_intent));
@@ -159,7 +160,7 @@ export function createMandateOnboarding(
         intent.metadata?.sapling_setup !== id ||
         typeof intent.payment_method !== 'string' ||
         !/^pm_[A-Za-z0-9]+$/.test(intent.payment_method) ||
-        (!allowLive && intent.livemode !== false)
+        intent.livemode !== allowLive
       )
         throw error('Payment mandate not verified', 409);
       await store.transaction(tenantId, async (tx) => {
@@ -179,6 +180,7 @@ export function createMandateOnboarding(
           consentAt: row.consentAt,
           verifiedAt: new Date().toISOString(),
           setupIntent: intent.id,
+          livemode: allowLive,
         });
         const { url: _url, ...receipt } = current;
         await tx.put(tenantId, collection, { ...receipt, completed: true });
@@ -188,12 +190,13 @@ export function createMandateOnboarding(
     async mandate(tenant, customerKey) {
       if (tenant !== tenantId || customerKey !== tenantId) return undefined;
       const row = await store.get(tenantId, 'project-mandates', 'current');
-      if (!row || row.customer !== (await customer()) || !row.offSessionApproved) return undefined;
+      if (!row || row.customer !== (await customer()) || !row.offSessionApproved || row.livemode !== allowLive)
+        return undefined;
       return row;
     },
     async approve(terms) {
       const mandate = await this.mandate(tenantId, tenantId);
-      return Boolean(mandate && digest(mandate.terms) === digest(terms));
+      return Boolean(mandate && digest(termKey(mandate.terms)) === digest(termKey(terms)));
     },
   };
 }

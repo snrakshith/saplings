@@ -1190,12 +1190,11 @@ export class IdentityPlatform {
       const access = principal?.client_id === client.clientId ? principal : undefined;
       const sid = owned?.sessionId ?? access?.sid;
       const userId = owned?.userId ?? access?.sub;
-      if (!sid || !userId) return;
+      if (typeof sid !== 'string' || !sid || typeof userId !== 'string' || !userId) return;
       const session = await tx.get<Session>(this.realm, 'sessions', sid);
       if (!session || session.userId !== userId) return;
       await tx.put(this.realm, 'sessions', { ...session, revoked: true });
-      if (owned)
-        await tx.put(this.realm, 'refresh-families', { id: owned.family, revoked: true });
+      if (owned) await tx.put(this.realm, 'refresh-families', { id: owned.family, revoked: true });
     });
     return { revoked: true };
   }

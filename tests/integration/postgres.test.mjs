@@ -368,7 +368,8 @@ test('live PostgreSQL: generated project runtime persists data across restarts a
       identity: {
         async verifyAccessToken(token, { audiences }) {
           assert.deepEqual(audiences, ['projects-api']);
-          if (!['owner', 'viewer', 'other', 'rate-test'].includes(token)) throw Error('Invalid token');
+          if (!['owner', 'viewer', 'other', 'rate-test'].includes(token))
+            throw Error('Invalid token');
           return {
             sub: token,
             tenantId: token === 'other' ? other : tenantId,

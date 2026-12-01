@@ -2,7 +2,10 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { createSapling, defineSaplingConfig, InMemoryStore } from '@saplings/sdk';
 import { createProjectInbox } from './inbox.mjs';
-import { createVerifiedNotificationDelivery, projectDeliveryHandler } from './notification-delivery.mjs';
+import {
+  createVerifiedNotificationDelivery,
+  projectDeliveryHandler,
+} from './notification-delivery.mjs';
 
 test('inbox commit queues one durable event and worker retries with a stable delivery key', async () => {
   const store = new InMemoryStore();
