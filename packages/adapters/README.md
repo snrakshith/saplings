@@ -287,3 +287,9 @@ using a monotonic provider update timestamp. No permissions are imported from pr
 Use verified directory events to trigger sync and separately reconcile deletions, group mappings,
 full directory snapshots and revoked sessions. This is not a standalone SCIM protocol server.
 See https://workos.com/docs/sso and https://workos.com/docs/directory-sync.
+
+Razorpay refund recovery now scans a bounded provider refund listing for the exact tenant-scoped
+request marker stored in new refunds. Only one matching payment, amount and marker can settle a
+reservation; old unmarked or ambiguous refunds require operator review. PayPal accepts an optional
+host recoverRefundId callback for a lost receipt; the returned ID is fetched and verified against
+the original amount, capture and invoice marker. Neither recovery path resubmits a refund.

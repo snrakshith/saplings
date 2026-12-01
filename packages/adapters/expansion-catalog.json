@@ -308,7 +308,7 @@
     "status": "implemented",
     "package": "@saplings/adapters",
     "entry": "./payments/razorpay",
-    "scope": "Canonical SDK order/refund/webhook plus provider-read capture reconciliation; ambiguous refund recovery pending",
+    "scope": "Order/refund/webhook plus verified capture and marker-based read-only refund recovery; live tests pending",
     "liveVerified": false,
     "setup": {
       "symbol": "RazorpayAdapter",
@@ -324,7 +324,7 @@
     "id": "paypal",
     "category": "payments",
     "status": "implemented",
-    "scope": "Sandbox-first order/capture/refund and provider-verified completed-capture webhook; live tests and lost-receipt recovery pending",
+    "scope": "Sandbox-first order/capture/refund, verified capture webhook and operator-assisted read-only refund recovery; live tests pending",
     "liveVerified": false,
     "package": "@saplings/adapters",
     "entry": "./payments/paypal",

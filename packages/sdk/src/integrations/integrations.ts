@@ -316,7 +316,8 @@ export class PaymentService {
         return fail('Refund reference conflict', 'CONFLICT', 409);
       if (row.reconciled === true) return row.result as PaymentResult;
       const terminal =
-        ['cashfree', 'stripe', 'paypal'].includes(this.providerName) &&
+        (['cashfree', 'stripe', 'paypal'].includes(this.providerName) ||
+          (this.providerName === 'razorpay' && recover)) &&
         ['processed', 'failed'].includes(result.status);
       if (terminal) {
         const payment = await tx.get<Row>(ctx.tenantId, 'verified-payments', input.paymentId);
@@ -500,10 +501,57 @@ export class RazorpayAdapter implements PaymentAdapter {
       notes: { tenantId: input.tenantId },
     });
   }
-  async refund(input: { tenantId: string; paymentId: string; amountMinor?: number }) {
-    const payload: JsonRecord = { notes: { tenantId: input.tenantId } };
+  private refundMarker(input: PaymentRefundInput) {
+    return hash(JSON.stringify(['razorpay-refund', input.tenantId, text(input.idempotencyKey)]));
+  }
+  async refund(input: PaymentRefundInput) {
+    const payload: JsonRecord = {
+      notes: {
+        tenantId: input.tenantId,
+        ...(input.idempotencyKey ? { sapling_refund: this.refundMarker(input) } : {}),
+      },
+    };
     if (input.amountMinor !== undefined) payload.amount = input.amountMinor;
     return this.request(`/payments/${encodeURIComponent(input.paymentId)}/refund`, payload);
+  }
+  /** Recover a previously reserved refund by an exact provider-side marker; never POST again. */
+  async recoverRefund(input: PaymentRefundInput): Promise<PaymentResult> {
+    if (!/^pay_[A-Za-z0-9]+$/.test(input.paymentId))
+      return fail('Invalid Razorpay payment identifier');
+    integer(input.amountMinor, 'refund amount', 1);
+    const marker = this.refundMarker(input);
+    const matches = new Map<string, JsonRecord>();
+    for (let page = 0; page < 10; page++) {
+      const data = await this.readProvider(
+        '/payments/' + input.paymentId + '/refunds?count=100&skip=' + page * 100,
+      );
+      if (!Array.isArray(data.items) || data.items.length > 100)
+        return fail('Invalid Razorpay refund page', 'PAYMENT_MISMATCH', 409);
+      for (const value of data.items) {
+        if (!value || typeof value !== 'object' || Array.isArray(value)) continue;
+        const refund = value as JsonRecord;
+        const notes = refund.notes as JsonRecord | undefined;
+        if (notes?.sapling_refund !== marker) continue;
+        if (
+          notes.tenantId !== input.tenantId ||
+          refund.payment_id !== input.paymentId ||
+          refund.amount !== input.amountMinor ||
+          typeof refund.id !== 'string' ||
+          !/^rfnd_[A-Za-z0-9]+$/.test(refund.id)
+        )
+          return fail('Razorpay refund mismatch', 'PAYMENT_MISMATCH', 409);
+        matches.set(refund.id, refund);
+      }
+      if (data.items.length < 100) break;
+      if (page === 9)
+        return fail('Razorpay refund lookup exceeds page budget', 'PAYMENT_PENDING', 409);
+    }
+    if (matches.size !== 1)
+      return fail('Razorpay refund requires operator reconciliation', 'PAYMENT_PENDING', 409);
+    const refund = [...matches.values()][0];
+    if (!['processed', 'pending', 'failed'].includes(String(refund.status)))
+      return fail('Unexpected Razorpay refund status', 'PAYMENT_MISMATCH', 409);
+    return { id: String(refund.id), status: String(refund.status), provider: 'razorpay' };
   }
   private async readProvider(path: string) {
     const response = await (this.fetcher ?? fetch)(this.apiBase + path, {

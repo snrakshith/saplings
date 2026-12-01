@@ -68,6 +68,8 @@ export class PayPalAdapter implements PaymentAdapter {
       allowLive?: boolean;
       authorizeCapture: (ctx: ActorContext) => boolean | Promise<boolean>;
       webhookId?: string;
+      /** Operator-owned lookup of a lost refund receipt. Returned ID is independently verified. */
+      recoverRefundId?: (input: { tenantId: string; paymentId: string; marker: string }) => Promise<string | undefined>;
     },
   ) {
     if (!options.store.transaction || typeof options.authorizeCapture !== 'function')
@@ -341,9 +343,16 @@ export class PayPalAdapter implements PaymentAdapter {
       'paypal-refund-receipts',
       key,
     );
-    if (!receipt) throw new Error('PayPal refund requires operator reconciliation');
-    const remote = await this.call('/v2/payments/refunds/' + id(receipt.refundId));
-    if (remote.id !== receipt.refundId) throw new Error('PayPal refund identity mismatch');
-    return this.verifyRefund(remote, input, order, key);
+    const refundId = receipt?.refundId ?? await this.options.recoverRefundId?.({
+      tenantId: input.tenantId,
+      paymentId: input.paymentId,
+      marker: key,
+    });
+    if (!refundId) throw new Error('PayPal refund requires operator reconciliation');
+    const remote = await this.call('/v2/payments/refunds/' + id(refundId));
+    if (remote.id !== refundId) throw new Error('PayPal refund identity mismatch');
+    const verified = this.verifyRefund(remote, input, order, key);
+    await this.options.store.put(input.tenantId, 'paypal-refund-receipts', { id: key, refundId });
+    return verified;
   }
 }
