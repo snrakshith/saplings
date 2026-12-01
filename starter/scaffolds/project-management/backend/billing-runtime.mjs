@@ -75,7 +75,12 @@ export function createProjectBilling(
     const plan = await store.get(tenantId, 'plans', sub.planId);
     if (!plan || !Number.isSafeInteger(plan.priceMinor) || plan.priceMinor < 1)
       throw error('Paid plan required', 409);
-    return { subscriptionId: id, amountMinor: plan.priceMinor, currency: plan.currency, intervalDays };
+    return {
+      subscriptionId: id,
+      amountMinor: plan.priceMinor,
+      currency: plan.currency,
+      intervalDays,
+    };
   };
   return {
     gateway,

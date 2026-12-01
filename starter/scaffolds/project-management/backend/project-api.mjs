@@ -190,10 +190,7 @@ export function createProjectApi({
         });
         return reply(200, { id: sub.id, status: sub.status, trialEndsAt: sub.trialEndsAt });
       }
-      if (
-        req.method === 'GET' &&
-        req.url?.startsWith('/api/billing/terms/')
-      ) {
+      if (req.method === 'GET' && req.url?.startsWith('/api/billing/terms/')) {
         await sdk.authorize(actor, 'billing:write');
         if (!billing?.onboardingEnabled) return reply(404, { error: 'Not found' });
         return reply(200, await billing.terms(actor, req.url.slice('/api/billing/terms/'.length)));
@@ -203,7 +200,8 @@ export function createProjectApi({
         ['/api/billing/mandate/start', '/api/billing/mandate/complete'].includes(req.url)
       ) {
         await sdk.authorize(actor, 'billing:write');
-        if (!billing?.onboardingEnabled) return reply(503, { error: 'Mandate onboarding disabled' });
+        if (!billing?.onboardingEnabled)
+          return reply(503, { error: 'Mandate onboarding disabled' });
         const input = await readJson(req);
         const result =
           req.url === '/api/billing/mandate/start'

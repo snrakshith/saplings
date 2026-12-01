@@ -7,7 +7,12 @@ const sessionId = (value) =>
   typeof value === 'string' && /^cs_(test|live)_[A-Za-z0-9]+$/.test(value);
 const collection = 'project-mandate-setups';
 const digest = (value) => createHash('sha256').update(JSON.stringify(value)).digest('hex');
-const termKey = (terms) => [terms.subscriptionId, terms.amountMinor, terms.currency, terms.intervalDays];
+const termKey = (terms) => [
+  terms.subscriptionId,
+  terms.amountMinor,
+  terms.currency,
+  terms.intervalDays,
+];
 
 // Hosted setup only. The browser never supplies a customer or payment-method identifier.
 export function createMandateOnboarding(
@@ -190,7 +195,12 @@ export function createMandateOnboarding(
     async mandate(tenant, customerKey) {
       if (tenant !== tenantId || customerKey !== tenantId) return undefined;
       const row = await store.get(tenantId, 'project-mandates', 'current');
-      if (!row || row.customer !== (await customer()) || !row.offSessionApproved || row.livemode !== allowLive)
+      if (
+        !row ||
+        row.customer !== (await customer()) ||
+        !row.offSessionApproved ||
+        row.livemode !== allowLive
+      )
         return undefined;
       return row;
     },
