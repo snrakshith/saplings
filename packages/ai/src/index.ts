@@ -1,4 +1,11 @@
-import { validateTools, validateToolCalls, type GenerationStreamEvent, type StreamingGenerationProvider, type ToolDefinition, type ToolGenerationProvider } from './streaming.js';
+import {
+  validateTools,
+  validateToolCalls,
+  type GenerationStreamEvent,
+  type StreamingGenerationProvider,
+  type ToolDefinition,
+  type ToolGenerationProvider,
+} from './streaming.js';
 
 export interface GenerationRequest {
   tenantId: string;
@@ -60,15 +67,27 @@ export function createGenerationClient(options: GenerationOptions) {
       throw new Error('Generation denied');
     signal?.throwIfAborted();
     // Reserve a conservative byte-based input bound plus requested output capacity.
-    const reserve = new TextEncoder().encode(input.prompt).byteLength + input.maxOutputTokens + extraBytes;
+    const reserve =
+      new TextEncoder().encode(input.prompt).byteLength + input.maxOutputTokens + extraBytes;
     if (!Number.isSafeInteger(reserve)) throw new Error('Invalid budget reservation');
     const reservation = await options.budget.reserve(input.tenantId, reserve);
     const controller = new AbortController();
     const timer = setTimeout(() => controller.abort(new Error('Generation timed out')), timeoutMs);
     const combined = signal ? AbortSignal.any([signal, controller.signal]) : controller.signal;
-    return { input, reservation, combined, finish: () => { clearTimeout(timer); controller.abort(); } };
+    return {
+      input,
+      reservation,
+      combined,
+      finish: () => {
+        clearTimeout(timer);
+        controller.abort();
+      },
+    };
   }
-  async function generate(request: GenerationRequest, signal?: AbortSignal): Promise<GenerationResult> {
+  async function generate(
+    request: GenerationRequest,
+    signal?: AbortSignal,
+  ): Promise<GenerationResult> {
     const { input, reservation, combined, finish } = await prepare(request, signal);
     try {
       combined.throwIfAborted();
@@ -92,7 +111,10 @@ export function createGenerationClient(options: GenerationOptions) {
   }
   return {
     generate,
-    async *stream(request: GenerationRequest, signal?: AbortSignal): AsyncGenerator<GenerationStreamEvent> {
+    async *stream(
+      request: GenerationRequest,
+      signal?: AbortSignal,
+    ): AsyncGenerator<GenerationStreamEvent> {
       if (!options.provider.stream) throw new Error('Provider streaming unavailable');
       const { input, reservation, combined, finish } = await prepare(request, signal);
       let text = '';
@@ -104,22 +126,38 @@ export function createGenerationClient(options: GenerationOptions) {
           if (event.type === 'text') {
             if (typeof event.text !== 'string') throw new Error('Invalid text delta');
             text += event.text;
-            if (new TextEncoder().encode(text).byteLength > 4194304) throw new Error('Output byte limit exceeded');
+            if (new TextEncoder().encode(text).byteLength > 4194304)
+              throw new Error('Output byte limit exceeded');
             yield event;
           } else if (event.type === 'usage') {
-            if (!Number.isSafeInteger(event.inputTokens) || event.inputTokens < 0 || !Number.isSafeInteger(event.outputTokens) || event.outputTokens < 0)
+            if (
+              !Number.isSafeInteger(event.inputTokens) ||
+              event.inputTokens < 0 ||
+              !Number.isSafeInteger(event.outputTokens) ||
+              event.outputTokens < 0
+            )
               throw new Error('Invalid provider usage');
             usage = event;
           } else throw new Error('Unknown generation event');
         }
         if (!usage) throw new Error('Stream ended without final usage');
-        await options.budget.settle(reservation, { text, inputTokens: usage.inputTokens, outputTokens: usage.outputTokens });
+        await options.budget.settle(reservation, {
+          text,
+          inputTokens: usage.inputTokens,
+          outputTokens: usage.outputTokens,
+        });
         if (usage.outputTokens > input.maxOutputTokens) throw new Error('Output limit exceeded');
         combined.throwIfAborted();
         yield usage;
-      } finally { finish(); }
+      } finally {
+        finish();
+      }
     },
-    async generateWithTools(request: GenerationRequest, tools: readonly ToolDefinition[], signal?: AbortSignal) {
+    async generateWithTools(
+      request: GenerationRequest,
+      tools: readonly ToolDefinition[],
+      signal?: AbortSignal,
+    ) {
       if (!options.provider.generateWithTools) throw new Error('Provider tools unavailable');
       validateTools(tools);
       const safeTools = structuredClone(tools);
@@ -128,14 +166,22 @@ export function createGenerationClient(options: GenerationOptions) {
       const { input, reservation, combined, finish } = await prepare(request, signal, bytes);
       try {
         const result = await options.provider.generateWithTools(input, safeTools, combined);
-        if (typeof result.text !== 'string' || !Number.isSafeInteger(result.inputTokens) || result.inputTokens < 0 || !Number.isSafeInteger(result.outputTokens) || result.outputTokens < 0)
+        if (
+          typeof result.text !== 'string' ||
+          !Number.isSafeInteger(result.inputTokens) ||
+          result.inputTokens < 0 ||
+          !Number.isSafeInteger(result.outputTokens) ||
+          result.outputTokens < 0
+        )
           throw new Error('Invalid provider usage');
         await options.budget.settle(reservation, result);
         validateToolCalls(result.toolCalls, safeTools);
         if (result.outputTokens > input.maxOutputTokens) throw new Error('Output limit exceeded');
         combined.throwIfAborted();
         return result;
-      } finally { finish(); }
+      } finally {
+        finish();
+      }
     },
     async generateStructured<T>(
       request: GenerationRequest,

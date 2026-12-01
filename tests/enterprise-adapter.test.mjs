@@ -17,13 +17,22 @@ test('enterprise SSO binds state and browser, verifies connection, and consumes 
     clientId: 'client_example',
     clientSecret: () => 'fixture',
     redirectUri: 'https://app.example.test/callback',
-    resolveMembership: async () => ({ tenantId: 'tenant', userId: 'user', roles: [], permissions: [] }),
+    resolveMembership: async () => ({
+      tenantId: 'tenant',
+      userId: 'user',
+      roles: [],
+      permissions: [],
+    }),
     fetch: async (_url, init) => {
       calls++;
       assert.equal(JSON.parse(init.body).code_verifier.length, 43);
-      return Response.json({ profile: {
-        id: 'prof_example', organization_id: 'org_example', connection_id: 'conn_example',
-      } });
+      return Response.json({
+        profile: {
+          id: 'prof_example',
+          organization_id: 'org_example',
+          connection_id: 'conn_example',
+        },
+      });
     },
   });
   const flow = await adapter.begin();
@@ -32,7 +41,10 @@ test('enterprise SSO binds state and browser, verifies connection, and consumes 
   assert.equal(url.searchParams.get('code_challenge_method'), 'S256');
   await assert.rejects(adapter.complete({ state, binding: 'A'.repeat(43), code: 'code' }));
   assert.equal(calls, 0);
-  assert.equal((await adapter.complete({ state, binding: flow.binding, code: 'code' })).userId, 'user');
+  assert.equal(
+    (await adapter.complete({ state, binding: flow.binding, code: 'code' })).userId,
+    'user',
+  );
   await assert.rejects(adapter.complete({ state, binding: flow.binding, code: 'code' }));
   assert.equal(calls, 1);
 });
@@ -48,11 +60,16 @@ test('directory reconciliation rejects cross-organization and stale provisioning
     organizationId: 'org_example',
     directoryId: 'directory_example',
     apiKey: () => 'fixture',
-    applyMembership: (tx, tenant, user) => tx.put(tenant, 'members', { id: user.subject, active: user.active }),
-    fetch: async () => Response.json({
-      id: 'directory_user_example', directory_id: 'directory_example', organization_id: organization,
-      state, updated_at: new Date(updatedAt).toISOString(),
-    }),
+    applyMembership: (tx, tenant, user) =>
+      tx.put(tenant, 'members', { id: user.subject, active: user.active }),
+    fetch: async () =>
+      Response.json({
+        id: 'directory_user_example',
+        directory_id: 'directory_example',
+        organization_id: organization,
+        state,
+        updated_at: new Date(updatedAt).toISOString(),
+      }),
   });
   await assert.rejects(sync.syncUser('directory_user_example'), /mismatch/);
   organization = 'org_example';

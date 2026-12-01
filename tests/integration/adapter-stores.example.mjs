@@ -55,17 +55,20 @@ export default {
     if (!['localhost', '127.0.0.1'].includes(url.hostname))
       throw new Error('DynamoDB Local loopback required');
     const table = required('ADAPTER_DYNAMO_TEST_TABLE');
-    const clients = [0, 1].map(() => new DynamoDB({
-      endpoint, region: 'us-east-1',
-      credentials: { accessKeyId: 'local-fixture', secretAccessKey: 'local-fixture' },
-    }));
-    const stores = clients.map((client) => new DynamoDbStore(
-      DynamoDBDocument.from(client),
-      table,
-      async () => {
-        await client.describeTable({ TableName: table });
-      },
-    ));
+    const clients = [0, 1].map(
+      () =>
+        new DynamoDB({
+          endpoint,
+          region: 'us-east-1',
+          credentials: { accessKeyId: 'local-fixture', secretAccessKey: 'local-fixture' },
+        }),
+    );
+    const stores = clients.map(
+      (client) =>
+        new DynamoDbStore(DynamoDBDocument.from(client), table, async () => {
+          await client.describeTable({ TableName: table });
+        }),
+    );
     return {
       store: stores[0],
       replica: stores[1],

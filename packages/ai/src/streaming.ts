@@ -2,8 +2,7 @@ import type { GenerationRequest, GenerationResult } from './index.js';
 import { record, tokens } from './provider-http.js';
 
 export type GenerationStreamEvent =
-  | { type: 'text'; text: string }
-  | { type: 'usage'; inputTokens: number; outputTokens: number };
+  { type: 'text'; text: string } | { type: 'usage'; inputTokens: number; outputTokens: number };
 export interface StreamingGenerationProvider {
   stream(request: GenerationRequest, signal: AbortSignal): AsyncIterable<GenerationStreamEvent>;
 }
@@ -14,7 +13,11 @@ export async function* readGenerationSse(
   signal: AbortSignal,
   maxBytes = 4194304,
 ): AsyncGenerator<Record<string, unknown>> {
-  if (!response.ok || !response.body || !response.headers.get('content-type')?.includes('text/event-stream')) {
+  if (
+    !response.ok ||
+    !response.body ||
+    !response.headers.get('content-type')?.includes('text/event-stream')
+  ) {
     await response.body?.cancel().catch(() => undefined);
     throw new Error('Invalid generation stream response');
   }
@@ -86,7 +89,8 @@ export function validateTools(tools: readonly ToolDefinition[]) {
       tool.description.length > 1000 ||
       tool.inputSchema?.type !== 'object' ||
       new TextEncoder().encode(JSON.stringify(tool.inputSchema)).byteLength > 16384
-    ) throw new Error('Invalid tool definition');
+    )
+      throw new Error('Invalid tool definition');
     names.add(tool.name);
   }
   return names;
@@ -106,7 +110,8 @@ export function validateToolCalls(calls: ToolCall[], tools: readonly ToolDefinit
       typeof call.arguments !== 'object' ||
       Array.isArray(call.arguments) ||
       new TextEncoder().encode(JSON.stringify(call.arguments)).byteLength > 32768
-    ) throw new Error('Invalid tool call');
+    )
+      throw new Error('Invalid tool call');
     ids.add(call.id);
   }
 }

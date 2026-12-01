@@ -18,11 +18,14 @@ test('receipt handler requires verified events, mapped tenant and durable dedupl
       if (!valid) throw Error('signature rejected');
       return JSON.parse(Buffer.from(raw).toString());
     },
-    resolveTenant: async () => mapped ? 'tenant-a' : undefined,
+    resolveTenant: async () => (mapped ? 'tenant-a' : undefined),
   });
   const event = {
-    provider: 'resend', messageId: 'email-1', eventId: 'event-1',
-    state: 'delivered', occurredAt: Date.now(),
+    provider: 'resend',
+    messageId: 'email-1',
+    eventId: 'event-1',
+    state: 'delivered',
+    occurredAt: Date.now(),
   };
   const send = (item) => receive(Buffer.from(JSON.stringify([item])), new Headers());
   await assert.rejects(send(event), /signature rejected/);
@@ -38,14 +41,37 @@ test('receipt handler requires verified events, mapped tenant and durable dedupl
 });
 
 test('provider normalizers map only recognized authenticated delivery events', () => {
-  assert.equal(normalizeResendReceipt({
-    type: 'email.delivered', created_at: new Date(0).toISOString(), data: { email_id: 'id' },
-  }, 'event')[0].state, 'delivered');
+  assert.equal(
+    normalizeResendReceipt(
+      {
+        type: 'email.delivered',
+        created_at: new Date(0).toISOString(),
+        data: { email_id: 'id' },
+      },
+      'event',
+    )[0].state,
+    'delivered',
+  );
   assert.deepEqual(normalizeResendReceipt({ type: 'email.opened' }, 'event'), []);
-  assert.equal(normalizeSendGridReceipts([{
-    event: 'bounce', sg_event_id: 'event', sg_message_id: 'id', timestamp: 10,
-  }])[0].state, 'failed');
-  assert.equal(normalizeTwilioReceipt(new URLSearchParams({
-    MessageSid: 'SMid', MessageStatus: 'delivered',
-  }), 1000)[0].state, 'delivered');
+  assert.equal(
+    normalizeSendGridReceipts([
+      {
+        event: 'bounce',
+        sg_event_id: 'event',
+        sg_message_id: 'id',
+        timestamp: 10,
+      },
+    ])[0].state,
+    'failed',
+  );
+  assert.equal(
+    normalizeTwilioReceipt(
+      new URLSearchParams({
+        MessageSid: 'SMid',
+        MessageStatus: 'delivered',
+      }),
+      1000,
+    )[0].state,
+    'delivered',
+  );
 });

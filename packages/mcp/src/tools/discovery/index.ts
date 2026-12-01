@@ -44,11 +44,18 @@ export function discoveryTools(catalog: Catalog): ToolDefinition[] {
     },
     {
       name: 'configure_adapter',
-      description: 'Preview typed adapter wiring and host bindings, without accepting secrets or invoking providers.',
+      description:
+        'Preview typed adapter wiring and host bindings, without accepting secrets or invoking providers.',
       inputSchema: schema({ id: text(64) }, ['id']),
       run: (args) => {
         const adapter = catalog.adapters().find((item) => item.id === string(args, 'id', 64));
-        if (!adapter || adapter.status !== 'implemented' || !adapter.package || !adapter.entry || !adapter.setup)
+        if (
+          !adapter ||
+          adapter.status !== 'implemented' ||
+          !adapter.package ||
+          !adapter.entry ||
+          !adapter.setup
+        )
           throw new Error('Adapter setup unavailable');
         const pkg = catalog.get(adapter.package);
         const setup = adapter.setup;
@@ -66,16 +73,22 @@ export function discoveryTools(catalog: Catalog): ToolDefinition[] {
           requiredBindings: setup.requiredBindings,
           scope: adapter.scope,
           liveVerified: adapter.liveVerified,
-          files: [{
-            path: 'adapter-setup.ts',
-            content: [
-              'import { ' + setup.symbol + ' } from ' + JSON.stringify(importPath) + ';',
-              'export function createAdapter(...args: ' + parameters + '<typeof ' + setup.symbol + '>) {',
-              '  return ' + invoke + '(...args);',
-              '}',
-              '',
-            ].join('\n'),
-          }],
+          files: [
+            {
+              path: 'adapter-setup.ts',
+              content: [
+                'import { ' + setup.symbol + ' } from ' + JSON.stringify(importPath) + ';',
+                'export function createAdapter(...args: ' +
+                  parameters +
+                  '<typeof ' +
+                  setup.symbol +
+                  '>) {',
+                '  return ' + invoke + '(...args);',
+                '}',
+                '',
+              ].join('\n'),
+            },
+          ],
           notes: [
             'Host supplies trusted clients, authorization and credential resolvers; no values are generated.',
             'Review exact provider SDK versions, infrastructure, scope and sandbox evidence before activation.',
@@ -85,15 +98,28 @@ export function discoveryTools(catalog: Catalog): ToolDefinition[] {
     },
     {
       name: 'recommend_adapter_stack',
-      description: 'Preview a curated stack of visible implemented adapters for a deployment profile.',
-      inputSchema: schema({
-        profile: { type: 'string', enum: ['aws', 'portable', 'managed'] },
-      }, ['profile']),
+      description:
+        'Preview a curated stack of visible implemented adapters for a deployment profile.',
+      inputSchema: schema(
+        {
+          profile: { type: 'string', enum: ['aws', 'portable', 'managed'] },
+        },
+        ['profile'],
+      ),
       run: (args) => {
         const profiles: Record<string, string[]> = {
           aws: ['dynamodb', 'bedrock', 'opensearch'],
           portable: ['mysql', 'minio', 'keycloak', 'kafka', 'vault', 'elasticsearch', 'nodemailer'],
-          managed: ['mongodb', 'auth0', 'resend', 'twilio', 'paypal', 'algolia', 'anthropic', 'datadog'],
+          managed: [
+            'mongodb',
+            'auth0',
+            'resend',
+            'twilio',
+            'paypal',
+            'algolia',
+            'anthropic',
+            'datadog',
+          ],
         };
         const profile = string(args, 'profile', 32);
         const selected = profiles[profile];
