@@ -1,0 +1,71 @@
+import pg from 'pg';
+import { drizzle } from 'drizzle-orm/node-postgres';
+import { DrizzleStore } from '@saplings/adapters/database/drizzle';
+import { createSapling, defineSaplingConfig } from '@saplings/sdk';
+import { createProjectAuthorizer } from './authorization.mjs';
+import { createProjectApi } from './project-api.mjs';
+
+// Host-owned integration factory, not a deploy command. Apply adapter migrations separately
+// as a migration owner; the runtime accepts only a non-owner, non-BYPASSRLS connection.
+export async function openDurableProjectRuntime({
+  databaseUrl,
+  authorization,
+  planForTenant,
+  inboxForActor,
+  notifications,
+}) {
+  if (
+    typeof databaseUrl !== 'string' ||
+    !databaseUrl ||
+    typeof planForTenant !== 'function' ||
+    typeof inboxForActor !== 'function' ||
+    typeof notifications?.send !== 'function'
+  )
+    throw new Error('Database and explicit provider callbacks are required');
+  const authenticate = createProjectAuthorizer(authorization);
+  const pool = new pg.Pool({ connectionString: databaseUrl, connectionTimeoutMillis: 3000, max: 10 });
+  pool.on('error', () => console.error('Project database connection dropped.'));
+  const store = new DrizzleStore(drizzle(pool));
+  let sdk;
+  try {
+    await store.health();
+    sdk = createSapling(
+      defineSaplingConfig({
+        app: { id: '__SAPLINGS_APP_NAME__', environment: 'production' },
+        providers: {
+          store,
+          authentication: {
+            async verifyAccessToken(token) {
+              const actor = await authenticate(token);
+              if (!actor) throw new Error('Invalid access token');
+              return { ...actor, userId: actor.actorId };
+            },
+          },
+          notifications,
+        },
+        storage: { enabled: false },
+        payments: { enabled: false },
+      }),
+    );
+    const server = createProjectApi({ sdk, authenticate, planForTenant, inboxForActor });
+    return {
+      server,
+      sdk,
+      async close() {
+        try {
+          if (server.listening) await new Promise((resolve) => server.close(resolve));
+          await sdk.lifecycle.close();
+        } finally {
+          await pool.end();
+        }
+      },
+    };
+  } catch (error) {
+    try {
+      await sdk?.lifecycle.close();
+    } finally {
+      await pool.end();
+    }
+    throw error;
+  }
+}

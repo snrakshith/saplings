@@ -20,6 +20,7 @@ import {
   KingsmanMembership,
 } from '@saplings/kingsman';
 import { Gateway, GatewayHttpPolicies as OwnedHttp, GatewayTlsPolicy } from '@saplings/harbor';
+import { createProjectAuthorizer } from '../starter/scaffolds/project-management/backend/authorization.mjs';
 const ctx = { tenantId: 'school-a', actorId: 'owner', permissions: ['*'] },
   other = { ...ctx, tenantId: 'school-b' };
 const app = { id: 'consolidation-test', environment: 'test' };
@@ -311,6 +312,24 @@ export const cases = [
         { token: tokens.access_token, audience: 'school-platform' },
       );
       assert.equal(valid.tenantId, 'school-platform');
+      let permissions = ['projects:read'];
+      const authorize = createProjectAuthorizer({
+        identity: s.kingsman,
+        tenantId: 'school-platform',
+        audience: 'school-platform',
+        clientId: 'school-web',
+        requiredScope: 'openid',
+        resolvePermissions: async () => permissions,
+      });
+      const actor = await authorize(tokens.access_token);
+      assert.equal(actor.tenantId, 'school-platform');
+      assert.deepEqual(actor.permissions, ['projects:read']);
+      permissions = [];
+      assert.equal(await authorize(tokens.access_token), undefined);
+      permissions = ['*'];
+      assert.equal(await authorize(tokens.access_token), undefined);
+      permissions = ['projects:read'];
+      assert.equal(await authorize(tokens.access_token + 'invalid'), undefined);
       await assert.rejects(
         s.invokeCapability(ctx, 'SAAS-007', 'verify', {
           token: tokens.access_token,
@@ -318,6 +337,8 @@ export const cases = [
         }),
         { code: 'UNAUTHENTICATED' },
       );
+      await s.kingsman.revokeSession(signedIn.sessionId);
+      assert.equal(await authorize(tokens.access_token), undefined);
     },
   },
   {

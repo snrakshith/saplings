@@ -18,7 +18,7 @@ export function projectManagementPlan(catalog: Catalog, name: string): Generatio
   webPackage.dependencies['@saplings/forms'] = version('forms');
   webPackage.dependencies['@saplings/client'] = version('client');
   const apiPackage = JSON.parse(api.files.find((file) => file.path === 'package.json')!.content);
-  apiPackage.dependencies = dependencies;
+  apiPackage.dependencies = { ...dependencies, 'drizzle-orm': '^0.45.2', pg: '^8.0.0' };
   apiPackage.scripts.test = 'node --test';
   const featureQueries = [
     'authentication',
@@ -61,7 +61,7 @@ export function projectManagementPlan(catalog: Catalog, name: string): Generatio
       'cd frontend && npm install && npm run build',
     ],
     notes: [
-      'Working local reference, not a complete SaaS. Live identity, payments, durable storage and deployment remain open.',
+      'Working local reference, not a complete SaaS. Host-wired Kingsman and PostgreSQL integration factory included; live identity, payments and deployment evidence remain open.',
       'In-memory SDK tests do not establish production tenant isolation or payment compliance.',
     ],
   };

@@ -32,6 +32,8 @@
       "sources": ["react", "node", "project-management"],
       "files": [
         "backend/project-api.mjs",
+        "backend/authorization.mjs",
+        "backend/durable-runtime.mjs",
         "backend/server.mjs",
         "backend/projects.mjs",
         "backend/projects.test.mjs",

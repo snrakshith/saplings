@@ -347,3 +347,70 @@ test('live PostgreSQL: resource pages preserve tenant scope, filtering and chron
     await pool.end();
   }
 });
+
+
+import { openDurableProjectRuntime } from '../../starter/scaffolds/project-management/backend/durable-runtime.mjs';
+
+test('live PostgreSQL: generated project runtime persists data across restarts and rejects other tenants', async () => {
+  const databaseUrl = process.env.TEST_DATABASE_URL;
+  if (!databaseUrl) throw Error('TEST_DATABASE_URL required');
+  const tenantId = randomUUID();
+  const other = randomUUID();
+  const options = {
+    databaseUrl,
+    authorization: {
+      // Real Kingsman JWT verification is covered by the consolidation suite; this test
+      // isolates the generated runtime's PostgreSQL and host membership contract.
+      identity: {
+        async verifyAccessToken(token, { audiences }) {
+          assert.deepEqual(audiences, ['projects-api']);
+          if (token !== 'owner' && token !== 'other') throw Error('Invalid token');
+          return {
+            sub: 'user',
+            tenantId: token === 'owner' ? tenantId : other,
+            client_id: 'projects-web',
+            sid: 'test-session',
+            scope: 'projects:access',
+          };
+        },
+      },
+      tenantId,
+      audience: 'projects-api',
+      clientId: 'projects-web',
+      requiredScope: 'projects:access',
+      resolvePermissions: async () => ['projects:read', 'projects:write'],
+    },
+    planForTenant: async () => undefined,
+    inboxForActor: async () => [],
+    notifications: { send: async () => ({ id: randomUUID(), status: 'sent' }) },
+  };
+  let runtime;
+  async function open() {
+    runtime = await openDurableProjectRuntime(options);
+    await new Promise((resolve) => runtime.server.listen(0, '127.0.0.1', resolve));
+    return 'http://127.0.0.1:' + runtime.server.address().port;
+  }
+  const headers = { authorization: 'Bearer owner', 'content-type': 'application/json' };
+  try {
+    let origin = await open();
+    const created = await fetch(origin + '/api/projects', {
+      method: 'POST',
+      headers,
+      body: JSON.stringify({ name: 'Durable generated project' }),
+    });
+    assert.equal(created.status, 201);
+    const project = await created.json();
+    await runtime.close();
+    runtime = undefined;
+    origin = await open();
+    const result = await fetch(origin + '/api/projects/' + project.id, { headers });
+    assert.equal(result.status, 200);
+    assert.equal((await result.json()).name, 'Durable generated project');
+    const denied = await fetch(origin + '/api/projects/' + project.id, {
+      headers: { authorization: 'Bearer other', 'x-tenant-id': tenantId },
+    });
+    assert.equal(denied.status, 401);
+  } finally {
+    await runtime?.close();
+  }
+});
