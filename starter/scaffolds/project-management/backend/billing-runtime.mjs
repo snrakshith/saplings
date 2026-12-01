@@ -1,15 +1,16 @@
 import { StripeRecurringGateway, StripeRecurringWebhook } from '@saplings/sdk';
+import { createMandateOnboarding } from './mandate-onboarding.mjs';
 
 const error = (message, status) => Object.assign(new Error(message), { status });
 const validId = (value) => typeof value === 'string' && /^[a-f0-9-]{36}$/.test(value);
 export function createProjectBilling(
   store,
   tenantId,
-  { token, mandate, webhookSecret, intervalDays = 30 },
+  { token, mandate, onboarding, webhookSecret, intervalDays = 30 },
 ) {
   if (
     typeof token !== 'function' ||
-    typeof mandate !== 'function' ||
+    (!onboarding && typeof mandate !== 'function') ||
     typeof webhookSecret !== 'string' ||
     webhookSecret.length < 16 ||
     !Number.isInteger(intervalDays) ||
@@ -19,7 +20,13 @@ export function createProjectBilling(
     throw new Error(
       'Stripe recurring gateway, verified mandate, webhook secret and interval required',
     );
-  const gateway = new StripeRecurringGateway(store, token, mandate);
+  const setup = onboarding
+    ? createMandateOnboarding(store, tenantId, { ...onboarding, token })
+    : undefined;
+  const resolveMandate = setup ? setup.mandate.bind(setup) : mandate;
+  const gateway = new StripeRecurringGateway(store, token, async (...args) =>
+    (await resolveMandate(...args)) ?? { offSessionApproved: false },
+  );
   const webhook = new StripeRecurringWebhook(store, webhookSecret);
   const subscription = async (ctx, id) => {
     if (ctx.tenantId !== tenantId || !validId(id)) throw error('Subscription not found', 404);
@@ -27,8 +34,34 @@ export function createProjectBilling(
     if (!sub || sub.customerId !== tenantId) throw error('Subscription not found', 404);
     return sub;
   };
+  const termsFor = async (ctx, id) => {
+    const sub = await subscription(ctx, id);
+    if (!['trialing', 'active'].includes(sub.status)) throw error('Subscription not billable', 409);
+    const plan = await store.get(tenantId, 'plans', sub.planId);
+    if (!plan || !Number.isSafeInteger(plan.priceMinor) || plan.priceMinor < 1)
+      throw error('Paid plan required', 409);
+    return { subscriptionId: id, amountMinor: plan.priceMinor, currency: plan.currency, intervalDays };
+  };
   return {
     gateway,
+    onboardingEnabled: Boolean(setup),
+    terms: termsFor,
+    async startMandate(ctx, input, key) {
+      if (!setup) throw error('Mandate onboarding disabled', 503);
+      if (input.consent !== true) throw error('Explicit payment consent required', 400);
+      const terms = await termsFor(ctx, input.id);
+      if (
+        input.amountMinor !== terms.amountMinor ||
+        input.currency !== terms.currency ||
+        input.intervalDays !== terms.intervalDays
+      )
+        throw error('Billing terms changed', 409);
+      return setup.start(ctx, key, terms);
+    },
+    async completeMandate(ctx, input) {
+      if (!setup) throw error('Mandate onboarding disabled', 503);
+      return setup.complete(ctx, input.id, input.session);
+    },
     async schedule(sdk, ctx, id) {
       const sub = await subscription(ctx, id);
       if (!['trialing', 'active'].includes(sub.status))
@@ -36,7 +69,9 @@ export function createProjectBilling(
       const plan = await store.get(tenantId, 'plans', sub.planId);
       if (!plan || !Number.isSafeInteger(plan.priceMinor) || plan.priceMinor < 1)
         throw error('Paid plan required', 409);
-      const consent = await mandate(tenantId, sub.customerId);
+      if (setup && !(await setup.approve(await termsFor(ctx, id))))
+        throw error('Approved mandate must match subscription terms', 403);
+      const consent = await resolveMandate(tenantId, sub.customerId);
       if (
         !consent?.offSessionApproved ||
         !/^cus_[A-Za-z0-9]+$/.test(consent.customer) ||

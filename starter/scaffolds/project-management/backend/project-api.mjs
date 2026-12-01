@@ -24,6 +24,7 @@ async function readJson(req) {
 // Bounded labels: never use the raw URL, IDs or query parameters in telemetry.
 export function projectRoute(req) {
   const route = req.url?.split('?')[0];
+  if (/^\/api\/billing\/terms\/[a-f0-9-]{36}$/.test(route ?? '')) return '/api/billing/terms/:id';
   if (/^\/api\/projects\/[a-f0-9-]{36}$/.test(route ?? '')) return '/api/projects/:id';
   return [
     '/health',
@@ -38,6 +39,8 @@ export function projectRoute(req) {
     '/api/billing',
     '/api/billing/trial',
     '/api/billing/schedule',
+    '/api/billing/mandate/start',
+    '/api/billing/mandate/complete',
     '/api/billing/cancel',
     '/api/webhooks/stripe',
     '/api/notifications',
@@ -169,6 +172,7 @@ export function createProjectApi({
         return reply(200, {
           usage,
           recurringEnabled: Boolean(billing),
+          onboardingEnabled: Boolean(billing?.onboardingEnabled),
           subscriptions: subscriptions
             .slice(0, 100)
             .map(({ id, status, trialEndsAt }) => ({ id, status, trialEndsAt })),
@@ -185,6 +189,27 @@ export function createProjectApi({
           idempotencyKey: 'initial-trial',
         });
         return reply(200, { id: sub.id, status: sub.status, trialEndsAt: sub.trialEndsAt });
+      }
+      if (
+        req.method === 'GET' &&
+        req.url?.startsWith('/api/billing/terms/')
+      ) {
+        await sdk.authorize(actor, 'billing:write');
+        if (!billing?.onboardingEnabled) return reply(404, { error: 'Not found' });
+        return reply(200, await billing.terms(actor, req.url.slice('/api/billing/terms/'.length)));
+      }
+      if (
+        req.method === 'POST' &&
+        ['/api/billing/mandate/start', '/api/billing/mandate/complete'].includes(req.url)
+      ) {
+        await sdk.authorize(actor, 'billing:write');
+        if (!billing?.onboardingEnabled) return reply(503, { error: 'Mandate onboarding disabled' });
+        const input = await readJson(req);
+        const result =
+          req.url === '/api/billing/mandate/start'
+            ? await billing.startMandate(actor, input, req.headers['idempotency-key'])
+            : await billing.completeMandate(actor, input);
+        return reply(200, result);
       }
       if (
         req.method === 'POST' &&

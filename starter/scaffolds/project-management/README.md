@@ -161,3 +161,16 @@ suppressed. Adapter acceptance is not proof of recipient delivery. SES/SNS do no
 deduplication by the application delivery key; duplicates remain possible after ambiguous sends.
 Use workload identity and provider timeouts, verify sending identities and sandbox restrictions,
 and review delivery, bounce and complaint operations before activation.
+
+### Hosted payment mandate setup
+
+Optional recurringBilling.onboarding (origin, customerForTenant and allowLive=false)
+enables Stripe-hosted Checkout setup. The trusted host must bind an existing Stripe customer
+to the configured tenant; the browser never selects the customer or payment method. The
+billing administrator reviews exact amount (minor currency units), currency and billing interval,
+records consent, and completes card setup at Stripe. The return route verifies the Checkout
+Session and successful off-session SetupIntent using server-side provider reads; schedule
+activation requires a matching consent receipt. Setup itself does not create a charge.
+The optional flow defaults to test credentials. Review customer terms, mandate revocation,
+regional compliance, webhook delivery, and sandbox evidence before approving live use.
+Ambiguous setup creation fails closed; review the provider before creating another attempt.

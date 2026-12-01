@@ -13,10 +13,13 @@ function Workspace({ token, signOut }: { token?: string; signOut: () => void }) 
   const [inbox, setInbox] = useState<{ id: string; body: string }[]>([]);
   const [billing, setBilling] = useState<{
     recurringEnabled?: boolean;
+    onboardingEnabled?: boolean;
     subscriptions: { id: string; status: string }[];
   }>();
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
+  const [terms, setTerms] = useState<{ subscriptionId: string; amountMinor: number; currency: string; intervalDays: number }>();
+  const [consent, setConsent] = useState(false);
   const pendingProject = useRef<{ name: string; key: string } | undefined>(undefined);
   async function api(path: string, method = 'GET', body?: object, idempotencyKey?: string) {
     const response = await fetch('/api/' + path, {
@@ -54,7 +57,17 @@ function Workspace({ token, signOut }: { token?: string; signOut: () => void }) 
     }
   }
   useEffect(() => {
-    void refresh().catch(() => setError('Unable to authenticate or load workspace'));
+    void (async () => {
+      await refresh();
+      const query = new URLSearchParams(window.location.search);
+      const id = query.get('billing_setup');
+      const session = query.get('session_id');
+      if (id && session) {
+        await api('billing/mandate/complete', 'POST', { id, session });
+        window.history.replaceState(null, '', window.location.pathname);
+        await refresh();
+      }
+    })().catch(() => setError('Unable to authenticate or verify billing setup'));
   }, []);
   const allowed = (permission: string) => session?.permissions.includes(permission);
   const errors = validateForm(values, {
@@ -112,6 +125,14 @@ function Workspace({ token, signOut }: { token?: string; signOut: () => void }) 
                   allowed('billing:write') &&
                   ['trialing', 'active'].includes(item.status) && (
                     <>
+                      {billing.onboardingEnabled && (
+                        <button disabled={busy} onClick={() => void action(async () => {
+                          setConsent(false);
+                          setTerms(await api('billing/terms/' + item.id));
+                        })}>
+                          Set up payment method
+                        </button>
+                      )}
                       <button
                         disabled={busy}
                         onClick={() =>
@@ -133,6 +154,16 @@ function Workspace({ token, signOut }: { token?: string; signOut: () => void }) 
               </li>
             ))}
           </ul>
+          {terms && allowed('billing:write') && (
+            <div>
+              <p>Future recurring charge: {terms.amountMinor} minor units of {terms.currency} every {terms.intervalDays} days.</p>
+              <label><input type="checkbox" checked={consent} onChange={(event) => setConsent(event.target.checked)} /> I authorize these future off-session charges after enabling recurring billing.</label>
+              <button disabled={busy || !consent} onClick={() => void action(async () => {
+                const result = await api('billing/mandate/start', 'POST', { id: terms.subscriptionId, amountMinor: terms.amountMinor, currency: terms.currency, intervalDays: terms.intervalDays, consent }, crypto.randomUUID());
+                window.location.assign(result.url);
+              })}>Continue to secure payment setup</button>
+            </div>
+          )}
           {allowed('billing:write') && (
             <button disabled={busy} onClick={() => void action(() => api('billing/trial', 'POST'))}>
               Start trial

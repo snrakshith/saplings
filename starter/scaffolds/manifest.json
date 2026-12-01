@@ -37,6 +37,8 @@
         "backend/browser-session.test.mjs",
         "backend/billing-runtime.mjs",
         "backend/billing-runtime.test.mjs",
+        "backend/mandate-onboarding.mjs",
+        "backend/mandate-onboarding.test.mjs",
         "backend/durable-runtime.mjs",
         "backend/inbox.mjs",
         "backend/notification-delivery.mjs",
