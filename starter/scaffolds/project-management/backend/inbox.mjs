@@ -25,15 +25,17 @@ export function createProjectInbox(store) {
         await store.transaction(message.tenantId, async (tx) => {
           const { items, next } = await tx.page(message.tenantId, bucket, capacity + 1);
           if (next || items.length > capacity) throw new Error('Inbox capacity invariant violated');
-          if (items.length === capacity) {
-            const oldest = items.sort(
-              (a, b) => a.createdAt.localeCompare(b.createdAt) || a.id.localeCompare(b.id),
-            )[0];
-            await tx.delete(message.tenantId, bucket, oldest.id);
-          }
+          if (items.some((item) => !Number.isSafeInteger(item.sequence) || item.sequence < 1))
+            throw new Error('Invalid inbox sequence');
+          // Allocate the insertion order under the tenant lock, even if clocks tie or drift.
+          items.sort((a, b) => a.sequence - b.sequence);
+          const sequence = (items.at(-1)?.sequence ?? 0) + 1;
+          if (!Number.isSafeInteger(sequence)) throw new Error('Inbox sequence exhausted');
+          if (items.length === capacity) await tx.delete(message.tenantId, bucket, items[0].id);
           await tx.put(message.tenantId, bucket, {
             id,
             body: message.body,
+            sequence,
             createdAt: new Date().toISOString(),
           });
         });
@@ -41,14 +43,10 @@ export function createProjectInbox(store) {
       },
     },
     async inboxForActor(actor) {
-      const { items, next } = await store.page(
-        actor.tenantId,
-        collection(actor.actorId),
-        capacity + 1,
-      );
+      const { items, next } = await store.page(actor.tenantId, collection(actor.actorId), capacity + 1);
       if (next || items.length > capacity) throw new Error('Inbox capacity invariant violated');
       return items
-        .sort((a, b) => b.createdAt.localeCompare(a.createdAt) || b.id.localeCompare(a.id))
+        .sort((a, b) => b.sequence - a.sequence)
         .map(({ id, body }) => ({ id, body }));
     },
   };

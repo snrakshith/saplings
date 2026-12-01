@@ -432,11 +432,12 @@ test('live PostgreSQL: generated project runtime persists data across restarts a
     assert.equal((await result.json()).name, 'Durable generated project');
     const inbox = await fetch(origin + '/api/notifications', { headers });
     assert.equal(inbox.status, 200);
-    assert.deepEqual(await inbox.json(), [
-      { id: delivered.id, body: 'Project workspace notification' },
-    ]);
+    assert.deepEqual(await inbox.json(), [{ id: delivered.id, body: 'Project workspace notification' }]);
     const viewer = { authorization: 'Bearer viewer', 'content-type': 'application/json' };
-    assert.deepEqual(await (await fetch(origin + '/api/notifications', { headers: viewer })).json(), []);
+    assert.deepEqual(
+      await (await fetch(origin + '/api/notifications', { headers: viewer })).json(),
+      [],
+    );
     assert.equal(
       (await fetch(origin + '/api/projects/' + project.id, { headers: viewer })).status,
       200,

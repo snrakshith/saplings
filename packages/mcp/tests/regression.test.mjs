@@ -649,8 +649,10 @@ test('canonical inbox shares bounded tenant and recipient isolation across runti
   const owner = await reopened.inboxForActor({ tenantId: 'a', actorId: 'owner' });
   assert.equal(owner.length, 100);
   assert.equal(new Set(owner.map((message) => message.id)).size, 100);
-  assert.ok(owner.some((message) => message.body === '104'));
-  assert.ok(!owner.some((message) => message.body === 'same tenant' || message.body === 'other tenant'));
+  assert.deepEqual(
+    owner.map((message) => message.body),
+    Array.from({ length: 100 }, (_, index) => String(104 - index)),
+  );
   const viewer = await reopened.inboxForActor({ tenantId: 'a', actorId: 'viewer' });
   assert.deepEqual(viewer.map((message) => message.body), ['same tenant']);
   const other = await reopened.inboxForActor({ tenantId: 'b', actorId: 'owner' });
