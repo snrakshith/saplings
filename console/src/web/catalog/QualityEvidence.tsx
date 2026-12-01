@@ -2,7 +2,11 @@ import { useRef, useState } from 'react';
 import { Button } from '@saplings/murphi-ui';
 import { message } from '../api.js';
 import { FormError } from '../forms/FormError.js';
-import { compareQualityEvidence, parseQualityEvidence, type QualityEvidence as Evidence } from './quality-evidence.js';
+import {
+  compareQualityEvidence,
+  parseQualityEvidence,
+  type QualityEvidence as Evidence,
+} from './quality-evidence.js';
 
 export function QualityEvidence() {
   const [evidence, setEvidence] = useState<Evidence>();
@@ -85,7 +89,12 @@ export function QualityEvidence() {
               <p>Content comparison only; neither artifact is authenticated.</p>
               <table>
                 <thead>
-                  <tr><th>Metric</th><th>Previous</th><th>Current</th><th>Changed</th></tr>
+                  <tr>
+                    <th>Metric</th>
+                    <th>Previous</th>
+                    <th>Current</th>
+                    <th>Changed</th>
+                  </tr>
                 </thead>
                 <tbody>
                   {compareQualityEvidence(baseline.evidence, evidence).map((row) => (

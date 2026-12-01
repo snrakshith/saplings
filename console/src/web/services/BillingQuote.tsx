@@ -26,13 +26,15 @@ export function BillingQuote({
           setResult(undefined);
           setError('');
           try {
-            setResult(await request('/operations/billing-quote', {
-              oldPlan: values.get('oldPlan'),
-              newPlan: values.get('newPlan'),
-              periodDays: Number(values.get('periodDays')),
-              elapsedDays: Number(values.get('elapsedDays')),
-              taxBps: Number(values.get('taxBps')),
-            }));
+            setResult(
+              await request('/operations/billing-quote', {
+                oldPlan: values.get('oldPlan'),
+                newPlan: values.get('newPlan'),
+                periodDays: Number(values.get('periodDays')),
+                elapsedDays: Number(values.get('elapsedDays')),
+                taxBps: Number(values.get('taxBps')),
+              }),
+            );
           } catch (error) {
             setError(message(error));
           } finally {
@@ -65,7 +67,11 @@ export function BillingQuote({
         </fieldset>
       </form>
       <FormError error={error} />
-      {result !== undefined && <pre role="status" style={{ whiteSpace: 'pre-wrap' }}>{JSON.stringify(result, null, 2)}</pre>}
+      {result !== undefined && (
+        <pre role="status" style={{ whiteSpace: 'pre-wrap' }}>
+          {JSON.stringify(result, null, 2)}
+        </pre>
+      )}
     </section>
   );
 }

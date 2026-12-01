@@ -337,15 +337,20 @@ export function operationRoutes(
       Object.keys(input).length !== 5 ||
       typeof input.oldPlan !== 'string' ||
       typeof input.newPlan !== 'string' ||
-      !input.oldPlan || input.oldPlan.length > 200 ||
-      !input.newPlan || input.newPlan.length > 200 ||
+      !input.oldPlan ||
+      input.oldPlan.length > 200 ||
+      !input.newPlan ||
+      input.newPlan.length > 200 ||
       input.oldPlan === input.newPlan ||
       !Number.isSafeInteger(input.periodDays) ||
-      Number(input.periodDays) < 1 || Number(input.periodDays) > 366 ||
+      Number(input.periodDays) < 1 ||
+      Number(input.periodDays) > 366 ||
       !Number.isSafeInteger(input.elapsedDays) ||
-      Number(input.elapsedDays) < 0 || Number(input.elapsedDays) > Number(input.periodDays) ||
+      Number(input.elapsedDays) < 0 ||
+      Number(input.elapsedDays) > Number(input.periodDays) ||
       !Number.isSafeInteger(input.taxBps) ||
-      Number(input.taxBps) < 0 || Number(input.taxBps) > 10000
+      Number(input.taxBps) < 0 ||
+      Number(input.taxBps) > 10000
     )
       throw new RequestError('Invalid fixed-period plan quote.');
     const service = await sdk();
@@ -353,8 +358,10 @@ export function operationRoutes(
     const newPlan = await service.store.get<Row>(ctx.tenantId, 'plans', input.newPlan);
     if (!oldPlan || !newPlan) throw new RequestError('Plan not found.', 404);
     if (
-      typeof oldPlan.priceMinor !== 'number' || typeof newPlan.priceMinor !== 'number' ||
-      typeof oldPlan.currency !== 'string' || !/^[A-Z]{3}$/.test(oldPlan.currency) ||
+      typeof oldPlan.priceMinor !== 'number' ||
+      typeof newPlan.priceMinor !== 'number' ||
+      typeof oldPlan.currency !== 'string' ||
+      !/^[A-Z]{3}$/.test(oldPlan.currency) ||
       oldPlan.currency !== newPlan.currency
     )
       throw new RequestError('Plans must have fixed prices in the same currency.');

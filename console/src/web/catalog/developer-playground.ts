@@ -63,5 +63,8 @@ export async function searchFixture(query: string, includeRestricted: boolean) {
   ]) {
     index.upsert({ id, tenantId, item: { title }, text: [title], facets: { kind: ['report'] } });
   }
-  return index.provider.search({ tenant: 'demo', admin: includeRestricted }, { text: query, limit: 20 });
+  return index.provider.search(
+    { tenant: 'demo', admin: includeRestricted },
+    { text: query, limit: 20 },
+  );
 }

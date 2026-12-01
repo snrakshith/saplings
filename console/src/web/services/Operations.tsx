@@ -376,9 +376,7 @@ export function Operations({ request }: { request: Request }) {
               notifications were sent.
             </p>
           )}
-          {section === 'plans' && (
-            <BillingQuote request={request} />
-          )}
+          {section === 'plans' && <BillingQuote request={request} />}
           {section === 'billing' && snapshot.canWrite && (
             <form
               onSubmit={(event) => {

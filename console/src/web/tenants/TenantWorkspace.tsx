@@ -120,24 +120,24 @@ export function TenantWorkspace({
           {!shared && !allowed.length ? (
             <p>No SDK draft environments are granted to this operator.</p>
           ) : (
-          <TenantOnboarding
-            key={onboardingRefresh + '/' + draftEnvironment}
-            api={api}
-            path={path}
-            projectId={project.id}
-            tenantId={tenant.id}
-            environment={draftEnvironment || undefined}
-            platforms={
-              !draftEnvironment && (
-                <PlatformSummary
-                  kingsman={kingsman}
-                  harbor={harbor}
-                  onIdentity={() => setTab('Kingsman')}
-                  onRoutes={() => setTab('Harbor')}
-                />
-              )
-            }
-          />
+            <TenantOnboarding
+              key={onboardingRefresh + '/' + draftEnvironment}
+              api={api}
+              path={path}
+              projectId={project.id}
+              tenantId={tenant.id}
+              environment={draftEnvironment || undefined}
+              platforms={
+                !draftEnvironment && (
+                  <PlatformSummary
+                    kingsman={kingsman}
+                    harbor={harbor}
+                    onIdentity={() => setTab('Kingsman')}
+                    onRoutes={() => setTab('Harbor')}
+                  />
+                )
+              }
+            />
           )}
         </>
       )}

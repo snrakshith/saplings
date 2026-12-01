@@ -120,11 +120,25 @@ export function CatalogWorkspace() {
                 .map((doc) => (
                   <details key={doc.name}>
                     <summary>Package integration README · {doc.version}</summary>
-                    <p>{doc.path}{doc.truncated ? ' (truncated preview)' : ''}</p>
-                    <pre style={{ whiteSpace: 'pre-wrap', overflowWrap: 'anywhere', maxHeight: '24rem', overflowY: 'auto' }}>
+                    <p>
+                      {doc.path}
+                      {doc.truncated ? ' (truncated preview)' : ''}
+                    </p>
+                    <pre
+                      style={{
+                        whiteSpace: 'pre-wrap',
+                        overflowWrap: 'anywhere',
+                        maxHeight: '24rem',
+                        overflowY: 'auto',
+                      }}
+                    >
                       {doc.content}
                     </pre>
-                    <Button type="button" variant="outlined" onClick={() => download('package-integration.json', doc)}>
+                    <Button
+                      type="button"
+                      variant="outlined"
+                      onClick={() => download('package-integration.json', doc)}
+                    >
                       Export integration reference
                     </Button>
                   </details>

@@ -82,7 +82,10 @@ test('local project roles fence reads and mutations and audit request metadata',
     const input = { revision: 0, values };
     assert.equal((await call(editor, draft, 'PUT', input)).status, 200);
     assert.equal((await call(scoped, draft, 'PUT', { ...input, revision: 1 })).status, 200);
-    assert.equal((await call(scoped, draft.replace('staging', 'production'), 'PUT', input)).status, 403);
+    assert.equal(
+      (await call(scoped, draft.replace('staging', 'production'), 'PUT', input)).status,
+      403,
+    );
     assert.equal((await call(scoped, base + '/north/setup')).status, 403);
     assert.equal((await call(scoped, base + '/north', 'PUT', {})).status, 403);
     assert.deepEqual(await (await call(scoped, base + '/north/services/targets')).json(), {

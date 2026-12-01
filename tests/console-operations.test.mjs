@@ -404,12 +404,29 @@ test('billing quote uses tenant-owned prices and never changes subscriptions', a
   const tenant = starterScope.tenantId;
   await sdk.store.put(tenant, 'plans', { id: 'quote-old', priceMinor: 1000, currency: 'INR' });
   await sdk.store.put(tenant, 'plans', { id: 'quote-new', priceMinor: 2000, currency: 'INR' });
-  await sdk.store.put('other-tenant', 'plans', { id: 'quote-foreign', priceMinor: 5, currency: 'INR' });
+  await sdk.store.put('other-tenant', 'plans', {
+    id: 'quote-foreign',
+    priceMinor: 5,
+    currency: 'INR',
+  });
   const before = await sdk.store.list(tenant, 'subscriptions');
-  const input = { oldPlan: 'quote-old', newPlan: 'quote-new', periodDays: 30, elapsedDays: 15, taxBps: 1000 };
+  const input = {
+    oldPlan: 'quote-old',
+    newPlan: 'quote-new',
+    periodDays: 30,
+    elapsedDays: 15,
+    taxBps: 1000,
+  };
   assert.equal((await throughConsole('billing-quote', member, input)).status, 403);
-  assert.equal((await throughConsole('billing-quote', reviewer, { ...input, elapsedDays: 31 })).status, 400);
-  assert.equal((await throughConsole('billing-quote', reviewer, { ...input, newPlan: 'quote-foreign' })).status, 404);
+  assert.equal(
+    (await throughConsole('billing-quote', reviewer, { ...input, elapsedDays: 31 })).status,
+    400,
+  );
+  assert.equal(
+    (await throughConsole('billing-quote', reviewer, { ...input, newPlan: 'quote-foreign' }))
+      .status,
+    404,
+  );
   const response = await throughConsole('billing-quote', reviewer, input);
   assert.equal(response.status, 200);
   const result = await response.json();
@@ -417,7 +434,11 @@ test('billing quote uses tenant-owned prices and never changes subscriptions', a
   assert.equal(result.quote.chargeMinor, 500);
   assert.equal(result.quote.totalMinor, 550);
   assert.deepEqual(await sdk.store.list(tenant, 'subscriptions'), before);
-  await sdk.store.put(tenant, 'invoices', { id: 'quote-invoice', totalMinor: 550, customerId: 'private-customer' });
+  await sdk.store.put(tenant, 'invoices', {
+    id: 'quote-invoice',
+    totalMinor: 550,
+    customerId: 'private-customer',
+  });
   const invoices = await (await throughConsole('invoices', reviewer)).json();
   assert.ok(invoices.items.some((row) => row.id === 'quote-invoice'));
   assert.equal(JSON.stringify(invoices).includes('private-customer'), false);

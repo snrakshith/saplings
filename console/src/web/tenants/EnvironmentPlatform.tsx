@@ -32,13 +32,22 @@ export function EnvironmentPlatform({
     setDraft(undefined);
     setError('');
     api<{ draft: EnvironmentPlatformDraft | null }>(endpoint).then(
-      (result) => { if (active) setDraft(result.draft); },
-      (error) => { if (active) setError(message(error)); },
+      (result) => {
+        if (active) setDraft(result.draft);
+      },
+      (error) => {
+        if (active) setError(message(error));
+      },
     );
-    return () => { active = false; };
+    return () => {
+      active = false;
+    };
   }, [api, endpoint, environment, reload]);
   const config = draft?.config ?? {
-    kingsman: { ...sharedConfig.kingsman, metadata: { ...sharedConfig.kingsman.metadata, environment } },
+    kingsman: {
+      ...sharedConfig.kingsman,
+      metadata: { ...sharedConfig.kingsman.metadata, environment },
+    },
     harbor: { ...sharedConfig.harbor, metadata: { ...sharedConfig.harbor.metadata, environment } },
   };
   return (
@@ -60,7 +69,9 @@ export function EnvironmentPlatform({
             setEnvironment(allowed.find((item) => item === event.target.value) ?? '');
           }}
         >
-          {allowed.map((item) => <option key={item}>{item}</option>)}
+          {allowed.map((item) => (
+            <option key={item}>{item}</option>
+          ))}
         </select>
       </label>
       {!environment && <p>No granted platform environments.</p>}
@@ -90,7 +101,9 @@ export function EnvironmentPlatform({
           {draft && (
             <Button
               type="button"
-              onClick={() => download(environment + '.platform-draft.json', { environment, ...draft })}
+              onClick={() =>
+                download(environment + '.platform-draft.json', { environment, ...draft })
+              }
             >
               Export environment platform draft
             </Button>

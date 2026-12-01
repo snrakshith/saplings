@@ -31,8 +31,8 @@ export function auditRequests(store: ConsoleStore): RequestHandler {
               : parts[4] === 'environments' && parts[6] === 'platform'
                 ? 'environment.platform'
                 : parts[4] === 'setup' || parts[6] === 'setup'
-                ? 'setup.request'
-                : 'other.request';
+                  ? 'setup.request'
+                  : 'other.request';
     const event = {
       actor: currentOperator(res).id,
       method: req.method,

@@ -44,9 +44,10 @@ export function DeveloperPlayground() {
           setOutput('');
           setError('');
           try {
-            const result = kind === 'ai'
-              ? await simulateGeneration(prompt, Number(budget), Number(outputTokens))
-              : await searchFixture(query, restricted);
+            const result =
+              kind === 'ai'
+                ? await simulateGeneration(prompt, Number(budget), Number(outputTokens))
+                : await searchFixture(query, restricted);
             setOutput(JSON.stringify(result, null, 2));
           } catch (error) {
             setError(message(error));
@@ -60,15 +61,33 @@ export function DeveloperPlayground() {
             <>
               <label className="field">
                 Synthetic prompt
-                <textarea value={prompt} maxLength={4096} onChange={(event) => setPrompt(event.target.value)} />
+                <textarea
+                  value={prompt}
+                  maxLength={4096}
+                  onChange={(event) => setPrompt(event.target.value)}
+                />
               </label>
               <label className="field">
                 Token budget
-                <input type="number" required min="1" max="100000" value={budget} onChange={(event) => setBudget(event.target.value)} />
+                <input
+                  type="number"
+                  required
+                  min="1"
+                  max="100000"
+                  value={budget}
+                  onChange={(event) => setBudget(event.target.value)}
+                />
               </label>
               <label className="field">
                 Maximum output tokens
-                <input type="number" required min="1" max="1024" value={outputTokens} onChange={(event) => setOutputTokens(event.target.value)} />
+                <input
+                  type="number"
+                  required
+                  min="1"
+                  max="1024"
+                  value={outputTokens}
+                  onChange={(event) => setOutputTokens(event.target.value)}
+                />
               </label>
               <p>The example rate card is synthetic, not current provider pricing.</p>
             </>
@@ -76,11 +95,19 @@ export function DeveloperPlayground() {
             <>
               <label className="field">
                 Fixture search query
-                <input value={query} maxLength={500} onChange={(event) => setQuery(event.target.value)} />
+                <input
+                  value={query}
+                  maxLength={500}
+                  onChange={(event) => setQuery(event.target.value)}
+                />
               </label>
               <label>
-                <input type="checkbox" checked={restricted} onChange={(event) => setRestricted(event.target.checked)} />
-                {' '}Simulate permission to view restricted fixture
+                <input
+                  type="checkbox"
+                  checked={restricted}
+                  onChange={(event) => setRestricted(event.target.checked)}
+                />{' '}
+                Simulate permission to view restricted fixture
               </label>
             </>
           )}
@@ -88,7 +115,11 @@ export function DeveloperPlayground() {
         </fieldset>
       </form>
       <FormError error={error} />
-      {output && <pre role="status" style={{ whiteSpace: 'pre-wrap', overflowWrap: 'anywhere' }}>{output}</pre>}
+      {output && (
+        <pre role="status" style={{ whiteSpace: 'pre-wrap', overflowWrap: 'anywhere' }}>
+          {output}
+        </pre>
+      )}
     </details>
   );
 }
