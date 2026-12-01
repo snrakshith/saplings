@@ -34,6 +34,7 @@
         "backend/project-api.mjs",
         "backend/authorization.mjs",
         "backend/browser-session.mjs",
+        "backend/browser-session.test.mjs",
         "backend/durable-runtime.mjs",
         "backend/inbox.mjs",
         "backend/server.mjs",
@@ -41,6 +42,7 @@
         "backend/projects.test.mjs",
         "frontend/src/main.tsx",
         "frontend/vite.config.ts",
+        "deploy/nginx.conf",
         "README.md"
       ]
     }

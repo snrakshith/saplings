@@ -57,3 +57,13 @@ revocation; issuer SSO logout and refresh are not included. Rotate the encryptio
 invalidating existing sessions. Schedule expiry cleanup of project-browser-flows and
 project-browser-sessions, and rate-limit login/callback at ingress. Without browser configuration,
 the durable API remains bearer-only and the frontend does not offer demo token entry.
+
+## Same-origin TLS ingress
+
+The generated deploy/nginx.conf serves the built React files and proxies API calls to the private
+api:3000 service, requires TLS certificates mounted at /run/project, adds security headers and
+bounds unauthenticated requests before authentication. Callback access logging is disabled.
+For EKS, keep the API service private, use a restrictive NetworkPolicy, and enforce a trusted
+client-IP policy at the load balancer. Nginx limits are per edge replica; use an AWS WAF or other
+shared edge policy for fleet-wide abuse controls. Mount trusted certificates, never commit keys.
+Validate this config against the chosen container and run a TLS and load smoke test before release.
