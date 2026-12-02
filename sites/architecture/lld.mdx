@@ -306,3 +306,71 @@ Use Node-only utils subpaths for GraphQL and image processing; install the appro
 | MCP and UI | Generated profile builds, unsafe paths, no overwrite, accessibility and actual native device evidence |
 
 Run the relevant Vitest, Playwright, integration, load and release checks in [testing](/testing). Use the [Store contract tests](https://github.com/snrakshith/saplings/blob/main/tests/contracts/store-contract.mjs), [integration suites](https://github.com/snrakshith/saplings/tree/main/tests/integration), [Console tests](https://github.com/snrakshith/saplings/tree/main/console/test) and feature-specific acceptance records as starting evidence. Provider credentials, staging acceptance, external security review, recovery and workload SLOs remain deployment-specific. Do not infer that every proposed test is already implemented or passing.
+
+## 15. Remote Config revision lifecycle
+
+```mermaid
+flowchart TD
+  A[Authorized save with expected latest revision] --> V{Scope and schema valid}
+  V -->|No| E[Reject without write]
+  V -->|Yes| D[New draft revision]
+  D --> S[Submit exact revision]
+  S --> R{Review policy permits actor}
+  R -->|No| E
+  R -->|Approve| P[Atomic publication]
+  R -->|Reject| X[Record rejection]
+  P --> H[Published history]
+  H --> B[Restore old value as new draft]
+  B --> S
+```
+
+Construct `createRemoteConfig` with a transactional store and registered document definitions. A definition chooses its audience and validator. The host resolves scope and grants `config:edit`, `config:review` and `config:read` separately. `saveDraft(actor, key, value, expectedLatest)` uses revision zero for a new document. Restore creates a new draft rather than silently rewinding the published revision. Development permits self-approval by default; staging and production require a different actor unless the host explicitly chooses another supported policy. Browser readers consume published values and ETags, revalidate every 30 seconds by default and use scoped cached/default values on transient failure. Reset readers at session or workspace changes.
+
+Sources: [service](https://github.com/snrakshith/saplings/blob/main/packages/remote-config/src/index.ts), [types](https://github.com/snrakshith/saplings/blob/main/packages/remote-config/src/types.ts), [browser reader](https://github.com/snrakshith/saplings/blob/main/packages/remote-config/src/browser.ts), [host routes](https://github.com/snrakshith/saplings/blob/main/starter/backend/src/services/config-routes.ts). Verify stale writes, changed scope, invalid JSON, unauthorized reads, distinct review, publication and restore.
+
+## 16. Miner event and experiment contracts
+
+The host derives trusted project, tenant, environment, subject and consent, then passes explicit event IDs and validated properties to the Miner service. Reuse stable IDs on retries and backfills. Report scans are bounded to 50,000 events; narrow the query window when necessary. The host schedules purge per registered scope and uses subject deletion for erasure.
+
+Experiment definitions can be gated by an existing flag. Launch precedes assignment; exposure is recorded after rendering the variant. Results count one exposure and conversion per subject in the documented 14-day conversion window, with absolute percentage-point lift against control. These reports are not significance tests. Verify duplicate event handling, denied consent, invalid properties, tenant-scoped reports, assignment stability, retention and deletion. See [engine](https://github.com/snrakshith/saplings/blob/main/packages/miner/src/engine.ts), [experiments](https://github.com/snrakshith/saplings/blob/main/packages/miner/src/experiments.ts), [reports](https://github.com/snrakshith/saplings/blob/main/packages/miner/src/reports.ts) and [host routes](https://github.com/snrakshith/saplings/blob/main/starter/backend/src/services/miner-routes.ts).
+
+## 17. Realtime, browser and extended toolkit contracts
+
+| Module | Contract and invariants | Negative and recovery tests |
+| --- | --- | --- |
+| [Realtime](https://github.com/snrakshith/saplings/blob/main/packages/realtime/src/index.ts) | Authenticate principal; authorize tenant/channel publication and subscription; local broker is process-local; configured journal handles replay | Wrong tenant, denied channel, replay gap, connection shutdown and broker failure |
+| [Client](https://github.com/snrakshith/saplings/blob/main/packages/client/src/client.ts) | Endpoint owns path and parser; same-origin configured base, rejected redirects, default 12-second deadline, cancellation; no automatic retry of unsafe mutations | Redirect, malformed response, abort, timeout and ambiguous write |
+| [State](https://github.com/snrakshith/saplings/blob/main/packages/state/src/store.ts) | Immutable replacement, synchronous subscribers, selectors with equality; opt-in validated persistence | Invalid saved state, logout isolation, listener cleanup and stale replicated update |
+| [Offline](https://github.com/snrakshith/saplings/blob/main/packages/offline/src/index.ts) | FIFO snapshot replay, remove acknowledged items only, stop at failure, share concurrent flush per queue | Delivery succeeds but removal fails, reload, queue bounds, cancellation and cross-tab conflict |
+| [Collaboration](https://github.com/snrakshith/saplings/blob/main/packages/collaboration/src/index.ts) | Trusted actor and scoped document revision, atomic expected-revision save | Stale write, denied document, storage failure and concurrent editors |
+| [Search](https://github.com/snrakshith/saplings/blob/main/packages/search/src/provider.ts) | Bound query and cursor; provider owns tenant authorization and index semantics; apply authorization before local results and facets | Cross-tenant result/count leakage, malformed cursor, cancellation and index freshness |
+| [Documents](https://github.com/snrakshith/saplings/blob/main/packages/documents/src/index.ts) | Authorize source rows; bounded CSV defaults of 10,000 rows and 5 MiB; formula-like string protection; trusted HTML text templates only | Oversized output, delimiter escaping, formula-like values, denied data and untrusted template context |
+
+These tests describe required verification, not a report of executed tests. Use package references for exact API signatures and storage adapter requirements. A browser cache, offline operation ID, search index, realtime message or collaboration revision is not an authority for server-side access.
+
+### Offline replay failure sequence
+
+```mermaid
+sequenceDiagram
+  participant Q as Scoped offline queue
+  participant A as Host API
+  participant D as Tenant receipt store
+  Q->>A: Stable operation ID and payload
+  A->>D: Verify scope and commit idempotent mutation
+  D-->>A: Stored response
+  A-->>Q: Acknowledgment
+  alt Local removal succeeds
+    Q->>Q: Remove acknowledged operation
+  else Local removal fails
+    Q->>A: Retry same operation ID
+    A->>D: Resolve existing receipt
+    D-->>A: Previously committed response
+    A-->>Q: Acknowledgment without repeated mutation
+  end
+```
+
+This sequence is a recommended host integration using the offline queue and server-side idempotency contract, not a built-in cross-package transport. Stop active replay before clearing a signed-out account queue. Coordinate multiple tabs externally and resolve business conflicts on the server.
+
+## 18. Change and operational review checklist
+
+For an implementation change, identify the public contract, authorization boundary, persistence owner, expected revision or idempotency identity, external effects, timeout and cancellation behavior, compatibility and migration impact. Add success, denied, malformed, concurrent, stale and recovery fixtures as applicable. Link the exact source, tests and current evidence to the affected PRD requirement and HLD component. Keep sensitive example values synthetic; do not publish production configuration or customer data.

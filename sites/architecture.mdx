@@ -25,6 +25,6 @@ The Saplings architecture is maintained as three independent documents. Start wi
 | HLD | System composition and architectural decisions | Designing integration or deployment |
 | LLD | Implementation contracts and invariants | Implementing, reviewing or debugging code |
 
-The three documents are complementary, not independent sources of the same material. Requirement IDs in the PRD trace into the HLD; the LLD describes how reference implementations satisfy those boundaries and where evidence is still needed.
+The three documents are complementary, not independent sources of the same material. Requirement IDs in the PRD trace into the HLD; the LLD describes how reference implementations satisfy those boundaries and where evidence is still needed. For a change, start with the relevant requirement, identify its system owner, then review the detailed contract and negative/recovery tests. Proposed workload targets and acceptance scenarios are not measured release results.
 
 For exact public signatures, use the package references. For source-level acceptance records, use the [engineering feature index](https://github.com/snrakshith/saplings/blob/main/docs/features/README.md) and [release blockers](https://github.com/snrakshith/saplings/blob/main/docs/technical-specifications/RELEASE_BLOCKERS.md). None of these documents alone certifies production readiness.

@@ -175,3 +175,57 @@ MCP uses local stdio by default; the host or user explicitly applies reviewed pl
 | PRD-14/15 | CI, telemetry and deployment | [Testing](/testing), [deployment](/sdk/deployment) |
 
 Live OIDC, provider, multireplica, cloud, native device and independent review requirements remain environment-specific. The [release blockers](https://github.com/snrakshith/saplings/blob/main/docs/technical-specifications/RELEASE_BLOCKERS.md) and [feature ownership map](https://github.com/snrakshith/saplings/blob/main/docs/architecture/FEATURE_OWNERSHIP_V017.md) record deeper acceptance scope.
+
+## 13. Configuration, analytics and realtime subsystem design
+
+```mermaid
+flowchart LR
+  Author[Authorized author] --> Config[Remote Config service]
+  Reviewer[Independent reviewer] --> Config
+  Config --> Store[(Tenant transactional store)]
+  Store --> Published[Published revision]
+  Published --> HTTP[Host configuration endpoint]
+  HTTP --> Reader[Scoped browser reader]
+  Browser[Consenting application client] --> Events[Host event endpoint]
+  Events --> Miner[Miner validation and reporting]
+  Miner --> Store
+  Host[Authorized application action] --> Hub[Realtime hub]
+  Hub --> Broker[Configured broker]
+  Broker --> Subscribers[Authorized subscribers]
+  Hub --> Journal[Optional replay journal]
+```
+
+Remote Config owns document validation and revision lifecycle; the host derives project, tenant, environment and actor scope and selects public or authenticated reads. Miner owns explicitly tracked event schemas, reports, targeting and experiment behavior; the host owns consent, trusted identity and retention scheduling. Realtime owns authenticated channel admission and delivery; a shared broker and suitable journal are required when the deployment expects cross-process delivery and replay. These are distinct subsystems; avoid placing credentials in configuration, treating analytics identity as authorization, or using realtime as the sole durable record of a mutation.
+
+## 14. Application client and browser data boundaries
+
+```mermaid
+flowchart TB
+  UI[Web or native application] --> Client[Typed endpoint client]
+  UI --> State[Scoped state and selectors]
+  UI --> Queue[Optional offline queue]
+  Queue --> Client
+  Client --> API[Host authenticated API]
+  API --> Policy[Server resource policy]
+  Policy --> Data[(Authoritative tenant data)]
+  UI --> Config[Scoped config reader]
+  Config --> API
+  UI --> Local[Local persistence if enabled]
+```
+
+The browser holds disposable presentation state and optional scoped persistence. It does not hold authoritative tenant permissions. Session transitions must cancel in-flight work and isolate state, configuration and queued operations. Cross-tab coordination, offline conflict resolution and business-specific cache invalidation are application-owned. Shared UI tokens and public web/native components provide consistent presentation, not an identical runtime or accessibility guarantee.
+
+## 15. Deployment choices and failure domains
+
+| Composition | Suitable use | Failure-domain considerations |
+| --- | --- | --- |
+| Local Starter | Development and deterministic fixtures | In-memory state is lost on restart; process-local broker cannot serve other replicas |
+| Durable Starter | Integration and staging reference | Database and independent worker availability; migration ordering; scoped identity and secrets |
+| Host API plus multiple workers | Application-specific production candidate | Shared stores and broker, contention and lease recovery, graceful termination, load and capacity evidence |
+| Independently consumed packages | Existing application or focused capability | Host defines dependency versions, trust boundaries and operational ownership |
+
+The deployment is chosen by the host, not provisioned by the SDK. A typical cloud candidate separates public ingress, application/worker runtime and private persistence. Availability-zone placement, failover, backups, scaling, encryption keys and network policies must be reviewed for the actual infrastructure. No diagram guarantees a multi-AZ or disaster-recovery implementation.
+
+## 16. Architecture decision review triggers
+
+Revisit the generic store and tenant lock design if workload measurements show sustained contention. Revisit in-process deployment if independently scaling or isolating a domain is justified by measured load or blast radius. Revisit local Console operation only with a reviewed shared-host identity, secret handling and audit design. Revisit provider or broker choice when conformance, latency, cost or recovery evidence changes. Record the rationale, alternatives, migration, failure behavior and affected requirement IDs in the engineering decision record before changing a public boundary.
