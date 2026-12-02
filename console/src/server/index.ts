@@ -4,6 +4,8 @@ import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 import { createConsoleApp } from './app.js';
+import { enterpriseAuthenticator } from './middleware/enterprise-auth.js';
+import { githubEvidence } from './github-evidence.js';
 import { ConsoleStore } from './store.js';
 
 process.umask(0o077);
@@ -31,14 +33,36 @@ const serviceTargets: unknown = process.env.SAPLINGS_SERVICE_TARGETS
   ? JSON.parse(process.env.SAPLINGS_SERVICE_TARGETS)
   : [starterTarget];
 if (!Array.isArray(serviceTargets)) throw new Error('SAPLINGS_SERVICE_TARGETS must be an array.');
-const server = createConsoleApp({ store, token, webRoot, starterPort, serviceTargets }).listen(
-  port,
-  '127.0.0.1',
-  () => {
-    console.log(`Saplings Developer Console http://127.0.0.1:${port}`);
-    if (!process.env.SAPLINGS_CONSOLE_TOKEN) console.log(`Console access token ${token}`);
-  },
-);
+const operators: unknown = process.env.SAPLINGS_CONSOLE_OPERATORS
+  ? JSON.parse(process.env.SAPLINGS_CONSOLE_OPERATORS)
+  : [];
+const enterprise = process.env.SAPLINGS_CONSOLE_ENTERPRISE
+  ? enterpriseAuthenticator({
+      ...JSON.parse(process.env.SAPLINGS_CONSOLE_ENTERPRISE),
+      clientSecret: process.env.SAPLINGS_CONSOLE_ENTERPRISE_CLIENT_SECRET,
+    })
+  : undefined;
+const evidenceRepository = process.env.SAPLINGS_CONSOLE_GITHUB_REPOSITORY;
+const evidenceToken = process.env.SAPLINGS_CONSOLE_GITHUB_TOKEN;
+if (Boolean(evidenceRepository) !== Boolean(evidenceToken))
+  throw Error('Configure both GitHub evidence settings.');
+const evidence =
+  evidenceRepository && evidenceToken
+    ? githubEvidence(evidenceRepository, evidenceToken)
+    : undefined;
+const server = createConsoleApp({
+  store,
+  token,
+  webRoot,
+  starterPort,
+  serviceTargets,
+  operators,
+  enterprise,
+  evidence,
+}).listen(port, '127.0.0.1', () => {
+  console.log(`Saplings Developer Console http://127.0.0.1:${port}`);
+  if (!process.env.SAPLINGS_CONSOLE_TOKEN) console.log(`Console access token ${token}`);
+});
 server.once('close', () => store.close());
 for (const signal of ['SIGINT', 'SIGTERM'] as const) {
   process.once(signal, () => server.close());

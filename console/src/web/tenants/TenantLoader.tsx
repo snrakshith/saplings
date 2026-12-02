@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import type { Project, Tenant } from '../../contracts.js';
+import type { ConsoleSession, Project, Tenant } from '../../contracts.js';
 import { type consoleApi, message, tenantPath } from '../api.js';
 import { FormError } from '../forms/FormError.js';
 import { TenantWorkspace } from './TenantWorkspace.js';
@@ -8,10 +8,12 @@ export function TenantLoader({
   api,
   project,
   tenantId,
+  operator,
 }: {
   api: ReturnType<typeof consoleApi>;
   project: Project;
   tenantId: string;
+  operator: ConsoleSession;
 }) {
   const [tenant, setTenant] = useState<Tenant>();
   const [error, setError] = useState('');
@@ -32,5 +34,5 @@ export function TenantLoader({
 
   if (error) return <FormError error={error} />;
   if (!tenant) return <p role="status">Loading the tenant draft…</p>;
-  return <TenantWorkspace api={api} project={project} initial={tenant} />;
+  return <TenantWorkspace api={api} project={project} initial={tenant} operator={operator} />;
 }

@@ -402,7 +402,6 @@ const groups = {
   middleware: 'middleware',
   'quality-browser-runtime': 'instrumentation',
   'quality-node-diagnostics': 'instrumentation',
-  'adapter-app': 'providers',
   adapters: 'providers',
   harbor: 'harbor',
   kingsman: 'kingsman',

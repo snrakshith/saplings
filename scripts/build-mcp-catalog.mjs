@@ -1,5 +1,6 @@
 import { readdirSync, readFileSync, existsSync, writeFileSync } from 'node:fs';
 import { join, relative, sep } from 'node:path';
+import { referenceTemplates } from './reference-templates.mjs';
 
 function declarationSnapshot(directory) {
   const root = join(directory, 'dist');
@@ -77,45 +78,19 @@ const scaffoldGroups = Object.fromEntries(
     files.map((file) => 'starter/scaffolds/' + id + '/' + file),
   ]),
 );
-const groups = {
-  ...scaffoldGroups,
-  kingsman: ['starter/examples/platform/RealmConfig-full.json'],
-  harbor: ['starter/examples/platform/GatewayConfig.json'],
-  helm: [
-    'infra/helm/sapling-quality/Chart.yaml',
-    'infra/helm/sapling-quality/values.yaml',
-    'infra/helm/sapling-quality/templates/runner.yaml',
-  ],
-  kubernetes: ['deploy/kubernetes/api.example.yaml'],
-  quality: [
-    'starter/examples/configs/fullstack-quality-profile.ts',
-    'starter/examples/configs/openapi.yaml',
-    'infra/kubernetes/chaos-pod.yaml',
-  ],
-  observability: [
-    'starter/examples/observability/README.md',
-    'starter/examples/observability/compose.yaml',
-    'starter/examples/observability/grafana/dashboard.json',
-    'starter/examples/observability/grafana/provider.yaml',
-    'starter/examples/observability/prometheus/alerts.yaml',
-    'starter/examples/observability/prometheus/prometheus.yaml',
-    'starter/examples/observability/slos.md',
-  ],
-  aws: readdirSync('infra/opentofu/aws')
-    .filter((name) => name.endsWith('.tf') || name === 'README.md')
-    .sort()
-    .map((name) => 'infra/opentofu/aws/' + name),
+const templates = {
+  ...Object.fromEntries(
+    Object.entries(scaffoldGroups).map(([name, paths]) => [
+      name,
+      paths.map((path) => {
+        const content = readFileSync(path, 'utf8');
+        if (Buffer.byteLength(content) > 65536) throw Error('MCP template too large: ' + path);
+        return { path, content };
+      }),
+    ]),
+  ),
+  ...referenceTemplates('.'),
 };
-const templates = Object.fromEntries(
-  Object.entries(groups).map(([name, paths]) => [
-    name,
-    paths.map((path) => {
-      const content = readFileSync(path, 'utf8');
-      if (Buffer.byteLength(content) > 65536) throw Error('MCP template too large: ' + path);
-      return { path, content };
-    }),
-  ]),
-);
 const adapters = JSON.parse(readFileSync('packages/adapters/expansion-catalog.json', 'utf8'));
 if (new Set(adapters.map((item) => item.id)).size !== adapters.length)
   throw Error('Duplicate adapter ID');

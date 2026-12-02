@@ -1,0 +1,186 @@
+import { useState } from 'react';
+import { Button } from '@saplings/murphi-ui';
+import catalog from 'virtual:saplings-console-catalog';
+import { InfrastructurePreview } from './InfrastructurePreview.js';
+import { ComponentPlayground } from './ComponentPlayground.js';
+import { DeveloperPlayground } from './DeveloperPlayground.js';
+import { AdapterSetup } from './AdapterSetup.js';
+import { QualityEvidence } from './QualityEvidence.js';
+import { ValidationPlayground } from './ValidationPlayground.js';
+import { ScaffoldPreview } from './ScaffoldPreview.js';
+import { type consoleApi, download } from '../api.js';
+import { GitHubEvidence } from './GitHubEvidence.js';
+
+const pageSize = 24;
+
+export function CatalogWorkspace({
+  api,
+  admin,
+}: {
+  api: ReturnType<typeof consoleApi>;
+  admin: boolean;
+}) {
+  const [groupId, setGroupId] = useState('packages');
+  const [query, setQuery] = useState('');
+  const [page, setPage] = useState(0);
+  const group = catalog.groups.find((item) => item.id === groupId) ?? catalog.groups[0];
+  const terms = query.toLowerCase().trim().split(/\s+/).filter(Boolean);
+  const matches = group.entries.filter((entry) => {
+    const searchable = JSON.stringify(entry).toLowerCase();
+    return terms.every((term) => searchable.includes(term));
+  });
+  const pages = Math.max(1, Math.ceil(matches.length / pageSize));
+
+  return (
+    <>
+      <header className="page-heading">
+        <h1>Capability catalog</h1>
+        <p className="muted">
+          Build-time repository inventory · read-only, not a live tenant status.
+        </p>
+      </header>
+      <section className="panel">
+        <h2>Repository evidence</h2>
+        <p>
+          Historical release result: <strong>{catalog.historicalResult}</strong>. Recorded evidence
+          is not proof of acceptance for this build, even when package versions match.
+        </p>
+        <p>
+          Historical baseline: <code>{catalog.baselineCommit}</code>
+        </p>
+        <p>
+          {catalog.historicalPackageCount} historical package records.{' '}
+          {catalog.orphanedPackages.length} records have no matching current package.
+        </p>
+        {catalog.orphanedPackages.length > 0 && (
+          <details>
+            <summary>Unmatched historical packages</summary>
+            <ul>
+              {catalog.orphanedPackages.map((name) => (
+                <li key={name}>{name}</li>
+              ))}
+            </ul>
+          </details>
+        )}
+        <Button
+          type="button"
+          variant="outlined"
+          onClick={() => download('saplings-capability-catalog.json', catalog)}
+        >
+          Download catalog
+        </Button>
+      </section>
+      <nav className="tabs" aria-label="Capability catalog sections">
+        {catalog.groups.map((item) => (
+          <button
+            key={item.id}
+            type="button"
+            aria-current={item.id === group.id ? 'page' : undefined}
+            onClick={() => {
+              setGroupId(item.id);
+              setQuery('');
+              setPage(0);
+            }}
+          >
+            {item.title} ({item.entries.length})
+          </button>
+        ))}
+      </nav>
+      {group.id === 'scaffolds' && <ScaffoldPreview />}
+      {group.id === 'scaffolds' && <InfrastructurePreview />}
+      {group.id === 'readiness' && <QualityEvidence />}
+      {group.id === 'readiness' && admin && <GitHubEvidence api={api} />}
+      {group.id === 'packages' && <DeveloperPlayground />}
+      {group.id === 'packages' && <ComponentPlayground />}
+      {group.id === 'packages' && query.toLowerCase().includes('validation') && (
+        <ValidationPlayground />
+      )}
+      <section className="panel">
+        <h2>{group.title}</h2>
+        <label className="field">
+          Search catalog
+          <input
+            value={query}
+            onChange={(event) => {
+              setQuery(event.target.value);
+              setPage(0);
+            }}
+          />
+        </label>
+        <p role="status">{matches.length} matching entries</p>
+        {matches.length === 0 && <p>No matching capabilities.</p>}
+        {matches.slice(page * pageSize, (page + 1) * pageSize).map((entry) => (
+          <details key={entry.id} className="panel">
+            <summary>
+              <strong>{entry.name}</strong> · {entry.category} · {entry.status}
+            </summary>
+            <dl>
+              {entry.details.map(({ label, value }) => (
+                <div key={label}>
+                  <dt>
+                    <strong>{label}</strong>
+                  </dt>
+                  <dd style={{ overflowWrap: 'anywhere', margin: '0 0 0.5rem' }}>{value}</dd>
+                </div>
+              ))}
+            </dl>
+            {group.id === 'packages' &&
+              catalog.packageDocs
+                .filter((doc) => doc.name === entry.id)
+                .map((doc) => (
+                  <details key={doc.name}>
+                    <summary>Package integration README · {doc.version}</summary>
+                    <p>
+                      {doc.path}
+                      {doc.truncated ? ' (truncated preview)' : ''}
+                    </p>
+                    <pre
+                      style={{
+                        whiteSpace: 'pre-wrap',
+                        overflowWrap: 'anywhere',
+                        maxHeight: '24rem',
+                        overflowY: 'auto',
+                      }}
+                    >
+                      {doc.content}
+                    </pre>
+                    <Button
+                      type="button"
+                      variant="outlined"
+                      onClick={() => download('package-integration.json', doc)}
+                    >
+                      Export integration reference
+                    </Button>
+                  </details>
+                ))}
+            {group.id === 'adapters' &&
+              catalog.adapterSetups
+                .filter((setup) => setup.id === entry.id)
+                .map((setup) => <AdapterSetup key={setup.id} setup={setup} />)}
+          </details>
+        ))}
+        {pages > 1 && (
+          <div>
+            <Button
+              type="button"
+              variant="outlined"
+              disabled={page === 0}
+              onClick={() => setPage((value) => value - 1)}
+            >
+              Previous page
+            </Button>{' '}
+            Page {page + 1} of {pages}{' '}
+            <Button
+              type="button"
+              variant="outlined"
+              disabled={page + 1 >= pages}
+              onClick={() => setPage((value) => value + 1)}
+            >
+              Next page
+            </Button>
+          </div>
+        )}
+      </section>
+    </>
+  );
+}

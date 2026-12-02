@@ -14,11 +14,11 @@
     "providers": 6,
     "harbor": 27,
     "kingsman": 45,
-    "packages": 28,
+    "packages": 27,
     "validation-compat": 1
   },
-  "total": 861,
-  "documents": 2583,
+  "total": 860,
+  "documents": 2580,
   "features": [
     {
       "group": "saas",
@@ -11312,8 +11312,8 @@
       "directory": "docs/features/providers/adapter-app-index-sharptransformer",
       "status": "Source implementation exists; dedicated parity proof pending",
       "source": [
-        "packages/adapter-app/src/index.ts:12",
-        "packages/adapter-app/package.json"
+        "packages/utils/src/image.ts",
+        "packages/utils/package.json"
       ],
       "owner": "Integration / platform engineer",
       "priority": "P0/P1",
@@ -11326,8 +11326,8 @@
       "directory": "docs/features/providers/adapter-app-index-graphqlexecutor",
       "status": "Source implementation exists; dedicated parity proof pending",
       "source": [
-        "packages/adapter-app/src/index.ts:24",
-        "packages/adapter-app/package.json"
+        "packages/utils/src/graphql.ts",
+        "packages/utils/package.json"
       ],
       "owner": "Integration / platform engineer",
       "priority": "P0/P1",
@@ -12340,20 +12340,6 @@
       "owner": "Realm / identity security engineer",
       "priority": "P0/P1",
       "acceptance": "Typecheck valid and invalid uses of AuthPrincipal; verify declaration resolution and assignability in an actual consuming package."
-    },
-    {
-      "group": "packages",
-      "id": "saplings-adapter-app",
-      "name": "@saplings/adapter-app",
-      "directory": "docs/features/packages/saplings-adapter-app",
-      "status": "Workspace package retained; full installed-workspace release gate open",
-      "source": [
-        "packages/adapter-app/package.json",
-        "packages/adapter-app/src"
-      ],
-      "owner": "Package maintainer",
-      "priority": "P0/P1",
-      "acceptance": "Build and pack @saplings/adapter-app from a clean frozen pnpm install; run import/type checks for supported entry points and a consumer integration test. Verify no production bundle accidentally includes dev engines or incompatible browser/Node code."
     },
     {
       "group": "packages",

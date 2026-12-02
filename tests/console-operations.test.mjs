@@ -1,0 +1,627 @@
+import assert from 'node:assert/strict';
+import { once } from 'node:events';
+import express from 'express';
+import { afterAll, beforeAll, test } from 'vitest';
+import { createSapling } from '../packages/sdk/dist/index.js';
+import { createLocalLogin, createServiceAuth } from '../starter/backend/src/services/auth.ts';
+import { operationRoutes } from '../starter/backend/src/services/operations-routes.ts';
+import { serviceErrors } from '../starter/backend/src/services/routes.ts';
+import { starterScope } from '../starter/backend/src/services/runtime.ts';
+import { createConsoleApp } from '../console/src/server/app.ts';
+import { ConsoleStore } from '../console/src/server/store.ts';
+
+const sdk = createSapling({
+  app: { id: 'console-operations-test', environment: 'test' },
+  services: {
+    retentionPolicies: { 'starter-reports': { days: 1 } },
+    operations: {
+      pluginCatalog: { 'fixture-plugin': { version: '1.0.0', description: 'Test plugin' } },
+    },
+  },
+});
+sdk.automation.register('starter.report', async () => {});
+const { login, credentials } = createLocalLogin(starterScope.tenantId);
+const auth = createServiceAuth(login, 'x'.repeat(32), false);
+const author = credentials.find((item) => item.label === 'author').token;
+const reviewer = credentials.find((item) => item.label === 'reviewer').token;
+const member = credentials.find((item) => item.label === 'member').token;
+const consoleToken = 'console-operations-token-123456789';
+let server, proxy, store, origin, proxyOrigin;
+let diagnosticCalls = 0;
+const prefix = '/api/services/operations/';
+const proxyPath =
+  '/api/projects/' +
+  starterScope.projectId +
+  '/tenants/' +
+  starterScope.tenantId +
+  '/services/operations/';
+
+beforeAll(async () => {
+  const app = express();
+  app.use(
+    express.json(),
+    operationRoutes(
+      async () => sdk,
+      auth,
+      starterScope,
+      {
+        storage: async () => {
+          diagnosticCalls++;
+        },
+        mail: async () => {
+          throw Error('private provider error');
+        },
+      },
+      () => ({ uptimeSeconds: 42, heapUsedMb: 10, rssMb: 30, totalRequests: 8, private: 99 }),
+    ),
+    serviceErrors,
+  );
+  server = app.listen(0, '127.0.0.1');
+  await once(server, 'listening');
+  origin = 'http://127.0.0.1:' + server.address().port;
+  store = new ConsoleStore(':memory:');
+  proxy = createConsoleApp({
+    store,
+    token: consoleToken,
+    serviceTargets: [
+      { origin, projectId: starterScope.projectId, tenantId: starterScope.tenantId },
+      {
+        origin,
+        projectId: starterScope.projectId,
+        tenantId: starterScope.tenantId,
+        environment: 'development',
+      },
+      {
+        origin,
+        projectId: starterScope.projectId,
+        tenantId: starterScope.tenantId,
+        environment: 'production',
+      },
+    ],
+  }).listen(0, '127.0.0.1');
+  await once(proxy, 'listening');
+  proxyOrigin = 'http://127.0.0.1:' + proxy.address().port;
+});
+afterAll(async () => {
+  for (const listener of [proxy, server]) {
+    if (listener) await new Promise((resolve) => listener.close(resolve));
+  }
+  store?.close();
+  await sdk.lifecycle.close();
+});
+function direct(section, token = author, input, tenant = starterScope.tenantId) {
+  return fetch(origin + prefix + section, {
+    method: input === undefined ? 'GET' : 'POST',
+    headers: {
+      authorization: 'Bearer ' + token,
+      'x-saplings-project': starterScope.projectId,
+      'x-saplings-tenant': tenant,
+      'content-type': 'application/json',
+    },
+    body: input === undefined ? undefined : JSON.stringify(input),
+  });
+}
+function throughConsole(section, token = author, input) {
+  return fetch(proxyOrigin + proxyPath + section, {
+    method: input === undefined ? 'GET' : 'POST',
+    headers: {
+      authorization: 'Bearer ' + consoleToken,
+      'x-saplings-operator': token,
+      'content-type': 'application/json',
+    },
+    body: input === undefined ? undefined : JSON.stringify(input),
+  });
+}
+
+test('operator permissions and explicit target scope are mandatory', async () => {
+  assert.equal((await direct('health', member)).status, 403);
+  assert.equal((await direct('health', author, undefined, 'another-tenant')).status, 403);
+  assert.equal((await fetch(origin + prefix + 'health')).status, 401);
+  assert.equal((await throughConsole('health', reviewer)).status, 200);
+  assert.equal((await throughConsole('unknown')).status, 404);
+});
+
+test('job and receipt pages are scoped and omit payload and provider identifiers', async () => {
+  await sdk.store.put(starterScope.tenantId, 'durable-jobs', {
+    id: 'job-a',
+    status: 'queued',
+    payload: { secret: 'do-not-expose' },
+  });
+  await sdk.store.put('other-tenant', 'durable-jobs', { id: 'job-b', status: 'queued' });
+  await sdk.store.put(starterScope.tenantId, 'delivery-receipts', {
+    id: 'receipt-a',
+    provider: 'resend',
+    state: 'delivered',
+    messageId: 'private-provider-id',
+  });
+  const jobs = await (await throughConsole('jobs')).json();
+  assert.deepEqual(
+    jobs.items.map((row) => row.id),
+    ['job-a'],
+  );
+  assert.equal(JSON.stringify(jobs).includes('do-not-expose'), false);
+  const receipts = await (await throughConsole('notifications')).json();
+  assert.equal(receipts.items[0].state, 'delivered');
+  assert.equal(JSON.stringify(receipts).includes('private-provider-id'), false);
+});
+
+test('billing updates actual SDK state and rejects reviewer and invalid inputs', async () => {
+  assert.equal((await throughConsole('billing', reviewer, { limit: 25 })).status, 403);
+  assert.equal((await throughConsole('billing', author, { limit: -1 })).status, 400);
+  const response = await throughConsole('billing', author, { limit: 25 });
+  assert.equal(response.status, 200);
+  assert.equal((await response.json()).limit, 25);
+  assert.equal((await (await throughConsole('billing', reviewer)).json()).limit, 25);
+});
+
+test('legal hold uses SDK revision and independent release', async () => {
+  const held = await throughConsole('governance', author, { action: 'hold', reason: 'regression' });
+  assert.equal(held.status, 200);
+  const { revision } = await held.json();
+  assert.equal(
+    (await throughConsole('governance', author, { action: 'release', revision })).status,
+    403,
+  );
+  assert.equal(
+    (await throughConsole('governance', reviewer, { action: 'release', revision: revision + 1 }))
+      .status,
+    409,
+  );
+  assert.equal(
+    (await throughConsole('governance', reviewer, { action: 'release', revision })).status,
+    200,
+  );
+  assert.equal((await (await throughConsole('governance', author)).json()).active, false);
+});
+
+test('explicit environment target selection is allowlisted and verified by the application', async () => {
+  const headers = { authorization: 'Bearer ' + consoleToken, 'x-saplings-operator': author };
+  const targets = await fetch(proxyOrigin + proxyPath.replace(/operations\/$/, 'targets'), {
+    headers,
+  });
+  assert.deepEqual((await targets.json()).environments, ['default', 'development', 'production']);
+  const get = (environment) =>
+    fetch(proxyOrigin + proxyPath + 'health', {
+      headers: { ...headers, 'x-saplings-environment': environment },
+    });
+  assert.equal((await get('development')).status, 200);
+  assert.equal((await get('production')).status, 403);
+  assert.equal((await get('unknown')).status, 404);
+});
+
+test('runtime capabilities report configured availability without exposing settings', async () => {
+  const response = await throughConsole('capabilities', reviewer);
+  assert.equal(response.status, 200);
+  const result = await response.json();
+  assert.ok(result.items.length > 0);
+  assert.ok(result.items.every((item) => typeof item.available === 'boolean'));
+  assert.equal((await throughConsole('capabilities', member)).status, 403);
+});
+
+test('inbox test delivery is self-only and read is recipient scoped', async () => {
+  const sent = await throughConsole('inbox', author, { action: 'test' });
+  assert.equal(sent.status, 200);
+  const { id } = await sent.json();
+  assert.ok(id);
+  const inbox = await (await throughConsole('inbox', author)).json();
+  assert.ok(inbox.items.some((item) => item.id === id && item.read === false));
+  const other = await (await throughConsole('inbox', reviewer)).json();
+  assert.ok(!other.items.some((item) => item.id === id));
+  assert.equal((await throughConsole('inbox', reviewer, { action: 'read', id })).status, 403);
+  assert.equal(
+    (await throughConsole('inbox', author, { action: 'test', to: 'reviewer' })).status,
+    400,
+  );
+  assert.equal((await throughConsole('inbox', author, { action: 'read', id })).status, 200);
+});
+
+test('retry permits only dead registered starter reports and denies replay of external work', async () => {
+  for (const [id, type] of [
+    ['report-retry', 'starter.report'],
+    ['payment-retry', 'billing.dunning'],
+  ]) {
+    await sdk.store.put(starterScope.tenantId, 'durable-jobs', {
+      id,
+      type,
+      status: 'dead',
+      attempts: 3,
+      maxAttempts: 3,
+      payload: {},
+    });
+  }
+  const input = { action: 'retry', id: 'report-retry' };
+  assert.equal((await throughConsole('jobs', reviewer, input)).status, 403);
+  assert.equal((await throughConsole('jobs', author, input)).status, 200);
+  assert.equal((await throughConsole('jobs', author, input)).status, 409);
+  assert.equal(
+    (await throughConsole('jobs', author, { action: 'retry', id: 'payment-retry' })).status,
+    403,
+  );
+  assert.equal(
+    (await sdk.store.get(starterScope.tenantId, 'durable-jobs', 'payment-retry')).status,
+    'dead',
+  );
+});
+
+test('retention preview never deletes and honors hold and scope', async () => {
+  const tenant = starterScope.tenantId;
+  await sdk.store.put(tenant, 'starter-reports', {
+    id: 'old-report',
+    createdAt: '2000-01-01T00:00:00.000Z',
+  });
+  const input = { collection: 'starter-reports' };
+  assert.equal((await throughConsole('retention', reviewer, input)).status, 403);
+  const response = await throughConsole('retention', author, input);
+  assert.equal(response.status, 200);
+  assert.equal((await response.json()).eligible, 1);
+  assert.ok(await sdk.store.get(tenant, 'starter-reports', 'old-report'));
+  assert.equal(
+    (await throughConsole('retention', author, { ...input, confirm: true })).status,
+    400,
+  );
+  assert.equal((await throughConsole('retention', author, { collection: 'audit' })).status, 403);
+  const held = await throughConsole('governance', author, { action: 'hold', reason: 'preview' });
+  const { revision } = await held.json();
+  assert.equal((await throughConsole('retention', author, input)).status, 409);
+  await throughConsole('governance', reviewer, { action: 'release', revision });
+});
+
+test('outbox reconciliation repairs metadata without dispatch and denies reviewers', async () => {
+  const tenant = starterScope.tenantId;
+  await sdk.store.put(tenant, 'outbox', { id: 'repair-event', status: 'pending' });
+  await sdk.store.put(tenant, 'durable-jobs', {
+    id: 'outbox:repair-event',
+    type: 'event.dispatch',
+    outboxId: 'repair-event',
+    status: 'completed',
+  });
+  const input = { action: 'reconcile' };
+  assert.equal((await throughConsole('outbox', reviewer, input)).status, 403);
+  const result = await throughConsole('outbox', author, input);
+  assert.equal(result.status, 200);
+  assert.equal((await result.json()).repaired, 1);
+  assert.equal((await sdk.store.get(tenant, 'outbox', 'repair-event')).status, 'delivered');
+});
+
+test('report submission is fixed, idempotent, permission checked, and tenant fenced', async () => {
+  const input = { action: 'enqueue-report', key: 'report-request-unique' };
+  assert.equal((await throughConsole('jobs', reviewer, input)).status, 403);
+  assert.equal((await throughConsole('jobs', author, { ...input, type: 'payment' })).status, 400);
+  const first = await throughConsole('jobs', author, input);
+  assert.equal(first.status, 202);
+  const { id } = await first.json();
+  const second = await throughConsole('jobs', author, input);
+  assert.equal(second.status, 202);
+  assert.equal((await second.json()).id, id);
+  const row = await sdk.store.get(starterScope.tenantId, 'durable-jobs', id);
+  assert.equal(row.type, 'starter.report');
+  assert.equal(row.actorId, 'author');
+  assert.equal(await sdk.store.get('other-tenant', 'durable-jobs', id), undefined);
+  assert.equal((await direct('jobs', author, input, 'other-tenant')).status, 403);
+});
+
+test('approval decisions require a distinct assigned reviewer and produce history', async () => {
+  const tenantId = starterScope.tenantId;
+  const ctx = { tenantId, actorId: 'author' };
+  const approval = await sdk.automation.approval(ctx, {
+    resourceId: 'test-resource',
+    approvers: ['reviewer'],
+  });
+  const input = { id: approval.id, decision: 'approved' };
+  const page = async (token) => (await throughConsole('approvals', token)).json();
+  assert.equal((await page(author)).items.find((row) => row.id === approval.id).canDecide, false);
+  const visible = (await page(reviewer)).items.find((row) => row.id === approval.id);
+  assert.equal(visible.canDecide, true);
+  assert.equal(visible.resourceId, 'test-resource');
+  assert.equal(Object.hasOwn(visible, 'approvers'), false);
+  assert.equal((await throughConsole('approvals', author, input)).status, 403);
+  assert.equal((await throughConsole('approvals', member, input)).status, 403);
+  assert.equal((await throughConsole('approvals', reviewer, input)).status, 200);
+  assert.equal((await throughConsole('approvals', reviewer, input)).status, 403);
+  const history = await (await throughConsole('approval-history', reviewer)).json();
+  assert.ok(history.items.some((row) => row.approvalId === approval.id));
+  const unrelated = await sdk.automation.approval(ctx, {
+    resourceId: 'another-resource',
+    approvers: ['unrelated-actor'],
+  });
+  assert.equal(
+    (await throughConsole('approvals', reviewer, { id: unrelated.id, decision: 'rejected' }))
+      .status,
+    403,
+  );
+});
+
+test('report and retention evidence pages expose only fixed tenant projections', async () => {
+  const tenantId = starterScope.tenantId;
+  await sdk.store.put(tenantId, 'starter-reports', {
+    id: 'console-report',
+    visits: 4,
+    completedAt: '2026-01-01T00:00:00.000Z',
+    secret: 'private-payload',
+  });
+  await sdk.store.put('other-tenant', 'starter-reports', { id: 'other-report', visits: 100 });
+  await sdk.store.put(tenantId, 'retention-evidence', {
+    id: 'console-evidence',
+    collection: 'starter-reports',
+    recordHash: 'record-hash',
+    deletedAt: '2026-01-02T00:00:00.000Z',
+    actorId: 'private-actor',
+  });
+  for (const section of ['reports', 'retention-evidence']) {
+    assert.equal((await throughConsole(section, member)).status, 403);
+    const response = await throughConsole(section, reviewer);
+    assert.equal(response.status, 200);
+    const result = await response.json();
+    assert.ok(result.items.some((row) => row.id.startsWith('console-')));
+    const serialized = JSON.stringify(result);
+    assert.equal(serialized.includes('private-'), false);
+    assert.equal(serialized.includes('other-report'), false);
+  }
+});
+
+test('provider diagnostics are authorized, coalesced, cached and redact provider errors', async () => {
+  assert.equal((await throughConsole('providers', member)).status, 403);
+  assert.equal(diagnosticCalls, 0);
+  const responses = await Promise.all([
+    throughConsole('providers', reviewer),
+    throughConsole('providers', author),
+  ]);
+  for (const response of responses) {
+    assert.equal(response.status, 200);
+    const result = await response.json();
+    assert.deepEqual(result.items, [
+      { name: 'storage', status: 'ok' },
+      { name: 'mail', status: 'degraded' },
+      ...['ses', 'sns', 'valkey', 'database'].map((name) => ({ name, status: 'not-configured' })),
+    ]);
+    assert.equal(JSON.stringify(result).includes('private provider error'), false);
+  }
+  assert.equal(diagnosticCalls, 1);
+  assert.equal((await throughConsole('providers', author)).status, 200);
+  assert.equal(diagnosticCalls, 1);
+});
+
+test('operations advertise only actor-authorized mutation controls', async () => {
+  const read = async (section, token) => (await throughConsole(section, token)).json();
+  assert.equal((await read('inbox', author)).canWrite, true);
+  assert.equal((await read('inbox', reviewer)).canWrite, false);
+  assert.equal((await read('jobs', author)).canRetry, true);
+  assert.equal((await read('jobs', reviewer)).canRetry, false);
+  assert.equal((await read('outbox', reviewer)).canReconcile, false);
+  assert.equal((await read('billing', reviewer)).canWrite, false);
+  const a = await read('governance', author);
+  const b = await read('governance', reviewer);
+  assert.equal(a.canHold, true);
+  assert.equal(a.canRelease, false);
+  assert.equal(b.canHold, false);
+  assert.equal(b.canPreviewRetention, false);
+});
+
+test('process metrics are authorized and strictly projected', async () => {
+  assert.equal((await throughConsole('metrics', member)).status, 403);
+  assert.equal((await direct('metrics', author, undefined, 'another-tenant')).status, 403);
+  const result = await (await throughConsole('metrics', reviewer)).json();
+  assert.equal(result.scope, 'application-process');
+  assert.ok(result.items.some((item) => item.name === 'totalRequests' && item.value === 8));
+  assert.ok(!result.items.some((item) => item.name === 'private'));
+});
+
+test('billing quote uses tenant-owned prices and never changes subscriptions', async () => {
+  const tenant = starterScope.tenantId;
+  await sdk.store.put(tenant, 'plans', { id: 'quote-old', priceMinor: 1000, currency: 'INR' });
+  await sdk.store.put(tenant, 'plans', { id: 'quote-new', priceMinor: 2000, currency: 'INR' });
+  await sdk.store.put('other-tenant', 'plans', {
+    id: 'quote-foreign',
+    priceMinor: 5,
+    currency: 'INR',
+  });
+  const before = await sdk.store.list(tenant, 'subscriptions');
+  const input = {
+    oldPlan: 'quote-old',
+    newPlan: 'quote-new',
+    periodDays: 30,
+    elapsedDays: 15,
+    taxBps: 1000,
+  };
+  assert.equal((await throughConsole('billing-quote', member, input)).status, 403);
+  assert.equal(
+    (await throughConsole('billing-quote', reviewer, { ...input, elapsedDays: 31 })).status,
+    400,
+  );
+  assert.equal(
+    (await throughConsole('billing-quote', reviewer, { ...input, newPlan: 'quote-foreign' }))
+      .status,
+    404,
+  );
+  const response = await throughConsole('billing-quote', reviewer, input);
+  assert.equal(response.status, 200);
+  const result = await response.json();
+  assert.equal(result.applied, false);
+  assert.equal(result.quote.chargeMinor, 500);
+  assert.equal(result.quote.totalMinor, 550);
+  assert.deepEqual(await sdk.store.list(tenant, 'subscriptions'), before);
+  await sdk.store.put(tenant, 'invoices', {
+    id: 'quote-invoice',
+    totalMinor: 550,
+    customerId: 'private-customer',
+  });
+  const invoices = await (await throughConsole('invoices', reviewer)).json();
+  assert.ok(invoices.items.some((row) => row.id === 'quote-invoice'));
+  assert.equal(JSON.stringify(invoices).includes('private-customer'), false);
+});
+
+test('retention requests require independent approval and delete only unchanged eligible records', async () => {
+  const tenant = starterScope.tenantId;
+  const createdAt = new Date(Date.now() - 3 * 86400000).toISOString();
+  await sdk.store.put(tenant, 'starter-reports', { id: 'retention-approval-test', createdAt });
+  const request = await throughConsole('retention-requests', author, {
+    action: 'request',
+    collection: 'starter-reports',
+  });
+  assert.equal(request.status, 201);
+  const { id } = await request.json();
+  assert.equal(
+    (await throughConsole('retention-requests', author, { id, decision: 'approved' })).status,
+    403,
+  );
+  await sdk.store.put(tenant, 'starter-reports', { id: 'retention-late-record', createdAt });
+  const review = await throughConsole('retention-requests', reviewer, { id, decision: 'approved' });
+  assert.equal(review.status, 200);
+  assert.equal(
+    await sdk.store.get(tenant, 'starter-reports', 'retention-approval-test'),
+    undefined,
+  );
+  assert.ok(await sdk.store.get(tenant, 'starter-reports', 'retention-late-record'));
+  const replay = await throughConsole('retention-requests', reviewer, { id, decision: 'approved' });
+  assert.deepEqual(await replay.json(), await review.json());
+});
+
+test('renewal pause is revision-fenced, tenant scoped, and never changes existing invoices', async () => {
+  const tenant = starterScope.tenantId;
+  const id = 'console-pause-schedule';
+  const due = Date.now() - 1000;
+  await sdk.store.put(tenant, 'subscriptions', { id, status: 'active' });
+  await sdk.store.put(tenant, 'billing-schedules', {
+    id,
+    subscriptionId: id,
+    nextDueAt: due,
+    status: 'active',
+  });
+  const input = { action: 'pause', id, expectedDueAt: due };
+  assert.equal((await throughConsole('billing-schedules', reviewer, input)).status, 403);
+  assert.equal(
+    (await throughConsole('billing-schedules', author, { ...input, expectedDueAt: due + 1 }))
+      .status,
+    409,
+  );
+  assert.equal((await throughConsole('billing-schedules', author, input)).status, 200);
+  assert.equal((await throughConsole('billing-schedules', author, input)).status, 200);
+  assert.equal((await sdk.store.get(tenant, 'billing-schedules', id)).status, 'paused');
+  assert.deepEqual(await sdk.recurring.issueDue({ tenantId: tenant, actorId: 'worker' }, id), {
+    status: 'not_due',
+  });
+  assert.equal(
+    (await sdk.store.list(tenant, 'billing-schedule-history')).filter(
+      (row) => row.scheduleId === id,
+    ).length,
+    1,
+  );
+});
+
+test('retention approval fails closed on changed snapshots and intervening legal holds', async () => {
+  const tenant = starterScope.tenantId;
+  const createdAt = new Date(Date.now() - 3 * 86400000).toISOString();
+  const id = 'retention-snapshot-changed';
+  await sdk.store.put(tenant, 'starter-reports', { id, createdAt, visits: 1 });
+  const pending = await (
+    await throughConsole('retention-requests', author, {
+      action: 'request',
+      collection: 'starter-reports',
+    })
+  ).json();
+  await sdk.store.put(tenant, 'starter-reports', { id, createdAt, visits: 2 });
+  assert.equal(
+    (await throughConsole('retention-requests', reviewer, { id: pending.id, decision: 'approved' }))
+      .status,
+    409,
+  );
+  assert.ok(await sdk.store.get(tenant, 'starter-reports', id));
+  const current = await (
+    await throughConsole('retention-requests', author, {
+      action: 'request',
+      collection: 'starter-reports',
+    })
+  ).json();
+  const hold = await (
+    await throughConsole('governance', author, { action: 'hold', reason: 'fixture' })
+  ).json();
+  assert.equal(
+    (await throughConsole('retention-requests', reviewer, { id: current.id, decision: 'approved' }))
+      .status,
+    409,
+  );
+  assert.ok(await sdk.store.get(tenant, 'starter-reports', id));
+  assert.equal(
+    (await throughConsole('governance', reviewer, { action: 'release', revision: hold.revision }))
+      .status,
+    200,
+  );
+  assert.equal(
+    (await throughConsole('retention-requests', reviewer, { id: current.id, decision: 'rejected' }))
+      .status,
+    200,
+  );
+  assert.ok(await sdk.store.get(tenant, 'starter-reports', id));
+});
+test('live AI is disabled by default and realtime status does not expose channels', async () => {
+  assert.equal((await throughConsole('ai', member)).status, 403);
+  const status = await (await throughConsole('ai', reviewer)).json();
+  assert.equal(status.configured, false);
+  assert.equal(status.canGenerate, false);
+  assert.equal((await throughConsole('ai', author, {})).status, 503);
+  assert.equal((await throughConsole('realtime', member)).status, 403);
+  const realtime = await (await throughConsole('realtime', reviewer)).json();
+  assert.equal(realtime.configured, false);
+  assert.equal(realtime.diagnostics, null);
+});
+
+test('trusted plugin activation is durable, revision-fenced and tenant scoped', async () => {
+  const tenant = starterScope.tenantId;
+  const input = { id: 'fixture-plugin', revision: 0, enabled: true };
+  assert.equal((await throughConsole('plugins', member)).status, 403);
+  assert.equal((await throughConsole('plugins', reviewer, input)).status, 403);
+  assert.equal(
+    (await throughConsole('plugins', author, { ...input, id: 'untrusted' })).status,
+    403,
+  );
+  assert.equal((await throughConsole('plugins', author, input)).status, 200);
+  assert.equal(
+    await sdk.operations.pluginEnabled({ tenantId: tenant, actorId: 'author' }, input.id),
+    true,
+  );
+  assert.equal(
+    await sdk.operations.pluginEnabled({ tenantId: 'other', actorId: 'author' }, input.id),
+    false,
+  );
+  assert.equal((await throughConsole('plugins', author, input)).status, 409);
+  const view = await (await throughConsole('plugins', reviewer)).json();
+  assert.equal(view.items[0].revision, 1);
+  assert.equal(view.canWrite, false);
+  assert.equal(
+    (await throughConsole('plugins', author, { ...input, revision: 1, enabled: false })).status,
+    200,
+  );
+  assert.equal(
+    await sdk.operations.pluginEnabled({ tenantId: tenant, actorId: 'author' }, input.id),
+    false,
+  );
+});
+test('store search diagnostic exposes only status and denies unauthorized members', async () => {
+  assert.equal((await throughConsole('search-diagnostics', member)).status, 403);
+  const result = await (await throughConsole('search-diagnostics', reviewer)).json();
+  assert.ok(['not-configured', 'ok', 'degraded'].includes(result.status));
+  assert.equal(result.items, undefined);
+});
+
+test('report snapshot is authorized, complete within bounds and omits unapproved fields', async () => {
+  const tenant = starterScope.tenantId;
+  await sdk.store.put(tenant, 'starter-reports', {
+    id: 'export-report',
+    visits: 4,
+    private: 'private-report-field',
+  });
+  await sdk.store.put('other-tenant', 'starter-reports', { id: 'foreign-export-report' });
+  assert.equal((await throughConsole('reports-export', member, {})).status, 403);
+  assert.equal(
+    (await throughConsole('reports-export', reviewer, { collection: 'users' })).status,
+    400,
+  );
+  const response = await throughConsole('reports-export', reviewer, {});
+  assert.equal(response.status, 200);
+  const data = await response.json();
+  assert.ok(data.items.some((row) => row.id === 'export-report'));
+  assert.equal(data.count, data.items.length);
+  assert.match(data.sha256, /^[a-f0-9]{64}$/);
+  assert.equal(JSON.stringify(data).includes('private-report-field'), false);
+  assert.equal(JSON.stringify(data).includes('foreign-export-report'), false);
+});

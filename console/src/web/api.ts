@@ -8,12 +8,19 @@ export class ConsoleError extends Error {
 }
 
 export function consoleApi(token: string) {
-  return async <T>(path: string, method = 'GET', body?: unknown, operator?: string): Promise<T> => {
+  return async <T>(
+    path: string,
+    method = 'GET',
+    body?: unknown,
+    operator?: string,
+    environment?: string,
+  ): Promise<T> => {
     const response = await fetch('/api' + path, {
       method,
       headers: {
         Authorization: 'Bearer ' + token,
         ...(operator && { 'X-Saplings-Operator': operator }),
+        ...(environment && environment !== 'default' && { 'X-Saplings-Environment': environment }),
         ...(body === undefined ? {} : { 'Content-Type': 'application/json' }),
       },
       body: body === undefined ? undefined : JSON.stringify(body),

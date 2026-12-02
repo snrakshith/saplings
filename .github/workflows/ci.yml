@@ -149,3 +149,13 @@ jobs:
         with:
           name: release-preflight
           path: docs/evidence/checks/report.json
+
+      - name: Build console evidence manifest
+        if: always()
+        run: node scripts/console-evidence-manifest.mjs
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        if: always()
+        with:
+          name: console-evidence-manifest
+          path: quality-results/console-evidence-manifest.json
+          if-no-files-found: error

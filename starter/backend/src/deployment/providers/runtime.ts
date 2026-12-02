@@ -1,6 +1,6 @@
 import { S3Client, HeadBucketCommand } from '@aws-sdk/client-s3';
-import { SESv2Client } from '@aws-sdk/client-sesv2';
-import { SNSClient } from '@aws-sdk/client-sns';
+import { SESv2Client, GetAccountCommand } from '@aws-sdk/client-sesv2';
+import { SNSClient, GetSMSAttributesCommand } from '@aws-sdk/client-sns';
 import {
   AwsNotificationsAdapter,
   S3PresignAdapter,
@@ -58,6 +58,17 @@ export async function openStarterProviders(settings: DurableSettings, store: Sto
     config.notifications === 'aws'
       ? new SNSClient({ region: config.region, maxAttempts: 2 })
       : undefined;
+  if (ses)
+    diagnostics.ses = async () => {
+      await ses.send(new GetAccountCommand({}), { abortSignal: AbortSignal.timeout(2500) });
+    };
+  if (sns)
+    diagnostics.sns = async () => {
+      await sns.send(new GetSMSAttributesCommand({ attributes: ['DefaultSMSType'] }), {
+        abortSignal: AbortSignal.timeout(2500),
+      });
+    };
+  if (store.health) diagnostics.database = () => store.health!();
   const mail =
     config.smtp &&
     nodemailer.createTransport({
@@ -128,10 +139,12 @@ export async function openStarterProviders(settings: DurableSettings, store: Sto
     mail?.close();
     throw error;
   }
-  if (valkey)
+  if (valkey) {
     readiness.valkey = async () => {
       await valkey.ping();
     };
+    diagnostics.valkey = readiness.valkey;
+  }
 
   return {
     storage,

@@ -1,5 +1,6 @@
 import { useEffect, useState, type ReactNode } from 'react';
 import { Button } from '@saplings/murphi-ui';
+import type { Environment } from '../../environments.js';
 import { domains, type DomainId, type TenantSetup } from '../../onboarding.js';
 import { type consoleApi, message } from '../api.js';
 import { FormError } from '../forms/FormError.js';
@@ -13,18 +14,20 @@ export function TenantOnboarding({
   projectId,
   tenantId,
   platforms,
+  environment,
 }: {
   api: ReturnType<typeof consoleApi>;
   path: string;
   projectId: string;
   tenantId: string;
   platforms: ReactNode;
+  environment?: Environment;
 }) {
   const [drafts, setDrafts] = useState<TenantSetup>();
   const [selected, select] = useState<DomainId>();
   const [error, setError] = useState('');
   const [reload, setReload] = useState(0);
-  const url = path + '/setup';
+  const url = path + (environment ? '/environments/' + environment : '') + '/setup';
   useEffect(() => {
     let active = true;
     api<TenantSetup>(url).then(
@@ -79,6 +82,7 @@ export function TenantOnboarding({
       projectId={projectId}
       tenantId={tenantId}
       platforms={platforms}
+      environment={environment}
     />
   );
 }

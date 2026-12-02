@@ -187,7 +187,7 @@ lint fixes. Pull requests run `pnpm run format:check`, `pnpm run lint`, and
 - `packages/sdk`: core, typed config, feature registry, domain services, worker, concrete provider adapters.
 - `packages/security`: scanner, defender, report evidence adapters.
 - `packages/catalog`: generated master inventory.
-- `packages/adapters`: PostgreSQL store and migrations, AWS S3/SES/SNS, and other provider integrations; `adapter-app`: GraphQL/Sharp.
+- `packages/adapters`: PostgreSQL store and migrations, AWS S3/SES/SNS, and other provider integrations; Node-only GraphQL/Sharp adapters are provided by `packages/utils`.
 - `packages/cli`: catalog, scanner, doctor; `starter`: the full-stack Saplings Starter.
 - [`starter/examples/`](starter/examples/README.md): canonical reusable examples, including the shared local observability stack consumed by the Starter.
 - `packages/client`, `react`, `testing`, `forms`, `state`, `i18n`, `data-grid`, `charts`, and `search`: initial application toolkit packages; see each README for its API and limitations.

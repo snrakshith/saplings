@@ -1,4 +1,3 @@
-import sharp from 'sharp';
 import {
   graphql,
   printSchema,
@@ -8,27 +7,49 @@ import {
   specifiedRules,
   type GraphQLSchema,
 } from 'graphql';
-import type { ImageTransformer, OperationsSettings } from '@saplings/sdk';
-export class SharpTransformer implements ImageTransformer {
-  async transform(
-    input: Uint8Array,
-    settings: { width: number; height: number; format: 'webp' | 'png' | 'jpeg' },
-  ) {
-    return sharp(input, { limitInputPixels: 20_000_000, animated: false, failOn: 'error' })
-      .rotate()
-      .resize(settings.width, settings.height, { fit: 'inside', withoutEnlargement: true })
-      .toFormat(settings.format)
-      .toBuffer();
-  }
+
+export interface GraphQLActor {
+  tenantId: string;
+  actorId: string;
+  roles?: string[];
+  permissions?: string[];
+  attributes?: Record<string, string | number | boolean>;
+  correlationId?: string;
+  impersonatorId?: string;
 }
+
+export interface GraphQLExecutor {
+  schema: string;
+  execute(
+    ctx: GraphQLActor,
+    input: { query: string; variables: Record<string, unknown>; operationName?: string },
+  ): Promise<unknown>;
+}
+
 export function graphqlExecutor(
   schema: GraphQLSchema,
   maxDepth = 10,
   maxNodes = 250,
-): NonNullable<OperationsSettings['graphql']> {
+): GraphQLExecutor {
+  if (
+    !Number.isSafeInteger(maxDepth) ||
+    maxDepth < 1 ||
+    maxDepth > 100 ||
+    !Number.isSafeInteger(maxNodes) ||
+    maxNodes < 1 ||
+    maxNodes > 2000
+  )
+    throw Error('Invalid GraphQL complexity limits');
   return {
     schema: printSchema(schema),
     async execute(ctx, input) {
+      if (
+        !ctx.tenantId ||
+        !ctx.actorId ||
+        typeof input.query !== 'string' ||
+        Buffer.byteLength(input.query) > 65536
+      )
+        throw Error('Invalid GraphQL request');
       const doc = parse(input.query, { maxTokens: 2000 });
       let depth = 0,
         nodes = 0;

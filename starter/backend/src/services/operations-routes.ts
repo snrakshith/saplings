@@ -1,0 +1,720 @@
+import { createHash } from 'node:crypto';
+import { Router, type Request } from 'express';
+import { quotePlanChange, type ActorContext, type SaplingSDK } from '@saplings/sdk';
+import { body, RequestError, type createServiceAuth } from './auth.js';
+import type { starterScope } from './runtime.js';
+import { setup } from '../config/sapling.js';
+import type { consoleAI } from './console-ai.js';
+import { providerDiagnostics } from './provider-diagnostics.js';
+
+type Scope = Omit<typeof starterScope, 'environment'> & { environment: string };
+type Row = Record<string, unknown>;
+const scalar = (value: unknown) =>
+  typeof value === 'string'
+    ? value.slice(0, 512)
+    : typeof value === 'number' || typeof value === 'boolean'
+      ? value
+      : null;
+
+const views = {
+  'ai-reservations': {
+    collection: 'console-ai-requests',
+    fields: [
+      'id',
+      'period',
+      'tokens',
+      'status',
+      'actual',
+      'requestedBy',
+      'createdAt',
+      'settledAt',
+      'reconciledBy',
+    ],
+  },
+  jobs: {
+    collection: 'durable-jobs',
+    fields: ['id', 'type', 'status', 'attempts', 'maxAttempts', 'dueAt', 'createdAt'],
+  },
+  outbox: { collection: 'outbox', fields: ['id', 'status', 'createdAt', 'updatedAt'] },
+  notifications: {
+    collection: 'delivery-receipts',
+    fields: ['id', 'provider', 'state', 'occurredAt'],
+  },
+  subscriptions: {
+    collection: 'subscriptions',
+    fields: ['id', 'planId', 'status', 'createdAt', 'trialEndsAt'],
+  },
+  payments: {
+    collection: 'payment-orders',
+    fields: ['id', 'status', 'provider', 'amountMinor', 'currency'],
+  },
+  audit: { collection: 'audit', fields: ['id', 'at', 'action', 'resourceType'] },
+  plans: { collection: 'plans', fields: ['id', 'name', 'priceMinor', 'currency', 'createdAt'] },
+  'billing-schedules': {
+    collection: 'billing-schedules',
+    fields: [
+      'id',
+      'subscriptionId',
+      'currency',
+      'amountMinor',
+      'intervalDays',
+      'nextDueAt',
+      'status',
+    ],
+  },
+  'billing-attempts': {
+    collection: 'billing-attempts',
+    fields: ['id', 'invoiceId', 'attempt', 'status', 'nextAttemptAt'],
+  },
+  invoices: {
+    collection: 'invoices',
+    fields: ['id', 'status', 'currency', 'subtotalMinor', 'taxMinor', 'totalMinor', 'createdAt'],
+  },
+  reports: {
+    collection: 'starter-reports',
+    fields: ['id', 'completedAt', 'visits'],
+  },
+  'retention-requests': {
+    collection: 'retention-requests',
+    fields: [
+      'id',
+      'collection',
+      'count',
+      'status',
+      'requestedBy',
+      'createdAt',
+      'expiresAt',
+      'decidedAt',
+      'deleted',
+    ],
+  },
+  'retention-evidence': {
+    collection: 'retention-evidence',
+    fields: ['id', 'collection', 'recordHash', 'deletedAt'],
+  },
+  approvals: {
+    collection: 'approvals',
+    fields: ['id', 'resourceId', 'status', 'createdAt', 'decidedAt'],
+  },
+  'approval-history': {
+    collection: 'approval-history',
+    fields: ['id', 'approvalId', 'decision', 'createdAt'],
+  },
+} as const;
+
+export function operationRoutes(
+  sdk: () => Promise<SaplingSDK>,
+  auth: ReturnType<typeof createServiceAuth>,
+  scope: Scope,
+  checks?: Readonly<Record<string, () => Promise<void>>>,
+  processMetrics?: () => Record<string, number>,
+  ai?: ReturnType<typeof consoleAI>,
+): Router {
+  const router = Router();
+  const prefix = '/api/services/operations';
+  const diagnose = providerDiagnostics(checks);
+  async function actor(req: Request, permission: string): Promise<ActorContext> {
+    // Console operations are bearer-only and must address this exact application.
+    if (!req.get('authorization')) throw new RequestError('Operator token required.', 401);
+    if (
+      req.get('origin') ||
+      req.get('x-saplings-project') !== scope.projectId ||
+      req.get('x-saplings-tenant') !== scope.tenantId
+    )
+      throw new RequestError('Target scope does not match the application.', 403);
+    const environment = req.get('x-saplings-environment');
+    if (environment && environment !== scope.environment)
+      throw new RequestError('Target environment does not match the application.', 403);
+    const user = await auth.identity(req, true);
+    if (!user || user.tenantId !== scope.tenantId || !user.permissions.includes(permission))
+      throw new RequestError('Operation permission required.', 403);
+    return { tenantId: user.tenantId, actorId: user.userId, permissions: user.permissions };
+  }
+
+  // A closed set of projections; no caller-supplied collection or arbitrary SDK execution.
+  for (const [name, view] of Object.entries(views)) {
+    router.get(prefix + '/' + name, async (req, res) => {
+      const ctx = await actor(req, 'console:' + name + ':read');
+      const service = await sdk();
+      const { store } = service;
+      const after = req.query.before;
+      if (after !== undefined && (typeof after !== 'string' || !after || after.length > 512))
+        throw new RequestError('Invalid page cursor.');
+      if (!store.page) throw new RequestError('Cursor pagination unavailable.', 503);
+      const page = await store.page<Row>(ctx.tenantId, view.collection, 50, after);
+      res.json({
+        environment: scope.environment,
+        columns: view.fields,
+        items: page.items.map((row) => ({
+          ...Object.fromEntries(view.fields.map((key) => [key, scalar(row[key])])),
+          ...(name === 'ai-reservations' && {
+            canReconcile:
+              Boolean(ai) &&
+              ctx.permissions?.includes('console:ai:reconcile') === true &&
+              row.status === 'reserved' &&
+              typeof row.requestedBy === 'string' &&
+              row.requestedBy !== ctx.actorId &&
+              Date.now() - Date.parse(String(row.createdAt)) >= 300000,
+          }),
+          ...(name === 'billing-schedules' && {
+            canPause:
+              ctx.permissions?.includes('billing:write') === true && row.status === 'active',
+          }),
+          ...(name === 'retention-requests' && {
+            canDecide:
+              ctx.permissions?.includes('governance:retention:review') === true &&
+              row.status === 'pending' &&
+              row.requestedBy !== ctx.actorId &&
+              Date.parse(String(row.expiresAt)) > Date.now(),
+          }),
+          ...(name === 'approvals' && {
+            canDecide:
+              ctx.permissions?.includes('console:approvals:decide') === true &&
+              row.status === 'pending' &&
+              row.requestedBy !== ctx.actorId &&
+              Array.isArray(row.approvers) &&
+              row.approvers.includes(ctx.actorId),
+          }),
+        })),
+        next: page.next,
+        ...(name === 'reports' && {
+          canExport: ctx.permissions?.includes('console:reports:export') === true,
+        }),
+        ...(name === 'outbox' && {
+          canReconcile: ctx.permissions?.includes('governance:outbox') === true,
+        }),
+        ...(name === 'jobs' && {
+          canRetry: ctx.permissions?.includes('console:jobs:retry') === true,
+          reportSubmissionAvailable:
+            ctx.permissions?.includes('console:jobs:submit') === true &&
+            service.automation.registered('starter.report'),
+        }),
+      });
+    });
+  }
+
+  router.post(prefix + '/reports-export', async (req, res) => {
+    const ctx = await actor(req, 'console:reports:export');
+    if (Object.keys(body(req)).length !== 0)
+      throw new RequestError('Report export takes no parameters.');
+    const service = await sdk();
+    if (!service.store.transaction)
+      throw new RequestError('Transactional export unavailable.', 503);
+    const snapshot = await service.store.transaction(ctx.tenantId, async (tx) => {
+      if (!tx.page) throw new RequestError('Cursor pagination unavailable.', 503);
+      let after: string | undefined;
+      const items: Row[] = [];
+      do {
+        const page = await tx.page<Row>(ctx.tenantId, 'starter-reports', 100, after);
+        for (const row of page.items)
+          items.push(
+            Object.fromEntries(
+              ['id', 'createdAt', 'completedAt', 'visits'].map((key) => [key, scalar(row[key])]),
+            ),
+          );
+        if (items.length > 1000 || (items.length === 1000 && page.next))
+          throw new RequestError(
+            'Report export exceeds 1000 records; use bounded page exports.',
+            413,
+          );
+        if (page.next && page.next === after) throw new RequestError('Invalid export cursor.', 503);
+        after = page.next;
+      } while (after);
+      const result = {
+        schema: 'saplings-starter-report-export-v1',
+        projectId: scope.projectId,
+        tenantId: ctx.tenantId,
+        environment: scope.environment,
+        capturedAt: new Date().toISOString(),
+        count: items.length,
+        items,
+      };
+      const digest = createHash('sha256').update(JSON.stringify(result)).digest('hex');
+      await service.audit.record(
+        ctx,
+        'reports.exported',
+        'starter-reports',
+        undefined,
+        { count: items.length },
+        tx,
+      );
+      return { ...result, sha256: digest };
+    });
+    res.json(snapshot);
+  });
+
+  router.get(prefix + '/plugins', async (req, res) => {
+    const ctx = await actor(req, 'console:plugins:read');
+    const service = await sdk();
+    const catalog = service.config.services?.operations?.pluginCatalog ?? {};
+    const items = await Promise.all(
+      Object.entries(catalog)
+        .slice(0, 100)
+        .map(async ([id, definition]) => {
+          const row = await service.store.get<Row>(ctx.tenantId, 'installed-plugins', id);
+          return {
+            id,
+            version: scalar(definition.version),
+            description: scalar(definition.description),
+            enabled: await service.operations.pluginEnabled(ctx, id),
+            revision: row?.revision ?? 0,
+          };
+        }),
+    );
+    res.json({
+      environment: scope.environment,
+      columns: ['id', 'version', 'description', 'enabled', 'revision'],
+      items,
+      canWrite: ctx.permissions?.includes('console:plugins:write') === true,
+    });
+  });
+  router.post(prefix + '/plugins', async (req, res) => {
+    const ctx = await actor(req, 'console:plugins:write');
+    const input = body(req);
+    if (
+      Object.keys(input).length !== 3 ||
+      typeof input.id !== 'string' ||
+      typeof input.revision !== 'number' ||
+      !Number.isSafeInteger(input.revision) ||
+      input.revision < 0 ||
+      typeof input.enabled !== 'boolean'
+    )
+      throw new RequestError('Invalid plugin activation request.');
+    const row = await (
+      await sdk()
+    ).operations.pluginActivation(ctx, input.id, input.revision, input.enabled);
+    res.json({
+      id: row.id,
+      enabled: input.enabled,
+      revision: input.revision + (row.revision === input.revision ? 0 : 1),
+    });
+  });
+
+  router.get(prefix + '/search-diagnostics', async (req, res) => {
+    const ctx = await actor(req, 'console:health:read');
+    const store = (await sdk()).store;
+    let status = 'not-configured';
+    if (store.search) {
+      let timer: ReturnType<typeof setTimeout> | undefined;
+      try {
+        await Promise.race([
+          store.search(ctx.tenantId, 'starter-reports', 'saplings diagnostic probe', ['id'], 1),
+          new Promise<never>((_, reject) => {
+            timer = setTimeout(() => reject(Error('Diagnostic deadline')), 2500);
+          }),
+        ]);
+        status = 'ok';
+      } catch {
+        status = 'degraded';
+      } finally {
+        clearTimeout(timer);
+      }
+    }
+    res.json({
+      environment: scope.environment,
+      status,
+      configured: Boolean(store.search),
+      scope: 'tenant-store-search',
+      checkedAt: new Date().toISOString(),
+    });
+  });
+
+  router.post(prefix + '/ai-reservations', async (req, res) => {
+    const ctx = await actor(req, 'console:ai:reconcile');
+    if (!ai) throw new RequestError('Live AI is not configured.', 503);
+    res.json(await ai.reconcile(ctx, body(req)));
+  });
+
+  router.get(prefix + '/ai', async (req, res) => {
+    const ctx = await actor(req, 'console:ai:read');
+    res.json({
+      environment: scope.environment,
+      configured: Boolean(ai),
+      canGenerate: Boolean(ai) && ctx.permissions?.includes('console:ai:generate') === true,
+      ...(ai && (await ai.status(ctx))),
+    });
+  });
+  router.post(prefix + '/ai', async (req, res) => {
+    const ctx = await actor(req, 'console:ai:generate');
+    if (!ai) throw new RequestError('Live AI is not configured.', 503);
+    res.json(await ai.generate(ctx, body(req)));
+  });
+
+  router.get(prefix + '/capabilities', async (req, res) => {
+    await actor(req, 'console:health:read');
+    const service = await sdk();
+    res.json({
+      environment: scope.environment,
+      columns: ['id', 'name', 'status', 'available', 'providerConfigured'],
+      items: service.listCapabilities().map((feature) => ({
+        id: feature.id,
+        name: feature.name,
+        status: feature.status,
+        available: feature.available,
+        providerConfigured: feature.providerConfigured,
+      })),
+    });
+  });
+
+  router.get(prefix + '/inbox', async (req, res) => {
+    const ctx = await actor(req, 'console:inbox:read');
+    const after = req.query.before;
+    if (after !== undefined && (typeof after !== 'string' || !after || after.length > 512))
+      throw new RequestError('Invalid page cursor.');
+    const result = (await (
+      await sdk()
+    ).invokeCapability(ctx, 'SAAS-075', 'list', {
+      limit: 50,
+      ...(after ? { after } : {}),
+    })) as { items: Row[]; next?: string };
+    res.json({
+      environment: scope.environment,
+      columns: ['id', 'body', 'read', 'createdAt'],
+      items: result.items.map((row) => ({
+        id: scalar(row.id),
+        body: scalar(row.body),
+        read: scalar(row.read),
+        createdAt: scalar(row.createdAt),
+      })),
+      next: result.next,
+      canWrite: ctx.permissions?.includes('console:inbox:write') === true,
+    });
+  });
+
+  router.post(prefix + '/inbox', async (req, res) => {
+    const ctx = await actor(req, 'console:inbox:write');
+    const input = body(req);
+    const service = await sdk();
+    if (input.action === 'test' && Object.keys(input).length === 1) {
+      const row = (await service.invokeCapability(ctx, 'SAAS-075', 'send', {
+        to: ctx.actorId,
+        body: 'Saplings console test notification',
+      })) as Row;
+      res.json({ id: scalar(row.id), sent: true });
+    } else if (
+      input.action === 'read' &&
+      Object.keys(input).length === 2 &&
+      typeof input.id === 'string' &&
+      input.id.length > 0 &&
+      input.id.length <= 200
+    ) {
+      await service.invokeCapability(ctx, 'SAAS-075', 'read', { id: input.id });
+      res.json({ read: true });
+    } else {
+      throw new RequestError('Invalid inbox action.');
+    }
+  });
+
+  router.post(prefix + '/jobs', async (req, res) => {
+    const input = body(req);
+    if (input.action === 'enqueue-report') {
+      const ctx = await actor(req, 'console:jobs:submit');
+      if (
+        Object.keys(input).length !== 2 ||
+        typeof input.key !== 'string' ||
+        !/^[a-zA-Z0-9_-]{16,128}$/.test(input.key)
+      )
+        throw new RequestError('A valid report request key is required.');
+      const service = await sdk();
+      if (!service.automation.registered('starter.report'))
+        throw new RequestError('Report worker is not configured.', 503);
+      const idempotencyKey = createHash('sha256')
+        .update(JSON.stringify(['console-report', ctx.actorId, input.key]))
+        .digest('hex');
+      const row = await service.automation.enqueue(ctx, {
+        type: 'starter.report',
+        idempotencyKey,
+        payload: {},
+        maxAttempts: setup.workflows.attempts,
+      });
+      res.status(202).json({ id: row.id, status: row.status });
+      return;
+    }
+    const ctx = await actor(req, 'console:jobs:retry');
+    if (
+      Object.keys(input).length !== 2 ||
+      input.action !== 'retry' ||
+      typeof input.id !== 'string' ||
+      !input.id ||
+      input.id.length > 200
+    )
+      throw new RequestError('Invalid retry request.');
+    const service = await sdk();
+    const row = await service.automation.requeue(ctx, input.id, ['starter.report']);
+    res.json({ id: row.id, status: row.status });
+  });
+
+  router.post(prefix + '/approvals', async (req, res) => {
+    const ctx = await actor(req, 'console:approvals:decide');
+    const input = body(req);
+    if (
+      Object.keys(input).length !== 2 ||
+      typeof input.id !== 'string' ||
+      !input.id ||
+      input.id.length > 200 ||
+      (input.decision !== 'approved' && input.decision !== 'rejected')
+    )
+      throw new RequestError('Invalid approval decision.');
+    const service = await sdk();
+    const row = await service.automation.decide(ctx, input);
+    res.json({ id: scalar(row.id), decision: input.decision });
+  });
+
+  router.post(prefix + '/outbox', async (req, res) => {
+    const ctx = await actor(req, 'governance:outbox');
+    const input = body(req);
+    if (
+      input.action !== 'reconcile' ||
+      Object.keys(input).some((key) => !['action', 'after'].includes(key)) ||
+      (input.after !== undefined &&
+        (typeof input.after !== 'string' || !input.after || input.after.length > 512))
+    )
+      throw new RequestError('Invalid reconciliation request.');
+    const result = await (await sdk()).governance.reconcileOutbox(ctx, input.after, 50);
+    res.json(result);
+  });
+
+  router.post(prefix + '/retention-requests', async (req, res) => {
+    const input = body(req);
+    const service = await sdk();
+    if (input.action === 'request') {
+      const ctx = await actor(req, 'governance:retention');
+      if (
+        Object.keys(input).some((key) => !['action', 'collection', 'after'].includes(key)) ||
+        typeof input.collection !== 'string' ||
+        (input.after !== undefined &&
+          (typeof input.after !== 'string' || !input.after || input.after.length > 512))
+      )
+        throw new RequestError('Invalid retention request.');
+      res
+        .status(201)
+        .json(await service.governance.requestRetention(ctx, input.collection, input.after));
+    } else {
+      const ctx = await actor(req, 'governance:retention:review');
+      if (
+        Object.keys(input).length !== 2 ||
+        typeof input.id !== 'string' ||
+        (input.decision !== 'approved' && input.decision !== 'rejected')
+      )
+        throw new RequestError('Invalid retention decision.');
+      res.json(await service.governance.decideRetention(ctx, input.id, input.decision));
+    }
+  });
+
+  router.post(prefix + '/retention', async (req, res) => {
+    const ctx = await actor(req, 'governance:retention');
+    const input = body(req);
+    if (
+      Object.keys(input).some((key) => !['collection', 'after'].includes(key)) ||
+      typeof input.collection !== 'string' ||
+      (input.after !== undefined &&
+        (typeof input.after !== 'string' || !input.after || input.after.length > 512))
+    )
+      throw new RequestError('Invalid retention preview.');
+    const result = await (
+      await sdk()
+    ).governance.sweep(ctx, input.collection, {
+      after: input.after,
+      limit: 50,
+      confirm: false,
+    });
+    res.json(result);
+  });
+
+  router.get(prefix + '/providers', async (req, res) => {
+    await actor(req, 'console:health:read');
+    const service = await sdk();
+    const result = await diagnose();
+    res.json({
+      environment: scope.environment,
+      checkedAt: new Date(result.at).toISOString(),
+      configured: {
+        notifications: Boolean(service.config.providers?.notifications),
+        payments: Boolean(service.config.providers?.payments),
+        storage: Boolean(service.config.providers?.storage),
+      },
+      columns: ['name', 'status'],
+      items: result.items,
+    });
+  });
+
+  router.get(prefix + '/realtime', async (req, res) => {
+    await actor(req, 'console:health:read');
+    const service = await sdk();
+    res.json({
+      environment: scope.environment,
+      scope: 'application-process',
+      configured: Boolean(service.realtime),
+      diagnostics: service.realtime?.diagnostics() ?? null,
+    });
+  });
+
+  router.get(prefix + '/metrics', async (req, res) => {
+    await actor(req, 'console:health:read');
+    const snapshot = processMetrics?.();
+    const keys = ['uptimeSeconds', 'heapUsedMb', 'rssMb', 'eventLoopLagP95Ms', 'totalRequests'];
+    res.json({
+      environment: scope.environment,
+      scope: 'application-process',
+      capturedAt: new Date().toISOString(),
+      columns: ['name', 'value'],
+      items: keys.flatMap((name) => {
+        const value = snapshot?.[name];
+        return typeof value === 'number' && Number.isFinite(value) && value >= 0
+          ? [{ name, value }]
+          : [];
+      }),
+    });
+  });
+
+  router.get(prefix + '/health', async (req, res) => {
+    await actor(req, 'console:health:read');
+    const service = await sdk();
+    const health = service.health();
+    const readiness = await service.readiness();
+    res.json({
+      environment: scope.environment,
+      health,
+      readiness,
+      providers: {
+        notifications: Boolean(service.config.providers?.notifications),
+        payments: Boolean(service.config.providers?.payments),
+        storage: Boolean(service.config.providers?.storage),
+      },
+    });
+  });
+
+  router.post(prefix + '/billing-schedules', async (req, res) => {
+    const ctx = await actor(req, 'billing:write');
+    const input = body(req);
+    if (
+      Object.keys(input).length !== 3 ||
+      input.action !== 'pause' ||
+      typeof input.id !== 'string' ||
+      typeof input.expectedDueAt !== 'number' ||
+      !Number.isSafeInteger(input.expectedDueAt) ||
+      input.expectedDueAt < 0
+    )
+      throw new RequestError('Invalid pause request.');
+    const row = await (await sdk()).recurring.pauseSchedule(ctx, input.id, input.expectedDueAt);
+    res.json({ id: row.id, status: row.status, nextDueAt: input.expectedDueAt });
+  });
+
+  router.post(prefix + '/billing-quote', async (req, res) => {
+    const ctx = await actor(req, 'billing:read');
+    const input = body(req);
+    if (
+      Object.keys(input).length !== 5 ||
+      typeof input.oldPlan !== 'string' ||
+      typeof input.newPlan !== 'string' ||
+      !input.oldPlan ||
+      input.oldPlan.length > 200 ||
+      !input.newPlan ||
+      input.newPlan.length > 200 ||
+      input.oldPlan === input.newPlan ||
+      !Number.isSafeInteger(input.periodDays) ||
+      Number(input.periodDays) < 1 ||
+      Number(input.periodDays) > 366 ||
+      !Number.isSafeInteger(input.elapsedDays) ||
+      Number(input.elapsedDays) < 0 ||
+      Number(input.elapsedDays) > Number(input.periodDays) ||
+      !Number.isSafeInteger(input.taxBps) ||
+      Number(input.taxBps) < 0 ||
+      Number(input.taxBps) > 10000
+    )
+      throw new RequestError('Invalid fixed-period plan quote.');
+    const service = await sdk();
+    const oldPlan = await service.store.get<Row>(ctx.tenantId, 'plans', input.oldPlan);
+    const newPlan = await service.store.get<Row>(ctx.tenantId, 'plans', input.newPlan);
+    if (!oldPlan || !newPlan) throw new RequestError('Plan not found.', 404);
+    if (
+      typeof oldPlan.priceMinor !== 'number' ||
+      typeof newPlan.priceMinor !== 'number' ||
+      typeof oldPlan.currency !== 'string' ||
+      !/^[A-Z]{3}$/.test(oldPlan.currency) ||
+      oldPlan.currency !== newPlan.currency
+    )
+      throw new RequestError('Plans must have fixed prices in the same currency.');
+    const quote = quotePlanChange({
+      oldMinor: oldPlan.priceMinor,
+      newMinor: newPlan.priceMinor,
+      periodStart: 0,
+      periodEnd: Number(input.periodDays) * 86400000,
+      effectiveAt: Number(input.elapsedDays) * 86400000,
+      taxBps: Number(input.taxBps),
+    });
+    res.json({ currency: oldPlan.currency, quote, applied: false });
+  });
+
+  router.get(prefix + '/billing', async (req, res) => {
+    const ctx = await actor(req, 'billing:read');
+    const service = await sdk();
+    res.json({
+      environment: scope.environment,
+      ...(await service.billing.getUsage(ctx, setup.billing.metric)),
+      canWrite: ctx.permissions?.includes('billing:write') === true,
+    });
+  });
+  router.post(prefix + '/billing', async (req, res) => {
+    const ctx = await actor(req, 'billing:write');
+    const input = body(req);
+    if (
+      Object.keys(input).length !== 1 ||
+      typeof input.limit !== 'number' ||
+      !Number.isSafeInteger(input.limit) ||
+      input.limit < 0
+    )
+      throw new RequestError('Enter a nonnegative integer quota.');
+    const service = await sdk();
+    await service.billing.setQuota(ctx, setup.billing.metric, input.limit);
+    res.json({
+      environment: scope.environment,
+      ...(await service.billing.getUsage(ctx, setup.billing.metric)),
+    });
+  });
+
+  router.get(prefix + '/governance', async (req, res) => {
+    const ctx = await actor(req, 'console:governance:read');
+    const service = await sdk();
+    const hold = await service.store.get<Row>(ctx.tenantId, 'legal-holds', 'current');
+    res.json({
+      environment: scope.environment,
+      active: hold?.active === true,
+      revision: typeof hold?.revision === 'number' ? hold.revision : null,
+      canHold: ctx.permissions?.includes('governance:hold') === true,
+      canRelease:
+        ctx.permissions?.includes('governance:release') === true && hold?.setBy !== ctx.actorId,
+      canPreviewRetention: ctx.permissions?.includes('governance:retention') === true,
+      policies: Object.entries(service.config.services?.retentionPolicies ?? {}).map(
+        ([collection, rule]) => ({ collection, days: rule.days }),
+      ),
+    });
+  });
+  router.post(prefix + '/governance', async (req, res) => {
+    const input = body(req);
+    if (
+      input.action === 'hold' &&
+      Object.keys(input).length === 2 &&
+      typeof input.reason === 'string' &&
+      input.reason.trim() &&
+      input.reason.length <= 500
+    ) {
+      const ctx = await actor(req, 'governance:hold');
+      const row = await (await sdk()).governance.setHold(ctx, input.reason);
+      res.json({ active: row.active === true, revision: row.revision });
+    } else if (
+      input.action === 'release' &&
+      Object.keys(input).length === 2 &&
+      typeof input.revision === 'number' &&
+      Number.isSafeInteger(input.revision) &&
+      input.revision > 0
+    ) {
+      const ctx = await actor(req, 'governance:release');
+      const row = await (await sdk()).governance.releaseHold(ctx, input.revision);
+      res.json({ active: row.active === true, revision: input.revision });
+    } else {
+      throw new RequestError('Invalid governance action.');
+    }
+  });
+  return router;
+}

@@ -1,0 +1,57 @@
+import { randomUUID } from 'node:crypto';
+import type { RequestHandler } from 'express';
+import type { ConsoleStore } from '../store.js';
+import { currentOperator } from './access.js';
+
+const safeKey = (value: string | undefined) =>
+  value && /^[a-zA-Z0-9_.:-]{1,128}$/.test(value) ? value : null;
+
+/** Append intent before mutation and outcome after response; never persist bodies, tokens or query strings. */
+export function auditRequests(store: ConsoleStore): RequestHandler {
+  return (req, res, next) => {
+    if (!['POST', 'PUT', 'PATCH', 'DELETE'].includes(req.method)) return next();
+    const parts = req.path.split('/').slice(1);
+    const project = parts[0] === 'projects' ? safeKey(parts[1]) : null;
+    const tenant = parts[2] === 'tenants' ? safeKey(parts[3]) : null;
+    const environment =
+      parts[4] === 'environments'
+        ? safeKey(parts[5])
+        : parts[4] === 'services'
+          ? (safeKey(req.get('x-saplings-environment')) ?? 'default')
+          : null;
+    const action =
+      parts.length === 1 && parts[0] === 'projects'
+        ? 'project.create'
+        : parts.length === 3 && parts[2] === 'tenants'
+          ? 'tenant.create'
+          : parts.length === 4 && tenant
+            ? 'tenant.config'
+            : parts[4] === 'services'
+              ? 'service.request'
+              : parts[4] === 'environments' && parts[6] === 'platform'
+                ? parts[7] === 'review'
+                  ? 'environment.platform-review'
+                  : 'environment.platform'
+                : parts[4] === 'setup' || parts[6] === 'setup'
+                  ? 'setup.request'
+                  : 'other.request';
+    const event = {
+      actor: currentOperator(res).id,
+      method: req.method,
+      action,
+      project,
+      tenant,
+      environment,
+      requestId: randomUUID(),
+    };
+    store.appendConsoleAudit({ ...event, status: null });
+    res.once('finish', () => {
+      try {
+        store.appendConsoleAudit({ ...event, status: res.statusCode });
+      } catch {
+        console.error('Console audit outcome could not be persisted.');
+      }
+    });
+    next();
+  };
+}

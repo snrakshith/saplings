@@ -14,6 +14,8 @@ import { startTelemetry, type StarterTelemetry } from './deployment/telemetry.js
 import { openDurableRuntime } from './deployment/runtime.js';
 import { durableSettings, starterProfile } from './deployment/settings.js';
 import { localServices, serviceErrors, serviceRoutes } from './services/routes.js';
+import { configuredConsoleAI } from './services/console-ai.js';
+import { operationRoutes } from './services/operations-routes.js';
 import { starterScope } from './services/runtime.js';
 import { qualityRoutes } from './starter/quality-routes.js';
 import { starterRoutes } from './starter/routes.js';
@@ -48,6 +50,7 @@ async function main(telemetry: StarterTelemetry) {
   let credentials:
     { store: InMemoryStore; values: ReturnType<typeof localServices>['credentials'] } | undefined;
   const sdk = async () => runtime?.sdk ?? (await starter).sdk;
+  const metrics = () => ({ ...diagnostics.snapshot(), totalRequests });
   if (runtime && settings) {
     const routes = serviceRoutes({
       store: runtime.store,
@@ -74,6 +77,14 @@ async function main(telemetry: StarterTelemetry) {
     app.use(express.json({ limit: '1mb', inflate: false }));
     app.use(
       routes.router,
+      operationRoutes(
+        sdk,
+        routes.auth,
+        { ...starterScope, environment: settings.environment },
+        runtime.providers.diagnostics,
+        metrics,
+        configuredConsoleAI(runtime.store),
+      ),
       jobRoutes(runtime, routes.auth, telemetry),
       providerRoutes(runtime, routes.auth),
       workspaceProfileRoutes(runtime.store, sdk, routes.auth),
@@ -105,6 +116,7 @@ async function main(telemetry: StarterTelemetry) {
     app.use(express.json({ limit: '1mb' }));
     app.use(
       services.router,
+      operationRoutes(sdk, services.auth, starterScope, undefined, metrics),
       workspaceProfileRoutes(store, sdk, services.auth),
       activityRoutes(sdk, services.auth),
       starterRoutes(() => starter),

@@ -78,6 +78,27 @@ export class RecurringBilling {
       );
     });
   }
+  /** Stop future invoice issuance; already issued invoices and in-flight charges are unaffected. */
+  async pauseSchedule(ctx: ActorContext, id: unknown, expectedDueAt: number) {
+    integer(expectedDueAt, 'expected due date');
+    return atomic(this.store, ctx.tenantId, async (tx) => {
+      const row = await read(tx, ctx, 'billing-schedules', id);
+      if (row.nextDueAt !== expectedDueAt)
+        return fail('Schedule changed; reload before pausing', 'CONFLICT', 409);
+      if (row.status === 'paused') return row;
+      if (row.status !== 'active') return fail('Schedule is not active', 'CONFLICT', 409);
+      const next = { ...row, status: 'paused', updatedAt: now(), pausedBy: ctx.actorId };
+      await tx.put(ctx.tenantId, 'billing-schedules', next);
+      await insert(tx, ctx, 'billing-schedule-history', {
+        scheduleId: row.id,
+        action: 'paused',
+        actorId: ctx.actorId,
+        expectedDueAt,
+      });
+      return next;
+    });
+  }
+
   /** Create at most one invoice for a schedule period; repeated scheduler calls do not duplicate invoices. */
   async issueDue(ctx: ActorContext, id: unknown, at = Date.now()) {
     integer(at, 'at');

@@ -1,10 +1,12 @@
-import { createHash, timingSafeEqual } from 'node:crypto';
-import type { RequestHandler } from 'express';
-
-const hash = (value: string) => createHash('sha256').update(value).digest();
+import type { RequestHandler, Response } from 'express';
+import type { enterpriseAuthenticator } from './enterprise-auth.js';
+import { consoleGrants, operatorMayAccess, type ConsoleGrant } from './operator-policy.js';
 
 export const localRequestsOnly: RequestHandler = (req, res, next) => {
-  if (!/^(?:127\.0\.0\.1|localhost)(?::\d{1,5})?$/.test(req.headers.host ?? '')) {
+  if (
+    !['127.0.0.1', '::1', '::ffff:127.0.0.1'].includes(req.socket.remoteAddress ?? '') ||
+    !/^(?:127\.0\.0\.1|localhost)(?::\d{1,5})?$/.test(req.headers.host ?? '')
+  ) {
     res.status(403).json({ error: 'Use the local console URL.' });
     return;
   }
@@ -17,19 +19,33 @@ export const localRequestsOnly: RequestHandler = (req, res, next) => {
   next();
 };
 
-export function authorizeConsole(token: string): RequestHandler {
-  if (token.length < 32) throw new Error('SAPLINGS_CONSOLE_TOKEN must be at least 32 characters.');
-  const expected = hash('Bearer ' + token);
-  return (req, res, next) => {
+export function currentOperator(res: Response): ConsoleGrant {
+  return res.locals.consoleOperator as ConsoleGrant;
+}
+
+export function authorizeConsole(
+  token: string,
+  operators?: unknown,
+  enterprise?: ReturnType<typeof enterpriseAuthenticator>,
+): RequestHandler {
+  const authenticate = consoleGrants(token, operators);
+  return async (req, res, next) => {
     res.set('Cache-Control', 'no-store');
-    if (!timingSafeEqual(expected, hash(req.get('authorization') ?? ''))) {
-      res.status(401).json({ error: 'Enter the access token from the console server.' });
+    const header = req.get('authorization');
+    const grant = authenticate(header) ?? (await enterprise?.(header));
+    if (!grant) {
+      res.status(401).json({ error: 'Enter a valid console access token.' });
+      return;
+    }
+    if (!operatorMayAccess(grant, req.method, req.path, req.get('x-saplings-environment'))) {
+      res.status(403).json({ error: 'Console operator permission required.' });
       return;
     }
     if (['POST', 'PUT'].includes(req.method) && !req.is('application/json')) {
       res.status(415).json({ error: 'Send JSON with Content-Type application/json.' });
       return;
     }
+    res.locals.consoleOperator = grant;
     next();
   };
 }

@@ -10,6 +10,7 @@ import {
   hash,
   insert,
   integer,
+  now,
   object,
   page,
   read,
@@ -170,6 +171,58 @@ export class Operations {
       return { restored, mode: 'merge-new-only' };
     });
   }
+  /** Persistent tenant activation metadata for host-registered plugins. Never installs code. */
+  async pluginActivation(
+    c: ActorContext,
+    name: string,
+    expectedRevision: number,
+    enabled: boolean,
+  ) {
+    await this.sdk.access.requireService(c, 'console:plugins:write');
+    const catalog = this.settings.pluginCatalog ?? {};
+    if (!/^[a-z][a-z0-9.-]{0,127}$/.test(name) || !Object.hasOwn(catalog, name))
+      return fail('Plugin not in trusted host catalog', 'FORBIDDEN', 403);
+    integer(expectedRevision, 'expected revision');
+    if (typeof enabled !== 'boolean') return fail('Invalid activation state');
+    return atomic(this.sdk.store, c.tenantId, async (tx) => {
+      const old = await tx.get<Row>(c.tenantId, 'installed-plugins', name);
+      const revision = integer(old?.revision ?? 0, 'revision');
+      if (revision !== expectedRevision)
+        return fail('Plugin activation changed; reload', 'CONFLICT', 409);
+      if (old?.enabled === enabled && old?.version === catalog[name].version) return old;
+      const next = {
+        id: name,
+        ...catalog[name],
+        enabled,
+        revision: revision + 1,
+        createdAt: old?.createdAt ?? now(),
+        updatedAt: now(),
+      };
+      await tx.put(c.tenantId, 'installed-plugins', next);
+      await this.sdk.audit.record(
+        c,
+        'plugin.activation.changed',
+        'installed-plugins',
+        name,
+        {
+          enabled,
+          revision: next.revision,
+          version: next.version,
+        },
+        tx,
+      );
+      return next;
+    });
+  }
+
+  /** Hosts must check this alongside registry authorization before invocation. */
+  async pluginEnabled(c: ActorContext, name: string) {
+    const catalog = this.settings.pluginCatalog ?? {};
+    if (!Object.hasOwn(catalog, name)) return false;
+    const record = await this.sdk.store.get<Row>(c.tenantId, 'installed-plugins', name);
+    return record?.enabled === true && record.version === catalog[name].version;
+  }
+
   async plugins(c: ActorContext, action: string, i: JsonRecord) {
     if (action === 'list') return page(this.sdk.store, c, 'installed-plugins', i);
     const name = text(i.name);

@@ -29,7 +29,8 @@ export function registerStarterReports(
         { id: 'starter-report', type: 'trend', event: 'starter.viewed' },
       );
       if (!('total' in result)) throw new Error('Unexpected Miner report type.');
-      const report = { id, completedAt: new Date(now).toISOString(), visits: result.total };
+      const completedAt = new Date(now).toISOString();
+      const report = { id, createdAt: completedAt, completedAt, visits: result.total };
       return store.transaction(scope.tenantId, async (tx) => {
         const existing = await tx.get<StarterReport>(scope.tenantId, collection, id);
         if (existing) return existing;

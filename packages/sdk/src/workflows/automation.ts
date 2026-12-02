@@ -165,11 +165,19 @@ export class Automation {
     }
     return this.finish(ctx, job, ok);
   }
-  async requeue(ctx: ActorContext, id: unknown) {
+  async requeue(ctx: ActorContext, id: unknown, allowedTypes?: readonly string[]) {
     return atomic(this.store, ctx.tenantId, async (tx) => {
       await requireActiveTenant(tx, ctx.tenantId);
       const job = await read(tx, ctx, 'durable-jobs', id);
       if (job.status !== 'dead') return fail('Job is not dead', 'CONFLICT', 409);
+      if (
+        allowedTypes &&
+        (!allowedTypes.includes(String(job.type)) ||
+          !this.registered(String(job.type)) ||
+          job.outboxId !== undefined ||
+          job.id.startsWith('outbox:'))
+      )
+        return fail('Job type is not approved for operator retry', 'FORBIDDEN', 403);
       const next = { ...job, status: 'queued', attempts: 0, dueAt: now() };
       await tx.put(ctx.tenantId, 'durable-jobs', next);
       await this.outboxStatus(tx, ctx, job, 'relayed');

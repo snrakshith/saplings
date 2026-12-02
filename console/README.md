@@ -113,3 +113,167 @@ pnpm test tests/developer-console.test.mjs
 The integration tests cover tenant creation, native file import, persistence, concurrent edits, access token checks, and the SDK consuming the saved configuration to serve a Harbor route.
 
 Run the browser smoke test with `node console/test/browser.mjs` after building. It uses the Chromium bundled with Playwright. If you already have a local Chromium, set `PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH` to its executable path. The PR quality workflow runs the smoke test in its pinned Playwright image.
+
+## Capability catalog
+
+After unlocking, open **Capability catalog** even before creating a project. Search
+current package manifests, canonical SDK capabilities and scanner contracts, the
+Adapter Hub expansion catalog, starter/MCP scaffold profiles, and historical
+readiness gates and gaps. Expand an entry for source metadata, limits, required
+binding names and acceptance criteria. Download the read-only inventory as JSON.
+
+The Vite build derives the snapshot directly from repository metadata; rebuild
+the console after changing those sources. No runtime secrets or provider
+credentials are read. A declared export is not an executed import, and a
+catalogued adapter is not necessarily live verified. Historical evidence is
+explicitly labeled; matching versions do not certify the current build.
+The catalog does not execute MCP tools, deploy services or change tenant state.
+
+```bash
+pnpm test tests/console-catalog.test.mjs
+pnpm run build:console
+node console/test/browser.mjs
+```
+
+## Application operations
+
+The tenant **Operations** tab connects to the same configured application origin
+as Remote Config and Miner. It shows the environment reported by the application,
+readiness and provider configuration presence, paginated durable jobs and outbox,
+delivery receipts, plans, subscriptions, payments and audit metadata. Billing
+quota updates use the SDK's configured Starter metric. Data governance supports
+placing a legal hold and independent reviewer release at the current revision.
+The app checks explicit operator permissions and exact project/tenant headers;
+a console token alone cannot authorize application operations. Only projected
+fields are returned, never job payloads, notification bodies or credentials.
+
+Local and durable Starter expose the same fixed operation routes. Empty receipt
+pages mean no recorded receipts, not proof of delivery. Shared console hosting,
+provider credential onboarding, destructive retention sweeps, replay, payments
+mutations, and arbitrary MCP/SDK execution remain outside this increment.
+
+### Explicit environments
+
+A target entry may include `environment` (development, staging, production or
+test). Multiple entries for the same project and tenant may use distinct
+environments. The console lists configured labels and requires a selection if
+more than one is configured; switching clears the operator token. The application
+rejects a mismatched environment header. Existing targets without an environment
+remain available as the legacy default. No automatic fallback to another target.
+
+### Developer plans
+
+The Adapter Hub can export an environment-specific host-wiring plan using only
+binding references. The reference syntax is a console draft convention, not a
+runtime SDK configuration parser. The MCP scaffold section shows file previews
+and downloads generation plans from the canonical MCP application tools. These
+build-time plans use a fixed example app name, do not apply files or run commands,
+and do not include the optional infrastructure reference bundles.
+
+### Quality evidence and validation
+
+The readiness catalog includes a local CI artifact viewer for Vitest coverage
+summaries, SARIF finding-level counts and release preflight results. Imported
+files never leave the browser, are size-limited and do not establish provenance
+or automatically close gates. Search Packages for "validation" to run sample
+JSON through the actual Saplings native validation package.
+
+### Operational recovery and inbox
+
+In **Operations**, connect an application operator to the intended environment.
+Runtime capabilities distinguish available and provider-configured features from
+repository catalog metadata. Authors can send a fixed test notification to their
+own inbox and mark it read, preview a configured retention policy without deleting
+records, reconcile outbox state without sending events, and retry a dead registered
+starter report. Reviewers have read-only inbox access. External sends and payment
+retries are not enabled by this interface.
+
+### Environment drafts and additional operations
+
+Select an SDK draft environment on the onboarding page to maintain separate
+development, staging, production or test revisions. The shared onboarding draft
+remains compatible with starter discovery. Exported environment drafts include
+the environment name. They are not automatically applied to any runtime, and the
+Kingsman and Harbor documents remain shared.
+
+The Operations workspace supports submitting the registered starter report
+using an actor-scoped idempotency key, reviewing report results, deciding existing
+workflow approvals as a designated reviewer, reviewing approval history, and
+reading retention evidence. The target application checks permissions and scope;
+no arbitrary workflow or retention deletion is exposed.
+
+The Starter / MCP profiles section also previews canonical AWS OpenTofu,
+Kubernetes, Helm, observability and pipeline plans. Download the JSON plan for
+review; the console never executes its commands. Operations → Provider diagnostics
+shows application-owned S3/SMTP probes when available, including a probe
+timestamp and separate adapter configuration flags. These checks do not send
+messages or initiate payments, and do not imply live delivery verification.
+
+### Optional delegated local access
+
+The server remains loopback-only. Configure `SAPLINGS_CONSOLE_OPERATORS` as a
+JSON array of objects with `id`, `role` (viewer, editor or operator),
+`projects` (explicit project IDs), and `tokenSha256` (SHA-256 of a randomly
+generated high-entropy bearer token, lowercase hexadecimal). Supply the raw
+token privately to that operator, not in the configuration array. The primary
+console token remains an administrator. Viewer can read assigned projects,
+editor can save local drafts and create tenants in assigned projects, and
+operator can request allowlisted live service actions using a separately
+authorized target token. Only the administrator can create projects or read
+the local console audit ledger. Delegated users cannot create grants via the UI.
+Restart the local console to rotate or revoke grants.
+
+The audit ledger records request intent and completion status for authorized
+mutation requests, not tokens, bodies or response content. An intent without
+an outcome may represent an interrupted request. SQLite triggers prevent
+ordinary updates/deletes, but a database administrator can alter the file;
+this is not a remote, tamper-proof audit service. Shared hosting still needs
+verified operator identity, environment-level authorization and external audit.
+
+Application operations responses advertise action eligibility for the connected
+operator. Read-only users do not see unauthorized retry, quota, inbox,
+reconciliation or legal-hold controls. The target still checks every mutation.
+
+Delegates may optionally declare an `environments` array containing explicit
+development, staging, production, test, shared and/or default grants. Omitted
+grants retain the earlier project-wide behavior. Shared grants control shared
+draft writes and shared SDK drafts; basic tenant metadata and shared platform
+configuration remain readable for assigned projects. Default refers to legacy
+unnamed service targets. The service target list filters out unauthorized
+environments and requests are denied before contacting the application.
+
+The package catalog includes checked-in integration README previews and exports.
+The SDK developer playground runs actual AI generation budget orchestration
+and tenant-aware search with synthetic, browser-local fixtures. It does not
+connect to providers. Operations exposes bounded process metrics from the
+Starter telemetry collector and JSON exports of the current projected reports,
+retention-evidence and audit pages. Process metrics are application-wide,
+not tenant-exclusive. The exports are not unrestricted data exports.
+
+The Environment platform tab provides separate persisted native Kingsman and
+Harbor drafts with optimistic revisions, validated metadata matching the
+selected environment, and explicit JSON export. A new draft uses the shared
+configuration only as an editable baseline; no runtime apply occurs.
+
+The quality viewer supports SHA-256 fingerprints and a same-format comparison
+baseline for the current browser session. The plans workspace can calculate a
+fixed-period proration quote from tenant-owned plans using the SDK policy;
+invoices expose only the documented metadata projection. Neither operation
+applies a plan change, refunds a payment or establishes provider reconciliation.
+
+Optional enterprise access-token introspection uses SAPLINGS_CONSOLE_ENTERPRISE
+(JSON containing endpoint, issuer, audience, clientId, grants) and
+SAPLINGS_CONSOLE_ENTERPRISE_CLIENT_SECRET. Each grant maps a subject to an id,
+viewer/editor/operator role, projects, and optional environments. Access tokens
+are entered through the existing unlock form; the local bind is unchanged.
+Do not expose this console directly to the internet.
+
+Durable Starter live AI is opt-in via SAPLINGS_CONSOLE_AI_API_KEY,
+SAPLINGS_CONSOLE_AI_MODELS and SAPLINGS_CONSOLE_AI_MONTHLY_TOKENS. Review
+provider data handling before enabling it. The token budget is not a currency
+spending guarantee. Retention approval executes an exact eligible snapshot
+only after distinct review, with legal hold and mutation checks.
+
+Optional authenticated CI inventory: configure `SAPLINGS_CONSOLE_GITHUB_REPOSITORY` (`owner/repo`) and `SAPLINGS_CONSOLE_GITHUB_TOKEN` with read-only Actions access. Only console admins can query exact run/commit pairs. The server never returns the token or follows artifact redirects. Archive digest comparison occurs in the browser; it is not signed release provenance.
+
+For durable Starter plugin activation, set `SAPLINGS_STARTER_PLUGIN_CATALOG` to a JSON array of `{ id, version, description }` records for code registered by the host. The trusted plugin registry's authorization callback must check `sdk.operations.pluginEnabled` and the actor's individual invocation permission. Activation is metadata, not dynamic code installation.

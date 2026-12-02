@@ -60,6 +60,9 @@ export function serviceRoutes(options: {
     }
     const project = req.get('x-saplings-project');
     const tenant = req.get('x-saplings-tenant');
+    const environment = req.get('x-saplings-environment');
+    if (environment && environment !== scope.environment)
+      throw new RequestError('Target environment does not match the application.', 403);
     if ((project && project !== scope.projectId) || (tenant && tenant !== scope.tenantId)) {
       throw new RequestError('Target scope does not match the application.', 403);
     }

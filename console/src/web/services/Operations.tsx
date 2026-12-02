@@ -1,0 +1,610 @@
+import { useState } from 'react';
+import { Button } from '@saplings/murphi-ui';
+import { download, message } from '../api.js';
+import { LiveAI } from './LiveAI.js';
+import { BillingQuote } from './BillingQuote.js';
+import { FormError } from '../forms/FormError.js';
+
+type Request = <T>(endpoint: string, body?: unknown) => Promise<T>;
+type Snapshot = {
+  environment?: string;
+  columns?: string[];
+  items?: Record<string, unknown>[];
+  next?: string;
+  active?: boolean;
+  revision?: number | null;
+  limit?: number | null;
+  policies?: { collection: string; days: number }[];
+  reportSubmissionAvailable?: boolean;
+  canWrite?: boolean;
+  canExport?: boolean;
+  canRetry?: boolean;
+  canReconcile?: boolean;
+  canHold?: boolean;
+  canRelease?: boolean;
+  canPreviewRetention?: boolean;
+  checkedAt?: string;
+  capturedAt?: string;
+  configured?: Record<string, boolean> | boolean;
+  models?: string[];
+  canGenerate?: boolean;
+};
+const sections = [
+  ['health', 'Service health'],
+  ['ai', 'Live AI generation'],
+  ['ai-reservations', 'AI budget reservations'],
+  ['metrics', 'Process observability'],
+  ['realtime', 'Realtime diagnostics'],
+  ['search-diagnostics', 'Search diagnostics'],
+  ['plugins', 'Trusted plugin activation'],
+  ['providers', 'Provider diagnostics'],
+  ['capabilities', 'Runtime capabilities'],
+  ['inbox', 'My notification inbox'],
+  ['billing', 'Billing quota'],
+  ['plans', 'Plans'],
+  ['invoices', 'Invoices'],
+  ['billing-schedules', 'Renewal schedules'],
+  ['billing-attempts', 'Payment attempts'],
+  ['subscriptions', 'Subscriptions'],
+  ['payments', 'Payments'],
+  ['jobs', 'Durable jobs'],
+  ['reports', 'Generated reports'],
+  ['approvals', 'Workflow approvals'],
+  ['approval-history', 'Approval history'],
+  ['outbox', 'Outbox'],
+  ['notifications', 'Delivery receipts'],
+  ['audit', 'Audit history'],
+  ['governance', 'Data governance'],
+  ['retention-evidence', 'Retention evidence'],
+  ['retention-requests', 'Retention approvals'],
+] as const;
+
+export function Operations({ request }: { request: Request }) {
+  const [section, setSection] = useState<string>('health');
+  const [snapshot, setSnapshot] = useState<Snapshot>();
+  const [error, setError] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [quota, setQuota] = useState('');
+  const [reason, setReason] = useState('');
+  const [confirmRelease, setConfirmRelease] = useState(false);
+  const [operationResult, setOperationResult] = useState<Record<string, unknown>>();
+  const [collection, setCollection] = useState('');
+  const [reportKey, setReportKey] = useState(() => crypto.randomUUID());
+  async function load(nextSection = section, cursor?: string) {
+    setBusy(true);
+    setError('');
+    setSnapshot(undefined);
+    try {
+      setSnapshot(
+        await request<Snapshot>(
+          '/operations/' + nextSection + (cursor ? '?before=' + encodeURIComponent(cursor) : ''),
+        ),
+      );
+    } catch (error) {
+      setError(message(error));
+    } finally {
+      setBusy(false);
+    }
+  }
+  async function mutate(
+    input: unknown,
+    endpoint = section,
+    refresh = true,
+    onSuccess?: () => void,
+  ) {
+    setBusy(true);
+    setError('');
+    try {
+      const result = await request<Record<string, unknown>>('/operations/' + endpoint, input);
+      setOperationResult(result);
+      onSuccess?.();
+      setReason('');
+      setQuota('');
+      setConfirmRelease(false);
+      if (refresh) await load();
+      else setBusy(false);
+    } catch (error) {
+      setError(message(error));
+      setBusy(false);
+    }
+  }
+  return (
+    <section className="panel">
+      <h2>Application operations</h2>
+      <p>
+        Live target data, not onboarding drafts. Access depends on your application operator
+        permissions.
+      </p>
+      <label className="field">
+        Operational area
+        <select
+          value={section}
+          disabled={busy}
+          onChange={(event) => {
+            setSection(event.target.value);
+            setOperationResult(undefined);
+            setCollection('');
+            setReason('');
+            setQuota('');
+            setConfirmRelease(false);
+            void load(event.target.value);
+          }}
+        >
+          {sections.map(([id, label]) => (
+            <option key={id} value={id}>
+              {label}
+            </option>
+          ))}
+        </select>
+      </label>
+      <Button type="button" disabled={busy} onClick={() => void load()}>
+        Refresh live data
+      </Button>
+      {busy && <p role="status">Loading application data…</p>}
+      <FormError error={error} />
+      {operationResult && (
+        <pre role="status" style={{ whiteSpace: 'pre-wrap', overflowWrap: 'anywhere' }}>
+          {JSON.stringify(operationResult, null, 2)}
+        </pre>
+      )}
+      {snapshot && (
+        <>
+          <p>
+            Target environment: <strong>{snapshot.environment ?? 'Not reported'}</strong>
+          </p>
+          {section === 'plugins' && (
+            <p>
+              Tenant activation metadata only. Plugin code is installed and invoked by the host, not
+              this console.
+            </p>
+          )}
+          {section === 'metrics' && (
+            <p>
+              Application-process metrics, not tenant-exclusive usage. Captured:{' '}
+              {snapshot.capturedAt ?? 'Not reported'}. Refresh to take another sample.
+            </p>
+          )}
+          {section === 'providers' && (
+            <>
+              <p>Last probe: {snapshot.checkedAt ?? 'Not reported'}</p>
+              <p>Only configured host probes are checked; results are cached for 30 seconds.</p>
+              <ul>
+                {Object.entries(snapshot.configured ?? {}).map(([name, configured]) => (
+                  <li key={name}>
+                    {name}: {configured ? 'configured' : 'not configured'}
+                  </li>
+                ))}
+              </ul>
+              <p>A configured adapter does not establish live delivery or payment verification.</p>
+            </>
+          )}
+          {snapshot.items && snapshot.columns ? (
+            <>
+              <div style={{ overflowX: 'auto' }}>
+                <table>
+                  <thead>
+                    <tr>
+                      {snapshot.columns.map((column) => (
+                        <th key={column}>{column}</th>
+                      ))}
+                      {(section === 'jobs' ||
+                        section === 'inbox' ||
+                        section === 'approvals' ||
+                        section === 'retention-requests' ||
+                        section === 'billing-schedules' ||
+                        section === 'ai-reservations' ||
+                        section === 'plugins') && <th>Actions</th>}
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {snapshot.items.map((row, index) => (
+                      <tr key={String(row.id ?? index)}>
+                        {snapshot.columns!.map((column) => (
+                          <td key={column}>{String(row[column] ?? '—')}</td>
+                        ))}
+                        {(section === 'jobs' ||
+                          section === 'inbox' ||
+                          section === 'approvals' ||
+                          section === 'retention-requests' ||
+                          section === 'billing-schedules' ||
+                          section === 'ai-reservations' ||
+                          section === 'plugins') && (
+                          <td>
+                            {section === 'jobs' &&
+                              snapshot.canRetry &&
+                              row.type === 'starter.report' &&
+                              row.status === 'dead' && (
+                                <Button
+                                  type="button"
+                                  disabled={busy}
+                                  onClick={() => void mutate({ action: 'retry', id: row.id })}
+                                >
+                                  Retry report
+                                </Button>
+                              )}
+                            {section === 'plugins' && snapshot.canWrite && (
+                              <Button
+                                type="button"
+                                disabled={busy}
+                                onClick={() => {
+                                  if (
+                                    window.confirm(
+                                      'Change tenant activation metadata for this host-registered plugin?',
+                                    )
+                                  )
+                                    void mutate({
+                                      id: row.id,
+                                      revision: row.revision,
+                                      enabled: !row.enabled,
+                                    });
+                                }}
+                              >
+                                {row.enabled ? 'Disable' : 'Enable'}
+                              </Button>
+                            )}
+                            {section === 'ai-reservations' && row.canReconcile === true && (
+                              <Button
+                                type="button"
+                                disabled={busy}
+                                onClick={() => {
+                                  const evidenceRef = window.prompt(
+                                    'Enter the reviewed incident or evidence reference. The full reservation is charged; no unknown usage is refunded.',
+                                  );
+                                  if (
+                                    evidenceRef &&
+                                    window.confirm('Conservatively settle this reservation?')
+                                  )
+                                    void mutate({ id: row.id, evidenceRef });
+                                }}
+                              >
+                                Settle full reservation
+                              </Button>
+                            )}
+                            {section === 'billing-schedules' && row.canPause === true && (
+                              <Button
+                                type="button"
+                                disabled={busy}
+                                onClick={() => {
+                                  if (
+                                    window.confirm(
+                                      'Pause future invoices? Existing invoices and in-flight charges are unaffected.',
+                                    )
+                                  )
+                                    void mutate({
+                                      action: 'pause',
+                                      id: row.id,
+                                      expectedDueAt: row.nextDueAt,
+                                    });
+                                }}
+                              >
+                                Pause renewals
+                              </Button>
+                            )}
+                            {section === 'retention-requests' && row.canDecide === true && (
+                              <>
+                                <Button
+                                  type="button"
+                                  disabled={busy}
+                                  onClick={() => {
+                                    if (
+                                      window.confirm(
+                                        'Approve and permanently delete the exact reviewed eligible snapshot?',
+                                      )
+                                    )
+                                      void mutate({ id: row.id, decision: 'approved' });
+                                  }}
+                                >
+                                  Approve and delete
+                                </Button>
+                                <Button
+                                  type="button"
+                                  variant="outlined"
+                                  disabled={busy}
+                                  onClick={() => void mutate({ id: row.id, decision: 'rejected' })}
+                                >
+                                  Reject
+                                </Button>
+                              </>
+                            )}
+                            {section === 'approvals' && row.canDecide === true && (
+                              <>
+                                <Button
+                                  type="button"
+                                  disabled={busy}
+                                  onClick={() => {
+                                    if (
+                                      window.confirm('Approve this reviewed application resource?')
+                                    )
+                                      void mutate({ id: row.id, decision: 'approved' });
+                                  }}
+                                >
+                                  Approve
+                                </Button>
+                                <Button
+                                  type="button"
+                                  disabled={busy}
+                                  onClick={() => {
+                                    if (
+                                      window.confirm('Reject this reviewed application resource?')
+                                    )
+                                      void mutate({ id: row.id, decision: 'rejected' });
+                                  }}
+                                >
+                                  Reject
+                                </Button>
+                              </>
+                            )}
+                            {section === 'inbox' && snapshot.canWrite && row.read === false && (
+                              <Button
+                                type="button"
+                                disabled={busy}
+                                onClick={() => void mutate({ action: 'read', id: row.id })}
+                              >
+                                Mark read
+                              </Button>
+                            )}
+                          </td>
+                        )}
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+              {snapshot.items.length === 0 && <p>No records in this page.</p>}
+              {section === 'reports' && snapshot.canExport && (
+                <Button
+                  type="button"
+                  disabled={busy}
+                  onClick={async () => {
+                    if (
+                      !window.confirm(
+                        'Export the complete bounded report snapshot for this tenant?',
+                      )
+                    )
+                      return;
+                    setBusy(true);
+                    setError('');
+                    try {
+                      download(
+                        'starter-report-snapshot.json',
+                        await request('/operations/reports-export', {}),
+                      );
+                    } catch (error) {
+                      setError(message(error));
+                    } finally {
+                      setBusy(false);
+                    }
+                  }}
+                >
+                  Export report snapshot
+                </Button>
+              )}
+              {['reports', 'retention-evidence', 'audit'].includes(section) && (
+                <Button
+                  type="button"
+                  variant="outlined"
+                  disabled={busy}
+                  onClick={() =>
+                    download(section + '.page.json', {
+                      environment: snapshot.environment,
+                      columns: snapshot.columns,
+                      items: snapshot.items,
+                      next: snapshot.next,
+                    })
+                  }
+                >
+                  Export this projected page
+                </Button>
+              )}
+              {snapshot.next && (
+                <Button
+                  type="button"
+                  disabled={busy}
+                  onClick={() => void load(section, snapshot.next)}
+                >
+                  Next page
+                </Button>
+              )}
+            </>
+          ) : (
+            <pre style={{ whiteSpace: 'pre-wrap', overflowWrap: 'anywhere' }}>
+              {JSON.stringify(snapshot, null, 2)}
+            </pre>
+          )}
+          {section === 'jobs' && (
+            <>
+              <p>
+                Only the registered starter report can be submitted here. A retry of the same
+                request uses the same idempotency key.
+              </p>
+              <Button
+                type="button"
+                disabled={busy || !snapshot.reportSubmissionAvailable}
+                onClick={() =>
+                  void mutate({ action: 'enqueue-report', key: reportKey }, 'jobs', true, () =>
+                    setReportKey(crypto.randomUUID()),
+                  )
+                }
+              >
+                Queue starter report
+              </Button>
+            </>
+          )}
+          {section === 'approvals' && (
+            <p>
+              Review the resource in its application before deciding. Decisions require a designated
+              approver distinct from the requester.
+            </p>
+          )}
+          {section === 'retention-evidence' && (
+            <p>Recorded deletion evidence only; underlying records are not exposed.</p>
+          )}
+          {section === 'inbox' && snapshot.canWrite && (
+            <Button type="button" disabled={busy} onClick={() => void mutate({ action: 'test' })}>
+              Send test notification to myself
+            </Button>
+          )}
+          {section === 'outbox' && snapshot.canReconcile && (
+            <>
+              <p>Reconcile one page of recorded job state without redispatching deliveries.</p>
+              <Button
+                type="button"
+                disabled={busy}
+                onClick={() =>
+                  void mutate(
+                    {
+                      action: 'reconcile',
+                      ...(typeof operationResult?.next === 'string'
+                        ? { after: operationResult.next }
+                        : {}),
+                    },
+                    'outbox',
+                    false,
+                  )
+                }
+              >
+                Reconcile outbox page
+              </Button>
+            </>
+          )}
+          {section === 'governance' &&
+            snapshot.canPreviewRetention &&
+            !snapshot.active &&
+            Boolean(snapshot.policies?.length) && (
+              <form
+                onSubmit={(event) => {
+                  event.preventDefault();
+                  void mutate(
+                    {
+                      collection,
+                      ...(typeof operationResult?.next === 'string'
+                        ? { after: operationResult.next }
+                        : {}),
+                    },
+                    'retention',
+                    false,
+                  );
+                }}
+              >
+                <label className="field">
+                  Retention collection
+                  <select
+                    required
+                    value={collection}
+                    onChange={(event) => {
+                      setCollection(event.target.value);
+                      setOperationResult(undefined);
+                    }}
+                  >
+                    <option value="">Choose a policy</option>
+                    {snapshot.policies?.map((policy) => (
+                      <option key={policy.collection} value={policy.collection}>
+                        {policy.collection} ({policy.days} days)
+                      </option>
+                    ))}
+                  </select>
+                </label>
+                <Button type="submit" disabled={busy || !collection}>
+                  Preview eligible records
+                </Button>
+                <p>No records are deleted by this preview.</p>
+                <Button
+                  type="button"
+                  variant="outlined"
+                  disabled={busy || !collection}
+                  onClick={() => {
+                    if (
+                      window.confirm(
+                        'Submit the first eligible page as an exact snapshot for independent review?',
+                      )
+                    )
+                      void mutate({ action: 'request', collection }, 'retention-requests', false);
+                  }}
+                >
+                  Request retention approval for first page
+                </Button>
+              </form>
+            )}
+          {section === 'notifications' && (
+            <p>
+              Only recorded, verified provider receipts are shown. An empty page does not mean no
+              notifications were sent.
+            </p>
+          )}
+          {section === 'ai' && snapshot.canGenerate && (
+            <LiveAI request={request} models={snapshot.models ?? []} />
+          )}
+          {section === 'plans' && <BillingQuote request={request} />}
+          {section === 'billing' && snapshot.canWrite && (
+            <form
+              onSubmit={(event) => {
+                event.preventDefault();
+                if (/^\d+$/.test(quota)) void mutate({ limit: Number(quota) });
+              }}
+            >
+              <label className="field">
+                New monthly quota
+                <input
+                  required
+                  type="number"
+                  min="0"
+                  step="1"
+                  value={quota}
+                  onChange={(event) => setQuota(event.target.value)}
+                />
+              </label>
+              <Button type="submit" disabled={busy}>
+                Update quota
+              </Button>
+            </form>
+          )}
+          {section === 'governance' &&
+            (snapshot.active
+              ? snapshot.canRelease && (
+                  <form
+                    onSubmit={(event) => {
+                      event.preventDefault();
+                      if (confirmRelease && snapshot.revision)
+                        void mutate({ action: 'release', revision: snapshot.revision });
+                    }}
+                  >
+                    <label>
+                      <input
+                        type="checkbox"
+                        checked={confirmRelease}
+                        onChange={(event) => setConfirmRelease(event.target.checked)}
+                      />{' '}
+                      Request release of the current legal hold
+                    </label>
+                    <p>Release requires a distinct authorized reviewer and the current revision.</p>
+                    <Button type="submit" disabled={busy || !confirmRelease}>
+                      Release hold
+                    </Button>
+                  </form>
+                )
+              : snapshot.canHold && (
+                  <form
+                    onSubmit={(event) => {
+                      event.preventDefault();
+                      void mutate({ action: 'hold', reason });
+                    }}
+                  >
+                    <label className="field">
+                      Legal hold reason
+                      <input
+                        required
+                        maxLength={500}
+                        value={reason}
+                        onChange={(event) => setReason(event.target.value)}
+                      />
+                    </label>
+                    <Button type="submit" disabled={busy}>
+                      Place legal hold
+                    </Button>
+                  </form>
+                ))}
+        </>
+      )}
+    </section>
+  );
+}

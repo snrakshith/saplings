@@ -1,7 +1,9 @@
 import { useCallback, useMemo, useState } from 'react';
 import { Button } from '@saplings/murphi-ui';
-import type { Project, ProjectSummary, Tenant } from '../../contracts.js';
+import type { ConsoleSession, Project, ProjectSummary, Tenant } from '../../contracts.js';
 import { consoleApi } from '../api.js';
+import { ConsoleAudit } from './ConsoleAudit.js';
+import { CatalogWorkspace } from '../catalog/CatalogWorkspace.js';
 import { ProjectForm } from '../projects/ProjectForm.js';
 import { useProjectRefresh } from '../projects/useProjectRefresh.js';
 import { TenantForm } from '../tenants/TenantForm.js';
@@ -9,15 +11,17 @@ import { TenantLoader } from '../tenants/TenantLoader.js';
 import { Sidebar } from './Sidebar.js';
 
 type Selection = { projectId: string; tenantId?: string };
-type Screen = 'project' | 'tenant' | 'workspace';
+type Screen = 'project' | 'tenant' | 'workspace' | 'catalog' | 'audit';
 
 export function Console({
   token,
   initial,
+  operator,
   lock,
 }: {
   token: string;
   initial: ProjectSummary[];
+  operator: ConsoleSession;
   lock: () => void;
 }) {
   const api = useMemo(() => consoleApi(token), [token]);
@@ -57,15 +61,23 @@ export function Console({
       </a>
       <Sidebar
         projects={projects}
+        operator={operator}
+        openAudit={() => setScreen('audit')}
         project={screen === 'project' ? undefined : project}
         activeTenantId={screen === 'workspace' ? tenantId : undefined}
         open={open}
+        openCatalog={() => setScreen('catalog')}
+        catalogActive={screen === 'catalog'}
         newProject={() => setScreen('project')}
         newTenant={() => setScreen('tenant')}
         lock={lock}
       />
       <main className="workspace" id="workspace" tabIndex={-1}>
-        {screen === 'project' ? (
+        {screen === 'audit' ? (
+          <ConsoleAudit api={api} />
+        ) : screen === 'catalog' ? (
+          <CatalogWorkspace api={api} admin={operator.role === 'admin'} />
+        ) : screen === 'project' ? (
           <>
             <header className="page-heading">
               <h1>Project onboarding</h1>
@@ -115,6 +127,7 @@ export function Console({
             api={api}
             project={project}
             tenantId={tenantId}
+            operator={operator}
           />
         ) : (
           <>
@@ -128,9 +141,11 @@ export function Console({
                   ? 'Give the tenant its own Kingsman realm and Harbor route configuration. Start from a template or import existing files.'
                   : 'Bring a new or existing application into Saplings by setting up tenants, OIDC clients, and gateway routes.'}
               </p>
-              <Button type="button" onClick={() => setScreen(project ? 'tenant' : 'project')}>
-                {project ? 'Add tenant' : 'Create project'}
-              </Button>
+              {(operator.role === 'admin' || (project && operator.role === 'editor')) && (
+                <Button type="button" onClick={() => setScreen(project ? 'tenant' : 'project')}>
+                  {project ? 'Add tenant' : 'Create project'}
+                </Button>
+              )}
             </section>
           </>
         )}

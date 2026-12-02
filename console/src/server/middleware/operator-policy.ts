@@ -1,0 +1,122 @@
+import { createHash, timingSafeEqual } from 'node:crypto';
+import type { ConsoleRole, ConsoleSession } from '../../contracts.js';
+import { environments } from '../../environments.js';
+
+export type ConsoleGrant = ConsoleSession & { projects: readonly string[] };
+type Grant = ConsoleGrant & { digest: Buffer };
+type Delegate = {
+  id: string;
+  role: Exclude<ConsoleRole, 'admin'>;
+  projects: string[];
+  tokenSha256: string;
+  environments?: string[];
+};
+const key = /^[a-z0-9](?:[a-z0-9-]{0,38}[a-z0-9])?$/;
+const digest = (value: string) => createHash('sha256').update(value).digest();
+
+export function consoleGrants(token: string, input: unknown = []) {
+  if (token.length < 32) throw Error('SAPLINGS_CONSOLE_TOKEN must be at least 32 characters.');
+  if (!Array.isArray(input) || input.length > 100) throw Error('Invalid console operators.');
+  const admin: Grant = { id: 'local-admin', role: 'admin', projects: [], digest: digest(token) };
+  const grants: Grant[] = [admin];
+  const allowedEnvironments: readonly string[] = [...environments, 'shared', 'default'];
+  for (const item of input) {
+    const entry = item as Partial<Delegate> | null;
+    if (
+      !entry ||
+      typeof entry.id !== 'string' ||
+      !key.test(entry.id) ||
+      !entry.role ||
+      !['viewer', 'editor', 'operator'].includes(entry.role) ||
+      !Array.isArray(entry.projects) ||
+      !entry.projects.length ||
+      entry.projects.length > 100 ||
+      entry.projects.some((project) => typeof project !== 'string' || !key.test(project)) ||
+      new Set(entry.projects).size !== entry.projects.length ||
+      (entry.environments !== undefined &&
+        (!Array.isArray(entry.environments) ||
+          !entry.environments.length ||
+          entry.environments.some((environment) => !allowedEnvironments.includes(environment)) ||
+          new Set(entry.environments).size !== entry.environments.length)) ||
+      typeof entry.tokenSha256 !== 'string' ||
+      !/^[a-f0-9]{64}$/.test(entry.tokenSha256)
+    )
+      throw Error('Invalid console operator grant.');
+    const hashed = Buffer.from(entry.tokenSha256, 'hex');
+    if (grants.some((grant) => grant.id === entry.id || timingSafeEqual(grant.digest, hashed)))
+      throw Error('Duplicate console operator grant.');
+    grants.push({
+      id: entry.id,
+      role: entry.role,
+      projects: [...entry.projects],
+      ...(entry.environments && { environments: [...entry.environments] }),
+      digest: hashed,
+    });
+  }
+  return (authorization: string | undefined): Grant | undefined => {
+    if (!authorization?.startsWith('Bearer ') || authorization.length > 8192) return undefined;
+    const candidate = digest(authorization.slice(7));
+    let matched: Grant | undefined;
+    for (const grant of grants) {
+      if (timingSafeEqual(grant.digest, candidate)) matched = grant;
+    }
+    return matched;
+  };
+}
+
+/** Authorize canonical API paths; delegates cannot use encoded or ambiguous path segments. */
+export function environmentAllowed(grant: ConsoleGrant, environment: string) {
+  return grant.role === 'admin' || !grant.environments || grant.environments.includes(environment);
+}
+
+export function operatorMayAccess(
+  grant: ConsoleGrant,
+  method: string,
+  path: string,
+  targetEnvironment = 'default',
+) {
+  if (grant.role === 'admin') return true;
+  const read = method === 'GET' || method === 'HEAD';
+  if (read && (path === '/projects' || path === '/session')) return true;
+  const parts = path.split('/').slice(1);
+  if (parts.some((part) => !/^[a-zA-Z0-9_.:-]{1,128}$/.test(part))) return false;
+  if (parts[0] !== 'projects' || !grant.projects.includes(parts[1]) || parts[2] !== 'tenants')
+    return false;
+  if (parts[4] === 'environments' && !environmentAllowed(grant, parts[5])) return false;
+  if (parts[4] === 'setup' && !environmentAllowed(grant, 'shared')) return false;
+  if (
+    parts[4] === 'services' &&
+    parts[5] !== 'targets' &&
+    !environmentAllowed(grant, targetEnvironment)
+  )
+    return false;
+  if (read) return parts.length >= 4;
+  if (parts.length <= 4 && !environmentAllowed(grant, 'shared')) return false;
+  if (grant.role === 'viewer') return false;
+  if (
+    method === 'POST' &&
+    parts.length === 8 &&
+    parts[4] === 'environments' &&
+    parts[6] === 'platform' &&
+    parts[7] === 'review'
+  )
+    return grant.role === 'editor' || grant.role === 'operator';
+  if (grant.role === 'operator')
+    return method === 'POST' && parts.length >= 6 && parts[4] === 'services';
+  if (method === 'POST' && parts.length === 3) return true;
+  if (method === 'PUT' && parts.length === 4) return true;
+  if (
+    method === 'PUT' &&
+    parts.length === 7 &&
+    parts[4] === 'environments' &&
+    parts[6] === 'platform'
+  )
+    return true;
+  const setup =
+    parts[4] === 'setup' ? 4 : parts[4] === 'environments' && parts[6] === 'setup' ? 6 : -1;
+  if (setup === -1) return false;
+  return (
+    (method === 'PUT' && parts.length === setup + 2) ||
+    (method === 'POST' && parts.length === setup + 3 && parts[setup + 2] === 'preview')
+  );
+}

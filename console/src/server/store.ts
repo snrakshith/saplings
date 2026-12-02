@@ -1,6 +1,16 @@
+import { createHash } from 'node:crypto';
 import { DatabaseSync } from 'node:sqlite';
 
-import type { ConfigPair, Project, ProjectSummary, Tenant, TenantSummary } from '../contracts.js';
+import type {
+  ConfigPair,
+  ConsoleAuditEvent,
+  EnvironmentPlatformDraft,
+  Project,
+  ProjectSummary,
+  Tenant,
+  TenantSummary,
+} from '../contracts.js';
+import type { Environment } from '../environments.js';
 import type { DomainId, SetupDraft, SetupValues, TenantSetup } from '../onboarding.js';
 import type { StarterManifest } from './discovery/manifest.js';
 import { reconcileStarter } from './discovery/reconcile.js';
@@ -130,6 +140,195 @@ export class ConsoleStore {
     if (!result.changes)
       throw new InputError('This setup changed elsewhere. Reload it before editing.', 409);
     return { revision: revision + 1, values };
+  }
+
+  platformReview(projectId: string, tenantId: string, environment: Environment) {
+    const draft = this.environmentPlatform(projectId, tenantId, environment);
+    if (!draft) return { draft: null, digest: null, review: null };
+    const digest = createHash('sha256')
+      .update(JSON.stringify([projectId, tenantId, environment, draft]))
+      .digest('hex');
+    const review =
+      this.db
+        .prepare(
+          'SELECT revision, digest, requested_by AS requestedBy, requested_at AS requestedAt, status, decided_by AS decidedBy, decided_at AS decidedAt FROM platform_reviews WHERE project_id = ? AND tenant_id = ? AND environment = ? AND digest = ?',
+        )
+        .get(projectId, tenantId, environment, digest) ?? null;
+    return { draft, digest, review };
+  }
+
+  reviewPlatform(
+    projectId: string,
+    tenantId: string,
+    environment: Environment,
+    actor: string,
+    digest: string,
+    action: 'request' | 'approve' | 'reject',
+  ) {
+    this.db.exec('BEGIN IMMEDIATE');
+    try {
+      const state = this.platformReview(projectId, tenantId, environment);
+      if (!state.draft || state.digest !== digest)
+        throw new InputError('Platform revision changed; reload before review.', 409);
+      if (action === 'request') {
+        if (state.review) throw new InputError('This revision already has a review.', 409);
+        this.db
+          .prepare(
+            "INSERT INTO platform_reviews (project_id, tenant_id, environment, digest, revision, requested_by, requested_at, status) VALUES (?, ?, ?, ?, ?, ?, ?, 'pending')",
+          )
+          .run(
+            projectId,
+            tenantId,
+            environment,
+            digest,
+            state.draft.revision,
+            actor,
+            new Date().toISOString(),
+          );
+      } else {
+        if (!state.review || state.review.status !== 'pending')
+          throw new InputError('No pending review for this revision.', 409);
+        if (state.review.requestedBy === actor)
+          throw new InputError('Independent reviewer required.', 403);
+        this.db
+          .prepare(
+            'UPDATE platform_reviews SET status = ?, decided_by = ?, decided_at = ? WHERE project_id = ? AND tenant_id = ? AND environment = ? AND digest = ?',
+          )
+          .run(
+            action === 'approve' ? 'approved' : 'rejected',
+            actor,
+            new Date().toISOString(),
+            projectId,
+            tenantId,
+            environment,
+            digest,
+          );
+      }
+      const result = this.platformReview(projectId, tenantId, environment);
+      this.db.exec('COMMIT');
+      return result;
+    } catch (error) {
+      this.db.exec('ROLLBACK');
+      throw error;
+    }
+  }
+
+  environmentPlatform(
+    projectId: string,
+    tenantId: string,
+    environment: Environment,
+  ): EnvironmentPlatformDraft | null {
+    this.tenant(projectId, tenantId);
+    const row = this.db
+      .prepare(
+        'SELECT revision, config FROM environment_platform WHERE project_id = ? AND tenant_id = ? AND environment = ?',
+      )
+      .get(projectId, tenantId, environment) as { revision: number; config: string } | undefined;
+    return row ? { revision: row.revision, config: JSON.parse(row.config) as ConfigPair } : null;
+  }
+
+  saveEnvironmentPlatform(
+    projectId: string,
+    tenantId: string,
+    environment: Environment,
+    revision: number,
+    config: ConfigPair,
+  ): EnvironmentPlatformDraft {
+    this.tenant(projectId, tenantId);
+    const serialized = JSON.stringify(config);
+    const result =
+      revision === 0
+        ? this.db
+            .prepare(
+              'INSERT INTO environment_platform (project_id, tenant_id, environment, revision, config) VALUES (?, ?, ?, 1, ?) ON CONFLICT(project_id, tenant_id, environment) DO NOTHING',
+            )
+            .run(projectId, tenantId, environment, serialized)
+        : this.db
+            .prepare(
+              'UPDATE environment_platform SET config = ?, revision = revision + 1 WHERE project_id = ? AND tenant_id = ? AND environment = ? AND revision = ?',
+            )
+            .run(serialized, projectId, tenantId, environment, revision);
+    if (!result.changes)
+      throw new InputError('This platform draft changed elsewhere. Reload before editing.', 409);
+    return { revision: revision + 1, config };
+  }
+
+  environmentSetup(projectId: string, tenantId: string, environment: Environment): TenantSetup {
+    this.tenant(projectId, tenantId);
+    const rows = this.db
+      .prepare(
+        'SELECT domain, revision, settings FROM environment_setup WHERE project_id = ? AND tenant_id = ? AND environment = ?',
+      )
+      .all(projectId, tenantId, environment) as {
+      domain: DomainId;
+      revision: number;
+      settings: string;
+    }[];
+    return Object.fromEntries(
+      rows.map(({ domain, revision, settings }) => [
+        domain,
+        { revision, values: JSON.parse(settings) as SetupValues },
+      ]),
+    );
+  }
+
+  saveEnvironmentSetup(
+    projectId: string,
+    tenantId: string,
+    environment: Environment,
+    domain: DomainId,
+    revision: number,
+    values: SetupValues,
+  ): SetupDraft {
+    this.tenant(projectId, tenantId);
+    const settings = JSON.stringify(values);
+    const result =
+      revision === 0
+        ? this.db
+            .prepare(
+              `
+        INSERT INTO environment_setup (project_id, tenant_id, environment, domain, revision, settings)
+        VALUES (?, ?, ?, ?, 1, ?) ON CONFLICT(project_id, tenant_id, environment, domain) DO NOTHING
+      `,
+            )
+            .run(projectId, tenantId, environment, domain, settings)
+        : this.db
+            .prepare(
+              `
+        UPDATE environment_setup SET settings = ?, revision = revision + 1
+        WHERE project_id = ? AND tenant_id = ? AND environment = ? AND domain = ? AND revision = ?
+      `,
+            )
+            .run(settings, projectId, tenantId, environment, domain, revision);
+    if (!result.changes)
+      throw new InputError('This setup changed elsewhere. Reload it before editing.', 409);
+    return { revision: revision + 1, values };
+  }
+
+  appendConsoleAudit(event: Omit<ConsoleAuditEvent, 'id' | 'at'>) {
+    this.db
+      .prepare(
+        'INSERT INTO console_audit (at, actor, method, action, project, tenant, environment, status, request_id) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)',
+      )
+      .run(
+        new Date().toISOString(),
+        event.actor,
+        event.method,
+        event.action,
+        event.project,
+        event.tenant,
+        event.environment,
+        event.status,
+        event.requestId,
+      );
+  }
+
+  consoleAudit(): ConsoleAuditEvent[] {
+    return this.db
+      .prepare(
+        'SELECT id, at, actor, method, action, project, tenant, environment, status, request_id AS requestId FROM console_audit ORDER BY id DESC LIMIT 200',
+      )
+      .all() as unknown as ConsoleAuditEvent[];
   }
 
   syncStarter(manifest: StarterManifest) {

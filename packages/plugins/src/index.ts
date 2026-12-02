@@ -23,6 +23,9 @@ export function createPluginRegistry(
   ) => boolean | Promise<boolean>,
 ) {
   const installed = new Map<string, PluginDefinition>();
+  const disabled = new Set<string>();
+  const versions = new Map<string, number>();
+  const bump = (id: string) => versions.set(id, (versions.get(id) ?? 0) + 1);
   const valid = (id: string) => /^[a-z][a-z0-9.-]{0,127}$/.test(id);
   return {
     register(plugin: PluginDefinition) {
@@ -42,17 +45,38 @@ export function createPluginRegistry(
         execute: plugin.execute,
       });
     },
+    list() {
+      return [...installed.values()]
+        .map(({ manifest }) => ({
+          ...manifest,
+          permissions: [...manifest.permissions],
+          enabled: !disabled.has(manifest.id),
+        }))
+        .sort((a, b) => a.id.localeCompare(b.id));
+    },
+    setEnabled(id: string, enabled: boolean) {
+      if (!installed.has(id)) throw new Error('Plugin unavailable');
+      if (enabled === !disabled.has(id)) return;
+      if (enabled) disabled.delete(id);
+      else disabled.add(id);
+      bump(id);
+    },
     revoke(id: string) {
+      disabled.delete(id);
+      bump(id);
       return installed.delete(id);
     },
     async invoke(context: PluginContext, id: string, input: unknown) {
       const plugin = installed.get(id);
-      if (!plugin || !context.tenantId || !context.actorId) throw new Error('Plugin unavailable');
+      if (!plugin || disabled.has(id) || !context.tenantId || !context.actorId)
+        throw new Error('Plugin unavailable');
+      const version = versions.get(id) ?? 0;
       const actor = Object.freeze({ ...context });
       // Every invocation requires a plugin-specific grant, including zero-permission plugins.
       for (const permission of ['invoke', ...plugin.manifest.permissions])
         if (!(await authorize(actor, id, permission))) throw new Error('Plugin access denied');
-      if (installed.get(id) !== plugin) throw new Error('Plugin revoked');
+      if (installed.get(id) !== plugin || disabled.has(id) || (versions.get(id) ?? 0) !== version)
+        throw new Error('Plugin revoked or disabled');
       return plugin.execute(actor, input);
     },
   };

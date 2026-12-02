@@ -145,3 +145,5 @@ With `sdk.realtime` enabled, add `app.get('/events/:channel', (req,res) => void 
 ## Installation & tests
 
 From source: `pnpm install && pnpm run build && pnpm run build:quality && pnpm test`. Locally the four packages, core SDK and dependency-free quality subset compile. Optional engines need installation: `pnpm add ws socket.io compression multer`, `pnpm add -D socket.io-client`, then `pnpm run test:foundation:live`. For Redis use the existing `redis` client dependency and two connected clients (publisher/subscriber). Configure actual credentials and live integration tests before production. External integration suite is supplied, not executed here. See `BUILD_VERIFICATION.md` and `GAPS_AND_IMPROVEMENTS.md`.
+
+GraphQL and Sharp application adapters are now available from Node-only `@saplings/utils/graphql` and `@saplings/utils/image` subpaths, with optional peers. They are not part of the original utility source parity inventory.

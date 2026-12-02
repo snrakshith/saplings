@@ -1,12 +1,14 @@
 import { useState } from 'react';
 import { Button } from '@saplings/murphi-ui';
-import type { Project, Tenant } from '../../contracts.js';
+import { environments, type Environment } from '../../environments.js';
+import type { ConsoleSession, Project, Tenant } from '../../contracts.js';
 import { type consoleApi, message, tenantPath } from '../api.js';
 import { FormError } from '../forms/FormError.js';
 import { Gateway } from '../gateway/Gateway.js';
 import { Identity } from '../identity/Identity.js';
 import { TenantOnboarding } from '../onboarding/TenantOnboarding.js';
 import { ServiceWorkspace } from '../services/ServiceWorkspace.js';
+import { EnvironmentPlatform } from './EnvironmentPlatform.js';
 import { ConfigEditor } from './ConfigEditor.js';
 import { ConfigExport } from './ConfigExport.js';
 import { PlatformSummary } from './PlatformSummary.js';
@@ -16,8 +18,10 @@ const tabs = [
   'Kingsman',
   'Harbor',
   'Configuration',
+  'Environment platform',
   'Remote Config',
   'Miner',
+  'Operations',
   'Export',
 ] as const;
 type Tab = (typeof tabs)[number];
@@ -26,16 +30,25 @@ export function TenantWorkspace({
   api,
   project,
   initial,
+  operator,
 }: {
   api: ReturnType<typeof consoleApi>;
   project: Project;
   initial: Tenant;
+  operator: ConsoleSession;
 }) {
   const [tenant, setTenant] = useState(initial);
   const [tab, setTab] = useState<Tab>('Onboarding');
   const [notice, setNotice] = useState('');
   const [reloadError, setReloadError] = useState('');
   const [onboardingRefresh, refreshOnboarding] = useState(0);
+  const shared = !operator.environments || operator.environments.includes('shared');
+  const allowed = environments.filter(
+    (environment) => !operator.environments || operator.environments.includes(environment),
+  );
+  const [draftEnvironment, setDraftEnvironment] = useState<Environment | ''>(
+    shared ? '' : (allowed[0] ?? ''),
+  );
   const path = tenantPath(project.id, tenant.id);
   const { kingsman, harbor } = tenant;
   const save = async (config: unknown) => {
@@ -78,21 +91,55 @@ export function TenantWorkspace({
         {notice}
       </div>
       {tab === 'Onboarding' && (
-        <TenantOnboarding
-          key={onboardingRefresh}
-          api={api}
-          path={path}
-          projectId={project.id}
-          tenantId={tenant.id}
-          platforms={
-            <PlatformSummary
-              kingsman={kingsman}
-              harbor={harbor}
-              onIdentity={() => setTab('Kingsman')}
-              onRoutes={() => setTab('Harbor')}
+        <>
+          <section className="panel">
+            <label className="field">
+              SDK draft environment
+              <select
+                aria-label="SDK draft environment"
+                value={draftEnvironment}
+                onChange={(event) =>
+                  setDraftEnvironment(
+                    environments.find((item) => item === event.target.value) ?? '',
+                  )
+                }
+              >
+                {shared && <option value="">Shared onboarding draft</option>}
+                {allowed.map((item) => (
+                  <option key={item} value={item}>
+                    {item}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <p>
+              Each environment has independent SDK draft revisions. These are not applied to the
+              target. Native environment platform drafts are managed separately.
+            </p>
+          </section>
+          {!shared && !allowed.length ? (
+            <p>No SDK draft environments are granted to this operator.</p>
+          ) : (
+            <TenantOnboarding
+              key={onboardingRefresh + '/' + draftEnvironment}
+              api={api}
+              path={path}
+              projectId={project.id}
+              tenantId={tenant.id}
+              environment={draftEnvironment || undefined}
+              platforms={
+                !draftEnvironment && (
+                  <PlatformSummary
+                    kingsman={kingsman}
+                    harbor={harbor}
+                    onIdentity={() => setTab('Kingsman')}
+                    onRoutes={() => setTab('Harbor')}
+                  />
+                )
+              }
             />
-          }
-        />
+          )}
+        </>
       )}
       {tab === 'Kingsman' && (
         <Identity config={kingsman} save={(config) => save({ kingsman: config, harbor })} />
@@ -100,10 +147,19 @@ export function TenantWorkspace({
       {tab === 'Harbor' && (
         <Gateway config={harbor} save={(config) => save({ kingsman, harbor: config })} />
       )}
+      {tab === 'Environment platform' && (
+        <EnvironmentPlatform
+          api={api}
+          path={path}
+          allowed={allowed}
+          sharedConfig={{ kingsman, harbor }}
+          canEdit={operator.role === 'admin' || operator.role === 'editor'}
+        />
+      )}
       {tab === 'Configuration' && (
         <ConfigEditor key={tenant.revision} config={{ kingsman, harbor }} save={save} />
       )}
-      {(tab === 'Remote Config' || tab === 'Miner') && (
+      {(tab === 'Remote Config' || tab === 'Miner' || tab === 'Operations') && (
         <ServiceWorkspace key={tab} api={api} path={path} section={tab} />
       )}
       {tab === 'Export' && (
