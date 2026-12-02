@@ -15,6 +15,7 @@
     "express": "^5.1.0",
     "@saplings/quality-node-diagnostics": "workspace:*",
     "@saplings/sdk": "workspace:*",
+    "@saplings/ai": "workspace:*",
     "@saplings/remote-config": "workspace:*",
     "@saplings/miner": "workspace:*",
     "@saplings/kingsman": "workspace:*",

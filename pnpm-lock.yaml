@@ -761,6 +761,9 @@ importers:
       '@saplings/adapters':
         specifier: workspace:*
         version: link:../../packages/adapters
+      '@saplings/ai':
+        specifier: workspace:*
+        version: link:../../packages/ai
       '@saplings/harbor':
         specifier: workspace:*
         version: link:../../packages/harbor

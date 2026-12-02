@@ -187,3 +187,15 @@ The console supports persisted exact-snapshot retention requests, independent
 reviewer approval/rejection, expiry, policy and record-fingerprint checks,
 legal-hold fencing and atomic deletion/evidence. Only configured collections
 are eligible. Existing direct SDK sweep behavior is unchanged for other hosts.
+
+### Host-owned live AI
+
+The durable Starter supports opt-in OpenAI generation through server-only
+credentials, a host model allowlist, per-tenant monthly token accounting,
+transactional reservations and idempotency fencing. Ambiguous calls retain
+reservations; no prompt or result is persisted in the budget ledger. Set
+SAPLINGS_CONSOLE_AI_API_KEY, SAPLINGS_CONSOLE_AI_MODELS and
+SAPLINGS_CONSOLE_AI_MONTHLY_TOKENS together. Disabled by default. Actual
+provider usage may exceed the conservative estimate; further calls are
+blocked once budget is exhausted. Real-provider acceptance and operator
+reconciliation of ambiguous reservations remain external requirements.

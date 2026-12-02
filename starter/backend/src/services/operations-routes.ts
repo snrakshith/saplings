@@ -4,6 +4,7 @@ import { quotePlanChange, type ActorContext, type SaplingSDK } from '@saplings/s
 import { body, RequestError, type createServiceAuth } from './auth.js';
 import type { starterScope } from './runtime.js';
 import { setup } from '../config/sapling.js';
+import type { consoleAI } from './console-ai.js';
 import { providerDiagnostics } from './provider-diagnostics.js';
 
 type Scope = Omit<typeof starterScope, 'environment'> & { environment: string };
@@ -67,6 +68,7 @@ export function operationRoutes(
   scope: Scope,
   checks?: Readonly<Record<string, () => Promise<void>>>,
   processMetrics?: () => Record<string, number>,
+  ai?: ReturnType<typeof consoleAI>,
 ): Router {
   const router = Router();
   const prefix = '/api/services/operations';
@@ -132,6 +134,18 @@ export function operationRoutes(
       });
     });
   }
+
+  router.get(prefix + '/ai', async (req, res) => {
+    const ctx = await actor(req, 'console:ai:read');
+    res.json({ environment: scope.environment, configured: Boolean(ai),
+      canGenerate: Boolean(ai) && ctx.permissions?.includes('console:ai:generate') === true,
+      ...(ai && await ai.status(ctx)) });
+  });
+  router.post(prefix + '/ai', async (req, res) => {
+    const ctx = await actor(req, 'console:ai:generate');
+    if (!ai) throw new RequestError('Live AI is not configured.', 503);
+    res.json(await ai.generate(ctx, body(req)));
+  });
 
   router.get(prefix + '/capabilities', async (req, res) => {
     await actor(req, 'console:health:read');

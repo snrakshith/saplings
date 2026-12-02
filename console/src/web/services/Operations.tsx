@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Button } from '@saplings/murphi-ui';
 import { download, message } from '../api.js';
+import { LiveAI } from './LiveAI.js';
 import { BillingQuote } from './BillingQuote.js';
 import { FormError } from '../forms/FormError.js';
 
@@ -23,10 +24,13 @@ type Snapshot = {
   canPreviewRetention?: boolean;
   checkedAt?: string;
   capturedAt?: string;
-  configured?: Record<string, boolean>;
+  configured?: Record<string, boolean> | boolean;
+  models?: string[];
+  canGenerate?: boolean;
 };
 const sections = [
   ['health', 'Service health'],
+  ['ai', 'Live AI generation'],
   ['metrics', 'Process observability'],
   ['providers', 'Provider diagnostics'],
   ['capabilities', 'Runtime capabilities'],
@@ -391,6 +395,7 @@ export function Operations({ request }: { request: Request }) {
               notifications were sent.
             </p>
           )}
+          {section === 'ai' && snapshot.canGenerate && <LiveAI request={request} models={snapshot.models ?? []} />}
           {section === 'plans' && <BillingQuote request={request} />}
           {section === 'billing' && snapshot.canWrite && (
             <form

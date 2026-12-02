@@ -14,6 +14,7 @@ import { startTelemetry, type StarterTelemetry } from './deployment/telemetry.js
 import { openDurableRuntime } from './deployment/runtime.js';
 import { durableSettings, starterProfile } from './deployment/settings.js';
 import { localServices, serviceErrors, serviceRoutes } from './services/routes.js';
+import { configuredConsoleAI } from './services/console-ai.js';
 import { operationRoutes } from './services/operations-routes.js';
 import { starterScope } from './services/runtime.js';
 import { qualityRoutes } from './starter/quality-routes.js';
@@ -82,6 +83,7 @@ async function main(telemetry: StarterTelemetry) {
         { ...starterScope, environment: settings.environment },
         runtime.providers.diagnostics,
         metrics,
+        configuredConsoleAI(runtime.store),
       ),
       jobRoutes(runtime, routes.auth, telemetry),
       providerRoutes(runtime, routes.auth),

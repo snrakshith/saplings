@@ -77,7 +77,7 @@ export function serviceRoutes(targets: ServiceTarget[] = []) {
       const response = await fetch(url, {
         method: req.method,
         redirect: 'error',
-        signal: AbortSignal.timeout(5000),
+        signal: AbortSignal.timeout(route === 'operations/ai' ? 20000 : 5000),
         headers: {
           Authorization: 'Bearer ' + operator,
           'x-saplings-project': projectId,
@@ -118,6 +118,7 @@ export function serviceRoutes(targets: ServiceTarget[] = []) {
   router.post(`${base}/miner`, (req, res) => forward(req, res, 'miner'));
   for (const section of [
     'health',
+    'ai',
     'metrics',
     'providers',
     'capabilities',
@@ -145,6 +146,7 @@ export function serviceRoutes(targets: ServiceTarget[] = []) {
   for (const section of [
     'billing',
     'billing-quote',
+    'ai',
     'governance',
     'inbox',
     'jobs',
