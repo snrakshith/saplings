@@ -12,7 +12,11 @@
     "groups": [
       {
         "group": "Get started",
-        "pages": ["index", "quickstart", "architecture"]
+        "pages": ["index", "quickstart"]
+      },
+      {
+        "group": "Architecture",
+        "pages": ["architecture", "architecture/prd", "architecture/hld", "architecture/lld"]
       },
       {
         "group": "SDK and operations",

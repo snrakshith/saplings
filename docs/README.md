@@ -9,7 +9,9 @@ This is the repository documentation map. The reviewed baseline is [main at 0a43
 | Topic | Canonical source |
 | --- | --- |
 | Onboarding and application creation | [Quickstart](../sites/quickstart.mdx) |
-| Product requirements, HLD and LLD | [Architecture](../sites/architecture.mdx) |
+| Product requirements | [PRD](../sites/architecture/prd.mdx) |
+| System architecture | [HLD](../sites/architecture/hld.mdx) |
+| Implementation contracts | [LLD](../sites/architecture/lld.mdx) |
 | SDK reference and configuration | [SDK package README](../packages/sdk/README.md), [configuration](../sites/sdk/configuration.mdx) |
 | Developer Console | [Capabilities](../sites/console.mdx), [operator setup](../console/README.md) |
 | Provider, security and deployment | [Providers](../sites/sdk/providers.mdx), [security](../sites/sdk/security.mdx), [deployment](../sites/sdk/deployment.mdx) |

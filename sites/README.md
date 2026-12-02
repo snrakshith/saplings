@@ -20,6 +20,7 @@ The CLI prints the preview URL. Run `npx --yes mint@4.3.76 broken-links` in this
 - `packages/*/README.md` is the canonical package reference distributed with npm. `sites/packages/*.mdx` is a generated mirror; never edit it by hand.
 - `starter/README.md` and `console/README.md` own executable integration and local operator setup. The site links to them for detailed commands.
 - `docs/` owns generated inventories, feature specifications, engineering trackers and historical evidence. Legacy guide paths are compatibility links to the site, not a second editable guide.
+- Architecture documentation is split into [PRD](architecture/prd.mdx), [HLD](architecture/hld.mdx) and [LLD](architecture/lld.mdx). Keep product requirements, system design and implementation contracts in their respective pages; the overview is navigation only.
 - Add new general guides to the site's navigation and link to detailed engineering records rather than copying them.
 
 ## Maintain content

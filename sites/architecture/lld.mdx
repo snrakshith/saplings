@@ -1,0 +1,308 @@
+---
+title: 'Low-level design (LLD)'
+description: 'Implementation contracts, storage schemas, state transitions, failure handling and verification.'
+---
+
+## 1. Scope and reading guide
+
+This document describes implementation boundaries in the current source following PR [#39](https://github.com/snrakshith/saplings/pull/39). It complements the [PRD](/architecture/prd) and [HLD](/architecture/hld). Code excerpts are selected contracts or illustrative host integration, not a replacement for public declarations. A source implementation or design test does not establish external production acceptance.
+
+Use the [SDK package reference](/packages/sdk) for exact public APIs and the [feature dossiers](https://github.com/snrakshith/saplings/blob/main/docs/features/README.md) for detailed feature-specific behavior and acceptance. Package versions are independent.
+
+## 2. Source and module decomposition
+
+| Component | Implementation location | Responsibility |
+| --- | --- | --- |
+| SDK composition | [index.ts](https://github.com/snrakshith/saplings/blob/main/packages/sdk/src/index.ts), [config.ts](https://github.com/snrakshith/saplings/blob/main/packages/sdk/src/config.ts) | Config validation, provider selection and service construction |
+| Context and public contracts | [types.ts](https://github.com/snrakshith/saplings/blob/main/packages/sdk/src/types.ts) | Actor, Store, providers, configuration and errors |
+| Capability dispatch | [capabilities](https://github.com/snrakshith/saplings/tree/main/packages/sdk/src/capabilities) | Catalog action binding, authorization, input/output policy |
+| Tenant resources | [tenancy](https://github.com/snrakshith/saplings/tree/main/packages/sdk/src/tenancy) | Resource CRUD, ownership and offboarding |
+| Persistence and reliability | [runtime](https://github.com/snrakshith/saplings/tree/main/packages/sdk/src/runtime), [Drizzle adapter](https://github.com/snrakshith/saplings/blob/main/packages/adapters/src/database/drizzle.ts) | Tenant transactions, paging, receipts, reliability primitives |
+| Business domains | [billing](https://github.com/snrakshith/saplings/tree/main/packages/sdk/src/billing), [payments](https://github.com/snrakshith/saplings/tree/main/packages/sdk/src/payments), [data](https://github.com/snrakshith/saplings/tree/main/packages/sdk/src/data) | Commerce, provider outcomes, governance and tenant data |
+| Async operations | [workflows](https://github.com/snrakshith/saplings/tree/main/packages/sdk/src/workflows) | Durable automation, jobs, outbox and worker orchestration |
+| Identity and gateway | [Kingsman](/packages/kingsman), [Harbor](/packages/harbor) | Native realm and gateway contracts |
+| Console | [server](https://github.com/snrakshith/saplings/tree/main/console/src/server), [contracts.ts](https://github.com/snrakshith/saplings/blob/main/console/src/contracts.ts) | Local persistence, operator authorization and constrained routes |
+| Runtime reference | [Starter backend](https://github.com/snrakshith/saplings/tree/main/starter/backend/src) | Host authentication, HTTP routes, worker and provider wiring |
+| Developer generation | [MCP source](https://github.com/snrakshith/saplings/tree/main/packages/mcp/src), [scaffolds](https://github.com/snrakshith/saplings/tree/main/starter/scaffolds) | Catalog tools, canonical preview and explicit apply |
+
+## 3. SDK construction and request context
+
+The SDK uses `defineSaplingConfig` and `createSapling` to construct its flat services. Native platform inputs are `platforms.kingsman` and `platforms.harbor`; use `services` instead of deprecated `expanded`. Production settings must be validated by the actual configuration resolver, not by a permissive example.
+
+Selected actual public context contract:
+
+```ts
+interface ActorContext {
+  tenantId: string;
+  actorId: string;
+  roles?: string[];
+  permissions?: string[];
+  attributes?: Record<string, string | number | boolean>;
+  correlationId?: string;
+  impersonatorId?: string;
+}
+```
+
+The host derives this from verified credentials and trusted policy. The HTTP middleware context and SDK actor context are not necessarily identical shapes: see [configuration](/sdk/configuration) for mapping. Never accept arbitrary client-supplied roles, permissions, tenant IDs or correlation IDs as authorization.
+
+### Capability dispatch
+
+```mermaid
+flowchart TD
+  Input[Actor context and feature action input] --> Context{Verified nonreserved scope}
+  Context -->|No| Reject[Explicit error]
+  Context -->|Yes| Guard[Tenant lifecycle guard]
+  Guard --> Feature[Feature enabled and action registered]
+  Feature --> Access[Service permission and action policy]
+  Access --> Schema[Configured input validation]
+  Schema --> Adapter[Explicit capability binding]
+  Adapter --> Output[Configured output validation]
+  Output --> Result[Typed or generic result]
+  Feature -->|Denied| Reject
+  Access -->|Denied| Reject
+  Schema -->|Invalid| Reject
+  Output -->|Invalid| Reject
+```
+
+The diagram groups policy checks; consult `CapabilityService.invoke` for exact order: context and lifecycle, feature/action gates, impersonation restriction, capability permission, optional input schema, optional action authorization, adapter execution, optional output schema. The generic result is unknown until validated. Domain methods may have additional authorization and invariants. Availability metadata is not a health or readiness verdict.
+
+| Error from capability dispatch | Meaning |
+| --- | --- |
+| INVALID_CONTEXT | Missing or reserved tenant/actor scope |
+| FEATURE_DISABLED | Disabled feature |
+| UNKNOWN_FEATURE / UNKNOWN_ACTION | Unknown feature or operation |
+| FORBIDDEN | Missing permission, denied policy or restricted support session |
+| INVALID_INPUT / INVALID_OUTPUT | Configured schema rejects request or result |
+| NOT_CONFIGURED | Missing explicit capability adapter |
+
+See [capability implementation](https://github.com/snrakshith/saplings/blob/main/packages/sdk/src/capabilities/capabilities.ts) and [operation manifest](https://github.com/snrakshith/saplings/blob/main/docs/feature-operations.json). Hosts map errors into bounded sanitized responses rather than exposing provider details.
+
+## 4. Persistence contract and data model
+
+The public Store includes required CRUD methods and optional specialized operations. Selected signatures:
+
+```ts
+interface Store {
+  transaction?<T>(
+    tenantId: string,
+    work: (tx: Store) => Promise<T>,
+  ): Promise<T>;
+  page?<T>(
+    tenantId: string,
+    collection: string,
+    limit: number,
+    after?: string,
+  ): Promise<{ items: T[]; next?: string }>;
+  get<T>(tenantId: string, collection: string, id: string): Promise<T | undefined>;
+  put<T extends { id: string }>(
+    tenantId: string, collection: string, record: T,
+  ): Promise<void>;
+  list<T>(tenantId: string, collection: string): Promise<T[]>;
+  delete(tenantId: string, collection: string, id: string): Promise<boolean>;
+}
+```
+
+The complete contract also includes optional resourcePage, search, claimableJobs and health. Transaction support is required by production workflows that depend on atomic mutations. Store implementations must reject cross-tenant transaction access. Keep all cooperating writes on the supplied transaction-scoped store; do not call external services while holding database locks.
+
+### PostgreSQL reference schema
+
+The Drizzle reference uses a generic tenant-scoped record table. This is a simplified representation of the actual SQL migrations, not a replacement migration.
+
+| Column | Type / constraint |
+| --- | --- |
+| tenant_id | TEXT, not null, composite primary key |
+| collection | TEXT, not null, composite primary key |
+| id | TEXT, not null, composite primary key |
+| body | JSONB, not null |
+| updated_at | TIMESTAMPTZ, not null, default now |
+
+The migrations enable and force RLS, compare the row tenant with the transaction-local tenant setting, add audit immutability triggers, and create lookup/job indexes. Later migrations add integrity, search, Miner and resource ordering support. Apply the [complete migration series](https://github.com/snrakshith/saplings/tree/main/packages/adapters/migrations/drizzle), not just the first schema. Use a non-owner, non-BYPASSRLS runtime role and separate controlled migration role.
+
+### Transaction and query behavior
+
+- InMemoryStore stages tenant writes, serializes same-tenant writes and rejects cross-tenant transaction access. It is volatile, not distributed storage.
+- DrizzleStore uses a tenant-scoped database transaction and advisory transaction lock for writes. Scoped reads use tenant context without the write lock. This is a consistency trade-off; measure per-tenant contention.
+- Generic pages use an ordered ID cursor. Resource pages use createdAt and ID as a stable ordering cursor where supported. ResourceService has a fallback for stores without resource paging; measure query bounds and do not infer all lists are database-paginated.
+- Audit records are append-only in the reference store/migrations; that does not make them an independently tamper-evident external ledger.
+- External objects, payment providers and analytics/search backends have separate consistency boundaries.
+
+### Logical record groups
+
+| Group | Example collection or state | Invariant |
+| --- | --- | --- |
+| Tenant resources | organizations, workspaces, projects, memberships | Authorized tenant and parent/resource policy |
+| Durable automation | durable-jobs, outbox | Stable operation identity and current lease |
+| Governance | legal-holds, retention requests | Exact snapshot, policy eligibility and hold fencing |
+| Commerce | subscriptions, invoices, billing-attempts | Minor units, unique attempt identity and provider reconciliation |
+| HTTP effects | transactional-http | Idempotency key and request fingerprint |
+| Audit | audit | Append-only and attributable |
+
+Collection examples are not a general public schema. Use domain APIs and current source to interpret each record.
+
+## 5. Transactional mutations and idempotency
+
+The `transactionalHttpOperation` helper reserves and stores a response with a request fingerprint within the tenant transaction. A matching retry can reuse the recorded result; a changed fingerprint must not repeat the mutation. Response compaction retains key fingerprints and respects legal holds. A compacted response is not permission to repeat the original effect.
+
+```mermaid
+sequenceDiagram
+  participant A as Authorized handler
+  participant T as Tenant transaction
+  participant R as Receipt store
+  A->>T: Operation identity and fingerprint
+  T->>R: Read existing receipt
+  alt New operation
+    T->>T: Execute local mutation
+    T->>R: Save fingerprint and response
+    T-->>A: Commit result
+  else Same fingerprint
+    T-->>A: Existing result or explicit retired response
+  else Different fingerprint
+    T-->>A: Conflict
+  end
+```
+
+This protects cooperating local writes, not arbitrary network effects. For external calls use a provider operation identity, persist intent and reconcile the outcome before retrying. See [transactional processing](https://github.com/snrakshith/saplings/blob/main/packages/sdk/src/runtime/transactional-processing.ts).
+
+## 6. Durable jobs, outbox and notifications
+
+The durable `Automation` path is distinct from the simpler legacy JobService. Use Automation and WorkerRuntime when requiring transactional leasing, retry and outbox relay.
+
+```mermaid
+stateDiagram-v2
+  [*] --> queued
+  queued --> running: Claim due job
+  running --> completed: Successful finish
+  running --> queued: Retry allowed
+  running --> dead: Attempts exhausted
+  running --> running: Expired lease reclaimed
+  dead --> queued: Authorized eligible requeue
+```
+
+The diagram uses conceptual completion labels; consult the source for persisted values and allowed transitions. Claiming increments attempts, assigns a lease ID and expiration; completion must match the active lease. The current automation defaults to a 60-second claim lease, validates lease length from 100 to 300000 milliseconds, and bounds retry delay. Worker deadlines and concurrency depend on configuration. Registered handlers must honor cancellation where possible and remain idempotent.
+
+A domain mutation can use `publishWithState` to persist state and outbox event atomically. WorkerRuntime relays pending events into durable jobs and dispatches registered handlers. External notification/webhook delivery remains at least once. The Console permits retry only for its registered eligible report job; it is not a generic job executor. See [Automation](https://github.com/snrakshith/saplings/blob/main/packages/sdk/src/workflows/automation.ts), [WorkerRuntime](https://github.com/snrakshith/saplings/blob/main/packages/sdk/src/workflows/worker.ts) and [Starter operations routes](https://github.com/snrakshith/saplings/blob/main/starter/backend/src/services/operations-routes.ts).
+
+The host's shared in-app inbox is separate from provider delivery. Scope every read and mark-read to the authenticated recipient and tenant. An accepted provider send does not establish delivery; preserve delivery receipts and test recovery, replay and retention.
+
+## 7. Commerce and provider execution
+
+Recurring billing separates schedule state, invoice issuance and provider charge attempts. A schedule pause is fenced by the expected due time; it prevents future issuance and does not cancel an existing charge or external subscription.
+
+```mermaid
+sequenceDiagram
+  participant W as Billing worker
+  participant S as Tenant store
+  participant P as Configured recurring provider
+  W->>S: Issue due invoice and attempt atomically
+  W->>S: Claim attempt with key and lease
+  S-->>W: Invoice and attempt identity
+  W->>P: Charge or recover using stable identity
+  P-->>W: Verified result or ambiguous state
+  W->>S: Settle only matching active attempt
+  S-->>W: Paid, declined, pending or requires action
+```
+
+Network calls happen outside the store transaction. Matching lease and idempotency key fence settlement. Pending or requires-action results are not successful charges. Reconcile existing provider state rather than initiating another charge after an ambiguous response. Verify webhook signatures over raw body and verify tenant, merchant, order and amount before committing capture. See [recurring billing](https://github.com/snrakshith/saplings/blob/main/packages/sdk/src/billing/recurring.ts), [payments source](https://github.com/snrakshith/saplings/tree/main/packages/sdk/src/payments) and [provider guide](/sdk/providers).
+
+## 8. Governance, retention and export
+
+The governed deletion path uses a tenant transaction and independent review. A request records an exact eligible snapshot with record fingerprints and expiry. The reviewer must differ from the requester. Approval checks current request status, expiry, legal hold, policy and fingerprints before deletion and evidence are committed atomically.
+
+```mermaid
+flowchart TD
+  P[Authorized retention request] --> S[Capture exact eligible snapshot]
+  S --> R[Independent reviewer]
+  R -->|Reject| X[Record rejection]
+  R -->|Approve| V{Current revision policy and records valid}
+  V -->|No| C[Conflict or legal hold]
+  V -->|Yes| T[Atomic deletion and evidence]
+```
+
+Protected collections are excluded from general retention. A legal hold fences governed deletion; external systems need their own fencing. The approved Console path does not imply every direct SDK sweep uses independent review. The Starter report export is a bounded transactional snapshot with explicit field projection, digest and audit; it is not arbitrary domain or PII export. See [GovernanceService](https://github.com/snrakshith/saplings/blob/main/packages/sdk/src/data/governance.ts) and [host operations](https://github.com/snrakshith/saplings/blob/main/starter/backend/src/services/operations-routes.ts).
+
+## 9. Console persistence and request boundaries
+
+The Console stores local configuration and approval metadata in SQLite. Its schema uses foreign keys, revisioned records and append-only request audit triggers.
+
+| Table | Primary key or identity | Purpose |
+| --- | --- | --- |
+| projects | id | Project onboarding identity |
+| tenants | project_id, id | Shared native configuration and revision |
+| tenant_setup | project_id, tenant_id, domain | Shared SDK draft |
+| environment_setup | project_id, tenant_id, environment, domain | Environment-specific SDK draft |
+| environment_platform | project_id, tenant_id, environment | Native realm/gateway configuration and revision |
+| platform_reviews | project_id, tenant_id, environment, digest | Exact revision-bound review |
+| console_audit | id | Attributable request metadata |
+| sample_imports | project_id, tenant_id | Source-managed import revisions |
+
+Supported named environments are development, staging, production and test. Draft save compares the expected revision; stale writes return a conflict. The review digest binds the exact project, tenant, environment, revision and documents. A changed revision invalidates current approval. Export of an approved revision is not deployment authorization outside the local review boundary.
+
+```mermaid
+sequenceDiagram
+  participant O as Console operator
+  participant C as Console API
+  participant D as SQLite
+  participant H as Host application
+  O->>C: Scoped draft or operation request
+  C->>C: Validate operator and environment grant
+  alt Local draft
+    C->>D: Compare revision and save
+    D-->>C: New revision or conflict
+  else Host operation
+    C->>C: Resolve configured target
+    C->>H: Fixed route with application token
+    H->>H: Verify token, scope and permission
+    H-->>C: Bounded projected result
+  end
+  C->>D: Append request audit metadata
+  C-->>O: Result or explicit error
+```
+
+Never forward credentials to an arbitrary URL. The host independently checks project, tenant, environment and the specific operation permission. The Console UI is not an authorization boundary. The default deployment binds to loopback; optional OAuth introspection is not equivalent to browser SSO or production shared hosting. See [schema](https://github.com/snrakshith/saplings/blob/main/console/src/server/schema.ts), [store](https://github.com/snrakshith/saplings/blob/main/console/src/server/store.ts), [Console server](https://github.com/snrakshith/saplings/blob/main/console/src/server/app.ts) and [Console guide](/console).
+
+## 10. AI, plugins and provider diagnostics
+
+Host-owned live AI is opt-in. The Starter uses a model allowlist, server-side credentials and tenant monthly token accounting. Reserve budget transactionally before generation; settle actual usage against the reservation; retain ambiguous reservations. Independent reviewers can conservatively settle eligible aged reservations without refunding unknown usage. Late confirmed higher usage may increase charged tokens. This is not provider invoice reconciliation.
+
+Trusted plugin activation is tenant-specific and revision-fenced. The host may consult `sdk.operations.pluginEnabled` in its authorization callback. Activation metadata does not load untrusted executable code. Search diagnostics return bounded tenant-store status, not evidence of every external search provider. Review [AI implementation](https://github.com/snrakshith/saplings/blob/main/starter/backend/src/services/console-ai.ts), [operations](https://github.com/snrakshith/saplings/blob/main/packages/sdk/src/platform/operations.ts) and [host plugin catalog](https://github.com/snrakshith/saplings/blob/main/starter/backend/src/services/plugin-catalog.ts).
+
+## 11. MCP and application scaffolding
+
+MCP registers validated tools, resources and prompts using build-time metadata. `list_scaffolds` and `create_application` use the canonical scaffold source, with profile-specific package requirements. Preview generation does not execute commands or write files by default. A reviewed plan is explicitly applied using the CLI; the apply path validates relative destinations and writes new files without overwriting existing files. Treat the generated plan as untrusted input and inspect it before execution.
+
+See [MCP package](/packages/mcp), [server registration](https://github.com/snrakshith/saplings/blob/main/packages/mcp/src/server.ts), [apply implementation](https://github.com/snrakshith/saplings/blob/main/packages/mcp/src/apply.ts) and [canonical profiles](https://github.com/snrakshith/saplings/blob/main/starter/scaffolds/README.md). The runnable Starter and its examples are shared integration references, not independent scaffold implementations.
+
+## 12. Frontend and integration boundary
+
+Use the package-specific public types and entry points for [client](/packages/client), [React](/packages/react), [forms](/packages/forms), [state](/packages/state), [UI core](/packages/ui-core), [web components](/packages/murphi-ui) and [native components](/packages/murph-appui). The host controls session transitions, route authorization, cancellation and tenant-specific cache invalidation. Browser-side permission checks only shape UX; server policies remain authoritative.
+
+Use Node-only utils subpaths for GraphQL and image processing; install the appropriate optional peer and validate resource limits and native binaries. The browser-safe utils root does not import either. See [utils](/packages/utils) and [adapter migration](https://github.com/snrakshith/saplings/blob/main/packages/utils/ADAPTER_APP_README.md).
+
+## 13. Failure and recovery contract
+
+| Failure | Expected handling |
+| --- | --- |
+| Missing or invalid identity / tenant scope | Deny before record access or provider side effect |
+| Concurrent stale revision or lease | Explicit conflict; reload or reacquire through authorized flow |
+| Duplicate operation with changed fingerprint | Reject without repeating mutation |
+| Provider timeout or ambiguous result | Retain operation identity; reconcile before retry |
+| Database transaction failure | Roll back cooperating local writes; do not claim external rollback |
+| Exhausted job attempts | Dead state; only authorized, eligible requeue |
+| Legal hold or changed retention snapshot | Reject deletion; obtain new review if applicable |
+| Invalid CI metadata or missing artifact | Preserve unverified/missing status; do not mark accepted |
+| Telemetry unavailable | Surface relevant diagnostics and enforce host-defined failure policy; no sensitive payload leakage |
+
+## 14. Verification matrix and operational handover
+
+| Contract | Required verification |
+| --- | --- |
+| Store and resource paging | Two-tenant RLS, rollback, ordering, cursor progress, concurrent writes, runtime role |
+| Capability dispatch | Disabled feature, invalid input, wrong permission, impersonation, missing adapter and output schema |
+| Jobs and outbox | Crash/reclaim, stale completion, duplicate delivery, deadline and exhausted retries |
+| Billing and payments | Duplicate webhook, wrong merchant/tenant/amount, ambiguous attempt, late result and fenced pause |
+| Governance | Self-review, expired request, changed snapshot, active hold, atomic evidence and bounded export |
+| Console | Browser flow, delegated environment, stale revision, fixed target, token denial and audit |
+| AI and plugins | Budget race, ambiguous settlement, stale activation, restricted host catalog |
+| MCP and UI | Generated profile builds, unsafe paths, no overwrite, accessibility and actual native device evidence |
+
+Run the relevant Vitest, Playwright, integration, load and release checks in [testing](/testing). Use the [Store contract tests](https://github.com/snrakshith/saplings/blob/main/tests/contracts/store-contract.mjs), [integration suites](https://github.com/snrakshith/saplings/tree/main/tests/integration), [Console tests](https://github.com/snrakshith/saplings/tree/main/console/test) and feature-specific acceptance records as starting evidence. Provider credentials, staging acceptance, external security review, recovery and workload SLOs remain deployment-specific. Do not infer that every proposed test is already implemented or passing.
