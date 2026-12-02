@@ -479,3 +479,36 @@ test('renewal pause is revision-fenced, tenant scoped, and never changes existin
   assert.deepEqual(await sdk.recurring.issueDue({ tenantId: tenant, actorId: 'worker' }, id), { status: 'not_due' });
   assert.equal((await sdk.store.list(tenant, 'billing-schedule-history')).filter((row) => row.scheduleId === id).length, 1);
 });
+
+test('retention approval fails closed on changed snapshots and intervening legal holds', async () => {
+  const tenant = starterScope.tenantId;
+  const createdAt = new Date(Date.now() - 3 * 86400000).toISOString();
+  const id = 'retention-snapshot-changed';
+  await sdk.store.put(tenant, 'starter-reports', { id, createdAt, visits: 1 });
+  const pending = await (await throughConsole('retention-requests', author, {
+    action: 'request', collection: 'starter-reports',
+  })).json();
+  await sdk.store.put(tenant, 'starter-reports', { id, createdAt, visits: 2 });
+  assert.equal((await throughConsole('retention-requests', reviewer, { id: pending.id, decision: 'approved' })).status, 409);
+  assert.ok(await sdk.store.get(tenant, 'starter-reports', id));
+  const current = await (await throughConsole('retention-requests', author, {
+    action: 'request', collection: 'starter-reports',
+  })).json();
+  const hold = await (await throughConsole('governance', author, { action: 'hold', reason: 'fixture' })).json();
+  assert.equal((await throughConsole('retention-requests', reviewer, { id: current.id, decision: 'approved' })).status, 409);
+  assert.ok(await sdk.store.get(tenant, 'starter-reports', id));
+  assert.equal((await throughConsole('governance', reviewer, { action: 'release', revision: hold.revision })).status, 200);
+  assert.equal((await throughConsole('retention-requests', reviewer, { id: current.id, decision: 'rejected' })).status, 200);
+  assert.ok(await sdk.store.get(tenant, 'starter-reports', id));
+});
+test('live AI is disabled by default and realtime status does not expose channels', async () => {
+  assert.equal((await throughConsole('ai', member)).status, 403);
+  const status = await (await throughConsole('ai', reviewer)).json();
+  assert.equal(status.configured, false);
+  assert.equal(status.canGenerate, false);
+  assert.equal((await throughConsole('ai', author, {})).status, 503);
+  assert.equal((await throughConsole('realtime', member)).status, 403);
+  const realtime = await (await throughConsole('realtime', reviewer)).json();
+  assert.equal(realtime.configured, false);
+  assert.equal(realtime.diagnostics, null);
+});

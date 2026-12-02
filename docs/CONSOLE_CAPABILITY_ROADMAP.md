@@ -124,23 +124,23 @@ All rows require CI acceptance on the latest head.
 | --- | --- | --- | --- |
 | P0 | Capability discovery | Implemented catalog and live availability | Current release evidence |
 | P0 | Readiness discovery | Implemented historical register viewer | Signed current evidence |
-| P0 | Environment configuration | SDK drafts and target selection | Native realm/gateway environment revisions and apply |
-| P0 | Operator authorization | Local project-scoped roles | Shared SSO, environment grants and deployment controls |
-| P0 | Adapter configuration | Reference plans and S3/SMTP diagnostics | Remaining provider-specific live checks |
+| P0 | Environment configuration | SDK and native drafts, target selection, revision review | Pipeline-enforced apply |
+| P0 | Operator authorization | Local roles, environment grants, optional enterprise access-token introspection | Browser SSO, shared hosting, IdP acceptance |
+| P0 | Adapter configuration | Reference plans and S3/SMTP/SES/SNS/database/Valkey diagnostics | Live credentials and provider delivery/payment acceptance |
 | P0 | Typed operations | Fixed routes and actor grants | Additional domain-specific contracts |
 | P0 | Audit and approvals | Local request ledger and assigned approval decisions | External audit sink and richer approval detail |
 | P1 | MCP generation | Canonical scaffold and infrastructure previews | Reviewed filesystem apply and test evidence |
-| P1 | AI | Capability discovery only | Host-owned model allowlist, budget and execution |
-| P1 | Billing | Quotas, plans, subscriptions and payment metadata | Authorized lifecycle mutations and reconciliation |
+| P1 | AI | Opt-in live generation and transactional tenant budgets | Real provider acceptance, ambiguous reservation reconciliation |
+| P1 | Billing | Quotas, plans, invoices, subscriptions, renewal pause and attempts | External subscription lifecycle and payment reconciliation |
 | P1 | Notifications and workflows | Self-inbox, receipts, report submission/retry, outbox | External channel verification and additional workflow definitions |
-| P1 | Quality | Local coverage, SARIF and preflight viewer | Provenance and automatic history |
-| P1 | Observability | Health, readiness and telemetry stack previews | Live metrics and traces |
-| P1 | Search and realtime | Catalog discovery only | Scoped diagnostic operations |
-| P1 | Governance | Legal holds, retention preview and evidence | Approved deletion and domain-specific export |
-| P2 | Frontend SDK and components | Package/export discovery | Interactive examples |
+| P1 | Quality | Artifact viewer, comparison and CI evidence manifest | Authenticated ingestion and signed provenance |
+| P1 | Observability | Health, process metrics, telemetry stack previews | Remote trace queries |
+| P1 | Search and realtime | Search fixture, configured realtime hub metrics, collaboration fixture | Live search/collaboration provider diagnostics |
+| P1 | Governance | Legal holds, exact snapshot approval/deletion, evidence and projected exports | Full domain-specific data export |
+| P2 | Frontend SDK and components | Package docs and interactive component fixtures | Broader component coverage |
 | P2 | Validation | Fixed schema playground | Expanded schema examples |
 | P2 | Infrastructure | Canonical AWS, Helm, Kubernetes and CI previews | Deployment evidence and approved pipeline |
-| P2 | Plugins | Package discovery | Host configuration and lifecycle |
+| P2 | Plugins | Trusted registry lifecycle and browser-local example | Persistent host plugin control plane |
 | P2 | Integration docs | Setup examples and catalog metadata | Broader API/reference documentation |
 
 Runtime operations now advertise actor-specific mutation eligibility so the UI
