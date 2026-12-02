@@ -12,11 +12,21 @@
     "groups": [
       {
         "group": "Get started",
-        "pages": ["index", "quickstart"]
+        "pages": ["index", "quickstart", "architecture"]
       },
       {
         "group": "SDK and operations",
-        "pages": ["packages/sdk", "sdk/configuration", "sdk/deployment", "quality", "repository"]
+        "pages": [
+          "packages/sdk",
+          "sdk/configuration",
+          "sdk/providers",
+          "sdk/security",
+          "sdk/deployment",
+          "console",
+          "quality",
+          "testing",
+          "repository"
+        ]
       },
       {
         "group": "CLI and catalog",

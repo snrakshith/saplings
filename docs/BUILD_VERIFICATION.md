@@ -1,26 +1,12 @@
-# Build and documentation verification
+# Build verification record — 2 December 2026
+
+For maintained commands and acceptance criteria, see [Testing and release acceptance](../sites/testing.mdx) ([published guide](https://snrakshith.github.io/saplings/testing/)). This file retains the historical reconciliation evidence and is not a parallel build guide.
 
 ## Baseline
 
 The documentation reconciliation uses [main at 0a438a8](https://github.com/snrakshith/saplings/commit/0a438a80752c1805e3ee682a0d920cb8ce9cf1cd), merged 2 December 2026. It contains 42 package manifests, 182 original SaaS IDs and 41 scanner categories. The root version (0.17.0) is not the independently versioned package inventory.
 
 At review, the baseline [CI run](https://github.com/snrakshith/saplings/actions/runs/46806017132) was in progress; [Documentation Pages](https://github.com/snrakshith/saplings/actions/runs/46806017155) and [npm Release](https://github.com/snrakshith/saplings/actions/runs/46806017176) had reported success. These are workflow statuses, not a production certification. Check the actual checkout and workflow logs before relying on any result.
-
-## Reproduce
-
-```bash
-pnpm install --frozen-lockfile
-pnpm run build:all
-pnpm run format:check
-pnpm run lint
-pnpm test
-pnpm run test:types
-pnpm run test:coverage
-pnpm run docs:verify
-pnpm run docs:site:check
-```
-
-For application and platform acceptance see [test plan](TEST_PLAN.md), [Starter](../starter/README.md) and [release validation](RELEASE_VALIDATION.md). Run live integration only against authorized disposable or staging resources. Do not use a local or mocked pass to mark an external gate accepted.
 
 ## Evidence
 

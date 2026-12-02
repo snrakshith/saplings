@@ -1,0 +1,49 @@
+---
+title: "Testing and release acceptance"
+description: "Run reproducible checks and distinguish engineering evidence from production acceptance."
+---
+
+## Validate a checkout
+
+Use the repository's pinned Node version and pnpm lockfile. Run from the repository root.
+
+```bash
+pnpm install --frozen-lockfile
+pnpm run build:all
+pnpm run format:check
+pnpm run lint
+pnpm test
+pnpm run test:types
+pnpm run test:coverage
+pnpm run test:mcp
+pnpm run docs:verify
+pnpm run docs:site:check
+```
+
+Vitest executes the core tests. Coverage must come from real instrumentation; do not reuse historical counts. Use `pnpm run verify:starter` for the integrated Starter checks and the [quality profile](/quality) for application quality suites. The [repository guide](/repository) covers packaging and release commands.
+
+## Disposable integration testing
+
+Use `pnpm run build:adapters` and the [test PostgreSQL setup script](https://github.com/snrakshith/saplings/blob/main/scripts/setup-test-postgres.mjs) with a dedicated disposable database. Supply test-only `TEST_ADMIN_DATABASE_URL` for setup and `TEST_DATABASE_URL` plus `TEST_VALKEY_URL` for `pnpm run test:integration`. Never point the setup script at production. Verify row-level security, cross-tenant denial, transaction behavior and concurrent quotas. Follow the [integration tests](https://github.com/snrakshith/saplings/tree/main/tests/integration) for actual fixtures and required services.
+
+## Mandatory pre-production acceptance
+
+| Gate | Acceptance evidence |
+|---|---|
+| Per-operation coverage | Positive, malformed input, unauthorized, cross-tenant, concurrency, disabled feature and failure cases for each enabled operation |
+| External providers | Real sandbox OIDC/SAML/social, S3/SES/SNS, Razorpay/Stripe, Valkey, Kubernetes, GitHub, CDN, OTLP, Sharp/GraphQL |
+| Security | Independent review, safe authorized DAST, SCA and SAST, CSRF/session/tenant/SSRF abuse tests, scanner quality and traffic false-positive evaluation |
+| Reliability | Load, stress, spike, soak, DB contention, memory growth, provider outages, lease crash/replay, circuit recovery, graceful shutdown |
+| Recovery | Physical DB and object recovery from separate failure domain, RPO/RTO measurements and key recovery drill |
+| Deployment | Reproducible locked dependency build, container scan/SBOM, Kubernetes readiness and rollback, alert routing and SLOs |
+
+The [release validation runbook](https://github.com/snrakshith/saplings/blob/main/docs/RELEASE_VALIDATION.md) retains detailed provider, load, recovery and release-gate procedures. Run `pnpm run release:preflight` to inspect the local release check plan and review the exact source-bound evidence required by the gate. See [release blockers](https://github.com/snrakshith/saplings/blob/main/docs/technical-specifications/RELEASE_BLOCKERS.md) and [independent audit brief](https://github.com/snrakshith/saplings/blob/main/docs/INDEPENDENT_SECURITY_AUDIT.md).
+
+## Evidence policy
+
+- Record the exact checkout, package version, environment, tool, result and limitations.
+- Distinguish static checks, unit tests, integration tests, mocked transports, live providers and independent acceptance.
+- Use [GitHub Actions](https://github.com/snrakshith/saplings/actions) for current workflow results. The checked-in [evidence folder](https://github.com/snrakshith/saplings/tree/main/docs/evidence) and [readiness register](https://github.com/snrakshith/saplings/blob/main/docs/readiness/core-register.json) contain historical snapshots, not current acceptance of every package.
+- A passing build, catalog entry, documented API, local approval or mock test is not production certification. Do not promote without applicable live and independent verification.
+
+See [deployment](/sdk/deployment) and [security](/sdk/security).

@@ -15,4 +15,10 @@ Register handlers with `sdk.automation.register` and start the worker with `sdk.
 
 ## Verify readiness
 
-Call `sdk.readiness()` from your readiness endpoint and interpret its status and failed checks in the deployment. Verify recovery, shutdown, tenant isolation, and provider credentials in staging. Run the project's [release validation steps](https://github.com/snrakshith/saplings/blob/main/docs/RELEASE_VALIDATION.md) for the release you deploy.
+Call `sdk.readiness()` from your readiness endpoint and interpret its status and failed checks in the deployment. Verify recovery, shutdown, tenant isolation, and provider credentials in staging. Run the [testing and release acceptance](/testing) checks for the release you deploy.
+
+## Reference deployment and operations
+
+Use the [Starter deployment guide](https://github.com/snrakshith/saplings/blob/main/starter/README.md), [OpenTofu](https://github.com/snrakshith/saplings/tree/main/infra/opentofu) and [Helm](https://github.com/snrakshith/saplings/tree/main/infra/helm) infrastructure references. Review actual plans, ingress trust, runtime permissions, secret delivery and rollback in your target environment. The Console's approved configuration export and infrastructure plan preview do not execute deployments.
+
+Verify actual backup restoration, worker recovery, external providers, alert delivery and tenant isolation; use the [provider guide](/sdk/providers) for integration boundaries.

@@ -2,18 +2,18 @@
 
 This is the repository documentation map. The reviewed baseline is [main at 0a438a8](https://github.com/snrakshith/saplings/commit/0a438a80752c1805e3ee682a0d920cb8ce9cf1cd), merged 2 December 2026. The root workspace version is 0.17.0, with 42 independently versioned package manifests. These facts are a source inventory, not a production readiness score.
 
-## Start here
+## Maintained documentation
 
-| Audience | Canonical guide |
+[Published Saplings documentation](https://snrakshith.github.io/saplings/) is the primary entry point. Edit general developer guides in [sites/](../sites/README.md), not here. The old root guide paths remain as compatibility links.
+
+| Topic | Canonical source |
 | --- | --- |
-| Application developer | [Getting started](GETTING_STARTED.md), [SDK quickstart](../sites/quickstart.mdx), [SDK API](../packages/sdk/README.md) |
-| AI-assisted app development | [MCP](../packages/mcp/README.md), [CLI](../packages/cli/README.md), [scaffold profiles](../starter/scaffolds/README.md) |
-| Full-stack integration | [Starter](../starter/README.md), [reference examples](../starter/examples) |
-| Platform operator | [Developer Console](../console/README.md), [current implementation and limits](CONSOLE_CAPABILITY_ROADMAP.md) |
-| Architect | [PRD](PRD.md), [HLD](HLD.md), [LLD](LLD.md), [technical specifications](technical-specifications/README.md) |
-| Security and infrastructure | [Security design](SECURITY_DESIGN.md), [Harbor/Kingsman migration](architecture/HARBOR_KINGSMAN_MIGRATION.md), [provider matrix](PROVIDER_MATRIX.md), [release validation](RELEASE_VALIDATION.md) |
-| Quality and release reviewer | [Test plan](TEST_PLAN.md), [build verification](BUILD_VERIFICATION.md), [readiness assessment](GAPS_AND_IMPROVEMENTS.md), [release blockers](technical-specifications/RELEASE_BLOCKERS.md) |
-| Public documentation | [Mintlify site](../sites/README.md) and synchronized package guides |
+| Onboarding and application creation | [Quickstart](../sites/quickstart.mdx) |
+| Product requirements, HLD and LLD | [Architecture](../sites/architecture.mdx) |
+| SDK reference and configuration | [SDK package README](../packages/sdk/README.md), [configuration](../sites/sdk/configuration.mdx) |
+| Developer Console | [Capabilities](../sites/console.mdx), [operator setup](../console/README.md) |
+| Provider, security and deployment | [Providers](../sites/sdk/providers.mdx), [security](../sites/sdk/security.mdx), [deployment](../sites/sdk/deployment.mdx) |
+| Build, test and release acceptance | [Repository](../sites/repository.mdx), [testing](../sites/testing.mdx) |
 
 ## Sources of truth
 
@@ -36,11 +36,11 @@ This is the repository documentation map. The reviewed baseline is [main at 0a43
 - `platforms/`: native Harbor and Kingsman product, technical and gap specifications; prefer current package source for exact signatures.
 - `quality/` and `ui-platforms/`: historical baselines and specialized reference guides, complemented by the current package READMEs.
 - `evidence/`, `readiness/` and `legacy-v01/`: retained historical evidence and design snapshots. Do not rewrite prior test outcomes, source hashes or readiness verdicts as if they were current.
-- Root roadmaps: [toolkit roadmap](SAAS_TOOLKIT_ROADMAP.md) and [ADK plan](ADK_DELIVERY_PLAN.md) preserve earlier planning and acceptance criteria; use the readiness assessment and Console tracker for current implementation status.
+- Root roadmaps: [toolkit roadmap](SAAS_TOOLKIT_ROADMAP.md) and [ADK plan](ADK_DELIVERY_PLAN.md) preserve earlier planning and acceptance criteria; use the readiness assessment and [Console capability guide](../sites/console.mdx) for current implementation status.
 
 ## Maintenance and review checklist
 
-When a package, API, scaffold or provider changes, update the owning package README, its public documentation and affected current guides in the same PR. Refresh derived inventories using the existing scripts and inspect the diff for stale paths and obsolete dossiers. Do not create parallel copies of canonical templates or API guides. Remove duplicate unindexed generated records only after checking active references; keep genuine historical records in Git history or their evidence directory.
+When a package, API, scaffold or provider changes, update the owning package README, regenerate its site mirror and update affected canonical site guides in the same PR. Refresh derived inventories using the existing scripts and inspect the diff for stale paths and obsolete dossiers. Do not create parallel copies of canonical templates or API guides. Remove duplicate unindexed generated records only after checking active references; keep genuine historical records in Git history or their evidence directory.
 
 ```bash
 pnpm install --frozen-lockfile

@@ -14,6 +14,14 @@ npx --yes mint@4.3.76 dev
 
 The CLI prints the preview URL. Run `npx --yes mint@4.3.76 broken-links` in this directory to check links using Mintlify.
 
+## Documentation ownership
+
+- `sites/` is the canonical home of maintained cross-package developer, architecture, onboarding, deployment, security and testing guides.
+- `packages/*/README.md` is the canonical package reference distributed with npm. `sites/packages/*.mdx` is a generated mirror; never edit it by hand.
+- `starter/README.md` and `console/README.md` own executable integration and local operator setup. The site links to them for detailed commands.
+- `docs/` owns generated inventories, feature specifications, engineering trackers and historical evidence. Legacy guide paths are compatibility links to the site, not a second editable guide.
+- Add new general guides to the site's navigation and link to detailed engineering records rather than copying them.
+
 ## Maintain content
 
 - Edit the npm README in `packages/<name>/README.md` for a package reference, then run `pnpm run docs:site:sync` from the repository root. Commit both files.

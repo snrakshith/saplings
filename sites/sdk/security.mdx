@@ -1,0 +1,37 @@
+---
+title: "Security and tenant boundaries"
+description: "Understand runtime defense, identity, authorization, and scanner evidence."
+---
+
+## Identity and ingress
+
+Use [Kingsman](/packages/kingsman) for identity and [Harbor](/packages/harbor) for ingress policies. Verify issuer, audience, expiration, trusted proxy configuration and application-specific resource authorization. A verified identity is not a grant to every tenant resource. Never derive trusted actor or tenant context from an unverified request header.
+
+Configure least-privilege runtime roles, persistent tenant state and scoped provider credentials. Test the actual ingress and identity provider in a representative environment. The [migration and ownership notes](https://github.com/snrakshith/saplings/blob/main/docs/architecture/HARBOR_KINGSMAN_MIGRATION.md) describe the native platform transition.
+
+## Runtime Defender
+
+```mermaid
+flowchart LR
+  A[HTTP request] --> B[Preflight and bounded parsing]
+  B --> C[Verified actor context]
+  C --> D[Runtime policy and shared rate state]
+  D --> E{Policy permits?}
+  E -->|No| F[Reject request]
+  E -->|Yes| G[Application resource authorization]
+  G --> H[Explicit domain operation]
+  D --> I[Redacted security events]
+```
+
+- Configure trusted TLS and client IP resolution, explicit origins, session-bound CSRF when using cookies, framing/content limits, and shared rate limits.
+- Keep policy enforcement separate from heuristic monitoring. Do not use injection pattern matching in place of schema validation, parameterized queries and resource authorization.
+- Use bounded parsing and fail closed for unavailable security-critical dependencies. Redact sensitive fields and review retention, alert routing and failure behavior.
+- Verify worker and provider mutations independently, including tenant scope, permission, idempotency and ambiguous external outcomes.
+
+## Scanner and quality evidence
+
+The [security package](/packages/security) preserves the original 41 scanner categories. Static and passive observations are review signals, not proof of exploitability or absence of risk. Configured and imported reports must preserve executed, skipped and failed categories. Use only approved source roots and hosts, bounded requests and least-privilege CI workers. Treat imported SARIF and metadata as evidence inputs, not an independent security audit.
+
+Review actual deployed trust boundaries, SAST/SCA, authorized DAST, dependency and container risks, and tenant isolation. See [independent audit brief](https://github.com/snrakshith/saplings/blob/main/docs/INDEPENDENT_SECURITY_AUDIT.md) and [runtime security specification](https://github.com/snrakshith/saplings/blob/main/docs/technical-specifications/RUNTIME_SECURITY.md).
+
+The [Console](/console) uses scoped access, fixed application routes and independent review for selected actions. The host must still enforce application authorization and deployment controls. See [configuration](/sdk/configuration) and [testing](/testing).

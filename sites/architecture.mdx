@@ -1,0 +1,63 @@
+---
+title: "Architecture and product scope"
+description: "Understand the Saplings toolkit, component boundaries, and product acceptance requirements."
+---
+
+Saplings is a reusable TypeScript application-development toolkit: SDK domain capabilities, provider adapters, application and UI packages, quality/security tools, MCP/CLI scaffolding, a runnable Starter, and a developer console. The SDK is an in-process, tenant-aware library, not a hosted SaaS control plane.
+
+## Product goals
+
+- Help teams create applications from canonical scaffolds and integrate public package APIs without duplicating infrastructure or business logic.
+- Keep tenant isolation, authorization, configuration, provider choice, reliability and observability explicit.
+- Provide discoverable, scoped configuration and operational workflows through the Console while leaving runtime ownership and deployment with the host.
+- Support independent package consumption and versioning; maintain migration guides, typed contracts and evidence-based release criteria.
+
+## Scope and acceptance
+
+Application-specific business rules, external credentials, production deployment approval and provider conformance remain the host's responsibility. A feature is not production accepted until relevant security, functional, integration, recovery, operational and source-bound release evidence exists.
+
+## High-level architecture
+
+```mermaid
+flowchart TD
+  Dev[Developer or AI agent] --> MCP[MCP and CLI]
+  MCP --> Scaffold[Canonical starter scaffolds]
+  Dev --> Console[Developer Console]
+  Console --> Draft[Local revisioned drafts and reviews]
+  Console --> API[Allowlisted application API]
+  Scaffold --> App[Host application]
+  API --> App
+  App --> SDK[Saplings SDK]
+  SDK --> Identity[Kingsman]
+  SDK --> Gateway[Harbor]
+  SDK --> Domain[Domain services and capability registry]
+  Domain --> Store[Host-owned transactional store]
+  Domain --> Workers[Jobs and outbox workers]
+  Domain --> Adapters[Provider adapters]
+  App --> Telemetry[Observability]
+  CI[CI and release checks] --> Evidence[Source-bound evidence]
+  Evidence --> Console
+```
+
+## Component contracts
+
+| Component | Runtime contract |
+| --- | --- |
+| SDK | Flat domain APIs and explicit capability bindings; tenant context and resource authorization are required. |
+| Kingsman / Harbor | Native platform configuration, identity and ingress boundaries; deprecated aliases exist for migration only. |
+| Durable runtime | Transaction-scoped store, bounded queries, outbox and leased jobs; reconcile ambiguous external effects. |
+| Notifications | Shared application inbox and delivery contracts; distinguish local inbox persistence from provider delivery. |
+| Developer Console | Local revisioned drafts, exact environment/tenant scope, independent reviews and fixed application-owned routes; no generic forwarding or deployment apply. |
+| MCP / CLI | Canonical scaffold previews and generation, explicit host execution and validation; no independent duplicate template tree. |
+| Utils / adapters | Optional provider dependencies behind public exports; GraphQL and image processing are Node-only utils subpaths. |
+| Quality / observability | Collect bounded reports, metrics and source-linked evidence; imported metadata is not signed acceptance. |
+
+## Ownership and deployment boundaries
+
+- The host owns application authentication, resource authorization, runtime state, credentials and deployment. [Kingsman](/packages/kingsman) and [Harbor](/packages/harbor) are reusable packages.
+- PostgreSQL and Valkey are durable deployment dependencies when selected; external side effects require idempotency and reconciliation.
+- [MCP](/packages/mcp) and [CLI](/packages/cli) share the canonical [scaffold profiles](https://github.com/snrakshith/saplings/blob/main/starter/scaffolds/README.md); the [Starter](https://github.com/snrakshith/saplings/blob/main/starter/README.md) is the runnable integration reference.
+- The [Developer Console](/console) supports discovery, drafts, local reviews and bounded application operations. It is not an approved deployment pipeline or the owner of production data.
+- The original 182 SaaS and 41 scanner IDs are compatibility catalogs, not a measure of total toolkit maturity. The [feature ownership map](https://github.com/snrakshith/saplings/blob/main/docs/architecture/FEATURE_OWNERSHIP_V017.md), [native platform specifications](https://github.com/snrakshith/saplings/tree/main/docs/platforms), and [package inventory](https://github.com/snrakshith/saplings/blob/main/docs/technical-specifications/package-inventory.json) hold detailed engineering records.
+
+See [SDK configuration](/sdk/configuration), [security boundaries](/sdk/security), [deployment](/sdk/deployment), and [testing and release acceptance](/testing).

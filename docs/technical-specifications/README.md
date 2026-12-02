@@ -6,12 +6,12 @@ Use the [documentation guide](../README.md) as the current entry point. The root
 
 | Topic | Reference |
 | --- | --- |
-| SDK / platform architecture | [HLD](../HLD.md), [LLD](../LLD.md), [SDK APIs](../../packages/sdk/README.md) |
+| SDK / platform architecture | [Architecture and component contracts](../../sites/architecture.mdx), [SDK APIs](../../packages/sdk/README.md) |
 | Identity and ingress | [Kingsman](../platforms/kingsman/TECHNICAL_SPECIFICATION.md), [Harbor](../platforms/harbor/TECHNICAL_SPECIFICATION.md), [ownership](../architecture/FEATURE_OWNERSHIP_V017.md), [migration](../architecture/HARBOR_KINGSMAN_MIGRATION.md) |
-| Configuration | [Platform configuration coverage](../platforms/CONFIG_COVERAGE.md), [SDK configuration](../CONFIGURATION_REFERENCE.md) |
-| Application development | [MCP](../../packages/mcp/README.md), [scaffolds](../../starter/scaffolds/README.md), [Starter](../../starter/README.md), [Console tracker](../CONSOLE_CAPABILITY_ROADMAP.md) |
+| Configuration | [Platform configuration coverage](../platforms/CONFIG_COVERAGE.md), [SDK configuration](../../sites/sdk/configuration.mdx) |
+| Application development | [MCP](../../packages/mcp/README.md), [scaffolds](../../starter/scaffolds/README.md), [Starter](../../starter/README.md), [Console capabilities](../../sites/console.mdx), [engineering history](../CONSOLE_CAPABILITY_ROADMAP.md) |
 | Package and feature contracts | [Inventory](package-inventory.json), [dossiers](../features/README.md), [utilities migration](../../packages/utils/ADAPTER_APP_README.md) |
-| Quality and release acceptance | [Build verification](../BUILD_VERIFICATION.md), [release validation](../RELEASE_VALIDATION.md), [release blockers](RELEASE_BLOCKERS.md) |
+| Quality and release acceptance | [Testing and release acceptance](../../sites/testing.mdx), [release validation](../RELEASE_VALIDATION.md), [release blockers](RELEASE_BLOCKERS.md) |
 
 ## Detailed design and historical engineering records
 

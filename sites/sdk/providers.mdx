@@ -1,0 +1,40 @@
+---
+title: "Provider integrations"
+description: "Select provider adapters and verify deployment prerequisites and operational boundaries."
+---
+
+The [adapters package](/packages/adapters) owns the current provider integration reference, exports and installation examples. The [expansion catalog](https://github.com/snrakshith/saplings/blob/main/packages/adapters/expansion-catalog.json) records 25 additional adapter integrations; implementation is not live-provider acceptance.
+
+Configure instances under the typed SDK provider and service settings. All targets, credentials and service identities must be supplied through trusted deployment configuration, never arbitrary browser or customer input.
+
+## Original SaaS capability integration map
+
+The following maps the original operation families to integration dependencies. It is not an exhaustive adapter inventory; use the package's actual exports and typed configuration for implementation.
+
+| Feature / service | Concrete code path | Deployment dependency |
+|---|---|---|
+| SAAS-010/011/012 | `OidcFederationAdapter` + pinned access and ID `JwksAuthenticationAdapter` instances | OIDC issuer, client, callback, broker connections for SAML and social |
+| SAAS-043 | `StripePaymentMethodsAdapter` | Stripe test/live account, verified tenant/customer mapping, hosted card collection |
+| SAAS-050 | `RazorpayWebhookAdapter` | Raw request body and tenant routing from trusted merchant/order mapping |
+| SAAS-085 | `S3PresignAdapter` in `@saplings/adapters/aws` | S3 bucket, scoped IAM, object ownership |
+| SAAS-092/165/166/168 | `GitHubWorkflowAdapter` | Reviewed workflows for migration, deployment/rollback, OpenTofu/provisioning, physical backup/restore/drill; fixed refs and permitted tenants |
+| SAAS-094 | `CloudflareCacheAdapter` purge; GitHub workflow for configure | Cloudflare zone/credentials; action routing to reviewed configuration workflow |
+| SAAS-095 | `MediaCapabilityAdapter` + `SharpTransformer` from `@saplings/utils/image` | S3/compatible storage; installed Sharp native dependency; worker isolation |
+| SAAS-155 | `OtlpTraceAdapter` | OTLP HTTP collector; actual instrumentation in application |
+| SAAS-167 | `KubernetesScaleAdapter` | Kubernetes API; scoped RBAC; fixed namespace/deployment and replica bounds |
+| SAAS-055/148 (hybrid) | Local HTTPS check and DNS challenge | Certificate/routing workflow; require verified ownership before activation |
+| Database | `DrizzleStore` and current SQL migrations | PostgreSQL non-owner runtime role, backups, connection pooling |
+| Notifications and storage | `AwsNotificationsAdapter`, `S3StorageAdapter` | AWS SES/SNS/S3, channel credentials and consent rules |
+| Rate limiter | `ValkeyRateState` | Valkey/Redis-compatible client, authenticated TLS and expiry |
+| GraphQL | `graphqlExecutor` in `@saplings/utils/graphql` | Application GraphQLSchema and per-resolver authorization |
+| Scanner evidence | `EvidenceReportAdapter`, `SarifReportAdapter` | Actual CI tools or trusted manual assessment; fresh reports |
+
+## Application adapters
+
+The former standalone adapter-app package is retired. For Node.js applications, use the `@saplings/utils/graphql`, `@saplings/utils/image` or `@saplings/utils/adapter-app` subpaths, with the corresponding optional peer dependencies. The browser-safe utils root does not load GraphQL or Sharp. See the [migration and integration examples](https://github.com/snrakshith/saplings/blob/main/packages/utils/ADAPTER_APP_README.md).
+
+## Payment and provider acceptance
+
+See the [Cashfree implementation specification](https://github.com/snrakshith/saplings/blob/main/docs/technical-specifications/CASHFREE_PAYMENTS.md) and [billing lifecycle design](https://github.com/snrakshith/saplings/blob/main/docs/technical-specifications/LIFECYCLE_AND_BILLING.md) for detailed contracts. A successful adapter dispatch does not prove that provisioning, certificate issue, payment capture, delivery or recovery succeeded. Application workflows must enforce target safety, approval, audit, idempotency and completion status. Test actual provider credentials, scoped access, failure and recovery behavior in an authorized sandbox.
+
+See [configuration](/sdk/configuration), [deployment](/sdk/deployment), and [testing](/testing).

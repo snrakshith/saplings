@@ -1,23 +1,6 @@
 # Developer Console capability alignment
 
-## Current merged implementation — 2 December 2026
-
-PR [#39](https://github.com/snrakshith/saplings/pull/39) is merged into the baseline [0a438a8](https://github.com/snrakshith/saplings/commit/0a438a80752c1805e3ee682a0d920cb8ce9cf1cd). The following is the consolidated implementation status. Earlier increments below record delivery history; statements of work remaining in an earlier increment are not the latest status.
-
-| Area | Implemented path | Remaining acceptance / boundary |
-| --- | --- | --- |
-| Discovery | Current manifests, feature/scanner catalog, adapter metadata, historical readiness and documentation | Source-bound readiness evidence for the current 42 packages |
-| Operator and environment | Loopback access, scoped local roles, optional OAuth token introspection, delegated environment grants, audit | Shared browser SSO, deployed identity-provider conformance and independent audit sink |
-| Platform drafts and deployment | Native environment revisions, independent approval and approved export, infrastructure plans | Pipeline-enforced approval, real AWS staging and deployment evidence |
-| Adapter Hub | 25 expansion adapters, host wiring plans, selected bounded diagnostics; GraphQL/image moved to utils | Live provider acceptance, credential rotation and failure/recovery evidence |
-| SDK operations | Billing views and quote, fenced renewal pause, recipient inbox, bounded job/outbox recovery, audit | Provider-billing reconciliation, external notification acceptance and broader workflow coverage |
-| Governance | Legal holds, independent exact-snapshot retention approval, bounded projected tenant report export and audit | Domain-specific exports and deletion policy, operational compliance review |
-| AI and search | Opt-in host AI, token reservations and independent conservative settlement; bounded tenant-store diagnostics | Actual provider acceptance and billing reconciliation; external search provider coverage |
-| Observability and quality | Process metrics, CI evidence manifests, authenticated GitHub metadata, browser digest comparison | Signed provenance, automated evidence extraction, remote trace queries and staging SLO proof |
-| MCP and developer tools | Canonical scaffold preview, package examples, validation and UI fixtures | Generated-app acceptance across supported profiles and expanded developer examples |
-| Plugins and collaboration | Trusted registry controls, revision-fenced tenant activation metadata, collaboration fixtures | Host-enforced plugin activation and live collaboration acceptance |
-
-The Console is not a production control plane. Neither local approval, an authenticated artifact metadata response, a fixture, nor a registered provider proves an external side effect succeeded. See [Console usage](../console/README.md), [current package inventory](technical-specifications/package-inventory.json), and [release validation](RELEASE_VALIDATION.md).
+The maintained [Console capability guide](../sites/console.mdx) ([published page](https://snrakshith.github.io/saplings/console/)) contains the consolidated current implementation and acceptance boundaries. Update that guide for user-facing capability changes. The delivery record below is historical engineering context, not a current gap list.
 
 ## Historical delivery log — PR #39
 
