@@ -44,8 +44,12 @@ const enterprise = process.env.SAPLINGS_CONSOLE_ENTERPRISE
   : undefined;
 const evidenceRepository = process.env.SAPLINGS_CONSOLE_GITHUB_REPOSITORY;
 const evidenceToken = process.env.SAPLINGS_CONSOLE_GITHUB_TOKEN;
-if (Boolean(evidenceRepository) !== Boolean(evidenceToken)) throw Error('Configure both GitHub evidence settings.');
-const evidence = evidenceRepository && evidenceToken ? githubEvidence(evidenceRepository, evidenceToken) : undefined;
+if (Boolean(evidenceRepository) !== Boolean(evidenceToken))
+  throw Error('Configure both GitHub evidence settings.');
+const evidence =
+  evidenceRepository && evidenceToken
+    ? githubEvidence(evidenceRepository, evidenceToken)
+    : undefined;
 const server = createConsoleApp({
   store,
   token,

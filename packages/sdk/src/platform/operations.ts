@@ -10,6 +10,7 @@ import {
   hash,
   insert,
   integer,
+  now,
   object,
   page,
   read,
@@ -171,7 +172,12 @@ export class Operations {
     });
   }
   /** Persistent tenant activation metadata for host-registered plugins. Never installs code. */
-  async pluginActivation(c: ActorContext, name: string, expectedRevision: number, enabled: boolean) {
+  async pluginActivation(
+    c: ActorContext,
+    name: string,
+    expectedRevision: number,
+    enabled: boolean,
+  ) {
     await this.sdk.access.requireService(c, 'console:plugins:write');
     const catalog = this.settings.pluginCatalog ?? {};
     if (!/^[a-z][a-z0-9.-]{0,127}$/.test(name) || !Object.hasOwn(catalog, name))
@@ -181,14 +187,30 @@ export class Operations {
     return atomic(this.sdk.store, c.tenantId, async (tx) => {
       const old = await tx.get<Row>(c.tenantId, 'installed-plugins', name);
       const revision = integer(old?.revision ?? 0, 'revision');
-      if (revision !== expectedRevision) return fail('Plugin activation changed; reload', 'CONFLICT', 409);
+      if (revision !== expectedRevision)
+        return fail('Plugin activation changed; reload', 'CONFLICT', 409);
       if (old?.enabled === enabled && old?.version === catalog[name].version) return old;
-      const next = { id: name, ...catalog[name], enabled, revision: revision + 1,
-        createdAt: old?.createdAt ?? now(), updatedAt: now() };
+      const next = {
+        id: name,
+        ...catalog[name],
+        enabled,
+        revision: revision + 1,
+        createdAt: old?.createdAt ?? now(),
+        updatedAt: now(),
+      };
       await tx.put(c.tenantId, 'installed-plugins', next);
-      await this.sdk.audit.record(c, 'plugin.activation.changed', 'installed-plugins', name, {
-        enabled, revision: next.revision, version: next.version,
-      }, tx);
+      await this.sdk.audit.record(
+        c,
+        'plugin.activation.changed',
+        'installed-plugins',
+        name,
+        {
+          enabled,
+          revision: next.revision,
+          version: next.version,
+        },
+        tx,
+      );
       return next;
     });
   }

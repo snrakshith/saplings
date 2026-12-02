@@ -12,7 +12,12 @@ import { ConsoleStore } from '../console/src/server/store.ts';
 
 const sdk = createSapling({
   app: { id: 'console-operations-test', environment: 'test' },
-  services: { retentionPolicies: { 'starter-reports': { days: 1 } }, operations: { pluginCatalog: { 'fixture-plugin': { version: '1.0.0', description: 'Test plugin' } } } },
+  services: {
+    retentionPolicies: { 'starter-reports': { days: 1 } },
+    operations: {
+      pluginCatalog: { 'fixture-plugin': { version: '1.0.0', description: 'Test plugin' } },
+    },
+  },
 });
 sdk.automation.register('starter.report', async () => {});
 const { login, credentials } = createLocalLogin(starterScope.tenantId);
@@ -565,16 +570,31 @@ test('trusted plugin activation is durable, revision-fenced and tenant scoped', 
   const input = { id: 'fixture-plugin', revision: 0, enabled: true };
   assert.equal((await throughConsole('plugins', member)).status, 403);
   assert.equal((await throughConsole('plugins', reviewer, input)).status, 403);
-  assert.equal((await throughConsole('plugins', author, { ...input, id: 'untrusted' })).status, 403);
+  assert.equal(
+    (await throughConsole('plugins', author, { ...input, id: 'untrusted' })).status,
+    403,
+  );
   assert.equal((await throughConsole('plugins', author, input)).status, 200);
-  assert.equal(await sdk.operations.pluginEnabled({ tenantId: tenant, actorId: 'author' }, input.id), true);
-  assert.equal(await sdk.operations.pluginEnabled({ tenantId: 'other', actorId: 'author' }, input.id), false);
+  assert.equal(
+    await sdk.operations.pluginEnabled({ tenantId: tenant, actorId: 'author' }, input.id),
+    true,
+  );
+  assert.equal(
+    await sdk.operations.pluginEnabled({ tenantId: 'other', actorId: 'author' }, input.id),
+    false,
+  );
   assert.equal((await throughConsole('plugins', author, input)).status, 409);
   const view = await (await throughConsole('plugins', reviewer)).json();
   assert.equal(view.items[0].revision, 1);
   assert.equal(view.canWrite, false);
-  assert.equal((await throughConsole('plugins', author, { ...input, revision: 1, enabled: false })).status, 200);
-  assert.equal(await sdk.operations.pluginEnabled({ tenantId: tenant, actorId: 'author' }, input.id), false);
+  assert.equal(
+    (await throughConsole('plugins', author, { ...input, revision: 1, enabled: false })).status,
+    200,
+  );
+  assert.equal(
+    await sdk.operations.pluginEnabled({ tenantId: tenant, actorId: 'author' }, input.id),
+    false,
+  );
 });
 test('store search diagnostic exposes only status and denies unauthorized members', async () => {
   assert.equal((await throughConsole('search-diagnostics', member)).status, 403);
@@ -585,10 +605,17 @@ test('store search diagnostic exposes only status and denies unauthorized member
 
 test('report snapshot is authorized, complete within bounds and omits unapproved fields', async () => {
   const tenant = starterScope.tenantId;
-  await sdk.store.put(tenant, 'starter-reports', { id: 'export-report', visits: 4, private: 'private-report-field' });
+  await sdk.store.put(tenant, 'starter-reports', {
+    id: 'export-report',
+    visits: 4,
+    private: 'private-report-field',
+  });
   await sdk.store.put('other-tenant', 'starter-reports', { id: 'foreign-export-report' });
   assert.equal((await throughConsole('reports-export', member, {})).status, 403);
-  assert.equal((await throughConsole('reports-export', reviewer, { collection: 'users' })).status, 400);
+  assert.equal(
+    (await throughConsole('reports-export', reviewer, { collection: 'users' })).status,
+    400,
+  );
   const response = await throughConsole('reports-export', reviewer, {});
   assert.equal(response.status, 200);
   const data = await response.json();

@@ -13,7 +13,13 @@ import { GitHubEvidence } from './GitHubEvidence.js';
 
 const pageSize = 24;
 
-export function CatalogWorkspace({ api, admin }: { api: ReturnType<typeof consoleApi>; admin: boolean }) {
+export function CatalogWorkspace({
+  api,
+  admin,
+}: {
+  api: ReturnType<typeof consoleApi>;
+  admin: boolean;
+}) {
   const [groupId, setGroupId] = useState('packages');
   const [query, setQuery] = useState('');
   const [page, setPage] = useState(0);

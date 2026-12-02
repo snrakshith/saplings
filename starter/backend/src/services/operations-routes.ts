@@ -19,7 +19,17 @@ const scalar = (value: unknown) =>
 const views = {
   'ai-reservations': {
     collection: 'console-ai-requests',
-    fields: ['id', 'period', 'tokens', 'status', 'actual', 'requestedBy', 'createdAt', 'settledAt', 'reconciledBy'],
+    fields: [
+      'id',
+      'period',
+      'tokens',
+      'status',
+      'actual',
+      'requestedBy',
+      'createdAt',
+      'settledAt',
+      'reconciledBy',
+    ],
   },
   jobs: {
     collection: 'durable-jobs',
@@ -138,8 +148,12 @@ export function operationRoutes(
         items: page.items.map((row) => ({
           ...Object.fromEntries(view.fields.map((key) => [key, scalar(row[key])])),
           ...(name === 'ai-reservations' && {
-            canReconcile: Boolean(ai) && ctx.permissions?.includes('console:ai:reconcile') === true &&
-              row.status === 'reserved' && typeof row.requestedBy === 'string' && row.requestedBy !== ctx.actorId &&
+            canReconcile:
+              Boolean(ai) &&
+              ctx.permissions?.includes('console:ai:reconcile') === true &&
+              row.status === 'reserved' &&
+              typeof row.requestedBy === 'string' &&
+              row.requestedBy !== ctx.actorId &&
               Date.now() - Date.parse(String(row.createdAt)) >= 300000,
           }),
           ...(name === 'billing-schedules' && {
@@ -163,7 +177,9 @@ export function operationRoutes(
           }),
         })),
         next: page.next,
-        ...(name === 'reports' && { canExport: ctx.permissions?.includes('console:reports:export') === true }),
+        ...(name === 'reports' && {
+          canExport: ctx.permissions?.includes('console:reports:export') === true,
+        }),
         ...(name === 'outbox' && {
           canReconcile: ctx.permissions?.includes('governance:outbox') === true,
         }),
@@ -179,25 +195,49 @@ export function operationRoutes(
 
   router.post(prefix + '/reports-export', async (req, res) => {
     const ctx = await actor(req, 'console:reports:export');
-    if (Object.keys(body(req)).length !== 0) throw new RequestError('Report export takes no parameters.');
+    if (Object.keys(body(req)).length !== 0)
+      throw new RequestError('Report export takes no parameters.');
     const service = await sdk();
-    if (!service.store.transaction) throw new RequestError('Transactional export unavailable.', 503);
+    if (!service.store.transaction)
+      throw new RequestError('Transactional export unavailable.', 503);
     const snapshot = await service.store.transaction(ctx.tenantId, async (tx) => {
       if (!tx.page) throw new RequestError('Cursor pagination unavailable.', 503);
       let after: string | undefined;
       const items: Row[] = [];
       do {
         const page = await tx.page<Row>(ctx.tenantId, 'starter-reports', 100, after);
-        for (const row of page.items) items.push(Object.fromEntries(['id','createdAt','completedAt','visits'].map((key) => [key, scalar(row[key])])));
+        for (const row of page.items)
+          items.push(
+            Object.fromEntries(
+              ['id', 'createdAt', 'completedAt', 'visits'].map((key) => [key, scalar(row[key])]),
+            ),
+          );
         if (items.length > 1000 || (items.length === 1000 && page.next))
-          throw new RequestError('Report export exceeds 1000 records; use bounded page exports.', 413);
+          throw new RequestError(
+            'Report export exceeds 1000 records; use bounded page exports.',
+            413,
+          );
         if (page.next && page.next === after) throw new RequestError('Invalid export cursor.', 503);
         after = page.next;
       } while (after);
-      const result = { schema: 'saplings-starter-report-export-v1', projectId: scope.projectId, tenantId: ctx.tenantId,
-        environment: scope.environment, capturedAt: new Date().toISOString(), count: items.length, items };
+      const result = {
+        schema: 'saplings-starter-report-export-v1',
+        projectId: scope.projectId,
+        tenantId: ctx.tenantId,
+        environment: scope.environment,
+        capturedAt: new Date().toISOString(),
+        count: items.length,
+        items,
+      };
       const digest = createHash('sha256').update(JSON.stringify(result)).digest('hex');
-      await service.audit.record(ctx, 'reports.exported', 'starter-reports', undefined, { count: items.length }, tx);
+      await service.audit.record(
+        ctx,
+        'reports.exported',
+        'starter-reports',
+        undefined,
+        { count: items.length },
+        tx,
+      );
       return { ...result, sha256: digest };
     });
     res.json(snapshot);
@@ -207,23 +247,47 @@ export function operationRoutes(
     const ctx = await actor(req, 'console:plugins:read');
     const service = await sdk();
     const catalog = service.config.services?.operations?.pluginCatalog ?? {};
-    const items = await Promise.all(Object.entries(catalog).slice(0, 100).map(async ([id, definition]) => {
-      const row = await service.store.get<Row>(ctx.tenantId, 'installed-plugins', id);
-      return { id, version: scalar(definition.version), description: scalar(definition.description),
-        enabled: await service.operations.pluginEnabled(ctx, id), revision: row?.revision ?? 0 };
-    }));
-    res.json({ environment: scope.environment, columns: ['id', 'version', 'description', 'enabled', 'revision'], items,
-      canWrite: ctx.permissions?.includes('console:plugins:write') === true });
+    const items = await Promise.all(
+      Object.entries(catalog)
+        .slice(0, 100)
+        .map(async ([id, definition]) => {
+          const row = await service.store.get<Row>(ctx.tenantId, 'installed-plugins', id);
+          return {
+            id,
+            version: scalar(definition.version),
+            description: scalar(definition.description),
+            enabled: await service.operations.pluginEnabled(ctx, id),
+            revision: row?.revision ?? 0,
+          };
+        }),
+    );
+    res.json({
+      environment: scope.environment,
+      columns: ['id', 'version', 'description', 'enabled', 'revision'],
+      items,
+      canWrite: ctx.permissions?.includes('console:plugins:write') === true,
+    });
   });
   router.post(prefix + '/plugins', async (req, res) => {
     const ctx = await actor(req, 'console:plugins:write');
     const input = body(req);
-    if (Object.keys(input).length !== 3 || typeof input.id !== 'string' ||
-      typeof input.revision !== 'number' || !Number.isSafeInteger(input.revision) ||
-      input.revision < 0 || typeof input.enabled !== 'boolean')
+    if (
+      Object.keys(input).length !== 3 ||
+      typeof input.id !== 'string' ||
+      typeof input.revision !== 'number' ||
+      !Number.isSafeInteger(input.revision) ||
+      input.revision < 0 ||
+      typeof input.enabled !== 'boolean'
+    )
       throw new RequestError('Invalid plugin activation request.');
-    const row = await (await sdk()).operations.pluginActivation(ctx, input.id, input.revision, input.enabled);
-    res.json({ id: row.id, enabled: input.enabled, revision: input.revision + (row.revision === input.revision ? 0 : 1) });
+    const row = await (
+      await sdk()
+    ).operations.pluginActivation(ctx, input.id, input.revision, input.enabled);
+    res.json({
+      id: row.id,
+      enabled: input.enabled,
+      revision: input.revision + (row.revision === input.revision ? 0 : 1),
+    });
   });
 
   router.get(prefix + '/search-diagnostics', async (req, res) => {
@@ -235,13 +299,24 @@ export function operationRoutes(
       try {
         await Promise.race([
           store.search(ctx.tenantId, 'starter-reports', 'saplings diagnostic probe', ['id'], 1),
-          new Promise<never>((_, reject) => { timer = setTimeout(() => reject(Error('Diagnostic deadline')), 2500); }),
+          new Promise<never>((_, reject) => {
+            timer = setTimeout(() => reject(Error('Diagnostic deadline')), 2500);
+          }),
         ]);
         status = 'ok';
-      } catch { status = 'degraded'; } finally { clearTimeout(timer); }
+      } catch {
+        status = 'degraded';
+      } finally {
+        clearTimeout(timer);
+      }
     }
-    res.json({ environment: scope.environment, status, configured: Boolean(store.search),
-      scope: 'tenant-store-search', checkedAt: new Date().toISOString() });
+    res.json({
+      environment: scope.environment,
+      status,
+      configured: Boolean(store.search),
+      scope: 'tenant-store-search',
+      checkedAt: new Date().toISOString(),
+    });
   });
 
   router.post(prefix + '/ai-reservations', async (req, res) => {

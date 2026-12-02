@@ -152,7 +152,12 @@ export function Operations({ request }: { request: Request }) {
           <p>
             Target environment: <strong>{snapshot.environment ?? 'Not reported'}</strong>
           </p>
-          {section === 'plugins' && <p>Tenant activation metadata only. Plugin code is installed and invoked by the host, not this console.</p>}
+          {section === 'plugins' && (
+            <p>
+              Tenant activation metadata only. Plugin code is installed and invoked by the host, not
+              this console.
+            </p>
+          )}
           {section === 'metrics' && (
             <p>
               Application-process metrics, not tenant-exclusive usage. Captured:{' '}
@@ -186,7 +191,9 @@ export function Operations({ request }: { request: Request }) {
                         section === 'inbox' ||
                         section === 'approvals' ||
                         section === 'retention-requests' ||
-                        section === 'billing-schedules' || section === 'ai-reservations' || section === 'plugins') && <th>Actions</th>}
+                        section === 'billing-schedules' ||
+                        section === 'ai-reservations' ||
+                        section === 'plugins') && <th>Actions</th>}
                     </tr>
                   </thead>
                   <tbody>
@@ -199,7 +206,9 @@ export function Operations({ request }: { request: Request }) {
                           section === 'inbox' ||
                           section === 'approvals' ||
                           section === 'retention-requests' ||
-                          section === 'billing-schedules' || section === 'ai-reservations' || section === 'plugins') && (
+                          section === 'billing-schedules' ||
+                          section === 'ai-reservations' ||
+                          section === 'plugins') && (
                           <td>
                             {section === 'jobs' &&
                               snapshot.canRetry &&
@@ -214,17 +223,42 @@ export function Operations({ request }: { request: Request }) {
                                 </Button>
                               )}
                             {section === 'plugins' && snapshot.canWrite && (
-                              <Button type="button" disabled={busy} onClick={() => {
-                                if (window.confirm('Change tenant activation metadata for this host-registered plugin?'))
-                                  void mutate({ id: row.id, revision: row.revision, enabled: !row.enabled });
-                              }}>{row.enabled ? 'Disable' : 'Enable'}</Button>
+                              <Button
+                                type="button"
+                                disabled={busy}
+                                onClick={() => {
+                                  if (
+                                    window.confirm(
+                                      'Change tenant activation metadata for this host-registered plugin?',
+                                    )
+                                  )
+                                    void mutate({
+                                      id: row.id,
+                                      revision: row.revision,
+                                      enabled: !row.enabled,
+                                    });
+                                }}
+                              >
+                                {row.enabled ? 'Disable' : 'Enable'}
+                              </Button>
                             )}
                             {section === 'ai-reservations' && row.canReconcile === true && (
-                              <Button type="button" disabled={busy} onClick={() => {
-                                const evidenceRef = window.prompt('Enter the reviewed incident or evidence reference. The full reservation is charged; no unknown usage is refunded.');
-                                if (evidenceRef && window.confirm('Conservatively settle this reservation?'))
-                                  void mutate({ id: row.id, evidenceRef });
-                              }}>Settle full reservation</Button>
+                              <Button
+                                type="button"
+                                disabled={busy}
+                                onClick={() => {
+                                  const evidenceRef = window.prompt(
+                                    'Enter the reviewed incident or evidence reference. The full reservation is charged; no unknown usage is refunded.',
+                                  );
+                                  if (
+                                    evidenceRef &&
+                                    window.confirm('Conservatively settle this reservation?')
+                                  )
+                                    void mutate({ id: row.id, evidenceRef });
+                                }}
+                              >
+                                Settle full reservation
+                              </Button>
                             )}
                             {section === 'billing-schedules' && row.canPause === true && (
                               <Button
@@ -318,12 +352,32 @@ export function Operations({ request }: { request: Request }) {
               </div>
               {snapshot.items.length === 0 && <p>No records in this page.</p>}
               {section === 'reports' && snapshot.canExport && (
-                <Button type="button" disabled={busy} onClick={async () => {
-                  if (!window.confirm('Export the complete bounded report snapshot for this tenant?')) return;
-                  setBusy(true); setError('');
-                  try { download('starter-report-snapshot.json', await request('/operations/reports-export', {})); }
-                  catch (error) { setError(message(error)); } finally { setBusy(false); }
-                }}>Export report snapshot</Button>
+                <Button
+                  type="button"
+                  disabled={busy}
+                  onClick={async () => {
+                    if (
+                      !window.confirm(
+                        'Export the complete bounded report snapshot for this tenant?',
+                      )
+                    )
+                      return;
+                    setBusy(true);
+                    setError('');
+                    try {
+                      download(
+                        'starter-report-snapshot.json',
+                        await request('/operations/reports-export', {}),
+                      );
+                    } catch (error) {
+                      setError(message(error));
+                    } finally {
+                      setBusy(false);
+                    }
+                  }}
+                >
+                  Export report snapshot
+                </Button>
               )}
               {['reports', 'retention-evidence', 'audit'].includes(section) && (
                 <Button
