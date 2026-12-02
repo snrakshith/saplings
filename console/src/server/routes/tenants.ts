@@ -38,7 +38,7 @@ export function tenantRoutes(store: ConsoleStore) {
       throw new InputError('Both native documents must match the selected environment.');
     res.json(store.saveEnvironmentPlatform(projectId, tenantId, environment, revision, pair));
   });
-  router.get(platform + '/review', (req, res) => {
+  router.get(`${platform}/review`, (req, res) => {
     const { projectId, tenantId, environment } = req.params;
     if (!isEnvironment(environment)) throw new InputError('Unknown environment.', 404);
     const { draft, digest, review } = store.platformReview(projectId, tenantId, environment);
@@ -54,7 +54,7 @@ export function tenantRoutes(store: ConsoleStore) {
         ['admin', 'operator'].includes(operator.role),
     });
   });
-  router.post(platform + '/review', (req, res) => {
+  router.post(`${platform}/review`, (req, res) => {
     const { projectId, tenantId, environment } = req.params;
     if (!isEnvironment(environment)) throw new InputError('Unknown environment.', 404);
     const operator = currentOperator(res);
@@ -81,7 +81,7 @@ export function tenantRoutes(store: ConsoleStore) {
     );
     res.json({ digest: result.digest, review: result.review });
   });
-  router.get(platform + '/approved-export', (req, res) => {
+  router.get(`${platform}/approved-export`, (req, res) => {
     const { projectId, tenantId, environment } = req.params;
     if (!isEnvironment(environment)) throw new InputError('Unknown environment.', 404);
     const state = store.platformReview(projectId, tenantId, environment);
