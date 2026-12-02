@@ -4,6 +4,7 @@ import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 import { createConsoleApp } from './app.js';
+import { enterpriseAuthenticator } from './middleware/enterprise-auth.js';
 import { ConsoleStore } from './store.js';
 
 process.umask(0o077);
@@ -34,6 +35,12 @@ if (!Array.isArray(serviceTargets)) throw new Error('SAPLINGS_SERVICE_TARGETS mu
 const operators: unknown = process.env.SAPLINGS_CONSOLE_OPERATORS
   ? JSON.parse(process.env.SAPLINGS_CONSOLE_OPERATORS)
   : [];
+const enterprise = process.env.SAPLINGS_CONSOLE_ENTERPRISE
+  ? enterpriseAuthenticator({
+      ...JSON.parse(process.env.SAPLINGS_CONSOLE_ENTERPRISE),
+      clientSecret: process.env.SAPLINGS_CONSOLE_ENTERPRISE_CLIENT_SECRET,
+    })
+  : undefined;
 const server = createConsoleApp({
   store,
   token,
@@ -41,6 +48,7 @@ const server = createConsoleApp({
   starterPort,
   serviceTargets,
   operators,
+  enterprise,
 }).listen(port, '127.0.0.1', () => {
   console.log(`Saplings Developer Console http://127.0.0.1:${port}`);
   if (!process.env.SAPLINGS_CONSOLE_TOKEN) console.log(`Console access token ${token}`);

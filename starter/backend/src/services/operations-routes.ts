@@ -337,6 +337,13 @@ export function operationRoutes(
     });
   });
 
+  router.get(prefix + '/realtime', async (req, res) => {
+    await actor(req, 'console:health:read');
+    const service = await sdk();
+    res.json({ environment: scope.environment, scope: 'application-process',
+      configured: Boolean(service.realtime), diagnostics: service.realtime?.diagnostics() ?? null });
+  });
+
   router.get(prefix + '/metrics', async (req, res) => {
     await actor(req, 'console:health:read');
     const snapshot = processMetrics?.();

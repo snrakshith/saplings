@@ -199,3 +199,14 @@ SAPLINGS_CONSOLE_AI_MONTHLY_TOKENS together. Disabled by default. Actual
 provider usage may exceed the conservative estimate; further calls are
 blocked once budget is exhausted. Real-provider acceptance and operator
 reconciliation of ambiguous reservations remain external requirements.
+
+### Enterprise identity and runtime diagnostics
+
+Optional server-configured OAuth token introspection validates active access
+tokens with issuer, audience, expiry and explicit subject-to-project/environment
+grants. Local access tokens remain supported. The console still binds to
+loopback; browser authorization-code login, shared hosting, identity-provider
+certification and external audit sink are not implied. Provider diagnostics
+now include host-owned database, Valkey, SES account and SNS attribute checks.
+Realtime exposes bounded process-level connection/configuration metrics when
+the SDK hub is configured; it does not expose channels or event payloads.

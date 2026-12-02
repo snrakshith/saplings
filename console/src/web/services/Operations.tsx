@@ -32,6 +32,7 @@ const sections = [
   ['health', 'Service health'],
   ['ai', 'Live AI generation'],
   ['metrics', 'Process observability'],
+  ['realtime', 'Realtime diagnostics'],
   ['providers', 'Provider diagnostics'],
   ['capabilities', 'Runtime capabilities'],
   ['inbox', 'My notification inbox'],

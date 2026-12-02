@@ -120,6 +120,7 @@ export function serviceRoutes(targets: ServiceTarget[] = []) {
     'health',
     'ai',
     'metrics',
+    'realtime',
     'providers',
     'capabilities',
     'inbox',

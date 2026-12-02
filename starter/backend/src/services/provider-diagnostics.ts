@@ -5,7 +5,7 @@ type Result = { name: string; status: 'ok' | 'degraded' | 'not-configured' };
 export function providerDiagnostics(checks: Readonly<Record<string, Check>> = {}) {
   let cached: { at: number; items: Result[] } | undefined;
   let pending: Promise<Result[]> | undefined;
-  const names = ['storage', 'mail'] as const;
+  const names = ['storage', 'mail', 'ses', 'sns', 'valkey', 'database'] as const;
   async function run(name: (typeof names)[number]): Promise<Result> {
     if (!Object.hasOwn(checks, name)) return { name, status: 'not-configured' };
     let timer: ReturnType<typeof setTimeout> | undefined;

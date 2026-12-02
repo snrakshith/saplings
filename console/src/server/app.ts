@@ -3,6 +3,7 @@ import express from 'express';
 
 import { starterDiscovery } from './discovery/starter.js';
 import { authorizeConsole, currentOperator, localRequestsOnly } from './middleware/access.js';
+import type { enterpriseAuthenticator } from './middleware/enterprise-auth.js';
 import { auditRequests } from './middleware/audit.js';
 import { apiNotFound, handleError } from './middleware/errors.js';
 import { projectRoutes } from './routes/projects.js';
@@ -18,6 +19,7 @@ export function createConsoleApp({
   starterPort,
   serviceTargets,
   operators,
+  enterprise,
 }: {
   store: ConsoleStore;
   token: string;
@@ -25,6 +27,7 @@ export function createConsoleApp({
   starterPort?: number;
   serviceTargets?: ServiceTarget[];
   operators?: unknown;
+  enterprise?: ReturnType<typeof enterpriseAuthenticator>;
 }) {
   const app = express();
   app.disable('x-powered-by');
@@ -32,7 +35,7 @@ export function createConsoleApp({
   app.use(localRequestsOnly);
 
   const api = express.Router();
-  api.use(authorizeConsole(token, operators));
+  api.use(authorizeConsole(token, operators, enterprise));
   api.use(auditRequests(store));
   api.get('/session', (_req, res) => {
     const { id, role, environments } = currentOperator(res);

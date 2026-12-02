@@ -1,4 +1,5 @@
 import type { RequestHandler, Response } from 'express';
+import type { enterpriseAuthenticator } from './enterprise-auth.js';
 import { consoleGrants, operatorMayAccess, type ConsoleGrant } from './operator-policy.js';
 
 export const localRequestsOnly: RequestHandler = (req, res, next) => {
@@ -22,11 +23,12 @@ export function currentOperator(res: Response): ConsoleGrant {
   return res.locals.consoleOperator as ConsoleGrant;
 }
 
-export function authorizeConsole(token: string, operators?: unknown): RequestHandler {
+export function authorizeConsole(token: string, operators?: unknown, enterprise?: ReturnType<typeof enterpriseAuthenticator>): RequestHandler {
   const authenticate = consoleGrants(token, operators);
-  return (req, res, next) => {
+  return async (req, res, next) => {
     res.set('Cache-Control', 'no-store');
-    const grant = authenticate(req.get('authorization'));
+    const header = req.get('authorization');
+    const grant = authenticate(header) ?? await enterprise?.(header);
     if (!grant) {
       res.status(401).json({ error: 'Enter a valid console access token.' });
       return;

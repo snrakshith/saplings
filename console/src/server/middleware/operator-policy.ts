@@ -2,7 +2,8 @@ import { createHash, timingSafeEqual } from 'node:crypto';
 import type { ConsoleRole, ConsoleSession } from '../../contracts.js';
 import { environments } from '../../environments.js';
 
-type Grant = ConsoleSession & { projects: readonly string[]; digest: Buffer };
+export type ConsoleGrant = ConsoleSession & { projects: readonly string[] };
+type Grant = ConsoleGrant & { digest: Buffer };
 type Delegate = {
   id: string;
   role: Exclude<ConsoleRole, 'admin'>;
@@ -64,12 +65,12 @@ export function consoleGrants(token: string, input: unknown = []) {
 }
 
 /** Authorize canonical API paths; delegates cannot use encoded or ambiguous path segments. */
-export function environmentAllowed(grant: Grant, environment: string) {
+export function environmentAllowed(grant: ConsoleGrant, environment: string) {
   return grant.role === 'admin' || !grant.environments || grant.environments.includes(environment);
 }
 
 export function operatorMayAccess(
-  grant: Grant,
+  grant: ConsoleGrant,
   method: string,
   path: string,
   targetEnvironment = 'default',
@@ -112,4 +113,3 @@ export function operatorMayAccess(
   );
 }
 
-export type ConsoleGrant = NonNullable<ReturnType<ReturnType<typeof consoleGrants>>>;
