@@ -5,6 +5,7 @@ import { fileURLToPath } from 'node:url';
 
 import { createConsoleApp } from './app.js';
 import { enterpriseAuthenticator } from './middleware/enterprise-auth.js';
+import { githubEvidence } from './github-evidence.js';
 import { ConsoleStore } from './store.js';
 
 process.umask(0o077);
@@ -41,6 +42,10 @@ const enterprise = process.env.SAPLINGS_CONSOLE_ENTERPRISE
       clientSecret: process.env.SAPLINGS_CONSOLE_ENTERPRISE_CLIENT_SECRET,
     })
   : undefined;
+const evidenceRepository = process.env.SAPLINGS_CONSOLE_GITHUB_REPOSITORY;
+const evidenceToken = process.env.SAPLINGS_CONSOLE_GITHUB_TOKEN;
+if (Boolean(evidenceRepository) !== Boolean(evidenceToken)) throw Error('Configure both GitHub evidence settings.');
+const evidence = evidenceRepository && evidenceToken ? githubEvidence(evidenceRepository, evidenceToken) : undefined;
 const server = createConsoleApp({
   store,
   token,
@@ -49,6 +54,7 @@ const server = createConsoleApp({
   serviceTargets,
   operators,
   enterprise,
+  evidence,
 }).listen(port, '127.0.0.1', () => {
   console.log(`Saplings Developer Console http://127.0.0.1:${port}`);
   if (!process.env.SAPLINGS_CONSOLE_TOKEN) console.log(`Console access token ${token}`);

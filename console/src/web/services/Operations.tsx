@@ -17,6 +17,7 @@ type Snapshot = {
   policies?: { collection: string; days: number }[];
   reportSubmissionAvailable?: boolean;
   canWrite?: boolean;
+  canExport?: boolean;
   canRetry?: boolean;
   canReconcile?: boolean;
   canHold?: boolean;
@@ -316,6 +317,14 @@ export function Operations({ request }: { request: Request }) {
                 </table>
               </div>
               {snapshot.items.length === 0 && <p>No records in this page.</p>}
+              {section === 'reports' && snapshot.canExport && (
+                <Button type="button" disabled={busy} onClick={async () => {
+                  if (!window.confirm('Export the complete bounded report snapshot for this tenant?')) return;
+                  setBusy(true); setError('');
+                  try { download('starter-report-snapshot.json', await request('/operations/reports-export', {})); }
+                  catch (error) { setError(message(error)); } finally { setBusy(false); }
+                }}>Export report snapshot</Button>
+              )}
               {['reports', 'retention-evidence', 'audit'].includes(section) && (
                 <Button
                   type="button"

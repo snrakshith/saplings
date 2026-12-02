@@ -248,3 +248,7 @@ Independent reviewers can conservatively settle aged reservations at the full re
 ### Persistent plugin activation and live search diagnostics
 
 Host-configured plugin catalogs now expose tenant-specific, revision-fenced activation metadata and transactional audit records. A host may check `sdk.operations.pluginEnabled` in its trusted registry authorization callback. The console never installs or invokes arbitrary code. Durable Starter accepts a validated `SAPLINGS_STARTER_PLUGIN_CATALOG` array of id/version/description objects. The search diagnostic performs a bounded tenant-store query and returns status only; it is not verification of every external search provider.
+
+### Authenticated CI metadata and report snapshot
+
+The admin-only quality workspace can fetch a fixed host-configured GitHub repository's exact run/commit and allowlisted artifact metadata over an authenticated API. It supports browser-local ZIP digest matching. This authenticates metadata transport, not signing or automatic extraction of artifact contents. Starter report exports now provide a bounded, transactional, tenant-specific snapshot with explicit field projection, SHA-256 content digest and audit record; unrestricted domain/PII exports are not enabled.

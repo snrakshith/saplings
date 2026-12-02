@@ -76,7 +76,7 @@ export function Console({
         {screen === 'audit' ? (
           <ConsoleAudit api={api} />
         ) : screen === 'catalog' ? (
-          <CatalogWorkspace />
+          <CatalogWorkspace api={api} admin={operator.role === 'admin'} />
         ) : screen === 'project' ? (
           <>
             <header className="page-heading">

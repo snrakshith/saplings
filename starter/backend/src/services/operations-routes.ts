@@ -163,6 +163,7 @@ export function operationRoutes(
           }),
         })),
         next: page.next,
+        ...(name === 'reports' && { canExport: ctx.permissions?.includes('console:reports:export') === true }),
         ...(name === 'outbox' && {
           canReconcile: ctx.permissions?.includes('governance:outbox') === true,
         }),
@@ -175,6 +176,32 @@ export function operationRoutes(
       });
     });
   }
+
+  router.post(prefix + '/reports-export', async (req, res) => {
+    const ctx = await actor(req, 'console:reports:export');
+    if (Object.keys(body(req)).length !== 0) throw new RequestError('Report export takes no parameters.');
+    const service = await sdk();
+    if (!service.store.transaction) throw new RequestError('Transactional export unavailable.', 503);
+    const snapshot = await service.store.transaction(ctx.tenantId, async (tx) => {
+      if (!tx.page) throw new RequestError('Cursor pagination unavailable.', 503);
+      let after: string | undefined;
+      const items: Row[] = [];
+      do {
+        const page = await tx.page<Row>(ctx.tenantId, 'starter-reports', 100, after);
+        for (const row of page.items) items.push(Object.fromEntries(['id','createdAt','completedAt','visits'].map((key) => [key, scalar(row[key])])));
+        if (items.length > 1000 || (items.length === 1000 && page.next))
+          throw new RequestError('Report export exceeds 1000 records; use bounded page exports.', 413);
+        if (page.next && page.next === after) throw new RequestError('Invalid export cursor.', 503);
+        after = page.next;
+      } while (after);
+      const result = { schema: 'saplings-starter-report-export-v1', projectId: scope.projectId, tenantId: ctx.tenantId,
+        environment: scope.environment, capturedAt: new Date().toISOString(), count: items.length, items };
+      const digest = createHash('sha256').update(JSON.stringify(result)).digest('hex');
+      await service.audit.record(ctx, 'reports.exported', 'starter-reports', undefined, { count: items.length }, tx);
+      return { ...result, sha256: digest };
+    });
+    res.json(snapshot);
+  });
 
   router.get(prefix + '/plugins', async (req, res) => {
     const ctx = await actor(req, 'console:plugins:read');

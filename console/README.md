@@ -273,3 +273,7 @@ SAPLINGS_CONSOLE_AI_MODELS and SAPLINGS_CONSOLE_AI_MONTHLY_TOKENS. Review
 provider data handling before enabling it. The token budget is not a currency
 spending guarantee. Retention approval executes an exact eligible snapshot
 only after distinct review, with legal hold and mutation checks.
+
+Optional authenticated CI inventory: configure `SAPLINGS_CONSOLE_GITHUB_REPOSITORY` (`owner/repo`) and `SAPLINGS_CONSOLE_GITHUB_TOKEN` with read-only Actions access. Only console admins can query exact run/commit pairs. The server never returns the token or follows artifact redirects. Archive digest comparison occurs in the browser; it is not signed release provenance.
+
+For durable Starter plugin activation, set `SAPLINGS_STARTER_PLUGIN_CATALOG` to a JSON array of `{ id, version, description }` records for code registered by the host. The trusted plugin registry's authorization callback must check `sdk.operations.pluginEnabled` and the actor's individual invocation permission. Activation is metadata, not dynamic code installation.

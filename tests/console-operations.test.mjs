@@ -582,3 +582,19 @@ test('store search diagnostic exposes only status and denies unauthorized member
   assert.ok(['not-configured', 'ok', 'degraded'].includes(result.status));
   assert.equal(result.items, undefined);
 });
+
+test('report snapshot is authorized, complete within bounds and omits unapproved fields', async () => {
+  const tenant = starterScope.tenantId;
+  await sdk.store.put(tenant, 'starter-reports', { id: 'export-report', visits: 4, private: 'private-report-field' });
+  await sdk.store.put('other-tenant', 'starter-reports', { id: 'foreign-export-report' });
+  assert.equal((await throughConsole('reports-export', member, {})).status, 403);
+  assert.equal((await throughConsole('reports-export', reviewer, { collection: 'users' })).status, 400);
+  const response = await throughConsole('reports-export', reviewer, {});
+  assert.equal(response.status, 200);
+  const data = await response.json();
+  assert.ok(data.items.some((row) => row.id === 'export-report'));
+  assert.equal(data.count, data.items.length);
+  assert.match(data.sha256, /^[a-f0-9]{64}$/);
+  assert.equal(JSON.stringify(data).includes('private-report-field'), false);
+  assert.equal(JSON.stringify(data).includes('foreign-export-report'), false);
+});

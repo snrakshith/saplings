@@ -1,6 +1,8 @@
 import { resolve } from 'node:path';
 import express from 'express';
 
+import type { githubEvidence } from './github-evidence.js';
+import { InputError } from './input.js';
 import { starterDiscovery } from './discovery/starter.js';
 import { authorizeConsole, currentOperator, localRequestsOnly } from './middleware/access.js';
 import type { enterpriseAuthenticator } from './middleware/enterprise-auth.js';
@@ -20,6 +22,7 @@ export function createConsoleApp({
   serviceTargets,
   operators,
   enterprise,
+  evidence,
 }: {
   store: ConsoleStore;
   token: string;
@@ -28,6 +31,7 @@ export function createConsoleApp({
   serviceTargets?: ServiceTarget[];
   operators?: unknown;
   enterprise?: ReturnType<typeof enterpriseAuthenticator>;
+  evidence?: ReturnType<typeof githubEvidence>;
 }) {
   const app = express();
   app.disable('x-powered-by');
@@ -40,6 +44,11 @@ export function createConsoleApp({
   api.get('/session', (_req, res) => {
     const { id, role, environments } = currentOperator(res);
     res.json({ id, role, ...(environments && { environments }) });
+  });
+  api.get('/ci-evidence', async (req, res) => {
+    if (currentOperator(res).role !== 'admin') throw new InputError('Console admin required.', 403);
+    if (!evidence) throw new InputError('GitHub evidence is not configured.', 503);
+    res.json(await evidence(req.query.run, req.query.commit));
   });
   api.get('/console-audit', (_req, res) => {
     res.json(store.consoleAudit());

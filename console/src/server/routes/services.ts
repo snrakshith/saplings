@@ -152,6 +152,7 @@ export function serviceRoutes(targets: ServiceTarget[] = []) {
   for (const section of [
     'billing',
     'billing-quote',
+    'reports-export',
     'billing-schedules',
     'ai',
     'ai-reservations',

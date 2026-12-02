@@ -8,11 +8,12 @@ import { AdapterSetup } from './AdapterSetup.js';
 import { QualityEvidence } from './QualityEvidence.js';
 import { ValidationPlayground } from './ValidationPlayground.js';
 import { ScaffoldPreview } from './ScaffoldPreview.js';
-import { download } from '../api.js';
+import { type consoleApi, download } from '../api.js';
+import { GitHubEvidence } from './GitHubEvidence.js';
 
 const pageSize = 24;
 
-export function CatalogWorkspace() {
+export function CatalogWorkspace({ api, admin }: { api: ReturnType<typeof consoleApi>; admin: boolean }) {
   const [groupId, setGroupId] = useState('packages');
   const [query, setQuery] = useState('');
   const [page, setPage] = useState(0);
@@ -82,6 +83,7 @@ export function CatalogWorkspace() {
       {group.id === 'scaffolds' && <ScaffoldPreview />}
       {group.id === 'scaffolds' && <InfrastructurePreview />}
       {group.id === 'readiness' && <QualityEvidence />}
+      {group.id === 'readiness' && admin && <GitHubEvidence api={api} />}
       {group.id === 'packages' && <DeveloperPlayground />}
       {group.id === 'packages' && <ComponentPlayground />}
       {group.id === 'packages' && query.toLowerCase().includes('validation') && (
