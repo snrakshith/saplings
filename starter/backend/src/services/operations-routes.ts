@@ -398,7 +398,7 @@ export function operationRoutes(
       !Number.isSafeInteger(input.expectedDueAt) || input.expectedDueAt < 0)
       throw new RequestError('Invalid pause request.');
     const row = await (await sdk()).recurring.pauseSchedule(ctx, input.id, input.expectedDueAt);
-    res.json({ id: row.id, status: row.status, nextDueAt: row.nextDueAt });
+    res.json({ id: row.id, status: row.status, nextDueAt: input.expectedDueAt });
   });
 
   router.post(prefix + '/billing-quote', async (req, res) => {
