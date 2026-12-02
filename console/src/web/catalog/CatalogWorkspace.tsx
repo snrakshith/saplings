@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Button } from '@saplings/murphi-ui';
 import catalog from 'virtual:saplings-console-catalog';
 import { InfrastructurePreview } from './InfrastructurePreview.js';
+import { ComponentPlayground } from './ComponentPlayground.js';
 import { DeveloperPlayground } from './DeveloperPlayground.js';
 import { AdapterSetup } from './AdapterSetup.js';
 import { QualityEvidence } from './QualityEvidence.js';
@@ -82,6 +83,7 @@ export function CatalogWorkspace() {
       {group.id === 'scaffolds' && <InfrastructurePreview />}
       {group.id === 'readiness' && <QualityEvidence />}
       {group.id === 'packages' && <DeveloperPlayground />}
+      {group.id === 'packages' && <ComponentPlayground />}
       {group.id === 'packages' && query.toLowerCase().includes('validation') && (
         <ValidationPlayground />
       )}

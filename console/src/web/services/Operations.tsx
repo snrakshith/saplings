@@ -39,6 +39,8 @@ const sections = [
   ['billing', 'Billing quota'],
   ['plans', 'Plans'],
   ['invoices', 'Invoices'],
+  ['billing-schedules', 'Renewal schedules'],
+  ['billing-attempts', 'Payment attempts'],
   ['subscriptions', 'Subscriptions'],
   ['payments', 'Payments'],
   ['jobs', 'Durable jobs'],
@@ -175,7 +177,7 @@ export function Operations({ request }: { request: Request }) {
                       {snapshot.columns.map((column) => (
                         <th key={column}>{column}</th>
                       ))}
-                      {(section === 'jobs' || section === 'inbox' || section === 'approvals' || section === 'retention-requests') && (
+                      {(section === 'jobs' || section === 'inbox' || section === 'approvals' || section === 'retention-requests' || section === 'billing-schedules') && (
                         <th>Actions</th>
                       )}
                     </tr>
@@ -186,7 +188,7 @@ export function Operations({ request }: { request: Request }) {
                         {snapshot.columns!.map((column) => (
                           <td key={column}>{String(row[column] ?? '—')}</td>
                         ))}
-                        {(section === 'jobs' || section === 'inbox' || section === 'approvals' || section === 'retention-requests') && (
+                        {(section === 'jobs' || section === 'inbox' || section === 'approvals' || section === 'retention-requests' || section === 'billing-schedules') && (
                           <td>
                             {section === 'jobs' &&
                               snapshot.canRetry &&
@@ -200,6 +202,12 @@ export function Operations({ request }: { request: Request }) {
                                   Retry report
                                 </Button>
                               )}
+                            {section === 'billing-schedules' && row.canPause === true && (
+                              <Button type="button" disabled={busy} onClick={() => {
+                                if (window.confirm('Pause future invoices? Existing invoices and in-flight charges are unaffected.'))
+                                  void mutate({ action: 'pause', id: row.id, expectedDueAt: row.nextDueAt });
+                              }}>Pause renewals</Button>
+                            )}
                             {section === 'retention-requests' && row.canDecide === true && (
                               <>
                                 <Button type="button" disabled={busy} onClick={() => {

@@ -367,6 +367,7 @@ test('provider diagnostics are authorized, coalesced, cached and redact provider
     assert.deepEqual(result.items, [
       { name: 'storage', status: 'ok' },
       { name: 'mail', status: 'degraded' },
+      ...['ses', 'sns', 'valkey', 'database'].map((name) => ({ name, status: 'not-configured' })),
     ]);
     assert.equal(JSON.stringify(result).includes('private provider error'), false);
   }
@@ -461,4 +462,20 @@ test('retention requests require independent approval and delete only unchanged 
   assert.ok(await sdk.store.get(tenant, 'starter-reports', 'retention-late-record'));
   const replay = await throughConsole('retention-requests', reviewer, { id, decision: 'approved' });
   assert.deepEqual(await replay.json(), await review.json());
+});
+
+test('renewal pause is revision-fenced, tenant scoped, and never changes existing invoices', async () => {
+  const tenant = starterScope.tenantId;
+  const id = 'console-pause-schedule';
+  const due = Date.now() - 1000;
+  await sdk.store.put(tenant, 'subscriptions', { id, status: 'active' });
+  await sdk.store.put(tenant, 'billing-schedules', { id, subscriptionId: id, nextDueAt: due, status: 'active' });
+  const input = { action: 'pause', id, expectedDueAt: due };
+  assert.equal((await throughConsole('billing-schedules', reviewer, input)).status, 403);
+  assert.equal((await throughConsole('billing-schedules', author, { ...input, expectedDueAt: due + 1 })).status, 409);
+  assert.equal((await throughConsole('billing-schedules', author, input)).status, 200);
+  assert.equal((await throughConsole('billing-schedules', author, input)).status, 200);
+  assert.equal((await sdk.store.get(tenant, 'billing-schedules', id)).status, 'paused');
+  assert.deepEqual(await sdk.recurring.issueDue({ tenantId: tenant, actorId: 'worker' }, id), { status: 'not_due' });
+  assert.equal((await sdk.store.list(tenant, 'billing-schedule-history')).filter((row) => row.scheduleId === id).length, 1);
 });

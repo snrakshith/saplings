@@ -210,3 +210,13 @@ certification and external audit sink are not implied. Provider diagnostics
 now include host-owned database, Valkey, SES account and SNS attribute checks.
 Realtime exposes bounded process-level connection/configuration metrics when
 the SDK hub is configured; it does not expose channels or event payloads.
+
+### Billing and frontend lifecycle
+
+Renewal schedules and attempt metadata are available as tenant-scoped views.
+The pause operation uses the current next-due timestamp as a fence and records
+a transactional history row; it stops future invoice issuance but does not
+cancel existing charges or provider subscriptions. The trusted plugin registry
+now exposes manifest listing, enable/disable and revocation fencing, with
+browser-local component, plugin and collaboration fixtures. Dynamic untrusted
+code installation and persisted host plugin management remain out of scope.

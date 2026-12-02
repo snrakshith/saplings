@@ -260,3 +260,16 @@ baseline for the current browser session. The plans workspace can calculate a
 fixed-period proration quote from tenant-owned plans using the SDK policy;
 invoices expose only the documented metadata projection. Neither operation
 applies a plan change, refunds a payment or establishes provider reconciliation.
+
+Optional enterprise access-token introspection uses SAPLINGS_CONSOLE_ENTERPRISE
+(JSON containing endpoint, issuer, audience, clientId, grants) and
+SAPLINGS_CONSOLE_ENTERPRISE_CLIENT_SECRET. Each grant maps a subject to an id,
+viewer/editor/operator role, projects, and optional environments. Access tokens
+are entered through the existing unlock form; the local bind is unchanged.
+Do not expose this console directly to the internet.
+
+Durable Starter live AI is opt-in via SAPLINGS_CONSOLE_AI_API_KEY,
+SAPLINGS_CONSOLE_AI_MODELS and SAPLINGS_CONSOLE_AI_MONTHLY_TOKENS. Review
+provider data handling before enabling it. The token budget is not a currency
+spending guarantee. Retention approval executes an exact eligible snapshot
+only after distinct review, with legal hold and mutation checks.

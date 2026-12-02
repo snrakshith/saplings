@@ -36,6 +36,14 @@ const views = {
   },
   audit: { collection: 'audit', fields: ['id', 'at', 'action', 'resourceType'] },
   plans: { collection: 'plans', fields: ['id', 'name', 'priceMinor', 'currency', 'createdAt'] },
+  'billing-schedules': {
+    collection: 'billing-schedules',
+    fields: ['id', 'subscriptionId', 'currency', 'amountMinor', 'intervalDays', 'nextDueAt', 'status'],
+  },
+  'billing-attempts': {
+    collection: 'billing-attempts',
+    fields: ['id', 'invoiceId', 'attempt', 'status', 'nextAttemptAt'],
+  },
   invoices: {
     collection: 'invoices',
     fields: ['id', 'status', 'currency', 'subtotalMinor', 'taxMinor', 'totalMinor', 'createdAt'],
@@ -107,6 +115,9 @@ export function operationRoutes(
         columns: view.fields,
         items: page.items.map((row) => ({
           ...Object.fromEntries(view.fields.map((key) => [key, scalar(row[key])])),
+          ...(name === 'billing-schedules' && {
+            canPause: ctx.permissions?.includes('billing:write') === true && row.status === 'active',
+          }),
           ...(name === 'retention-requests' && {
             canDecide: ctx.permissions?.includes('governance:retention:review') === true &&
               row.status === 'pending' && row.requestedBy !== ctx.actorId &&
@@ -377,6 +388,17 @@ export function operationRoutes(
         storage: Boolean(service.config.providers?.storage),
       },
     });
+  });
+
+  router.post(prefix + '/billing-schedules', async (req, res) => {
+    const ctx = await actor(req, 'billing:write');
+    const input = body(req);
+    if (Object.keys(input).length !== 3 || input.action !== 'pause' ||
+      typeof input.id !== 'string' || typeof input.expectedDueAt !== 'number' ||
+      !Number.isSafeInteger(input.expectedDueAt) || input.expectedDueAt < 0)
+      throw new RequestError('Invalid pause request.');
+    const row = await (await sdk()).recurring.pauseSchedule(ctx, input.id, input.expectedDueAt);
+    res.json({ id: row.id, status: row.status, nextDueAt: row.nextDueAt });
   });
 
   router.post(prefix + '/billing-quote', async (req, res) => {
