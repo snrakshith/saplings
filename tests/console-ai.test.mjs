@@ -64,3 +64,25 @@ test('ambiguous AI failures retain reservations across service recreation', asyn
   assert.equal((await reopened.status(ctx)).reserved, 13);
   await assert.rejects(() => reopened.generate(ctx, input), /already recorded/);
 });
+
+test('independent AI reconciliation conservatively settles old reservations without refunding unknown usage', async () => {
+  const store = new InMemoryStore();
+  const ctx = { tenantId: 'tenant-a', actorId: 'author' };
+  const reviewer = { ...ctx, actorId: 'reviewer', permissions: ['console:ai:reconcile'] };
+  const ai = consoleAI(store, { models: ['approved-model'], monthlyTokens: 20,
+    provider: { async generate() { throw Error('fixture failure'); } },
+  });
+  await assert.rejects(() => ai.generate(ctx, { model: 'approved-model', prompt: 'hello', maxOutputTokens: 8, key: 'fixture-request-12345' }));
+  const [reservation] = await store.list(ctx.tenantId, 'console-ai-requests');
+  const input = { id: reservation.id, evidenceRef: 'INC-001' };
+  await assert.rejects(() => ai.reconcile(reviewer, input), /too recent/);
+  await store.put(ctx.tenantId, 'console-ai-requests', { ...reservation, createdAt: new Date(Date.now() - 301000).toISOString() });
+  await assert.rejects(() => ai.reconcile({ ...reviewer, actorId: ctx.actorId }, input), /Independent/);
+  await assert.rejects(() => ai.reconcile({ ...reviewer, tenantId: 'other' }, input), /not found/);
+  const result = await ai.reconcile(reviewer, input);
+  assert.equal(result.actual, 13);
+  assert.deepEqual(await ai.reconcile(reviewer, input), result);
+  assert.equal((await ai.status(ctx)).reserved, 0);
+  assert.equal((await ai.status(ctx)).used, 13);
+  assert.equal((await ai.status(ctx)).remaining, 7);
+});

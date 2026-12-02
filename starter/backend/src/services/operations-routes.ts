@@ -17,6 +17,10 @@ const scalar = (value: unknown) =>
       : null;
 
 const views = {
+  'ai-reservations': {
+    collection: 'console-ai-requests',
+    fields: ['id', 'period', 'tokens', 'status', 'actual', 'requestedBy', 'createdAt', 'settledAt', 'reconciledBy'],
+  },
   jobs: {
     collection: 'durable-jobs',
     fields: ['id', 'type', 'status', 'attempts', 'maxAttempts', 'dueAt', 'createdAt'],
@@ -133,6 +137,11 @@ export function operationRoutes(
         columns: view.fields,
         items: page.items.map((row) => ({
           ...Object.fromEntries(view.fields.map((key) => [key, scalar(row[key])])),
+          ...(name === 'ai-reservations' && {
+            canReconcile: Boolean(ai) && ctx.permissions?.includes('console:ai:reconcile') === true &&
+              row.status === 'reserved' && typeof row.requestedBy === 'string' && row.requestedBy !== ctx.actorId &&
+              Date.now() - Date.parse(String(row.createdAt)) >= 300000,
+          }),
           ...(name === 'billing-schedules' && {
             canPause:
               ctx.permissions?.includes('billing:write') === true && row.status === 'active',
@@ -166,6 +175,12 @@ export function operationRoutes(
       });
     });
   }
+
+  router.post(prefix + '/ai-reservations', async (req, res) => {
+    const ctx = await actor(req, 'console:ai:reconcile');
+    if (!ai) throw new RequestError('Live AI is not configured.', 503);
+    res.json(await ai.reconcile(ctx, body(req)));
+  });
 
   router.get(prefix + '/ai', async (req, res) => {
     const ctx = await actor(req, 'console:ai:read');

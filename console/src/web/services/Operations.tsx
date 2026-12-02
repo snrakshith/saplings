@@ -31,6 +31,7 @@ type Snapshot = {
 const sections = [
   ['health', 'Service health'],
   ['ai', 'Live AI generation'],
+  ['ai-reservations', 'AI budget reservations'],
   ['metrics', 'Process observability'],
   ['realtime', 'Realtime diagnostics'],
   ['providers', 'Provider diagnostics'],
@@ -181,7 +182,7 @@ export function Operations({ request }: { request: Request }) {
                         section === 'inbox' ||
                         section === 'approvals' ||
                         section === 'retention-requests' ||
-                        section === 'billing-schedules') && <th>Actions</th>}
+                        section === 'billing-schedules' || section === 'ai-reservations') && <th>Actions</th>}
                     </tr>
                   </thead>
                   <tbody>
@@ -194,7 +195,7 @@ export function Operations({ request }: { request: Request }) {
                           section === 'inbox' ||
                           section === 'approvals' ||
                           section === 'retention-requests' ||
-                          section === 'billing-schedules') && (
+                          section === 'billing-schedules' || section === 'ai-reservations') && (
                           <td>
                             {section === 'jobs' &&
                               snapshot.canRetry &&
@@ -208,6 +209,13 @@ export function Operations({ request }: { request: Request }) {
                                   Retry report
                                 </Button>
                               )}
+                            {section === 'ai-reservations' && row.canReconcile === true && (
+                              <Button type="button" disabled={busy} onClick={() => {
+                                const evidenceRef = window.prompt('Enter the reviewed incident or evidence reference. The full reservation is charged; no unknown usage is refunded.');
+                                if (evidenceRef && window.confirm('Conservatively settle this reservation?'))
+                                  void mutate({ id: row.id, evidenceRef });
+                              }}>Settle full reservation</Button>
+                            )}
                             {section === 'billing-schedules' && row.canPause === true && (
                               <Button
                                 type="button"

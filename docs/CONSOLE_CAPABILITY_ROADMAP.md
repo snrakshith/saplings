@@ -240,3 +240,7 @@ GraphQL and Sharp adapters move into Node-only utils subpaths; the standalone
 adapter-app workspace is retired. Historical evidence referring to the old
 package is retained as historical evidence, not current inventory. Browser-safe
 utils imports do not load either optional peer.
+
+### Ambiguous AI budget reconciliation
+
+Independent reviewers can conservatively settle aged reservations at the full reserved token amount, with an incident/evidence reference and idempotent tenant-transactional accounting. Unknown usage is never refunded; late confirmed higher usage increases the charged amount. Legacy reservations without timestamps or actor metadata remain blocked for manual review. This is not provider-billing reconciliation.

@@ -119,6 +119,7 @@ export function serviceRoutes(targets: ServiceTarget[] = []) {
   for (const section of [
     'health',
     'ai',
+    'ai-reservations',
     'metrics',
     'realtime',
     'providers',
@@ -151,6 +152,7 @@ export function serviceRoutes(targets: ServiceTarget[] = []) {
     'billing-quote',
     'billing-schedules',
     'ai',
+    'ai-reservations',
     'governance',
     'inbox',
     'jobs',

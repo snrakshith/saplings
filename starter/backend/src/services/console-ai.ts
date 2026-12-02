@@ -14,6 +14,11 @@ type Reservation = {
   tokens: number;
   status: 'reserved' | 'settled';
   actual?: number;
+  requestedBy?: string;
+  createdAt?: string;
+  settledAt?: string;
+  reconciledBy?: string;
+  evidenceRef?: string;
 };
 const month = () => new Date().toISOString().slice(0, 7);
 const budgetCollection = 'console-ai-budgets';
@@ -62,6 +67,40 @@ export function consoleAI(
         remaining: Math.max(0, monthlyTokens - row.used - row.reserved),
       };
     },
+    async reconcile(ctx: ActorContext, input: Record<string, unknown>) {
+      if (!ctx.permissions?.includes('console:ai:reconcile'))
+        throw new RequestError('Independent budget reviewer required.', 403);
+      const { id, evidenceRef } = input;
+      if (Object.keys(input).length !== 2 || typeof id !== 'string' || !/^[a-f0-9]{64}$/.test(id) ||
+        typeof evidenceRef !== 'string' || !/^[a-zA-Z0-9_.:-]{1,128}$/.test(evidenceRef))
+        throw new RequestError('Invalid reservation reconciliation request.');
+      return atomic(ctx.tenantId, async (tx) => {
+        const record = await tx.get<Reservation>(ctx.tenantId, requests, id);
+        if (!record) throw new RequestError('Reservation not found.', 404);
+        if (!record.requestedBy || record.requestedBy === ctx.actorId)
+          throw new RequestError('Independent reviewer required.', 403);
+        if (record.status === 'settled') {
+          if (record.reconciledBy === ctx.actorId && record.evidenceRef === evidenceRef)
+            return { id, status: 'settled', actual: record.actual };
+          throw new RequestError('Reservation already settled.', 409);
+        }
+        if (!record.createdAt || !Number.isFinite(Date.parse(record.createdAt)) ||
+          Date.now() - Date.parse(record.createdAt) < 300000)
+          throw new RequestError('Reservation is too recent or lacks reconciliation metadata.', 409);
+        const row = await read(ctx.tenantId, record.period, tx);
+        if (row.reserved < record.tokens || !Number.isSafeInteger(row.used + record.tokens))
+          throw new RequestError('Invalid budget ledger.', 409);
+        // Conservatively charge the complete reservation. Never release unknown usage.
+        await tx.put(ctx.tenantId, budgetCollection, {
+          ...row, reserved: row.reserved - record.tokens, used: row.used + record.tokens,
+        });
+        await tx.put(ctx.tenantId, requests, {
+          ...record, status: 'settled', actual: record.tokens,
+          reconciledBy: ctx.actorId, evidenceRef, settledAt: new Date().toISOString(),
+        });
+        return { id, status: 'settled', actual: record.tokens };
+      });
+    },
     async generate(ctx: ActorContext, input: Record<string, unknown>) {
       if (
         Object.keys(input).length !== 4 ||
@@ -106,6 +145,8 @@ export function consoleAI(
                 period,
                 tokens,
                 status: 'reserved',
+                requestedBy: ctx.actorId,
+                createdAt: new Date().toISOString(),
               });
               return id;
             });
@@ -117,6 +158,16 @@ export function consoleAI(
               const record = await tx.get<Reservation>(ctx.tenantId, requests, reservation);
               if (!record) throw Error('Missing reservation');
               if (record.status === 'settled') {
+                if (record.reconciledBy && record.actual !== undefined) {
+                  // A late provider result may increase, but never reduce, the conservative charge.
+                  if (actual <= record.actual) return;
+                  const row = await read(ctx.tenantId, record.period, tx);
+                  const used = row.used + actual - record.actual;
+                  if (!Number.isSafeInteger(used)) throw Error('Invalid budget ledger');
+                  await tx.put(ctx.tenantId, budgetCollection, { ...row, used });
+                  await tx.put(ctx.tenantId, requests, { ...record, actual, settledAt: new Date().toISOString() });
+                  return;
+                }
                 if (record.actual !== actual) throw Error('Conflicting settlement');
                 return;
               }
@@ -128,7 +179,7 @@ export function consoleAI(
                 reserved: row.reserved - record.tokens,
                 used: row.used + actual,
               });
-              await tx.put(ctx.tenantId, requests, { ...record, status: 'settled', actual });
+              await tx.put(ctx.tenantId, requests, { ...record, status: 'settled', actual, settledAt: new Date().toISOString() });
             });
           },
         },
