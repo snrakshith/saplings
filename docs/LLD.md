@@ -1,18 +1,23 @@
-> **v0.13.0:** Two new packages (`@saplings/harbor`, `@saplings/kingsman`) and typed optional `sapling.gateway` / `sapling.identityPlatform` integrations. See [platform specs](platforms/CONFIG_COVERAGE.md) and their detailed product/technical/gap documents. Existing production gates remain open; both platforms require real infrastructure/conformance testing.
+# Saplings low-level design — current contracts and boundaries
 
-> **v0.12.0 source audit:** Reviewed all 182 SaaS feature dossiers and tested shared action/permission/freeze contracts. See [feature gap audit](technical-specifications/SAAS_GAP_CLOSURE_012.md). Prior sections can describe older releases; do not infer production readiness.
+See [HLD](HLD.md) for the component map and [SDK public API](../packages/sdk/README.md) for the authoritative signatures.
 
-> **v0.11.0 update:** Cashfree is the preferred payment gateway. See [Cashfree payments](technical-specifications/CASHFREE_PAYMENTS.md) and [feature dossiers](features/README.md). Historical sections below may describe previous releases.
+| Component | Runtime contract |
+| --- | --- |
+| SDK | Flat domain APIs and explicit capability bindings; tenant context and resource authorization are required. |
+| Kingsman / Harbor | Native platform configuration, identity and ingress boundaries; deprecated aliases exist for migration only. |
+| Durable runtime | Transaction-scoped store, bounded queries, outbox and leased jobs; reconcile ambiguous external effects. |
+| Notifications | Shared application inbox and delivery contracts; distinguish local inbox persistence from provider delivery. |
+| Developer Console | Local revisioned drafts, exact environment/tenant scope, independent reviews and fixed application-owned routes; no generic forwarding or deployment apply. |
+| MCP / CLI | Canonical scaffold previews and generation, explicit host execution and validation; no independent duplicate template tree. |
+| Utils / adapters | Optional provider dependencies behind public exports; GraphQL and image processing are Node-only utils subpaths. |
+| Quality / observability | Collect bounded reports, metrics and source-linked evidence; imported metadata is not signed acceptance. |
 
-> **v0.10.0:** See [flat SDK, hooks and pnpm migration](technical-specifications/ENGINEERING_0100.md) for the current API, workspace and verification. Historical sections below may describe older releases.
+See [Console implementation tracker](CONSOLE_CAPABILITY_ROADMAP.md), [Starter runtime and deployment](../starter/README.md), [MCP](../packages/mcp/README.md), [adapter migration](../packages/utils/ADAPTER_APP_README.md) and [security boundaries](SECURITY_DESIGN.md).
 
-> v0.8.0 update: see [technical specifications](technical-specifications/README.md) for current contracts, validation migration, recurring billing, offboarding, acceptance criteria and release blockers. Historical descriptions below may describe prior releases.
+## Historical v0.3 implementation details
 
-> v0.7.0 foundation update: see [FOUNDATION_PACKAGES.md](FOUNDATION_PACKAGES.md) for new packages, configuration, usage and limitations. Existing sections are retained as the baseline.
-
-> v0.6.0 integration update: see [QUALITY_INTEGRATION.md](QUALITY_INTEGRATION.md) for current full-stack configuration, packages, commands and parity. Earlier SDK sections are retained for context.
-
-# Low-level design — v0.3
+The following records early design decisions; use current source and package APIs for exact names.
 
 - `ExpandedServices` registers feature ID -> operation map + classification. `CapabilityService` validates context, feature toggle and action permission then resolves explicit adapter override or built-in binding. Provider-only bindings throw `PROVIDER_REQUIRED` if missing. `HttpCapabilityAdapter` calls a fixed HTTPS service with service token, timeout, circuit and bulkhead.
 - `Store.transaction(tenant,work)` is used by new atomic workflows. In-memory implementation serializes cooperating transactions and restores tenant snapshot on exceptions. Drizzle uses advisory transaction locks. Locks do not guard nonparticipating direct writes; use explicit transaction-scoped store. Avoid nested transactions and external calls inside locks.

@@ -1,3 +1,5 @@
+> **Historical integration baseline:** retained for design and migration context. For current commands, package versions and source-linked evidence see [documentation guide](README.md) and [build verification](BUILD_VERIFICATION.md). Do not treat earlier local build results or package counts as current acceptance.
+
 > **v0.10.0:** See [flat SDK, hooks and pnpm migration](technical-specifications/ENGINEERING_0100.md) for the current API, workspace and verification. Historical sections below may describe older releases.
 
 > v0.8.0 update: see [technical specifications](technical-specifications/README.md) for current contracts, validation migration, recurring billing, offboarding, acceptance criteria and release blockers. Historical descriptions below may describe prior releases.

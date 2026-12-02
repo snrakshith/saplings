@@ -2,11 +2,11 @@
 
 > v0.6.0 integration update: see [QUALITY_INTEGRATION.md](QUALITY_INTEGRATION.md) for current full-stack configuration, packages, commands and parity. Earlier SDK sections are retained for context.
 
-# Verification and test plan — v0.5.0
+# Verification and test plan
 
 ## Run now
 
-`pnpm run verify:build` reconciles the catalog and compiles core packages. `pnpm test` runs the local Node test suite (38 passing at packaging). Includes original regression tests plus MFA, replay, support scope, vault, backup, callback, worker, concurrent quota, audit, payment capture, mocked control-plane transport, scanner evidence and readiness checks.
+Use the pinned Node version and frozen pnpm lockfile. `pnpm run build:all` compiles the workspace; `pnpm test` runs Vitest, not Node's legacy test runner. Use `pnpm run test:coverage` for instrumented coverage, `pnpm run test:types` for public contracts, `pnpm run test:mcp` for MCP and `pnpm run docs:verify` for generated dossier structure. For the integration reference use `pnpm run verify:starter`. See [build verification](BUILD_VERIFICATION.md) for evidence policy; no test count from an older release is a current result. Includes original regression tests plus MFA, replay, support scope, vault, backup, callback, worker, concurrent quota, audit, payment capture, mocked control-plane transport, scanner evidence and readiness checks.
 
 ## Live PostgreSQL (disposable DB only)
 
@@ -17,7 +17,7 @@ TEST_ADMIN_DATABASE_URL=postgres://postgres:ADMIN@localhost:5432/sapling_test no
 TEST_DATABASE_URL=postgres://sapling_test_app:sapling_ci_only@localhost:5432/sapling_test TEST_VALKEY_URL=redis://localhost:6379 pnpm run test:integration
 ```
 
-The setup script creates a disposable test-only role; never run it in production. CI provisions PostgreSQL 16 and runs the above. The live test checks unscoped RLS reads, cross-tenant transaction rejection, audit protection and concurrent quotas. It was not executed during packaging.
+The setup script creates a disposable test-only role; never run it in production. CI provisions PostgreSQL 16 and runs the above. The live test checks unscoped RLS reads, cross-tenant transaction rejection, audit protection and concurrent quotas. The old packaging snapshot did not execute this test; check source-bound CI or run it against a disposable environment before claiming a pass.
 
 ## Mandatory pre-production gates
 

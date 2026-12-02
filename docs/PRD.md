@@ -1,18 +1,21 @@
-> **v0.13.0:** Two new packages (`@saplings/harbor`, `@saplings/kingsman`) and typed optional `sapling.gateway` / `sapling.identityPlatform` integrations. See [platform specs](platforms/CONFIG_COVERAGE.md) and their detailed product/technical/gap documents. Existing production gates remain open; both platforms require real infrastructure/conformance testing.
+# Saplings product requirements
 
-> **v0.12.0 source audit:** Reviewed all 182 SaaS feature dossiers and tested shared action/permission/freeze contracts. See [feature gap audit](technical-specifications/SAAS_GAP_CLOSURE_012.md). Prior sections can describe older releases; do not infer production readiness.
+Saplings is a reusable TypeScript application-development toolkit for SaaS products: SDK domain capabilities, provider adapters, application and UI packages, quality/security tools, MCP/CLI scaffolding, a runnable Starter, and a developer console. The original 182 SaaS IDs and 41 scanner categories remain catalog contracts, not a completeness metric for all packages.
 
-> **v0.11.0 update:** Cashfree is the preferred payment gateway. See [Cashfree payments](technical-specifications/CASHFREE_PAYMENTS.md) and [feature dossiers](features/README.md). Historical sections below may describe previous releases.
+## Product goals
 
-> **v0.10.0:** See [flat SDK, hooks and pnpm migration](technical-specifications/ENGINEERING_0100.md) for the current API, workspace and verification. Historical sections below may describe older releases.
+- Help teams create applications from canonical scaffolds and integrate public package APIs without duplicating infrastructure or business logic.
+- Keep tenant isolation, authorization, configuration, provider choice, reliability and observability explicit.
+- Provide discoverable, scoped configuration and operational workflows through the Console while leaving runtime ownership and deployment with the host.
+- Support independent package consumption and versioning; maintain migration guides, typed contracts and evidence-based release criteria.
 
-> v0.8.0 update: see [technical specifications](technical-specifications/README.md) for current contracts, validation migration, recurring billing, offboarding, acceptance criteria and release blockers. Historical descriptions below may describe prior releases.
+## Scope and acceptance
 
-> v0.7.0 foundation update: see [FOUNDATION_PACKAGES.md](FOUNDATION_PACKAGES.md) for new packages, configuration, usage and limitations. Existing sections are retained as the baseline.
+Application-specific business rules, external credentials, production deployment approval and provider conformance remain the host's responsibility. A feature is not production accepted until relevant security, functional, integration, recovery, operational and source-bound release evidence exists.
 
-> v0.6.0 integration update: see [QUALITY_INTEGRATION.md](QUALITY_INTEGRATION.md) for current full-stack configuration, packages, commands and parity. Earlier SDK sections are retained for context.
+See [architecture](HLD.md), [current onboarding](GETTING_STARTED.md), [package inventory](technical-specifications/package-inventory.json), [Console tracker](CONSOLE_CAPABILITY_ROADMAP.md), and [readiness assessment](GAPS_AND_IMPROVEMENTS.md).
 
-# Product requirements — Sapling Unified SDK v0.3
+## Historical v0.3 product baseline
 
 ## Goal
 A single backend SDK for reusable SaaS and security capabilities, configured in one TypeScript file. Preserve all 182 original SaaS IDs, 41 scanner categories and defender scope; maintain provider portability and tenant-aware contracts.
@@ -20,7 +23,7 @@ A single backend SDK for reusable SaaS and security capabilities, configured in 
 ## In scope
 Implementation of reusable domain operations; single feature registry; tenant-scoped data; account lifecycle; billing primitives; notifications; analytics; workflows; data and collaboration; reliability primitives; provider integrations; scanner and defender. No AI fix engine. Application UIs and external control planes are not implemented by the SDK.
 
-## Current outcome
+## Outcome at the v0.3 snapshot
 Every original ID mapped to an operation. 120 local reference, 48 hybrid, 14 provider-required. 38 categories have static/passive paths and two additional configured DNS paths. Security defender enhanced; third-party dependencies and full implementation/validation still required. See exact coverage and release gates. 22 local tests pass; external integrations and production validation remain pending.
 
 ## Acceptance criteria for eventual production

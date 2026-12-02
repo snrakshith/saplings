@@ -1,3 +1,5 @@
+> **Current API reference:** [SDK README and signatures](../packages/sdk/README.md), [package source](../packages/sdk/src), and [generated operations](feature-operations.json). Use `@saplings/sdk`; prefer `sdk.kingsman` and `sdk.harbor` to deprecated platform aliases. The [Starter](../starter/README.md) and [MCP](../packages/mcp/README.md) demonstrate host integration. The following is a historical operation guide, not a complete current API inventory.
+
 > **v0.17.0:** [Harbor/Kingsman architecture](architecture/FEATURE_OWNERSHIP_V017.md) and package migration guide.
 
 > **v0.15.0:** [Flat SDK implementation and critical-code changes](technical-specifications/ENGINEERING_015.md) · [evidence-based production assessment](technical-specifications/PRODUCTION_READINESS_015.md). P0/P1 items below remain open until real accepted evidence; older version claims are historical.

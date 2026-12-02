@@ -1,3 +1,5 @@
+> **Current provider inventory:** see [adapters](../packages/adapters/README.md), [expansion catalog](../packages/adapters/expansion-catalog.json), and [application adapter migration](../packages/utils/ADAPTER_APP_README.md). The legacy matrix below covers original SaaS operation paths, not all providers. The additional 25 adapter integrations require provider-specific live acceptance; an implemented export or configured diagnostic is not certification.
+
 > **v0.11.0 update:** Cashfree is the preferred payment gateway. See [Cashfree payments](technical-specifications/CASHFREE_PAYMENTS.md) and [feature dossiers](features/README.md). Historical sections below may describe previous releases.
 
 > v0.8.0 update: see [technical specifications](technical-specifications/README.md) for current contracts, validation migration, recurring billing, offboarding, acceptance criteria and release blockers. Historical descriptions below may describe prior releases.
@@ -14,14 +16,14 @@ Configure instances in the single `sapling.config.ts` under `providers`. All tar
 | SAAS-085 | `S3PresignAdapter` in `@saplings/adapters/aws` | S3 bucket, scoped IAM, object ownership |
 | SAAS-092/165/166/168 | `GitHubWorkflowAdapter` | Reviewed workflows for migration, deployment/rollback, OpenTofu/provisioning, physical backup/restore/drill; fixed refs and permitted tenants |
 | SAAS-094 | `CloudflareCacheAdapter` purge; GitHub workflow for configure | Cloudflare zone/credentials; action routing to reviewed configuration workflow |
-| SAAS-095 | `MediaCapabilityAdapter` + `SharpTransformer` | S3/compatible storage; installed Sharp native dependency; worker isolation |
+| SAAS-095 | `MediaCapabilityAdapter` + `SharpTransformer` from `@saplings/utils/image` | S3/compatible storage; installed Sharp native dependency; worker isolation |
 | SAAS-155 | `OtlpTraceAdapter` | OTLP HTTP collector; actual instrumentation in application |
 | SAAS-167 | `KubernetesScaleAdapter` | Kubernetes API; scoped RBAC; fixed namespace/deployment and replica bounds |
 | SAAS-055/148 (hybrid) | Local HTTPS check and DNS challenge | Certificate/routing workflow; require verified ownership before activation |
 | Database | `DrizzleStore`, migrations 0001–0003 | PostgreSQL non-owner runtime role, backups, connection pooling |
 | Notifications and storage | `AwsNotificationsAdapter`, `S3StorageAdapter` | AWS SES/SNS/S3, channel credentials and consent rules |
 | Rate limiter | `ValkeyRateState` | Valkey/Redis-compatible client, authenticated TLS and expiry |
-| GraphQL | `graphqlExecutor` in adapter-app | Application GraphQLSchema and per-resolver authorization |
+| GraphQL | `graphqlExecutor` in `@saplings/utils/graphql` | Application GraphQLSchema and per-resolver authorization |
 | Scanner evidence | `EvidenceReportAdapter`, `SarifReportAdapter` | Actual CI tools or trusted manual assessment; fresh reports |
 
 Example composition (trusted config; placeholders are intentionally not live endpoints):
@@ -39,7 +41,7 @@ const capabilities = {
 // set providers.capabilities: capabilities in defineSaplingConfig
 ```
 
-An adapter dispatch acceptance is not proof of successful deployment, provisioning, certificate issue or disaster recovery. Application workflows must independently enforce target safety, approval, audit and completion status. All external integrations require live validation; GitHub and Kubernetes transport tests are mocked. AWS, Drizzle, Sharp/GraphQL dependency builds were not possible offline.
+An adapter dispatch acceptance is not proof of successful deployment, provisioning, certificate issue or disaster recovery. Application workflows must independently enforce target safety, approval, audit and completion status. All external integrations require live validation; GitHub and Kubernetes transport tests are mocked. The original offline packaging snapshot could not build these dependencies; that is not the current CI result.
 
 Provider API references: [GitHub workflows](https://docs.github.com/en/rest/actions/workflows), [Kubernetes deployment API](https://kubernetes.io/docs/reference/kubernetes-api/workload-resources/deployment-v1/), [Cloudflare cache purge](https://developers.cloudflare.com/api/resources/cache/methods/purge/), [OTLP specification](https://opentelemetry.io/docs/specs/otlp/), [Stripe SetupIntents](https://docs.stripe.com/api/setup_intents).
 

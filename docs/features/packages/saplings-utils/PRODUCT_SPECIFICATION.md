@@ -8,7 +8,7 @@ Maintain @saplings/utils as an independently consumable workspace package in the
 **Primary consumer:** SDK/platform maintainer.
 
 ## Functional contract
-Package entry points: ., ./fp, ./hooks, ./iterators, ./i18n, ./server, ./permissions, ./storage, ./types, ./date, ./es-toolkit, ./id, ./http.
+Package entry points: ., ./fp, ./hooks, ./iterators, ./i18n, ./server, ./permissions, ./storage, ./types, ./date, ./es-toolkit, ./id, ./http, ./adapter-app, ./graphql, ./image.
 
 ## Product requirements
 - Expose documented operations only; return an explicit failure rather than silently reporting success when unavailable.

@@ -8,7 +8,7 @@ Maintain @saplings/adapters as an independently consumable workspace package in 
 **Primary consumer:** SDK/platform maintainer.
 
 ## Functional contract
-Package entry points: ., ./analytics/mixpanel, ./analytics/posthog, ./queues/bullmq, ./queues/rabbitmq, ./cache/redis, ./observability/sentry, ./aws, ./database/drizzle, ./migrations/drizzle/*.
+Package entry points: ., ./analytics/mixpanel, ./analytics/posthog, ./queues/bullmq, ./queues/sqs, ./queues/rabbitmq, ./cache/redis, ./observability/sentry, ./aws, ./database/drizzle, ./migrations/drizzle/*, ./aws/eventbridge, ./aws/kms, ./aws/secrets, ./cache/nonce, ./notifications/resend, ./notifications/sendgrid, ./notifications/twilio, ./notifications/nodemailer, ./notifications/firebase, ./queues/kafka, ./queues/nats, ./secrets/vault, ./search/types, ./search/opensearch, ./search/elasticsearch, ./search/algolia, ./authentication/oidc, ./authentication/auth0, ./authentication/keycloak, ./authentication/workos, ./storage/minio, ./observability/datadog, ./database/sqlite, ./database/mysql, ./database/mongodb, ./migrations/mysql/*, ./database/dynamodb, ./payments/paypal, ./payments/razorpay, ./notifications/receipts.
 
 ## Product requirements
 - Expose documented operations only; return an explicit failure rather than silently reporting success when unavailable.

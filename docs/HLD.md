@@ -1,18 +1,37 @@
-> **v0.13.0:** Two new packages (`@saplings/harbor`, `@saplings/kingsman`) and typed optional `sapling.gateway` / `sapling.identityPlatform` integrations. See [platform specs](platforms/CONFIG_COVERAGE.md) and their detailed product/technical/gap documents. Existing production gates remain open; both platforms require real infrastructure/conformance testing.
+# Saplings architecture — current overview
 
-> **v0.12.0 source audit:** Reviewed all 182 SaaS feature dossiers and tested shared action/permission/freeze contracts. See [feature gap audit](technical-specifications/SAAS_GAP_CLOSURE_012.md). Prior sections can describe older releases; do not infer production readiness.
+The current baseline is the merged source of 2 December 2026 (see [documentation guide](README.md)). The SDK is an in-process, tenant-aware library, not a hosted SaaS control plane.
 
-> **v0.11.0 update:** Cashfree is the preferred payment gateway. See [Cashfree payments](technical-specifications/CASHFREE_PAYMENTS.md) and [feature dossiers](features/README.md). Historical sections below may describe previous releases.
+```mermaid
+flowchart TD
+  Dev[Developer or AI agent] --> MCP[MCP and CLI]
+  MCP --> Scaffold[Canonical starter scaffolds]
+  Dev --> Console[Developer Console]
+  Console --> Draft[Local revisioned drafts and reviews]
+  Console --> API[Allowlisted application API]
+  Scaffold --> App[Host application]
+  API --> App
+  App --> SDK[Saplings SDK]
+  SDK --> Identity[Kingsman]
+  SDK --> Gateway[Harbor]
+  SDK --> Domain[Domain services and capability registry]
+  Domain --> Store[Host-owned transactional store]
+  Domain --> Workers[Jobs and outbox workers]
+  Domain --> Adapters[Provider adapters]
+  App --> Telemetry[Observability]
+  CI[CI and release checks] --> Evidence[Source-bound evidence]
+  Evidence --> Console
+```
 
-> **v0.10.0:** See [flat SDK, hooks and pnpm migration](technical-specifications/ENGINEERING_0100.md) for the current API, workspace and verification. Historical sections below may describe older releases.
+- The host owns application authentication, resource authorization, runtime state, credentials and deployment. Kingsman and Harbor are reusable packages.
+- PostgreSQL and Valkey are durable deployment dependencies when selected; external side effects require idempotency and reconciliation.
+- MCP and CLI are discovery and scaffolding entry points; [Starter](../starter/README.md) is the runnable reference and [scaffolds](../starter/scaffolds/README.md) are canonical profiles.
+- The [Console](../console/README.md) supports discovery, drafts, local reviews and bounded application operations. It does not replace an approved deployment pipeline or own production data.
+- The [package inventory](technical-specifications/package-inventory.json) lists current workspace manifests, not production certification. [Ownership](architecture/FEATURE_OWNERSHIP_V017.md) covers the original 182 feature IDs; additional toolkit packages have separate contracts.
 
-> v0.8.0 update: see [technical specifications](technical-specifications/README.md) for current contracts, validation migration, recurring billing, offboarding, acceptance criteria and release blockers. Historical descriptions below may describe prior releases.
+See [LLD](LLD.md), [configuration](CONFIGURATION_REFERENCE.md), [security](SECURITY_DESIGN.md), and [release validation](RELEASE_VALIDATION.md).
 
-> v0.7.0 foundation update: see [FOUNDATION_PACKAGES.md](FOUNDATION_PACKAGES.md) for new packages, configuration, usage and limitations. Existing sections are retained as the baseline.
-
-> v0.6.0 integration update: see [QUALITY_INTEGRATION.md](QUALITY_INTEGRATION.md) for current full-stack configuration, packages, commands and parity. Earlier SDK sections are retained for context.
-
-# High-level design — v0.3
+## Historical v0.3 architecture baseline
 
 ```mermaid
 flowchart TD

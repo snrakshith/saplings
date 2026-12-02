@@ -1,31 +1,36 @@
-> **v0.13.0:** Two new packages (`@saplings/harbor`, `@saplings/kingsman`) and typed optional `sapling.gateway` / `sapling.identityPlatform` integrations. See [platform specs](platforms/CONFIG_COVERAGE.md) and their detailed product/technical/gap documents. Existing production gates remain open; both platforms require real infrastructure/conformance testing.
+# Getting started with Saplings
 
-> **v0.12.0 source audit:** Reviewed all 182 SaaS feature dossiers and tested shared action/permission/freeze contracts. See [feature gap audit](technical-specifications/SAAS_GAP_CLOSURE_012.md). Prior sections can describe older releases; do not infer production readiness.
+This is the current entry point for the repository. For exact versioned package APIs use the [package inventory](technical-specifications/package-inventory.json) and individual package READMEs.
 
-> **v0.11.0 update:** Cashfree is the preferred payment gateway. See [Cashfree payments](technical-specifications/CASHFREE_PAYMENTS.md) and [feature dossiers](features/README.md). Historical sections below may describe previous releases.
+## Choose your workflow
 
-> **v0.10.0:** See [flat SDK, hooks and pnpm migration](technical-specifications/ENGINEERING_0100.md) for the current API, workspace and verification. Historical sections below may describe older releases.
+| Goal | Start here |
+| --- | --- |
+| Generate a new application | [MCP](../packages/mcp/README.md) and [canonical scaffold profiles](../starter/scaffolds/README.md) |
+| Learn the full-stack integration | [Starter](../starter/README.md) and [shared reference examples](../starter/examples) |
+| Embed reusable capabilities in an existing app | [SDK](../packages/sdk/README.md), [quickstart](../sites/quickstart.mdx), and [configuration](CONFIGURATION_REFERENCE.md) |
+| Configure or inspect a tenant | [Developer Console](../console/README.md) and [capability tracker](CONSOLE_CAPABILITY_ROADMAP.md) |
+| Use application adapters | [Adapter hub](../packages/adapters/README.md) and [GraphQL/image migration](../packages/utils/ADAPTER_APP_README.md) |
 
-> v0.7.0 foundation update: see [FOUNDATION_PACKAGES.md](FOUNDATION_PACKAGES.md) for new packages, configuration, usage and limitations. Existing sections are retained as the baseline.
+## Develop from a checkout
 
-> v0.6.0 integration update: see [QUALITY_INTEGRATION.md](QUALITY_INTEGRATION.md) for current full-stack configuration, packages, commands and parity. Earlier SDK sections are retained for context.
+Use the repository's [pinned Node version](../.node-version) (26.13.1 at the reviewed baseline) and pnpm 10. Install using the checked-in lockfile.
 
-# Getting started — v0.3
+```bash
+pnpm install --frozen-lockfile
+pnpm run build:all
+pnpm test
+pnpm run docs:verify
+pnpm run docs:site:check
+```
 
-1. Extract archive. `pnpm install` with Node.js 26, then `pnpm run build`. `pnpm run build:adapters` after optional dependencies are installed. `pnpm run check:catalog` lists feature IDs.
-2. Choose infrastructure: local memory for learning; PostgreSQL/Drizzle, object storage, and authentication provider for production-oriented integration. `docker compose up -d postgres` starts only local DB. Apply all SQL migrations under `packages/adapters/migrations/drizzle/` with a controlled migration role.
-3. Create `sapling.config.ts`; import `defineSaplingConfig` and select capabilities, providers and security policy. See the [Saplings Starter deployment guide](../starter/README.md#deploy-the-same-application) for durable wiring. Never place credentials in source; environment/secret manager only.
-4. `const sdk=createSapling(config)`; attach `sdk.defender.preflight()` before bounded parsing and runtime middleware after parsing (raw webhook routes must preserve bytes and verify signatures). Define explicit, validated routes. Use the verified `req.sapling` context, never `x-tenant-id` alone.
-5. Use `sdk.capabilities.invoke(ctx,'SAAS-100','track',{name:'signup',subjectId:ctx.actorId,properties:{}})`. Grant `capabilities:SAAS-100:track` to authorized actor. Legacy direct APIs have their own permissions, so some calls require both.
-6. For workers register handlers using `sdk.automation.register('my.job', handler)`; run `sdk.worker.run(tenantContexts, signal)` from a trusted worker process. Ensure handler honors AbortSignal and idempotency; use provider-specific job adapter for higher scale.
-7. Scanner: `node packages/cli/dist/index.js scan --path packages/sdk/src --format sarif`. For passive URLs explicitly allow the owned hostname with `--allow-host`. No arbitrary customer URL input. Use `security.scanner.adapters` to import trusted external scanner reports.
-8. Check production gaps. Never promote to production on a successful build alone.
+Run the integrated Starter with `pnpm run dev:starter`. In a separate terminal start the built Console with `pnpm run start:console`; open the loopback URL and use the operator token printed locally. Follow the Starter README for persistent stores, migrations, provider configuration, and worker startup. The local configuration is not a production deployment.
 
+## Integrate safely
 
-## v0.3 release additions
+1. Use the documented package entry points and typed configuration; prefer Kingsman and Harbor over deprecated platform aliases.
+2. Configure the host's verified actor and tenant context, resource authorization, bounded parsing, secret references and appropriate durable providers.
+3. Register only explicit operations and worker handlers; use idempotency, outbox reconciliation and provider-specific failure handling.
+4. Run negative authorization and tenant isolation tests, provider sandbox checks and deployment/recovery drills before production.
 
-See [provider matrix](PROVIDER_MATRIX.md), [test plan](TEST_PLAN.md), and [release gates](GAPS_AND_IMPROVEMENTS.md) for current implementation, validation and limitations.
-
-Scanner CLI: `--reports FILE` loads a JSON map of scanner IDs to `{format,path,maxAgeMs?}`, `--dns-config FILE` loads the DNS baseline, `--require-all` fails (exit 3) when a category was not executed or a scanner failed. High/critical findings exit 2. Use generated JSON alongside SARIF to preserve execution metadata.
-
-For production example, copy the production config template to an actual `.ts` file, set `SAPLING_CONFIG_PATH` to its absolute path and `NODE_ENV=production`, configure scoped credentials, and mount the file in the container. `Dockerfile` and `deploy/kubernetes/api.example.yaml` are deployment templates, not executed manifests. For real worker processes supply a trusted tenant context registry and deploy independently from API instances.
+See [architecture](HLD.md), [test plan](TEST_PLAN.md), [release validation](RELEASE_VALIDATION.md) and the [documentation guide](README.md).

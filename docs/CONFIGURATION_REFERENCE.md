@@ -1,3 +1,5 @@
+> **Current configuration:** use [Starter's typed configuration](../starter/backend/src/config/sapling.ts), [SDK contracts](../packages/sdk/README.md), [Kingsman](../packages/kingsman/README.md) and [Harbor](../packages/harbor/README.md). Prefer `platforms.kingsman` / `platforms.harbor` and `sdk.kingsman` / `sdk.harbor`; old platform names are migration aliases. Console environment drafts are local until the host applies reviewed configuration. The release notes and examples below preserve earlier contracts; verify exact fields against current types.
+
 > **v0.17.0:** [Harbor/Kingsman architecture](architecture/FEATURE_OWNERSHIP_V017.md) and package migration guide.
 
 > **v0.15.0:** [Flat SDK implementation and critical-code changes](technical-specifications/ENGINEERING_015.md) · [evidence-based production assessment](technical-specifications/PRODUCTION_READINESS_015.md). P0/P1 items below remain open until real accepted evidence; older version claims are historical.

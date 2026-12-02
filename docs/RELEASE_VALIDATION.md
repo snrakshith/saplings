@@ -1,3 +1,5 @@
+> **Current evidence policy:** previous release counts, offline packaging limitations and gate reports below describe their recorded source only. Use the current commit's CI runs and source-bound release gates; the historical register is not a verdict on each of the 42 current workspace packages. The repository has a checked-in lockfile and Vitest CI. Production promotion remains unverified without applicable live and independent acceptance. See [build verification](BUILD_VERIFICATION.md) for current validation commands and baseline context.
+
 > **v0.16.0:** Added `vitest-migration` (static review), `vitest-runtime` (actual installed Vitest execution), and `vitest-coverage` (real V8 instrumentation/report) evidence gates. No Vitest runtime evidence exists in the offline packaging environment. [Testing specification](technical-specifications/TESTING_V016.md).
 
 > **v0.15.0:** current release gate result is BLOCKED (12/40 local passed). 28 gates remain pending. See `evidence/gate-result.json` and [production-readiness assessment](technical-specifications/PRODUCTION_READINESS_015.md).

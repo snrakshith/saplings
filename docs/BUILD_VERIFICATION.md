@@ -1,20 +1,29 @@
-# Build verification — Sapling Unified SDK v0.17.0
+# Build and documentation verification
 
-**Development candidate only.** The SDK contains 24 packages and 182 SaaS IDs. `@saplings/harbor` and `@saplings/kingsman` are reusable libraries, not separate deployed services.
+## Baseline
 
-## Local execution and source evidence
+The documentation reconciliation uses [main at 0a438a8](https://github.com/snrakshith/saplings/commit/0a438a80752c1805e3ee682a0d920cb8ce9cf1cd), merged 2 December 2026. It contains 42 package manifests, 182 original SaaS IDs and 41 scanner categories. The root version (0.17.0) is not the independently versioned package inventory.
 
-- Global TypeScript compiler (Node 22) successfully compiled the 11 dependency-free core/platform packages. SDK type-contract tests and platform type-contract tests passed via direct `tsc`, as did the dependency-free quality build and shared UI token build.
-- The source-level consolidation verifier confirms 24 packages at 0.17.0, no old workspace package names, no circular SDK↔Kingsman dependency, 182 action-compatible feature bindings, and 23 Kingsman / 13 Harbor / 146 SDK primary ownership rows.
-- 16/16 direct Node assertion-based smoke scenarios passed against locally compiled SDK, Kingsman and Harbor modules. Vitest test counterparts exist under `tests/v017.test.mjs`, but they were **not run under Vitest** because the real Vitest dependency could not be installed locally.
-- 182 SaaS feature IDs and their operations, 860 feature dossiers and 2,580 specification documents verified. The ownership map is a responsibility assignment, not 182 production-complete implementations.
-- Static Vitest migration, SDK root layout, original platform config inventory, scanner and UI source inventory pass their applicable local validation steps.
+At review, the baseline [CI run](https://github.com/snrakshith/saplings/actions/runs/46806017132) was in progress; [Documentation Pages](https://github.com/snrakshith/saplings/actions/runs/46806017155) and [npm Release](https://github.com/snrakshith/saplings/actions/runs/46806017176) had reported success. These are workflow statuses, not a production certification. Check the actual checkout and workflow logs before relying on any result.
 
-## Unverified / blocked
+## Reproduce
 
-- npm/pnpm registry unavailable (`EAI_AGAIN`); no reproducible frozen install, Vitest execution, V8 coverage, or complete full-stack and adapter build.
-- No real PostgreSQL/Valkey multi-replica IAM/gateway exercise, no OIDC conformance, no original-account-to-realm credential migration, no live provider or cloud evidence, and no independent security/operations signoff.
-- Google/SAML/LDAP federation, WebAuthn attestation, distributed API-key revocation propagation, WAF/DDoS drivers and final mTLS gateway identity trust remain open as specified in the existing gap documents.
-- The archived v0.16 and earlier test counts are **historical**, not current-release Vitest regression evidence. Release gates remain blocked pending accepted source-bound external verification.
+```bash
+pnpm install --frozen-lockfile
+pnpm run build:all
+pnpm run format:check
+pnpm run lint
+pnpm test
+pnpm run test:types
+pnpm run test:coverage
+pnpm run docs:verify
+pnpm run docs:site:check
+```
 
-See `docs/evidence/`, `docs/architecture/HARBOR_KINGSMAN_MIGRATION.md`, and `docs/architecture/FEATURE_OWNERSHIP_V017.md`.
+For application and platform acceptance see [test plan](TEST_PLAN.md), [Starter](../starter/README.md) and [release validation](RELEASE_VALIDATION.md). Run live integration only against authorized disposable or staging resources. Do not use a local or mocked pass to mark an external gate accepted.
+
+## Evidence
+
+The checked-in [evidence folder](evidence) and [readiness register](readiness/core-register.json) contain earlier snapshots. Treat their counts, versions, source hashes and blocked gates as historical until checked against current source. The previous v0.17.0 packaging snapshot (24 packages, 16 direct assertion smoke scenarios, offline Vitest limitations) is not a current build result; its records remain in Git history and the evidence folder.
+
+The current documentation reconciliation statically checked package manifests, dossier triplet existence and referenced source paths. It did not execute pnpm, Vitest, the full feature generator, or live providers. Review CI before merging.

@@ -1,3 +1,5 @@
+> **Current evidence policy:** previous release counts, offline packaging limitations and gate reports below describe their recorded source only. Use the current commit's CI runs and source-bound release gates; the historical register is not a verdict on each of the 42 current workspace packages. The repository has a checked-in lockfile and Vitest CI. Production promotion remains unverified without applicable live and independent acceptance. See [build verification](../BUILD_VERIFICATION.md) for current validation commands and baseline context.
+
 > **v0.17.0 current release:** 45 evidence gates (43 previous + architecture-consolidation-local + architecture-consolidation-live). Direct build/ownership verification and Node smoke can support local evidence, but Vitest runtime/V8 coverage, live IAM/gateway/tenant migration proof and independent security review remain open. See [ownership map](../architecture/FEATURE_OWNERSHIP_V017.md) and [migration guide](../architecture/HARBOR_KINGSMAN_MIGRATION.md).
 
 > **v0.17.0:** [Harbor/Kingsman architecture](../architecture/FEATURE_OWNERSHIP_V017.md) and package migration guide.

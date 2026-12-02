@@ -1,8 +1,29 @@
-# Developer console capability alignment
+# Developer Console capability alignment
+
+## Current merged implementation — 2 December 2026
+
+PR [#39](https://github.com/snrakshith/saplings/pull/39) is merged into the baseline [0a438a8](https://github.com/snrakshith/saplings/commit/0a438a80752c1805e3ee682a0d920cb8ce9cf1cd). The following is the consolidated implementation status. Earlier increments below record delivery history; statements of work remaining in an earlier increment are not the latest status.
+
+| Area | Implemented path | Remaining acceptance / boundary |
+| --- | --- | --- |
+| Discovery | Current manifests, feature/scanner catalog, adapter metadata, historical readiness and documentation | Source-bound readiness evidence for the current 42 packages |
+| Operator and environment | Loopback access, scoped local roles, optional OAuth token introspection, delegated environment grants, audit | Shared browser SSO, deployed identity-provider conformance and independent audit sink |
+| Platform drafts and deployment | Native environment revisions, independent approval and approved export, infrastructure plans | Pipeline-enforced approval, real AWS staging and deployment evidence |
+| Adapter Hub | 25 expansion adapters, host wiring plans, selected bounded diagnostics; GraphQL/image moved to utils | Live provider acceptance, credential rotation and failure/recovery evidence |
+| SDK operations | Billing views and quote, fenced renewal pause, recipient inbox, bounded job/outbox recovery, audit | Provider-billing reconciliation, external notification acceptance and broader workflow coverage |
+| Governance | Legal holds, independent exact-snapshot retention approval, bounded projected tenant report export and audit | Domain-specific exports and deletion policy, operational compliance review |
+| AI and search | Opt-in host AI, token reservations and independent conservative settlement; bounded tenant-store diagnostics | Actual provider acceptance and billing reconciliation; external search provider coverage |
+| Observability and quality | Process metrics, CI evidence manifests, authenticated GitHub metadata, browser digest comparison | Signed provenance, automated evidence extraction, remote trace queries and staging SLO proof |
+| MCP and developer tools | Canonical scaffold preview, package examples, validation and UI fixtures | Generated-app acceptance across supported profiles and expanded developer examples |
+| Plugins and collaboration | Trusted registry controls, revision-fenced tenant activation metadata, collaboration fixtures | Host-enforced plugin activation and live collaboration acceptance |
+
+The Console is not a production control plane. Neither local approval, an authenticated artifact metadata response, a fixture, nor a registered provider proves an external side effect succeeded. See [Console usage](../console/README.md), [current package inventory](technical-specifications/package-inventory.json), and [release validation](RELEASE_VALIDATION.md).
+
+## Historical delivery log — PR #39
 
 ## Scope and evidence
 
-Baseline main: e38e12188a0ee078882002c1007d84aac0ea5763. The console had 11 SDK draft forms, native Kingsman/Harbor configuration, and live Remote Config/Miner workspaces. The repository has 43 package manifests, 182 SaaS catalog entries, 41 scanner entries and 25 implemented expansion adapters with no live-provider verification recorded. The historical readiness register covers 24 package records and 45 blocked gates. Its package names and versions must not be treated as the current inventory.
+Baseline main: e38e12188a0ee078882002c1007d84aac0ea5763. The console had 11 SDK draft forms, native Kingsman/Harbor configuration, and live Remote Config/Miner workspaces. The baseline repository had 43 package manifests, 182 SaaS catalog entries, 41 scanner entries and 25 implemented expansion adapters with no live-provider verification recorded. The historical readiness register covers 24 package records and 45 blocked gates. Its package names and versions must not be treated as the current inventory.
 
 The first increment adds a generated, read-only discovery workspace with package manifests, capability details, adapter export and binding metadata, scanners, scaffold profiles and historical release evidence. No new database or credential handling is introduced.
 
@@ -12,7 +33,7 @@ The first increment adds a generated, read-only discovery workspace with package
 | --- | --- | --- |
 | P0 | SDK, catalog | Discover all operations; separate draft/configured/live-verified state; only schema-defined, authorized service operations |
 | P0 | Kingsman, Harbor, security, middleware | Structured roles/scopes, route policy preview, environment-specific authorization and immutable audit; cross-tenant denial and revision tests |
-| P0 | adapters, adapter-app | Provider selection, secret references and safe health validation; no provider credentials in browser storage or logs; no generic outbound proxy |
+| P0 | adapters, former adapter-app (now utils) | Provider selection, secret references and safe health validation; no provider credentials in browser storage or logs; no generic outbound proxy |
 | P0 | console access | Keep loopback by default; shared mode requires operator identity, project/environment RBAC, CSRF controls and audit before deployment |
 | P0 | readiness | Show exact source/version evidence, gate reasons and missing evidence; never infer acceptance from implementation |
 | P1 | MCP, CLI, starter | Profile preview, dependency plan, safe generation/diff, explicit apply and generated test results; reuse canonical generators |

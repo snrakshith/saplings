@@ -1,3 +1,5 @@
+> **Current security architecture:** see [Kingsman](platforms/kingsman/TECHNICAL_SPECIFICATION.md), [Harbor](platforms/harbor/TECHNICAL_SPECIFICATION.md), [Console authorization and review boundaries](CONSOLE_CAPABILITY_ROADMAP.md), and [independent audit](INDEPENDENT_SECURITY_AUDIT.md). The original scanner/Defender design below remains background, not an exhaustive current threat model. Use current host configuration, deployed trust boundaries and independent evidence before production.
+
 # Security design — v0.3
 
 ## Scanner
