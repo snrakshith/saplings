@@ -1,3 +1,5 @@
+> **Historical planning baseline:** this document preserves the original roadmap and acceptance rationale, not the current engineering status. The current workspace inventory and implementation/evidence owners are linked from [docs/README.md](README.md). Use the [ADK delivery plan](ADK_DELIVERY_PLAN.md) for the original workstream IDs.
+
 # SaaS toolkit improvement roadmap
 
 This is a delivery backlog for the repository-level assessment of commit
@@ -8,7 +10,7 @@ release blockers and evidence; the tasks below do not close those gates.
 
 ## Existing building blocks and package boundaries
 
-The current workspace contains 28 publishable packages, including
+The assessed baseline contained 28 publishable packages, including
 `@saplings/adapters`, `@saplings/hooks`, `@saplings/observability`,
 `@saplings/miner`, `@saplings/remote-config`, and `@saplings/realtime`.
 The utility package already exposes a bounded JSON HTTP client, and the

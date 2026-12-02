@@ -230,6 +230,56 @@ importers:
         specifier: ^7.1.10
         version: 7.3.8(@types/node@26.6.6)(jiti@2.7.0)(terser@5.51.2)(tsx@4.23.15)(yaml@2.9.1)
 
+  docs/sites/storybook:
+    devDependencies:
+      '@saplings/icons-native':
+        specifier: workspace:*
+        version: link:../../../packages/icons-native
+      '@saplings/icons-web':
+        specifier: workspace:*
+        version: link:../../../packages/icons-web
+      '@saplings/murph-appui':
+        specifier: workspace:*
+        version: link:../../../packages/murph-appui
+      '@saplings/murphi-ui':
+        specifier: workspace:*
+        version: link:../../../packages/murphi-ui
+      '@saplings/ui-core':
+        specifier: workspace:*
+        version: link:../../../packages/ui-core
+      '@storybook/addon-docs':
+        specifier: 10.6.9
+        version: 10.6.9(@types/react-dom@19.3.0(@types/react@19.3.0))(@types/react@19.3.0)(storybook@10.6.9(@types/react@19.3.0)(prettier@3.10.1)(react@19.3.1))
+      '@storybook/react-vite':
+        specifier: 10.6.9
+        version: 10.6.9(@types/react-dom@19.3.0(@types/react@19.3.0))(@types/react@19.3.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(rollup@4.68.7)(storybook@10.6.9(@types/react@19.3.0)(prettier@3.10.1)(react@19.3.1))(typescript@5.9.3)(vite@7.3.8(@types/node@26.6.6)(jiti@2.7.0)(terser@5.51.2)(tsx@4.23.15)(yaml@2.9.1))
+      '@types/react':
+        specifier: ^19.3.0
+        version: 19.3.0
+      '@types/react-dom':
+        specifier: ^19.3.0
+        version: 19.3.0(@types/react@19.3.0)
+      react:
+        specifier: ^19.3.0
+        version: 19.3.1
+      react-dom:
+        specifier: ^19.3.0
+        version: 19.3.1(react@19.3.1)
+      react-native-web:
+        specifier: 0.21.4
+        version: 0.21.4(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
+      storybook:
+        specifier: 10.6.9
+        version: 10.6.9(@types/react@19.3.0)(prettier@3.10.1)(react@19.3.1)
+      typescript:
+        specifier: ^5.9.3
+        version: 5.9.3
+      vite:
+        specifier: ^7.1.10
+        version: 7.3.8(@types/node@26.6.6)(jiti@2.7.0)(terser@5.51.2)(tsx@4.23.15)(yaml@2.9.1)
+
+  starter: {}
+
   packages/adapters:
     devDependencies:
       '@aws-sdk/client-s3':
@@ -669,56 +719,6 @@ importers:
       zod:
         specifier: 4.6.7
         version: 4.6.7
-
-  sites/storybook:
-    devDependencies:
-      '@saplings/icons-native':
-        specifier: workspace:*
-        version: link:../../packages/icons-native
-      '@saplings/icons-web':
-        specifier: workspace:*
-        version: link:../../packages/icons-web
-      '@saplings/murph-appui':
-        specifier: workspace:*
-        version: link:../../packages/murph-appui
-      '@saplings/murphi-ui':
-        specifier: workspace:*
-        version: link:../../packages/murphi-ui
-      '@saplings/ui-core':
-        specifier: workspace:*
-        version: link:../../packages/ui-core
-      '@storybook/addon-docs':
-        specifier: 10.6.9
-        version: 10.6.9(@types/react-dom@19.3.0(@types/react@19.3.0))(@types/react@19.3.0)(storybook@10.6.9(@types/react@19.3.0)(prettier@3.10.1)(react@19.3.1))
-      '@storybook/react-vite':
-        specifier: 10.6.9
-        version: 10.6.9(@types/react-dom@19.3.0(@types/react@19.3.0))(@types/react@19.3.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(rollup@4.68.7)(storybook@10.6.9(@types/react@19.3.0)(prettier@3.10.1)(react@19.3.1))(typescript@5.9.3)(vite@7.3.8(@types/node@26.6.6)(jiti@2.7.0)(terser@5.51.2)(tsx@4.23.15)(yaml@2.9.1))
-      '@types/react':
-        specifier: ^19.3.0
-        version: 19.3.0
-      '@types/react-dom':
-        specifier: ^19.3.0
-        version: 19.3.0(@types/react@19.3.0)
-      react:
-        specifier: ^19.3.0
-        version: 19.3.1
-      react-dom:
-        specifier: ^19.3.0
-        version: 19.3.1(react@19.3.1)
-      react-native-web:
-        specifier: 0.21.4
-        version: 0.21.4(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
-      storybook:
-        specifier: 10.6.9
-        version: 10.6.9(@types/react@19.3.0)(prettier@3.10.1)(react@19.3.1)
-      typescript:
-        specifier: ^5.9.3
-        version: 5.9.3
-      vite:
-        specifier: ^7.1.10
-        version: 7.3.8(@types/node@26.6.6)(jiti@2.7.0)(terser@5.51.2)(tsx@4.23.15)(yaml@2.9.1)
-
-  starter: {}
 
   starter/backend:
     dependencies:

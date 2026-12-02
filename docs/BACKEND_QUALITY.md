@@ -1,3 +1,5 @@
+> **Historical integration baseline:** retained for design and migration context. For current commands, package versions and source-linked evidence see [documentation guide](README.md) and [build verification](BUILD_VERIFICATION.md). Do not treat earlier local build results or package counts as current acceptance.
+
 > v0.6.0 integration update: see [QUALITY_INTEGRATION.md](QUALITY_INTEGRATION.md) for current full-stack configuration, packages, commands and parity. Earlier SDK sections are retained for context.
 
 # Backend Quality — v0.5.0

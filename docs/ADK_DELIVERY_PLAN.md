@@ -4,7 +4,7 @@ Baseline: main commit 3d16e330af97c36a1adbd598084a89bf97c2ea92 (PR #28, package 
 This plan supplements SAAS_TOOLKIT_ROADMAP.md and does not close release gates.
 
 ## Reconciliation
-Main now contains 37 package directories. PR #26 integrated client, react,
+At the recorded baseline, main contained 37 package directories. PR #26 integrated client, react,
 testing, forms, state, i18n, data-grid, charts and search into starter flows.
 Extend rather than duplicate these packages.
 
@@ -24,17 +24,14 @@ Extend rather than duplicate these packages.
   harden policy checks, and evaluate remaining DevSecOps controls.
 
 The data-grid pagination contract fix from PR #29 (P1-02) is incorporated
-into this consolidated draft PR #27. Full workspace CI remains required;
+into the earlier consolidated PR #27. Full workspace CI remains required;
 no P0 gate is closed.
 
 Remaining proposed work is not automatically a verified gap; inspect current
 source and tests before each implementation batch, especially after new merges.
 
 ## Delivery queue
-All 21 workstreams belong to one draft PR (#27) against main. Each row
-is a proposed separately reviewable commit batch, not a separate PR.
-Synchronize the integration branch with main before implementation batches.
-No row is marked complete.
+The 21 rows below preserve the original acceptance queue from PR #27. That draft is not the current implementation branch. Reconcile each item against the merged source and current [readiness assessment](GAPS_AND_IMPROVEMENTS.md), [Console tracker](CONSOLE_CAPABILITY_ROADMAP.md), and [release validation](RELEASE_VALIDATION.md) before assigning status. A row is not a declaration that code is missing.
 Prioritize P0-03/04 security and storage correctness, P0-01/02 quality and
 supply-chain gaps, then P0-05/07 verification and P0-06 staging evidence.
 Independent package fixes may proceed concurrently without bypassing gates.
@@ -70,9 +67,7 @@ remaining limitations. Use Vitest and Playwright where applicable. Keep
 provider-dependent features fail closed and distinguish local tests from live
 evidence. Do not merge automatically or mark production gates closed without
 accepted evidence. Preserve compatibility and avoid duplicate package ownership.
-Keep the consolidated PR in draft until all agreed workstreams have been
-implemented or explicitly dispositioned with evidence, and the full suite
-has passed. External production gates remain tracked separately.
+For future implementation batches, require review and the applicable full suite before merge; do not assume the original draft remains open. External production gates remain tracked separately.
 
 ## External dependencies
 Repository protection, npm trust configuration, AWS credentials and staging,

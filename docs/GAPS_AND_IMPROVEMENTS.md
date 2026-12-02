@@ -1,15 +1,17 @@
+> **Readiness policy (2 December 2026):** implementation and production acceptance are separate. The [current package inventory](technical-specifications/package-inventory.json) is source-derived; the existing readiness register is historical and must not be expanded or marked passed by inference. Review the latest [Console tracker](CONSOLE_CAPABILITY_ROADMAP.md) and [release validation](RELEASE_VALIDATION.md) for remaining acceptance.
+
 # Core deployment readiness assessment
 
 The broader SaaS toolkit assessment and delivery order are tracked in the [toolkit roadmap](SAAS_TOOLKIT_ROADMAP.md).
 
 The first production profile uses Node.js 26, PostgreSQL, Valkey, Harbor, and
-Kingsman. Its [readiness register](readiness/core-register.json) covers all 24
-packages, all 182 SaaS feature IDs, and the 45 existing release gates. It maps
+Kingsman. Its [readiness register](readiness/core-register.json) records the historical 24-package baseline,
+182 original SaaS feature IDs, and 45 release gates. The current manifest inventory contains 42 packages. It maps
 80 proposed core feature IDs to acceptance evidence and keeps experimental and
 later integrations visible. Package and feature owners in the register are roles
 for review assignment.
 
-**Production status is blocked.** This assessment reviewed current source and
+**Production status is blocked.** The historical baseline assessment reviewed its recorded source and
 ran a frozen install, package build, release tarball checks, 217 unit tests,
 and 11 disposable PostgreSQL and Valkey integration tests. One unit test was
 skipped. All 24 published packages installed in a clean consumer. For 23

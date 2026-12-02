@@ -13,7 +13,7 @@ Workspace package retained; full installed-workspace release gate open. Package-
 ```json
 {
   "name": "@saplings/utils",
-  "version": "0.17.3",
+  "version": "0.18.0",
   "exports": {
     ".": {
       "types": "./dist/index.d.ts",
@@ -66,14 +66,30 @@ Workspace package retained; full installed-workspace release gate open. Package-
     "./http": {
       "types": "./dist/http.d.ts",
       "default": "./dist/http.js"
+    },
+    "./adapter-app": {
+      "types": "./dist/adapter-app.d.ts",
+      "default": "./dist/adapter-app.js"
+    },
+    "./graphql": {
+      "types": "./dist/graphql.d.ts",
+      "default": "./dist/graphql.js"
+    },
+    "./image": {
+      "types": "./dist/image.d.ts",
+      "default": "./dist/image.js"
     }
   },
-  "dependencies": {}
+  "dependencies": {},
+  "peerDependencies": {
+    "graphql": "^16.11.0",
+    "sharp": "^0.35.5"
+  }
 }
 ```
 
 ## Configuration and dependencies
-Dependencies: none. Peer dependencies: none.
+Dependencies: none. Peer dependencies: graphql, sharp.
 
 ## Execution, persistence and consistency
 Compile types and code, enforce package export map, verify dependency graph and clean consuming application; keep dev-only quality out of runtime.
@@ -91,6 +107,6 @@ Build/typecheck results, package/bundle size, dependency audit, consumer test re
 Build and pack @saplings/utils from a clean frozen pnpm install; run import/type checks for supported entry points and a consumer integration test. Verify no production bundle accidentally includes dev engines or incompatible browser/Node code.
 
 ## Deployment and compatibility
-Use pnpm workspace builds and the matching 0.17.0 package versions. Retain the public contract, add type checks, execute relevant integration tests and collect release-source-bound evidence before promotion.
+The root workspace version is 0.17.0; this package declares version 0.18.0. Use its actual manifest and published release metadata to resolve compatibility. Retain the public contract, add type checks, execute relevant integration tests and collect release-source-bound evidence before promotion.
 
 [Product specification](PRODUCT_SPECIFICATION.md) · [Gaps & improvements](GAPS_AND_IMPROVEMENTS.md)

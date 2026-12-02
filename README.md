@@ -1,6 +1,6 @@
 ## Documentation
 
-Start with the [SDK quickstart](sites/quickstart.mdx), [SDK API signatures](packages/sdk/README.md), and [unified CLI guide](packages/cli/README.md). The [Mintlify site](sites/README.md) includes onboarding, configuration, deployment, quality, and reference pages for all 24 npm packages, including [backend observability](packages/observability/README.md).
+Start with the [SDK quickstart](docs/sites/quickstart.mdx), [SDK API signatures](packages/sdk/README.md), and [unified CLI guide](packages/cli/README.md). The [Mintlify site](docs/sites/README.md) includes onboarding, configuration, deployment, quality, and reference pages for all current npm packages, including [backend observability](packages/observability/README.md).
 
 The SDK's source is grouped by domain under `packages/sdk/src/`. Start at `index.ts` for SDK construction, then look in folders such as `billing/`, `data/`, `feature-flags/`, or `workflows/` for the implementation. Applications continue to import from `@saplings/sdk`.
 

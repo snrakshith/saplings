@@ -14,11 +14,11 @@
     "providers": 6,
     "harbor": 27,
     "kingsman": 45,
-    "packages": 27,
+    "packages": 42,
     "validation-compat": 1
   },
-  "total": 860,
-  "documents": 2580,
+  "total": 875,
+  "documents": 2625,
   "features": [
     {
       "group": "saas",
@@ -12357,6 +12357,20 @@
     },
     {
       "group": "packages",
+      "id": "saplings-ai",
+      "name": "@saplings/ai",
+      "directory": "docs/features/packages/saplings-ai",
+      "status": "Workspace package retained; full installed-workspace release gate open",
+      "source": [
+        "packages/ai/package.json",
+        "packages/ai/src"
+      ],
+      "owner": "Package maintainer",
+      "priority": "P0/P1",
+      "acceptance": "Build and pack @saplings/ai from a clean frozen pnpm install; run import/type checks for supported entry points and a consumer integration test. Verify no production bundle accidentally includes dev engines or incompatible browser/Node code."
+    },
+    {
+      "group": "packages",
       "id": "saplings-backend-quality",
       "name": "@saplings/backend-quality",
       "directory": "docs/features/packages/saplings-backend-quality",
@@ -12385,6 +12399,20 @@
     },
     {
       "group": "packages",
+      "id": "saplings-charts",
+      "name": "@saplings/charts",
+      "directory": "docs/features/packages/saplings-charts",
+      "status": "Workspace package retained; full installed-workspace release gate open",
+      "source": [
+        "packages/charts/package.json",
+        "packages/charts/src"
+      ],
+      "owner": "Package maintainer",
+      "priority": "P0/P1",
+      "acceptance": "Build and pack @saplings/charts from a clean frozen pnpm install; run import/type checks for supported entry points and a consumer integration test. Verify no production bundle accidentally includes dev engines or incompatible browser/Node code."
+    },
+    {
+      "group": "packages",
       "id": "saplings-cli",
       "name": "@saplings/cli",
       "directory": "docs/features/packages/saplings-cli",
@@ -12396,6 +12424,76 @@
       "owner": "Package maintainer",
       "priority": "P0/P1",
       "acceptance": "Build and pack @saplings/cli from a clean frozen pnpm install; run import/type checks for supported entry points and a consumer integration test. Verify no production bundle accidentally includes dev engines or incompatible browser/Node code."
+    },
+    {
+      "group": "packages",
+      "id": "saplings-client",
+      "name": "@saplings/client",
+      "directory": "docs/features/packages/saplings-client",
+      "status": "Workspace package retained; full installed-workspace release gate open",
+      "source": [
+        "packages/client/package.json",
+        "packages/client/src"
+      ],
+      "owner": "Package maintainer",
+      "priority": "P0/P1",
+      "acceptance": "Build and pack @saplings/client from a clean frozen pnpm install; run import/type checks for supported entry points and a consumer integration test. Verify no production bundle accidentally includes dev engines or incompatible browser/Node code."
+    },
+    {
+      "group": "packages",
+      "id": "saplings-collaboration",
+      "name": "@saplings/collaboration",
+      "directory": "docs/features/packages/saplings-collaboration",
+      "status": "Workspace package retained; full installed-workspace release gate open",
+      "source": [
+        "packages/collaboration/package.json",
+        "packages/collaboration/src"
+      ],
+      "owner": "Package maintainer",
+      "priority": "P0/P1",
+      "acceptance": "Build and pack @saplings/collaboration from a clean frozen pnpm install; run import/type checks for supported entry points and a consumer integration test. Verify no production bundle accidentally includes dev engines or incompatible browser/Node code."
+    },
+    {
+      "group": "packages",
+      "id": "saplings-data-grid",
+      "name": "@saplings/data-grid",
+      "directory": "docs/features/packages/saplings-data-grid",
+      "status": "Workspace package retained; full installed-workspace release gate open",
+      "source": [
+        "packages/data-grid/package.json",
+        "packages/data-grid/src"
+      ],
+      "owner": "Package maintainer",
+      "priority": "P0/P1",
+      "acceptance": "Build and pack @saplings/data-grid from a clean frozen pnpm install; run import/type checks for supported entry points and a consumer integration test. Verify no production bundle accidentally includes dev engines or incompatible browser/Node code."
+    },
+    {
+      "group": "packages",
+      "id": "saplings-documents",
+      "name": "@saplings/documents",
+      "directory": "docs/features/packages/saplings-documents",
+      "status": "Workspace package retained; full installed-workspace release gate open",
+      "source": [
+        "packages/documents/package.json",
+        "packages/documents/src"
+      ],
+      "owner": "Package maintainer",
+      "priority": "P0/P1",
+      "acceptance": "Build and pack @saplings/documents from a clean frozen pnpm install; run import/type checks for supported entry points and a consumer integration test. Verify no production bundle accidentally includes dev engines or incompatible browser/Node code."
+    },
+    {
+      "group": "packages",
+      "id": "saplings-forms",
+      "name": "@saplings/forms",
+      "directory": "docs/features/packages/saplings-forms",
+      "status": "Workspace package retained; full installed-workspace release gate open",
+      "source": [
+        "packages/forms/package.json",
+        "packages/forms/src"
+      ],
+      "owner": "Package maintainer",
+      "priority": "P0/P1",
+      "acceptance": "Build and pack @saplings/forms from a clean frozen pnpm install; run import/type checks for supported entry points and a consumer integration test. Verify no production bundle accidentally includes dev engines or incompatible browser/Node code."
     },
     {
       "group": "packages",
@@ -12438,6 +12536,20 @@
       "owner": "Package maintainer",
       "priority": "P0/P1",
       "acceptance": "Build and pack @saplings/hooks from a clean frozen pnpm install; run import/type checks for supported entry points and a consumer integration test. Verify no production bundle accidentally includes dev engines or incompatible browser/Node code."
+    },
+    {
+      "group": "packages",
+      "id": "saplings-i18n",
+      "name": "@saplings/i18n",
+      "directory": "docs/features/packages/saplings-i18n",
+      "status": "Workspace package retained; full installed-workspace release gate open",
+      "source": [
+        "packages/i18n/package.json",
+        "packages/i18n/src"
+      ],
+      "owner": "Package maintainer",
+      "priority": "P0/P1",
+      "acceptance": "Build and pack @saplings/i18n from a clean frozen pnpm install; run import/type checks for supported entry points and a consumer integration test. Verify no production bundle accidentally includes dev engines or incompatible browser/Node code."
     },
     {
       "group": "packages",
@@ -12494,6 +12606,20 @@
       "owner": "Package maintainer",
       "priority": "P0/P1",
       "acceptance": "Build and pack @saplings/kingsman from a clean frozen pnpm install; run import/type checks for supported entry points and a consumer integration test. Verify no production bundle accidentally includes dev engines or incompatible browser/Node code."
+    },
+    {
+      "group": "packages",
+      "id": "saplings-mcp",
+      "name": "@saplings/mcp",
+      "directory": "docs/features/packages/saplings-mcp",
+      "status": "Workspace package retained; full installed-workspace release gate open",
+      "source": [
+        "packages/mcp/package.json",
+        "packages/mcp/src"
+      ],
+      "owner": "Package maintainer",
+      "priority": "P0/P1",
+      "acceptance": "Build and pack @saplings/mcp from a clean frozen pnpm install; run import/type checks for supported entry points and a consumer integration test. Verify no production bundle accidentally includes dev engines or incompatible browser/Node code."
     },
     {
       "group": "packages",
@@ -12567,6 +12693,34 @@
     },
     {
       "group": "packages",
+      "id": "saplings-offline",
+      "name": "@saplings/offline",
+      "directory": "docs/features/packages/saplings-offline",
+      "status": "Workspace package retained; full installed-workspace release gate open",
+      "source": [
+        "packages/offline/package.json",
+        "packages/offline/src"
+      ],
+      "owner": "Package maintainer",
+      "priority": "P0/P1",
+      "acceptance": "Build and pack @saplings/offline from a clean frozen pnpm install; run import/type checks for supported entry points and a consumer integration test. Verify no production bundle accidentally includes dev engines or incompatible browser/Node code."
+    },
+    {
+      "group": "packages",
+      "id": "saplings-plugins",
+      "name": "@saplings/plugins",
+      "directory": "docs/features/packages/saplings-plugins",
+      "status": "Workspace package retained; full installed-workspace release gate open",
+      "source": [
+        "packages/plugins/package.json",
+        "packages/plugins/src"
+      ],
+      "owner": "Package maintainer",
+      "priority": "P0/P1",
+      "acceptance": "Build and pack @saplings/plugins from a clean frozen pnpm install; run import/type checks for supported entry points and a consumer integration test. Verify no production bundle accidentally includes dev engines or incompatible browser/Node code."
+    },
+    {
+      "group": "packages",
       "id": "saplings-quality-browser-runtime",
       "name": "@saplings/quality-browser-runtime",
       "directory": "docs/features/packages/saplings-quality-browser-runtime",
@@ -12623,6 +12777,20 @@
     },
     {
       "group": "packages",
+      "id": "saplings-react",
+      "name": "@saplings/react",
+      "directory": "docs/features/packages/saplings-react",
+      "status": "Workspace package retained; full installed-workspace release gate open",
+      "source": [
+        "packages/react/package.json",
+        "packages/react/src"
+      ],
+      "owner": "Package maintainer",
+      "priority": "P0/P1",
+      "acceptance": "Build and pack @saplings/react from a clean frozen pnpm install; run import/type checks for supported entry points and a consumer integration test. Verify no production bundle accidentally includes dev engines or incompatible browser/Node code."
+    },
+    {
+      "group": "packages",
       "id": "saplings-realtime",
       "name": "@saplings/realtime",
       "directory": "docs/features/packages/saplings-realtime",
@@ -12665,6 +12833,20 @@
     },
     {
       "group": "packages",
+      "id": "saplings-search",
+      "name": "@saplings/search",
+      "directory": "docs/features/packages/saplings-search",
+      "status": "Workspace package retained; full installed-workspace release gate open",
+      "source": [
+        "packages/search/package.json",
+        "packages/search/src"
+      ],
+      "owner": "Package maintainer",
+      "priority": "P0/P1",
+      "acceptance": "Build and pack @saplings/search from a clean frozen pnpm install; run import/type checks for supported entry points and a consumer integration test. Verify no production bundle accidentally includes dev engines or incompatible browser/Node code."
+    },
+    {
+      "group": "packages",
       "id": "saplings-security",
       "name": "@saplings/security",
       "directory": "docs/features/packages/saplings-security",
@@ -12676,6 +12858,34 @@
       "owner": "Package maintainer",
       "priority": "P0/P1",
       "acceptance": "Build and pack @saplings/security from a clean frozen pnpm install; run import/type checks for supported entry points and a consumer integration test. Verify no production bundle accidentally includes dev engines or incompatible browser/Node code."
+    },
+    {
+      "group": "packages",
+      "id": "saplings-state",
+      "name": "@saplings/state",
+      "directory": "docs/features/packages/saplings-state",
+      "status": "Workspace package retained; full installed-workspace release gate open",
+      "source": [
+        "packages/state/package.json",
+        "packages/state/src"
+      ],
+      "owner": "Package maintainer",
+      "priority": "P0/P1",
+      "acceptance": "Build and pack @saplings/state from a clean frozen pnpm install; run import/type checks for supported entry points and a consumer integration test. Verify no production bundle accidentally includes dev engines or incompatible browser/Node code."
+    },
+    {
+      "group": "packages",
+      "id": "saplings-testing",
+      "name": "@saplings/testing",
+      "directory": "docs/features/packages/saplings-testing",
+      "status": "Workspace package retained; full installed-workspace release gate open",
+      "source": [
+        "packages/testing/package.json",
+        "packages/testing/src"
+      ],
+      "owner": "Package maintainer",
+      "priority": "P0/P1",
+      "acceptance": "Build and pack @saplings/testing from a clean frozen pnpm install; run import/type checks for supported entry points and a consumer integration test. Verify no production bundle accidentally includes dev engines or incompatible browser/Node code."
     },
     {
       "group": "packages",

@@ -1,6 +1,6 @@
-# Utilities catalogue — v0.7.0
+# Utilities catalogue — foundation reference
 
-All original exported declarations are retained; use module subpaths or browser-safe root namespaces. The list includes types and values.
+This is the historical foundation declaration list, not an exhaustive current export inventory. Use the [utils package manifest](../packages/utils/package.json) and [README](../packages/utils/README.md) for current public entry points. The list includes types and values.
 
 ## date.ts
 
@@ -48,4 +48,4 @@ All original exported declarations are retained; use module subpaths or browser-
 
 ## Node-only application adapters
 
-`@saplings/utils/graphql` provides `graphqlExecutor`; `@saplings/utils/image` provides `SharpTransformer`. The combined `@saplings/utils/adapter-app` subpath replaces the retired workspace. See [the integration README](../packages/utils/ADAPTER_APP_README.md).
+`@saplings/utils/graphql` provides `graphqlExecutor`; `@saplings/utils/image` provides `SharpTransformer`. The combined `@saplings/utils/adapter-app` subpath replaces the retired workspace. Install the relevant optional peer (`graphql` or `sharp`) in Node consumers; the browser-safe root does not import either. See [the integration README](../packages/utils/ADAPTER_APP_README.md).

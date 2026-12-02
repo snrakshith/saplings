@@ -1,0 +1,36 @@
+---
+title: 'Configure the SDK'
+description: 'Connect authentication, persistence, and application policies to the SDK.'
+---
+
+## Configuration sections
+
+| Key | What to provide |
+| --- | --- |
+| `app` | A stable service ID and the deployment environment. |
+| `providers.store` | A durable `Store` with transactions for tenant mutations. |
+| `providers.authentication` | A verifier that returns a trusted tenant, user, roles, and permissions. |
+| `hooks.resolveRequestContext` | An alternative for applications that already validate sessions in their web framework. |
+| `access` | Application defaults and service authorization behavior. |
+| `services` | Application-owned resource policy, workflows, readiness probes, and other service configuration. |
+| `storage` and `providers.storage` | Object access policy and an implementation such as the [AWS adapter](/packages/adapters). |
+| `platforms` | Optional `platforms.harbor` and `platforms.kingsman` configuration. Prefer these to deprecated aliases. |
+
+## HTTP request flow
+
+1. Attach `sdk.defender.preflight()` before bounded parsing. Handle signature verification on webhook routes with the raw body.
+2. Attach `sdk.middleware()` after parsing. Configure it to derive the tenant context from credentials your server verifies.
+3. Map the verified context into `ActorContext` for your handlers. The middleware exposes the actor as `req.sapling.userId`. The SDK methods take `ActorContext.actorId`.
+4. Authorize each application action before accessing records. Validate input, then translate `SaplingError` into your application's HTTP response.
+
+Read [deployment guidance](/sdk/deployment) and [configuration types](https://github.com/snrakshith/saplings/blob/main/packages/sdk/src/types.ts) when wiring a provider.
+
+## Additional configuration and security
+
+- Configure the feature registry through `features` and explicit provider capabilities. A provider name or catalog flag is not execution evidence; direct trusted domain APIs may have distinct authorization contracts.
+- Use `security.defender` for runtime policy, shared rate state, origin/CSRF rules and trusted proxy/TLS resolution. Use `security.scanner` only with approved roots, hosts and trusted reports.
+- Configure application-owned data collection allowlists, storage authorization, scoped worker handlers, deadlines and idempotent delivery under the actual typed service/provider contracts.
+- Use `services` rather than deprecated `expanded` inputs. Prefer `sdk.kingsman` and `sdk.harbor` over the old platform accessors.
+- Environment drafts in the [Console](/console) are not deployed configuration. Use the host's reviewed configuration, persistent providers and secret store.
+
+The [Starter configuration](https://github.com/snrakshith/saplings/blob/main/starter/backend/src/config/sapling.ts) and [SDK API](/packages/sdk) are the integration reference. Review the [platform configuration coverage](https://github.com/snrakshith/saplings/blob/main/docs/platforms/CONFIG_COVERAGE.md) for native realm and gateway documents.

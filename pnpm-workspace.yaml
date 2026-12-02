@@ -5,7 +5,7 @@ packages:
   - 'starter/backend'
   - 'starter/frontend'
   - 'console'
-  - 'sites/storybook'
+  - 'docs/sites/storybook'
 
 overrides:
   '@joshwooding/vite-plugin-react-docgen-typescript>glob': 14.0.6

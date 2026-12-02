@@ -13,7 +13,7 @@ scratch_dir=$(mktemp -d)
 trap 'rm -r -- "$scratch_dir"' EXIT
 archive="$scratch_dir/docs.zip"
 (
-  cd sites
+  cd docs/sites
   npx --yes "mint@$mint_version" broken-links --telemetry=false
   npx --yes "mint@$mint_version" export --telemetry=false \
     --client-version "$mint_client" --base-path "$base_path" --output "$archive"
@@ -27,7 +27,7 @@ import { statSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
 const destination = process.argv[2];
-const { navigation } = JSON.parse(readFileSync('sites/docs.json', 'utf8'));
+const { navigation } = JSON.parse(readFileSync('docs/sites/docs.json', 'utf8'));
 const pages = ['', ...navigation.groups.flatMap(({ pages }) => pages)];
 for (const page of pages) {
   const file = join(destination, page, 'index.html');

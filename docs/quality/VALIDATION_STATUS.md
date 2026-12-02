@@ -1,3 +1,5 @@
+> **Historical validation snapshot:** use [current build verification](../BUILD_VERIFICATION.md) and source-bound CI for current results. No previous pass establishes current production acceptance.
+
 > Historical standalone Quality Platform baseline (v0.1.0). See ../QUALITY_INTEGRATION.md for current commands and validation.
 
 # Assembly and validation status

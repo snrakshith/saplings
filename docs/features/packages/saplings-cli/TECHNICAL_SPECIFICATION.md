@@ -13,7 +13,7 @@ Workspace package retained; full installed-workspace release gate open. Package-
 ```json
 {
   "name": "@saplings/cli",
-  "version": "0.18.2",
+  "version": "0.20.0",
   "exports": {
     ".": {
       "types": "./dist/index.d.ts",
@@ -24,16 +24,17 @@ Workspace package retained; full installed-workspace release gate open. Package-
     "@saplings/backend-quality": "workspace:*",
     "@saplings/catalog": "workspace:*",
     "@saplings/frontend-quality": "workspace:*",
+    "@saplings/mcp": "workspace:*",
     "@saplings/quality-core": "workspace:*",
     "@saplings/sdk": "workspace:*",
     "@saplings/security": "workspace:*",
-    "playwright": "1.56.1"
+    "playwright": "1.65.1"
   }
 }
 ```
 
 ## Configuration and dependencies
-Dependencies: @saplings/backend-quality, @saplings/catalog, @saplings/frontend-quality, @saplings/quality-core, @saplings/sdk, @saplings/security, playwright. Peer dependencies: none.
+Dependencies: @saplings/backend-quality, @saplings/catalog, @saplings/frontend-quality, @saplings/mcp, @saplings/quality-core, @saplings/sdk, @saplings/security, playwright. Peer dependencies: none.
 
 ## Execution, persistence and consistency
 Compile types and code, enforce package export map, verify dependency graph and clean consuming application; keep dev-only quality out of runtime.
@@ -51,6 +52,6 @@ Build/typecheck results, package/bundle size, dependency audit, consumer test re
 Build and pack @saplings/cli from a clean frozen pnpm install; run import/type checks for supported entry points and a consumer integration test. Verify no production bundle accidentally includes dev engines or incompatible browser/Node code.
 
 ## Deployment and compatibility
-Use pnpm workspace builds and the matching 0.17.0 package versions. Retain the public contract, add type checks, execute relevant integration tests and collect release-source-bound evidence before promotion.
+The root workspace version is 0.17.0; this package declares version 0.20.0. Use its actual manifest and published release metadata to resolve compatibility. Retain the public contract, add type checks, execute relevant integration tests and collect release-source-bound evidence before promotion.
 
 [Product specification](PRODUCT_SPECIFICATION.md) · [Gaps & improvements](GAPS_AND_IMPROVEMENTS.md)

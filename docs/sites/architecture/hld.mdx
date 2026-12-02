@@ -1,0 +1,231 @@
+---
+title: 'High-level design (HLD)'
+description: 'System context, package architecture, runtime topology, data flow and operational boundaries.'
+---
+
+## 1. Architecture principles and scope
+
+The SDK is an in-process library embedded by the host application. Saplings is not a managed control plane. The host chooses deployment, persistence, authentication, providers, business logic and operational policies. Packages are independently versioned; the root workspace version does not determine every package version.
+
+This describes the current reference architecture following PR [#39](https://github.com/snrakshith/saplings/pull/39). Diagrams show logical boundaries and supported composition patterns, not proof of a deployed production environment. See [PRD](/architecture/prd) for requirements and [LLD](/architecture/lld) for implementation details.
+
+## 2. System context
+
+```mermaid
+flowchart LR
+  Developer[Developer or AI agent] --> Tools[MCP and CLI]
+  Tools --> Scaffolds[Canonical scaffolds]
+  Scaffolds --> Host[Host application]
+  User[Application user] --> Host
+  Operator[Platform operator] --> Console[Developer Console]
+  Console --> Drafts[Local drafts and review records]
+  Console -->|Fixed authorized routes| Host
+  Host --> SDK[Saplings SDK and packages]
+  SDK --> Data[Host durable state]
+  SDK --> External[Configured external providers]
+  CI[CI and release evidence] --> Console
+  CI --> Reviewer[Release reviewer]
+```
+
+The Console's access credential is distinct from the application's operator credential. The Console may discover capabilities, save local drafts, or call fixed host-owned routes; it does not own application runtime state.
+
+## 3. Logical package layers
+
+| Layer | Packages and modules | Responsibility |
+| --- | --- | --- |
+| Developer tooling | MCP, CLI, catalog | Discovery, generation previews, command execution and catalog metadata |
+| Application consumption | client, react, hooks, state, forms, validations | Typed client operations, application state, input and UI integration |
+| UI and experience | ui-core, murphi-ui, murph-appui, icons-core/web/native, charts, data-grid, i18n | Shared design tokens, components, localization and data presentation |
+| Domain runtime | sdk | Tenant resources, commerce, billing, payments, data, workflows, audit and capability bindings |
+| Trust and ingress | kingsman, harbor, security, middleware | Identity, routing, request security and authorization integration |
+| Infrastructure boundaries | adapters, utils, realtime, remote-config, miner | Provider interfaces, Node-only integration helpers, messaging and configuration/analytics |
+| Extended toolkit | search, documents, offline, ai, collaboration, plugins | Independent application capabilities with explicit host integration |
+| Verification | testing, observability, quality-contracts, quality-core, backend-quality, frontend-quality, quality-browser-runtime, quality-node-diagnostics | Test contracts, instrumentation, quality runners and evidence |
+
+The [package inventory](https://github.com/snrakshith/saplings/blob/main/docs/technical-specifications/package-inventory.json) is authoritative for the exact current package list and dependency metadata. The table is a logical grouping, not a literal import graph; consult manifests before introducing dependencies. Browser-safe entry points must not import Node-only providers or quality engines.
+
+## 4. Reference application topology
+
+```mermaid
+flowchart TB
+  Browser[Web application] --> Edge[HTTPS entry or proxy]
+  Edge --> API[Host API process]
+  API --> Trust[Harbor and Kingsman integration]
+  API --> Runtime[SDK domain services]
+  Worker[Separate worker process] --> RuntimeWorker[SDK worker runtime]
+  Runtime --> DB[(PostgreSQL)]
+  RuntimeWorker --> DB
+  Runtime --> Shared[Shared limiter or broker if configured]
+  RuntimeWorker --> Providers[Payment and notification providers]
+  Runtime --> Providers
+  Runtime --> Objects[Object storage]
+  API --> Telemetry[Logs metrics and traces]
+  Worker --> Telemetry
+  Console[Loopback Console] -->|Allowlisted service API| API
+  Console --> LocalDB[(Local SQLite)]
+```
+
+The diagram combines possible configured production dependencies with the durable Starter reference. Not every dependency is required by every application. Local Starter mode uses in-memory reference state and temporary credentials; durable mode uses PostgreSQL, Kingsman, an independent worker and configured providers. The [Starter guide](https://github.com/snrakshith/saplings/blob/main/starter/README.md) documents actual startup and deployment commands.
+
+For AWS-oriented deployments, use reviewed [OpenTofu](https://github.com/snrakshith/saplings/tree/main/infra/opentofu), [Helm](https://github.com/snrakshith/saplings/tree/main/infra/helm) and [deployment references](https://github.com/snrakshith/saplings/tree/main/deploy). Treat VPC, private application/data networking, TLS, IAM, database backups and secret delivery as target-environment design and acceptance requirements. The templates do not establish deployed infrastructure or a validated AWS topology.
+
+## 5. Synchronous request path
+
+```mermaid
+sequenceDiagram
+  participant U as Client
+  participant E as Host ingress
+  participant A as Host API
+  participant S as SDK domain service
+  participant D as Tenant store
+  U->>E: Request with credential
+  E->>A: Verified routing and bounded request
+  A->>A: Preflight, parsing, verified context and resource policy
+  A->>S: Typed operation with ActorContext
+  S->>S: Service policy and input validation
+  S->>D: Scoped read or transactional mutation
+  D-->>S: Result or explicit failure
+  S-->>A: Typed result or error
+  A-->>U: Projected response
+```
+
+The exact ordering of configured ingress and middleware is host-dependent. Follow [SDK configuration](/sdk/configuration) for actual middleware placement, including preflight before bounded parsing and preserving raw webhook bytes. Tenant and actor identity must be verified before accessing resources. Reject unauthorized or malformed requests before side effects.
+
+## 6. Asynchronous runtime
+
+```mermaid
+flowchart LR
+  API[Authorized mutation] --> Tx[Atomic state and outbox write]
+  Tx --> DB[(Tenant store)]
+  DB --> Relay[Bounded outbox relay]
+  Relay --> Queue[Durable jobs]
+  Queue --> Worker[Lease fenced worker]
+  Worker --> External[Configured provider]
+  Worker --> Outcome[Completion or retry or dead state]
+  Outcome --> DB
+  External --> Reconcile[Verify ambiguous outcomes]
+  Reconcile --> DB
+```
+
+Transactional state and outbox records coordinate cooperating local writes. External effects remain at least once unless a specific provider contract proves stronger semantics. Separate network calls from store transactions; use stable operation identity, bounded retries and reconciliation. Do not equate a queued notification or pending payment with a completed delivery or capture.
+
+## 7. Data ownership and consistency
+
+| Data domain | Owner / storage boundary | Consistency rule |
+| --- | --- | --- |
+| Tenant domain records | Host-owned Store; durable PostgreSQL reference | Tenant-scoped transactions, resource policy and bounded queries |
+| Identity and session state | Kingsman and host persistent dependencies | Verified scope, revocation, credential policy and lifecycle |
+| Billing, jobs, outbox and governance | SDK domain services using host store | Transactional transitions, lease/revision/idempotency fencing |
+| Objects and media | Configured storage and application adapters | Tenant-aware keys and separate external-effect reconciliation |
+| Configuration and experiments | Host Remote Config and Miner stores | Scoped revision/publish, consent and retention |
+| Console drafts and reviews | Local SQLite, keyed by project/tenant/environment | Optimistic revisions and exact digest-bound independent reviews |
+| Release evidence | CI artifacts and repository evidence | Exact commit/run/byte identity; imported metadata is not signed acceptance |
+
+Use distinct storage and migration roles. Database row-level security is an additional boundary, not a replacement for application authorization. Never expose the generic Store as an unrestricted public API.
+
+## 8. Identity, security and trust boundaries
+
+Kingsman provides reusable identity capabilities; Harbor provides reusable gateway policies. Hosts configure verified issuer/audience, trusted client IP/TLS, explicit routing, resource policy and credential lifecycle. The Console only connects to server-allowlisted targets and forwards an application operator token to the selected origin. Local operator roles and environment grants do not replace application authorization.
+
+Provider credentials remain on the server. Use scoped IAM, secret references, bounded network calls, redaction, and approved egress. Provider diagnostics are intentionally bounded and do not certify every external integration. See [security](/sdk/security) and [providers](/sdk/providers).
+
+## 9. Developer and release architecture
+
+```mermaid
+flowchart LR
+  Source[Package manifests and source] --> Catalog[Build time MCP and Console metadata]
+  Source --> Build[Locked build and tests]
+  Source --> Docs[Package READMEs and site]
+  Scaffolds[Canonical starter scaffolds] --> Catalog
+  Catalog --> Preview[Reviewed generator preview]
+  Preview --> Apply[Explicit local apply]
+  Build --> Evidence[CI artifacts and release gates]
+  Evidence --> Review[Independent acceptance]
+  Review --> Release[Approved package or host release]
+```
+
+MCP uses local stdio by default; the host or user explicitly applies reviewed plans. The canonical scaffold library and the durable Starter serve different purposes. CI checks, package tarball verification, documentation synchronization and source-bound evidence support review; external acceptance remains separate.
+
+## 10. Scalability, reliability and operability
+
+- Horizontally scale host API/worker processes only with shared durable dependencies and verified concurrency behavior. In-memory modes are single-process fixtures.
+- Tenant write serialization can create contention. Measure hot tenants, transaction duration, connection pool utilization and cursor behavior; split workloads only with evidence.
+- Bound queue concurrency, provider deadlines, request payloads, result pages, AI budgets and telemetry cardinality. Test worker crashes, replay, outages and recovery.
+- Configure OpenTelemetry in the host, correlate structured redacted logs, measure latency/error rates and queue age, and establish SLOs and alerts. Process metrics are not a complete distributed telemetry system.
+- Separate liveness and readiness; validate real database restore, key recovery and rollback in staging. Define RPO/RTO and operational ownership for each deployment.
+
+## 11. Design decisions and alternatives
+
+| Decision | Rationale / trade-off |
+| --- | --- |
+| In-process SDK rather than mandatory microservices | Lower integration overhead; host owns scaling and fault boundaries |
+| Explicit provider interfaces | Portability and testability; each adapter still needs external acceptance |
+| Tenant-scoped generic Store plus domain services | Reusable transaction boundary; high-volume workloads may require specialized stores |
+| Local Console and host-owned service routes | Avoid broad remote authority; shared hosting needs further identity and operational review |
+| Canonical scaffolds and explicit MCP apply | Prevent duplicate generated sources and accidental writes |
+| Independent package versions | Focused adoption and releases; requires compatibility and migration validation |
+
+## 12. Requirements and acceptance traceability
+
+| PRD area | HLD boundary | Detailed verification |
+| --- | --- | --- |
+| PRD-01/02/12 | Developer tooling and application packages | [MCP](/packages/mcp), [package inventory](https://github.com/snrakshith/saplings/blob/main/docs/technical-specifications/package-inventory.json) |
+| PRD-03/04/08/10 | Identity, tenant state and Console | [LLD](/architecture/lld), [security](/sdk/security), [Console](/console) |
+| PRD-05/06/07/09/11/13 | Domain runtime and provider flows | [LLD](/architecture/lld), [providers](/sdk/providers) |
+| PRD-14/15 | CI, telemetry and deployment | [Testing](/testing), [deployment](/sdk/deployment) |
+
+Live OIDC, provider, multireplica, cloud, native device and independent review requirements remain environment-specific. The [release blockers](https://github.com/snrakshith/saplings/blob/main/docs/technical-specifications/RELEASE_BLOCKERS.md) and [feature ownership map](https://github.com/snrakshith/saplings/blob/main/docs/architecture/FEATURE_OWNERSHIP_V017.md) record deeper acceptance scope.
+
+## 13. Configuration, analytics and realtime subsystem design
+
+```mermaid
+flowchart LR
+  Author[Authorized author] --> Config[Remote Config service]
+  Reviewer[Independent reviewer] --> Config
+  Config --> Store[(Tenant transactional store)]
+  Store --> Published[Published revision]
+  Published --> HTTP[Host configuration endpoint]
+  HTTP --> Reader[Scoped browser reader]
+  Browser[Consenting application client] --> Events[Host event endpoint]
+  Events --> Miner[Miner validation and reporting]
+  Miner --> Store
+  Host[Authorized application action] --> Hub[Realtime hub]
+  Hub --> Broker[Configured broker]
+  Broker --> Subscribers[Authorized subscribers]
+  Hub --> Journal[Optional replay journal]
+```
+
+Remote Config owns document validation and revision lifecycle; the host derives project, tenant, environment and actor scope and selects public or authenticated reads. Miner owns explicitly tracked event schemas, reports, targeting and experiment behavior; the host owns consent, trusted identity and retention scheduling. Realtime owns authenticated channel admission and delivery; a shared broker and suitable journal are required when the deployment expects cross-process delivery and replay. These are distinct subsystems; avoid placing credentials in configuration, treating analytics identity as authorization, or using realtime as the sole durable record of a mutation.
+
+## 14. Application client and browser data boundaries
+
+```mermaid
+flowchart TB
+  UI[Web or native application] --> Client[Typed endpoint client]
+  UI --> State[Scoped state and selectors]
+  UI --> Queue[Optional offline queue]
+  Queue --> Client
+  Client --> API[Host authenticated API]
+  API --> Policy[Server resource policy]
+  Policy --> Data[(Authoritative tenant data)]
+  UI --> Config[Scoped config reader]
+  Config --> API
+  UI --> Local[Local persistence if enabled]
+```
+
+The browser holds disposable presentation state and optional scoped persistence. It does not hold authoritative tenant permissions. Session transitions must cancel in-flight work and isolate state, configuration and queued operations. Cross-tab coordination, offline conflict resolution and business-specific cache invalidation are application-owned. Shared UI tokens and public web/native components provide consistent presentation, not an identical runtime or accessibility guarantee.
+
+## 15. Deployment choices and failure domains
+
+| Composition | Suitable use | Failure-domain considerations |
+| --- | --- | --- |
+| Local Starter | Development and deterministic fixtures | In-memory state is lost on restart; process-local broker cannot serve other replicas |
+| Durable Starter | Integration and staging reference | Database and independent worker availability; migration ordering; scoped identity and secrets |
+| Host API plus multiple workers | Application-specific production candidate | Shared stores and broker, contention and lease recovery, graceful termination, load and capacity evidence |
+| Independently consumed packages | Existing application or focused capability | Host defines dependency versions, trust boundaries and operational ownership |
+
+The deployment is chosen by the host, not provisioned by the SDK. A typical cloud candidate separates public ingress, application/worker runtime and private persistence. Availability-zone placement, failover, backups, scaling, encryption keys and network policies must be reviewed for the actual infrastructure. No diagram guarantees a multi-AZ or disaster-recovery implementation.
+
+## 16. Architecture decision review triggers
+
+Revisit the generic store and tenant lock design if workload measurements show sustained contention. Revisit in-process deployment if independently scaling or isolating a domain is justified by measured load or blast radius. Revisit local Console operation only with a reviewed shared-host identity, secret handling and audit design. Revisit provider or broker choice when conformance, latency, cost or recovery evidence changes. Record the rationale, alternatives, migration, failure behavior and affected requirement IDs in the engineering decision record before changing a public boundary.

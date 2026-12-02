@@ -1,0 +1,159 @@
+---
+title: 'Product requirements (PRD)'
+description: 'Product scope, personas, functional requirements, success measures and acceptance.'
+---
+
+## 1. Product vision
+
+Saplings is a TypeScript-first, modular application development toolkit for teams building multi-tenant SaaS. It reduces repeated engineering of common capabilities without dictating application business logic, infrastructure ownership, or a single provider. Developers can adopt focused packages or integrate the SDK, generate an application through MCP/CLI, configure it using the Developer Console, and validate it through the quality and release tooling.
+
+The baseline is the repository architecture following merged PR [#39](https://github.com/snrakshith/saplings/pull/39). The 42 workspace package manifests, 182 original SaaS IDs and 41 scanner categories are source inventories, not a completion or certification metric. Exact current package versions are in the [package inventory](https://github.com/snrakshith/saplings/blob/main/docs/technical-specifications/package-inventory.json).
+
+## 2. Problem and intended outcomes
+
+| Problem | Product response | Expected outcome |
+| --- | --- | --- |
+| Repeated account, tenant, billing and workflow implementation | Typed reusable SDK domain contracts | Less duplicated application plumbing |
+| Inconsistent application and provider wiring | Canonical scaffolds, typed configuration, adapter hub | Repeatable application setup and explicit provider boundaries |
+| Slow onboarding and capability discovery | MCP tools, CLI, package documentation, Console | Discover, preview and integrate supported capabilities |
+| Fragmented UI development | Shared UI tokens, web/native components, hooks and client utilities | Consistent component and application integration contracts |
+| Unclear production readiness | Source-bound quality, security, release and live acceptance evidence | Reviewable release decisions instead of unsupported maturity claims |
+
+## 3. Personas and jobs to be done
+
+| Persona | Primary job | Acceptance signal |
+| --- | --- | --- |
+| Application developer | Create a new app or embed SDK functionality | Generated or integrated app builds and runs using documented public APIs |
+| AI-assisted developer | Discover packages, generate and inspect scaffolds through MCP | Preview is deterministic and explicit apply does not overwrite existing files |
+| Platform engineer | Configure identity, routing, persistence and deployments | Reviewed configuration can be exported and tested in an authorized target |
+| Tenant operator | Inspect billing, inbox, jobs and governance | Only authorized tenant/environment data and mutations are exposed |
+| Independent reviewer | Approve sensitive operations or release evidence | Self-approval and stale revision acceptance are rejected where applicable |
+| Quality/security engineer | Evaluate application and package risk | Reports distinguish executed, failed, skipped and unverified checks |
+| Package maintainer | Release a reusable package | Versioned exports, types, dependency boundaries and consumer tests pass |
+
+## 4. Scope and product boundaries
+
+In scope: reusable SDK domain services, tenant-aware persistence contracts, identity and ingress libraries, provider adapters, application toolkit packages, MCP/CLI generation, Starter integration reference, Console operations, quality/security tooling, observability and deployment reference assets.
+
+Out of scope: a hosted multi-tenant SaaS control plane, arbitrary execution in the Console, automatic production infrastructure apply, guaranteed external provider operation, application-specific business rules, unrestricted data exports, and installation of arbitrary untrusted plugin code. Saplings does not substitute for a customer's security, privacy or compliance program.
+
+## 5. Functional requirements
+
+The following requirement IDs are architecture-document traceability labels. They do not replace the original SaaS feature IDs or engineering backlog.
+
+| ID | Requirement | Current implementation path | Product acceptance |
+| --- | --- | --- | --- |
+| PRD-01 | Package discovery and compatibility | Package manifests, catalog, MCP, documentation | All advertised public entry points resolve in supported consumers |
+| PRD-02 | Application generation | MCP/CLI and canonical scaffold profiles | Reviewed preview, explicit apply, clean build and profile tests |
+| PRD-03 | Tenant identity and authorization | Kingsman, SDK access, Harbor | Verified tenant/actor; cross-tenant denial; real OIDC and ingress acceptance |
+| PRD-04 | Tenant resources and data | SDK resource/data services, Store, Drizzle | Authorized CRUD, bounded listing and durable transaction isolation |
+| PRD-05 | Commerce and billing | SDK billing, commerce, recurring, payments | Integer minor-unit correctness, idempotency, verified provider reconciliation |
+| PRD-06 | Notifications and webhooks | SDK and Starter inbox, adapter contracts, outbox | Recipient isolation, durable read state, delivery/replay/failure tests |
+| PRD-07 | Workflows and jobs | SDK automation, worker and provider workflows | Lease fencing, retry/dead state, recovery and explicit side-effect safety |
+| PRD-08 | Governance and audit | SDK data governance, audit, Console approvals | Exact snapshot review, hold fencing, projected export and attributable audit |
+| PRD-09 | Configuration and experimentation | Remote Config, Miner, feature flags | Authorized revision/publish flows, consent, rollback and assignment tests |
+| PRD-10 | Developer Console | Discovery, local drafts/reviews, fixed host routes | Environment-scoped access, stale review rejection and host authorization |
+| PRD-11 | Provider portability | Adapter hub, utils application adapters | Typed integration, explicit credentials, sandbox and failure acceptance |
+| PRD-12 | Application/UI toolkit | Client, React, hooks, state, forms, UI, search and companion packages | Consumer tests, accessibility, runtime compatibility and native evidence |
+| PRD-13 | AI and plugin integration | AI package, Starter budget ledger, trusted plugin activation | Tenant budget fencing, ambiguous usage reconciliation, trusted lifecycle controls |
+| PRD-14 | Quality and observability | Quality packages, CLI, security scanner and telemetry | Reproducible reports, actual instrumentation, actionable thresholds |
+| PRD-15 | Deployment and release | Starter, infra references, CI and Changesets | Locked install, staging verification, recovery drill and approved release |
+
+## 6. Representative user journeys
+
+### New application
+
+1. Developer discovers a scaffold profile and package requirements via MCP.
+2. Developer reviews the generated plan and explicitly applies it to a new directory.
+3. Developer installs dependencies, configures the target application and executes tests.
+4. Developer replaces reference credentials and persistence with environment-specific approved providers.
+
+Success means a runnable, tested application baseline, not a claim that the generated application is production-ready.
+
+### Existing application adoption
+
+1. Select the SDK or focused npm packages using published version constraints.
+2. Wire trusted actor context, persistent storage and application-owned policies.
+3. Integrate only the capabilities required by the product.
+4. Verify negative authorization, failure and recovery paths before deployment.
+
+### Tenant onboarding and review
+
+An operator creates or selects a project, tenant and environment, saves native configuration drafts, and obtains independent review of the exact revision where required. The operator exports approved configuration for a host-owned deployment pipeline. The Console does not deploy it.
+
+### Operational recovery
+
+An authorized operator inspects a bounded host operation, such as a report job or notification inbox. Recovery is permitted only for supported actions and scopes. Ambiguous external payment, notification or AI effects must be reconciled rather than blindly repeated.
+
+## 7. Non-functional requirements
+
+| Area | Requirement and acceptance measure |
+| --- | --- |
+| Security | Deny unauthorized tenant/resource actions; demonstrate isolation and relevant protocol conformance |
+| Reliability | Durable state changes, bounded execution, idempotency and documented recovery; exercise dependency outages |
+| Performance | Establish p95/p99 latency, throughput, queue age and resource budgets per workload; validate under staging load |
+| Availability and recovery | Define workload SLO, RPO and RTO with owners; prove alert routing, restore and rollback in the target |
+| Privacy | Minimize collected data, apply consent and retention policy, restrict exports and redact credentials |
+| Accessibility | Keyboard, screen-reader, contrast, responsive and device acceptance for supported UI surfaces |
+| Compatibility | Independently versioned packages, documented migrations, peer dependencies and supported runtime matrix |
+| Maintainability | One canonical scaffold library, one package reference source and traceable implementation/testing evidence |
+
+No numerical latency, availability or adoption target is asserted as achieved. Product owners must approve workload-specific thresholds before production signoff.
+
+## 8. Success measures and prioritization
+
+| Metric | Measurement method |
+| --- | --- |
+| Time to first runnable app | From selecting a scaffold to first successful local build and test |
+| Integration success | Passing consumer fixtures divided by attempted supported package integrations |
+| Capability acceptance | Accepted scoped requirements divided by agreed requirements, with separate live/independent gates |
+| Defect and regression rate | Failed release checks and escaped regressions by component |
+| Operational recovery | Time to detect, reconcile and restore a representative failure |
+| Documentation freshness | Package reference sync, site links and evidence review against the current checkout |
+
+P0: tenant isolation, security, transaction correctness, reproducible release and recovery. P1: reliable integration, operational workflows, package adoption and developer experience. P2: expanded ecosystem, reference examples, diagnostics and coverage depth. These are planning priorities, not a new status tracker; use the [readiness assessment](https://github.com/snrakshith/saplings/blob/main/docs/GAPS_AND_IMPROVEMENTS.md) for engineering disposition.
+
+## 9. Release decision and dependencies
+
+Engineering completion requires working code, tests, documented behavior, migration and recovery guidance. Production acceptance additionally requires applicable live providers, deployed security boundaries, load/recovery, operational and independent evidence. External credentials, cloud accounts, merchant sandboxes, native devices, organization settings and independent reviewers remain deployment dependencies.
+
+Use [HLD](/architecture/hld) for system design, [LLD](/architecture/lld) for implementation contracts, [testing](/testing) for evidence criteria, and the [feature dossiers](https://github.com/snrakshith/saplings/blob/main/docs/features/README.md) for feature-specific acceptance. Review the [release blockers](https://github.com/snrakshith/saplings/blob/main/docs/technical-specifications/RELEASE_BLOCKERS.md) before promotion.
+
+## 10. Capability-specific acceptance scenarios
+
+These scenarios refine the product requirements without assigning unverified production status. The implementing application owns identity, data classification, policy and external services.
+
+| Requirement | Given and when | Required outcome |
+| --- | --- | --- |
+| PRD-02 | A developer chooses a scaffold with unavailable dependencies or an occupied destination | Preview remains inspectable; generation refuses unsafe writes and documents the missing dependency |
+| PRD-03/04 | An authenticated member of tenant A submits an identifier belonging to tenant B | No tenant B data, existence disclosure or mutation is returned |
+| PRD-05 | A payment provider times out after accepting a charge | An operator can reconcile the original attempt without charging twice |
+| PRD-06/07 | A worker crashes after a delivery but before acknowledging it | Recovery preserves operation identity; duplicate external effects are prevented or explicitly reconciled |
+| PRD-08 | A retention request is approved after its snapshot changes or a hold becomes active | Deletion is rejected; evidence records the conflict |
+| PRD-09 | A configuration author submits a staging change and attempts to self-approve | Default distinct-reviewer policy denies approval; published content remains unchanged |
+| PRD-10 | An operator attempts a live action in an environment outside their grant | Both Console and host authorization prevent the action |
+| PRD-11 | Provider credentials expire during an integration | Failure is bounded and visible; credentials are not returned or recorded in plaintext |
+| PRD-12 | A browser user switches tenant or signs out with queued operations | Cached data and pending work remain scoped; no previous tenant operation runs under the new identity |
+| PRD-12 | Two editors save against the same document revision | One conflicting update is rejected instead of silently overwriting the other |
+| PRD-13 | Concurrent AI requests compete for the remaining tenant budget | Reservations prevent local overspend; uncertain provider usage remains accounted for |
+| PRD-14/15 | A release has green local tests but missing applicable live-provider evidence | The release remains unaccepted for that deployment |
+
+## 11. Product capability boundaries and future opportunities
+
+| Capability | Supported product scope | Not implied by current scope |
+| --- | --- | --- |
+| Remote configuration | Validated, versioned JSON, draft/review/publish and scoped reads | A secret manager or unrestricted client access |
+| Product analytics | Explicit consent-aware event collection, reports, flags and experiments | Autocapture, replay, surveys or statistical significance testing |
+| Collaboration | Authorized optimistic document revisions | CRDT conflict merging or multiplayer presence |
+| Offline | Ordered replay with memory or IndexedDB persistence | Automatic cross-tab coordination or business conflict resolution |
+| Search | Local helpers and provider contract, tenant-aware memory and SQLite reference implementations | Universal distributed search, authorization inferred from the index |
+| Documents | Bounded CSV and trusted HTML text interpolation | PDF/XLSX rendering or general HTML sanitization |
+| Realtime | Authorized channel messaging with configured broker and replay journal | Exactly-once delivery or automatic recovery of missing history |
+
+These boundaries guide product messaging, scaffold selection and backlog refinement. Future expansion requires separate acceptance criteria rather than treating a reference implementation as a finished hosted service.
+
+## 12. Product rollout and signoff
+
+Use progressive adoption: first validate a focused package or local scaffold, then a durable reference integration, then an authorized staging environment, and finally a reviewed production deployment. At each gate the application owner records supported package versions, required capabilities, data classification, external dependencies, tests and residual risks. The maintainer owns package compatibility; the host owns operational SLOs and deployment acceptance; an independent reviewer owns sensitive approval or assurance where required.
+
+A product change that adds a requirement or expands a capability boundary must update its PRD traceability ID, affected HLD component, relevant LLD contract, package documentation and applicable test evidence. No adoption, availability or maturity KPI is considered achieved without measurements from the agreed population and environment.

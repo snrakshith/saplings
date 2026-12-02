@@ -1,10 +1,10 @@
-> Historical standalone Quality Platform baseline (v0.1.0). See ../QUALITY_INTEGRATION.md for current commands and validation.
+> Historical standalone Quality Platform baseline (v0.1.0). See [quality integration](../QUALITY_INTEGRATION.md) and [current build verification](../BUILD_VERIFICATION.md) for commands and validation.
 
 # Sapling Quality Platform
 
 **One TypeScript monorepo. One quality CLI. Separate frontend/backend suites. Shared policy, execution, and reporting.**
 
-> Implementation snapshot — 2026-11-09. The monorepo is an **integration-oriented starter**, not a claimed security-certified or fully validated production system. The runner includes actual adapters and quality checks across the agreed categories. Several sophisticated scenarios require application-specific fixtures, deployment credentials, and installed third-party engines. See [IMPLEMENTATION_MATRIX.md](IMPLEMENTATION_MATRIX.md) and [docs/IMPROVEMENTS.md](docs/IMPROVEMENTS.md) before rollout.
+> Implementation snapshot — 2026-11-09. The monorepo is an **integration-oriented starter**, not a claimed security-certified or fully validated production system. The runner includes actual adapters and quality checks across the agreed categories. Several sophisticated scenarios require application-specific fixtures, deployment credentials, and installed third-party engines. See [IMPLEMENTATION_MATRIX.md](IMPLEMENTATION_MATRIX.md) and [docs/IMPROVEMENTS.md](IMPROVEMENTS.md) before rollout.
 
 ## Packages
 
@@ -97,14 +97,14 @@ flowchart TD
 
 ## Documentation
 
-- [Architecture and component boundaries](docs/architecture/PLATFORM_HLD.md)
-- [Core low-level design](docs/architecture/CORE_LLD.md)
-- [Backend PRD](docs/backend/PRD.md), [HLD](docs/backend/HLD.md), [LLD](docs/backend/LLD.md), [Getting Started](docs/backend/GETTING_STARTED.md)
-- [Frontend PRD](docs/frontend/PRD.md), [HLD](docs/frontend/HLD.md), [LLD](docs/frontend/LLD.md), [Getting Started](docs/frontend/GETTING_STARTED.md)
-- [Deployment guide](docs/operations/DEPLOYMENT.md), [Runbook](docs/operations/RUNBOOK.md), [Security model](docs/operations/SECURITY.md)
-- [Tool choices and licenses](docs/TOOL_MATRIX.md)
+- [Architecture and component boundaries](architecture/PLATFORM_HLD.md)
+- [Core low-level design](architecture/CORE_LLD.md)
+- [Backend PRD](backend/PRD.md), [HLD](backend/HLD.md), [LLD](backend/LLD.md), [Getting Started](backend/GETTING_STARTED.md)
+- [Frontend PRD](frontend/PRD.md), [HLD](frontend/HLD.md), [LLD](frontend/LLD.md), [Getting Started](frontend/GETTING_STARTED.md)
+- [Deployment guide](operations/DEPLOYMENT.md), [Runbook](operations/RUNBOOK.md), [Security model](operations/SECURITY.md)
+- [Tool choices and licenses](TOOL_MATRIX.md)
 - [Capability matrix](IMPLEMENTATION_MATRIX.md)
-- [Gaps and improvement plan](docs/IMPROVEMENTS.md)
+- [Gaps and improvement plan](IMPROVEMENTS.md)
 - [Contributing](CONTRIBUTING.md)
 
 ## Delivery boundaries

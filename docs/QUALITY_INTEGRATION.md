@@ -1,3 +1,5 @@
+> **Historical integration baseline:** retained for design and migration context. For current commands, package versions and source-linked evidence see [documentation guide](README.md) and [build verification](BUILD_VERIFICATION.md). Do not treat earlier local build results or package counts as current acceptance.
+
 # Full-stack quality merge — v0.6.0
 
 Authoritative sources: original sapling-quality-platform.zip (v0.1.0) and unified SDK v0.5.0. All 32 original suite IDs are registered. This is source coverage, not certification of equal behavior or successful external execution. The original standalone documentation is preserved in docs/quality; historical claims are not current evidence.

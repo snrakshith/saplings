@@ -1,8 +1,12 @@
-# Developer console capability alignment
+# Developer Console capability alignment
+
+The maintained [Console capability guide](sites/console.mdx) ([published page](https://snrakshith.github.io/saplings/console/)) contains the consolidated current implementation and acceptance boundaries. Update that guide for user-facing capability changes. The delivery record below is historical engineering context, not a current gap list.
+
+## Historical delivery log — PR #39
 
 ## Scope and evidence
 
-Baseline main: e38e12188a0ee078882002c1007d84aac0ea5763. The console had 11 SDK draft forms, native Kingsman/Harbor configuration, and live Remote Config/Miner workspaces. The repository has 43 package manifests, 182 SaaS catalog entries, 41 scanner entries and 25 implemented expansion adapters with no live-provider verification recorded. The historical readiness register covers 24 package records and 45 blocked gates. Its package names and versions must not be treated as the current inventory.
+Baseline main: e38e12188a0ee078882002c1007d84aac0ea5763. The console had 11 SDK draft forms, native Kingsman/Harbor configuration, and live Remote Config/Miner workspaces. The baseline repository had 43 package manifests, 182 SaaS catalog entries, 41 scanner entries and 25 implemented expansion adapters with no live-provider verification recorded. The historical readiness register covers 24 package records and 45 blocked gates. Its package names and versions must not be treated as the current inventory.
 
 The first increment adds a generated, read-only discovery workspace with package manifests, capability details, adapter export and binding metadata, scanners, scaffold profiles and historical release evidence. No new database or credential handling is introduced.
 
@@ -12,7 +16,7 @@ The first increment adds a generated, read-only discovery workspace with package
 | --- | --- | --- |
 | P0 | SDK, catalog | Discover all operations; separate draft/configured/live-verified state; only schema-defined, authorized service operations |
 | P0 | Kingsman, Harbor, security, middleware | Structured roles/scopes, route policy preview, environment-specific authorization and immutable audit; cross-tenant denial and revision tests |
-| P0 | adapters, adapter-app | Provider selection, secret references and safe health validation; no provider credentials in browser storage or logs; no generic outbound proxy |
+| P0 | adapters, former adapter-app (now utils) | Provider selection, secret references and safe health validation; no provider credentials in browser storage or logs; no generic outbound proxy |
 | P0 | console access | Keep loopback by default; shared mode requires operator identity, project/environment RBAC, CSRF controls and audit before deployment |
 | P0 | readiness | Show exact source/version evidence, gate reasons and missing evidence; never infer acceptance from implementation |
 | P1 | MCP, CLI, starter | Profile preview, dependency plan, safe generation/diff, explicit apply and generated test results; reuse canonical generators |

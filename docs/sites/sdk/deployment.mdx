@@ -1,0 +1,24 @@
+---
+title: 'Deploy an SDK service'
+description: 'Prepare persistence, worker processes, and readiness verification.'
+---
+
+## Set up persistence and provider access
+
+Use the [Drizzle adapter](/packages/adapters) or implement a durable SDK store. Apply migrations with a dedicated role and run the app with a restricted role. Run tenant isolation tests through the runtime role with data in two separate tenants.
+
+Use a shared limiter or broker for multiple replicas when your security and realtime setup needs one. Configure provider credentials through your runtime's secret store. Verify payment, notification, and storage error handling against the providers you enable.
+
+## Run background work
+
+Register handlers with `sdk.automation.register` and start the worker with `sdk.worker.run`. Supply a server-managed tenant context source and an abort signal. Test retries and repeated deliveries, and make side effects idempotent.
+
+## Verify readiness
+
+Call `sdk.readiness()` from your readiness endpoint and interpret its status and failed checks in the deployment. Verify recovery, shutdown, tenant isolation, and provider credentials in staging. Run the [testing and release acceptance](/testing) checks for the release you deploy.
+
+## Reference deployment and operations
+
+Use the [Starter deployment guide](https://github.com/snrakshith/saplings/blob/main/starter/README.md), [OpenTofu](https://github.com/snrakshith/saplings/tree/main/infra/opentofu) and [Helm](https://github.com/snrakshith/saplings/tree/main/infra/helm) infrastructure references. Review actual plans, ingress trust, runtime permissions, secret delivery and rollback in your target environment. The Console's approved configuration export and infrastructure plan preview do not execute deployments.
+
+Verify actual backup restoration, worker recovery, external providers, alert delivery and tenant isolation; use the [provider guide](/sdk/providers) for integration boundaries.

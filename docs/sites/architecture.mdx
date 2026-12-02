@@ -1,0 +1,30 @@
+---
+title: 'Architecture overview'
+description: 'Choose the product requirements, high-level design or low-level design for Saplings.'
+---
+
+The Saplings architecture is maintained as three independent documents. Start with the product requirements to understand what the platform must deliver, then read the high-level design for system boundaries and the low-level design for implementation details.
+
+<CardGroup cols={2}>
+  <Card title="Product requirements (PRD)" icon="list-check" href="/architecture/prd">
+    Product vision, personas, functional requirements, priorities, success measures and acceptance criteria.
+  </Card>
+  <Card title="High-level design (HLD)" icon="sitemap" href="/architecture/hld">
+    System context, package layers, reference deployment, trust boundaries, data flow and design decisions.
+  </Card>
+  <Card title="Low-level design (LLD)" icon="code" href="/architecture/lld">
+    Source modules, typed contracts, persistence schemas, state transitions, failure handling and verification.
+  </Card>
+</CardGroup>
+
+## Document ownership
+
+| Document | Owns | Read when |
+| --- | --- | --- |
+| PRD | Product outcomes and requirements | Defining scope or evaluating acceptance |
+| HLD | System composition and architectural decisions | Designing integration or deployment |
+| LLD | Implementation contracts and invariants | Implementing, reviewing or debugging code |
+
+The three documents are complementary, not independent sources of the same material. Requirement IDs in the PRD trace into the HLD; the LLD describes how reference implementations satisfy those boundaries and where evidence is still needed. For a change, start with the relevant requirement, identify its system owner, then review the detailed contract and negative/recovery tests. Proposed workload targets and acceptance scenarios are not measured release results.
+
+For exact public signatures, use the package references. For source-level acceptance records, use the [engineering feature index](https://github.com/snrakshith/saplings/blob/main/docs/features/README.md) and [release blockers](https://github.com/snrakshith/saplings/blob/main/docs/technical-specifications/RELEASE_BLOCKERS.md). None of these documents alone certifies production readiness.

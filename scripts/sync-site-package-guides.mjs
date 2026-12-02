@@ -5,7 +5,7 @@ const read = (path) => readFileSync(path, 'utf8');
 const readJson = (path) => JSON.parse(read(path));
 const check = process.argv.includes('--check');
 
-const { navigation } = readJson('sites/docs.json');
+const { navigation } = readJson('docs/sites/docs.json');
 const pages = navigation.groups.flatMap(({ pages }) => pages);
 assert.equal(new Set(pages).size, pages.length, 'Duplicate Mintlify navigation page');
 
@@ -40,7 +40,7 @@ for (const name of packageNames) {
       ),
     '',
   ].join('\n');
-  const path = `sites/packages/${name}.mdx`;
+  const path = `docs/sites/packages/${name}.mdx`;
   if (check) {
     assert.ok(
       existsSync(path) && read(path) === page,
@@ -52,5 +52,5 @@ for (const name of packageNames) {
 }
 
 for (const route of pages)
-  assert.ok(existsSync(`sites/${route}.mdx`), `Missing Mintlify page ${route}`);
+  assert.ok(existsSync(`docs/sites/${route}.mdx`), `Missing Mintlify page ${route}`);
 console.log(`Verified ${pages.length} Mintlify pages and ${packageNames.length} package guides`);
