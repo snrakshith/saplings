@@ -55,7 +55,7 @@ for (const { name, type: componentType } of components) {
   if (children.length) {
     const paths = new Set(stories.map(({ importPath }) => importPath));
     const examples = [...paths]
-      .map((path) => readFileSync(join('sites/storybook', path), 'utf8'))
+      .map((path) => readFileSync(join('docs/sites/storybook', path), 'utf8'))
       .join('\n');
     for (const member of children) {
       const memberName = `${name}.${member.name}`;

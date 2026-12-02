@@ -4,7 +4,6 @@ on:
   pull_request:
     branches: [main]
     paths:
-      - 'sites/**'
       - 'packages/**'
       - 'docs/**'
       - 'examples/**'
@@ -23,7 +22,6 @@ on:
   push:
     branches: [main]
     paths:
-      - 'sites/**'
       - 'packages/**'
       - 'docs/**'
       - 'examples/**'

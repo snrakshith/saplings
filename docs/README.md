@@ -1,21 +1,21 @@
 # Saplings documentation
 
-This is the repository documentation map. The reviewed baseline is [main at 0a438a8](https://github.com/snrakshith/saplings/commit/0a438a80752c1805e3ee682a0d920cb8ce9cf1cd), merged 2 December 2026. The root workspace version is 0.17.0, with 42 independently versioned package manifests. These facts are a source inventory, not a production readiness score.
+This is the single repository documentation directory. The published documentation and Storybook workspace live under `docs/sites/`; generated inventories, design records and evidence remain outside the website export. The reviewed baseline is [main at 0a438a8](https://github.com/snrakshith/saplings/commit/0a438a80752c1805e3ee682a0d920cb8ce9cf1cd), merged 2 December 2026. The root workspace version is 0.17.0, with 42 independently versioned package manifests. These facts are a source inventory, not a production readiness score.
 
 ## Maintained documentation
 
-[Published Saplings documentation](https://snrakshith.github.io/saplings/) is the primary entry point. Edit general developer guides in [sites/](../sites/README.md), not here. The old root guide paths remain as compatibility links.
+[Published Saplings documentation](https://snrakshith.github.io/saplings/) is the primary entry point. Edit general developer guides in [sites/](sites/README.md), not here. The old root guide paths remain as compatibility links.
 
 | Topic | Canonical source |
 | --- | --- |
-| Onboarding and application creation | [Quickstart](../sites/quickstart.mdx) |
-| Product requirements | [PRD](../sites/architecture/prd.mdx) |
-| System architecture | [HLD](../sites/architecture/hld.mdx) |
-| Implementation contracts | [LLD](../sites/architecture/lld.mdx) |
-| SDK reference and configuration | [SDK package README](../packages/sdk/README.md), [configuration](../sites/sdk/configuration.mdx) |
-| Developer Console | [Capabilities](../sites/console.mdx), [operator setup](../console/README.md) |
-| Provider, security and deployment | [Providers](../sites/sdk/providers.mdx), [security](../sites/sdk/security.mdx), [deployment](../sites/sdk/deployment.mdx) |
-| Build, test and release acceptance | [Repository](../sites/repository.mdx), [testing](../sites/testing.mdx) |
+| Onboarding and application creation | [Quickstart](sites/quickstart.mdx) |
+| Product requirements | [PRD](sites/architecture/prd.mdx) |
+| System architecture | [HLD](sites/architecture/hld.mdx) |
+| Implementation contracts | [LLD](sites/architecture/lld.mdx) |
+| SDK reference and configuration | [SDK package README](../packages/sdk/README.md), [configuration](sites/sdk/configuration.mdx) |
+| Developer Console | [Capabilities](sites/console.mdx), [operator setup](../console/README.md) |
+| Provider, security and deployment | [Providers](sites/sdk/providers.mdx), [security](sites/sdk/security.mdx), [deployment](sites/sdk/deployment.mdx) |
+| Build, test and release acceptance | [Repository](sites/repository.mdx), [testing](sites/testing.mdx) |
 
 ## Sources of truth
 
@@ -32,13 +32,15 @@ This is the repository documentation map. The reviewed baseline is [main at 0a43
 
 ## Folder ownership and lifecycle
 
+- `sites/`: canonical developer documentation, Mintlify configuration, generated package mirrors and both Storybooks. The site build uses this directory as its root; public routes do not include `docs/sites/`.
+
 - `features/`: generated product, technical and gap triplets; do not duplicate individual API guides. The reconciled manifest has 875 dossiers / 2,625 indexed specification files, including 42 package dossiers.
 - `technical-specifications/`: detailed design and versioned engineering records, with a current navigation index.
 - `architecture/`: original feature ownership, platform migration and historical specifications.
 - `platforms/`: native Harbor and Kingsman product, technical and gap specifications; prefer current package source for exact signatures.
 - `quality/` and `ui-platforms/`: historical baselines and specialized reference guides, complemented by the current package READMEs.
 - `evidence/`, `readiness/` and `legacy-v01/`: retained historical evidence and design snapshots. Do not rewrite prior test outcomes, source hashes or readiness verdicts as if they were current.
-- Root roadmaps: [toolkit roadmap](SAAS_TOOLKIT_ROADMAP.md) and [ADK plan](ADK_DELIVERY_PLAN.md) preserve earlier planning and acceptance criteria; use the readiness assessment and [Console capability guide](../sites/console.mdx) for current implementation status.
+- Root roadmaps: [toolkit roadmap](SAAS_TOOLKIT_ROADMAP.md) and [ADK plan](ADK_DELIVERY_PLAN.md) preserve earlier planning and acceptance criteria; use the readiness assessment and [Console capability guide](sites/console.mdx) for current implementation status.
 
 ## Maintenance and review checklist
 

@@ -1,6 +1,6 @@
 # Build verification record — 2 December 2026
 
-For maintained commands and acceptance criteria, see [Testing and release acceptance](../sites/testing.mdx) ([published guide](https://snrakshith.github.io/saplings/testing/)). This file retains the historical reconciliation evidence and is not a parallel build guide.
+For maintained commands and acceptance criteria, see [Testing and release acceptance](sites/testing.mdx) ([published guide](https://snrakshith.github.io/saplings/testing/)). This file retains the historical reconciliation evidence and is not a parallel build guide.
 
 ## Baseline
 

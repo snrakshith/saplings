@@ -1,6 +1,6 @@
 # Developer Console capability alignment
 
-The maintained [Console capability guide](../sites/console.mdx) ([published page](https://snrakshith.github.io/saplings/console/)) contains the consolidated current implementation and acceptance boundaries. Update that guide for user-facing capability changes. The delivery record below is historical engineering context, not a current gap list.
+The maintained [Console capability guide](sites/console.mdx) ([published page](https://snrakshith.github.io/saplings/console/)) contains the consolidated current implementation and acceptance boundaries. Update that guide for user-facing capability changes. The delivery record below is historical engineering context, not a current gap list.
 
 ## Historical delivery log — PR #39
 

@@ -1,6 +1,6 @@
 # SDK configuration
 
-The maintained guide is now part of the Saplings documentation site: [SDK configuration](../sites/sdk/configuration.mdx) ([published page](https://snrakshith.github.io/saplings/sdk/configuration/)). Update the site source rather than this compatibility link.
+The maintained guide is now part of the Saplings documentation site: [SDK configuration](sites/sdk/configuration.mdx) ([published page](https://snrakshith.github.io/saplings/sdk/configuration/)). Update the site source rather than this compatibility link.
 
 For exact signatures, see the [SDK package README](../packages/sdk/README.md).
 
