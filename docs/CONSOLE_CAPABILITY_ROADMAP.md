@@ -233,3 +233,10 @@ CI now uploads an allowlisted evidence manifest with checkout commit,
 run identity, byte counts, SHA-256 digests and explicit missing-artifact
 states; the browser viewer parses it. Artifact ingestion remains manual and
 the manifest is not a signature or release acceptance.
+
+### Application adapter consolidation
+
+GraphQL and Sharp adapters move into Node-only utils subpaths; the standalone
+adapter-app workspace is retired. Historical evidence referring to the old
+package is retained as historical evidence, not current inventory. Browser-safe
+utils imports do not load either optional peer.

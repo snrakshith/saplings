@@ -1,4 +1,3 @@
-import sharp from 'sharp';
 import {
   graphql,
   printSchema,
@@ -8,24 +7,26 @@ import {
   specifiedRules,
   type GraphQLSchema,
 } from 'graphql';
-import type { ImageTransformer, OperationsSettings } from '@saplings/sdk';
-export class SharpTransformer implements ImageTransformer {
-  async transform(
-    input: Uint8Array,
-    settings: { width: number; height: number; format: 'webp' | 'png' | 'jpeg' },
-  ) {
-    return sharp(input, { limitInputPixels: 20_000_000, animated: false, failOn: 'error' })
-      .rotate()
-      .resize(settings.width, settings.height, { fit: 'inside', withoutEnlargement: true })
-      .toFormat(settings.format)
-      .toBuffer();
-  }
+
+export interface GraphQLActor {
+  tenantId: string;
+  actorId: string;
+  permissions?: string[];
 }
+
+export interface GraphQLExecutor {
+  schema: string;
+  execute(
+    ctx: GraphQLActor,
+    input: { query: string; variables: Record<string, unknown>; operationName?: string },
+  ): Promise<unknown>;
+}
+
 export function graphqlExecutor(
   schema: GraphQLSchema,
   maxDepth = 10,
   maxNodes = 250,
-): NonNullable<OperationsSettings['graphql']> {
+): GraphQLExecutor {
   return {
     schema: printSchema(schema),
     async execute(ctx, input) {

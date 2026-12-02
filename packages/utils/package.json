@@ -56,13 +56,26 @@
     "./http": {
       "types": "./dist/http.d.ts",
       "default": "./dist/http.js"
+    },
+    "./adapter-app": {
+      "types": "./dist/adapter-app.d.ts",
+      "default": "./dist/adapter-app.js"
+    },
+    "./graphql": {
+      "types": "./dist/graphql.d.ts",
+      "default": "./dist/graphql.js"
+    },
+    "./image": {
+      "types": "./dist/image.d.ts",
+      "default": "./dist/image.js"
     }
   },
   "files": [
     "dist",
     "README.md",
     "ORIGINAL_README.md",
-    "CHANGELOG.md"
+    "CHANGELOG.md",
+    "ADAPTER_APP_README.md"
   ],
   "dependencies": {},
   "engines": {
@@ -77,5 +90,21 @@
   "publishConfig": {
     "access": "public",
     "registry": "https://registry.npmjs.org/"
+  },
+  "peerDependencies": {
+    "graphql": "^16.11.0",
+    "sharp": "^0.35.5"
+  },
+  "peerDependenciesMeta": {
+    "graphql": {
+      "optional": true
+    },
+    "sharp": {
+      "optional": true
+    }
+  },
+  "devDependencies": {
+    "graphql": "^16.11.0",
+    "sharp": "^0.35.5"
   }
 }

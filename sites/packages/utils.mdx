@@ -45,3 +45,17 @@ try {
 ```
 
 Only root-relative paths are accepted. A caller's `AbortSignal` and the timeout both cancel the request. Responses with status 204 or 205 return `undefined`.
+
+## Application adapters (Node.js only)
+
+GraphQL execution and Sharp image transformation formerly shipped as `@saplings/adapter-app`.
+Use `@saplings/utils/graphql`, `@saplings/utils/image`, or the combined
+`@saplings/utils/adapter-app` entry point. Install the corresponding optional peer dependency
+(`graphql` or `sharp`); the browser-safe root is unchanged.
+
+```ts
+import { graphqlExecutor } from '@saplings/utils/graphql';
+import { SharpTransformer } from '@saplings/utils/image';
+```
+
+See the [application adapter migration and integration README](https://github.com/snrakshith/saplings/blob/main/packages/utils/ADAPTER_APP_README.md) for setup, SDK wiring, examples, security and rollback.
