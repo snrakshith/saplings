@@ -278,8 +278,6 @@ importers:
         specifier: ^7.1.10
         version: 7.3.8(@types/node@26.6.6)(jiti@2.7.0)(terser@5.51.2)(tsx@4.23.15)(yaml@2.9.1)
 
-  starter: {}
-
   packages/adapters:
     devDependencies:
       '@aws-sdk/client-s3':
@@ -719,6 +717,8 @@ importers:
       zod:
         specifier: 4.6.7
         version: 4.6.7
+
+  starter: {}
 
   starter/backend:
     dependencies:
