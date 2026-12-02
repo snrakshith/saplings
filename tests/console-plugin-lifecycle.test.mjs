@@ -4,10 +4,20 @@ import { createPluginRegistry } from '../packages/plugins/src/index.ts';
 
 test('trusted plugin lifecycle disables invocation and fences in-flight authorization', async () => {
   let release;
-  const gate = new Promise((resolve) => { release = resolve; });
-  const registry = createPluginRegistry(async () => { await gate; return true; });
+  const gate = new Promise((resolve) => {
+    release = resolve;
+  });
+  const registry = createPluginRegistry(async () => {
+    await gate;
+    return true;
+  });
   let calls = 0;
-  registry.register({ manifest: { id: 'example', apiVersion: 1, permissions: [] }, async execute() { calls++; } });
+  registry.register({
+    manifest: { id: 'example', apiVersion: 1, permissions: [] },
+    async execute() {
+      calls++;
+    },
+  });
   const ctx = { tenantId: 'demo', actorId: 'author' };
   const pending = registry.invoke(ctx, 'example', {});
   registry.setEnabled('example', false);

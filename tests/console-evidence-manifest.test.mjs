@@ -18,5 +18,7 @@ test('CI manifest binds checkout and bytes, records missing artifacts without cl
     assert.equal(report.kind, 'manifest');
     assert.ok(report.rows[2].value.startsWith(manifest.artifacts[0].sha256));
     assert.throws(() => parseQualityEvidence(JSON.stringify({ ...manifest, commit: 'bad' })));
-  } finally { rmSync(dir, { recursive: true, force: true }); }
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
 });

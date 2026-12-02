@@ -105,7 +105,10 @@ test('local project roles fence reads and mutations and audit request metadata',
     const platform = base + '/north/environments/staging/platform';
     const shared = await (await call(admin, base + '/north')).json();
     const pair = {
-      kingsman: { ...shared.kingsman, metadata: { ...shared.kingsman.metadata, environment: 'staging' } },
+      kingsman: {
+        ...shared.kingsman,
+        metadata: { ...shared.kingsman.metadata, environment: 'staging' },
+      },
       harbor: { ...shared.harbor, metadata: { ...shared.harbor.metadata, environment: 'staging' } },
     };
     assert.equal((await call(scoped, platform, 'PUT', { revision: 0, config: pair })).status, 200);
@@ -113,17 +116,35 @@ test('local project roles fence reads and mutations and audit request metadata',
     const initial = await (await call(editor, reviewPath)).json();
     assert.equal(initial.canRequest, true);
     const digest = initial.digest;
-    assert.equal((await call(viewer, reviewPath, 'POST', { action: 'request', digest })).status, 403);
-    assert.equal((await call(admin, reviewPath, 'POST', { action: 'request', digest })).status, 200);
-    assert.equal((await call(admin, reviewPath, 'POST', { action: 'approve', digest })).status, 403);
-    assert.equal((await call(editor, reviewPath, 'POST', { action: 'approve', digest })).status, 403);
-    assert.equal((await call(operator, reviewPath, 'POST', { action: 'approve', digest })).status, 200);
+    assert.equal(
+      (await call(viewer, reviewPath, 'POST', { action: 'request', digest })).status,
+      403,
+    );
+    assert.equal(
+      (await call(admin, reviewPath, 'POST', { action: 'request', digest })).status,
+      200,
+    );
+    assert.equal(
+      (await call(admin, reviewPath, 'POST', { action: 'approve', digest })).status,
+      403,
+    );
+    assert.equal(
+      (await call(editor, reviewPath, 'POST', { action: 'approve', digest })).status,
+      403,
+    );
+    assert.equal(
+      (await call(operator, reviewPath, 'POST', { action: 'approve', digest })).status,
+      200,
+    );
     const approved = await (await call(viewer, platform + '/approved-export')).json();
     assert.equal(approved.digest, digest);
     assert.equal(approved.applied, false);
     assert.equal((await call(scoped, platform, 'PUT', { revision: 1, config: pair })).status, 200);
     assert.equal((await call(viewer, platform + '/approved-export')).status, 409);
-    assert.equal((await call(operator, reviewPath, 'POST', { action: 'approve', digest })).status, 409);
+    assert.equal(
+      (await call(operator, reviewPath, 'POST', { action: 'approve', digest })).status,
+      409,
+    );
     const events = await (await call(admin, '/console-audit')).json();
     const saved = events.filter(
       (event) => event.actor === 'draft-editor' && event.action === 'setup.request',

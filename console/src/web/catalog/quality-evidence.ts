@@ -26,25 +26,45 @@ export function parseQualityEvidence(text: string): QualityEvidence {
   if (text.length > 2 * 1024 * 1024) throw new Error('Evidence exceeds 2 MiB.');
   const input = record(JSON.parse(text));
   if (input.schema === 'saplings-ci-evidence-v1') {
-    if (typeof input.commit !== 'string' || !/^[a-f0-9]{40}$/.test(input.commit) ||
-      typeof input.runId !== 'string' || !/^\d{1,24}$/.test(input.runId) ||
-      typeof input.attempt !== 'string' || !/^\d{1,8}$/.test(input.attempt))
+    if (
+      typeof input.commit !== 'string' ||
+      !/^[a-f0-9]{40}$/.test(input.commit) ||
+      typeof input.runId !== 'string' ||
+      !/^\d{1,24}$/.test(input.runId) ||
+      typeof input.attempt !== 'string' ||
+      !/^\d{1,8}$/.test(input.attempt)
+    )
       throw Error('Invalid evidence manifest identity.');
-    const paths = ['coverage/coverage-summary.json', 'scan.sarif', 'docs/evidence/checks/report.json'];
+    const paths = [
+      'coverage/coverage-summary.json',
+      'scan.sarif',
+      'docs/evidence/checks/report.json',
+    ];
     const artifacts = array(input.artifacts, 3).map(record);
-    if (artifacts.length !== paths.length || new Set(artifacts.map((item) => item.path)).size !== paths.length)
+    if (
+      artifacts.length !== paths.length ||
+      new Set(artifacts.map((item) => item.path)).size !== paths.length
+    )
       throw Error('Invalid evidence manifest artifacts.');
-    return { kind: 'manifest', rows: [
-      { name: 'Checkout commit', value: input.commit },
-      { name: 'CI run', value: input.runId + '/' + input.attempt },
-      ...artifacts.map((item) => {
-        if (typeof item.path !== 'string' || !paths.includes(item.path)) throw Error('Unknown artifact.');
-        if (item.status === 'missing') return { name: item.path, value: 'missing' };
-        if (item.status !== 'present' || typeof item.sha256 !== 'string' || !/^[a-f0-9]{64}$/.test(item.sha256))
-          throw Error('Invalid artifact digest.');
-        return { name: item.path, value: item.sha256 + ' (' + count(item.bytes) + ' bytes)' };
-      }),
-    ] };
+    return {
+      kind: 'manifest',
+      rows: [
+        { name: 'Checkout commit', value: input.commit },
+        { name: 'CI run', value: input.runId + '/' + input.attempt },
+        ...artifacts.map((item) => {
+          if (typeof item.path !== 'string' || !paths.includes(item.path))
+            throw Error('Unknown artifact.');
+          if (item.status === 'missing') return { name: item.path, value: 'missing' };
+          if (
+            item.status !== 'present' ||
+            typeof item.sha256 !== 'string' ||
+            !/^[a-f0-9]{64}$/.test(item.sha256)
+          )
+            throw Error('Invalid artifact digest.');
+          return { name: item.path, value: item.sha256 + ' (' + count(item.bytes) + ' bytes)' };
+        }),
+      ],
+    };
   }
   if (Object.hasOwn(input, 'total')) {
     const total = record(input.total);

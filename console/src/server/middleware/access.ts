@@ -23,12 +23,16 @@ export function currentOperator(res: Response): ConsoleGrant {
   return res.locals.consoleOperator as ConsoleGrant;
 }
 
-export function authorizeConsole(token: string, operators?: unknown, enterprise?: ReturnType<typeof enterpriseAuthenticator>): RequestHandler {
+export function authorizeConsole(
+  token: string,
+  operators?: unknown,
+  enterprise?: ReturnType<typeof enterpriseAuthenticator>,
+): RequestHandler {
   const authenticate = consoleGrants(token, operators);
   return async (req, res, next) => {
     res.set('Cache-Control', 'no-store');
     const header = req.get('authorization');
-    const grant = authenticate(header) ?? await enterprise?.(header);
+    const grant = authenticate(header) ?? (await enterprise?.(header));
     if (!grant) {
       res.status(401).json({ error: 'Enter a valid console access token.' });
       return;

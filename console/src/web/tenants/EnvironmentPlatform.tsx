@@ -22,7 +22,12 @@ export function EnvironmentPlatform({
   const [environment, setEnvironment] = useState<Environment | ''>(allowed[0] ?? '');
   const [draft, setDraft] = useState<EnvironmentPlatformDraft | null>();
   const [error, setError] = useState('');
-  const [review, setReview] = useState<{digest: string | null; review: { status: string; requestedBy: string; decidedBy?: string } | null; canRequest: boolean; canDecide: boolean}>();
+  const [review, setReview] = useState<{
+    digest: string | null;
+    review: { status: string; requestedBy: string; decidedBy?: string } | null;
+    canRequest: boolean;
+    canDecide: boolean;
+  }>();
   const [reviewBusy, setReviewBusy] = useState(false);
   const [reload, setReload] = useState(0);
   const generation = useRef(0);
@@ -46,19 +51,33 @@ export function EnvironmentPlatform({
     };
   }, [api, endpoint, environment, reload]);
   useEffect(() => {
-    if (!environment || !draft) { setReview(undefined); return; }
+    if (!environment || !draft) {
+      setReview(undefined);
+      return;
+    }
     let active = true;
     setReview(undefined);
     api<NonNullable<typeof review>>(endpoint + '/review').then(
-      (value) => { if (active) setReview(value); },
-      (error) => { if (active) setError(message(error)); },
+      (value) => {
+        if (active) setReview(value);
+      },
+      (error) => {
+        if (active) setError(message(error));
+      },
     );
-    return () => { active = false; };
+    return () => {
+      active = false;
+    };
   }, [api, endpoint, environment, draft, reload]);
 
   async function decide(action: 'request' | 'approve' | 'reject') {
     if (!review?.digest || reviewBusy) return;
-    if (!window.confirm('Confirm ' + action + ' for this exact platform revision? No deployment will occur.')) return;
+    if (
+      !window.confirm(
+        'Confirm ' + action + ' for this exact platform revision? No deployment will occur.',
+      )
+    )
+      return;
     const current = generation.current;
     setReviewBusy(true);
     setError('');
@@ -67,7 +86,9 @@ export function EnvironmentPlatform({
       if (generation.current === current) setReload((value) => value + 1);
     } catch (error) {
       if (generation.current === current) setError(message(error));
-    } finally { setReviewBusy(false); }
+    } finally {
+      setReviewBusy(false);
+    }
   }
   const config = draft?.config ?? {
     kingsman: {
@@ -127,19 +148,55 @@ export function EnvironmentPlatform({
           {review && (
             <section className="panel">
               <h3>Deployment review</h3>
-              <p>Approval applies only to this exact saved native configuration revision. It does not apply infrastructure or SDK drafts.</p>
+              <p>
+                Approval applies only to this exact saved native configuration revision. It does not
+                apply infrastructure or SDK drafts.
+              </p>
               <p>Review: {review.review?.status ?? 'not requested'}</p>
-              {review.digest && <p style={{ overflowWrap: 'anywhere' }}>SHA-256: {review.digest}</p>}
-              {review.canRequest && <Button type="button" disabled={reviewBusy} onClick={() => void decide('request')}>Request independent review</Button>}
-              {review.canDecide && <>
-                <Button type="button" disabled={reviewBusy} onClick={() => void decide('approve')}>Approve revision</Button>
-                <Button type="button" disabled={reviewBusy} variant="outlined" onClick={() => void decide('reject')}>Reject revision</Button>
-              </>}
+              {review.digest && (
+                <p style={{ overflowWrap: 'anywhere' }}>SHA-256: {review.digest}</p>
+              )}
+              {review.canRequest && (
+                <Button type="button" disabled={reviewBusy} onClick={() => void decide('request')}>
+                  Request independent review
+                </Button>
+              )}
+              {review.canDecide && (
+                <>
+                  <Button
+                    type="button"
+                    disabled={reviewBusy}
+                    onClick={() => void decide('approve')}
+                  >
+                    Approve revision
+                  </Button>
+                  <Button
+                    type="button"
+                    disabled={reviewBusy}
+                    variant="outlined"
+                    onClick={() => void decide('reject')}
+                  >
+                    Reject revision
+                  </Button>
+                </>
+              )}
               {review.review?.status === 'approved' && (
-                <Button type="button" disabled={reviewBusy} onClick={async () => {
-                  try { download(environment + '.approved-platform.json', await api(endpoint + '/approved-export')); }
-                  catch (error) { setError(message(error)); }
-                }}>Export approved platform revision</Button>
+                <Button
+                  type="button"
+                  disabled={reviewBusy}
+                  onClick={async () => {
+                    try {
+                      download(
+                        environment + '.approved-platform.json',
+                        await api(endpoint + '/approved-export'),
+                      );
+                    } catch (error) {
+                      setError(message(error));
+                    }
+                  }}
+                >
+                  Export approved platform revision
+                </Button>
               )}
             </section>
           )}

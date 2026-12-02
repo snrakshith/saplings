@@ -56,8 +56,11 @@ export class GovernanceService {
   private eligible(row: Row, rule: { days: number; terminalStatuses?: readonly string[] }) {
     const at = Date.parse(String(row.createdAt));
     const cutoff = Date.now() - integer(rule.days, 'days', 1, 36500) * 86400000;
-    return Number.isFinite(at) && at < cutoff &&
-      (!rule.terminalStatuses || rule.terminalStatuses.includes(String(row.status)));
+    return (
+      Number.isFinite(at) &&
+      at < cutoff &&
+      (!rule.terminalStatuses || rule.terminalStatuses.includes(String(row.status)))
+    );
   }
 
   /** Freeze an exact bounded record set, never a mutable query, for independent approval. */
@@ -70,16 +73,23 @@ export class GovernanceService {
         return fail('Legal hold active', 'LEGAL_HOLD', 409);
       if (!tx.page) return fail('Cursor pagination required', 'CONFIG_REQUIRED', 503);
       const page = await tx.page<Row>(ctx.tenantId, collection, 50, after);
-      const records = page.items.filter((row) => this.eligible(row, rule)).map((row) => ({
-        id: row.id,
-        fingerprint: hash(JSON.stringify(row)),
-      }));
+      const records = page.items
+        .filter((row) => this.eligible(row, rule))
+        .map((row) => ({
+          id: row.id,
+          fingerprint: hash(JSON.stringify(row)),
+        }));
       if (!records.length) return fail('No eligible records on this page');
       const id = randomUUID();
       const createdAt = now();
       await tx.put(ctx.tenantId, 'retention-requests', {
-        id, collection, records, requestedBy: ctx.actorId, status: 'pending',
-        createdAt, expiresAt: new Date(Date.now() + 86400000).toISOString(),
+        id,
+        collection,
+        records,
+        requestedBy: ctx.actorId,
+        status: 'pending',
+        createdAt,
+        expiresAt: new Date(Date.now() + 86400000).toISOString(),
         policyHash: hash(JSON.stringify(rule)),
         count: records.length,
       });
@@ -122,14 +132,21 @@ export class GovernanceService {
             return fail('Retention snapshot changed', 'CONFLICT', 409);
           await tx.put(ctx.tenantId, 'retention-evidence', {
             id: hash(JSON.stringify([id, record.id])),
-            collection, recordHash: hash(record.id), deletedAt: now(),
-            actorId: ctx.actorId, requestId: id,
+            collection,
+            recordHash: hash(record.id),
+            deletedAt: now(),
+            actorId: ctx.actorId,
+            requestId: id,
           });
           deleted++;
         }
       }
       await tx.put(ctx.tenantId, 'retention-requests', {
-        ...request, status: decision, decidedBy: ctx.actorId, decidedAt: now(), deleted,
+        ...request,
+        status: decision,
+        decidedBy: ctx.actorId,
+        decidedAt: now(),
+        deleted,
       });
       return { id, status: decision, deleted };
     });

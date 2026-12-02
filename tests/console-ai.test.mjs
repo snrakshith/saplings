@@ -7,27 +7,59 @@ test('live AI ledger reserves atomically, settles usage, and rejects duplicate r
   const store = new InMemoryStore();
   const actor = { tenantId: 'tenant-a', actorId: 'author' };
   let calls = 0;
-  const ai = consoleAI(store, { models: ['approved-model'], monthlyTokens: 20,
-    provider: { async generate() { calls++; return { text: 'fixture', inputTokens: 3, outputTokens: 2 }; } },
+  const ai = consoleAI(store, {
+    models: ['approved-model'],
+    monthlyTokens: 20,
+    provider: {
+      async generate() {
+        calls++;
+        return { text: 'fixture', inputTokens: 3, outputTokens: 2 };
+      },
+    },
   });
-  const input = { model: 'approved-model', prompt: 'hello', maxOutputTokens: 8, key: 'request-key-00001' };
+  const input = {
+    model: 'approved-model',
+    prompt: 'hello',
+    maxOutputTokens: 8,
+    key: 'request-key-00001',
+  };
   const results = await Promise.allSettled([ai.generate(actor, input), ai.generate(actor, input)]);
   assert.equal(results.filter((result) => result.status === 'fulfilled').length, 1);
   assert.equal(calls, 1);
   assert.equal((await ai.status(actor)).used, 5);
   assert.equal((await ai.status(actor)).reserved, 0);
   assert.equal((await ai.status({ ...actor, tenantId: 'other' })).used, 0);
-  await assert.rejects(() => ai.generate(actor, { ...input, key: 'request-key-00002', maxOutputTokens: 20 }), /budget exceeded/);
-  await assert.rejects(() => ai.generate(actor, { ...input, model: 'unapproved' }), /Invalid AI request/);
+  await assert.rejects(
+    () => ai.generate(actor, { ...input, key: 'request-key-00002', maxOutputTokens: 20 }),
+    /budget exceeded/,
+  );
+  await assert.rejects(
+    () => ai.generate(actor, { ...input, model: 'unapproved' }),
+    /Invalid AI request/,
+  );
 });
 test('ambiguous AI failures retain reservations across service recreation', async () => {
   const store = new InMemoryStore();
   const ctx = { tenantId: 'tenant-a', actorId: 'author' };
-  const options = { models: ['approved-model'], monthlyTokens: 20,
-    provider: { async generate() { throw Error('private provider error'); } },
+  const options = {
+    models: ['approved-model'],
+    monthlyTokens: 20,
+    provider: {
+      async generate() {
+        throw Error('private provider error');
+      },
+    },
   };
-  const input = { model: 'approved-model', prompt: 'hello', maxOutputTokens: 8, key: 'request-key-00003' };
-  await assert.rejects(() => consoleAI(store, options).generate(ctx, input), /outcome is ambiguous/);
+  const input = {
+    model: 'approved-model',
+    prompt: 'hello',
+    maxOutputTokens: 8,
+    key: 'request-key-00003',
+  };
+  await assert.rejects(
+    () => consoleAI(store, options).generate(ctx, input),
+    /outcome is ambiguous/,
+  );
   const reopened = consoleAI(store, options);
   assert.equal((await reopened.status(ctx)).reserved, 13);
   await assert.rejects(() => reopened.generate(ctx, input), /already recorded/);

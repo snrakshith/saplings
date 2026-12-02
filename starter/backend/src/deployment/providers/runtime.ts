@@ -58,12 +58,16 @@ export async function openStarterProviders(settings: DurableSettings, store: Sto
     config.notifications === 'aws'
       ? new SNSClient({ region: config.region, maxAttempts: 2 })
       : undefined;
-  if (ses) diagnostics.ses = async () => {
-    await ses.send(new GetAccountCommand({}), { abortSignal: AbortSignal.timeout(2500) });
-  };
-  if (sns) diagnostics.sns = async () => {
-    await sns.send(new GetSMSAttributesCommand({ attributes: ['DefaultSMSType'] }), { abortSignal: AbortSignal.timeout(2500) });
-  };
+  if (ses)
+    diagnostics.ses = async () => {
+      await ses.send(new GetAccountCommand({}), { abortSignal: AbortSignal.timeout(2500) });
+    };
+  if (sns)
+    diagnostics.sns = async () => {
+      await sns.send(new GetSMSAttributesCommand({ attributes: ['DefaultSMSType'] }), {
+        abortSignal: AbortSignal.timeout(2500),
+      });
+    };
   if (store.health) diagnostics.database = () => store.health!();
   const mail =
     config.smtp &&
@@ -136,7 +140,9 @@ export async function openStarterProviders(settings: DurableSettings, store: Sto
     throw error;
   }
   if (valkey) {
-    readiness.valkey = async () => { await valkey.ping(); };
+    readiness.valkey = async () => {
+      await valkey.ping();
+    };
     diagnostics.valkey = readiness.valkey;
   }
 

@@ -450,15 +450,22 @@ test('retention requests require independent approval and delete only unchanged 
   const createdAt = new Date(Date.now() - 3 * 86400000).toISOString();
   await sdk.store.put(tenant, 'starter-reports', { id: 'retention-approval-test', createdAt });
   const request = await throughConsole('retention-requests', author, {
-    action: 'request', collection: 'starter-reports',
+    action: 'request',
+    collection: 'starter-reports',
   });
   assert.equal(request.status, 201);
   const { id } = await request.json();
-  assert.equal((await throughConsole('retention-requests', author, { id, decision: 'approved' })).status, 403);
+  assert.equal(
+    (await throughConsole('retention-requests', author, { id, decision: 'approved' })).status,
+    403,
+  );
   await sdk.store.put(tenant, 'starter-reports', { id: 'retention-late-record', createdAt });
   const review = await throughConsole('retention-requests', reviewer, { id, decision: 'approved' });
   assert.equal(review.status, 200);
-  assert.equal(await sdk.store.get(tenant, 'starter-reports', 'retention-approval-test'), undefined);
+  assert.equal(
+    await sdk.store.get(tenant, 'starter-reports', 'retention-approval-test'),
+    undefined,
+  );
   assert.ok(await sdk.store.get(tenant, 'starter-reports', 'retention-late-record'));
   const replay = await throughConsole('retention-requests', reviewer, { id, decision: 'approved' });
   assert.deepEqual(await replay.json(), await review.json());
@@ -469,15 +476,31 @@ test('renewal pause is revision-fenced, tenant scoped, and never changes existin
   const id = 'console-pause-schedule';
   const due = Date.now() - 1000;
   await sdk.store.put(tenant, 'subscriptions', { id, status: 'active' });
-  await sdk.store.put(tenant, 'billing-schedules', { id, subscriptionId: id, nextDueAt: due, status: 'active' });
+  await sdk.store.put(tenant, 'billing-schedules', {
+    id,
+    subscriptionId: id,
+    nextDueAt: due,
+    status: 'active',
+  });
   const input = { action: 'pause', id, expectedDueAt: due };
   assert.equal((await throughConsole('billing-schedules', reviewer, input)).status, 403);
-  assert.equal((await throughConsole('billing-schedules', author, { ...input, expectedDueAt: due + 1 })).status, 409);
+  assert.equal(
+    (await throughConsole('billing-schedules', author, { ...input, expectedDueAt: due + 1 }))
+      .status,
+    409,
+  );
   assert.equal((await throughConsole('billing-schedules', author, input)).status, 200);
   assert.equal((await throughConsole('billing-schedules', author, input)).status, 200);
   assert.equal((await sdk.store.get(tenant, 'billing-schedules', id)).status, 'paused');
-  assert.deepEqual(await sdk.recurring.issueDue({ tenantId: tenant, actorId: 'worker' }, id), { status: 'not_due' });
-  assert.equal((await sdk.store.list(tenant, 'billing-schedule-history')).filter((row) => row.scheduleId === id).length, 1);
+  assert.deepEqual(await sdk.recurring.issueDue({ tenantId: tenant, actorId: 'worker' }, id), {
+    status: 'not_due',
+  });
+  assert.equal(
+    (await sdk.store.list(tenant, 'billing-schedule-history')).filter(
+      (row) => row.scheduleId === id,
+    ).length,
+    1,
+  );
 });
 
 test('retention approval fails closed on changed snapshots and intervening legal holds', async () => {
@@ -485,20 +508,44 @@ test('retention approval fails closed on changed snapshots and intervening legal
   const createdAt = new Date(Date.now() - 3 * 86400000).toISOString();
   const id = 'retention-snapshot-changed';
   await sdk.store.put(tenant, 'starter-reports', { id, createdAt, visits: 1 });
-  const pending = await (await throughConsole('retention-requests', author, {
-    action: 'request', collection: 'starter-reports',
-  })).json();
+  const pending = await (
+    await throughConsole('retention-requests', author, {
+      action: 'request',
+      collection: 'starter-reports',
+    })
+  ).json();
   await sdk.store.put(tenant, 'starter-reports', { id, createdAt, visits: 2 });
-  assert.equal((await throughConsole('retention-requests', reviewer, { id: pending.id, decision: 'approved' })).status, 409);
+  assert.equal(
+    (await throughConsole('retention-requests', reviewer, { id: pending.id, decision: 'approved' }))
+      .status,
+    409,
+  );
   assert.ok(await sdk.store.get(tenant, 'starter-reports', id));
-  const current = await (await throughConsole('retention-requests', author, {
-    action: 'request', collection: 'starter-reports',
-  })).json();
-  const hold = await (await throughConsole('governance', author, { action: 'hold', reason: 'fixture' })).json();
-  assert.equal((await throughConsole('retention-requests', reviewer, { id: current.id, decision: 'approved' })).status, 409);
+  const current = await (
+    await throughConsole('retention-requests', author, {
+      action: 'request',
+      collection: 'starter-reports',
+    })
+  ).json();
+  const hold = await (
+    await throughConsole('governance', author, { action: 'hold', reason: 'fixture' })
+  ).json();
+  assert.equal(
+    (await throughConsole('retention-requests', reviewer, { id: current.id, decision: 'approved' }))
+      .status,
+    409,
+  );
   assert.ok(await sdk.store.get(tenant, 'starter-reports', id));
-  assert.equal((await throughConsole('governance', reviewer, { action: 'release', revision: hold.revision })).status, 200);
-  assert.equal((await throughConsole('retention-requests', reviewer, { id: current.id, decision: 'rejected' })).status, 200);
+  assert.equal(
+    (await throughConsole('governance', reviewer, { action: 'release', revision: hold.revision }))
+      .status,
+    200,
+  );
+  assert.equal(
+    (await throughConsole('retention-requests', reviewer, { id: current.id, decision: 'rejected' }))
+      .status,
+    200,
+  );
   assert.ok(await sdk.store.get(tenant, 'starter-reports', id));
 });
 test('live AI is disabled by default and realtime status does not expose channels', async () => {

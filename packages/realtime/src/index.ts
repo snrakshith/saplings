@@ -197,9 +197,14 @@ export class RealtimeHub {
     }
   }
   diagnostics() {
-    return { enabled: !this.closed && this.config.enabled !== false, activeConnections: this.sessions.size,
-      maxConnections: this.settings.maxConnections, maxSubscriptions: this.settings.maxSubscriptions,
-      journalConfigured: Boolean(this.config.journal), broker: this.config.broker ? 'external' : 'local' };
+    return {
+      enabled: !this.closed && this.config.enabled !== false,
+      activeConnections: this.sessions.size,
+      maxConnections: this.settings.maxConnections,
+      maxSubscriptions: this.settings.maxSubscriptions,
+      journalConfigured: Boolean(this.config.journal),
+      broker: this.config.broker ? 'external' : 'local',
+    };
   }
   originAllowed(request: IncomingMessage) {
     const origin = request.headers.origin;

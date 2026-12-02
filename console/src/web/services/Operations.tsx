@@ -177,9 +177,11 @@ export function Operations({ request }: { request: Request }) {
                       {snapshot.columns.map((column) => (
                         <th key={column}>{column}</th>
                       ))}
-                      {(section === 'jobs' || section === 'inbox' || section === 'approvals' || section === 'retention-requests' || section === 'billing-schedules') && (
-                        <th>Actions</th>
-                      )}
+                      {(section === 'jobs' ||
+                        section === 'inbox' ||
+                        section === 'approvals' ||
+                        section === 'retention-requests' ||
+                        section === 'billing-schedules') && <th>Actions</th>}
                     </tr>
                   </thead>
                   <tbody>
@@ -188,7 +190,11 @@ export function Operations({ request }: { request: Request }) {
                         {snapshot.columns!.map((column) => (
                           <td key={column}>{String(row[column] ?? '—')}</td>
                         ))}
-                        {(section === 'jobs' || section === 'inbox' || section === 'approvals' || section === 'retention-requests' || section === 'billing-schedules') && (
+                        {(section === 'jobs' ||
+                          section === 'inbox' ||
+                          section === 'approvals' ||
+                          section === 'retention-requests' ||
+                          section === 'billing-schedules') && (
                           <td>
                             {section === 'jobs' &&
                               snapshot.canRetry &&
@@ -203,19 +209,49 @@ export function Operations({ request }: { request: Request }) {
                                 </Button>
                               )}
                             {section === 'billing-schedules' && row.canPause === true && (
-                              <Button type="button" disabled={busy} onClick={() => {
-                                if (window.confirm('Pause future invoices? Existing invoices and in-flight charges are unaffected.'))
-                                  void mutate({ action: 'pause', id: row.id, expectedDueAt: row.nextDueAt });
-                              }}>Pause renewals</Button>
+                              <Button
+                                type="button"
+                                disabled={busy}
+                                onClick={() => {
+                                  if (
+                                    window.confirm(
+                                      'Pause future invoices? Existing invoices and in-flight charges are unaffected.',
+                                    )
+                                  )
+                                    void mutate({
+                                      action: 'pause',
+                                      id: row.id,
+                                      expectedDueAt: row.nextDueAt,
+                                    });
+                                }}
+                              >
+                                Pause renewals
+                              </Button>
                             )}
                             {section === 'retention-requests' && row.canDecide === true && (
                               <>
-                                <Button type="button" disabled={busy} onClick={() => {
-                                  if (window.confirm('Approve and permanently delete the exact reviewed eligible snapshot?'))
-                                    void mutate({ id: row.id, decision: 'approved' });
-                                }}>Approve and delete</Button>
-                                <Button type="button" variant="outlined" disabled={busy} onClick={() =>
-                                  void mutate({ id: row.id, decision: 'rejected' })}>Reject</Button>
+                                <Button
+                                  type="button"
+                                  disabled={busy}
+                                  onClick={() => {
+                                    if (
+                                      window.confirm(
+                                        'Approve and permanently delete the exact reviewed eligible snapshot?',
+                                      )
+                                    )
+                                      void mutate({ id: row.id, decision: 'approved' });
+                                  }}
+                                >
+                                  Approve and delete
+                                </Button>
+                                <Button
+                                  type="button"
+                                  variant="outlined"
+                                  disabled={busy}
+                                  onClick={() => void mutate({ id: row.id, decision: 'rejected' })}
+                                >
+                                  Reject
+                                </Button>
                               </>
                             )}
                             {section === 'approvals' && row.canDecide === true && (
@@ -392,10 +428,21 @@ export function Operations({ request }: { request: Request }) {
                   Preview eligible records
                 </Button>
                 <p>No records are deleted by this preview.</p>
-                <Button type="button" variant="outlined" disabled={busy || !collection} onClick={() => {
-                  if (window.confirm('Submit the first eligible page as an exact snapshot for independent review?'))
-                    void mutate({ action: 'request', collection }, 'retention-requests', false);
-                }}>Request retention approval for first page</Button>
+                <Button
+                  type="button"
+                  variant="outlined"
+                  disabled={busy || !collection}
+                  onClick={() => {
+                    if (
+                      window.confirm(
+                        'Submit the first eligible page as an exact snapshot for independent review?',
+                      )
+                    )
+                      void mutate({ action: 'request', collection }, 'retention-requests', false);
+                  }}
+                >
+                  Request retention approval for first page
+                </Button>
               </form>
             )}
           {section === 'notifications' && (
@@ -404,7 +451,9 @@ export function Operations({ request }: { request: Request }) {
               notifications were sent.
             </p>
           )}
-          {section === 'ai' && snapshot.canGenerate && <LiveAI request={request} models={snapshot.models ?? []} />}
+          {section === 'ai' && snapshot.canGenerate && (
+            <LiveAI request={request} models={snapshot.models ?? []} />
+          )}
           {section === 'plans' && <BillingQuote request={request} />}
           {section === 'billing' && snapshot.canWrite && (
             <form

@@ -43,9 +43,16 @@ export function tenantRoutes(store: ConsoleStore) {
     if (!isEnvironment(environment)) throw new InputError('Unknown environment.', 404);
     const { draft, digest, review } = store.platformReview(projectId, tenantId, environment);
     const operator = currentOperator(res);
-    res.json({ revision: draft?.revision ?? null, digest, review,
-      canRequest: Boolean(draft) && !review && ['admin','editor'].includes(operator.role),
-      canDecide: review?.status === 'pending' && review.requestedBy !== operator.id && ['admin','operator'].includes(operator.role) });
+    res.json({
+      revision: draft?.revision ?? null,
+      digest,
+      review,
+      canRequest: Boolean(draft) && !review && ['admin', 'editor'].includes(operator.role),
+      canDecide:
+        review?.status === 'pending' &&
+        review.requestedBy !== operator.id &&
+        ['admin', 'operator'].includes(operator.role),
+    });
   });
   router.post(platform + '/review', (req, res) => {
     const { projectId, tenantId, environment } = req.params;
@@ -53,12 +60,25 @@ export function tenantRoutes(store: ConsoleStore) {
     const operator = currentOperator(res);
     const input = object(req.body);
     const { digest, action } = input;
-    if (Object.keys(input).length !== 2 || typeof digest !== 'string' || !/^[a-f0-9]{64}$/.test(digest) ||
-      (action !== 'request' && action !== 'approve' && action !== 'reject'))
+    if (
+      Object.keys(input).length !== 2 ||
+      typeof digest !== 'string' ||
+      !/^[a-f0-9]{64}$/.test(digest) ||
+      (action !== 'request' && action !== 'approve' && action !== 'reject')
+    )
       throw new InputError('Invalid platform review request.');
-    if (!(action === 'request' ? ['admin','editor'] : ['admin','operator']).includes(operator.role))
+    if (
+      !(action === 'request' ? ['admin', 'editor'] : ['admin', 'operator']).includes(operator.role)
+    )
       throw new InputError('Platform review permission required.', 403);
-    const result = store.reviewPlatform(projectId, tenantId, environment, operator.id, digest, action);
+    const result = store.reviewPlatform(
+      projectId,
+      tenantId,
+      environment,
+      operator.id,
+      digest,
+      action,
+    );
     res.json({ digest: result.digest, review: result.review });
   });
   router.get(platform + '/approved-export', (req, res) => {

@@ -46,9 +46,13 @@ export function createPluginRegistry(
       });
     },
     list() {
-      return [...installed.values()].map(({ manifest }) => ({
-        ...manifest, permissions: [...manifest.permissions], enabled: !disabled.has(manifest.id),
-      })).sort((a, b) => a.id.localeCompare(b.id));
+      return [...installed.values()]
+        .map(({ manifest }) => ({
+          ...manifest,
+          permissions: [...manifest.permissions],
+          enabled: !disabled.has(manifest.id),
+        }))
+        .sort((a, b) => a.id.localeCompare(b.id));
     },
     setEnabled(id: string, enabled: boolean) {
       if (!installed.has(id)) throw new Error('Plugin unavailable');
@@ -64,7 +68,8 @@ export function createPluginRegistry(
     },
     async invoke(context: PluginContext, id: string, input: unknown) {
       const plugin = installed.get(id);
-      if (!plugin || disabled.has(id) || !context.tenantId || !context.actorId) throw new Error('Plugin unavailable');
+      if (!plugin || disabled.has(id) || !context.tenantId || !context.actorId)
+        throw new Error('Plugin unavailable');
       const version = versions.get(id) ?? 0;
       const actor = Object.freeze({ ...context });
       // Every invocation requires a plugin-specific grant, including zero-permission plugins.

@@ -38,7 +38,15 @@ const views = {
   plans: { collection: 'plans', fields: ['id', 'name', 'priceMinor', 'currency', 'createdAt'] },
   'billing-schedules': {
     collection: 'billing-schedules',
-    fields: ['id', 'subscriptionId', 'currency', 'amountMinor', 'intervalDays', 'nextDueAt', 'status'],
+    fields: [
+      'id',
+      'subscriptionId',
+      'currency',
+      'amountMinor',
+      'intervalDays',
+      'nextDueAt',
+      'status',
+    ],
   },
   'billing-attempts': {
     collection: 'billing-attempts',
@@ -54,7 +62,17 @@ const views = {
   },
   'retention-requests': {
     collection: 'retention-requests',
-    fields: ['id', 'collection', 'count', 'status', 'requestedBy', 'createdAt', 'expiresAt', 'decidedAt', 'deleted'],
+    fields: [
+      'id',
+      'collection',
+      'count',
+      'status',
+      'requestedBy',
+      'createdAt',
+      'expiresAt',
+      'decidedAt',
+      'deleted',
+    ],
   },
   'retention-evidence': {
     collection: 'retention-evidence',
@@ -116,11 +134,14 @@ export function operationRoutes(
         items: page.items.map((row) => ({
           ...Object.fromEntries(view.fields.map((key) => [key, scalar(row[key])])),
           ...(name === 'billing-schedules' && {
-            canPause: ctx.permissions?.includes('billing:write') === true && row.status === 'active',
+            canPause:
+              ctx.permissions?.includes('billing:write') === true && row.status === 'active',
           }),
           ...(name === 'retention-requests' && {
-            canDecide: ctx.permissions?.includes('governance:retention:review') === true &&
-              row.status === 'pending' && row.requestedBy !== ctx.actorId &&
+            canDecide:
+              ctx.permissions?.includes('governance:retention:review') === true &&
+              row.status === 'pending' &&
+              row.requestedBy !== ctx.actorId &&
               Date.parse(String(row.expiresAt)) > Date.now(),
           }),
           ...(name === 'approvals' && {
@@ -148,9 +169,12 @@ export function operationRoutes(
 
   router.get(prefix + '/ai', async (req, res) => {
     const ctx = await actor(req, 'console:ai:read');
-    res.json({ environment: scope.environment, configured: Boolean(ai),
+    res.json({
+      environment: scope.environment,
+      configured: Boolean(ai),
       canGenerate: Boolean(ai) && ctx.permissions?.includes('console:ai:generate') === true,
-      ...(ai && await ai.status(ctx)) });
+      ...(ai && (await ai.status(ctx))),
+    });
   });
   router.post(prefix + '/ai', async (req, res) => {
     const ctx = await actor(req, 'console:ai:generate');
@@ -297,15 +321,23 @@ export function operationRoutes(
     const service = await sdk();
     if (input.action === 'request') {
       const ctx = await actor(req, 'governance:retention');
-      if (Object.keys(input).some((key) => !['action', 'collection', 'after'].includes(key)) ||
+      if (
+        Object.keys(input).some((key) => !['action', 'collection', 'after'].includes(key)) ||
         typeof input.collection !== 'string' ||
-        (input.after !== undefined && (typeof input.after !== 'string' || !input.after || input.after.length > 512)))
+        (input.after !== undefined &&
+          (typeof input.after !== 'string' || !input.after || input.after.length > 512))
+      )
         throw new RequestError('Invalid retention request.');
-      res.status(201).json(await service.governance.requestRetention(ctx, input.collection, input.after));
+      res
+        .status(201)
+        .json(await service.governance.requestRetention(ctx, input.collection, input.after));
     } else {
       const ctx = await actor(req, 'governance:retention:review');
-      if (Object.keys(input).length !== 2 || typeof input.id !== 'string' ||
-        (input.decision !== 'approved' && input.decision !== 'rejected'))
+      if (
+        Object.keys(input).length !== 2 ||
+        typeof input.id !== 'string' ||
+        (input.decision !== 'approved' && input.decision !== 'rejected')
+      )
         throw new RequestError('Invalid retention decision.');
       res.json(await service.governance.decideRetention(ctx, input.id, input.decision));
     }
@@ -351,8 +383,12 @@ export function operationRoutes(
   router.get(prefix + '/realtime', async (req, res) => {
     await actor(req, 'console:health:read');
     const service = await sdk();
-    res.json({ environment: scope.environment, scope: 'application-process',
-      configured: Boolean(service.realtime), diagnostics: service.realtime?.diagnostics() ?? null });
+    res.json({
+      environment: scope.environment,
+      scope: 'application-process',
+      configured: Boolean(service.realtime),
+      diagnostics: service.realtime?.diagnostics() ?? null,
+    });
   });
 
   router.get(prefix + '/metrics', async (req, res) => {
@@ -393,9 +429,14 @@ export function operationRoutes(
   router.post(prefix + '/billing-schedules', async (req, res) => {
     const ctx = await actor(req, 'billing:write');
     const input = body(req);
-    if (Object.keys(input).length !== 3 || input.action !== 'pause' ||
-      typeof input.id !== 'string' || typeof input.expectedDueAt !== 'number' ||
-      !Number.isSafeInteger(input.expectedDueAt) || input.expectedDueAt < 0)
+    if (
+      Object.keys(input).length !== 3 ||
+      input.action !== 'pause' ||
+      typeof input.id !== 'string' ||
+      typeof input.expectedDueAt !== 'number' ||
+      !Number.isSafeInteger(input.expectedDueAt) ||
+      input.expectedDueAt < 0
+    )
       throw new RequestError('Invalid pause request.');
     const row = await (await sdk()).recurring.pauseSchedule(ctx, input.id, input.expectedDueAt);
     res.json({ id: row.id, status: row.status, nextDueAt: input.expectedDueAt });

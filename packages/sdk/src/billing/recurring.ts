@@ -90,7 +90,10 @@ export class RecurringBilling {
       const next = { ...row, status: 'paused', updatedAt: now(), pausedBy: ctx.actorId };
       await tx.put(ctx.tenantId, 'billing-schedules', next);
       await insert(tx, ctx, 'billing-schedule-history', {
-        scheduleId: row.id, action: 'paused', actorId: ctx.actorId, expectedDueAt,
+        scheduleId: row.id,
+        action: 'paused',
+        actorId: ctx.actorId,
+        expectedDueAt,
       });
       return next;
     });

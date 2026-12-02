@@ -93,8 +93,13 @@ export function operatorMayAccess(
   if (read) return parts.length >= 4;
   if (parts.length <= 4 && !environmentAllowed(grant, 'shared')) return false;
   if (grant.role === 'viewer') return false;
-  if (method === 'POST' && parts.length === 8 && parts[4] === 'environments' &&
-    parts[6] === 'platform' && parts[7] === 'review')
+  if (
+    method === 'POST' &&
+    parts.length === 8 &&
+    parts[4] === 'environments' &&
+    parts[6] === 'platform' &&
+    parts[7] === 'review'
+  )
     return grant.role === 'editor' || grant.role === 'operator';
   if (grant.role === 'operator')
     return method === 'POST' && parts.length >= 6 && parts[4] === 'services';
@@ -115,4 +120,3 @@ export function operatorMayAccess(
     (method === 'POST' && parts.length === setup + 3 && parts[setup + 2] === 'preview')
   );
 }
-
