@@ -68,3 +68,9 @@ Upgrade imports and dependencies in the same application release. No data
 migration is required. If rollback is necessary, use the previously published
 adapter-app version and revert the import change. Test both subpaths in the
 actual Node runtime before deploying.
+
+The moved transformer also rejects empty or oversized encoded input (20 MiB),
+non-integer or out-of-range dimensions (1–8192), and unsupported output formats.
+The GraphQL executor rejects missing actor scope, queries larger than 64 KiB,
+and invalid complexity-limit configuration. These bounds are upper limits,
+not a substitute for tighter product-specific limits.

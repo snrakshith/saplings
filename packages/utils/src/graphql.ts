@@ -11,7 +11,11 @@ import {
 export interface GraphQLActor {
   tenantId: string;
   actorId: string;
+  roles?: string[];
   permissions?: string[];
+  attributes?: Record<string, string | number | boolean>;
+  correlationId?: string;
+  impersonatorId?: string;
 }
 
 export interface GraphQLExecutor {
@@ -27,9 +31,14 @@ export function graphqlExecutor(
   maxDepth = 10,
   maxNodes = 250,
 ): GraphQLExecutor {
+  if (!Number.isSafeInteger(maxDepth) || maxDepth < 1 || maxDepth > 100 ||
+    !Number.isSafeInteger(maxNodes) || maxNodes < 1 || maxNodes > 2000)
+    throw Error('Invalid GraphQL complexity limits');
   return {
     schema: printSchema(schema),
     async execute(ctx, input) {
+      if (!ctx.tenantId || !ctx.actorId || typeof input.query !== 'string' || Buffer.byteLength(input.query) > 65536)
+        throw Error('Invalid GraphQL request');
       const doc = parse(input.query, { maxTokens: 2000 });
       let depth = 0,
         nodes = 0;

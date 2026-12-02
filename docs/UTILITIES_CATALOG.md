@@ -45,3 +45,7 @@ All original exported declarations are retained; use module subpaths or browser-
 ## id.ts (new)
 
 `nanoid` (cryptographically random URL-safe identifier).
+
+## Node-only application adapters
+
+`@saplings/utils/graphql` provides `graphqlExecutor`; `@saplings/utils/image` provides `SharpTransformer`. The combined `@saplings/utils/adapter-app` subpath replaces the retired workspace. See [the integration README](../packages/utils/ADAPTER_APP_README.md).
