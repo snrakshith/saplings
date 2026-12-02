@@ -45,6 +45,7 @@ const sections = [
   ['audit', 'Audit history'],
   ['governance', 'Data governance'],
   ['retention-evidence', 'Retention evidence'],
+  ['retention-requests', 'Retention approvals'],
 ] as const;
 
 export function Operations({ request }: { request: Request }) {
@@ -169,7 +170,7 @@ export function Operations({ request }: { request: Request }) {
                       {snapshot.columns.map((column) => (
                         <th key={column}>{column}</th>
                       ))}
-                      {(section === 'jobs' || section === 'inbox' || section === 'approvals') && (
+                      {(section === 'jobs' || section === 'inbox' || section === 'approvals' || section === 'retention-requests') && (
                         <th>Actions</th>
                       )}
                     </tr>
@@ -180,7 +181,7 @@ export function Operations({ request }: { request: Request }) {
                         {snapshot.columns!.map((column) => (
                           <td key={column}>{String(row[column] ?? '—')}</td>
                         ))}
-                        {(section === 'jobs' || section === 'inbox' || section === 'approvals') && (
+                        {(section === 'jobs' || section === 'inbox' || section === 'approvals' || section === 'retention-requests') && (
                           <td>
                             {section === 'jobs' &&
                               snapshot.canRetry &&
@@ -194,6 +195,16 @@ export function Operations({ request }: { request: Request }) {
                                   Retry report
                                 </Button>
                               )}
+                            {section === 'retention-requests' && row.canDecide === true && (
+                              <>
+                                <Button type="button" disabled={busy} onClick={() => {
+                                  if (window.confirm('Approve and permanently delete the exact reviewed eligible snapshot?'))
+                                    void mutate({ id: row.id, decision: 'approved' });
+                                }}>Approve and delete</Button>
+                                <Button type="button" variant="outlined" disabled={busy} onClick={() =>
+                                  void mutate({ id: row.id, decision: 'rejected' })}>Reject</Button>
+                              </>
+                            )}
                             {section === 'approvals' && row.canDecide === true && (
                               <>
                                 <Button
@@ -368,6 +379,10 @@ export function Operations({ request }: { request: Request }) {
                   Preview eligible records
                 </Button>
                 <p>No records are deleted by this preview.</p>
+                <Button type="button" variant="outlined" disabled={busy || !collection} onClick={() => {
+                  if (window.confirm('Submit the first eligible page as an exact snapshot for independent review?'))
+                    void mutate({ action: 'request', collection }, 'retention-requests', false);
+                }}>Request retention approval for first page</Button>
               </form>
             )}
           {section === 'notifications' && (

@@ -443,3 +443,22 @@ test('billing quote uses tenant-owned prices and never changes subscriptions', a
   assert.ok(invoices.items.some((row) => row.id === 'quote-invoice'));
   assert.equal(JSON.stringify(invoices).includes('private-customer'), false);
 });
+
+test('retention requests require independent approval and delete only unchanged eligible records', async () => {
+  const tenant = starterScope.tenantId;
+  const createdAt = new Date(Date.now() - 3 * 86400000).toISOString();
+  await sdk.store.put(tenant, 'starter-reports', { id: 'retention-approval-test', createdAt });
+  const request = await throughConsole('retention-requests', author, {
+    action: 'request', collection: 'starter-reports',
+  });
+  assert.equal(request.status, 201);
+  const { id } = await request.json();
+  assert.equal((await throughConsole('retention-requests', author, { id, decision: 'approved' })).status, 403);
+  await sdk.store.put(tenant, 'starter-reports', { id: 'retention-late-record', createdAt });
+  const review = await throughConsole('retention-requests', reviewer, { id, decision: 'approved' });
+  assert.equal(review.status, 200);
+  assert.equal(await sdk.store.get(tenant, 'starter-reports', 'retention-approval-test'), undefined);
+  assert.ok(await sdk.store.get(tenant, 'starter-reports', 'retention-late-record'));
+  const replay = await throughConsole('retention-requests', reviewer, { id, decision: 'approved' });
+  assert.deepEqual(await replay.json(), await review.json());
+});

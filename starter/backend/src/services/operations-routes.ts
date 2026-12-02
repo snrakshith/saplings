@@ -43,6 +43,10 @@ const views = {
     collection: 'starter-reports',
     fields: ['id', 'completedAt', 'visits'],
   },
+  'retention-requests': {
+    collection: 'retention-requests',
+    fields: ['id', 'collection', 'count', 'status', 'requestedBy', 'createdAt', 'expiresAt', 'decidedAt', 'deleted'],
+  },
   'retention-evidence': {
     collection: 'retention-evidence',
     fields: ['id', 'collection', 'recordHash', 'deletedAt'],
@@ -101,6 +105,11 @@ export function operationRoutes(
         columns: view.fields,
         items: page.items.map((row) => ({
           ...Object.fromEntries(view.fields.map((key) => [key, scalar(row[key])])),
+          ...(name === 'retention-requests' && {
+            canDecide: ctx.permissions?.includes('governance:retention:review') === true &&
+              row.status === 'pending' && row.requestedBy !== ctx.actorId &&
+              Date.parse(String(row.expiresAt)) > Date.now(),
+          }),
           ...(name === 'approvals' && {
             canDecide:
               ctx.permissions?.includes('console:approvals:decide') === true &&
@@ -256,6 +265,25 @@ export function operationRoutes(
       throw new RequestError('Invalid reconciliation request.');
     const result = await (await sdk()).governance.reconcileOutbox(ctx, input.after, 50);
     res.json(result);
+  });
+
+  router.post(prefix + '/retention-requests', async (req, res) => {
+    const input = body(req);
+    const service = await sdk();
+    if (input.action === 'request') {
+      const ctx = await actor(req, 'governance:retention');
+      if (Object.keys(input).some((key) => !['action', 'collection', 'after'].includes(key)) ||
+        typeof input.collection !== 'string' ||
+        (input.after !== undefined && (typeof input.after !== 'string' || !input.after || input.after.length > 512)))
+        throw new RequestError('Invalid retention request.');
+      res.status(201).json(await service.governance.requestRetention(ctx, input.collection, input.after));
+    } else {
+      const ctx = await actor(req, 'governance:retention:review');
+      if (Object.keys(input).length !== 2 || typeof input.id !== 'string' ||
+        (input.decision !== 'approved' && input.decision !== 'rejected'))
+        throw new RequestError('Invalid retention decision.');
+      res.json(await service.governance.decideRetention(ctx, input.id, input.decision));
+    }
   });
 
   router.post(prefix + '/retention', async (req, res) => {

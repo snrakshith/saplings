@@ -134,6 +134,7 @@ export function serviceRoutes(targets: ServiceTarget[] = []) {
     'invoices',
     'reports',
     'retention-evidence',
+    'retention-requests',
     'approvals',
     'approval-history',
   ]) {
@@ -149,6 +150,7 @@ export function serviceRoutes(targets: ServiceTarget[] = []) {
     'jobs',
     'outbox',
     'retention',
+    'retention-requests',
     'approvals',
   ]) {
     router.post(base + '/operations/' + section, (req, res) =>

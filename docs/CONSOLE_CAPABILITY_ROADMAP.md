@@ -180,3 +180,10 @@ comparison for like artifact formats. Digests identify content but do not
 establish CI provenance. Billing exposes projected invoices and a read-only
 fixed-period plan-change quote using actual tenant plan prices and the SDK
 proration function; no subscription or provider state changes.
+
+### Approved retention execution
+
+The console supports persisted exact-snapshot retention requests, independent
+reviewer approval/rejection, expiry, policy and record-fingerprint checks,
+legal-hold fencing and atomic deletion/evidence. Only configured collections
+are eligible. Existing direct SDK sweep behavior is unchanged for other hosts.

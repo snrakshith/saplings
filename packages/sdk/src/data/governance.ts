@@ -1,6 +1,7 @@
 import type { ActorContext, Store, JsonRecord } from '../types.js';
 import { atomic, fail, integer, scope, text, hash, now, object } from '../runtime/primitives.js';
 import type { Row } from '../runtime/primitives.js';
+import { randomUUID } from 'node:crypto';
 /** Durable hold ledger. All governed deletions and hold mutations use the same tenant transaction. External systems need their own fencing. */
 export class GovernanceService {
   constructor(
@@ -44,6 +45,96 @@ export class GovernanceService {
   async held(ctx: ActorContext) {
     return (await this.store.get<Row>(ctx.tenantId, 'legal-holds', 'current'))?.active === true;
   }
+  private retentionRule(collection: string) {
+    const reserved =
+      /^(audit|legal-holds|tenant-|billing-|invoices|subscriptions|wallet|payment|provider-|stripe-|outbox|durable-jobs|worker-|transactional-http|http-idempotency|idempotency(?:$|[-:])|realtime-consumer|retention-)/;
+    if (reserved.test(collection) || !Object.hasOwn(this.policies, collection))
+      return fail('Retention collection not permitted', 'FORBIDDEN', 403);
+    return this.policies[collection];
+  }
+
+  private eligible(row: Row, rule: { days: number; terminalStatuses?: readonly string[] }) {
+    const at = Date.parse(String(row.createdAt));
+    const cutoff = Date.now() - integer(rule.days, 'days', 1, 36500) * 86400000;
+    return Number.isFinite(at) && at < cutoff &&
+      (!rule.terminalStatuses || rule.terminalStatuses.includes(String(row.status)));
+  }
+
+  /** Freeze an exact bounded record set, never a mutable query, for independent approval. */
+  async requestRetention(ctx: ActorContext, collection: string, after?: string) {
+    scope(ctx);
+    await this.authorize(ctx, 'governance:retention');
+    const rule = this.retentionRule(collection);
+    return atomic(this.store, ctx.tenantId, async (tx) => {
+      if ((await tx.get<Row>(ctx.tenantId, 'legal-holds', 'current'))?.active === true)
+        return fail('Legal hold active', 'LEGAL_HOLD', 409);
+      if (!tx.page) return fail('Cursor pagination required', 'CONFIG_REQUIRED', 503);
+      const page = await tx.page<Row>(ctx.tenantId, collection, 50, after);
+      const records = page.items.filter((row) => this.eligible(row, rule)).map((row) => ({
+        id: row.id,
+        fingerprint: hash(JSON.stringify(row)),
+      }));
+      if (!records.length) return fail('No eligible records on this page');
+      const id = randomUUID();
+      const createdAt = now();
+      await tx.put(ctx.tenantId, 'retention-requests', {
+        id, collection, records, requestedBy: ctx.actorId, status: 'pending',
+        createdAt, expiresAt: new Date(Date.now() + 86400000).toISOString(),
+        policyHash: hash(JSON.stringify(rule)),
+        count: records.length,
+      });
+      return { id, count: records.length, next: page.next, status: 'pending' };
+    });
+  }
+
+  /** Independent reviewer approves and executes the exact snapshot atomically. */
+  async decideRetention(ctx: ActorContext, id: string, decision: 'approved' | 'rejected') {
+    scope(ctx);
+    await this.authorize(ctx, 'governance:retention:review');
+    text(id, 'request id', 200);
+    if (decision !== 'approved' && decision !== 'rejected') return fail('Invalid decision');
+    return atomic(this.store, ctx.tenantId, async (tx) => {
+      const request = await tx.get<Row>(ctx.tenantId, 'retention-requests', id);
+      if (!request) return fail('Retention request not found', 'NOT_FOUND', 404);
+      if (request.requestedBy === ctx.actorId)
+        return fail('Independent reviewer required', 'FORBIDDEN', 403);
+      if (request.status === decision) return { id, status: decision, deleted: request.deleted };
+      if (request.status !== 'pending' || Date.parse(String(request.expiresAt)) <= Date.now())
+        return fail('Retention request is no longer pending', 'CONFLICT', 409);
+      let deleted = 0;
+      if (decision === 'approved') {
+        if ((await tx.get<Row>(ctx.tenantId, 'legal-holds', 'current'))?.active === true)
+          return fail('Legal hold active', 'LEGAL_HOLD', 409);
+        const collection = text(request.collection);
+        const rule = this.retentionRule(collection);
+        if (request.policyHash !== hash(JSON.stringify(rule)))
+          return fail('Retention policy changed', 'CONFLICT', 409);
+        const records = request.records as { id: string; fingerprint: string }[];
+        if (!Array.isArray(records) || records.length < 1 || records.length > 50)
+          return fail('Invalid retention snapshot', 'CONFLICT', 409);
+        for (const record of records) {
+          const row = await tx.get<Row>(ctx.tenantId, collection, record.id);
+          if (!row || !this.eligible(row, rule) || hash(JSON.stringify(row)) !== record.fingerprint)
+            return fail('Retention snapshot changed; request a new review', 'CONFLICT', 409);
+        }
+        for (const record of records) {
+          if (!(await tx.delete(ctx.tenantId, collection, record.id)))
+            return fail('Retention snapshot changed', 'CONFLICT', 409);
+          await tx.put(ctx.tenantId, 'retention-evidence', {
+            id: hash(JSON.stringify([id, record.id])),
+            collection, recordHash: hash(record.id), deletedAt: now(),
+            actorId: ctx.actorId, requestId: id,
+          });
+          deleted++;
+        }
+      }
+      await tx.put(ctx.tenantId, 'retention-requests', {
+        ...request, status: decision, decidedBy: ctx.actorId, decidedAt: now(), deleted,
+      });
+      return { id, status: decision, deleted };
+    });
+  }
+
   /** Explicitly configured domain collections only; never removes audit, replay or financial records by default. */
   async sweep(
     ctx: ActorContext,
