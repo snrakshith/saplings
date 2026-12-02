@@ -34,6 +34,8 @@ const sections = [
   ['ai-reservations', 'AI budget reservations'],
   ['metrics', 'Process observability'],
   ['realtime', 'Realtime diagnostics'],
+  ['search-diagnostics', 'Search diagnostics'],
+  ['plugins', 'Trusted plugin activation'],
   ['providers', 'Provider diagnostics'],
   ['capabilities', 'Runtime capabilities'],
   ['inbox', 'My notification inbox'],
@@ -149,6 +151,7 @@ export function Operations({ request }: { request: Request }) {
           <p>
             Target environment: <strong>{snapshot.environment ?? 'Not reported'}</strong>
           </p>
+          {section === 'plugins' && <p>Tenant activation metadata only. Plugin code is installed and invoked by the host, not this console.</p>}
           {section === 'metrics' && (
             <p>
               Application-process metrics, not tenant-exclusive usage. Captured:{' '}
@@ -182,7 +185,7 @@ export function Operations({ request }: { request: Request }) {
                         section === 'inbox' ||
                         section === 'approvals' ||
                         section === 'retention-requests' ||
-                        section === 'billing-schedules' || section === 'ai-reservations') && <th>Actions</th>}
+                        section === 'billing-schedules' || section === 'ai-reservations' || section === 'plugins') && <th>Actions</th>}
                     </tr>
                   </thead>
                   <tbody>
@@ -195,7 +198,7 @@ export function Operations({ request }: { request: Request }) {
                           section === 'inbox' ||
                           section === 'approvals' ||
                           section === 'retention-requests' ||
-                          section === 'billing-schedules' || section === 'ai-reservations') && (
+                          section === 'billing-schedules' || section === 'ai-reservations' || section === 'plugins') && (
                           <td>
                             {section === 'jobs' &&
                               snapshot.canRetry &&
@@ -209,6 +212,12 @@ export function Operations({ request }: { request: Request }) {
                                   Retry report
                                 </Button>
                               )}
+                            {section === 'plugins' && snapshot.canWrite && (
+                              <Button type="button" disabled={busy} onClick={() => {
+                                if (window.confirm('Change tenant activation metadata for this host-registered plugin?'))
+                                  void mutate({ id: row.id, revision: row.revision, enabled: !row.enabled });
+                              }}>{row.enabled ? 'Disable' : 'Enable'}</Button>
+                            )}
                             {section === 'ai-reservations' && row.canReconcile === true && (
                               <Button type="button" disabled={busy} onClick={() => {
                                 const evidenceRef = window.prompt('Enter the reviewed incident or evidence reference. The full reservation is charged; no unknown usage is refunded.');

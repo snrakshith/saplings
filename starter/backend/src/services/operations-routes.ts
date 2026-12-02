@@ -176,6 +176,47 @@ export function operationRoutes(
     });
   }
 
+  router.get(prefix + '/plugins', async (req, res) => {
+    const ctx = await actor(req, 'console:plugins:read');
+    const service = await sdk();
+    const catalog = service.config.services?.operations?.pluginCatalog ?? {};
+    const items = await Promise.all(Object.entries(catalog).slice(0, 100).map(async ([id, definition]) => {
+      const row = await service.store.get<Row>(ctx.tenantId, 'installed-plugins', id);
+      return { id, version: scalar(definition.version), description: scalar(definition.description),
+        enabled: await service.operations.pluginEnabled(ctx, id), revision: row?.revision ?? 0 };
+    }));
+    res.json({ environment: scope.environment, columns: ['id', 'version', 'description', 'enabled', 'revision'], items,
+      canWrite: ctx.permissions?.includes('console:plugins:write') === true });
+  });
+  router.post(prefix + '/plugins', async (req, res) => {
+    const ctx = await actor(req, 'console:plugins:write');
+    const input = body(req);
+    if (Object.keys(input).length !== 3 || typeof input.id !== 'string' ||
+      typeof input.revision !== 'number' || !Number.isSafeInteger(input.revision) ||
+      input.revision < 0 || typeof input.enabled !== 'boolean')
+      throw new RequestError('Invalid plugin activation request.');
+    const row = await (await sdk()).operations.pluginActivation(ctx, input.id, input.revision, input.enabled);
+    res.json({ id: row.id, enabled: input.enabled, revision: input.revision + (row.revision === input.revision ? 0 : 1) });
+  });
+
+  router.get(prefix + '/search-diagnostics', async (req, res) => {
+    const ctx = await actor(req, 'console:health:read');
+    const store = (await sdk()).store;
+    let status = 'not-configured';
+    if (store.search) {
+      let timer: ReturnType<typeof setTimeout> | undefined;
+      try {
+        await Promise.race([
+          store.search(ctx.tenantId, 'starter-reports', 'saplings diagnostic probe', ['id'], 1),
+          new Promise<never>((_, reject) => { timer = setTimeout(() => reject(Error('Diagnostic deadline')), 2500); }),
+        ]);
+        status = 'ok';
+      } catch { status = 'degraded'; } finally { clearTimeout(timer); }
+    }
+    res.json({ environment: scope.environment, status, configured: Boolean(store.search),
+      scope: 'tenant-store-search', checkedAt: new Date().toISOString() });
+  });
+
   router.post(prefix + '/ai-reservations', async (req, res) => {
     const ctx = await actor(req, 'console:ai:reconcile');
     if (!ai) throw new RequestError('Live AI is not configured.', 503);

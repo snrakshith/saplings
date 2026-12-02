@@ -244,3 +244,7 @@ utils imports do not load either optional peer.
 ### Ambiguous AI budget reconciliation
 
 Independent reviewers can conservatively settle aged reservations at the full reserved token amount, with an incident/evidence reference and idempotent tenant-transactional accounting. Unknown usage is never refunded; late confirmed higher usage increases the charged amount. Legacy reservations without timestamps or actor metadata remain blocked for manual review. This is not provider-billing reconciliation.
+
+### Persistent plugin activation and live search diagnostics
+
+Host-configured plugin catalogs now expose tenant-specific, revision-fenced activation metadata and transactional audit records. A host may check `sdk.operations.pluginEnabled` in its trusted registry authorization callback. The console never installs or invokes arbitrary code. Durable Starter accepts a validated `SAPLINGS_STARTER_PLUGIN_CATALOG` array of id/version/description objects. The search diagnostic performs a bounded tenant-store query and returns status only; it is not verification of every external search provider.

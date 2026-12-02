@@ -12,7 +12,7 @@ import { ConsoleStore } from '../console/src/server/store.ts';
 
 const sdk = createSapling({
   app: { id: 'console-operations-test', environment: 'test' },
-  services: { retentionPolicies: { 'starter-reports': { days: 1 } } },
+  services: { retentionPolicies: { 'starter-reports': { days: 1 } }, operations: { pluginCatalog: { 'fixture-plugin': { version: '1.0.0', description: 'Test plugin' } } } },
 });
 sdk.automation.register('starter.report', async () => {});
 const { login, credentials } = createLocalLogin(starterScope.tenantId);
@@ -558,4 +558,27 @@ test('live AI is disabled by default and realtime status does not expose channel
   const realtime = await (await throughConsole('realtime', reviewer)).json();
   assert.equal(realtime.configured, false);
   assert.equal(realtime.diagnostics, null);
+});
+
+test('trusted plugin activation is durable, revision-fenced and tenant scoped', async () => {
+  const tenant = starterScope.tenantId;
+  const input = { id: 'fixture-plugin', revision: 0, enabled: true };
+  assert.equal((await throughConsole('plugins', member)).status, 403);
+  assert.equal((await throughConsole('plugins', reviewer, input)).status, 403);
+  assert.equal((await throughConsole('plugins', author, { ...input, id: 'untrusted' })).status, 403);
+  assert.equal((await throughConsole('plugins', author, input)).status, 200);
+  assert.equal(await sdk.operations.pluginEnabled({ tenantId: tenant, actorId: 'author' }, input.id), true);
+  assert.equal(await sdk.operations.pluginEnabled({ tenantId: 'other', actorId: 'author' }, input.id), false);
+  assert.equal((await throughConsole('plugins', author, input)).status, 409);
+  const view = await (await throughConsole('plugins', reviewer)).json();
+  assert.equal(view.items[0].revision, 1);
+  assert.equal(view.canWrite, false);
+  assert.equal((await throughConsole('plugins', author, { ...input, revision: 1, enabled: false })).status, 200);
+  assert.equal(await sdk.operations.pluginEnabled({ tenantId: tenant, actorId: 'author' }, input.id), false);
+});
+test('store search diagnostic exposes only status and denies unauthorized members', async () => {
+  assert.equal((await throughConsole('search-diagnostics', member)).status, 403);
+  const result = await (await throughConsole('search-diagnostics', reviewer)).json();
+  assert.ok(['not-configured', 'ok', 'degraded'].includes(result.status));
+  assert.equal(result.items, undefined);
 });
