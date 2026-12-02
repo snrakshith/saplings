@@ -33,6 +33,14 @@ CREATE TABLE IF NOT EXISTS environment_platform (
   PRIMARY KEY (project_id, tenant_id, environment),
   FOREIGN KEY (project_id, tenant_id) REFERENCES tenants(project_id, id)
 ) STRICT;
+CREATE TABLE IF NOT EXISTS platform_reviews (
+  project_id TEXT NOT NULL, tenant_id TEXT NOT NULL, environment TEXT NOT NULL,
+  digest TEXT NOT NULL, revision INTEGER NOT NULL, requested_by TEXT NOT NULL,
+  requested_at TEXT NOT NULL, status TEXT NOT NULL CHECK (status IN ('pending','approved','rejected')),
+  decided_by TEXT, decided_at TEXT,
+  PRIMARY KEY (project_id, tenant_id, environment, digest),
+  FOREIGN KEY (project_id, tenant_id, environment) REFERENCES environment_platform(project_id, tenant_id, environment)
+) STRICT;
 CREATE TABLE IF NOT EXISTS console_audit (
   id INTEGER PRIMARY KEY, at TEXT NOT NULL, actor TEXT NOT NULL, method TEXT NOT NULL,
   action TEXT NOT NULL, project TEXT, tenant TEXT, environment TEXT, status INTEGER,

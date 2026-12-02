@@ -220,3 +220,16 @@ cancel existing charges or provider subscriptions. The trusted plugin registry
 now exposes manifest listing, enable/disable and revocation fencing, with
 browser-local component, plugin and collaboration fixtures. Dynamic untrusted
 code installation and persisted host plugin management remain out of scope.
+
+### Deployment review and automated evidence collection
+
+Native platform revisions can be submitted for independent review. A SHA-256
+digest binds the project, tenant, environment, revision and exact native
+documents; changed revisions invalidate the current approval. Only the current
+approved revision can be exported through the approved-export route. This
+is a local review record, not a signed or enforced deployment pipeline gate.
+
+CI now uploads an allowlisted evidence manifest with checkout commit,
+run identity, byte counts, SHA-256 digests and explicit missing-artifact
+states; the browser viewer parses it. Artifact ingestion remains manual and
+the manifest is not a signature or release acceptance.

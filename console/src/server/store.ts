@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto';
 import { DatabaseSync } from 'node:sqlite';
 
 import type {
@@ -139,6 +140,36 @@ export class ConsoleStore {
     if (!result.changes)
       throw new InputError('This setup changed elsewhere. Reload it before editing.', 409);
     return { revision: revision + 1, values };
+  }
+
+  platformReview(projectId: string, tenantId: string, environment: Environment) {
+    const draft = this.environmentPlatform(projectId, tenantId, environment);
+    if (!draft) return { draft: null, digest: null, review: null };
+    const digest = createHash('sha256').update(JSON.stringify([projectId, tenantId, environment, draft])).digest('hex');
+    const review = this.db.prepare('SELECT revision, digest, requested_by AS requestedBy, requested_at AS requestedAt, status, decided_by AS decidedBy, decided_at AS decidedAt FROM platform_reviews WHERE project_id = ? AND tenant_id = ? AND environment = ? AND digest = ?').get(projectId, tenantId, environment, digest) ?? null;
+    return { draft, digest, review };
+  }
+
+  reviewPlatform(projectId: string, tenantId: string, environment: Environment, actor: string, digest: string, action: 'request' | 'approve' | 'reject') {
+    this.db.exec('BEGIN IMMEDIATE');
+    try {
+      const state = this.platformReview(projectId, tenantId, environment);
+      if (!state.draft || state.digest !== digest) throw new InputError('Platform revision changed; reload before review.', 409);
+      if (action === 'request') {
+        if (state.review) throw new InputError('This revision already has a review.', 409);
+        this.db.prepare("INSERT INTO platform_reviews (project_id, tenant_id, environment, digest, revision, requested_by, requested_at, status) VALUES (?, ?, ?, ?, ?, ?, ?, 'pending')").run(projectId, tenantId, environment, digest, state.draft.revision, actor, new Date().toISOString());
+      } else {
+        if (!state.review || state.review.status !== 'pending') throw new InputError('No pending review for this revision.', 409);
+        if (state.review.requestedBy === actor) throw new InputError('Independent reviewer required.', 403);
+        this.db.prepare('UPDATE platform_reviews SET status = ?, decided_by = ?, decided_at = ? WHERE project_id = ? AND tenant_id = ? AND environment = ? AND digest = ?').run(action === 'approve' ? 'approved' : 'rejected', actor, new Date().toISOString(), projectId, tenantId, environment, digest);
+      }
+      const result = this.platformReview(projectId, tenantId, environment);
+      this.db.exec('COMMIT');
+      return result;
+    } catch (error) {
+      this.db.exec('ROLLBACK');
+      throw error;
+    }
   }
 
   environmentPlatform(
