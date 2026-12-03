@@ -39,7 +39,9 @@ export function categoryRoutes(
       fields: definition.fields,
       transitions: definition.transitions ?? {},
       canWrite: ctx.permissions?.includes(collection + ':write') ?? false,
-      canReview: Boolean(definition.reviewTransitions && ctx.permissions?.includes(collection + ':review')),
+      canReview: Boolean(
+        definition.reviewTransitions && ctx.permissions?.includes(collection + ':review'),
+      ),
       reviewTransitions: definition.reviewTransitions ?? {},
     });
   });
@@ -85,7 +87,8 @@ export function categoryRoutes(
     const ctx = await actor(req);
     const app = await sdk();
     await app.authorize(ctx, collection + ':review');
-    if (!definition.reviewTransitions) throw new RequestError('Review not enabled.', 404);
+    const transitions = definition.reviewTransitions;
+    if (!transitions) throw new RequestError('Review not enabled.', 404);
     const records = new ResourceService(collection, app.store, app.access, app.audit);
     const items = await records.list(ctx, { limit: 100 });
     res.set('Cache-Control', 'no-store').json(
@@ -93,7 +96,7 @@ export function categoryRoutes(
         .filter(
           (row) =>
             row.ownerId !== ctx.actorId &&
-            Object.hasOwn(definition.reviewTransitions!, String((row.result as JsonRecord).status)),
+            Object.hasOwn(transitions, String((row.result as JsonRecord).status)),
         )
         .map(({ id, result, createdAt }) => ({ id, result, createdAt })),
     );

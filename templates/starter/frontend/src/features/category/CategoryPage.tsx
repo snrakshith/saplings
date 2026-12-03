@@ -174,7 +174,11 @@ function Application() {
       ))}
       {records.data?.length === 0 && <p>No records yet.</p>}
       {schema?.canReview && (
-        <ReviewQueue transitions={schema.reviewTransitions} busy={transition.isPending} decide={transition.mutate} />
+        <ReviewQueue
+          transitions={schema.reviewTransitions}
+          busy={transition.isPending}
+          decide={transition.mutate}
+        />
       )}
     </section>
   );
