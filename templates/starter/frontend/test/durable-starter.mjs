@@ -8,7 +8,10 @@ import { verifyWorkerRetry } from './durable-worker-retry.mjs';
 
 const origin = process.env.SAPLINGS_TEST_ORIGIN ?? 'https://localhost:8443';
 const accounts = JSON.parse(
-  await readFile(process.env.SAPLINGS_TEST_ACCOUNTS ?? 'templates/starter/.starter/accounts.json', 'utf8'),
+  await readFile(
+    process.env.SAPLINGS_TEST_ACCOUNTS ?? 'templates/starter/.starter/accounts.json',
+    'utf8',
+  ),
 );
 const suffix = randomUUID().slice(0, 8);
 const workspaceMessage = 'Durable workspace ' + suffix;

@@ -52,7 +52,9 @@ for (const name of readdirSync('packages').sort()) {
     })(),
   });
 }
-const scaffoldManifest = JSON.parse(readFileSync('templates/starter/scaffolds/manifest.json', 'utf8'));
+const scaffoldManifest = JSON.parse(
+  readFileSync('templates/starter/scaffolds/manifest.json', 'utf8'),
+);
 const profileIds = scaffoldManifest.profiles.map(({ id }) => id);
 if (
   new Set(profileIds).size !== profileIds.length ||

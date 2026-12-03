@@ -72,7 +72,9 @@ function starterAvailable(catalog: Catalog) {
   try {
     const sources = catalog.template('saas-starter-foundation');
     for (const app of ['backend', 'frontend']) {
-      const file = sources.find(({ path }) => path === 'templates/starter/' + app + '/package.json');
+      const file = sources.find(
+        ({ path }) => path === 'templates/starter/' + app + '/package.json',
+      );
       if (!file) return false;
       const manifest = JSON.parse(file.content);
       for (const dependencies of [manifest.dependencies, manifest.devDependencies ?? {}])
@@ -89,22 +91,33 @@ export function categoryTemplates(catalog: Catalog) {
   const value = manifest(catalog);
   if (!value) return [];
   const hasStarter = starterAvailable(catalog);
-  return value.categories.filter((category) => {
-    try {
-      assets(catalog, 'saas-category-shared', 'templates/_shared/', [
-        ...value.shared.common,
-        ...value.shared[category.layout],
-      ]);
-      assets(catalog, 'category-' + category.id, 'templates/' + category.id + '/', category.files);
-      return true;
-    } catch {
-      return false;
-    }
-  }).map((category) => ({
-    ...category,
-    defaultFoundation: category.layout === 'web' && hasStarter ? 'starter' as const : 'local' as const,
-    foundations: category.layout === 'web' && hasStarter ? ['starter', 'local'] as const : ['local'] as const,
-  }));
+  return value.categories
+    .filter((category) => {
+      try {
+        assets(catalog, 'saas-category-shared', 'templates/_shared/', [
+          ...value.shared.common,
+          ...value.shared[category.layout],
+        ]);
+        assets(
+          catalog,
+          'category-' + category.id,
+          'templates/' + category.id + '/',
+          category.files,
+        );
+        return true;
+      } catch {
+        return false;
+      }
+    })
+    .map((category) => ({
+      ...category,
+      defaultFoundation:
+        category.layout === 'web' && hasStarter ? ('starter' as const) : ('local' as const),
+      foundations:
+        category.layout === 'web' && hasStarter
+          ? (['starter', 'local'] as const)
+          : (['local'] as const),
+    }));
 }
 
 export function categoryApplication(

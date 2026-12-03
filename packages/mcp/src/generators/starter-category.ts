@@ -166,7 +166,8 @@ EXPOSE 8443
         .replaceAll('__SAPLINGS_SDK_VERSION__', sdkVersion),
     );
   }
-  if (!files.has('apps/api/test/category-runtime.test.mjs')) throw Error('Missing category runtime test');
+  if (!files.has('apps/api/test/category-runtime.test.mjs'))
+    throw Error('Missing category runtime test');
   const domainManifest = JSON.parse(files.get('packages/domain/package.json') ?? '{}');
   domainManifest.exports = { '.': { types: './index.d.mts', import: './index.mjs' } };
   files.set('packages/domain/package.json', json(domainManifest));
