@@ -1,0 +1,13 @@
+# mobile-saas
+
+Native Android/iOS task capture.
+
+Generate with `sapling create --template mobile-saas --path ./my-app --name my-app --confirm`. Run `pnpm install`, `pnpm test`, and `pnpm build` in the generated project. Exact SDK versions are substituted by the generator; use released or locally packed SDK packages.
+
+## Local runtime
+
+Set distinct random 32-character or longer `DEMO_OWNER_TOKEN` and `DEMO_VIEWER_TOKEN` environment variables. Run `pnpm dev`. The API binds to loopback port 3000. Start Expo on a simulator or Android emulator with adb reverse tcp:3000 tcp:3000; EXPO_PUBLIC_API_URL defaults to loopback. Run expo install --check and native builds on the appropriate toolchain.
+
+## Remaining production work
+
+Device build verification, offline synchronization, push and store billing. The local runtime uses an in-memory SDK store and explicit local grants, rejects production mode, and does not integrate live providers. Replace with verified Kingsman authentication, durable database, distributed controls and deployment evidence.

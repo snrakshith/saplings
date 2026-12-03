@@ -1,0 +1,16 @@
+{
+  "name": "__SAPLINGS_APP_NAME__",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "packageManager": "pnpm@10.11.0",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "dev": "pnpm --parallel --filter './apps/*' run dev",
+    "test": "pnpm --filter './apps/api' test && pnpm --filter './packages/domain' test",
+    "build": "pnpm -r --if-present run build",
+    "start:api": "pnpm --filter './apps/api' start"
+  }
+}

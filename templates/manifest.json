@@ -1,0 +1,140 @@
+{
+  "schemaVersion": 2,
+  "shared": {
+    "common": [
+      "package.json",
+      "pnpm-workspace.yaml",
+      "gitignore.txt",
+      "packages/domain/package.json",
+      "packages/domain/validate.mjs",
+      "apps/api/package.json",
+      "apps/api/server.mjs",
+      "apps/api/server.test.mjs"
+    ],
+    "web": [
+      "apps/web/package.json",
+      "apps/web/index.html",
+      "apps/web/vite.config.mjs",
+      "apps/web/src/main.jsx",
+      "apps/web/src/style.css"
+    ],
+    "mobile": [
+      "apps/mobile/package.json",
+      "apps/mobile/app.json",
+      "apps/mobile/App.js"
+    ],
+    "api": []
+  },
+  "categories": [
+    {
+      "id": "b2b-saas",
+      "layout": "web",
+      "scope": "Organization seat quote",
+      "remaining": "Live invoicing, invitations and enterprise SSO",
+      "files": [
+        "README.md",
+        "packages/domain/index.mjs",
+        "packages/domain/domain.test.mjs"
+      ]
+    },
+    {
+      "id": "b2c-saas",
+      "layout": "web",
+      "scope": "Checkout quote and discount",
+      "remaining": "Payment checkout, taxes, fulfillment and referral attribution",
+      "files": [
+        "README.md",
+        "packages/domain/index.mjs",
+        "packages/domain/domain.test.mjs"
+      ]
+    },
+    {
+      "id": "ai-saas",
+      "layout": "web",
+      "scope": "Local extractive summary and output budget",
+      "remaining": "Live model inference, token reconciliation and entitlements",
+      "files": [
+        "README.md",
+        "packages/domain/index.mjs",
+        "packages/domain/domain.test.mjs"
+      ]
+    },
+    {
+      "id": "project-management",
+      "layout": "web",
+      "scope": "Project creation with estimate and priority",
+      "remaining": "Assignment, collaboration, live billing and durable deployment; richer reference remains in starter/scaffolds/project-management",
+      "files": [
+        "README.md",
+        "packages/domain/index.mjs",
+        "packages/domain/domain.test.mjs"
+      ]
+    },
+    {
+      "id": "api-as-a-service",
+      "layout": "api",
+      "scope": "SDK usage metering and replay protection",
+      "remaining": "Externally verified API keys, distributed quota state and outbound webhooks",
+      "files": [
+        "README.md",
+        "packages/domain/index.mjs",
+        "packages/domain/domain.test.mjs"
+      ]
+    },
+    {
+      "id": "enterprise-saas",
+      "layout": "web",
+      "scope": "Governance retention request intake",
+      "remaining": "Independent approval, SAML/SCIM and actual retention execution",
+      "files": [
+        "README.md",
+        "packages/domain/index.mjs",
+        "packages/domain/domain.test.mjs"
+      ]
+    },
+    {
+      "id": "white-label-saas",
+      "layout": "web",
+      "scope": "Custom domain and branding draft",
+      "remaining": "DNS verification, unique domains, TLS certificates and routing",
+      "files": [
+        "README.md",
+        "packages/domain/index.mjs",
+        "packages/domain/domain.test.mjs"
+      ]
+    },
+    {
+      "id": "mobile-saas",
+      "layout": "mobile",
+      "scope": "Native Android/iOS task capture",
+      "remaining": "Device build verification, offline synchronization, push and store billing",
+      "files": [
+        "README.md",
+        "packages/domain/index.mjs",
+        "packages/domain/domain.test.mjs"
+      ]
+    },
+    {
+      "id": "data-analytics-saas",
+      "layout": "web",
+      "scope": "Validated dataset and aggregate report",
+      "remaining": "Persistent ingestion, scheduled reports, exports and large datasets",
+      "files": [
+        "README.md",
+        "packages/domain/index.mjs",
+        "packages/domain/domain.test.mjs"
+      ]
+    },
+    {
+      "id": "internal-enterprise-tools",
+      "layout": "web",
+      "scope": "Internal request and approval threshold",
+      "remaining": "Directory sync, assignment, independent approval and ticket integration",
+      "files": [
+        "README.md",
+        "packages/domain/index.mjs",
+        "packages/domain/domain.test.mjs"
+      ]
+    }
+  ]
+}

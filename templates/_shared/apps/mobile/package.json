@@ -1,0 +1,19 @@
+{
+  "name": "@__SAPLINGS_APP_NAME__/mobile",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "main": "expo/AppEntry",
+  "scripts": {
+    "dev": "expo start",
+    "android": "expo run:android",
+    "ios": "expo run:ios",
+    "build": "expo export --platform android"
+  },
+  "dependencies": {
+    "expo": "~58.0.0",
+    "react": "19.3.0",
+    "react-native": "0.88.1",
+    "expo-crypto": "~16.0.0"
+  }
+}

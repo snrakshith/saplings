@@ -1,0 +1,14 @@
+{
+  "expo": {
+    "name": "__SAPLINGS_APP_NAME__",
+    "slug": "__SAPLINGS_APP_NAME__",
+    "version": "0.1.0",
+    "orientation": "portrait",
+    "android": {
+      "package": "com.saplings.starter"
+    },
+    "ios": {
+      "bundleIdentifier": "com.saplings.starter"
+    }
+  }
+}
