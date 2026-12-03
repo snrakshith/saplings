@@ -32,7 +32,7 @@ const categorySteps: Record<string, string[]> = {
   'enterprise-saas': [
     'Create a governance request',
     'Review the retention policy and authorization boundaries',
-    'Withdraw the request if needed; independent approval is separate',
+    'Sign in as a distinct reviewer to approve or reject; execution is separate',
   ],
   'white-label-saas': [
     'Prepare a brand and domain draft',
@@ -47,7 +47,7 @@ const categorySteps: Record<string, string[]> = {
   'internal-enterprise-tools': [
     'Submit an internal request',
     'Review its approval threshold',
-    'Withdraw a superseded request; approval is independent',
+    'Sign in as a distinct reviewer to approve or reject the request',
   ],
 };
 
@@ -149,6 +149,17 @@ export function starterCategoryApplication(
           '  return undefined;',
         );
         content = replace(content, '  return false;', '  return true;');
+      } else if (['enterprise-saas', 'internal-enterprise-tools'].includes(category.id)) {
+        content = replace(
+          content,
+          '  return { title, fields, prepare, transitions };',
+          '  return { title, fields, prepare, transitions, reviewTransitions };',
+        );
+        content =
+          "import { title, fields, prepare, transitions, reviewTransitions } from '@" +
+          name +
+          "/domain';\n" +
+          content;
       } else
         content =
           "import { title, fields, prepare, transitions } from '@" + name + "/domain';\n" + content;
@@ -300,6 +311,7 @@ EXPOSE 8443
 export const fields: { key: string; label: string; type: 'text' | 'integer'; sample: string | number }[];
 export function prepare(input: unknown): Record<string, unknown>;
 export const transitions: Readonly<Record<string, readonly string[]>>;
+export const reviewTransitions: Readonly<Record<string, readonly string[]>>;
 `,
   );
   files.set(

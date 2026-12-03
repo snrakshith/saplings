@@ -15,20 +15,26 @@ test('starter category routes use verified session, private records and transact
     providers: { store },
   });
   const users = new Map();
-  const issue = (tenantId, userId, canWrite) => {
+  const issue = (tenantId, userId, canWrite, canReview = false) => {
     const token = randomBytes(32).toString('hex');
     users.set(token, {
       tenantId,
       userId,
       roles: [],
-      permissions: ['category-records:read', ...(canWrite ? ['category-records:write'] : [])],
+      permissions: [
+        'category-records:read',
+        ...(canWrite ? ['category-records:write'] : []),
+        ...(canReview ? ['category-records:review'] : []),
+      ],
     });
     return token;
   };
   const owner = issue('local', 'owner', true);
   const other = issue('local', 'other', true);
   const tenant = issue('other-tenant', 'owner', true);
-  const reviewer = issue('local', 'reviewer', false);
+  const reviewer = issue('local', 'reviewer', false, true);
+  const dualRole = issue('local', 'owner', true, true);
+  const externalReviewer = issue('other-tenant', 'reviewer', false, true);
   const verify = async (token) => users.get(token);
   const { router, auth } = serviceRoutes({
     store,
@@ -50,6 +56,7 @@ test('starter category routes use verified session, private records and transact
     categoryRoutes(async () => sdk, auth, {
       title: 'Test category',
       transitions: { submitted: ['withdrawn'] },
+      reviewTransitions: { submitted: ['approved', 'rejected'] },
       fields: [{ key: 'name', label: 'Name', type: 'text', sample: 'Demo' }],
       prepare(input) {
         if (Object.keys(input).length !== 1 || typeof input.name !== 'string' || !input.name.trim())
@@ -128,7 +135,7 @@ test('starter category routes use verified session, private records and transact
     assert.equal(
       (await request(owner, '/transition', { ...move, to: 'approved' }, 'transition-operation'))
         .status,
-      409,
+      403,
     );
     const updated = await request(owner, '/transition', move, 'transition-operation');
     assert.equal(updated.status, 200);
@@ -142,6 +149,29 @@ test('starter category routes use verified session, private records and transact
     assert.equal((await store.list('local', 'category-records')).length, 1);
     const audit = await store.list('local', 'audit');
     assert.equal(audit.filter((event) => event.action === 'category-records.created').length, 1);
+    const next = await (await request(owner, '/records', { name: 'Review' }, 'review-create')).json();
+    const decision = { id: next.id, from: 'submitted', to: 'approved' };
+    assert.equal((await request(owner, '/reviews')).status, 403);
+    assert.deepEqual(await (await request(reviewer, '/reviews')).json(), [next]);
+    assert.deepEqual(await (await request(externalReviewer, '/reviews')).json(), []);
+    assert.equal((await request(dualRole, '/transition', decision, 'review-decision')).status, 403);
+    assert.equal(
+      (await request(externalReviewer, '/transition', decision, 'review-decision')).status,
+      404,
+    );
+    const accepted = await request(reviewer, '/transition', decision, 'review-decision');
+    assert.equal(accepted.status, 200);
+    const approved = await accepted.json();
+    assert.equal(approved.result.status, 'approved');
+    assert.deepEqual(
+      await (await request(reviewer, '/transition', decision, 'review-decision')).json(),
+      approved,
+    );
+    assert.equal(
+      (await request(reviewer, '/transition', { ...decision, to: 'rejected' }, 'review-other')).status,
+      409,
+    );
+    assert.deepEqual(await (await request(reviewer, '/reviews')).json(), []);
   } finally {
     await new Promise((resolve) => server.close(resolve));
     await sdk.lifecycle.close();

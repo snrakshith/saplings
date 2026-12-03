@@ -30,3 +30,8 @@ export function prepare(value) {
 export const transitions = {
   submitted: ['withdrawn'],
 };
+
+/** Review changes decision state only; no external execution or financial approval. */
+export const reviewTransitions = {
+  submitted: ['approved', 'rejected'],
+};

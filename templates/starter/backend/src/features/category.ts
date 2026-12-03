@@ -6,6 +6,7 @@ import {
   type ActorContext,
   type SaplingSDK,
   type ResourceRecord,
+  type JsonRecord,
 } from '@saplings/sdk';
 import { body, RequestError, type createServiceAuth } from '../services/auth.js';
 import { categoryDefinition, type CategoryDefinition } from './category-definition.js';
@@ -38,6 +39,8 @@ export function categoryRoutes(
       fields: definition.fields,
       transitions: definition.transitions ?? {},
       canWrite: ctx.permissions?.includes(collection + ':write') ?? false,
+      canReview: Boolean(definition.reviewTransitions && ctx.permissions?.includes(collection + ':review')),
+      reviewTransitions: definition.reviewTransitions ?? {},
     });
   });
   router.get(path + '/records', async (req, res) => {
@@ -78,10 +81,26 @@ export function categoryRoutes(
       createdAt: row.createdAt,
     });
   });
+  router.get(path + '/reviews', async (req, res) => {
+    const ctx = await actor(req);
+    const app = await sdk();
+    await app.authorize(ctx, collection + ':review');
+    if (!definition.reviewTransitions) throw new RequestError('Review not enabled.', 404);
+    const records = new ResourceService(collection, app.store, app.access, app.audit);
+    const items = await records.list(ctx, { limit: 100 });
+    res.set('Cache-Control', 'no-store').json(
+      items
+        .filter(
+          (row) =>
+            row.ownerId !== ctx.actorId &&
+            Object.hasOwn(definition.reviewTransitions!, String((row.result as JsonRecord).status)),
+        )
+        .map(({ id, result, createdAt }) => ({ id, result, createdAt })),
+    );
+  });
   router.post(path + '/transition', async (req, res) => {
     const ctx = await actor(req);
     const app = await sdk();
-    await app.authorize(ctx, collection + ':write');
     const input = body(req);
     const { id, from, to } = input;
     const key = req.get('idempotency-key');
@@ -95,31 +114,40 @@ export function categoryRoutes(
       !/^[A-Za-z0-9_-]{8,128}$/.test(key)
     )
       throw new RequestError('Invalid lifecycle operation.');
+    const reviewTransitions = definition.reviewTransitions ?? {};
+    const review = Object.hasOwn(reviewTransitions, from) && reviewTransitions[from].includes(to);
+    const permission = collection + (review ? ':review' : ':write');
+    await app.authorize(ctx, permission);
     const transitions = definition.transitions ?? {};
-    if (!Object.hasOwn(transitions, from) || !transitions[from].includes(to))
+    if (!review && (!Object.hasOwn(transitions, from) || !transitions[from].includes(to)))
       throw new RequestError('Lifecycle transition is not allowed.', 409);
+    async function permitted(row: ResourceRecord | undefined) {
+      if (!row || (!review && row.ownerId !== ctx.actorId))
+        throw new RequestError('Record not found.', 404);
+      if (review && row.ownerId === ctx.actorId)
+        throw new RequestError('Independent reviewer required.', 403);
+      return row;
+    }
     const response = await transactionalHttpOperation(
       app.store,
       ctx,
       { operation: collection + ':transition', key, method: 'POST', input },
       async (tx) => {
-        const row = await tx.get<ResourceRecord>(ctx.tenantId, collection, id);
-        if (!row || row.ownerId !== ctx.actorId) throw new RequestError('Record not found.', 404);
-        await app.access.requireService(ctx, collection + ':write', row, tx);
+        const row = await permitted(await tx.get<ResourceRecord>(ctx.tenantId, collection, id));
+        await app.access.requireService(ctx, permission, row, tx);
         const current = row.result as Record<string, unknown>;
         if (current.status !== from)
           throw new RequestError('Record changed; reload before updating.', 409);
         const result = { ...current, status: to };
         const next = { ...row, result, updatedAt: new Date().toISOString() };
-        await app.access.requireService(ctx, collection + ':write', next, tx);
+        await app.access.requireService(ctx, permission, next, tx);
         await tx.put(ctx.tenantId, collection, next);
         await app.audit.record(ctx, collection + '.transitioned', collection, id, { from, to }, tx);
         return { status: 200, body: { id, result, createdAt: row.createdAt } };
       },
       async (tx) => {
-        const row = await tx.get<ResourceRecord>(ctx.tenantId, collection, id);
-        if (!row || row.ownerId !== ctx.actorId) throw new RequestError('Record not found.', 404);
-        await app.access.requireService(ctx, collection + ':write', row, tx);
+        const row = await permitted(await tx.get<ResourceRecord>(ctx.tenantId, collection, id));
+        await app.access.requireService(ctx, permission, row, tx);
       },
     );
     res.status(response.status).set('Cache-Control', 'no-store').json(response.body);

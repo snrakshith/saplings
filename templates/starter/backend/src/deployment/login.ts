@@ -64,6 +64,7 @@ const rolePermissions: Readonly<Record<string, readonly string[]>> = {
     'miner:privacy',
   ],
   reviewer: [
+    'category-records:review',
     'category-records:read',
     'console:jobs:read',
     'console:inbox:read',

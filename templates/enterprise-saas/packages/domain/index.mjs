@@ -38,3 +38,8 @@ export function prepare(value) {
 export const transitions = {
   'pending-review': ['withdrawn'],
 };
+
+/** Review changes decision state only; no external execution or financial approval. */
+export const reviewTransitions = {
+  'pending-review': ['approved', 'rejected'],
+};

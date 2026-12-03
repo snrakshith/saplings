@@ -159,6 +159,7 @@ export function createLocalLogin(tenantId: string) {
     {
       label: 'reviewer',
       permissions: [
+        'category-records:review',
         'category-records:read',
         'console:jobs:read',
         'console:inbox:read',

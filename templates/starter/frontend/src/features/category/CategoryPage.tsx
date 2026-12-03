@@ -13,6 +13,8 @@ type Schema = {
   title: string;
   fields: Field[];
   canWrite: boolean;
+  canReview: boolean;
+  reviewTransitions: Record<string, string[]>;
   transitions: Record<string, string[]>;
 };
 type Item = { id: string; result: Record<string, unknown>; createdAt: string };
@@ -51,8 +53,10 @@ function Application() {
       return generation;
     },
     onSuccess: async (generation) => {
-      if (generation === currentSessionGeneration())
+      if (generation === currentSessionGeneration()) {
         await cache.invalidateQueries({ queryKey: ['starter', path + '/records'] });
+        await cache.invalidateQueries({ queryKey: ['starter', path + '/reviews'] });
+      }
     },
   });
   const [statusFilter, setStatusFilter] = useState('all');
@@ -169,6 +173,50 @@ function Application() {
         </Card>
       ))}
       {records.data?.length === 0 && <p>No records yet.</p>}
+      {schema?.canReview && (
+        <ReviewQueue transitions={schema.reviewTransitions} busy={transition.isPending} decide={transition.mutate} />
+      )}
+    </section>
+  );
+}
+
+function ReviewQueue({
+  transitions,
+  busy,
+  decide,
+}: {
+  transitions: Record<string, string[]>;
+  busy: boolean;
+  decide: (input: { id: string; from: string; to: string }) => void;
+}) {
+  const queue = useStarterFetch<Item[]>(path + '/reviews');
+  return (
+    <section aria-label="Independent review queue">
+      <h2>Independent review queue</h2>
+      {queue.error && <p role="alert">{queue.error}</p>}
+      {queue.isPending && <p role="status">Loading review queue…</p>}
+      {queue.data?.length === 0 && <p>No requests awaiting review.</p>}
+      {queue.data?.map((item) => (
+        <Card key={item.id}>
+          <dl>
+            {Object.entries(item.result).map(([key, value]) => (
+              <div key={key}>
+                <dt>{key}</dt>
+                <dd>{String(value)}</dd>
+              </div>
+            ))}
+          </dl>
+          {(transitions[String(item.result.status)] ?? []).map((to) => (
+            <Button
+              key={to}
+              disabled={busy}
+              onClick={() => decide({ id: item.id, from: String(item.result.status), to })}
+            >
+              {to}
+            </Button>
+          ))}
+        </Card>
+      ))}
     </section>
   );
 }

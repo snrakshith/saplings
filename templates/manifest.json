@@ -70,7 +70,7 @@
       "id": "enterprise-saas",
       "layout": "web",
       "scope": "Governance retention request intake",
-      "remaining": "Independent approval, SAML/SCIM and actual retention execution",
+      "remaining": "SAML/SCIM and actual retention execution; independent review workflow implemented",
       "files": ["README.md", "packages/domain/index.mjs", "packages/domain/domain.test.mjs"]
     },
     {
@@ -98,7 +98,7 @@
       "id": "internal-enterprise-tools",
       "layout": "web",
       "scope": "Internal request and approval threshold",
-      "remaining": "Directory sync, assignment, independent approval and ticket integration",
+      "remaining": "Directory sync, assignment and ticket integration; independent review workflow implemented",
       "files": ["README.md", "packages/domain/index.mjs", "packages/domain/domain.test.mjs"]
     }
   ]
