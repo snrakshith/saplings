@@ -42,7 +42,10 @@ function relativeDeclaration(file, specifier) {
   if (!specifier.startsWith('.')) return undefined;
   const target = resolve(dirname(file), specifier);
   const candidates = [
-    target.replace(/\.mjs$/, '.d.mts').replace(/\.cjs$/, '.d.cts').replace(/\.js$/, '.d.ts'),
+    target
+      .replace(/\.mjs$/, '.d.mts')
+      .replace(/\.cjs$/, '.d.cts')
+      .replace(/\.js$/, '.d.ts'),
     target + '.d.ts',
     join(target, 'index.d.ts'),
   ];
@@ -83,8 +86,12 @@ for (const name of packageNames) {
     if (subpath === '.' && !types.length && manifest.types)
       types.push({ condition: 'types', path: manifest.types });
     const specifier = manifest.name + (subpath === '.' ? '' : subpath.slice(1));
-    const targets = types.map(({ condition, path }) => inlineCode(condition + ': ' + path)).join('; ');
-    lines.push('| ' + inlineCode(specifier) + ' | ' + (targets || 'No explicit type target') + ' |');
+    const targets = types
+      .map(({ condition, path }) => inlineCode(condition + ': ' + path))
+      .join('; ');
+    lines.push(
+      '| ' + inlineCode(specifier) + ' | ' + (targets || 'No explicit type target') + ' |',
+    );
     for (const { path } of types) {
       if (path.includes('*')) continue;
       const target = resolve(root, path);
@@ -180,6 +187,14 @@ for (const name of packageNames) {
   routes.push(route);
   index.push('| [' + manifest.name + '](/' + route + ') | ' + manifest.version + ' |');
   writeFileSync(join(out, name + '.mdx'), lines.join('\n'));
+  const guide = join(destination, 'packages', name + '.mdx');
+  writeFileSync(
+    guide,
+    read(guide).trimEnd() +
+      '\n\n## Versioned API reference\n\n[Browse import paths and TypeScript declarations](/' +
+      route +
+      ').\n',
+  );
 }
 config.navigation.groups.push({ group: 'Generated package APIs', pages: routes });
 const pages = config.navigation.groups.flatMap(({ pages }) => pages);
@@ -195,4 +210,6 @@ writeFileSync(
     index.join('\n') +
     '\n',
 );
-console.log('Prepared ' + pages.length + ' site pages, including ' + routes.length + ' package APIs.');
+console.log(
+  'Prepared ' + pages.length + ' site pages, including ' + routes.length + ' package APIs.',
+);

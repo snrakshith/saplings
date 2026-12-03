@@ -1,0 +1,86 @@
+---
+title: "Quality profile and configuration reference"
+description: "Typed backend and frontend quality settings, execution boundaries and report interpretation."
+---
+
+## Shared configuration
+
+A QualityConfig is a typed declaration consumed by the CLI and quality orchestrator. Use defineQualityConfig for inference; runtime validation is performed by the runner. Configuration alone does not execute an external engine.
+
+| Key | Meaning |
+| --- | --- |
+| name | Project/report identity |
+| environment | local, ci, staging, production |
+| outputDir | Output directory for evidence |
+| allowedHosts | Explicit target allowlist |
+| safety.allowDestructive | Explicit permission for eligible destructive checks; leave disabled unless approved |
+| safety.allowProductionTarget | Explicit production-target opt-in; avoid production for load/destructive work |
+| safety.maxVirtualUsers / timeoutMs | Workload bounds |
+| thresholds | Metric min/max and optional unit |
+| profiles | pr, main, nightly, release, scheduled, all mapped to suite IDs |
+| backend / frontend | Target configuration |
+
+## Backend settings
+
+| Field | Use |
+| --- | --- |
+| baseUrl / endpoints | Authorized test target and request contracts |
+| endpoints[].method / headers / body / expectedStatuses / weight | Request behavior and expected responses; use synthetic secrets and data |
+| profiles | load, stress, spike, soak, scalability workload settings |
+| benchmark | connections, durationSeconds, path |
+| openapi / metricsPath / healthPath | Contract and diagnostic sources |
+| security | ZAP plan, Semgrep, Trivy target |
+| resilience | Toxiproxy endpoint, latency and expected outcome |
+| concurrency | Mutation path, idempotency header/key, request count and expected result |
+| kubernetes | Namespace, context, deployment, HPA and approved drills |
+| profiler / custom | Host-controlled external command and timeout |
+
+WorkloadProfile supports vus, duration, stages (duration/target), iterations and maxVUs. ExternalCommand supports command, args, timeoutMs, cwd and env. Treat these as trusted operator inputs; never let a remote user supply arbitrary commands.
+
+Backend suite IDs include performance, load, stress, spike, soak, scalability, security, concurrency, resilience, recovery, observability, contract, chaos, disaster-recovery, Kubernetes and profiling, prefixed by backend:.
+
+## Frontend settings
+
+| Field | Use |
+| --- | --- |
+| baseUrl / routes | Application URL and routes to exercise |
+| browsers / viewports | Chromium, Firefox, WebKit and named dimensions |
+| bundle | Directory, compressed size threshold and extensions |
+| visual | Baseline directory, difference threshold, explicit update |
+| perf | LCP, CLS, navigation and long-task bounds |
+| memory / network | Iterations and growth; latency, offline and blocked request simulation |
+| accessibility | WCAG tags and allowed critical violations |
+| lighthouserc / publicRoutes | Lighthouse and public-page selection |
+| apiMocks / apiAssertions | Approved response simulation and contracts |
+| navigation / recovery | Links, selectors and persistence checks |
+| telemetryEndpoint / security / localization | Event collection, required headers and locale checks |
+| custom | Trusted external runner |
+
+Frontend suite IDs include performance, rendering, visual, accessibility, responsive, cross-browser, bundle, memory, security, network, SEO, API integration, observability, recovery, localization and navigation, prefixed by frontend:.
+
+## Example PR profile
+
+```ts
+import { defineQualityConfig } from '@saplings/quality-contracts';
+
+export default defineQualityConfig({
+  name: 'team-portal',
+  environment: 'local',
+  frontend: {
+    baseUrl: 'http://127.0.0.1:5173',
+    routes: ['/'],
+    browsers: ['chromium'],
+    accessibility: { criticalViolationsMax: 0 },
+  },
+  safety: { allowDestructive: false, allowProductionTarget: false },
+  profiles: { pr: ['frontend:accessibility'] },
+});
+```
+
+Install the required engine and start the actual app before executing the profile. Preview with CLI --dry-run, then execute without it. An example threshold is an application choice, not a Saplings benchmark.
+
+## Evidence structure
+
+RunReport includes id, project, environment, profile, start/finish timestamps, results, summary and artifacts. SuiteResult includes suite, status, duration, engine, summary and optional metrics, checks, logs, artifacts and error. Required skipped suites are incomplete, even if all executed suites pass. Do not expose secrets in captured stdout/stderr. Preserve report identity and the tested build.
+
+See [quality contracts](/packages/quality-contracts), [quality core](/packages/quality-core), [backend quality](/packages/backend-quality), [frontend quality](/packages/frontend-quality) and the [CI tutorial](/guides/quality-ci).

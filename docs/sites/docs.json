@@ -25,7 +25,9 @@
           "guides/config-experiments",
           "guides/mcp-application",
           "guides/quality-ci",
-          "guides/frontend-dashboard"
+          "guides/frontend-dashboard",
+          "guides/provider-lifecycle",
+          "guides/observability-runbook"
         ]
       },
       {
@@ -44,7 +46,9 @@
           "reference/api",
           "reference/harbor-config",
           "reference/kingsman-config",
-          "reference/errors"
+          "reference/errors",
+          "reference/product-services",
+          "reference/quality-config"
         ]
       },
       {

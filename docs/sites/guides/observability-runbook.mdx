@@ -1,0 +1,62 @@
+---
+title: "Instrument, trace and debug a service"
+description: "Correlate API and worker telemetry, build meaningful dashboards and diagnose failures."
+---
+
+## Instrument at the application boundary
+
+Install @saplings/observability in a Node service and register an OpenTelemetry provider in the host when real export is required. Without a provider, spans and metrics use no-op defaults. Logs can still go to stdout.
+
+```ts
+import { createObservability } from '@saplings/observability';
+
+const telemetry = createObservability({ serviceName: 'orders-api' });
+const completed = telemetry.meter.createCounter('orders.completed');
+await telemetry.withSpan('orders.process', async (span) => {
+  span.setAttribute('orders.source', 'queue');
+  completed.add(1, { source: 'queue' });
+  await telemetry.log({
+    level: 'info',
+    event: 'orders.completed',
+    fields: { source: 'queue' },
+  });
+});
+```
+
+This local instrumentation example has no exporter configured. For actual OTLP transport follow the [observability package](/packages/observability) setup. Pass telemetry as providers.telemetry to the SDK if using shared SDK logging.
+
+## Request and worker design
+
+```mermaid
+flowchart LR
+  A[API request] --> B[Trace and correlation context]
+  B --> C[Application action]
+  C --> D[Durable job with trace context]
+  D --> E[Worker span]
+  B --> F[Structured logs]
+  E --> F
+  B --> G[Metrics and traces]
+  E --> G
+  G --> H[Private collector]
+```
+
+Use stable service names, operation names and route templates. Do not use raw request URLs, user IDs or tenant IDs as unbounded metric labels. Incoming trace headers are ignored by the HTTP integration by default; enable trust only for an approved ingress that sanitizes headers. Avoid duplicate auto/manual spans for the same requests.
+
+| Signal | Use |
+| --- | --- |
+| Correlation / trace ID | Join related request and worker evidence |
+| Request duration histogram | Measure tail latency by bounded route |
+| Error rate | Identify transport or dependency regressions |
+| Queue age / job results | Diagnose backlog and recovery |
+| Process snapshots | Memory, CPU interval and event-loop delay |
+| Structured log | Inspect safe operation-specific context |
+
+Never log tokens, credential fields, provider secrets or raw sensitive payloads. Default redaction is not a reason to collect unnecessary information. Restrict metrics and diagnostics to trusted operators.
+
+## Hands-on investigation
+
+Start the [durable Starter](/guides/durable-starter) with the observability overlay. Submit a report from the UI, find the trace ID, and inspect API and worker service spans, logs and metrics in Grafana. Stop/restart a local worker and confirm whether the job recovers. Compare request latency and queue age before and after the disruption.
+
+When a trace is absent, check provider registration, endpoint protocol, collector connectivity, sampling, service name and propagation. When spans duplicate, inspect automatic and manual HTTP instrumentation. Flush the exporter at shutdown and close Node diagnostics.
+
+See [performance and reliability](/operations/reliability), [troubleshooting](/operations/troubleshooting) and [quality CI](/guides/quality-ci).

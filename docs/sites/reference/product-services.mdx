@@ -1,0 +1,85 @@
+---
+title: "Remote Config and Miner API contracts"
+description: "Configuration scopes, review semantics, event schemas, permissions and experiment inputs."
+---
+
+## Remote Config
+
+The [Remote Config package](/packages/remote-config) stores validated JSON documents with immutable revision numbers and a published head. The API does not authenticate HTTP callers itself.
+
+| createRemoteConfig option | Type and responsibility |
+| --- | --- |
+| store | ConfigStore with tenant-aware get, put and transaction |
+| definitions | Readonly map of document keys to audience and validate(value) |
+| publicTenantId | Dedicated public project partition |
+| reviewPolicy | operator, distinct-reviewer or environment map; default operator locally and distinct-reviewer in staging/production |
+
+The scope consists of projectId, environment and tenantId. An actor adds actorId and a readonly permission array. Build that scope on the server, not from unverified browser input.
+
+| Operation | Parameters | Result and rules |
+| --- | --- | --- |
+| saveDraft | actor, key, input, expected | New draft; expected must equal latest revision (0 for new key) |
+| submit | actor, key, number | Transitions latest eligible draft to submitted |
+| approve | actor, key, number | Publishes latest submitted revision; validates schema again |
+| reject | actor, key, number | Records rejection of latest submitted revision |
+| restore | actor, key, from, expected | Copies an earlier published value into a new draft |
+| history | actor, key, before? | Latest/published heads and up to 25 revisions, next cursor |
+| read | scope, key, audience | Published revision, value and ETag, or undefined before publication |
+
+Permissions are config:edit for drafts, submit and restore; config:review for approval and rejection; config:read for history. The HTTP application is responsible for authenticating signed-in readers and authorizing public partition access.
+
+### Conflict and error handling
+
+A 409 occurs when the supplied latest revision is stale, the current transition is ineligible, a submitted revision must first be resolved, or the definition changes before approval. Refresh history and obtain explicit operator review; do not overwrite an unseen revision. A 403 means the operator lacks the required grant, is in the wrong public partition, or violates distinct-reviewer approval. Unknown document or revision returns 404.
+
+### Browser cache behavior
+
+`createConfigReader(url, fallback, { refreshMs, fetch })` uses a default refresh interval of 30 seconds. It sends If-None-Match when it has an ETag, coalesces concurrent reads, and exposes `read(time?, { force? })` and `reset()`. On 401, 403 or 404 it drops the cache. A transient failure can return the last cached value. Call reset on logout or scope change. The server must supply the expected value shape; the reader is not a general response schema validator. Browser-readable settings are never a secrets store.
+
+## Miner
+
+The [Miner package](/packages/miner) tracks consented events, manages flags and experiments and queries tenant-scoped reports.
+
+| createMiner option | Contract |
+| --- | --- |
+| store | MinerStore with tenant operations and transactions; optional minerEvents query optimization |
+| schemas | Event names mapped to allowed property names/types |
+| retentionDays | Integer 1–90 |
+| now | Optional deterministic clock for tests |
+
+An actor contains projectId, tenantId, environment, subject, consent and optional permissions and traits. Operator permissions require a verified user subject starting with u:. The host derives identities and consent. Do not let event payloads assign a different subject.
+
+| Data type | Fields / constraints |
+| --- | --- |
+| EventInput | id, name, optional at and properties |
+| Event properties | Up to 32 scalar entries, finite numbers, strings up to 512 characters |
+| Window | Integer epoch milliseconds from/to with from less than to; optional cohort |
+| Cohort | id, event, days, optional property equality |
+| Flag | id, enabled, rollout percentage, optional trait/cohort |
+| Experiment | id, optional flag/trait/cohort, allocation, treatment, conversionEvent |
+| SavedReport | trend (event/property), funnel (ordered steps), or retention (first/returning/days) |
+
+Percentages range from 0 to 100. Experiment creation requires nonzero allocation and a treatment split strictly between 0 and 100. Use a stable ID for every retry, register allowed event names and avoid collecting sensitive data.
+
+### Example flag and experiment definitions
+
+These are typed inputs for an application with its own registered conversion event and authorized operator.
+
+```ts
+import type { Experiment, Flag } from '@saplings/miner';
+
+export const flag: Flag = { id: 'new-onboarding', enabled: true, rollout: 25 };
+export const experiment: Experiment = {
+  id: 'onboarding-v2',
+  flag: flag.id,
+  allocation: 50,
+  treatment: 50,
+  conversionEvent: 'onboarding.completed',
+};
+```
+
+Apply setFlag and saveExperiment with an authorized operator; launch before assigning a variant, record exposure only after rendering it, and use results for descriptive conversion rates. See the generated API directory for exact method signatures. An experiment flag is an eligibility gate, not a substitute for application authorization.
+
+### Operations and verification
+
+Use miner:admin to configure reports, flags and experiments; use miner:read for inventory and reports and miner:privacy for erasure/retention work. Validate actual authorization per method. Report queries are bounded; narrow the UTC time window when data volume is too high. Retention and subject erasure require a worker and persistent data policy. See the [feature rollout tutorial](/guides/config-experiments), [durable Starter](/guides/durable-starter) and [error reference](/reference/errors).
