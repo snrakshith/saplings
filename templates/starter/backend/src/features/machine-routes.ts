@@ -88,8 +88,7 @@ export function machineRoutes(
     const month = period();
     // Fixed default quota; only initialize a missing month, never override a configured limit.
     const configuration = { ...ctx, permissions: ['billing:read', 'billing:write'] };
-    if ((await app.billing.getUsage(configuration, 'api.requests', month)).limit === null)
-      await app.billing.setQuota(configuration, 'api.requests', 1000, month);
+    await app.billing.ensureQuota(configuration, 'api.requests', 1000, month);
     res.json(await app.billing.meter(ctx, 'api.requests', input.quantity, month, hash([ctx.actorId, key])));
   });
   return router;

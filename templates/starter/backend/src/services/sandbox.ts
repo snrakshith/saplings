@@ -1,5 +1,5 @@
 import { createHash } from 'node:crypto';
-import { RecurringBilling, type ActorContext, type RecurringGateway, type SaplingSDK, type Store } from '@saplings/sdk';
+import { PaymentService, RecurringBilling, type ActorContext, type PaymentAdapter, type PaymentOrderInput, type RecurringGateway, type SaplingSDK, type Store } from '@saplings/sdk';
 import type { GenerationProvider } from '@saplings/ai';
 import { consoleAI } from './console-ai.js';
 import { RequestError } from './auth.js';
@@ -112,4 +112,40 @@ export async function simulateSubscription(sdk: SaplingSDK, actor: ActorContext,
 
 export function sandboxAI(store: Store) {
   return consoleAI(store, { provider: mockGeneration, models: ['mock-extractive'], monthlyTokens: 10000 });
+}
+
+export function mockCheckoutAdapter(store: Store): PaymentAdapter {
+  async function order(input: PaymentOrderInput, recover: boolean) {
+    if (!input.tenantId.startsWith('sandbox-') || !store.transaction || !input.idempotencyKey)
+      throw Error('Mock checkout requires an isolated transactional sandbox and key');
+    const id = 'mock_' + hash(input.idempotencyKey);
+    const fingerprint = hash([input.amountMinor, input.currency, input.reference]);
+    return store.transaction(input.tenantId, async (tx) => {
+      const old = await tx.get<{ fingerprint: string; id: string }>(input.tenantId, 'mock-checkout-receipts', id);
+      if (old && old.fingerprint !== fingerprint) throw new RequestError('Checkout key conflict.', 409);
+      if (!old && recover) throw new RequestError('Mock checkout not found.', 404);
+      if (!old) await tx.put(input.tenantId, 'mock-checkout-receipts', { id, fingerprint });
+      return { id, status: 'created', provider: 'mock' };
+    });
+  }
+  return {
+    name: 'mock',
+    createOrder: (input) => order(input, false),
+    recoverOrder: (input) => order(input, true),
+    async refund() { throw Error('Mock checkout does not capture money; no refund is possible'); },
+  };
+}
+
+export async function simulateCheckout(sdk: SaplingSDK, actor: ActorContext, input: Record<string, unknown>) {
+  const { key, amountMinor, recover } = input;
+  if (Object.keys(input).some((field) => !['key', 'amountMinor', 'recover'].includes(field)) ||
+      typeof key !== 'string' || !/^[a-zA-Z0-9_-]{16,128}$/.test(key) ||
+      typeof amountMinor !== 'number' || !Number.isSafeInteger(amountMinor) || amountMinor < 1 || amountMinor > 10000000 ||
+      (recover !== undefined && typeof recover !== 'boolean'))
+    throw new RequestError('Invalid simulated checkout.');
+  const ctx = { ...sandboxActor(actor), permissions: ['payments:write'] };
+  const payments = new PaymentService(mockCheckoutAdapter(sdk.store), sdk.audit, sdk.store, sdk.access, 'mock');
+  const request = { amountMinor, currency: 'USD', reference: key, idempotencyKey: key };
+  const result = recover ? await payments.recoverOrder(ctx, request) : await payments.createOrder(ctx, request);
+  return { ...result, mode: 'mock', captured: false };
 }

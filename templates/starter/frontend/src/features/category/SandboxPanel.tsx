@@ -18,6 +18,14 @@ export function SandboxPanel() {
     },
     onSuccess: () => { pending.current = undefined; },
   });
+  const checkoutKey = useRef<string | undefined>(undefined);
+  const checkout = useMutation({
+    mutationFn: () => {
+      checkoutKey.current ??= crypto.randomUUID();
+      return post<Record<string, unknown>>(prefix + '/checkout', { key: checkoutKey.current, amountMinor: 1200 });
+    },
+    onSuccess: () => { checkoutKey.current = undefined; },
+  });
   const ai = useMutation({
     mutationFn: () => post<{ text: string; inputTokens: number; outputTokens: number }>(prefix + '/ai', {
       model: 'mock-extractive', prompt, maxOutputTokens: 16, key: crypto.randomUUID(),
@@ -42,6 +50,9 @@ export function SandboxPanel() {
       <Button disabled={subscription.isPending} onClick={() => subscription.mutate()}>Simulate subscription</Button>
       {subscription.isError && <p role="alert">Simulation failed. Retry with the same outcome.</p>}
       {subscription.data && <pre>{JSON.stringify(subscription.data, null, 2)}</pre>}
+      <Button disabled={checkout.isPending} onClick={() => checkout.mutate()}>Create mock checkout</Button>
+      {checkout.isError && <p role="alert">Checkout failed.</p>}
+      {checkout.data && <pre>{JSON.stringify(checkout.data, null, 2)}</pre>}
       <label>Mock AI prompt<textarea value={prompt} maxLength={1000} onChange={(event) => setPrompt(event.target.value)} /></label>
       <Button disabled={ai.isPending || !prompt.trim()} onClick={() => ai.mutate()}>Generate mock response</Button>
       {ai.isError && <p role="alert">Mock generation failed or budget exceeded.</p>}

@@ -44,6 +44,22 @@ export class BillingService {
     });
     return row;
   }
+  /** Initialize a default without overwriting a concurrently configured quota. */
+  async ensureQuota(ctx: ActorContext, metric: string, limit: number, period = 'monthly') {
+    await this.access.requireService(ctx, 'billing:write');
+    if (!Number.isSafeInteger(limit) || limit < 0)
+      throw new SaplingError('BAD_QUOTA', 'Quota must be a nonnegative safe integer');
+    const id = usageKey(period, metric);
+    return atomic(this.store, ctx.tenantId, async (tx) => {
+      await requireActiveTenant(tx, ctx.tenantId);
+      const existing = await tx.get<Quota>(ctx.tenantId, 'quotas', id);
+      if (existing) return existing;
+      const row = { id, limit, period, updatedAt: new Date().toISOString() };
+      await tx.put(ctx.tenantId, 'quotas', row);
+      await this.audit.record(ctx, 'quota.updated', 'quotas', id, { limit }, tx);
+      return row;
+    });
+  }
   async getUsage(ctx: ActorContext, metric: string, period = 'monthly') {
     await this.access.requireService(ctx, 'billing:read');
     const id = usageKey(period, metric);

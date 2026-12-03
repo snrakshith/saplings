@@ -1,7 +1,7 @@
 import { Router } from 'express';
 import type { SaplingSDK } from '@saplings/sdk';
 import { body, RequestError, type createServiceAuth } from '../services/auth.js';
-import { sandboxActor, sandboxAI, simulateSubscription } from '../services/sandbox.js';
+import { sandboxActor, sandboxAI, simulateSubscription, simulateCheckout } from '../services/sandbox.js';
 
 const prefix = '/api/starter/sandbox';
 
@@ -21,6 +21,11 @@ export function sandboxRoutes(sdk: () => Promise<SaplingSDK>, auth: ReturnType<t
     const ctx = await actor(req);
     if (!enabled) throw new RequestError('Sandbox is disabled.', 503);
     res.json(await simulateSubscription(await sdk(), ctx, body(req)));
+  });
+  router.post(prefix + '/checkout', async (req, res) => {
+    const ctx = await actor(req);
+    if (!enabled) throw new RequestError('Sandbox is disabled.', 503);
+    res.json(await simulateCheckout(await sdk(), ctx, body(req)));
   });
   router.post(prefix + '/ai', async (req, res) => {
     const ctx = await actor(req);
