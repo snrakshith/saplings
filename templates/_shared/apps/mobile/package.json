@@ -8,12 +8,15 @@
     "dev": "expo start",
     "android": "expo run:android",
     "ios": "expo run:ios",
-    "build": "expo export --platform android && expo export --platform ios"
+    "build": "expo export --platform android && expo export --platform ios",
+    "test": "node --test secure-queue.test.mjs"
   },
   "dependencies": {
     "expo": "~58.0.0",
     "react": "19.3.0",
     "react-native": "0.88.1",
-    "expo-crypto": "~58.0.9"
+    "expo-crypto": "~58.0.9",
+    "expo-secure-store": "~58.0.3",
+    "@saplings/offline": "__SAPLINGS_OFFLINE_VERSION__"
   }
 }

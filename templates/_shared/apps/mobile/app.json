@@ -9,6 +9,9 @@
     },
     "ios": {
       "bundleIdentifier": "com.saplings.__SAPLINGS_MOBILE_ID__"
-    }
+    },
+    "plugins": [
+      "expo-secure-store"
+    ]
   }
 }

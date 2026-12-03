@@ -154,8 +154,15 @@ export function categoryApplication(
     content: file.content
       .replaceAll('__SAPLINGS_APP_NAME__', name)
       .replaceAll('__SAPLINGS_SDK_VERSION__', version)
-      .replaceAll('__SAPLINGS_MOBILE_ID__', 'app_' + name.replaceAll('-', '_')),
+      .replaceAll('__SAPLINGS_MOBILE_ID__', 'app_' + name.replaceAll('-', '_'))
+      .replaceAll('__SAPLINGS_OFFLINE_VERSION__', category.layout === 'mobile' ? catalog.get('@saplings/offline').version : ''),
   }));
+  if (category.layout === 'mobile') {
+    const root = files.find(({ path }) => path === 'package.json')!;
+    const pkg = JSON.parse(root.content);
+    pkg.scripts.test += ' && pnpm --filter "./apps/mobile" test';
+    root.content = JSON.stringify(pkg, null, 2) + '\n';
+  }
   files.push({
     path: 'docs/saas-category-plan.json',
     content: JSON.stringify(

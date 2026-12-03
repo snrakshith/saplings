@@ -39,7 +39,7 @@ test(
         await applyGenerationPlan(plan, dest);
         const result = spawnSync(
           process.execPath,
-          ['--test', 'apps/api/server.test.mjs', 'packages/domain/domain.test.mjs'],
+          ['--test', 'apps/api/server.test.mjs', 'packages/domain/domain.test.mjs', ...(category.layout === 'mobile' ? ['apps/mobile/secure-queue.test.mjs'] : [])],
           {
             cwd: dest,
             encoding: 'utf8',
