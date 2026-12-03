@@ -80,3 +80,23 @@ See the [configuration reference](https://github.com/snrakshith/saplings/blob/ma
 ## Batch usage metering
 
 Call `sdk.billing.meterBatch(actor, events)` with 1–100 positive integer usage increments and a stable `eventId` per metric and period. The entire batch commits in one tenant-scoped transaction; quota violations or conflicting replays roll back all new writes. Use `billing:meter` permission and a durable transaction-capable store. Replaying identical events does not increment counters again. This method is an additive SDK API, not a new billing provider.
+
+## Domain entry points
+
+The SDK exposes 15 domain entry points under `@saplings/sdk/<domain>`. Existing services are re-exported rather than forked. Metering and entitlements currently share BillingService; these are not independent npm packages. New helpers cover import dry runs, custom-domain normalization, referral eligibility, elapsed SLA deadlines and UTC report windows. They do not provision providers or write business data. EventContractRegistry is an opt-in host-registered event validator, not an event bus.
+
+- `@saplings/sdk/tenancy`
+- `@saplings/sdk/billing`
+- `@saplings/sdk/metering`
+- `@saplings/sdk/entitlements`
+- `@saplings/sdk/workflows`
+- `@saplings/sdk/webhooks`
+- `@saplings/sdk/notifications`
+- `@saplings/sdk/governance`
+- `@saplings/sdk/authorization`
+- `@saplings/sdk/storage`
+- `@saplings/sdk/data-exchange`
+- `@saplings/sdk/branding`
+- `@saplings/sdk/growth`
+- `@saplings/sdk/support`
+- `@saplings/sdk/reporting`

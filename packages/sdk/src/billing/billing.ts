@@ -1,4 +1,4 @@
-import { atomic, hash, text, now, scope } from '../runtime/primitives.js';
+import { atomic, hash, text, now, scope, requireActiveTenant } from '../runtime/primitives.js';
 import { randomUUID } from 'node:crypto';
 import type { ActorContext, Store } from '../types.js';
 import { SaplingError } from '../types.js';
@@ -125,6 +125,7 @@ export class BillingService {
     period: string,
     eventId?: string,
   ) {
+    await requireActiveTenant(tx, ctx.tenantId);
     const id = usageKey(period, metric);
     const eventKey = eventId ? hash(JSON.stringify([metric, period, eventId])) : undefined;
     if (eventKey) {

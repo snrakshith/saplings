@@ -139,3 +139,7 @@ The Developer Console exposes four read-only groups for domain candidates, exist
 For each candidate, identify existing source and ownership, validate negative tenant/permission cases, define provider contracts, preserve backward compatibility, add independent tests and document recovery. Validate local reference behavior separately from live provider and deployment qualification. Never close existing release gates based on a catalog entry.
 
 The expansion PR also adds a transactional batch metering API to the existing billing service. Each runtime domain remains subject to reconciliation and further implementation. See the source catalog for candidate-level acceptance statements and dependency ordering.
+
+## Domain entry points
+
+The SDK exposes 15 domain import paths as a compatibility-preserving first step toward independent packages. Existing services remain canonical. New data-exchange, branding, growth, support and reporting helpers have bounded, deliberately narrow contracts; full runtime capability, persistence and independent release qualification remain open.
