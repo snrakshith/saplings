@@ -25,3 +25,10 @@ export function prepare(value) {
   const input = validate(fields, value);
   return { ...input, requiresApproval: input.amountMinor >= 100000, status: 'submitted' };
 }
+
+/** Owner-managed lifecycle; never implies external payment, approval, or domain verification. */
+export const transitions = {
+  "submitted": [
+    "withdrawn"
+  ]
+};

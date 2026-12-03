@@ -9,7 +9,7 @@ import { currentSessionGeneration } from '../../core/session-generation.js';
 
 const path = '/api/starter/category';
 type Field = { key: string; label: string; type: 'text' | 'integer'; sample: string | number };
-type Schema = { title: string; fields: Field[]; canWrite: boolean };
+type Schema = { title: string; fields: Field[]; canWrite: boolean; transitions: Record<string, string[]> };
 type Item = { id: string; result: Record<string, unknown>; createdAt: string };
 
 function Application() {
@@ -34,6 +34,27 @@ function Application() {
       await cache.invalidateQueries({ queryKey: ['starter', path + '/records'] });
     },
   });
+  const transitionKeys = useRef(new Map<string, string>());
+  const transition = useMutation({
+    mutationFn: async (input: { id: string; from: string; to: string }) => {
+      const fingerprint = JSON.stringify(input);
+      const key = transitionKeys.current.get(fingerprint) ?? crypto.randomUUID();
+      transitionKeys.current.set(fingerprint, key);
+      const generation = currentSessionGeneration();
+      await post(path + '/transition', input, { 'Idempotency-Key': key });
+      transitionKeys.current.delete(fingerprint);
+      return generation;
+    },
+    onSuccess: async (generation) => {
+      if (generation === currentSessionGeneration())
+        await cache.invalidateQueries({ queryKey: ['starter', path + '/records'] });
+    },
+  });
+  const counts = new Map<string, number>();
+  for (const record of records.data ?? []) {
+    const status = String(record.result.status ?? 'generated');
+    counts.set(status, (counts.get(status) ?? 0) + 1);
+  }
   return (
     <section className="capability-card">
       <h1>{schema?.title ?? 'Application'}</h1>
@@ -77,6 +98,9 @@ function Application() {
         </form>
       )}
       <h2>My records</h2>
+      <p>{records.data?.length ?? 0} loaded records</p>
+      <ul aria-label="Loaded records by status">{[...counts].map(([status, count]) => <li key={status}>{status}: {count}</li>)}</ul>
+      {transition.isError && <p role="alert">Could not change status. Refresh or retry the operation.</p>}
       {records.data?.map((item) => (
         <Card key={item.id}>
           <p>{item.createdAt}</p>
@@ -88,6 +112,7 @@ function Application() {
               </div>
             ))}
           </dl>
+          {schema?.canWrite && (schema.transitions[String(item.result.status)] ?? []).map((to) => <Button key={to} disabled={transition.isPending} onClick={() => transition.mutate({ id: item.id, from: String(item.result.status), to })}>{to.replaceAll('_', ' ')}</Button>)}
         </Card>
       ))}
       {records.data?.length === 0 && <p>No records yet.</p>}

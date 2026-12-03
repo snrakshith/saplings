@@ -41,3 +41,10 @@ export function prepare(value) {
     verified: false,
   };
 }
+
+/** Owner-managed lifecycle; never implies external payment, approval, or domain verification. */
+export const transitions = {
+  "draft": [
+    "archived"
+  ]
+};

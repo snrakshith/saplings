@@ -33,3 +33,15 @@ export function prepare(value) {
   if (!['low', 'normal', 'high'].includes(input.priority)) throw Error('Invalid priority');
   return { ...input, status: 'planned' };
 }
+
+/** Owner-managed lifecycle; never implies external payment, approval, or domain verification. */
+export const transitions = {
+  "planned": [
+    "in_progress",
+    "cancelled"
+  ],
+  "in_progress": [
+    "completed",
+    "cancelled"
+  ]
+};

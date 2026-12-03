@@ -39,3 +39,11 @@ export function prepare(value) {
     status: 'quoted',
   };
 }
+
+/** Owner-managed lifecycle; never implies external payment, approval, or domain verification. */
+export const transitions = {
+  "quoted": [
+    "accepted",
+    "withdrawn"
+  ]
+};

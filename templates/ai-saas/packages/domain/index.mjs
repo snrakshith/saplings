@@ -32,3 +32,6 @@ export function prepare(value) {
     mode: 'local-extractive-fixture',
   };
 }
+
+/** Owner-managed lifecycle; never implies external payment, approval, or domain verification. */
+export const transitions = {};

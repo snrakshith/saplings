@@ -37,3 +37,6 @@ export function prepare(value) {
     mean: sum / values.length,
   };
 }
+
+/** Owner-managed lifecycle; never implies external payment, approval, or domain verification. */
+export const transitions = {};

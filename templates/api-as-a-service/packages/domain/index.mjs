@@ -19,3 +19,6 @@ export function prepare(value) {
   if (input.quantity < 1 || input.quantity > 1000) throw Error('Invalid quantity');
   return input;
 }
+
+/** Owner-managed lifecycle; never implies external payment, approval, or domain verification. */
+export const transitions = {};

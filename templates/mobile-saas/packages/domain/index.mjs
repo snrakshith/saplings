@@ -26,3 +26,10 @@ export function prepare(value) {
   if (input.minutes > 1440) throw Error('Invalid duration');
   return { ...input, status: 'open' };
 }
+
+/** Owner-managed lifecycle; never implies external payment, approval, or domain verification. */
+export const transitions = {
+  "open": [
+    "completed"
+  ]
+};

@@ -67,7 +67,7 @@ test('web categories default to the mature starter runtime without duplicating i
   const list = tools.find((tool) => tool.name === 'list_category_templates');
   const create = tools.find((tool) => tool.name === 'create_category_application');
   const categories = await list.run({});
-  for (const category of categories.filter(({ layout }) => layout === 'web')) {
+  for (const category of categories.filter(({ layout }) => layout !== 'mobile')) {
     const plan = await create.run({ name: 'mature-demo', category: category.id });
     const files = new Map(plan.files.map(({ path, content }) => [path, content]));
     assert.ok(files.has('apps/api/src/deployment/runtime.ts'));
@@ -77,7 +77,8 @@ test('web categories default to the mature starter runtime without duplicating i
     assert.ok(files.has('apps/api/src/services/miner-routes.ts'));
     assert.ok(files.has('deploy/compose.yaml'));
     assert.ok(files.has('packages/domain/index.mjs'));
-    assert.match(files.get('apps/api/src/features/category-definition.ts'), /@mature-demo\/domain/);
+    if (category.id === 'api-as-a-service') assert.match(files.get('apps/api/src/features/category-definition.ts'), /return true/);
+    else assert.match(files.get('apps/api/src/features/category-definition.ts'), /@mature-demo\/domain/);
     assert.match(files.get('apps/web/src/app/routes.ts'), /CategoryPage/);
     assert.equal(JSON.parse(files.get('docs/saas-category-plan.json')).foundation, 'starter');
     assert.ok(plan.files.length <= 160);

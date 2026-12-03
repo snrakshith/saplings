@@ -11,6 +11,7 @@ export interface CategoryDefinition {
   title: string;
   fields: CategoryField[];
   prepare(input: unknown): JsonRecord;
+  transitions?: Readonly<Record<string, readonly string[]>>;
 }
 
 /** Generated applications replace only this definition, never the authentication or API runtime. */

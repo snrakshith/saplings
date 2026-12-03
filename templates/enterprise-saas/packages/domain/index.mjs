@@ -33,3 +33,10 @@ export function prepare(value) {
   if (input.retentionDays < 1 || input.retentionDays > 3650) throw Error('Invalid retention');
   return { ...input, status: 'pending-review', applied: false };
 }
+
+/** Owner-managed lifecycle; never implies external payment, approval, or domain verification. */
+export const transitions = {
+  "pending-review": [
+    "withdrawn"
+  ]
+};

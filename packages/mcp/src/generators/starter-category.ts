@@ -74,12 +74,12 @@ export function starterCategoryApplication(
   { path: '/category', label: 'Application', Page: lazy(() => import('../features/category/CategoryPage.js').then(({ CategoryPage }) => ({ default: CategoryPage }))) },`,
       );
     if (path === 'apps/api/src/features/category-definition.ts')
-      content = replace(content, '  return undefined;', '  return { title, fields, prepare };');
+      content = replace(content, '  return undefined;', '  return { title, fields, prepare, transitions };');
     if (path === 'apps/api/src/features/category-definition.ts') {
       if (category.id === 'api-as-a-service') {
-        content = replace(content, '  return { title, fields, prepare };', '  return undefined;');
+        content = replace(content, '  return { title, fields, prepare, transitions };', '  return undefined;');
         content = replace(content, '  return false;', '  return true;');
-      } else content = "import { title, fields, prepare } from '@" + name + "/domain';\n" + content;
+      } else content = "import { title, fields, prepare, transitions } from '@" + name + "/domain';\n" + content;
     }
     if (category.id === 'api-as-a-service' && path === 'apps/web/src/features/category/CategoryPage.tsx')
       content = replace(content, '      <Application />', '      <h1>API administration</h1>');
@@ -182,6 +182,7 @@ EXPOSE 8443
     `export const title: string;
 export const fields: { key: string; label: string; type: 'text' | 'integer'; sample: string | number }[];
 export function prepare(input: unknown): Record<string, unknown>;
+export const transitions: Readonly<Record<string, readonly string[]>>;
 `,
   );
   files.set(
