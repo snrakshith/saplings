@@ -37,7 +37,8 @@
           "architecture/prd",
           "architecture/hld",
           "architecture/lld",
-          "architecture/flows"
+          "architecture/flows",
+          "architecture/saas-expansion"
         ]
       },
       {

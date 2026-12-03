@@ -11,7 +11,7 @@ export function packageEvidence(manifest, record) {
 }
 
 /** Build only public, declared metadata. Never load runtime settings or credentials. */
-export function buildConsoleCatalog(root, features, scanners) {
+export function buildConsoleCatalog(root, features, scanners, expansion = []) {
   const read = (path) => JSON.parse(readFileSync(join(root, path), 'utf8'));
   const register = read('docs/readiness/core-register.json');
   const manifests = readdirSync(join(root, 'packages'), { withFileTypes: true })
@@ -104,6 +104,22 @@ export function buildConsoleCatalog(root, features, scanners) {
     }),
     groups: [
       { id: 'packages', title: 'Packages', entries: packages },
+      {
+        id: 'saas-expansion',
+        title: 'SaaS expansion (proposed)',
+        entries: expansion.map((candidate) => ({
+          id: candidate.id,
+          name: candidate.id,
+          category: candidate.priority + ' · ' + candidate.disposition,
+          status: 'Proposed; implementation and qualification unverified',
+          details: [
+            detail('Existing owners', list(candidate.owners)),
+            detail('Related feature IDs', list(candidate.featureIds)),
+            detail('Dependencies', list(candidate.dependencies)),
+            detail('Acceptance', candidate.acceptance),
+          ],
+        })),
+      },
       {
         id: 'features',
         title: 'SDK capabilities',

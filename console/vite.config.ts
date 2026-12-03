@@ -1,6 +1,7 @@
 import { fileURLToPath } from 'node:url';
 import { defineConfig } from 'vite';
 import { saasFeatures, securityScanners } from '../packages/catalog/src/index.ts';
+import { expansionCandidates } from '../packages/catalog/src/expansion.ts';
 import { createCatalog } from '../packages/mcp/src/catalog.ts';
 import { infrastructureTools } from '../packages/mcp/src/tools/infrastructure/index.ts';
 import { scaffoldingTools } from '../packages/mcp/src/tools/scaffolding/index.ts';
@@ -58,7 +59,7 @@ export default defineConfig({
         if (id === '\0virtual:saplings-console-catalog') {
           return (
             'export default ' +
-            JSON.stringify(buildConsoleCatalog(root, saasFeatures, securityScanners))
+            JSON.stringify(buildConsoleCatalog(root, saasFeatures, securityScanners, expansionCandidates))
           );
         }
       },
