@@ -20,7 +20,7 @@ helm template closure "$chart" "${args[@]}" > "$tmp/runtime.yaml"
 test "$(grep -c '^kind: PodDisruptionBudget$' "$tmp/runtime.yaml")" -eq 2
 test "$(grep -c '^kind: Deployment$' "$tmp/runtime.yaml")" -eq 3
 test "$(grep -c 'maxUnavailable: 0, maxSurge: 1' "$tmp/runtime.yaml")" -eq 2
-if grep -Eq 'name: (migration-test|bootstrap-test)' "$tmp/runtime.yaml"; then
+if grep -Eq '(name|secretName): "?(migration-test|bootstrap-test)"?' "$tmp/runtime.yaml"; then
   echo 'Setup credentials leaked into runtime' >&2
   exit 1
 fi
@@ -37,9 +37,9 @@ for phase in migrate bootstrap; do
     exit 1
   fi
 done
-grep -q 'name: migration-test' "$tmp/migrate.yaml"
+grep -Eq 'name: "?migration-test"?' "$tmp/migrate.yaml"
 grep -q 'secretName: "bootstrap-test"' "$tmp/bootstrap.yaml"
-if grep -q 'name: migration-test' "$tmp/bootstrap.yaml"; then
+if grep -Eq 'name: "?migration-test"?' "$tmp/bootstrap.yaml"; then
   echo 'Migration credential leaked into bootstrap' >&2
   exit 1
 fi
