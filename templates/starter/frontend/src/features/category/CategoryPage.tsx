@@ -62,7 +62,8 @@ function Application() {
     counts.set(status, (counts.get(status) ?? 0) + 1);
   }
   const visible = (records.data ?? []).filter(
-    (record) => statusFilter === 'all' || String(record.result.status ?? 'generated') === statusFilter,
+    (record) =>
+      statusFilter === 'all' || String(record.result.status ?? 'generated') === statusFilter,
   );
   return (
     <section className="capability-card">
@@ -127,13 +128,13 @@ function Application() {
             Filter by status
             <select value={statusFilter} onChange={(event) => setStatusFilter(event.target.value)}>
               <option value="all">All statuses</option>
-              {[...new Set([...counts.keys(), ...(statusFilter === 'all' ? [] : [statusFilter])])].map(
-                (status) => (
-                  <option key={status} value={status}>
-                    {status.replaceAll('_', ' ')}
-                  </option>
-                ),
-              )}
+              {[
+                ...new Set([...counts.keys(), ...(statusFilter === 'all' ? [] : [statusFilter])]),
+              ].map((status) => (
+                <option key={status} value={status}>
+                  {status.replaceAll('_', ' ')}
+                </option>
+              ))}
             </select>
           </label>
           <p role="status">{visible.length} matching records</p>

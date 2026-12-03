@@ -96,7 +96,8 @@ test('web categories default to the mature starter runtime without duplicating i
     );
     assert.ok(files.has('infra/opentofu/aws/flow-logs.tf'));
     assert.ok(files.has('infra/opentofu/aws/versions.tf'));
-    assert.ok(files.has('.github/workflows/ci.yml'));
+    assert.match(files.get('.github/workflows/ci.yml'), /helm-validation:/);
+    assert.match(files.get('scripts/check-starter-helm.sh'), /chart=deploy\/helm\/saplings-app/);
     assert.ok(files.has('apps/api/test/sandbox-machine.test.mjs'));
     assert.ok(files.has('apps/web/src/features/onboarding/category-guide.ts'));
     assert.ok(files.has('packages/domain/index.mjs'));

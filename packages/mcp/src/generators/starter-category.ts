@@ -78,7 +78,7 @@ export function starterCategoryApplication(
 ): GenerationPlan {
   const sdkVersion = catalog.get('@saplings/sdk').version;
   const sources = catalog.template('saas-starter-foundation');
-  if (!sources.length || sources.length > 122) throw Error('Starter foundation unavailable');
+  if (!sources.length || sources.length > 124) throw Error('Starter foundation unavailable');
   const files = new Map<string, string>();
   for (const source of sources) {
     if (
@@ -98,6 +98,13 @@ export function starterCategoryApplication(
           .replaceAll('/sandbox.ts', '/sandbox.js')
           .replaceAll('/machine-routes.ts', '/machine-routes.js')
           .replaceAll('/auth.ts', '/auth.js'),
+      );
+      continue;
+    }
+    if (source.path === 'scripts/check-starter-helm.sh') {
+      files.set(
+        source.path,
+        replace(source.content, 'templates/starter/deploy/helm/', 'deploy/helm/'),
       );
       continue;
     }
@@ -244,7 +251,19 @@ EXPOSE 8443
   );
   for (const file of domainFiles) {
     if (file.path === '.github/workflows/ci.yml') {
-      files.set(file.path, file.content);
+      files.set(
+        file.path,
+        file.content +
+          `  helm-validation:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - run: bash scripts/check-starter-helm.sh
+`,
+      );
       continue;
     }
     if (!file.path.startsWith('packages/domain/')) continue;

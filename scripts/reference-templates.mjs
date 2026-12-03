@@ -31,6 +31,7 @@ export function referenceTemplates(root) {
   const groups = {
     'saas-starter-foundation': [
       'tsconfig.base.json',
+      'scripts/check-starter-helm.sh',
       'tests/starter-category-runtime.test.mjs',
       'tests/starter-sandbox-machine.test.mjs',
       ...starterFiles,
