@@ -35,12 +35,10 @@ export function machineRoutes(
   }
   router.get(adminPath, async (req, res) => {
     const ctx = await administrator(req);
-    res
-      .set('Cache-Control', 'no-store')
-      .json({
-        enabled: options.enabled,
-        keys: options.enabled ? await (await sdk()).identity.listKeys(ctx) : [],
-      });
+    res.set('Cache-Control', 'no-store').json({
+      enabled: options.enabled,
+      keys: options.enabled ? await (await sdk()).identity.listKeys(ctx) : [],
+    });
   });
   router.post(adminPath + '/keys', async (req, res) => {
     requireEnabled();
