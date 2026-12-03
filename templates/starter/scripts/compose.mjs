@@ -3,17 +3,17 @@ import { fileURLToPath } from 'node:url';
 
 const [command, ...options] = process.argv.slice(2);
 const profiles = new Map([
-  ['--providers', ['starter/deploy/compose.providers.yaml']],
+  ['--providers', ['templates/starter/deploy/compose.providers.yaml']],
   [
     '--observability',
-    ['starter/examples/observability/compose.yaml', 'starter/deploy/compose.observability.yaml'],
+    ['templates/starter/examples/observability/compose.yaml', 'templates/starter/deploy/compose.observability.yaml'],
   ],
 ]);
 if (!['up', 'down'].includes(command) || options.some((option) => !profiles.has(option))) {
   console.error('Usage: pnpm stack:up|stack:down [--providers] [--observability]');
   process.exitCode = 1;
 } else {
-  const root = fileURLToPath(new URL('../../', import.meta.url));
+  const root = fileURLToPath(new URL('../../../', import.meta.url));
   const files = [...new Set(options)].flatMap((option) =>
     profiles.get(option).flatMap((path) => ['-f', path]),
   );
@@ -24,9 +24,9 @@ if (!['up', 'down'].includes(command) || options.some((option) => !profiles.has(
       '--project-directory',
       '.',
       '--env-file',
-      'starter/.starter/compose.env',
+      'templates/starter/.templates/starter/compose.env',
       '-f',
-      'starter/deploy/compose.yaml',
+      'templates/starter/deploy/compose.yaml',
       ...files,
       '--profile',
       'starter',

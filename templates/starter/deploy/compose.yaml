@@ -1,6 +1,6 @@
 x-starter-image: &starter-image
   image: saplings-starter-api:local
-  build: { context: ., dockerfile: starter/deploy/Dockerfile.api }
+  build: { context: ., dockerfile: templates/starter/deploy/Dockerfile.api }
   profiles: [starter]
   user: '${STARTER_UID:-1000}:${STARTER_GID:-1000}'
 
@@ -38,7 +38,7 @@ x-runtime: &runtime
   environment: *runtime-environment
   volumes:
     - type: bind
-      source: ${STARTER_FILES:-./starter/.starter}/signing-key.pem
+      source: ${STARTER_FILES:-./templates/starter/.starter}/signing-key.pem
       target: /run/starter/signing-key.pem
       read_only: true
       bind: { create_host_path: false }
@@ -84,12 +84,12 @@ services:
       SAPLINGS_BOOTSTRAP_FILE: /run/starter/accounts.json
     volumes:
       - type: bind
-        source: ${STARTER_FILES:-./starter/.starter}/signing-key.pem
+        source: ${STARTER_FILES:-./templates/starter/.starter}/signing-key.pem
         target: /run/starter/signing-key.pem
         read_only: true
         bind: { create_host_path: false }
       - type: bind
-        source: ${STARTER_FILES:-./starter/.starter}/accounts.json
+        source: ${STARTER_FILES:-./templates/starter/.starter}/accounts.json
         target: /run/starter/accounts.json
         read_only: true
         bind: { create_host_path: false }
@@ -117,16 +117,16 @@ services:
       bootstrap: { condition: service_completed_successfully }
   web:
     profiles: [starter]
-    build: { context: ., dockerfile: starter/deploy/Dockerfile.web }
+    build: { context: ., dockerfile: templates/starter/deploy/Dockerfile.web }
     ports: ['${STARTER_BIND_ADDRESS:-127.0.0.1}:${STARTER_HTTPS_PORT:-8443}:8443']
     volumes:
       - type: bind
-        source: ${STARTER_FILES:-./starter/.starter}/tls-cert.pem
+        source: ${STARTER_FILES:-./templates/starter/.starter}/tls-cert.pem
         target: /run/starter/tls-cert.pem
         read_only: true
         bind: { create_host_path: false }
       - type: bind
-        source: ${STARTER_FILES:-./starter/.starter}/tls-key.pem
+        source: ${STARTER_FILES:-./templates/starter/.starter}/tls-key.pem
         target: /run/starter/tls-key.pem
         read_only: true
         bind: { create_host_path: false }

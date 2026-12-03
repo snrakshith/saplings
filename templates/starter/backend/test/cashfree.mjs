@@ -3,7 +3,7 @@ import { createHmac, randomBytes, randomUUID } from 'node:crypto';
 import { once } from 'node:events';
 import { request } from 'node:http';
 import express from 'express';
-import { createSapling, InMemoryStore } from '../../../packages/sdk/dist/index.js';
+import { createSapling, InMemoryStore } from '@saplings/sdk';
 import { openStarterProviders } from '../dist/deployment/providers/runtime.js';
 import { cashfreeRoutes, providerRoutes } from '../dist/deployment/providers/routes.js';
 import { serviceErrors } from '../dist/services/routes.js';

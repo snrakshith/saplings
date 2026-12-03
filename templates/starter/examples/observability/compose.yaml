@@ -10,9 +10,9 @@ services:
       - '127.0.0.1:${SAPLINGS_GRAFANA_PORT:-${STARTER_GRAFANA_PORT:-3300}}:3000'
     volumes:
       - observability-data:/data
-      - ./starter/examples/observability/prometheus/prometheus.yaml:/otel-lgtm/prometheus.yaml:ro
-      - ./starter/examples/observability/prometheus/alerts.yaml:/etc/saplings/alerts.yaml:ro
-      - ./starter/examples/observability/grafana/provider.yaml:/otel-lgtm/grafana/conf/provisioning/dashboards/saplings.yaml:ro
-      - ./starter/examples/observability/grafana/dashboard.json:/etc/saplings/dashboards/dashboard.json:ro
+      - ./templates/starter/examples/observability/prometheus/prometheus.yaml:/otel-lgtm/prometheus.yaml:ro
+      - ./templates/starter/examples/observability/prometheus/alerts.yaml:/etc/saplings/alerts.yaml:ro
+      - ./templates/starter/examples/observability/grafana/provider.yaml:/otel-lgtm/grafana/conf/provisioning/dashboards/saplings.yaml:ro
+      - ./templates/starter/examples/observability/grafana/dashboard.json:/etc/saplings/dashboards/dashboard.json:ro
 volumes:
   observability-data:

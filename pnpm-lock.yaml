@@ -803,9 +803,9 @@ importers:
         specifier: workspace:*
         version: link:../sdk
 
-  starter: {}
+  templates/starter: {}
 
-  starter/backend:
+  templates/starter/backend:
     dependencies:
       '@aws-sdk/client-s3':
         specifier: ^3.750.0
@@ -836,46 +836,46 @@ importers:
         version: 0.301.2(@opentelemetry/api@1.10.0)
       '@saplings/adapters':
         specifier: workspace:*
-        version: link:../../packages/adapters
+        version: link:../../../packages/adapters
       '@saplings/ai':
         specifier: workspace:*
-        version: link:../../packages/ai
+        version: link:../../../packages/ai
       '@saplings/harbor':
         specifier: workspace:*
-        version: link:../../packages/harbor
+        version: link:../../../packages/harbor
       '@saplings/kingsman':
         specifier: workspace:*
-        version: link:../../packages/kingsman
+        version: link:../../../packages/kingsman
       '@saplings/middleware':
         specifier: workspace:*
-        version: link:../../packages/middleware
+        version: link:../../../packages/middleware
       '@saplings/miner':
         specifier: workspace:*
-        version: link:../../packages/miner
+        version: link:../../../packages/miner
       '@saplings/observability':
         specifier: workspace:*
-        version: link:../../packages/observability
+        version: link:../../../packages/observability
       '@saplings/quality-node-diagnostics':
         specifier: workspace:*
-        version: link:../../packages/quality-node-diagnostics
+        version: link:../../../packages/quality-node-diagnostics
       '@saplings/remote-config':
         specifier: workspace:*
-        version: link:../../packages/remote-config
+        version: link:../../../packages/remote-config
       '@saplings/sdk':
         specifier: workspace:*
-        version: link:../../packages/sdk
+        version: link:../../../packages/sdk
       '@saplings/search':
         specifier: workspace:*
-        version: link:../../packages/search
+        version: link:../../../packages/search
       '@saplings/security':
         specifier: workspace:*
-        version: link:../../packages/security
+        version: link:../../../packages/security
       '@saplings/utils':
         specifier: workspace:*
-        version: link:../../packages/utils
+        version: link:../../../packages/utils
       '@saplings/validations':
         specifier: workspace:*
-        version: link:../../packages/validations
+        version: link:../../../packages/validations
       drizzle-orm:
         specifier: ^0.45.2
         version: 0.45.4(@opentelemetry/api@1.10.0)(@types/pg@8.23.1)(pg@8.23.1)
@@ -905,38 +905,38 @@ importers:
         specifier: ^4.20.6
         version: 4.23.15
 
-  starter/frontend:
+  templates/starter/frontend:
     dependencies:
       '@saplings/client':
         specifier: workspace:*
-        version: link:../../packages/client
+        version: link:../../../packages/client
       '@saplings/data-grid':
         specifier: workspace:*
-        version: link:../../packages/data-grid
+        version: link:../../../packages/data-grid
       '@saplings/hooks':
         specifier: workspace:*
-        version: link:../../packages/hooks
+        version: link:../../../packages/hooks
       '@saplings/miner':
         specifier: workspace:*
-        version: link:../../packages/miner
+        version: link:../../../packages/miner
       '@saplings/murphi-ui':
         specifier: workspace:*
-        version: link:../../packages/murphi-ui
+        version: link:../../../packages/murphi-ui
       '@saplings/quality-browser-runtime':
         specifier: workspace:*
-        version: link:../../packages/quality-browser-runtime
+        version: link:../../../packages/quality-browser-runtime
       '@saplings/react':
         specifier: workspace:*
-        version: link:../../packages/react
+        version: link:../../../packages/react
       '@saplings/remote-config':
         specifier: workspace:*
-        version: link:../../packages/remote-config
+        version: link:../../../packages/remote-config
       '@saplings/ui-core':
         specifier: workspace:*
-        version: link:../../packages/ui-core
+        version: link:../../../packages/ui-core
       '@saplings/utils':
         specifier: workspace:*
-        version: link:../../packages/utils
+        version: link:../../../packages/utils
       '@tanstack/react-query':
         specifier: ^5.108.4
         version: 5.108.4(@types/react@19.3.0)(react@19.3.1)

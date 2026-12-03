@@ -5,8 +5,8 @@ import { fileURLToPath } from 'node:url';
 import { chromium } from 'playwright';
 import { preview } from 'vite';
 
-import { createConsoleApp } from '../../../console/dist/server/app.js';
-import { ConsoleStore } from '../../../console/dist/server/store.js';
+import { createConsoleApp } from '../../../../console/dist/server/app.js';
+import { ConsoleStore } from '../../../../console/dist/server/store.js';
 import { verifyProductServices } from './services-flow.mjs';
 
 const expected = {
@@ -139,7 +139,7 @@ try {
   await page.getByRole('heading', { name: 'Page not found' }).waitFor();
 
   const token = 'starter-browser-test-console-token';
-  const webRoot = fileURLToPath(new URL('../../../console/dist/web', import.meta.url));
+  const webRoot = fileURLToPath(new URL('../../../../console/dist/web', import.meta.url));
   consoleServer = createConsoleApp({
     store,
     token,
