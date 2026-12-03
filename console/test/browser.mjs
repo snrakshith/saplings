@@ -215,7 +215,10 @@ try {
   await button('Customer Administration Portal').click();
   await fill('Customer access token', token);
   await button('Sign in').click();
-  await page.getByRole('alert').filter({ hasText: /Customer authentication required/ }).waitFor();
+  await page
+    .getByRole('alert')
+    .filter({ hasText: /Customer authentication required/ })
+    .waitFor();
   await fill('Customer access token', customerNorth);
   await button('Sign in').click();
   await page.getByRole('heading', { name: 'Organization overview' }).waitFor();
@@ -235,7 +238,10 @@ try {
   assert.equal(await page.getByLabel('Organization name').inputValue(), '');
   customers.delete(customerSouth);
   await button('Refresh overview').click();
-  await page.getByRole('alert').filter({ hasText: /Customer authentication required/ }).waitFor();
+  await page
+    .getByRole('alert')
+    .filter({ hasText: /Customer authentication required/ })
+    .waitFor();
   await button('Back to console sign-in').click();
   await page.getByRole('heading', { name: 'Open your workspace' }).waitFor();
   assert.deepEqual(errors, []);

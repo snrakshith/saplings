@@ -91,15 +91,17 @@ export function categoryRoutes(
     if (!transitions) throw new RequestError('Review not enabled.', 404);
     const records = new ResourceService(collection, app.store, app.access, app.audit);
     const items = await records.list(ctx, { limit: 100 });
-    res.set('Cache-Control', 'no-store').json(
-      items
-        .filter(
-          (row) =>
-            row.ownerId !== ctx.actorId &&
-            Object.hasOwn(transitions, String((row.result as JsonRecord).status)),
-        )
-        .map(({ id, result, createdAt }) => ({ id, result, createdAt })),
-    );
+    res
+      .set('Cache-Control', 'no-store')
+      .json(
+        items
+          .filter(
+            (row) =>
+              row.ownerId !== ctx.actorId &&
+              Object.hasOwn(transitions, String((row.result as JsonRecord).status)),
+          )
+          .map(({ id, result, createdAt }) => ({ id, result, createdAt })),
+      );
   });
   router.post(path + '/transition', async (req, res) => {
     const ctx = await actor(req);

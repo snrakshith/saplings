@@ -149,7 +149,9 @@ test('starter category routes use verified session, private records and transact
     assert.equal((await store.list('local', 'category-records')).length, 1);
     const audit = await store.list('local', 'audit');
     assert.equal(audit.filter((event) => event.action === 'category-records.created').length, 1);
-    const next = await (await request(owner, '/records', { name: 'Review' }, 'review-create')).json();
+    const next = await (
+      await request(owner, '/records', { name: 'Review' }, 'review-create')
+    ).json();
     const decision = { id: next.id, from: 'submitted', to: 'approved' };
     assert.equal((await request(owner, '/reviews')).status, 403);
     assert.deepEqual(await (await request(reviewer, '/reviews')).json(), [next]);
@@ -168,7 +170,8 @@ test('starter category routes use verified session, private records and transact
       approved,
     );
     assert.equal(
-      (await request(reviewer, '/transition', { ...decision, to: 'rejected' }, 'review-other')).status,
+      (await request(reviewer, '/transition', { ...decision, to: 'rejected' }, 'review-other'))
+        .status,
       409,
     );
     assert.deepEqual(await (await request(reviewer, '/reviews')).json(), []);

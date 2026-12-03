@@ -39,8 +39,7 @@ export function createMockPush(store) {
           return { simulated: true, status: 'registered' };
         }
         if (input.action === 'revoke') {
-          if (previous)
-            await tx.put(actor.tenantId, collection, { ...previous, active: false });
+          if (previous) await tx.put(actor.tenantId, collection, { ...previous, active: false });
           return { simulated: true, status: 'revoked' };
         }
         if (!previous?.active) throw fail(404, 'Mock device not registered');
