@@ -17,7 +17,7 @@ const domains = [
   'branding',
   'growth',
   'support',
-  'reporting'
+  'reporting',
 ];
 const standalone = new Set(['data-exchange', 'branding', 'growth', 'support', 'reporting']);
 
