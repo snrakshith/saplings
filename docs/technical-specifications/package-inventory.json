@@ -23,6 +23,15 @@
     "source": "packages/ai"
   },
   {
+    "package": "@saplings/authorization",
+    "version": "0.1.0",
+    "dependencies": {
+      "@saplings/sdk": "workspace:*"
+    },
+    "peerDependencies": {},
+    "source": "packages/authorization"
+  },
+  {
     "package": "@saplings/backend-quality",
     "version": "0.18.4",
     "dependencies": {
@@ -35,6 +44,22 @@
       "@saplings/sdk": "workspace:*"
     },
     "source": "packages/backend-quality"
+  },
+  {
+    "package": "@saplings/billing",
+    "version": "0.1.0",
+    "dependencies": {
+      "@saplings/sdk": "workspace:*"
+    },
+    "peerDependencies": {},
+    "source": "packages/billing"
+  },
+  {
+    "package": "@saplings/branding",
+    "version": "0.1.0",
+    "dependencies": {},
+    "peerDependencies": {},
+    "source": "packages/branding"
   },
   {
     "package": "@saplings/catalog",
@@ -83,6 +108,13 @@
     "source": "packages/collaboration"
   },
   {
+    "package": "@saplings/data-exchange",
+    "version": "0.1.0",
+    "dependencies": {},
+    "peerDependencies": {},
+    "source": "packages/data-exchange"
+  },
+  {
     "package": "@saplings/data-grid",
     "version": "0.4.0",
     "dependencies": {},
@@ -97,6 +129,15 @@
     "dependencies": {},
     "peerDependencies": {},
     "source": "packages/documents"
+  },
+  {
+    "package": "@saplings/entitlements",
+    "version": "0.1.0",
+    "dependencies": {
+      "@saplings/sdk": "workspace:*"
+    },
+    "peerDependencies": {},
+    "source": "packages/entitlements"
   },
   {
     "package": "@saplings/forms",
@@ -122,6 +163,22 @@
       "react": ">=18"
     },
     "source": "packages/frontend-quality"
+  },
+  {
+    "package": "@saplings/governance",
+    "version": "0.1.0",
+    "dependencies": {
+      "@saplings/sdk": "workspace:*"
+    },
+    "peerDependencies": {},
+    "source": "packages/governance"
+  },
+  {
+    "package": "@saplings/growth",
+    "version": "0.1.0",
+    "dependencies": {},
+    "peerDependencies": {},
+    "source": "packages/growth"
   },
   {
     "package": "@saplings/harbor",
@@ -203,6 +260,15 @@
     "source": "packages/mcp"
   },
   {
+    "package": "@saplings/metering",
+    "version": "0.1.0",
+    "dependencies": {
+      "@saplings/sdk": "workspace:*"
+    },
+    "peerDependencies": {},
+    "source": "packages/metering"
+  },
+  {
     "package": "@saplings/middleware",
     "version": "0.18.0",
     "dependencies": {},
@@ -244,6 +310,15 @@
       "react-dom": "^18.3.0 || ^19.0.0"
     },
     "source": "packages/murphi-ui"
+  },
+  {
+    "package": "@saplings/notifications",
+    "version": "0.1.0",
+    "dependencies": {
+      "@saplings/sdk": "workspace:*"
+    },
+    "peerDependencies": {},
+    "source": "packages/notifications"
   },
   {
     "package": "@saplings/observability",
@@ -332,6 +407,13 @@
     "source": "packages/remote-config"
   },
   {
+    "package": "@saplings/reporting",
+    "version": "0.1.0",
+    "dependencies": {},
+    "peerDependencies": {},
+    "source": "packages/reporting"
+  },
+  {
     "package": "@saplings/sdk",
     "version": "0.18.0",
     "dependencies": {
@@ -342,7 +424,12 @@
       "@saplings/middleware": "workspace:*",
       "@saplings/harbor": "workspace:*",
       "@saplings/kingsman": "workspace:*",
-      "@saplings/observability": "workspace:*"
+      "@saplings/observability": "workspace:*",
+      "@saplings/data-exchange": "workspace:*",
+      "@saplings/branding": "workspace:*",
+      "@saplings/growth": "workspace:*",
+      "@saplings/support": "workspace:*",
+      "@saplings/reporting": "workspace:*"
     },
     "peerDependencies": {},
     "source": "packages/sdk"
@@ -371,6 +458,31 @@
     "dependencies": {},
     "peerDependencies": {},
     "source": "packages/state"
+  },
+  {
+    "package": "@saplings/storage",
+    "version": "0.1.0",
+    "dependencies": {
+      "@saplings/sdk": "workspace:*"
+    },
+    "peerDependencies": {},
+    "source": "packages/storage"
+  },
+  {
+    "package": "@saplings/support",
+    "version": "0.1.0",
+    "dependencies": {},
+    "peerDependencies": {},
+    "source": "packages/support"
+  },
+  {
+    "package": "@saplings/tenancy",
+    "version": "0.1.0",
+    "dependencies": {
+      "@saplings/sdk": "workspace:*"
+    },
+    "peerDependencies": {},
+    "source": "packages/tenancy"
   },
   {
     "package": "@saplings/testing",
@@ -404,5 +516,23 @@
     },
     "peerDependencies": {},
     "source": "packages/validations"
+  },
+  {
+    "package": "@saplings/webhooks",
+    "version": "0.1.0",
+    "dependencies": {
+      "@saplings/sdk": "workspace:*"
+    },
+    "peerDependencies": {},
+    "source": "packages/webhooks"
+  },
+  {
+    "package": "@saplings/workflows",
+    "version": "0.1.0",
+    "dependencies": {
+      "@saplings/sdk": "workspace:*"
+    },
+    "peerDependencies": {},
+    "source": "packages/workflows"
   }
 ]

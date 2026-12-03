@@ -83,7 +83,7 @@ Call `sdk.billing.meterBatch(actor, events)` with 1–100 positive integer usage
 
 ## Domain entry points
 
-The SDK exposes 15 domain entry points under `@saplings/sdk/<domain>`. Existing services are re-exported rather than forked. Metering and entitlements currently share BillingService; these are not independent npm packages. New helpers cover import dry runs, custom-domain normalization, referral eligibility, elapsed SLA deadlines and UTC report windows. They do not provision providers or write business data. EventContractRegistry is an opt-in host-registered event validator, not an event bus.
+The SDK exposes 15 domain entry points under `@saplings/sdk/<domain>`. Existing services are re-exported rather than forked. Corresponding domain npm workspaces now exist: five own standalone helper implementations and ten depend on the SDK as transitional facades. Metering and entitlements currently share BillingService. Independent service extraction and publication remain pending. New helpers cover import dry runs, custom-domain normalization, referral eligibility, elapsed SLA deadlines and UTC report windows. They do not provision providers or write business data. EventContractRegistry is an opt-in host-registered event validator, not an event bus.
 
 - `@saplings/sdk/tenancy`
 - `@saplings/sdk/billing`

@@ -313,6 +313,12 @@ importers:
 
   packages/ai: {}
 
+  packages/authorization:
+    dependencies:
+      '@saplings/sdk':
+        specifier: workspace:*
+        version: link:../sdk
+
   packages/backend-quality:
     dependencies:
       '@saplings/quality-core':
@@ -337,6 +343,14 @@ importers:
       '@types/node':
         specifier: ^26.0.0
         version: 26.6.6
+
+  packages/billing:
+    dependencies:
+      '@saplings/sdk':
+        specifier: workspace:*
+        version: link:../sdk
+
+  packages/branding: {}
 
   packages/catalog: {}
 
@@ -380,6 +394,8 @@ importers:
 
   packages/collaboration: {}
 
+  packages/data-exchange: {}
+
   packages/data-grid:
     devDependencies:
       '@types/react':
@@ -390,6 +406,12 @@ importers:
         version: 19.3.1
 
   packages/documents: {}
+
+  packages/entitlements:
+    dependencies:
+      '@saplings/sdk':
+        specifier: workspace:*
+        version: link:../sdk
 
   packages/forms:
     devDependencies:
@@ -433,6 +455,14 @@ importers:
       '@types/react':
         specifier: ^19.2.0
         version: 19.3.0
+
+  packages/governance:
+    dependencies:
+      '@saplings/sdk':
+        specifier: workspace:*
+        version: link:../sdk
+
+  packages/growth: {}
 
   packages/harbor:
     dependencies:
@@ -533,6 +563,12 @@ importers:
         specifier: ^5.0.0
         version: 5.0.6
 
+  packages/metering:
+    dependencies:
+      '@saplings/sdk':
+        specifier: workspace:*
+        version: link:../sdk
+
   packages/middleware:
     devDependencies:
       compression:
@@ -584,6 +620,12 @@ importers:
       react-dom:
         specifier: ^19.2.0
         version: 19.3.1(react@19.3.1)
+
+  packages/notifications:
+    dependencies:
+      '@saplings/sdk':
+        specifier: workspace:*
+        version: link:../sdk
 
   packages/observability:
     dependencies:
@@ -658,11 +700,22 @@ importers:
 
   packages/remote-config: {}
 
+  packages/reporting: {}
+
   packages/sdk:
     dependencies:
+      '@saplings/branding':
+        specifier: workspace:*
+        version: link:../branding
       '@saplings/catalog':
         specifier: workspace:*
         version: link:../catalog
+      '@saplings/data-exchange':
+        specifier: workspace:*
+        version: link:../data-exchange
+      '@saplings/growth':
+        specifier: workspace:*
+        version: link:../growth
       '@saplings/harbor':
         specifier: workspace:*
         version: link:../harbor
@@ -681,9 +734,15 @@ importers:
       '@saplings/realtime':
         specifier: workspace:*
         version: link:../realtime
+      '@saplings/reporting':
+        specifier: workspace:*
+        version: link:../reporting
       '@saplings/security':
         specifier: workspace:*
         version: link:../security
+      '@saplings/support':
+        specifier: workspace:*
+        version: link:../support
 
   packages/search:
     dependencies:
@@ -698,6 +757,20 @@ importers:
         version: link:../catalog
 
   packages/state: {}
+
+  packages/storage:
+    dependencies:
+      '@saplings/sdk':
+        specifier: workspace:*
+        version: link:../sdk
+
+  packages/support: {}
+
+  packages/tenancy:
+    dependencies:
+      '@saplings/sdk':
+        specifier: workspace:*
+        version: link:../sdk
 
   packages/testing: {}
 
@@ -717,6 +790,18 @@ importers:
       zod:
         specifier: 4.6.7
         version: 4.6.7
+
+  packages/webhooks:
+    dependencies:
+      '@saplings/sdk':
+        specifier: workspace:*
+        version: link:../sdk
+
+  packages/workflows:
+    dependencies:
+      '@saplings/sdk':
+        specifier: workspace:*
+        version: link:../sdk
 
   starter: {}
 

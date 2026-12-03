@@ -12,7 +12,12 @@
     "groups": [
       {
         "group": "Get started",
-        "pages": ["index", "quickstart", "faq", "documentation-maturity"]
+        "pages": [
+          "index",
+          "quickstart",
+          "faq",
+          "documentation-maturity"
+        ]
       },
       {
         "group": "Hands-on tutorials",
@@ -78,7 +83,11 @@
       },
       {
         "group": "CLI and catalog",
-        "pages": ["packages/cli", "packages/catalog", "packages/mcp"]
+        "pages": [
+          "packages/cli",
+          "packages/catalog",
+          "packages/mcp"
+        ]
       },
       {
         "group": "Server and adapters",
@@ -131,6 +140,26 @@
           "packages/quality-contracts",
           "packages/quality-core",
           "packages/quality-node-diagnostics"
+        ]
+      },
+      {
+        "group": "SaaS domain packages",
+        "pages": [
+          "packages/tenancy",
+          "packages/billing",
+          "packages/metering",
+          "packages/entitlements",
+          "packages/workflows",
+          "packages/webhooks",
+          "packages/notifications",
+          "packages/governance",
+          "packages/authorization",
+          "packages/storage",
+          "packages/data-exchange",
+          "packages/branding",
+          "packages/growth",
+          "packages/support",
+          "packages/reporting"
         ]
       }
     ]

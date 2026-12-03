@@ -83,7 +83,12 @@
     "@saplings/middleware": "workspace:*",
     "@saplings/harbor": "workspace:*",
     "@saplings/kingsman": "workspace:*",
-    "@saplings/observability": "workspace:*"
+    "@saplings/observability": "workspace:*",
+    "@saplings/data-exchange": "workspace:*",
+    "@saplings/branding": "workspace:*",
+    "@saplings/growth": "workspace:*",
+    "@saplings/support": "workspace:*",
+    "@saplings/reporting": "workspace:*"
   },
   "license": "MIT",
   "repository": {

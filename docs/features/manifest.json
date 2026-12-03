@@ -14,11 +14,11 @@
     "providers": 6,
     "harbor": 27,
     "kingsman": 45,
-    "packages": 42,
+    "packages": 57,
     "validation-compat": 1
   },
-  "total": 875,
-  "documents": 2625,
+  "total": 890,
+  "documents": 2670,
   "features": [
     {
       "group": "saas",
@@ -13006,6 +13006,216 @@
       "owner": "Realtime application developer / platform engineer",
       "priority": "P0/P1",
       "acceptance": "Test proxy buffering, reconnect, authorization/revocation, expired cursor and multireplica durability. Record real provider or runtime evidence and failure/recovery behavior."
+    },
+    {
+      "group": "packages",
+      "id": "saplings-tenancy",
+      "name": "@saplings/tenancy",
+      "directory": "docs/features/packages/saplings-tenancy",
+      "status": "Workspace package added; installed-workspace release gate open",
+      "source": [
+        "packages/tenancy/package.json",
+        "packages/tenancy/src"
+      ],
+      "owner": "Package maintainer",
+      "priority": "P0/P1",
+      "acceptance": "Build and pack @saplings/tenancy from a frozen workspace install; verify its public exports, declarations, consuming application and negative cases. Configure a verified actor, transactional store, access and audit services. Infrastructure provisioning and tenant lifecycle deployment checks remain host-owned."
+    },
+    {
+      "group": "packages",
+      "id": "saplings-billing",
+      "name": "@saplings/billing",
+      "directory": "docs/features/packages/saplings-billing",
+      "status": "Workspace package added; installed-workspace release gate open",
+      "source": [
+        "packages/billing/package.json",
+        "packages/billing/src"
+      ],
+      "owner": "Package maintainer",
+      "priority": "P0/P1",
+      "acceptance": "Build and pack @saplings/billing from a frozen workspace install; verify its public exports, declarations, consuming application and negative cases. Use a durable store and verified payment adapters. Provider settlement, tax and reconciliation still require acceptance evidence."
+    },
+    {
+      "group": "packages",
+      "id": "saplings-metering",
+      "name": "@saplings/metering",
+      "directory": "docs/features/packages/saplings-metering",
+      "status": "Workspace package added; installed-workspace release gate open",
+      "source": [
+        "packages/metering/package.json",
+        "packages/metering/src"
+      ],
+      "owner": "Package maintainer",
+      "priority": "P0/P1",
+      "acceptance": "Build and pack @saplings/metering from a frozen workspace install; verify its public exports, declarations, consuming application and negative cases. Shared BillingService preserves one usage ledger. Set stable event IDs and validate serialized durable transactions; independent meter engine not yet extracted."
+    },
+    {
+      "group": "packages",
+      "id": "saplings-entitlements",
+      "name": "@saplings/entitlements",
+      "directory": "docs/features/packages/saplings-entitlements",
+      "status": "Workspace package added; installed-workspace release gate open",
+      "source": [
+        "packages/entitlements/package.json",
+        "packages/entitlements/src"
+      ],
+      "owner": "Package maintainer",
+      "priority": "P0/P1",
+      "acceptance": "Build and pack @saplings/entitlements from a frozen workspace install; verify its public exports, declarations, consuming application and negative cases. Use verified actor context and server-side access checks. Seat, plan and add-on composition is still expansion scope."
+    },
+    {
+      "group": "packages",
+      "id": "saplings-workflows",
+      "name": "@saplings/workflows",
+      "directory": "docs/features/packages/saplings-workflows",
+      "status": "Workspace package added; installed-workspace release gate open",
+      "source": [
+        "packages/workflows/package.json",
+        "packages/workflows/src"
+      ],
+      "owner": "Package maintainer",
+      "priority": "P0/P1",
+      "acceptance": "Build and pack @saplings/workflows from a frozen workspace install; verify its public exports, declarations, consuming application and negative cases. Use trusted registered handlers and a durable store. External side effects need reconciliation; distributed worker validation remains open."
+    },
+    {
+      "group": "packages",
+      "id": "saplings-webhooks",
+      "name": "@saplings/webhooks",
+      "directory": "docs/features/packages/saplings-webhooks",
+      "status": "Workspace package added; installed-workspace release gate open",
+      "source": [
+        "packages/webhooks/package.json",
+        "packages/webhooks/src"
+      ],
+      "owner": "Package maintainer",
+      "priority": "P0/P1",
+      "acceptance": "Build and pack @saplings/webhooks from a frozen workspace install; verify its public exports, declarations, consuming application and negative cases. Use reviewed transport and signature policy. Retry infrastructure and live provider validation remain open."
+    },
+    {
+      "group": "packages",
+      "id": "saplings-notifications",
+      "name": "@saplings/notifications",
+      "directory": "docs/features/packages/saplings-notifications",
+      "status": "Workspace package added; installed-workspace release gate open",
+      "source": [
+        "packages/notifications/package.json",
+        "packages/notifications/src"
+      ],
+      "owner": "Package maintainer",
+      "priority": "P0/P1",
+      "acceptance": "Build and pack @saplings/notifications from a frozen workspace install; verify its public exports, declarations, consuming application and negative cases. Configure a provider and verified application scope. This facade does not add durable inbox or outbox features beyond the canonical implementation."
+    },
+    {
+      "group": "packages",
+      "id": "saplings-governance",
+      "name": "@saplings/governance",
+      "directory": "docs/features/packages/saplings-governance",
+      "status": "Workspace package added; installed-workspace release gate open",
+      "source": [
+        "packages/governance/package.json",
+        "packages/governance/src"
+      ],
+      "owner": "Package maintainer",
+      "priority": "P0/P1",
+      "acceptance": "Build and pack @saplings/governance from a frozen workspace install; verify its public exports, declarations, consuming application and negative cases. Configure retention and legal-hold policy. Provider-wide erasure and residency evidence remain open."
+    },
+    {
+      "group": "packages",
+      "id": "saplings-authorization",
+      "name": "@saplings/authorization",
+      "directory": "docs/features/packages/saplings-authorization",
+      "status": "Workspace package added; installed-workspace release gate open",
+      "source": [
+        "packages/authorization/package.json",
+        "packages/authorization/src"
+      ],
+      "owner": "Package maintainer",
+      "priority": "P0/P1",
+      "acceptance": "Build and pack @saplings/authorization from a frozen workspace install; verify its public exports, declarations, consuming application and negative cases. Derive actor context from verified authentication. Configure resource policies and verify negative tenant and permission cases."
+    },
+    {
+      "group": "packages",
+      "id": "saplings-storage",
+      "name": "@saplings/storage",
+      "directory": "docs/features/packages/saplings-storage",
+      "status": "Workspace package added; installed-workspace release gate open",
+      "source": [
+        "packages/storage/package.json",
+        "packages/storage/src"
+      ],
+      "owner": "Package maintainer",
+      "priority": "P0/P1",
+      "acceptance": "Build and pack @saplings/storage from a frozen workspace install; verify its public exports, declarations, consuming application and negative cases. Use a durable provider, tenant keys and authorization. InMemoryStorage is for local development only."
+    },
+    {
+      "group": "packages",
+      "id": "saplings-data-exchange",
+      "name": "@saplings/data-exchange",
+      "directory": "docs/features/packages/saplings-data-exchange",
+      "status": "Workspace package added; installed-workspace release gate open",
+      "source": [
+        "packages/data-exchange/package.json",
+        "packages/data-exchange/src"
+      ],
+      "owner": "Package maintainer",
+      "priority": "P0/P1",
+      "acceptance": "Build and pack @saplings/data-exchange from a frozen workspace install; verify its public exports, declarations, consuming application and negative cases. Preview-only: does not parse CSV/XLSX, write rows, or establish import authorization. Application owns persistence and row-level access."
+    },
+    {
+      "group": "packages",
+      "id": "saplings-branding",
+      "name": "@saplings/branding",
+      "directory": "docs/features/packages/saplings-branding",
+      "status": "Workspace package added; installed-workspace release gate open",
+      "source": [
+        "packages/branding/package.json",
+        "packages/branding/src"
+      ],
+      "owner": "Package maintainer",
+      "priority": "P0/P1",
+      "acceptance": "Build and pack @saplings/branding from a frozen workspace install; verify its public exports, declarations, consuming application and negative cases. ASCII DNS names only. DNS ownership, uniqueness, certificate provisioning and routing are not implemented."
+    },
+    {
+      "group": "packages",
+      "id": "saplings-growth",
+      "name": "@saplings/growth",
+      "directory": "docs/features/packages/saplings-growth",
+      "status": "Workspace package added; installed-workspace release gate open",
+      "source": [
+        "packages/growth/package.json",
+        "packages/growth/src"
+      ],
+      "owner": "Package maintainer",
+      "priority": "P0/P1",
+      "acceptance": "Build and pack @saplings/growth from a frozen workspace install; verify its public exports, declarations, consuming application and negative cases. Pure eligibility only. Durable unique claims, attribution and financial credit posting remain application-owned."
+    },
+    {
+      "group": "packages",
+      "id": "saplings-support",
+      "name": "@saplings/support",
+      "directory": "docs/features/packages/saplings-support",
+      "status": "Workspace package added; installed-workspace release gate open",
+      "source": [
+        "packages/support/package.json",
+        "packages/support/src"
+      ],
+      "owner": "Package maintainer",
+      "priority": "P0/P1",
+      "acceptance": "Build and pack @saplings/support from a frozen workspace install; verify its public exports, declarations, consuming application and negative cases. Elapsed wall-clock deadline only. Does not implement ticket persistence, working hours or paused clocks."
+    },
+    {
+      "group": "packages",
+      "id": "saplings-reporting",
+      "name": "@saplings/reporting",
+      "directory": "docs/features/packages/saplings-reporting",
+      "status": "Workspace package added; installed-workspace release gate open",
+      "source": [
+        "packages/reporting/package.json",
+        "packages/reporting/src"
+      ],
+      "owner": "Package maintainer",
+      "priority": "P0/P1",
+      "acceptance": "Build and pack @saplings/reporting from a frozen workspace install; verify its public exports, declarations, consuming application and negative cases. Pure time-window helper. Query authorization, reporting schedules, export and data retention remain application-owned."
     }
   ]
 }
