@@ -68,9 +68,27 @@ function assets(catalog: Catalog, group: string, prefix: string, paths: string[]
   });
 }
 
-export function categoryTemplates(catalog: Catalog): Category[] {
+function starterAvailable(catalog: Catalog) {
+  try {
+    const sources = catalog.template('saas-starter-foundation');
+    for (const app of ['backend', 'frontend']) {
+      const file = sources.find(({ path }) => path === 'templates/starter/' + app + '/package.json');
+      if (!file) return false;
+      const manifest = JSON.parse(file.content);
+      for (const dependencies of [manifest.dependencies, manifest.devDependencies ?? {}])
+        for (const [name, version] of Object.entries(dependencies))
+          if (version === 'workspace:*') catalog.get(name);
+    }
+    return sources.some(({ path }) => path === 'tests/starter-category-runtime.test.mjs');
+  } catch {
+    return false;
+  }
+}
+
+export function categoryTemplates(catalog: Catalog) {
   const value = manifest(catalog);
   if (!value) return [];
+  const hasStarter = starterAvailable(catalog);
   return value.categories.filter((category) => {
     try {
       assets(catalog, 'saas-category-shared', 'templates/_shared/', [
@@ -82,7 +100,11 @@ export function categoryTemplates(catalog: Catalog): Category[] {
     } catch {
       return false;
     }
-  });
+  }).map((category) => ({
+    ...category,
+    defaultFoundation: category.layout === 'web' && hasStarter ? 'starter' as const : 'local' as const,
+    foundations: category.layout === 'web' && hasStarter ? ['starter', 'local'] as const : ['local'] as const,
+  }));
 }
 
 export function categoryApplication(
@@ -96,11 +118,11 @@ export function categoryApplication(
   const category = categoryTemplates(catalog).find((item) => item.id === id);
   if (!category) throw Error('Category template unavailable');
   const value = manifest(catalog)!;
-  const selected = foundation ?? (category.layout === 'web' ? 'starter' : 'local');
+  const selected = foundation ?? category.defaultFoundation;
   if (selected !== 'starter' && selected !== 'local') throw Error('Invalid category foundation');
   if (selected === 'starter') {
-    if (category.layout !== 'web')
-      throw Error('Starter foundation currently supports web categories');
+    if (!category.foundations.some((item) => item === 'starter'))
+      throw Error('Starter foundation is unavailable for this category or catalog');
     return starterCategoryApplication(catalog, name, category, [
       ...assets(catalog, 'saas-category-shared', 'templates/_shared/', value.shared.common),
       ...assets(catalog, 'category-' + id, 'templates/' + id + '/', category.files),

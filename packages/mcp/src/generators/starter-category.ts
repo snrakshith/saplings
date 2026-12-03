@@ -31,9 +31,21 @@ export function starterCategoryApplication(
 ): GenerationPlan {
   const sdkVersion = catalog.get('@saplings/sdk').version;
   const sources = catalog.template('saas-starter-foundation');
-  if (!sources.length || sources.length > 121) throw Error('Starter foundation unavailable');
+  if (!sources.length || sources.length > 122) throw Error('Starter foundation unavailable');
   const files = new Map<string, string>();
   for (const source of sources) {
+    if (source.path === 'tests/starter-category-runtime.test.mjs') {
+      files.set(
+        'apps/api/test/category-runtime.test.mjs',
+        source.content
+          .replace("from 'vitest'", "from 'node:test'")
+          .replaceAll('../templates/starter/backend/src/', '../dist/')
+          .replaceAll('/category.ts', '/category.js')
+          .replaceAll('/routes.ts', '/routes.js')
+          .replaceAll('/runtime.ts', '/runtime.js'),
+      );
+      continue;
+    }
     if (source.path === 'tsconfig.base.json') {
       files.set(source.path, source.content);
       continue;
@@ -136,7 +148,7 @@ EXPOSE 8443
       scripts: {
         dev: 'pnpm --parallel --filter "./apps/*" run dev',
         build: 'pnpm --filter "./apps/api" build && pnpm --filter "./apps/web" build',
-        test: 'pnpm --filter "./packages/domain" test',
+        test: 'pnpm --filter "./packages/domain" test && pnpm --filter "./apps/api" build && node --test apps/api/test/category-runtime.test.mjs',
         'stack:prepare': 'node scripts/prepare-starter.mjs',
         'stack:up': 'node scripts/compose.mjs up',
         'stack:down': 'node scripts/compose.mjs down',
@@ -154,6 +166,7 @@ EXPOSE 8443
         .replaceAll('__SAPLINGS_SDK_VERSION__', sdkVersion),
     );
   }
+  if (!files.has('apps/api/test/category-runtime.test.mjs')) throw Error('Missing category runtime test');
   const domainManifest = JSON.parse(files.get('packages/domain/package.json') ?? '{}');
   domainManifest.exports = { '.': { types: './index.d.mts', import: './index.mjs' } };
   files.set('packages/domain/package.json', json(domainManifest));

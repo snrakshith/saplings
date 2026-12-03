@@ -14,3 +14,5 @@ The eight web categories default to the mature starter foundation. Generate the 
 The starter-backed app adds a signed-in Application page and category API using the same SDK, session and datastore. It includes Docker Compose, migration, worker, provider and observability source. Local mode uses demo credentials; durable mode requires configured infrastructure and provider verification. Live payments, AI, production identity, native device builds and product-specific workflows still require application-level acceptance.
 
 The legacy repository path `starter/` is a compatibility link to `templates/starter/`; use the canonical lowercase directory for new development and documentation.
+
+The generated mature app's `pnpm test` runs the category domain tests and the starter category API security/replay regression. The repository also builds a representative generated web app using its installed checkout dependencies. Clean installation from a registry and a deployment of the generated app remain separate acceptance gates.

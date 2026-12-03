@@ -72,6 +72,7 @@ test('web categories default to the mature starter runtime without duplicating i
     const files = new Map(plan.files.map(({ path, content }) => [path, content]));
     assert.ok(files.has('apps/api/src/deployment/runtime.ts'));
     assert.ok(files.has('apps/api/src/features/category.ts'));
+    assert.ok(files.has('apps/api/test/category-runtime.test.mjs'));
     assert.ok(files.has('apps/web/src/features/category/CategoryPage.tsx'));
     assert.ok(files.has('apps/api/src/services/miner-routes.ts'));
     assert.ok(files.has('deploy/compose.yaml'));
@@ -147,6 +148,10 @@ test(
         });
         assert.equal(result.status, 0, app + ': ' + result.stdout + result.stderr);
       }
+      const runtime = spawnSync(process.execPath, ['--test', 'apps/api/test/category-runtime.test.mjs'], {
+        cwd: dest, encoding: 'utf8', timeout: 20000,
+      });
+      assert.equal(runtime.status, 0, runtime.stdout + runtime.stderr);
       const vite = join(root, 'templates/starter/frontend/node_modules/vite/bin/vite.js');
       const build = spawnSync(process.execPath, [vite, 'build'], {
         cwd: join(dest, 'apps/web'),
