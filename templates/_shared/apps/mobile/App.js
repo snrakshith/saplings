@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useRef, useState } from 'react';
 import { Alert, Button, ScrollView, Text, TextInput, View } from 'react-native';
 import { randomUUID, digestStringAsync, CryptoDigestAlgorithm } from 'expo-crypto';
 import * as SecureStore from 'expo-secure-store';
@@ -6,7 +6,7 @@ import { createOfflineQueue } from '@saplings/offline';
 import { createSecureQueueStore } from './secure-queue.mjs';
 
 const origin = process.env.EXPO_PUBLIC_API_URL ?? 'http://127.0.0.1:3000';
-function endpoint() {
+function endpoint(path = '/api/records') {
   const url = new URL(origin);
   if (
     url.username ||
@@ -17,10 +17,10 @@ function endpoint() {
     (url.protocol !== 'https:' && !(url.protocol === 'http:' && url.hostname === '127.0.0.1'))
   )
     throw Error('Use an HTTPS origin or local loopback');
-  return new URL('/api/records', url).href;
+  return new URL(path, url).href;
 }
-async function call(token, body, key, signal) {
-  const response = await fetch(endpoint(), {
+async function call(token, body, key, signal, path) {
+  const response = await fetch(endpoint(path), {
     method: body ? 'POST' : 'GET',
     headers: {
       Authorization: 'Bearer ' + token,
@@ -28,6 +28,7 @@ async function call(token, body, key, signal) {
     },
     body: body ? JSON.stringify(body) : undefined,
     signal,
+    redirect: 'error',
   });
   const value = await response.json();
   if (!response.ok) throw Error(value.error ?? 'Request failed');
@@ -41,6 +42,8 @@ export default function App() {
   const [queued, setQueued] = useState([]);
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
+  const [pushStatus, setPushStatus] = useState('');
+  const pushOperation = useRef(null);
   async function run(action) {
     setBusy(true);
     setError('');
@@ -55,13 +58,20 @@ export default function App() {
   async function connect() {
     endpoint();
     if (!/^[A-Za-z0-9_-]{32,256}$/.test(token)) throw Error('Enter your local reference token');
+    await call(token, undefined, undefined, undefined, '/api/session');
     const digest = await digestStringAsync(CryptoDigestAlgorithm.SHA256, origin + ':' + token);
     const store = createSecureQueueStore(SecureStore, 'saplings.queue.' + digest);
     const queue = createOfflineQueue(store, (operation, signal) =>
       call(token, operation.payload, operation.id, signal),
     );
     setQueued(await store.list());
-    setConnection({ store, queue, token });
+    const deviceKey = 'saplings.mock-device.' + digest;
+    let deviceId = await SecureStore.getItemAsync(deviceKey);
+    if (!deviceId) {
+      deviceId = randomUUID();
+      await SecureStore.setItemAsync(deviceKey, deviceId);
+    }
+    setConnection({ store, queue, token, deviceId });
     setToken('');
   }
   async function sync() {
@@ -69,6 +79,22 @@ export default function App() {
     setQueued(await connection.store.list());
     if (result.stopped !== 'empty') throw Error('Pending tasks retained. Retry when connected.');
     setRecords(await call(connection.token));
+  }
+  async function simulatePush(action) {
+    if (action === 'test' && !pushOperation.current) pushOperation.current = randomUUID();
+    const result = await call(
+      connection.token,
+      {
+        action,
+        deviceId: connection.deviceId,
+        ...(action === 'test' && { operationId: pushOperation.current }),
+      },
+      undefined,
+      undefined,
+      '/api/push',
+    );
+    pushOperation.current = null;
+    setPushStatus(result.status);
   }
   return (
     <ScrollView contentContainerStyle={{ padding: 28, paddingTop: 64, gap: 12 }}>
@@ -142,10 +168,30 @@ export default function App() {
               )
             }
           />
+          <Text style={{ fontWeight: 'bold' }}>Local push simulator</Text>
+          <Text>No device notification is sent. This exercises registration and replay only.</Text>
+          <Button
+            title="Register mock device"
+            disabled={busy}
+            onPress={() => run(() => simulatePush('register'))}
+          />
+          <Button
+            title="Simulate delivery"
+            disabled={busy}
+            onPress={() => run(() => simulatePush('test'))}
+          />
+          <Button
+            title="Revoke mock device"
+            disabled={busy}
+            onPress={() => run(() => simulatePush('revoke'))}
+          />
+          <Text accessibilityLiveRegion="polite">{pushStatus}</Text>
           <Button
             title="Sign out"
             disabled={busy}
             onPress={() => {
+              pushOperation.current = null;
+              setPushStatus('');
               setConnection(null);
               setRecords([]);
               setQueued([]);

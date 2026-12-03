@@ -3,7 +3,10 @@ import { createServer } from 'node:http';
 import { pathToFileURL } from 'node:url';
 import { createSapling, InMemoryStore } from '@saplings/sdk';
 import { ResourceService } from '@saplings/sdk/tenancy';
-import { fields, title, prepare, metered } from '../../packages/domain/index.mjs';
+import * as domain from '../../packages/domain/index.mjs';
+import { createMockPush } from './mock-push.mjs';
+
+const { fields, title, prepare, metered } = domain;
 
 const digest = (value) => createHash('sha256').update(value).digest();
 const collection = 'template-records';
@@ -82,6 +85,7 @@ export function createApp({ grants, store = new InMemoryStore() }) {
   });
   const records = new ResourceService(collection, sdk.store, sdk.access, sdk.audit);
   const initialized = new Map();
+  const push = domain.mobilePush ? createMockPush() : undefined;
   if (metered) {
     for (const { actor } of credentials) {
       if (!initialized.has(actor.tenantId))
@@ -107,6 +111,13 @@ export function createApp({ grants, store = new InMemoryStore() }) {
         candidate && credentials.find((item) => timingSafeEqual(item.digest, candidate));
       if (!grant) throw fail(401, 'Authentication required');
       const actor = grant.actor;
+      if (req.url === '/api/session' && req.method === 'GET')
+        return json(res, 200, { tenantId: actor.tenantId, actorId: actor.actorId });
+      if (push && req.url === '/api/push' && req.method === 'POST') {
+        if (!grant.canWrite) throw fail(403, 'Write permission required');
+        const input = await readBody(req);
+        return json(res, 200, push.execute(actor, input));
+      }
       if (metered) await initialized.get(actor.tenantId);
       if (req.url === '/api/schema' && req.method === 'GET')
         return json(res, 200, { title, fields, canWrite: grant.canWrite });

@@ -22,6 +22,7 @@ export function useStarterFetch<T>(path: string) {
   });
   return {
     data: query.data,
+    isPending: query.isPending,
     error: query.error instanceof Error ? query.error.message : undefined,
   };
 }

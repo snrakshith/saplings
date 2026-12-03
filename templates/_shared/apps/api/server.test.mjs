@@ -1,9 +1,11 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { once } from 'node:events';
-import { randomBytes } from 'node:crypto';
+import { randomBytes, randomUUID } from 'node:crypto';
 import { createApp } from './server.mjs';
-import { sample, metered } from '../../packages/domain/index.mjs';
+import * as domain from '../../packages/domain/index.mjs';
+
+const { sample, metered } = domain;
 
 test('authenticated action is isolated, validated and idempotent', async () => {
   const token = () => randomBytes(32).toString('hex');
@@ -33,6 +35,33 @@ test('authenticated action is isolated, validated and idempotent', async () => {
   try {
     assert.equal((await fetch(base + '/healthz')).status, 200);
     assert.equal((await request('invalid')).status, 401);
+    const session = await fetch(base + '/api/session', {
+      headers: { authorization: 'Bearer ' + owner },
+    });
+    assert.deepEqual(await session.json(), { tenantId: 'north', actorId: 'owner' });
+    const push = (secret, body) =>
+      fetch(base + '/api/push', {
+        method: 'POST',
+        headers: { authorization: 'Bearer ' + secret, 'content-type': 'application/json' },
+        body: JSON.stringify(body),
+      });
+    const deviceId = randomUUID();
+    const register = { action: 'register', deviceId };
+    if (domain.mobilePush) {
+      assert.equal((await push(viewer, register)).status, 403);
+      assert.equal((await push(owner, { ...register, token: 'real-token' })).status, 400);
+      assert.equal((await push(owner, register)).status, 200);
+      const send = { action: 'test', deviceId, operationId: randomUUID() };
+      assert.equal((await push(other, send)).status, 404);
+      const receipt = await (await push(owner, send)).json();
+      assert.equal(receipt.status, 'simulated_delivery');
+      assert.equal(receipt.simulated, true);
+      assert.deepEqual(await (await push(owner, send)).json(), receipt);
+      assert.equal((await push(owner, { action: 'revoke', deviceId })).status, 200);
+      assert.equal((await push(owner, send)).status, 404);
+    } else {
+      assert.equal((await push(owner, register)).status, 404);
+    }
     assert.equal((await request(viewer, sample)).status, 403);
     assert.equal((await request(owner, sample, 'bad')).status, 400);
     assert.equal((await request(owner, { bogus: true })).status, 400);

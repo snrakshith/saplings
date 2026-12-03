@@ -9,6 +9,7 @@
       "packages/domain/validate.mjs",
       "apps/api/package.json",
       "apps/api/server.mjs",
+      "apps/api/mock-push.mjs",
       "apps/api/server.test.mjs",
       "ci.workflow.txt"
     ],
@@ -83,7 +84,7 @@
       "id": "mobile-saas",
       "layout": "mobile",
       "scope": "Native Android/iOS task capture",
-      "remaining": "Native OIDC, push, store billing and physical device validation; encrypted bounded offline queue implemented",
+      "remaining": "Native OIDC, live push, store billing and physical device validation; encrypted offline queue and local push simulator implemented",
       "files": ["README.md", "packages/domain/index.mjs", "packages/domain/domain.test.mjs"]
     },
     {

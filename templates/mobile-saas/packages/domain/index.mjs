@@ -20,6 +20,7 @@ export const sample = {
   minutes: 15,
 };
 export const metered = false;
+export const mobilePush = true;
 
 export function prepare(value) {
   const input = validate(fields, value);
