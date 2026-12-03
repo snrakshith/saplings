@@ -3,6 +3,7 @@ import { createGenerators } from '../../generators/index.js';
 import { enumeration, identifier, schema, string, text } from '../../validation/index.js';
 import { projectManagementPlan } from '../../generators/project-management.js';
 import { availableScaffolds } from '../../generators/scaffolds.js';
+import { categoryTemplates, categoryApplication } from '../../generators/category-templates.js';
 import {
   availableReferenceBundles,
   referenceBundleIds,
@@ -22,6 +23,18 @@ export function scaffoldingTools(catalog: Catalog): ToolDefinition[] {
     return withReferenceBundles(catalog, plan, references);
   };
   return [
+    {
+      name: 'list_category_templates',
+      description: 'List category templates and their existing executable base and remaining work.',
+      inputSchema: schema(),
+      run: () => categoryTemplates(catalog),
+    },
+    {
+      name: 'create_category_application',
+      description: 'Preview a category composition of an existing starter and capability plan.',
+      inputSchema: schema({ name: text(64), category: text(64) }, ['name', 'category']),
+      run: (args) => categoryApplication(catalog, identifier(args), string(args, 'category', 64)),
+    },
     {
       name: 'list_scaffolds',
       description:

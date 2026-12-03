@@ -127,3 +127,7 @@ provider infrastructure and acceptance evidence.
 ## SaaS expansion planning
 
 Use `list_expansion_candidates` for proposed domain boundaries and `plan_saas_expansion` with a profile such as `b2b-saas` or `ai-saas` for dependency-ordered scope. These previews are not runnable templates or installable packages. Use `list_scaffolds` for executable profiles.
+
+## Category templates
+
+Use `list_category_templates` and `create_category_application` (name and category) to preview a category composition from the root `Templates/manifest.json`. The generated application reuses its existing shared executable base and includes a category-specific capability plan. The mobile category is a web reference, not a native app. Category-specific runtime integrations and production acceptance remain open.

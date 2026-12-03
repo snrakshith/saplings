@@ -4,6 +4,7 @@ import { join } from 'node:path';
 /** Canonical checked-in reference assets shared by the MCP and console builds. */
 export function referenceTemplates(root) {
   const groups = {
+    'saas-category-templates': ['Templates/manifest.json'],
     kingsman: ['starter/examples/platform/RealmConfig-full.json'],
     harbor: ['starter/examples/platform/GatewayConfig.json'],
     helm: [

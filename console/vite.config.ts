@@ -60,7 +60,16 @@ export default defineConfig({
               plan: await create.run({ profile: id, name: 'saplings-console-preview' }),
             })),
           );
-          return 'export default ' + JSON.stringify(plans);
+          const listCategories = tools.find((tool) => tool.name === 'list_category_templates')!;
+          const createCategory = tools.find((tool) => tool.name === 'create_category_application')!;
+          const categories = (await listCategories.run({})) as { id: string }[];
+          const categoryPlans = await Promise.all(
+            categories.map(async ({ id }) => ({
+              id: 'category/' + id,
+              plan: await createCategory.run({ category: id, name: 'saplings-console-preview' }),
+            })),
+          );
+          return 'export default ' + JSON.stringify([...plans, ...categoryPlans]);
         }
         if (id === '\0virtual:saplings-console-catalog') {
           return (

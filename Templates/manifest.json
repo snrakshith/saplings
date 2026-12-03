@@ -1,0 +1,65 @@
+{
+  "schemaVersion": 1,
+  "categories": [
+    {
+      "id": "b2b-saas",
+      "base": "project-management",
+      "scope": "Organization onboarding, role-based access, seat billing",
+      "remaining": "Enterprise SSO and subscription lifecycle"
+    },
+    {
+      "id": "b2c-saas",
+      "base": "project-management",
+      "scope": "Self-service onboarding, billing, engagement",
+      "remaining": "Customer checkout, referral credit and notification policies"
+    },
+    {
+      "id": "ai-saas",
+      "base": "project-management",
+      "scope": "Authenticated workspace and metered generation",
+      "remaining": "Model provider, token accounting and budget reconciliation"
+    },
+    {
+      "id": "project-management",
+      "base": "project-management",
+      "scope": "Project CRUD, tenant-scoped backend and dashboard",
+      "remaining": "Production provider and deployment qualification"
+    },
+    {
+      "id": "api-as-a-service",
+      "base": "node",
+      "scope": "API service health and typed client",
+      "remaining": "API authentication, tenant metering, webhook delivery"
+    },
+    {
+      "id": "enterprise-saas",
+      "base": "project-management",
+      "scope": "Tenant workspace, governance and approval planning",
+      "remaining": "SCIM, federation, retention and enterprise policy validation"
+    },
+    {
+      "id": "white-label-saas",
+      "base": "project-management",
+      "scope": "Tenant workspace and branding configuration planning",
+      "remaining": "Domain verification, certificate lifecycle and per-tenant branding"
+    },
+    {
+      "id": "mobile-saas",
+      "base": "react",
+      "scope": "Web dashboard reference for shared API design",
+      "remaining": "Native Android/iOS shell, push, offline sync and store billing"
+    },
+    {
+      "id": "data-analytics-saas",
+      "base": "react",
+      "scope": "Dashboard and charts with synthetic data",
+      "remaining": "Authorized ingestion, report scheduling and export"
+    },
+    {
+      "id": "internal-enterprise-tools",
+      "base": "project-management",
+      "scope": "Internal workspace and project resource reference",
+      "remaining": "Application-specific workflow, authorization and audit policy"
+    }
+  ]
+}
