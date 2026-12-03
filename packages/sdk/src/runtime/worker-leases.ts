@@ -76,10 +76,7 @@ export class TransactionalLeaseService {
 
   private matches(row: LeaseRow | undefined, ctx: ActorContext, lease: Lease) {
     return (
-      row &&
-      row.owner === ctx.actorId &&
-      row.token === lease.token &&
-      row.fence === lease.fence
+      row && row.owner === ctx.actorId && row.token === lease.token && row.fence === lease.fence
     );
   }
 }

@@ -19,7 +19,10 @@ test('lease fencing rejects stale owners, isolates tenants and rolls back expire
     const second = await service.acquire(b, 'job', 100);
     assert.equal(second.fence, 2);
     assert.equal(await service.release(a, 'job', first), false);
-    await assert.rejects(service.run(a, 'job', first, async () => {}), { code: 'STALE_LEASE' });
+    await assert.rejects(
+      service.run(a, 'job', first, async () => {}),
+      { code: 'STALE_LEASE' },
+    );
     await assert.rejects(
       service.run(b, 'job', second, async (tx) => {
         await tx.put('north', 'jobs', { id: 'job', done: true });
