@@ -21,7 +21,15 @@ export function referenceTemplates(root) {
       return ['category-' + id, files.map((file) => 'templates/' + id + '/' + safePath(file))];
     }),
   );
+  const starter = JSON.parse(readFileSync(join(root, 'templates/starter-assets.json'), 'utf8'));
+  if (starter.schemaVersion !== 1 || !Array.isArray(starter.files) || starter.files.length > 120)
+    throw Error('Invalid starter asset manifest');
+  const starterFiles = starter.files.map((path) => {
+    if (!['.env.example', '.node-version'].includes(path)) safePath(path);
+    return 'templates/starter/' + path;
+  });
   const groups = {
+    'saas-starter-foundation': ['tsconfig.base.json', ...starterFiles],
     'saas-category-templates': ['templates/manifest.json'],
     'saas-category-shared': sharedPaths,
     ...categoryGroups,

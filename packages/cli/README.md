@@ -82,3 +82,7 @@ Run `sapling expansion list` to see proposed domain candidates, existing package
 ## Generate category monorepos
 
 Run `sapling templates list` and `sapling create --template b2b-saas --path ./acme --name acme --confirm`. MCP `create_category_application` and console previews use the same source-backed generator. Review the result before installing or running it; existing destination directories are rejected. No provider deployment is performed.
+
+## Mature category foundation
+
+Web category generation now defaults to `templates/starter/`, including its authenticated React/Express runtime, durable PostgreSQL and provider configuration source. CLI `--foundation local` or MCP `foundation: "local"` selects the lightweight reference. API-only and mobile retain the local runtime until their independent authentication and deployment contracts are qualified. No external provider setup or production certification is implied.

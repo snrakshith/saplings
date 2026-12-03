@@ -82,7 +82,10 @@ async function main() {
         throw Error('Template creation requires --template, --path, --name and --confirm');
       const { categoryApplication, createCatalog, loadSnapshot, applyGenerationPlan } =
         await import('@saplings/mcp');
-      const plan = categoryApplication(createCatalog(loadSnapshot()), name, template);
+      const foundation = arg('--foundation');
+      if (process.argv.includes('--foundation') && foundation !== 'starter' && foundation !== 'local')
+        throw Error('Foundation must be starter or local');
+      const plan = categoryApplication(createCatalog(loadSnapshot()), name, template, foundation as 'starter' | 'local' | undefined);
       const result = await applyGenerationPlan(plan, path);
       console.log(
         JSON.stringify({ ...result, commands: plan.commands, notes: plan.notes }, null, 2),

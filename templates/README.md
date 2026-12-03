@@ -1,18 +1,16 @@
 # Saplings application templates
 
-Actual category source and tests are in the lowercase category directories. Shared monorepo files live in `_shared/`. The generator composes `apps/api`, optionally `apps/web` or `apps/mobile`, and `packages/domain`. API-only uses the same layout.
+The canonical mature application lives in [starter/](starter/README.md). It owns the React UI, Express API, Kingsman session, Harbor, PostgreSQL, worker, provider, observability, Remote Config and Miner reference runtime. Category templates add their own domain logic and tests, not copies of the starter.
 
-| Category | Layout | Implemented local behavior |
-| --- | --- | --- |
-| b2b-saas | web | Organization seat quote |
-| b2c-saas | web | Checkout quote and discount |
-| ai-saas | web | Local extractive summary and output budget |
-| project-management | web | Project creation with estimate and priority |
-| api-as-a-service | api | SDK usage metering and replay protection |
-| enterprise-saas | web | Governance retention request intake |
-| white-label-saas | web | Custom domain and branding draft |
-| mobile-saas | mobile | Native Android/iOS task capture |
-| data-analytics-saas | web | Validated dataset and aggregate report |
-| internal-enterprise-tools | web | Internal request and approval threshold |
+## Generate an application
 
-Generate with `sapling templates list` and `sapling create --template b2b-saas --name acme --path ./acme --confirm`. MCP and console share this generator. Set random demo credentials before starting. Existing `starter/scaffolds/project-management` remains available for the richer provider/deployment reference. Do not expose local memory-store apps to production.
+```bash
+sapling templates list
+sapling create --template b2b-saas --name acme --path ./acme --confirm
+```
+
+The eight web categories default to the mature starter foundation. Generate the original bounded reference with `--foundation local`. API-as-a-service and native mobile retain their local reference because they need distinct machine and mobile authentication contracts. All generators use the same category source and monorepo layout. MCP accepts the optional `foundation` argument; the Developer Console previews the default. The starter source manifest deliberately excludes local credentials and compiled artifacts.
+
+The starter-backed app adds a signed-in Application page and category API using the same SDK, session and datastore. It includes Docker Compose, migration, worker, provider and observability source. Local mode uses demo credentials; durable mode requires configured infrastructure and provider verification. Live payments, AI, production identity, native device builds and product-specific workflows still require application-level acceptance.
+
+The legacy repository path `starter/` is a compatibility link to `templates/starter/`; use the canonical lowercase directory for new development and documentation.

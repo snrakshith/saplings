@@ -33,8 +33,8 @@ export function scaffoldingTools(catalog: Catalog): ToolDefinition[] {
       name: 'create_category_application',
       description:
         'Preview a runnable category-specific pnpm monorepo and capability plan. No writes.',
-      inputSchema: schema({ name: text(64), category: text(64) }, ['name', 'category']),
-      run: (args) => categoryApplication(catalog, identifier(args), string(args, 'category', 64)),
+      inputSchema: schema({ name: text(64), category: text(64), foundation: enumeration('starter', 'local') }, ['name', 'category']),
+      run: (args) => categoryApplication(catalog, identifier(args), string(args, 'category', 64), args.foundation as 'starter' | 'local' | undefined),
     },
     {
       name: 'list_scaffolds',

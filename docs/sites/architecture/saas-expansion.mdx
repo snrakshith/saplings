@@ -163,3 +163,7 @@ Transactional batch metering, versioned event contract validation and transactio
 ## Category monorepos
 
 Generated projects contain `apps/api`, `apps/web` or `apps/mobile` as applicable, and `packages/domain`. The API uses the SDK store, access control, tenant-scoped resource service and idempotency. Category operations are implemented locally; live payments, model providers, enterprise directory sync, native build evidence and durable deployment remain separate work. See category READMEs in `templates/`.
+
+## Canonical starter foundation
+
+The mature integration reference now resides in `templates/starter/`. Eight web categories compose its source, including the durable API, session-aware frontend, provider and deployment wiring, plus their own domain module and Application page. The lightweight reference remains available for local use and is the default for API-only and mobile categories. The category route is owner-scoped, not a tenant-wide customer administration API. The generated workspace requires released packages or local package archives and deployment-specific verification.

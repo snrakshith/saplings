@@ -1,5 +1,6 @@
 import type { Catalog } from '../catalog.js';
 import type { GeneratedFile, GenerationPlan } from '../types.js';
+import { starterCategoryApplication } from './starter-category.js';
 
 type Layout = 'web' | 'api' | 'mobile';
 interface Category {
@@ -84,12 +85,21 @@ export function categoryTemplates(catalog: Catalog): Category[] {
   });
 }
 
-export function categoryApplication(catalog: Catalog, name: string, id: string): GenerationPlan {
+export function categoryApplication(catalog: Catalog, name: string, id: string, foundation?: 'starter' | 'local'): GenerationPlan {
   if (!/^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$/.test(name) || name.length > 64)
     throw Error('Invalid application name');
   const category = categoryTemplates(catalog).find((item) => item.id === id);
   if (!category) throw Error('Category template unavailable');
   const value = manifest(catalog)!;
+  const selected = foundation ?? (category.layout === 'web' ? 'starter' : 'local');
+  if (selected !== 'starter' && selected !== 'local') throw Error('Invalid category foundation');
+  if (selected === 'starter') {
+    if (category.layout !== 'web') throw Error('Starter foundation currently supports web categories');
+    return starterCategoryApplication(catalog, name, category, [
+      ...assets(catalog, 'saas-category-shared', 'templates/_shared/', value.shared.common),
+      ...assets(catalog, 'category-' + id, 'templates/' + id + '/', category.files),
+    ]);
+  }
   const version = catalog.get('@saplings/sdk').version;
   if (!/^\d+\.\d+\.\d+(?:-[a-zA-Z0-9.-]+)?$/.test(version)) throw Error('Invalid SDK version');
   const files = [
@@ -108,7 +118,7 @@ export function categoryApplication(catalog: Catalog, name: string, id: string):
   files.push({
     path: 'docs/saas-category-plan.json',
     content: JSON.stringify(
-      { category, ...catalog.expansionPlan(id), productionReady: false },
+      { category, foundation: 'local', ...catalog.expansionPlan(id), productionReady: false },
       null,
       2,
     ),
