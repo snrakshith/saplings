@@ -62,6 +62,7 @@
     "deploy/helm/saplings-app/Chart.yaml",
     "deploy/helm/saplings-app/README.md",
     "deploy/helm/saplings-app/templates/_helpers.tpl",
+    "deploy/helm/saplings-app/templates/availability.yaml",
     "deploy/helm/saplings-app/templates/runtime.yaml",
     "deploy/helm/saplings-app/templates/setup.yaml",
     "deploy/helm/saplings-app/values.yaml",

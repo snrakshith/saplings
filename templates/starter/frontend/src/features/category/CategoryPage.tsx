@@ -1,4 +1,4 @@
-import { useRef } from 'react';
+import { useRef, useState } from 'react';
 import { SandboxPanel } from './SandboxPanel.js';
 import { MachinePanel } from './MachinePanel.js';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
@@ -55,11 +55,15 @@ function Application() {
         await cache.invalidateQueries({ queryKey: ['starter', path + '/records'] });
     },
   });
+  const [statusFilter, setStatusFilter] = useState('all');
   const counts = new Map<string, number>();
   for (const record of records.data ?? []) {
     const status = String(record.result.status ?? 'generated');
     counts.set(status, (counts.get(status) ?? 0) + 1);
   }
+  const visible = (records.data ?? []).filter(
+    (record) => statusFilter === 'all' || String(record.result.status ?? 'generated') === statusFilter,
+  );
   return (
     <section className="capability-card">
       <h1>{schema?.title ?? 'Application'}</h1>
@@ -103,18 +107,42 @@ function Application() {
         </form>
       )}
       <h2>My records</h2>
-      <p>{records.data?.length ?? 0} loaded records</p>
-      <ul aria-label="Loaded records by status">
-        {[...counts].map(([status, count]) => (
-          <li key={status}>
-            {status}: {count}
-          </li>
-        ))}
-      </ul>
+      <p>Summary of up to 100 loaded owner-scoped records; not lifetime totals.</p>
+      {records.isPending && <p role="status">Loading records…</p>}
+      {records.data && (
+        <>
+          <div className="capability-grid" aria-label="Loaded records by status">
+            <Card>
+              <h3>Total loaded</h3>
+              <p>{records.data.length}</p>
+            </Card>
+            {[...counts].map(([status, count]) => (
+              <Card key={status}>
+                <h3>{status.replaceAll('_', ' ')}</h3>
+                <p>{count}</p>
+              </Card>
+            ))}
+          </div>
+          <label className="catalog-search">
+            Filter by status
+            <select value={statusFilter} onChange={(event) => setStatusFilter(event.target.value)}>
+              <option value="all">All statuses</option>
+              {[...new Set([...counts.keys(), ...(statusFilter === 'all' ? [] : [statusFilter])])].map(
+                (status) => (
+                  <option key={status} value={status}>
+                    {status.replaceAll('_', ' ')}
+                  </option>
+                ),
+              )}
+            </select>
+          </label>
+          <p role="status">{visible.length} matching records</p>
+        </>
+      )}
       {transition.isError && (
         <p role="alert">Could not change status. Refresh or retry the operation.</p>
       )}
-      {records.data?.map((item) => (
+      {visible.map((item) => (
         <Card key={item.id}>
           <p>{item.createdAt}</p>
           <dl>

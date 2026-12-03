@@ -90,6 +90,11 @@ test('web categories default to the mature starter runtime without duplicating i
     assert.ok(files.has('apps/api/src/services/miner-routes.ts'));
     assert.ok(files.has('deploy/compose.yaml'));
     assert.ok(files.has('deploy/helm/saplings-app/Chart.yaml'));
+    assert.match(
+      files.get('deploy/helm/saplings-app/templates/availability.yaml'),
+      /kind: PodDisruptionBudget/,
+    );
+    assert.ok(files.has('infra/opentofu/aws/flow-logs.tf'));
     assert.ok(files.has('infra/opentofu/aws/versions.tf'));
     assert.ok(files.has('.github/workflows/ci.yml'));
     assert.ok(files.has('apps/api/test/sandbox-machine.test.mjs'));
