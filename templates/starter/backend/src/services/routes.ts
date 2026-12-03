@@ -34,6 +34,7 @@ const servicePaths = [
   '/api/starter/profile',
   '/api/starter/activity',
   '/api/starter/category',
+  '/api/starter/sandbox',
 ];
 
 export function serviceRoutes(options: {

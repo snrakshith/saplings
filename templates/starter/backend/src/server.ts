@@ -4,6 +4,8 @@ import { InMemoryStore } from '@saplings/sdk';
 
 import { activityRoutes } from './features/activity.js';
 import { categoryRoutes } from './features/category.js';
+import { sandboxRoutes } from './features/sandbox-routes.js';
+import { sandboxEnabled } from './services/sandbox.js';
 import { workspaceProfileRoutes } from './features/workspace-profile.js';
 import { requestPolicy } from './http/request-policy.js';
 import { openCatalogGateway } from './platform/harbor.js';
@@ -27,6 +29,7 @@ async function main(telemetry: StarterTelemetry) {
   const port = Number(process.env.PORT ?? 3000);
   if (!Number.isInteger(port) || port < 0 || port > 65535) throw new Error('Invalid PORT.');
   const settings = profile === 'durable' ? durableSettings() : undefined;
+  const sandbox = sandboxEnabled(profile, settings?.environment);
   const runtime = settings && (await openDurableRuntime(settings, telemetry));
   const app = express();
   const { diagnostics } = telemetry;
@@ -91,6 +94,7 @@ async function main(telemetry: StarterTelemetry) {
       workspaceProfileRoutes(runtime.store, sdk, routes.auth),
       activityRoutes(sdk, routes.auth),
       categoryRoutes(sdk, routes.auth),
+      sandboxRoutes(sdk, routes.auth, sandbox),
     );
     app.get(internalCatalogPath, (req, res) => {
       if (req.socket.remoteAddress !== '127.0.0.1') return res.sendStatus(404);
@@ -122,6 +126,7 @@ async function main(telemetry: StarterTelemetry) {
       workspaceProfileRoutes(store, sdk, services.auth),
       activityRoutes(sdk, services.auth),
       categoryRoutes(sdk, services.auth),
+      sandboxRoutes(sdk, services.auth, sandbox),
       starterRoutes(() => starter),
       qualityRoutes(() => starter),
     );

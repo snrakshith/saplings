@@ -5,6 +5,7 @@ x-starter-image: &starter-image
   user: '${STARTER_UID:-1000}:${STARTER_GID:-1000}'
 
 x-runtime-environment: &runtime-environment
+  SAPLINGS_SANDBOX: ${SAPLINGS_SANDBOX:-false}
   APP_ORIGIN: ${APP_ORIGIN:-https://localhost:8443}
   SAPLINGS_REALM_NAME: ${SAPLINGS_REALM_NAME:-}
   SAPLINGS_KINGSMAN_CONFIG_FILE: ${SAPLINGS_KINGSMAN_CONFIG_FILE:-}

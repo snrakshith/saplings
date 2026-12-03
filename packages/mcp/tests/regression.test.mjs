@@ -103,7 +103,10 @@ test('observability preview matches the canonical local examples and never execu
   const root = fileURLToPath(new URL('../../../', import.meta.url));
   for (const file of plan.files) {
     assert.ok(file.path.startsWith('starter/examples/observability/'));
-    assert.equal(file.content, readFileSync(join(root, file.path), 'utf8'));
+    assert.equal(
+      file.content,
+      readFileSync(join(root, file.path), 'utf8').replaceAll('templates/starter/examples/', 'starter/examples/'),
+    );
   }
   const compose = plan.files.find((file) => file.path.endsWith('/compose.yaml')).content;
   assert.match(compose, /GRAFANA_ADMIN_PASSWORD/);
@@ -494,7 +497,7 @@ test('scaffolds compose canonical reference bundles without duplicate assets', a
   ]) {
     assert.equal(
       plan.files.find((file) => file.path === path).content,
-      readFileSync(join(root, path), 'utf8'),
+      readFileSync(join(root, path), 'utf8').replaceAll('templates/starter/examples/', 'starter/examples/'),
     );
   }
   await expectToolError(client, 'create_application', { ...args, references: ['../'] });
