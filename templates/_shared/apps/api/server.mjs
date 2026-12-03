@@ -36,6 +36,7 @@ async function readBody(req) {
 
 /** Local reference only; configure verified identities and durable storage for deployment. */
 export function createApp({ grants, store = new InMemoryStore() }) {
+  if (process.env.NODE_ENV === 'production') throw Error('Local template runtime is not production ready');
   if (!Array.isArray(grants) || grants.length < 1 || grants.length > 20)
     throw Error('Configure explicit local grants');
   const credentials = grants.map(({ token, tenantId, actorId, canWrite }) => {
@@ -54,6 +55,13 @@ export function createApp({ grants, store = new InMemoryStore() }) {
   }
   const sdk = createSapling({ app: { id: '__SAPLINGS_APP_NAME__', environment: 'development' }, providers: { store } });
   const records = new ResourceService(collection, sdk.store, sdk.access, sdk.audit);
+  const initialized = new Map();
+  if (metered) {
+    for (const { actor } of credentials) {
+      if (!initialized.has(actor.tenantId))
+        initialized.set(actor.tenantId, sdk.billing.setQuota({ ...actor, permissions: ['billing:write'] }, 'api.requests', 1000));
+    }
+  }
   const server = createServer(async (req, res) => {
     try {
       if (!/^(localhost|127\.0\.0\.1)(:\d{1,5})?$/.test(req.headers.host ?? ''))
@@ -67,6 +75,7 @@ export function createApp({ grants, store = new InMemoryStore() }) {
       const grant = candidate && credentials.find((item) => timingSafeEqual(item.digest, candidate));
       if (!grant) throw fail(401, 'Authentication required');
       const actor = grant.actor;
+      if (metered) await initialized.get(actor.tenantId);
       if (req.url === '/api/schema' && req.method === 'GET')
         return json(res, 200, { title, fields, canWrite: grant.canWrite });
       if (req.url === '/api/records' && req.method === 'GET')

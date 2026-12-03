@@ -21,7 +21,8 @@
     "mobile": [
       "apps/mobile/package.json",
       "apps/mobile/app.json",
-      "apps/mobile/App.js"
+      "apps/mobile/App.js",
+      "apps/mobile/index.js"
     ],
     "api": []
   },

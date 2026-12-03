@@ -103,7 +103,8 @@ export function categoryApplication(catalog: Catalog, name: string, id: string):
     path: file.path,
     content: file.content
       .replaceAll('__SAPLINGS_APP_NAME__', name)
-      .replaceAll('__SAPLINGS_SDK_VERSION__', version),
+      .replaceAll('__SAPLINGS_SDK_VERSION__', version)
+      .replaceAll('__SAPLINGS_MOBILE_ID__', 'app_' + name.replaceAll('-', '_')),
   }));
   files.push({
     path: 'docs/saas-category-plan.json',

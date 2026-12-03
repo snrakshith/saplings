@@ -11,8 +11,10 @@ export default function App() {
   const [busy, setBusy] = useState(false);
   const [pending, setPending] = useState(null);
   async function call(body, key) {
-    if (!/^https:\/\//.test(origin) && !/^http:\/\/127\.0\.0\.1:\d+$/.test(origin)) throw Error('Use HTTPS or local loopback');
-    const response = await fetch(origin + '/api/records', {
+    const url = new URL(origin);
+    if (url.username || url.password || url.pathname !== '/' || url.search || url.hash || (url.protocol !== 'https:' && !(url.protocol === 'http:' && url.hostname === '127.0.0.1')))
+      throw Error('Use an HTTPS origin or local loopback');
+    const response = await fetch(new URL('/api/records', url).href, {
       method: body ? 'POST' : 'GET',
       headers: { Authorization: 'Bearer ' + token, ...(body ? { 'Content-Type': 'application/json', 'Idempotency-Key': key } : {}) },
       body: body ? JSON.stringify(body) : undefined,

@@ -43,5 +43,10 @@ test('authenticated action is isolated, validated and idempotent', async () => {
     const key = Object.keys(sample)[0];
     const changed = { ...sample, [key]: typeof sample[key] === 'number' ? sample[key] + 1 : sample[key] + ' changed' };
     assert.equal((await request(owner, changed)).status, 409);
+    if (metered) {
+      const limit = await request(owner, { quantity: 1000 }, 'operation-over-limit');
+      assert.equal(limit.status, 429);
+      assert.equal((await (await request(owner)).json())[0].quantity, sample.quantity);
+    }
   } finally { await new Promise((resolve) => server.close(resolve)); }
 });

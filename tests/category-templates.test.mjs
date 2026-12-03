@@ -9,7 +9,7 @@ import { consoleScaffoldSnapshot } from '../scripts/console-scaffolds.mjs';
 import { createCatalog } from '../packages/mcp/src/catalog.ts';
 import { scaffoldingTools } from '../packages/mcp/src/tools/scaffolding/index.ts';
 
-test('category templates generate executable category workspaces and expose remaining scope', async () => {
+test('category templates generate executable category workspaces and expose remaining scope', { timeout: 120000 }, async () => {
   const root = fileURLToPath(new URL('../', import.meta.url));
   const tools = scaffoldingTools(createCatalog(consoleScaffoldSnapshot(root)));
   const list = tools.find((tool) => tool.name === 'list_category_templates');

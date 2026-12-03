@@ -3,17 +3,17 @@
   "version": "0.1.0",
   "private": true,
   "type": "module",
-  "main": "expo/AppEntry",
+  "main": "index.js",
   "scripts": {
     "dev": "expo start",
     "android": "expo run:android",
     "ios": "expo run:ios",
-    "build": "expo export --platform android"
+    "build": "expo export --platform android && expo export --platform ios"
   },
   "dependencies": {
     "expo": "~58.0.0",
     "react": "19.3.0",
     "react-native": "0.88.1",
-    "expo-crypto": "~16.0.0"
+    "expo-crypto": "~58.0.9"
   }
 }

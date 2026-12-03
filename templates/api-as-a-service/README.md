@@ -1,6 +1,6 @@
 # api-as-a-service
 
-SDK usage metering and replay protection.
+SDK usage metering, replay protection and a local 1,000-unit quota per tenant.
 
 Generate with `sapling create --template api-as-a-service --path ./my-app --name my-app --confirm`. Run `pnpm install`, `pnpm test`, and `pnpm build` in the generated project. Exact SDK versions are substituted by the generator; use released or locally packed SDK packages.
 
