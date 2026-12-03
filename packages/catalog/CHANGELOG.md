@@ -1,5 +1,11 @@
 # @saplings/catalog
 
+## 0.18.0
+
+### Minor Changes
+
+- 92e45c0: Expose proposed SaaS expansion candidates and dependency-ordered, preview-only profile plans. Existing runtime capability status and release gates are unchanged.
+
 ## 0.17.2
 
 ### Patch Changes

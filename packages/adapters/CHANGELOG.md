@@ -1,5 +1,16 @@
 # @saplings/adapters
 
+## 0.3.1
+
+### Patch Changes
+
+- Updated dependencies [92e45c0]
+- Updated dependencies [92e45c0]
+- Updated dependencies [92e45c0]
+- Updated dependencies [92e45c0]
+- Updated dependencies [92e45c0]
+  - @saplings/sdk@0.19.0
+
 ## 0.3.0
 
 ### Minor Changes

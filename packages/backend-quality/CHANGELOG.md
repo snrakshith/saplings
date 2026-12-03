@@ -1,5 +1,16 @@
 # @saplings/backend-quality
 
+## 0.18.5
+
+### Patch Changes
+
+- Updated dependencies [92e45c0]
+- Updated dependencies [92e45c0]
+- Updated dependencies [92e45c0]
+- Updated dependencies [92e45c0]
+- Updated dependencies [92e45c0]
+  - @saplings/sdk@0.19.0
+
 ## 0.18.4
 
 ### Patch Changes

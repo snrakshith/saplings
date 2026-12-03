@@ -1,5 +1,27 @@
 # @saplings/sdk
 
+## 0.19.0
+
+### Minor Changes
+
+- 92e45c0: Add transactional, bounded usage metering batches with replay protection and quota rollback.
+- 92e45c0: Expose 15 domain-oriented SDK entry points and bounded domain helpers; add opt-in event contract validation and active-tenant metering checks.
+- 92e45c0: Add fifteen domain workspaces; five own standalone helpers and ten provide SDK-backed transitional public entry points. Production readiness and publication remain open.
+- 92e45c0: Add atomic default quota initialization, isolated mock provider journeys and a durable machine API template.
+- 92e45c0: Add tenant-scoped transaction-backed worker lease fencing for database-only effects.
+
+### Patch Changes
+
+- Updated dependencies [92e45c0]
+- Updated dependencies [92e45c0]
+  - @saplings/data-exchange@0.1.1
+  - @saplings/branding@0.1.1
+  - @saplings/growth@0.1.1
+  - @saplings/support@0.1.1
+  - @saplings/reporting@0.1.1
+  - @saplings/catalog@0.18.0
+  - @saplings/security@0.17.3
+
 ## 0.18.0
 
 ### Minor Changes

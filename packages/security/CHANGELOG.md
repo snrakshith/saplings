@@ -1,5 +1,12 @@
 # @saplings/security
 
+## 0.17.3
+
+### Patch Changes
+
+- Updated dependencies [92e45c0]
+  - @saplings/catalog@0.18.0
+
 ## 0.17.2
 
 ### Patch Changes
