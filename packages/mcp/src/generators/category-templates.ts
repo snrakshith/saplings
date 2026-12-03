@@ -94,6 +94,7 @@ export function categoryTemplates(catalog: Catalog) {
   return value.categories
     .filter((category) => {
       try {
+        if (category.layout === 'mobile') catalog.get('@saplings/offline');
         assets(catalog, 'saas-category-shared', 'templates/_shared/', [
           ...value.shared.common,
           ...value.shared[category.layout],

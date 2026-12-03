@@ -167,3 +167,7 @@ The Settings page includes a small English/Spanish navigation example using `@sa
 ## Category applications
 
 The starter exposes an optional typed category route and reusable signed-in category page. The canonical reference has no category configured; the generator supplies one static definition and registers the page. The route uses the same verified browser session, origin guard, SDK resource and audit transaction, and durable store as the starter. Each record is scoped to its owner inside the verified tenant. Reviewers are read-only. No arbitrary plugin path or request-supplied tenant is accepted.
+
+## Mock providers and machine API
+
+The generated Application page can exercise mock subscriptions, checkout and AI when SAPLINGS_SANDBOX=true is explicitly enabled in local development or durable staging. The sandbox uses a separate actor-derived ledger and does not register a mock gateway in the production payment runtime. The API category enables an author-only key administration route and scoped metering API; other categories do not enable it. Generated workspaces include the runtime tests and application Helm reference.

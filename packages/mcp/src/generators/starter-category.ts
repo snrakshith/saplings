@@ -3,6 +3,17 @@ import type { GeneratedFile, GenerationPlan } from '../types.js';
 
 const prefix = 'templates/starter/';
 const json = (value: unknown) => JSON.stringify(value, null, 2) + '\n';
+const categorySteps: Record<string, string[]> = {
+  'b2b-saas': ['Set up the workspace profile', 'Prepare and accept a seat quote', 'Exercise a simulated subscription and review invoice outcomes'],
+  'b2c-saas': ['Create a checkout quote', 'Save or withdraw the quote', 'Exercise the mock checkout before configuring a merchant'],
+  'ai-saas': ['Choose a sample text and output budget', 'Generate a mock response', 'Review token usage before enabling a real provider'],
+  'project-management': ['Create a planned project', 'Move it to in progress', 'Complete or cancel the project'],
+  'api-as-a-service': ['Sign in as author', 'Create a 30-day scoped machine credential', 'Meter a request, replay the key, and revoke the credential'],
+  'enterprise-saas': ['Create a governance request', 'Review the retention policy and authorization boundaries', 'Withdraw the request if needed; independent approval is separate'],
+  'white-label-saas': ['Prepare a brand and domain draft', 'Review the draft configuration', 'Archive a superseded draft; DNS and TLS verification are separate'],
+  'data-analytics-saas': ['Enter a sample dataset', 'Review the computed aggregates', 'Configure reporting and retention before using customer data'],
+  'internal-enterprise-tools': ['Submit an internal request', 'Review its approval threshold', 'Withdraw a superseded request; approval is independent'],
+};
 
 function replace(source: string, target: string, replacement: string) {
   if (!source.includes(target)) throw Error('Starter source contract changed: ' + target);
@@ -34,15 +45,18 @@ export function starterCategoryApplication(
   if (!sources.length || sources.length > 122) throw Error('Starter foundation unavailable');
   const files = new Map<string, string>();
   for (const source of sources) {
-    if (source.path === 'tests/starter-category-runtime.test.mjs') {
+    if (source.path === 'tests/starter-category-runtime.test.mjs' || source.path === 'tests/starter-sandbox-machine.test.mjs') {
       files.set(
-        'apps/api/test/category-runtime.test.mjs',
+        source.path.includes('sandbox-machine') ? 'apps/api/test/sandbox-machine.test.mjs' : 'apps/api/test/category-runtime.test.mjs',
         source.content
           .replace("from 'vitest'", "from 'node:test'")
           .replaceAll('../templates/starter/backend/src/', '../dist/')
           .replaceAll('/category.ts', '/category.js')
           .replaceAll('/routes.ts', '/routes.js')
-          .replaceAll('/runtime.ts', '/runtime.js'),
+          .replaceAll('/runtime.ts', '/runtime.js')
+          .replaceAll('/sandbox.ts', '/sandbox.js')
+          .replaceAll('/machine-routes.ts', '/machine-routes.js')
+          .replaceAll('/auth.ts', '/auth.js'),
       );
       continue;
     }
@@ -83,6 +97,11 @@ export function starterCategoryApplication(
     }
     if (category.id === 'api-as-a-service' && path === 'apps/web/src/features/category/CategoryPage.tsx')
       content = replace(content, '      <Application />', '      <h1>API administration</h1>');
+    if (path === 'apps/web/src/features/onboarding/category-guide.ts')
+      content = 'export const categoryGuide: { title: string; steps: string[] } | undefined = ' + json({
+        title: category.id.replaceAll('-', ' '),
+        steps: categorySteps[category.id] ?? ['Review application configuration', 'Create a reference record', 'Verify authorization and deployment'],
+      }).trim() + ';\n';
     if (path.startsWith('apps/web/')) content = content.replaceAll('Saplings Starter', name);
     if (
       path.startsWith('deploy/') ||
@@ -154,7 +173,7 @@ EXPOSE 8443
       scripts: {
         dev: 'pnpm --parallel --filter "./apps/*" run dev',
         build: 'pnpm --filter "./apps/api" build && pnpm --filter "./apps/web" build',
-        test: 'pnpm --filter "./packages/domain" test && pnpm --filter "./apps/api" build && node --test apps/api/test/category-runtime.test.mjs',
+        test: 'pnpm --filter "./packages/domain" test && pnpm --filter "./apps/api" build && node --test apps/api/test/*.test.mjs',
         'stack:prepare': 'node scripts/prepare-starter.mjs',
         'stack:up': 'node scripts/compose.mjs up',
         'stack:down': 'node scripts/compose.mjs down',
@@ -207,6 +226,7 @@ export const transitions: Readonly<Record<string, readonly string[]>>;
       '\n\n' +
       'Generated from the canonical Saplings Starter. Use Node 26 and pnpm 10.11.0. Run pnpm install, pnpm test, pnpm build, pnpm dev. Open http://localhost:5173 and use the member token printed by the local API, then open Application. Do not expose demo tokens publicly. The app includes the starter identity, configuration, analytics, billing/provider reference screens, worker and durable runtime. Category records are private to the verified user and tenant.\n\n' +
       'For the durable local stack run pnpm stack:prepare and pnpm stack:up (optionally --providers and --observability), then open https://localhost:8443. Commit the lockfile before building images. Review .starter account credentials securely. Use published versions or locally packed Saplings packages; clean external installs and deployed providers must be qualified. This is a reference, not a production approval.\n\n' +
+      'Enable local mock workflows with SAPLINGS_SANDBOX=true pnpm dev, or use staging Compose with SAPLINGS_DEPLOYMENT_ENVIRONMENT=staging SAPLINGS_SANDBOX=true pnpm stack:up. Mock records never represent real charges or model usage. Production rejects this mode. Review deploy/helm/saplings-app/README.md before cluster deployment. Commit the generated lockfile before CI.\n\n' +
       'Remaining category work: ' +
       category.remaining +
       '.\n',

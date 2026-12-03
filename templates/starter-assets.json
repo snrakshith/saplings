@@ -100,6 +100,7 @@
     "frontend/src/features/dashboard/ReportJobs.tsx",
     "frontend/src/features/home/Home.tsx",
     "frontend/src/features/onboarding/Onboarding.tsx",
+    "frontend/src/features/onboarding/category-guide.ts",
     "frontend/src/features/products/Services.tsx",
     "frontend/src/features/providers/ProviderCheckout.tsx",
     "frontend/src/features/providers/ProviderStorage.tsx",

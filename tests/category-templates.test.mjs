@@ -37,6 +37,10 @@ test(
       try {
         const dest = join(parent, 'app');
         await applyGenerationPlan(plan, dest);
+        if (category.layout === 'mobile') {
+          mkdirSync(join(dest, 'apps/mobile/node_modules/@saplings'), { recursive: true });
+          symlinkSync(join(root, 'packages/offline'), join(dest, 'apps/mobile/node_modules/@saplings/offline'), 'junction');
+        }
         const result = spawnSync(
           process.execPath,
           ['--test', 'apps/api/server.test.mjs', 'packages/domain/domain.test.mjs', ...(category.layout === 'mobile' ? ['apps/mobile/secure-queue.test.mjs'] : [])],
@@ -76,6 +80,11 @@ test('web categories default to the mature starter runtime without duplicating i
     assert.ok(files.has('apps/web/src/features/category/CategoryPage.tsx'));
     assert.ok(files.has('apps/api/src/services/miner-routes.ts'));
     assert.ok(files.has('deploy/compose.yaml'));
+    assert.ok(files.has('deploy/helm/saplings-app/Chart.yaml'));
+    assert.ok(files.has('infra/opentofu/aws/versions.tf'));
+    assert.ok(files.has('.github/workflows/ci.yml'));
+    assert.ok(files.has('apps/api/test/sandbox-machine.test.mjs'));
+    assert.ok(files.has('apps/web/src/features/onboarding/category-guide.ts'));
     assert.ok(files.has('packages/domain/index.mjs'));
     if (category.id === 'api-as-a-service') assert.match(files.get('apps/api/src/features/category-definition.ts'), /return true/);
     else assert.match(files.get('apps/api/src/features/category-definition.ts'), /@mature-demo\/domain/);
@@ -151,7 +160,7 @@ test(
       }
       const runtime = spawnSync(
         process.execPath,
-        ['--test', 'apps/api/test/category-runtime.test.mjs'],
+        ['--test', 'apps/api/test/category-runtime.test.mjs', 'apps/api/test/sandbox-machine.test.mjs'],
         {
           cwd: dest,
           encoding: 'utf8',

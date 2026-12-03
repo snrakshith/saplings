@@ -32,6 +32,7 @@ export function referenceTemplates(root) {
     'saas-starter-foundation': [
       'tsconfig.base.json',
       'tests/starter-category-runtime.test.mjs',
+      'tests/starter-sandbox-machine.test.mjs',
       ...starterFiles,
     ],
     'saas-category-templates': ['templates/manifest.json'],
