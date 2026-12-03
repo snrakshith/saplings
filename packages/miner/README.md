@@ -47,3 +47,7 @@ Define flags and experiment drafts with `miner:admin`. Set an experiment’s `fl
 2. Capture a stable event ID once and reuse it when retrying. Record exposures and conversions using the chosen experiment rules, and separate project/environment scopes.
 3. Use durable storage and scheduled retention cleanup. Apply consent before collecting events, and support subject erasure. Avoid unnecessary personal information in event properties.
 4. Test duplicate IDs, denied consent, invalid properties, cross-tenant queries and experiment assignment stability. Confirm reporting windows use the documented UTC semantics.
+
+## Hands-on tutorials
+
+- [Remote Config and experiments tutorial](https://snrakshith.github.io/saplings/guides/config-experiments/)

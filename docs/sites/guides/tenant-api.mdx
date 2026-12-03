@@ -1,0 +1,83 @@
+---
+title: "Build a tenant-scoped SDK API"
+description: "Create a local Express project API and plan the transition to durable providers."
+---
+
+## What you will build
+
+A minimal project-create and project-read HTTP service using the published SDK. This exercise uses a fixed synthetic actor and loopback-only binding. Do not make it publicly reachable or treat the fixture as authentication.
+
+```bash
+mkdir tenant-api
+cd tenant-api
+npm init -y
+npm install express @saplings/sdk
+```
+
+Save as `server.mjs`.
+
+```js
+import express from 'express';
+import { createSapling, defineSaplingConfig } from '@saplings/sdk';
+
+const sdk = createSapling(defineSaplingConfig({
+  app: { id: 'tenant-api-demo', environment: 'development' },
+}));
+const actor = { tenantId: 'demo', actorId: 'fixture-user',
+  permissions: ['projects:read', 'projects:write'] };
+const app = express();
+app.use(express.json({ limit: '16kb' }));
+app.post('/projects', async (req, res) => {
+  const name = req.body?.name;
+  if (typeof name !== 'string' || !name.trim() || name.length > 80)
+    return res.status(400).json({ error: 'invalid_name' });
+  const project = await sdk.projects.create(actor, { name: name.trim() });
+  res.status(201).json(project);
+});
+app.get('/projects/:id', async (req, res) => {
+  const project = await sdk.projects.get(actor, req.params.id);
+  if (!project) return res.status(404).json({ error: 'not_found' });
+  res.json(project);
+});
+app.use((err, req, res, next) => {
+  res.status(err.status === 400 ? 400 : 500).json({ error: 'request_failed' });
+});
+app.listen(3000, '127.0.0.1');
+```
+
+Run `node server.mjs`, then:
+
+```bash
+curl -i -X POST http://127.0.0.1:3000/projects \
+  -H 'Content-Type: application/json' -d '{"name":"Roadmap"}'
+```
+
+Copy the returned ID and request `GET /projects/ID`. Expect the saved project. Restart the process and verify the record is no longer available. That is the expected behavior of local in-memory state.
+
+## Transition to an authenticated application
+
+The example intentionally omits real authentication, resource policy and middleware wiring. In your application:
+
+1. Configure SDK preflight before bounded request parsing, and SDK middleware after parsing. Resolve trusted context from verified credentials.
+2. Map the verified context into ActorContext; actorId is the verified subject, tenantId is the authorized tenant, permissions come from your policy service.
+3. Validate request shape and authorize each operation. Never expose the raw store or arbitrary capability invocation to clients.
+4. Preserve exact raw bytes for signed webhook routes and use stable idempotency keys for retryable mutations.
+5. Translate errors deliberately and keep logs free from credentials.
+
+## Persistence and workers
+
+| Local fixture | Deployed alternative |
+| --- | --- |
+| In-memory SDK store | Transactional PostgreSQL store with tenant RLS |
+| Fixed actor | Kingsman or verified application session |
+| Synchronous local work | Registered worker with durable queue/outbox where needed |
+| Mock payments or email | Sandbox-tested provider adapter |
+| Console logging | Structured telemetry and private collector |
+
+Use the [provider guide](/sdk/providers) and [durable Starter](https://github.com/snrakshith/saplings/blob/main/starter/README.md#run-the-durable-stack) for real configuration. Verify database migration and runtime roles separately. The database runtime role must not bypass RLS.
+
+## Acceptance scenarios
+
+Create two tenant fixtures, create a project in A, attempt to read its ID with B, and attempt a mutation with an actor lacking permission. Test malformed input, duplicate requests, provider interruption and restart recovery. Inspect the actual application's semantics rather than assuming a local 200 response proves correct access control.
+
+See [SDK API](/packages/sdk), [configuration](/sdk/configuration), [middleware](/packages/middleware) and [testing](/testing).

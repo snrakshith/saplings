@@ -119,3 +119,7 @@ provider infrastructure and acceptance evidence.
 2. Materialize only to an approved workspace using the documented opt-in mechanism. Do not grant broad filesystem or shell permissions for simple discovery.
 3. For HTTP transport bind to an explicitly controlled interface, configure authentication and origin policies and keep client credentials out of prompts and logs.
 4. Verify package/resource discovery, preview determinism, invalid inputs, denied paths, and the client's actual stdio or HTTP interoperability. Generated applications still require build, tests and deployment review.
+
+## Hands-on tutorials
+
+- [MCP application tutorial](https://snrakshith.github.io/saplings/guides/mcp-application/)

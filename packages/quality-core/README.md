@@ -39,3 +39,7 @@ Read the [integration guide](https://github.com/snrakshith/saplings/blob/main/do
 1. Define one config with approved targets and profile selections; register built-in or custom suite runners with stable IDs. Preview with dryRun before executing.
 2. Return measured SuiteResult values from each runner, with meaningful failure and skip reasons. Do not mark a placeholder runner as a passed real check.
 3. Store reports in CI artifacts and fail a required profile if a required suite was skipped or failed. Compare results only under equivalent target and environment conditions.
+
+## Hands-on tutorials
+
+- [Quality CI tutorial](https://snrakshith.github.io/saplings/guides/quality-ci/)

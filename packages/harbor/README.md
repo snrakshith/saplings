@@ -137,3 +137,8 @@ Production configuration requires distributed rate state when rate/DDOS plugins 
 - For startup policy failures, review configuration and required dependency hooks; do not disable security just to start production.
 - See the [Starter gateway configuration](https://github.com/snrakshith/saplings/blob/main/starter/backend/src/config/harbor.ts), [Kingsman](https://github.com/snrakshith/saplings/tree/main/packages/kingsman), and [middleware](https://github.com/snrakshith/saplings/tree/main/packages/middleware).
 - From a repository checkout, run `pnpm run build:platforms` and `pnpm run test:platforms`. Verify provider-specific behavior independently.
+
+## Hands-on tutorials
+
+- [Gateway routing tutorial](https://snrakshith.github.io/saplings/guides/harbor-routing/)
+- [Gateway and identity integration](https://snrakshith.github.io/saplings/guides/gateway-identity/)

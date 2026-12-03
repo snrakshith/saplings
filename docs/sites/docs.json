@@ -15,6 +15,20 @@
         "pages": ["index", "quickstart"]
       },
       {
+        "group": "Hands-on tutorials",
+        "pages": [
+          "guides/harbor-routing",
+          "guides/kingsman-oidc",
+          "guides/gateway-identity",
+          "guides/tenant-api",
+          "guides/durable-starter",
+          "guides/config-experiments",
+          "guides/mcp-application",
+          "guides/quality-ci",
+          "guides/frontend-dashboard"
+        ]
+      },
+      {
         "group": "Architecture",
         "pages": ["architecture", "architecture/prd", "architecture/hld", "architecture/lld"]
       },

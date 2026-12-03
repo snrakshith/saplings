@@ -69,7 +69,7 @@ This example is for metadata inspection, not password login. Development default
 
 ## Host OAuth/OIDC routes
 
-`createIdentityHttpHandler(identity, { authenticateBrowser })` exposes the realm HTTP flows. Supply a callback that authenticates the incoming browser request against your application's verified session and returns the authenticated user ID. Never obtain this ID from a query string or arbitrary header.
+`createIdentityHttpHandler(identity, { authenticateBrowser })` exposes the realm HTTP flows. Supply a callback that authenticates the incoming browser request against your application's verified session and returns the verified Kingsman session token. Never obtain this token from a query string or arbitrary header.
 
 The handler serves the discovery document at the issuer path plus `/.well-known/openid-configuration`. Discover the authorization, token, JWKS and userinfo endpoints from that document rather than hardcoding client URLs. Implement client-side state and nonce validation and PKCE S256; exchange the code on the intended client and reject unexpected redirects.
 
@@ -115,3 +115,8 @@ Validate access token signature, issuer, expected audience, expiration and token
 For issuer mismatch check the deployment origin and discovery metadata. For login failure verify browser authentication, client grants and password adapter. For token failures check clock synchronization, issuer, audience and stable signing keys. Do not weaken validation to resolve a configuration mismatch.
 
 Run `pnpm run build:platforms` and `pnpm run test:platforms` from the repository root. The [durable Starter](https://github.com/snrakshith/saplings/blob/main/starter/README.md#run-the-durable-stack) exercises real local sign-in and persistence; independent protocol and deployment validation is still required.
+
+## Hands-on tutorials
+
+- [OIDC realm tutorial](https://snrakshith.github.io/saplings/guides/kingsman-oidc/)
+- [Gateway and identity integration](https://snrakshith.github.io/saplings/guides/gateway-identity/)

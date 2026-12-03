@@ -1,0 +1,68 @@
+---
+title: "Generate an application with MCP"
+description: "Discover scaffold profiles, review an application plan and materialize it safely."
+---
+
+## Choose the workflow
+
+MCP is an agent-facing interface to Saplings package metadata, declarations, scaffold previews and reviewed developer operations. The scaffold source comes from the canonical starter library; it is not a second full-stack Starter.
+
+Install the CLI in a project or build the repository and configure the client according to [MCP reference](/packages/mcp).
+
+```bash
+npm install --save-dev @saplings/cli
+npx sapling mcp
+```
+
+The process communicates over stdio JSON-RPC; a terminal with no human-readable web page is normal. For a checkout use the built CLI at packages/cli/dist/index.js.
+
+## 1. Discover before generating
+
+Ask the connected agent to call list_scaffolds. Choose react, node or project-management according to the returned profile, package versions and available references. Do not assume a missing asset exists in a limited snapshot.
+
+Example request to your agent:
+
+```text
+Discover Saplings scaffolds. Preview a project-management application
+named team-portal. Include available quality and observability references.
+Show required packages, generated files, environment variables, and
+manual verification steps. Do not write files or run shell commands.
+```
+
+The agent should use create_application and inspect the returned preview. Use get_package_declaration to inspect compiled public types when an exact API signature is needed. The declaration snapshot can be incomplete; inspect the source or published declarations if so.
+
+## 2. Review the plan
+
+| Review area | What to check |
+| --- | --- |
+| Dependencies | Exact package versions and runtime compatibility |
+| Files | Expected destination paths and no secrets |
+| Auth | Server verification and tenant boundaries |
+| Data | Store, migrations, permissions and persistence |
+| Providers | Required credentials and sandbox behavior |
+| Quality | Unit, integration, browser and security evidence |
+| Infrastructure | Preview-only references, no implicit deployment |
+
+Save the actual returned plan JSON to plan.json; do not reconstruct the format from prose. Materialize only after review:
+
+```bash
+npx sapling mcp apply plan.json ./team-portal --confirm
+```
+
+The destination must be new and have an existing canonical parent. The CLI rejects overwrites and does not execute suggested commands. Inspect generated files and use their documented setup commands. If a filesystem error leaves partial output, inspect before removing it.
+
+## 3. Establish acceptance
+
+Run the generated application's prescribed build and tests. Verify authenticated and unauthorized API calls, tenant isolation and recovery after a restart. A scaffold preview is not production certification. Optional references need to be configured and validated before provisioning.
+
+## Transport choices
+
+| Mode | Appropriate use |
+| --- | --- |
+| stdio | Local development agent |
+| --http / --http-sdk | Loopback HTTP, explicit bearer secret |
+| Authorized HTTP app | Host-controlled remote deployment with gateway authorization |
+
+The local HTTP listener is loopback-only and rejects browser origins. A remote service requires reviewed TLS, authorization, tenant-selected snapshot, scope, audience and operational limits. See [Harbor and Kingsman integration](/guides/gateway-identity) and the [MCP gateway authorization reference](/packages/mcp).
+
+For failure to discover tools, check client command path and stderr, build the catalog and declarations, and verify package versions. For materialization rejection, inspect the returned plan and choose a new directory instead of bypassing safety checks.

@@ -38,3 +38,7 @@ Read the [integration guide](https://github.com/snrakshith/saplings/blob/main/do
 1. Wrap the app once in MurphiThemeProvider and compose layout, typography, form controls and feedback around application state. Give controls accessible names and meaningful disabled/loading states.
 2. Use semantic tokens rather than hardcoded colors; configure Emotion SSR in server-rendered apps. Keep data fetching and authorization outside presentation components.
 3. Explore the [web Storybook](https://snrakshith.github.io/saplings/storybook/web/) for component examples. Verify keyboard navigation, focus restoration, hydration and responsive layouts in the consuming app.
+
+## Hands-on tutorials
+
+- [React dashboard tutorial](https://snrakshith.github.io/saplings/guides/frontend-dashboard/)

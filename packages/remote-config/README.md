@@ -55,3 +55,7 @@ Revalidate every 30 seconds by default. The reader uses a scoped cached value fo
 2. An author saves a draft, submits it for review, and a different authorized reviewer approves the exact revision. Clients read only published values; retain the revision for troubleshooting.
 3. Use a transactional persistent store for deployment; derive project, environment and tenant from trusted server context. Keep staging and production scopes independent.
 4. Test invalid documents, stale revisions, self-review restrictions, unauthorized reads and restoring a previously published value. See the [Starter walkthrough](https://github.com/snrakshith/saplings/blob/main/starter/README.md#try-remote-config-and-miner).
+
+## Hands-on tutorials
+
+- [Remote Config and experiments tutorial](https://snrakshith.github.io/saplings/guides/config-experiments/)

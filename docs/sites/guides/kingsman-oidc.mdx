@@ -1,0 +1,114 @@
+---
+title: "Kingsman: configure an OIDC realm"
+description: "Configure a minimal realm, inspect discovery and understand the browser authorization code flow."
+---
+
+## Goal
+
+Create a development realm and inspect its public metadata before wiring the application's sign-in experience. This is not a hosted identity service and this first exercise does not create passwords or sessions.
+
+```bash
+mkdir kingsman-demo
+cd kingsman-demo
+npm init -y
+npm install @saplings/kingsman
+```
+
+## 1. Define a realm
+
+Save as `realm.json`. The issuer uses HTTPS even in this metadata-only exercise. The loopback redirect URI is permitted for development.
+
+```json
+{
+  "apiVersion": "identity.sapling.dev/v1alpha1",
+  "kind": "RealmConfig",
+  "metadata": { "name": "demo", "environment": "development" },
+  "spec": {
+    "state": "active",
+    "frontend": { "issuer": "https://localhost/realms/demo" },
+    "keys": { "providers": [
+      { "name": "local", "type": "rsa-generated", "algorithm": "RS256", "active": true }
+    ] },
+    "tokens": {
+      "defaultSignatureAlgorithm": "RS256",
+      "accessToken": { "ttl": "5m" },
+      "refreshToken": { "ttl": "30d", "rotate": true, "reuseDetection": "revoke-family" }
+    },
+    "sessions": { "sso": { "idle": "30m", "max": "10h" } },
+    "security": { "passwordPolicy": { "hashAlgorithm": "argon2id", "minLength": 12 } },
+    "registration": { "enabled": false },
+    "clients": [
+      { "clientId": "demo-web", "accessType": "public",
+        "protocol": "openid-connect", "pkce": "S256",
+        "grants": { "authorizationCode": true, "refreshToken": true },
+        "redirectUris": ["http://localhost:5173/callback"] }
+    ]
+  }
+}
+```
+
+Save as `inspect.mjs`.
+
+```js
+import { IdentityPlatform, loadRealmConfig } from '@saplings/kingsman';
+const identity = new IdentityPlatform(await loadRealmConfig('./realm.json'));
+console.log(identity.discovery());
+console.log(identity.jwks().keys.map(({ kid, alg }) => ({ kid, alg })));
+```
+
+Run `node inspect.mjs`. Expect discovery metadata and an RS256 key ID. The default generated key changes across processes. Do not use the development defaults for a real identity deployment.
+
+## 2. Understand the code exchange
+
+```text
+Browser client              Application / Kingsman
+  create state, nonce,
+  verifier + S256 challenge
+       |--- authorization request --->|
+       |      verify browser session  |
+       |<-- redirect: code + state ---|
+  check state
+       |--- code + verifier --------->|
+       |<-- token response -----------|
+  verify ID token / nonce
+       |--- access token to API ----->|
+       |      resource authorization  |
+```
+
+The browser owns state, nonce and verifier generation. A server-side application callback authenticates the browser and returns the verified Kingsman session token (not a user ID). The identity HTTP handler passes it as sessionId to authorizeCode. Mount the handler on the issuer's full path. Use HTTPS for deployed endpoints.
+
+| Endpoint relative to issuer | Method | Purpose |
+| --- | --- | --- |
+| /.well-known/openid-configuration | GET | Discovery metadata |
+| /protocol/openid-connect/certs | GET | Public JWKS |
+| /protocol/openid-connect/auth | GET | Code authorization with S256 |
+| /protocol/openid-connect/token | POST | Exchange, refresh or client credentials |
+| /protocol/openid-connect/userinfo | GET | Bearer-authenticated profile |
+| /protocol/openid-connect/revoke | POST | Token revocation |
+| /protocol/openid-connect/introspect | POST | Token introspection |
+
+POST endpoints accept form URL encoding with a bounded body (16 KiB). Public clients must not receive confidential client credentials.
+
+## 3. Application login and credential dependencies
+
+The host implements the sign-in UI, session cookie lifecycle, CSRF defense, secure storage and identity delivery integrations. Supply a real Argon2id implementation, not a test fixture that merely declares that algorithm. For deployments, pass a persistent transactional store and stable RSA signing keys. Review the [Starter durable login implementation](https://github.com/snrakshith/saplings/tree/main/starter/backend/src/deployment) and run the durable Starter as described in the [setup guide](https://github.com/snrakshith/saplings/blob/main/SETUP.md).
+
+| Identity API | Typical use |
+| --- | --- |
+| registerUser | Controlled registration when enabled |
+| authenticatePassword | Verify local credentials and establish session |
+| sessionUser / revokeSession | Resolve or revoke session |
+| authorizeCode / exchangeCode | One-time PKCE code flow |
+| refresh | Rotate refresh token |
+| clientCredentials | Confidential service client |
+| verifyAccessToken | Verify access token with expected audiences |
+| requestPasswordReset / resetPassword | Application delivery and single-use action |
+| configureTotp | Enrollment with appropriate secret protection |
+
+## 4. Negative tests
+
+Start from the repository's [platform tests](https://github.com/snrakshith/saplings/blob/main/tests/v013.test.mjs). Check wrong state or nonce at the client, wrong redirect or PKCE verifier at the realm, code reuse, wrong audience, refresh replay, session revocation and disabled users. Never log passwords, session IDs, codes or tokens.
+
+If the realm rejects its configuration, inspect HTTPS issuer and realm name, active RS256 signing provider, refresh rotation, password policy and public-client S256 settings. Unsupported password, device-code and token-exchange grants are rejected. External federation is not activated by merely declaring providers.
+
+Continue with [Kingsman reference](/packages/kingsman), [gateway integration](/guides/gateway-identity) and [SDK security](/sdk/security).

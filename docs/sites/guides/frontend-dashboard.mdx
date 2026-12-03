@@ -1,0 +1,72 @@
+---
+title: "Compose a React SaaS dashboard"
+description: "Choose the UI, data, state, validation and session packages for a single screen."
+---
+
+## Package selection
+
+| Need | Package |
+| --- | --- |
+| Theme and controls | [Murphi UI](/packages/murphi-ui), [UI Core](/packages/ui-core) |
+| Session and feature decisions | [React bindings](/packages/react) |
+| Typed HTTP requests | [Client](/packages/client) |
+| Local state | [State](/packages/state), [Hooks](/packages/hooks) |
+| Forms and schemas | [Forms](/packages/forms), [Validations](/packages/validations) |
+| Tables and charts | [Data Grid](/packages/data-grid), [Charts](/packages/charts) |
+| Localization and search | [i18n](/packages/i18n), [Search](/packages/search) |
+
+The backend remains the authorization authority. This tutorial shows a presentation fixture to compose with the application API from [tenant-scoped SDK API](/guides/tenant-api), not a complete authenticated UI.
+
+## Render a project list
+
+In an existing React TypeScript application, install:
+
+```bash
+npm install @saplings/murphi-ui @saplings/data-grid @saplings/react
+```
+
+```tsx
+import { MurphiThemeProvider, Typography, Button } from '@saplings/murphi-ui';
+import { DataGrid } from '@saplings/data-grid';
+import { SaplingsProvider, usePermission } from '@saplings/react';
+
+type Project = { id: string; name: string };
+
+function Projects({ rows }: { rows: Project[] }) {
+  const canEdit = usePermission('projects:write');
+  return <>
+    <Typography variant="h5">Projects</Typography>
+    {canEdit && <Button onClick={() => {}}>New project</Button>}
+    <DataGrid caption="Projects" rows={rows} rowKey={(row) => row.id}
+      columns={[{ id: 'name', header: 'Name', render: (row) => row.name }]} />
+  </>;
+}
+
+export function DemoDashboard() {
+  return <MurphiThemeProvider>
+    <SaplingsProvider value={{
+      session: { userId: 'fixture', tenantId: 'demo', permissions: ['projects:read'] },
+      flags: {},
+    }}>
+      <Projects rows={[{ id: 'p1', name: 'Roadmap' }]} />
+    </SaplingsProvider>
+  </MurphiThemeProvider>;
+}
+```
+
+Expected: a titled table and no New project button because the fixture lacks write permission. The button's handler is intentionally a placeholder; connect a validated form and authorized mutation in the actual application.
+
+## Connect application data
+
+Define typed endpoints with response parsers in Client. Use a server-confirmed session rather than hardcoded permissions. Handle loading, empty, success and error states explicitly. Use remote grid controls for large datasets rather than downloading every tenant record. Cancel obsolete requests on tenant switch or navigation and isolate cached state by session and tenant.
+
+Use Zod-compatible schemas through Validations and map validation errors to controlled form fields. The server repeats input validation and permission checks. Use semantic theme tokens and accessible labels; validate keyboard interaction, focus restoration and mobile layouts.
+
+## Test the consuming application
+
+- Test an anonymous visitor and a viewer without write permission, including a direct forbidden API request.
+- Simulate malformed response data, canceled requests, tenant changes and a failed mutation.
+- Test the table with no records, many records and keyboard navigation.
+- Check responsive layout, theme contrast and localization. Use [web Storybook](https://snrakshith.github.io/saplings/storybook/web/) to explore components.
+
+For React Native use [Murph App UI](/packages/murph-appui) with its platform peers and native interaction props; verify the real devices separately.

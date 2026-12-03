@@ -1,0 +1,87 @@
+---
+title: "Remote Config and Miner: release a feature safely"
+description: "Operate reviewed configuration and consented product experiments in the Starter."
+---
+
+## Scenario
+
+A product team wants to change the workspace welcome message and measure whether a new onboarding experience improves completion. Remote Config manages reviewed JSON revisions; Miner manages consented analytics, targeting and experiment reports. They are separate services, not automatic cross-service transactions.
+
+Use the [durable Starter tutorial](/guides/durable-starter) and its author/reviewer operator workflow.
+
+## 1. Define the config contract
+
+```ts
+import { createRemoteConfig, type ConfigStore } from '@saplings/remote-config';
+
+export function workspaceConfig(store: ConfigStore) {
+  return createRemoteConfig({
+    store,
+    publicTenantId: 'project-wide',
+    definitions: {
+      workspace: {
+        audience: 'signed-in',
+        validate: (value) =>
+          Object.keys(value).length === 1 && typeof value.message === 'string',
+      },
+    },
+  });
+}
+```
+
+The app owns the schema and passes a transactional store. Use the built-in Starter document definitions when following the actual UI walkthrough. Do not put provider secrets or server authorization policies into editable browser config.
+
+## 2. Author, review and publish
+
+| Step | Actor | Expected effect |
+| --- | --- | --- |
+| Save draft | config:edit | New revision with conflict check |
+| Submit | config:edit | Revision awaits review |
+| Approve | config:review | Exact submitted revision becomes published |
+| Read | Authorized application | Published value and revision |
+| Restore | Authorized operator | Previous published value becomes a new draft |
+
+In Console Remote Config choose the workspace document. Edit the message, save and submit. Connect with a separate reviewer in staging/production policy and approve that exact revision. Read the published value from the application. Attempt a conflicting save from an older editor and confirm that it is rejected.
+
+Restore a known previously published revision through the normal review process; do not alter storage directly. The browser reader uses fallback data or a scoped cache on transient failures, so allow for revalidation and inspect revision/ETag when diagnosing old content.
+
+## 3. Design the event schema
+
+Choose a stable event name and minimal allowed fields before building a dashboard. The following is a standalone API fragment for a new application, not a modification of the Starter's built-in event registry.
+
+```ts
+import { createMiner, type MinerStore, type Actor } from '@saplings/miner';
+
+export async function recordCompletion(store: MinerStore, actor: Actor, eventId: string) {
+  const miner = createMiner({
+    store,
+    schemas: { 'onboarding.completed': { plan: 'string' } },
+    retentionDays: 90,
+  });
+  return miner.track(actor, {
+    id: eventId, name: 'onboarding.completed', properties: { plan: 'team' },
+  });
+}
+```
+
+Derive the actor, subject and consent from the verified application context. Create the event ID once and reuse it on retry. Never send personal data unnecessarily in event properties. For a deployed service create the Miner instance once during startup rather than per request.
+
+## 4. Interpret experiment results
+
+Configure a flag and experiment draft using the authorized Miner UI in the Starter; use the registered conversion event and launch before requesting assignments. Record an exposure only after actually rendering the assigned variant.
+
+| Term | Interpretation |
+| --- | --- |
+| Allocation | Which eligible subjects participate |
+| Treatment | Split of participating subjects |
+| Exposure | Subject actually sees the assigned variant |
+| Conversion | Registered outcome within the measurement window |
+| Lift | Absolute percentage-point difference versus control |
+
+For example, 20 conversions among 100 exposed control subjects and 25 among 100 treatment subjects are rates of 20% and 25%, or +5 percentage points. This is arithmetic, not evidence of statistical significance. Miner does not supply significance testing in this scope.
+
+## 5. Verify policy and privacy
+
+Exercise consent denial, duplicate events, invalid properties, cross-tenant reports, stale config revisions, distinct reviewers and retention/subject erasure. Check the report query bounds and select a smaller UTC time window if needed. Use durable storage for the application and its worker.
+
+See [Remote Config](/packages/remote-config), [Miner](/packages/miner), [Console](/console) and [testing](/testing).
