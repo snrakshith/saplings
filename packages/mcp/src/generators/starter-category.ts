@@ -4,15 +4,51 @@ import type { GeneratedFile, GenerationPlan } from '../types.js';
 const prefix = 'templates/starter/';
 const json = (value: unknown) => JSON.stringify(value, null, 2) + '\n';
 const categorySteps: Record<string, string[]> = {
-  'b2b-saas': ['Set up the workspace profile', 'Prepare and accept a seat quote', 'Exercise a simulated subscription and review invoice outcomes'],
-  'b2c-saas': ['Create a checkout quote', 'Save or withdraw the quote', 'Exercise the mock checkout before configuring a merchant'],
-  'ai-saas': ['Choose a sample text and output budget', 'Generate a mock response', 'Review token usage before enabling a real provider'],
-  'project-management': ['Create a planned project', 'Move it to in progress', 'Complete or cancel the project'],
-  'api-as-a-service': ['Sign in as author', 'Create a 30-day scoped machine credential', 'Meter a request, replay the key, and revoke the credential'],
-  'enterprise-saas': ['Create a governance request', 'Review the retention policy and authorization boundaries', 'Withdraw the request if needed; independent approval is separate'],
-  'white-label-saas': ['Prepare a brand and domain draft', 'Review the draft configuration', 'Archive a superseded draft; DNS and TLS verification are separate'],
-  'data-analytics-saas': ['Enter a sample dataset', 'Review the computed aggregates', 'Configure reporting and retention before using customer data'],
-  'internal-enterprise-tools': ['Submit an internal request', 'Review its approval threshold', 'Withdraw a superseded request; approval is independent'],
+  'b2b-saas': [
+    'Set up the workspace profile',
+    'Prepare and accept a seat quote',
+    'Exercise a simulated subscription and review invoice outcomes',
+  ],
+  'b2c-saas': [
+    'Create a checkout quote',
+    'Save or withdraw the quote',
+    'Exercise the mock checkout before configuring a merchant',
+  ],
+  'ai-saas': [
+    'Choose a sample text and output budget',
+    'Generate a mock response',
+    'Review token usage before enabling a real provider',
+  ],
+  'project-management': [
+    'Create a planned project',
+    'Move it to in progress',
+    'Complete or cancel the project',
+  ],
+  'api-as-a-service': [
+    'Sign in as author',
+    'Create a 30-day scoped machine credential',
+    'Meter a request, replay the key, and revoke the credential',
+  ],
+  'enterprise-saas': [
+    'Create a governance request',
+    'Review the retention policy and authorization boundaries',
+    'Withdraw the request if needed; independent approval is separate',
+  ],
+  'white-label-saas': [
+    'Prepare a brand and domain draft',
+    'Review the draft configuration',
+    'Archive a superseded draft; DNS and TLS verification are separate',
+  ],
+  'data-analytics-saas': [
+    'Enter a sample dataset',
+    'Review the computed aggregates',
+    'Configure reporting and retention before using customer data',
+  ],
+  'internal-enterprise-tools': [
+    'Submit an internal request',
+    'Review its approval threshold',
+    'Withdraw a superseded request; approval is independent',
+  ],
 };
 
 function replace(source: string, target: string, replacement: string) {
@@ -45,9 +81,14 @@ export function starterCategoryApplication(
   if (!sources.length || sources.length > 122) throw Error('Starter foundation unavailable');
   const files = new Map<string, string>();
   for (const source of sources) {
-    if (source.path === 'tests/starter-category-runtime.test.mjs' || source.path === 'tests/starter-sandbox-machine.test.mjs') {
+    if (
+      source.path === 'tests/starter-category-runtime.test.mjs' ||
+      source.path === 'tests/starter-sandbox-machine.test.mjs'
+    ) {
       files.set(
-        source.path.includes('sandbox-machine') ? 'apps/api/test/sandbox-machine.test.mjs' : 'apps/api/test/category-runtime.test.mjs',
+        source.path.includes('sandbox-machine')
+          ? 'apps/api/test/sandbox-machine.test.mjs'
+          : 'apps/api/test/category-runtime.test.mjs',
         source.content
           .replace("from 'vitest'", "from 'node:test'")
           .replaceAll('../templates/starter/backend/src/', '../dist/')
@@ -88,20 +129,40 @@ export function starterCategoryApplication(
   { path: '/category', label: 'Application', Page: lazy(() => import('../features/category/CategoryPage.js').then(({ CategoryPage }) => ({ default: CategoryPage }))) },`,
       );
     if (path === 'apps/api/src/features/category-definition.ts')
-      content = replace(content, '  return undefined;', '  return { title, fields, prepare, transitions };');
+      content = replace(
+        content,
+        '  return undefined;',
+        '  return { title, fields, prepare, transitions };',
+      );
     if (path === 'apps/api/src/features/category-definition.ts') {
       if (category.id === 'api-as-a-service') {
-        content = replace(content, '  return { title, fields, prepare, transitions };', '  return undefined;');
+        content = replace(
+          content,
+          '  return { title, fields, prepare, transitions };',
+          '  return undefined;',
+        );
         content = replace(content, '  return false;', '  return true;');
-      } else content = "import { title, fields, prepare, transitions } from '@" + name + "/domain';\n" + content;
+      } else
+        content =
+          "import { title, fields, prepare, transitions } from '@" + name + "/domain';\n" + content;
     }
-    if (category.id === 'api-as-a-service' && path === 'apps/web/src/features/category/CategoryPage.tsx')
+    if (
+      category.id === 'api-as-a-service' &&
+      path === 'apps/web/src/features/category/CategoryPage.tsx'
+    )
       content = replace(content, '      <Application />', '      <h1>API administration</h1>');
     if (path === 'apps/web/src/features/onboarding/category-guide.ts')
-      content = 'export const categoryGuide: { title: string; steps: string[] } | undefined = ' + json({
-        title: category.id.replaceAll('-', ' '),
-        steps: categorySteps[category.id] ?? ['Review application configuration', 'Create a reference record', 'Verify authorization and deployment'],
-      }).trim() + ';\n';
+      content =
+        'export const categoryGuide: { title: string; steps: string[] } | undefined = ' +
+        json({
+          title: category.id.replaceAll('-', ' '),
+          steps: categorySteps[category.id] ?? [
+            'Review application configuration',
+            'Create a reference record',
+            'Verify authorization and deployment',
+          ],
+        }).trim() +
+        ';\n';
     if (path.startsWith('apps/web/')) content = content.replaceAll('Saplings Starter', name);
     if (
       path.startsWith('deploy/') ||
@@ -200,10 +261,15 @@ EXPOSE 8443
     const aws = catalog.template('aws');
     if (aws.length && aws.every(({ path }) => path.startsWith('infra/opentofu/aws/'))) {
       for (const file of aws) files.set(file.path, file.content);
-      files.set('infra/opentofu/aws/.gitignore', '.terraform/\n*.tfstate*\n*.tfplan\n*.tfvars\n*.tfvars.json\n');
+      files.set(
+        'infra/opentofu/aws/.gitignore',
+        '.terraform/\n*.tfstate*\n*.tfplan\n*.tfvars\n*.tfvars.json\n',
+      );
       awsIncluded = true;
     }
-  } catch { /* Scoped catalogs may omit infrastructure assets. */ }
+  } catch {
+    /* Scoped catalogs may omit infrastructure assets. */
+  }
   if (!files.has('apps/api/test/category-runtime.test.mjs'))
     throw Error('Missing category runtime test');
   const domainManifest = JSON.parse(files.get('packages/domain/package.json') ?? '{}');
@@ -247,7 +313,9 @@ export const transitions: Readonly<Record<string, readonly string[]>>;
       'Starter-backed category app with local and durable runtime source; configure and verify provider credentials and deployment.',
       'Category API uses authenticated browser sessions, owner-scoped records and SDK transactions. Generated product still requires business-specific integration.',
       'Commit the generated lockfile before CI; CI verifies tests, builds, dependencies and secrets.',
-      awsIncluded ? 'Includes AWS OpenTofu baseline and app Helm reference; review and validate before any cloud apply.' : 'AWS assets unavailable in this catalog; app Helm reference included.',
+      awsIncluded
+        ? 'Includes AWS OpenTofu baseline and app Helm reference; review and validate before any cloud apply.'
+        : 'AWS assets unavailable in this catalog; app Helm reference included.',
       'Remaining integration: ' + category.remaining,
     ],
   };

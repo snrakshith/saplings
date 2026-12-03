@@ -98,7 +98,11 @@ async function main(telemetry: StarterTelemetry) {
       activityRoutes(sdk, routes.auth),
       categoryRoutes(sdk, routes.auth),
       sandboxRoutes(sdk, routes.auth, sandbox),
-      machineRoutes(sdk, routes.auth, { enabled: machineApiEnabled(), tenantId: tenant.id, origin: settings.origin }),
+      machineRoutes(sdk, routes.auth, {
+        enabled: machineApiEnabled(),
+        tenantId: tenant.id,
+        origin: settings.origin,
+      }),
     );
     app.get(internalCatalogPath, (req, res) => {
       if (req.socket.remoteAddress !== '127.0.0.1') return res.sendStatus(404);

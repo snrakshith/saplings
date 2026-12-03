@@ -1,6 +1,12 @@
 import { createHash } from 'node:crypto';
 import { Router } from 'express';
-import { ResourceService, transactionalHttpOperation, type ActorContext, type SaplingSDK, type ResourceRecord } from '@saplings/sdk';
+import {
+  ResourceService,
+  transactionalHttpOperation,
+  type ActorContext,
+  type SaplingSDK,
+  type ResourceRecord,
+} from '@saplings/sdk';
 import { body, RequestError, type createServiceAuth } from '../services/auth.js';
 import { categoryDefinition, type CategoryDefinition } from './category-definition.js';
 
@@ -79,28 +85,43 @@ export function categoryRoutes(
     const input = body(req);
     const { id, from, to } = input;
     const key = req.get('idempotency-key');
-    if (Object.keys(input).length !== 3 || typeof id !== 'string' || !/^[a-f0-9-]{36}$/.test(id) || typeof from !== 'string' || typeof to !== 'string' || !key || !/^[A-Za-z0-9_-]{8,128}$/.test(key))
+    if (
+      Object.keys(input).length !== 3 ||
+      typeof id !== 'string' ||
+      !/^[a-f0-9-]{36}$/.test(id) ||
+      typeof from !== 'string' ||
+      typeof to !== 'string' ||
+      !key ||
+      !/^[A-Za-z0-9_-]{8,128}$/.test(key)
+    )
       throw new RequestError('Invalid lifecycle operation.');
     const transitions = definition.transitions ?? {};
     if (!Object.hasOwn(transitions, from) || !transitions[from].includes(to))
       throw new RequestError('Lifecycle transition is not allowed.', 409);
-    const response = await transactionalHttpOperation(app.store, ctx, { operation: collection + ':transition', key, method: 'POST', input }, async (tx) => {
-      const row = await tx.get<ResourceRecord>(ctx.tenantId, collection, id);
-      if (!row || row.ownerId !== ctx.actorId) throw new RequestError('Record not found.', 404);
-      await app.access.requireService(ctx, collection + ':write', row, tx);
-      const current = row.result as Record<string, unknown>;
-      if (current.status !== from) throw new RequestError('Record changed; reload before updating.', 409);
-      const result = { ...current, status: to };
-      const next = { ...row, result, updatedAt: new Date().toISOString() };
-      await app.access.requireService(ctx, collection + ':write', next, tx);
-      await tx.put(ctx.tenantId, collection, next);
-      await app.audit.record(ctx, collection + '.transitioned', collection, id, { from, to }, tx);
-      return { status: 200, body: { id, result, createdAt: row.createdAt } };
-    }, async (tx) => {
-      const row = await tx.get<ResourceRecord>(ctx.tenantId, collection, id);
-      if (!row || row.ownerId !== ctx.actorId) throw new RequestError('Record not found.', 404);
-      await app.access.requireService(ctx, collection + ':write', row, tx);
-    });
+    const response = await transactionalHttpOperation(
+      app.store,
+      ctx,
+      { operation: collection + ':transition', key, method: 'POST', input },
+      async (tx) => {
+        const row = await tx.get<ResourceRecord>(ctx.tenantId, collection, id);
+        if (!row || row.ownerId !== ctx.actorId) throw new RequestError('Record not found.', 404);
+        await app.access.requireService(ctx, collection + ':write', row, tx);
+        const current = row.result as Record<string, unknown>;
+        if (current.status !== from)
+          throw new RequestError('Record changed; reload before updating.', 409);
+        const result = { ...current, status: to };
+        const next = { ...row, result, updatedAt: new Date().toISOString() };
+        await app.access.requireService(ctx, collection + ':write', next, tx);
+        await tx.put(ctx.tenantId, collection, next);
+        await app.audit.record(ctx, collection + '.transitioned', collection, id, { from, to }, tx);
+        return { status: 200, body: { id, result, createdAt: row.createdAt } };
+      },
+      async (tx) => {
+        const row = await tx.get<ResourceRecord>(ctx.tenantId, collection, id);
+        if (!row || row.ownerId !== ctx.actorId) throw new RequestError('Record not found.', 404);
+        await app.access.requireService(ctx, collection + ':write', row, tx);
+      },
+    );
     res.status(response.status).set('Cache-Control', 'no-store').json(response.body);
   });
   return router;

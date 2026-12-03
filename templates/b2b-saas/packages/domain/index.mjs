@@ -42,8 +42,5 @@ export function prepare(value) {
 
 /** Owner-managed lifecycle; never implies external payment, approval, or domain verification. */
 export const transitions = {
-  "quoted": [
-    "accepted",
-    "withdrawn"
-  ]
+  quoted: ['accepted', 'withdrawn'],
 };

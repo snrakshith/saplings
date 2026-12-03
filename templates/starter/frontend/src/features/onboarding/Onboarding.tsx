@@ -16,7 +16,11 @@ export function Onboarding() {
         {categoryGuide && (
           <section className="capability-card">
             <h2>{categoryGuide.title} onboarding</h2>
-            <ol>{categoryGuide.steps.map((step) => <li key={step}>{step}</li>)}</ol>
+            <ol>
+              {categoryGuide.steps.map((step) => (
+                <li key={step}>{step}</li>
+              ))}
+            </ol>
             <Link to="/category">Open your application</Link>
           </section>
         )}

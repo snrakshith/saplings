@@ -64,7 +64,15 @@ function assets(catalog: Catalog, group: string, prefix: string, paths: string[]
   return paths.map((path) => {
     const file = files.find((item) => item.path === prefix + path);
     if (!file) throw Error('Missing template asset: ' + path);
-    return { path: path === 'gitignore.txt' ? '.gitignore' : path === 'ci.workflow.txt' ? '.github/workflows/ci.yml' : path, content: file.content };
+    return {
+      path:
+        path === 'gitignore.txt'
+          ? '.gitignore'
+          : path === 'ci.workflow.txt'
+            ? '.github/workflows/ci.yml'
+            : path,
+      content: file.content,
+    };
   });
 }
 
@@ -156,7 +164,10 @@ export function categoryApplication(
       .replaceAll('__SAPLINGS_APP_NAME__', name)
       .replaceAll('__SAPLINGS_SDK_VERSION__', version)
       .replaceAll('__SAPLINGS_MOBILE_ID__', 'app_' + name.replaceAll('-', '_'))
-      .replaceAll('__SAPLINGS_OFFLINE_VERSION__', category.layout === 'mobile' ? catalog.get('@saplings/offline').version : ''),
+      .replaceAll(
+        '__SAPLINGS_OFFLINE_VERSION__',
+        category.layout === 'mobile' ? catalog.get('@saplings/offline').version : '',
+      ),
   }));
   if (category.layout === 'mobile') {
     const root = files.find(({ path }) => path === 'package.json')!;

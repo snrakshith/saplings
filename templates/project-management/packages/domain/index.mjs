@@ -36,12 +36,6 @@ export function prepare(value) {
 
 /** Owner-managed lifecycle; never implies external payment, approval, or domain verification. */
 export const transitions = {
-  "planned": [
-    "in_progress",
-    "cancelled"
-  ],
-  "in_progress": [
-    "completed",
-    "cancelled"
-  ]
+  planned: ['in_progress', 'cancelled'],
+  in_progress: ['completed', 'cancelled'],
 };

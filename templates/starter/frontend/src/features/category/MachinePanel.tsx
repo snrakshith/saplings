@@ -21,14 +21,49 @@ export function MachinePanel() {
   return (
     <section className="capability-card">
       <h2>Machine API credentials</h2>
-      <p>30-day scoped keys for GET and POST /api/v1/usage. Store the secret securely; it is shown once.</p>
-      <form onSubmit={(event) => { event.preventDefault(); create.mutate(); }}>
-        <label>Key name<input value={name} onChange={(event) => setName(event.target.value)} maxLength={80} required /></label>
-        <Button type="submit" disabled={create.isPending}>Create scoped key</Button>
+      <p>
+        30-day scoped keys for GET and POST /api/v1/usage. Store the secret securely; it is shown
+        once.
+      </p>
+      <form
+        onSubmit={(event) => {
+          event.preventDefault();
+          create.mutate();
+        }}
+      >
+        <label>
+          Key name
+          <input
+            value={name}
+            onChange={(event) => setName(event.target.value)}
+            maxLength={80}
+            required
+          />
+        </label>
+        <Button type="submit" disabled={create.isPending}>
+          Create scoped key
+        </Button>
       </form>
-      {create.data && <><p role="status">Copy this secret now.</p><code>{create.data.secret}</code><Button onClick={() => create.reset()}>Hide secret</Button></>}
+      {create.data && (
+        <>
+          <p role="status">Copy this secret now.</p>
+          <code>{create.data.secret}</code>
+          <Button onClick={() => create.reset()}>Hide secret</Button>
+        </>
+      )}
       {(create.isError || revoke.isError) && <p role="alert">Key operation failed.</p>}
-      <ul>{state.data.keys.map((key) => <li key={key.id}>{key.name} — {key.revoked ? 'Revoked' : key.expiresAt} {!key.revoked && <Button disabled={revoke.isPending} onClick={() => revoke.mutate(key.id)}>Revoke</Button>}</li>)}</ul>
+      <ul>
+        {state.data.keys.map((key) => (
+          <li key={key.id}>
+            {key.name} — {key.revoked ? 'Revoked' : key.expiresAt}{' '}
+            {!key.revoked && (
+              <Button disabled={revoke.isPending} onClick={() => revoke.mutate(key.id)}>
+                Revoke
+              </Button>
+            )}
+          </li>
+        ))}
+      </ul>
     </section>
   );
 }

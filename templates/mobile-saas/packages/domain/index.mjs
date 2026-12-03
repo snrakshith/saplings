@@ -29,7 +29,5 @@ export function prepare(value) {
 
 /** Owner-managed lifecycle; never implies external payment, approval, or domain verification. */
 export const transitions = {
-  "open": [
-    "completed"
-  ]
+  open: ['completed'],
 };

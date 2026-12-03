@@ -121,13 +121,23 @@ test('starter category routes use verified session, private records and transact
     assert.deepEqual(await (await request(owner)).json(), [first]);
     const move = { id: first.id, from: 'submitted', to: 'withdrawn' };
     assert.equal((await request(other, '/transition', move, 'transition-operation')).status, 404);
-    assert.equal((await request(reviewer, '/transition', move, 'transition-operation')).status, 403);
-    assert.equal((await request(owner, '/transition', { ...move, to: 'approved' }, 'transition-operation')).status, 409);
+    assert.equal(
+      (await request(reviewer, '/transition', move, 'transition-operation')).status,
+      403,
+    );
+    assert.equal(
+      (await request(owner, '/transition', { ...move, to: 'approved' }, 'transition-operation'))
+        .status,
+      409,
+    );
     const updated = await request(owner, '/transition', move, 'transition-operation');
     assert.equal(updated.status, 200);
     const changedRecord = await updated.json();
     assert.equal(changedRecord.result.status, 'withdrawn');
-    assert.deepEqual(await (await request(owner, '/transition', move, 'transition-operation')).json(), changedRecord);
+    assert.deepEqual(
+      await (await request(owner, '/transition', move, 'transition-operation')).json(),
+      changedRecord,
+    );
     assert.equal((await request(owner, '/transition', move, 'another-operation')).status, 409);
     assert.equal((await store.list('local', 'category-records')).length, 1);
     const audit = await store.list('local', 'audit');

@@ -36,7 +36,5 @@ export function prepare(value) {
 
 /** Owner-managed lifecycle; never implies external payment, approval, or domain verification. */
 export const transitions = {
-  "pending-review": [
-    "withdrawn"
-  ]
+  'pending-review': ['withdrawn'],
 };

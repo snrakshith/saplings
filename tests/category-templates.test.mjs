@@ -39,11 +39,20 @@ test(
         await applyGenerationPlan(plan, dest);
         if (category.layout === 'mobile') {
           mkdirSync(join(dest, 'apps/mobile/node_modules/@saplings'), { recursive: true });
-          symlinkSync(join(root, 'packages/offline'), join(dest, 'apps/mobile/node_modules/@saplings/offline'), 'junction');
+          symlinkSync(
+            join(root, 'packages/offline'),
+            join(dest, 'apps/mobile/node_modules/@saplings/offline'),
+            'junction',
+          );
         }
         const result = spawnSync(
           process.execPath,
-          ['--test', 'apps/api/server.test.mjs', 'packages/domain/domain.test.mjs', ...(category.layout === 'mobile' ? ['apps/mobile/secure-queue.test.mjs'] : [])],
+          [
+            '--test',
+            'apps/api/server.test.mjs',
+            'packages/domain/domain.test.mjs',
+            ...(category.layout === 'mobile' ? ['apps/mobile/secure-queue.test.mjs'] : []),
+          ],
           {
             cwd: dest,
             encoding: 'utf8',
@@ -86,8 +95,13 @@ test('web categories default to the mature starter runtime without duplicating i
     assert.ok(files.has('apps/api/test/sandbox-machine.test.mjs'));
     assert.ok(files.has('apps/web/src/features/onboarding/category-guide.ts'));
     assert.ok(files.has('packages/domain/index.mjs'));
-    if (category.id === 'api-as-a-service') assert.match(files.get('apps/api/src/features/category-definition.ts'), /return true/);
-    else assert.match(files.get('apps/api/src/features/category-definition.ts'), /@mature-demo\/domain/);
+    if (category.id === 'api-as-a-service')
+      assert.match(files.get('apps/api/src/features/category-definition.ts'), /return true/);
+    else
+      assert.match(
+        files.get('apps/api/src/features/category-definition.ts'),
+        /@mature-demo\/domain/,
+      );
     assert.match(files.get('apps/web/src/app/routes.ts'), /CategoryPage/);
     assert.equal(JSON.parse(files.get('docs/saas-category-plan.json')).foundation, 'starter');
     assert.ok(plan.files.length <= 160);
@@ -160,7 +174,11 @@ test(
       }
       const runtime = spawnSync(
         process.execPath,
-        ['--test', 'apps/api/test/category-runtime.test.mjs', 'apps/api/test/sandbox-machine.test.mjs'],
+        [
+          '--test',
+          'apps/api/test/category-runtime.test.mjs',
+          'apps/api/test/sandbox-machine.test.mjs',
+        ],
         {
           cwd: dest,
           encoding: 'utf8',
