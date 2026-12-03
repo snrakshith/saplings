@@ -5,6 +5,7 @@ import ts from 'typescript';
 
 const read = (path) => readFileSync(path, 'utf8');
 const json = (path) => JSON.parse(read(path));
+const inlineCode = (value) => '`' + value.replaceAll('|', '\\|') + '`';
 const source = resolve('docs/sites');
 const destination = resolve(process.argv[2] ?? '');
 // A fresh staging directory avoids editing committed docs or leaving generated content in npm.
@@ -82,8 +83,8 @@ for (const name of packageNames) {
     if (subpath === '.' && !types.length && manifest.types)
       types.push({ condition: 'types', path: manifest.types });
     const specifier = manifest.name + (subpath === '.' ? '' : subpath.slice(1));
-    const targets = types.map(({ condition, path }) => condition + ': ' + path).join('; ');
-    lines.push('| ' + specifier + ' | ' + (targets || 'No explicit type target') + ' |');
+    const targets = types.map(({ condition, path }) => inlineCode(condition + ': ' + path)).join('; ');
+    lines.push('| ' + inlineCode(specifier) + ' | ' + (targets || 'No explicit type target') + ' |');
     for (const { path } of types) {
       if (path.includes('*')) continue;
       const target = resolve(root, path);
@@ -93,11 +94,15 @@ for (const name of packageNames) {
     }
   }
   assert.ok(roots.size, 'No built declaration entry points for ' + manifest.name);
-  assert.equal(missing.length, 0, 'Missing declaration targets for ' + manifest.name + ': ' + missing);
+  assert.equal(
+    missing.length,
+    0,
+    'Missing declaration targets for ' + manifest.name + ': ' + missing,
+  );
 
   lines.push('', '## Runtime and peers', '');
   const peers = Object.entries(manifest.peerDependencies ?? {});
-  if (manifest.engines?.node) lines.push('Node engine: ' + manifest.engines.node, '');
+  if (manifest.engines?.node) lines.push('Node engine: ' + inlineCode(manifest.engines.node), '');
   if (peers.length) {
     lines.push('| Peer | Supported range | Optional |', '| --- | --- | --- |');
     for (const [peer, range] of peers)
@@ -105,7 +110,7 @@ for (const name of packageNames) {
         '| ' +
           peer +
           ' | ' +
-          range +
+          inlineCode(range) +
           ' | ' +
           (manifest.peerDependenciesMeta?.[peer]?.optional ? 'Yes' : 'No') +
           ' |',
@@ -153,7 +158,11 @@ for (const name of packageNames) {
   lines.push(
     '## Coverage and limits',
     '',
-    'Rendered declaration files: ' + rendered + '. Omitted repeated or size-bounded files: ' + omitted + '.',
+    'Rendered declaration files: ' +
+      rendered +
+      '. Omitted repeated or size-bounded files: ' +
+      omitted +
+      '.',
     '',
     'Wildcard families are not enumerated into declaration pages. For exact installed types inspect the package archive or use the MCP declaration discovery described in the [MCP guide](/packages/mcp). A declaration is not a runtime test.',
     '',
