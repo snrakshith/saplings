@@ -15,7 +15,17 @@ export const expansionCandidates: readonly ExpansionCandidate[] = [
     priority: 'P0',
     disposition: 'extract',
     owners: ['sdk', 'kingsman'],
-    featureIds: ['SAAS-019', 'SAAS-021', 'SAAS-023', 'SAAS-024', 'SAAS-025', 'SAAS-026', 'SAAS-029', 'SAAS-030', 'SAAS-182'],
+    featureIds: [
+      'SAAS-019',
+      'SAAS-021',
+      'SAAS-023',
+      'SAAS-024',
+      'SAAS-025',
+      'SAAS-026',
+      'SAAS-029',
+      'SAAS-030',
+      'SAAS-182',
+    ],
     dependencies: [],
     acceptance:
       'Provision, suspend, resume and offboard with resumable state and independent approval',
@@ -25,7 +35,16 @@ export const expansionCandidates: readonly ExpansionCandidate[] = [
     priority: 'P0',
     disposition: 'extract',
     owners: ['sdk', 'adapters'],
-    featureIds: ['SAAS-034', 'SAAS-035', 'SAAS-036', 'SAAS-041', 'SAAS-042', 'SAAS-047', 'SAAS-048', 'SAAS-050'],
+    featureIds: [
+      'SAAS-034',
+      'SAAS-035',
+      'SAAS-036',
+      'SAAS-041',
+      'SAAS-042',
+      'SAAS-047',
+      'SAAS-048',
+      'SAAS-050',
+    ],
     dependencies: ['tenancy'],
     acceptance:
       'Reconcile subscription and invoice state after duplicate or reordered provider events',
@@ -37,8 +56,7 @@ export const expansionCandidates: readonly ExpansionCandidate[] = [
     owners: ['sdk', 'miner'],
     featureIds: ['SAAS-038', 'SAAS-039', 'SAAS-112'],
     dependencies: ['tenancy'],
-    acceptance:
-      'Deduplicate usage events, aggregate bounded windows and reconcile totals',
+    acceptance: 'Deduplicate usage events, aggregate bounded windows and reconcile totals',
   },
   {
     id: 'entitlements',
@@ -47,18 +65,25 @@ export const expansionCandidates: readonly ExpansionCandidate[] = [
     owners: ['sdk'],
     featureIds: ['SAAS-039', 'SAAS-040', 'SAAS-139'],
     dependencies: ['billing', 'metering'],
-    acceptance:
-      'Enforce plan, add-on, seat and quota grants server-side with default denial',
+    acceptance: 'Enforce plan, add-on, seat and quota grants server-side with default denial',
   },
   {
     id: 'workflows',
     priority: 'P0',
     disposition: 'extract',
     owners: ['sdk', 'adapters'],
-    featureIds: ['SAAS-113', 'SAAS-114', 'SAAS-115', 'SAAS-116', 'SAAS-117', 'SAAS-118', 'SAAS-119', 'SAAS-120'],
+    featureIds: [
+      'SAAS-113',
+      'SAAS-114',
+      'SAAS-115',
+      'SAAS-116',
+      'SAAS-117',
+      'SAAS-118',
+      'SAAS-119',
+      'SAAS-120',
+    ],
     dependencies: ['tenancy'],
-    acceptance:
-      'Resume durable steps after worker failure and enforce compensation policy',
+    acceptance: 'Resume durable steps after worker failure and enforce compensation policy',
   },
   {
     id: 'webhooks',
@@ -67,28 +92,45 @@ export const expansionCandidates: readonly ExpansionCandidate[] = [
     owners: ['sdk', 'adapters'],
     featureIds: ['SAAS-050', 'SAAS-081', 'SAAS-121', 'SAAS-134', 'SAAS-135'],
     dependencies: ['workflows'],
-    acceptance:
-      'Verify signatures over raw bytes and retry deliveries with stable IDs',
+    acceptance: 'Verify signatures over raw bytes and retry deliveries with stable IDs',
   },
   {
     id: 'notifications',
     priority: 'P1',
     disposition: 'extract',
     owners: ['sdk', 'adapters'],
-    featureIds: ['SAAS-071', 'SAAS-072', 'SAAS-073', 'SAAS-074', 'SAAS-075', 'SAAS-076', 'SAAS-077', 'SAAS-078', 'SAAS-079', 'SAAS-080', 'SAAS-082'],
+    featureIds: [
+      'SAAS-071',
+      'SAAS-072',
+      'SAAS-073',
+      'SAAS-074',
+      'SAAS-075',
+      'SAAS-076',
+      'SAAS-077',
+      'SAAS-078',
+      'SAAS-079',
+      'SAAS-080',
+      'SAAS-082',
+    ],
     dependencies: ['workflows'],
-    acceptance:
-      'Honor preferences, persist receipts and prevent repeated external delivery',
+    acceptance: 'Honor preferences, persist receipts and prevent repeated external delivery',
   },
   {
     id: 'governance',
     priority: 'P1',
     disposition: 'extract',
     owners: ['sdk', 'security', 'miner'],
-    featureIds: ['SAAS-061', 'SAAS-062', 'SAAS-063', 'SAAS-064', 'SAAS-070', 'SAAS-098', 'SAAS-099'],
+    featureIds: [
+      'SAAS-061',
+      'SAAS-062',
+      'SAAS-063',
+      'SAAS-064',
+      'SAAS-070',
+      'SAAS-098',
+      'SAAS-099',
+    ],
     dependencies: ['tenancy', 'workflows'],
-    acceptance:
-      'Prove export and erasure across providers while honoring legal holds',
+    acceptance: 'Prove export and erasure across providers while honoring legal holds',
   },
   {
     id: 'authorization',
@@ -97,18 +139,24 @@ export const expansionCandidates: readonly ExpansionCandidate[] = [
     owners: ['sdk', 'kingsman', 'security'],
     featureIds: ['SAAS-015', 'SAAS-016', 'SAAS-017', 'SAAS-032', 'SAAS-033'],
     dependencies: ['tenancy'],
-    acceptance:
-      'Deny cross-tenant resource access and preserve policy decision evidence',
+    acceptance: 'Deny cross-tenant resource access and preserve policy decision evidence',
   },
   {
     id: 'storage',
     priority: 'P1',
     disposition: 'extract',
     owners: ['sdk', 'adapters'],
-    featureIds: ['SAAS-083', 'SAAS-084', 'SAAS-085', 'SAAS-086', 'SAAS-087', 'SAAS-094', 'SAAS-095'],
+    featureIds: [
+      'SAAS-083',
+      'SAAS-084',
+      'SAAS-085',
+      'SAAS-086',
+      'SAAS-087',
+      'SAAS-094',
+      'SAAS-095',
+    ],
     dependencies: ['tenancy', 'authorization'],
-    acceptance:
-      'Isolate object keys and reject untrusted uploads or expired signed access',
+    acceptance: 'Isolate object keys and reject untrusted uploads or expired signed access',
   },
   {
     id: 'data-exchange',
@@ -117,8 +165,7 @@ export const expansionCandidates: readonly ExpansionCandidate[] = [
     owners: ['documents', 'validations', 'sdk'],
     featureIds: ['SAAS-089', 'SAAS-090', 'SAAS-092', 'SAAS-096'],
     dependencies: ['storage', 'workflows'],
-    acceptance:
-      'Validate bulk imports, dry-run changes and report row-level errors',
+    acceptance: 'Validate bulk imports, dry-run changes and report row-level errors',
   },
   {
     id: 'branding',
@@ -127,8 +174,7 @@ export const expansionCandidates: readonly ExpansionCandidate[] = [
     owners: ['harbor', 'remote-config', 'ui-core'],
     featureIds: ['SAAS-147', 'SAAS-148', 'SAAS-149', 'SAAS-151', 'SAAS-152'],
     dependencies: ['tenancy'],
-    acceptance:
-      'Verify domain ownership and prevent cross-tenant theme or certificate reuse',
+    acceptance: 'Verify domain ownership and prevent cross-tenant theme or certificate reuse',
   },
   {
     id: 'growth',
@@ -137,8 +183,7 @@ export const expansionCandidates: readonly ExpansionCandidate[] = [
     owners: ['miner', 'sdk', 'remote-config'],
     featureIds: ['SAAS-100', 'SAAS-141', 'SAAS-179'],
     dependencies: ['billing', 'notifications'],
-    acceptance:
-      'Attribute referrals once and test consent-aware activation flows',
+    acceptance: 'Attribute referrals once and test consent-aware activation flows',
   },
   {
     id: 'support',
@@ -147,8 +192,7 @@ export const expansionCandidates: readonly ExpansionCandidate[] = [
     owners: ['sdk', 'adapters'],
     featureIds: ['SAAS-033', 'SAAS-178', 'SAAS-179'],
     dependencies: ['authorization', 'notifications'],
-    acceptance:
-      'Scope support tickets and time-limited audited access to tenant',
+    acceptance: 'Scope support tickets and time-limited audited access to tenant',
   },
   {
     id: 'reporting',
@@ -157,8 +201,7 @@ export const expansionCandidates: readonly ExpansionCandidate[] = [
     owners: ['miner', 'charts', 'documents'],
     featureIds: ['SAAS-106', 'SAAS-107', 'SAAS-108', 'SAAS-109'],
     dependencies: ['data-exchange', 'workflows'],
-    acceptance:
-      'Schedule scoped reports and revoke access before export delivery',
+    acceptance: 'Schedule scoped reports and revoke access before export delivery',
   },
   {
     id: 'event-contracts',
@@ -167,8 +210,7 @@ export const expansionCandidates: readonly ExpansionCandidate[] = [
     owners: ['catalog', 'sdk'],
     featureIds: ['SAAS-120', 'SAAS-136', 'SAAS-137'],
     dependencies: ['tenancy'],
-    acceptance:
-      'Reject incompatible event versions and unknown event types',
+    acceptance: 'Reject incompatible event versions and unknown event types',
   },
   {
     id: 'outbox',
@@ -177,8 +219,7 @@ export const expansionCandidates: readonly ExpansionCandidate[] = [
     owners: ['sdk', 'adapters'],
     featureIds: ['SAAS-122', 'SAAS-123', 'SAAS-136'],
     dependencies: ['event-contracts'],
-    acceptance:
-      'Commit business writes and event records atomically; test crash replay',
+    acceptance: 'Commit business writes and event records atomically; test crash replay',
   },
   {
     id: 'idempotency',
@@ -187,8 +228,7 @@ export const expansionCandidates: readonly ExpansionCandidate[] = [
     owners: ['sdk', 'middleware'],
     featureIds: ['SAAS-122'],
     dependencies: ['tenancy'],
-    acceptance:
-      'Reject reused keys with changed payload and replay committed response',
+    acceptance: 'Reject reused keys with changed payload and replay committed response',
   },
   {
     id: 'distributed-locks',
@@ -197,8 +237,7 @@ export const expansionCandidates: readonly ExpansionCandidate[] = [
     owners: ['adapters', 'sdk'],
     featureIds: ['SAAS-113', 'SAAS-160'],
     dependencies: ['tenancy'],
-    acceptance:
-      'Fence stale lease holders and verify atomic compare-and-release',
+    acceptance: 'Fence stale lease holders and verify atomic compare-and-release',
   },
   {
     id: 'scheduler',
@@ -207,8 +246,7 @@ export const expansionCandidates: readonly ExpansionCandidate[] = [
     owners: ['sdk', 'adapters'],
     featureIds: ['SAAS-113', 'SAAS-114', 'SAAS-115'],
     dependencies: ['workflows'],
-    acceptance:
-      'Handle missed schedules, duplicate triggers and time zones',
+    acceptance: 'Handle missed schedules, duplicate triggers and time zones',
   },
   {
     id: 'job-queue',
@@ -217,8 +255,7 @@ export const expansionCandidates: readonly ExpansionCandidate[] = [
     owners: ['sdk', 'adapters'],
     featureIds: ['SAAS-113', 'SAAS-115', 'SAAS-116'],
     dependencies: ['outbox'],
-    acceptance:
-      'Recover leased messages with bounded retry and dead-letter redrive',
+    acceptance: 'Recover leased messages with bounded retry and dead-letter redrive',
   },
   {
     id: 'api-management',
@@ -227,8 +264,7 @@ export const expansionCandidates: readonly ExpansionCandidate[] = [
     owners: ['harbor', 'client', 'cli'],
     featureIds: ['SAAS-124', 'SAAS-126', 'SAAS-128', 'SAAS-131', 'SAAS-132', 'SAAS-133'],
     dependencies: ['authorization', 'metering'],
-    acceptance:
-      'Publish versioned contracts and revoke API credentials across replicas',
+    acceptance: 'Publish versioned contracts and revoke API credentials across replicas',
   },
   {
     id: 'service-accounts',
@@ -237,8 +273,7 @@ export const expansionCandidates: readonly ExpansionCandidate[] = [
     owners: ['kingsman', 'harbor'],
     featureIds: ['SAAS-008', 'SAAS-014', 'SAAS-133'],
     dependencies: ['authorization'],
-    acceptance:
-      'Rotate scoped machine credentials without permitting privilege escalation',
+    acceptance: 'Rotate scoped machine credentials without permitting privilege escalation',
   },
   {
     id: 'enterprise-identity',
@@ -247,8 +282,7 @@ export const expansionCandidates: readonly ExpansionCandidate[] = [
     owners: ['kingsman', 'adapters'],
     featureIds: ['SAAS-009', 'SAAS-010', 'SAAS-011', 'SAAS-012', 'SAAS-013', 'SAAS-177'],
     dependencies: ['authorization'],
-    acceptance:
-      'Validate brokered SSO, passkeys and revocation in deployment',
+    acceptance: 'Validate brokered SSO, passkeys and revocation in deployment',
   },
   {
     id: 'directory-sync',
@@ -257,8 +291,7 @@ export const expansionCandidates: readonly ExpansionCandidate[] = [
     owners: ['kingsman', 'adapters'],
     featureIds: ['SAAS-029', 'SAAS-177'],
     dependencies: ['enterprise-identity'],
-    acceptance:
-      'Reconcile SCIM users and groups with idempotent deprovisioning',
+    acceptance: 'Reconcile SCIM users and groups with idempotent deprovisioning',
   },
   {
     id: 'audit',
@@ -267,8 +300,7 @@ export const expansionCandidates: readonly ExpansionCandidate[] = [
     owners: ['sdk', 'security'],
     featureIds: ['SAAS-065', 'SAAS-070', 'SAAS-174'],
     dependencies: ['event-contracts'],
-    acceptance:
-      'Verify append-only audit integrity and scoped export',
+    acceptance: 'Verify append-only audit integrity and scoped export',
   },
   {
     id: 'consent',
@@ -277,8 +309,7 @@ export const expansionCandidates: readonly ExpansionCandidate[] = [
     owners: ['sdk', 'miner'],
     featureIds: ['SAAS-063', 'SAAS-080'],
     dependencies: ['governance'],
-    acceptance:
-      'Enforce purpose-specific consent and withdrawal across collection paths',
+    acceptance: 'Enforce purpose-specific consent and withdrawal across collection paths',
   },
   {
     id: 'retention',
@@ -287,8 +318,7 @@ export const expansionCandidates: readonly ExpansionCandidate[] = [
     owners: ['sdk', 'miner', 'storage'],
     featureIds: ['SAAS-061', 'SAAS-062', 'SAAS-098'],
     dependencies: ['governance'],
-    acceptance:
-      'Purge expired records without deleting held records',
+    acceptance: 'Purge expired records without deleting held records',
   },
   {
     id: 'data-residency',
@@ -297,8 +327,7 @@ export const expansionCandidates: readonly ExpansionCandidate[] = [
     owners: ['sdk', 'adapters'],
     featureIds: ['SAAS-023', 'SAAS-166'],
     dependencies: ['tenancy', 'governance'],
-    acceptance:
-      'Reject writes outside approved tenant regions including backups',
+    acceptance: 'Reject writes outside approved tenant regions including backups',
   },
   {
     id: 'backup-recovery',
@@ -307,8 +336,7 @@ export const expansionCandidates: readonly ExpansionCandidate[] = [
     owners: ['sdk', 'adapters'],
     featureIds: ['SAAS-091', 'SAAS-168'],
     dependencies: ['storage'],
-    acceptance:
-      'Restore isolated tenant records and verify recovery objectives',
+    acceptance: 'Restore isolated tenant records and verify recovery objectives',
   },
   {
     id: 'migration',
@@ -317,8 +345,7 @@ export const expansionCandidates: readonly ExpansionCandidate[] = [
     owners: ['cli', 'adapters'],
     featureIds: ['SAAS-089', 'SAAS-092'],
     dependencies: ['tenancy'],
-    acceptance:
-      'Resume checkpointed migrations and validate rollback on failure',
+    acceptance: 'Resume checkpointed migrations and validate rollback on failure',
   },
   {
     id: 'secrets-lifecycle',
@@ -327,8 +354,7 @@ export const expansionCandidates: readonly ExpansionCandidate[] = [
     owners: ['security', 'adapters'],
     featureIds: ['SAAS-053', 'SAAS-054', 'SAAS-055'],
     dependencies: ['authorization'],
-    acceptance:
-      'Rotate referenced secrets with overlap and no logging of secret values',
+    acceptance: 'Rotate referenced secrets with overlap and no logging of secret values',
   },
   {
     id: 'policy-engine',
@@ -337,8 +363,7 @@ export const expansionCandidates: readonly ExpansionCandidate[] = [
     owners: ['security', 'sdk'],
     featureIds: ['SAAS-016', 'SAAS-017', 'SAAS-119', 'SAAS-181'],
     dependencies: ['authorization'],
-    acceptance:
-      'Version rules, deny on evaluation failure and audit policy changes',
+    acceptance: 'Version rules, deny on evaluation failure and audit policy changes',
   },
   {
     id: 'integration-marketplace',
@@ -347,8 +372,7 @@ export const expansionCandidates: readonly ExpansionCandidate[] = [
     owners: ['plugins', 'adapters'],
     featureIds: ['SAAS-145', 'SAAS-146'],
     dependencies: ['authorization', 'webhooks'],
-    acceptance:
-      'Validate installation grants and revoke access on uninstall',
+    acceptance: 'Validate installation grants and revoke access on uninstall',
   },
   {
     id: 'connector-sync',
@@ -357,8 +381,7 @@ export const expansionCandidates: readonly ExpansionCandidate[] = [
     owners: ['adapters', 'sdk'],
     featureIds: ['SAAS-089', 'SAAS-146'],
     dependencies: ['workflows', 'data-exchange'],
-    acceptance:
-      'Checkpoint external synchronization and handle revoked credentials',
+    acceptance: 'Checkpoint external synchronization and handle revoked credentials',
   },
   {
     id: 'customer-portal',
@@ -367,8 +390,7 @@ export const expansionCandidates: readonly ExpansionCandidate[] = [
     owners: ['murphi-ui', 'react', 'sdk'],
     featureIds: ['SAAS-025', 'SAAS-029', 'SAAS-030', 'SAAS-041', 'SAAS-180'],
     dependencies: ['billing', 'authorization'],
-    acceptance:
-      'Exercise self-service admin flows with resource-level permission checks',
+    acceptance: 'Exercise self-service admin flows with resource-level permission checks',
   },
   {
     id: 'operator-console',
@@ -377,8 +399,7 @@ export const expansionCandidates: readonly ExpansionCandidate[] = [
     owners: ['sdk', 'observability'],
     featureIds: ['SAAS-180', 'SAAS-157', 'SAAS-164'],
     dependencies: ['tenancy', 'audit'],
-    acceptance:
-      'Separate operator privileges from customer privileges and audit actions',
+    acceptance: 'Separate operator privileges from customer privileges and audit actions',
   },
   {
     id: 'developer-portal',
@@ -387,8 +408,7 @@ export const expansionCandidates: readonly ExpansionCandidate[] = [
     owners: ['cli', 'catalog', 'harbor'],
     featureIds: ['SAAS-126', 'SAAS-132', 'SAAS-133'],
     dependencies: ['api-management'],
-    acceptance:
-      'Expose documented API versions and credential setup without secrets',
+    acceptance: 'Expose documented API versions and credential setup without secrets',
   },
   {
     id: 'feature-management',
@@ -397,8 +417,7 @@ export const expansionCandidates: readonly ExpansionCandidate[] = [
     owners: ['remote-config', 'miner'],
     featureIds: ['SAAS-139', 'SAAS-140', 'SAAS-141', 'SAAS-144'],
     dependencies: ['authorization'],
-    acceptance:
-      'Test deterministic allocation, rollout rollback and emergency disable',
+    acceptance: 'Test deterministic allocation, rollout rollback and emergency disable',
   },
   {
     id: 'status-pages',
@@ -407,8 +426,7 @@ export const expansionCandidates: readonly ExpansionCandidate[] = [
     owners: ['observability', 'sdk'],
     featureIds: ['SAAS-157', 'SAAS-158', 'SAAS-163', 'SAAS-164'],
     dependencies: ['tenancy'],
-    acceptance:
-      'Publish sanitized incidents and scoped service status',
+    acceptance: 'Publish sanitized incidents and scoped service status',
   },
   {
     id: 'cost-management',
@@ -417,8 +435,7 @@ export const expansionCandidates: readonly ExpansionCandidate[] = [
     owners: ['miner', 'observability', 'sdk'],
     featureIds: ['SAAS-038', 'SAAS-049', 'SAAS-112'],
     dependencies: ['metering'],
-    acceptance:
-      'Attribute provider costs to tenants and reconcile estimates',
+    acceptance: 'Attribute provider costs to tenants and reconcile estimates',
   },
   {
     id: 'tax-invoicing',
@@ -427,8 +444,7 @@ export const expansionCandidates: readonly ExpansionCandidate[] = [
     owners: ['sdk', 'adapters'],
     featureIds: ['SAAS-041', 'SAAS-044', 'SAAS-047'],
     dependencies: ['billing'],
-    acceptance:
-      'Use provider-calculated taxes and immutable invoice adjustments',
+    acceptance: 'Use provider-calculated taxes and immutable invoice adjustments',
   },
   {
     id: 'credits-wallet',
@@ -437,8 +453,7 @@ export const expansionCandidates: readonly ExpansionCandidate[] = [
     owners: ['sdk', 'adapters'],
     featureIds: ['SAAS-046', 'SAAS-047'],
     dependencies: ['billing', 'metering'],
-    acceptance:
-      'Verify integer ledger balancing and concurrent redemption',
+    acceptance: 'Verify integer ledger balancing and concurrent redemption',
   },
   {
     id: 'fraud-risk',
@@ -447,8 +462,7 @@ export const expansionCandidates: readonly ExpansionCandidate[] = [
     owners: ['security', 'adapters'],
     featureIds: ['SAAS-060', 'SAAS-068'],
     dependencies: ['billing'],
-    acceptance:
-      'Route risk decisions to reviewed rules with auditable overrides',
+    acceptance: 'Route risk decisions to reviewed rules with auditable overrides',
   },
   {
     id: 'media-pipeline',
@@ -457,8 +471,7 @@ export const expansionCandidates: readonly ExpansionCandidate[] = [
     owners: ['documents', 'adapters'],
     featureIds: ['SAAS-095'],
     dependencies: ['storage', 'workflows'],
-    acceptance:
-      'Bound file processing and quarantine unsafe input',
+    acceptance: 'Bound file processing and quarantine unsafe input',
   },
   {
     id: 'search-indexing',
@@ -467,8 +480,7 @@ export const expansionCandidates: readonly ExpansionCandidate[] = [
     owners: ['search', 'adapters'],
     featureIds: ['SAAS-093'],
     dependencies: ['authorization', 'outbox'],
-    acceptance:
-      'Propagate ACL and delete events and reject stale unauthorized search hits',
+    acceptance: 'Propagate ACL and delete events and reject stale unauthorized search hits',
   },
   {
     id: 'custom-fields',
@@ -477,8 +489,7 @@ export const expansionCandidates: readonly ExpansionCandidate[] = [
     owners: ['forms', 'sdk', 'validations'],
     featureIds: ['SAAS-096', 'SAAS-130'],
     dependencies: ['authorization'],
-    acceptance:
-      'Version custom schemas and reject unsafe field changes',
+    acceptance: 'Version custom schemas and reject unsafe field changes',
   },
   {
     id: 'content-management',
@@ -487,8 +498,7 @@ export const expansionCandidates: readonly ExpansionCandidate[] = [
     owners: ['documents', 'remote-config'],
     featureIds: ['SAAS-088', 'SAAS-144', 'SAAS-152'],
     dependencies: ['authorization'],
-    acceptance:
-      'Publish reviewed content versions with rollback and scoped access',
+    acceptance: 'Publish reviewed content versions with rollback and scoped access',
   },
   {
     id: 'ai-gateway',
@@ -497,8 +507,7 @@ export const expansionCandidates: readonly ExpansionCandidate[] = [
     owners: ['ai', 'adapters'],
     featureIds: ['SAAS-038', 'SAAS-112'],
     dependencies: ['metering', 'entitlements'],
-    acceptance:
-      'Reserve usage before invocation and reconcile actual tokens',
+    acceptance: 'Reserve usage before invocation and reconcile actual tokens',
   },
   {
     id: 'customer-success',
@@ -507,8 +516,7 @@ export const expansionCandidates: readonly ExpansionCandidate[] = [
     owners: ['miner', 'sdk'],
     featureIds: ['SAAS-102', 'SAAS-104', 'SAAS-176', 'SAAS-179'],
     dependencies: ['growth', 'support', 'reporting'],
-    acceptance:
-      'Expose consented health signals and scoped lifecycle automation',
+    acceptance: 'Expose consented health signals and scoped lifecycle automation',
   },
 ];
 
@@ -568,7 +576,15 @@ export const crossCuttingExpansions = [
 export const expansionProfiles = [
   {
     id: 'b2b-saas',
-    candidates: ['tenancy', 'authorization', 'billing', 'entitlements', 'enterprise-identity', 'audit', 'customer-portal'],
+    candidates: [
+      'tenancy',
+      'authorization',
+      'billing',
+      'entitlements',
+      'enterprise-identity',
+      'audit',
+      'customer-portal',
+    ],
   },
   {
     id: 'b2c-saas',
@@ -580,15 +596,36 @@ export const expansionProfiles = [
   },
   {
     id: 'project-management',
-    candidates: ['tenancy', 'authorization', 'workflows', 'notifications', 'storage', 'search-indexing'],
+    candidates: [
+      'tenancy',
+      'authorization',
+      'workflows',
+      'notifications',
+      'storage',
+      'search-indexing',
+    ],
   },
   {
     id: 'api-as-a-service',
-    candidates: ['api-management', 'service-accounts', 'metering', 'billing', 'webhooks', 'developer-portal'],
+    candidates: [
+      'api-management',
+      'service-accounts',
+      'metering',
+      'billing',
+      'webhooks',
+      'developer-portal',
+    ],
   },
   {
     id: 'enterprise-saas',
-    candidates: ['enterprise-identity', 'directory-sync', 'governance', 'audit', 'data-residency', 'operator-console'],
+    candidates: [
+      'enterprise-identity',
+      'directory-sync',
+      'governance',
+      'audit',
+      'data-residency',
+      'operator-console',
+    ],
   },
   {
     id: 'white-label-saas',
