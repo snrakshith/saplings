@@ -52,7 +52,10 @@ test('each category has a distinct theme and bounded metrics', () => {
     assert.ok(profile.metrics.length > 0 && profile.metrics.length <= 3);
     const linear = (channel) =>
       channel <= 0.04045 ? channel / 12.92 : ((channel + 0.055) / 1.055) ** 2.4;
-    const channels = profile.primary.slice(1).match(/../g).map((value) => linear(parseInt(value, 16) / 255));
+    const channels = profile.primary
+      .slice(1)
+      .match(/../g)
+      .map((value) => linear(parseInt(value, 16) / 255));
     const luminance = channels[0] * 0.2126 + channels[1] * 0.7152 + channels[2] * 0.0722;
     assert.ok(1.05 / (luminance + 0.05) >= 4.5, profile.title);
   }

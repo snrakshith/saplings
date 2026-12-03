@@ -1,9 +1,10 @@
-import { lstatSync, readFileSync } from 'node:fs';
+import { lstatSync, readFileSync, readlinkSync } from 'node:fs';
 import { execFileSync } from 'node:child_process';
 import assert from 'node:assert/strict';
 
 assert.throws(() => lstatSync('starter'), { code: 'ENOENT' });
 assert.ok(lstatSync('templates/starter').isDirectory());
+assert.equal(readlinkSync('examples'), 'templates/starter/examples');
 const manifest = JSON.parse(readFileSync('templates/starter-assets.json', 'utf8'));
 for (const path of manifest.files)
   assert.ok(lstatSync('templates/starter/' + path).isFile(), 'Missing canonical asset: ' + path);

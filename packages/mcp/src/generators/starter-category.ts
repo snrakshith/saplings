@@ -136,7 +136,10 @@ export function starterCategoryApplication(
         'DashboardProfile | undefined = ' + JSON.stringify(categoryDashboard(category.id)) + ';',
       );
     if (path.startsWith('apps/web/'))
-      content = content.replaceAll('_shared/packages/domain/dashboard.mjs', 'packages/domain/dashboard.mjs');
+      content = content.replaceAll(
+        '_shared/packages/domain/dashboard.mjs',
+        'packages/domain/dashboard.mjs',
+      );
     if (path === 'apps/web/src/app/routes.ts')
       content = replace(
         content,

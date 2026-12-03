@@ -6,7 +6,9 @@ const gateway = validateGatewayConfig(
     JSON.parse(fs.readFileSync('templates/starter/examples/platform/GatewayConfig.json', 'utf8')),
   ),
   realm = validateRealmConfig(
-    JSON.parse(fs.readFileSync('templates/starter/examples/platform/RealmConfig-full.json', 'utf8')),
+    JSON.parse(
+      fs.readFileSync('templates/starter/examples/platform/RealmConfig-full.json', 'utf8'),
+    ),
   ),
   version = JSON.parse(fs.readFileSync('package.json', 'utf8')).version;
 const g = {

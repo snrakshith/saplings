@@ -9,7 +9,12 @@ export function MachinePanel() {
   const state = useStarterFetch<{
     enabled: boolean;
     keys: Key[];
-    usage: { period: string; quantity: number; limit: number | null; remaining: number | null } | null;
+    usage: {
+      period: string;
+      quantity: number;
+      limit: number | null;
+      remaining: number | null;
+    } | null;
   }>(path);
   const cache = useQueryClient();
   const [name, setName] = useState('Integration key');
@@ -29,7 +34,11 @@ export function MachinePanel() {
         <Card>
           <h3>Active keys</h3>
           <p>
-            {state.data.keys.filter((key) => !key.revoked && Date.parse(key.expiresAt) > Date.now()).length}
+            {
+              state.data.keys.filter(
+                (key) => !key.revoked && Date.parse(key.expiresAt) > Date.now(),
+              ).length
+            }
           </p>
         </Card>
         {state.data.usage && (

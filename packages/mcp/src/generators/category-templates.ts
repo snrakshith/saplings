@@ -172,7 +172,8 @@ export function categoryApplication(
   }));
   files.push({
     path: 'packages/domain/dashboard-profile.mjs',
-    content: 'export const dashboardProfile = ' + JSON.stringify(categoryDashboard(id), null, 2) + ';\n',
+    content:
+      'export const dashboardProfile = ' + JSON.stringify(categoryDashboard(id), null, 2) + ';\n',
   });
   if (category.layout === 'mobile') {
     const root = files.find(({ path }) => path === 'package.json')!;
