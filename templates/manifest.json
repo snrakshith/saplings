@@ -9,7 +9,8 @@
       "packages/domain/validate.mjs",
       "apps/api/package.json",
       "apps/api/server.mjs",
-      "apps/api/server.test.mjs"
+      "apps/api/server.test.mjs",
+      "ci.workflow.txt"
     ],
     "web": [
       "apps/web/package.json",

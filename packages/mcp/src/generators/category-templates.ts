@@ -64,7 +64,7 @@ function assets(catalog: Catalog, group: string, prefix: string, paths: string[]
   return paths.map((path) => {
     const file = files.find((item) => item.path === prefix + path);
     if (!file) throw Error('Missing template asset: ' + path);
-    return { path: path === 'gitignore.txt' ? '.gitignore' : path, content: file.content };
+    return { path: path === 'gitignore.txt' ? '.gitignore' : path === 'ci.workflow.txt' ? '.github/workflows/ci.yml' : path, content: file.content };
   });
 }
 

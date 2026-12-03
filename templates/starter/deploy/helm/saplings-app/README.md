@@ -1,0 +1,9 @@
+# Saplings application Helm reference
+
+Use a dedicated namespace (the edge proxy expects Service `api`). Build and scan the generated API and web images, push approved images to a registry and use immutable SHA-256 digests in values. Never use the example images to deploy. Create runtime, signing and TLS secrets out of band. The runtime secret contains DATABASE_URL, APP_ORIGIN and the required visitor secret/provider settings; the signing secret contains signing-key.pem, and the TLS secret contains tls-cert.pem and tls-key.pem. Keep the migration-owner credential and bootstrap accounts in separate secrets. The runtime does not mount either setup credential.
+
+Review networking, IAM/workload identity, external secrets, encryption, provider configuration and resource sizes. The reference limits API ingress to same-release edge pods; cluster-level egress, WAF, external ingress and workload identity policies must be configured for the environment. The default disables simulated providers.
+
+Render and inspect the chart with your approved values. Run setup Jobs separately using `helm template <unique-name> ./deploy/helm/saplings-app -f reviewed-values.yaml --set setup.phase=migrate`, then apply the reviewed output and wait for completion. Repeat for `setup.phase=bootstrap` with a separate unique name. After successful setup, deploy with `helm upgrade --install <release> ./deploy/helm/saplings-app -f reviewed-values.yaml` in the dedicated namespace. Confirm service readiness, external ingress TLS, account sign-in, worker health and provider diagnostics. The worker does not expose an HTTP health endpoint; use external metrics and worker acceptance checks.
+
+The AWS OpenTofu baseline under infra/opentofu/aws is infrastructure-only. Configure encrypted remote state, provision restricted database roles, and review the plan and AWS cost before applying. Neither cloud provisioning nor cluster deployment is performed by scaffolding.

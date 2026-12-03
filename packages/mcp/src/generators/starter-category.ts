@@ -163,6 +163,10 @@ EXPOSE 8443
     }),
   );
   for (const file of domainFiles) {
+    if (file.path === '.github/workflows/ci.yml') {
+      files.set(file.path, file.content);
+      continue;
+    }
     if (!file.path.startsWith('packages/domain/')) continue;
     if (files.has(file.path)) throw Error('Duplicate domain asset');
     files.set(
@@ -172,6 +176,15 @@ EXPOSE 8443
         .replaceAll('__SAPLINGS_SDK_VERSION__', sdkVersion),
     );
   }
+  let awsIncluded = false;
+  try {
+    const aws = catalog.template('aws');
+    if (aws.length && aws.every(({ path }) => path.startsWith('infra/opentofu/aws/'))) {
+      for (const file of aws) files.set(file.path, file.content);
+      files.set('infra/opentofu/aws/.gitignore', '.terraform/\n*.tfstate*\n*.tfplan\n*.tfvars\n*.tfvars.json\n');
+      awsIncluded = true;
+    }
+  } catch { /* Scoped catalogs may omit infrastructure assets. */ }
   if (!files.has('apps/api/test/category-runtime.test.mjs'))
     throw Error('Missing category runtime test');
   const domainManifest = JSON.parse(files.get('packages/domain/package.json') ?? '{}');
@@ -213,6 +226,8 @@ export const transitions: Readonly<Record<string, readonly string[]>>;
     notes: [
       'Starter-backed category app with local and durable runtime source; configure and verify provider credentials and deployment.',
       'Category API uses authenticated browser sessions, owner-scoped records and SDK transactions. Generated product still requires business-specific integration.',
+      'Commit the generated lockfile before CI; CI verifies tests, builds, dependencies and secrets.',
+      awsIncluded ? 'Includes AWS OpenTofu baseline and app Helm reference; review and validate before any cloud apply.' : 'AWS assets unavailable in this catalog; app Helm reference included.',
       'Remaining integration: ' + category.remaining,
     ],
   };
