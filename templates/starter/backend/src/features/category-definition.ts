@@ -17,3 +17,7 @@ export interface CategoryDefinition {
 export function categoryDefinition(): CategoryDefinition | undefined {
   return undefined;
 }
+
+export function machineApiEnabled() {
+  return false;
+}

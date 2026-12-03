@@ -109,7 +109,8 @@ export function createLocalLogin(tenantId: string) {
       label: 'author',
       permissions: [
         'category-records:read',
-        'category-records:write',
+        'machine-api:admin',
+'category-records:write',
         'console:jobs:read',
         'console:jobs:retry',
         'console:jobs:submit',

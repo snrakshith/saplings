@@ -13,7 +13,8 @@ const rolePermissions: Readonly<Record<string, readonly string[]>> = {
   ],
   author: [
     'category-records:read',
-    'category-records:write',
+    'machine-api:admin',
+'category-records:write',
     'console:jobs:read',
     'console:jobs:retry',
     'console:jobs:submit',

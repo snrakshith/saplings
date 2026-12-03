@@ -112,9 +112,9 @@ export function categoryTemplates(catalog: Catalog) {
     .map((category) => ({
       ...category,
       defaultFoundation:
-        category.layout === 'web' && hasStarter ? ('starter' as const) : ('local' as const),
+        category.layout !== 'mobile' && hasStarter ? ('starter' as const) : ('local' as const),
       foundations:
-        category.layout === 'web' && hasStarter
+        category.layout !== 'mobile' && hasStarter
           ? (['starter', 'local'] as const)
           : (['local'] as const),
     }));

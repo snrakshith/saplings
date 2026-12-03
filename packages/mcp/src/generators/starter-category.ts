@@ -75,8 +75,14 @@ export function starterCategoryApplication(
       );
     if (path === 'apps/api/src/features/category-definition.ts')
       content = replace(content, '  return undefined;', '  return { title, fields, prepare };');
-    if (path === 'apps/api/src/features/category-definition.ts')
-      content = "import { title, fields, prepare } from '@" + name + "/domain';\n" + content;
+    if (path === 'apps/api/src/features/category-definition.ts') {
+      if (category.id === 'api-as-a-service') {
+        content = replace(content, '  return { title, fields, prepare };', '  return undefined;');
+        content = replace(content, '  return false;', '  return true;');
+      } else content = "import { title, fields, prepare } from '@" + name + "/domain';\n" + content;
+    }
+    if (category.id === 'api-as-a-service' && path === 'apps/web/src/features/category/CategoryPage.tsx')
+      content = replace(content, '      <Application />', '      <h1>API administration</h1>');
     if (path.startsWith('apps/web/')) content = content.replaceAll('Saplings Starter', name);
     if (
       path.startsWith('deploy/') ||

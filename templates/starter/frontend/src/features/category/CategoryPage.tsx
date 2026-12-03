@@ -1,5 +1,6 @@
 import { useRef } from 'react';
 import { SandboxPanel } from './SandboxPanel.js';
+import { MachinePanel } from './MachinePanel.js';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { Button, Card } from '@saplings/murphi-ui';
 import { RequireSession } from '../../app/RequireSession.js';
@@ -99,6 +100,7 @@ export function CategoryPage() {
     <RequireSession>
       <Application />
       <SandboxPanel />
+      <MachinePanel />
     </RequireSession>
   );
 }

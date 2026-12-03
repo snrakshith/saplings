@@ -6,6 +6,9 @@ import { activityRoutes } from './features/activity.js';
 import { categoryRoutes } from './features/category.js';
 import { sandboxRoutes } from './features/sandbox-routes.js';
 import { sandboxEnabled } from './services/sandbox.js';
+import { machineRoutes } from './features/machine-routes.js';
+import { machineApiEnabled } from './features/category-definition.js';
+import { tenant } from './config/project.js';
 import { workspaceProfileRoutes } from './features/workspace-profile.js';
 import { requestPolicy } from './http/request-policy.js';
 import { openCatalogGateway } from './platform/harbor.js';
@@ -95,6 +98,7 @@ async function main(telemetry: StarterTelemetry) {
       activityRoutes(sdk, routes.auth),
       categoryRoutes(sdk, routes.auth),
       sandboxRoutes(sdk, routes.auth, sandbox),
+      machineRoutes(sdk, routes.auth, { enabled: machineApiEnabled(), tenantId: tenant.id, origin: settings.origin }),
     );
     app.get(internalCatalogPath, (req, res) => {
       if (req.socket.remoteAddress !== '127.0.0.1') return res.sendStatus(404);
@@ -127,6 +131,7 @@ async function main(telemetry: StarterTelemetry) {
       activityRoutes(sdk, services.auth),
       categoryRoutes(sdk, services.auth),
       sandboxRoutes(sdk, services.auth, sandbox),
+      machineRoutes(sdk, services.auth, { enabled: machineApiEnabled(), tenantId: tenant.id }),
       starterRoutes(() => starter),
       qualityRoutes(() => starter),
     );
