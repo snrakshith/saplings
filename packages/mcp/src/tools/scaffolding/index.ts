@@ -25,13 +25,13 @@ export function scaffoldingTools(catalog: Catalog): ToolDefinition[] {
   return [
     {
       name: 'list_category_templates',
-      description: 'List category templates and their existing executable base and remaining work.',
+      description: 'List source-backed category monorepo starters and remaining production work.',
       inputSchema: schema(),
       run: () => categoryTemplates(catalog),
     },
     {
       name: 'create_category_application',
-      description: 'Preview a category composition of an existing starter and capability plan.',
+      description: 'Preview a runnable category-specific pnpm monorepo and capability plan. No writes.',
       inputSchema: schema({ name: text(64), category: text(64) }, ['name', 'category']),
       run: (args) => categoryApplication(catalog, identifier(args), string(args, 'category', 64)),
     },

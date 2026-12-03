@@ -8,6 +8,7 @@ export * from './server.js';
 export * from './transports/stdio.js';
 export * from './transports/http.js';
 export * from './apply.js';
+export * from './generators/category-templates.js';
 export * from './tools/local.js';
 export * from './authorization/index.js';
 export * from './telemetry/index.js';

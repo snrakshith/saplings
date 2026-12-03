@@ -146,7 +146,7 @@ The SDK exposes 15 domain import paths as a compatibility-preserving first step 
 
 ## Category template composition
 
-The root `Templates/manifest.json` defines ten categories over the existing shared scaffold library. MCP and console preview the same generated files with a dependency-ordered category plan. The generated base is runnable once its dependencies are installed; category-specific business logic and production evidence remain open.
+The root `templates/manifest.json` defines ten source-backed category workspaces. Shared API and UI files are composed with each category's implemented domain logic and tests. MCP, CLI and console use the same generation path. Live provider and deployment qualification remain open.
 
 ## Console surfaces
 
@@ -159,3 +159,7 @@ Fifteen domain workspaces now exist at `packages/<domain>`. Data exchange, brand
 ## Cross-cutting runtime increments
 
 Transactional batch metering, versioned event contract validation and transaction-backed worker leases have source implementations and regression tests. Remaining cross-cutting work includes provider-integrated schema evolution, distributed verification, deployment recovery, migration automation, audit integrity, secret rotation and other backlog items. No provider qualification or release gate is closed by these changes.
+
+## Category monorepos
+
+Generated projects contain `apps/api`, `apps/web` or `apps/mobile` as applicable, and `packages/domain`. The API uses the SDK store, access control, tenant-scoped resource service and idempotency. Category operations are implemented locally; live payments, model providers, enterprise directory sync, native build evidence and durable deployment remain separate work. See category READMEs in `templates/`.

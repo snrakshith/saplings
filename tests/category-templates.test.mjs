@@ -1,11 +1,15 @@
 import assert from 'node:assert/strict';
 import { test } from 'vitest';
 import { fileURLToPath } from 'node:url';
+import { mkdtempSync, rmSync } from 'node:fs';
+import { join } from 'node:path';
+import { spawnSync } from 'node:child_process';
+import { applyGenerationPlan } from '../packages/mcp/src/apply.ts';
 import { consoleScaffoldSnapshot } from '../scripts/console-scaffolds.mjs';
 import { createCatalog } from '../packages/mcp/src/catalog.ts';
 import { scaffoldingTools } from '../packages/mcp/src/tools/scaffolding/index.ts';
 
-test('category templates reuse canonical executable bases and expose remaining scope', async () => {
+test('category templates generate executable category workspaces and expose remaining scope', async () => {
   const root = fileURLToPath(new URL('../', import.meta.url));
   const tools = scaffoldingTools(createCatalog(consoleScaffoldSnapshot(root)));
   const list = tools.find((tool) => tool.name === 'list_category_templates');
@@ -16,7 +20,23 @@ test('category templates reuse canonical executable bases and expose remaining s
     const plan = await create.run({ name: 'category-demo', category: category.id });
     const paths = plan.files.map(({ path }) => path);
     assert.equal(paths.length, new Set(paths).size);
-    assert.ok(paths.some((path) => path.endsWith('package.json')));
+    assert.ok(paths.includes('pnpm-workspace.yaml'));
+    assert.ok(paths.includes('apps/api/server.mjs'));
+    assert.ok(paths.includes('packages/domain/index.mjs'));
+    assert.equal(paths.includes('apps/web/src/main.jsx'), category.layout === 'web');
+    assert.equal(paths.includes('apps/mobile/App.js'), category.layout === 'mobile');
+    assert.ok(plan.files.every(({ content }) => !content.includes('__SAPLINGS_SDK_VERSION__')));
+    const parent = mkdtempSync(join(root, '.category-test-'));
+    try {
+      const dest = join(parent, 'app');
+      await applyGenerationPlan(plan, dest);
+      const result = spawnSync(process.execPath, ['--test', 'apps/api/server.test.mjs', 'packages/domain/domain.test.mjs'], {
+        cwd: dest, encoding: 'utf8', timeout: 20000,
+      });
+      assert.equal(result.status, 0, category.id + ': ' + result.stdout + result.stderr);
+    } finally {
+      rmSync(parent, { recursive: true, force: true });
+    }
     const evidence = JSON.parse(
       plan.files.find(({ path }) => path === 'docs/saas-category-plan.json').content,
     );

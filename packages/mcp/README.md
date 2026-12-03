@@ -130,4 +130,8 @@ Use `list_expansion_candidates` for proposed domain boundaries and `plan_saas_ex
 
 ## Category templates
 
-Use `list_category_templates` and `create_category_application` (name and category) to preview a category composition from the root `Templates/manifest.json`. The generated application reuses its existing shared executable base and includes a category-specific capability plan. The mobile category is a web reference, not a native app. Category-specific runtime integrations and production acceptance remain open.
+Use `list_category_templates` and `create_category_application` (name and category) to preview a category composition from the root `templates/manifest.json`. The generated application includes category-specific implementation and tests in a pnpm monorepo. Mobile includes an Expo native shell. External providers, native builds and production qualification remain open.
+
+## Generate category monorepos
+
+Run `sapling templates list` and `sapling create --template b2b-saas --path ./acme --name acme --confirm`. MCP `create_category_application` and console previews use the same source-backed generator. Review the result before installing or running it; existing destination directories are rejected. No provider deployment is performed.

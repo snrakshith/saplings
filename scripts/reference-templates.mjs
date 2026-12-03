@@ -3,8 +3,28 @@ import { join } from 'node:path';
 
 /** Canonical checked-in reference assets shared by the MCP and console builds. */
 export function referenceTemplates(root) {
+  const categoryManifest = JSON.parse(readFileSync(join(root, 'templates/manifest.json'), 'utf8'));
+  const safePath = (path) => {
+    if (
+      typeof path !== 'string' ||
+      path.split('/').some((part) => !/^[a-zA-Z0-9_-][a-zA-Z0-9_.-]*$/.test(part))
+    )
+      throw Error('Invalid category asset path');
+    return path;
+  };
+  const sharedPaths = [...new Set(Object.values(categoryManifest.shared).flat())].map(
+    (file) => 'templates/_shared/' + safePath(file),
+  );
+  const categoryGroups = Object.fromEntries(
+    categoryManifest.categories.map(({ id, files }) => {
+      if (!/^[a-z][a-z0-9-]*$/.test(id)) throw Error('Invalid category ID');
+      return ['category-' + id, files.map((file) => 'templates/' + id + '/' + safePath(file))];
+    }),
+  );
   const groups = {
-    'saas-category-templates': ['Templates/manifest.json'],
+    'saas-category-templates': ['templates/manifest.json'],
+    'saas-category-shared': sharedPaths,
+    ...categoryGroups,
     kingsman: ['starter/examples/platform/RealmConfig-full.json'],
     harbor: ['starter/examples/platform/GatewayConfig.json'],
     helm: [

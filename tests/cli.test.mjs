@@ -68,3 +68,22 @@ test('expansion CLI returns preview-only plans and rejects invalid profiles', ()
   assert.equal(plan.candidates.at(-1).id, 'ai-gateway');
   assert.equal(run('expansion', 'plan', 'unknown').status, 1);
 });
+
+test('CLI materializes a category template without overwriting an existing directory', () => {
+  const parent = mkdtempSync(join(tmpdir(), 'saplings-template-'));
+  try {
+    const list = run('templates', 'list');
+    assert.equal(list.status, 0, list.stderr);
+    assert.equal(JSON.parse(list.stdout).length, 10);
+    const dest = join(parent, 'app');
+    const args = ['create', '--template', 'b2b-saas', '--path', dest, '--name', 'demo-app'];
+    assert.notEqual(run(...args).status, 0);
+    const created = run(...args, '--confirm');
+    assert.equal(created.status, 0, created.stderr);
+    assert.match(readFileSync(join(dest, 'pnpm-workspace.yaml'), 'utf8'), /apps\/\*/);
+    assert.equal(JSON.parse(readFileSync(join(dest, 'package.json'), 'utf8')).name, 'demo-app');
+    assert.notEqual(run(...args, '--confirm').status, 0);
+  } finally {
+    rmSync(parent, { recursive: true, force: true });
+  }
+});

@@ -1,48 +1,87 @@
 import type { Catalog } from '../catalog.js';
-import type { GenerationPlan } from '../types.js';
-import { availableScaffolds } from './scaffolds.js';
-import { createGenerators } from './index.js';
-import { projectManagementPlan } from './project-management.js';
+import type { GeneratedFile, GenerationPlan } from '../types.js';
 
+type Layout = 'web' | 'api' | 'mobile';
 interface Category {
   id: string;
-  base: 'react' | 'node' | 'project-management';
+  layout: Layout;
   scope: string;
   remaining: string;
+  files: string[];
 }
 
-export function categoryTemplates(catalog: Catalog): Category[] {
-  let files;
+interface Manifest {
+  schemaVersion: number;
+  shared: Record<'common' | Layout, string[]>;
+  categories: Category[];
+}
+
+const safePath = (path: string) =>
+  typeof path === 'string' &&
+  path.split('/').every((part) => /^[a-zA-Z0-9_-][a-zA-Z0-9_.-]*$/.test(part));
+
+function manifest(catalog: Catalog): Manifest | undefined {
+  let files: GeneratedFile[];
   try {
     files = catalog.template('saas-category-templates');
+    catalog.get('@saplings/sdk');
   } catch {
-    return [];
+    return undefined;
   }
-  if (files.length !== 1 || files[0].path !== 'Templates/manifest.json')
+  if (files.length !== 1 || files[0].path !== 'templates/manifest.json')
     throw Error('Invalid category manifest asset');
-  const manifest = JSON.parse(files[0].content) as {
-    schemaVersion: number;
-    categories: Category[];
-  };
+  const value = JSON.parse(files[0].content) as Manifest;
   if (
-    manifest.schemaVersion !== 1 ||
-    !Array.isArray(manifest.categories) ||
-    manifest.categories.length > 50 ||
-    new Set(manifest.categories.map(({ id }) => id)).size !== manifest.categories.length
+    value.schemaVersion !== 2 ||
+    !Array.isArray(value.categories) ||
+    value.categories.length > 50 ||
+    new Set(value.categories.map(({ id }) => id)).size !== value.categories.length
   )
     throw Error('Invalid category manifest');
-  const available = new Set(availableScaffolds(catalog).map(({ id }) => id));
-  for (const category of manifest.categories) {
+  for (const layout of ['common', 'web', 'api', 'mobile'] as const) {
+    if (!Array.isArray(value.shared?.[layout]) || !value.shared[layout].every(safePath))
+      throw Error('Invalid shared assets');
+  }
+  for (const category of value.categories) {
     if (
       !/^[a-z][a-z0-9-]{0,63}$/.test(category.id) ||
-      !['react', 'node', 'project-management'].includes(category.base) ||
+      !['web', 'api', 'mobile'].includes(category.layout) ||
       typeof category.scope !== 'string' ||
-      typeof category.remaining !== 'string'
+      typeof category.remaining !== 'string' ||
+      !Array.isArray(category.files) ||
+      !category.files.length ||
+      !category.files.every(safePath)
     )
       throw Error('Invalid category definition');
     catalog.expansionPlan(category.id);
   }
-  return manifest.categories.filter(({ base }) => available.has(base));
+  return value;
+}
+
+function assets(catalog: Catalog, group: string, prefix: string, paths: string[]) {
+  const files = catalog.template(group);
+  return paths.map((path) => {
+    const file = files.find((item) => item.path === prefix + path);
+    if (!file) throw Error('Missing template asset: ' + path);
+    return { path: path === 'gitignore.txt' ? '.gitignore' : path, content: file.content };
+  });
+}
+
+export function categoryTemplates(catalog: Catalog): Category[] {
+  const value = manifest(catalog);
+  if (!value) return [];
+  return value.categories.filter((category) => {
+    try {
+      assets(catalog, 'saas-category-shared', 'templates/_shared/', [
+        ...value.shared.common,
+        ...value.shared[category.layout],
+      ]);
+      assets(catalog, 'category-' + category.id, 'templates/' + category.id + '/', category.files);
+      return true;
+    } catch {
+      return false;
+    }
+  });
 }
 
 export function categoryApplication(catalog: Catalog, name: string, id: string): GenerationPlan {
@@ -50,28 +89,38 @@ export function categoryApplication(catalog: Catalog, name: string, id: string):
     throw Error('Invalid application name');
   const category = categoryTemplates(catalog).find((item) => item.id === id);
   if (!category) throw Error('Category template unavailable');
-  const base =
-    category.base === 'project-management'
-      ? projectManagementPlan(catalog, name)
-      : createGenerators(catalog).application(name, category.base);
-  const path = 'docs/saas-category-plan.json';
-  if (base.files.some((file) => file.path === path)) throw Error('Category path collision');
+  const value = manifest(catalog)!;
+  const version = catalog.get('@saplings/sdk').version;
+  if (!/^\d+\.\d+\.\d+(?:-[a-zA-Z0-9.-]+)?$/.test(version))
+    throw Error('Invalid SDK version');
+  const files = [
+    ...assets(catalog, 'saas-category-shared', 'templates/_shared/', [
+      ...value.shared.common,
+      ...value.shared[category.layout],
+    ]),
+    ...assets(catalog, 'category-' + id, 'templates/' + id + '/', category.files),
+  ].map((file) => ({
+    path: file.path,
+    content: file.content
+      .replaceAll('__SAPLINGS_APP_NAME__', name)
+      .replaceAll('__SAPLINGS_SDK_VERSION__', version),
+  }));
+  files.push({
+    path: 'docs/saas-category-plan.json',
+    content: JSON.stringify(
+      { category, ...catalog.expansionPlan(id), productionReady: false },
+      null,
+      2,
+    ),
+  });
+  if (new Set(files.map(({ path }) => path.toLowerCase())).size !== files.length)
+    throw Error('Category path collision');
   return {
-    ...base,
-    files: [
-      ...base.files,
-      {
-        path,
-        content: JSON.stringify(
-          { category, ...catalog.expansionPlan(id), productionReady: false },
-          null,
-          2,
-        ),
-      },
-    ],
+    files,
+    commands: ['pnpm install', 'pnpm test', 'pnpm build', 'pnpm dev'],
     notes: [
-      ...base.notes,
-      'Category composition uses the existing local reference; additional business functions are not generated.',
+      'Runnable local category reference; configure random demo grants before starting. No production qualification.',
+      'Use released SDK versions or locally packed workspace packages; native builds require the native toolchain.',
       'Remaining integration: ' + category.remaining,
     ],
   };
