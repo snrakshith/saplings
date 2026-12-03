@@ -1,0 +1,69 @@
+---
+title: "Build a quality and release pipeline"
+description: "Use Saplings quality profiles, reports and independent evidence in CI."
+---
+
+## Goal
+
+Run repeatable checks on authorized test targets, preserve results and separate fast PR checks from slower scheduled verification. Quality suite registration is not proof that an external scanner or browser was actually executed.
+
+## 1. Define a frontend profile
+
+Install the CLI in the application:
+
+```bash
+npm install --save-dev @saplings/cli
+npx sapling quality list
+npx sapling quality doctor
+```
+
+Save as sapling.config.mjs:
+
+```js
+export default {
+  name: 'team-portal',
+  environment: 'local',
+  frontend: {
+    baseUrl: 'http://127.0.0.1:5173',
+    routes: ['/'],
+    browsers: ['chromium'],
+  },
+  profiles: { pr: ['frontend:accessibility'] },
+};
+```
+
+Start the actual application at the configured URL and install the browser corresponding to the runner's Playwright dependency. Preview before running:
+
+```bash
+npx sapling quality run --config sapling.config.mjs --profile pr --dry-run
+npx sapling quality run --config sapling.config.mjs --profile pr
+```
+
+A dry run proves selection, not execution. Inspect report artifacts and ensure that the intended suite executed.
+
+## 2. Design pipeline gates
+
+| Stage | Evidence | Failure condition |
+| --- | --- | --- |
+| Install | Locked dependency resolution | Mismatch or install failure |
+| Build/types | Compiler output | Type or package error |
+| Unit | Vitest results | Failed required assertions |
+| Browser | Rendering/accessibility report | Failure or required skip |
+| API contracts | Authorized integration tests | Invalid responses or missing authorization |
+| Security | Scan report plus coverage | Unresolved findings or required coverage missing |
+| Durable | Container-backed scenarios | Persistence or isolation failure |
+| Release | Provider and deployment evidence | Missing mandatory gates |
+
+Use the repository's actual CI workflow as an example, not a workflow to copy blindly into every project. The CLI exits 1 on failed or skipped quality suites, and 2 for usage or configuration errors. Source scan exit codes have a separate contract; see [CLI](/packages/cli).
+
+## 3. Read and retain reports
+
+Quality core emits JSON, HTML and JUnit reports. Keep the raw JSON and CI run identity so a result can be tied to the tested commit and environment. Do not overwrite historical baselines automatically. A skipped check is not a pass; investigate missing dependencies, unreachable URLs or absent credentials.
+
+For runtime metrics, use [browser instrumentation](/packages/quality-browser-runtime) and [Node diagnostics](/packages/quality-node-diagnostics). Apply sampling, consent and redaction. Do not expose raw metrics or diagnostic payloads publicly.
+
+## 4. Independent deployment checks
+
+Use isolated staging for live dependencies and provider callbacks. Never run destructive, load-heavy or unauthorized dynamic checks on production. Record failures and retry only when the cause is understood.
+
+See [quality](/quality), [testing](/testing), [security](/packages/security), and [deployment](/sdk/deployment).

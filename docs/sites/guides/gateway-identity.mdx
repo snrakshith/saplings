@@ -1,0 +1,98 @@
+---
+title: "Integrate Harbor, Kingsman and a protected API"
+description: "Connect verified access tokens to ingress and service-bound identity assertions."
+---
+
+## Architecture
+
+```text
+Client access token -> Harbor JWT verifier -> signed assertion
+                                            |
+                                            v
+                              Private API assertion verifier
+                                            |
+                                  membership / permissions
+                                            |
+                                  tenant-scoped SDK action
+```
+
+Kingsman issues identity tokens; Harbor verifies ingress credentials and routes traffic; the receiving API owns resource authorization. Do not substitute an ID token for an access token. Do not equate the realm ID with an arbitrary application tenant without a trusted mapping.
+
+## 1. Wire the verifier
+
+This fragment assumes an already constructed Kingsman identity instance and reviewed gateway configuration. The route's JWT plugin config supplies realmRef and audiences. The host must pin the actual permitted realm and audiences.
+
+```ts
+import { Gateway, type GatewayDependencies } from '@saplings/harbor';
+import type { IdentityPlatform } from '@saplings/kingsman';
+
+function verifier(identity: IdentityPlatform, expectedRealmRef: string) {
+  const verifyJwt: NonNullable<GatewayDependencies['verifyJwt']> =
+    async (token, policy) => {
+      if (policy.realmRef !== expectedRealmRef || !policy.audiences.length)
+        throw new Error('Unexpected realm or audience policy');
+      if (policy.algorithms?.length && !policy.algorithms.includes('RS256'))
+        throw new Error('Unexpected signing algorithm');
+      return identity.verifyAccessToken(token, { audiences: policy.audiences });
+    };
+  return verifyJwt;
+}
+```
+
+Use the verifier in Gateway dependencies. The example expects trusted static route policy. For multi-realm routing, select the identity instance from a server-owned allowlist, never a request-provided issuer URL. Restrict the gateway service to the intended upstream network.
+
+## 2. Sign service-bound identity
+
+Harbor supports Ed25519 request-bound assertions. Kingsman's RS256 token keys and the gateway assertion keys are distinct.
+
+This local, in-process example demonstrates the signer/verifier contract without starting HTTP services. Use a shared atomic nonce implementation in a real deployment.
+
+```ts
+import { generateKeyPairSync } from 'node:crypto';
+import {
+  createPrincipalAssertionSigner, createPrincipalAssertionVerifier,
+} from '@saplings/harbor';
+
+const keys = generateKeyPairSync('ed25519');
+const claimed = new Set<string>(); // single-process demo only
+const sign = createPrincipalAssertionSigner({ issuer: 'edge', key: keys.privateKey });
+const verify = createPrincipalAssertionVerifier({
+  issuer: 'edge', audience: 'orders', key: keys.publicKey,
+  claimNonce: async (nonce) => {
+    if (claimed.has(nonce)) return false;
+    claimed.add(nonce);
+    return true;
+  },
+});
+const request = { method: 'GET', target: '/api/orders', body: new Uint8Array() };
+const token = sign({ ...request, subject: 'user-1', tenantId: 'tenant-a', audience: 'orders' });
+console.log((await verify(token, request)).subject);
+try { await verify(token, request); }
+catch { console.log('Replay rejected'); }
+```
+
+Expect the subject then a replay rejection. The demo nonce set is deliberately not durable or bounded; it is for this two-call exercise only. Assertion TTL defaults to 30 seconds and can be configured from 1 to 60 seconds.
+
+## 3. Install the receiving boundary
+
+- Configure Gateway dependencies with signPrincipalAssertion and keep the private key out of upstream services.
+- Pin the public key, expected issuer and receiving service name as audience.
+- Use createRedisNonceClaim from the adapter cache nonce entry point with an appropriately configured shared Redis/Valkey client.
+- Mount requireGatewayAssertion from the [middleware package](/packages/middleware) before authorization. Supply exact bounded raw bytes from the incoming request; do not stringify parsed JSON to reconstruct them.
+- Resolve roles, membership and resource permissions using trusted application data. Reject unsigned fallback identity in migrated services.
+
+## 4. Failure and rollout matrix
+
+| Failure injection | Expected result |
+| --- | --- |
+| Missing / expired JWT | Ingress rejects protected request |
+| Wrong JWT audience | Ingress rejects token |
+| Assertion signed for another service | API rejects audience |
+| Modified path, method or body | API rejects assertion |
+| Replayed assertion at another replica | Shared nonce claim rejects it |
+| Nonce backend unavailable | Fail closed, do not bypass verification |
+| Valid identity, forbidden resource | Application denies access |
+
+Rotate keys with a coordinated rollout, test restart behavior, and keep private authenticated service transport. Do not expose internal API endpoints directly to the public Internet. The signed assertion mechanism is opt-in; verify that every protected receiver actually requires it before removing legacy trust.
+
+See [Harbor](/packages/harbor), [Kingsman](/packages/kingsman), [adapters](/packages/adapters) and [SDK security](/sdk/security).

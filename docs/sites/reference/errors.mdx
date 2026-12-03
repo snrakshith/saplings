@@ -1,0 +1,63 @@
+---
+title: "Error codes and recovery"
+description: "How to interpret gateway, identity, SDK, configuration and provider failures."
+---
+
+## Read errors at the correct boundary
+
+An HTTP status is a transport outcome, not a business-state proof. Preserve the structured code when safe, correlation ID and operation ID. Do not send raw stack traces, credentials, tokens or provider response bodies to clients.
+
+## Harbor
+
+| Code | Typical HTTP status | Operator response |
+| --- | --- | --- |
+| CONFIG_INVALID / INVALID_DURATION / INVALID_BYTES | Startup validation or 400 | Review configuration; do not retry unchanged |
+| NO_ROUTE | 404 | Inspect method, host, path and route ordering |
+| BAD_PATH | 400 | Reject ambiguous/unsafe request target |
+| UNAUTHENTICATED | 401 | Verify credential and required identity |
+| FORBIDDEN / IP_DENIED | 403 | Inspect applicable policy and verified context |
+| RATE_LIMIT / DDOS_LIMIT | 429 | Respect Retry-After where returned; review counters |
+| REQUEST_TOO_LARGE / HEADERS_TOO_LARGE | 413 / 431 | Reduce payload or approved request limits |
+| VALIDATION | 422 | Correct request against registered schema |
+| JWT_VERIFIER_REQUIRED / SCHEMA_UNAVAILABLE | 503 | Restore required runtime dependency |
+| UPSTREAM_UNHEALTHY / CIRCUIT_OPEN | 503 | Check health, target reachability and breaker state |
+| TLS_REQUIRED | 403 | Restore trusted HTTPS ingress |
+
+Use the [gateway configuration reference](/reference/harbor-config) to match policy names to the appropriate dependency. Do not bypass a rejecting policy while diagnosing a production incident.
+
+## Kingsman
+
+| Code | Meaning | Recovery |
+| --- | --- | --- |
+| CONFIG_INVALID / INSECURE_CONFIG | Invalid or unsafe realm | Review required adapters and policy |
+| INSECURE_CLIENT / UNSUPPORTED_GRANT | Unsupported client setup | Correct grant, redirect or PKCE settings |
+| LOGIN_REQUIRED | Browser authentication/session missing | Start verified application login |
+| INVALID_CLIENT | Unknown, disabled or invalid client | Verify registered client and redirect |
+| INVALID_GRANT | Invalid code, refresh or verifier | Reauthenticate if needed; never replay used refresh tokens |
+| INVALID_TOKEN / INVALID_AUDIENCE | Access token cannot be accepted | Verify issuer, audience and token type |
+| SESSION_EXPIRED | Session is unavailable/expired | Reauthenticate; inspect revocation and session state |
+| PASSWORD_POLICY / HASHER_REQUIRED | Credential policy or adapter problem | Correct enrollment or supply real hasher |
+| FEDERATION_REQUIRED | External IdP is not integrated | Disable unsupported provider or wire approved broker |
+
+The identity HTTP handler returns a bounded JSON error code and handles unexpected exceptions as SERVER_ERROR. Consult [Kingsman reference](/reference/kingsman-config) for client and policy requirements.
+
+## Application service recovery matrix
+
+| Boundary | Failure | Correct response |
+| --- | --- | --- |
+| SDK authorization | Actor lacks a grant | Deny; never retry with a privileged synthetic actor |
+| SDK persistence | Transaction conflict or timeout | Verify operation state and bounded retry contract |
+| Remote Config | Revision conflict (409) | Reload latest revision; resubmit a reviewed change |
+| Miner | Invalid event/consent/scope | Correct data or consent; do not fabricate identity |
+| Client | Non-success HTTP response or parser failure | Show appropriate safe error; do not assume malformed success is valid |
+| Realtime | ReplayGapError | Reload authoritative snapshot and resubscribe |
+| Collaboration | RevisionConflict | Reload/merge explicitly, never overwrite blindly |
+| Offline | Delivery failed or ambiguous | Keep stable idempotency key and reconcile |
+| AI / payments | Timeout or ambiguous charge | Retain reservation or operation evidence and reconcile before retry |
+| Quality | Failed or skipped suite | Treat required gate as incomplete; inspect evidence |
+
+SDK and provider errors depend on the method and integration; use the generated [API reference](/reference/api) and package-specific guide for exact exception contracts. A retryable network status does not guarantee retry-safe business behavior.
+
+## Incident record
+
+Record UTC timestamp, environment, package version, operation, correlation ID, sanitized error code, recent configuration changes, affected tenant scope and recovery decision. Preserve evidence for later root-cause analysis. See [troubleshooting](/operations/troubleshooting) and [reliability](/operations/reliability).

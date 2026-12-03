@@ -1,0 +1,69 @@
+---
+title: "Integrate providers and handle failures"
+description: "Choose adapter imports, wire clients, enforce tenant policy and reconcile external operations."
+---
+
+## Choose an adapter
+
+The [adapter hub](/packages/adapters) exposes provider-specific subpaths and optional peers. The application's lifecycle owns initialization, credentials, networking, retries and shutdown. Select only the integrations you need.
+
+| Use case | Starting point | Host responsibility |
+| --- | --- | --- |
+| PostgreSQL data | @saplings/adapters/database/drizzle | Migrations, restricted runtime role, transactions/RLS |
+| AWS object storage/email/SMS | @saplings/adapters/aws | Workload credentials, tenant object policy, verified senders |
+| Redis public cache | @saplings/adapters/cache/redis | Connection, TTL, safe namespace, public content |
+| Redis assertion nonce | @saplings/adapters/cache/nonce | Shared atomic claim, expiry, failure-closed verification |
+| Background messaging | @saplings/adapters/queues/bullmq, /queues/rabbitmq or /queues/sqs | Broker, queue permissions, retries, consumer idempotency |
+| Browser analytics | @saplings/adapters/analytics/mixpanel or /analytics/posthog | Consent, privacy, provider configuration |
+| Error reporting | @saplings/adapters/observability/sentry | Initialization, redaction, sampling and shutdown |
+
+The package reference documents additional providers. Check the generated API directory for exact import paths and peer ranges. An adapter catalog entry is not evidence that an actual provider was exercised.
+
+## Example: initialize a queue publisher
+
+Install @saplings/adapters and bullmq in the worker or API project. In a disposable environment with a running Redis-compatible broker:
+
+```ts
+import { Queue } from 'bullmq';
+import { createBullMqPublisher } from '@saplings/adapters/queues/bullmq';
+
+const queue = new Queue('reports', { connection: { host: '127.0.0.1', port: 6379 } });
+try {
+  const publisher = createBullMqPublisher(queue);
+  await publisher.publish({
+    id: 'report_123', type: 'report.generate', payload: { reportId: '123' },
+  });
+} finally {
+  await queue.close();
+}
+```
+
+This publishes a message; it does not process it. The host configures the worker, authorizes its scope and handles retry/failure policy. BullMQ job IDs deduplicate according to broker retention semantics; a RabbitMQ message ID is metadata, not a deduplication guarantee.
+
+## Design an external side effect
+
+```mermaid
+sequenceDiagram
+  participant A as Application
+  participant D as Durable state
+  participant P as Provider
+  A->>D: Persist authorized operation and stable ID
+  A->>P: Submit operation
+  alt Confirmed
+    P-->>A: Verified response
+    A->>D: Record result
+  else Unknown result
+    A->>D: Keep pending or ambiguous state
+    A->>P: Reconcile by operation identity
+    P-->>A: Verified outcome
+    A->>D: Resolve operation
+  end
+```
+
+This is a design pattern the application must implement where necessary. Do not assume an adapter automatically provides a transactional outbox, exactly-once delivery or tenant authorization. For payments verify signed raw callbacks, check amount/currency and intended operation, reconcile provider status and guard duplicate state transitions.
+
+## Local to staging
+
+Run the [durable Starter provider overlay](/guides/durable-starter) for emulator-based checks. It does not prove cloud acceptance. Move to isolated AWS or payment sandbox credentials, least-privilege roles and fixed targets; test timeout, permission denied, duplicate event, invalid signature, restart and teardown. Use separate staging and production resource names and secrets.
+
+See [SDK providers](/sdk/providers), [production operations](/operations/production) and [reliability](/operations/reliability).

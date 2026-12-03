@@ -73,3 +73,9 @@ const wizard = createFormWizard({ profile: { name: '' } }, [
 ```
 
 Import both functions from `@saplings/forms`. Create the wizard once per form instance. Use numeric segments to update existing array entries. Steps can validate asynchronously; editing a field invalidates an older step check. Final submission validates the complete schema and passes the parsed data to `save`.
+
+## Build an editable project form
+
+1. Use controlled values and errors in SchemaForm. Map field changes to host state, and validate against the same domain contract before attempting submission.
+2. For nested or asynchronous checks, use the schema and submission helpers below or above as applicable. Keep server errors and form-level errors distinct; prevent duplicate submission at the server.
+3. Test empty values, invalid email, rejected server responses, keyboard submission and a second submit while the first is pending. Do not store confidential input in persistent UI state.

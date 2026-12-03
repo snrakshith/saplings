@@ -48,3 +48,10 @@ per million tokens; it rounds up using integer arithmetic. It is an estimate, no
 and does not distinguish caching, tier, reasoning or batch prices. Persist rate-card version and
 actual usage in the host budget ledger. Live provider/model compatibility and pricing reconciliation
 remain required. OpenAI streaming/tool transport is not added by this expansion.
+
+## Integrate a bounded generation workflow
+
+1. Choose a server-owned approved model and provider, then configure authorization and an atomic budget. Enforce tenant scope and request limits before invoking generation.
+2. Validate structured results before using them as application data. Treat prompts, responses and tool proposals as untrusted; application code must authorize side effects.
+3. Keep provider credentials in the backend. Reconcile uncertain delivery and cost outcomes rather than blindly retrying billable requests.
+4. Test denied models, insufficient budget, timeout, malformed structured output and failed provider responses. Verify real usage reporting in a provider sandbox.

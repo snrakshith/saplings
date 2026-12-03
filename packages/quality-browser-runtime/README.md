@@ -39,3 +39,9 @@ startFrontendObservability({
   shouldCollect: () => hasAnalyticsConsent(),
 });
 ```
+
+## Collect browser evidence responsibly
+
+1. Start instrumentation once after the host has resolved collection consent. Use a sampling policy and send to an approved application endpoint only.
+2. Use SaplingProfiler for a measured React subtree; do not wrap the entire tree repeatedly. Remove instrumentation with its cleanup function when the application unmounts.
+3. Avoid recording secrets, personal payloads and raw authentication URLs. Test consent withdrawal, sample limits, error delivery failure and mount/unmount behavior.

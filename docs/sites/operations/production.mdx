@@ -1,0 +1,66 @@
+---
+title: "Production deployment patterns"
+description: "Environment design, runtime roles, migrations, ingress, release and rollback."
+---
+
+## Select a deployment shape
+
+| Profile | Components | Appropriate use |
+| --- | --- | --- |
+| Local | In-memory SDK, local API/UI | Development, no real credentials |
+| Durable integration | Starter Compose, PostgreSQL, local TLS, worker | Repeatable local integration |
+| Staging | Private database, shared limits, reviewed provider sandbox, collector | Release acceptance |
+| Production candidate | Managed durable stores, private APIs, TLS, secret manager, controlled workers | Only after environment-specific gates |
+
+See [durable Starter](/guides/durable-starter), [deployment](/sdk/deployment) and [testing](/testing).
+
+## AWS reference architecture
+
+```mermaid
+flowchart TD
+  U[Clients] --> L[Public HTTPS ingress]
+  L --> H[Harbor or approved ingress]
+  H --> A[Private application API replicas]
+  A --> D[Private PostgreSQL]
+  A --> R[Shared Valkey when configured]
+  A --> Q[Durable job state]
+  W[Private worker replicas] --> Q
+  W --> D
+  A --> S[Approved AWS service endpoints]
+  W --> S
+  A --> T[Private telemetry collector]
+  W --> T
+```
+
+This is a conceptual architecture; the [OpenTofu root](https://github.com/snrakshith/saplings/tree/main/infra/opentofu) and [Helm reference](https://github.com/snrakshith/saplings/tree/main/infra/helm) must be reviewed for actual supported resources. Never assume a diagram provisions them.
+
+## Environment contract
+
+| Concern | Deployment requirement |
+| --- | --- |
+| Identity | Stable RSA signing key, real Argon2id, persistent realm store |
+| Edge | Verified TLS, exact upstream targets, shared rate and nonce state |
+| Database | Separate migration and runtime roles; forced tenant RLS |
+| API | Explicit auth and resource policy, bounded parsing, readiness |
+| Worker | Registered handlers, lease/retry policy, idempotency and shutdown |
+| Provider | Separate sandbox/live credentials, limited IAM, webhook signatures |
+| Secrets | Environment-specific secret references, rotation and audit |
+| Telemetry | Redacted logs, traces, metrics, private endpoints and alert routing |
+
+Use the actual [Starter environment example](https://github.com/snrakshith/saplings/blob/main/starter/.env.example) and [deployment scripts](https://github.com/snrakshith/saplings/tree/main/starter/backend/src/deployment). Do not copy local development credentials into deployment secrets.
+
+## Deployment procedure
+
+1. Pin the package and application versions; reproduce the locked build and test evidence.
+2. Review infrastructure plan, identity boundaries, secrets and database privileges before applying infrastructure.
+3. Take an appropriate backup and verify a restoration procedure. Apply compatible migrations using the migration role; only runtime credentials enter API and worker containers.
+4. Deploy a staging API/worker pair, verify readiness and sign-in, run tenant isolation and provider sandbox tests.
+5. Verify routes, nonce replay rejection, provider callbacks, delivery and alerts. Review independent security and reliability acceptance.
+6. Roll out progressively where the deployment supports it. Observe SLOs and error rates against measured baseline.
+7. Stop promotion on an unexplained regression; execute the reviewed rollback or forward repair.
+
+## Rollback and disaster recovery
+
+Keep the prior deployable artifact and compatible configuration. Do not blindly roll back a database migration that has already changed data; use an explicitly reviewed recovery plan. For identity key changes, preserve token validation compatibility or plan reauthentication. For external side effects, reconcile existing provider operations rather than replaying all jobs.
+
+Define RPO and RTO from business requirements and measure a recovery drill. Restore data and keys in an isolated environment, verify tenant access, provider reconciliation and application readiness, and record actual recovery time. No universal performance or recovery guarantee is claimed by the toolkit.

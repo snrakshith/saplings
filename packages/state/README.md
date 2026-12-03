@@ -69,3 +69,10 @@ channel.close();
 ```
 
 Use a distinct writer ID per tab and scope channel names to the account and store. A logical clock orders updates; writer ID breaks ties. Duplicate or older updates are ignored. The channel delivers changes to open tabs. Hydrate newly opened tabs from persisted state before subscribing. Each update replaces the complete state.
+
+## Manage local UI state
+
+1. Create a store per application instance or SSR request rather than sharing one mutable singleton across users. Subscribe to small derived values with subscribeSelector.
+2. Use immutable replacement updates and unsubscribe when the consuming view is disposed. Choose an explicit storage key and parser for optional persistence.
+3. On sign-out or tenant switch, clear or isolate user-specific state and avoid storing credentials. Cross-tab replication is not a distributed database.
+4. Test no-change selector updates, malformed saved state, concurrent tab updates and teardown.

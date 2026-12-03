@@ -1,0 +1,122 @@
+---
+title: "Harbor: build and test an API gateway"
+description: "A runnable local gateway tutorial with route policy, upstreams, rate limits and diagnostics."
+---
+
+## Goal and prerequisites
+
+Build a standalone Harbor process in front of an HTTP orders service. This tutorial uses loopback HTTP and a process-local rate store. It deliberately does not implement production authentication.
+
+Install the package in an empty Node project using the [repository-supported Node version](/repository).
+
+```bash
+mkdir harbor-demo
+cd harbor-demo
+npm init -y
+npm install @saplings/harbor
+```
+
+## 1. Create the upstream
+
+Save as `orders.mjs`.
+
+```js
+import { createServer } from 'node:http';
+const server = createServer((req, res) => {
+  res.setHeader('content-type', 'application/json');
+  if (req.url === '/health') return res.end(JSON.stringify({ ok: true }));
+  if (req.url === '/api/orders' && req.method === 'GET')
+    return res.end(JSON.stringify({ orders: [{ id: 'order-1' }] }));
+  res.statusCode = 404;
+  res.end(JSON.stringify({ error: 'not_found' }));
+});
+server.listen(3001, '127.0.0.1');
+```
+
+Run `node orders.mjs` in one terminal.
+
+## 2. Define the gateway
+
+Save as `gateway.json`. The read route is exact and permits only GET. The rate window is intentionally small so you can observe rejection in a test.
+
+```json
+{
+  "apiVersion": "gateway.sapling.dev/v1alpha1",
+  "kind": "GatewayConfig",
+  "metadata": { "name": "orders-edge", "environment": "development" },
+  "spec": {
+    "upstreams": [
+      { "name": "orders", "algorithm": "round-robin",
+        "targets": [{ "target": "127.0.0.1:3001", "weight": 100 }] }
+    ],
+    "services": [
+      { "name": "orders", "upstream": "orders", "routes": [
+        { "name": "list-orders", "paths": ["/api/orders"],
+          "pathMatch": "exact", "methods": ["GET"],
+          "plugins": [
+            { "name": "rate-limiting", "config": {
+              "limitBy": "ip", "limits": [{ "max": 3, "window": "1m" }]
+            } }
+          ] }
+      ] }
+    ]
+  }
+}
+```
+
+Save as `gateway.mjs`.
+
+```js
+import { Gateway, loadGatewayConfig } from '@saplings/harbor';
+const config = await loadGatewayConfig('./gateway.json');
+const gateway = new Gateway(config, {
+  allowedUpstreamHosts: ['127.0.0.1:3001'],
+});
+await gateway.listen(8080, '127.0.0.1');
+gateway.startHealthChecks();
+console.log('Gateway listening on 8080');
+process.once('SIGINT', () => void gateway.close());
+```
+
+Run `node gateway.mjs` in another terminal.
+
+## 3. Exercise the route
+
+```bash
+curl -i http://127.0.0.1:8080/api/orders
+curl -i http://127.0.0.1:8080/api/unknown
+curl -i -X POST http://127.0.0.1:8080/api/orders
+for n in 1 2 3 4; do curl -i http://127.0.0.1:8080/api/orders; done
+```
+
+Expected outcomes: JSON orders on the matching GET; 404 for the unmatched route or method; 429 and Retry-After once the configured window is exhausted. Earlier requests count toward the same window. Restart the development gateway to reset its local counters.
+
+## 4. Configure routing and failure recovery
+
+| Decision | Configuration | Verification |
+| --- | --- | --- |
+| Exact sensitive endpoint | pathMatch: exact | Suffix paths do not match |
+| Prefix family | pathMatch: prefix | Verify path boundaries and rewriting |
+| Host isolation | hosts | Unknown host does not match protected route |
+| Upstream selection | algorithm, targets, weight | Observe distribution across healthy targets |
+| Active health | healthchecks.active | Probe configured health path |
+| Circuit breaker | circuitBreaker | Trigger bounded failures and observe recovery |
+| Request limits | request-size-limiting | Oversized body is rejected |
+
+Do not put arbitrary upstream URLs in public request payloads. Keep allowedUpstreamHosts fixed. When adding another target, start its service first and update both the config and allowlist. To exercise active checks add a healthchecks.active block containing path, interval, timeout, healthy.successes and unhealthy.failures; the listener does not start its probe timers automatically.
+
+## 5. Policy and diagnostics
+
+| Code | Meaning | What to inspect |
+| --- | --- | --- |
+| NO_ROUTE | No route selected | Host, method, path and matching mode |
+| BAD_PATH | Unsafe or ambiguous path | URL construction and encoding |
+| RATE_LIMIT | Rate window exhausted | Identity, configured limit and shared counters |
+| JWT_VERIFIER_REQUIRED | Missing verifier | Gateway dependency wiring |
+| UPSTREAM_UNHEALTHY | No eligible target | Probe state, target weights and reachability |
+| CIRCUIT_OPEN | Circuit is open | Upstream errors and recovery window |
+| TLS_REQUIRED | No verified HTTPS ingress | Listener and trusted proxy configuration |
+
+Production is not this local demo with the environment string changed. Add verified TLS, shared limits, real verifiers, secret resolution, private upstream networking and operational evidence. For signed service identity, follow [Harbor and Kingsman integration](/guides/gateway-identity). See the [Harbor reference](/packages/harbor) for dependency contracts and the [deployment guide](/sdk/deployment) for release gates.
+
+Stop both local processes with Ctrl+C.

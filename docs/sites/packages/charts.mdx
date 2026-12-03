@@ -59,3 +59,9 @@ Pass `onSelect={(point, index) => openDetail(point)}` to enable keyboard-accessi
 ## Multiple line series
 
 `MultiLineChart` compares aligned categories using a shared signed scale, a visual legend, and a semantic table of exact values. Provide unique series IDs and one finite value per category. Set distinct colors for more than five series; verify contrast in the consuming application. The component supports up to 20 series and 10,000 categories, but large tables require application-specific performance testing.
+
+## Visualize application metrics
+
+1. Choose the chart according to data semantics: bar for nonnegative category comparisons, line for signed trends, donut for nonnegative shares, scatter for x/y values.
+2. Prepare finite numeric values and understandable labels before rendering. Supply a meaningful title and keep the accessible value list available.
+3. Do not turn missing data into zero without a product decision. Test empty or all-zero data, negative values where supported, small viewports and contrast.

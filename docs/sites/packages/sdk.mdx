@@ -64,3 +64,16 @@ Use [@saplings/observability](https://www.npmjs.com/package/@saplings/observabil
 - Register background handlers with `sdk.automation.register` and run `sdk.worker.run` in a worker with a trusted tenant context source and a shutdown signal.
 
 See the [configuration reference](https://github.com/snrakshith/saplings/blob/main/docs/CONFIGURATION_REFERENCE.md), [Saplings Starter](https://github.com/snrakshith/saplings/blob/main/starter/README.md), and [release validation guide](https://github.com/snrakshith/saplings/blob/main/docs/RELEASE_VALIDATION.md).
+
+## Build a tenant-scoped application API
+
+1. Instantiate one SDK per application runtime with environment-specific config and a durable store in deployed environments. Keep request-specific actor context separate from that singleton.
+2. Resolve verified identity and tenant on the server; use the typed service matching the domain, then authorize the particular resource. Do not expose capabilities.invoke or the raw store as generic HTTP endpoints.
+3. For mutations that trigger external work, use registered workers, stable idempotency keys and reconciliation. Signed callbacks need the original request bytes.
+4. Test the same project ID under another tenant, missing permissions, duplicate requests, provider errors and process restart. Check readiness separately from liveness.
+5. See the [Starter SDK configuration](https://github.com/snrakshith/saplings/blob/main/starter/backend/src/config/sapling.ts) and [SDK deployment guide](https://snrakshith.github.io/saplings/sdk/deployment/).
+
+## Hands-on tutorials
+
+- [Tenant-scoped API tutorial](https://snrakshith.github.io/saplings/guides/tenant-api/)
+- [Durable Starter walkthrough](https://snrakshith.github.io/saplings/guides/durable-starter/)

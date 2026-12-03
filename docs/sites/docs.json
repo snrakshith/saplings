@@ -12,11 +12,54 @@
     "groups": [
       {
         "group": "Get started",
-        "pages": ["index", "quickstart"]
+        "pages": ["index", "quickstart", "faq", "documentation-maturity"]
+      },
+      {
+        "group": "Hands-on tutorials",
+        "pages": [
+          "guides/harbor-routing",
+          "guides/kingsman-oidc",
+          "guides/gateway-identity",
+          "guides/tenant-api",
+          "guides/durable-starter",
+          "guides/config-experiments",
+          "guides/mcp-application",
+          "guides/quality-ci",
+          "guides/frontend-dashboard",
+          "guides/provider-lifecycle",
+          "guides/observability-runbook"
+        ]
       },
       {
         "group": "Architecture",
-        "pages": ["architecture", "architecture/prd", "architecture/hld", "architecture/lld"]
+        "pages": [
+          "architecture",
+          "architecture/prd",
+          "architecture/hld",
+          "architecture/lld",
+          "architecture/flows"
+        ]
+      },
+      {
+        "group": "Reference",
+        "pages": [
+          "reference/api",
+          "reference/harbor-config",
+          "reference/kingsman-config",
+          "reference/errors",
+          "reference/product-services",
+          "reference/quality-config"
+        ]
+      },
+      {
+        "group": "Production and operations",
+        "pages": [
+          "operations/production",
+          "operations/security",
+          "operations/reliability",
+          "operations/troubleshooting",
+          "operations/migrations"
+        ]
       },
       {
         "group": "SDK and operations",

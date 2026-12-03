@@ -17,3 +17,9 @@ See [ICONS.md](https://github.com/snrakshith/saplings/blob/main/packages/icons-c
 bundles small. The root export is convenient for tooling but exposes all definitions.
 The artwork comes from Lucide 1.84.0; see [LUCIDE-LICENSE](https://github.com/snrakshith/saplings/blob/main/packages/icons-core/LUCIDE-LICENSE) for
 its ISC license and the applicable Feather MIT attribution.
+
+## Use geometry in a custom renderer
+
+1. Import individual icon definitions for small bundles and render their SVG geometry in a 24 by 24 viewBox. Use the platform-specific libraries unless you are writing a renderer or tooling.
+2. Preserve the shared stroke geometry, license attribution and consistent sizing. Give meaningful rendered icons an accessible label when appropriate.
+3. Test the renderer on representative path and shape definitions and verify generated assets against the icon inventory.

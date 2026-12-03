@@ -1,0 +1,81 @@
+---
+title: "Kingsman realm and client reference"
+description: "RealmConfig, token/session policy, client grants and identity integrations."
+---
+
+## Required realm fields
+
+Use a RealmConfig document with apiVersion identity.sapling.dev/v1alpha1. The configuration file is JSON, limited to 2,000,000 bytes. See [OIDC tutorial](/guides/kingsman-oidc) for a minimal valid document.
+
+| Field | Contract |
+| --- | --- |
+| metadata.name | 2–100 lowercase letters, digits or hyphens |
+| metadata.displayName | Optional display name |
+| metadata.environment | Production requires durable store, stable key, Argon2id |
+| spec.state | active or inactive |
+| frontend.issuer | HTTPS URL ending in /realms/ plus realm name; no credentials, query, fragment |
+| keys.providers | Active RS256 rsa-generated or rsa-imported provider |
+| tokens.defaultSignatureAlgorithm | RS256 |
+| tokens.accessToken.ttl | Access token lifetime; fallback 5m |
+| tokens.idToken.ttl | ID token lifetime; fallback 5m |
+| tokens.authorizationCode.ttl | Code lifetime; fallback 1m |
+| tokens.refreshToken.ttl | Refresh lifetime; fallback 30d |
+| tokens.refreshToken.rotate | Must be true |
+| tokens.refreshToken.reuseDetection | Must be revoke-family |
+| sessions.sso.idle | Idle lifetime; fallback 30m |
+| sessions.sso.max | Maximum lifetime; fallback 10h |
+| security.passwordPolicy | Argon2id, minimum length at least 10 |
+| clients | Array with unique client IDs |
+
+Durations accept positive ms/s/m/h/d strings; the general validation maximum is 365 days. Shorten access tokens based on risk and resource needs. Do not assume changing a configured TTL revokes previously issued tokens.
+
+## Password and session policy
+
+| Property | Responsibility |
+| --- | --- |
+| passwordPolicy.minLength / maxLength | Validate length; configure actual Argon2id hasher |
+| passwordPolicy.require | digits, uppercase, lowercase, symbols |
+| passwordPolicy.notUsername / notEmail | Reject matching account identifiers |
+| passwordPolicy.breachedPasswordCheck | Requires breachedPassword callback |
+| passwordPolicy.history | Review password-change behavior in implementation |
+| bruteForce | Configure enabled, failureFactor, waitIncrement, maxWait and related fields; test distributed state |
+| otpPolicy | Review configured TOTP algorithm, digits, period and lookAhead; protect enrollment secrets |
+| registration.enabled | Explicit enrollment policy |
+| registration.allowedEmailDomains / verifyEmail | Approved domains and real sendAction integration |
+| userProfile.attributes | Allowed editable/viewable attributes and validation |
+
+Remember-me, authentication-flow, provider and policy fields can be declared beyond the implemented core. Consult the [platform coverage matrix](https://github.com/snrakshith/saplings/blob/main/docs/platforms/CONFIG_COVERAGE.md) before relying on them.
+
+## Client decision table
+
+| Field | Public browser client | Confidential service client |
+| --- | --- | --- |
+| accessType | public | confidential |
+| protocol | openid-connect | openid-connect |
+| pkce | S256 required | Use appropriate supported flow |
+| grants.authorizationCode | Enable for browser code flow | Only if required |
+| grants.refreshToken | Enable only when needed | Evaluate session policy |
+| grants.clientCredentials | Forbidden | Enable for service credentials |
+| redirectUris | Exact registered URLs; loopback HTTP allowed locally | Exact approved redirect if applicable |
+| secret | Do not place a secret in browser | Resolve and protect server-side |
+| scopes / roles | Minimum needed | Minimum service permissions |
+
+Password, device-code and token-exchange grants are rejected. Redirects cannot contain wildcard, fragment or URL credentials. The realm is not a general OIDC provider that can be enabled for every advertised integration by setting flags.
+
+## Store, keys and adapter contract
+
+IdentityStore implements get, put, delete, list and transaction with realm partitioning. Use real atomic persistence for concurrent code exchange, login attempts and refresh rotation. MemoryIdentityStore is for local tests.
+
+RealmPasswordHasher has algorithm argon2id, hash(password) and verify(hash, password). A production implementation must actually implement Argon2id. RealmKeyPair includes a matching RSA private/public KeyObject and optional kid; use 2048-bit or stronger keys and plan coordinated rotation.
+
+sendAction receives type, userId, email, token and realm. Deliver action tokens only through the approved channel and never log them. authenticateBrowser returns a verified session token. totpCipher protects enrollment secrets. onEvent receives structured identity events; redact and scope logs.
+
+## Configuration change acceptance
+
+1. Export and review the new realm and client policy without secrets.
+2. Validate configuration and start a staging identity with persistent adapters.
+3. Verify discovery metadata, exact redirect, state/nonce, code exchange, token audience, refresh replay and revocation.
+4. Verify role mapping and resource authorization in the application, not just successful sign-in.
+5. Test restart, clock skew and key rollout. Document the safe rollback and any session implications.
+
+See [Kingsman](/packages/kingsman), [identity integration](/guides/gateway-identity) and [migration](/operations/migrations).

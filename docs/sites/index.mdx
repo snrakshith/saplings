@@ -28,6 +28,100 @@ Saplings is a TypeScript toolkit for building and testing multi-tenant applicati
 
 The [repository guide](/repository) links to architecture, examples, development, and release workflows. Use the package groups in the sidebar for standalone installs and examples.
 
+## Explore the platform by use case
+
+<CardGroup cols={2}>
+  <Card title="Harbor gateway" icon="server" href="/packages/harbor">
+    Configure upstreams, routes, policies, health checks and verified identity forwarding.
+  </Card>
+  <Card title="Kingsman identity" icon="shield" href="/packages/kingsman">
+    Configure realms, OAuth/OIDC clients, sessions, token validation and persistent identity.
+  </Card>
+  <Card title="Provider adapters" icon="plug" href="/packages/adapters">
+    Select provider subpaths, connect clients and validate durable integrations.
+  </Card>
+  <Card title="MCP and scaffolding" icon="terminal" href="/packages/mcp">
+    Discover capabilities, preview scaffolds and configure your agent.
+  </Card>
+  <Card title="Remote Config" icon="sliders" href="/packages/remote-config">
+    Review, publish and consume application configuration.
+  </Card>
+  <Card title="Miner analytics" icon="chart-line" href="/packages/miner">
+    Track consented events, targeting and experiments.
+  </Card>
+</CardGroup>
+
+## Learn by building
+
+<CardGroup cols={2}>
+  <Card title="Build a gateway" icon="server" href="/guides/harbor-routing">
+    Run a local upstream and verify routing and rate limits.
+  </Card>
+  <Card title="Configure an OIDC realm" icon="shield" href="/guides/kingsman-oidc">
+    Explore issuer metadata, code exchange and session contracts.
+  </Card>
+  <Card title="Protect a service" icon="lock" href="/guides/gateway-identity">
+    Connect identity verification, request assertions and resource authorization.
+  </Card>
+  <Card title="Build a tenant API" icon="code" href="/guides/tenant-api">
+    Create and read a project, then plan durable storage.
+  </Card>
+  <Card title="Explore the durable Starter" icon="database" href="/guides/durable-starter">
+    Exercise persistence, Console, workers and local providers.
+  </Card>
+  <Card title="Release a feature" icon="chart-line" href="/guides/config-experiments">
+    Practice configuration review and consented experimentation.
+  </Card>
+  <Card title="Generate an application" icon="terminal" href="/guides/mcp-application">
+    Discover and materialize a reviewed MCP scaffold.
+  </Card>
+  <Card title="Add quality gates" icon="list-check" href="/guides/quality-ci">
+    Build a repeatable evidence-producing quality pipeline.
+  </Card>
+  <Card title="Build a React dashboard" icon="layout-dashboard" href="/guides/frontend-dashboard">
+    Compose UI, session bindings and a project table.
+  </Card>
+</CardGroup>
+
+Explore [provider lifecycle](/guides/provider-lifecycle) and [observability investigation](/guides/observability-runbook) for more deployment-focused workflows.
+
+## Reference and production operations
+
+<CardGroup cols={2}>
+  <Card title="TypeScript API reference" icon="code" href="/reference/api">
+    Browse package versions, import paths and generated declaration contracts.
+  </Card>
+  <Card title="Gateway policy reference" icon="server" href="/reference/harbor-config">
+    Review Harbor routes, plugins and runtime dependencies.
+  </Card>
+  <Card title="Identity configuration" icon="shield" href="/reference/kingsman-config">
+    Configure realm, client, token and credential policies.
+  </Card>
+  <Card title="Runtime architecture" icon="sitemap" href="/architecture/flows">
+    Trace API requests, OIDC, jobs, revisions and realtime events.
+  </Card>
+  <Card title="Production deployment" icon="database" href="/operations/production">
+    Plan environments, cloud topology, rollout and recovery.
+  </Card>
+  <Card title="Performance and reliability" icon="chart-line" href="/operations/reliability">
+    Measure bottlenecks, shared state and resilience.
+  </Card>
+  <Card title="Troubleshooting" icon="wrench" href="/operations/troubleshooting">
+    Diagnose failures and find error recovery actions.
+  </Card>
+  <Card title="Developer FAQ" icon="circle-help" href="/faq">
+    Find package-specific answers and upgrade guidance.
+  </Card>
+</CardGroup>
+
+Additional configuration references: [Remote Config and Miner](/reference/product-services) and [quality profiles](/reference/quality-config).
+
+See the [documentation maturity register](/documentation-maturity) for the coverage standard and remaining validation scope.
+
+## Work on Saplings itself
+
+Follow the [complete repository setup guide](https://github.com/snrakshith/saplings/blob/main/SETUP.md) for the workspace build, local and durable Starter, Console, tests and documentation preview. The [repository guide](/repository) covers contributions and release workflows.
+
 ## UI component Storybooks
 
 - [Murphi UI for React web](https://snrakshith.github.io/saplings/storybook/web/)

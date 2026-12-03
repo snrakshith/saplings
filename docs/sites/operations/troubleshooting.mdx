@@ -1,0 +1,49 @@
+---
+title: "Troubleshooting and incident runbooks"
+description: "Diagnose common setup, ingress, identity, database, worker, UI and documentation failures."
+---
+
+## Triage sequence
+
+1. Identify whether the failure is local, staging or production; confirm commit and package version.
+2. Capture sanitized status, error code, request or trace ID and recent changes.
+3. Check liveness, readiness and dependency health independently.
+4. Reproduce in an authorized environment and isolate the failing boundary.
+5. Apply the smallest reviewed fix; rerun the relevant acceptance scenario. Roll back if the release causes unacceptable impact.
+
+## Runbooks
+
+| Symptom | First checks | Resolution direction |
+| --- | --- | --- |
+| Workspace import cannot resolve | Node/pnpm pin, lockfile, dist outputs | Reinstall from root, rebuild correct package |
+| Harbor 404 | Host, method, exact/prefix route | Correct routing config; verify target path |
+| Harbor 429 | Verified identity, all configured rate windows | Respect retry policy; inspect shared state |
+| Harbor 503 | Health probes, target allowlist, verifier, TLS | Restore dependency, do not disable critical checks |
+| Kingsman login failure | Issuer, browser session callback, grant, redirect | Correct client/session integration |
+| Tokens fail after restart | Key stability, persistent store, clock | Restore intended key and session state |
+| PostgreSQL permission denied | Migration/runtime role, RLS, tenant context | Apply reviewed grants; do not grant bypass |
+| Worker backlog | Registered handlers, leases, store, provider | Reconcile ambiguous operations before retries |
+| Config stale | Published revision, ETag, reader scope | Refresh scoped reader; check review status |
+| Miner reports empty | Consent, event schema, tenant/environment, UTC range | Inspect allowed ingestion and report selection |
+| Realtime reconnect gaps | Journal, retention, authorization | Reload authoritative snapshot and reconnect |
+| React incorrect permission | Server session, provider scope, stale state | Refresh verified identity; test API authorization |
+| MCP tools unavailable | Client command, build/catalog, transport token | Inspect stderr, verify profile availability |
+| Browser test fails | Matching Playwright browser, target URL, app ready | Install supported browser, correct target |
+| Site build fails | Source/mirror sync, links, navigation, declarations | Regenerate source-derived content and rerun build |
+
+## Local commands
+
+```bash
+pnpm run doctor
+pnpm run quality list
+pnpm run docs:site:check
+pnpm run build:all
+pnpm test
+pnpm run release:preflight
+```
+
+Use the [root setup guide](https://github.com/snrakshith/saplings/blob/main/SETUP.md) for prerequisites, [error codes](/reference/errors) for failures and [testing](/testing) for environment-specific checks. For durable Starter, inspect the actual Compose project logs and avoid removing volumes unless data loss is intended.
+
+## Escalation and recovery
+
+Escalate when tenant isolation, credential exposure, duplicate payment, key loss or data corruption is suspected. Restrict affected access, preserve evidence and reconcile records before restoring traffic. Avoid speculative blanket retries or unsafe config bypasses. Document actual cause, fix, verification, and prevention work.

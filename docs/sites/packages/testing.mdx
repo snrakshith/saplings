@@ -70,3 +70,9 @@ await client.change({ logout: true });
 ```
 
 Create one fixture per simulated browser. Invalid credentials return HTTP 401. The fixture records request bodies in memory, so use synthetic credentials.
+
+## Test a typed HTTP integration
+
+1. Create a fresh mock fixture per test. Match exact routes and methods, return representative JSON and assert request headers and payloads using synthetic data.
+2. Exercise malformed payloads, errors, cancellation and session changes. Reset call history between cases to avoid accidental coupling.
+3. Keep these tests distinct from actual browser, database and provider tests; a mock success cannot establish network or production behavior.

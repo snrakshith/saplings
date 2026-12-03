@@ -58,3 +58,10 @@ import { SharpTransformer } from '@saplings/utils/image';
 ```
 
 See the [application adapter migration and integration README](https://github.com/snrakshith/saplings/blob/main/packages/utils/ADAPTER_APP_README.md) for setup, SDK wiring, examples, security and rollback.
+
+## Choose portable and server-only utilities
+
+1. Use collection helpers on already authorized records and preserve application-specific ordering and equality semantics. An identifier helper alone does not enforce uniqueness or permissions.
+2. Use explicit Node-only entry points for media or other server dependencies instead of bundling them into browser code. Check package exports before importing a subpath.
+3. Use createJsonClient with trusted origins, explicit timeout and cancellation. Keep server-only secrets out of shared utilities.
+4. Test empty collections, duplicate keys, invalid input, canceled network requests and the target runtime's import behavior.

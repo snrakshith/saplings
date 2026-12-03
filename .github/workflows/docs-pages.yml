@@ -8,6 +8,7 @@ on:
       - 'docs/**'
       - 'examples/**'
       - 'README.md'
+      - 'SETUP.md'
       - '.node-version'
       - '.npmrc'
       - 'package.json'
@@ -16,6 +17,8 @@ on:
       - 'tsconfig.base.json'
       - 'scripts/icons/**'
       - 'scripts/build-docs-pages.sh'
+      - 'scripts/prepare-docs-site.mjs'
+      - 'tests/docs-examples.test.mjs'
       - 'scripts/sync-site-package-guides.mjs'
       - 'scripts/verify-storybook-coverage.mjs'
       - '.github/workflows/docs-pages.yml'
@@ -26,6 +29,7 @@ on:
       - 'docs/**'
       - 'examples/**'
       - 'README.md'
+      - 'SETUP.md'
       - '.node-version'
       - '.npmrc'
       - 'package.json'
@@ -34,6 +38,8 @@ on:
       - 'tsconfig.base.json'
       - 'scripts/icons/**'
       - 'scripts/build-docs-pages.sh'
+      - 'scripts/prepare-docs-site.mjs'
+      - 'tests/docs-examples.test.mjs'
       - 'scripts/sync-site-package-guides.mjs'
       - 'scripts/verify-storybook-coverage.mjs'
       - '.github/workflows/docs-pages.yml'
@@ -48,7 +54,7 @@ concurrency:
 jobs:
   build:
     runs-on: ubuntu-24.04
-    timeout-minutes: 12
+    timeout-minutes: 20
     permissions:
       contents: read
       pages: read

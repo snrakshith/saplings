@@ -113,3 +113,14 @@ portable or managed profiles and returns only visible implemented expansion entr
 unavailable entries explicitly reported. Review actual scopes; the preview is not a complete
 production configuration or installation. The host supplies credentials, SDK clients, policy,
 provider infrastructure and acceptance evidence.
+
+## Integrate with an agent safely
+
+1. Start with the stdio configuration above and use discovery before requesting a scaffold. Choose a profile, inspect the preview and check its dependencies and environment assumptions.
+2. Materialize only to an approved workspace using the documented opt-in mechanism. Do not grant broad filesystem or shell permissions for simple discovery.
+3. For HTTP transport bind to an explicitly controlled interface, configure authentication and origin policies and keep client credentials out of prompts and logs.
+4. Verify package/resource discovery, preview determinism, invalid inputs, denied paths, and the client's actual stdio or HTTP interoperability. Generated applications still require build, tests and deployment review.
+
+## Hands-on tutorials
+
+- [MCP application tutorial](https://snrakshith.github.io/saplings/guides/mcp-application/)

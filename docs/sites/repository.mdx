@@ -3,6 +3,10 @@ title: 'Develop and release Saplings'
 description: 'Build the monorepo, find architecture documents, and review package releases.'
 ---
 
+## Set up the whole project
+
+Use the canonical [root setup guide](https://github.com/snrakshith/saplings/blob/main/SETUP.md) for prerequisites, frozen-lockfile installation, local and durable profiles, Console onboarding, environment configuration, MCP, browser tests, documentation preview and troubleshooting. Follow it rather than copying setup commands into separate package guides.
+
 ## Build and test
 
 Clone the [Saplings repository](https://github.com/snrakshith/saplings), use the Node.js version in `.node-version`, and install pnpm 10.11.0.
@@ -24,3 +28,7 @@ The repository's [docs directory](https://github.com/snrakshith/saplings/blob/ma
 ## Verify a release
 
 Package guides under `packages/*/README.md` are included in npm archives. After editing them, run `pnpm run docs:site:sync` to update the Mintlify reference pages. Use Changesets to version the updated packages. The npm release preview builds the workspace and verifies the tarballs before publication. See the [release workflow guide](https://github.com/snrakshith/saplings/blob/main/.changeset/README.md).
+
+## Documentation reference generation
+
+After the workspace build, run `pnpm exec vitest run --config vitest.config.mts tests/docs-examples.test.mjs` from the repository root. These tests read selected snippets directly from the site and exercise SDK, Kingsman, Harbor and signed assertion examples. The Harbor config check substitutes ephemeral loopback ports. To preview the complete site, use the [root setup guide](https://github.com/snrakshith/saplings/blob/main/SETUP.md). The export stages generated TypeScript API pages from the compiled workspace and validates all rendered routes; it does not modify the authored sources. See [documentation standards](/documentation-maturity) and [API reference](/reference/api).
