@@ -4,8 +4,10 @@ import { consoleApi } from '../api.js';
 import { Console } from './Console.js';
 import { tokens } from './theme.js';
 import { UnlockConsole } from './UnlockConsole.js';
+import { CustomerPortal } from './CustomerPortal.js';
 
 export function App() {
+  const [customer, setCustomer] = useState(false);
   const [session, setSession] = useState<{
     token: string;
     projects: ProjectSummary[];
@@ -13,7 +15,9 @@ export function App() {
   }>();
   return (
     <div style={tokens}>
-      {session ? (
+      {customer ? (
+        <CustomerPortal close={() => setCustomer(false)} />
+      ) : session ? (
         <Console
           token={session.token}
           initial={session.projects}
@@ -22,6 +26,7 @@ export function App() {
         />
       ) : (
         <UnlockConsole
+          openCustomer={() => setCustomer(true)}
           unlock={async (token) => {
             const api = consoleApi(token);
             const [projects, operator] = await Promise.all([

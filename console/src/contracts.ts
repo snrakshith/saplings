@@ -47,3 +47,9 @@ export interface ConsoleAuditEvent {
   status: number | null;
   requestId: string;
 }
+
+/** Verified application customer identity; not a local console grant. */
+export interface CustomerSession {
+  actorId: string;
+  tenantId: string;
+}
