@@ -26,3 +26,9 @@ console.log({ surface: colors.surface, padding: spacingPx(2, 'compact') });
 - Use semantic tokens in components so palette and density changes apply consistently. This package has no React peer.
 
 Read the [integration guide](https://github.com/snrakshith/saplings/blob/main/docs/ui-platforms/TECHNICAL_SPECIFICATION.md) for configuration and operational details.
+
+## Create a shared theme
+
+1. Define palette and density at the application boundary and resolve semantic colors for text, surfaces and actions. Use the same token conventions on web and native.
+2. Choose web CSS variables or native numeric typography and spacing at the renderer boundary. Keep platform-specific styles out of shared token definitions.
+3. Test light/dark themes, compact spacing, contrast and layout at multiple viewport sizes. Verify actual web and native rendering separately.

@@ -32,3 +32,9 @@ export function Counter() {
 - Provide the React peer from your host application.
 
 Read the [integration guide](https://github.com/snrakshith/saplings/blob/main/docs/technical-specifications/REACT_HOOKS.md) for configuration and operational details.
+
+## Compose hooks in a React screen
+
+1. Use useCounter for a bounded local UI interaction and useDebounce for a search field before starting a cancellable query. Avoid using debounce as a server rate limit.
+2. Keep hook calls unconditional and within React components. Scope browser subscriptions to the component lifecycle; only access browser storage in a supported client context.
+3. Test rapid changes, unmount, Strict Mode and server rendering where applicable. Supply real React peer versions in the host app.

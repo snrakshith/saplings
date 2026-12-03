@@ -37,3 +37,10 @@ try {
 - Configure a journal for replay and resynchronize on `ReplayGapError`. Apply connection and payload limits at the service boundary.
 
 Read the [integration guide](https://github.com/snrakshith/saplings/blob/main/docs/FOUNDATION_PACKAGES.md) for configuration and operational details.
+
+## Deliver project updates
+
+1. Create a hub in the API, authenticate the transport and authorize both publish and subscribe for each tenant/channel. Treat a channel name supplied by a browser as untrusted.
+2. Use LocalBroker for one-process tests and separately connected Redis clients for multi-process deployment. Decide how the application obtains a current snapshot after reconnect.
+3. Persist events in a journal if replay is required. On ReplayGapError discard assumptions about missing events and reload authoritative state; do not silently treat an incomplete replay as current.
+4. Test unauthorized subscriptions, cross-tenant messages, disconnect, slow consumers, multiple replicas and shutdown. Realtime notifications do not replace durable business transactions.

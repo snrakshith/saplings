@@ -16,6 +16,7 @@ The CLI prints the preview URL. Run `npx --yes mint@4.3.76 broken-links` in this
 
 ## Documentation ownership
 
+- Root `README.md` is the product entry point; root `SETUP.md` owns complete monorepo setup and troubleshooting. Link to it from the site rather than duplicating it.
 - `docs/sites/` is the canonical home of maintained cross-package developer, architecture, onboarding, deployment, security and testing guides.
 - `packages/*/README.md` is the canonical package reference distributed with npm. `docs/sites/packages/*.mdx` is a generated mirror; never edit it by hand.
 - `starter/README.md` and `console/README.md` own executable integration and local operator setup. The site links to them for detailed commands.

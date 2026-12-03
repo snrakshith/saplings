@@ -40,3 +40,10 @@ await miner.track('checkout.completed', { plan: 'team' });
 Use `saveReport` and `report` for trends, breakdowns, ordered funnels, and calendar-day retention in UTC. Use `saveCohort` to describe membership from an event and an optional property match. Use report access via `miner:read` and scope all reports to the application's tenant, project and environment. Queries cap the number of events at 50,000 and support selecting narrower windows.
 
 Define flags and experiment drafts with `miner:admin`. Set an experiment’s `flag` to gate assignments on an existing flag. Launch the experiment before asking for an assignment and record an exposure after rendering the variant. Results count one exposure and conversion per subject within a 14-day conversion window, with absolute percentage-point lift versus control. The console exposes these workflows. Replay, surveys, autocapture, and significance testing are separate release scope.
+
+## Measure a consented experiment
+
+1. Define event names and allowed property schemas before instrumenting UI or backend. Derive visitor, signed-in subject and tenant on the server; do not trust identity fields supplied by a browser.
+2. Capture a stable event ID once and reuse it when retrying. Record exposures and conversions using the chosen experiment rules, and separate project/environment scopes.
+3. Use durable storage and scheduled retention cleanup. Apply consent before collecting events, and support subject erasure. Avoid unnecessary personal information in event properties.
+4. Test duplicate IDs, denied consent, invalid properties, cross-tenant queries and experiment assignment stability. Confirm reporting windows use the documented UTC semantics.

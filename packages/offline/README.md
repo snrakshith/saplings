@@ -36,3 +36,9 @@ store.close();
 ```
 
 The adapter preserves FIFO order across reloads and atomically checks a pending-count limit and unique operation IDs. Use a different opaque account scope for each authenticated tenant and user. Browser quota and eviction policies still apply; this storage is not a security boundary. Cross-tab replay locking and server-side conflict resolution are not provided. Use server-side idempotency for all queued mutations.
+
+## Recover queued work after reconnect
+
+1. Use stable operation IDs as server idempotency keys. Enqueue only the minimum data needed and flush after connectivity is restored.
+2. Persist operations in an appropriate storage adapter when reload recovery is required. Isolate or clear queues when the tenant or identity changes; coordinate multiple tabs independently.
+3. Test successful delivery followed by failed local deletion, network failure, repeated flush, reload and conflict responses. Never store secrets in queued payloads.

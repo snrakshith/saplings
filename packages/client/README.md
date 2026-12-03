@@ -66,3 +66,10 @@ The client validates the response from the starter’s cookie-backed session end
 The typed `starterCatalogPage` endpoint accepts text, page, pageSize and optional sorting. Use `client.request(starterCatalogPage, { text: 'billing', page: 0, pageSize: 20 })` to get validated SDK feature rows and counts.
 
 A request aborted before it begins does not call the dynamic header provider or send a network request. HTTP error response bodies are discarded on a best-effort basis before returning the typed error.
+
+## Connect a typed API client
+
+1. Define one Endpoint per operation with an explicit HTTP method, encoded path and response parser. Configure baseUrl once for the intended API origin.
+2. Supply short-lived auth and CSRF headers through the supported callback; do not keep long-lived service credentials in the browser. Use caller cancellation when leaving a screen.
+3. Map HTTP errors to application messages, validate successful responses, and only retry operations that are safe or server-idempotent.
+4. Test malformed JSON, non-success statuses, canceled requests, redirects and unexpected response shapes with @saplings/testing.

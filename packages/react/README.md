@@ -80,3 +80,10 @@ function AccountStatus() {
 ```
 
 Create the controller per browser session or SSR request. Sign-in reads the session back from the server after the cookie is set. The starter serializes session mutations and clears identity-dependent query data when the session changes. The server checks permissions on every protected operation.
+
+## Connect session and feature state
+
+1. Place SaplingsProvider above the authenticated application routes. Populate its session from a server-confirmed identity response and its flags from the authorized application API.
+2. Use usePermission for conditional presentation, not to secure an API. Reset tenant-specific state and cached results when the session or tenant changes.
+3. Handle loading and error states using the asynchronous resource helpers; cancel obsolete requests during navigation.
+4. Test an anonymous visitor, a user lacking a permission, a tenant switch and a revoked session. Backend requests must fail independently when permission is absent.

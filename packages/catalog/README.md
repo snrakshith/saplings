@@ -24,3 +24,9 @@ console.log(coverageSummary());
 - `coverageSummary()` aggregates delivery categories from the catalog. A catalog entry describes a capability or scanner category. Consult the SDK manifest and deployment evidence for execution support.
 
 Read the [integration guide](https://github.com/snrakshith/saplings/blob/main/docs/MASTER_FEATURE_CHECKLIST.md) for configuration and operational details.
+
+## Build a capability inventory
+
+1. Use the stable SaaS feature and scanner IDs as join keys for internal dashboards and documentation. Keep unknown IDs visible rather than silently treating them as unsupported or successful.
+2. Use coverageSummary for classification counts, not a production-readiness percentage. Join the catalog with executed test results, provider evidence and deployment-specific prerequisites.
+3. When updating the inventory, review compatibility of existing IDs and compare generated metadata. Verify that a dashboard distinguishes declared, implemented and verified capabilities.

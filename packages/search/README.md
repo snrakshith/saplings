@@ -80,3 +80,9 @@ db.close();
 ```
 
 Run this adapter on the server with a trusted writer and an FTS5-enabled database. Resolve the scope from verified identity. Each read filters by tenant and reader before counting facets or paging by document ID. Writes update the index atomically. Replace a document’s reader list when access changes. The synchronous SQLite driver suits a single-node backend or worker; it performs local disk I/O on the calling thread.
+
+## Choose a search implementation
+
+1. For small already-authorized lists, use the local search helper with explicit fields and a result limit. Debounce UI input without treating it as a security measure.
+2. Use the server provider contract for larger or durable indexes. Keep tenant and access filtering on the server and handle index synchronization and deletion explicitly.
+3. Test empty queries, multiple terms, ties, facets and tenant isolation. Ensure a deleted or inaccessible record does not leak through stale search results.

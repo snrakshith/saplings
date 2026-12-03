@@ -28,3 +28,9 @@ try {
 - Restrict access if you expose snapshots through an HTTP endpoint.
 
 Read the [integration guide](https://github.com/snrakshith/saplings/blob/main/docs/BACKEND_QUALITY.md) for configuration and operational details.
+
+## Use process snapshots during incidents
+
+1. Create one collector per Node process and sample at a controlled interval. Compare CPU usage over equivalent intervals and correlate event-loop latency with traffic and resource pressure.
+2. Expose diagnostics only to authorized operators or a private monitoring network. Do not infer application health solely from a single process snapshot.
+3. Close the histogram on shutdown and test repeated sampling and cleanup. Use observability for correlated application logs, metrics and traces.

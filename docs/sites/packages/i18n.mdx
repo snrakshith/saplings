@@ -51,3 +51,9 @@ t('items', { n: 2 }); // '2 items'
 ```
 
 Set the document language and direction from `page.locale` and `page.dir`. Fallback messages use the fallback language’s plural rules. ICU catalogs support select, plural, ordinal, date and number formatting. Compile trusted catalogs once per locale and render their results as text.
+
+## Localize a dashboard
+
+1. Maintain catalogs for supported locales and use resolveLocale with a known fallback. Pass the selected locale and time zone when formatting numbers and dates.
+2. Use translation keys for labels and plural forms for counts. Render messages as text rather than injecting HTML; application authors own rich content sanitization.
+3. Apply textDirection at the layout level and check bidirectional content and missing translations. Test plural forms, fallback and locale changes.

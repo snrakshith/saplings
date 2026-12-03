@@ -26,3 +26,9 @@ loading the full barrel in tools without tree shaking.
 
 The artwork is from Lucide 1.84.0. Its ISC license and Feather attribution are in
 [LUCIDE-LICENSE](./LUCIDE-LICENSE).
+
+## Use icons in web controls
+
+1. Import only needed icons, using a per-icon entry point when bundle tooling does not tree-shake the root. Set size and color consistently with the host theme.
+2. Keep decorative icons hidden from assistive technology; label the surrounding button or link. Provide a label for a meaningful standalone icon.
+3. Test SVG rendering, high contrast, focusable parent controls and bundle size.

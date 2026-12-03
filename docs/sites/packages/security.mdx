@@ -26,3 +26,10 @@ console.error('Not executed:', report.notExecutedScannerIds);
 - Review scanner results and unexecuted checks as part of your verification process.
 
 Read the [integration guide](https://github.com/snrakshith/saplings/blob/main/docs/SECURITY_DESIGN.md) for configuration and operational details.
+
+## Use scanning and runtime defense together
+
+1. Run source scanning in CI on an authorized repository and retain the JSON report along with SARIF. Examine notExecutedScannerIds before interpreting a clean report.
+2. Configure Defender in the server with trusted request metadata, distributed enforcement where needed and appropriate alert sinks. Request defense complements rather than replaces resource authorization.
+3. Triage findings by verified evidence, record suppressions with rationale, and test malicious and legitimate traffic against staging. Run independent dependency, container and dynamic security checks.
+4. Validate bounded parsing, missing credentials, invalid signatures, tenant crossing and configured scanner coverage. Never use a zero-finding report as proof of security.

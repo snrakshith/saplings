@@ -127,3 +127,10 @@ await context.run({ requestId: 'request-123' }, async () => {
   console.log(context.get()?.requestId);
 });
 ```
+
+## Instrument an API and its worker
+
+1. Create one telemetry instance per service and give API and worker distinct service names. Wrap meaningful work in spans and record bounded-cardinality attributes, counters and structured events.
+2. Propagate trusted trace context between producers and workers; keep tenant identifiers and user input out of metric labels where possible. Redaction is a safeguard, not permission to log credentials.
+3. Send OTLP to a private collector and close telemetry resources on graceful shutdown. Restrict metrics and diagnostics endpoints.
+4. Use the [Starter observability overlay](https://github.com/snrakshith/saplings/blob/main/starter/README.md#try-local-providers-and-observability) to correlate a queued job with API logs, worker spans and metrics; verify that secret fields are absent.

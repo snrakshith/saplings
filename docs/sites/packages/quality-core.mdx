@@ -34,3 +34,9 @@ console.log(report.summary, report.artifacts);
 - Use `loadQualityConfig(path)` to read JSON, JavaScript, or TypeScript configuration, and `dryRun: true` to preview selection.
 
 Read the [integration guide](https://github.com/snrakshith/saplings/blob/main/docs/quality/architecture/CORE_LLD.md) for configuration and operational details.
+
+## Create a quality execution pipeline
+
+1. Define one config with approved targets and profile selections; register built-in or custom suite runners with stable IDs. Preview with dryRun before executing.
+2. Return measured SuiteResult values from each runner, with meaningful failure and skip reasons. Do not mark a placeholder runner as a passed real check.
+3. Store reports in CI artifacts and fail a required profile if a required suite was skipped or failed. Compare results only under equivalent target and environment conditions.

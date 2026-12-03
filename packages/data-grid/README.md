@@ -68,3 +68,10 @@ Pass `hiddenColumnIds` as a controlled set of column IDs to omit their headers a
 ## Grouping and page selection
 
 `groupRows(rows, keyOf)` groups supplied rows in first-seen order. `selectPage(rows, rowKey, current, selected)` returns a new selection set and preserves keys from other pages. These are headless operations; grouping display and selection controls remain application-owned. Server-wide selection requires a separate authorized server contract.
+
+## Render a tenant-scoped list
+
+1. Fetch authorized pages from your server, then provide stable row keys and semantic column definitions. Treat the selected row IDs as UI state, not proof of permission.
+2. Use the controller for remote sorting and filtering; validate its input on the server. Avoid loading all tenant records to calculate a local page when data is large.
+3. For virtualization, test row height, focus movement and assistive technology. Handle loading, empty and failed pages explicitly.
+4. Verify rapid sort/filter changes, stale responses, selection across pages and forbidden rows at the API.

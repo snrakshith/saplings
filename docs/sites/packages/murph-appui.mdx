@@ -33,3 +33,9 @@ export default function App() {
 - Verify accessibility, keyboard handling, and overlay behavior on Android and iOS. See the package attribution and platform coverage notes.
 
 Read the [integration guide](https://github.com/snrakshith/saplings/blob/main/docs/ui-platforms/README.md) for configuration and operational details.
+
+## Build and verify a native screen
+
+1. Wrap the native root in MurphAppThemeProvider and compose Stack, Typography and Button around app state. Use native navigation and virtualized lists for larger screens.
+2. Use shared UI tokens but do not assume web props or browser behavior apply to native. Verify platform peers and native toolchain compatibility.
+3. Explore the [native component Storybook](https://snrakshith.github.io/saplings/storybook/app/) for browser-rendered examples. Test actual iOS and Android devices, accessibility, keyboard, safe areas and overlays.

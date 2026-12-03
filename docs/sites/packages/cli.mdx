@@ -68,3 +68,10 @@ Run `sapling create --path ./my-app --name my-app` to generate a dependency-free
 Run `sapling mcp` for local AI tooling or `sapling mcp --http` for authenticated loopback access. To explicitly enable source scanning of one trusted checkout, launch `sapling mcp --scan-root /absolute/path/to/project`. See the @saplings/mcp package guide for security boundaries and client setup.
 
 Save reviewed MCP generator output and use `sapling mcp apply plan.json ./new-app --confirm` to materialize it into a new directory without overwriting files or executing commands.
+
+## Run a repeatable CI quality profile
+
+1. Initialize config in a new application, review targets and suite IDs, then use quality list and quality doctor to discover prerequisites. Start your authorized local or staging app before execution.
+2. Use the PR profile for bounded checks and a separate scheduled profile for slower checks. Preserve JSON/JUnit evidence and treat skipped suites as incomplete verification.
+3. For scanning, use a narrow authorized source path and retain coverage metadata; SARIF does not replace the full scan report.
+4. Run the MCP command only when configuring an agent client. Review generated scaffold previews and never grant arbitrary execution or deployment authority merely to discover capabilities.

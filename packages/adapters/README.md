@@ -293,3 +293,11 @@ request marker stored in new refunds. Only one matching payment, amount and mark
 reservation; old unmarked or ambiguous refunds require operator review. PayPal accepts an optional
 host recoverRefundId callback for a lost receipt; the returned ID is fetched and verified against
 the original amount, capture and invoice marker. Neither recovery path resubmits a refund.
+
+## Select and operate an adapter
+
+1. Choose a provider-specific subpath and install its optional peer SDK rather than loading all provider clients. Create the SDK client in the host application and inject it into the adapter.
+2. Start with local provider fixtures, then use sandbox credentials. For object storage use tenant-scoped keys; for messaging use stable operation identifiers and reconcile ambiguous results.
+3. Keep connection setup, shutdown, TLS, IAM and secrets in the application lifecycle. Do not grant a runtime database role migration privileges.
+4. Verify the same contract against the actual provider, including duplicate deliveries, permission denial, transient network errors, timeouts and restart recovery. Catalog presence is not proof of live acceptance.
+5. The [durable Starter provider overlay](https://github.com/snrakshith/saplings/blob/main/starter/README.md#try-local-providers-and-observability) demonstrates the local workflow.
