@@ -56,4 +56,24 @@ CREATE TABLE IF NOT EXISTS sample_imports (
   PRIMARY KEY (project_id, tenant_id),
   FOREIGN KEY (project_id, tenant_id) REFERENCES tenants(project_id, id)
 ) STRICT;
+CREATE TABLE IF NOT EXISTS customer_preferences (
+  tenant_id TEXT PRIMARY KEY, name TEXT NOT NULL, revision INTEGER NOT NULL
+) STRICT;
+CREATE TABLE IF NOT EXISTS customer_requests (
+  tenant_id TEXT NOT NULL, id TEXT NOT NULL, subject TEXT NOT NULL,
+  status TEXT NOT NULL CHECK (status IN ('submitted','withdrawn')), created_at TEXT NOT NULL,
+  PRIMARY KEY (tenant_id, id)
+) STRICT;
+CREATE TABLE IF NOT EXISTS customer_operations (
+  tenant_id TEXT NOT NULL, actor_id TEXT NOT NULL, operation TEXT NOT NULL, key TEXT NOT NULL,
+  digest TEXT NOT NULL, response TEXT NOT NULL CHECK (json_valid(response)),
+  PRIMARY KEY (tenant_id, actor_id, operation, key)
+) STRICT;
+CREATE TABLE IF NOT EXISTS customer_audit (
+  id INTEGER PRIMARY KEY, tenant_id TEXT NOT NULL, actor_id TEXT NOT NULL, action TEXT NOT NULL, at TEXT NOT NULL
+) STRICT;
+CREATE TRIGGER IF NOT EXISTS customer_audit_no_update BEFORE UPDATE ON customer_audit
+BEGIN SELECT RAISE(ABORT, 'customer audit is append-only'); END;
+CREATE TRIGGER IF NOT EXISTS customer_audit_no_delete BEFORE DELETE ON customer_audit
+BEGIN SELECT RAISE(ABORT, 'customer audit is append-only'); END;
 `;

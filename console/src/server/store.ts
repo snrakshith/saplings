@@ -16,15 +16,18 @@ import type { StarterManifest } from './discovery/manifest.js';
 import { reconcileStarter } from './discovery/reconcile.js';
 import { InputError } from './input.js';
 import { consoleSchema } from './schema.js';
+import { CustomerService } from './customer-service.js';
 
 type TenantRow = TenantSummary & { revision: number; config: string };
 
 export class ConsoleStore {
   private readonly db: DatabaseSync;
+  readonly customer: CustomerService;
 
   constructor(file: string) {
     this.db = new DatabaseSync(file);
     this.db.exec(consoleSchema);
+    this.customer = new CustomerService(this.db);
   }
 
   projects(): ProjectSummary[] {

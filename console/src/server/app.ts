@@ -41,7 +41,7 @@ export function createConsoleApp({
   app.set('etag', false);
   app.use(localRequestsOnly);
 
-  app.use('/customer-api', customerRoutes(authenticateCustomer));
+  app.use('/customer-api', customerRoutes(authenticateCustomer, store.customer));
 
   const api = express.Router();
   api.use(authorizeConsole(token, operators, enterprise));

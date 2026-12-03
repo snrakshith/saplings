@@ -1,17 +1,18 @@
-import { Router } from 'express';
+import { Router, json } from 'express';
 import type { CustomerSession } from '../../contracts.js';
-import { InputError } from '../input.js';
+import { InputError, object } from '../input.js';
+import type { CustomerService } from '../customer-service.js';
 
 /** Host verifies customer token audience, tenant membership, permission and revocation. */
 export type CustomerAuthenticator = (token: string) => Promise<CustomerSession | undefined>;
 
-export function customerRoutes(authenticate?: CustomerAuthenticator) {
+export function customerRoutes(authenticate?: CustomerAuthenticator, service?: CustomerService): Router {
   const router = Router();
   router.use((_req, res, next) => {
     res.set('Cache-Control', 'no-store');
     next();
   });
-  router.get('/session', async (req, res) => {
+  async function identity(req: import('express').Request) {
     if (!authenticate) throw new InputError('Customer authentication is not configured.', 503);
     const header = req.get('authorization');
     if (!header?.startsWith('Bearer ') || header.length > 8192)
@@ -21,13 +22,60 @@ export function customerRoutes(authenticate?: CustomerAuthenticator) {
       !session ||
       typeof session.actorId !== 'string' ||
       !session.actorId.trim() ||
+      session.actorId.length > 200 ||
       typeof session.tenantId !== 'string' ||
       !session.tenantId.trim() ||
+      session.tenantId.length > 200 ||
       session.tenantId.startsWith('__sapling_')
     )
       throw new InputError('Customer authentication required.', 401);
-    // Explicit projection: never forward operator grants, provider metadata or tokens.
-    res.json({ actorId: session.actorId, tenantId: session.tenantId });
+    return { actorId: session.actorId, tenantId: session.tenantId };
+  }
+  function operations() {
+    if (!service) throw new InputError('Customer self-service is not configured.', 503);
+    return service;
+  }
+  function key(req: import('express').Request) {
+    if (!req.is('application/json')) throw new InputError('Send JSON.', 415);
+    const value = req.get('idempotency-key');
+    if (!value || !/^[A-Za-z0-9_-]{16,128}$/.test(value))
+      throw new InputError('Valid idempotency key required.');
+    if (req.get('origin') && req.get('origin') !== 'http://' + req.get('host'))
+      throw new InputError('Cross-origin mutation denied.', 403);
+    return value;
+  }
+  router.get('/session', async (req, res) => {
+    res.json(await identity(req));
+  });
+  router.get('/overview', async (req, res) => {
+    res.json(operations().overview(await identity(req)));
+  });
+  router.use(json({ limit: '16kb', inflate: false }));
+  router.post('/preferences', async (req, res) => {
+    const ctx = await identity(req);
+    const operation = key(req);
+    const input = object(req.body);
+    const { name, revision } = input;
+    if (Object.keys(input).length !== 2 || typeof name !== 'string' || !name.trim() || name.length > 100 ||
+        typeof revision !== 'number' || !Number.isSafeInteger(revision) || revision < 0)
+      throw new InputError('Invalid organization preferences.');
+    res.json(operations().savePreferences(ctx, operation, name.trim(), revision));
+  });
+  router.post('/requests', async (req, res) => {
+    const ctx = await identity(req);
+    const operation = key(req);
+    const input = object(req.body);
+    if (Object.keys(input).length !== 1 || typeof input.subject !== 'string' || !input.subject.trim() || input.subject.length > 200)
+      throw new InputError('Invalid support request.');
+    res.status(201).json(operations().createRequest(ctx, operation, input.subject.trim()));
+  });
+  router.post('/requests/withdraw', async (req, res) => {
+    const ctx = await identity(req);
+    const operation = key(req);
+    const input = object(req.body);
+    if (Object.keys(input).length !== 1 || typeof input.id !== 'string' || !/^[a-f0-9-]{36}$/.test(input.id))
+      throw new InputError('Invalid request ID.');
+    res.json(operations().withdrawRequest(ctx, operation, input.id));
   });
   router.use((_req, res) => {
     res.status(404).json({ error: 'Customer endpoint not found.' });
