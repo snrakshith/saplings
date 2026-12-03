@@ -75,3 +75,7 @@ Save reviewed MCP generator output and use `sapling mcp apply plan.json ./new-ap
 2. Use the PR profile for bounded checks and a separate scheduled profile for slower checks. Preserve JSON/JUnit evidence and treat skipped suites as incomplete verification.
 3. For scanning, use a narrow authorized source path and retain coverage metadata; SARIF does not replace the full scan report.
 4. Run the MCP command only when configuring an agent client. Review generated scaffold previews and never grant arbitrary execution or deployment authority merely to discover capabilities.
+
+## Preview SaaS expansion scope
+
+Run `sapling expansion list` to see proposed domain candidates, existing package expansion, cross-cutting work and profile plans. Run `sapling expansion plan ai-saas` to resolve dependencies in order. These commands are read-only; they do not install packages, generate runtime scaffolds or establish production readiness.

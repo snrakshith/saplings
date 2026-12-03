@@ -5,6 +5,8 @@ import {
   expansionCandidates,
   expansionProfiles,
   planExpansionProfile,
+  packageExpansions,
+  crossCuttingExpansions,
 } from '../packages/catalog/src/expansion.ts';
 import { createCatalog } from '../packages/mcp/src/catalog.ts';
 import { infrastructureTools } from '../packages/mcp/src/tools/infrastructure/index.ts';
@@ -70,6 +72,8 @@ export default defineConfig({
                 securityScanners,
                 expansionCandidates,
                 expansionProfiles.map(({ id }) => planExpansionProfile(id)),
+                packageExpansions,
+                crossCuttingExpansions,
               ),
             )
           );

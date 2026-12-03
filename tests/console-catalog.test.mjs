@@ -8,6 +8,8 @@ import {
   expansionCandidates,
   expansionProfiles,
   planExpansionProfile,
+  packageExpansions,
+  crossCuttingExpansions,
 } from '../packages/catalog/src/index.ts';
 import { buildConsoleCatalog, packageEvidence } from '../scripts/console-catalog.mjs';
 
@@ -18,6 +20,8 @@ const snapshot = buildConsoleCatalog(
   securityScanners,
   expansionCandidates,
   expansionProfiles.map(({ id }) => planExpansionProfile(id)),
+  packageExpansions,
+  crossCuttingExpansions,
 );
 const entries = (id) => snapshot.groups.find((group) => group.id === id).entries;
 const json = (path) => JSON.parse(readFileSync(new URL('../' + path, import.meta.url), 'utf8'));
@@ -110,6 +114,8 @@ test('integration references use checked-in package README files and version met
 test('expansion and application plans are separate from executable scaffold inventory', () => {
   assert.equal(entries('saas-expansion').length, 50);
   assert.equal(entries('saas-expansion-profiles').length, 10);
+  assert.equal(entries('saas-package-expansions').length, 22);
+  assert.equal(entries('saas-cross-cutting').length, 25);
   assert.ok(entries('saas-expansion').every(({ status }) => status.startsWith('Proposed')));
   assert.ok(entries('saas-expansion-profiles').every(({ status }) => status.includes('Preview')));
 });

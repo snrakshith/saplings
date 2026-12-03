@@ -55,3 +55,16 @@ test('the unified CLI writes and reads a dry-run report', () => {
     rmSync(outputDir, { recursive: true, force: true });
   }
 });
+
+test('expansion CLI returns preview-only plans and rejects invalid profiles', () => {
+  const listing = run('expansion', 'list');
+  assert.equal(listing.status, 0, listing.stderr);
+  assert.equal(JSON.parse(listing.stdout).candidates.length, 50);
+  const planned = run('expansion', 'plan', 'ai-saas');
+  assert.equal(planned.status, 0, planned.stderr);
+  const plan = JSON.parse(planned.stdout);
+  assert.equal(plan.previewOnly, true);
+  assert.equal(plan.qualified, false);
+  assert.equal(plan.candidates.at(-1).id, 'ai-gateway');
+  assert.equal(run('expansion', 'plan', 'unknown').status, 1);
+});

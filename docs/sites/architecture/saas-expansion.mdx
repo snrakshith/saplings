@@ -132,7 +132,7 @@ These are planning inputs, not runnable scaffold profiles. The existing starter 
 
 Keep the SDK as the composition facade; existing modules remain authoritative until a compatible extraction is tested. Provider SDKs and credentials belong to adapters and the host. Keep tenant context, policy enforcement and transaction ownership explicit. Resolve dependencies before sequencing work; prioritize P0 prerequisites even when a P1 or P2 consumer requests them.
 
-The Developer Console exposes a read-only proposed expansion group. MCP exposes list_expansion_candidates and plan_saas_expansion for planning. Neither generates unimplemented packages or changes runtime state. The future operator and customer consoles require separate server authorization, audited operations and tenant boundaries. Implement these as independently authorized surfaces rather than granting developer access to customer data.
+The Developer Console exposes four read-only groups for domain candidates, existing package expansion, cross-cutting work and application plans. The CLI provides `sapling expansion list` and `sapling expansion plan ai-saas` for equivalent read-only planning. MCP exposes list_expansion_candidates and plan_saas_expansion for planning. Neither generates unimplemented packages or changes runtime state. The future operator and customer consoles require separate server authorization, audited operations and tenant boundaries. Implement these as independently authorized surfaces rather than granting developer access to customer data.
 
 ## Acceptance gates
 
