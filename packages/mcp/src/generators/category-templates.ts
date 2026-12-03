@@ -91,8 +91,7 @@ export function categoryApplication(catalog: Catalog, name: string, id: string):
   if (!category) throw Error('Category template unavailable');
   const value = manifest(catalog)!;
   const version = catalog.get('@saplings/sdk').version;
-  if (!/^\d+\.\d+\.\d+(?:-[a-zA-Z0-9.-]+)?$/.test(version))
-    throw Error('Invalid SDK version');
+  if (!/^\d+\.\d+\.\d+(?:-[a-zA-Z0-9.-]+)?$/.test(version)) throw Error('Invalid SDK version');
   const files = [
     ...assets(catalog, 'saas-category-shared', 'templates/_shared/', [
       ...value.shared.common,

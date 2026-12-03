@@ -1,23 +1,23 @@
 import { validate } from './validate.mjs';
 
-export const title = "Internal request and approval threshold";
+export const title = 'Internal request and approval threshold';
 export const fields = [
   {
-    "key": "request",
-    "label": "Request",
-    "type": "text",
-    "sample": "New equipment"
+    key: 'request',
+    label: 'Request',
+    type: 'text',
+    sample: 'New equipment',
   },
   {
-    "key": "amountMinor",
-    "label": "Estimated cost (minor units)",
-    "type": "integer",
-    "sample": 200000
-  }
+    key: 'amountMinor',
+    label: 'Estimated cost (minor units)',
+    type: 'integer',
+    sample: 200000,
+  },
 ];
 export const sample = {
-  "request": "New equipment",
-  "amountMinor": 200000
+  request: 'New equipment',
+  amountMinor: 200000,
 };
 export const metered = false;
 

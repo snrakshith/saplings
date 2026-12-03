@@ -84,7 +84,9 @@ async function main() {
         await import('@saplings/mcp');
       const plan = categoryApplication(createCatalog(loadSnapshot()), name, template);
       const result = await applyGenerationPlan(plan, path);
-      console.log(JSON.stringify({ ...result, commands: plan.commands, notes: plan.notes }, null, 2));
+      console.log(
+        JSON.stringify({ ...result, commands: plan.commands, notes: plan.notes }, null, 2),
+      );
       return;
     }
     const { scaffoldApp } = await import('./scaffold.js');

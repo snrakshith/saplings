@@ -1,30 +1,30 @@
 import { validate } from './validate.mjs';
 
-export const title = "Governance retention request intake";
+export const title = 'Governance retention request intake';
 export const fields = [
   {
-    "key": "resource",
-    "label": "Resource",
-    "type": "text",
-    "sample": "customer-records"
+    key: 'resource',
+    label: 'Resource',
+    type: 'text',
+    sample: 'customer-records',
   },
   {
-    "key": "retentionDays",
-    "label": "Retention days",
-    "type": "integer",
-    "sample": 90
+    key: 'retentionDays',
+    label: 'Retention days',
+    type: 'integer',
+    sample: 90,
   },
   {
-    "key": "reason",
-    "label": "Reason",
-    "type": "text",
-    "sample": "Policy review"
-  }
+    key: 'reason',
+    label: 'Reason',
+    type: 'text',
+    sample: 'Policy review',
+  },
 ];
 export const sample = {
-  "resource": "customer-records",
-  "retentionDays": 90,
-  "reason": "Policy review"
+  resource: 'customer-records',
+  retentionDays: 90,
+  reason: 'Policy review',
 };
 export const metered = false;
 

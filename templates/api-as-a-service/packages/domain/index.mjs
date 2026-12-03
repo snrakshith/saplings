@@ -1,16 +1,16 @@
 import { validate } from './validate.mjs';
 
-export const title = "SDK usage metering and replay protection";
+export const title = 'SDK usage metering and replay protection';
 export const fields = [
   {
-    "key": "quantity",
-    "label": "Usage units",
-    "type": "integer",
-    "sample": 3
-  }
+    key: 'quantity',
+    label: 'Usage units',
+    type: 'integer',
+    sample: 3,
+  },
 ];
 export const sample = {
-  "quantity": 3
+  quantity: 3,
 };
 export const metered = true;
 

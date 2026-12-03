@@ -30,36 +30,65 @@ async function readBody(req) {
     }
     chunks.push(chunk);
   }
-  try { return JSON.parse(Buffer.concat(chunks).toString('utf8')); }
-  catch { throw fail(400, 'Invalid JSON'); }
+  try {
+    return JSON.parse(Buffer.concat(chunks).toString('utf8'));
+  } catch {
+    throw fail(400, 'Invalid JSON');
+  }
 }
 
 /** Local reference only; configure verified identities and durable storage for deployment. */
 export function createApp({ grants, store = new InMemoryStore() }) {
-  if (process.env.NODE_ENV === 'production') throw Error('Local template runtime is not production ready');
+  if (process.env.NODE_ENV === 'production')
+    throw Error('Local template runtime is not production ready');
   if (!Array.isArray(grants) || grants.length < 1 || grants.length > 20)
     throw Error('Configure explicit local grants');
   const credentials = grants.map(({ token, tenantId, actorId, canWrite }) => {
-    if (typeof token !== 'string' || !/^[A-Za-z0-9_-]{32,256}$/.test(token) ||
-        typeof tenantId !== 'string' || !/^[a-z][a-z0-9-]{0,63}$/.test(tenantId) ||
-        typeof actorId !== 'string' || !/^[a-z][a-z0-9-]{0,63}$/.test(actorId) ||
-        typeof canWrite !== 'boolean') throw Error('Invalid local grant');
-    return { digest: digest(token), canWrite, actor: {
-      tenantId, actorId, permissions: [collection + ':read', 'billing:read',
-        ...(canWrite ? [collection + ':write', 'billing:meter'] : [])],
-    } };
+    if (
+      typeof token !== 'string' ||
+      !/^[A-Za-z0-9_-]{32,256}$/.test(token) ||
+      typeof tenantId !== 'string' ||
+      !/^[a-z][a-z0-9-]{0,63}$/.test(tenantId) ||
+      typeof actorId !== 'string' ||
+      !/^[a-z][a-z0-9-]{0,63}$/.test(actorId) ||
+      typeof canWrite !== 'boolean'
+    )
+      throw Error('Invalid local grant');
+    return {
+      digest: digest(token),
+      canWrite,
+      actor: {
+        tenantId,
+        actorId,
+        permissions: [
+          collection + ':read',
+          'billing:read',
+          ...(canWrite ? [collection + ':write', 'billing:meter'] : []),
+        ],
+      },
+    };
   });
   for (let index = 0; index < credentials.length; index++) {
-    if (credentials.slice(0, index).some((item) => timingSafeEqual(item.digest, credentials[index].digest)))
+    if (
+      credentials
+        .slice(0, index)
+        .some((item) => timingSafeEqual(item.digest, credentials[index].digest))
+    )
       throw Error('Duplicate credentials');
   }
-  const sdk = createSapling({ app: { id: '__SAPLINGS_APP_NAME__', environment: 'development' }, providers: { store } });
+  const sdk = createSapling({
+    app: { id: '__SAPLINGS_APP_NAME__', environment: 'development' },
+    providers: { store },
+  });
   const records = new ResourceService(collection, sdk.store, sdk.access, sdk.audit);
   const initialized = new Map();
   if (metered) {
     for (const { actor } of credentials) {
       if (!initialized.has(actor.tenantId))
-        initialized.set(actor.tenantId, sdk.billing.setQuota({ ...actor, permissions: ['billing:write'] }, 'api.requests', 1000));
+        initialized.set(
+          actor.tenantId,
+          sdk.billing.setQuota({ ...actor, permissions: ['billing:write'] }, 'api.requests', 1000),
+        );
     }
   }
   const server = createServer(async (req, res) => {
@@ -71,15 +100,24 @@ export function createApp({ grants, store = new InMemoryStore() }) {
       if (req.headers['x-tenant-id'] || req.headers['x-saplings-tenant'])
         throw fail(400, 'Tenant identity is derived from authentication');
       const header = req.headers.authorization ?? '';
-      const candidate = /^Bearer [A-Za-z0-9_-]{32,256}$/.test(header) ? digest(header.slice(7)) : undefined;
-      const grant = candidate && credentials.find((item) => timingSafeEqual(item.digest, candidate));
+      const candidate = /^Bearer [A-Za-z0-9_-]{32,256}$/.test(header)
+        ? digest(header.slice(7))
+        : undefined;
+      const grant =
+        candidate && credentials.find((item) => timingSafeEqual(item.digest, candidate));
       if (!grant) throw fail(401, 'Authentication required');
       const actor = grant.actor;
       if (metered) await initialized.get(actor.tenantId);
       if (req.url === '/api/schema' && req.method === 'GET')
         return json(res, 200, { title, fields, canWrite: grant.canWrite });
       if (req.url === '/api/records' && req.method === 'GET')
-        return json(res, 200, metered ? [await sdk.billing.getUsage(actor, 'api.requests')] : await records.list(actor, { limit: 100 }));
+        return json(
+          res,
+          200,
+          metered
+            ? [await sdk.billing.getUsage(actor, 'api.requests')]
+            : await records.list(actor, { limit: 100 }),
+        );
       if (req.url === '/api/records' && req.method === 'POST') {
         if (!grant.canWrite) throw fail(403, 'Write permission required');
         const key = req.headers['idempotency-key'];
@@ -87,16 +125,26 @@ export function createApp({ grants, store = new InMemoryStore() }) {
           throw fail(400, 'Valid idempotency key required');
         const input = await readBody(req);
         let value;
-        try { value = prepare(input); } catch { throw fail(400, 'Invalid category input'); }
-        if (metered) return json(res, 200, await sdk.billing.meter(actor, 'api.requests', value.quantity, 'monthly', key));
+        try {
+          value = prepare(input);
+        } catch {
+          throw fail(400, 'Invalid category input');
+        }
+        if (metered)
+          return json(
+            res,
+            200,
+            await sdk.billing.meter(actor, 'api.requests', value.quantity, 'monthly', key),
+          );
         return json(res, 201, await records.create(actor, { input, result: value }, key));
       }
       throw fail(404, 'Not found');
     } catch (error) {
       const status = error?.statusCode ?? error?.status ?? 500;
-      if (!res.headersSent) json(res, status >= 400 && status < 500 ? status : 500, {
-        error: status >= 400 && status < 500 ? error.message : 'Request failed',
-      });
+      if (!res.headersSent)
+        json(res, status >= 400 && status < 500 ? status : 500, {
+          error: status >= 400 && status < 500 ? error.message : 'Request failed',
+        });
     }
   });
   server.requestTimeout = 10000;
@@ -106,7 +154,8 @@ export function createApp({ grants, store = new InMemoryStore() }) {
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
-  if (process.env.NODE_ENV === 'production') throw Error('Local template runtime is not production ready');
+  if (process.env.NODE_ENV === 'production')
+    throw Error('Local template runtime is not production ready');
   const grants = [
     { token: process.env.DEMO_OWNER_TOKEN, tenantId: 'north', actorId: 'owner', canWrite: true },
     { token: process.env.DEMO_VIEWER_TOKEN, tenantId: 'south', actorId: 'viewer', canWrite: false },

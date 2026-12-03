@@ -1,23 +1,23 @@
 import { validate } from './validate.mjs';
 
-export const title = "Native Android/iOS task capture";
+export const title = 'Native Android/iOS task capture';
 export const fields = [
   {
-    "key": "task",
-    "label": "Task",
-    "type": "text",
-    "sample": "Send update"
+    key: 'task',
+    label: 'Task',
+    type: 'text',
+    sample: 'Send update',
   },
   {
-    "key": "minutes",
-    "label": "Estimated minutes",
-    "type": "integer",
-    "sample": 15
-  }
+    key: 'minutes',
+    label: 'Estimated minutes',
+    type: 'integer',
+    sample: 15,
+  },
 ];
 export const sample = {
-  "task": "Send update",
-  "minutes": 15
+  task: 'Send update',
+  minutes: 15,
 };
 export const metered = false;
 

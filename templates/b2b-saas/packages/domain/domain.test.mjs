@@ -5,8 +5,8 @@ import { prepare, sample } from './index.mjs';
 test('category result and validation', () => {
   const result = prepare(sample);
   const expected = {
-  "totalMinor": 6000
-};
+    totalMinor: 6000,
+  };
   for (const [key, value] of Object.entries(expected)) assert.deepEqual(result[key], value);
   assert.throws(() => prepare({ ...sample, tenantId: 'other' }));
   assert.throws(() => prepare(null));
