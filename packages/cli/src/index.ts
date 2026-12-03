@@ -2,7 +2,16 @@
 import { promises as fs } from 'node:fs';
 import { resolve } from 'node:path';
 import { runScan, generateSarif } from '@saplings/security';
-import { coverageSummary, saasFeatures, securityScanners } from '@saplings/catalog';
+import {
+  coverageSummary,
+  saasFeatures,
+  securityScanners,
+  expansionCandidates,
+  expansionProfiles,
+  packageExpansions,
+  crossCuttingExpansions,
+  planExpansionProfile,
+} from '@saplings/catalog';
 function arg(name: string) {
   const i = process.argv.indexOf(name);
   return i < 0 ? undefined : process.argv[i + 1];
@@ -57,7 +66,41 @@ async function main() {
     await runMcp(args);
     return;
   }
+  if (command === 'templates') {
+    const { categoryTemplates, createCatalog, loadSnapshot } = await import('@saplings/mcp');
+    if (process.argv[3] !== 'list' || process.argv.length !== 4)
+      throw Error('Usage: sapling templates list');
+    console.log(JSON.stringify(categoryTemplates(createCatalog(loadSnapshot())), null, 2));
+    return;
+  }
   if (command === 'create') {
+    const template = arg('--template');
+    if (process.argv.includes('--template')) {
+      const path = arg('--path');
+      const name = arg('--name');
+      if (!template || !path || !name || !process.argv.includes('--confirm'))
+        throw Error('Template creation requires --template, --path, --name and --confirm');
+      const { categoryApplication, createCatalog, loadSnapshot, applyGenerationPlan } =
+        await import('@saplings/mcp');
+      const foundation = arg('--foundation');
+      if (
+        process.argv.includes('--foundation') &&
+        foundation !== 'starter' &&
+        foundation !== 'local'
+      )
+        throw Error('Foundation must be starter or local');
+      const plan = categoryApplication(
+        createCatalog(loadSnapshot()),
+        name,
+        template,
+        foundation as 'starter' | 'local' | undefined,
+      );
+      const result = await applyGenerationPlan(plan, path);
+      console.log(
+        JSON.stringify({ ...result, commands: plan.commands, notes: plan.notes }, null, 2),
+      );
+      return;
+    }
     const { scaffoldApp } = await import('./scaffold.js');
     const path = arg('--path');
     const name = arg('--name');
@@ -77,6 +120,31 @@ async function main() {
     const { runQualityCli } = await import('./quality.js');
     await runQualityCli(process.argv.slice(3));
     return;
+  }
+  if (command === 'expansion') {
+    const args = process.argv.slice(3);
+    if (args.length === 0 || (args.length === 1 && args[0] === 'list')) {
+      console.log(
+        JSON.stringify(
+          {
+            previewOnly: true,
+            qualified: false,
+            candidates: expansionCandidates,
+            profiles: expansionProfiles,
+            packageExpansions,
+            crossCuttingExpansions,
+          },
+          null,
+          2,
+        ),
+      );
+      return;
+    }
+    if (args.length === 2 && args[0] === 'plan') {
+      console.log(JSON.stringify(planExpansionProfile(args[1]), null, 2));
+      return;
+    }
+    throw Error('Usage: sapling expansion [list | plan PROFILE]');
   }
   if (command === 'catalog') {
     console.log(
@@ -134,7 +202,7 @@ async function main() {
     return;
   }
   console.log(
-    'Sapling CLI\n  mcp [--http | --scan-root DIR] Run the Saplings MCP server\n  mcp --quality-bundle DIR BUDGET_KB Run host-selected bundle checks\n  mcp apply PLAN NEW_DIR --confirm Materialize a reviewed preview\n  create --path DIR --name NAME  Scaffold a local HTTP service\n  init [--path FILE] [--base-url URL]  Create a quality starter config\n  catalog                         Print master feature/scanner catalog\n  scan --path . [--url URL --allow-host hostname] [--format sarif|json] [--reports FILE] [--dns-config FILE] [--threat-intel FILE] [--require-all]\n  quality [command]               Run full-stack quality checks\n  doctor                          Display production-readiness warnings',
+    'Sapling CLI\n  mcp [--http | --scan-root DIR] Run the Saplings MCP server\n  mcp --quality-bundle DIR BUDGET_KB Run host-selected bundle checks\n  mcp apply PLAN NEW_DIR --confirm Materialize a reviewed preview\n  create --path DIR --name NAME  Scaffold a local HTTP service\n  templates list                  List category starter templates\n  create --template ID --path DIR --name NAME --confirm  Generate a category monorepo\n  init [--path FILE] [--base-url URL]  Create a quality starter config\n  catalog                         Print master feature/scanner catalog\n  expansion [list | plan PROFILE] Preview proposed SaaS domain dependencies\n  scan --path . [--url URL --allow-host hostname] [--format sarif|json] [--reports FILE] [--dns-config FILE] [--threat-intel FILE] [--require-all]\n  quality [command]               Run full-stack quality checks\n  doctor                          Display production-readiness warnings',
   );
 }
 main().catch((error) => {

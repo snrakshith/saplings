@@ -12,7 +12,18 @@ import { domains } from '../dist/onboarding.js';
 const store = new ConsoleStore(':memory:');
 const token = randomBytes(32).toString('base64url');
 const webRoot = fileURLToPath(new URL('../dist/web/', import.meta.url));
-const server = createConsoleApp({ store, token, webRoot }).listen(0, '127.0.0.1');
+const customerNorth = randomBytes(32).toString('base64url');
+const customerSouth = randomBytes(32).toString('base64url');
+const customers = new Map([
+  [customerNorth, { tenantId: 'north', actorId: 'north-admin' }],
+  [customerSouth, { tenantId: 'south', actorId: 'south-admin' }],
+]);
+const server = createConsoleApp({
+  store,
+  token,
+  webRoot,
+  authenticateCustomer: async (credential) => customers.get(credential),
+}).listen(0, '127.0.0.1');
 let browser;
 try {
   await once(server, 'listening');
@@ -201,8 +212,40 @@ try {
   assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
   await button('Lock console').click();
   await page.getByRole('heading', { name: 'Open your workspace' }).waitFor();
+  await button('Customer Administration Portal').click();
+  await fill('Customer access token', token);
+  await button('Sign in').click();
+  await page
+    .getByRole('alert')
+    .filter({ hasText: /Customer authentication required/ })
+    .waitFor();
+  await fill('Customer access token', customerNorth);
+  await button('Sign in').click();
+  await page.getByRole('heading', { name: 'Organization overview' }).waitFor();
+  await fill('Organization name', 'North Workspace');
+  await button('Save preferences').click();
+  await page.getByRole('status').filter({ hasText: 'Organization preferences saved.' }).waitFor();
+  await fill('Subject', 'Private North request');
+  await button('Submit request').click();
+  await page.getByText('Private North request — submitted').waitFor();
+  await button('Withdraw').click();
+  await page.getByText('Private North request — withdrawn').waitFor();
+  await button('Sign out').click();
+  await fill('Customer access token', customerSouth);
+  await button('Sign in').click();
+  await page.getByText('No support requests.').waitFor();
+  assert.equal(await page.getByText(/Private North request/).count(), 0);
+  assert.equal(await page.getByLabel('Organization name').inputValue(), '');
+  customers.delete(customerSouth);
+  await button('Refresh overview').click();
+  await page
+    .getByRole('alert')
+    .filter({ hasText: /Customer authentication required/ })
+    .waitFor();
+  await button('Back to console sign-in').click();
+  await page.getByRole('heading', { name: 'Open your workspace' }).waitFor();
   assert.deepEqual(errors, []);
-  console.log('Developer console browser onboarding passed.');
+  console.log('Developer console and customer self-service browser workflows passed.');
 } finally {
   await browser?.close();
   await new Promise((resolve) => server.close(resolve));

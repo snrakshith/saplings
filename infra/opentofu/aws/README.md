@@ -40,3 +40,24 @@ Rate limits use the source IP observed by WAF, not an untrusted forwarded header
 Review NAT client behavior and false positives in staging, test signed webhook traffic,
 and configure privacy-reviewed logging and alerts. Sampled requests are disabled.
 No AWS resources have been provisioned by adding this reference.
+
+## Network traffic visibility
+
+VPC Flow Logs capture accepted and rejected network metadata in CloudWatch Logs by default.
+The delivery role trusts only the account's regional VPC Flow Logs service and scopes write
+access to the designated log group. Retention defaults to 30 days; set
+`flow_log_retention_days` according to the data retention policy. CloudWatch encrypts logs
+at rest by default; an optional existing KMS key can be supplied through
+`flow_log_kms_key_arn` after reviewing its regional Logs service policy. Logs and ingestion
+are chargeable. Review privacy, access, alerting and cost before deployment. To opt out,
+explicitly set `enable_vpc_flow_logs = false`. Verify delivery and denied traffic in staging;
+static validation is not evidence of successful AWS provisioning.
+
+### EKS secret encryption
+
+The EKS cluster explicitly uses a customer-managed KMS key for Kubernetes
+secrets, with automatic key rotation and a 30-day deletion window. The
+provisioning identity must be authorized to create the key and alias and grant
+EKS access to the key. Review KMS charges and key lifecycle before applying or
+destroying the stack. Never schedule key deletion while the cluster or retained
+encrypted data still depends on it.

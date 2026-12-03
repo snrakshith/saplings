@@ -11,3 +11,6 @@ coverage/
 .env.*
 
 starter/.starter/
+
+templates/starter/.starter/
+**/.starter/

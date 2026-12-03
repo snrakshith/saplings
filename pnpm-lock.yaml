@@ -313,6 +313,12 @@ importers:
 
   packages/ai: {}
 
+  packages/authorization:
+    dependencies:
+      '@saplings/sdk':
+        specifier: workspace:*
+        version: link:../sdk
+
   packages/backend-quality:
     dependencies:
       '@saplings/quality-core':
@@ -337,6 +343,14 @@ importers:
       '@types/node':
         specifier: ^26.0.0
         version: 26.6.6
+
+  packages/billing:
+    dependencies:
+      '@saplings/sdk':
+        specifier: workspace:*
+        version: link:../sdk
+
+  packages/branding: {}
 
   packages/catalog: {}
 
@@ -380,6 +394,8 @@ importers:
 
   packages/collaboration: {}
 
+  packages/data-exchange: {}
+
   packages/data-grid:
     devDependencies:
       '@types/react':
@@ -390,6 +406,12 @@ importers:
         version: 19.3.1
 
   packages/documents: {}
+
+  packages/entitlements:
+    dependencies:
+      '@saplings/sdk':
+        specifier: workspace:*
+        version: link:../sdk
 
   packages/forms:
     devDependencies:
@@ -433,6 +455,14 @@ importers:
       '@types/react':
         specifier: ^19.2.0
         version: 19.3.0
+
+  packages/governance:
+    dependencies:
+      '@saplings/sdk':
+        specifier: workspace:*
+        version: link:../sdk
+
+  packages/growth: {}
 
   packages/harbor:
     dependencies:
@@ -533,6 +563,12 @@ importers:
         specifier: ^5.0.0
         version: 5.0.6
 
+  packages/metering:
+    dependencies:
+      '@saplings/sdk':
+        specifier: workspace:*
+        version: link:../sdk
+
   packages/middleware:
     devDependencies:
       compression:
@@ -584,6 +620,12 @@ importers:
       react-dom:
         specifier: ^19.2.0
         version: 19.3.1(react@19.3.1)
+
+  packages/notifications:
+    dependencies:
+      '@saplings/sdk':
+        specifier: workspace:*
+        version: link:../sdk
 
   packages/observability:
     dependencies:
@@ -658,11 +700,22 @@ importers:
 
   packages/remote-config: {}
 
+  packages/reporting: {}
+
   packages/sdk:
     dependencies:
+      '@saplings/branding':
+        specifier: workspace:*
+        version: link:../branding
       '@saplings/catalog':
         specifier: workspace:*
         version: link:../catalog
+      '@saplings/data-exchange':
+        specifier: workspace:*
+        version: link:../data-exchange
+      '@saplings/growth':
+        specifier: workspace:*
+        version: link:../growth
       '@saplings/harbor':
         specifier: workspace:*
         version: link:../harbor
@@ -681,9 +734,15 @@ importers:
       '@saplings/realtime':
         specifier: workspace:*
         version: link:../realtime
+      '@saplings/reporting':
+        specifier: workspace:*
+        version: link:../reporting
       '@saplings/security':
         specifier: workspace:*
         version: link:../security
+      '@saplings/support':
+        specifier: workspace:*
+        version: link:../support
 
   packages/search:
     dependencies:
@@ -698,6 +757,20 @@ importers:
         version: link:../catalog
 
   packages/state: {}
+
+  packages/storage:
+    dependencies:
+      '@saplings/sdk':
+        specifier: workspace:*
+        version: link:../sdk
+
+  packages/support: {}
+
+  packages/tenancy:
+    dependencies:
+      '@saplings/sdk':
+        specifier: workspace:*
+        version: link:../sdk
 
   packages/testing: {}
 
@@ -718,9 +791,21 @@ importers:
         specifier: 4.6.7
         version: 4.6.7
 
-  starter: {}
+  packages/webhooks:
+    dependencies:
+      '@saplings/sdk':
+        specifier: workspace:*
+        version: link:../sdk
 
-  starter/backend:
+  packages/workflows:
+    dependencies:
+      '@saplings/sdk':
+        specifier: workspace:*
+        version: link:../sdk
+
+  templates/starter: {}
+
+  templates/starter/backend:
     dependencies:
       '@aws-sdk/client-s3':
         specifier: ^3.750.0
@@ -751,46 +836,46 @@ importers:
         version: 0.301.2(@opentelemetry/api@1.10.0)
       '@saplings/adapters':
         specifier: workspace:*
-        version: link:../../packages/adapters
+        version: link:../../../packages/adapters
       '@saplings/ai':
         specifier: workspace:*
-        version: link:../../packages/ai
+        version: link:../../../packages/ai
       '@saplings/harbor':
         specifier: workspace:*
-        version: link:../../packages/harbor
+        version: link:../../../packages/harbor
       '@saplings/kingsman':
         specifier: workspace:*
-        version: link:../../packages/kingsman
+        version: link:../../../packages/kingsman
       '@saplings/middleware':
         specifier: workspace:*
-        version: link:../../packages/middleware
+        version: link:../../../packages/middleware
       '@saplings/miner':
         specifier: workspace:*
-        version: link:../../packages/miner
+        version: link:../../../packages/miner
       '@saplings/observability':
         specifier: workspace:*
-        version: link:../../packages/observability
+        version: link:../../../packages/observability
       '@saplings/quality-node-diagnostics':
         specifier: workspace:*
-        version: link:../../packages/quality-node-diagnostics
+        version: link:../../../packages/quality-node-diagnostics
       '@saplings/remote-config':
         specifier: workspace:*
-        version: link:../../packages/remote-config
+        version: link:../../../packages/remote-config
       '@saplings/sdk':
         specifier: workspace:*
-        version: link:../../packages/sdk
+        version: link:../../../packages/sdk
       '@saplings/search':
         specifier: workspace:*
-        version: link:../../packages/search
+        version: link:../../../packages/search
       '@saplings/security':
         specifier: workspace:*
-        version: link:../../packages/security
+        version: link:../../../packages/security
       '@saplings/utils':
         specifier: workspace:*
-        version: link:../../packages/utils
+        version: link:../../../packages/utils
       '@saplings/validations':
         specifier: workspace:*
-        version: link:../../packages/validations
+        version: link:../../../packages/validations
       drizzle-orm:
         specifier: ^0.45.2
         version: 0.45.4(@opentelemetry/api@1.10.0)(@types/pg@8.23.1)(pg@8.23.1)
@@ -820,38 +905,38 @@ importers:
         specifier: ^4.20.6
         version: 4.23.15
 
-  starter/frontend:
+  templates/starter/frontend:
     dependencies:
       '@saplings/client':
         specifier: workspace:*
-        version: link:../../packages/client
+        version: link:../../../packages/client
       '@saplings/data-grid':
         specifier: workspace:*
-        version: link:../../packages/data-grid
+        version: link:../../../packages/data-grid
       '@saplings/hooks':
         specifier: workspace:*
-        version: link:../../packages/hooks
+        version: link:../../../packages/hooks
       '@saplings/miner':
         specifier: workspace:*
-        version: link:../../packages/miner
+        version: link:../../../packages/miner
       '@saplings/murphi-ui':
         specifier: workspace:*
-        version: link:../../packages/murphi-ui
+        version: link:../../../packages/murphi-ui
       '@saplings/quality-browser-runtime':
         specifier: workspace:*
-        version: link:../../packages/quality-browser-runtime
+        version: link:../../../packages/quality-browser-runtime
       '@saplings/react':
         specifier: workspace:*
-        version: link:../../packages/react
+        version: link:../../../packages/react
       '@saplings/remote-config':
         specifier: workspace:*
-        version: link:../../packages/remote-config
+        version: link:../../../packages/remote-config
       '@saplings/ui-core':
         specifier: workspace:*
-        version: link:../../packages/ui-core
+        version: link:../../../packages/ui-core
       '@saplings/utils':
         specifier: workspace:*
-        version: link:../../packages/utils
+        version: link:../../../packages/utils
       '@tanstack/react-query':
         specifier: ^5.108.4
         version: 5.108.4(@types/react@19.3.0)(react@19.3.1)

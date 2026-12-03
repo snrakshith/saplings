@@ -41,3 +41,7 @@ Open the loopback URL printed by the application (default port 4178) and unlock 
 A local approval, fixture, authenticated artifact metadata response or registered provider is not proof that an external side effect succeeded. The host must independently enforce authorization, secret storage, idempotency, audit and deployment approval.
 
 See [architecture](/architecture), [testing and release acceptance](/testing), and the [historical delivery log and engineering tracker](https://github.com/snrakshith/saplings/blob/main/docs/CONSOLE_CAPABILITY_ROADMAP.md).
+
+## Three console surfaces
+
+The Developer Console retains project configuration and catalog tools. Admin/operator grants can open SaaS Operator Console; live operations require the separate application's operator token. Customer Administration Portal uses `/customer-api/session`, not `/api`, and is unavailable until configured. For local execution set `SAPLINGS_CUSTOMER_AUTH` to JSON with `endpoint`, `issuer`, `audience`, `clientId` and `grants` (each `subject`, `id`, `tenantId`); provide `SAPLINGS_CUSTOMER_CLIENT_SECRET` via the environment. Use HTTPS introspection, a distinct customer audience and reviewed explicit customer-admin grants. The initial portal returns only the verified tenant and administrator identifier. Team, subscription and other customer self-service mutations remain open. The console still binds to loopback; public hosting is not supported by this change.

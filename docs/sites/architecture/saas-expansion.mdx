@@ -1,0 +1,173 @@
+---
+title: SaaS platform expansion
+description: Proposed domain boundaries, capability dependencies and delivery gates.
+---
+
+This is an engineering backlog, not a release inventory. The current catalog has 182 SaaS feature IDs; do not replace or duplicate their implementations. The 50 candidates include possible independent packages, existing-owner enhancements and possible new modules. Only create a package after establishing independent consumers, a public contract and a supported build and release boundary.
+
+## Candidate domains
+
+| Candidate | Priority | Disposition | Existing owners | Related feature IDs |
+| --- | --- | --- | --- | --- |
+| tenancy | P0 | extract | sdk/kingsman | SAAS-019, SAAS-021, SAAS-023, SAAS-024, SAAS-025, SAAS-026, SAAS-029, SAAS-030, SAAS-182 |
+| billing | P0 | extract | sdk/adapters | SAAS-034, SAAS-035, SAAS-036, SAAS-041, SAAS-042, SAAS-047, SAAS-048, SAAS-050 |
+| metering | P0 | extract | sdk/miner | SAAS-038, SAAS-039, SAAS-112 |
+| entitlements | P0 | extract | sdk | SAAS-039, SAAS-040, SAAS-139 |
+| workflows | P0 | extract | sdk/adapters | SAAS-113, SAAS-114, SAAS-115, SAAS-116, SAAS-117, SAAS-118, SAAS-119, SAAS-120 |
+| webhooks | P0 | extract | sdk/adapters | SAAS-050, SAAS-081, SAAS-121, SAAS-134, SAAS-135 |
+| notifications | P1 | extract | sdk/adapters | SAAS-071, SAAS-072, SAAS-073, SAAS-074, SAAS-075, SAAS-076, SAAS-077, SAAS-078, SAAS-079, SAAS-080, SAAS-082 |
+| governance | P1 | extract | sdk/security/miner | SAAS-061, SAAS-062, SAAS-063, SAAS-064, SAAS-070, SAAS-098, SAAS-099 |
+| authorization | P0 | extract | sdk/kingsman/security | SAAS-015, SAAS-016, SAAS-017, SAAS-032, SAAS-033 |
+| storage | P1 | extract | sdk/adapters | SAAS-083, SAAS-084, SAAS-085, SAAS-086, SAAS-087, SAAS-094, SAAS-095 |
+| data-exchange | P1 | new-module | documents/validations/sdk | SAAS-089, SAAS-090, SAAS-092, SAAS-096 |
+| branding | P1 | new-module | harbor/remote-config/ui-core | SAAS-147, SAAS-148, SAAS-149, SAAS-151, SAAS-152 |
+| growth | P2 | new-module | miner/sdk/remote-config | SAAS-100, SAAS-141, SAAS-179 |
+| support | P2 | new-module | sdk/adapters | SAAS-033, SAAS-178, SAAS-179 |
+| reporting | P2 | new-module | miner/charts/documents | SAAS-106, SAAS-107, SAAS-108, SAAS-109 |
+| event-contracts | P0 | extend | catalog/sdk | SAAS-120, SAAS-136, SAAS-137 |
+| outbox | P0 | extend | sdk/adapters | SAAS-122, SAAS-123, SAAS-136 |
+| idempotency | P0 | extend | sdk/middleware | SAAS-122 |
+| distributed-locks | P0 | extend | adapters/sdk | SAAS-113, SAAS-160 |
+| scheduler | P1 | extend | sdk/adapters | SAAS-113, SAAS-114, SAAS-115 |
+| job-queue | P0 | extend | sdk/adapters | SAAS-113, SAAS-115, SAAS-116 |
+| api-management | P1 | extend | harbor/client/cli | SAAS-124, SAAS-126, SAAS-128, SAAS-131, SAAS-132, SAAS-133 |
+| service-accounts | P0 | extend | kingsman/harbor | SAAS-008, SAAS-014, SAAS-133 |
+| enterprise-identity | P0 | extend | kingsman/adapters | SAAS-009, SAAS-010, SAAS-011, SAAS-012, SAAS-013, SAAS-177 |
+| directory-sync | P1 | new-module | kingsman/adapters | SAAS-029, SAAS-177 |
+| audit | P0 | extract | sdk/security | SAAS-065, SAAS-070, SAAS-174 |
+| consent | P1 | extend | sdk/miner | SAAS-063, SAAS-080 |
+| retention | P1 | extend | sdk/miner/adapters | SAAS-061, SAAS-062, SAAS-098 |
+| data-residency | P1 | extend | sdk/adapters | SAAS-023, SAAS-166 |
+| backup-recovery | P0 | extend | sdk/adapters | SAAS-091, SAAS-168 |
+| migration | P0 | extend | cli/adapters | SAAS-089, SAAS-092 |
+| secrets-lifecycle | P0 | extend | security/adapters | SAAS-053, SAAS-054, SAAS-055 |
+| policy-engine | P1 | extend | security/sdk | SAAS-016, SAAS-017, SAAS-119, SAAS-181 |
+| integration-marketplace | P2 | extend | plugins/adapters | SAAS-145, SAAS-146 |
+| connector-sync | P1 | new-module | adapters/sdk | SAAS-089, SAAS-146 |
+| customer-portal | P1 | new-module | murphi-ui/react/sdk | SAAS-025, SAAS-029, SAAS-030, SAAS-041, SAAS-180 |
+| operator-console | P1 | new-module | sdk/observability | SAAS-180, SAAS-157, SAAS-164 |
+| developer-portal | P1 | extend | cli/catalog/harbor | SAAS-126, SAAS-132, SAAS-133 |
+| feature-management | P1 | extend | remote-config/miner | SAAS-139, SAAS-140, SAAS-141, SAAS-144 |
+| status-pages | P1 | extend | observability/sdk | SAAS-157, SAAS-158, SAAS-163, SAAS-164 |
+| cost-management | P1 | new-module | miner/observability/sdk | SAAS-038, SAAS-049, SAAS-112 |
+| tax-invoicing | P1 | extend | sdk/adapters | SAAS-041, SAAS-044, SAAS-047 |
+| credits-wallet | P1 | extend | sdk/adapters | SAAS-046, SAAS-047 |
+| fraud-risk | P1 | extend | security/adapters | SAAS-060, SAAS-068 |
+| media-pipeline | P2 | extend | documents/adapters | SAAS-095 |
+| search-indexing | P1 | extend | search/adapters | SAAS-093 |
+| custom-fields | P2 | extend | forms/sdk/validations | SAAS-096, SAAS-130 |
+| content-management | P2 | new-module | documents/remote-config | SAAS-088, SAAS-144, SAAS-152 |
+| ai-gateway | P1 | extend | ai/adapters | SAAS-038, SAAS-112 |
+| customer-success | P2 | new-module | miner/sdk | SAAS-102, SAAS-104, SAAS-176, SAAS-179 |
+
+## Existing package expansion
+
+- **kingsman (P0):** Enterprise broker and protocol conformance.
+- **harbor (P0):** Signed assertions and distributed API limits.
+- **sdk (P0):** Composable services and transaction ownership.
+- **security (P0):** Tenant policy and threat controls.
+- **middleware (P0):** Trusted context and idempotency.
+- **adapters (P0):** Provider conformance and failure handling.
+- **observability (P1):** Tenant SLOs and cost attribution.
+- **miner (P1):** Consent-aware surveys and statistical testing.
+- **remote-config (P1):** Promotion and rollback.
+- **realtime (P1):** Distributed fan-out and reconnect.
+- **search (P1):** ACL-aware hybrid indexing.
+- **documents (P1):** Versioned templates and signature adapters.
+- **ai (P1):** Budget, evaluation and model routing.
+- **collaboration (P2):** Conflict history and mentions.
+- **offline (P2):** Mutation recovery and conflict policy.
+- **plugins (P2):** Compatibility and installation isolation.
+- **murphi-ui (P1):** Accessible customer administration patterns.
+- **murph-appui (P1):** Native sessions and deep links.
+- **testing (P0):** Isolation and provider failure suites.
+- **cli (P1):** Upgrade and migration planning.
+- **mcp (P1):** Capability-aware planning and generation.
+- **catalog (P0):** Ownership and dependency metadata.
+
+## Cross-cutting capabilities
+
+- **transactional-outbox (P0):** coordinate through outbox.
+- **event-schema-registry (P0):** coordinate through event-contracts.
+- **distributed-locking (P0):** coordinate through distributed-locks.
+- **request-idempotency (P0):** coordinate through idempotency.
+- **database-migrations (P0):** coordinate through migration.
+- **backup-and-restore (P0):** coordinate through backup-recovery.
+- **tenant-isolation (P0):** coordinate through tenancy.
+- **audit-integrity (P0):** coordinate through audit.
+- **machine-identities (P0):** coordinate through service-accounts.
+- **api-contract-generation (P1):** coordinate through api-management.
+- **customer-administration (P1):** coordinate through customer-portal.
+- **cookie-consent (P1):** coordinate through consent.
+- **billing-portal (P1):** coordinate through customer-portal.
+- **public-status (P1):** coordinate through status-pages.
+- **cost-attribution (P1):** coordinate through cost-management.
+- **secret-rotation (P0):** coordinate through secrets-lifecycle.
+- **custom-domains (P1):** coordinate through branding.
+- **tax-invoices (P1):** coordinate through tax-invoicing.
+- **integration-marketplace (P2):** coordinate through integration-marketplace.
+- **regional-placement (P2):** coordinate through data-residency.
+- **business-rules (P2):** coordinate through policy-engine.
+- **dynamic-fields (P2):** coordinate through custom-fields.
+- **headless-cms (P2):** coordinate through content-management.
+- **accessibility-localization (P1):** coordinate through branding.
+- **ai-scaffolding (P2):** coordinate through ai-gateway.
+
+## Application profile plans
+
+These are planning inputs, not runnable scaffold profiles. The existing starter manifest continues to be the source of executable templates.
+
+- **b2b-saas:** tenancy, authorization, billing, entitlements, enterprise-identity, audit, customer-portal.
+- **b2c-saas:** billing, entitlements, growth, notifications, customer-portal.
+- **ai-saas:** ai-gateway, metering, entitlements, billing.
+- **project-management:** tenancy, authorization, workflows, notifications, storage, search-indexing.
+- **api-as-a-service:** api-management, service-accounts, metering, billing, webhooks, developer-portal.
+- **enterprise-saas:** enterprise-identity, directory-sync, governance, audit, data-residency, operator-console.
+- **white-label-saas:** branding, tenancy, billing, customer-portal.
+- **mobile-saas:** tenancy, authorization, notifications, billing, entitlements.
+- **data-analytics-saas:** data-exchange, reporting, search-indexing, governance.
+- **internal-enterprise-tools:** authorization, workflows, audit, custom-fields, directory-sync.
+
+## Architecture and delivery sequence
+
+Keep the SDK as the composition facade; existing modules remain authoritative until a compatible extraction is tested. Provider SDKs and credentials belong to adapters and the host. Keep tenant context, policy enforcement and transaction ownership explicit. Resolve dependencies before sequencing work; prioritize P0 prerequisites even when a P1 or P2 consumer requests them.
+
+The Developer Console exposes four read-only groups for domain candidates, existing package expansion, cross-cutting work and application plans. The CLI provides `sapling expansion list` and `sapling expansion plan ai-saas` for equivalent read-only planning. MCP exposes list_expansion_candidates and plan_saas_expansion for planning. Neither generates unimplemented packages or changes runtime state. The future operator and customer consoles require separate server authorization, audited operations and tenant boundaries. Implement these as independently authorized surfaces rather than granting developer access to customer data.
+
+## Acceptance gates
+
+For each candidate, identify existing source and ownership, validate negative tenant/permission cases, define provider contracts, preserve backward compatibility, add independent tests and document recovery. Validate local reference behavior separately from live provider and deployment qualification. Never close existing release gates based on a catalog entry.
+
+The expansion PR also adds a transactional batch metering API to the existing billing service. Each runtime domain remains subject to reconciliation and further implementation. See the source catalog for candidate-level acceptance statements and dependency ordering.
+
+## Domain entry points
+
+The SDK exposes 15 domain import paths as a compatibility-preserving first step toward independent packages. Existing services remain canonical. New data-exchange, branding, growth, support and reporting helpers have bounded, deliberately narrow contracts; full runtime capability, persistence and independent release qualification remain open.
+
+## Category template composition
+
+The root `templates/manifest.json` defines ten source-backed category workspaces. Shared API and UI files are composed with each category's implemented domain logic and tests. MCP, CLI and console use the same generation path. Live provider and deployment qualification remain open.
+
+## Console surfaces
+
+The Developer Console retains project and configuration work. The SaaS Operator Console reuses live operations panels with an application-operator credential. The Customer Administration Portal has a separate customer API and credential path; host authentication must be configured explicitly. The initial customer portal exposes only verified identity and tenant scope, not full team or subscription management. The local console is not a public customer deployment.
+
+## Domain workspace packaging
+
+Fifteen domain workspaces now exist at `packages/<domain>`. Data exchange, branding, growth, support and reporting own their lightweight standalone helpers; the SDK retains compatibility re-exports. Ten stateful domains use explicit SDK dependencies as transitional public facades. Full service extraction, independent provider qualification and publication remain open. All release gates are unchanged.
+
+## Cross-cutting runtime increments
+
+Transactional batch metering, versioned event contract validation and transaction-backed worker leases have source implementations and regression tests. Remaining cross-cutting work includes provider-integrated schema evolution, distributed verification, deployment recovery, migration automation, audit integrity, secret rotation and other backlog items. No provider qualification or release gate is closed by these changes.
+
+## Category monorepos
+
+Generated projects contain `apps/api`, `apps/web` or `apps/mobile` as applicable, and `packages/domain`. The API uses the SDK store, access control, tenant-scoped resource service and idempotency. Category operations are implemented locally; live payments, model providers, enterprise directory sync, native build evidence and durable deployment remain separate work. See category READMEs in `templates/`.
+
+## Canonical starter foundation
+
+The mature integration reference now resides in `templates/starter/`. Eight web categories compose its source, including the durable API, session-aware frontend, provider and deployment wiring, plus their own domain module and Application page. The lightweight reference remains available for local use and is the default for API-only and mobile categories. The category route is owner-scoped, not a tenant-wide customer administration API. The generated workspace requires released packages or local package archives and deployment-specific verification.
+
+## Template engineering increment
+
+Nine mature profiles now share the canonical Starter: the eight web categories and API-as-a-Service with its author-only machine-key administration shell. The mobile reference uses an encrypted bounded offline queue. The shared sandbox exercises SDK subscriptions, recurring invoices, payment order recovery and AI token settlement without external charges; production refuses sandbox mode. Category transitions and onboarding are application-owned; independent approvals, live provider outcomes and DNS verification remain distinct. Generated CI, Helm and OpenTofu references are included without provisioning infrastructure. Clean registry installations, deployment and device acceptance are separate release gates.

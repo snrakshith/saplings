@@ -6,6 +6,8 @@ export function Sidebar({
   projects,
   operator,
   openAudit,
+  openOperator,
+  operatorActive,
   project,
   activeTenantId,
   open,
@@ -18,6 +20,8 @@ export function Sidebar({
   projects: ProjectSummary[];
   operator: ConsoleSession;
   openAudit: () => void;
+  openOperator: () => void;
+  operatorActive: boolean;
   project?: ProjectSummary;
   activeTenantId?: string;
   open: (projectId: string, tenantId?: string) => void;
@@ -31,6 +35,7 @@ export function Sidebar({
     <aside className="sidebar">
       <Brand />
       <nav aria-label="Developer tools" className="projects">
+        <h2>Developer Console</h2>
         <button
           type="button"
           className="project-link"
@@ -45,6 +50,18 @@ export function Sidebar({
           </button>
         )}
       </nav>
+      {['admin', 'operator'].includes(operator.role) && (
+        <nav aria-label="SaaS Operator Console" className="projects">
+          <button
+            type="button"
+            className="project-link"
+            aria-current={operatorActive ? 'page' : undefined}
+            onClick={openOperator}
+          >
+            SaaS Operator Console
+          </button>
+        </nav>
+      )}
       <nav aria-label="Projects" className="projects">
         <div className="sidebar-heading">
           <h2>Projects</h2>

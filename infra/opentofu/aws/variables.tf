@@ -95,3 +95,24 @@ variable "project_waf_ip_limit" {
     error_message = "Use an integer from 100 to 100000."
   }
 }
+
+variable "enable_vpc_flow_logs" {
+  type        = bool
+  default     = true
+  description = "Capture accepted and rejected VPC traffic metadata in CloudWatch Logs (chargeable)."
+}
+
+variable "flow_log_retention_days" {
+  type    = number
+  default = 30
+  validation {
+    condition     = contains([7, 14, 30, 60, 90, 180, 365], var.flow_log_retention_days)
+    error_message = "Choose 7, 14, 30, 60, 90, 180 or 365 days."
+  }
+}
+
+variable "flow_log_kms_key_arn" {
+  type        = string
+  default     = null
+  description = "Optional existing regional KMS key with a CloudWatch Logs key policy."
+}

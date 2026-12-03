@@ -3,6 +3,7 @@ import { createGenerators } from '../../generators/index.js';
 import { enumeration, identifier, schema, string, text } from '../../validation/index.js';
 import { projectManagementPlan } from '../../generators/project-management.js';
 import { availableScaffolds } from '../../generators/scaffolds.js';
+import { categoryTemplates, categoryApplication } from '../../generators/category-templates.js';
 import {
   availableReferenceBundles,
   referenceBundleIds,
@@ -22,6 +23,28 @@ export function scaffoldingTools(catalog: Catalog): ToolDefinition[] {
     return withReferenceBundles(catalog, plan, references);
   };
   return [
+    {
+      name: 'list_category_templates',
+      description: 'List source-backed category monorepo starters and remaining production work.',
+      inputSchema: schema(),
+      run: () => categoryTemplates(catalog),
+    },
+    {
+      name: 'create_category_application',
+      description:
+        'Preview a runnable category-specific pnpm monorepo and capability plan. No writes.',
+      inputSchema: schema(
+        { name: text(64), category: text(64), foundation: enumeration('starter', 'local') },
+        ['name', 'category'],
+      ),
+      run: (args) =>
+        categoryApplication(
+          catalog,
+          identifier(args),
+          string(args, 'category', 64),
+          args.foundation as 'starter' | 'local' | undefined,
+        ),
+    },
     {
       name: 'list_scaffolds',
       description:

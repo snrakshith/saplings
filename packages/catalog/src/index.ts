@@ -1,3 +1,4 @@
+export * from './expansion.js';
 /** Canonical, machine-readable scope; native=reference code, adapter=extension contract, planned=roadmap. */
 export type Coverage = 'native' | 'adapter' | 'planned';
 export interface Feature { id: string; category: string; module: string; name: string; delivery: Coverage; status: string; operations?:string; providerPath?:string; limitations?:string }

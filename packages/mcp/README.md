@@ -123,3 +123,19 @@ provider infrastructure and acceptance evidence.
 ## Hands-on tutorials
 
 - [MCP application tutorial](https://snrakshith.github.io/saplings/guides/mcp-application/)
+
+## SaaS expansion planning
+
+Use `list_expansion_candidates` for proposed domain boundaries and `plan_saas_expansion` with a profile such as `b2b-saas` or `ai-saas` for dependency-ordered scope. These previews are not runnable templates or installable packages. Use `list_scaffolds` for executable profiles.
+
+## Category templates
+
+Use `list_category_templates` and `create_category_application` (name and category) to preview a category composition from the root `templates/manifest.json`. The generated application includes category-specific implementation and tests in a pnpm monorepo. Mobile includes an Expo native shell. External providers, native builds and production qualification remain open.
+
+## Generate category monorepos
+
+Run `sapling templates list` and `sapling create --template b2b-saas --path ./acme --name acme --confirm`. MCP `create_category_application` and console previews use the same source-backed generator. Review the result before installing or running it; existing destination directories are rejected. No provider deployment is performed.
+
+## Mature category foundation
+
+Web category generation now defaults to `templates/starter/`, including its authenticated React/Express runtime, durable PostgreSQL and provider configuration source. CLI `--foundation local` or MCP `foundation: "local"` selects the lightweight reference. API-as-a-Service now defaults to the mature runtime with a web key administration shell and scoped machine credentials; mobile retains the local API and encrypted offline queue. Opt-in mock subscriptions, checkout and AI are limited to local/staging. The mature generator includes application Helm and AWS OpenTofu references, and all category workspaces include CI checks. No external provider setup or production certification is implied.

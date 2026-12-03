@@ -6,6 +6,18 @@ export function discoveryTools(catalog: Catalog): ToolDefinition[] {
   const packageSchema = schema({ package: text(128) }, ['package']);
   return [
     {
+      name: 'list_expansion_candidates',
+      description: 'List proposed SaaS domains and existing owners; not installable packages.',
+      inputSchema: schema(),
+      run: () => catalog.expansion(),
+    },
+    {
+      name: 'plan_saas_expansion',
+      description: 'Resolve proposed domain dependencies for an application profile; preview only.',
+      inputSchema: schema({ profile: text(64) }, ['profile']),
+      run: (args) => catalog.expansionPlan(string(args, 'profile', 64)),
+    },
+    {
       name: 'list_adapters',
       description:
         'List adapter expansion entries, with actual import paths and explicit limitations.',

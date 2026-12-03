@@ -1,6 +1,13 @@
 import { fileURLToPath } from 'node:url';
 import { defineConfig } from 'vite';
 import { saasFeatures, securityScanners } from '../packages/catalog/src/index.ts';
+import {
+  expansionCandidates,
+  expansionProfiles,
+  planExpansionProfile,
+  packageExpansions,
+  crossCuttingExpansions,
+} from '../packages/catalog/src/expansion.ts';
 import { createCatalog } from '../packages/mcp/src/catalog.ts';
 import { infrastructureTools } from '../packages/mcp/src/tools/infrastructure/index.ts';
 import { scaffoldingTools } from '../packages/mcp/src/tools/scaffolding/index.ts';
@@ -53,12 +60,31 @@ export default defineConfig({
               plan: await create.run({ profile: id, name: 'saplings-console-preview' }),
             })),
           );
-          return 'export default ' + JSON.stringify(plans);
+          const listCategories = tools.find((tool) => tool.name === 'list_category_templates')!;
+          const createCategory = tools.find((tool) => tool.name === 'create_category_application')!;
+          const categories = (await listCategories.run({})) as { id: string }[];
+          const categoryPlans = await Promise.all(
+            categories.map(async ({ id }) => ({
+              id: 'category/' + id,
+              plan: await createCategory.run({ category: id, name: 'saplings-console-preview' }),
+            })),
+          );
+          return 'export default ' + JSON.stringify([...plans, ...categoryPlans]);
         }
         if (id === '\0virtual:saplings-console-catalog') {
           return (
             'export default ' +
-            JSON.stringify(buildConsoleCatalog(root, saasFeatures, securityScanners))
+            JSON.stringify(
+              buildConsoleCatalog(
+                root,
+                saasFeatures,
+                securityScanners,
+                expansionCandidates,
+                expansionProfiles.map(({ id }) => planExpansionProfile(id)),
+                packageExpansions,
+                crossCuttingExpansions,
+              ),
+            )
           );
         }
       },

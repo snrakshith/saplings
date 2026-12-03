@@ -5,7 +5,13 @@ import { useForm } from '../forms/useForm.js';
 import { value } from '../forms/values.js';
 import { Brand } from './Brand.js';
 
-export function UnlockConsole({ unlock }: { unlock: (token: string) => Promise<void> }) {
+export function UnlockConsole({
+  unlock,
+  openCustomer,
+}: {
+  unlock: (token: string) => Promise<void>;
+  openCustomer: () => void;
+}) {
   const form = useForm();
   return (
     <main className="unlock">
@@ -25,6 +31,9 @@ export function UnlockConsole({ unlock }: { unlock: (token: string) => Promise<v
             <Button type="submit">Unlock console</Button>
           </fieldset>
         </form>
+        <Button type="button" variant="text" onClick={openCustomer}>
+          Customer Administration Portal
+        </Button>
       </section>
     </main>
   );

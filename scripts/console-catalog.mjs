@@ -11,7 +11,15 @@ export function packageEvidence(manifest, record) {
 }
 
 /** Build only public, declared metadata. Never load runtime settings or credentials. */
-export function buildConsoleCatalog(root, features, scanners) {
+export function buildConsoleCatalog(
+  root,
+  features,
+  scanners,
+  expansion = [],
+  profiles = [],
+  packageExpansions = [],
+  crossCutting = [],
+) {
   const read = (path) => JSON.parse(readFileSync(join(root, path), 'utf8'));
   const register = read('docs/readiness/core-register.json');
   const manifests = readdirSync(join(root, 'packages'), { withFileTypes: true })
@@ -34,7 +42,7 @@ export function buildConsoleCatalog(root, features, scanners) {
   const current = new Map(manifests.map((manifest) => [manifest.name, manifest]));
   const featureEvidence = new Map(register.features.map((record) => [record.id, record]));
   const adapters = read('packages/adapters/expansion-catalog.json');
-  const scaffolds = read('starter/scaffolds/manifest.json').profiles;
+  const scaffolds = read('templates/starter/scaffolds/manifest.json').profiles;
   const packages = manifests.map((manifest) => {
     const record = evidence.get(manifest.name);
     return {
@@ -104,6 +112,61 @@ export function buildConsoleCatalog(root, features, scanners) {
     }),
     groups: [
       { id: 'packages', title: 'Packages', entries: packages },
+      {
+        id: 'saas-expansion',
+        title: 'SaaS expansion (proposed)',
+        entries: expansion.map((candidate) => ({
+          id: candidate.id,
+          name: candidate.id,
+          category: candidate.priority + ' · ' + candidate.disposition,
+          status: 'Proposed; implementation and qualification unverified',
+          details: [
+            detail('Existing owners', list(candidate.owners)),
+            detail('Related feature IDs', list(candidate.featureIds)),
+            detail('Dependencies', list(candidate.dependencies)),
+            detail('Acceptance', candidate.acceptance),
+          ],
+        })),
+      },
+      {
+        id: 'saas-package-expansions',
+        title: 'Existing package expansion (proposed)',
+        entries: packageExpansions.map((item) => ({
+          id: item.owner,
+          name: item.owner,
+          category: item.priority,
+          status: 'Proposed; implementation unverified',
+          details: [detail('Scope', item.scope)],
+        })),
+      },
+      {
+        id: 'saas-cross-cutting',
+        title: 'Cross-cutting capabilities (proposed)',
+        entries: crossCutting.map((item) => ({
+          id: item.id,
+          name: item.id,
+          category: item.priority,
+          status: 'Proposed; implementation unverified',
+          details: [detail('Coordinating candidate', item.candidate)],
+        })),
+      },
+      {
+        id: 'saas-expansion-profiles',
+        title: 'SaaS application plans (proposed)',
+        entries: profiles.map((plan) => ({
+          id: plan.profile,
+          name: plan.profile,
+          category: 'Dependency-ordered planning profile',
+          status: 'Preview only; not a runnable scaffold',
+          details: [
+            detail(
+              'Required domains in dependency order',
+              list(plan.candidates.map(({ id }) => id)),
+            ),
+            detail('Limitations', list(plan.notes)),
+          ],
+        })),
+      },
       {
         id: 'features',
         title: 'SDK capabilities',

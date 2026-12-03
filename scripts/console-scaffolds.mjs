@@ -28,7 +28,7 @@ export function consoleScaffoldSnapshot(root) {
       ];
     })
     .sort((a, b) => a.name.localeCompare(b.name));
-  const scaffolds = read('starter/scaffolds/manifest.json').profiles;
+  const scaffolds = read('templates/starter/scaffolds/manifest.json').profiles;
   const templates = Object.fromEntries(
     scaffolds.map((profile) => {
       if (!/^[a-z][a-z0-9-]*$/.test(profile.id)) throw new Error('Invalid scaffold profile');
@@ -38,7 +38,7 @@ export function consoleScaffoldSnapshot(root) {
           if (file.split('/').some((part) => !/^[a-zA-Z0-9_-][a-zA-Z0-9_.-]*$/.test(part)))
             throw new Error('Invalid scaffold file');
           const path = 'starter/scaffolds/' + profile.id + '/' + file;
-          const content = readFileSync(join(root, path), 'utf8');
+          const content = readFileSync(join(root, 'templates', path), 'utf8');
           if (Buffer.byteLength(content) > 65536) throw new Error('Scaffold asset exceeds limit');
           return { path, content };
         }),

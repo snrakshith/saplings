@@ -75,3 +75,15 @@ Save reviewed MCP generator output and use `sapling mcp apply plan.json ./new-ap
 2. Use the PR profile for bounded checks and a separate scheduled profile for slower checks. Preserve JSON/JUnit evidence and treat skipped suites as incomplete verification.
 3. For scanning, use a narrow authorized source path and retain coverage metadata; SARIF does not replace the full scan report.
 4. Run the MCP command only when configuring an agent client. Review generated scaffold previews and never grant arbitrary execution or deployment authority merely to discover capabilities.
+
+## Preview SaaS expansion scope
+
+Run `sapling expansion list` to see proposed domain candidates, existing package expansion, cross-cutting work and profile plans. Run `sapling expansion plan ai-saas` to resolve dependencies in order. These commands are read-only; they do not install packages, generate runtime scaffolds or establish production readiness.
+
+## Generate category monorepos
+
+Run `sapling templates list` and `sapling create --template b2b-saas --path ./acme --name acme --confirm`. MCP `create_category_application` and console previews use the same source-backed generator. Review the result before installing or running it; existing destination directories are rejected. No provider deployment is performed.
+
+## Mature category foundation
+
+Web category generation now defaults to `templates/starter/`, including its authenticated React/Express runtime, durable PostgreSQL and provider configuration source. CLI `--foundation local` or MCP `foundation: "local"` selects the lightweight reference. API-as-a-Service now defaults to the mature runtime with a web key administration shell and scoped machine credentials; mobile retains the local API and encrypted offline queue. Opt-in mock subscriptions, checkout and AI are limited to local/staging. The mature generator includes application Helm and AWS OpenTofu references, and all category workspaces include CI checks. No external provider setup or production certification is implied.

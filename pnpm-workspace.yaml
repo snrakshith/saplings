@@ -1,9 +1,9 @@
 packages:
   - 'packages/*'
   - 'examples/*'
-  - 'starter'
-  - 'starter/backend'
-  - 'starter/frontend'
+  - 'templates/starter'
+  - 'templates/starter/backend'
+  - 'templates/starter/frontend'
   - 'console'
   - 'docs/sites/storybook'
 

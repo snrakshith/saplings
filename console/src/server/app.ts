@@ -12,6 +12,7 @@ import { projectRoutes } from './routes/projects.js';
 import { serviceRoutes, type ServiceTarget } from './routes/services.js';
 import { setupRoutes } from './routes/setup.js';
 import { tenantRoutes } from './routes/tenants.js';
+import { customerRoutes, type CustomerAuthenticator } from './routes/customer.js';
 import type { ConsoleStore } from './store.js';
 
 export function createConsoleApp({
@@ -23,6 +24,7 @@ export function createConsoleApp({
   operators,
   enterprise,
   evidence,
+  authenticateCustomer,
 }: {
   store: ConsoleStore;
   token: string;
@@ -32,11 +34,14 @@ export function createConsoleApp({
   operators?: unknown;
   enterprise?: ReturnType<typeof enterpriseAuthenticator>;
   evidence?: ReturnType<typeof githubEvidence>;
+  authenticateCustomer?: CustomerAuthenticator;
 }) {
   const app = express();
   app.disable('x-powered-by');
   app.set('etag', false);
   app.use(localRequestsOnly);
+
+  app.use('/customer-api', customerRoutes(authenticateCustomer, store.customer));
 
   const api = express.Router();
   api.use(authorizeConsole(token, operators, enterprise));

@@ -1,5 +1,11 @@
 import { readFileSync } from 'node:fs';
-import { saasFeatures, securityScanners, coverageSummary } from '@saplings/catalog';
+import {
+  saasFeatures,
+  securityScanners,
+  coverageSummary,
+  expansionCandidates,
+  planExpansionProfile,
+} from '@saplings/catalog';
 import type { PackageSnapshot } from './types.js';
 
 export function loadSnapshot(): PackageSnapshot {
@@ -46,6 +52,8 @@ export function createCatalog(snapshot: PackageSnapshot) {
         throw new Error('Unknown template');
       return snapshot.templates[name];
     },
+    expansion: () => expansionCandidates,
+    expansionPlan: (id: string) => planExpansionProfile(id),
     scanners: () => securityScanners,
     summary: () => coverageSummary(),
   };

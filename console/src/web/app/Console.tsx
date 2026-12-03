@@ -1,7 +1,7 @@
 import { useCallback, useMemo, useState } from 'react';
 import { Button } from '@saplings/murphi-ui';
 import type { ConsoleSession, Project, ProjectSummary, Tenant } from '../../contracts.js';
-import { consoleApi } from '../api.js';
+import { consoleApi, tenantPath } from '../api.js';
 import { ConsoleAudit } from './ConsoleAudit.js';
 import { CatalogWorkspace } from '../catalog/CatalogWorkspace.js';
 import { ProjectForm } from '../projects/ProjectForm.js';
@@ -9,9 +9,10 @@ import { useProjectRefresh } from '../projects/useProjectRefresh.js';
 import { TenantForm } from '../tenants/TenantForm.js';
 import { TenantLoader } from '../tenants/TenantLoader.js';
 import { Sidebar } from './Sidebar.js';
+import { ServiceWorkspace } from '../services/ServiceWorkspace.js';
 
 type Selection = { projectId: string; tenantId?: string };
-type Screen = 'project' | 'tenant' | 'workspace' | 'catalog' | 'audit';
+type Screen = 'project' | 'tenant' | 'workspace' | 'catalog' | 'audit' | 'operator';
 
 export function Console({
   token,
@@ -63,6 +64,8 @@ export function Console({
         projects={projects}
         operator={operator}
         openAudit={() => setScreen('audit')}
+        openOperator={() => setScreen('operator')}
+        operatorActive={screen === 'operator'}
         project={screen === 'project' ? undefined : project}
         activeTenantId={screen === 'workspace' ? tenantId : undefined}
         open={open}
@@ -73,7 +76,50 @@ export function Console({
         lock={lock}
       />
       <main className="workspace" id="workspace" tabIndex={-1}>
-        {screen === 'audit' ? (
+        {screen === 'operator' ? (
+          <>
+            <header className="page-heading">
+              <h1>SaaS Operator Console</h1>
+              <p>Operate an application using its separately verified service credential.</p>
+            </header>
+            {['admin', 'operator'].includes(operator.role) && project && tenantId ? (
+              <>
+                <label className="field">
+                  Tenant
+                  <select
+                    value={JSON.stringify([project.id, tenantId])}
+                    onChange={(event) => {
+                      const [projectId, tenantId] = JSON.parse(event.target.value) as [
+                        string,
+                        string,
+                      ];
+                      select({ projectId, tenantId });
+                    }}
+                  >
+                    {projects.flatMap((item) =>
+                      item.tenants.map((tenant) => (
+                        <option
+                          key={JSON.stringify([item.id, tenant.id])}
+                          value={JSON.stringify([item.id, tenant.id])}
+                        >
+                          {item.name} / {tenant.name}
+                        </option>
+                      )),
+                    )}
+                  </select>
+                </label>
+                <ServiceWorkspace
+                  key={JSON.stringify([project.id, tenantId])}
+                  api={api}
+                  path={tenantPath(project.id, tenantId)}
+                  section="Operations"
+                />
+              </>
+            ) : (
+              <p>An operator grant and configured tenant are required.</p>
+            )}
+          </>
+        ) : screen === 'audit' ? (
           <ConsoleAudit api={api} />
         ) : screen === 'catalog' ? (
           <CatalogWorkspace api={api} admin={operator.role === 'admin'} />

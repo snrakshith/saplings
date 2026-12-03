@@ -1,0 +1,25 @@
+api:
+  image: ''
+  replicas: 2
+  resources:
+    requests: { cpu: 100m, memory: 256Mi }
+    limits: { cpu: '1', memory: 768Mi }
+worker:
+  replicas: 1
+  resources:
+    requests: { cpu: 100m, memory: 256Mi }
+    limits: { cpu: '1', memory: 768Mi }
+web:
+  image: ''
+  replicas: 2
+  resources:
+    requests: { cpu: 50m, memory: 64Mi }
+    limits: { cpu: 500m, memory: 256Mi }
+existingRuntimeSecret: ''
+existingSigningSecret: ''
+existingTlsSecret: ''
+environment: production
+setup:
+  phase: ''
+  existingMigrationSecret: ''
+  existingBootstrapSecret: ''

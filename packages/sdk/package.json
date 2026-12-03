@@ -8,6 +8,66 @@
     ".": {
       "types": "./dist/index.d.ts",
       "default": "./dist/index.js"
+    },
+    "./tenancy": {
+      "types": "./dist/domains/tenancy.d.ts",
+      "default": "./dist/domains/tenancy.js"
+    },
+    "./billing": {
+      "types": "./dist/domains/billing.d.ts",
+      "default": "./dist/domains/billing.js"
+    },
+    "./metering": {
+      "types": "./dist/domains/metering.d.ts",
+      "default": "./dist/domains/metering.js"
+    },
+    "./entitlements": {
+      "types": "./dist/domains/entitlements.d.ts",
+      "default": "./dist/domains/entitlements.js"
+    },
+    "./workflows": {
+      "types": "./dist/domains/workflows.d.ts",
+      "default": "./dist/domains/workflows.js"
+    },
+    "./webhooks": {
+      "types": "./dist/domains/webhooks.d.ts",
+      "default": "./dist/domains/webhooks.js"
+    },
+    "./notifications": {
+      "types": "./dist/domains/notifications.d.ts",
+      "default": "./dist/domains/notifications.js"
+    },
+    "./governance": {
+      "types": "./dist/domains/governance.d.ts",
+      "default": "./dist/domains/governance.js"
+    },
+    "./authorization": {
+      "types": "./dist/domains/authorization.d.ts",
+      "default": "./dist/domains/authorization.js"
+    },
+    "./storage": {
+      "types": "./dist/domains/storage.d.ts",
+      "default": "./dist/domains/storage.js"
+    },
+    "./data-exchange": {
+      "types": "./dist/domains/data-exchange.d.ts",
+      "default": "./dist/domains/data-exchange.js"
+    },
+    "./branding": {
+      "types": "./dist/domains/branding.d.ts",
+      "default": "./dist/domains/branding.js"
+    },
+    "./growth": {
+      "types": "./dist/domains/growth.d.ts",
+      "default": "./dist/domains/growth.js"
+    },
+    "./support": {
+      "types": "./dist/domains/support.d.ts",
+      "default": "./dist/domains/support.js"
+    },
+    "./reporting": {
+      "types": "./dist/domains/reporting.d.ts",
+      "default": "./dist/domains/reporting.js"
     }
   },
   "files": [
@@ -23,7 +83,12 @@
     "@saplings/middleware": "workspace:*",
     "@saplings/harbor": "workspace:*",
     "@saplings/kingsman": "workspace:*",
-    "@saplings/observability": "workspace:*"
+    "@saplings/observability": "workspace:*",
+    "@saplings/data-exchange": "workspace:*",
+    "@saplings/branding": "workspace:*",
+    "@saplings/growth": "workspace:*",
+    "@saplings/support": "workspace:*",
+    "@saplings/reporting": "workspace:*"
   },
   "license": "MIT",
   "repository": {
