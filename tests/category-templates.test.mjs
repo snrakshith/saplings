@@ -90,6 +90,7 @@ test('web categories default to the mature starter runtime without duplicating i
     assert.ok(files.has('apps/api/src/services/miner-routes.ts'));
     assert.ok(files.has('deploy/compose.yaml'));
     assert.ok(files.has('deploy/helm/saplings-app/Chart.yaml'));
+    assert.ok(files.has('scripts/deploy-helm.sh'));
     assert.match(
       files.get('deploy/helm/saplings-app/templates/availability.yaml'),
       /kind: PodDisruptionBudget/,

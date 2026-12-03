@@ -116,6 +116,7 @@
     "frontend/tsconfig.json",
     "frontend/vite.config.ts",
     "scripts/compose.mjs",
+    "scripts/deploy-helm.sh",
     "scripts/prepare-starter.mjs"
   ]
 }

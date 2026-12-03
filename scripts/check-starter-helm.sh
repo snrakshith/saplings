@@ -14,6 +14,12 @@ args=(
   --set-string setup.existingMigrationSecret=migration-test
   --set-string setup.existingBootstrapSecret=bootstrap-test
 )
+if [[ -f templates/starter/scripts/deploy-helm.sh ]]; then
+  deploy=templates/starter/scripts/deploy-helm.sh
+else
+  deploy=scripts/deploy-helm.sh
+fi
+bash -n "$deploy"
 helm version --short
 helm lint "$chart" "${args[@]}"
 helm template closure "$chart" "${args[@]}" > "$tmp/runtime.yaml"
@@ -49,6 +55,20 @@ if helm template closure "$chart" "${args[@]}" --set-string api.image=example.in
 fi
 if helm template closure "$chart" "${args[@]}" --set-string environment=development > /dev/null 2>&1; then
   echo 'Invalid deployment environment unexpectedly accepted' >&2
+  exit 1
+fi
+cat > "$tmp/values.yaml" <<EOF
+api:
+  image: example.invalid/api@sha256:$digest
+web:
+  image: example.invalid/web@sha256:$digest
+existingRuntimeSecret: runtime-test
+existingSigningSecret: signing-test
+existingTlsSecret: tls-test
+EOF
+bash "$deploy" plan test-context test-namespace test-release "$tmp/values.yaml"
+if SAPLINGS_DEPLOY_CONFIRM= bash "$deploy" apply test-context test-namespace test-release "$tmp/values.yaml"; then
+  echo 'Unconfirmed deployment unexpectedly accepted' >&2
   exit 1
 fi
 echo 'Helm render and negative-path checks passed'
