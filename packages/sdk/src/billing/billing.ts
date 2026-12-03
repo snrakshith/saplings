@@ -150,8 +150,7 @@ export class BillingService {
     const usage = await tx.get<Usage>(ctx.tenantId, 'usage', id);
     const quota = await tx.get<Quota>(ctx.tenantId, 'quotas', id);
     const next = (usage?.quantity ?? 0) + quantity;
-    if (!Number.isSafeInteger(next))
-      throw new SaplingError('BAD_USAGE', 'Usage counter overflow');
+    if (!Number.isSafeInteger(next)) throw new SaplingError('BAD_USAGE', 'Usage counter overflow');
     if (quota && next > quota.limit)
       throw new SaplingError('QUOTA_EXCEEDED', `Quota exceeded for ${metric}`, 429);
     await tx.put(ctx.tenantId, 'usage', {

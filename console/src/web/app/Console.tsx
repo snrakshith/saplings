@@ -1,7 +1,7 @@
 import { useCallback, useMemo, useState } from 'react';
 import { Button } from '@saplings/murphi-ui';
 import type { ConsoleSession, Project, ProjectSummary, Tenant } from '../../contracts.js';
-import { consoleApi } from '../api.js';
+import { consoleApi, tenantPath } from '../api.js';
 import { ConsoleAudit } from './ConsoleAudit.js';
 import { CatalogWorkspace } from '../catalog/CatalogWorkspace.js';
 import { ProjectForm } from '../projects/ProjectForm.js';
@@ -10,7 +10,6 @@ import { TenantForm } from '../tenants/TenantForm.js';
 import { TenantLoader } from '../tenants/TenantLoader.js';
 import { Sidebar } from './Sidebar.js';
 import { ServiceWorkspace } from '../services/ServiceWorkspace.js';
-import { tenantPath } from '../api.js';
 
 type Selection = { projectId: string; tenantId?: string };
 type Screen = 'project' | 'tenant' | 'workspace' | 'catalog' | 'audit' | 'operator';

@@ -45,11 +45,7 @@ export function categoryTemplates(catalog: Catalog): Category[] {
   return manifest.categories.filter(({ base }) => available.has(base));
 }
 
-export function categoryApplication(
-  catalog: Catalog,
-  name: string,
-  id: string,
-): GenerationPlan {
+export function categoryApplication(catalog: Catalog, name: string, id: string): GenerationPlan {
   if (!/^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$/.test(name) || name.length > 64)
     throw Error('Invalid application name');
   const category = categoryTemplates(catalog).find((item) => item.id === id);

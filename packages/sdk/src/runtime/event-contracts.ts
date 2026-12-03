@@ -1,6 +1,5 @@
-import { fail, integer, object, text } from './primitives.js';
+import { fail, integer, object, text, scope } from './primitives.js';
 import type { ActorContext, JsonRecord } from '../types.js';
-import { scope } from './primitives.js';
 
 export interface EventContract {
   type: string;
