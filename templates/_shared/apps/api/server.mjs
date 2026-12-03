@@ -85,7 +85,7 @@ export function createApp({ grants, store = new InMemoryStore() }) {
   });
   const records = new ResourceService(collection, sdk.store, sdk.access, sdk.audit);
   const initialized = new Map();
-  const push = domain.mobilePush ? createMockPush() : undefined;
+  const push = domain.mobilePush ? createMockPush(sdk.store) : undefined;
   if (metered) {
     for (const { actor } of credentials) {
       if (!initialized.has(actor.tenantId))
@@ -116,7 +116,7 @@ export function createApp({ grants, store = new InMemoryStore() }) {
       if (push && req.url === '/api/push' && req.method === 'POST') {
         if (!grant.canWrite) throw fail(403, 'Write permission required');
         const input = await readBody(req);
-        return json(res, 200, push.execute(actor, input));
+        return json(res, 200, await push.execute(actor, input));
       }
       if (metered) await initialized.get(actor.tenantId);
       if (req.url === '/api/schema' && req.method === 'GET')

@@ -3,6 +3,8 @@ import assert from 'node:assert/strict';
 import { once } from 'node:events';
 import { randomBytes, randomUUID } from 'node:crypto';
 import { createApp } from './server.mjs';
+import { createMockPush } from './mock-push.mjs';
+import { InMemoryStore } from '@saplings/sdk';
 import * as domain from '../../packages/domain/index.mjs';
 
 const { sample, metered } = domain;
@@ -96,4 +98,26 @@ test('authenticated action is isolated, validated and idempotent', async () => {
   } finally {
     await new Promise((resolve) => server.close(resolve));
   }
+});
+
+test('mock push receipts survive service recreation and concurrent retries', async () => {
+  const store = new InMemoryStore();
+  const actor = { tenantId: 'north', actorId: 'owner' };
+  const other = { tenantId: 'north', actorId: 'other' };
+  const deviceId = randomUUID();
+  const register = { action: 'register', deviceId };
+  const send = { action: 'test', deviceId, operationId: randomUUID() };
+  const initial = createMockPush(store);
+  await initial.execute(actor, register);
+  const reopened = createMockPush(store);
+  const [a, b] = await Promise.all([
+    initial.execute(actor, send),
+    reopened.execute(actor, send),
+  ]);
+  assert.deepEqual(a, b);
+  await assert.rejects(reopened.execute(other, send), { status: 404 });
+  await reopened.execute(actor, { action: 'revoke', deviceId });
+  await assert.rejects(initial.execute(actor, send), { status: 404 });
+  await initial.execute(actor, register);
+  assert.deepEqual(await reopened.execute(actor, send), a);
 });
