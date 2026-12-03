@@ -102,6 +102,11 @@ test('web categories default to the mature starter runtime without duplicating i
     assert.ok(files.has('infra/opentofu/aws/flow-logs.tf'));
     assert.ok(files.has('infra/opentofu/aws/versions.tf'));
     assert.match(files.get('.github/workflows/ci.yml'), /helm-validation:/);
+    assert.match(files.get('.github/workflows/devsecops.yml'), /runtime-security:/);
+    assert.match(files.get('.github/workflows/devsecops.yml'), /pnpm run stack:prepare/);
+    assert.match(files.get('.github/workflows/devsecops.yml'), /bash scripts\/deploy-helm.sh apply/);
+    assert.ok(files.has('scripts/security-evidence.mjs'));
+    assert.doesNotMatch(files.get('.github/workflows/devsecops.yml'), /templates\/starter\//);
     assert.match(files.get('scripts/check-starter-helm.sh'), /chart=deploy\/helm\/saplings-app/);
     assert.ok(files.has('apps/api/test/sandbox-machine.test.mjs'));
     assert.ok(files.has('apps/web/src/features/onboarding/category-guide.ts'));

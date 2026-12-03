@@ -1,0 +1,324 @@
+name: DevSecOps
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      publish:
+        description: Publish scanned Starter images from main (requires release environment approval)
+        type: boolean
+        default: false
+      target:
+        description: Optional deployment target after publication
+        type: choice
+        options: [none, staging, production]
+        default: none
+
+permissions:
+  contents: read
+
+concurrency:
+  group: devsecops-${{ github.event_name }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  sast:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: github/codeql-action/init@915412ff23e8b7659517e607487dbeae018f2934
+        with:
+          languages: javascript-typescript
+          build-mode: none
+      - uses: github/codeql-action/analyze@915412ff23e8b7659517e607487dbeae018f2934
+        with:
+          output: security-evidence/codeql
+          upload: never
+          upload-database: false
+      - run: node templates/_shared/scripts/security-evidence.mjs sarif security-evidence/codeql
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        if: always()
+        with:
+          name: codeql-evidence
+          path: security-evidence/codeql
+          if-no-files-found: warn
+
+  supply-chain:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    permissions:
+      contents: read
+      pull-requests: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1
+        with:
+          node-version: '26.13.1'
+      - run: pnpm install --frozen-lockfile
+      - run: mkdir -p security-evidence && pnpm audit --audit-level=high --json > security-evidence/dependencies.json
+      - uses: gitleaks/gitleaks-action@e0c47f4f8be36e29cdc102c57e68cb5cbf0e8d1e
+        if: always()
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GITLEAKS_VERSION: '8.30.1'
+          GITLEAKS_ENABLE_COMMENTS: 'false'
+          GITLEAKS_ENABLE_UPLOAD_ARTIFACT: 'false'
+          GITLEAKS_ENABLE_SUMMARY: 'false'
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        if: always()
+        with:
+          name: dependency-evidence
+          path: security-evidence/dependencies.json
+          if-no-files-found: warn
+
+  iac:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - name: Render reviewed chart shape
+        run: |
+          mkdir -p security-evidence/rendered
+          bash scripts/check-starter-helm.sh
+          digest=$(printf '%064d' 0)
+          helm template security templates/starter/deploy/helm/saplings-app \
+            --set-string "api.image=example.invalid/api@sha256:$digest" \
+            --set-string "web.image=example.invalid/web@sha256:$digest" \
+            --set-string existingRuntimeSecret=runtime-test \
+            --set-string existingSigningSecret=signing-test \
+            --set-string existingTlsSecret=tls-test > security-evidence/rendered/runtime.yaml
+      - uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25
+        if: hashFiles('infra/opentofu/aws/*.tf') != ''
+        with:
+          scan-type: config
+          scan-ref: infra/opentofu/aws
+          severity: HIGH,CRITICAL
+          exit-code: '1'
+          format: json
+          output: security-evidence/aws.json
+          cache: 'false'
+      - uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25
+        if: always() && hashFiles('security-evidence/rendered/runtime.yaml') != ''
+        with:
+          scan-type: config
+          scan-ref: security-evidence/rendered
+          severity: HIGH,CRITICAL
+          exit-code: '1'
+          format: json
+          output: security-evidence/helm.json
+          cache: 'false'
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        if: always()
+        with:
+          name: iac-evidence
+          path: security-evidence
+          if-no-files-found: warn
+
+  runtime-security:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 55
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1
+        with:
+          node-version: '26.13.1'
+      - name: Build isolated durable application images
+        id: build
+        run: |
+          mkdir -p security-evidence/dast
+          chmod a+w security-evidence/dast
+          pnpm run starter:prepare
+          docker compose --project-directory . --env-file templates/starter/.starter/compose.env -p saplings-security -f templates/starter/deploy/compose.yaml --profile starter build api web
+          docker image inspect saplings-starter-api:local saplings-security-web:latest --format '{{.Id}}' > security-evidence/image-ids.txt
+      - uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25
+        if: always() && steps.build.outcome == 'success'
+        with:
+          scan-type: image
+          image-ref: saplings-starter-api:local
+          severity: HIGH,CRITICAL
+          exit-code: '1'
+          format: json
+          output: security-evidence/api-vulnerabilities.json
+          cache: 'false'
+      - uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25
+        if: always() && steps.build.outcome == 'success'
+        with:
+          scan-type: image
+          image-ref: saplings-security-web:latest
+          severity: HIGH,CRITICAL
+          exit-code: '1'
+          format: json
+          output: security-evidence/web-vulnerabilities.json
+          cache: 'false'
+      - uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25
+        if: always() && steps.build.outcome == 'success'
+        with:
+          scan-type: image
+          image-ref: saplings-starter-api:local
+          format: cyclonedx
+          output: security-evidence/api-sbom.json
+          cache: 'false'
+      - uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25
+        if: always() && steps.build.outcome == 'success'
+        with:
+          scan-type: image
+          image-ref: saplings-security-web:latest
+          format: cyclonedx
+          output: security-evidence/web-sbom.json
+          cache: 'false'
+      - name: Start the scanned images without rebuilding
+        id: stack
+        if: always() && steps.build.outcome == 'success'
+        run: |
+          docker compose --project-directory . --env-file templates/starter/.starter/compose.env -p saplings-security -f templates/starter/deploy/compose.yaml --profile starter up --no-build --wait --wait-timeout 180
+          curl --fail --silent --show-error --cacert templates/starter/.starter/tls-cert.pem https://localhost:8443/ready
+      - name: ZAP passive baseline against disposable HTTPS application
+        if: always() && steps.stack.outcome == 'success'
+        run: |
+          docker pull ghcr.io/zaproxy/zaproxy:stable
+          scanner=$(docker image inspect ghcr.io/zaproxy/zaproxy:stable --format '{{index .RepoDigests 0}}')
+          [[ "$scanner" =~ @sha256:[0-9a-f]{64}$ ]]
+          printf '%s\n' "$scanner" > security-evidence/dast/scanner-image.txt
+          status=0
+          docker run --rm --network host -v "$PWD/security-evidence/dast:/zap/wrk:rw" "$scanner" \
+            zap-baseline.py -t https://localhost:8443 -m 2 -J zap.json || status=$?
+          node templates/_shared/scripts/security-evidence.mjs zap security-evidence/dast/zap.json https://localhost:8443
+          [[ "$status" == 0 || "$status" == 2 ]]
+      - name: Shut down disposable services
+        if: always()
+        run: |
+          if test -f templates/starter/.starter/compose.env; then
+            docker compose --project-directory . --env-file templates/starter/.starter/compose.env -p saplings-security -f templates/starter/deploy/compose.yaml --profile starter down --volumes
+          fi
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        if: always()
+        with:
+          name: runtime-security-evidence
+          path: security-evidence
+          if-no-files-found: warn
+      - name: Package the exact scanned images
+        if: success() && github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && inputs.publish
+        run: |
+          mkdir -p "$RUNNER_TEMP/starter-images"
+          docker image inspect saplings-starter-api:local saplings-security-web:latest --format '{{.Id}}' > "$RUNNER_TEMP/starter-images/image-ids.txt"
+          cmp security-evidence/image-ids.txt "$RUNNER_TEMP/starter-images/image-ids.txt"
+          docker save saplings-starter-api:local saplings-security-web:latest | gzip -1 > "$RUNNER_TEMP/starter-images/images.tar.gz"
+          cd "$RUNNER_TEMP/starter-images"
+          sha256sum images.tar.gz image-ids.txt > SHA256SUMS
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        if: success() && github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && inputs.publish
+        with:
+          name: starter-images-${{ github.sha }}
+          path: ${{ runner.temp }}/starter-images
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 7
+
+  promote:
+    needs: [sast, supply-chain, iac, runtime-security]
+    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && inputs.publish
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    environment: starter-release
+    permissions:
+      actions: read
+      contents: read
+      packages: write
+    outputs:
+      api: ${{ steps.publish.outputs.api }}
+      web: ${{ steps.publish.outputs.web }}
+    steps:
+      - name: Require opted-in release and successful CI at current main
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RELEASE_ENABLED: ${{ vars.SAPLINGS_RELEASE_ENABLED }}
+        run: |
+          test "$RELEASE_ENABLED" = true
+          test "$(gh api "repos/$GITHUB_REPOSITORY/git/ref/heads/main" --jq .object.sha)" = "$GITHUB_SHA"
+          count=$(gh api --method GET "repos/$GITHUB_REPOSITORY/actions/workflows/ci.yml/runs" -f head_sha="$GITHUB_SHA" -f event=push -f status=success --jq .total_count)
+          test "$count" -ge 1
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
+        with:
+          name: starter-images-${{ github.sha }}
+          path: ${{ runner.temp }}/starter-images
+      - name: Verify and publish scanned images by digest
+        id: publish
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cd "$RUNNER_TEMP/starter-images"
+          sha256sum -c SHA256SUMS
+          docker load -i images.tar.gz
+          docker image inspect saplings-starter-api:local saplings-security-web:latest --format '{{.Id}}' > actual-ids.txt
+          cmp image-ids.txt actual-ids.txt
+          printf '%s' "$GH_TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
+          trap 'docker logout ghcr.io >/dev/null' EXIT
+          for component in api web; do
+            source=saplings-starter-api:local
+            if [[ "$component" == web ]]; then source=saplings-security-web:latest; fi
+            repo="ghcr.io/${GITHUB_REPOSITORY,,}/starter-$component"
+            tag="$repo:$GITHUB_SHA"
+            docker tag "$source" "$tag"
+            docker push "$tag"
+            digest=$(docker image inspect "$tag" --format '{{range .RepoDigests}}{{println .}}{{end}}' | grep -F "$repo@sha256:")
+            [[ "$digest" =~ ^ghcr\.io/[a-z0-9._/-]+@sha256:[0-9a-f]{64}$ ]]
+            printf '%s=%s\n' "$component" "$digest" >> "$GITHUB_OUTPUT"
+          done
+      - name: Record immutable release evidence
+        env:
+          API_IMAGE: ${{ steps.publish.outputs.api }}
+          WEB_IMAGE: ${{ steps.publish.outputs.web }}
+        run: |
+          jq -n --arg sha "$GITHUB_SHA" --arg api "$API_IMAGE" --arg web "$WEB_IMAGE" --arg run "$GITHUB_RUN_ID" '{commit:$sha,api:$api,web:$web,securityRun:$run}' > release.json
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: starter-release-${{ github.sha }}
+          path: release.json
+          if-no-files-found: error
+
+  deploy:
+    needs: promote
+    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && inputs.publish && inputs.target != 'none'
+    runs-on: [self-hosted, linux, saplings-deploy]
+    timeout-minutes: 30
+    environment: ${{ inputs.target }}
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - name: Deploy approved immutable images
+        env:
+          ENABLED: ${{ vars.SAPLINGS_DEPLOY_ENABLED }}
+          CONTEXT: ${{ vars.SAPLINGS_DEPLOY_CONTEXT }}
+          NAMESPACE: ${{ vars.SAPLINGS_DEPLOY_NAMESPACE }}
+          RELEASE: ${{ vars.SAPLINGS_DEPLOY_RELEASE }}
+          VALUES: ${{ secrets.SAPLINGS_DEPLOY_VALUES }}
+          SAPLINGS_MIGRATION_COMPATIBLE: ${{ vars.SAPLINGS_MIGRATION_COMPATIBLE }}
+          SAPLINGS_DEPLOY_TARGET: ${{ inputs.target }}
+          SAPLINGS_DEPLOY_API_IMAGE: ${{ needs.promote.outputs.api }}
+          SAPLINGS_DEPLOY_WEB_IMAGE: ${{ needs.promote.outputs.web }}
+        run: |
+          test "$ENABLED" = true
+          test -n "$VALUES"
+          umask 077
+          values=$(mktemp)
+          trap 'rm -f "$values"' EXIT
+          printf '%s\n' "$VALUES" > "$values"
+          export SAPLINGS_DEPLOY_CONFIRM="$CONTEXT/$NAMESPACE/$RELEASE"
+          bash templates/starter/scripts/deploy-helm.sh plan "$CONTEXT" "$NAMESPACE" "$RELEASE" "$values"
+          bash templates/starter/scripts/deploy-helm.sh apply "$CONTEXT" "$NAMESPACE" "$RELEASE" "$values"

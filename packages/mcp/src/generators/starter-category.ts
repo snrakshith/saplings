@@ -109,6 +109,18 @@ export function starterCategoryApplication(
       );
       continue;
     }
+    if (source.path === '.github/workflows/devsecops.yml') {
+      files.set(
+        source.path,
+        source.content
+          .replaceAll('templates/starter/deploy/', 'deploy/')
+          .replaceAll('templates/starter/scripts/', 'scripts/')
+          .replaceAll('templates/starter/.starter/', '.starter/')
+          .replaceAll('templates/_shared/scripts/', 'scripts/')
+          .replace('pnpm run starter:prepare', 'pnpm run stack:prepare'),
+      );
+      continue;
+    }
     if (source.path === 'tsconfig.base.json') {
       files.set(source.path, source.content);
       continue;
@@ -289,7 +301,8 @@ EXPOSE 8443
       );
       continue;
     }
-    if (!file.path.startsWith('packages/domain/')) continue;
+    if (!file.path.startsWith('packages/domain/') && file.path !== 'scripts/security-evidence.mjs')
+      continue;
     if (files.has(file.path)) throw Error('Duplicate domain asset');
     files.set(
       file.path,

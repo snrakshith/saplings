@@ -13,7 +13,8 @@
       "apps/api/server.mjs",
       "apps/api/mock-push.mjs",
       "apps/api/server.test.mjs",
-      "ci.workflow.txt"
+      "ci.workflow.txt",
+      "scripts/security-evidence.mjs"
     ],
     "web": [
       "apps/web/package.json",

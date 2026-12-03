@@ -32,6 +32,7 @@ export function referenceTemplates(root) {
     'saas-starter-foundation': [
       'tsconfig.base.json',
       'scripts/check-starter-helm.sh',
+      '.github/workflows/devsecops.yml',
       'tests/starter-category-runtime.test.mjs',
       'tests/starter-sandbox-machine.test.mjs',
       ...starterFiles,

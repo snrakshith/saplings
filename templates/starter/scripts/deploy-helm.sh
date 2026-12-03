@@ -23,6 +23,19 @@ esac
 tmp="$(mktemp -d)"
 trap 'rm -rf "$tmp"' EXIT
 args=(-f "$values" --namespace "$namespace")
+if [[ -n "${SAPLINGS_DEPLOY_API_IMAGE:-}" || -n "${SAPLINGS_DEPLOY_WEB_IMAGE:-}" ]]; then
+  for image in "${SAPLINGS_DEPLOY_API_IMAGE:-}" "${SAPLINGS_DEPLOY_WEB_IMAGE:-}"; do
+    [[ "$image" =~ ^ghcr\.io/[a-z0-9._/-]+@sha256:[0-9a-f]{64}$ ]] || {
+      echo 'Both promoted GHCR digest references are required' >&2
+      exit 2
+    }
+  done
+  args+=(--set-string "api.image=$SAPLINGS_DEPLOY_API_IMAGE" --set-string "web.image=$SAPLINGS_DEPLOY_WEB_IMAGE")
+fi
+if [[ -n "${SAPLINGS_DEPLOY_TARGET:-}" ]]; then
+  [[ "$SAPLINGS_DEPLOY_TARGET" == staging || "$SAPLINGS_DEPLOY_TARGET" == production ]] || exit 2
+  args+=(--set-string "environment=$SAPLINGS_DEPLOY_TARGET")
+fi
 helm lint "$chart" "${args[@]}" --set-string setup.phase=
 helm template "$release" "$chart" "${args[@]}" --set-string setup.phase= > "$tmp/runtime.yaml"
 if [[ "$mode" == plan ]]; then
