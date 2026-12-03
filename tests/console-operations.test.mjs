@@ -3,7 +3,10 @@ import { once } from 'node:events';
 import express from 'express';
 import { afterAll, beforeAll, test } from 'vitest';
 import { createSapling } from '../packages/sdk/dist/index.js';
-import { createLocalLogin, createServiceAuth } from '../templates/starter/backend/src/services/auth.ts';
+import {
+  createLocalLogin,
+  createServiceAuth,
+} from '../templates/starter/backend/src/services/auth.ts';
 import { operationRoutes } from '../templates/starter/backend/src/services/operations-routes.ts';
 import { serviceErrors } from '../templates/starter/backend/src/services/routes.ts';
 import { starterScope } from '../templates/starter/backend/src/services/runtime.ts';

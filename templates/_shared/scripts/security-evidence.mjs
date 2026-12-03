@@ -116,7 +116,10 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
     failures = zapFailures(JSON.parse(readFileSync(path, 'utf8')), target);
   } else if (mode === 'audit') {
     failures = auditFailures(JSON.parse(readFileSync(path, 'utf8')), Number(target));
-  } else throw Error('Usage: security-evidence.mjs sarif DIRECTORY | zap REPORT TARGET | audit REPORT EXIT_CODE');
+  } else
+    throw Error(
+      'Usage: security-evidence.mjs sarif DIRECTORY | zap REPORT TARGET | audit REPORT EXIT_CODE',
+    );
   if (failures.length) throw Error('Security policy failed: ' + failures.join(', '));
   console.log('Security evidence satisfies the high-severity gate.');
 }
