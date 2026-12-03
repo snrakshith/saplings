@@ -123,3 +123,7 @@ provider infrastructure and acceptance evidence.
 ## Hands-on tutorials
 
 - [MCP application tutorial](https://snrakshith.github.io/saplings/guides/mcp-application/)
+
+## SaaS expansion planning
+
+Use `list_expansion_candidates` for proposed domain boundaries and `plan_saas_expansion` with a profile such as `b2b-saas` or `ai-saas` for dependency-ordered scope. These previews are not runnable templates or installable packages. Use `list_scaffolds` for executable profiles.

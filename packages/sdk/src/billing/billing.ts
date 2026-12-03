@@ -59,7 +59,7 @@ export class BillingService {
       remaining: quota ? Math.max(0, quota.limit - (usage?.quantity ?? 0)) : null,
     };
   }
-  /** Demo-only read-modify-write; requires atomic store operations for concurrent production metering. */
+  /** Transactional usage increment; production requires a durable serialized store. */
   async meter(
     ctx: ActorContext,
     metric: string,
@@ -71,54 +71,106 @@ export class BillingService {
     if (!Number.isSafeInteger(quantity) || quantity <= 0)
       throw new SaplingError('BAD_USAGE', 'Meter increments must be positive safe integers');
     if (eventId !== undefined) text(eventId, 'event ID', 200);
-    const id = usageKey(period, metric);
+    return atomic(this.store, ctx.tenantId, (tx) =>
+      this.meterInTransaction(tx, ctx, metric, quantity, period, eventId),
+    );
+  }
+
+  /** All-or-nothing metering for bounded batches with mandatory replay identifiers. */
+  async meterBatch(
+    ctx: ActorContext,
+    events: readonly {
+      metric: string;
+      quantity: number;
+      period?: string;
+      eventId: string;
+    }[],
+  ) {
+    await this.access.requireService(ctx, 'billing:meter');
+    if (!Array.isArray(events) || events.length < 1 || events.length > 100)
+      throw new SaplingError('INVALID_INPUT', 'Expected 1–100 usage events');
+    const validated = Array.from(events, (event) => {
+      if (!event || typeof event !== 'object')
+        throw new SaplingError('INVALID_INPUT', 'Invalid usage event');
+      const { metric, quantity, eventId } = event;
+      const period = event.period ?? 'monthly';
+      usageKey(period, metric);
+      text(eventId, 'event ID', 200);
+      if (!Number.isSafeInteger(quantity) || quantity <= 0)
+        throw new SaplingError('BAD_USAGE', 'Meter increments must be positive safe integers');
+      return { metric, quantity, period, eventId };
+    });
     return atomic(this.store, ctx.tenantId, async (tx) => {
-      const eventKey = eventId ? hash(JSON.stringify([metric, period, eventId])) : undefined;
-      if (eventKey) {
-        const old = await tx.get<{ quantity: number; increment: number; id: string }>(
-          ctx.tenantId,
-          'usage-events',
-          eventKey,
+      const results = [];
+      for (const event of validated)
+        results.push(
+          await this.meterInTransaction(
+            tx,
+            ctx,
+            event.metric,
+            event.quantity,
+            event.period,
+            event.eventId,
+          ),
         );
-        if (old) {
-          if (old.increment !== quantity)
-            throw new SaplingError('CONFLICT', 'Conflicting usage event', 409);
-          const quota = await tx.get<Quota>(ctx.tenantId, 'quotas', id);
-          return {
-            metric,
-            period,
-            quantity: old.quantity,
-            limit: quota?.limit ?? null,
-            replayed: true,
-          };
-        }
-      }
-      const usage = await tx.get<Usage>(ctx.tenantId, 'usage', id);
-      const quota = await tx.get<Quota>(ctx.tenantId, 'quotas', id);
-      const next = (usage?.quantity ?? 0) + quantity;
-      if (!Number.isSafeInteger(next))
-        throw new SaplingError('BAD_USAGE', 'Usage counter overflow');
-      if (quota && next > quota.limit)
-        throw new SaplingError('QUOTA_EXCEEDED', `Quota exceeded for ${metric}`, 429);
-      await tx.put(ctx.tenantId, 'usage', {
-        id,
-        quantity: next,
-        period,
-        updatedAt: new Date().toISOString(),
-      });
-      if (eventKey)
-        await tx.put(ctx.tenantId, 'usage-events', {
-          id: eventKey,
+      return results;
+    });
+  }
+
+  private async meterInTransaction(
+    tx: Store,
+    ctx: ActorContext,
+    metric: string,
+    quantity: number,
+    period: string,
+    eventId?: string,
+  ) {
+    const id = usageKey(period, metric);
+    const eventKey = eventId ? hash(JSON.stringify([metric, period, eventId])) : undefined;
+    if (eventKey) {
+      const old = await tx.get<{ quantity: number; increment: number; id: string }>(
+        ctx.tenantId,
+        'usage-events',
+        eventKey,
+      );
+      if (old) {
+        if (old.increment !== quantity)
+          throw new SaplingError('CONFLICT', 'Conflicting usage event', 409);
+        const quota = await tx.get<Quota>(ctx.tenantId, 'quotas', id);
+        return {
           metric,
           period,
-          eventId,
-          increment: quantity,
-          quantity: next,
-          createdAt: now(),
-        });
-      await this.audit.record(ctx, 'usage.metered', 'usage', id, { quantity }, tx);
-      return { metric, period, quantity: next, limit: quota?.limit ?? null };
+          quantity: old.quantity,
+          limit: quota?.limit ?? null,
+          replayed: true,
+        };
+      }
+    }
+    const usage = await tx.get<Usage>(ctx.tenantId, 'usage', id);
+    const quota = await tx.get<Quota>(ctx.tenantId, 'quotas', id);
+    const next = (usage?.quantity ?? 0) + quantity;
+    if (!Number.isSafeInteger(next))
+      throw new SaplingError('BAD_USAGE', 'Usage counter overflow');
+    if (quota && next > quota.limit)
+      throw new SaplingError('QUOTA_EXCEEDED', `Quota exceeded for ${metric}`, 429);
+    await tx.put(ctx.tenantId, 'usage', {
+      id,
+      quantity: next,
+      period,
+      updatedAt: new Date().toISOString(),
     });
+    if (eventKey)
+      await tx.put(ctx.tenantId, 'usage-events', {
+        id: eventKey,
+        metric,
+        period,
+        eventId,
+        increment: quantity,
+        quantity: next,
+        createdAt: now(),
+      });
+    await this.audit.record(ctx, 'usage.metered', 'usage', id, { quantity }, tx);
+    return { metric, period, quantity: next, limit: quota?.limit ?? null };
   }
   async createPlan(
     ctx: ActorContext,

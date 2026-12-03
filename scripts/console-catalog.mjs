@@ -11,7 +11,7 @@ export function packageEvidence(manifest, record) {
 }
 
 /** Build only public, declared metadata. Never load runtime settings or credentials. */
-export function buildConsoleCatalog(root, features, scanners, expansion = []) {
+export function buildConsoleCatalog(root, features, scanners, expansion = [], profiles = []) {
   const read = (path) => JSON.parse(readFileSync(join(root, path), 'utf8'));
   const register = read('docs/readiness/core-register.json');
   const manifests = readdirSync(join(root, 'packages'), { withFileTypes: true })
@@ -117,6 +117,20 @@ export function buildConsoleCatalog(root, features, scanners, expansion = []) {
             detail('Related feature IDs', list(candidate.featureIds)),
             detail('Dependencies', list(candidate.dependencies)),
             detail('Acceptance', candidate.acceptance),
+          ],
+        })),
+      },
+      {
+        id: 'saas-expansion-profiles',
+        title: 'SaaS application plans (proposed)',
+        entries: profiles.map((plan) => ({
+          id: plan.profile,
+          name: plan.profile,
+          category: 'Dependency-ordered planning profile',
+          status: 'Preview only; not a runnable scaffold',
+          details: [
+            detail('Required domains in dependency order', list(plan.candidates.map(({ id }) => id))),
+            detail('Limitations', list(plan.notes)),
           ],
         })),
       },

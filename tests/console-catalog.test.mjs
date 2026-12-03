@@ -2,11 +2,23 @@ import assert from 'node:assert/strict';
 import { readdirSync, readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { test } from 'vitest';
-import { saasFeatures, securityScanners } from '../packages/catalog/src/index.ts';
+import {
+  saasFeatures,
+  securityScanners,
+  expansionCandidates,
+  expansionProfiles,
+  planExpansionProfile,
+} from '../packages/catalog/src/index.ts';
 import { buildConsoleCatalog, packageEvidence } from '../scripts/console-catalog.mjs';
 
 const root = fileURLToPath(new URL('../', import.meta.url));
-const snapshot = buildConsoleCatalog(root, saasFeatures, securityScanners);
+const snapshot = buildConsoleCatalog(
+  root,
+  saasFeatures,
+  securityScanners,
+  expansionCandidates,
+  expansionProfiles.map(({ id }) => planExpansionProfile(id)),
+);
 const entries = (id) => snapshot.groups.find((group) => group.id === id).entries;
 const json = (path) => JSON.parse(readFileSync(new URL('../' + path, import.meta.url), 'utf8'));
 
@@ -93,4 +105,11 @@ test('integration references use checked-in package README files and version met
     assert.equal(doc.truncated, source.length > 24000);
     assert.equal(doc.version, json(doc.path.replace(/README\.md$/, 'package.json')).version);
   }
+});
+
+test('expansion and application plans are separate from executable scaffold inventory', () => {
+  assert.equal(entries('saas-expansion').length, 50);
+  assert.equal(entries('saas-expansion-profiles').length, 10);
+  assert.ok(entries('saas-expansion').every(({ status }) => status.startsWith('Proposed')));
+  assert.ok(entries('saas-expansion-profiles').every(({ status }) => status.includes('Preview')));
 });

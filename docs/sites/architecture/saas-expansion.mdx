@@ -36,7 +36,7 @@ This is an engineering backlog, not a release inventory. The current catalog has
 | directory-sync | P1 | new-module | kingsman/adapters | SAAS-029, SAAS-177 |
 | audit | P0 | extract | sdk/security | SAAS-065, SAAS-070, SAAS-174 |
 | consent | P1 | extend | sdk/miner | SAAS-063, SAAS-080 |
-| retention | P1 | extend | sdk/miner/storage | SAAS-061, SAAS-062, SAAS-098 |
+| retention | P1 | extend | sdk/miner/adapters | SAAS-061, SAAS-062, SAAS-098 |
 | data-residency | P1 | extend | sdk/adapters | SAAS-023, SAAS-166 |
 | backup-recovery | P0 | extend | sdk/adapters | SAAS-091, SAAS-168 |
 | migration | P0 | extend | cli/adapters | SAAS-089, SAAS-092 |
@@ -138,4 +138,4 @@ The Developer Console exposes a read-only proposed expansion group. MCP exposes 
 
 For each candidate, identify existing source and ownership, validate negative tenant/permission cases, define provider contracts, preserve backward compatibility, add independent tests and document recovery. Validate local reference behavior separately from live provider and deployment qualification. Never close existing release gates based on a catalog entry.
 
-The initial expansion PR delivers planning infrastructure only; each runtime domain remains subject to reconciliation and implementation. See the source catalog for candidate-level acceptance statements and dependency ordering.
+The expansion PR also adds a transactional batch metering API to the existing billing service. Each runtime domain remains subject to reconciliation and further implementation. See the source catalog for candidate-level acceptance statements and dependency ordering.

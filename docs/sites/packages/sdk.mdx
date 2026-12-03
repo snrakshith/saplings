@@ -77,3 +77,7 @@ See the [configuration reference](https://github.com/snrakshith/saplings/blob/ma
 
 - [Tenant-scoped API tutorial](https://snrakshith.github.io/saplings/guides/tenant-api/)
 - [Durable Starter walkthrough](https://snrakshith.github.io/saplings/guides/durable-starter/)
+
+## Batch usage metering
+
+Call `sdk.billing.meterBatch(actor, events)` with 1–100 positive integer usage increments and a stable `eventId` per metric and period. The entire batch commits in one tenant-scoped transaction; quota violations or conflicting replays roll back all new writes. Use `billing:meter` permission and a durable transaction-capable store. Replaying identical events does not increment counters again. This method is an additive SDK API, not a new billing provider.

@@ -315,7 +315,7 @@ export const expansionCandidates: readonly ExpansionCandidate[] = [
     id: 'retention',
     priority: 'P1',
     disposition: 'extend',
-    owners: ['sdk', 'miner', 'storage'],
+    owners: ['sdk', 'miner', 'adapters'],
     featureIds: ['SAAS-061', 'SAAS-062', 'SAAS-098'],
     dependencies: ['governance'],
     acceptance: 'Purge expired records without deleting held records',
