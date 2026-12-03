@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'vitest';
 import { fileURLToPath } from 'node:url';
-import { mkdtempSync, rmSync } from 'node:fs';
+import { mkdtempSync, rmSync, readdirSync, mkdirSync, symlinkSync } from 'node:fs';
 import { join } from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { applyGenerationPlan } from '../packages/mcp/src/apply.ts';
@@ -93,5 +93,54 @@ test('web categories default to the mature starter runtime without duplicating i
     } finally {
       rmSync(parent, { recursive: true, force: true });
     }
+  }
+});
+
+/** Use installed checkout dependencies, not an unverified external npm installation. */
+function linkDependencies(source, target, domain) {
+  mkdirSync(target, { recursive: true });
+  for (const entry of readdirSync(source, { withFileTypes: true })) {
+    if (entry.name.startsWith('.')) continue;
+    const from = join(source, entry.name);
+    if (entry.name.startsWith('@')) {
+      mkdirSync(join(target, entry.name), { recursive: true });
+      for (const child of readdirSync(from)) {
+        symlinkSync(join(from, child), join(target, entry.name, child), 'junction');
+      }
+    } else {
+      symlinkSync(from, join(target, entry.name), 'junction');
+    }
+  }
+  if (domain) {
+    mkdirSync(join(target, '@compiled-demo'), { recursive: true });
+    symlinkSync(domain, join(target, '@compiled-demo/domain'), 'junction');
+  }
+}
+
+test('generated mature B2B app typechecks and builds with workspace dependencies', { timeout: 120000 }, async () => {
+  const root = fileURLToPath(new URL('../', import.meta.url));
+  const tools = scaffoldingTools(createCatalog(consoleScaffoldSnapshot(root)));
+  const create = tools.find((tool) => tool.name === 'create_category_application');
+  const plan = await create.run({ name: 'compiled-demo', category: 'b2b-saas' });
+  const parent = mkdtempSync(join(root, '.mature-build-'));
+  const dest = join(parent, 'app');
+  try {
+    await applyGenerationPlan(plan, dest);
+    linkDependencies(join(root, 'templates/starter/backend/node_modules'), join(dest, 'apps/api/node_modules'), join(dest, 'packages/domain'));
+    linkDependencies(join(root, 'templates/starter/frontend/node_modules'), join(dest, 'apps/web/node_modules'));
+    const tsc = join(root, 'node_modules/typescript/bin/tsc');
+    for (const app of ['api', 'web']) {
+      const result = spawnSync(process.execPath, [tsc, '-p', 'apps/' + app + '/tsconfig.json'], {
+        cwd: dest, encoding: 'utf8', timeout: 45000,
+      });
+      assert.equal(result.status, 0, app + ': ' + result.stdout + result.stderr);
+    }
+    const vite = join(root, 'templates/starter/frontend/node_modules/vite/bin/vite.js');
+    const build = spawnSync(process.execPath, [vite, 'build'], {
+      cwd: join(dest, 'apps/web'), encoding: 'utf8', timeout: 45000,
+    });
+    assert.equal(build.status, 0, build.stdout + build.stderr);
+  } finally {
+    rmSync(parent, { recursive: true, force: true });
   }
 });
