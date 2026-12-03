@@ -10,6 +10,13 @@ metadata:
   name: {{ $.Release.Name }}-{{ $component }}
 spec:
   replicas: {{ (index $.Values $component).replicas }}
+  {{- if eq $component "api" }}
+  minReadySeconds: 10
+  progressDeadlineSeconds: 600
+  strategy:
+    type: RollingUpdate
+    rollingUpdate: { maxUnavailable: 0, maxSurge: 1 }
+  {{- end }}
   selector:
     matchLabels:
       app.kubernetes.io/instance: {{ $.Release.Name }}
@@ -72,6 +79,11 @@ metadata:
   name: {{ .Release.Name }}-web
 spec:
   replicas: {{ .Values.web.replicas }}
+  minReadySeconds: 10
+  progressDeadlineSeconds: 600
+  strategy:
+    type: RollingUpdate
+    rollingUpdate: { maxUnavailable: 0, maxSurge: 1 }
   selector:
     matchLabels:
       app.kubernetes.io/instance: {{ .Release.Name }}
