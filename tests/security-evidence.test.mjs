@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'vitest';
-import { sarifFailures, zapFailures } from '../templates/_shared/scripts/security-evidence.mjs';
+import { auditFailures, sarifFailures, zapFailures } from '../templates/_shared/scripts/security-evidence.mjs';
 
 const sarif = (score, results = [{ ruleId: 'js/example', level: 'warning' }]) => ({
   runs: [
@@ -38,4 +38,24 @@ test('DAST gate requires the correct target and blocks high-risk findings', () =
   assert.throws(() => zapFailures(report('2'), 'https://example.invalid'));
   assert.throws(() => zapFailures({ site: [] }, target));
   assert.throws(() => zapFailures(report('invalid'), target));
+});
+
+test('dependency audit enforces severity policy and rejects incomplete evidence', () => {
+  const report = (severity) => ({
+    metadata: {
+      totalDependencies: 10,
+      vulnerabilities: Object.fromEntries(
+        ['info', 'low', 'moderate', 'high', 'critical'].map((key) => [key, Number(key === severity)]),
+      ),
+    },
+    advisories: severity ? { 123: { id: 123, severity } } : {},
+  });
+  assert.deepEqual(auditFailures(report('moderate'), 1), []);
+  assert.deepEqual(auditFailures(report('high'), 1), ['123']);
+  assert.deepEqual(auditFailures(report('critical'), 0), ['123']);
+  assert.deepEqual(auditFailures(report(), 0), []);
+  assert.throws(() => auditFailures(report(), 1));
+  assert.throws(() => auditFailures(report('moderate'), 2));
+  assert.throws(() => auditFailures({ error: 'registry unavailable' }, 1));
+  assert.throws(() => auditFailures({ ...report('high'), advisories: {} }, 0));
 });

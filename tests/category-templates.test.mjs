@@ -104,7 +104,10 @@ test('web categories default to the mature starter runtime without duplicating i
     assert.match(files.get('.github/workflows/ci.yml'), /helm-validation:/);
     assert.match(files.get('.github/workflows/devsecops.yml'), /runtime-security:/);
     assert.match(files.get('.github/workflows/devsecops.yml'), /pnpm run stack:prepare/);
-    assert.match(files.get('.github/workflows/devsecops.yml'), /bash scripts\/deploy-helm.sh apply/);
+    assert.match(
+      files.get('.github/workflows/devsecops.yml'),
+      /bash scripts\/deploy-helm.sh apply/,
+    );
     assert.ok(files.has('scripts/security-evidence.mjs'));
     assert.doesNotMatch(files.get('.github/workflows/devsecops.yml'), /templates\/starter\//);
     assert.match(files.get('scripts/check-starter-helm.sh'), /chart=deploy\/helm\/saplings-app/);

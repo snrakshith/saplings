@@ -439,7 +439,9 @@ test('CLI opt-in bundle quality invokes the real quality engine', async () => {
 test('canonical scaffold profiles share one discoverable generation contract', async () => {
   const client = await connect();
   const root = fileURLToPath(new URL('../../../', import.meta.url));
-  const manifest = JSON.parse(readFileSync(join(root, 'templates/starter/scaffolds/manifest.json'), 'utf8'));
+  const manifest = JSON.parse(
+    readFileSync(join(root, 'templates/starter/scaffolds/manifest.json'), 'utf8'),
+  );
   const profiles = JSON.parse((await invoke(client, 1, 'list_scaffolds')).content[0].text);
   assert.deepEqual(
     profiles.map((profile) => profile.id),

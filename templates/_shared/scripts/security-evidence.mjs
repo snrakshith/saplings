@@ -41,6 +41,43 @@ export function sarifFailures(report) {
   return failures;
 }
 
+/** A nonzero audit exit is acceptable only with complete, below-threshold evidence. */
+export function auditFailures(report, exitCode) {
+  const severities = ['info', 'low', 'moderate', 'high', 'critical'];
+  const counts = report?.metadata?.vulnerabilities;
+  requireEvidence([0, 1].includes(exitCode), 'Dependency audit execution failed');
+  requireEvidence(!report?.error && counts, 'Missing dependency audit metadata');
+  requireEvidence(
+    Number.isInteger(report.metadata.totalDependencies) && report.metadata.totalDependencies > 0,
+    'Missing audited dependency count',
+  );
+  requireEvidence(
+    severities.every((severity) => Number.isInteger(counts[severity]) && counts[severity] >= 0),
+    'Invalid dependency severity totals',
+  );
+  requireEvidence(
+    report.advisories && typeof report.advisories === 'object' && !Array.isArray(report.advisories),
+    'Missing dependency advisories',
+  );
+  const advisories = Object.values(report.advisories);
+  requireEvidence(
+    advisories.every((advisory) => severities.includes(advisory?.severity)),
+    'Unknown dependency advisory severity',
+  );
+  requireEvidence(
+    severities.every(
+      (severity) =>
+        (counts[severity] > 0) === advisories.some((advisory) => advisory.severity === severity),
+    ),
+    'Inconsistent dependency audit evidence',
+  );
+  requireEvidence(exitCode === 0 || advisories.length > 0, 'Dependency audit execution failed');
+  console.log('Dependency severity totals: ' + JSON.stringify(counts));
+  return advisories
+    .filter((advisory) => ['high', 'critical'].includes(advisory.severity))
+    .map((advisory) => String(advisory.id ?? advisory.module_name ?? advisory.severity));
+}
+
 export function zapFailures(report, target) {
   const origin = new URL(target).origin;
   requireEvidence(Array.isArray(report?.site) && report.site.length > 0, 'Missing ZAP sites');
@@ -72,10 +109,14 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
   if (mode === 'sarif') {
     const reports = readdirSync(path).filter((name) => name.endsWith('.sarif'));
     requireEvidence(reports.length > 0, 'No SARIF reports found');
-    failures = reports.flatMap((name) => sarifFailures(JSON.parse(readFileSync(join(path, name), 'utf8'))));
+    failures = reports.flatMap((name) =>
+      sarifFailures(JSON.parse(readFileSync(join(path, name), 'utf8'))),
+    );
   } else if (mode === 'zap') {
     failures = zapFailures(JSON.parse(readFileSync(path, 'utf8')), target);
-  } else throw Error('Usage: security-evidence.mjs sarif DIRECTORY | zap REPORT TARGET');
+  } else if (mode === 'audit') {
+    failures = auditFailures(JSON.parse(readFileSync(path, 'utf8')), Number(target));
+  } else throw Error('Usage: security-evidence.mjs sarif DIRECTORY | zap REPORT TARGET | audit REPORT EXIT_CODE');
   if (failures.length) throw Error('Security policy failed: ' + failures.join(', '));
   console.log('Security evidence satisfies the high-severity gate.');
 }

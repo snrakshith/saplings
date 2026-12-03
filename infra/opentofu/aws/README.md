@@ -52,3 +52,12 @@ at rest by default; an optional existing KMS key can be supplied through
 are chargeable. Review privacy, access, alerting and cost before deployment. To opt out,
 explicitly set `enable_vpc_flow_logs = false`. Verify delivery and denied traffic in staging;
 static validation is not evidence of successful AWS provisioning.
+
+### EKS secret encryption
+
+The EKS cluster explicitly uses a customer-managed KMS key for Kubernetes
+secrets, with automatic key rotation and a 30-day deletion window. The
+provisioning identity must be authorized to create the key and alias and grant
+EKS access to the key. Review KMS charges and key lifecycle before applying or
+destroying the stack. Never schedule key deletion while the cluster or retained
+encrypted data still depends on it.

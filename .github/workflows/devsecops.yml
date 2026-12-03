@@ -63,7 +63,12 @@ jobs:
         with:
           node-version: '26.13.1'
       - run: pnpm install --frozen-lockfile
-      - run: mkdir -p security-evidence && pnpm audit --audit-level=high --json > security-evidence/dependencies.json
+      - name: Audit dependencies against high-severity policy
+        run: |
+          mkdir -p security-evidence
+          code=0
+          pnpm audit --audit-level=high --json > security-evidence/dependencies.json || code=$?
+          node templates/_shared/scripts/security-evidence.mjs audit security-evidence/dependencies.json "$code"
       - uses: gitleaks/gitleaks-action@e0c47f4f8be36e29cdc102c57e68cb5cbf0e8d1e
         if: always()
         env:
