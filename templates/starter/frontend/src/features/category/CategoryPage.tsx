@@ -6,6 +6,8 @@ import { Button, Card } from '@saplings/murphi-ui';
 import { RequireSession } from '../../app/RequireSession.js';
 import { post, useStarterFetch } from '../../lib/api.js';
 import { currentSessionGeneration } from '../../core/session-generation.js';
+import { dashboardMetrics } from '../../../../../_shared/packages/domain/dashboard.mjs';
+import { dashboardProfile } from './dashboard-profile.js';
 
 const path = '/api/starter/category';
 type Field = { key: string; label: string; type: 'text' | 'integer'; sample: string | number };
@@ -71,7 +73,7 @@ function Application() {
   );
   return (
     <section className="capability-card">
-      <h1>{schema?.title ?? 'Application'}</h1>
+      <h1>{dashboardProfile?.title ?? schema?.title ?? 'Application'}</h1>
       {(error || records.error) && <p role="alert">{error || records.error}</p>}
       {schema?.canWrite && (
         <form
@@ -121,6 +123,13 @@ function Application() {
               <h3>Total loaded</h3>
               <p>{records.data.length}</p>
             </Card>
+            {dashboardProfile &&
+              dashboardMetrics(dashboardProfile, records.data).map(({ label, value }) => (
+                <Card key={label}>
+                  <h3>{label}</h3>
+                  <p>{value === null ? 'Unavailable' : value.toLocaleString()}</p>
+                </Card>
+              ))}
             {[...counts].map(([status, count]) => (
               <Card key={status}>
                 <h3>{status.replaceAll('_', ' ')}</h3>

@@ -30,6 +30,8 @@ test(
       assert.ok(paths.includes('pnpm-workspace.yaml'));
       assert.ok(paths.includes('apps/api/server.mjs'));
       assert.ok(paths.includes('packages/domain/index.mjs'));
+      assert.ok(paths.includes('packages/domain/dashboard-profile.mjs'));
+      assert.ok(paths.includes('packages/domain/dashboard.mjs'));
       assert.equal(paths.includes('apps/web/src/main.jsx'), category.layout === 'web');
       assert.equal(paths.includes('apps/mobile/App.js'), category.layout === 'mobile');
       assert.ok(plan.files.every(({ content }) => !content.includes('__SAPLINGS_SDK_VERSION__')));
@@ -87,6 +89,8 @@ test('web categories default to the mature starter runtime without duplicating i
     assert.ok(files.has('apps/api/src/features/category.ts'));
     assert.ok(files.has('apps/api/test/category-runtime.test.mjs'));
     assert.ok(files.has('apps/web/src/features/category/CategoryPage.tsx'));
+    assert.match(files.get('apps/web/src/features/category/dashboard-profile.ts'), /primary/);
+    assert.ok(files.has('packages/domain/dashboard.mjs'));
     assert.ok(files.has('apps/api/src/services/miner-routes.ts'));
     assert.ok(files.has('deploy/compose.yaml'));
     assert.ok(files.has('deploy/helm/saplings-app/Chart.yaml'));

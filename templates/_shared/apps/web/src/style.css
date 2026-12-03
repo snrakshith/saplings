@@ -31,7 +31,7 @@ button {
 }
 button {
   cursor: pointer;
-  background: #17664c;
+  background: var(--category-primary, #17664c);
   color: white;
 }
 button:disabled {
@@ -43,4 +43,24 @@ pre {
   overflow-wrap: anywhere;
   background: #edf3ef;
   padding: 1rem;
+}
+
+.dashboard {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 12rem), 1fr));
+  gap: 0.75rem;
+}
+.dashboard article {
+  border: 1px solid #83958d;
+  border-top: 3px solid var(--category-primary, #17664c);
+  border-radius: 8px;
+  padding: 1rem;
+}
+.dashboard h3 {
+  font-size: 1rem;
+  margin: 0;
+}
+.dashboard p {
+  font-size: 1.4rem;
+  font-weight: 600;
 }

@@ -1,6 +1,7 @@
 import type { Catalog } from '../catalog.js';
 import type { GeneratedFile, GenerationPlan } from '../types.js';
 import { starterCategoryApplication } from './starter-category.js';
+import { categoryDashboard } from './category-dashboard.js';
 
 type Layout = 'web' | 'api' | 'mobile';
 interface Category {
@@ -169,6 +170,10 @@ export function categoryApplication(
         category.layout === 'mobile' ? catalog.get('@saplings/offline').version : '',
       ),
   }));
+  files.push({
+    path: 'packages/domain/dashboard-profile.mjs',
+    content: 'export const dashboardProfile = ' + JSON.stringify(categoryDashboard(id), null, 2) + ';\n',
+  });
   if (category.layout === 'mobile') {
     const root = files.find(({ path }) => path === 'package.json')!;
     const pkg = JSON.parse(root.content);

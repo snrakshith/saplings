@@ -1,5 +1,6 @@
 import type { Catalog } from '../catalog.js';
 import type { GeneratedFile, GenerationPlan } from '../types.js';
+import { categoryDashboard } from './category-dashboard.js';
 
 const prefix = 'templates/starter/';
 const json = (value: unknown) => JSON.stringify(value, null, 2) + '\n';
@@ -128,6 +129,14 @@ export function starterCategoryApplication(
         "id: 'saplings-starter', name: 'Saplings Starter'",
         'id: ' + JSON.stringify(name) + ', name: ' + JSON.stringify(name),
       );
+    if (path === 'apps/web/src/features/category/dashboard-profile.ts')
+      content = replace(
+        content,
+        'DashboardProfile | undefined = undefined;',
+        'DashboardProfile | undefined = ' + JSON.stringify(categoryDashboard(category.id)) + ';',
+      );
+    if (path.startsWith('apps/web/'))
+      content = content.replaceAll('_shared/packages/domain/dashboard.mjs', 'packages/domain/dashboard.mjs');
     if (path === 'apps/web/src/app/routes.ts')
       content = replace(
         content,

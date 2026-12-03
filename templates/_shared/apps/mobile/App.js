@@ -4,6 +4,8 @@ import { randomUUID, digestStringAsync, CryptoDigestAlgorithm } from 'expo-crypt
 import * as SecureStore from 'expo-secure-store';
 import { createOfflineQueue } from '@saplings/offline';
 import { createSecureQueueStore } from './secure-queue.mjs';
+import { dashboardProfile } from '../../packages/domain/dashboard-profile.mjs';
+import { dashboardMetrics } from '../../packages/domain/dashboard.mjs';
 
 const origin = process.env.EXPO_PUBLIC_API_URL ?? 'http://127.0.0.1:3000';
 function endpoint(path = '/api/records') {
@@ -98,7 +100,9 @@ export default function App() {
   }
   return (
     <ScrollView contentContainerStyle={{ padding: 28, paddingTop: 64, gap: 12 }}>
-      <Text style={{ fontSize: 26, fontWeight: 'bold' }}>Mobile task capture</Text>
+      <Text style={{ fontSize: 26, fontWeight: 'bold', color: dashboardProfile.primary }}>
+        {dashboardProfile.title}
+      </Text>
       <Text>Local reference · Android and iOS · encrypted offline outbox</Text>
       {!connection ? (
         <>
@@ -142,6 +146,14 @@ export default function App() {
             }
           />
           <Text accessibilityLiveRegion="polite">{queued.length} pending tasks</Text>
+          <Text style={{ fontWeight: 'bold', color: dashboardProfile.primary }}>
+            Last refreshed records: {records.length}
+          </Text>
+          {dashboardMetrics(dashboardProfile, records).map(({ label, value }) => (
+            <Text key={label}>
+              {label}: {value ?? 'Unavailable'}
+            </Text>
+          ))}
           {queued.map((row) => (
             <Text key={row.id}>{row.payload.task} — pending sync</Text>
           ))}

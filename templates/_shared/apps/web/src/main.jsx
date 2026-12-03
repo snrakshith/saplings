@@ -1,6 +1,8 @@
 import React, { useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import './style.css';
+import { dashboardMetrics } from '../../../packages/domain/dashboard.mjs';
+import { dashboardProfile } from '../../../packages/domain/dashboard-profile.mjs';
 
 function App() {
   const [token, setToken] = useState('');
@@ -38,8 +40,9 @@ function App() {
     }
   }
   return (
-    <main>
-      <h1>{schema?.title ?? '__SAPLINGS_APP_NAME__'}</h1>
+    <main style={{ '--category-primary': dashboardProfile.primary }}>
+      <h1>{dashboardProfile.title}</h1>
+      {schema && <p>{schema.title}</p>}
       <p>Local tenant-scoped SaaS reference. No live provider integration.</p>
       {!schema ? (
         <form
@@ -120,6 +123,16 @@ function App() {
               <button disabled={busy}>Submit</button>
             </form>
           )}
+          <h2>Activity summary</h2>
+          <p>Loaded tenant records only; not lifetime totals.</p>
+          <div className="dashboard" aria-label="Category metrics">
+            {dashboardMetrics(dashboardProfile, records).map(({ label, value }) => (
+              <article key={label}>
+                <h3>{label}</h3>
+                <p>{value === null ? 'Unavailable' : value.toLocaleString()}</p>
+              </article>
+            ))}
+          </div>
           <h2>Results</h2>
           <button
             disabled={busy}

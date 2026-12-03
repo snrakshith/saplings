@@ -7,6 +7,8 @@
       "gitignore.txt",
       "packages/domain/package.json",
       "packages/domain/validate.mjs",
+      "packages/domain/dashboard.mjs",
+      "packages/domain/dashboard.d.mts",
       "apps/api/package.json",
       "apps/api/server.mjs",
       "apps/api/mock-push.mjs",

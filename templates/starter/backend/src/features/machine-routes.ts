@@ -35,9 +35,11 @@ export function machineRoutes(
   }
   router.get(adminPath, async (req, res) => {
     const ctx = await administrator(req);
+    const app = options.enabled ? await sdk() : undefined;
     res.set('Cache-Control', 'no-store').json({
       enabled: options.enabled,
-      keys: options.enabled ? await (await sdk()).identity.listKeys(ctx) : [],
+      keys: app ? await app.identity.listKeys(ctx) : [],
+      usage: app ? await app.billing.getUsage(ctx, 'api.requests', period()) : null,
     });
   });
   router.post(adminPath + '/keys', async (req, res) => {

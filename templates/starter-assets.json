@@ -94,6 +94,7 @@
     "frontend/src/features/auth/SessionFields.tsx",
     "frontend/src/features/catalog/Catalog.tsx",
     "frontend/src/features/category/CategoryPage.tsx",
+    "frontend/src/features/category/dashboard-profile.ts",
     "frontend/src/features/category/MachinePanel.tsx",
     "frontend/src/features/category/SandboxPanel.tsx",
     "frontend/src/features/dashboard/Capabilities.tsx",

@@ -1,12 +1,16 @@
 import { useState } from 'react';
-import { Button } from '@saplings/murphi-ui';
+import { Button, Card } from '@saplings/murphi-ui';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { post, useStarterFetch } from '../../lib/api.js';
 
 const path = '/api/starter/machine';
 type Key = { id: string; name: string; scopes: string[]; expiresAt: string; revoked: boolean };
 export function MachinePanel() {
-  const state = useStarterFetch<{ enabled: boolean; keys: Key[] }>(path);
+  const state = useStarterFetch<{
+    enabled: boolean;
+    keys: Key[];
+    usage: { period: string; quantity: number; limit: number | null; remaining: number | null } | null;
+  }>(path);
   const cache = useQueryClient();
   const [name, setName] = useState('Integration key');
   const create = useMutation({
@@ -21,6 +25,26 @@ export function MachinePanel() {
   return (
     <section className="capability-card">
       <h2>Machine API credentials</h2>
+      <div className="capability-grid" aria-label="API usage and credentials">
+        <Card>
+          <h3>Active keys</h3>
+          <p>
+            {state.data.keys.filter((key) => !key.revoked && Date.parse(key.expiresAt) > Date.now()).length}
+          </p>
+        </Card>
+        {state.data.usage && (
+          <>
+            <Card>
+              <h3>Requests in {state.data.usage.period}</h3>
+              <p>{state.data.usage.quantity}</p>
+            </Card>
+            <Card>
+              <h3>Remaining quota</h3>
+              <p>{state.data.usage.remaining ?? 'Not configured'}</p>
+            </Card>
+          </>
+        )}
+      </div>
       <p>
         30-day scoped keys for GET and POST /api/v1/usage. Store the secret securely; it is shown
         once.
