@@ -57,7 +57,7 @@ test('console inventory reflects canonical catalogs and current manifests', () =
   );
   assert.deepEqual(
     entries('scaffolds').map((entry) => entry.id),
-    json('starter/scaffolds/manifest.json').profiles.map((entry) => entry.id),
+    json('templates/starter/scaffolds/manifest.json').profiles.map((entry) => entry.id),
   );
 });
 

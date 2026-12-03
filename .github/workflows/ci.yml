@@ -18,6 +18,7 @@ jobs:
           node-version-file: .node-version
       - run: pnpm install --frozen-lockfile
       - run: node scripts/check-workflow-security.mjs
+      - run: node scripts/check-starter-layout.mjs
       - run: pnpm run format:check
         id: format
       - name: Report formatter diff

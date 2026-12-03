@@ -20,8 +20,8 @@ import {
   KingsmanMembership,
 } from '@saplings/kingsman';
 import { Gateway, GatewayHttpPolicies as OwnedHttp, GatewayTlsPolicy } from '@saplings/harbor';
-import { createProjectAuthorizer } from '../starter/scaffolds/project-management/backend/authorization.mjs';
-import { createBrowserSession } from '../starter/scaffolds/project-management/backend/browser-session.mjs';
+import { createProjectAuthorizer } from '../templates/starter/scaffolds/project-management/backend/authorization.mjs';
+import { createBrowserSession } from '../templates/starter/scaffolds/project-management/backend/browser-session.mjs';
 const ctx = { tenantId: 'school-a', actorId: 'owner', permissions: ['*'] },
   other = { ...ctx, tenantId: 'school-b' };
 const app = { id: 'consolidation-test', environment: 'test' };

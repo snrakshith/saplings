@@ -110,10 +110,7 @@ test('mock push receipts survive service recreation and concurrent retries', asy
   const initial = createMockPush(store);
   await initial.execute(actor, register);
   const reopened = createMockPush(store);
-  const [a, b] = await Promise.all([
-    initial.execute(actor, send),
-    reopened.execute(actor, send),
-  ]);
+  const [a, b] = await Promise.all([initial.execute(actor, send), reopened.execute(actor, send)]);
   assert.deepEqual(a, b);
   await assert.rejects(reopened.execute(other, send), { status: 404 });
   await reopened.execute(actor, { action: 'revoke', deviceId });
