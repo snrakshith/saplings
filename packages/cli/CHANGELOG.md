@@ -1,5 +1,31 @@
 # @saplings/cli
 
+## 0.21.0
+
+### Minor Changes
+
+- 92e45c0: Use the canonical mature starter for web category generation with explicit lightweight fallback.
+- 92e45c0: Add read-only SaaS expansion listing and profile dependency previews.
+- 92e45c0: Generate ten source-backed category pnpm monorepos through the shared MCP and CLI generation path.
+- 92e45c0: Add atomic default quota initialization, isolated mock provider journeys and a durable machine API template.
+
+### Patch Changes
+
+- Updated dependencies [92e45c0]
+- Updated dependencies [92e45c0]
+- Updated dependencies [92e45c0]
+- Updated dependencies [92e45c0]
+- Updated dependencies [92e45c0]
+- Updated dependencies [92e45c0]
+- Updated dependencies [92e45c0]
+- Updated dependencies [92e45c0]
+- Updated dependencies [92e45c0]
+  - @saplings/sdk@0.19.0
+  - @saplings/mcp@0.4.0
+  - @saplings/catalog@0.18.0
+  - @saplings/backend-quality@0.18.5
+  - @saplings/security@0.17.3
+
 ## 0.20.0
 
 ### Minor Changes

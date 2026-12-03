@@ -1,6 +1,6 @@
 {
   "name": "@saplings/support",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "Elapsed support SLA calculation",
   "type": "module",
   "sideEffects": false,

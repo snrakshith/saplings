@@ -1,5 +1,20 @@
 # @saplings/mcp
 
+## 0.4.0
+
+### Minor Changes
+
+- 92e45c0: Use the canonical mature starter for web category generation with explicit lightweight fallback.
+- 92e45c0: Add ten category template compositions that reuse the canonical local starter and attach explicit capability plans.
+- 92e45c0: Expose proposed SaaS expansion candidates and dependency-ordered, preview-only profile plans. Existing runtime capability status and release gates are unchanged.
+- 92e45c0: Generate ten source-backed category pnpm monorepos through the shared MCP and CLI generation path.
+- 92e45c0: Add atomic default quota initialization, isolated mock provider journeys and a durable machine API template.
+
+### Patch Changes
+
+- Updated dependencies [92e45c0]
+  - @saplings/catalog@0.18.0
+
 ## 0.3.0
 
 ### Minor Changes
