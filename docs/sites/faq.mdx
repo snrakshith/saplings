@@ -1,0 +1,60 @@
+---
+title: "Developer FAQ"
+description: "Answers by package family, scope, production use and migration."
+---
+
+## Getting started
+
+**Do I need the entire monorepo?** No. Install the published SDK or individual package in your application. Clone the repository to develop Saplings, run the Starter or contribute. See [quickstart](/quickstart) and [repository](/repository).
+
+**Do I need both Harbor and Kingsman?** No. They are standalone libraries; integrate either with existing application or identity infrastructure. The combined pattern is documented in [gateway identity](/guides/gateway-identity).
+
+**Is the Console a hosted SaaS admin panel?** It is a local-first developer/operator console. Shared hosting needs reviewed operator identity, authorization, audit, isolation and deployment controls. See [Console](/console).
+
+**Can I generate an application from an AI coding tool?** Yes, use the MCP server's scaffold discovery and reviewed preview. The CLI materializes only an explicitly confirmed plan; it does not execute suggested commands. See [MCP tutorial](/guides/mcp-application).
+
+## Backend and platform
+
+**Harbor: does gateway authentication replace application authorization?** No. Verify the subject and tenant at the trusted boundary, then enforce resource-level permissions in the API.
+
+**Harbor: why does production reject local rate limiting?** Multiple replicas cannot share process-local counters; configure the distributed store required by policy.
+
+**Kingsman: is it a complete Google/SAML/LDAP identity provider?** No. The realm core implements selected flows; external federation requires real integration and production validation.
+
+**Kingsman: can a browser client keep a secret?** No. Use a public client with S256 PKCE and exact redirects. Confidential credentials are server-side.
+
+**SDK: does an in-memory project survive restart?** No. Configure a persistent transactional store for durable applications.
+
+**Adapters: must I install every provider SDK?** No. Select the provider-specific import and its optional peers. Test real sandbox behavior before live use.
+
+**Remote Config: can I store secrets in it?** No. Browser-readable config is for client-visible values; use the application's secret provider.
+
+**Miner: does it calculate experiment significance?** Not in the current documented scope. It records exposures/conversions and reports descriptive rates and lift.
+
+**Realtime: can I rely on a broker event as the only record?** No. Persist authoritative state and handle replay gaps with a snapshot refresh.
+
+## UI and application toolkit
+
+**React bindings and State: do permission hooks secure the server?** No. They control presentation; the backend enforces authorization.
+
+**Murphi UI and Murph App UI: are all platform behaviors identical?** Shared tokens aid consistency, but native and web interaction models differ. Verify actual devices and accessibility.
+
+**Validations: is the native parser identical to upstream Zod?** No. The default compatibility entry uses upstream Zod; native is independent with documented semantics.
+
+**Search and Data Grid: can I send all tenant data to a browser for filtering?** Only already-authorized small data sets belong in local filtering. Prefer server-side authorization and pagination for larger data.
+
+**Documents: does the package render PDF or XLSX?** The documented primitives cover bounded CSV and escaped HTML text templates, not full PDF/XLSX rendering.
+
+**Offline: is delivery exactly once?** Not by itself. Use stable operation IDs and server idempotency; reconcile ambiguous results.
+
+**AI: does structured output guarantee correctness or safe tools?** No. Validate output, enforce budgets and authorize proposed side effects.
+
+**Collaboration and Plugins: do they provide CRDT or untrusted code isolation?** Optimistic revisions and trusted in-process plugin registration are not those isolation or multiplayer systems.
+
+## Quality and releases
+
+**Does a green quality report mean the service is production-ready?** No. Confirm executed coverage, relevant integration, security, provider and recovery evidence. Required skips are incomplete.
+
+**Why can package versions differ?** Packages release independently. Check the installed manifest and versioned [API reference](/reference/api).
+
+**How do I report incorrect docs?** Open an issue or focused PR with package version, exact example, expected/actual result and sanitized reproduction. See [documentation maturity](/documentation-maturity).

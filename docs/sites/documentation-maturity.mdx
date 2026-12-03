@@ -1,0 +1,43 @@
+---
+title: "Documentation standards and maturity"
+description: "Coverage targets, evidence rules, remaining work and contributor acceptance criteria."
+---
+
+## What a complete developer reference should contain
+
+Each package guide is authoritative for its purpose, installation, examples, integration responsibilities and limitations. Cross-package tutorials belong under Guides; platform settings and error references belong under Reference; deployment and incident procedures belong under Operations. Generated declarations derive from the actual build rather than manually copied signatures.
+
+| Target | Priority | Current documentation approach | Remaining acceptance |
+| --- | --- | --- | --- |
+| Purpose, installation and quickstart | P0 | Package guides | Verify peer/runtime details for each release |
+| Practical examples and workflows | P0 | Package guides + hands-on tutorials | Expand independently executed snippets |
+| Public API signatures | P0 | Build-generated declaration reference | Verify published package parity and wildcard families |
+| Configuration properties | P0 | SDK, Harbor and Kingsman reference | Extend detailed typed config explanations to remaining configurable packages |
+| Runnable examples | P0 | Selected source-extracted smoke tests | Add assertions and executable examples for every major public workflow |
+| Internal architecture | P1 | PRD/HLD/LLD and runtime diagrams | Add package-specific internal diagrams where useful |
+| Sequence and data flow | P1 | Cross-package runtime flows | Validate integration-specific sequences |
+| Error reference | P1 | Structured platform errors + recovery matrix | Expand every service-specific error contract |
+| Deployment patterns | P1 | Staging/production and durable Starter guides | Verify actual cloud environments |
+| Troubleshooting | P1 | Incident runbooks | Add real incident-derived cases |
+| Security | P1 | Trust model and acceptance checklist | Independent security verification |
+| Performance/scaling | P2 | Workload and scaling playbook | Publish measured, version-bound benchmarks |
+| Migration | P2 | Platform and adapter upgrade guide | Maintain version-specific migration notes |
+| FAQ | P2 | Package-family FAQs | Add issues from real developer feedback |
+
+This is a documentation scope register, not a numerical production-readiness score. The website does not label a package certified based on a documented API or example.
+
+## Definition of done for new or modified docs
+
+- Explain the problem, prerequisites, installation, supported entry points and a minimal working example.
+- Describe inputs, outputs, configuration defaults, errors, trust boundaries and known limitations.
+- Identify host-owned adapters, data stores, permissions, shutdown and production prerequisites.
+- Include a realistic workflow, expected behavior and at least one negative case; distinguish an illustrative fragment from a runnable sample.
+- Link the public declarations, canonical source, applicable tutorial, migration and troubleshooting guidance.
+- Add or update an executable regression for runnable examples and a source-to-site sync check.
+- Keep tests, versions and evidence truthful; do not claim cloud, native or external integrations were executed when they were not.
+
+## Verification workflow
+
+Run the build, package mirror check, selected documentation example tests and full site export described in [repository](/repository). The documentation pipeline checks navigation, links and rendered entries. API declarations are generated from compiled package types at export; do not edit those generated pages manually.
+
+When reviewing a release, inspect the [current Actions evidence](https://github.com/snrakshith/saplings/actions), not a stale green badge. Provider, identity conformance, performance and recovery tests remain separate release gates. Use [testing](/testing) and [production deployment](/operations/production).

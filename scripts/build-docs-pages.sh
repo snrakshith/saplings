@@ -12,8 +12,12 @@ node scripts/sync-site-package-guides.mjs --check
 scratch_dir=$(mktemp -d)
 trap 'rm -r -- "$scratch_dir"' EXIT
 archive="$scratch_dir/docs.zip"
+site="$scratch_dir/source"
+pnpm run build:all
+pnpm exec vitest run --config vitest.config.mts tests/docs-examples.test.mjs
+node scripts/prepare-docs-site.mjs "$site"
 (
-  cd docs/sites
+  cd "$site"
   npx --yes "mint@$mint_version" broken-links --telemetry=false
   npx --yes "mint@$mint_version" export --telemetry=false \
     --client-version "$mint_client" --base-path "$base_path" --output "$archive"
@@ -22,12 +26,12 @@ archive="$scratch_dir/docs.zip"
 mkdir -- "$destination"
 unzip -q "$archive" -x README.md serve.js 'Start Docs.*' -d "$destination"
 
-node --input-type=module - "$destination" <<'JS'
+node --input-type=module - "$destination" "$site/docs.json" <<'JS'
 import { statSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
 const destination = process.argv[2];
-const { navigation } = JSON.parse(readFileSync('docs/sites/docs.json', 'utf8'));
+const { navigation } = JSON.parse(readFileSync(process.argv[3], 'utf8'));
 const pages = ['', ...navigation.groups.flatMap(({ pages }) => pages)];
 for (const page of pages) {
   const file = join(destination, page, 'index.html');
@@ -36,7 +40,6 @@ for (const page of pages) {
 console.log(`Verified ${pages.length} rendered entry points in the Pages export`);
 JS
 
-pnpm run build:ui
 pnpm --filter @saplings/storybook run typecheck
 destination=$(realpath -- "$destination")
 for target in web app; do

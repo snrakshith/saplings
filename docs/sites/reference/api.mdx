@@ -1,0 +1,20 @@
+---
+title: "TypeScript API reference"
+description: "Versioned package entry points and compiler-emitted TypeScript contracts."
+---
+
+## Choose a package
+
+The full site build generates an API page for each workspace library from its package manifest and emitted declaration files. It includes the npm name, version, import paths, conditional type entry points, peer dependencies and package-local declaration contracts.
+
+Use the authored [package guides](/index) for behavior, examples, security boundaries and integration guidance. The generated reference describes types, not successful execution or production approval. A declaration may retain internal helper types needed by a public signature; only the package's documented export map is an import contract. Do not deep-import arbitrary declaration file paths.
+
+## How to interpret declarations
+
+- Choose the public import path and the type condition used by your runtime (ESM or CommonJS). An optional peer must still be installed when you use its integration.
+- Read the declaration of a returned interface or inferred factory result for exact parameters and result types. Follow the listed relative declarations for supporting types.
+- Wildcard export families and repeated locale or icon declarations are represented by their manifest pattern or representative entry. Use the icon and validation catalogs for the individual names.
+- Third-party declarations are not copied. A re-export of Zod or another dependency follows that dependency's actual installed types.
+- Check that your installed version matches the version shown. Historical versions may differ.
+
+If you are viewing an unbuilt source preview, prepare the complete site using the [repository guide](/repository). The publishing pipeline generates the declaration reference from the same checkout as the package guides.

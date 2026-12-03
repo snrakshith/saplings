@@ -1,0 +1,51 @@
+---
+title: "Upgrade and migration guide"
+description: "Package version changes, Harbor/Kingsman aliases, adapter consolidation, data and rollback."
+---
+
+## Before upgrading
+
+Read the installed versions and package changelogs, choose a specific target version, review API declarations, peer dependencies and migration notes, and test in an isolated checkout. The workspace root version does not necessarily equal every published package version.
+
+```bash
+pnpm list --depth 0
+pnpm install --frozen-lockfile
+pnpm run build:all
+pnpm test
+```
+
+For an intentional dependency update, review the resulting manifest and lockfile change; do not use a frozen install to generate a new lockfile. Use the release process described in [repository](/repository).
+
+## Harbor and Kingsman rename
+
+| Legacy | Canonical |
+| --- | --- |
+| @sapling/gateway | @saplings/harbor |
+| @sapling/identity-platform | @saplings/kingsman |
+| sdk.gateway | sdk.harbor |
+| sdk.identityPlatform | sdk.kingsman |
+| platforms.gateway | platforms.harbor |
+| platforms.identity | platforms.kingsman |
+
+The old npm names are not shipped as aliases. Deprecated SDK configuration/getters may still exist for compatibility, but supplying both old and new configuration keys for the same platform is rejected. Do not confuse the package rename with a live identity-data migration.
+
+## Identity and gateway compatibility
+
+Kingsman's SaaS Accounts and IdentityPlatform use different credential datasets and lifecycles. Moving users between them requires an explicit migration/rehash and session policy; no automatic merge exists. Preserve stable keys and sessions where compatibility permits. Do not trust legacy unsigned principal headers: migrate receivers to signed assertions and shared nonce enforcement in a coordinated rollout.
+
+Read the [native ownership migration notes](https://github.com/snrakshith/saplings/blob/main/docs/architecture/HARBOR_KINGSMAN_MIGRATION.md), [gateway integration](/guides/gateway-identity) and [Kingsman configuration](/reference/kingsman-config).
+
+## Adapter consolidation
+
+Use provider-specific subpaths under @saplings/adapters and install the relevant optional peer. Application helpers including server-only GraphQL/Sharp integrations are documented under @saplings/utils; use supported Node-only subpaths rather than internal files. Inspect the generated [API reference](/reference/api) for actual import paths and exact type conditions.
+
+## Safe sequence
+
+1. Inventory old imports, config keys, database schemas, provider credentials and test dependencies.
+2. Update the dependency manifest and reviewed lockfile. Change imports and types; compile the application.
+3. Apply compatible data migrations in a disposable copy, verify tenant access, backups and rollback strategy.
+4. Verify old/new token behavior, callback signatures, worker retry/idempotency and provider contracts in staging.
+5. Deploy compatible changes gradually and monitor errors. Retain the previous artifact and reviewed recovery procedure.
+6. Remove deprecated configuration only after all callers migrate and compatibility tests pass.
+
+Database, identity and external provider side effects can make binary rollback unsafe. Prefer a documented compatible migration or forward repair rather than deleting data or replaying old work.

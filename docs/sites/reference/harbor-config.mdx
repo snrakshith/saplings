@@ -1,0 +1,106 @@
+---
+title: "Harbor configuration and policy reference"
+description: "GatewayConfig fields, plugin options, defaults, and deployment contracts."
+---
+
+## Native document
+
+Harbor accepts a JSON or strict YAML GatewayConfig with apiVersion gateway.sapling.dev/v1alpha1. Use [the routing tutorial](/guides/harbor-routing) to start a minimal listener. The [configuration types](https://github.com/snrakshith/saplings/blob/main/packages/harbor/src/types.ts) are authoritative; arbitrary keys in plugin config do not imply implemented behavior.
+
+| Field | Type / example | Behavior |
+| --- | --- | --- |
+| metadata.name | string | Required gateway name |
+| metadata.workspace | string | Optional workspace metadata |
+| metadata.environment | development / production | Enables production guards |
+| spec.upstreams | Upstream array | Unique names and at least one target per upstream |
+| spec.services | GatewayServiceConfig array | References existing upstreams |
+| spec.plugins | PluginConfig array | Global policy |
+| spec.consumers / consumerGroups | arrays | Consumer credentials and scoped policy |
+| spec.certificates | array | Named certificate/key references and optional SNI names |
+| spec.secretStoreRefs | string array | Secret-store metadata; resolver is host-owned |
+| spec.observability | object | Declared metadata; verify runtime hooks |
+
+## Upstream, service and route properties
+
+| Property | Meaning / constraint |
+| --- | --- |
+| upstream.algorithm | round-robin or least-connections |
+| targets[].target | Fixed hostname:port, not arbitrary URL |
+| targets[].weight | Nonnegative integer; defaults to 100; zero excludes target |
+| healthchecks.active.path | Probe path; default /health |
+| healthchecks.active.interval | Default 10s |
+| healthchecks.active.timeout | Default 2s |
+| healthchecks.active.healthy.successes | Default 2 |
+| healthchecks.active.unhealthy.failures | Default 3 |
+| circuitBreaker.minRequests | Default 20 |
+| circuitBreaker.errorThresholdPercent | Default 50 |
+| circuitBreaker.openFor | Default 30s |
+| service.protocol | HTTP upstream protocol |
+| service.path | Service prefix to upstream |
+| service.timeouts | connect/read/write duration declarations; confirm actual transport coverage |
+| service.retries | Integer 0–5; retry policy is constrained by method |
+| route.name | Globally unique |
+| route.paths | Nonempty absolute paths without query or fragment |
+| route.pathMatch | exact or prefix |
+| route.hosts / methods | Restrict host and method matching |
+| route.stripPath | Path rewrite option |
+| route.version | API-version and deprecation metadata |
+| route.plugins | Overrides same-named inherited policies |
+
+Durations use a positive number with ms, s, m, h or d; bounds depend on the field. Byte limits use b, kb or mb. The request body default is 1 MiB, header budget defaults to 16 KiB. A plugin can tighten the effective limit; setting a higher plugin limit does not automatically increase the baseline budget.
+
+## Plugin reference
+
+| Plugin | Principal configuration keys | Integration requirements |
+| --- | --- | --- |
+| correlation-id | no required example fields | Propagate approved correlation IDs |
+| jwt | realmRef, audiences, algorithms, clockSkew | verifyJwt; validate trusted issuer, audience, expiry and token use |
+| key-auth | groups, requiredScopes | Approved key verifier or configured consumers and secret resolver |
+| acl | claim, allow, match | Trusted principal; resource access still belongs to API |
+| rate-limiting | limits[].max, limits[].window, limitBy | Distributed RateLimitStore in production |
+| request-size-limiting | maxBodySize, maxHeaderSize | Bound request parsing at both boundaries |
+| request-validator | bodySchemaRef | validateBody callback with registered schema |
+| cors | origins, methods, headers | Explicit approved browser origins |
+| ip-restriction | allow, deny, threatFeeds | Trusted proxy addresses; threatIp hook for configured feeds |
+| geo-restriction | countries, mode | countryForIp; handle unknown country |
+| ddos-protection | perIp.maxRps, global.maxRps, action, banDuration | Shared limits and ban store for ban action |
+| bot-detection | denyUserAgents, action | botChallenge callback for challenge action |
+| response-transformer | plugin-specific response options | Inspect implementation and tests before enabling transformations |
+| proxy-cache | plugin-specific cache options | Avoid caching private data; verify key isolation and invalidation |
+| logging-override | policy metadata | Verify actual event handling; never log credentials |
+
+Policy precedence is global, consumer group, consumer, service, route; a later same-named plugin replaces the earlier one rather than deep-merging it. Disabled effective entries are omitted. Order matters when identity is needed by subsequent policies. Confirm authentication precedes identity-keyed limits and ACLs.
+
+Example route-level policy fragment:
+
+```json
+[
+  { "name": "jwt", "config": {
+    "realmRef": "orders", "audiences": ["orders"], "algorithms": ["RS256"]
+  }},
+  { "name": "rate-limiting", "config": {
+    "limitBy": "tenant", "limits": [
+      { "max": 60, "window": "1m" }, { "max": 1000, "window": "1h" }
+    ]
+  }},
+  { "name": "request-size-limiting", "config": { "maxBodySize": "64kb" } }
+]
+```
+
+These are illustrative limits, not benchmark-backed production settings. Tenant limits require a verified tenant identity; missing identity is rejected. Each window has its own counter. Validate policies with the [security runbook](/operations/security).
+
+## Production dependency matrix
+
+| Dependency | Failure / responsibility |
+| --- | --- |
+| allowedUpstreamHosts | Restrict exact internal targets |
+| verifyJwt / verifyApiKey | Fail closed on invalid credentials or unavailable verification |
+| keyTenantForRequest | Trusted host/route mapping, not user headers |
+| rateLimit / ddosBans | Shared atomic state across replicas |
+| resolveSecret | Resolve references securely |
+| signPrincipalAssertion | Service-bound Ed25519 request assertion |
+| trustProxy / trustedProxyCidrs | Trust only known ingress that overwrites forwarding headers |
+| tlsTerminatedByTrustedProxy | Explicit verified TLS ingress mode |
+| onEvent | Redacted structured events, controlled cardinality |
+
+See [Harbor reference](/packages/harbor), [gateway and identity integration](/guides/gateway-identity), and [platform coverage](https://github.com/snrakshith/saplings/blob/main/docs/platforms/CONFIG_COVERAGE.md) for unsupported or partially integrated fields.

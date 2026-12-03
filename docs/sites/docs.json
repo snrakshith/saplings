@@ -12,7 +12,7 @@
     "groups": [
       {
         "group": "Get started",
-        "pages": ["index", "quickstart"]
+        "pages": ["index", "quickstart", "faq", "documentation-maturity"]
       },
       {
         "group": "Hands-on tutorials",
@@ -30,7 +30,32 @@
       },
       {
         "group": "Architecture",
-        "pages": ["architecture", "architecture/prd", "architecture/hld", "architecture/lld"]
+        "pages": [
+          "architecture",
+          "architecture/prd",
+          "architecture/hld",
+          "architecture/lld",
+          "architecture/flows"
+        ]
+      },
+      {
+        "group": "Reference",
+        "pages": [
+          "reference/api",
+          "reference/harbor-config",
+          "reference/kingsman-config",
+          "reference/errors"
+        ]
+      },
+      {
+        "group": "Production and operations",
+        "pages": [
+          "operations/production",
+          "operations/security",
+          "operations/reliability",
+          "operations/troubleshooting",
+          "operations/migrations"
+        ]
       },
       {
         "group": "SDK and operations",

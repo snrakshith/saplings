@@ -1,0 +1,39 @@
+---
+title: "Performance, scaling and reliability"
+description: "Capacity planning, shared state, latency budgets, backpressure and recovery."
+---
+
+## Start with a measured workload
+
+Choose representative endpoint mix, tenants, payload sizes, concurrent users and background jobs. Establish p50/p95/p99 latency, throughput, error rate, memory, CPU and store contention on a pinned build. Define your application's SLO and error budget. Example test targets must be negotiated against actual workload, not advertised as toolkit guarantees.
+
+| Component | Scale concern | What to measure |
+| --- | --- | --- |
+| Harbor | Local counters, upstream saturation, circuit state | Rejected requests, upstream latency, healthy targets |
+| Kingsman | Hash cost, concurrent session/token transactions | Auth latency, store contention, replay behavior |
+| SDK | Tenant queries and transaction contention | Query latency, lock waits, saturation, error rate |
+| Worker | Queue age, duplicate effects, lease recovery | Backlog, processing latency, retry count |
+| Realtime | Connections, slow clients, broker/journal | Disconnects, replay gaps, fanout and memory |
+| Miner | Event volume, bounded reports, retention | Ingestion latency, query duration, event count |
+| Remote Config | Revision writes and reader cache scope | Revision conflicts, read latency, stale reads |
+| UI toolkit | Bundle, render cost, accessibility | Bundle size, Web Vitals, interaction delay |
+
+## Horizontal scaling contract
+
+Local in-memory stores are intentionally local. Use shared durable state where a guarantee must hold across replicas: tenant records, sessions, idempotency, rate limits, bans, assertion nonce claims, and replay journals. Measure database and broker capacity before adding replicas; more API replicas can increase store contention.
+
+Harbor probes are host-started and local to the gateway process. Use readiness and external orchestration as appropriate. A local cache or breaker does not establish distributed invalidation or coordinated recovery.
+
+## Latency and retry policy
+
+Assign an end-to-end request budget and smaller deadlines to dependencies. Use bounded payloads and response sizes. Retry safe operations only within the deadline with bounded attempts and jitter when appropriate. For external payments or AI, a timeout can mean the side effect succeeded; reconcile the operation before retrying. Use registered worker handlers and stable idempotency keys.
+
+## Load and resilience test plan
+
+1. Run the checked-in `pnpm run test:load:local` on an isolated development checkout; interpret it as local workload evidence.
+2. Test representative staging traffic at normal, peak and burst levels; do not load-test systems without authorization.
+3. Inject database latency, broker interruption, provider timeout, upstream failure, worker termination and restart.
+4. Verify no duplicate side effects, no cross-tenant access and bounded memory, queue age and recovery time.
+5. Record tested version, configuration, actual metrics and bottlenecks; retest after changes.
+
+Use [observability](/packages/observability), [quality node diagnostics](/packages/quality-node-diagnostics), [quality CI](/guides/quality-ci) and [testing](/testing). Do not extrapolate a one-process benchmark into production capacity.

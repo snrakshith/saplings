@@ -1,0 +1,45 @@
+---
+title: "Security implementation checklist"
+description: "Threat modeling, trust boundaries, least privilege, and concrete acceptance scenarios."
+---
+
+## Threat model
+
+| Boundary | Example risk | Required control |
+| --- | --- | --- |
+| Browser to edge | Forged headers, oversized bodies | Trusted TLS/proxy, bounded request, verified credentials |
+| Edge to API | Identity spoofing or replay | Private authenticated transport, signed assertion, atomic shared nonce |
+| API to SDK | Arbitrary tenant or action | Verified actor, explicit resource authorization |
+| SDK to database | Cross-tenant reads/writes | Scoped transactions, restricted runtime role, forced RLS |
+| Worker to provider | Duplicate or forged side effect | Registered handler, stable operation ID, signature/reconciliation |
+| Telemetry | Credentials or customer data in logs | Redaction, minimal fields, private sinks |
+| Console/MCP | Privileged operator or arbitrary execution | Scoped operator identity, reviewed previews, fixed targets |
+
+## Identity checklist
+
+Verify issuer, audience, expiration and token use at the receiving boundary. Register exact redirect URIs, use state/nonce and S256, and protect cookies using application-specific secure flags and CSRF policy. Use real Argon2id, stable signing keys, durable session state and tested revocation. Never place a confidential client secret in a browser.
+
+## Ingress and authorization
+
+Configure known proxy CIDRs and require verified HTTPS. Deny direct external access to the upstream API. Bind signed assertions to expected service, exact request method/target/body and a shared nonce claim. Load resource permissions from trusted data and test a valid identity trying to access another tenant. See [gateway identity tutorial](/guides/gateway-identity).
+
+## Data, credentials and supply chain
+
+Separate migration and runtime roles. Store secrets in a managed provider or equivalent reviewed mechanism; use scoped workload identity when available. Encrypt and restrict sensitive records, backups and credential material; exercise rotation. Verify dependency and source scans, review unexecuted categories, and run authorized dynamic checks only against suitable test targets.
+
+## Acceptance cases
+
+| Test | Pass criterion |
+| --- | --- |
+| Unknown issuer / wrong audience | Protected endpoint rejects token |
+| Forged tenant header | Does not influence trusted tenant |
+| Replayed assertion | Rejected across replicas |
+| Cross-tenant resource ID | Denied without information leak |
+| Oversized/invalid input | Rejected before expensive processing |
+| Invalid webhook signature | No state change |
+| Stale/reused idempotency key | Contract enforced without duplicate effect |
+| Provider or nonce store outage | Security-critical checks fail closed |
+| Log inspection | No secret or raw token |
+| Restore from backup | Permissions and isolation preserved |
+
+The [security package](/packages/security) provides scanning and Defender capabilities; it does not replace independent review, application authorization or a deployed WAF. See [SDK security](/sdk/security), [quality CI](/guides/quality-ci) and [release gates](/testing).

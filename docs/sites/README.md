@@ -4,11 +4,14 @@ Mintlify renders this directory. The repository stores the site configuration an
 
 ## Preview locally
 
-From the repository root, sync the package references and open the preview.
+From the repository root, sync the package references, compile the workspace and prepare a disposable preview containing the generated API declaration pages.
 
 ```bash
 pnpm run docs:site:sync
-cd docs/sites
+pnpm run build:all
+preview="$(mktemp -d)/site"
+node scripts/prepare-docs-site.mjs "$preview"
+cd "$preview"
 npx --yes mint@4.3.76 dev
 ```
 
@@ -27,6 +30,7 @@ The CLI prints the preview URL. Run `npx --yes mint@4.3.76 broken-links` in this
 ## Maintain content
 
 - Edit the npm README in `packages/<name>/README.md` for a package reference, then run `pnpm run docs:site:sync` from the repository root. Commit both files.
+- API declaration pages are staged from package manifests and built types by `scripts/prepare-docs-site.mjs`; never commit the staged output. Run `pnpm exec vitest run --config vitest.config.mts tests/docs-examples.test.mjs` after building to check selected exact tutorial snippets.
 - Edit other pages directly and update `docs.json` when adding routes to the sidebar.
 - Run `pnpm run docs:site:check` to check that package references are current and every navigation route resolves.
 

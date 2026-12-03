@@ -1,0 +1,116 @@
+---
+title: "Runtime architecture and sequence flows"
+description: "Request, login, worker, provider, configuration and realtime trust boundaries."
+---
+
+## System context
+
+```mermaid
+flowchart LR
+  A[Web or mobile client] --> B[Harbor ingress]
+  B --> C[Application API]
+  C --> D[Kingsman identity]
+  C --> E[Saplings SDK]
+  E --> F[Transactional store]
+  E --> G[Registered provider adapters]
+  E --> H[Worker]
+  H --> F
+  H --> G
+  C --> I[Telemetry]
+  H --> I
+  J[Local developer console] --> C
+```
+
+This is a reference topology, not an obligatory process layout. Kingsman and Harbor may be embedded in the host or deployed as controlled components. The Console is local-first; its draft data is not the live application database.
+
+## Authenticated API request
+
+```mermaid
+sequenceDiagram
+  participant C as Client
+  participant H as Harbor
+  participant K as Kingsman
+  participant A as Application API
+  participant S as SDK store
+  C->>H: Access token and request
+  H->>K: Verify token via configured adapter
+  K-->>H: Verified principal
+  H->>A: Forward with signed service assertion
+  A->>A: Verify assertion and claim nonce
+  A->>A: Resolve actor permissions and authorize resource
+  A->>S: Tenant-scoped transaction
+  S-->>A: Result
+  A-->>C: Approved response via gateway
+```
+
+This diagram assumes opt-in signed assertion wiring. The verifier, membership lookup, resource policy and persistent nonce store are explicit integration work. Never expose the private API as an alternate path around ingress. See [gateway integration](/guides/gateway-identity).
+
+## OAuth authorization code
+
+```mermaid
+sequenceDiagram
+  participant B as Browser
+  participant A as Application login
+  participant K as Kingsman
+  B->>A: Sign in and establish session
+  B->>K: Code request with S256 challenge and state
+  K->>A: Authenticate browser callback
+  A-->>K: Verified session token
+  K-->>B: Redirect with one-time code and state
+  B->>B: Validate state
+  B->>K: Exchange code and verifier
+  K-->>B: Token response
+  B->>B: Validate ID token and nonce
+```
+
+Client and host are responsible for their respective state, cookie, credential and token-storage policies. See [OIDC tutorial](/guides/kingsman-oidc).
+
+## Durable job and external side effect
+
+```mermaid
+sequenceDiagram
+  participant A as API
+  participant D as Durable store
+  participant W as Worker
+  participant P as Provider
+  A->>D: Save mutation and durable work record
+  D-->>A: Commit
+  W->>D: Claim registered job
+  W->>P: Side effect with stable operation ID
+  alt confirmed outcome
+    P-->>W: Provider result
+    W->>D: Persist result
+  else timeout or unknown outcome
+    W->>D: Persist uncertainty and reconcile
+  end
+```
+
+This is the recommended design boundary, not a guarantee every SDK/provider action is one transaction. Verify each enabled integration's actual idempotency, retry and outbox contracts.
+
+## Configuration revision
+
+```mermaid
+stateDiagram-v2
+  [*] --> draft
+  draft --> submitted
+  submitted --> published: Authorized approval
+  submitted --> rejected: Authorized rejection
+  published --> draft: Restore into new revision
+```
+
+The restore arrow denotes creating a new draft, not mutating the original published revision. Readers only consume published values. Separate reviewer policy applies to staging/production by default. See [feature rollout](/guides/config-experiments).
+
+## Realtime delivery
+
+```mermaid
+flowchart LR
+  A[Verified application actor] --> B[RealtimeHub]
+  B --> C[Authorize channel]
+  C --> D[Local or shared broker]
+  C --> E[Journal when configured]
+  D --> F[Authorized subscriber]
+  E --> G[Replay or gap detection]
+  G --> F
+```
+
+A broker notification is not durable truth. On replay gaps, reload the authoritative record snapshot. See [realtime](/packages/realtime) and [reliability](/operations/reliability).

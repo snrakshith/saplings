@@ -117,6 +117,7 @@ The last command starts a stdio MCP server; it is not an HTTP web page. Configur
 ```bash
 pnpm exec playwright install chromium
 pnpm run verify:starter
+pnpm exec vitest run --config vitest.config.mts tests/docs-examples.test.mjs
 pnpm run test:coverage
 ```
 
@@ -129,11 +130,14 @@ From the root:
 ```bash
 pnpm run docs:site:sync
 pnpm run docs:site:check
-cd docs/sites
+pnpm run build:all
+preview="$(mktemp -d)/site"
+node scripts/prepare-docs-site.mjs "$preview"
+cd "$preview"
 npx --yes mint@4.3.76 dev
 ```
 
-Open the URL printed by Mintlify. From that directory, run `npx --yes mint@4.3.76 broken-links` to validate links. To reproduce GitHub Pages including Storybooks, return to the root and use:
+Open the URL printed by Mintlify. The staged site contains generated package declaration pages; edit source files in the checkout, then prepare a fresh preview. From that directory, run `npx --yes mint@4.3.76 broken-links` to validate links. To reproduce GitHub Pages including Storybooks, return to the root and use:
 
 ```bash
 bash scripts/build-docs-pages.sh /saplings "$(mktemp -d)/site"
