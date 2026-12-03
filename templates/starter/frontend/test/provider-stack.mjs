@@ -6,8 +6,8 @@ import { chromium } from 'playwright';
 
 const origin = 'https://localhost:8443';
 const services = '/api/starter/providers';
-const accounts = JSON.parse(await readFile('starter/.starter/accounts.json', 'utf8'));
-const env = await readFile('starter/.starter/compose.env', 'utf8');
+const accounts = JSON.parse(await readFile('templates/starter/.starter/accounts.json', 'utf8'));
+const env = await readFile('templates/starter/.starter/compose.env', 'utf8');
 const grafanaPassword =
   process.env.GRAFANA_ADMIN_PASSWORD ?? env.match(/^GRAFANA_ADMIN_PASSWORD=(.+)$/m)?.[1];
 assert.ok(grafanaPassword, 'Run Starter preparation before testing Grafana');

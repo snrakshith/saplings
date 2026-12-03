@@ -46,15 +46,17 @@ test('starter category routes use verified session, private records and transact
   });
   const app = express();
   app.use(express.json({ limit: '1mb' }), router);
-  app.use(categoryRoutes(async () => sdk, auth, {
-    title: 'Test category',
-    fields: [{ key: 'name', label: 'Name', type: 'text', sample: 'Demo' }],
-    prepare(input) {
-      if (Object.keys(input).length !== 1 || typeof input.name !== 'string' || !input.name.trim())
-        throw Error('Invalid name');
-      return { name: input.name.trim(), status: 'submitted' };
-    },
-  }));
+  app.use(
+    categoryRoutes(async () => sdk, auth, {
+      title: 'Test category',
+      fields: [{ key: 'name', label: 'Name', type: 'text', sample: 'Demo' }],
+      prepare(input) {
+        if (Object.keys(input).length !== 1 || typeof input.name !== 'string' || !input.name.trim())
+          throw Error('Invalid name');
+        return { name: input.name.trim(), status: 'submitted' };
+      },
+    }),
+  );
   app.use(serviceErrors);
   const server = app.listen(0, '127.0.0.1');
   await once(server, 'listening');
@@ -76,17 +78,35 @@ test('starter category routes use verified session, private records and transact
     assert.equal((await request(owner, '/schema')).status, 200);
     assert.equal((await (await request(reviewer, '/schema')).json()).canWrite, false);
     assert.equal((await request(reviewer, '/records', { name: 'No' })).status, 403);
-    assert.equal((await request(owner, '/records', { name: 'Bad', tenantId: 'other' })).status, 400);
+    assert.equal(
+      (await request(owner, '/records', { name: 'Bad', tenantId: 'other' })).status,
+      400,
+    );
     assert.equal((await request(owner, '/records', { name: 'Bad' }, 'short')).status, 400);
-    assert.equal((await request(owner, '/records', { name: 'Bad' }, 'record-operation-one', {
-      origin: 'https://untrusted.example',
-    })).status, 403);
-    assert.equal((await request(owner, '/records', undefined, 'record-operation-one', {
-      'x-saplings-tenant': 'other-tenant',
-    })).status, 403);
-    assert.equal((await request(undefined, '/records', undefined, 'record-operation-one', {
-      authorization: 'Bearer ' + owner,
-    })).status, 401);
+    assert.equal(
+      (
+        await request(owner, '/records', { name: 'Bad' }, 'record-operation-one', {
+          origin: 'https://untrusted.example',
+        })
+      ).status,
+      403,
+    );
+    assert.equal(
+      (
+        await request(owner, '/records', undefined, 'record-operation-one', {
+          'x-saplings-tenant': 'other-tenant',
+        })
+      ).status,
+      403,
+    );
+    assert.equal(
+      (
+        await request(undefined, '/records', undefined, 'record-operation-one', {
+          authorization: 'Bearer ' + owner,
+        })
+      ).status,
+      401,
+    );
     const created = await request(owner, '/records', { name: 'Demo' });
     assert.equal(created.status, 201);
     const first = await created.json();

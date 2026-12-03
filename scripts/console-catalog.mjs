@@ -42,7 +42,7 @@ export function buildConsoleCatalog(
   const current = new Map(manifests.map((manifest) => [manifest.name, manifest]));
   const featureEvidence = new Map(register.features.map((record) => [record.id, record]));
   const adapters = read('packages/adapters/expansion-catalog.json');
-  const scaffolds = read('starter/scaffolds/manifest.json').profiles;
+  const scaffolds = read('templates/starter/scaffolds/manifest.json').profiles;
   const packages = manifests.map((manifest) => {
     const record = evidence.get(manifest.name);
     return {

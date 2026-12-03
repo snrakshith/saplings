@@ -117,30 +117,45 @@ function linkDependencies(source, target, domain) {
   }
 }
 
-test('generated mature B2B app typechecks and builds with workspace dependencies', { timeout: 120000 }, async () => {
-  const root = fileURLToPath(new URL('../', import.meta.url));
-  const tools = scaffoldingTools(createCatalog(consoleScaffoldSnapshot(root)));
-  const create = tools.find((tool) => tool.name === 'create_category_application');
-  const plan = await create.run({ name: 'compiled-demo', category: 'b2b-saas' });
-  const parent = mkdtempSync(join(root, '.mature-build-'));
-  const dest = join(parent, 'app');
-  try {
-    await applyGenerationPlan(plan, dest);
-    linkDependencies(join(root, 'templates/starter/backend/node_modules'), join(dest, 'apps/api/node_modules'), join(dest, 'packages/domain'));
-    linkDependencies(join(root, 'templates/starter/frontend/node_modules'), join(dest, 'apps/web/node_modules'));
-    const tsc = join(root, 'node_modules/typescript/bin/tsc');
-    for (const app of ['api', 'web']) {
-      const result = spawnSync(process.execPath, [tsc, '-p', 'apps/' + app + '/tsconfig.json'], {
-        cwd: dest, encoding: 'utf8', timeout: 45000,
+test(
+  'generated mature B2B app typechecks and builds with workspace dependencies',
+  { timeout: 120000 },
+  async () => {
+    const root = fileURLToPath(new URL('../', import.meta.url));
+    const tools = scaffoldingTools(createCatalog(consoleScaffoldSnapshot(root)));
+    const create = tools.find((tool) => tool.name === 'create_category_application');
+    const plan = await create.run({ name: 'compiled-demo', category: 'b2b-saas' });
+    const parent = mkdtempSync(join(root, '.mature-build-'));
+    const dest = join(parent, 'app');
+    try {
+      await applyGenerationPlan(plan, dest);
+      linkDependencies(
+        join(root, 'templates/starter/backend/node_modules'),
+        join(dest, 'apps/api/node_modules'),
+        join(dest, 'packages/domain'),
+      );
+      linkDependencies(
+        join(root, 'templates/starter/frontend/node_modules'),
+        join(dest, 'apps/web/node_modules'),
+      );
+      const tsc = join(root, 'node_modules/typescript/bin/tsc');
+      for (const app of ['api', 'web']) {
+        const result = spawnSync(process.execPath, [tsc, '-p', 'apps/' + app + '/tsconfig.json'], {
+          cwd: dest,
+          encoding: 'utf8',
+          timeout: 45000,
+        });
+        assert.equal(result.status, 0, app + ': ' + result.stdout + result.stderr);
+      }
+      const vite = join(root, 'templates/starter/frontend/node_modules/vite/bin/vite.js');
+      const build = spawnSync(process.execPath, [vite, 'build'], {
+        cwd: join(dest, 'apps/web'),
+        encoding: 'utf8',
+        timeout: 45000,
       });
-      assert.equal(result.status, 0, app + ': ' + result.stdout + result.stderr);
+      assert.equal(build.status, 0, build.stdout + build.stderr);
+    } finally {
+      rmSync(parent, { recursive: true, force: true });
     }
-    const vite = join(root, 'templates/starter/frontend/node_modules/vite/bin/vite.js');
-    const build = spawnSync(process.execPath, [vite, 'build'], {
-      cwd: join(dest, 'apps/web'), encoding: 'utf8', timeout: 45000,
-    });
-    assert.equal(build.status, 0, build.stdout + build.stderr);
-  } finally {
-    rmSync(parent, { recursive: true, force: true });
-  }
-});
+  },
+);

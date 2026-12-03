@@ -64,7 +64,7 @@ export function referenceTemplates(root) {
     Object.entries(groups).map(([name, paths]) => [
       name,
       paths.map((path) => {
-        const content = readFileSync(join(root, path), 'utf8');
+        const content = readFileSync(join(root, path.startsWith('starter/') ? 'templates/' + path : path), 'utf8');
         if (Buffer.byteLength(content) > 65536) throw Error('MCP template too large: ' + path);
         return { path, content };
       }),
