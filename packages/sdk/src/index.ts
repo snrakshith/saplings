@@ -670,3 +670,5 @@ export type { Automation } from './workflows/automation.js';
 export * from './workflows/business-workflows.js';
 
 export * from './runtime/event-contracts.js';
+
+export * from './runtime/worker-leases.js';

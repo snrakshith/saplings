@@ -5,6 +5,7 @@ import { fileURLToPath } from 'node:url';
 
 import { createConsoleApp } from './app.js';
 import { enterpriseAuthenticator } from './middleware/enterprise-auth.js';
+import { customerAuthenticator } from './middleware/customer-auth.js';
 import { githubEvidence } from './github-evidence.js';
 import { ConsoleStore } from './store.js';
 
@@ -42,6 +43,20 @@ const enterprise = process.env.SAPLINGS_CONSOLE_ENTERPRISE
       clientSecret: process.env.SAPLINGS_CONSOLE_ENTERPRISE_CLIENT_SECRET,
     })
   : undefined;
+const customerSettings = process.env.SAPLINGS_CUSTOMER_AUTH
+  ? JSON.parse(process.env.SAPLINGS_CUSTOMER_AUTH)
+  : undefined;
+if (customerSettings && process.env.SAPLINGS_CONSOLE_ENTERPRISE) {
+  const operatorSettings = JSON.parse(process.env.SAPLINGS_CONSOLE_ENTERPRISE);
+  if (customerSettings.audience === operatorSettings.audience)
+    throw Error('Customer and console audiences must be distinct.');
+}
+const authenticateCustomer = customerSettings
+  ? customerAuthenticator({
+      ...customerSettings,
+      clientSecret: process.env.SAPLINGS_CUSTOMER_CLIENT_SECRET,
+    })
+  : undefined;
 const evidenceRepository = process.env.SAPLINGS_CONSOLE_GITHUB_REPOSITORY;
 const evidenceToken = process.env.SAPLINGS_CONSOLE_GITHUB_TOKEN;
 if (Boolean(evidenceRepository) !== Boolean(evidenceToken))
@@ -59,6 +74,7 @@ const server = createConsoleApp({
   operators,
   enterprise,
   evidence,
+  authenticateCustomer,
 }).listen(port, '127.0.0.1', () => {
   console.log(`Saplings Developer Console http://127.0.0.1:${port}`);
   if (!process.env.SAPLINGS_CONSOLE_TOKEN) console.log(`Console access token ${token}`);
