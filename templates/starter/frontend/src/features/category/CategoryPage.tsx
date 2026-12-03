@@ -37,24 +37,41 @@ function Application() {
       <h1>{schema?.title ?? 'Application'}</h1>
       {(error || records.error) && <p role="alert">{error || records.error}</p>}
       {schema?.canWrite && (
-        <form onSubmit={(event) => {
-          event.preventDefault();
-          const form = new FormData(event.currentTarget);
-          submit.mutate(Object.fromEntries(schema.fields.map(({ key, type }) => [
-            key, type === 'integer' ? Number(form.get(key)) : String(form.get(key) ?? ''),
-          ])));
-        }}>
+        <form
+          onSubmit={(event) => {
+            event.preventDefault();
+            const form = new FormData(event.currentTarget);
+            submit.mutate(
+              Object.fromEntries(
+                schema.fields.map(({ key, type }) => [
+                  key,
+                  type === 'integer' ? Number(form.get(key)) : String(form.get(key) ?? ''),
+                ]),
+              ),
+            );
+          }}
+        >
           {schema.fields.map(({ key, label, type, sample }) => (
             <label className="catalog-search" key={key}>
               {label}
-              <input name={key} required disabled={submit.isPending} defaultValue={sample}
+              <input
+                name={key}
+                required
+                disabled={submit.isPending}
+                defaultValue={sample}
                 type={type === 'integer' ? 'number' : 'text'}
                 min={type === 'integer' ? 0 : undefined}
-                step={type === 'integer' ? 1 : undefined} maxLength={2000} />
+                step={type === 'integer' ? 1 : undefined}
+                maxLength={2000}
+              />
             </label>
           ))}
-          <Button type="submit" disabled={submit.isPending}>Submit</Button>
-          {submit.isError && <p role="alert">Could not save the request. Retry to reuse the operation key.</p>}
+          <Button type="submit" disabled={submit.isPending}>
+            Submit
+          </Button>
+          {submit.isError && (
+            <p role="alert">Could not save the request. Retry to reuse the operation key.</p>
+          )}
         </form>
       )}
       <h2>My records</h2>
@@ -63,7 +80,10 @@ function Application() {
           <p>{item.createdAt}</p>
           <dl>
             {Object.entries(item.result).map(([key, value]) => (
-              <div key={key}><dt>{key}</dt><dd>{String(value)}</dd></div>
+              <div key={key}>
+                <dt>{key}</dt>
+                <dd>{String(value)}</dd>
+              </div>
             ))}
           </dl>
         </Card>
@@ -74,5 +94,9 @@ function Application() {
 }
 
 export function CategoryPage() {
-  return <RequireSession><Application /></RequireSession>;
+  return (
+    <RequireSession>
+      <Application />
+    </RequireSession>
+  );
 }

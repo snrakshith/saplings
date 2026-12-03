@@ -85,7 +85,12 @@ export function categoryTemplates(catalog: Catalog): Category[] {
   });
 }
 
-export function categoryApplication(catalog: Catalog, name: string, id: string, foundation?: 'starter' | 'local'): GenerationPlan {
+export function categoryApplication(
+  catalog: Catalog,
+  name: string,
+  id: string,
+  foundation?: 'starter' | 'local',
+): GenerationPlan {
   if (!/^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$/.test(name) || name.length > 64)
     throw Error('Invalid application name');
   const category = categoryTemplates(catalog).find((item) => item.id === id);
@@ -94,7 +99,8 @@ export function categoryApplication(catalog: Catalog, name: string, id: string, 
   const selected = foundation ?? (category.layout === 'web' ? 'starter' : 'local');
   if (selected !== 'starter' && selected !== 'local') throw Error('Invalid category foundation');
   if (selected === 'starter') {
-    if (category.layout !== 'web') throw Error('Starter foundation currently supports web categories');
+    if (category.layout !== 'web')
+      throw Error('Starter foundation currently supports web categories');
     return starterCategoryApplication(catalog, name, category, [
       ...assets(catalog, 'saas-category-shared', 'templates/_shared/', value.shared.common),
       ...assets(catalog, 'category-' + id, 'templates/' + id + '/', category.files),

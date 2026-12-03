@@ -20,7 +20,11 @@ test(
     const categories = await list.run({});
     assert.equal(categories.length, 10);
     for (const category of categories) {
-      const plan = await create.run({ name: 'category-demo', category: category.id, foundation: 'local' });
+      const plan = await create.run({
+        name: 'category-demo',
+        category: category.id,
+        foundation: 'local',
+      });
       const paths = plan.files.map(({ path }) => path);
       assert.equal(paths.length, new Set(paths).size);
       assert.ok(paths.includes('pnpm-workspace.yaml'));
@@ -81,7 +85,9 @@ test('web categories default to the mature starter runtime without duplicating i
     try {
       await applyGenerationPlan(plan, join(parent, 'app'));
       const result = spawnSync(process.execPath, ['--test', 'packages/domain/domain.test.mjs'], {
-        cwd: join(parent, 'app'), encoding: 'utf8', timeout: 20000,
+        cwd: join(parent, 'app'),
+        encoding: 'utf8',
+        timeout: 20000,
       });
       assert.equal(result.status, 0, category.id + ': ' + result.stdout + result.stderr);
     } finally {

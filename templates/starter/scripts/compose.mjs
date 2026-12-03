@@ -6,7 +6,10 @@ const profiles = new Map([
   ['--providers', ['templates/starter/deploy/compose.providers.yaml']],
   [
     '--observability',
-    ['templates/starter/examples/observability/compose.yaml', 'templates/starter/deploy/compose.observability.yaml'],
+    [
+      'templates/starter/examples/observability/compose.yaml',
+      'templates/starter/deploy/compose.observability.yaml',
+    ],
   ],
 ]);
 if (!['up', 'down'].includes(command) || options.some((option) => !profiles.has(option))) {

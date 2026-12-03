@@ -11,7 +11,7 @@ export function categoryRoutes(
   sdk: () => Promise<SaplingSDK>,
   auth: Pick<ReturnType<typeof createServiceAuth>, 'identity'>,
   definition: CategoryDefinition | undefined = categoryDefinition(),
-) {
+): Router {
   const router = Router();
   if (!definition) return router;
   async function actor(req: import('express').Request): Promise<ActorContext> {
@@ -38,9 +38,13 @@ export function categoryRoutes(
     const app = await sdk();
     const records = new ResourceService(collection, app.store, app.access, app.audit);
     const items = await records.list(ctx, { limit: 100, filter: { ownerId: ctx.actorId } });
-    res.set('Cache-Control', 'no-store').json(items.map(({ id, result, createdAt }) => ({
-      id, result, createdAt,
-    })));
+    res.set('Cache-Control', 'no-store').json(
+      items.map(({ id, result, createdAt }) => ({
+        id,
+        result,
+        createdAt,
+      })),
+    );
   });
   router.post(path + '/records', async (req, res) => {
     const ctx = await actor(req);

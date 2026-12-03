@@ -3,7 +3,14 @@ import { IdentityError, type IdentityPlatform } from '@saplings/kingsman';
 import { tenant } from '../config/sapling.js';
 import { RequestError, type ServiceLogin } from '../services/auth.js';
 const rolePermissions: Readonly<Record<string, readonly string[]>> = {
-  member: ['starter:jobs', 'storage:read', 'storage:write', 'storage:delete', 'category-records:read', 'category-records:write'],
+  member: [
+    'starter:jobs',
+    'storage:read',
+    'storage:write',
+    'storage:delete',
+    'category-records:read',
+    'category-records:write',
+  ],
   author: [
     'category-records:read',
     'category-records:write',
