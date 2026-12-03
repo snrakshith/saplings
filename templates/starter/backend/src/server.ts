@@ -3,6 +3,7 @@ import { createIdentityHttpHandler } from '@saplings/kingsman';
 import { InMemoryStore } from '@saplings/sdk';
 
 import { activityRoutes } from './features/activity.js';
+import { categoryRoutes } from './features/category.js';
 import { workspaceProfileRoutes } from './features/workspace-profile.js';
 import { requestPolicy } from './http/request-policy.js';
 import { openCatalogGateway } from './platform/harbor.js';
@@ -89,6 +90,7 @@ async function main(telemetry: StarterTelemetry) {
       providerRoutes(runtime, routes.auth),
       workspaceProfileRoutes(runtime.store, sdk, routes.auth),
       activityRoutes(sdk, routes.auth),
+      categoryRoutes(sdk, routes.auth),
     );
     app.get(internalCatalogPath, (req, res) => {
       if (req.socket.remoteAddress !== '127.0.0.1') return res.sendStatus(404);
@@ -119,6 +121,7 @@ async function main(telemetry: StarterTelemetry) {
       operationRoutes(sdk, services.auth, starterScope, undefined, metrics),
       workspaceProfileRoutes(store, sdk, services.auth),
       activityRoutes(sdk, services.auth),
+      categoryRoutes(sdk, services.auth),
       starterRoutes(() => starter),
       qualityRoutes(() => starter),
     );

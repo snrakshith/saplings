@@ -108,6 +108,8 @@ export function createLocalLogin(tenantId: string) {
     {
       label: 'author',
       permissions: [
+        'category-records:read',
+        'category-records:write',
         'console:jobs:read',
         'console:jobs:retry',
         'console:jobs:submit',
@@ -156,6 +158,7 @@ export function createLocalLogin(tenantId: string) {
     {
       label: 'reviewer',
       permissions: [
+        'category-records:read',
         'console:jobs:read',
         'console:inbox:read',
         'capabilities:SAAS-075:list',
@@ -191,7 +194,7 @@ export function createLocalLogin(tenantId: string) {
         'miner:read',
       ],
     },
-    { label: 'member', permissions: [] },
+    { label: 'member', permissions: ['category-records:read', 'category-records:write'] },
   ].map((actor) => ({ ...actor, token: randomBytes(32).toString('base64url') }));
   const authentication: AuthenticationAdapter = {
     async verifyAccessToken(token) {

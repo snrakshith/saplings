@@ -9,7 +9,7 @@ Use these applications as the starting point for a Saplings project. The starter
 Fork or clone the repository. Use the Node version in `.node-version` and pnpm 10.11.0. Run these commands from the checkout:
 
 ```sh
-cd starter
+cd templates/starter
 pnpm install --frozen-lockfile
 pnpm dev
 ```
@@ -18,7 +18,7 @@ pnpm dev
 
 ## Project layout
 
-| Path inside `starter/` | What belongs there |
+| Path inside `templates/starter/` | What belongs there |
 | --- | --- |
 | `package.json` | Commands for development, builds, browser verification, the Console, and Docker Compose |
 | `backend/src/config/` | Project identity, tenant, Kingsman realm, and Harbor routing policy for both profiles |
@@ -56,12 +56,12 @@ In Compose, mount the realm file read-only into bootstrap, the API, and the work
 
 | Package | Code and behavior you can try |
 | --- | --- |
-| [Middleware](../packages/middleware/README.md) | Every API response gets an `X-Request-ID`. The profile requires server-verified identity before validating the request. |
-| [Validations](../packages/validations/README.md) | Workspace profile writes normalize a valid display name and reject unsupported fields or interests. |
-| [Utils](../packages/utils/README.md) | The profile route deduplicates interests before saving the member's preferences. |
-| [Security](../packages/security/README.md) | The API runs Defender preflight checks before body parsing. Durable requests are checked against the configured origin. |
-| [Harbor](../packages/harbor/README.md) | The durable SDK Catalog routes through an allowlisted loopback gateway and sends `X-Saplings-Gateway: harbor`. The local dashboard runs a separate Harbor route check. |
-| [Hooks](../packages/hooks/README.md) | React uses `useAsync` to load data and save the profile and `useDebounce` to search the SDK Catalog. |
+| [Middleware](../../packages/middleware/README.md) | Every API response gets an `X-Request-ID`. The profile requires server-verified identity before validating the request. |
+| [Validations](../../packages/validations/README.md) | Workspace profile writes normalize a valid display name and reject unsupported fields or interests. |
+| [Utils](../../packages/utils/README.md) | The profile route deduplicates interests before saving the member's preferences. |
+| [Security](../../packages/security/README.md) | The API runs Defender preflight checks before body parsing. Durable requests are checked against the configured origin. |
+| [Harbor](../../packages/harbor/README.md) | The durable SDK Catalog routes through an allowlisted loopback gateway and sends `X-Saplings-Gateway: harbor`. The local dashboard runs a separate Harbor route check. |
+| [Hooks](../../packages/hooks/README.md) | React uses `useAsync` to load data and save the profile and `useDebounce` to search the SDK Catalog. |
 
 Sign in on **Identity** and save a **Workspace profile** from **Settings** or the dashboard to exercise the request pipeline. Each save records a `profile.updated` audit event in the same transaction. Authors and reviewers can read recent events on **Activity**. The appearance setting stays in the browser across sessions. The local profile resets with the API process and the durable profile persists in PostgreSQL. For protected routes, the application retains ownership of the Kingsman session and Console bearer token.
 
@@ -163,3 +163,7 @@ The frontend uses React Router and loads feature pages on demand. The top-level 
 Browser diagnostics are gated by the server-confirmed Miner analytics consent; the default is no collection. `VITE_TELEMETRY_URL` is an optional destination, and application owners should review the data and privacy policy before enabling it. Backend request instrumentation comes from `@saplings/observability`. For a local collector and Grafana, see `starter/examples/observability/README.md`.
 
 The Settings page includes a small English/Spanish navigation example using `@saplings/utils/i18n`. It demonstrates locale persistence and fallback; application pages still need their own translations and review.
+
+## Category applications
+
+The starter exposes an optional typed category route and reusable signed-in category page. The canonical reference has no category configured; the generator supplies one static definition and registers the page. The route uses the same verified browser session, origin guard, SDK resource and audit transaction, and durable store as the starter. Each record is scoped to its owner inside the verified tenant. Reviewers are read-only. No arbitrary plugin path or request-supplied tenant is accepted.

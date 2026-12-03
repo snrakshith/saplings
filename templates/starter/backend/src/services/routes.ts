@@ -33,6 +33,7 @@ const servicePaths = [
   '/api/starter/providers',
   '/api/starter/profile',
   '/api/starter/activity',
+  '/api/starter/category',
 ];
 
 export function serviceRoutes(options: {

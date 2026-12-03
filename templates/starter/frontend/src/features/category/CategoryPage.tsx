@@ -1,0 +1,78 @@
+import { useRef } from 'react';
+import { useMutation, useQueryClient } from '@tanstack/react-query';
+import { Button, Card } from '@saplings/murphi-ui';
+import { RequireSession } from '../../app/RequireSession.js';
+import { post, useStarterFetch } from '../../lib/api.js';
+import { currentSessionGeneration } from '../../core/session-generation.js';
+
+const path = '/api/starter/category';
+type Field = { key: string; label: string; type: 'text' | 'integer'; sample: string | number };
+type Schema = { title: string; fields: Field[]; canWrite: boolean };
+type Item = { id: string; result: Record<string, unknown>; createdAt: string };
+
+function Application() {
+  const { data: schema, error } = useStarterFetch<Schema>(path + '/schema');
+  const records = useStarterFetch<Item[]>(path + '/records');
+  const cache = useQueryClient();
+  const pending = useRef<{ input: string; key: string; generation: number } | undefined>(undefined);
+  const submit = useMutation({
+    mutationFn: async (input: Record<string, unknown>) => {
+      const serialized = JSON.stringify(input);
+      const generation = currentSessionGeneration();
+      if (pending.current?.input !== serialized || pending.current.generation !== generation)
+        pending.current = { input: serialized, key: crypto.randomUUID(), generation };
+      const result = await post<Item>(path + '/records', input, {
+        'Idempotency-Key': pending.current.key,
+      });
+      return { result, generation };
+    },
+    onSuccess: async ({ generation }) => {
+      if (generation !== currentSessionGeneration()) return;
+      pending.current = undefined;
+      await cache.invalidateQueries({ queryKey: ['starter', path + '/records'] });
+    },
+  });
+  return (
+    <section className="capability-card">
+      <h1>{schema?.title ?? 'Application'}</h1>
+      {(error || records.error) && <p role="alert">{error || records.error}</p>}
+      {schema?.canWrite && (
+        <form onSubmit={(event) => {
+          event.preventDefault();
+          const form = new FormData(event.currentTarget);
+          submit.mutate(Object.fromEntries(schema.fields.map(({ key, type }) => [
+            key, type === 'integer' ? Number(form.get(key)) : String(form.get(key) ?? ''),
+          ])));
+        }}>
+          {schema.fields.map(({ key, label, type, sample }) => (
+            <label className="catalog-search" key={key}>
+              {label}
+              <input name={key} required disabled={submit.isPending} defaultValue={sample}
+                type={type === 'integer' ? 'number' : 'text'}
+                min={type === 'integer' ? 0 : undefined}
+                step={type === 'integer' ? 1 : undefined} maxLength={2000} />
+            </label>
+          ))}
+          <Button type="submit" disabled={submit.isPending}>Submit</Button>
+          {submit.isError && <p role="alert">Could not save the request. Retry to reuse the operation key.</p>}
+        </form>
+      )}
+      <h2>My records</h2>
+      {records.data?.map((item) => (
+        <Card key={item.id}>
+          <p>{item.createdAt}</p>
+          <dl>
+            {Object.entries(item.result).map(([key, value]) => (
+              <div key={key}><dt>{key}</dt><dd>{String(value)}</dd></div>
+            ))}
+          </dl>
+        </Card>
+      ))}
+      {records.data?.length === 0 && <p>No records yet.</p>}
+    </section>
+  );
+}
+
+export function CategoryPage() {
+  return <RequireSession><Application /></RequireSession>;
+}
