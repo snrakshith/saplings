@@ -362,6 +362,9 @@ importers:
       '@saplings/sdk':
         specifier: workspace:*
         version: link:../sdk
+      '@saplings/types':
+        specifier: workspace:*
+        version: link:../types
 
   packages/branding: {}
 
@@ -660,6 +663,9 @@ importers:
       '@saplings/sdk':
         specifier: workspace:*
         version: link:../sdk
+      '@saplings/types':
+        specifier: workspace:*
+        version: link:../types
 
   packages/observability:
     dependencies:
@@ -822,6 +828,9 @@ importers:
       '@saplings/sdk':
         specifier: workspace:*
         version: link:../sdk
+      '@saplings/types':
+        specifier: workspace:*
+        version: link:../types
 
   packages/testing: {}
 
@@ -935,6 +944,9 @@ importers:
       '@saplings/security':
         specifier: workspace:*
         version: link:../../../packages/security
+      '@saplings/types':
+        specifier: workspace:*
+        version: link:../../../packages/types
       '@saplings/utils':
         specifier: workspace:*
         version: link:../../../packages/utils

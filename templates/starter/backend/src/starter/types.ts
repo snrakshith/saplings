@@ -1,4 +1,5 @@
-import type { ActorContext, createSapling } from '@saplings/sdk';
+import type { ActorContext } from '@saplings/types/core';
+import type { createSapling } from '@saplings/sdk';
 
 export type Check = {
   title: string;

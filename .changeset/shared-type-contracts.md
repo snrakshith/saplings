@@ -12,6 +12,9 @@
 "@saplings/forms": patch
 "@saplings/state": patch
 "@saplings/react": patch
+"@saplings/notifications": patch
+"@saplings/tenancy": patch
+"@saplings/billing": patch
 ---
 
 Centralize existing shared public type contracts in a dependency-free package while preserving published import paths.

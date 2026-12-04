@@ -11,11 +11,18 @@ Consumers import from the root or focused subpaths. The package has no runtime d
 | --- | --- |
 | core | Actor context, resource records, cursor and tenant-aware store |
 | providers | Storage, notifications, payments, authentication, telemetry and feature adapters |
-| infra | Workload, deployment state, provider and store |
+| infra | Workload, deployment state, providers, secrets, telemetry, ingress, backup and cost inputs |
 | security | HTTP contracts, defender rules, rate state and runtime policy |
 | observability | Structured log events and logger options |
 | adapters | Queue and analytics contracts |
 | console | Projects, session roles and audit events |
+| ui | Platform-neutral theme, component variants, density and responsive values |
+| hooks | Async execution state, fetch options and storage codec |
+| utility | Result, Option, Brand, identifiers, deep mappings and generic type utilities |
+| client | Endpoint, HTTP client and Starter session contracts |
+| forms | Field, validation issue, form schema, state and wizard step |
+| state | Frontend stores, persistence and state channels |
+| react | Async resource state, verified session and context values |
 
 ## Usage
 
@@ -37,3 +44,17 @@ Existing published SDK and infrastructure type exports point to these same decla
 ## Contribution rules
 
 Move a contract only when it has a clear cross-package consumer or provider boundary. Use type-only imports, preserve existing shapes, and never import higher-level runtime packages or add runtime validators here. Validate untrusted values in the owning runtime. Add compile-time compatibility and dependency-boundary tests for every migration. Use Changesets only for directly affected published packages.
+
+## Frontend contracts
+
+Web and native components share platform-neutral theme and design contracts through ui-core. React-specific props, event handlers, view implementations and native StyleSheet details stay with their owning packages. Hook implementations and state transitions stay in hooks and React. Import these types without installing either UI runtime:
+
+```ts
+import type { XloxTheme, ComponentSize, ResponsiveValue } from '@saplings/types/ui';
+import type { AsyncState, StorageCodec } from '@saplings/types/hooks';
+import type { FormSchema, ValidationIssue } from '@saplings/types/forms';
+import type { Store } from '@saplings/types/state';
+import type { Result, DeepPartial } from '@saplings/types/utility';
+```
+
+The root exports SDK Store and StorageAdapter; frontend equivalents are named StateStore and StateStorageAdapter at the root, or retain their original names under the state subpath. React resource AsyncState has different status values from the hook invocation state, so it is exported as AsyncResourceState at the root. No forced unification of incompatible meanings is performed. All runtime constructors, validation and behavior remain in owners. Existing SDK, UI-core, hooks, utilities, client, forms, React, state and domain type exports remain source compatible.
