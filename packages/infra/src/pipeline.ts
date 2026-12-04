@@ -5,9 +5,10 @@ export type PipelineProfile = 'npm' | 'pnpm';
 /** Fixed, read-only CI profiles. No untrusted command interpolation or deployment credentials. */
 export function createPipelinePlan(profile: PipelineProfile = 'pnpm'): InfrastructurePlan {
   if (profile !== 'npm' && profile !== 'pnpm') throw Error('Unknown pipeline profile');
-  const setup = profile === 'pnpm'
-    ? "      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115\n"
-    : '';
+  const setup =
+    profile === 'pnpm'
+      ? '      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115\n'
+      : '';
   const commands =
     profile === 'pnpm'
       ? [

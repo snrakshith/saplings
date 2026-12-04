@@ -48,10 +48,17 @@ test('console infrastructure lifecycle is scoped, approved independently and per
     const response = await call(editor, base + '/propose', { workload });
     assert.equal(response.status, 201);
     const proposed = await response.json();
-    assert.equal((await call(editor, base + '/approve', { revision: proposed.revision })).status, 403);
-    const approved = await (await call(operator, base + '/approve', { revision: proposed.revision })).json();
+    assert.equal(
+      (await call(editor, base + '/approve', { revision: proposed.revision })).status,
+      403,
+    );
+    const approved = await (
+      await call(operator, base + '/approve', { revision: proposed.revision })
+    ).json();
     assert.equal(approved.status, 'approved');
-    const deployed = await (await call(operator, base + '/execute', { revision: approved.revision })).json();
+    const deployed = await (
+      await call(operator, base + '/execute', { revision: approved.revision })
+    ).json();
     assert.equal(deployed.status, 'deployed');
     assert.equal(mock.applyCount, 1);
     const observed = await (await call(editor, base)).json();

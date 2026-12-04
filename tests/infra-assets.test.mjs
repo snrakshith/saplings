@@ -12,7 +12,7 @@ test('published asset snapshot matches canonical package assets', () => {
   const source = readInfrastructureAssets('.');
   for (const id of listBundledAssets()) assert.deepEqual(loadBundledAssets(id), source[id]);
   const aws = createBundledReferencePlan('aws');
-  for (const name of ['network', 'eks', 'data', 'flow-logs', 'waf'])
+  for (const name of ['network', 'eks', 'data', 'flow-logs', 'waf', 'ec2', 'storage', 'identity'])
     assert.ok(aws.files.some(({ path }) => path.endsWith('/modules/' + name + '/main.tf')));
   assert.ok(loadBundledAssets('application-helm').some(({ path }) => path.endsWith('Chart.yaml')));
   assert.ok(loadBundledAssets('aws-state-bootstrap').some(({ path }) => path.endsWith('main.tf')));

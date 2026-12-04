@@ -51,6 +51,10 @@ jobs:
         working-directory: packages/infra/opentofu/state-bootstrap
       - run: tofu validate -no-color
         working-directory: packages/infra/opentofu/state-bootstrap
+      - run: tofu init -backend=false -input=false
+        working-directory: packages/infra/opentofu/aws/modules/identity
+      - run: tofu validate -no-color
+        working-directory: packages/infra/opentofu/aws/modules/identity
   helm-validation:
     runs-on: ubuntu-latest
     timeout-minutes: 5

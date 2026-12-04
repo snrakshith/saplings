@@ -34,6 +34,7 @@ export interface DeploymentRecord {
   previousDeployed?: WorkloadInput;
   requestedBy: string;
   approvedBy?: string;
+  executedBy?: string;
   operationId?: string;
   recoveredBy?: string;
   cancelledBy?: string;
@@ -166,6 +167,7 @@ export function createDeploymentController(
         ...current,
         revision: revision + 1,
         status: 'applying',
+        executedBy: actor.id,
         operationId: key + ':' + (revision + 1),
       });
       try {

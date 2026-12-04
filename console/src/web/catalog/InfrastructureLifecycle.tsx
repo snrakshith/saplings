@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Button } from '@saplings/murphi-ui';
-import type { DeploymentRecord } from '@saplings/infra';
+import { environmentProfile, type DeploymentRecord } from '@saplings/infra';
 import { type consoleApi, message } from '../api.js';
 import { FormError } from '../forms/FormError.js';
 
@@ -15,7 +15,8 @@ export function InfrastructureLifecycle({ api }: { api: ReturnType<typeof consol
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
   const valid = [project, namespace, name].every((value) => /^[a-z0-9][a-z0-9-]*$/.test(value));
-  const path = '/projects/' + project + '/infrastructure/' + environment + '/' + namespace + '/' + name;
+  const path =
+    '/projects/' + project + '/infrastructure/' + environment + '/' + namespace + '/' + name;
   function reset() {
     setRecord(undefined);
     setStatus('');
@@ -47,7 +48,19 @@ export function InfrastructureLifecycle({ api }: { api: ReturnType<typeof consol
           path + '/' + action,
           'POST',
           action === 'propose'
-            ? { workload: { name, namespace, environment, image, port: 3000, healthPath: '/health' } }
+            ? {
+                workload: {
+                  name,
+                  namespace,
+                  environment,
+                  image,
+                  port: 3000,
+                  healthPath: '/health',
+                  replicas: environmentProfile(environment as DeploymentRecord['target']['environment'])
+                    .replicas,
+                  restrictIngress: true,
+                },
+              }
             : { revision: record?.revision },
         );
         setRecord(next);
@@ -65,11 +78,25 @@ export function InfrastructureLifecycle({ api }: { api: ReturnType<typeof consol
       <p>Execution requires trusted server bindings and independent operator approval.</p>
       <label className="field">
         Project key
-        <input disabled={busy} value={project} onChange={(event) => { setProject(event.target.value); reset(); }} />
+        <input
+          disabled={busy}
+          value={project}
+          onChange={(event) => {
+            setProject(event.target.value);
+            reset();
+          }}
+        />
       </label>
       <label className="field">
         Environment
-        <select disabled={busy} value={environment} onChange={(event) => { setEnvironment(event.target.value); reset(); }}>
+        <select
+          disabled={busy}
+          value={environment}
+          onChange={(event) => {
+            setEnvironment(event.target.value);
+            reset();
+          }}
+        >
           <option value="development">Development</option>
           <option value="staging">Staging</option>
           <option value="production">Production</option>
@@ -77,11 +104,25 @@ export function InfrastructureLifecycle({ api }: { api: ReturnType<typeof consol
       </label>
       <label className="field">
         Namespace
-        <input disabled={busy} value={namespace} onChange={(event) => { setNamespace(event.target.value); reset(); }} />
+        <input
+          disabled={busy}
+          value={namespace}
+          onChange={(event) => {
+            setNamespace(event.target.value);
+            reset();
+          }}
+        />
       </label>
       <label className="field">
         Workload name
-        <input disabled={busy} value={name} onChange={(event) => { setName(event.target.value); reset(); }} />
+        <input
+          disabled={busy}
+          value={name}
+          onChange={(event) => {
+            setName(event.target.value);
+            reset();
+          }}
+        />
       </label>
       <label className="field">
         Immutable image digest
@@ -89,20 +130,44 @@ export function InfrastructureLifecycle({ api }: { api: ReturnType<typeof consol
       </label>
       <FormError error={error} />
       <p role="status">{status}</p>
-      {record && <p>Revision {record.revision} · {record.status} · {record.workload.image}</p>}
-      <Button type="button" disabled={busy || !valid} onClick={() => void run('inspect')}>Inspect target</Button>{' '}
-      <Button type="button" disabled={busy || !valid || !image} onClick={() => void run('propose')}>Propose deployment</Button>{' '}
-      {record && (['approve', 'execute', 'cancel', 'reconcile', 'rollback'] as const).map((action) => {
-        const eligible =
-          (action === 'approve' && record.status === 'proposed') ||
-          (action === 'execute' && record.status === 'approved') ||
-          (action === 'cancel' && ['approved', 'proposed'].includes(record.status)) ||
-          (action === 'reconcile' && record.status === 'uncertain') ||
-          (action === 'rollback' && record.status === 'deployed' && Boolean(record.previousDeployed));
-        return <Button key={action} type="button" disabled={busy || !eligible} onClick={() => {
-          if (action !== 'execute' || window.confirm('Execute this approved deployment on the configured target?')) void run(action);
-        }}>{action}</Button>;
-      })}
+      {record && (
+        <p>
+          Revision {record.revision} · {record.status} · {record.workload.image}
+        </p>
+      )}
+      <Button type="button" disabled={busy || !valid} onClick={() => void run('inspect')}>
+        Inspect target
+      </Button>{' '}
+      <Button type="button" disabled={busy || !valid || !image} onClick={() => void run('propose')}>
+        Propose deployment
+      </Button>{' '}
+      {record &&
+        (['approve', 'execute', 'cancel', 'reconcile', 'rollback'] as const).map((action) => {
+          const eligible =
+            (action === 'approve' && record.status === 'proposed') ||
+            (action === 'execute' && record.status === 'approved') ||
+            (action === 'cancel' && ['approved', 'proposed'].includes(record.status)) ||
+            (action === 'reconcile' && record.status === 'uncertain') ||
+            (action === 'rollback' &&
+              record.status === 'deployed' &&
+              Boolean(record.previousDeployed));
+          return (
+            <Button
+              key={action}
+              type="button"
+              disabled={busy || !eligible}
+              onClick={() => {
+                if (
+                  action !== 'execute' ||
+                  window.confirm('Execute this approved deployment on the configured target?')
+                )
+                  void run(action);
+              }}
+            >
+              {action}
+            </Button>
+          );
+        })}
     </section>
   );
 }

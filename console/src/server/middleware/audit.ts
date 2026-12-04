@@ -18,27 +18,27 @@ export function auditRequests(store: ConsoleStore): RequestHandler {
         ? safeKey(parts[3])
         : parts[4] === 'environments'
           ? safeKey(parts[5])
-        : parts[4] === 'services'
-          ? (safeKey(req.get('x-saplings-environment')) ?? 'default')
-          : null;
+          : parts[4] === 'services'
+            ? (safeKey(req.get('x-saplings-environment')) ?? 'default')
+            : null;
     const action =
       parts[2] === 'infrastructure'
         ? 'infrastructure.request'
         : parts.length === 1 && parts[0] === 'projects'
-        ? 'project.create'
-        : parts.length === 3 && parts[2] === 'tenants'
-          ? 'tenant.create'
-          : parts.length === 4 && tenant
-            ? 'tenant.config'
-            : parts[4] === 'services'
-              ? 'service.request'
-              : parts[4] === 'environments' && parts[6] === 'platform'
-                ? parts[7] === 'review'
-                  ? 'environment.platform-review'
-                  : 'environment.platform'
-                : parts[4] === 'setup' || parts[6] === 'setup'
-                  ? 'setup.request'
-                  : 'other.request';
+          ? 'project.create'
+          : parts.length === 3 && parts[2] === 'tenants'
+            ? 'tenant.create'
+            : parts.length === 4 && tenant
+              ? 'tenant.config'
+              : parts[4] === 'services'
+                ? 'service.request'
+                : parts[4] === 'environments' && parts[6] === 'platform'
+                  ? parts[7] === 'review'
+                    ? 'environment.platform-review'
+                    : 'environment.platform'
+                  : parts[4] === 'setup' || parts[6] === 'setup'
+                    ? 'setup.request'
+                    : 'other.request';
     const event = {
       actor: currentOperator(res).id,
       method: req.method,

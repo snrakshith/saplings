@@ -54,16 +54,21 @@ export function infrastructureRoutes(store: ConsoleStore, provider?: DeploymentP
     if (!provider) throw new InputError('Infrastructure execution is not configured.', 503);
     if (!environmentAllowed(grant, target.environment)) throw new InputError('Forbidden.', 403);
     const action = req.params.action;
+    if (typeof action !== 'string') throw new InputError('Invalid infrastructure action.');
     const body = object(req.body);
-    const controller = createDeploymentController(store.infrastructure, provider, (actor, intent) => {
-      if (actor.id !== grant.id) return false;
-      if (grant.role === 'admin') return true;
-      if (!grant.projects.includes(target.project)) return false;
-      if (intent === 'inspect') return true;
-      if (intent === 'propose') return grant.role === 'editor';
-      if (intent === 'recover' && action === 'rollback') return grant.role === 'editor';
-      return grant.role === 'operator' && ['approve', 'execute', 'recover'].includes(intent);
-    });
+    const controller = createDeploymentController(
+      store.infrastructure,
+      provider,
+      (actor, intent) => {
+        if (actor.id !== grant.id) return false;
+        if (grant.role === 'admin') return true;
+        if (!grant.projects.includes(target.project)) return false;
+        if (intent === 'inspect') return true;
+        if (intent === 'propose') return grant.role === 'editor';
+        if (intent === 'recover' && action === 'rollback') return grant.role === 'editor';
+        return grant.role === 'operator' && ['approve', 'execute', 'recover'].includes(intent);
+      },
+    );
     if (action === 'propose') {
       try {
         const workload = validateWorkload(body.workload);
@@ -85,7 +90,8 @@ export function infrastructureRoutes(store: ConsoleStore, provider?: DeploymentP
       reconcile: controller.reconcile,
       rollback: controller.proposeRollback,
     };
-    if (!Object.hasOwn(handlers, action)) throw new InputError('Unknown infrastructure action.', 404);
+    if (!Object.hasOwn(handlers, action))
+      throw new InputError('Unknown infrastructure action.', 404);
     try {
       res.json(await handlers[action as keyof typeof handlers](grant, target, revision));
     } catch {
