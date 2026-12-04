@@ -17,17 +17,20 @@ const Context = createContext<AppThemeContext | undefined>(undefined);
 export interface MurphAppThemeProviderProps {
   children: React.ReactNode;
   defaultMode?: ColorMode | 'system';
+  mode?: ColorMode | 'system';
   overrides?: DesignOverrides;
 }
 /** No web/DOM access. System mode reads native OS preference; explicit mode overrides it. */
 export function MurphAppThemeProvider({
   children,
   defaultMode = 'system',
+  mode: controlledMode,
   overrides,
 }: MurphAppThemeProviderProps) {
   const system = useColorScheme() === 'dark' ? 'dark' : 'light';
   const [chosen, setChosen] = useState<ColorMode | 'system'>(defaultMode);
-  const mode: ColorMode = chosen === 'system' ? system : chosen;
+  const selected = controlledMode ?? chosen;
+  const mode: ColorMode = selected === 'system' ? system : selected;
   const theme = useMemo(() => createTheme(mode, overrides), [mode, overrides]);
   const value = useMemo<AppThemeContext>(
     () => ({

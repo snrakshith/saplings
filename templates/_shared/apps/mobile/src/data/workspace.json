@@ -1,0 +1,79 @@
+{
+  "version": 1,
+  "profile": {
+    "name": "Alex Morgan",
+    "workspace": "Product workspace",
+    "role": "Workspace owner"
+  },
+  "tasks": [
+    {
+      "id": "task-1",
+      "title": "Review onboarding journey",
+      "priority": "high",
+      "completed": false
+    },
+    {
+      "id": "task-2",
+      "title": "Prepare weekly product update",
+      "priority": "medium",
+      "completed": false
+    },
+    {
+      "id": "task-3",
+      "title": "Create initial project",
+      "priority": "low",
+      "completed": true
+    }
+  ],
+  "notifications": [
+    {
+      "id": "note-1",
+      "title": "Workspace ready",
+      "body": "Your workspace is set up. Create a task to get started.",
+      "read": false
+    },
+    {
+      "id": "note-2",
+      "title": "Product update",
+      "body": "Explore settings to personalize your experience.",
+      "read": false
+    }
+  ],
+  "preferences": {
+    "theme": "system",
+    "language": "en",
+    "largeText": false,
+    "analytics": false,
+    "notifications": false,
+    "experimental": false
+  },
+  "plan": "free",
+  "deviceRegistered": false,
+  "feedback": [],
+  "plans": [
+    {
+      "id": "free",
+      "name": "Free",
+      "description": "Personal workspace and task management"
+    },
+    {
+      "id": "pro",
+      "name": "Pro",
+      "description": "Extended workspace features (local selection only)"
+    }
+  ],
+  "faq": [
+    {
+      "question": "Where is my data stored?",
+      "answer": "This workspace uses on-device storage. No server connection is required."
+    },
+    {
+      "question": "How do I manage tasks?",
+      "answer": "Open Tasks to create, complete or remove items."
+    },
+    {
+      "question": "Can I use this on another device?",
+      "answer": "Cross-device synchronization requires a connected backend."
+    }
+  ]
+}

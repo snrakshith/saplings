@@ -9,7 +9,7 @@
     "ios": "react-native run-ios",
     "typecheck": "tsc --noEmit",
     "build": "pnpm typecheck && node scripts/bundle.mjs",
-    "test": "node --test secure-queue.test.mjs runtime.test.mjs features.test.mjs",
+    "test": "node --test secure-queue.test.mjs runtime.test.mjs features.test.mjs && node --test src/data/repository.test.mjs",
     "doctor": "react-native doctor"
   },
   "dependencies": {
@@ -29,7 +29,8 @@
     "@saplings/client": "__SAPLINGS_CLIENT_VERSION__",
     "@saplings/state": "__SAPLINGS_STATE_VERSION__",
     "@saplings/i18n": "__SAPLINGS_I18N_VERSION__",
-    "@saplings/remote-config": "__SAPLINGS_REMOTE_CONFIG_VERSION__"
+    "@saplings/remote-config": "__SAPLINGS_REMOTE_CONFIG_VERSION__",
+    "@react-native-async-storage/async-storage": "^2.2.0"
   },
   "devDependencies": {
     "@types/node": "^26.0.0",

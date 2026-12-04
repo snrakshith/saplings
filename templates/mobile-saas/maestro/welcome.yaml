@@ -3,8 +3,15 @@ appId: com.saplingsmobile
 - launchApp:
     clearState: true
 - assertVisible: 'Welcome'
-- tapOn: 'Help and FAQ'
-- assertVisible: 'How do I connect? Start the local API and use an owner or viewer grant.'
-- back
-- tapOn: 'Privacy and consent'
-- assertVisible: 'Analytics consent'
+- tapOn: 'Open workspace'
+- tapOn: 'Continue to workspace'
+- tapOn: 'Tasks'
+- tapOn: 'Create task'
+- tapOn: 'Task name'
+- inputText: 'Native acceptance task'
+- tapOn: 'Save task'
+- assertVisible: 'Native acceptance task'
+- tapOn: 'Home'
+- tapOn: 'Settings'
+- tapOn: 'Appearance'
+- tapOn: 'Dark'

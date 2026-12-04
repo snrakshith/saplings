@@ -45,7 +45,9 @@ test(
             'apps/mobile/Workspace.tsx',
             'apps/mobile/tsconfig.json',
             'apps/mobile/metro.config.js',
-            'apps/mobile/src/screens.tsx',
+            'apps/mobile/src/navigation/registry.ts',
+            'apps/mobile/src/data/workspace.json',
+            'apps/mobile/App.tsx',
             'apps/mobile/features.mjs',
             'scripts/native-init.mjs',
             '.github/workflows/native.yml',
@@ -55,6 +57,8 @@ test(
             'docs/mobile-release.md',
           ])
             assert.ok(paths.includes(path));
+          assert.equal(paths.filter((path) => /^apps\/mobile\/src\/screens\/.*Screen\.tsx$/.test(path)).length, 27);
+          assert.ok(!paths.includes('apps/mobile/src/screens.tsx'));
           const mobilePackage = JSON.parse(
             readFileSync(join(dest, 'apps/mobile/package.json'), 'utf8'),
           );
@@ -120,6 +124,7 @@ test(
                   'apps/mobile/secure-queue.test.mjs',
                   'apps/mobile/runtime.test.mjs',
                   'apps/mobile/features.test.mjs',
+                  'apps/mobile/src/data/repository.test.mjs',
                   'scripts/native-icons.test.mjs',
                   'apps/api/mobile-local.test.mjs',
                 ]

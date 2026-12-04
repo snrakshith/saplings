@@ -1,0 +1,58 @@
+import { createAsyncDocumentStore, type AsyncStorageAdapter } from '@saplings/state';
+import type { WorkspaceData } from './types';
+
+function object(value: unknown): Record<string, unknown> {
+  if (!value || typeof value !== 'object' || Array.isArray(value))
+    throw new Error('Invalid workspace data');
+  return value as Record<string, unknown>;
+}
+function text(value: unknown, max = 500): value is string {
+  return typeof value === 'string' && value.trim().length > 0 && value.length <= max;
+}
+function rows(value: unknown, valid: (row: Record<string, unknown>) => boolean, limit = 200) {
+  return Array.isArray(value) && value.length <= limit && value.every((row) => valid(object(row)));
+}
+function unique(value: unknown) {
+  return Array.isArray(value) && new Set(value.map((row) => object(row).id)).size === value.length;
+}
+export function parseWorkspace(value: unknown): WorkspaceData {
+  const d = object(value);
+  const p = object(d.profile);
+  const settings = object(d.preferences);
+  if (
+    d.version !== 1 ||
+    !text(p.name, 80) ||
+    !text(p.workspace, 80) ||
+    !text(p.role, 80) ||
+    !['system', 'light', 'dark'].includes(String(settings.theme)) ||
+    !['en', 'hi'].includes(String(settings.language)) ||
+    !['largeText', 'analytics', 'notifications', 'experimental'].every(
+      (key) => typeof settings[key] === 'boolean',
+    ) ||
+    !['free', 'pro'].includes(String(d.plan)) ||
+    typeof d.deviceRegistered !== 'boolean' ||
+    !rows(d.tasks, (r) => text(r.id, 100) && text(r.title, 100) &&
+      ['low', 'medium', 'high'].includes(String(r.priority)) && typeof r.completed === 'boolean') ||
+    !unique(d.tasks) ||
+    !rows(d.notifications, (r) => text(r.id, 100) && text(r.title, 100) &&
+      text(r.body) && typeof r.read === 'boolean') ||
+    !unique(d.notifications) ||
+    !rows(d.feedback, (r) => text(r.id, 100) && text(r.message), 100) ||
+    !unique(d.feedback) ||
+    !rows(d.plans, (r) => ['free', 'pro'].includes(String(r.id)) &&
+      text(r.name, 80) && text(r.description), 2) ||
+    !unique(d.plans) ||
+    !rows(d.faq, (r) => text(r.question) && text(r.answer), 30)
+  )
+    throw new Error('Invalid workspace data');
+  return value as WorkspaceData;
+}
+
+export function createWorkspaceRepository(storage: AsyncStorageAdapter, seed: unknown) {
+  return createAsyncDocumentStore({
+    storage,
+    key: 'saplings.local-workspace.v1',
+    seed: parseWorkspace(seed),
+    parse: parseWorkspace,
+  });
+}

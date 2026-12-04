@@ -1,40 +1,26 @@
 # mobile-saas
 
-Bare React Native Community CLI starter for Android and iOS. No Expo runtime, modules,
-configuration or build service. Includes 27 example routes, native navigation, secure storage,
-offline task capture, mock push and mock subscriptions.
-
-## One-command setup
-
-Generate using the Saplings CLI:
+Bare React Native Community CLI application with 27 independent TypeScript screens and a
+local-first workspace. The single seed document is apps/mobile/src/data/workspace.json.
+Edits persist in on-device AsyncStorage through @saplings/state's serialized document repository.
+The bundled seed is immutable. No server is needed for the default experience.
 
 ```sh
 sapling create --template mobile-saas --path ./my-app --name my-app --confirm
 cd my-app
-pnpm quickstart
+pnpm quickstart --install-only
+pnpm --filter './apps/mobile' dev
+pnpm --filter './apps/mobile' android
 ```
 
-Quickstart creates private local grants, generates native Android and iOS projects using
-Community CLI 20.0.0 / React Native 0.88.1, applies original launcher icons, installs dependencies
-and starts Metro and the local API. Run with --install-only to stop before starting services.
-Run with --prepare-only to generate grants without installing or generating native files.
-The generated native directories are not overwritten on rerun. Commit them and the lockfile.
+For iOS, install Xcode, Ruby dependencies and CocoaPods as described in the native release guide.
+Use pnpm --filter './apps/mobile' ios from the root after pod installation. The optional
+local API remains available separately; it is not required by the local workspace.
+The open-workspace screen is not authentication. Local plan selection and inbox notifications
+do not charge money or contact external providers. Do not store real credentials, payment data
+or sensitive customer data in the local JSON document. Connect verified identity and a production
+backend before using this template for such data.
 
-For Android, install the SDK and JDK supported by the generated RN project. Start the emulator,
-run adb reverse tcp:3000 tcp:3000 and adb reverse tcp:8081 tcp:8081, then
-pnpm --filter './apps/mobile' android. For iOS use macOS and Xcode, install Ruby dependencies
-with bundle install from apps/mobile, then bundle exec pod install from apps/mobile/ios and
-pnpm --filter './apps/mobile' ios from the root.
-
-Retrieve local owner/viewer grants from apps/api/.env; never commit them.
-Release builds refuse demo sign-in. Replace src/config.ts and implement verified native
-OIDC and a durable production backend before shipping.
-
-See [release and acceptance gates](docs/mobile-release.md). Run pnpm test and pnpm build
-for regression tests and JS bundle generation. Native build and device validation are separate.
-
-Native CI checks Android and iOS builds. The Maestro guest smoke flow is in maestro/welcome.yaml.
-
-The local API now uses the Saplings SQLite adapter and persists records under apps/api/.data.
-This directory is ignored by Git. Delete it only when deliberately resetting local demo data.
-Production PostgreSQL and verified native authentication are separate qualification requirements.
+Run pnpm test for regression tests and pnpm build for JS bundle generation. Native build and
+device validation are separate. Changes to Saplings packages require locally packed or published
+versions before registry installation.
