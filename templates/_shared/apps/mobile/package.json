@@ -8,9 +8,10 @@
     "dev": "expo start",
     "android": "expo run:android",
     "ios": "expo run:ios",
-    "build": "expo export --platform android && expo export --platform ios",
+    "build": "pnpm typecheck && expo export --platform android && expo export --platform ios",
     "test": "node --test secure-queue.test.mjs runtime.test.mjs",
-    "check:expo": "expo install --check"
+    "check:expo": "expo install --check",
+    "typecheck": "tsc --noEmit"
   },
   "dependencies": {
     "expo": "~58.0.0",
@@ -19,5 +20,10 @@
     "expo-crypto": "~58.0.9",
     "expo-secure-store": "~58.0.3",
     "@saplings/offline": "__SAPLINGS_OFFLINE_VERSION__"
+  },
+  "devDependencies": {
+    "@types/node": "^26.0.0",
+    "@types/react": "^19.3.0",
+    "typescript": "^5.9.3"
   }
 }

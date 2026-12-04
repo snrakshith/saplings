@@ -199,7 +199,10 @@ export function categoryApplication(
     throw Error('Category path collision');
   return {
     files,
-    commands: ['pnpm install', 'pnpm test', 'pnpm build', 'pnpm dev'],
+    commands:
+      category.layout === 'mobile'
+        ? ['pnpm quickstart', 'pnpm test', 'pnpm build']
+        : ['pnpm install', 'pnpm test', 'pnpm build', 'pnpm dev'],
     notes: [
       'Runnable local category reference; configure random demo grants before starting. No production qualification.',
       'Use released SDK versions or locally packed workspace packages; native builds require the native toolchain.',

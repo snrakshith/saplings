@@ -34,7 +34,7 @@ the owner or viewer grant. Do not paste either into public configuration or comm
 Run pnpm quickstart --prepare-only to generate grants without installing or starting anything.
 
 The mobile UI now reads permissions from the authenticated API, provides a read-only mode,
-supports system appearance, and uses a shared transport with route validation, cancellation,
+supports system appearance, uses a strict TypeScript workspace and a recovery boundary, and uses a shared transport with route validation, cancellation,
 timeouts and safe error messages. Release builds disallow insecure local HTTP. The template
 includes an internal EAS preview configuration, Expo dependency checks, independent transport
 tests and a [mobile release checklist](docs/mobile-release.md). The local reference remains

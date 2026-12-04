@@ -32,7 +32,11 @@
       "apps/mobile/secure-queue.test.mjs",
       "apps/mobile/runtime.mjs",
       "apps/mobile/runtime.test.mjs",
-      "apps/mobile/eas.json"
+      "apps/mobile/eas.json",
+      "apps/mobile/Workspace.tsx",
+      "apps/mobile/runtime.d.mts",
+      "apps/mobile/secure-queue.d.mts",
+      "apps/mobile/tsconfig.json"
     ],
     "api": []
   },

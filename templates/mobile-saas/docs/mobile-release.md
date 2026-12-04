@@ -15,19 +15,19 @@ This starter is a local reference, not a store-approved application or productio
 
 ## Security and operational acceptance
 
-| Area | Acceptance required before production |
-| --- | --- |
-| Identity | OIDC authorization code + PKCE using system browser; validated issuer, audience, state and nonce; verified backend token and revocation |
-| Session | SecureStore refresh token, rotation, expiry, logout, account switching and device-level recovery tests |
-| API | TLS without redirects; server-side RBAC and tenant isolation, durable PostgreSQL, distributed rate limits and idempotency |
-| Offline | Encrypted durable storage, bounded retention, conflict resolution, reconnect and account isolation tests |
-| Push | Permission UX, APNs/FCM or Expo provider, token lifecycle, consent, delivery receipts and revocation |
-| Billing | Store billing adapter, server-side receipt verification, restore purchases, sandbox renewals and refunds |
-| Privacy | Consent, PII redaction, retention, account deletion, privacy manifest and store disclosures |
-| Monitoring | Crash reporting, traces, alerting, release attribution and no token or PII in logs |
-| Accessibility | VoiceOver, TalkBack, text scaling, touch targets, contrast and reduced-motion testing |
-| Release | Signed Android and iOS builds, device smoke tests, staged rollout and rollback procedure |
-| Supply chain | Frozen lockfile, SCA, SAST, secrets scan, backend DAST, native binary assessment |
+| Area          | Acceptance required before production                                                                                                   |
+| ------------- | --------------------------------------------------------------------------------------------------------------------------------------- |
+| Identity      | OIDC authorization code + PKCE using system browser; validated issuer, audience, state and nonce; verified backend token and revocation |
+| Session       | SecureStore refresh token, rotation, expiry, logout, account switching and device-level recovery tests                                  |
+| API           | TLS without redirects; server-side RBAC and tenant isolation, durable PostgreSQL, distributed rate limits and idempotency               |
+| Offline       | Encrypted durable storage, bounded retention, conflict resolution, reconnect and account isolation tests                                |
+| Push          | Permission UX, APNs/FCM or Expo provider, token lifecycle, consent, delivery receipts and revocation                                    |
+| Billing       | Store billing adapter, server-side receipt verification, restore purchases, sandbox renewals and refunds                                |
+| Privacy       | Consent, PII redaction, retention, account deletion, privacy manifest and store disclosures                                             |
+| Monitoring    | Crash reporting, traces, alerting, release attribution and no token or PII in logs                                                      |
+| Accessibility | VoiceOver, TalkBack, text scaling, touch targets, contrast and reduced-motion testing                                                   |
+| Release       | Signed Android and iOS builds, device smoke tests, staged rollout and rollback procedure                                                |
+| Supply chain  | Frozen lockfile, SCA, SAST, secrets scan, backend DAST, native binary assessment                                                        |
 
 Do not bypass the local server's production-mode refusal. The native client uses a route
 allowlist and timeout; React Native redirect handling must be verified on both platforms,
@@ -38,7 +38,7 @@ not an OS push provider. No payment or store credentials belong in the app bundl
 
 - pnpm quickstart: install dependencies, create private local grants and start API/Expo.
 - pnpm test: domain, API and mobile transport/outbox regression tests.
-- pnpm build: API syntax check and mobile JavaScript export.
+- pnpm build: API syntax check, strict TypeScript check and mobile JavaScript export.
 - pnpm --filter './apps/mobile' check:expo: verify Expo dependency alignment.
 - pnpm --filter './apps/mobile' android / ios: native toolchain verification.
 

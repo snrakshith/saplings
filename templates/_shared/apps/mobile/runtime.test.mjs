@@ -1,6 +1,12 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { createMobileClient, resolveEndpoint, validateSession } from './runtime.mjs';
+import {
+  createMobileClient,
+  resolveEndpoint,
+  validateSession,
+  validateRecords,
+  validatePush,
+} from './runtime.mjs';
 
 test('origin and route allowlist rejects credentials, redirects and insecure origins', () => {
   for (const origin of ['http://example.com', 'https://user@example.com', 'https://example.com/x']) {
@@ -60,4 +66,25 @@ test('session capabilities come from verified API response', () => {
   });
   assert.throws(() => validateSession({ tenantId: 'a' }, { canWrite: true }));
   assert.throws(() => validateSession({ tenantId: 'a', actorId: 'b' }, {}));
+});
+
+test('records and mock push responses are validated before rendering', () => {
+  const records = [{ id: 'record-1', result: { task: 'Test', status: 'open' } }];
+  assert.deepEqual(validateRecords(records), records);
+  assert.throws(() => validateRecords([{ id: 'record-1', result: { task: {} } }]));
+  assert.throws(() => validateRecords(Array(101).fill({ id: 'record-1' })));
+  assert.equal(validatePush({ simulated: true, status: 'registered' }), 'registered');
+  assert.throws(() => validatePush({ simulated: false, status: 'registered' }));
+});
+
+test('redirects, invalid JSON and session errors are rejected', async () => {
+  const call = (fetcher) => createMobileClient({ origin: 'https://example.com', fetcher });
+  const moved = call(async () => ({ ok: true, redirected: true }));
+  await assert.rejects(moved('token'), { code: 'redirect' });
+  const malformed = call(
+    async () => new Response('{', { headers: { 'content-type': 'application/json' } }),
+  );
+  await assert.rejects(malformed('token'), { code: 'protocol' });
+  const expired = call(async () => new Response('', { status: 401 }));
+  await assert.rejects(expired('token'), { code: 'session' });
 });
