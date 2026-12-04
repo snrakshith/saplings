@@ -5,8 +5,8 @@ The shared package is the owner of reusable infrastructure contracts. Console, t
 | Priority | Workstream | Engineering state | Release acceptance |
 | --- | --- | --- | --- |
 | P0 | Workload validation/rendering | Implemented | Kubernetes admission and runtime smoke |
-| P0 | Environment and scoped target contracts | Implemented | Verify authenticated project/tenant boundaries in console |
-| P0 | Approval and lifecycle | SDK implementation | Integrate durable host authorization, verified worker fencing implementation and crash recovery |
+| P0 | Environment and scoped target contracts | Implemented | Project/environment authorization regression; live cluster isolation qualification |
+| P0 | Approval and lifecycle | SDK implementation | Local console routes, operator scope and SQLite history; qualify multi-host authorization, worker fencing and crash recovery |
 | P0 | Provider abstraction | SDK implementation and bounded Node kubectl runner | Contract and real staging Kubernetes tests |
 | P0 | State persistence | PostgreSQL CAS and atomic history | Real concurrent PostgreSQL, migration, backup/restore and recovery tests |
 | P0 | AWS remote state | Backend renderer and state bootstrap root | AWS provisioning, IAM and recovery qualification |

@@ -1,4 +1,6 @@
 import { randomBytes } from 'node:crypto';
+import { createKubernetesDeploymentProvider } from '@saplings/infra';
+import { createKubectlRunner } from '@saplings/infra/node';
 import { mkdirSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -65,6 +67,19 @@ const evidence =
   evidenceRepository && evidenceToken
     ? githubEvidence(evidenceRepository, evidenceToken)
     : undefined;
+// Opt-in trusted local host bindings. No provider is enabled by default.
+const infrastructureConfig = process.env.SAPLINGS_CONSOLE_INFRASTRUCTURE
+  ? JSON.parse(process.env.SAPLINGS_CONSOLE_INFRASTRUCTURE)
+  : undefined;
+const infrastructureProvider = infrastructureConfig
+  ? createKubernetesDeploymentProvider(
+      createKubectlRunner({
+        binary: infrastructureConfig.binary,
+        kubeconfig: infrastructureConfig.kubeconfig,
+      }),
+      infrastructureConfig.bindings,
+    )
+  : undefined;
 const server = createConsoleApp({
   store,
   token,
@@ -75,6 +90,7 @@ const server = createConsoleApp({
   enterprise,
   evidence,
   authenticateCustomer,
+  infrastructureProvider,
 }).listen(port, '127.0.0.1', () => {
   console.log(`Saplings Developer Console http://127.0.0.1:${port}`);
   if (!process.env.SAPLINGS_CONSOLE_TOKEN) console.log(`Console access token ${token}`);

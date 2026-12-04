@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Button } from '@saplings/murphi-ui';
 import catalog from 'virtual:saplings-console-catalog';
 import { InfrastructurePreview } from './InfrastructurePreview.js';
+import { InfrastructureLifecycle } from './InfrastructureLifecycle.js';
 import { ComponentPlayground } from './ComponentPlayground.js';
 import { DeveloperPlayground } from './DeveloperPlayground.js';
 import { AdapterSetup } from './AdapterSetup.js';
@@ -88,6 +89,7 @@ export function CatalogWorkspace({
       </nav>
       {group.id === 'scaffolds' && <ScaffoldPreview />}
       {group.id === 'scaffolds' && <InfrastructurePreview />}
+      {group.id === 'scaffolds' && <InfrastructureLifecycle api={api} />}
       {group.id === 'readiness' && <QualityEvidence />}
       {group.id === 'readiness' && admin && <GitHubEvidence api={api} />}
       {group.id === 'packages' && <DeveloperPlayground />}

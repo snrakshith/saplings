@@ -14,13 +14,17 @@ export function auditRequests(store: ConsoleStore): RequestHandler {
     const project = parts[0] === 'projects' ? safeKey(parts[1]) : null;
     const tenant = parts[2] === 'tenants' ? safeKey(parts[3]) : null;
     const environment =
-      parts[4] === 'environments'
-        ? safeKey(parts[5])
+      parts[2] === 'infrastructure'
+        ? safeKey(parts[3])
+        : parts[4] === 'environments'
+          ? safeKey(parts[5])
         : parts[4] === 'services'
           ? (safeKey(req.get('x-saplings-environment')) ?? 'default')
           : null;
     const action =
-      parts.length === 1 && parts[0] === 'projects'
+      parts[2] === 'infrastructure'
+        ? 'infrastructure.request'
+        : parts.length === 1 && parts[0] === 'projects'
         ? 'project.create'
         : parts.length === 3 && parts[2] === 'tenants'
           ? 'tenant.create'

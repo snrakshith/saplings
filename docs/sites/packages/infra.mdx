@@ -21,7 +21,7 @@ Replace the illustrative digest with a real immutable image. Write the returned 
 
 `listInfrastructureCapabilities()` and `createReferencePlan(id, source)` provide a shared contract for canonical reference assets; the source is injected by the host so scoped MCP catalogs cannot be bypassed. Commands are informational only.
 
-The console offers an interactive workload plan; the Starter exposes `pnpm infra:plan <workload.json>`. The package now includes a host-authorized deployment controller, atomic PostgreSQL state adapter, mock and injected Kubernetes providers, rollback proposals, partial drift inspection and AWS backend configuration. These are reusable SDK primitives; the console remains a read-only planning surface until authenticated server-side control-plane integration is qualified.
+The console offers an interactive workload plan; the Starter exposes `pnpm infra:plan <workload.json>`. The package now includes a host-authorized deployment controller, atomic PostgreSQL state adapter, mock and injected Kubernetes providers, rollback proposals, partial drift inspection and AWS backend configuration. These are reusable SDK primitives; the console also offers an opt-in, host-bound Kubernetes lifecycle with persistent local state.
 
 ## Deployment lifecycle
 
@@ -59,3 +59,7 @@ Use the `aws` asset bundle for the greenfield network, EKS, data, flow-logs and 
 `environmentProfile` returns recommended replica counts, resource targets and ingress isolation by environment. `createIngressPlan` renders an explicit TLS ingress for an existing controller, and rejects workloads with an unresolved ingress policy. `createExternalSecretPlan` emits only references to an existing namespace-scoped External Secrets Operator store. `estimateMonthlyCost` computes estimates from caller-supplied monthly quantities and unit rates; it never claims a current AWS quote. Optional EC2 and S3 modules can be composed independently or enabled in the AWS baseline.
 
 The deployment controller supports cancellation of unapplied intent and recovery of stranded applying records only after a trusted host fencing callback confirms the prior worker cannot write. PostgreSQL CAS now atomically appends each revision to a history table; restrict update/delete rights on that table and define retention. The fencing callback is a contract, not a distributed worker implementation.
+
+## Developer console integration
+
+The local console exposes scoped infrastructure routes and a deployment lifecycle panel. Configure `SAPLINGS_CONSOLE_INFRASTRUCTURE` on the trusted server as JSON with absolute `binary` and `kubeconfig` paths and a `bindings` array containing `{ target: { project, environment, namespace, name }, context }`. Without this setting the execution API is disabled. Editors propose or cancel, operators approve/execute/reconcile, and approval must be independent of the requester. SQLite persists local state and history; the PostgreSQL adapter is the multi-host building block. Back up the console database and do not repoint bindings to another physical cluster without a new state scope. Live execution still needs staged acceptance and real worker fencing; the console does not expose interrupted-worker recovery.
