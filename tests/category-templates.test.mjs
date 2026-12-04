@@ -30,6 +30,7 @@ test(
       'b2b-saas',
       'b2c-saas',
       'data-analytics-saas',
+      'enterprise-saas',
     ]) {
       assert.ok(!categories.some(({ id }) => id === removed));
       assert.throws(() => create.run({ name: 'removed-template', category: removed }));
@@ -257,13 +258,13 @@ function linkDependencies(source, target, domain) {
 }
 
 test(
-  'generated mature enterprise app typechecks and builds with workspace dependencies',
+  'generated mature internal tools app typechecks and builds with workspace dependencies',
   { timeout: 120000 },
   async () => {
     const root = fileURLToPath(new URL('../', import.meta.url));
     const tools = scaffoldingTools(createCatalog(consoleScaffoldSnapshot(root)));
     const create = tools.find((tool) => tool.name === 'create_category_application');
-    const plan = await create.run({ name: 'compiled-demo', category: 'enterprise-saas' });
+    const plan = await create.run({ name: 'compiled-demo', category: 'internal-enterprise-tools' });
     const parent = mkdtempSync(join(root, '.mature-build-'));
     const dest = join(parent, 'app');
     try {

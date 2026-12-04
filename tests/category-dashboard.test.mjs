@@ -20,14 +20,14 @@ test('category metrics use actual loaded records and reject unsafe aggregate val
     ])[0].value,
     null,
   );
-  const governance = categoryDashboard('enterprise-saas');
+  const internal = categoryDashboard('internal-enterprise-tools');
   assert.deepEqual(
-    dashboardMetrics(governance, [
-      { result: { status: 'approved' } },
-      { result: { status: 'pending-review' } },
-      { result: { status: 'withdrawn' } },
+    dashboardMetrics(internal, [
+      { result: { amountMinor: 120000, requiresApproval: true, status: 'approved' } },
+      { result: { amountMinor: 2000, requiresApproval: false, status: 'submitted' } },
+      { result: { amountMinor: 1000, requiresApproval: false, status: 'withdrawn' } },
     ]).map(({ value }) => value),
-    [1, 1],
+    [123000, 1, 1],
   );
   assert.throws(() => categoryDashboard('__proto__'));
   assert.throws(() => categoryDashboard('project-management'));
@@ -36,10 +36,11 @@ test('category metrics use actual loaded records and reject unsafe aggregate val
   assert.throws(() => categoryDashboard('b2b-saas'));
   assert.throws(() => categoryDashboard('b2c-saas'));
   assert.throws(() => categoryDashboard('data-analytics-saas'));
+  assert.throws(() => categoryDashboard('enterprise-saas'));
 });
 
 test('each category has a distinct theme and bounded metrics', () => {
-  const ids = ['api-as-a-service', 'enterprise-saas', 'mobile-saas', 'internal-enterprise-tools'];
+  const ids = ['api-as-a-service', 'mobile-saas', 'internal-enterprise-tools'];
   const profiles = ids.map(categoryDashboard);
   assert.equal(new Set(profiles.map(({ primary }) => primary)).size, ids.length);
   for (const profile of profiles) {

@@ -102,13 +102,6 @@
       "files": ["README.md", "packages/domain/index.mjs", "packages/domain/domain.test.mjs"]
     },
     {
-      "id": "enterprise-saas",
-      "layout": "web",
-      "scope": "Governance retention request intake",
-      "remaining": "SAML/SCIM and actual retention execution; independent review workflow implemented",
-      "files": ["README.md", "packages/domain/index.mjs", "packages/domain/domain.test.mjs"]
-    },
-    {
       "id": "mobile-saas",
       "layout": "mobile",
       "scope": "Bare React Native local-first application with 27 independent TypeScript screens",

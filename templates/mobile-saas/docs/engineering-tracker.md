@@ -13,7 +13,7 @@
   The settings screen controls a real dashboard feature and can disable it immediately.
 - P2: feature folders, native UI primitives, typed global style slots, per-instance styles,
   screen/component StyleSheet examples and Storybook examples.
-- P2: four category templates; six redundant standalone category templates removed. The
+- P2: three category templates; seven redundant standalone category templates removed. The
   separate starter project-management scaffold remains.
 
 ## Remaining qualification and integration

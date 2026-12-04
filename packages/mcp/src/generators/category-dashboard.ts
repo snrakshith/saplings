@@ -22,14 +22,6 @@ const profiles: Record<string, Profile> = {
     primary: '#334155',
     metrics: [sum('Metered requests', 'quantity')],
   },
-  'enterprise-saas': {
-    title: 'Governance decisions',
-    primary: '#4338ca',
-    metrics: [
-      count('Pending review', 'status', 'pending-review'),
-      count('Approved decisions', 'status', 'approved'),
-    ],
-  },
   'mobile-saas': {
     title: 'Task capture and synchronization',
     primary: '#166534',

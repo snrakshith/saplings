@@ -88,6 +88,7 @@ test('CLI materializes a category template without overwriting an existing direc
       'b2b-saas',
       'b2c-saas',
       'data-analytics-saas',
+      'enterprise-saas',
     ]) {
       assert.ok(!categories.includes(removed));
       assert.notEqual(
@@ -105,7 +106,15 @@ test('CLI materializes a category template without overwriting an existing direc
       );
     }
     const dest = join(parent, 'app');
-    const args = ['create', '--template', 'enterprise-saas', '--path', dest, '--name', 'demo-app'];
+    const args = [
+      'create',
+      '--template',
+      'internal-enterprise-tools',
+      '--path',
+      dest,
+      '--name',
+      'demo-app',
+    ];
     assert.notEqual(run(...args).status, 0);
     const created = run(...args, '--confirm');
     assert.equal(created.status, 0, created.stderr);
