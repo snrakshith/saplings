@@ -93,6 +93,12 @@ test(
           );
           assert.equal(reopened.status, 0, reopened.stderr);
           assert.equal(readFileSync(grantPath, 'utf8'), grants);
+          mkdirSync(join(dest, 'apps/api/node_modules/@saplings'), { recursive: true });
+          symlinkSync(
+            join(root, 'packages/adapters'),
+            join(dest, 'apps/api/node_modules/@saplings/adapters'),
+            'junction',
+          );
           mkdirSync(join(dest, 'apps/mobile/node_modules/@saplings'), { recursive: true });
           for (const pkg of ['offline', 'client', 'state', 'i18n', 'remote-config']) {
             symlinkSync(
@@ -115,6 +121,7 @@ test(
                   'apps/mobile/runtime.test.mjs',
                   'apps/mobile/features.test.mjs',
                   'scripts/native-icons.test.mjs',
+                  'apps/api/mobile-local.test.mjs',
                 ]
               : []),
           ],

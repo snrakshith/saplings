@@ -77,3 +77,7 @@ feature-flags screen reads authenticated server capabilities, uses restrictive f
 and refreshes with task synchronization. This is not a production remote-config administration
 workflow. The client token-session lifecycle is available for native OIDC adapters; the current
 mobile app still uses debug-only local grants.
+
+Local task records, idempotency keys and mock push receipts now survive API restarts through
+the SQLiteStore exported by @saplings/adapters. This is a single-host
+local development reference, not a PostgreSQL/HA or production ingress deployment.

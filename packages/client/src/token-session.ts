@@ -46,6 +46,7 @@ export function createTokenSession(options: {
       refreshing = undefined;
       return serialize(async () => {
         if (epoch !== generation) throw new Error('Session changed');
+        await options.vault.clear();
         validate(tokens);
         await options.vault.write(tokens.refreshToken);
         if (epoch !== generation) throw new Error('Session changed');

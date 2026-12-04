@@ -14,7 +14,9 @@ test('bounded secure queue serializes writes, isolates scopes and preserves fail
     setItemAsync: async (key, value) => {
       values.set(key, value);
     },
-    deleteItemAsync: async (key) => { values.delete(key); },
+    deleteItemAsync: async (key) => {
+      values.delete(key);
+    },
   };
   const open = (key) =>
     createSecureOfflineStore({
@@ -125,9 +127,10 @@ test('remote configuration validates values and resets stale in-flight results',
   let resolve;
   const reader = createScopedConfigReader({
     fallback: false,
-    load: () => new Promise((done) => {
-      resolve = done;
-    }),
+    load: () =>
+      new Promise((done) => {
+        resolve = done;
+      }),
     parse: (value) => {
       if (typeof value !== 'boolean') throw new Error('Invalid flag');
       return value;

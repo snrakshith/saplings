@@ -34,3 +34,7 @@ See [release and acceptance gates](docs/mobile-release.md). Run pnpm test and pn
 for regression tests and JS bundle generation. Native build and device validation are separate.
 
 Native CI checks Android and iOS builds. The Maestro guest smoke flow is in maestro/welcome.yaml.
+
+The local API now uses the Saplings SQLite adapter and persists records under apps/api/.data.
+This directory is ignored by Git. Delete it only when deliberately resetting local demo data.
+Production PostgreSQL and verified native authentication are separate qualification requirements.

@@ -112,6 +112,7 @@ export function categoryTemplates(catalog: Catalog) {
           catalog.get('@saplings/state');
           catalog.get('@saplings/i18n');
           catalog.get('@saplings/remote-config');
+          catalog.get('@saplings/adapters');
         }
         assets(catalog, 'saas-category-shared', 'templates/_shared/', [
           ...value.shared.common,
@@ -223,8 +224,11 @@ export function categoryApplication(
     root.content = JSON.stringify(pkg, null, 2) + '\n';
     const api = files.find(({ path }) => path === 'apps/api/package.json')!;
     const apiPkg = JSON.parse(api.content);
-    apiPkg.scripts.dev = 'node --env-file-if-exists=.env --watch server.mjs';
-    apiPkg.scripts.start = 'node --env-file-if-exists=.env server.mjs';
+    apiPkg.scripts.dev = 'node --env-file-if-exists=.env --watch mobile-local.mjs';
+    apiPkg.scripts.start = 'node --env-file-if-exists=.env mobile-local.mjs';
+    apiPkg.scripts.test += ' mobile-local.test.mjs';
+    apiPkg.dependencies['@saplings/adapters'] = catalog.get('@saplings/adapters').version;
+    ignore.content += '**/.data/\n';
     api.content = JSON.stringify(apiPkg, null, 2) + '\n';
   }
   files.push({

@@ -357,9 +357,13 @@ export function ExampleScreen(props: ScreenProps) {
         <>
           {label('Server task capture: ' + (w.config.taskCapture ? 'enabled' : 'disabled'))}
           {label('Server simulated push: ' + (w.config.simulatedPush ? 'enabled' : 'disabled'))}
-          {button('Refresh server configuration', () => {
-            void w.sync();
-          }, w.busy)}
+          {button(
+            'Refresh server configuration',
+            () => {
+              void w.sync();
+            },
+            w.busy,
+          )}
           {toggle('Experimental greeting (local flag)', 'experimental')}
           {label(p.experimental ? 'Experimental experience enabled' : 'Standard experience')}
         </>

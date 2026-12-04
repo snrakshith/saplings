@@ -1,6 +1,7 @@
 export { BearerRequestError as MobileRequestError } from '@saplings/client';
 
-export type Route = '/api/session' | '/api/schema' | '/api/records' | '/api/push' | '/api/mobile-config';
+export type Route =
+  '/api/session' | '/api/schema' | '/api/records' | '/api/push' | '/api/mobile-config';
 
 export interface SessionIdentity {
   tenantId: string;
