@@ -1,0 +1,10 @@
+appId: com.saplingsmobile
+---
+- launchApp:
+    clearState: true
+- assertVisible: 'Welcome'
+- tapOn: 'Help and FAQ'
+- assertVisible: 'How do I connect? Start the local API and use an owner or viewer grant.'
+- back
+- tapOn: 'Privacy and consent'
+- assertVisible: 'Analytics consent'

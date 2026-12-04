@@ -71,7 +71,9 @@ function assets(catalog: Catalog, group: string, prefix: string, paths: string[]
           ? '.gitignore'
           : path === 'ci.workflow.txt'
             ? '.github/workflows/ci.yml'
-            : path,
+            : path === 'native.workflow.txt'
+              ? '.github/workflows/native.yml'
+              : path,
       content: file.content,
     };
   });
@@ -188,6 +190,15 @@ export function categoryApplication(
     pkg.scripts.test += ' && pnpm --filter "./apps/mobile" test';
     pkg.scripts.quickstart = 'node scripts/quickstart.mjs';
     pkg.scripts['native:init'] = 'node scripts/native-init.mjs';
+    files.push({
+      path: '.npmrc',
+      content: 'node-linker=isolated\npublic-hoist-pattern[]=@react-native/*\n',
+    });
+    const ignore = files.find(({ path }) => path === '.gitignore')!;
+    ignore.content +=
+      '\n**/android/.gradle/\n**/android/**/build/\n**/android/local.properties\n' +
+      '**/ios/Pods/\n**/ios/build/\n**/ios/.xcode.env.local\n**/vendor/bundle/\n' +
+      '*.jks\n*.p12\n*.mobileprovision\n';
     pkg.scripts.test += ' && node --test scripts/native-icons.test.mjs';
     root.content = JSON.stringify(pkg, null, 2) + '\n';
     const api = files.find(({ path }) => path === 'apps/api/package.json')!;

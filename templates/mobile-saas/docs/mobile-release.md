@@ -36,6 +36,14 @@ notification inbox, mock subscription and feedback are session-local examples. T
 example changes the greeting, not the entire application. Push and store billing do not contact
 providers. The application uses Murph AppUI theme context and React Native controls.
 
+## Native verification
+
+The generated workspace includes a dedicated native CI workflow for Android debug APK
+and unsigned iOS simulator builds, in addition to the shared dependency, secrets and
+static-analysis jobs. Commit native sources and the lockfile first. The Maestro guest
+smoke flow is runnable on an installed debug build and does not require credentials.
+These gates are not evidence of a completed native build until they pass.
+
 ## Native release checklist
 
 - Replace the generated bundle and application IDs, product branding and signing identities.
@@ -46,10 +54,11 @@ providers. The application uses Murph AppUI theme context and React Native contr
 - Verify HTTPS configuration and native redirect handling; never enable debug cleartext in release.
 - Integrate APNs/FCM permissions, push token lifecycle and provider receipts.
 - Integrate store SDKs and server-side purchase verification, refunds and restore.
-- Expand encrypted offline storage, conflict resolution and reconnect replay beyond manual sync.
+- Expand encrypted offline storage, conflict resolution, background scheduling and device-level reconnect verification.
 - Add complete translations, RTL, secure deep linking, biometric reauthentication and media upload.
 - Add consent-bound crash reporting, traces, remote feature flags and privacy-safe analytics.
-- Add component tests, native Maestro E2E, signed builds, binary security scans and staged rollout.
+- Extend the Maestro guest smoke test with authenticated flows, component tests, signed builds,
+  binary security scans and staged rollout.
 - Verify TalkBack, VoiceOver, font scaling, reduced motion and accessibility contrast.
 - Complete privacy notices, deletion, data retention and store review requirements.
 

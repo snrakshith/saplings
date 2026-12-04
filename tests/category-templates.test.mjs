@@ -48,6 +48,9 @@ test(
             'apps/mobile/src/screens.tsx',
             'apps/mobile/features.mjs',
             'scripts/native-init.mjs',
+            '.github/workflows/native.yml',
+            'maestro/welcome.yaml',
+            '.npmrc',
             'scripts/quickstart.mjs',
             'docs/mobile-release.md',
           ])

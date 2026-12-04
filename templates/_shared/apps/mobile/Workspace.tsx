@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, ScrollView, Text, View, Button, useColorScheme } from 'react-native';
 import { NavigationContainer, DarkTheme, DefaultTheme } from '@react-navigation/native';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
@@ -26,6 +26,7 @@ export default function Workspace() {
   const [preferences, setPreferences] = useState<Preferences>(defaults);
   const [ready, setReady] = useState(false);
   const [storageError, setStorageError] = useState(false);
+  const writes = useRef(Promise.resolve());
   useEffect(() => {
     let active = true;
     void secureStorage
@@ -45,8 +46,8 @@ export default function Workspace() {
   }, []);
   useEffect(() => {
     if (!ready) return;
-    void secureStorage
-      .setItemAsync(preferenceKey, JSON.stringify(preferences))
+    writes.current = writes.current
+      .then(() => secureStorage.setItemAsync(preferenceKey, JSON.stringify(preferences)))
       .catch(() => setStorageError(true));
   }, [preferences, ready]);
 
@@ -91,6 +92,14 @@ function Shell({
     setSubscription({ plan: 'free', simulated: true });
   }, [identity]);
   useEffect(() => NetInfo.addEventListener((state) => setOnline(state.isConnected)), []);
+  const syncRef = useRef(workspace.sync);
+  syncRef.current = workspace.sync;
+  const wasOnline = useRef<boolean | null>(null);
+  useEffect(() => {
+    const reconnected = wasOnline.current === false && online === true;
+    wasOnline.current = online;
+    if (reconnected && identity) void syncRef.current();
+  }, [online, identity]);
   const authenticated = Boolean(workspace.session);
   const theme = mode === 'dark' ? DarkTheme : DefaultTheme;
   return (

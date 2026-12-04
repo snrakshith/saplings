@@ -32,3 +32,5 @@ OIDC and a durable production backend before shipping.
 
 See [release and acceptance gates](docs/mobile-release.md). Run pnpm test and pnpm build
 for regression tests and JS bundle generation. Native build and device validation are separate.
+
+Native CI checks Android and iOS builds. The Maestro guest smoke flow is in maestro/welcome.yaml.

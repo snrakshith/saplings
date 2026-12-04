@@ -55,49 +55,77 @@
       "layout": "web",
       "scope": "Organization seat quote",
       "remaining": "Real recurring provider credentials, invitations and enterprise SSO; mock subscription lifecycle implemented",
-      "files": ["README.md", "packages/domain/index.mjs", "packages/domain/domain.test.mjs"]
+      "files": [
+        "README.md",
+        "packages/domain/index.mjs",
+        "packages/domain/domain.test.mjs"
+      ]
     },
     {
       "id": "b2c-saas",
       "layout": "web",
       "scope": "Checkout quote and discount",
       "remaining": "Real payment capture, taxes, fulfillment and referral attribution; mock checkout implemented",
-      "files": ["README.md", "packages/domain/index.mjs", "packages/domain/domain.test.mjs"]
+      "files": [
+        "README.md",
+        "packages/domain/index.mjs",
+        "packages/domain/domain.test.mjs"
+      ]
     },
     {
       "id": "ai-saas",
       "layout": "web",
       "scope": "Local extractive summary and output budget",
       "remaining": "Live model-provider credentials, product-specific inference and entitlements; mock generation and budget settlement implemented",
-      "files": ["README.md", "packages/domain/index.mjs", "packages/domain/domain.test.mjs"]
+      "files": [
+        "README.md",
+        "packages/domain/index.mjs",
+        "packages/domain/domain.test.mjs"
+      ]
     },
     {
       "id": "project-management",
       "layout": "web",
       "scope": "Project creation with estimate and priority",
       "remaining": "Assignment, collaboration and live billing; richer reference remains in templates/starter/scaffolds/project-management",
-      "files": ["README.md", "packages/domain/index.mjs", "packages/domain/domain.test.mjs"]
+      "files": [
+        "README.md",
+        "packages/domain/index.mjs",
+        "packages/domain/domain.test.mjs"
+      ]
     },
     {
       "id": "api-as-a-service",
       "layout": "api",
       "scope": "SDK usage metering and replay protection",
       "remaining": "Deployment-specific identity qualification, shared ingress hardening and outbound webhooks; scoped machine key lifecycle and metering implemented",
-      "files": ["README.md", "packages/domain/index.mjs", "packages/domain/domain.test.mjs"]
+      "files": [
+        "README.md",
+        "packages/domain/index.mjs",
+        "packages/domain/domain.test.mjs"
+      ]
     },
     {
       "id": "enterprise-saas",
       "layout": "web",
       "scope": "Governance retention request intake",
       "remaining": "SAML/SCIM and actual retention execution; independent review workflow implemented",
-      "files": ["README.md", "packages/domain/index.mjs", "packages/domain/domain.test.mjs"]
+      "files": [
+        "README.md",
+        "packages/domain/index.mjs",
+        "packages/domain/domain.test.mjs"
+      ]
     },
     {
       "id": "white-label-saas",
       "layout": "web",
       "scope": "Custom domain and branding draft",
       "remaining": "DNS verification, unique domains, TLS certificates and routing",
-      "files": ["README.md", "packages/domain/index.mjs", "packages/domain/domain.test.mjs"]
+      "files": [
+        "README.md",
+        "packages/domain/index.mjs",
+        "packages/domain/domain.test.mjs"
+      ]
     },
     {
       "id": "mobile-saas",
@@ -112,7 +140,10 @@
         "docs/mobile-release.md",
         "scripts/native-init.mjs",
         "scripts/native-icons.mjs",
-        "scripts/native-icons.test.mjs"
+        "scripts/native-icons.test.mjs",
+        "native.workflow.txt",
+        "maestro/welcome.yaml",
+        "maestro/README.md"
       ]
     },
     {
@@ -120,14 +151,22 @@
       "layout": "web",
       "scope": "Validated dataset and aggregate report",
       "remaining": "Large dataset ingestion, scheduled reports and exports; durable category records implemented",
-      "files": ["README.md", "packages/domain/index.mjs", "packages/domain/domain.test.mjs"]
+      "files": [
+        "README.md",
+        "packages/domain/index.mjs",
+        "packages/domain/domain.test.mjs"
+      ]
     },
     {
       "id": "internal-enterprise-tools",
       "layout": "web",
       "scope": "Internal request and approval threshold",
       "remaining": "Directory sync, assignment and ticket integration; independent review workflow implemented",
-      "files": ["README.md", "packages/domain/index.mjs", "packages/domain/domain.test.mjs"]
+      "files": [
+        "README.md",
+        "packages/domain/index.mjs",
+        "packages/domain/domain.test.mjs"
+      ]
     }
   ]
 }
