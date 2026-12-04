@@ -1,6 +1,14 @@
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
-import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import {
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  readdirSync,
+  readFileSync,
+  rmSync,
+  writeFileSync,
+} from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 
@@ -42,7 +50,11 @@ try {
   );
   const selected = new Set();
   function collect(manifest) {
-    for (const group of [manifest.dependencies, manifest.optionalDependencies, manifest.peerDependencies]) {
+    for (const group of [
+      manifest.dependencies,
+      manifest.optionalDependencies,
+      manifest.peerDependencies,
+    ]) {
       for (const name of Object.keys(group ?? {})) {
         if (!name.startsWith('@saplings/') || selected.has(name)) continue;
         const entry = packages.get(name);
@@ -74,7 +86,9 @@ try {
   run(['--filter', './apps/mobile', 'build']);
   for (const platform of ['android', 'ios'])
     assert.ok(existsSync(join(app, 'apps/mobile/dist', platform, 'index.bundle')));
-  console.log('Generated mobile workspace, package installation, regression tests and Metro bundles passed.');
+  console.log(
+    'Generated mobile workspace, package installation, regression tests and Metro bundles passed.',
+  );
 } finally {
   rmSync(scratch, { recursive: true, force: true });
 }
