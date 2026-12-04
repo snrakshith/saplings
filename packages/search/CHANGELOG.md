@@ -1,5 +1,12 @@
 # @saplings/search
 
+## 0.3.2
+
+### Patch Changes
+
+- Updated dependencies [4270951]
+  - @saplings/utils@0.19.1
+
 ## 0.3.1
 
 ### Patch Changes

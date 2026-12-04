@@ -1,5 +1,12 @@
 # @saplings/mcp
 
+## 0.5.1
+
+### Patch Changes
+
+- Updated dependencies [4270951]
+  - @saplings/infra@0.2.1
+
 ## 0.5.0
 
 ### Minor Changes

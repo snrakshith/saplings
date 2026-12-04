@@ -1,5 +1,13 @@
 # @saplings/hooks
 
+## 0.17.3
+
+### Patch Changes
+
+- 4270951: Centralize existing shared public type contracts in a dependency-free package while preserving published import paths.
+- Updated dependencies [4270951]
+  - @saplings/types@0.2.0
+
 ## 0.17.2
 
 ### Patch Changes
