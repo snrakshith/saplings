@@ -1,5 +1,16 @@
 # @saplings/mcp
 
+## 0.5.0
+
+### Minor Changes
+
+- f00a557: Add a reusable infrastructure planning package, deployment lifecycle, AWS modules, shared telemetry stack and DevSecOps profiles, reference contracts and category template consumers.
+
+### Patch Changes
+
+- Updated dependencies [f00a557]
+  - @saplings/infra@0.2.0
+
 ## 0.4.0
 
 ### Minor Changes
