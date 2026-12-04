@@ -35,7 +35,7 @@ function serviceUrl(value: string, namespace: string) {
     url.search ||
     url.hash ||
     url.pathname !== '/' ||
-    !url.port ||
+    !/^http:\/\/[a-z0-9.-]+:[0-9]{1,5}\/?$/.test(value) ||
     !url.hostname.endsWith('.' + namespace + '.svc.cluster.local') ||
     !dns.test(url.hostname.split('.')[0])
   )
@@ -105,13 +105,22 @@ export function createTelemetryStackPlan(input: TelemetryStackInput): Infrastruc
       { key: 'kubernetes.io/metadata.name', operator: 'In', values: applicationNamespaces },
     ],
   };
+  const monitoringNamespaceSelector = {
+    matchExpressions: [
+      {
+        key: 'kubernetes.io/metadata.name',
+        operator: 'In',
+        values: [namespace, ...applicationNamespaces],
+      },
+    ],
+  };
   const metrics = {
     grafana: {
       admin: { existingSecret: grafanaAdminSecret, userKey: 'admin-user', passwordKey: 'admin-password' },
       service: { type: 'ClusterIP' },
       ingress: { enabled: false },
       persistence: { enabled: true, storageClassName: storageClass, size: '10Gi' },
-      grafanaIni: { 'auth.anonymous': { enabled: false }, users: { allow_sign_up: false } },
+      'grafana.ini': { 'auth.anonymous': { enabled: false }, users: { allow_sign_up: false } },
       additionalDataSources: [
         { name: 'Loki', type: 'loki', uid: 'saplings-loki', url: loki, access: 'proxy' },
         { name: 'Tempo', type: 'tempo', uid: 'saplings-tempo', url: tempoQuery, access: 'proxy' },
@@ -125,9 +134,11 @@ export function createTelemetryStackPlan(input: TelemetryStackInput): Infrastruc
         retentionSize: '40GB',
         enableRemoteWriteReceiver: true,
         serviceMonitorSelectorNilUsesHelmValues: false,
-        serviceMonitorNamespaceSelector: namespaceSelector,
+        serviceMonitorSelector: {},
+        serviceMonitorNamespaceSelector: monitoringNamespaceSelector,
         ruleSelectorNilUsesHelmValues: false,
-        ruleNamespaceSelector: namespaceSelector,
+        ruleSelector: {},
+        ruleNamespaceSelector: monitoringNamespaceSelector,
         storageSpec: { volumeClaimTemplate: { spec: storage('50Gi') } },
         resources: {
           requests: { cpu: '500m', memory: '2Gi' },
@@ -213,6 +224,7 @@ export function createTelemetryStackPlan(input: TelemetryStackInput): Infrastruc
     image: { repository: imageParts[0], digest: 'sha256:' + imageParts[1] },
     command: { name: 'otelcol-contrib' },
     service: { type: 'ClusterIP' },
+    podLabels: { 'saplings.io/telemetry-role': 'collector' },
     ports: {
       otlp: { enabled: false },
       'otlp-http': { enabled: true },
@@ -255,22 +267,27 @@ export function createTelemetryStackPlan(input: TelemetryStackInput): Infrastruc
       },
     },
   };
-  const policy = {
+  const internalPolicy = {
     apiVersion: 'networking.k8s.io/v1',
     kind: 'NetworkPolicy',
     metadata: { name: 'saplings-telemetry-ingress', namespace },
     spec: {
       podSelector: {},
       policyTypes: ['Ingress'],
-      ingress: [
-        { from: [{ podSelector: {} }] },
-        {
-          from: [{ namespaceSelector }],
-          ports: [{ protocol: 'TCP', port: 4318 }],
-        },
-      ],
+      ingress: [{ from: [{ podSelector: {} }] }],
     },
   };
+  const collectorPolicy = {
+    apiVersion: 'networking.k8s.io/v1',
+    kind: 'NetworkPolicy',
+    metadata: { name: 'saplings-telemetry-collector', namespace },
+    spec: {
+      podSelector: { matchLabels: { 'saplings.io/telemetry-role': 'collector' } },
+      policyTypes: ['Ingress'],
+      ingress: [{ from: [{ namespaceSelector }], ports: [{ protocol: 'TCP', port: 4318 }] }],
+    },
+  };
+  const policy = { apiVersion: 'v1', kind: 'List', items: [internalPolicy, collectorPolicy] };
   // Datasource requests need the same fixed tenant as the trusted collector.
   for (const source of metrics.grafana.additionalDataSources) {
     Object.assign(source, {

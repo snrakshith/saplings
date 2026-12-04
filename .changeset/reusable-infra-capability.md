@@ -3,4 +3,4 @@
 '@saplings/mcp': minor
 ---
 
-Add a reusable infrastructure planning package, shared reference contracts and category template consumers.
+Add a reusable infrastructure planning package, deployment lifecycle, AWS modules, shared telemetry stack and DevSecOps profiles, reference contracts and category template consumers.

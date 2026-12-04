@@ -67,3 +67,9 @@ The local console exposes scoped infrastructure routes and a deployment lifecycl
 ## Operational capabilities
 
 `createMonitoringPlan` emits a ServiceMonitor and availability alert for an existing Prometheus Operator. `createPipelinePlan('npm' | 'pnpm')` generates a least-privilege CI and SCA baseline; MCP uses the same implementation. The AWS identity module grants an EKS service account narrowly scoped access to existing Secrets Manager and KMS resources. These are composable capabilities, not a replacement for live alert routing, full DevSecOps pipelines, secret rotation or staging acceptance.
+
+## Shared observability and security automation
+
+Use `createTelemetryStackPlan` to generate four upstream Helm values files, an archive checksum lock and private namespace policies for Grafana, Prometheus, Alertmanager, Loki, Tempo and OpenTelemetry Collector. The console exposes the same planner. Use the bundled `telemetry` group for the rendering script and qualification guide. Reviewed upstream archives, encrypted object storage, workload identities, existing secrets, private services and live acceptance are required. No chart or cloud resource is installed by the planner.
+
+Use `createBundledDevSecOpsPlan('source' | 'container')` from `@saplings/infra/assets` to generate a complete standalone workflow and its canonical evidence checker. The source profile uses CodeQL, Trivy dependency and IaC scanning, and Gitleaks. The container profile adds image scanning, CycloneDX SBOM and an OWASP ZAP passive baseline against a disposable loopback application. All actions are commit-pinned, findings fail the gate, and no deployment or production scan is enabled. Configure a reviewed ZAP image digest before enabling the container profile. The repository's existing Starter release pipeline retains its stronger application-specific gates and now shares the same report checker.

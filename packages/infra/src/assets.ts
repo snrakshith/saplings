@@ -1,5 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { createReferencePlan, type ReferenceCapability } from './references.js';
+import { createDevSecOpsPlan, type SecurityPipelineProfile } from './security-pipeline.js';
 import type { InfrastructureFile } from './workload.js';
 
 export type BundledAsset =
@@ -34,4 +35,10 @@ export function createBundledReferencePlan(id: Exclude<ReferenceCapability, 'obs
     if (capability === 'observability') throw Error('Observability requires a host asset source');
     return loadBundledAssets(capability);
   });
+}
+
+/** Complete materializable workflow, including the canonical report gate. */
+export function createBundledDevSecOpsPlan(profile: SecurityPipelineProfile = 'source') {
+  const plan = createDevSecOpsPlan(profile);
+  return { ...plan, files: [...plan.files, ...loadBundledAssets('security')] };
 }

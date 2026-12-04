@@ -116,7 +116,7 @@ export function starterCategoryApplication(
           .replaceAll('templates/starter/deploy/', 'deploy/')
           .replaceAll('templates/starter/scripts/', 'scripts/')
           .replaceAll('templates/starter/.starter/', '.starter/')
-          .replaceAll('templates/_shared/scripts/', 'scripts/')
+          .replaceAll('packages/infra/security/check-report.mjs', 'scripts/security-evidence.mjs')
           .replace('pnpm run starter:prepare', 'pnpm run stack:prepare'),
       );
       continue;

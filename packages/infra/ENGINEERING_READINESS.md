@@ -16,8 +16,8 @@ The shared package is the owner of reusable infrastructure contracts. Console, t
 | P1 | Networking and ingress | Ingress and TLS plan, optional ingress policy | CNI enforcement, cross-namespace ingress, TLS and egress rules |
 | P1 | Drift | Declared-resource observation | Full resource inventory, scheduled drift checks and evidence |
 | P1 | Secrets | ExternalSecret renderer and EKS identity module | Workload identity, rotation and external secret controller |
-| P1 | Observability | Reference stack, ServiceMonitor and alert renderer | Shared production provisioning and alert routing |
-| P1 | DevSecOps | Existing workflows and shared CI/SCA profile renderer | Reusable pipeline profiles and staging deployment gates |
+| P1 | Observability | Telemetry stack values/locked render, console planner, ServiceMonitor and alert renderer | Live chart compatibility, network isolation, S3 retention, alert delivery and failover |
+| P1 | DevSecOps | Shared source/container profiles (CodeQL, Trivy, Gitleaks, ZAP, SBOM) and canonical evidence checker | Generated workflow acceptance, resolve existing findings and verify staging gates |
 | P2 | Cost and multi-cloud | Supplied-rate estimate and provider contract | Provider-specific pricing data and independent provider qualification |
 
 ## Gate before enabling live execution

@@ -4,7 +4,7 @@ import {
   auditFailures,
   sarifFailures,
   zapFailures,
-} from '../templates/_shared/scripts/security-evidence.mjs';
+} from '../packages/infra/security/check-report.mjs';
 
 const sarif = (score, results = [{ ruleId: 'js/example', level: 'warning' }]) => ({
   runs: [

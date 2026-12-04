@@ -65,11 +65,13 @@ export function referenceTemplates(root) {
         let content = readFileSync(
           join(
             root,
-            path.startsWith('templates/starter/deploy/helm/')
-              ? path.replace('templates/starter/deploy/helm/', 'packages/infra/helm/')
-              : path.startsWith('starter/')
-                ? 'templates/' + path
-                : path,
+            path === 'templates/_shared/scripts/security-evidence.mjs'
+              ? 'packages/infra/security/check-report.mjs'
+              : path.startsWith('templates/starter/deploy/helm/')
+                ? path.replace('templates/starter/deploy/helm/', 'packages/infra/helm/')
+                : path.startsWith('starter/')
+                  ? 'templates/' + path
+                  : path,
           ),
           'utf8',
         );

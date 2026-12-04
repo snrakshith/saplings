@@ -32,7 +32,7 @@ test('telemetry stack uses private services, secret references and reviewed char
   assert.equal(values('metrics.values.json').alertmanager.alertmanagerSpec.configSecret, 'alertmanager-routing');
   assert.equal(values('logs.values.json').loki.storage.type, 's3');
   assert.equal(values('collector.values.json').config.service.pipelines.logs.exporters[0], 'otlphttp/logs');
-  assert.equal(values('network-policy.json').spec.ingress[1].ports[0].port, 4318);
+  assert.equal(values('network-policy.json').items[1].spec.ingress[0].ports[0].port, 4318);
   assert.throws(() => createTelemetryStackPlan({ ...config, namespace: 'default' }));
   assert.throws(() => createTelemetryStackPlan({ ...config, charts: {} }));
   assert.throws(() => createTelemetryStackPlan({ ...config, tempoBucket: config.lokiChunksBucket }));

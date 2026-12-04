@@ -17,6 +17,7 @@ export function infrastructureTools(catalog: Catalog): ToolDefinition[] {
     operations: 'generate_infrastructure_operations',
     'quality-runner': 'generate_quality_runner',
     observability: 'generate_observability',
+    telemetry: 'generate_telemetry_reference',
     helm: 'generate_helm_chart',
     kubernetes: 'generate_kubernetes',
   };

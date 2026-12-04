@@ -41,6 +41,11 @@ const definitions = {
     commands: [],
     notes: ['Quality and chaos jobs are non-production only and require operator review.'],
   },
+  telemetry: {
+    description: 'Preview reviewed upstream telemetry chart rendering and qualification guide.',
+    commands: ['bash -n infra/operations/render-telemetry.sh'],
+    notes: ['Use createTelemetryStackPlan for values. Render exact reviewed chart archives.'],
+  },
   observability: {
     description: 'Preview the shared local telemetry stack, dashboards, alert rule and SLO guide.',
     commands: [

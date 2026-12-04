@@ -3,6 +3,7 @@ import { Button } from '@saplings/murphi-ui';
 import { download, message } from '../api.js';
 import { FormError } from '../forms/FormError.js';
 import { WorkloadPlanner } from './WorkloadPlanner.js';
+import { TelemetryPlanner } from './TelemetryPlanner.js';
 
 type Plans = typeof import('virtual:saplings-console-infrastructure').default;
 
@@ -32,6 +33,7 @@ export function InfrastructurePreview() {
   return (
     <>
       <WorkloadPlanner />
+      <TelemetryPlanner />
       <section className="panel">
         <h2>Infrastructure and observability plans</h2>
         <p>

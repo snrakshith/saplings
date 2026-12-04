@@ -10,7 +10,9 @@
 | [helm/sapling-quality](helm/sapling-quality) | Suspended quality scheduler |
 | [docker](docker) | Browser-capable quality runner image |
 | [kubernetes](kubernetes) | Namespace, RBAC, one-off Job, test targets and chaos references |
-| [operations](operations) | PostgreSQL logical backup and disposable restore exercises |
+| [operations](operations) | PostgreSQL backup, restore and reviewed telemetry chart rendering |
+| [telemetry](telemetry/README.md) | Production observability stack prerequisites and qualification |
+| [security](security) | Canonical fail-closed scanner evidence validation |
 
 The explicit `assets.json` allowlist drives MCP and console asset catalogs and the npm package's Node-only asset API. Generated consumer paths are relative to the destination application; they are not repository checkout paths. Application-specific Dockerfiles, Compose, migration implementations and runtime configuration remain with the owning template.
 
