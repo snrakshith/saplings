@@ -1,5 +1,14 @@
 # @saplings/billing
 
+## 0.1.3
+
+### Patch Changes
+
+- 4270951: Centralize existing shared public type contracts in a dependency-free package while preserving published import paths.
+- Updated dependencies [4270951]
+  - @saplings/types@0.2.0
+  - @saplings/sdk@0.19.2
+
 ## 0.1.2
 
 ### Patch Changes

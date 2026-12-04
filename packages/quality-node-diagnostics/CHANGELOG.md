@@ -1,5 +1,12 @@
 # @saplings/quality-node-diagnostics
 
+## 0.17.6
+
+### Patch Changes
+
+- Updated dependencies [4270951]
+  - @saplings/observability@0.3.1
+
 ## 0.17.5
 
 ### Patch Changes

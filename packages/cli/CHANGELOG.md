@@ -1,5 +1,15 @@
 # @saplings/cli
 
+## 0.21.3
+
+### Patch Changes
+
+- Updated dependencies [4270951]
+  - @saplings/sdk@0.19.2
+  - @saplings/security@0.17.4
+  - @saplings/backend-quality@0.18.7
+  - @saplings/mcp@0.5.1
+
 ## 0.21.2
 
 ### Patch Changes

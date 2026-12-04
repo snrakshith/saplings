@@ -1,6 +1,6 @@
 {
   "name": "@saplings/forms",
-  "version": "0.3.0",
+  "version": "0.3.1",
   "description": "Reusable Saplings forms toolkit",
   "type": "module",
   "dependencies": {
