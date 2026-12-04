@@ -117,6 +117,7 @@ export function writePackageArchitecture(destination, root = '.') {
       '', '## Architecture', '',
       '![Declared package consumers and dependencies](' + prefix + '-context.svg)', '',
       '![Source component inventory](' + prefix + '-components.svg)', '',
+      ...(pkg.name === 'infra' ? ['[Explore the eight operational architecture diagrams](/architecture/infrastructure).', ''] : []),
       '### Integration points', '',
       'Declared workspace consumers: ' + (pkg.consumers.join(', ') || 'None') + '.', '',
       '| Dependency | Declaration |', '| --- | --- |', ...(rows.length ? rows : ['| None | — |']), '',
