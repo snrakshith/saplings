@@ -18,6 +18,7 @@ export interface WorkloadInput {
   healthPath: string;
   replicas?: number;
   existingSecret?: string;
+  restrictIngress?: boolean;
 }
 
 const dns = /^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$/;
@@ -32,6 +33,7 @@ const keys = new Set([
   'healthPath',
   'replicas',
   'existingSecret',
+  'restrictIngress',
 ]);
 
 export function validateWorkload(input: unknown): WorkloadInput & { replicas: number } {
@@ -39,7 +41,7 @@ export function validateWorkload(input: unknown): WorkloadInput & { replicas: nu
     throw Error('Expected workload object');
   const value = input as Record<string, unknown>;
   if (Object.keys(value).some((key) => !keys.has(key))) throw Error('Unknown workload field');
-  const { name, namespace, environment, image, port, healthPath, existingSecret } = value;
+  const { name, namespace, environment, image, port, healthPath, existingSecret, restrictIngress } = value;
   const replicas = value.replicas === undefined ? (environment === 'production' ? 2 : 1) : value.replicas;
   if (typeof name !== 'string' || !dns.test(name)) throw Error('Invalid workload name');
   if (typeof namespace !== 'string' || !dns.test(namespace) || reserved.has(namespace))
@@ -57,7 +59,9 @@ export function validateWorkload(input: unknown): WorkloadInput & { replicas: nu
   if (environment === 'production' && replicas < 2) throw Error('Production requires two replicas');
   if (existingSecret !== undefined && (typeof existingSecret !== 'string' || !dns.test(existingSecret)))
     throw Error('Invalid existing secret name');
-  return { name, namespace, environment, image, port, healthPath, replicas, existingSecret };
+  if (restrictIngress !== undefined && typeof restrictIngress !== 'boolean')
+    throw Error('Invalid ingress policy flag');
+  return { name, namespace, environment, image, port, healthPath, replicas, existingSecret, restrictIngress };
 }
 
 /** Pure, deterministic render. No filesystem, cluster credentials or execution. */
@@ -116,6 +120,17 @@ export function createWorkloadPlan(input: unknown): InfrastructurePlan {
       kind: 'PodDisruptionBudget',
       metadata,
       spec: { minAvailable: replicas - 1, selector: { matchLabels: labels } },
+    });
+  if (config.restrictIngress)
+    objects.push({
+      apiVersion: 'networking.k8s.io/v1',
+      kind: 'NetworkPolicy',
+      metadata,
+      spec: {
+        podSelector: { matchLabels: labels },
+        policyTypes: ['Ingress'],
+        ingress: [{ from: [{ podSelector: {} }], ports: [{ protocol: 'TCP', port }] }],
+      },
     });
   return {
     files: [
