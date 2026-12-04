@@ -63,3 +63,11 @@ These gates are not evidence of a completed native build until they pass.
 - Complete privacy notices, deletion, data retention and store review requirements.
 
 No live provider qualification or native device evidence is implied by JS tests.
+
+## Package ownership
+
+The mobile template consumes bearer transport from @saplings/client, bounded encrypted-storage
+queue policy from @saplings/offline, asynchronous persistence from @saplings/state, and
+translation from @saplings/i18n. Only native storage adapters and task-specific validation
+remain in the template. Build and locally pack the changed packages or publish the changeset
+versions before installing a generated project from a registry.

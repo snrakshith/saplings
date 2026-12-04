@@ -1,8 +1,4 @@
-export class MobileRequestError extends Error {
-  readonly code: string;
-  readonly status: number;
-  constructor(code: string, message: string, status?: number);
-}
+export { BearerRequestError as MobileRequestError } from '@saplings/client';
 
 export type Route = '/api/session' | '/api/schema' | '/api/records' | '/api/push';
 

@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { Alert, Button, Linking, Switch, Text, TextInput, View } from 'react-native';
 import { useAppTheme } from '@saplings/murph-appui';
+import { createTranslator } from '@saplings/i18n';
 import {
   routes,
   searchTasks,
@@ -29,6 +30,11 @@ const groups: RouteId[] = ['Dashboard', 'Tasks', 'Inbox', 'Profile', 'Settings',
 export function ExampleScreen(props: ScreenProps) {
   const { route, go, workspace: w, preferences: p, update } = props;
   const { mode } = useAppTheme();
+  const translate = createTranslator(
+    p.language,
+    p.language === 'hi' ? { greeting: 'स्वागत है' } : {},
+    { greeting: 'Welcome to your workspace' },
+  );
   const [entry, setEntry] = useState(route === 'EditProfile' ? props.profile : '');
   const [sent, setSent] = useState(false);
   const color = mode === 'dark' ? '#f8fafc' : '#172033';
@@ -104,7 +110,7 @@ export function ExampleScreen(props: ScreenProps) {
     case 'Home':
       return (
         <>
-          {label(p.language === 'hi' ? 'स्वागत है' : 'Welcome to your workspace')}
+          {label(translate('greeting'))}
           {groups.map((id) => (
             <View key={id}>{link(id)}</View>
           ))}

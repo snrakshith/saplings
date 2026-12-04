@@ -94,11 +94,14 @@ test(
           assert.equal(reopened.status, 0, reopened.stderr);
           assert.equal(readFileSync(grantPath, 'utf8'), grants);
           mkdirSync(join(dest, 'apps/mobile/node_modules/@saplings'), { recursive: true });
-          symlinkSync(
-            join(root, 'packages/offline'),
-            join(dest, 'apps/mobile/node_modules/@saplings/offline'),
-            'junction',
-          );
+          for (const pkg of ['offline', 'client', 'state', 'i18n']) {
+            symlinkSync(
+              join(root, 'packages', pkg),
+              join(dest, 'apps/mobile/node_modules/@saplings', pkg),
+              'junction',
+            );
+            assert.ok(Object.hasOwn(mobilePackage.dependencies, '@saplings/' + pkg));
+          }
         }
         const result = spawnSync(
           process.execPath,

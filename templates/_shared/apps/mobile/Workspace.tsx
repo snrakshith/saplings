@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { ActivityIndicator, ScrollView, Text, View, Button, useColorScheme } from 'react-native';
 import { NavigationContainer, DarkTheme, DefaultTheme } from '@react-navigation/native';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
@@ -17,35 +17,40 @@ import {
 import { ExampleScreen } from './src/screens';
 import { useWorkspace } from './src/use-workspace';
 import { secureStorage } from './src/native-storage';
+import { createStore, persistAsyncStore } from '@saplings/state';
 
 type ParamList = Record<RouteId, undefined>;
 const Stack = createNativeStackNavigator<ParamList>();
 const preferenceKey = 'saplings.preferences.v1';
 
 export default function Workspace() {
-  const [preferences, setPreferences] = useState<Preferences>(defaults);
+  const [store] = useState(() => createStore<Preferences>(defaults));
+  const preferences = useSyncExternalStore(store.subscribe, store.getState, store.getState);
   const [ready, setReady] = useState(false);
   const [storageError, setStorageError] = useState(false);
-  const writes = useRef(Promise.resolve());
   useEffect(() => {
     let active = true;
-    void secureStorage
-      .getItemAsync(preferenceKey)
-      .then((value) => {
-        if (active && value) setPreferences(normalizePreferences(JSON.parse(value)));
-      })
-      .catch(() => {
+    const persistence = persistAsyncStore(store, {
+      storage: {
+        getItem: secureStorage.getItemAsync,
+        setItem: secureStorage.setItemAsync,
+      },
+      key: preferenceKey,
+      parse: normalizePreferences,
+      onError: () => {
         if (active) setStorageError(true);
-      })
-      .finally(() => {
-        if (active) setReady(true);
-      });
+      },
+    });
+    void persistence.hydrate().finally(() => {
+      if (active) setReady(true);
+    });
     return () => {
       active = false;
+      persistence.dispose();
     };
-  }, []);
-  useEffect(() => {
-    if (!ready) return;
+  }, [store]);
+
+  if (!ready) return;
     writes.current = writes.current
       .then(() => secureStorage.setItemAsync(preferenceKey, JSON.stringify(preferences)))
       .catch(() => setStorageError(true));
@@ -57,7 +62,7 @@ export default function Workspace() {
       <MurphAppThemeProvider defaultMode={preferences.theme}>
         <Shell
           preferences={preferences}
-          update={(patch) => setPreferences((old) => ({ ...old, ...patch }))}
+          update={(patch) => store.setState((old) => ({ ...old, ...patch }))}
           storageError={storageError}
         />
       </MurphAppThemeProvider>

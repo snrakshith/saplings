@@ -108,6 +108,9 @@ export function categoryTemplates(catalog: Catalog) {
         if (category.layout === 'mobile') {
           catalog.get('@saplings/offline');
           catalog.get('@saplings/murph-appui');
+          catalog.get('@saplings/client');
+          catalog.get('@saplings/state');
+          catalog.get('@saplings/i18n');
         }
         assets(catalog, 'saas-category-shared', 'templates/_shared/', [
           ...value.shared.common,
@@ -177,6 +180,18 @@ export function categoryApplication(
       .replaceAll(
         '__SAPLINGS_MURPH_VERSION__',
         category.layout === 'mobile' ? catalog.get('@saplings/murph-appui').version : '',
+      )
+      .replaceAll(
+        '__SAPLINGS_CLIENT_VERSION__',
+        category.layout === 'mobile' ? catalog.get('@saplings/client').version : '',
+      )
+      .replaceAll(
+        '__SAPLINGS_STATE_VERSION__',
+        category.layout === 'mobile' ? catalog.get('@saplings/state').version : '',
+      )
+      .replaceAll(
+        '__SAPLINGS_I18N_VERSION__',
+        category.layout === 'mobile' ? catalog.get('@saplings/i18n').version : '',
       ),
   }));
   files.push({
