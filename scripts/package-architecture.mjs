@@ -234,7 +234,7 @@ export function writePackageArchitecture(destination, root = '.') {
     const rows = pkg.dependencies.map(([name, kind]) => '| ' + name + ' | ' + kind + ' |');
     const architecture = [
       '',
-      '## Architecture',
+      '## Technical architecture',
       '',
       '![Declared package consumers and dependencies](' + prefix + '-context.svg)',
       '',
@@ -263,12 +263,21 @@ export function writePackageArchitecture(destination, root = '.') {
       'These diagrams are generated from this checkout; they do not assert runtime call order. See the [architecture directory](/architecture/package-diagrams) for the full visual catalog.',
       '',
     ].join('\n');
-    // Insert after frontmatter, before detailed examples.
+    // Lead with the curated integration architecture; keep source inventories in the technical reference.
     const marker = guide.indexOf('\n---\n', 4);
     assert.ok(marker > 0, 'Missing guide frontmatter: ' + pkg.name);
+    const capability = 'assets/capabilities/' + pkg.name + '.svg';
+    const overview = existsSync(join(destination, capability))
+      ? `## Architecture overview\n\n![${pkg.manifest.name} component and integration architecture](/${capability})\n\n`
+      : '';
     writeFileSync(
       path,
-      guide.slice(0, marker + 5) + '\n' + architecture + '\n' + guide.slice(marker + 5).trimStart(),
+      guide.slice(0, marker + 5) +
+        '\n' +
+        overview +
+        guide.slice(marker + 5).trimStart().trimEnd() +
+        '\n' +
+        architecture,
     );
   }
   const index = join(destination, 'architecture', 'package-diagrams.mdx');

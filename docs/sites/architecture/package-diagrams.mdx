@@ -3,7 +3,9 @@ title: "Package architecture directory"
 description: "Source-derived context and component diagrams for every Saplings package."
 ---
 
-Each package guide includes two SVGs: a package-context view of declared dependency relationships and a source-component inventory. The diagrams and complete dependency table are generated from package manifests and source directories at site preparation. This includes newly added packages automatically; no separate architecture inventory is required.
+All 59 package guides lead with a curated component and integration architecture SVG. Each diagram identifies consumers, package-owned components, downstream integrations or outputs, labeled flows, and an explicit ownership boundary. The number of logical blocks is proportional to the documented package scope: 25 packages use five, 21 use six, six use eight, one uses nine, and six use ten. Major platform diagrams therefore show dedicated subsystems instead of repeating a generic three-column diagram. Numbered directional connectors correspond to the labeled flow reference beneath the component map, keeping longer relationships readable. Solid arrows show conceptual data or operation relationships; dashed arrows show configuration, control or compile-time contracts. Group counts describe logical boundaries, not a count of deployed services. The illustrations use neutral backgrounds and pastel component groups. They are not observed runtime traces, deployed topologies or production certification. The SVG source assets retain their existing paths in `docs/sites/assets/capabilities/`.
+
+Each package guide includes two technical SVGs near the end: a package-context view of declared dependency relationships and a source-component inventory. The diagrams and complete dependency table are generated from package manifests and source directories at site preparation. This includes newly added packages automatically; no separate architecture inventory is required.
 
 Dependency edges indicate declared dependencies, optional dependencies or peers, not runtime calls. Development-only dependencies are excluded. Console and Starter workspace manifests are included as consumers. Checked-in operational illustrations complement these generated views. They describe documented integration behavior and host responsibilities, not measured runtime traces or deployment certification. The eight infrastructure diagrams remain in the [infrastructure architecture guide](/architecture/infrastructure).
 
@@ -19,6 +21,8 @@ npx --yes mint@4.3.76 dev
 Use a fresh destination. The committed package README remains the canonical textual guide; the two generated SVGs per package are reproducible site artifacts. Operational SVGs are maintained as source assets in `docs/sites/assets/architecture/`.
 
 ## Operational visual catalog
+
+Open any package guide to see its architecture overview before workflow explanations and the generated technical inventory.
 
 63 checked-in diagrams cover 50 package guides, including infrastructure. Kingsman, Harbor and Miner have multiple illustrations for their core workflows.
 
@@ -75,6 +79,6 @@ Use a fresh destination. The committed package README remains the canonical text
 | [@saplings/webhooks](/packages/webhooks) | 1 |
 | [@saplings/workflows](/packages/workflows) | 1 |
 
-The remaining packages (`branding`, `growth`, `i18n`, `icons-core`, `icons-native`, `icons-web`, `reporting`, `support`, `utils`) retain generated context and component diagrams. Small pure helpers, utility and icon families can use their existing API examples and catalogs rather than artificial runtime flows. Add a dedicated operational visual when it clarifies a real integration or workflow.
+The nine smaller packages (`branding`, `growth`, `i18n`, `icons-core`, `icons-native`, `icons-web`, `reporting`, `support`, `utils`) also have dedicated architecture overviews. Their diagrams focus on the actual helper, renderer or contract boundary without inventing runtime services. They do not require separate operational workflow figures.
 
 Use lowercase package-prefixed SVG names, accessible titles and descriptions, explicit host prerequisites and meaningful Markdown alt text. Update the visual and its guide together when the integration changes.

@@ -20,6 +20,7 @@ const domains = [
   'reporting',
 ];
 const standalone = new Set(['data-exchange', 'branding', 'growth', 'support', 'reporting']);
+const sharedContracts = new Set(['billing', 'tenancy', 'notifications']);
 
 test('all fifteen workspaces build real exports without competing implementations', async () => {
   for (const domain of domains) {
@@ -28,7 +29,12 @@ test('all fifteen workspaces build real exports without competing implementation
     assert.equal(manifest.name, '@saplings/' + domain);
     assert.deepEqual(
       manifest.dependencies,
-      standalone.has(domain) ? {} : { '@saplings/sdk': 'workspace:*' },
+      standalone.has(domain)
+        ? {}
+        : {
+            '@saplings/sdk': 'workspace:*',
+            ...(sharedContracts.has(domain) ? { '@saplings/types': 'workspace:*' } : {}),
+          },
     );
     const exposed = await import(new URL('dist/index.js', root).href);
     const sdk = await import('@saplings/sdk/' + domain);
