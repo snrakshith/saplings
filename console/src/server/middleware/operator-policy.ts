@@ -80,6 +80,20 @@ export function operatorMayAccess(
   if (read && (path === '/projects' || path === '/session')) return true;
   const parts = path.split('/').slice(1);
   if (parts.some((part) => !/^[a-zA-Z0-9_.:-]{1,128}$/.test(part))) return false;
+  if (parts[0] === 'projects' && parts[2] === 'infrastructure') {
+    if (
+      !grant.projects.includes(parts[1]) ||
+      !['development', 'staging', 'production'].includes(parts[3]) ||
+      !environmentAllowed(grant, parts[3])
+    )
+      return false;
+    if (read) return parts.length === 6;
+    if (method !== 'POST' || parts.length !== 7) return false;
+    return grant.role === 'editor'
+      ? ['propose', 'cancel', 'rollback', 'remediate'].includes(parts[6])
+      : grant.role === 'operator' &&
+          ['approve', 'execute', 'reconcile', 'recover-previous'].includes(parts[6]);
+  }
   if (parts[0] !== 'projects' || !grant.projects.includes(parts[1]) || parts[2] !== 'tenants')
     return false;
   if (parts[4] === 'environments' && !environmentAllowed(grant, parts[5])) return false;

@@ -1,5 +1,11 @@
 # @saplings/observability
 
+## 0.3.0
+
+### Minor Changes
+
+- 22bc4ac: Add allowlisted HTTPS navigation, deterministic version and feature rollout policy, and consent-gated local aggregate telemetry for native applications.
+
 ## 0.2.0
 
 ### Minor Changes

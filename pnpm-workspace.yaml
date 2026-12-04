@@ -1,6 +1,5 @@
 packages:
   - 'packages/*'
-  - 'examples/*'
   - 'templates/starter'
   - 'templates/starter/backend'
   - 'templates/starter/frontend'

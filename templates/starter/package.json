@@ -14,6 +14,10 @@
     "console": "pnpm run -w build:starter:dependencies && pnpm run -w build:console && pnpm run -w start:console",
     "stack:prepare": "node scripts/prepare-starter.mjs",
     "stack:up": "node scripts/compose.mjs up",
-    "stack:down": "node scripts/compose.mjs down"
+    "stack:down": "node scripts/compose.mjs down",
+    "infra:plan": "node scripts/infra-plan.mjs"
+  },
+  "devDependencies": {
+    "@saplings/infra": "workspace:*"
   }
 }

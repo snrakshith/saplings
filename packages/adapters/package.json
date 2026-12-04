@@ -200,7 +200,7 @@
     "registry": "https://registry.npmjs.org/"
   },
   "peerDependencies": {
-    "@saplings/sdk": "^0.19.0",
+    "@saplings/sdk": "^0.19.1",
     "@saplings/miner": "^0.1.0",
     "@aws-sdk/client-s3": "^3.0.0",
     "@aws-sdk/client-sesv2": "^3.0.0",

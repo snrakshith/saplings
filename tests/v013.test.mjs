@@ -25,8 +25,12 @@ import {
   validateRealmConfig,
 } from '@saplings/kingsman';
 import { createSapling } from '@saplings/sdk';
-const gatewayFixture = JSON.parse(readFileSync('examples/platform/GatewayConfig.json', 'utf8'));
-const realmFixture = JSON.parse(readFileSync('examples/platform/RealmConfig-full.json', 'utf8'));
+const gatewayFixture = JSON.parse(
+  readFileSync('templates/starter/examples/platform/GatewayConfig.json', 'utf8'),
+);
+const realmFixture = JSON.parse(
+  readFileSync('templates/starter/examples/platform/RealmConfig-full.json', 'utf8'),
+);
 const gc = () => {
   const x = structuredClone(gatewayFixture);
   x.metadata.environment = 'test';
@@ -99,11 +103,13 @@ test('uploaded JSON configs validate as authored with all major sections retaine
 });
 test('load original realm JSON, gateway JSON, and YAML only when the yaml dependency is installed', async () => {
   assert.equal(
-    (await loadRealmConfig('examples/platform/RealmConfig-full.json')).metadata.name,
+    (await loadRealmConfig('templates/starter/examples/platform/RealmConfig-full.json')).metadata
+      .name,
     'school-platform',
   );
   assert.equal(
-    (await loadGatewayConfig('examples/platform/GatewayConfig.json')).metadata.name,
+    (await loadGatewayConfig('templates/starter/examples/platform/GatewayConfig.json')).metadata
+      .name,
     'school-platform',
   );
   let installed = false;
@@ -113,7 +119,8 @@ test('load original realm JSON, gateway JSON, and YAML only when the yaml depend
   } catch {}
   if (installed)
     assert.equal(
-      (await loadGatewayConfig('examples/platform/GatewayConfig.yaml')).spec.services[0].name,
+      (await loadGatewayConfig('templates/starter/examples/platform/GatewayConfig.yaml')).spec
+        .services[0].name,
       'orders',
     );
   else
@@ -393,7 +400,9 @@ const hasYaml = await import('yaml').then(
 test.skipIf(!hasYaml)(
   'gateway YAML representative schema can be loaded after dependency install',
   async () => {
-    const config = await loadGatewayConfig('examples/platform/GatewayConfig.yaml');
+    const config = await loadGatewayConfig(
+      'templates/starter/examples/platform/GatewayConfig.yaml',
+    );
     const g = new Gateway(config, {
       verifyJwt: async () => ({ sub: 'x', roles: ['orders-reader'] }),
       resolveSecret: async () => 'test-key',

@@ -189,6 +189,9 @@ importers:
       '@saplings/harbor':
         specifier: workspace:*
         version: link:../packages/harbor
+      '@saplings/infra':
+        specifier: workspace:*
+        version: link:../packages/infra
       '@saplings/kingsman':
         specifier: workspace:*
         version: link:../packages/kingsman
@@ -526,6 +529,8 @@ importers:
         specifier: ^19.2.0
         version: 19.3.1
 
+  packages/infra: {}
+
   packages/kingsman:
     devDependencies:
       '@types/node':
@@ -549,6 +554,9 @@ importers:
       '@saplings/catalog':
         specifier: workspace:*
         version: link:../catalog
+      '@saplings/infra':
+        specifier: workspace:*
+        version: link:../infra
       express:
         specifier: ^5.1.0
         version: 5.3.0
@@ -803,7 +811,11 @@ importers:
         specifier: workspace:*
         version: link:../sdk
 
-  templates/starter: {}
+  templates/starter:
+    devDependencies:
+      '@saplings/infra':
+        specifier: workspace:*
+        version: link:../../packages/infra
 
   templates/starter/backend:
     dependencies:

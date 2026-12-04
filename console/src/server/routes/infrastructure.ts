@@ -1,0 +1,109 @@
+import { Router } from 'express';
+import {
+  createDeploymentController,
+  deploymentKey,
+  validateWorkload,
+  type DeploymentProvider,
+  type DeploymentTarget,
+} from '@saplings/infra';
+import { InputError, object } from '../input.js';
+import { currentOperator } from '../middleware/access.js';
+import { environmentAllowed } from '../middleware/operator-policy.js';
+import type { ConsoleStore } from '../store.js';
+
+export function infrastructureRoutes(store: ConsoleStore, provider?: DeploymentProvider) {
+  const router = Router();
+  const base = '/projects/:project/infrastructure/:environment/:namespace/:name';
+
+  function targetFrom(params: Record<string, unknown>): DeploymentTarget {
+    const target = {
+      project: params.project,
+      environment: params.environment,
+      namespace: params.namespace,
+      name: params.name,
+    } as DeploymentTarget;
+    try {
+      deploymentKey(target);
+    } catch {
+      throw new InputError('Invalid infrastructure target.');
+    }
+    store.project(target.project);
+    return target;
+  }
+
+  router.get(base, async (req, res) => {
+    const target = targetFrom(req.params);
+    const grant = currentOperator(res);
+    if (!environmentAllowed(grant, target.environment)) throw new InputError('Forbidden.', 403);
+    const record = await store.infrastructure.get(deploymentKey(target));
+    const lastDriftObservation = store.drift.latest(target);
+    if (!record || !provider) {
+      res.json({ configured: Boolean(provider), record: record ?? null, lastDriftObservation });
+      return;
+    }
+    const controller = createDeploymentController(store.infrastructure, provider, () => true);
+    try {
+      res.json({
+        configured: true,
+        ...(await controller.inspect(grant, target)),
+        lastDriftObservation,
+      });
+    } catch {
+      res.json({ configured: true, record, observationUnavailable: true, lastDriftObservation });
+    }
+  });
+
+  router.post(base + '/:action', async (req, res) => {
+    const target = targetFrom(req.params);
+    const grant = currentOperator(res);
+    if (!provider) throw new InputError('Infrastructure execution is not configured.', 503);
+    if (!environmentAllowed(grant, target.environment)) throw new InputError('Forbidden.', 403);
+    const action = req.params.action;
+    if (typeof action !== 'string') throw new InputError('Invalid infrastructure action.');
+    const body = object(req.body);
+    const controller = createDeploymentController(
+      store.infrastructure,
+      provider,
+      (actor, intent) => {
+        if (actor.id !== grant.id) return false;
+        if (grant.role === 'admin') return true;
+        if (!grant.projects.includes(target.project)) return false;
+        if (intent === 'inspect') return true;
+        if (intent === 'propose') return grant.role === 'editor';
+        if (intent === 'recover' && action === 'rollback') return grant.role === 'editor';
+        return grant.role === 'operator' && ['approve', 'execute', 'recover'].includes(intent);
+      },
+    );
+    if (action === 'propose') {
+      try {
+        const workload = validateWorkload(body.workload);
+        controller.preview(target, workload);
+        await provider.validate(target, workload);
+        res.status(201).json(await controller.propose(grant, target, workload));
+      } catch {
+        throw new InputError('Invalid or conflicting infrastructure proposal.', 409);
+      }
+      return;
+    }
+    const revision = body.revision;
+    if (typeof revision !== 'number' || !Number.isSafeInteger(revision) || revision < 1)
+      throw new InputError('A current deployment revision is required.');
+    const handlers = {
+      approve: controller.approve,
+      execute: controller.execute,
+      cancel: controller.cancel,
+      reconcile: controller.reconcile,
+      rollback: controller.proposeRollback,
+      remediate: controller.proposeRemediation,
+      'recover-previous': controller.recoverPrevious,
+    };
+    if (!Object.hasOwn(handlers, action))
+      throw new InputError('Unknown infrastructure action.', 404);
+    try {
+      res.json(await handlers[action as keyof typeof handlers](grant, target, revision));
+    } catch {
+      throw new InputError('Infrastructure action denied, stale or unavailable.', 409);
+    }
+  });
+  return router;
+}

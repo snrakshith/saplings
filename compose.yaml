@@ -1,4 +1,4 @@
 # Preserve the repository's original Compose entry point for shared local services.
 include:
-  - path: starter/deploy/compose.yaml
+  - path: templates/starter/deploy/compose.yaml
     project_directory: .

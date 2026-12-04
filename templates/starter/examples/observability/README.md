@@ -8,7 +8,7 @@ From the repository root, using Docker Compose v2:
 
 ```sh
 export GRAFANA_ADMIN_PASSWORD="$(openssl rand -hex 32)"
-docker compose --project-directory . -p saplings-observability -f starter/examples/observability/compose.yaml up -d
+docker compose --project-directory . -p saplings-observability -f templates/starter/examples/observability/compose.yaml up -d
 export OTEL_EXPORTER_OTLP_ENDPOINT=http://127.0.0.1:4318
 ```
 

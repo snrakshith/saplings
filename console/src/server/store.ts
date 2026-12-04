@@ -17,17 +17,23 @@ import { reconcileStarter } from './discovery/reconcile.js';
 import { InputError } from './input.js';
 import { consoleSchema } from './schema.js';
 import { CustomerService } from './customer-service.js';
+import { consoleDriftStore, consoleInfrastructureStore } from './infrastructure-store.js';
+import type { DeploymentStore } from '@saplings/infra';
 
 type TenantRow = TenantSummary & { revision: number; config: string };
 
 export class ConsoleStore {
   private readonly db: DatabaseSync;
   readonly customer: CustomerService;
+  readonly infrastructure: DeploymentStore;
+  readonly drift: ReturnType<typeof consoleDriftStore>;
 
   constructor(file: string) {
     this.db = new DatabaseSync(file);
     this.db.exec(consoleSchema);
     this.customer = new CustomerService(this.db);
+    this.infrastructure = consoleInfrastructureStore(this.db);
+    this.drift = consoleDriftStore(this.db);
   }
 
   projects(): ProjectSummary[] {

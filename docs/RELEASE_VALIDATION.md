@@ -47,7 +47,7 @@ Never use the setup script against production. Apply the three SQL migrations th
 
 ## 4. Recovery / audit / release
 
-Use `deploy/operations/postgres-backup.sh` and `postgres-restore-drill.sh` for disposable logical restore exercises. Configure libpq `PGHOST`, `PGDATABASE`, `PGUSER`, and `PGPASSFILE` with a dedicated BYPASSRLS role; for restore also set `SOURCE_PGHOST`, `SOURCE_PGDATABASE`, and `SAPLING_DISPOSABLE_RESTORE_CONFIRM=yes`. Also use managed physical backups/PITR and versioned object recovery. Measure RPO/RTO and business invariants. Follow `INDEPENDENT_SECURITY_AUDIT.md`; record actual audit evidence and remediation. Run npm audit and approved SAST/SCA/container/DAST tools, triage all findings. Obtain independent approval and application authorization review.
+Use `packages/infra/operations/postgres-backup.sh` and `packages/infra/operations/postgres-restore-drill.sh` for disposable logical restore exercises. Configure libpq `PGHOST`, `PGDATABASE`, `PGUSER`, and `PGPASSFILE` with a dedicated BYPASSRLS role; for restore also set `SOURCE_PGHOST`, `SOURCE_PGDATABASE`, and `SAPLING_DISPOSABLE_RESTORE_CONFIRM=yes`. Also use managed physical backups/PITR and versioned object recovery. Measure RPO/RTO and business invariants. Follow `INDEPENDENT_SECURITY_AUDIT.md`; record actual audit evidence and remediation. Run npm audit and approved SAST/SCA/container/DAST tools, triage all findings. Obtain independent approval and application authorization review.
 
 Generate source hash: `pnpm run release:gate -- --print-source-hash`. Use `scripts/release/gate.mjs` and `docs/evidence/release-gates.json` for the current required gates. The [core readiness register](readiness/core-register.json) reconciles their status and local evidence. For each verified gate record `status: passed`, sourceHash, reviewer, environment, evidence path relative to repo, SHA-256 of evidence bytes, ISO timestamp. Audit also needs `independent: true`, `unresolvedCriticalHigh: 0`. No secrets in evidence. `pnpm run release:gate` exits nonzero for missing or stale gates. An evidence-complete outcome still requires human approval. Protect manifest and CI environment from unreviewed changes; don't fabricate evidence or use local results to close live gates. No automatic deployment is configured.
 
@@ -55,7 +55,7 @@ Generate source hash: `pnpm run release:gate -- --print-source-hash`. Use `scrip
 
 Use `pnpm run quality -- run --scope fullstack --profile release --config sapling.config.ts` for dedicated staging. Retain raw external evidence, environment details and results. This does not automatically close release gates. See `BACKEND_QUALITY.md`.
 
-Full quality build, live backend and live frontend gate evidence are separately required. See QUALITY_INTEGRATION.md. Legacy profiles use `pnpm run quality:legacy -- run --config examples/configs/legacy-backend-quality.ts`.
+Full quality build, live backend and live frontend gate evidence are separately required. See QUALITY_INTEGRATION.md. Legacy profiles use `pnpm run quality:legacy -- run --config templates/starter/examples/configs/legacy-backend-quality.ts`.
 
 ## v0.7.0 update
 

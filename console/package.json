@@ -10,6 +10,7 @@
   },
   "dependencies": {
     "@saplings/harbor": "workspace:*",
+    "@saplings/infra": "workspace:*",
     "@saplings/kingsman": "workspace:*",
     "@saplings/murphi-ui": "workspace:*",
     "@saplings/sdk": "workspace:*",
