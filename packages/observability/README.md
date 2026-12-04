@@ -134,3 +134,7 @@ await context.run({ requestId: 'request-123' }, async () => {
 2. Propagate trusted trace context between producers and workers; keep tenant identifiers and user input out of metric labels where possible. Redaction is a safeguard, not permission to log credentials.
 3. Send OTLP to a private collector and close telemetry resources on graceful shutdown. Restrict metrics and diagnostics endpoints.
 4. Use the [Starter observability overlay](https://github.com/snrakshith/saplings/blob/main/starter/README.md#try-local-providers-and-observability) to correlate a queued job with API logs, worker spans and metrics; verify that secret fields are absent.
+
+## Native local telemetry
+
+Import createLocalTelemetry from @saplings/observability/native to avoid Node-only imports. Supply a bounded event catalog; record only approved event names. Counters are in memory and disabled by default. Revoking consent clears them. No identifiers, payloads or network export are accepted by this primitive.

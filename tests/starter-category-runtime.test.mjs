@@ -180,3 +180,52 @@ test('starter category routes use verified session, private records and transact
     await sdk.lifecycle.close();
   }
 });
+
+test('category limits reject excessive requests before auth and before SDK resource access', async () => {
+  let identities = 0;
+  let peerExceeded = true;
+  let resourceAccess = 0;
+  const app = express();
+  app.use(
+    categoryRoutes(
+      async () => {
+        resourceAccess++;
+        throw Error('Rate-limited request reached SDK');
+      },
+      {
+        async identity() {
+          identities++;
+          return { tenantId: 'tenant', userId: 'actor', permissions: [] };
+        },
+      },
+      {
+        title: 'Limited category',
+        fields: [],
+        prepare: () => ({}),
+      },
+      {
+        async increment(key) {
+          const [, scope] = JSON.parse(key);
+          return {
+            count: scope === 'peer' ? (peerExceeded ? 601 : 1) : 121,
+            resetAt: Date.now() + 60_000,
+          };
+        },
+      },
+    ),
+  );
+  app.use(serviceErrors);
+  const server = app.listen(0, '127.0.0.1');
+  await once(server, 'listening');
+  const url = 'http://127.0.0.1:' + server.address().port + '/api/starter/category/schema';
+  try {
+    assert.equal((await fetch(url)).status, 429);
+    assert.equal(identities, 0);
+    peerExceeded = false;
+    assert.equal((await fetch(url)).status, 429);
+    assert.equal(identities, 1);
+    assert.equal(resourceAccess, 0);
+  } finally {
+    await new Promise((resolve) => server.close(resolve));
+  }
+});

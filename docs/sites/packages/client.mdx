@@ -74,3 +74,15 @@ A request aborted before it begins does not call the dynamic header provider or 
 2. Supply short-lived auth and CSRF headers through the supported callback; do not keep long-lived service credentials in the browser. Use caller cancellation when leaving a screen.
 3. Map HTTP errors to application messages, validate successful responses, and only retry operations that are safe or server-idempotent.
 4. Test malformed JSON, non-success statuses, canceled requests, redirects and unexpected response shapes with @saplings/testing.
+
+## Native transport and sessions
+
+Use `createBearerClient` with a fixed HTTPS origin and explicit route allowlist. The native
+fetch adapter must enforce redirect policy; verify platform behavior before sending credentials.
+`createTokenSession` coordinates rotating refresh tokens through an injected secure vault and
+provider refresh/revocation functions. It does not implement the native system-browser OIDC flow
+or verify token signatures; those remain provider and server responsibilities.
+
+## Native deep links
+
+Use createDeepLinkResolver with an owned HTTPS origin and explicit route map. It rejects encoded paths, queries, fragments and unknown routes. Private routes require the caller's verified session state. Native app association and authorization remain application responsibilities.

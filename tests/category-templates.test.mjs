@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'vitest';
 import { fileURLToPath } from 'node:url';
-import { mkdtempSync, rmSync, readdirSync, mkdirSync, symlinkSync } from 'node:fs';
+import { mkdtempSync, rmSync, readdirSync, mkdirSync, symlinkSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { applyGenerationPlan } from '../packages/mcp/src/apply.ts';
@@ -18,7 +18,23 @@ test(
     const list = tools.find((tool) => tool.name === 'list_category_templates');
     const create = tools.find((tool) => tool.name === 'create_category_application');
     const categories = await list.run({});
-    assert.equal(categories.length, 10);
+    const manifest = JSON.parse(readFileSync(join(root, 'templates/manifest.json'), 'utf8'));
+    assert.deepEqual(
+      categories.map(({ id }) => id).sort(),
+      manifest.categories.map(({ id }) => id).sort(),
+    );
+    for (const removed of [
+      'project-management',
+      'white-label-saas',
+      'ai-saas',
+      'b2b-saas',
+      'b2c-saas',
+      'data-analytics-saas',
+      'enterprise-saas',
+    ]) {
+      assert.ok(!categories.some(({ id }) => id === removed));
+      assert.throws(() => create.run({ name: 'removed-template', category: removed }));
+    }
     for (const category of categories) {
       const plan = await create.run({
         name: 'category-demo',
@@ -40,12 +56,82 @@ test(
         const dest = join(parent, 'app');
         await applyGenerationPlan(plan, dest);
         if (category.layout === 'mobile') {
-          mkdirSync(join(dest, 'apps/mobile/node_modules/@saplings'), { recursive: true });
+          for (const path of [
+            'apps/mobile/runtime.mjs',
+            'apps/mobile/Workspace.tsx',
+            'apps/mobile/tsconfig.json',
+            'apps/mobile/metro.config.js',
+            'apps/mobile/src/navigation/registry.ts',
+            'apps/mobile/src/data/workspace.json',
+            'apps/mobile/App.tsx',
+            'apps/mobile/features.mjs',
+            'scripts/native-init.mjs',
+            '.github/workflows/native.yml',
+            'maestro/welcome.yaml',
+            '.npmrc',
+            'scripts/quickstart.mjs',
+            'docs/mobile-release.md',
+          ])
+            assert.ok(paths.includes(path));
+          assert.equal(
+            paths.filter((path) => /^apps\/mobile\/src\/screens\/[a-z]+\/.*Screen\.tsx$/.test(path))
+              .length,
+            27,
+          );
+          assert.ok(!paths.includes('apps/mobile/src/screens.tsx'));
+          const mobilePackage = JSON.parse(
+            readFileSync(join(dest, 'apps/mobile/package.json'), 'utf8'),
+          );
+          assert.ok(Object.hasOwn(mobilePackage.dependencies, 'react-native-keychain'));
+          assert.ok(
+            !Object.keys(mobilePackage.dependencies).some((name) => name.startsWith('expo')),
+          );
+          const prepared = spawnSync(
+            process.execPath,
+            ['scripts/quickstart.mjs', '--prepare-only'],
+            {
+              cwd: dest,
+              encoding: 'utf8',
+              timeout: 10000,
+            },
+          );
+          assert.equal(prepared.status, 0, prepared.stderr);
+          const grantPath = join(dest, 'apps/api/.env');
+          const grants = readFileSync(grantPath, 'utf8');
+          const values = grants
+            .trim()
+            .split('\n')
+            .map((line) => line.split('=')[1]);
+          assert.equal(values.length, 2);
+          assert.notEqual(values[0], values[1]);
+          assert.ok(values.every((value) => /^[A-Za-z0-9_-]{43}$/.test(value)));
+          assert.ok(values.every((value) => !prepared.stdout.includes(value)));
+          const reopened = spawnSync(
+            process.execPath,
+            ['scripts/quickstart.mjs', '--prepare-only'],
+            {
+              cwd: dest,
+              encoding: 'utf8',
+              timeout: 10000,
+            },
+          );
+          assert.equal(reopened.status, 0, reopened.stderr);
+          assert.equal(readFileSync(grantPath, 'utf8'), grants);
+          mkdirSync(join(dest, 'apps/api/node_modules/@saplings'), { recursive: true });
           symlinkSync(
-            join(root, 'packages/offline'),
-            join(dest, 'apps/mobile/node_modules/@saplings/offline'),
+            join(root, 'packages/adapters'),
+            join(dest, 'apps/api/node_modules/@saplings/adapters'),
             'junction',
           );
+          mkdirSync(join(dest, 'apps/mobile/node_modules/@saplings'), { recursive: true });
+          for (const pkg of ['offline', 'client', 'state', 'i18n', 'remote-config']) {
+            symlinkSync(
+              join(root, 'packages', pkg),
+              join(dest, 'apps/mobile/node_modules/@saplings', pkg),
+              'junction',
+            );
+            assert.ok(Object.hasOwn(mobilePackage.dependencies, '@saplings/' + pkg));
+          }
         }
         const result = spawnSync(
           process.execPath,
@@ -53,7 +139,17 @@ test(
             '--test',
             'apps/api/server.test.mjs',
             'packages/domain/domain.test.mjs',
-            ...(category.layout === 'mobile' ? ['apps/mobile/secure-queue.test.mjs'] : []),
+            ...(category.layout === 'mobile'
+              ? [
+                  'apps/mobile/secure-queue.test.mjs',
+                  'apps/mobile/runtime.test.mjs',
+                  'apps/mobile/features.test.mjs',
+                  'apps/mobile/src/data/repository.test.mjs',
+                  'apps/mobile/src/navigation/routes.test.mjs',
+                  'scripts/native-icons.test.mjs',
+                  'apps/api/mobile-local.test.mjs',
+                ]
+              : []),
           ],
           {
             cwd: dest,
@@ -162,13 +258,13 @@ function linkDependencies(source, target, domain) {
 }
 
 test(
-  'generated mature B2B app typechecks and builds with workspace dependencies',
+  'generated mature internal tools app typechecks and builds with workspace dependencies',
   { timeout: 120000 },
   async () => {
     const root = fileURLToPath(new URL('../', import.meta.url));
     const tools = scaffoldingTools(createCatalog(consoleScaffoldSnapshot(root)));
     const create = tools.find((tool) => tool.name === 'create_category_application');
-    const plan = await create.run({ name: 'compiled-demo', category: 'b2b-saas' });
+    const plan = await create.run({ name: 'compiled-demo', category: 'internal-enterprise-tools' });
     const parent = mkdtempSync(join(root, '.mature-build-'));
     const dest = join(parent, 'app');
     try {

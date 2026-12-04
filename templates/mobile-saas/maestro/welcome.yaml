@@ -1,0 +1,17 @@
+appId: com.saplingsmobile
+---
+- launchApp:
+    clearState: true
+- assertVisible: 'Welcome'
+- tapOn: 'Open workspace'
+- tapOn: 'Continue to workspace'
+- tapOn: 'Tasks'
+- tapOn: 'Create task'
+- tapOn: 'Task name'
+- inputText: 'Native acceptance task'
+- tapOn: 'Save task'
+- assertVisible: 'Native acceptance task'
+- tapOn: 'Home'
+- tapOn: 'Settings'
+- tapOn: 'Appearance'
+- tapOn: 'Dark'

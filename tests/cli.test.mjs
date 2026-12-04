@@ -74,9 +74,47 @@ test('CLI materializes a category template without overwriting an existing direc
   try {
     const list = run('templates', 'list');
     assert.equal(list.status, 0, list.stderr);
-    assert.equal(JSON.parse(list.stdout).length, 10);
+    const categories = JSON.parse(list.stdout)
+      .map(({ id }) => id)
+      .sort();
+    const manifest = JSON.parse(
+      readFileSync(new URL('../templates/manifest.json', import.meta.url), 'utf8'),
+    );
+    assert.deepEqual(categories, manifest.categories.map(({ id }) => id).sort());
+    for (const removed of [
+      'project-management',
+      'white-label-saas',
+      'ai-saas',
+      'b2b-saas',
+      'b2c-saas',
+      'data-analytics-saas',
+      'enterprise-saas',
+    ]) {
+      assert.ok(!categories.includes(removed));
+      assert.notEqual(
+        run(
+          'create',
+          '--template',
+          removed,
+          '--path',
+          join(parent, removed),
+          '--name',
+          removed,
+          '--confirm',
+        ).status,
+        0,
+      );
+    }
     const dest = join(parent, 'app');
-    const args = ['create', '--template', 'b2b-saas', '--path', dest, '--name', 'demo-app'];
+    const args = [
+      'create',
+      '--template',
+      'internal-enterprise-tools',
+      '--path',
+      dest,
+      '--name',
+      'demo-app',
+    ];
     assert.notEqual(run(...args).status, 0);
     const created = run(...args, '--confirm');
     assert.equal(created.status, 0, created.stderr);

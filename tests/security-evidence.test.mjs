@@ -1,6 +1,10 @@
 import assert from 'node:assert/strict';
 import { test } from 'vitest';
-import { auditFailures, sarifFailures, zapFailures } from '../templates/_shared/scripts/security-evidence.mjs';
+import {
+  auditFailures,
+  sarifFailures,
+  zapFailures,
+} from '../templates/_shared/scripts/security-evidence.mjs';
 
 const sarif = (score, results = [{ ruleId: 'js/example', level: 'warning' }]) => ({
   runs: [
@@ -19,6 +23,16 @@ const sarif = (score, results = [{ ruleId: 'js/example', level: 'warning' }]) =>
 test('security gate rejects incomplete reports and high-severity source findings', () => {
   assert.deepEqual(sarifFailures(sarif('6.9')), []);
   assert.deepEqual(sarifFailures(sarif('7.0')), ['js/example']);
+  const located = sarif('7.0', [
+    {
+      ruleId: 'js/example',
+      level: 'warning',
+      locations: [{ physicalLocation: { artifactLocation: { uri: 'src/app.ts' } } }],
+    },
+  ]);
+  assert.deepEqual(sarifFailures(located, { includeLocations: true }), [
+    'js/example at src/app.ts:?',
+  ]);
   assert.deepEqual(sarifFailures(sarif('9.8', [])), []);
   assert.throws(() => sarifFailures({ runs: [] }));
   assert.throws(() => sarifFailures(sarif('invalid')));
@@ -45,7 +59,10 @@ test('dependency audit enforces severity policy and rejects incomplete evidence'
     metadata: {
       totalDependencies: 10,
       vulnerabilities: Object.fromEntries(
-        ['info', 'low', 'moderate', 'high', 'critical'].map((key) => [key, Number(key === severity)]),
+        ['info', 'low', 'moderate', 'high', 'critical'].map((key) => [
+          key,
+          Number(key === severity),
+        ]),
       ),
     },
     advisories: severity ? { 123: { id: 123, severity } } : {},

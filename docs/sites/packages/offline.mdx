@@ -43,3 +43,10 @@ The adapter preserves FIFO order across reloads and atomically checks a pending-
 1. Use stable operation IDs as server idempotency keys. Enqueue only the minimum data needed and flush after connectivity is restored.
 2. Persist operations in an appropriate storage adapter when reload recovery is required. Isolate or clear queues when the tenant or identity changes; coordinate multiple tabs independently.
 3. Test successful delivery followed by failed local deletion, network failure, repeated flush, reload and conflict responses. Never store secrets in queued payloads.
+
+## Secure storage adapter
+
+`createSecureOfflineStore` validates application payloads, bounds serialized records and
+serializes operations for a single queue instance. Supply a platform-encrypted storage adapter
+and a distinct key per authenticated scope. This does not provide encryption itself or
+coordinate multiple writers to the same storage key.

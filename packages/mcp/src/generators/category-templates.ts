@@ -71,7 +71,9 @@ function assets(catalog: Catalog, group: string, prefix: string, paths: string[]
           ? '.gitignore'
           : path === 'ci.workflow.txt'
             ? '.github/workflows/ci.yml'
-            : path,
+            : path === 'native.workflow.txt'
+              ? '.github/workflows/native.yml'
+              : path,
       content: file.content,
     };
   });
@@ -103,7 +105,16 @@ export function categoryTemplates(catalog: Catalog) {
   return value.categories
     .filter((category) => {
       try {
-        if (category.layout === 'mobile') catalog.get('@saplings/offline');
+        if (category.layout === 'mobile') {
+          catalog.get('@saplings/offline');
+          catalog.get('@saplings/murph-appui');
+          catalog.get('@saplings/client');
+          catalog.get('@saplings/state');
+          catalog.get('@saplings/i18n');
+          catalog.get('@saplings/remote-config');
+          catalog.get('@saplings/observability');
+          catalog.get('@saplings/adapters');
+        }
         assets(catalog, 'saas-category-shared', 'templates/_shared/', [
           ...value.shared.common,
           ...value.shared[category.layout],
@@ -168,6 +179,30 @@ export function categoryApplication(
       .replaceAll(
         '__SAPLINGS_OFFLINE_VERSION__',
         category.layout === 'mobile' ? catalog.get('@saplings/offline').version : '',
+      )
+      .replaceAll(
+        '__SAPLINGS_MURPH_VERSION__',
+        category.layout === 'mobile' ? catalog.get('@saplings/murph-appui').version : '',
+      )
+      .replaceAll(
+        '__SAPLINGS_CLIENT_VERSION__',
+        category.layout === 'mobile' ? catalog.get('@saplings/client').version : '',
+      )
+      .replaceAll(
+        '__SAPLINGS_STATE_VERSION__',
+        category.layout === 'mobile' ? catalog.get('@saplings/state').version : '',
+      )
+      .replaceAll(
+        '__SAPLINGS_I18N_VERSION__',
+        category.layout === 'mobile' ? catalog.get('@saplings/i18n').version : '',
+      )
+      .replaceAll(
+        '__SAPLINGS_REMOTE_CONFIG_VERSION__',
+        category.layout === 'mobile' ? catalog.get('@saplings/remote-config').version : '',
+      )
+      .replaceAll(
+        '__SAPLINGS_OBSERVABILITY_VERSION__',
+        category.layout === 'mobile' ? catalog.get('@saplings/observability').version : '',
       ),
   }));
   files.push({
@@ -179,7 +214,27 @@ export function categoryApplication(
     const root = files.find(({ path }) => path === 'package.json')!;
     const pkg = JSON.parse(root.content);
     pkg.scripts.test += ' && pnpm --filter "./apps/mobile" test';
+    pkg.scripts.quickstart = 'node scripts/quickstart.mjs';
+    pkg.scripts['native:init'] = 'node scripts/native-init.mjs';
+    files.push({
+      path: '.npmrc',
+      content: 'node-linker=isolated\npublic-hoist-pattern[]=@react-native/*\n',
+    });
+    const ignore = files.find(({ path }) => path === '.gitignore')!;
+    ignore.content +=
+      '\n**/android/.gradle/\n**/android/**/build/\n**/android/local.properties\n' +
+      '**/ios/Pods/\n**/ios/build/\n**/ios/.xcode.env.local\n**/vendor/bundle/\n' +
+      '*.jks\n*.p12\n*.mobileprovision\n';
+    pkg.scripts.test += ' && node --test scripts/native-icons.test.mjs';
     root.content = JSON.stringify(pkg, null, 2) + '\n';
+    const api = files.find(({ path }) => path === 'apps/api/package.json')!;
+    const apiPkg = JSON.parse(api.content);
+    apiPkg.scripts.dev = 'node --env-file-if-exists=.env --watch mobile-local.mjs';
+    apiPkg.scripts.start = 'node --env-file-if-exists=.env mobile-local.mjs';
+    apiPkg.scripts.test += ' mobile-local.test.mjs';
+    apiPkg.dependencies['@saplings/adapters'] = catalog.get('@saplings/adapters').version;
+    ignore.content += '**/.data/\n';
+    api.content = JSON.stringify(apiPkg, null, 2) + '\n';
   }
   files.push({
     path: 'docs/saas-category-plan.json',
@@ -193,7 +248,10 @@ export function categoryApplication(
     throw Error('Category path collision');
   return {
     files,
-    commands: ['pnpm install', 'pnpm test', 'pnpm build', 'pnpm dev'],
+    commands:
+      category.layout === 'mobile'
+        ? ['pnpm quickstart', 'pnpm test', 'pnpm build']
+        : ['pnpm install', 'pnpm test', 'pnpm build', 'pnpm dev'],
     notes: [
       'Runnable local category reference; configure random demo grants before starting. No production qualification.',
       'Use released SDK versions or locally packed workspace packages; native builds require the native toolchain.',

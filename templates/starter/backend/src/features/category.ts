@@ -1,7 +1,9 @@
 import { createHash } from 'node:crypto';
-import { Router } from 'express';
+import { Router, type Request } from 'express';
+import type { RateState } from '@saplings/security';
 import {
   ResourceService,
+  StoreRateState,
   transactionalHttpOperation,
   type ActorContext,
   type SaplingSDK,
@@ -18,13 +20,22 @@ export function categoryRoutes(
   sdk: () => Promise<SaplingSDK>,
   auth: Pick<ReturnType<typeof createServiceAuth>, 'identity'>,
   definition: CategoryDefinition | undefined = categoryDefinition(),
+  rateState?: RateState,
 ): Router {
   const router = Router();
   if (!definition) return router;
-  async function actor(req: import('express').Request): Promise<ActorContext> {
+  async function limit(key: string, maximum: number) {
+    const state = rateState ?? new StoreRateState((await sdk()).store);
+    const { count } = await state.increment(key, 60_000);
+    if (count > maximum) throw new RequestError('Too many category requests.', 429);
+  }
+  async function actor(req: Request): Promise<ActorContext> {
+    // Never trust forwarded IP headers directly. Deploy behind an independently limited ingress.
+    await limit(JSON.stringify(['category', 'peer', req.socket.remoteAddress ?? 'unknown']), 600);
     if (req.get('authorization')) throw new RequestError('Browser session required.', 401);
     const user = await auth.identity(req, true);
     if (!user?.tenantId || !user.userId) throw new RequestError('Sign in to continue.', 401);
+    await limit(JSON.stringify(['category', 'actor', user.tenantId, user.userId]), 120);
     return {
       tenantId: user.tenantId,
       actorId: user.userId,

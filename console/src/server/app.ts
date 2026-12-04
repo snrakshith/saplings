@@ -7,6 +7,7 @@ import { starterDiscovery } from './discovery/starter.js';
 import { authorizeConsole, currentOperator, localRequestsOnly } from './middleware/access.js';
 import type { enterpriseAuthenticator } from './middleware/enterprise-auth.js';
 import { auditRequests } from './middleware/audit.js';
+import { consoleRateLimit } from './middleware/rate-limit.js';
 import { apiNotFound, handleError } from './middleware/errors.js';
 import { projectRoutes } from './routes/projects.js';
 import { serviceRoutes, type ServiceTarget } from './routes/services.js';
@@ -40,6 +41,7 @@ export function createConsoleApp({
   app.disable('x-powered-by');
   app.set('etag', false);
   app.use(localRequestsOnly);
+  app.use(consoleRateLimit());
 
   app.use('/customer-api', customerRoutes(authenticateCustomer, store.customer));
 

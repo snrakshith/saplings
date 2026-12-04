@@ -134,7 +134,7 @@ Use `list_category_templates` and `create_category_application` (name and catego
 
 ## Generate category monorepos
 
-Run `sapling templates list` and `sapling create --template b2b-saas --path ./acme --name acme --confirm`. MCP `create_category_application` and console previews use the same source-backed generator. Review the result before installing or running it; existing destination directories are rejected. No provider deployment is performed.
+Run `sapling templates list` and `sapling create --template internal-enterprise-tools --path ./acme --name acme --confirm`. MCP `create_category_application` and console previews use the same source-backed generator. Review the result before installing or running it; existing destination directories are rejected. No provider deployment is performed.
 
 ## Mature category foundation
 

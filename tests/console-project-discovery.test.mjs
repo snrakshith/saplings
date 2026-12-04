@@ -2,12 +2,13 @@ import { test, vi } from 'vitest';
 import assert from 'node:assert/strict';
 import express from 'express';
 import { authorizeConsole } from '../console/src/server/middleware/access.ts';
+import { consoleRateLimit } from '../console/src/server/middleware/rate-limit.ts';
 import { projectRoutes } from '../console/src/server/routes/projects.ts';
 
 test('project listing remains available when starter discovery fails', async () => {
   const app = express();
   const token = 'local-discovery-test-token-not-a-secret';
-  app.use(authorizeConsole(token));
+  app.use(consoleRateLimit(2), authorizeConsole(token));
   const warning = vi.spyOn(console, 'warn').mockImplementation(() => {});
   app.use(
     projectRoutes({ projects: () => [{ id: 'existing' }] }, async () => {
@@ -22,6 +23,12 @@ test('project listing remains available when starter discovery fails', async () 
     });
     assert.equal(response.status, 200);
     assert.deepEqual(await response.json(), [{ id: 'existing' }]);
+    assert.equal(warning.mock.calls.length, 1);
+    const url = `http://127.0.0.1:${server.address().port}/projects`;
+    assert.equal((await fetch(url)).status, 401);
+    const limited = await fetch(url, { headers: { authorization: 'Bearer ' + token } });
+    assert.equal(limited.status, 429);
+    assert.ok(Number(limited.headers.get('retry-after')) > 0);
     assert.equal(warning.mock.calls.length, 1);
   } finally {
     await new Promise((resolve) => server.close(resolve));

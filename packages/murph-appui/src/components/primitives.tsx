@@ -33,7 +33,7 @@ export function Box({
   style,
   ...rest
 }: BoxProps) {
-  const { theme } = useAppTheme();
+  const { theme, componentStyles } = useAppTheme();
   const c = getSemanticColors(theme);
   const values: ViewStyle = {
     ...(padding !== undefined ? { padding: spacingPx(padding, theme.density) } : {}),
@@ -51,7 +51,7 @@ export function Box({
       : {}),
   };
   return (
-    <View {...rest} style={[values, style]}>
+    <View {...rest} style={[values, componentStyles.box?.root, style]}>
       {children}
     </View>
   );
@@ -95,7 +95,7 @@ export function Typography({
   children,
   ...rest
 }: TypographyProps) {
-  const { theme } = useAppTheme();
+  const { theme, componentStyles } = useAppTheme();
   const c = getSemanticColors(theme);
   const textColor =
     color === 'primary'
@@ -115,6 +115,7 @@ export function Typography({
       numberOfLines={noWrap ? 1 : rest.numberOfLines}
       style={[
         { ...toNativeTypography(variant), color: textColor, textAlign: align ?? 'left' },
+        componentStyles.typography?.root,
         style,
       ]}
     >
@@ -181,14 +182,18 @@ export interface CardProps extends BoxProps {
   outlined?: boolean;
 }
 export function Card({ outlined = true, style, ...rest }: CardProps) {
-  const { theme } = useAppTheme();
+  const { theme, componentStyles } = useAppTheme();
   return (
     <Box
       {...rest}
       background="surface"
       padding={rest.padding ?? 2}
       radius={rest.radius ?? theme.shape.borderRadius}
-      style={[outlined ? { borderWidth: 1, borderColor: theme.colors.neutral[300] } : {}, style]}
+      style={[
+        outlined ? { borderWidth: 1, borderColor: theme.colors.neutral[300] } : {},
+        componentStyles.card?.root,
+        style,
+      ]}
     />
   );
 }

@@ -6,6 +6,10 @@ RUN pnpm install --frozen-lockfile && pnpm run build && pnpm --filter @saplings/
 RUN pnpm --filter @saplings/starter-api deploy --legacy --prod /out
 
 FROM node:26.13.1-bookworm-slim AS runtime
+# Runtime needs Node, not the package manager or its bundled dependency tree.
+RUN apt-get update && apt-get upgrade -y --no-install-recommends \
+    && rm -rf /var/lib/apt/lists/* /usr/local/lib/node_modules/npm \
+    && rm -f /usr/local/bin/npm /usr/local/bin/npx
 WORKDIR /app
 COPY --from=build --chown=node:node /out/ ./
 COPY --from=build /repo/packages/adapters/migrations/drizzle/ /app/migrations/

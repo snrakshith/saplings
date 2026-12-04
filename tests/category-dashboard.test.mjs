@@ -4,47 +4,43 @@ import { categoryDashboard } from '../packages/mcp/src/generators/category-dashb
 import { dashboardMetrics } from '../templates/_shared/packages/domain/dashboard.mjs';
 
 test('category metrics use actual loaded records and reject unsafe aggregate values', () => {
-  const profile = categoryDashboard('b2b-saas');
+  const profile = categoryDashboard('api-as-a-service');
   assert.deepEqual(
     dashboardMetrics(profile, [
-      { result: { seats: 5, totalMinor: 6000 } },
-      { result: { seats: 2, totalMinor: 2400 } },
+      { result: { quantity: 5 } },
+      { result: { quantity: 2 } },
     ]).map(({ value }) => value),
-    [7, 8400],
+    [7],
   );
-  assert.equal(dashboardMetrics(profile, [{ result: { seats: '5' } }])[0].value, null);
+  assert.equal(dashboardMetrics(profile, [{ result: { quantity: '5' } }])[0].value, null);
   assert.equal(
     dashboardMetrics(profile, [
-      { result: { seats: Number.MAX_SAFE_INTEGER } },
-      { result: { seats: 1 } },
+      { result: { quantity: Number.MAX_SAFE_INTEGER } },
+      { result: { quantity: 1 } },
     ])[0].value,
     null,
   );
-  const governance = categoryDashboard('enterprise-saas');
+  const internal = categoryDashboard('internal-enterprise-tools');
   assert.deepEqual(
-    dashboardMetrics(governance, [
-      { result: { status: 'approved' } },
-      { result: { status: 'pending-review' } },
-      { result: { status: 'withdrawn' } },
+    dashboardMetrics(internal, [
+      { result: { amountMinor: 120000, requiresApproval: true, status: 'approved' } },
+      { result: { amountMinor: 2000, requiresApproval: false, status: 'submitted' } },
+      { result: { amountMinor: 1000, requiresApproval: false, status: 'withdrawn' } },
     ]).map(({ value }) => value),
-    [1, 1],
+    [123000, 1, 1],
   );
   assert.throws(() => categoryDashboard('__proto__'));
+  assert.throws(() => categoryDashboard('project-management'));
+  assert.throws(() => categoryDashboard('white-label-saas'));
+  assert.throws(() => categoryDashboard('ai-saas'));
+  assert.throws(() => categoryDashboard('b2b-saas'));
+  assert.throws(() => categoryDashboard('b2c-saas'));
+  assert.throws(() => categoryDashboard('data-analytics-saas'));
+  assert.throws(() => categoryDashboard('enterprise-saas'));
 });
 
 test('each category has a distinct theme and bounded metrics', () => {
-  const ids = [
-    'b2b-saas',
-    'b2c-saas',
-    'ai-saas',
-    'project-management',
-    'api-as-a-service',
-    'enterprise-saas',
-    'white-label-saas',
-    'mobile-saas',
-    'data-analytics-saas',
-    'internal-enterprise-tools',
-  ];
+  const ids = ['api-as-a-service', 'mobile-saas', 'internal-enterprise-tools'];
   const profiles = ids.map(categoryDashboard);
   assert.equal(new Set(profiles.map(({ primary }) => primary)).size, ids.length);
   for (const profile of profiles) {

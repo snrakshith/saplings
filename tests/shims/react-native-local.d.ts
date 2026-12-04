@@ -27,6 +27,7 @@ declare module 'react-native' {
     accessibilityLabel?: string;
     accessibilityLabelledBy?: string;
     accessibilityState?: Record<string, unknown>;
+    accessibilityElementsHidden?: boolean;
   }
   export interface PressableProps extends ViewProps {
     onPress?: (event: any) => void;

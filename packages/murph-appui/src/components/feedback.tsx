@@ -32,6 +32,7 @@ export interface ButtonProps extends Omit<PressableProps, 'children' | 'style'> 
   fullWidth?: boolean;
   style?: StyleProp<ViewStyle>;
   accessibilityLabel?: string;
+  labelStyle?: StyleProp<TextStyle>;
 }
 export function Button({
   children,
@@ -43,9 +44,10 @@ export function Button({
   fullWidth = false,
   style,
   accessibilityLabel,
+  labelStyle,
   ...rest
 }: ButtonProps) {
-  const { theme } = useAppTheme();
+  const { theme, componentStyles } = useAppTheme();
   const c = getSemanticColors(theme);
   const appearance = buttonAppearance(theme, variant);
   const solid = variant === 'primary' || variant === 'secondary';
@@ -74,7 +76,9 @@ export function Button({
           opacity: inactive ? 0.5 : pressed ? 0.8 : 1,
           ...(fullWidth ? { width: '100%' } : {}),
         },
+        componentStyles.button?.root,
         style,
+        inactive ? { opacity: 0.5 } : undefined,
       ]}
     >
       {loading ? (
@@ -83,7 +87,11 @@ export function Button({
         (startIcon ?? null)
       )}
       <RNText
-        style={{ ...toNativeTypography('button'), color: appearance.color, fontWeight: '600' }}
+        style={[
+          { ...toNativeTypography('button'), color: appearance.color, fontWeight: '600' },
+          componentStyles.button?.label,
+          labelStyle,
+        ]}
       >
         {children}
       </RNText>

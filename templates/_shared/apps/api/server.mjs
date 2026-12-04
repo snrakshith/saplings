@@ -113,6 +113,8 @@ export function createApp({ grants, store = new InMemoryStore() }) {
       const actor = grant.actor;
       if (req.url === '/api/session' && req.method === 'GET')
         return json(res, 200, { tenantId: actor.tenantId, actorId: actor.actorId });
+      if (push && req.url === '/api/mobile-config' && req.method === 'GET')
+        return json(res, 200, { taskCapture: grant.canWrite, simulatedPush: grant.canWrite });
       if (push && req.url === '/api/push' && req.method === 'POST') {
         if (!grant.canWrite) throw fail(403, 'Write permission required');
         const input = await readBody(req);

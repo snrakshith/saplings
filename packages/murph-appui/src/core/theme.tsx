@@ -6,37 +6,46 @@ import {
   type DesignOverrides,
   type XloxTheme,
 } from '@saplings/ui-core';
+import type { NativeComponentStyles } from './component-styles.js';
 export * from '@saplings/ui-core';
 export interface AppThemeContext {
   theme: XloxTheme;
+  componentStyles: NativeComponentStyles;
   mode: ColorMode;
   setMode: (mode: ColorMode) => void;
   toggleTheme: () => void;
 }
+const emptyStyles: NativeComponentStyles = {};
 const Context = createContext<AppThemeContext | undefined>(undefined);
 export interface MurphAppThemeProviderProps {
   children: React.ReactNode;
   defaultMode?: ColorMode | 'system';
+  mode?: ColorMode | 'system';
   overrides?: DesignOverrides;
+  componentStyles?: NativeComponentStyles;
 }
 /** No web/DOM access. System mode reads native OS preference; explicit mode overrides it. */
 export function MurphAppThemeProvider({
   children,
   defaultMode = 'system',
+  mode: controlledMode,
   overrides,
+  componentStyles = emptyStyles,
 }: MurphAppThemeProviderProps) {
   const system = useColorScheme() === 'dark' ? 'dark' : 'light';
   const [chosen, setChosen] = useState<ColorMode | 'system'>(defaultMode);
-  const mode: ColorMode = chosen === 'system' ? system : chosen;
+  const selected = controlledMode ?? chosen;
+  const mode: ColorMode = selected === 'system' ? system : selected;
   const theme = useMemo(() => createTheme(mode, overrides), [mode, overrides]);
   const value = useMemo<AppThemeContext>(
     () => ({
       theme,
+      componentStyles,
       mode,
       setMode: setChosen,
       toggleTheme: () => setChosen(mode === 'light' ? 'dark' : 'light'),
     }),
-    [theme, mode],
+    [theme, mode, componentStyles],
   );
   return <Context.Provider value={value}>{children}</Context.Provider>;
 }
