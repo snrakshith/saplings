@@ -8,6 +8,10 @@ export function infrastructureTools(catalog: Catalog): ToolDefinition[] {
   const generators = createGenerators(catalog);
   const names = {
     aws: 'generate_aws_infra',
+    'aws-state-bootstrap': 'generate_aws_state_bootstrap',
+    'application-helm': 'generate_application_helm',
+    operations: 'generate_infrastructure_operations',
+    'quality-runner': 'generate_quality_runner',
     observability: 'generate_observability',
     helm: 'generate_helm_chart',
     kubernetes: 'generate_kubernetes',

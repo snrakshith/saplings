@@ -113,6 +113,16 @@ jobs:
           output: security-evidence/aws.json
           cache: 'false'
       - uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25
+        if: always() && hashFiles('packages/infra/opentofu/state-bootstrap/*.tf') != ''
+        with:
+          scan-type: config
+          scan-ref: packages/infra/opentofu/state-bootstrap
+          severity: HIGH,CRITICAL
+          exit-code: '1'
+          format: json
+          output: security-evidence/aws-state-bootstrap.json
+          cache: 'false'
+      - uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25
         if: always() && hashFiles('security-evidence/rendered/runtime.yaml') != ''
         with:
           scan-type: config

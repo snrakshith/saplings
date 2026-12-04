@@ -104,10 +104,7 @@ export function starterCategoryApplication(
       continue;
     }
     if (source.path === 'scripts/check-starter-helm.sh') {
-      files.set(
-        source.path,
-        replace(source.content, 'packages/infra/helm/', 'deploy/helm/'),
-      );
+      files.set(source.path, replace(source.content, 'packages/infra/helm/', 'deploy/helm/'));
       continue;
     }
     if (source.path === '.github/workflows/devsecops.yml') {
@@ -332,6 +329,21 @@ EXPOSE 8443
     }
   } catch {
     /* Scoped catalogs may omit infrastructure assets. */
+  }
+  try {
+    const bootstrap = catalog.template('aws-state-bootstrap');
+    if (
+      bootstrap.length &&
+      bootstrap.every(({ path }) => path.startsWith('infra/opentofu/state-bootstrap/'))
+    ) {
+      for (const file of bootstrap) files.set(file.path, file.content);
+      files.set(
+        'infra/opentofu/state-bootstrap/.gitignore',
+        '.terraform/\n*.tfstate*\n*.tfplan\n*.tfvars\n*.tfvars.json\n',
+      );
+    }
+  } catch {
+    /* Scoped catalogs may omit state bootstrap assets. */
   }
   if (!files.has('apps/api/test/category-runtime.test.mjs'))
     throw Error('Missing category runtime test');

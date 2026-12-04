@@ -4,7 +4,8 @@
 
 | Directory | Responsibility |
 | --- | --- |
-| [opentofu/aws](opentofu/aws/README.md) | AWS network, EKS, managed data and ingress baseline |
+| [opentofu/aws](opentofu/aws/README.md) | Composable AWS network, EKS, data, WAF and flow logs |
+| [opentofu/state-bootstrap](opentofu/state-bootstrap/README.md) | Encrypted state bucket, key and lock table |
 | [helm/saplings-app](helm/saplings-app/README.md) | Durable API, web, worker and isolated setup Jobs |
 | [helm/sapling-quality](helm/sapling-quality) | Suspended quality scheduler |
 | [docker](docker) | Browser-capable quality runner image |

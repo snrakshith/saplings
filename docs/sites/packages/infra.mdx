@@ -29,9 +29,9 @@ Use `createDeploymentController(store, provider, authorize)` with a trusted, aut
 
 `createPostgresDeploymentStore` uses a single row per target and atomic revision comparisons. Apply `deploymentStateMigration` separately with a migration principal. The host must implement tenant-aware authorization, trusted bindings, operation audit logs, credentials, retention, recovery and transport. The memory store and mock provider are for tests only.
 
-`createKubernetesDeploymentProvider` requires an injected server-side runner that executes kubectl without a shell, imposes deadlines and output bounds and rejects nonzero exits. Configure target-to-context bindings from trusted configuration, use least-privilege namespace credentials, and never accept context or command arguments from a client. It performs server dry-run and rollout checks; drift observation compares declared resource fields and deployment readiness, but does not inventory undeclared resources. NetworkPolicy is opt-in via `restrictIngress: true` (same-namespace inbound traffic only; egress unchanged). Existing resources are not pruned when omitted: review policy and disruption-budget removal separately. Do not use the generic renderer for Starter migrations or worker orchestration.
+`createKubernetesDeploymentProvider` requires a server-side runner. The Node-only `createKubectlRunner` from `@saplings/infra/node` executes a trusted absolute kubectl path without a shell, with a fixed kubeconfig, deadlines and output bounds. Configure target-to-context bindings from trusted configuration, use least-privilege namespace credentials, and never accept context or command arguments from a client. It performs server dry-run and rollout checks; drift observation compares declared resource fields and deployment readiness, but does not inventory undeclared resources. NetworkPolicy is opt-in via `restrictIngress: true` (same-namespace inbound traffic only; egress unchanged). Existing resources are not pruned when omitted: review policy and disruption-budget removal separately. Do not use the generic renderer for Starter migrations or worker orchestration.
 
-`createAwsStatePlan` renders per-project/environment encrypted S3 state configuration with an existing DynamoDB locking table. The host must bootstrap and qualify the remote backend independently.
+`createAwsStatePlan` renders per-project/environment encrypted S3 state configuration with an existing DynamoDB locking table. The package includes a separate encrypted, versioned state-bootstrap root. The host must provision and qualify the backend independently.
 
 See [engineering readiness](./ENGINEERING_READINESS.md) for remaining release gates.
 
@@ -49,3 +49,7 @@ const chart = loadBundledAssets('application-helm');
 Assets are returned as path/content pairs for a reviewed destination. The API does not write files or execute commands. The package build snapshots only explicitly listed files, never Terraform state, secret inputs or working directories. The browser-safe main entry point does not import Node filesystem code. MCP uses its authorized snapshot and never bypasses it to read the installed package's assets.
 
 See [asset ownership](./ASSETS.md) for the repository layout and validation commands.
+
+## AWS composition
+
+Use the `aws` asset bundle for the greenfield network, EKS, data, flow-logs and WAF modules. Use `aws-state-bootstrap` separately to prepare a reviewed S3/KMS/DynamoDB backend. Module resource addresses differ from the old flat baseline; never point the new root at an existing state file. The package does not apply infrastructure automatically.

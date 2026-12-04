@@ -35,16 +35,9 @@
     "helm/sapling-quality/templates/runner.yaml",
     "helm/sapling-quality/values.yaml"
   ],
-  "kubernetes": [
-    "kubernetes/api.example.yaml"
-  ],
-  "quality": [
-    "kubernetes/chaos-pod.yaml"
-  ],
-  "operations": [
-    "operations/postgres-backup.sh",
-    "operations/postgres-restore-drill.sh"
-  ],
+  "kubernetes": ["kubernetes/api.example.yaml"],
+  "quality": ["kubernetes/chaos-pod.yaml"],
+  "operations": ["operations/postgres-backup.sh", "operations/postgres-restore-drill.sh"],
   "quality-runner": [
     "docker/Dockerfile.runner",
     "kubernetes/api.example.yaml",

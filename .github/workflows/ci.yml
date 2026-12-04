@@ -45,6 +45,12 @@ jobs:
       - run: tofu fmt -check -diff -recursive
       - run: tofu init -backend=false -input=false
       - run: tofu validate -no-color
+      - run: tofu fmt -check -diff -recursive
+        working-directory: packages/infra/opentofu/state-bootstrap
+      - run: tofu init -backend=false -input=false
+        working-directory: packages/infra/opentofu/state-bootstrap
+      - run: tofu validate -no-color
+        working-directory: packages/infra/opentofu/state-bootstrap
   helm-validation:
     runs-on: ubuntu-latest
     timeout-minutes: 5

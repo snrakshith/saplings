@@ -3,8 +3,39 @@ import type { InfrastructureFile, InfrastructurePlan } from './workload.js';
 const definitions = {
   aws: {
     description: 'Preview the checked-in OpenTofu AWS infrastructure; never provision resources.',
-    commands: ['tofu fmt -check -recursive', 'tofu init -backend=false', 'tofu validate'],
+    commands: [
+      'tofu -chdir=infra/opentofu/aws fmt -check -recursive',
+      'tofu -chdir=infra/opentofu/aws init -backend=false',
+      'tofu -chdir=infra/opentofu/aws validate',
+    ],
     notes: ['Review costs, IAM, region, TLS, network isolation and plan before any apply.'],
+  },
+  'aws-state-bootstrap': {
+    description: 'Preview the isolated encrypted AWS state bootstrap root.',
+    commands: [
+      'tofu -chdir=infra/opentofu/state-bootstrap fmt -check -recursive',
+      'tofu -chdir=infra/opentofu/state-bootstrap init -backend=false',
+      'tofu -chdir=infra/opentofu/state-bootstrap validate',
+    ],
+    notes: ['Chargeable resources; review bootstrap state, IAM, KMS and locking before provisioning.'],
+  },
+  'application-helm': {
+    description: 'Preview the shared durable application Helm chart and isolated setup jobs.',
+    commands: [],
+    notes: ['Supply reviewed values and secret references before rendering; do not deploy defaults.'],
+  },
+  operations: {
+    description: 'Preview PostgreSQL backup and disposable restore-drill scripts.',
+    commands: [
+      'bash -n infra/operations/postgres-backup.sh',
+      'bash -n infra/operations/postgres-restore-drill.sh',
+    ],
+    notes: ['Use approved database credentials and an isolated restore target.'],
+  },
+  'quality-runner': {
+    description: 'Preview the isolated quality runner image and Kubernetes job assets.',
+    commands: [],
+    notes: ['Quality and chaos jobs are non-production only and require operator review.'],
   },
   observability: {
     description: 'Preview the shared local telemetry stack, dashboards, alert rule and SLO guide.',
