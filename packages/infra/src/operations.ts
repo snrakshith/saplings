@@ -1,5 +1,13 @@
-import type { ManagedIngressInput, DriftObservation, BackupScheduleInput } from '@saplings/types/infra';
-export type { ManagedIngressInput, DriftObservation, BackupScheduleInput } from '@saplings/types/infra';
+import type {
+  ManagedIngressInput,
+  DriftObservation,
+  BackupScheduleInput,
+} from '@saplings/types/infra';
+export type {
+  ManagedIngressInput,
+  DriftObservation,
+  BackupScheduleInput,
+} from '@saplings/types/infra';
 
 import { deploymentKey, type DeploymentActor, type DeploymentTarget } from './lifecycle.js';
 import { createIngressPlan } from './profiles.js';

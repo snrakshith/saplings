@@ -6,15 +6,30 @@ import type { FormSchema, ValidationIssue } from '@saplings/types/forms';
 import type { StateStore, AsyncResourceState } from '@saplings/types';
 import type { Store as FrontendStore } from '@saplings/types/state';
 import type { AsyncState as ResourceState } from '@saplings/types/react';
-import type { ActorContext as SdkActor, Store as SdkStore, NotificationAdapter as SdkNotification } from '@saplings/sdk';
-import type { XloxTheme as UiTheme, ComponentSize as UiSize, ResponsiveValue as UiResponsive } from '@saplings/ui-core';
+import type {
+  ActorContext as SdkActor,
+  Store as SdkStore,
+  NotificationAdapter as SdkNotification,
+} from '@saplings/sdk';
+import type {
+  XloxTheme as UiTheme,
+  ComponentSize as UiSize,
+  ResponsiveValue as UiResponsive,
+} from '@saplings/ui-core';
 import type { AsyncState as HookState, StorageCodec as HookCodec } from '@saplings/hooks';
 import type { Result as UtilsResult, DeepPartial as UtilsPartial } from '@saplings/utils';
-import type { FormSchema as ExistingSchema, ValidationIssue as ExistingIssue } from '../../packages/forms/dist/index.js';
+import type {
+  FormSchema as ExistingSchema,
+  ValidationIssue as ExistingIssue,
+} from '../../packages/forms/dist/index.js';
 import type { WorkloadInput, DeploymentRecord } from '@saplings/types/infra';
-import type { WorkloadInput as ExistingWorkload, DeploymentRecord as ExistingRecord } from '../../packages/infra/dist/index.js';
+import type {
+  WorkloadInput as ExistingWorkload,
+  DeploymentRecord as ExistingRecord,
+} from '../../packages/infra/dist/index.js';
 
-type Equal<A, B> = (<T>() => T extends A ? 1 : 2) extends <T>() => T extends B ? 1 : 2 ? true : false;
+type Equal<A, B> =
+  (<T>() => T extends A ? 1 : 2) extends <T>() => T extends B ? 1 : 2 ? true : false;
 type Assert<T extends true> = T;
 export type SharedContractChecks = [
   Assert<Equal<ActorContext, SdkActor>>,
@@ -26,7 +41,9 @@ export type SharedContractChecks = [
   Assert<Equal<AsyncState<string>, HookState<string>>>,
   Assert<Equal<StorageCodec<string>, HookCodec<string>>>,
   Assert<Equal<Result<number>, UtilsResult<number>>>,
-  Assert<Equal<DeepPartial<{ nested: { value: number } }>, UtilsPartial<{ nested: { value: number } }>>>,
+  Assert<
+    Equal<DeepPartial<{ nested: { value: number } }>, UtilsPartial<{ nested: { value: number } }>>
+  >,
   Assert<Equal<FormSchema<{ name: string }>, ExistingSchema<{ name: string }>>>,
   Assert<Equal<ValidationIssue, ExistingIssue>>,
   Assert<Equal<StateStore<number>, FrontendStore<number>>>,

@@ -1,5 +1,22 @@
-import type { DeploymentTarget, DeploymentAction, DeploymentActor, DeploymentAuthorization, DeploymentProvider, DeploymentRecord, DeploymentStore } from '@saplings/types/infra';
-export type { DeploymentTarget, DeploymentAction, DeploymentActor, DeploymentAuthorization, DeploymentProvider, DeploymentStatus, DeploymentRecord, DeploymentStore } from '@saplings/types/infra';
+import type {
+  DeploymentTarget,
+  DeploymentAction,
+  DeploymentActor,
+  DeploymentAuthorization,
+  DeploymentProvider,
+  DeploymentRecord,
+  DeploymentStore,
+} from '@saplings/types/infra';
+export type {
+  DeploymentTarget,
+  DeploymentAction,
+  DeploymentActor,
+  DeploymentAuthorization,
+  DeploymentProvider,
+  DeploymentStatus,
+  DeploymentRecord,
+  DeploymentStore,
+} from '@saplings/types/infra';
 
 import { createWorkloadPlan, validateWorkload, type WorkloadInput } from './workload.js';
 

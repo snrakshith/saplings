@@ -12,7 +12,6 @@ export interface ProjectSummary extends Project {
   tenants: TenantSummary[];
 }
 
-
 export type ConsoleRole = 'admin' | 'viewer' | 'editor' | 'operator';
 export interface ConsoleSession {
   id: string;

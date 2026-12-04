@@ -1,5 +1,23 @@
-import type { ThreatSignal, RequestInfo, ThreatEvent, DefenderConfig, HttpRequest, HttpResponse, HttpNext } from '@saplings/types/security';
-export type { ThreatMode, ThreatSignal, RequestInfo, ThreatEvent, Rule, DefenderConfig, HttpRequest, HttpResponse, HttpNext } from '@saplings/types/security';
+import type {
+  ThreatSignal,
+  RequestInfo,
+  ThreatEvent,
+  DefenderConfig,
+  HttpRequest,
+  HttpResponse,
+  HttpNext,
+} from '@saplings/types/security';
+export type {
+  ThreatMode,
+  ThreatSignal,
+  RequestInfo,
+  ThreatEvent,
+  Rule,
+  DefenderConfig,
+  HttpRequest,
+  HttpResponse,
+  HttpNext,
+} from '@saplings/types/security';
 
 import { policySignals, applyHeaders } from './policy.js';
 import { randomUUID, createHash } from 'node:crypto';

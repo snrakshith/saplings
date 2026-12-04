@@ -4,7 +4,14 @@ import { spacing } from './spacing.js';
 import { breakpoints } from './breakpoints.js';
 import type { XloxTheme, ThemeColors, ThemeTypography } from './types.js';
 import type { ColorMode, Density, DesignOverrides } from '@saplings/types/ui';
-export type { ColorMode, Density, ComponentSize, ButtonVariant, SemanticTone, DesignOverrides } from '@saplings/types/ui';
+export type {
+  ColorMode,
+  Density,
+  ComponentSize,
+  ButtonVariant,
+  SemanticTone,
+  DesignOverrides,
+} from '@saplings/types/ui';
 
 const shadow = [
   'none',

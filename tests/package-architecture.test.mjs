@@ -3,7 +3,12 @@ import assert from 'node:assert/strict';
 import { existsSync, mkdtempSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { packageArchitecture, contextSvg, componentsSvg, writePackageArchitecture } from '../scripts/package-architecture.mjs';
+import {
+  packageArchitecture,
+  contextSvg,
+  componentsSvg,
+  writePackageArchitecture,
+} from '../scripts/package-architecture.mjs';
 
 test('every workspace package has evidence-derived architecture and valid SVG content', () => {
   const packages = packageArchitecture();
@@ -31,7 +36,10 @@ test('site preparation generates both diagrams and links for every guide', () =>
     writeFileSync(join(destination, 'architecture/package-diagrams.mdx'), '# Directory\n');
     const packages = packageArchitecture();
     for (const { name } of packages)
-      writeFileSync(join(destination, 'packages', name + '.mdx'), '---\ntitle: "Test"\n---\n\nExample\n');
+      writeFileSync(
+        join(destination, 'packages', name + '.mdx'),
+        '---\ntitle: "Test"\n---\n\nExample\n',
+      );
     assert.equal(writePackageArchitecture(destination), packages.length);
     for (const { name } of packages) {
       const page = readFileSync(join(destination, 'packages', name + '.mdx'), 'utf8');
