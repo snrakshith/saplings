@@ -9,7 +9,8 @@
     "android": "expo run:android",
     "ios": "expo run:ios",
     "build": "expo export --platform android && expo export --platform ios",
-    "test": "node --test secure-queue.test.mjs"
+    "test": "node --test secure-queue.test.mjs runtime.test.mjs",
+    "check:expo": "expo install --check"
   },
   "dependencies": {
     "expo": "~58.0.0",

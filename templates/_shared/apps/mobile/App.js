@@ -1,42 +1,39 @@
 import React, { useRef, useState } from 'react';
-import { Alert, Button, ScrollView, Text, TextInput, View } from 'react-native';
+import {
+  ActivityIndicator,
+  Alert,
+  Button,
+  ScrollView,
+  Text,
+  TextInput,
+  View,
+  useColorScheme,
+} from 'react-native';
 import { randomUUID, digestStringAsync, CryptoDigestAlgorithm } from 'expo-crypto';
 import * as SecureStore from 'expo-secure-store';
 import { createOfflineQueue } from '@saplings/offline';
 import { createSecureQueueStore } from './secure-queue.mjs';
+import { createMobileClient, validateSession } from './runtime.mjs';
 import { dashboardProfile } from '../../packages/domain/dashboard-profile.mjs';
 import { dashboardMetrics } from '../../packages/domain/dashboard.mjs';
 
 const origin = process.env.EXPO_PUBLIC_API_URL ?? 'http://127.0.0.1:3000';
-function endpoint(path = '/api/records') {
-  const url = new URL(origin);
-  if (
-    url.username ||
-    url.password ||
-    url.pathname !== '/' ||
-    url.search ||
-    url.hash ||
-    (url.protocol !== 'https:' && !(url.protocol === 'http:' && url.hostname === '127.0.0.1'))
-  )
-    throw Error('Use an HTTPS origin or local loopback');
-  return new URL(path, url).href;
-}
-async function call(token, body, key, signal, path) {
-  const response = await fetch(endpoint(path), {
-    method: body ? 'POST' : 'GET',
-    headers: {
-      Authorization: 'Bearer ' + token,
-      ...(body ? { 'Content-Type': 'application/json', 'Idempotency-Key': key } : {}),
-    },
-    body: body ? JSON.stringify(body) : undefined,
-    signal,
-    redirect: 'error',
-  });
-  const value = await response.json();
-  if (!response.ok) throw Error(value.error ?? 'Request failed');
-  return value;
-}
+const call = createMobileClient({ origin, allowLocal: typeof __DEV__ !== 'undefined' && __DEV__ });
+
 export default function App() {
+  const dark = useColorScheme() === 'dark';
+  const foreground = dark ? '#f1f5f9' : '#172033';
+  const surface = dark ? '#111827' : '#f8fafc';
+  const textStyle = { color: foreground };
+  const inputStyle = {
+    color: foreground,
+    borderColor: dark ? '#94a3b8' : '#64748b',
+    borderWidth: 1,
+    borderRadius: 8,
+    padding: 12,
+    minHeight: 48,
+  };
+  const running = useRef(false);
   const [token, setToken] = useState('');
   const [connection, setConnection] = useState(null);
   const [task, setTask] = useState('');
@@ -47,20 +44,32 @@ export default function App() {
   const [pushStatus, setPushStatus] = useState('');
   const pushOperation = useRef(null);
   async function run(action) {
+    if (running.current) return;
+    running.current = true;
     setBusy(true);
     setError('');
     try {
       await action();
     } catch (cause) {
-      setError(cause.message);
+      setError(cause instanceof Error ? cause.message : 'Action failed. Please retry.');
+      if (cause?.code === 'session') {
+        setConnection(null);
+        setRecords([]);
+        setQueued([]);
+        setTask('');
+        setPushStatus('');
+        pushOperation.current = null;
+      }
     } finally {
+      running.current = false;
       setBusy(false);
     }
   }
   async function connect() {
-    endpoint();
     if (!/^[A-Za-z0-9_-]{32,256}$/.test(token)) throw Error('Enter your local reference token');
-    await call(token, undefined, undefined, undefined, '/api/session');
+    const session = await call(token, undefined, undefined, undefined, '/api/session');
+    const schema = await call(token, undefined, undefined, undefined, '/api/schema');
+    const identity = validateSession(session, schema);
     const digest = await digestStringAsync(CryptoDigestAlgorithm.SHA256, origin + ':' + token);
     const store = createSecureQueueStore(SecureStore, 'saplings.queue.' + digest);
     const queue = createOfflineQueue(store, (operation, signal) =>
@@ -73,11 +82,11 @@ export default function App() {
       deviceId = randomUUID();
       await SecureStore.setItemAsync(deviceKey, deviceId);
     }
-    setConnection({ store, queue, token, deviceId });
+    setConnection({ store, queue, token, deviceId, ...identity });
     setToken('');
   }
   async function sync() {
-    const result = await connection.queue.flush();
+    const result = connection.canWrite ? await connection.queue.flush() : { stopped: 'empty' };
     setQueued(await connection.store.list());
     if (result.stopped !== 'empty') throw Error('Pending tasks retained. Retry when connected.');
     setRecords(await call(connection.token));
@@ -99,15 +108,23 @@ export default function App() {
     setPushStatus(result.status);
   }
   return (
-    <ScrollView contentContainerStyle={{ padding: 28, paddingTop: 64, gap: 12 }}>
-      <Text style={{ fontSize: 26, fontWeight: 'bold', color: dashboardProfile.primary }}>
+    <ScrollView
+      style={{ backgroundColor: surface }}
+      keyboardShouldPersistTaps="handled"
+      contentContainerStyle={{ padding: 28, paddingTop: 64, gap: 12 }}
+    >
+      <Text style={{ fontSize: 26, fontWeight: 'bold', color: foreground }}>
         {dashboardProfile.title}
       </Text>
-      <Text>Local reference · Android and iOS · encrypted offline outbox</Text>
+      <Text style={textStyle}>Local reference · Android and iOS · encrypted offline outbox</Text>
+      {busy ? <ActivityIndicator accessibilityLabel="Working" /> : null}
       {!connection ? (
         <>
           <TextInput
             accessibilityLabel="Access token"
+            style={inputStyle}
+            placeholderTextColor={dark ? '#cbd5e1' : '#475569'}
+            autoCorrect={false}
             placeholder="Access token"
             secureTextEntry
             autoCapitalize="none"
@@ -125,15 +142,17 @@ export default function App() {
         <>
           <TextInput
             accessibilityLabel="Task"
+            style={inputStyle}
+            placeholderTextColor={dark ? '#cbd5e1' : '#475569'}
             placeholder="Task name"
             value={task}
             onChangeText={setTask}
             maxLength={100}
-            editable={!busy}
+            editable={!busy && connection.canWrite}
           />
           <Button
             title="Queue task"
-            disabled={busy || !task.trim()}
+            disabled={busy || !connection.canWrite || !task.trim()}
             onPress={() =>
               run(async () => {
                 await connection.queue.enqueue({
@@ -145,17 +164,22 @@ export default function App() {
               })
             }
           />
-          <Text accessibilityLiveRegion="polite">{queued.length} pending tasks</Text>
+          <Text style={textStyle}>
+            {connection.canWrite ? 'Workspace member' : 'Read-only workspace'}
+          </Text>
+          <Text style={textStyle} accessibilityLiveRegion="polite">
+            {queued.length} pending tasks
+          </Text>
           <Text style={{ fontWeight: 'bold', color: dashboardProfile.primary }}>
             Last refreshed records: {records.length}
           </Text>
           {dashboardMetrics(dashboardProfile, records).map(({ label, value }) => (
-            <Text key={label}>
+            <Text key={label} style={textStyle}>
               {label}: {value ?? 'Unavailable'}
             </Text>
           ))}
           {queued.map((row) => (
-            <Text key={row.id}>{row.payload.task} — pending sync</Text>
+            <Text key={row.id} style={textStyle}>{row.payload.task} — pending sync</Text>
           ))}
           <Button title="Sync and refresh" disabled={busy} onPress={() => run(sync)} />
           <Button
@@ -180,24 +204,28 @@ export default function App() {
               )
             }
           />
-          <Text style={{ fontWeight: 'bold' }}>Local push simulator</Text>
-          <Text>No device notification is sent. This exercises registration and replay only.</Text>
+          <Text style={[textStyle, { fontWeight: 'bold' }]}>Local push simulator</Text>
+          <Text style={textStyle}>
+            No device notification is sent. This exercises registration and replay only.
+          </Text>
           <Button
             title="Register mock device"
-            disabled={busy}
+            disabled={busy || !connection.canWrite}
             onPress={() => run(() => simulatePush('register'))}
           />
           <Button
             title="Simulate delivery"
-            disabled={busy}
+            disabled={busy || !connection.canWrite}
             onPress={() => run(() => simulatePush('test'))}
           />
           <Button
             title="Revoke mock device"
-            disabled={busy}
+            disabled={busy || !connection.canWrite}
             onPress={() => run(() => simulatePush('revoke'))}
           />
-          <Text accessibilityLiveRegion="polite">{pushStatus}</Text>
+          <Text style={textStyle} accessibilityLiveRegion="polite">
+            {pushStatus}
+          </Text>
           <Button
             title="Sign out"
             disabled={busy}
@@ -213,11 +241,15 @@ export default function App() {
           />
         </>
       )}
-      {error ? <Text accessibilityRole="alert">{error}</Text> : null}
+      {error ? (
+        <Text style={textStyle} accessibilityRole="alert">
+          {error}
+        </Text>
+      ) : null}
       {records.map((record) => (
         <View key={record.id}>
-          <Text>{record.result?.task}</Text>
-          <Text>{record.result?.status}</Text>
+          <Text style={textStyle}>{record.result?.task}</Text>
+          <Text style={textStyle}>{record.result?.status}</Text>
         </View>
       ))}
     </ScrollView>

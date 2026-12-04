@@ -179,7 +179,13 @@ export function categoryApplication(
     const root = files.find(({ path }) => path === 'package.json')!;
     const pkg = JSON.parse(root.content);
     pkg.scripts.test += ' && pnpm --filter "./apps/mobile" test';
+    pkg.scripts.quickstart = 'node scripts/quickstart.mjs';
     root.content = JSON.stringify(pkg, null, 2) + '\n';
+    const api = files.find(({ path }) => path === 'apps/api/package.json')!;
+    const apiPkg = JSON.parse(api.content);
+    apiPkg.scripts.dev = 'node --env-file-if-exists=.env --watch server.mjs';
+    apiPkg.scripts.start = 'node --env-file-if-exists=.env server.mjs';
+    api.content = JSON.stringify(apiPkg, null, 2) + '\n';
   }
   files.push({
     path: 'docs/saas-category-plan.json',

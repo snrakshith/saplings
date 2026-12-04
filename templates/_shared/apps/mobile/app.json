@@ -10,6 +10,10 @@
     "ios": {
       "bundleIdentifier": "com.saplings.__SAPLINGS_MOBILE_ID__"
     },
-    "plugins": ["expo-secure-store"]
+    "plugins": [
+      "expo-secure-store"
+    ],
+    "userInterfaceStyle": "automatic",
+    "scheme": "__SAPLINGS_APP_NAME__"
   }
 }

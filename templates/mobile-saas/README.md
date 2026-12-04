@@ -19,3 +19,23 @@ Tasks are queued in Expo SecureStore using an account-token-derived key and repl
 ## Local push simulator
 
 The mobile app verifies the local session before opening its queue. It can register a synthetic device ID, simulate a delivery with a replayable operation ID, and revoke that device. The local API isolates mock devices by verified tenant and actor, rejects real push tokens, limits its transaction-backed registry and rejects production startup. The simulator does not display an OS notification or contact Firebase, APNs or Expo. The mock receipt state survives recreation when the same transactional store is reused; the default reference still uses an in-memory store. Revoking and re-registering a device preserves receipt IDs. Live device registration, durable provider delivery, consent, provider receipts and native OIDC remain separate engineering and deployment work.
+
+## One-command setup
+
+After generating the project and installing Node and pnpm, run:
+
+```sh
+pnpm quickstart
+```
+
+The command generates distinct local grants in apps/api/.env (without replacing existing
+grants), installs dependencies and starts the API and Expo. Open the file locally to retrieve
+the owner or viewer grant. Do not paste either into public configuration or commit the file.
+Run pnpm quickstart --prepare-only to generate grants without installing or starting anything.
+
+The mobile UI now reads permissions from the authenticated API, provides a read-only mode,
+supports system appearance, and uses a shared transport with route validation, cancellation,
+timeouts and safe error messages. Release builds disallow insecure local HTTP. The template
+includes an internal EAS preview configuration, Expo dependency checks, independent transport
+tests and a [mobile release checklist](docs/mobile-release.md). The local reference remains
+deliberately non-production; physical device testing and real provider integrations are open.

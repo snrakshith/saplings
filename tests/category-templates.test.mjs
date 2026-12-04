@@ -40,6 +40,19 @@ test(
         const dest = join(parent, 'app');
         await applyGenerationPlan(plan, dest);
         if (category.layout === 'mobile') {
+          for (const path of [
+            'apps/mobile/runtime.mjs',
+            'apps/mobile/eas.json',
+            'scripts/quickstart.mjs',
+            'docs/mobile-release.md',
+          ])
+            assert.ok(paths.includes(path));
+          const prepared = spawnSync(process.execPath, ['scripts/quickstart.mjs', '--prepare-only'], {
+            cwd: dest,
+            encoding: 'utf8',
+            timeout: 10000,
+          });
+          assert.equal(prepared.status, 0, prepared.stderr);
           mkdirSync(join(dest, 'apps/mobile/node_modules/@saplings'), { recursive: true });
           symlinkSync(
             join(root, 'packages/offline'),
@@ -53,7 +66,9 @@ test(
             '--test',
             'apps/api/server.test.mjs',
             'packages/domain/domain.test.mjs',
-            ...(category.layout === 'mobile' ? ['apps/mobile/secure-queue.test.mjs'] : []),
+            ...(category.layout === 'mobile'
+              ? ['apps/mobile/secure-queue.test.mjs', 'apps/mobile/runtime.test.mjs']
+              : []),
           ],
           {
             cwd: dest,
