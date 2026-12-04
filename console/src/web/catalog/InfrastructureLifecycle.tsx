@@ -56,8 +56,9 @@ export function InfrastructureLifecycle({ api }: { api: ReturnType<typeof consol
                   image,
                   port: 3000,
                   healthPath: '/health',
-                  replicas: environmentProfile(environment as DeploymentRecord['target']['environment'])
-                    .replicas,
+                  replicas: environmentProfile(
+                    environment as DeploymentRecord['target']['environment'],
+                  ).replicas,
                   restrictIngress: true,
                 },
               }

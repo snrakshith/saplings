@@ -7,3 +7,5 @@ export * from './aws.js';
 export * from './profiles.js';
 export * from './observability.js';
 export * from './pipeline.js';
+export * from './telemetry-stack.js';
+export * from './security-pipeline.js';

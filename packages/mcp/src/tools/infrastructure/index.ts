@@ -1,4 +1,8 @@
-import { createReferencePlan, listInfrastructureCapabilities } from '@saplings/infra';
+import {
+  createDevSecOpsPlan,
+  createReferencePlan,
+  listInfrastructureCapabilities,
+} from '@saplings/infra';
 import type { Catalog } from '../../catalog.js';
 import { createGenerators } from '../../generators/index.js';
 import { schema } from '../../validation/index.js';
@@ -23,6 +27,17 @@ export function infrastructureTools(catalog: Catalog): ToolDefinition[] {
       inputSchema: schema(),
       run: () => createReferencePlan(id, (capability) => catalog.template(capability)),
     })),
+    {
+      name: 'generate_devsecops',
+      description: 'Preview source security workflow and fail-closed report checker.',
+      inputSchema: schema(),
+      run: () => {
+        const plan = createDevSecOpsPlan('source');
+        const evidence = catalog.template('security');
+        if (!evidence.length) throw Error('Security evidence assets unavailable');
+        return { ...plan, files: [...plan.files, ...evidence] };
+      },
+    },
     {
       name: 'generate_pipeline',
       description: 'Preview a pinned npm CI workflow; does not run it.',
