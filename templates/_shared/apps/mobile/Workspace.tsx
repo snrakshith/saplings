@@ -2,6 +2,7 @@ import React, { useEffect, useRef } from 'react';
 import { ActivityIndicator, Linking, ScrollView, View } from 'react-native';
 import {
   NavigationContainer,
+  CommonActions,
   DarkTheme,
   DefaultTheme,
   useNavigationContainerRef,
@@ -63,8 +64,8 @@ function Shell() {
   localOpen.current = open;
   function handleLink(url: string) {
     const route = resolveAppLink(url, localOpen.current);
-    if (!route) return;
-    if (navigation.isReady()) navigation.navigate(route);
+    if (!route || !visibleRoutes(localOpen.current).some(({ id }) => id === route)) return;
+    if (navigation.isReady()) navigation.dispatch(CommonActions.navigate(route));
     else pendingLink.current = url;
   }
   useEffect(() => {
@@ -102,7 +103,12 @@ function Shell() {
                 >
                   {busy && <ActivityIndicator accessibilityLabel="Saving changes" />}
                   {error && <Alert tone="error">{error}</Alert>}
-                  <Screen go={(route) => navigation.navigate(route)} />
+                  <Screen
+                    go={(route) => {
+                      if (visibleRoutes(open).some(({ id }) => id === route))
+                        navigation.dispatch(CommonActions.navigate(route));
+                    }}
+                  />
                   {open && id !== 'Home' && (
                     <Button variant="outlined" onPress={() => navigation.navigate('Home')}>
                       Home
