@@ -54,6 +54,8 @@
       "apps/mobile/src/navigation/routes.ts",
       "apps/mobile/src/navigation/types.ts",
       "apps/mobile/src/navigation/registry.ts",
+      "apps/mobile/src/navigation/routes.test.mjs",
+      "apps/mobile/src/components/TaskCard.tsx",
       "apps/mobile/src/screens/WelcomeScreen.tsx",
       "apps/mobile/src/screens/SignInScreen.tsx",
       "apps/mobile/src/screens/HelpScreen.tsx",

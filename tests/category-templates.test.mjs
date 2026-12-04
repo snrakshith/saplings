@@ -128,6 +128,7 @@ test(
                   'apps/mobile/runtime.test.mjs',
                   'apps/mobile/features.test.mjs',
                   'apps/mobile/src/data/repository.test.mjs',
+                  'apps/mobile/src/navigation/routes.test.mjs',
                   'scripts/native-icons.test.mjs',
                   'apps/api/mobile-local.test.mjs',
                 ]

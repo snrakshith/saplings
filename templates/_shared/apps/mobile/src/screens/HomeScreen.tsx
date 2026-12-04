@@ -1,12 +1,5 @@
 import React from 'react';
-import {
-  PageHeader,
-  Card,
-  Typography,
-  SettingsRow,
-  MetricCard,
-  Stack,
-} from '@saplings/murph-appui';
+import { PageHeader, Card, SettingsRow, MetricCard, Stack } from '@saplings/murph-appui';
 import { useLocalWorkspace } from '../data/context';
 import type { ScreenProps } from '../navigation/types';
 

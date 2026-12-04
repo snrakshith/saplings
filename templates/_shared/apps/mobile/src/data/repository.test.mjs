@@ -38,3 +38,20 @@ test('invalid persisted data fails closed without resetting storage', async () =
   await assert.rejects(repo.load());
   assert.equal(repo.getSnapshot(), undefined);
 });
+
+test('invalid enum and duplicate task identifiers are rejected before storage changes', async () => {
+  let writes = 0;
+  const repo = createWorkspaceRepository(
+    {
+      getItem: async () => null,
+      setItem: async () => {
+        writes++;
+      },
+    },
+    seed,
+  );
+  await repo.load();
+  await assert.rejects(repo.update((d) => ({ ...d, plan: ['pro'] })));
+  await assert.rejects(repo.update((d) => ({ ...d, tasks: [...d.tasks, d.tasks[0]] })));
+  assert.equal(writes, 0);
+});

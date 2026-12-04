@@ -12,6 +12,9 @@ function text(value: unknown, max = 500): value is string {
 function rows(value: unknown, valid: (row: Record<string, unknown>) => boolean, limit = 200) {
   return Array.isArray(value) && value.length <= limit && value.every((row) => valid(object(row)));
 }
+function oneOf(value: unknown, choices: readonly string[]) {
+  return typeof value === 'string' && choices.includes(value);
+}
 function unique(value: unknown) {
   return Array.isArray(value) && new Set(value.map((row) => object(row).id)).size === value.length;
 }
@@ -24,19 +27,19 @@ export function parseWorkspace(value: unknown): WorkspaceData {
     !text(p.name, 80) ||
     !text(p.workspace, 80) ||
     !text(p.role, 80) ||
-    !['system', 'light', 'dark'].includes(String(settings.theme)) ||
-    !['en', 'hi'].includes(String(settings.language)) ||
+    !oneOf(settings.theme, ['system', 'light', 'dark']) ||
+    !oneOf(settings.language, ['en', 'hi']) ||
     !['largeText', 'analytics', 'notifications', 'experimental'].every(
       (key) => typeof settings[key] === 'boolean',
     ) ||
-    !['free', 'pro'].includes(String(d.plan)) ||
+    !oneOf(d.plan, ['free', 'pro']) ||
     typeof d.deviceRegistered !== 'boolean' ||
     !rows(
       d.tasks,
       (r) =>
         text(r.id, 100) &&
         text(r.title, 100) &&
-        ['low', 'medium', 'high'].includes(String(r.priority)) &&
+        oneOf(r.priority, ['low', 'medium', 'high']) &&
         typeof r.completed === 'boolean',
     ) ||
     !unique(d.tasks) ||
@@ -49,7 +52,7 @@ export function parseWorkspace(value: unknown): WorkspaceData {
     !unique(d.feedback) ||
     !rows(
       d.plans,
-      (r) => ['free', 'pro'].includes(String(r.id)) && text(r.name, 80) && text(r.description),
+      (r) => oneOf(r.id, ['free', 'pro']) && text(r.name, 80) && text(r.description),
       2,
     ) ||
     !unique(d.plans) ||

@@ -28,7 +28,8 @@ export function WorkspaceProvider({
     repository.getSnapshot,
     repository.getSnapshot,
   );
-  const [busy, setBusy] = useState(false);
+  const [pending, setPending] = useState(0);
+  const busy = pending > 0;
   const [error, setError] = useState('');
   const [open, setOpen] = useState(false);
   function load() {
@@ -41,7 +42,7 @@ export function WorkspaceProvider({
   }
   useEffect(load, []);
   async function update(change: (value: WorkspaceData) => WorkspaceData) {
-    setBusy(true);
+    setPending((count) => count + 1);
     setError('');
     try {
       await repository.update(change);
@@ -50,12 +51,12 @@ export function WorkspaceProvider({
       setError('Changes could not be saved. Please retry.');
       return false;
     } finally {
-      setBusy(false);
+      setPending((count) => count - 1);
     }
   }
   if (!data) return <>{fallback(error, load)}</>;
   return (
-    <Context.Provider value={{ data, update, busy, error, open, setOpen, id: uuid }}>
+    <Context.Provider value={{ data, update, busy, error, open, setOpen, id: () => uuid() }}>
       {children}
     </Context.Provider>
   );
