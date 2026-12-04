@@ -13,16 +13,27 @@ if (existsSync(android) && existsSync(ios)) {
   console.log('Native projects already exist; not overwriting them.');
   process.exit(0);
 }
-if (existsSync(android) || existsSync(ios)) throw Error('Partial native project; resolve manually.');
+if (existsSync(android) || existsSync(ios))
+  throw Error('Partial native project; resolve manually.');
 const scratch = mkdtempSync(join(tmpdir(), 'saplings-native-'));
 const target = join(scratch, 'SaplingsMobile');
 try {
   const result = spawnSync(
     process.platform === 'win32' ? 'pnpm.cmd' : 'pnpm',
     [
-      'dlx', '@react-native-community/cli@20.0.0', 'init', 'SaplingsMobile',
-      '--version', '0.88.1', '--directory', target, '--skip-install',
-      '--install-pods', 'false', '--skip-git-init', 'true',
+      'dlx',
+      '@react-native-community/cli@20.0.0',
+      'init',
+      'SaplingsMobile',
+      '--version',
+      '0.88.1',
+      '--directory',
+      target,
+      '--skip-install',
+      '--install-pods',
+      'false',
+      '--skip-git-init',
+      'true',
     ],
     { cwd: scratch, stdio: 'inherit', shell: process.platform === 'win32' },
   );
@@ -33,9 +44,20 @@ try {
   }
   const name = JSON.parse(readFileSync(join(mobile, 'app.json'), 'utf8')).displayName;
   const strings = join(target, 'android/app/src/main/res/values/strings.xml');
-  writeFileSync(strings, readFileSync(strings, 'utf8').replace(/(<string name="app_name">)[^<]*(<\/string>)/, '$1' + name + '$2'));
+  writeFileSync(
+    strings,
+    readFileSync(strings, 'utf8').replace(
+      /(<string name="app_name">)[^<]*(<\/string>)/,
+      '$1' + name + '$2',
+    ),
+  );
   installIcons(target);
-  for (const path of ['android', 'ios', 'Gemfile']) cpSync(join(target, path), join(mobile, path), { recursive: true, errorOnExist: true, force: false });
+  for (const path of ['android', 'ios', 'Gemfile'])
+    cpSync(join(target, path), join(mobile, path), {
+      recursive: true,
+      errorOnExist: true,
+      force: false,
+    });
   console.log('Native projects created. Review application IDs and signing before release.');
 } finally {
   rmSync(scratch, { recursive: true, force: true });

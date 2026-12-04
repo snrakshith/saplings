@@ -9,7 +9,11 @@ import {
 } from './runtime.mjs';
 
 test('origin and route allowlist rejects credentials, redirects and insecure origins', () => {
-  for (const origin of ['http://example.com', 'https://user@example.com', 'https://example.com/x']) {
+  for (const origin of [
+    'http://example.com',
+    'https://user@example.com',
+    'https://example.com/x',
+  ]) {
     assert.throws(() => resolveEndpoint(origin, '/api/session'));
   }
   assert.throws(() => resolveEndpoint('https://example.com', '//evil.example'));
@@ -50,7 +54,9 @@ test('client times out, supports cancellation and rejects unexpected response ty
   await assert.rejects(call('token'), { code: 'timeout' });
   const controller = new AbortController();
   controller.abort();
-  await assert.rejects(call('token', undefined, undefined, controller.signal), { code: 'cancelled' });
+  await assert.rejects(call('token', undefined, undefined, controller.signal), {
+    code: 'cancelled',
+  });
   const invalid = createMobileClient({
     origin: 'https://example.com',
     fetcher: async () => new Response('not JSON'),

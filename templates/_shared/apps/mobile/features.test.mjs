@@ -1,6 +1,13 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { routes, defaults, normalizePreferences, selectRoutes, searchTasks, mockSubscription } from './features.mjs';
+import {
+  routes,
+  defaults,
+  normalizePreferences,
+  selectRoutes,
+  searchTasks,
+  mockSubscription,
+} from './features.mjs';
 
 test('at least 20 unique routes and private screens are never mounted before login', () => {
   assert.ok(routes.length >= 20);

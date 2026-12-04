@@ -49,7 +49,9 @@ export function useWorkspace() {
       await action();
       return true;
     } catch (cause) {
-      setError(cause instanceof MobileRequestError ? cause.message : 'Action failed. Please retry.');
+      setError(
+        cause instanceof MobileRequestError ? cause.message : 'Action failed. Please retry.',
+      );
       if (cause instanceof MobileRequestError && cause.code === 'session') clear();
       return false;
     } finally {
@@ -66,7 +68,9 @@ export function useWorkspace() {
         await call(token, undefined, undefined, undefined, '/api/session'),
         await call(token, undefined, undefined, undefined, '/api/schema'),
       );
-      const scope = encodeURIComponent(JSON.stringify([apiOrigin, identity.tenantId, identity.actorId]));
+      const scope = encodeURIComponent(
+        JSON.stringify([apiOrigin, identity.tenantId, identity.actorId]),
+      );
       const store = createSecureQueueStore(secureStorage, 'saplings.queue.' + scope);
       const queue = createOfflineQueue<Task>(store, async (item, signal) => {
         await call(token, item.payload, item.id, signal);
@@ -137,5 +141,18 @@ export function useWorkspace() {
       setInbox((items) => [status, ...items].slice(0, 30));
     });
 
-  return { session, records, queued, inbox, busy, error, signIn, signOut, addTask, sync, discard, push };
+  return {
+    session,
+    records,
+    queued,
+    inbox,
+    busy,
+    error,
+    signIn,
+    signOut,
+    addTask,
+    sync,
+    discard,
+    push,
+  };
 }

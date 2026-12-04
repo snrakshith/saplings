@@ -56,25 +56,38 @@ test(
             readFileSync(join(dest, 'apps/mobile/package.json'), 'utf8'),
           );
           assert.ok(Object.hasOwn(mobilePackage.dependencies, 'react-native-keychain'));
-          assert.ok(!Object.keys(mobilePackage.dependencies).some((name) => name.startsWith('expo')));
-          const prepared = spawnSync(process.execPath, ['scripts/quickstart.mjs', '--prepare-only'], {
-            cwd: dest,
-            encoding: 'utf8',
-            timeout: 10000,
-          });
+          assert.ok(
+            !Object.keys(mobilePackage.dependencies).some((name) => name.startsWith('expo')),
+          );
+          const prepared = spawnSync(
+            process.execPath,
+            ['scripts/quickstart.mjs', '--prepare-only'],
+            {
+              cwd: dest,
+              encoding: 'utf8',
+              timeout: 10000,
+            },
+          );
           assert.equal(prepared.status, 0, prepared.stderr);
           const grantPath = join(dest, 'apps/api/.env');
           const grants = readFileSync(grantPath, 'utf8');
-          const values = grants.trim().split('\n').map((line) => line.split('=')[1]);
+          const values = grants
+            .trim()
+            .split('\n')
+            .map((line) => line.split('=')[1]);
           assert.equal(values.length, 2);
           assert.notEqual(values[0], values[1]);
           assert.ok(values.every((value) => /^[A-Za-z0-9_-]{43}$/.test(value)));
           assert.ok(values.every((value) => !prepared.stdout.includes(value)));
-          const reopened = spawnSync(process.execPath, ['scripts/quickstart.mjs', '--prepare-only'], {
-            cwd: dest,
-            encoding: 'utf8',
-            timeout: 10000,
-          });
+          const reopened = spawnSync(
+            process.execPath,
+            ['scripts/quickstart.mjs', '--prepare-only'],
+            {
+              cwd: dest,
+              encoding: 'utf8',
+              timeout: 10000,
+            },
+          );
           assert.equal(reopened.status, 0, reopened.stderr);
           assert.equal(readFileSync(grantPath, 'utf8'), grants);
           mkdirSync(join(dest, 'apps/mobile/node_modules/@saplings'), { recursive: true });

@@ -1,11 +1,19 @@
 import React, { useEffect, useState } from 'react';
-import { ActivityIndicator, ScrollView, Text, View, Button } from 'react-native';
+import { ActivityIndicator, ScrollView, Text, View, Button, useColorScheme } from 'react-native';
 import { NavigationContainer, DarkTheme, DefaultTheme } from '@react-navigation/native';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import NetInfo from '@react-native-community/netinfo';
 import { MurphAppThemeProvider, useAppTheme } from '@saplings/murph-appui';
-import { defaults, normalizePreferences, selectRoutes, mockSubscription, type Preferences, type RouteId, type Subscription } from './features.mjs';
+import {
+  defaults,
+  normalizePreferences,
+  selectRoutes,
+  mockSubscription,
+  type Preferences,
+  type RouteId,
+  type Subscription,
+} from './features.mjs';
 import { ExampleScreen } from './src/screens';
 import { useWorkspace } from './src/use-workspace';
 import { secureStorage } from './src/native-storage';
@@ -20,39 +28,64 @@ export default function Workspace() {
   const [storageError, setStorageError] = useState(false);
   useEffect(() => {
     let active = true;
-    void secureStorage.getItemAsync(preferenceKey).then((value) => {
-      if (active && value) setPreferences(normalizePreferences(JSON.parse(value)));
-    }).catch(() => {
-      if (active) setStorageError(true);
-    }).finally(() => { if (active) setReady(true); });
-    return () => { active = false; };
+    void secureStorage
+      .getItemAsync(preferenceKey)
+      .then((value) => {
+        if (active && value) setPreferences(normalizePreferences(JSON.parse(value)));
+      })
+      .catch(() => {
+        if (active) setStorageError(true);
+      })
+      .finally(() => {
+        if (active) setReady(true);
+      });
+    return () => {
+      active = false;
+    };
   }, []);
   useEffect(() => {
     if (!ready) return;
-    void secureStorage.setItemAsync(preferenceKey, JSON.stringify(preferences)).catch(() => setStorageError(true));
+    void secureStorage
+      .setItemAsync(preferenceKey, JSON.stringify(preferences))
+      .catch(() => setStorageError(true));
   }, [preferences, ready]);
 
   if (!ready) return <ActivityIndicator accessibilityLabel="Loading preferences" />;
   return (
     <SafeAreaProvider>
-      <MurphAppThemeProvider key={preferences.theme} defaultMode={preferences.theme}>
-        <Shell preferences={preferences} update={(patch) => setPreferences((old) => ({ ...old, ...patch }))} storageError={storageError} />
+      <MurphAppThemeProvider defaultMode={preferences.theme}>
+        <Shell
+          preferences={preferences}
+          update={(patch) => setPreferences((old) => ({ ...old, ...patch }))}
+          storageError={storageError}
+        />
       </MurphAppThemeProvider>
     </SafeAreaProvider>
   );
 }
 
-function Shell({ preferences, update, storageError }: {
+function Shell({
+  preferences,
+  update,
+  storageError,
+}: {
   preferences: Preferences;
   update: (patch: Partial<Preferences>) => void;
   storageError: boolean;
 }) {
   const workspace = useWorkspace();
-  const { mode } = useAppTheme();
+  const { mode, setMode } = useAppTheme();
+  const systemMode = useColorScheme() === 'dark' ? 'dark' : 'light';
+  useEffect(() => {
+    const desired = preferences.theme === 'system' ? systemMode : preferences.theme;
+    if (desired !== mode) setMode(desired);
+  }, [preferences.theme, systemMode, mode, setMode]);
   const [profile, setProfile] = useState('');
   const [subscription, setSubscription] = useState<Subscription>({ plan: 'free', simulated: true });
   const [online, setOnline] = useState<boolean | null>(null);
-  const identity = workspace.session ? JSON.stringify([workspace.session.tenantId, workspace.session.actorId]) : null;
+  const identity = workspace.session
+    ? JSON.stringify([workspace.session.tenantId, workspace.session.actorId])
+    : null;
   useEffect(() => {
     setProfile('');
     setSubscription({ plan: 'free', simulated: true });
@@ -62,21 +95,57 @@ function Shell({ preferences, update, storageError }: {
   const theme = mode === 'dark' ? DarkTheme : DefaultTheme;
   return (
     <NavigationContainer theme={theme}>
-      <Stack.Navigator key={authenticated ? 'member' : 'guest'} initialRouteName={authenticated ? 'Home' : 'Welcome'}>
-        {selectRoutes(authenticated).filter(({ id }) => !authenticated || !['Welcome', 'SignIn'].includes(id)).map(({ id, title }) => (
-          <Stack.Screen key={id} name={id} options={{ title }}>
-            {({ navigation }) => (
-              <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ padding: 20, gap: 16 }}>
-                {storageError && <Text accessibilityRole="alert" style={{ color: theme.colors.text }}>Preference storage unavailable.</Text>}
-                {online === false && <Text accessibilityLiveRegion="polite" style={{ color: theme.colors.text }}>Offline — queued changes are retained.</Text>}
-                {workspace.busy && <ActivityIndicator accessibilityLabel="Working" />}
-                {workspace.error && <Text accessibilityRole="alert" style={{ color: theme.colors.text }}>{workspace.error}</Text>}
-                <ExampleScreen key={id} route={id} go={(route) => navigation.navigate(route)} workspace={workspace} preferences={preferences} update={update} profile={profile} saveProfile={setProfile} subscription={subscription} bill={(action) => setSubscription((old) => mockSubscription(old, action))} online={online} />
-                {authenticated && id !== 'Home' && <View><Button title="Home" onPress={() => navigation.navigate('Home')} /></View>}
-              </ScrollView>
-            )}
-          </Stack.Screen>
-        ))}
+      <Stack.Navigator
+        key={authenticated ? 'member' : 'guest'}
+        initialRouteName={authenticated ? 'Home' : 'Welcome'}
+      >
+        {selectRoutes(authenticated)
+          .filter(({ id }) => !authenticated || !['Welcome', 'SignIn'].includes(id))
+          .map(({ id, title }) => (
+            <Stack.Screen key={id} name={id} options={{ title }}>
+              {({ navigation }) => (
+                <ScrollView
+                  keyboardShouldPersistTaps="handled"
+                  contentContainerStyle={{ padding: 20, gap: 16 }}
+                >
+                  {storageError && (
+                    <Text accessibilityRole="alert" style={{ color: theme.colors.text }}>
+                      Preference storage unavailable.
+                    </Text>
+                  )}
+                  {online === false && (
+                    <Text accessibilityLiveRegion="polite" style={{ color: theme.colors.text }}>
+                      Offline — queued changes are retained.
+                    </Text>
+                  )}
+                  {workspace.busy && <ActivityIndicator accessibilityLabel="Working" />}
+                  {workspace.error && (
+                    <Text accessibilityRole="alert" style={{ color: theme.colors.text }}>
+                      {workspace.error}
+                    </Text>
+                  )}
+                  <ExampleScreen
+                    key={id}
+                    route={id}
+                    go={(route) => navigation.navigate(route)}
+                    workspace={workspace}
+                    preferences={preferences}
+                    update={update}
+                    profile={profile}
+                    saveProfile={setProfile}
+                    subscription={subscription}
+                    bill={(action) => setSubscription((old) => mockSubscription(old, action))}
+                    online={online}
+                  />
+                  {authenticated && id !== 'Home' && (
+                    <View>
+                      <Button title="Home" onPress={() => navigation.navigate('Home')} />
+                    </View>
+                  )}
+                </ScrollView>
+              )}
+            </Stack.Screen>
+          ))}
       </Stack.Navigator>
     </NavigationContainer>
   );

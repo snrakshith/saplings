@@ -67,7 +67,7 @@ export function auditFailures(report, exitCode) {
   requireEvidence(
     severities.every(
       (severity) =>
-        (counts[severity] > 0) === advisories.some((advisory) => advisory.severity === severity),
+        counts[severity] > 0 === advisories.some((advisory) => advisory.severity === severity),
     ),
     'Inconsistent dependency audit evidence',
   );

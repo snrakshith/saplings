@@ -42,25 +42,44 @@ export function icon(size) {
   header[9] = 2;
   return Buffer.concat([
     Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]),
-    chunk('IHDR', header), chunk('IDAT', deflateSync(raw)), chunk('IEND', Buffer.alloc(0)),
+    chunk('IHDR', header),
+    chunk('IDAT', deflateSync(raw)),
+    chunk('IEND', Buffer.alloc(0)),
   ]);
 }
 
 export function installIcons(project) {
   const res = join(project, 'android/app/src/main/res');
-  for (const [density, size] of Object.entries({ mdpi: 48, hdpi: 72, xhdpi: 96, xxhdpi: 144, xxxhdpi: 192 })) {
+  for (const [density, size] of Object.entries({
+    mdpi: 48,
+    hdpi: 72,
+    xhdpi: 96,
+    xxhdpi: 144,
+    xxxhdpi: 192,
+  })) {
     const dir = join(res, 'mipmap-' + density);
     mkdirSync(dir, { recursive: true });
-    for (const file of ['ic_launcher.png', 'ic_launcher_round.png']) writeFileSync(join(dir, file), icon(size));
+    for (const file of ['ic_launcher.png', 'ic_launcher_round.png'])
+      writeFileSync(join(dir, file), icon(size));
   }
   for (const dir of readdirSync(res).filter((name) => name.startsWith('mipmap-anydpi'))) {
-    for (const file of ['ic_launcher.xml', 'ic_launcher_round.xml']) rmSync(join(res, dir, file), { force: true });
+    for (const file of ['ic_launcher.xml', 'ic_launcher_round.xml'])
+      rmSync(join(res, dir, file), { force: true });
   }
   const ios = join(project, 'ios/SaplingsMobile/Images.xcassets/AppIcon.appiconset');
   if (!existsSync(ios)) throw Error('Unexpected iOS icon catalog path');
   writeFileSync(join(ios, 'SaplingsIcon.png'), icon(1024));
-  writeFileSync(join(ios, 'Contents.json'), JSON.stringify({
-    images: [{ filename: 'SaplingsIcon.png', idiom: 'universal', platform: 'ios', size: '1024x1024' }],
-    info: { author: 'xcode', version: 1 },
-  }, null, 2) + '\n');
+  writeFileSync(
+    join(ios, 'Contents.json'),
+    JSON.stringify(
+      {
+        images: [
+          { filename: 'SaplingsIcon.png', idiom: 'universal', platform: 'ios', size: '1024x1024' },
+        ],
+        info: { author: 'xcode', version: 1 },
+      },
+      null,
+      2,
+    ) + '\n',
+  );
 }

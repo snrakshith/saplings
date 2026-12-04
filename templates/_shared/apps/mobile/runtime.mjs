@@ -31,7 +31,12 @@ export function resolveEndpoint(origin, path, allowLocal = false) {
   return new URL(path, url).href;
 }
 
-export function createMobileClient({ origin, allowLocal = false, fetcher = fetch, timeout = 12000 }) {
+export function createMobileClient({
+  origin,
+  allowLocal = false,
+  fetcher = fetch,
+  timeout = 12000,
+}) {
   return async (token, body, key, signal, path = '/api/records') => {
     const url = resolveEndpoint(origin, path, allowLocal);
     const controller = new AbortController();
@@ -40,8 +45,7 @@ export function createMobileClient({ origin, allowLocal = false, fetcher = fetch
     signal?.addEventListener('abort', abort, { once: true });
     const timer = setTimeout(abort, timeout);
     try {
-      if (controller.signal.aborted)
-        throw new MobileRequestError('cancelled', 'Request cancelled');
+      if (controller.signal.aborted) throw new MobileRequestError('cancelled', 'Request cancelled');
       const response = await fetcher(url, {
         method: body === undefined ? 'GET' : 'POST',
         headers: {

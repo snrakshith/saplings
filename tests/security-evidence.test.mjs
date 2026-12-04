@@ -1,6 +1,10 @@
 import assert from 'node:assert/strict';
 import { test } from 'vitest';
-import { auditFailures, sarifFailures, zapFailures } from '../templates/_shared/scripts/security-evidence.mjs';
+import {
+  auditFailures,
+  sarifFailures,
+  zapFailures,
+} from '../templates/_shared/scripts/security-evidence.mjs';
 
 const sarif = (score, results = [{ ruleId: 'js/example', level: 'warning' }]) => ({
   runs: [
@@ -45,7 +49,10 @@ test('dependency audit enforces severity policy and rejects incomplete evidence'
     metadata: {
       totalDependencies: 10,
       vulnerabilities: Object.fromEntries(
-        ['info', 'low', 'moderate', 'high', 'critical'].map((key) => [key, Number(key === severity)]),
+        ['info', 'low', 'moderate', 'high', 'critical'].map((key) => [
+          key,
+          Number(key === severity),
+        ]),
       ),
     },
     advisories: severity ? { 123: { id: 123, severity } } : {},
