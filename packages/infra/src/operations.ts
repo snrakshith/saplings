@@ -1,3 +1,6 @@
+import type { ManagedIngressInput, DriftObservation, BackupScheduleInput } from '@saplings/types/infra';
+export type { ManagedIngressInput, DriftObservation, BackupScheduleInput } from '@saplings/types/infra';
+
 import { deploymentKey, type DeploymentActor, type DeploymentTarget } from './lifecycle.js';
 import { createIngressPlan } from './profiles.js';
 import { validateWorkload, type InfrastructurePlan } from './workload.js';
@@ -6,15 +9,6 @@ const dns = /^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$/;
 const label = /^[a-zA-Z0-9](?:[a-zA-Z0-9_.-]{0,61}[a-zA-Z0-9])?$/;
 const digest = /^[a-z0-9][a-z0-9._:/-]*@sha256:[a-f0-9]{64}$/;
 const json = (value: unknown) => JSON.stringify(value, null, 2) + '\n';
-
-export interface ManagedIngressInput {
-  host: string;
-  ingressClass: string;
-  tlsSecret: string;
-  clusterIssuer: string;
-  ingressNamespace: string;
-  ingressControllerLabel: string;
-}
 
 /** DNS and certificate reconciliation via existing cert-manager and ExternalDNS controllers. */
 export function createManagedIngressPlan(
@@ -92,12 +86,6 @@ export function createManagedIngressPlan(
   };
 }
 
-export interface DriftObservation {
-  target: DeploymentTarget;
-  revision?: number;
-  status: 'in-sync' | 'drifted' | 'not-deployed' | 'unavailable';
-}
-
 /** Bounded read-only inventory sweep; caller supplies trusted inventory and scheduler. */
 export async function inspectDeploymentInventory(
   controller: {
@@ -137,15 +125,6 @@ export async function inspectDeploymentInventory(
     }
   }
   return result;
-}
-
-export interface BackupScheduleInput {
-  namespace: string;
-  name: string;
-  image: string;
-  connectionSecret: string;
-  backupVolumeClaim: string;
-  schedule: 'daily' | 'six-hourly';
 }
 
 /** Schedule logical backup on a pre-provisioned encrypted PVC using a reviewed pg client image. */

@@ -1,25 +1,7 @@
-import type { InfrastructurePlan } from './workload.js';
+import type { TelemetryStackInput } from '@saplings/types/infra';
+export type { TelemetryStackInput } from '@saplings/types/infra';
 
-export interface TelemetryStackInput {
-  namespace: string;
-  applicationNamespaces: string[];
-  storageClass: string;
-  grafanaAdminSecret: string;
-  alertmanagerConfigSecret: string;
-  region: string;
-  lokiChunksBucket: string;
-  lokiRulerBucket: string;
-  lokiAdminBucket: string;
-  tempoBucket: string;
-  collectorImage: string;
-  charts: Record<'metrics' | 'logs' | 'traces' | 'collector', string>;
-  endpoints: {
-    prometheus: string;
-    loki: string;
-    tempoQuery: string;
-    tempoOtlp: string;
-  };
-}
+import type { InfrastructurePlan } from './workload.js';
 
 const dns = /^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$/;
 const digest = /^[a-f0-9]{64}$/;

@@ -1,6 +1,7 @@
-import { validateWorkload, type InfrastructurePlan, type WorkloadInput } from './workload.js';
+import type { InfrastructureEnvironment, CostLine } from '@saplings/types/infra';
+export type { InfrastructureEnvironment, CostLine } from '@saplings/types/infra';
 
-export type InfrastructureEnvironment = WorkloadInput['environment'];
+import { validateWorkload, type InfrastructurePlan } from './workload.js';
 
 const profiles = {
   development: { replicas: 1, cpu: '100m', memory: '128Mi', restrictIngress: true },
@@ -61,11 +62,6 @@ export function createIngressPlan(
 }
 
 /** FinOps arithmetic from host-supplied rates. No implied live AWS quote. */
-export interface CostLine {
-  resource: string;
-  quantity: number;
-  unitRate: number;
-}
 
 export function estimateMonthlyCost(lines: readonly CostLine[], currency: string) {
   if (!/^[A-Z]{3}$/.test(currency) || !Array.isArray(lines) || lines.length > 200)

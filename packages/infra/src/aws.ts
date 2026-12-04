@@ -1,13 +1,7 @@
-import type { InfrastructurePlan, WorkloadInput } from './workload.js';
+import type { AwsStateInput } from '@saplings/types/infra';
+export type { AwsStateInput } from '@saplings/types/infra';
 
-export interface AwsStateInput {
-  project: string;
-  environment: WorkloadInput['environment'];
-  region: string;
-  bucket: string;
-  lockTable: string;
-  kmsKeyArn: string;
-}
+import type { InfrastructurePlan } from './workload.js';
 
 /** Existing backend resources only; no credentials, bootstrap or cloud execution. */
 export function createAwsStatePlan(input: AwsStateInput): InfrastructurePlan {
