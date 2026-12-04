@@ -12,7 +12,7 @@ on:
       - 'pnpm-workspace.yaml'
       - '.github/workflows/devsecops.yml'
   schedule:
-    - cron: '0 2 * * 1'
+    - cron: '30 4 * * 1'
   workflow_dispatch:
     inputs:
       publish:
@@ -33,7 +33,12 @@ concurrency:
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
+  schedule-gate:
+    uses: ./.github/workflows/fortnightly-gate.yml
+
   sast:
+    needs: schedule-gate
+    if: needs.schedule-gate.outputs.run == 'true'
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     steps:
@@ -58,6 +63,8 @@ jobs:
           if-no-files-found: warn
 
   supply-chain:
+    needs: schedule-gate
+    if: needs.schedule-gate.outputs.run == 'true'
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     permissions:
@@ -96,6 +103,8 @@ jobs:
           if-no-files-found: warn
 
   iac:
+    needs: schedule-gate
+    if: needs.schedule-gate.outputs.run == 'true'
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     steps:
@@ -151,7 +160,8 @@ jobs:
           if-no-files-found: warn
 
   runtime-security:
-    if: github.event_name != 'pull_request'
+    needs: schedule-gate
+    if: needs.schedule-gate.outputs.run == 'true' && github.event_name != 'pull_request'
     runs-on: ubuntu-24.04
     timeout-minutes: 55
     steps:

@@ -1,7 +1,7 @@
 name: Sapling Scheduled Quality
 on:
   schedule:
-    - cron: '0 3 * * 1'
+    - cron: '30 4 * * 1'
   workflow_dispatch:
     inputs:
       profile:
@@ -15,8 +15,12 @@ concurrency:
   group: scheduled-quality-${{ github.ref }}
   cancel-in-progress: false
 jobs:
+  schedule-gate:
+    uses: ./.github/workflows/fortnightly-gate.yml
+
   extended-quality:
-    if: vars.SAPLING_ENABLE_SCHEDULED_QUALITY == 'true'
+    needs: schedule-gate
+    if: needs.schedule-gate.outputs.run == 'true' && vars.SAPLING_ENABLE_SCHEDULED_QUALITY == 'true'
     runs-on: ubuntu-24.04
     container:
       # Match the locked Playwright package so the browser and OS libraries are preinstalled.
@@ -47,6 +51,8 @@ jobs:
         with: { name: sapling-quality-nightly, path: quality-results/, if-no-files-found: ignore }
 
   local-load:
+    needs: schedule-gate
+    if: needs.schedule-gate.outputs.run == 'true'
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     steps:
@@ -70,6 +76,8 @@ jobs:
           if-no-files-found: error
 
   application-quality:
+    needs: schedule-gate
+    if: needs.schedule-gate.outputs.run == 'true'
     runs-on: ubuntu-24.04
     container:
       # Match the locked Playwright package so the browser and OS libraries are preinstalled.
@@ -110,6 +118,8 @@ jobs:
         with: { name: sapling-quality-application, path: quality-results/, if-no-files-found: warn }
 
   durable-starter:
+    needs: schedule-gate
+    if: needs.schedule-gate.outputs.run == 'true'
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     steps:
