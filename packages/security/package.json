@@ -16,6 +16,7 @@
     "CHANGELOG.md"
   ],
   "dependencies": {
+    "@saplings/types": "workspace:*",
     "@saplings/catalog": "workspace:*"
   },
   "license": "MIT",

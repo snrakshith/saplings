@@ -177,6 +177,9 @@
   "scripts": {
     "build": "tsc -p ."
   },
+  "dependencies": {
+    "@saplings/types": "workspace:*"
+  },
   "devDependencies": {
     "@types/node": "^26.0.0",
     "@saplings/sdk": "workspace:*",

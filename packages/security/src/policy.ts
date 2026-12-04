@@ -1,29 +1,7 @@
+import type { RuntimePolicy } from '@saplings/types/security';
+export type { RateState, RuntimePolicy } from '@saplings/types/security';
+
 import type { HttpRequest, HttpResponse, ThreatSignal } from './defender.js';
-export interface RateState {
-  increment(key: string, windowMs: number): Promise<{ count: number; resetAt: number }>;
-  claimAlert?(key: string, ttlMs: number): Promise<boolean>;
-}
-export interface RuntimePolicy {
-  allowedOrigins?: string[];
-  allowCredentials?: boolean;
-  csrf?: {
-    enabled: boolean;
-    cookieName?: string;
-    headerName?: string;
-    trustedOrigins?: string[];
-    verifyToken?: (req: HttpRequest, token: string) => boolean;
-  };
-  denyIPs?: string[];
-  allowIPs?: string[];
-  maxContentLength?: number;
-  requireTLS?: boolean;
-  trustedTLS?: (req: HttpRequest) => boolean;
-  headers?: Record<string, string>;
-  resolveIP?: (req: HttpRequest) => string | undefined;
-  rateState?: RateState;
-  failureMode?: 'block' | 'monitor';
-  onError?: (error: unknown) => void;
-}
 const unsafe = new Set(['POST', 'PUT', 'PATCH', 'DELETE']);
 const h = (req: HttpRequest, key: string) => {
   const v = req.headers[key];
