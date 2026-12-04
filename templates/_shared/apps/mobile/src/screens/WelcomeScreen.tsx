@@ -5,7 +5,10 @@ import type { ScreenProps } from '../navigation/types';
 export function WelcomeScreen({ go }: ScreenProps) {
   return (
     <>
-      <PageHeader title="Welcome" description="Organize your work, stay informed and personalize your workspace." />
+      <PageHeader
+        title="Welcome"
+        description="Organize your work, stay informed and personalize your workspace."
+      />
       <Card gap={2}>
         <Typography variant="h4">Your day, organized.</Typography>
         <Typography>Manage tasks and preferences without a network connection.</Typography>

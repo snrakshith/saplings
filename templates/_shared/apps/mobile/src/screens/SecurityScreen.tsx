@@ -9,8 +9,13 @@ export function SecurityScreen(_props: ScreenProps) {
     <>
       <PageHeader title="Security" description="Manage access to this local workspace." />
       <Card gap={2}>
-        <Typography>This profile is local, not an authenticated online account. Closing the workspace returns to the welcome screen.</Typography>
-        <Typography color="muted">Do not store secrets or sensitive customer records in this local data store.</Typography>
+        <Typography>
+          This profile is local, not an authenticated online account. Closing the workspace returns
+          to the welcome screen.
+        </Typography>
+        <Typography color="muted">
+          Do not store secrets or sensitive customer records in this local data store.
+        </Typography>
         <Button onPress={() => setOpen(false)}>Close workspace</Button>
       </Card>
     </>

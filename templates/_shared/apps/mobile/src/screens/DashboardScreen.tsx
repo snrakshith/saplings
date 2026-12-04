@@ -1,5 +1,13 @@
 import React from 'react';
-import { PageHeader, MetricCard, Stack, Card, Progress, Typography, Button } from '@saplings/murph-appui';
+import {
+  PageHeader,
+  MetricCard,
+  Stack,
+  Card,
+  Progress,
+  Typography,
+  Button,
+} from '@saplings/murph-appui';
 import { useLocalWorkspace } from '../data/context';
 import type { ScreenProps } from '../navigation/types';
 
@@ -16,7 +24,9 @@ export function DashboardScreen({ go }: ScreenProps) {
       <Card gap={2}>
         <Typography variant="subtitle1">Completion</Typography>
         <Progress value={complete} max={Math.max(1, data.tasks.length)} />
-        <Typography>{complete} of {data.tasks.length} tasks completed</Typography>
+        <Typography>
+          {complete} of {data.tasks.length} tasks completed
+        </Typography>
       </Card>
       <Button onPress={() => go('Tasks')}>View tasks</Button>
     </>

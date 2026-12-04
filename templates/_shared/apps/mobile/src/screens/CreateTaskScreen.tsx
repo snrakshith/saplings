@@ -12,11 +12,29 @@ export function CreateTaskScreen({ go }: ScreenProps) {
       <PageHeader title="Create task" description="Give your task a name and priority." />
       <Card gap={2}>
         <Input label="Task name" value={title} onChangeText={setTitle} maxLength={100} required />
-        <RadioGroup label="Priority" value={priority} onChange={setPriority}
-          options={[{ label: 'Low', value: 'low' }, { label: 'Medium', value: 'medium' }, { label: 'High', value: 'high' }]} />
-        <Button disabled={busy || !title.trim()} onPress={() => {
-          void update((d) => ({ ...d, tasks: [{ id: id(), title: title.trim(), priority, completed: false }, ...d.tasks] })).then((ok) => { if (ok) go('Tasks'); });
-        }}>Save task</Button>
+        <RadioGroup
+          label="Priority"
+          value={priority}
+          onChange={setPriority}
+          options={[
+            { label: 'Low', value: 'low' },
+            { label: 'Medium', value: 'medium' },
+            { label: 'High', value: 'high' },
+          ]}
+        />
+        <Button
+          disabled={busy || !title.trim()}
+          onPress={() => {
+            void update((d) => ({
+              ...d,
+              tasks: [{ id: id(), title: title.trim(), priority, completed: false }, ...d.tasks],
+            })).then((ok) => {
+              if (ok) go('Tasks');
+            });
+          }}
+        >
+          Save task
+        </Button>
       </Card>
     </>
   );

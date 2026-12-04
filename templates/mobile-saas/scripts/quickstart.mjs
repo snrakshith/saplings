@@ -27,5 +27,8 @@ if (!process.argv.includes('--prepare-only')) {
   }
   run(['native:init']);
   run(['install', ...(existsSync(join(root, 'pnpm-lock.yaml')) ? ['--frozen-lockfile'] : [])]);
-  if (!process.argv.includes('--install-only')) run(['dev']);
+  if (!process.argv.includes('--install-only')) {
+    if (process.argv.includes('--with-api')) run(['dev']);
+    else run(['--filter', './apps/mobile', 'dev']);
+  }
 }

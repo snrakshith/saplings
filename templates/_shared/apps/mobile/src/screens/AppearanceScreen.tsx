@@ -9,8 +9,17 @@ export function AppearanceScreen(_props: ScreenProps) {
     <>
       <PageHeader title="Appearance" description="Choose how the app looks." />
       <Card gap={2}>
-        <RadioGroup value={data.preferences.theme} options={[{ label: 'System', value: 'system' }, { label: 'Light', value: 'light' }, { label: 'Dark', value: 'dark' }]}
-          onChange={(theme) => { void update((d) => ({ ...d, preferences: { ...d.preferences, theme } })); }} />
+        <RadioGroup
+          value={data.preferences.theme}
+          options={[
+            { label: 'System', value: 'system' },
+            { label: 'Light', value: 'light' },
+            { label: 'Dark', value: 'dark' },
+          ]}
+          onChange={(theme) => {
+            void update((d) => ({ ...d, preferences: { ...d.preferences, theme } }));
+          }}
+        />
       </Card>
     </>
   );

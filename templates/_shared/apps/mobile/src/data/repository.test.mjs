@@ -28,10 +28,13 @@ test('local workspace edits persist, serialize and survive reopening', async () 
   assert.equal(reopened.getSnapshot(), snapshot);
 });
 test('invalid persisted data fails closed without resetting storage', async () => {
-  const repo = createWorkspaceRepository({
-    getItem: async () => '{}',
-    setItem: async () => assert.fail('Unexpected write'),
-  }, seed);
+  const repo = createWorkspaceRepository(
+    {
+      getItem: async () => '{}',
+      setItem: async () => assert.fail('Unexpected write'),
+    },
+    seed,
+  );
   await assert.rejects(repo.load());
   assert.equal(repo.getSnapshot(), undefined);
 });

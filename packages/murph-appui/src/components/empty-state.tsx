@@ -2,7 +2,11 @@ import React from 'react';
 import { Button } from './feedback.js';
 import { Card, Typography } from './primitives.js';
 
-export function EmptyState({ title, description, action }: {
+export function EmptyState({
+  title,
+  description,
+  action,
+}: {
   title: string;
   description: string;
   action?: { label: string; onPress: () => void };

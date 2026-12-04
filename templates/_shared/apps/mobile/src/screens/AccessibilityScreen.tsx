@@ -7,10 +7,18 @@ export function AccessibilityScreen(_props: ScreenProps) {
   const { data, update } = useLocalWorkspace();
   return (
     <>
-      <PageHeader title="Accessibility" description="Adjust spacing and native accessibility preferences." />
+      <PageHeader
+        title="Accessibility"
+        description="Adjust spacing and native accessibility preferences."
+      />
       <Card gap={2}>
-        <Switch label="Comfortable layout spacing" checked={data.preferences.largeText}
-          onChange={(largeText) => { void update((d) => ({ ...d, preferences: { ...d.preferences, largeText } })); }} />
+        <Switch
+          label="Comfortable layout spacing"
+          checked={data.preferences.largeText}
+          onChange={(largeText) => {
+            void update((d) => ({ ...d, preferences: { ...d.preferences, largeText } }));
+          }}
+        />
         <Typography>Text follows your device's font scaling settings.</Typography>
       </Card>
     </>

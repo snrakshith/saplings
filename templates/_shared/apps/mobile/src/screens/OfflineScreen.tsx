@@ -10,8 +10,12 @@ export function OfflineScreen(_props: ScreenProps) {
       <PageHeader title="Local storage" description="Your workspace is available offline." />
       <MetricCard label="Saved tasks" value={data.tasks.length} />
       <Card gap={2}>
-        <Typography>Changes are saved on this device. The bundled JSON supplies the initial data only.</Typography>
-        <Typography color="muted">Cross-device synchronization is unavailable until a backend is connected.</Typography>
+        <Typography>
+          Changes are saved on this device. The bundled JSON supplies the initial data only.
+        </Typography>
+        <Typography color="muted">
+          Cross-device synchronization is unavailable until a backend is connected.
+        </Typography>
       </Card>
     </>
   );

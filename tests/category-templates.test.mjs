@@ -57,7 +57,10 @@ test(
             'docs/mobile-release.md',
           ])
             assert.ok(paths.includes(path));
-          assert.equal(paths.filter((path) => /^apps\/mobile\/src\/screens\/.*Screen\.tsx$/.test(path)).length, 27);
+          assert.equal(
+            paths.filter((path) => /^apps\/mobile\/src\/screens\/.*Screen\.tsx$/.test(path)).length,
+            27,
+          );
           assert.ok(!paths.includes('apps/mobile/src/screens.tsx'));
           const mobilePackage = JSON.parse(
             readFileSync(join(dest, 'apps/mobile/package.json'), 'utf8'),

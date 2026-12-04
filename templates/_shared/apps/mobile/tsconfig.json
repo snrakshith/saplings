@@ -7,11 +7,5 @@
     "checkJs": false,
     "resolveJsonModule": true
   },
-  "include": [
-    "Workspace.tsx",
-    "src/**/*.ts",
-    "src/**/*.tsx",
-    "*.d.mts",
-    "App.tsx"
-  ]
+  "include": ["Workspace.tsx", "src/**/*.ts", "src/**/*.tsx", "*.d.mts", "App.tsx"]
 }

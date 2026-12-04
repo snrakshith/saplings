@@ -1,5 +1,12 @@
 import React from 'react';
-import { PageHeader, MetricCard, Stack, Card, Typography, SettingsRow } from '@saplings/murph-appui';
+import {
+  PageHeader,
+  MetricCard,
+  Stack,
+  Card,
+  Typography,
+  SettingsRow,
+} from '@saplings/murph-appui';
 import { useLocalWorkspace } from '../data/context';
 import type { ScreenProps } from '../navigation/types';
 
@@ -12,7 +19,10 @@ export function UsageScreen({ go }: ScreenProps) {
         <MetricCard label="Tasks" value={data.tasks.length} />
         <MetricCard label="Messages" value={data.notifications.length} />
       </Stack>
-      <Card gap={2}><Typography>Current plan: {data.plan}</Typography><SettingsRow title="Manage plan" onPress={() => go('Billing')} /></Card>
+      <Card gap={2}>
+        <Typography>Current plan: {data.plan}</Typography>
+        <SettingsRow title="Manage plan" onPress={() => go('Billing')} />
+      </Card>
     </>
   );
 }

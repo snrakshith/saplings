@@ -9,7 +9,13 @@ export function PermissionsScreen(_props: ScreenProps) {
       <PageHeader title="Permissions" description="Review access in your device settings." />
       <Card gap={2}>
         <Typography>Manage operating-system permissions directly in Settings.</Typography>
-        <Button onPress={() => { void Linking.openSettings().catch(() => Alert.alert('Settings unavailable')); }}>Open device settings</Button>
+        <Button
+          onPress={() => {
+            void Linking.openSettings().catch(() => Alert.alert('Settings unavailable'));
+          }}
+        >
+          Open device settings
+        </Button>
       </Card>
     </>
   );

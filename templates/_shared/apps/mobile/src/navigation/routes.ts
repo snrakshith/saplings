@@ -30,5 +30,7 @@ export const routes = [
 export type RouteId = (typeof routes)[number]['id'];
 export type ParamList = Record<RouteId, undefined>;
 export function visibleRoutes(open: boolean) {
-  return routes.filter(({ access, id }) => open ? id !== 'Welcome' && id !== 'SignIn' : access === 'public');
+  return routes.filter(({ access, id }) =>
+    open ? id !== 'Welcome' && id !== 'SignIn' : access === 'public',
+  );
 }

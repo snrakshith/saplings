@@ -82,3 +82,7 @@ Use a distinct writer ID per tab and scope channel names to the account and stor
 `persistAsyncStore` supports injected asynchronous storage, explicit hydration and ordered
 writes. Call hydrate before accepting updates, flush before shutdown when possible, and dispose
 on unmount. Unreadable state is not overwritten automatically.
+
+## Local document repository
+
+Use `createAsyncDocumentStore` with an injected asynchronous storage adapter, validated seed and parser. Load once, subscribe to snapshots and call update for serialized mutations. A failed storage write leaves the previous snapshot intact. One repository instance owns a storage key; this is not a multi-process database. Do not store secrets.

@@ -21,7 +21,9 @@ export function SettingsScreen({ go }: ScreenProps) {
         <SettingsRow title="Diagnostics" onPress={() => go('Diagnostics')} />
         <SettingsRow title="About this app" onPress={() => go('About')} />
       </Card>
-      <Button variant="outline" onPress={() => setOpen(false)}>Close workspace</Button>
+      <Button variant="outlined" onPress={() => setOpen(false)}>
+        Close workspace
+      </Button>
     </>
   );
 }

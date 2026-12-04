@@ -13,14 +13,22 @@ const Stack = createNativeStackNavigator<ParamList>();
 export default function Workspace() {
   return (
     <SafeAreaProvider>
-      <WorkspaceProvider fallback={(error, retry) => (
-        <MurphAppThemeProvider>
-          <View style={{ flex: 1, justifyContent: 'center', padding: 24, gap: 16 }}>
-            {error ? <><Alert tone="error">{error}</Alert><Button onPress={retry}>Retry</Button></> :
-              <ActivityIndicator accessibilityLabel="Loading workspace" />}
-          </View>
-        </MurphAppThemeProvider>
-      )}>
+      <WorkspaceProvider
+        fallback={(error, retry) => (
+          <MurphAppThemeProvider>
+            <View style={{ flex: 1, justifyContent: 'center', padding: 24, gap: 16 }}>
+              {error ? (
+                <>
+                  <Alert tone="error">{error}</Alert>
+                  <Button onPress={retry}>Retry</Button>
+                </>
+              ) : (
+                <ActivityIndicator accessibilityLabel="Loading workspace" />
+              )}
+            </View>
+          </MurphAppThemeProvider>
+        )}
+      >
         <ThemeShell />
       </WorkspaceProvider>
     </SafeAreaProvider>
@@ -39,17 +47,27 @@ function Shell() {
   const { mode } = useAppTheme();
   return (
     <NavigationContainer theme={mode === 'dark' ? DarkTheme : DefaultTheme}>
-      <Stack.Navigator key={open ? 'workspace' : 'guest'} initialRouteName={open ? 'Home' : 'Welcome'}>
+      <Stack.Navigator
+        key={open ? 'workspace' : 'guest'}
+        initialRouteName={open ? 'Home' : 'Welcome'}
+      >
         {visibleRoutes(open).map(({ id, title }) => {
           const Screen = screens[id];
           return (
             <Stack.Screen key={id} name={id} options={{ title }}>
               {({ navigation }) => (
-                <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ padding: data.preferences.largeText ? 24 : 16, gap: 16 }}>
+                <ScrollView
+                  keyboardShouldPersistTaps="handled"
+                  contentContainerStyle={{ padding: data.preferences.largeText ? 24 : 16, gap: 16 }}
+                >
                   {busy && <ActivityIndicator accessibilityLabel="Saving changes" />}
                   {error && <Alert tone="error">{error}</Alert>}
                   <Screen go={(route) => navigation.navigate(route)} />
-                  {open && id !== 'Home' && <Button variant="outline" onPress={() => navigation.navigate('Home')}>Home</Button>}
+                  {open && id !== 'Home' && (
+                    <Button variant="outlined" onPress={() => navigation.navigate('Home')}>
+                      Home
+                    </Button>
+                  )}
                 </ScrollView>
               )}
             </Stack.Screen>

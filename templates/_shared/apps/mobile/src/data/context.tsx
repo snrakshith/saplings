@@ -16,17 +16,28 @@ const Context = createContext<{
   id: () => string;
 } | null>(null);
 
-export function WorkspaceProvider({ children, fallback }: {
+export function WorkspaceProvider({
+  children,
+  fallback,
+}: {
   children: React.ReactNode;
   fallback: (error: string, retry: () => void) => React.ReactNode;
 }) {
-  const data = useSyncExternalStore(repository.subscribe, repository.getSnapshot, repository.getSnapshot);
+  const data = useSyncExternalStore(
+    repository.subscribe,
+    repository.getSnapshot,
+    repository.getSnapshot,
+  );
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [open, setOpen] = useState(false);
   function load() {
     setError('');
-    void repository.load().catch(() => setError('Local workspace could not be read. Existing data was not overwritten.'));
+    void repository
+      .load()
+      .catch(() =>
+        setError('Local workspace could not be read. Existing data was not overwritten.'),
+      );
   }
   useEffect(load, []);
   async function update(change: (value: WorkspaceData) => WorkspaceData) {

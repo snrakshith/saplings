@@ -7,11 +7,23 @@ export function PrivacyScreen(_props: ScreenProps) {
   const { data, update, busy } = useLocalWorkspace();
   return (
     <>
-      <PageHeader title="Privacy and consent" description="Manage your preferences for data collection." />
+      <PageHeader
+        title="Privacy and consent"
+        description="Manage your preferences for data collection."
+      />
       <Card gap={2}>
-        <Typography>Analytics are not transmitted by the local workspace. Your choice is saved for future provider integration.</Typography>
-        <Switch label="Analytics consent" checked={data.preferences.analytics} disabled={busy}
-          onChange={(analytics) => { void update((d) => ({ ...d, preferences: { ...d.preferences, analytics } })); }} />
+        <Typography>
+          Analytics are not transmitted by the local workspace. Your choice is saved for future
+          provider integration.
+        </Typography>
+        <Switch
+          label="Analytics consent"
+          checked={data.preferences.analytics}
+          disabled={busy}
+          onChange={(analytics) => {
+            void update((d) => ({ ...d, preferences: { ...d.preferences, analytics } }));
+          }}
+        />
       </Card>
     </>
   );

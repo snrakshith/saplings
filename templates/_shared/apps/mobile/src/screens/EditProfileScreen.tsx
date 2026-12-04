@@ -12,10 +12,25 @@ export function EditProfileScreen({ go }: ScreenProps) {
       <PageHeader title="Edit profile" description="Update your display name and workspace name." />
       <Card gap={2}>
         <Input label="Display name" value={name} onChangeText={setName} maxLength={80} />
-        <Input label="Workspace name" value={workspace} onChangeText={setWorkspace} maxLength={80} />
-        <Button disabled={busy || !name.trim() || !workspace.trim()} onPress={() => {
-          void update((d) => ({ ...d, profile: { ...d.profile, name: name.trim(), workspace: workspace.trim() } })).then((ok) => { if (ok) go('Profile'); });
-        }}>Save profile</Button>
+        <Input
+          label="Workspace name"
+          value={workspace}
+          onChangeText={setWorkspace}
+          maxLength={80}
+        />
+        <Button
+          disabled={busy || !name.trim() || !workspace.trim()}
+          onPress={() => {
+            void update((d) => ({
+              ...d,
+              profile: { ...d.profile, name: name.trim(), workspace: workspace.trim() },
+            })).then((ok) => {
+              if (ok) go('Profile');
+            });
+          }}
+        >
+          Save profile
+        </Button>
       </Card>
     </>
   );

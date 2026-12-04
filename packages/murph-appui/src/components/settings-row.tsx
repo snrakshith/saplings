@@ -21,9 +21,15 @@ export function SettingsRow({
       <Stack direction="row" align="center" justify="space-between" gap={2}>
         <Stack gap={1} style={{ flex: 1 }}>
           <Typography variant="subtitle1">{title}</Typography>
-          {description && <Typography color="muted" variant="body2">{description}</Typography>}
+          {description && (
+            <Typography color="muted" variant="body2">
+              {description}
+            </Typography>
+          )}
         </Stack>
-        <Typography color="muted" accessibilityElementsHidden>›</Typography>
+        <Typography color="muted" accessibilityElementsHidden>
+          ›
+        </Typography>
       </Stack>
     </Pressable>
   );

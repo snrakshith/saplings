@@ -9,8 +9,18 @@ export function FeatureFlagsScreen(_props: ScreenProps) {
     <>
       <PageHeader title="Feature flags" description="Manage optional local capabilities." />
       <Card gap={2}>
-        <Switch label="Experimental experience" checked={data.preferences.experimental} onChange={(experimental) => { void update((d) => ({ ...d, preferences: { ...d.preferences, experimental } })); }} />
-        <Typography>{data.preferences.experimental ? 'Experimental experience enabled' : 'Standard experience enabled'}</Typography>
+        <Switch
+          label="Experimental experience"
+          checked={data.preferences.experimental}
+          onChange={(experimental) => {
+            void update((d) => ({ ...d, preferences: { ...d.preferences, experimental } }));
+          }}
+        />
+        <Typography>
+          {data.preferences.experimental
+            ? 'Experimental experience enabled'
+            : 'Standard experience enabled'}
+        </Typography>
       </Card>
     </>
   );

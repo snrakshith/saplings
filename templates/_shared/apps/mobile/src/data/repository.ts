@@ -31,16 +31,27 @@ export function parseWorkspace(value: unknown): WorkspaceData {
     ) ||
     !['free', 'pro'].includes(String(d.plan)) ||
     typeof d.deviceRegistered !== 'boolean' ||
-    !rows(d.tasks, (r) => text(r.id, 100) && text(r.title, 100) &&
-      ['low', 'medium', 'high'].includes(String(r.priority)) && typeof r.completed === 'boolean') ||
+    !rows(
+      d.tasks,
+      (r) =>
+        text(r.id, 100) &&
+        text(r.title, 100) &&
+        ['low', 'medium', 'high'].includes(String(r.priority)) &&
+        typeof r.completed === 'boolean',
+    ) ||
     !unique(d.tasks) ||
-    !rows(d.notifications, (r) => text(r.id, 100) && text(r.title, 100) &&
-      text(r.body) && typeof r.read === 'boolean') ||
+    !rows(
+      d.notifications,
+      (r) => text(r.id, 100) && text(r.title, 100) && text(r.body) && typeof r.read === 'boolean',
+    ) ||
     !unique(d.notifications) ||
     !rows(d.feedback, (r) => text(r.id, 100) && text(r.message), 100) ||
     !unique(d.feedback) ||
-    !rows(d.plans, (r) => ['free', 'pro'].includes(String(r.id)) &&
-      text(r.name, 80) && text(r.description), 2) ||
+    !rows(
+      d.plans,
+      (r) => ['free', 'pro'].includes(String(r.id)) && text(r.name, 80) && text(r.description),
+      2,
+    ) ||
     !unique(d.plans) ||
     !rows(d.faq, (r) => text(r.question) && text(r.answer), 30)
   )

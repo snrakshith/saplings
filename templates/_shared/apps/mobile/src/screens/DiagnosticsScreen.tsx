@@ -13,7 +13,9 @@ export function DiagnosticsScreen(_props: ScreenProps) {
         <Typography>Runtime: local workspace</Typography>
         <Typography>Storage: device document</Typography>
         <Typography>Application version: 0.1.0</Typography>
-        <Typography color="muted">No credentials or personal data are included in diagnostics.</Typography>
+        <Typography color="muted">
+          No credentials or personal data are included in diagnostics.
+        </Typography>
       </Card>
     </>
   );
