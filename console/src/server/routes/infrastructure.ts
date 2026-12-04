@@ -89,6 +89,8 @@ export function infrastructureRoutes(store: ConsoleStore, provider?: DeploymentP
       cancel: controller.cancel,
       reconcile: controller.reconcile,
       rollback: controller.proposeRollback,
+      remediate: controller.proposeRemediation,
+      'recover-previous': controller.recoverPrevious,
     };
     if (!Object.hasOwn(handlers, action))
       throw new InputError('Unknown infrastructure action.', 404);

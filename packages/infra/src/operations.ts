@@ -17,7 +17,10 @@ export interface ManagedIngressInput {
 }
 
 /** DNS and certificate reconciliation via existing cert-manager and ExternalDNS controllers. */
-export function createManagedIngressPlan(input: unknown, options: ManagedIngressInput): InfrastructurePlan {
+export function createManagedIngressPlan(
+  input: unknown,
+  options: ManagedIngressInput,
+): InfrastructurePlan {
   const workload = validateWorkload(input);
   if (
     !options ||
@@ -98,7 +101,10 @@ export interface DriftObservation {
 /** Bounded read-only inventory sweep; caller supplies trusted inventory and scheduler. */
 export async function inspectDeploymentInventory(
   controller: {
-    inspect(actor: DeploymentActor, target: DeploymentTarget): Promise<{
+    inspect(
+      actor: DeploymentActor,
+      target: DeploymentTarget,
+    ): Promise<{
       record: { revision: number; status: string };
       drifted?: boolean;
     }>;
@@ -192,7 +198,10 @@ export function createBackupSchedulePlan(input: BackupScheduleInput): Infrastruc
               restartPolicy: 'Never',
               automountServiceAccountToken: false,
               securityContext: {
-                runAsNonRoot: true, runAsUser: 1000, runAsGroup: 1000, fsGroup: 1000,
+                runAsNonRoot: true,
+                runAsUser: 1000,
+                runAsGroup: 1000,
+                fsGroup: 1000,
                 seccompProfile: { type: 'RuntimeDefault' },
               },
               containers: [
@@ -201,10 +210,12 @@ export function createBackupSchedulePlan(input: BackupScheduleInput): Infrastruc
                   image,
                   command: ['/bin/sh', '-ec', script],
                   env: ['PGHOST', 'PGDATABASE', 'PGUSER'].map((key) => ({
-                    name: key, valueFrom: { secretKeyRef: { name: connectionSecret, key } },
+                    name: key,
+                    valueFrom: { secretKeyRef: { name: connectionSecret, key } },
                   })),
                   securityContext: {
-                    allowPrivilegeEscalation: false, readOnlyRootFilesystem: true,
+                    allowPrivilegeEscalation: false,
+                    readOnlyRootFilesystem: true,
                     capabilities: { drop: ['ALL'] },
                   },
                   resources: {
@@ -219,9 +230,17 @@ export function createBackupSchedulePlan(input: BackupScheduleInput): Infrastruc
                 },
               ],
               volumes: [
-                { name: 'credentials', secret: { secretName: connectionSecret, defaultMode: 288, items: [
-                  { key: 'pgpass', path: 'pgpass' }, { key: 'ca.crt', path: 'ca.crt' },
-                ] } },
+                {
+                  name: 'credentials',
+                  secret: {
+                    secretName: connectionSecret,
+                    defaultMode: 288,
+                    items: [
+                      { key: 'pgpass', path: 'pgpass' },
+                      { key: 'ca.crt', path: 'ca.crt' },
+                    ],
+                  },
+                },
                 { name: 'backup', persistentVolumeClaim: { claimName: backupVolumeClaim } },
                 { name: 'tmp', emptyDir: { sizeLimit: '64Mi' } },
               ],

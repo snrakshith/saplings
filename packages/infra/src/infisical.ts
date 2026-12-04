@@ -35,8 +35,16 @@ export function createInfisicalPlan(input: InfisicalBinding): InfrastructurePlan
     refreshSeconds = 60,
   } = input;
   const allowed = [
-    'namespace', 'name', 'environment', 'address', 'projectSlug', 'serviceAccount',
-    'identityReference', 'secretPath', 'targetSecret', 'refreshSeconds',
+    'namespace',
+    'name',
+    'environment',
+    'address',
+    'projectSlug',
+    'serviceAccount',
+    'identityReference',
+    'secretPath',
+    'targetSecret',
+    'refreshSeconds',
   ];
   if (
     Object.keys(input).some((key) => !allowed.includes(key)) ||
@@ -60,7 +68,10 @@ export function createInfisicalPlan(input: InfisicalBinding): InfrastructurePlan
   )
     throw Error('Invalid Infisical binding');
   const url = new URL(address);
-  if (url.hostname.split('.').length < 2 || !url.hostname.split('.').every((label) => dns.test(label)))
+  if (
+    url.hostname.split('.').length < 2 ||
+    !url.hostname.split('.').every((label) => dns.test(label))
+  )
     throw Error('Invalid Infisical service hostname');
   const connection = name + '-connection';
   const auth = name + '-auth';

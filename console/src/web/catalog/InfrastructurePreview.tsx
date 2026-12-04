@@ -4,6 +4,7 @@ import { download, message } from '../api.js';
 import { FormError } from '../forms/FormError.js';
 import { WorkloadPlanner } from './WorkloadPlanner.js';
 import { TelemetryPlanner } from './TelemetryPlanner.js';
+import { InfisicalPlanner } from './InfisicalPlanner.js';
 
 type Plans = typeof import('virtual:saplings-console-infrastructure').default;
 
@@ -34,6 +35,7 @@ export function InfrastructurePreview() {
     <>
       <WorkloadPlanner />
       <TelemetryPlanner />
+      <InfisicalPlanner />
       <section className="panel">
         <h2>Infrastructure and observability plans</h2>
         <p>

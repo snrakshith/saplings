@@ -90,8 +90,9 @@ export function operatorMayAccess(
     if (read) return parts.length === 6;
     if (method !== 'POST' || parts.length !== 7) return false;
     return grant.role === 'editor'
-      ? ['propose', 'cancel', 'rollback'].includes(parts[6])
-      : grant.role === 'operator' && ['approve', 'execute', 'reconcile'].includes(parts[6]);
+      ? ['propose', 'cancel', 'rollback', 'remediate'].includes(parts[6])
+      : grant.role === 'operator' &&
+          ['approve', 'execute', 'reconcile', 'recover-previous'].includes(parts[6]);
   }
   if (parts[0] !== 'projects' || !grant.projects.includes(parts[1]) || parts[2] !== 'tenants')
     return false;

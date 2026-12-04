@@ -11,3 +11,4 @@ export * from './telemetry-stack.js';
 export * from './security-pipeline.js';
 export * from './infisical.js';
 export * from './operations.js';
+export * from './plan.js';

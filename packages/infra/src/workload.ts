@@ -43,7 +43,17 @@ export function validateWorkload(input: unknown): WorkloadInput & { replicas: nu
     throw Error('Expected workload object');
   const value = input as Record<string, unknown>;
   if (Object.keys(value).some((key) => !keys.has(key))) throw Error('Unknown workload field');
-  const { name, namespace, environment, image, port, healthPath, existingSecret, restrictIngress, infisicalReload } = value;
+  const {
+    name,
+    namespace,
+    environment,
+    image,
+    port,
+    healthPath,
+    existingSecret,
+    restrictIngress,
+    infisicalReload,
+  } = value;
   const replicas =
     value.replicas === undefined ? (environment === 'production' ? 2 : 1) : value.replicas;
   if (typeof name !== 'string' || !dns.test(name)) throw Error('Invalid workload name');
@@ -71,7 +81,10 @@ export function validateWorkload(input: unknown): WorkloadInput & { replicas: nu
     throw Error('Invalid existing secret name');
   if (restrictIngress !== undefined && typeof restrictIngress !== 'boolean')
     throw Error('Invalid ingress policy flag');
-  if (infisicalReload !== undefined && (typeof infisicalReload !== 'boolean' || (infisicalReload && !existingSecret)))
+  if (
+    infisicalReload !== undefined &&
+    (typeof infisicalReload !== 'boolean' || (infisicalReload && !existingSecret))
+  )
     throw Error('Infisical reload requires a managed Secret reference');
   return {
     name,
@@ -101,7 +114,9 @@ export function createWorkloadPlan(input: unknown): InfrastructurePlan {
       kind: 'Deployment',
       metadata: {
         ...metadata,
-        ...(config.infisicalReload && { annotations: { 'secrets.infisical.com/auto-reload': 'true' } }),
+        ...(config.infisicalReload && {
+          annotations: { 'secrets.infisical.com/auto-reload': 'true' },
+        }),
       },
       spec: {
         replicas,

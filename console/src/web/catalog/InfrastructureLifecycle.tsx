@@ -10,6 +10,7 @@ export function InfrastructureLifecycle({ api }: { api: ReturnType<typeof consol
   const [name, setName] = useState('');
   const [environment, setEnvironment] = useState('staging');
   const [image, setImage] = useState('');
+  const [secret, setSecret] = useState('');
   const [record, setRecord] = useState<DeploymentRecord>();
   const [status, setStatus] = useState('');
   const [error, setError] = useState('');
@@ -60,6 +61,7 @@ export function InfrastructureLifecycle({ api }: { api: ReturnType<typeof consol
                     environment as DeploymentRecord['target']['environment'],
                   ).replicas,
                   restrictIngress: true,
+                  ...(secret && { existingSecret: secret, infisicalReload: true }),
                 },
               }
             : { revision: record?.revision },
@@ -129,6 +131,10 @@ export function InfrastructureLifecycle({ api }: { api: ReturnType<typeof consol
         Immutable image digest
         <input disabled={busy} value={image} onChange={(event) => setImage(event.target.value)} />
       </label>
+      <label className="field">
+        Infisical-managed Kubernetes Secret name (optional)
+        <input disabled={busy} value={secret} onChange={(event) => setSecret(event.target.value)} />
+      </label>
       <FormError error={error} />
       <p role="status">{status}</p>
       {record && (
@@ -143,12 +149,18 @@ export function InfrastructureLifecycle({ api }: { api: ReturnType<typeof consol
         Propose deployment
       </Button>{' '}
       {record &&
-        (['approve', 'execute', 'cancel', 'reconcile', 'rollback'] as const).map((action) => {
+        (
+          ['approve', 'execute', 'cancel', 'reconcile', 'rollback', 'remediate', 'recover-previous'] as const
+        ).map((action) => {
           const eligible =
             (action === 'approve' && record.status === 'proposed') ||
             (action === 'execute' && record.status === 'approved') ||
             (action === 'cancel' && ['approved', 'proposed'].includes(record.status)) ||
             (action === 'reconcile' && record.status === 'uncertain') ||
+            (action === 'remediate' && record.status === 'deployed') ||
+            (action === 'recover-previous' &&
+              record.status === 'uncertain' &&
+              Boolean(record.lastDeployed)) ||
             (action === 'rollback' &&
               record.status === 'deployed' &&
               Boolean(record.previousDeployed));
