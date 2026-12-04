@@ -26,3 +26,10 @@ The release policy is persisted in the workspace JSON document, with safe defaul
 v1 documents. A rollback disables the experimental dashboard feature. This does not replace
 store binary rollout or server-published remote configuration. Local telemetry has no external
 exporter. Configure a verified app link domain and OS associations before release.
+
+## Repository acceptance gate
+
+The root CI generated-mobile job builds and packs the current Saplings packages, materializes
+the actual mobile-saas template through the CLI, installs the disposable workspace with local
+package overrides, runs its tests and TypeScript check, and creates Android/iOS Metro bundles.
+This is independent from native Gradle and Xcode compilation and physical-device qualification.
