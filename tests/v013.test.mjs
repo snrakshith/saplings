@@ -25,8 +25,12 @@ import {
   validateRealmConfig,
 } from '@saplings/kingsman';
 import { createSapling } from '@saplings/sdk';
-const gatewayFixture = JSON.parse(readFileSync('templates/starter/examples/platform/GatewayConfig.json', 'utf8'));
-const realmFixture = JSON.parse(readFileSync('templates/starter/examples/platform/RealmConfig-full.json', 'utf8'));
+const gatewayFixture = JSON.parse(
+  readFileSync('templates/starter/examples/platform/GatewayConfig.json', 'utf8'),
+);
+const realmFixture = JSON.parse(
+  readFileSync('templates/starter/examples/platform/RealmConfig-full.json', 'utf8'),
+);
 const gc = () => {
   const x = structuredClone(gatewayFixture);
   x.metadata.environment = 'test';
@@ -113,7 +117,8 @@ test('load original realm JSON, gateway JSON, and YAML only when the yaml depend
   } catch {}
   if (installed)
     assert.equal(
-      (await loadGatewayConfig('templates/starter/examples/platform/GatewayConfig.yaml')).spec.services[0].name,
+      (await loadGatewayConfig('templates/starter/examples/platform/GatewayConfig.yaml')).spec
+        .services[0].name,
       'orders',
     );
   else

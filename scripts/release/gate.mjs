@@ -56,7 +56,8 @@ const root = realpathSync(process.cwd()),
 function files(dir) {
   return readdirSync(dir, { withFileTypes: true }).flatMap((e) => {
     const p = resolve(dir, e.name);
-    return e.isSymbolicLink() || ['node_modules', 'dist', '.git', 'evidence', '.starter', '.data', 'coverage'].includes(e.name)
+    return e.isSymbolicLink() ||
+      ['node_modules', 'dist', '.git', 'evidence', '.starter', '.data', 'coverage'].includes(e.name)
       ? []
       : e.isDirectory()
         ? files(p)
