@@ -1,5 +1,13 @@
 # @saplings/state
 
+## 0.4.0
+
+### Minor Changes
+
+- 22bc4ac: Add a serialized asynchronous document repository and reusable native page headers, settings rows, metric cards and empty states for local-first applications.
+- 22bc4ac: Add native-compatible bearer transport, refresh-token lifecycle, bounded secure offline storage,
+  asynchronous state persistence and a platform-neutral scoped remote configuration reader.
+
 ## 0.3.0
 
 ### Minor Changes

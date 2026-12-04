@@ -1,5 +1,12 @@
 # @saplings/murph-appui
 
+## 0.18.0
+
+### Minor Changes
+
+- 22bc4ac: Add a serialized asynchronous document repository and reusable native page headers, settings rows, metric cards and empty states for local-first applications.
+- 22bc4ac: Expose typed global primitive style slots and instance-level button label and input label/helper overrides. Add feature-grouped native application styling examples.
+
 ## 0.17.2
 
 ### Patch Changes

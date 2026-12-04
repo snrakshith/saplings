@@ -1,5 +1,12 @@
 # @saplings/offline
 
+## 0.3.0
+
+### Minor Changes
+
+- 22bc4ac: Add native-compatible bearer transport, refresh-token lifecycle, bounded secure offline storage,
+  asynchronous state persistence and a platform-neutral scoped remote configuration reader.
+
 ## 0.2.0
 
 ### Minor Changes

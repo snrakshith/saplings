@@ -1,5 +1,13 @@
 # @saplings/client
 
+## 0.4.0
+
+### Minor Changes
+
+- 22bc4ac: Add native-compatible bearer transport, refresh-token lifecycle, bounded secure offline storage,
+  asynchronous state persistence and a platform-neutral scoped remote configuration reader.
+- 22bc4ac: Add allowlisted HTTPS navigation, deterministic version and feature rollout policy, and consent-gated local aggregate telemetry for native applications.
+
 ## 0.3.1
 
 ### Patch Changes
