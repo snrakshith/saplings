@@ -8,7 +8,12 @@ context=${2:-}
 namespace=${3:-}
 release=${4:-}
 values=${5:-}
-chart="$(cd "$(dirname "${BASH_SOURCE[0]}")/../deploy/helm/saplings-app" && pwd)"
+script_dir="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+chart="$script_dir/../deploy/helm/saplings-app"
+if [[ ! -d "$chart" ]]; then
+  chart="$script_dir/../../../packages/infra/helm/saplings-app"
+fi
+chart="$(cd "$chart" && pwd)"
 if [[ "$mode" != plan && "$mode" != apply ]]; then
   echo 'Usage: deploy-helm.sh plan|apply CONTEXT NAMESPACE RELEASE VALUES' >&2
   exit 2

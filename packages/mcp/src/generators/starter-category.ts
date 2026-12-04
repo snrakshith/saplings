@@ -1,6 +1,7 @@
 import type { Catalog } from '../catalog.js';
 import type { GeneratedFile, GenerationPlan } from '../types.js';
 import { categoryDashboard } from './category-dashboard.js';
+import { addInfrastructureDependency, infrastructureConsumer } from './infrastructure-consumer.js';
 
 const prefix = 'templates/starter/';
 const json = (value: unknown) => JSON.stringify(value, null, 2) + '\n';
@@ -103,20 +104,19 @@ export function starterCategoryApplication(
       continue;
     }
     if (source.path === 'scripts/check-starter-helm.sh') {
-      files.set(
-        source.path,
-        replace(source.content, 'templates/starter/deploy/helm/', 'deploy/helm/'),
-      );
+      files.set(source.path, replace(source.content, 'packages/infra/helm/', 'deploy/helm/'));
       continue;
     }
     if (source.path === '.github/workflows/devsecops.yml') {
       files.set(
         source.path,
         source.content
+          .replaceAll('packages/infra/helm/', 'deploy/helm/')
+          .replaceAll('packages/infra/opentofu/', 'infra/opentofu/')
           .replaceAll('templates/starter/deploy/', 'deploy/')
           .replaceAll('templates/starter/scripts/', 'scripts/')
           .replaceAll('templates/starter/.starter/', '.starter/')
-          .replaceAll('templates/_shared/scripts/', 'scripts/')
+          .replaceAll('packages/infra/security/check-report.mjs', 'scripts/security-evidence.mjs')
           .replace('pnpm run starter:prepare', 'pnpm run stack:prepare'),
       );
       continue;
@@ -330,6 +330,21 @@ EXPOSE 8443
   } catch {
     /* Scoped catalogs may omit infrastructure assets. */
   }
+  try {
+    const bootstrap = catalog.template('aws-state-bootstrap');
+    if (
+      bootstrap.length &&
+      bootstrap.every(({ path }) => path.startsWith('infra/opentofu/state-bootstrap/'))
+    ) {
+      for (const file of bootstrap) files.set(file.path, file.content);
+      files.set(
+        'infra/opentofu/state-bootstrap/.gitignore',
+        '.terraform/\n*.tfstate*\n*.tfplan\n*.tfvars\n*.tfvars.json\n',
+      );
+    }
+  } catch {
+    /* Scoped catalogs may omit state bootstrap assets. */
+  }
   if (!files.has('apps/api/test/category-runtime.test.mjs'))
     throw Error('Missing category runtime test');
   const domainManifest = JSON.parse(files.get('packages/domain/package.json') ?? '{}');
@@ -367,6 +382,11 @@ export const reviewTransitions: Readonly<Record<string, readonly string[]>>;
       productionReady: false,
     }),
   );
+  const infrastructure = infrastructureConsumer(catalog, name);
+  if (infrastructure.length) {
+    files.set('package.json', addInfrastructureDependency(catalog, files.get('package.json')!));
+    for (const file of infrastructure) files.set(file.path, file.content);
+  }
   return {
     files: [...files].map(([path, content]) => ({ path, content })),
     commands: ['pnpm install', 'pnpm test', 'pnpm build', 'pnpm dev'],

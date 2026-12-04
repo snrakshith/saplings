@@ -1,5 +1,6 @@
 import { resolve } from 'node:path';
 import express from 'express';
+import type { DeploymentProvider } from '@saplings/infra';
 
 import type { githubEvidence } from './github-evidence.js';
 import { InputError } from './input.js';
@@ -10,6 +11,7 @@ import { auditRequests } from './middleware/audit.js';
 import { consoleRateLimit } from './middleware/rate-limit.js';
 import { apiNotFound, handleError } from './middleware/errors.js';
 import { projectRoutes } from './routes/projects.js';
+import { infrastructureRoutes } from './routes/infrastructure.js';
 import { serviceRoutes, type ServiceTarget } from './routes/services.js';
 import { setupRoutes } from './routes/setup.js';
 import { tenantRoutes } from './routes/tenants.js';
@@ -26,6 +28,7 @@ export function createConsoleApp({
   enterprise,
   evidence,
   authenticateCustomer,
+  infrastructureProvider,
 }: {
   store: ConsoleStore;
   token: string;
@@ -36,6 +39,7 @@ export function createConsoleApp({
   enterprise?: ReturnType<typeof enterpriseAuthenticator>;
   evidence?: ReturnType<typeof githubEvidence>;
   authenticateCustomer?: CustomerAuthenticator;
+  infrastructureProvider?: DeploymentProvider;
 }) {
   const app = express();
   app.disable('x-powered-by');
@@ -64,6 +68,7 @@ export function createConsoleApp({
   const discover = starterPort === undefined ? undefined : starterDiscovery(store, starterPort);
   api.use(
     projectRoutes(store, discover),
+    infrastructureRoutes(store, infrastructureProvider),
     tenantRoutes(store),
     setupRoutes(store),
     serviceRoutes(serviceTargets),

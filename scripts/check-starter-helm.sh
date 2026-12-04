@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-chart=templates/starter/deploy/helm/saplings-app
+chart=packages/infra/helm/saplings-app
 tmp="$(mktemp -d)"
 trap 'rm -rf "$tmp"' EXIT
 digest="$(printf '%064d' 0)"
@@ -25,6 +25,8 @@ helm lint "$chart" "${args[@]}"
 helm template closure "$chart" "${args[@]}" > "$tmp/runtime.yaml"
 test "$(grep -c '^kind: PodDisruptionBudget$' "$tmp/runtime.yaml")" -eq 2
 test "$(grep -c '^kind: Deployment$' "$tmp/runtime.yaml")" -eq 3
+helm template closure "$chart" "${args[@]}" --set infisicalAutoReload=true > "$tmp/infisical.yaml"
+test "$(grep -c 'secrets.infisical.com/auto-reload:' "$tmp/infisical.yaml")" -eq 3
 test "$(grep -c 'maxUnavailable: 0, maxSurge: 1' "$tmp/runtime.yaml")" -eq 2
 if grep -Eq '(name|secretName): "?(migration-test|bootstrap-test)"?' "$tmp/runtime.yaml"; then
   echo 'Setup credentials leaked into runtime' >&2

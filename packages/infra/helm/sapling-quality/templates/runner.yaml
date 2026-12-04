@@ -1,0 +1,36 @@
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: {{ .Release.Name }}-quality
+  namespace: {{ .Values.namespace }}
+spec:
+  schedule: {{ .Values.schedule | quote }}
+  suspend: true # operator enables after review
+  concurrencyPolicy: Forbid
+  successfulJobsHistoryLimit: {{ .Values.successfulJobsHistoryLimit }}
+  failedJobsHistoryLimit: {{ .Values.failedJobsHistoryLimit }}
+  jobTemplate:
+    spec:
+      backoffLimit: 0
+      activeDeadlineSeconds: {{ .Values.activeDeadlineSeconds }}
+      template:
+        spec:
+          restartPolicy: Never
+          serviceAccountName: {{ .Values.serviceAccountName }}
+          securityContext:
+            runAsNonRoot: true
+            seccompProfile: { type: RuntimeDefault }
+          containers:
+            - name: runner
+              image: "{{ .Values.image.repository }}:{{ .Values.image.tag }}"
+              args: ["run", "--config", "sapling.config.ts", "--profile", "{{ .Values.nightlyProfile }}"]
+              env:
+                - {name: QUALITY_ENV, value: staging}
+                - {name: SAPLING_QUALITY_CONFIRM, value: "yes"}
+                - {name: API_URL, value: {{ .Values.apiUrl | quote }}}
+                - {name: WEB_URL, value: {{ .Values.webUrl | quote }}}
+              securityContext:
+                allowPrivilegeEscalation: false
+                capabilities: { drop: [ALL] }
+              resources:
+{{ toYaml .Values.resources | indent 16 }}

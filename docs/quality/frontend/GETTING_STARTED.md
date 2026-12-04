@@ -34,7 +34,7 @@ Wrap measured components with `SaplingProfiler` so `frontend:rendering` can insp
 
 ## Lighthouse CI
 
-Copy `examples/configs/.lighthouserc.json` to a valid `.lighthouserc.json` (or use its path) and set `frontend.lighthouserc`. Install `@lhci/cli` so the `lhci` executable is on PATH. Run `frontend:performance` to execute `lhci autorun`. Note that current adapter chooses this path when configured; it does not merge Playwright timing data into a single run.
+Copy `templates/starter/examples/configs/.lighthouserc.json` to a valid `.lighthouserc.json` (or use its path) and set `frontend.lighthouserc`. Install `@lhci/cli` so the `lhci` executable is on PATH. Run `frontend:performance` to execute `lhci autorun`. Note that current adapter chooses this path when configured; it does not merge Playwright timing data into a single run.
 
 ## UI cases to tailor
 

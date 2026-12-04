@@ -219,7 +219,7 @@ test('web categories default to the mature starter runtime without duplicating i
       );
     assert.match(files.get('apps/web/src/app/routes.ts'), /CategoryPage/);
     assert.equal(JSON.parse(files.get('docs/saas-category-plan.json')).foundation, 'starter');
-    assert.ok(plan.files.length <= 160);
+    assert.ok(plan.files.length <= 256);
     assert.ok(Buffer.byteLength(JSON.stringify(plan)) < 1024 * 1024);
     const parent = mkdtempSync(join(root, '.mature-category-'));
     try {

@@ -4,6 +4,10 @@ The [reference configurations and walkthroughs](examples/README.md) are maintain
 
 Use these applications as the starting point for a Saplings project. The starter pairs a React and TypeScript frontend using Murphi UI and UI Core tokens with an Express API using the Saplings SDK. The developer console discovers the project in development.
 
+## Shared infrastructure capability
+
+After building workspace dependencies, use `pnpm infra:plan infra/workload.example.json` to preview a generic HTTP workload. Replace the illustrative image digest and adapt the health path and port to your application first. The command emits a plan, not a deployment. The durable Starter Helm workflow uses the shared chart at `packages/infra/helm/saplings-app` in the checkout. Generated applications receive their own chart from that canonical asset; migration, bootstrap and worker implementation remain application-owned. See [`@saplings/infra`](../../packages/infra/README.md).
+
 ## Run your first app
 
 Fork or clone the repository. Use the Node version in `.node-version` and pnpm 10.11.0. Run these commands from the checkout:
@@ -160,7 +164,7 @@ From `starter/`, install Playwright Chromium with `pnpm exec playwright install 
 
 The frontend uses React Router and loads feature pages on demand. The top-level `Providers` component owns the router, theme, TanStack Query client, session, locale, and error boundary. The session provider shares and invalidates request state after identity changes; `RequireSession` demonstrates a protected UI state on Activity and the profile-based Get started page. Projects can extend the onboarding page with their own requirements. Add routes in `frontend/src/app/routes.ts`; client navigation improves the experience but does not authorize requests. Server-side authorization remains mandatory.
 
-Browser diagnostics are gated by the server-confirmed Miner analytics consent; the default is no collection. `VITE_TELEMETRY_URL` is an optional destination, and application owners should review the data and privacy policy before enabling it. Backend request instrumentation comes from `@saplings/observability`. For a local collector and Grafana, see `starter/examples/observability/README.md`.
+Browser diagnostics are gated by the server-confirmed Miner analytics consent; the default is no collection. `VITE_TELEMETRY_URL` is an optional destination, and application owners should review the data and privacy policy before enabling it. Backend request instrumentation comes from `@saplings/observability`. For a local collector and Grafana, see `templates/starter/examples/observability/README.md`.
 
 The Settings page includes a small English/Spanish navigation example using `@saplings/utils/i18n`. It demonstrates locale persistence and fallback; application pages still need their own translations and review.
 

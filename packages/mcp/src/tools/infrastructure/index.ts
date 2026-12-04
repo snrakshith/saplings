@@ -1,3 +1,8 @@
+import {
+  createDevSecOpsPlan,
+  createReferencePlan,
+  listInfrastructureCapabilities,
+} from '@saplings/infra';
 import type { Catalog } from '../../catalog.js';
 import { createGenerators } from '../../generators/index.js';
 import { schema } from '../../validation/index.js';
@@ -5,65 +10,52 @@ import type { ToolDefinition } from '../../types.js';
 
 export function infrastructureTools(catalog: Catalog): ToolDefinition[] {
   const generators = createGenerators(catalog);
+  const names = {
+    aws: 'generate_aws_infra',
+    'aws-state-bootstrap': 'generate_aws_state_bootstrap',
+    'application-helm': 'generate_application_helm',
+    operations: 'generate_infrastructure_operations',
+    'quality-runner': 'generate_quality_runner',
+    observability: 'generate_observability',
+    telemetry: 'generate_telemetry_reference',
+    infisical: 'generate_infisical_reference',
+    helm: 'generate_helm_chart',
+    kubernetes: 'generate_kubernetes',
+  };
   return [
-    {
-      name: 'generate_aws_infra',
-      description: 'Preview the checked-in OpenTofu AWS infrastructure; never provision resources.',
+    ...listInfrastructureCapabilities().map(({ id, description }) => ({
+      name: names[id],
+      description,
       inputSchema: schema(),
-      run: () => ({
-        files: catalog.template('aws'),
-        commands: ['tofu fmt -check -recursive', 'tofu init -backend=false', 'tofu validate'],
-        notes: ['Review costs, IAM, region, TLS, network isolation and plan before any apply.'],
-      }),
+      run: () => createReferencePlan(id, (capability) => catalog.template(capability)),
+    })),
+    {
+      name: 'generate_devsecops',
+      description: 'Preview source security workflow and fail-closed report checker.',
+      inputSchema: schema(),
+      run: () => {
+        const plan = createDevSecOpsPlan('source');
+        const evidence = catalog.template('security');
+        if (!evidence.length) throw Error('Security evidence assets unavailable');
+        return { ...plan, files: [...plan.files, ...evidence] };
+      },
     },
     {
-      name: 'generate_observability',
-      description:
-        'Preview the shared local telemetry stack, dashboards, alert rule and SLO guide.',
+      name: 'generate_container_devsecops',
+      description: 'Preview disposable container scan, SBOM and local DAST workflow.',
       inputSchema: schema(),
-      run: () => ({
-        files: catalog.template('observability'),
-        commands: [
-          'docker compose --project-directory . -p saplings-observability -f starter/examples/observability/compose.yaml config --quiet',
-        ],
-        notes: [
-          'Set GRAFANA_ADMIN_PASSWORD securely before validation or startup.',
-          'Local-only collector; production requires private access, TLS, retention and alert delivery.',
-          'This is a preview of checked-in files; no commands are executed.',
-        ],
-      }),
+      run: () => {
+        const plan = createDevSecOpsPlan('container');
+        const evidence = catalog.template('security');
+        if (!evidence.length) throw Error('Security evidence assets unavailable');
+        return { ...plan, files: [...plan.files, ...evidence] };
+      },
     },
     {
       name: 'generate_pipeline',
       description: 'Preview a pinned npm CI workflow; does not run it.',
       inputSchema: schema(),
       run: () => generators.pipeline(),
-    },
-    {
-      name: 'generate_helm_chart',
-      description: 'Return the bundled Saplings quality runner Helm chart as an editable preview.',
-      inputSchema: schema(),
-      run: () => ({
-        files: catalog.template('helm'),
-        commands: [
-          'helm lint infra/helm/sapling-quality',
-          'helm template quality infra/helm/sapling-quality',
-        ],
-        notes: [
-          'Replace placeholder image and environment values. Does not install or deploy the chart.',
-        ],
-      }),
-    },
-    {
-      name: 'generate_kubernetes',
-      description: 'Preview existing canonical Starter API and worker deployment manifests.',
-      inputSchema: schema(),
-      run: () => ({
-        files: catalog.template('kubernetes'),
-        notes: [
-          'Requires a real image, managed secrets, network policy, TLS, migrations and staging validation.',
-        ],
-      }),
     },
   ];
 }

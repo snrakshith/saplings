@@ -1,0 +1,93 @@
+import type { DatabaseSync } from 'node:sqlite';
+import {
+  deploymentKey,
+  type DeploymentRecord,
+  type DeploymentStore,
+  type DriftObservation,
+  type DeploymentTarget,
+} from '@saplings/infra';
+
+export const infrastructureSchema = `
+CREATE TABLE IF NOT EXISTS infrastructure_deployments (
+  target_key TEXT PRIMARY KEY,
+  revision INTEGER NOT NULL CHECK (revision > 0),
+  record TEXT NOT NULL CHECK (json_valid(record))
+) STRICT;
+CREATE TABLE IF NOT EXISTS infrastructure_history (
+  target_key TEXT NOT NULL,
+  revision INTEGER NOT NULL,
+  record TEXT NOT NULL CHECK (json_valid(record)),
+  recorded_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  PRIMARY KEY (target_key, revision)
+) STRICT;
+CREATE TABLE IF NOT EXISTS infrastructure_drift (
+  target_key TEXT PRIMARY KEY,
+  observed_at TEXT NOT NULL,
+  observation TEXT NOT NULL CHECK (json_valid(observation))
+) STRICT;
+CREATE TRIGGER IF NOT EXISTS infrastructure_history_insert AFTER INSERT ON infrastructure_deployments
+BEGIN
+  INSERT INTO infrastructure_history (target_key, revision, record)
+  VALUES (NEW.target_key, NEW.revision, NEW.record);
+END;
+CREATE TRIGGER IF NOT EXISTS infrastructure_history_update AFTER UPDATE ON infrastructure_deployments
+BEGIN
+  INSERT INTO infrastructure_history (target_key, revision, record)
+  VALUES (NEW.target_key, NEW.revision, NEW.record);
+END;
+CREATE TRIGGER IF NOT EXISTS infrastructure_history_no_update BEFORE UPDATE ON infrastructure_history
+BEGIN SELECT RAISE(ABORT, 'infrastructure history is append-only'); END;
+CREATE TRIGGER IF NOT EXISTS infrastructure_history_no_delete BEFORE DELETE ON infrastructure_history
+BEGIN SELECT RAISE(ABORT, 'infrastructure history is append-only'); END;
+`;
+
+/** Local console only; multi-host deployments use the SDK PostgreSQL adapter. */
+export function consoleInfrastructureStore(db: DatabaseSync): DeploymentStore {
+  db.exec(infrastructureSchema);
+  return {
+    async get(key) {
+      const row = db
+        .prepare('SELECT record FROM infrastructure_deployments WHERE target_key = ?')
+        .get(key);
+      return row ? (JSON.parse(String(row.record)) as DeploymentRecord) : undefined;
+    },
+    async compareAndSwap(key, expected, next) {
+      if (next.revision !== (expected ?? 0) + 1) throw Error('Invalid deployment revision');
+      const record = JSON.stringify(next);
+      const result =
+        expected === undefined
+          ? db
+              .prepare(
+                'INSERT INTO infrastructure_deployments (target_key, revision, record) VALUES (?, ?, ?) ON CONFLICT(target_key) DO NOTHING',
+              )
+              .run(key, next.revision, record)
+          : db
+              .prepare(
+                'UPDATE infrastructure_deployments SET revision = ?, record = ? WHERE target_key = ? AND revision = ?',
+              )
+              .run(next.revision, record, key, expected);
+      return Number(result.changes) === 1;
+    },
+  };
+}
+
+/** Bounded latest observation per configured target; no Secret or raw cluster object is stored. */
+export function consoleDriftStore(db: DatabaseSync) {
+  return {
+    record(observation: DriftObservation, observedAt: string) {
+      db.prepare(
+        'INSERT INTO infrastructure_drift (target_key, observed_at, observation) VALUES (?, ?, ?) ON CONFLICT(target_key) DO UPDATE SET observed_at = excluded.observed_at, observation = excluded.observation WHERE excluded.observed_at >= infrastructure_drift.observed_at',
+      ).run(deploymentKey(observation.target), observedAt, JSON.stringify(observation));
+    },
+    latest(target: DeploymentTarget) {
+      const row = db
+        .prepare('SELECT observed_at, observation FROM infrastructure_drift WHERE target_key = ?')
+        .get(deploymentKey(target));
+      if (!row) return undefined;
+      return {
+        observedAt: String(row.observed_at),
+        observation: JSON.parse(String(row.observation)) as DriftObservation,
+      };
+    },
+  };
+}

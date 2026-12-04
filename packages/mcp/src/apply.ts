@@ -7,7 +7,7 @@ const reserved = /^(?:con|prn|aux|nul|com[1-9]|lpt[1-9])(?:\.|$)/i;
 
 function parseFiles(value: unknown) {
   const plan = object(value);
-  if (!Array.isArray(plan.files) || plan.files.length < 1 || plan.files.length > 160)
+  if (!Array.isArray(plan.files) || plan.files.length < 1 || plan.files.length > 256)
     throw new Error('Invalid generated file count');
   const seen = new Set<string>();
   let total = 0;

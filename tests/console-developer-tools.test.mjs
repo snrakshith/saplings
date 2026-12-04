@@ -49,7 +49,7 @@ test('adapter plans cover the declared setup contract and reject raw values and 
 test('infrastructure plans reuse the canonical MCP reference assets', async () => {
   const snapshot = consoleScaffoldSnapshot(root);
   const tools = infrastructureTools(createCatalog(snapshot));
-  assert.equal(tools.length, 5);
+  assert.equal(tools.length, 13);
   for (const tool of tools) {
     const plan = await tool.run({});
     assert.ok(plan.files.length);

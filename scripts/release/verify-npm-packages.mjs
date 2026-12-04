@@ -36,6 +36,12 @@ function verifyPackage(archive, manifest) {
   const readArchiveJson = (file) =>
     JSON.parse(execFileSync('tar', ['-xOzf', archive, file], { encoding: 'utf8' }));
   const packed = readArchiveJson('package/package.json');
+  if (name === '@saplings/infra') {
+    const assets = readArchiveJson('package/dist/assets.json');
+    assert.ok(assets.aws.some(({ path }) => path.endsWith('/modules/network/main.tf')));
+    assert.ok(assets['application-helm'].some(({ path }) => path.endsWith('/Chart.yaml')));
+    assert.ok(assets['aws-state-bootstrap'].some(({ path }) => path.endsWith('/main.tf')));
+  }
   assert.equal(packed.name, name);
   assert.equal(packed.version, version, name);
   assert.ok(files.has('package/LICENSE'), `${name} is missing its license`);
