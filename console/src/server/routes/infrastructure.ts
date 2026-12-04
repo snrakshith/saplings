@@ -11,7 +11,15 @@ import { currentOperator } from '../middleware/access.js';
 import { environmentAllowed } from '../middleware/operator-policy.js';
 import type { ConsoleStore } from '../store.js';
 
-export function infrastructureRoutes(store: ConsoleStore, provider?: DeploymentProvider) {
+export interface InfrastructureWriter {
+  id: string;
+  fence(target: DeploymentTarget, operationId: string, workerId?: string): Promise<boolean>;
+}
+export function infrastructureRoutes(
+  store: ConsoleStore,
+  provider?: DeploymentProvider,
+  writer?: InfrastructureWriter,
+) {
   const router = Router();
   const base = '/projects/:project/infrastructure/:environment/:namespace/:name';
 
@@ -36,6 +44,12 @@ export function infrastructureRoutes(store: ConsoleStore, provider?: DeploymentP
     const grant = currentOperator(res);
     if (!environmentAllowed(grant, target.environment)) throw new InputError('Forbidden.', 403);
     const record = await store.infrastructure.get(deploymentKey(target));
+    const canFence = Boolean(
+      writer &&
+      record?.status === 'applying' &&
+      record.operationId &&
+      (await writer.fence(target, record.operationId, record.workerId)),
+    );
     const lastDriftObservation = store.drift.latest(target);
     if (!record || !provider) {
       res.json({ configured: Boolean(provider), record: record ?? null, lastDriftObservation });
@@ -45,11 +59,18 @@ export function infrastructureRoutes(store: ConsoleStore, provider?: DeploymentP
     try {
       res.json({
         configured: true,
+        canFence,
         ...(await controller.inspect(grant, target)),
         lastDriftObservation,
       });
     } catch {
-      res.json({ configured: true, record, observationUnavailable: true, lastDriftObservation });
+      res.json({
+        configured: true,
+        record,
+        canFence,
+        observationUnavailable: true,
+        lastDriftObservation,
+      });
     }
   });
 
@@ -73,6 +94,7 @@ export function infrastructureRoutes(store: ConsoleStore, provider?: DeploymentP
         if (intent === 'recover' && action === 'rollback') return grant.role === 'editor';
         return grant.role === 'operator' && ['approve', 'execute', 'recover'].includes(intent);
       },
+      writer?.fence,
     );
     if (action === 'propose') {
       try {
@@ -90,7 +112,9 @@ export function infrastructureRoutes(store: ConsoleStore, provider?: DeploymentP
       throw new InputError('A current deployment revision is required.');
     const handlers = {
       approve: controller.approve,
-      execute: controller.execute,
+      execute: (actor: typeof grant, scope: DeploymentTarget, rev: number) =>
+        controller.execute(actor, scope, rev, writer?.id),
+      'recover-interrupted': controller.recoverInterrupted,
       cancel: controller.cancel,
       reconcile: controller.reconcile,
       rollback: controller.proposeRollback,

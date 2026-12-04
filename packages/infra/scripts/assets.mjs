@@ -11,7 +11,11 @@ export function readInfrastructureAssets(root) {
       paths.map((path) => {
         if (
           typeof path !== 'string' ||
-          path.split('/').some((part) => !/^[a-zA-Z0-9_-][a-zA-Z0-9_.-]*$/.test(part))
+          (![
+            'opentofu/aws/.terraform.lock.hcl',
+            'opentofu/state-bootstrap/.terraform.lock.hcl',
+          ].includes(path) &&
+            path.split('/').some((part) => !/^[a-zA-Z0-9_-][a-zA-Z0-9_.-]*$/.test(part)))
         )
           throw Error('Invalid infrastructure asset path');
         const source = join(base, path);

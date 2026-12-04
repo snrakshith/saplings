@@ -12,14 +12,16 @@ import { ScaffoldPreview } from './ScaffoldPreview.js';
 import { type consoleApi, download } from '../api.js';
 import { GitHubEvidence } from './GitHubEvidence.js';
 
+import type { ConsoleSession } from '../../contracts.js';
+
 const pageSize = 24;
 
 export function CatalogWorkspace({
   api,
-  admin,
+  operator,
 }: {
   api: ReturnType<typeof consoleApi>;
-  admin: boolean;
+  operator: ConsoleSession;
 }) {
   const [groupId, setGroupId] = useState('packages');
   const [query, setQuery] = useState('');
@@ -89,9 +91,9 @@ export function CatalogWorkspace({
       </nav>
       {group.id === 'scaffolds' && <ScaffoldPreview />}
       {group.id === 'scaffolds' && <InfrastructurePreview />}
-      {group.id === 'scaffolds' && <InfrastructureLifecycle api={api} />}
+      {group.id === 'scaffolds' && <InfrastructureLifecycle api={api} operator={operator} />}
       {group.id === 'readiness' && <QualityEvidence />}
-      {group.id === 'readiness' && admin && <GitHubEvidence api={api} />}
+      {group.id === 'readiness' && operator.role === 'admin' && <GitHubEvidence api={api} />}
       {group.id === 'packages' && <DeveloperPlayground />}
       {group.id === 'packages' && <ComponentPlayground />}
       {group.id === 'packages' && query.toLowerCase().includes('validation') && (

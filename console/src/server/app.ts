@@ -11,7 +11,7 @@ import { auditRequests } from './middleware/audit.js';
 import { consoleRateLimit } from './middleware/rate-limit.js';
 import { apiNotFound, handleError } from './middleware/errors.js';
 import { projectRoutes } from './routes/projects.js';
-import { infrastructureRoutes } from './routes/infrastructure.js';
+import { infrastructureRoutes, type InfrastructureWriter } from './routes/infrastructure.js';
 import { serviceRoutes, type ServiceTarget } from './routes/services.js';
 import { setupRoutes } from './routes/setup.js';
 import { tenantRoutes } from './routes/tenants.js';
@@ -29,6 +29,7 @@ export function createConsoleApp({
   evidence,
   authenticateCustomer,
   infrastructureProvider,
+  writer,
 }: {
   store: ConsoleStore;
   token: string;
@@ -40,6 +41,7 @@ export function createConsoleApp({
   evidence?: ReturnType<typeof githubEvidence>;
   authenticateCustomer?: CustomerAuthenticator;
   infrastructureProvider?: DeploymentProvider;
+  writer?: InfrastructureWriter;
 }) {
   const app = express();
   app.disable('x-powered-by');
@@ -68,7 +70,7 @@ export function createConsoleApp({
   const discover = starterPort === undefined ? undefined : starterDiscovery(store, starterPort);
   api.use(
     projectRoutes(store, discover),
-    infrastructureRoutes(store, infrastructureProvider),
+    infrastructureRoutes(store, infrastructureProvider, writer),
     tenantRoutes(store),
     setupRoutes(store),
     serviceRoutes(serviceTargets),

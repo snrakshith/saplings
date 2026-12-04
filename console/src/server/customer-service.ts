@@ -6,16 +6,29 @@ import { InputError } from './input.js';
 export class CustomerService {
   constructor(private readonly db: DatabaseSync) {}
 
-  overview(ctx: CustomerSession) {
+  overview(ctx: CustomerSession, after?: string) {
     const preferences = this.db
       .prepare('SELECT name, revision FROM customer_preferences WHERE tenant_id = ?')
       .get(ctx.tenantId) ?? { name: '', revision: 0 };
+    const cursor =
+      after &&
+      this.db
+        .prepare('SELECT created_at FROM customer_requests WHERE tenant_id = ? AND id = ?')
+        .get(ctx.tenantId, after);
+    if (after && !cursor) throw new InputError('Unknown request cursor.');
     const requests = this.db
       .prepare(
-        'SELECT id, subject, status, created_at AS createdAt FROM customer_requests WHERE tenant_id = ? ORDER BY created_at DESC, id DESC LIMIT 100',
+        'SELECT id, subject, status, created_at AS createdAt FROM customer_requests WHERE tenant_id = ? ' +
+          (cursor ? 'AND (created_at, id) < (?, ?) ' : '') +
+          'ORDER BY created_at DESC, id DESC LIMIT 101',
       )
-      .all(ctx.tenantId);
-    return { preferences, requests };
+      .all(ctx.tenantId, ...(cursor && after ? [cursor.created_at, after] : []));
+    const page = requests.slice(0, 100);
+    return {
+      preferences,
+      requests: page,
+      ...(requests.length > page.length && { nextCursor: String(page[99].id) }),
+    };
   }
 
   private mutate(
@@ -75,9 +88,12 @@ export class CustomerService {
   createRequest(ctx: CustomerSession, key: string, subject: string) {
     return this.mutate(ctx, 'request.created', key, subject, () => {
       const count = this.db
-        .prepare('SELECT count(*) AS total FROM customer_requests WHERE tenant_id = ?')
+        .prepare(
+          "SELECT count(*) AS total FROM customer_requests WHERE tenant_id = ? AND status = 'submitted'",
+        )
         .get(ctx.tenantId);
-      if (Number(count?.total) >= 1000) throw new InputError('Support request limit reached.', 429);
+      if (Number(count?.total) >= 1000)
+        throw new InputError('Open support request limit reached.', 429);
       const result = {
         id: randomUUID(),
         subject,

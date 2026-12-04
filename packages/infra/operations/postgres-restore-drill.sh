@@ -9,7 +9,7 @@ backup_dir=$(cd "$(dirname "$BACKUP_FILE")" && pwd)
 backup_name=$(basename "$BACKUP_FILE")
 (cd "$backup_dir" && sha256sum -c "$backup_name.sha256")
 # Do not use --clean. Existing objects cause failure, not destruction.
-pg_restore --exit-on-error --single-transaction --no-owner --no-acl "$backup_dir/$backup_name"
+pg_restore --dbname="$PGDATABASE" --exit-on-error --single-transaction --no-owner --no-acl "$backup_dir/$backup_name"
 rows=$(psql -XAtq -v ON_ERROR_STOP=1 -c 'SELECT count(*) FROM sapling_records;')
 min=${RESTORE_MIN_ROWS:-1}
 [[ "$min" =~ ^[0-9]+$ ]] || { echo 'RESTORE_MIN_ROWS must be an integer' >&2; exit 1; }

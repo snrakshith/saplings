@@ -1,5 +1,10 @@
 import assert from 'node:assert/strict';
 import { createHash, randomBytes } from 'node:crypto';
+import { mkdtempSync, writeFileSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { acquireWriterLock } from '../console/src/server/writer-lock.ts';
+import { createKubectlRunner } from '../packages/infra/dist/node.js';
 import { once } from 'node:events';
 import { test } from 'vitest';
 import { createConsoleApp } from '../console/src/server/app.ts';
@@ -25,6 +30,7 @@ test('console infrastructure lifecycle is scoped, approved independently and per
     token: admin,
     operators: [grant('editor', editor), grant('operator', operator)],
     infrastructureProvider: mock.provider,
+    writer: { id: 'current', fence: async (_target, _op, id) => id === 'previous' },
   }).listen(0, '127.0.0.1');
   await once(server, 'listening');
   const base = '/projects/portal/infrastructure/staging/portal-app/api';
@@ -64,8 +70,62 @@ test('console infrastructure lifecycle is scoped, approved independently and per
     const observed = await (await call(editor, base)).json();
     assert.equal(observed.record.revision, deployed.revision);
     assert.equal(observed.drifted, false);
+    const key = JSON.stringify(['portal', 'staging', 'portal-app', 'api']);
+    const stranded = {
+      ...deployed,
+      status: 'applying',
+      revision: deployed.revision + 1,
+      workerId: 'previous',
+    };
+    await store.infrastructure.compareAndSwap(key, deployed.revision, stranded);
+    assert.equal((await (await call(operator, base)).json()).canFence, true);
+    assert.equal(
+      (await call(editor, base + '/recover-interrupted', { revision: stranded.revision })).status,
+      403,
+    );
+    const uncertain = await (
+      await call(operator, base + '/recover-interrupted', { revision: stranded.revision })
+    ).json();
+    assert.equal(uncertain.status, 'uncertain');
+    assert.equal(uncertain.recoveredBy, 'operator');
+    const recovered = await (
+      await call(operator, base + '/reconcile', { revision: uncertain.revision })
+    ).json();
+    assert.equal(recovered.status, 'deployed');
+    assert.equal(mock.applyCount, 1);
   } finally {
     await new Promise((resolve) => server.close(resolve));
     store.close();
   }
 });
+
+test.skipIf(process.platform !== 'linux')(
+  'kubectl inherits the local writer lock until it exits',
+  async () => {
+    const dir = mkdtempSync(join(tmpdir(), 'saplings-lock-'));
+    const db = join(dir, 'db');
+    writeFileSync(db, '');
+    try {
+      const first = acquireWriterLock(db);
+      assert.equal(await first.fence({}, '', first.id), false);
+      const run = createKubectlRunner({
+        binary: process.execPath,
+        kubeconfig: db,
+        writerLockFd: first.fd,
+      });
+      const child = run(['-e', 'setTimeout(()=>{},200)']);
+      first.close();
+      assert.throws(() => acquireWriterLock(db), /writer lock/);
+      await child;
+      const second = acquireWriterLock(db);
+      try {
+        assert.equal(await second.fence({}, '', first.id), true);
+        assert.equal(await second.fence({}, '', undefined), false);
+      } finally {
+        second.close();
+      }
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  },
+);

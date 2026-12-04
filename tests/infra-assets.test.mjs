@@ -11,6 +11,12 @@ import { createKubectlRunner } from '../packages/infra/dist/node.js';
 test('published asset snapshot matches canonical package assets', () => {
   const source = readInfrastructureAssets('.');
   for (const id of listBundledAssets()) assert.deepEqual(loadBundledAssets(id), source[id]);
+  for (const root of ['aws', 'aws-state-bootstrap']) {
+    const files = createBundledReferencePlan(root).files;
+    const locks = files.filter(({ path }) => path.endsWith('/.terraform.lock.hcl'));
+    assert.equal(locks.length, 1);
+    assert.match(locks[0].content, /registry\.opentofu\.org\/hashicorp\/aws/);
+  }
   const aws = createBundledReferencePlan('aws');
   for (const name of ['network', 'eks', 'data', 'flow-logs', 'waf', 'ec2', 'storage', 'identity'])
     assert.ok(aws.files.some(({ path }) => path.endsWith('/modules/' + name + '/main.tf')));

@@ -155,6 +155,28 @@ export function CustomerPortal({ close }: { close: () => void }) {
                     </li>
                   ))}
                 </ul>
+                {overview.nextCursor && (
+                  <Button
+                    type="button"
+                    disabled={busy}
+                    onClick={() => {
+                      const api = client.current;
+                      if (api)
+                        void run(async () => {
+                          const page = await api<CustomerOverview>(
+                            '/overview?after=' + encodeURIComponent(overview.nextCursor!),
+                          );
+                          setOverview({
+                            ...overview,
+                            requests: page.requests,
+                            nextCursor: page.nextCursor,
+                          });
+                        });
+                    }}
+                  >
+                    Older requests
+                  </Button>
+                )}
               </>
             )}
             <p>Team, billing and integration management require application-specific routes.</p>

@@ -56,18 +56,22 @@ export function createKubernetesDeploymentProvider(
   bindings: readonly KubernetesBinding[],
 ): DeploymentProvider {
   const targets = new Map<string, string>();
+  const versions = new Map<string, string>();
   const physicalTargets = new Set<string>();
-  for (const { target, context } of bindings) {
+  for (const { target, context, version = '1' } of bindings) {
     const key = deploymentKey(target);
     const physical = JSON.stringify([context, target.namespace, target.name]);
     if (
       typeof context !== 'string' ||
       !/^[a-zA-Z0-9][a-zA-Z0-9_.:@/-]{0,255}$/.test(context) ||
+      typeof version !== 'string' ||
+      !/^[A-Za-z0-9_.-]{1,64}$/.test(version) ||
       targets.has(key) ||
       physicalTargets.has(physical)
     )
       throw Error('Invalid or duplicate Kubernetes binding');
     targets.set(key, context);
+    versions.set(key, version);
     physicalTargets.add(physical);
   }
   function args(target: DeploymentTarget) {
@@ -86,7 +90,43 @@ export function createKubernetesDeploymentProvider(
     return createWorkloadPlan(value).files[0].content;
   }
 
+  async function bindingIdentity(target: DeploymentTarget) {
+    const scope = args(target);
+    const { stdout } = await runner([
+      ...scope,
+      'get',
+      'namespace',
+      target.namespace,
+      '-o',
+      'jsonpath={.metadata.uid}',
+    ]);
+    const uid = stdout.trim();
+    if (!/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i.test(uid))
+      throw Error('Kubernetes namespace identity unavailable');
+    return JSON.stringify([
+      targets.get(deploymentKey(target)),
+      versions.get(deploymentKey(target)),
+      uid,
+    ]);
+  }
+
   return {
+    bindingIdentity,
+    async absent(target) {
+      for (const kind of ['deployment', 'service', 'poddisruptionbudget', 'networkpolicy']) {
+        const { stdout } = await runner([
+          ...args(target),
+          'get',
+          kind,
+          target.name,
+          '--ignore-not-found',
+          '-o',
+          'name',
+        ]);
+        if (stdout.trim()) return false;
+      }
+      return true;
+    },
     async validate(target, workload) {
       await runner(
         [
@@ -101,7 +141,9 @@ export function createKubernetesDeploymentProvider(
         manifest(target, workload),
       );
     },
-    async apply(target, workload) {
+    async apply(target, workload, _operationId, expectedBinding) {
+      if (expectedBinding !== undefined && (await bindingIdentity(target)) !== expectedBinding)
+        throw Error('Kubernetes binding changed');
       await runner(
         [...args(target), 'apply', '--server-side', '--field-manager=saplings-infra', '-f', '-'],
         manifest(target, workload),

@@ -7,6 +7,7 @@ import { chromium } from 'playwright';
 
 import { createConsoleApp } from '../dist/server/app.js';
 import { ConsoleStore } from '../dist/server/store.js';
+import { createMockDeploymentProvider } from '@saplings/infra';
 import { domains } from '../dist/onboarding.js';
 
 const store = new ConsoleStore(':memory:');
@@ -22,6 +23,7 @@ const server = createConsoleApp({
   store,
   token,
   webRoot,
+  infrastructureProvider: createMockDeploymentProvider().provider,
   authenticateCustomer: async (credential) => customers.get(credential),
 }).listen(0, '127.0.0.1');
 let browser;
@@ -205,6 +207,16 @@ try {
   await page.getByRole('button', { name: /^Starter \/ MCP profiles/ }).click();
   await page.getByRole('heading', { name: 'Infrastructure and observability plans' }).waitFor();
   await page.getByRole('button', { name: 'Download infrastructure plan' }).waitFor();
+  await fill('Project key', 'customer-portal');
+  await fill('Namespace', 'demo-app');
+  await fill('Workload name', 'api');
+  await fill('Immutable image digest', 'example.invalid/api@sha256:' + 'a'.repeat(64));
+  await fill('Infisical-managed Kubernetes Secret name (optional)', 'api-runtime');
+  await button('Inspect target').click();
+  await button('Propose deployment').click();
+  await page.getByRole('cell', { name: 'api-runtime (changed)', exact: true }).waitFor();
+  assert.equal(await button('approve').isDisabled(), true);
+  assert.equal(await button('cancel').isEnabled(), true);
   await button('North').click();
   await page.getByRole('heading', { name: 'North', exact: true }).waitFor();
 
