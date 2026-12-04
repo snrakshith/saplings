@@ -74,7 +74,9 @@ test('CLI materializes a category template without overwriting an existing direc
   try {
     const list = run('templates', 'list');
     assert.equal(list.status, 0, list.stderr);
-    const categories = JSON.parse(list.stdout).map(({ id }) => id).sort();
+    const categories = JSON.parse(list.stdout)
+      .map(({ id }) => id)
+      .sort();
     const manifest = JSON.parse(
       readFileSync(new URL('../templates/manifest.json', import.meta.url), 'utf8'),
     );
@@ -82,7 +84,16 @@ test('CLI materializes a category template without overwriting an existing direc
     for (const removed of ['ai-saas', 'project-management', 'white-label-saas']) {
       assert.ok(!categories.includes(removed));
       assert.notEqual(
-        run('create', '--template', removed, '--path', join(parent, removed), '--name', removed, '--confirm').status,
+        run(
+          'create',
+          '--template',
+          removed,
+          '--path',
+          join(parent, removed),
+          '--name',
+          removed,
+          '--confirm',
+        ).status,
         0,
       );
     }

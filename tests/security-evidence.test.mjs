@@ -23,6 +23,16 @@ const sarif = (score, results = [{ ruleId: 'js/example', level: 'warning' }]) =>
 test('security gate rejects incomplete reports and high-severity source findings', () => {
   assert.deepEqual(sarifFailures(sarif('6.9')), []);
   assert.deepEqual(sarifFailures(sarif('7.0')), ['js/example']);
+  const located = sarif('7.0', [
+    {
+      ruleId: 'js/example',
+      level: 'warning',
+      locations: [{ physicalLocation: { artifactLocation: { uri: 'src/app.ts' } } }],
+    },
+  ]);
+  assert.deepEqual(sarifFailures(located, { includeLocations: true }), [
+    'js/example at src/app.ts:?',
+  ]);
   assert.deepEqual(sarifFailures(sarif('9.8', [])), []);
   assert.throws(() => sarifFailures({ runs: [] }));
   assert.throws(() => sarifFailures(sarif('invalid')));

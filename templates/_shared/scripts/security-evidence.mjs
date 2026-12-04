@@ -34,12 +34,12 @@ export function sarifFailures(report, { includeLocations = false } = {}) {
       const level = result.level ?? rule.defaultConfiguration?.level;
       if (level === 'error' || (score !== undefined && score >= 7)) {
         const location = result.locations?.[0]?.physicalLocation;
-        const suffix = includeLocations && location?.artifactLocation?.uri
-          ? ' at ' + location.artifactLocation.uri + ':' + (location.region?.startLine ?? '?')
-          : '';
+        const suffix =
+          includeLocations && location?.artifactLocation?.uri
+            ? ' at ' + location.artifactLocation.uri + ':' + (location.region?.startLine ?? '?')
+            : '';
         failures.push(String(result.ruleId) + suffix);
-      }
-      else if (score === undefined)
+      } else if (score === undefined)
         requireEvidence(['note', 'warning', 'none'].includes(level), 'Unknown SARIF severity');
     }
   }
