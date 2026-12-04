@@ -13,6 +13,7 @@ export function InfrastructureLifecycle({ api }: { api: ReturnType<typeof consol
   const [secret, setSecret] = useState('');
   const [record, setRecord] = useState<DeploymentRecord>();
   const [status, setStatus] = useState('');
+  const [lastDrift, setLastDrift] = useState('');
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
   const valid = [project, namespace, name].every((value) => /^[a-z0-9][a-z0-9-]*$/.test(value));
@@ -21,6 +22,7 @@ export function InfrastructureLifecycle({ api }: { api: ReturnType<typeof consol
   function reset() {
     setRecord(undefined);
     setStatus('');
+    setLastDrift('');
     setError('');
   }
   async function run(action: string) {
@@ -33,8 +35,11 @@ export function InfrastructureLifecycle({ api }: { api: ReturnType<typeof consol
           record: DeploymentRecord | null;
           drifted?: boolean;
           observationUnavailable?: boolean;
+          lastDriftObservation?: { observedAt: string; observation: { status: string } };
         }>(path);
         setRecord(result.record ?? undefined);
+        const observed = result.lastDriftObservation;
+        setLastDrift(observed ? observed.observation.status + ' at ' + observed.observedAt : '');
         setStatus(
           !result.configured
             ? 'Execution disabled on this host.'
@@ -67,6 +72,7 @@ export function InfrastructureLifecycle({ api }: { api: ReturnType<typeof consol
             : { revision: record?.revision },
         );
         setRecord(next);
+        setLastDrift('');
         setStatus('Deployment state: ' + next.status);
       }
     } catch (cause) {
@@ -137,6 +143,7 @@ export function InfrastructureLifecycle({ api }: { api: ReturnType<typeof consol
       </label>
       <FormError error={error} />
       <p role="status">{status}</p>
+      {lastDrift && <p>Latest scheduled observation: {lastDrift}</p>}
       {record && (
         <p>
           Revision {record.revision} · {record.status} · {record.workload.image}

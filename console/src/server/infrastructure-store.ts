@@ -1,5 +1,11 @@
 import type { DatabaseSync } from 'node:sqlite';
-import type { DeploymentRecord, DeploymentStore } from '@saplings/infra';
+import {
+  deploymentKey,
+  type DeploymentRecord,
+  type DeploymentStore,
+  type DriftObservation,
+  type DeploymentTarget,
+} from '@saplings/infra';
 
 export const infrastructureSchema = `
 CREATE TABLE IF NOT EXISTS infrastructure_deployments (
@@ -13,6 +19,11 @@ CREATE TABLE IF NOT EXISTS infrastructure_history (
   record TEXT NOT NULL CHECK (json_valid(record)),
   recorded_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
   PRIMARY KEY (target_key, revision)
+) STRICT;
+CREATE TABLE IF NOT EXISTS infrastructure_drift (
+  target_key TEXT PRIMARY KEY,
+  observed_at TEXT NOT NULL,
+  observation TEXT NOT NULL CHECK (json_valid(observation))
 ) STRICT;
 CREATE TRIGGER IF NOT EXISTS infrastructure_history_insert AFTER INSERT ON infrastructure_deployments
 BEGIN
@@ -56,6 +67,27 @@ export function consoleInfrastructureStore(db: DatabaseSync): DeploymentStore {
               )
               .run(next.revision, record, key, expected);
       return Number(result.changes) === 1;
+    },
+  };
+}
+
+/** Bounded latest observation per configured target; no Secret or raw cluster object is stored. */
+export function consoleDriftStore(db: DatabaseSync) {
+  return {
+    record(observation: DriftObservation, observedAt: string) {
+      db.prepare(
+        'INSERT INTO infrastructure_drift (target_key, observed_at, observation) VALUES (?, ?, ?) ON CONFLICT(target_key) DO UPDATE SET observed_at = excluded.observed_at, observation = excluded.observation WHERE excluded.observed_at >= infrastructure_drift.observed_at',
+      ).run(deploymentKey(observation.target), observedAt, JSON.stringify(observation));
+    },
+    latest(target: DeploymentTarget) {
+      const row = db
+        .prepare('SELECT observed_at, observation FROM infrastructure_drift WHERE target_key = ?')
+        .get(deploymentKey(target));
+      if (!row) return undefined;
+      return {
+        observedAt: String(row.observed_at),
+        observation: JSON.parse(String(row.observation)) as DriftObservation,
+      };
     },
   };
 }

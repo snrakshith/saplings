@@ -80,3 +80,7 @@ two-AZ and greenfield. Apply only after inspecting a saved plan and estimated ch
 ## Optional private compute and object storage
 
 Set `private_vm` to use the private EC2 module with an approved AMI, instance profile, KMS key and restricted HTTPS egress. The module has no public IP or inbound SSH, requires IMDSv2 and encrypts its root disk. Supply VPC endpoints and DNS/SSM reachability; it is a single instance, not an HA service. The `object_storage` option provisions a private, versioned, KMS-encrypted S3 bucket with TLS enforcement and noncurrent version retention. Both are opt-in; no change to the default baseline. Validate IAM, KMS key policies, backups, budgets and live behavior before use. These modules can also be composed independently.
+
+## Account-level budget
+
+Optionally configure `account_budget` with `monthly_usd` and `notification_emails`. This creates an account-wide AWS Budgets cost budget; it is not a project-level cost cap. Compose it once per approved billing scope and verify notification delivery.

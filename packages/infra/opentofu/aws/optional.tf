@@ -48,3 +48,20 @@ output "private_vm_id" {
 output "object_storage_bucket_arn" {
   value = try(module.object_storage[0].bucket_arn, null)
 }
+
+variable "account_budget" {
+  type = object({
+    monthly_usd         = number
+    notification_emails = set(string)
+  })
+  default = null
+}
+
+module "account_budget" {
+  count  = var.account_budget == null ? 0 : 1
+  source = "./modules/budget"
+
+  name                = "${var.name}-account-monthly"
+  monthly_usd         = var.account_budget.monthly_usd
+  notification_emails = var.account_budget.notification_emails
+}

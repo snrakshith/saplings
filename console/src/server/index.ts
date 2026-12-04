@@ -1,6 +1,11 @@
 import { randomBytes } from 'node:crypto';
-import { createKubernetesDeploymentProvider } from '@saplings/infra';
-import { createKubectlRunner } from '@saplings/infra/node';
+import {
+  createDeploymentController,
+  createKubernetesDeploymentProvider,
+  deploymentKey,
+  type KubernetesBinding,
+} from '@saplings/infra';
+import { createDriftMonitor, createKubectlRunner } from '@saplings/infra/node';
 import { mkdirSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -80,6 +85,32 @@ const infrastructureProvider = infrastructureConfig
       infrastructureConfig.bindings,
     )
   : undefined;
+const driftInterval = infrastructureConfig?.driftIntervalMs;
+const driftMonitor =
+  infrastructureProvider && driftInterval !== undefined
+    ? (() => {
+        const targets = (infrastructureConfig.bindings as KubernetesBinding[]).map(
+          ({ target }) => target,
+        );
+        const allowed = new Set(targets.map(deploymentKey));
+        const controller = createDeploymentController(
+          store.infrastructure,
+          infrastructureProvider,
+          (actor, action, target) =>
+            actor.id === 'infrastructure-drift-monitor' &&
+            action === 'inspect' &&
+            allowed.has(deploymentKey(target)),
+        );
+        return createDriftMonitor({
+          controller,
+          actor: { id: 'infrastructure-drift-monitor' },
+          targets,
+          intervalMs: driftInterval,
+          record: (observation, observedAt) => store.drift.record(observation, observedAt),
+          onError: () => console.error('Infrastructure drift evidence could not be recorded.'),
+        });
+      })()
+    : undefined;
 const server = createConsoleApp({
   store,
   token,
@@ -95,7 +126,13 @@ const server = createConsoleApp({
   console.log(`Saplings Developer Console http://127.0.0.1:${port}`);
   if (!process.env.SAPLINGS_CONSOLE_TOKEN) console.log(`Console access token ${token}`);
 });
-server.once('close', () => store.close());
+driftMonitor?.start();
+server.once('close', () => {
+  void (async () => {
+    await driftMonitor?.stop();
+    store.close();
+  })();
+});
 for (const signal of ['SIGINT', 'SIGTERM'] as const) {
   process.once(signal, () => server.close());
 }

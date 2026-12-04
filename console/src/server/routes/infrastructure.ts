@@ -36,15 +36,20 @@ export function infrastructureRoutes(store: ConsoleStore, provider?: DeploymentP
     const grant = currentOperator(res);
     if (!environmentAllowed(grant, target.environment)) throw new InputError('Forbidden.', 403);
     const record = await store.infrastructure.get(deploymentKey(target));
+    const lastDriftObservation = store.drift.latest(target);
     if (!record || !provider) {
-      res.json({ configured: Boolean(provider), record: record ?? null });
+      res.json({ configured: Boolean(provider), record: record ?? null, lastDriftObservation });
       return;
     }
     const controller = createDeploymentController(store.infrastructure, provider, () => true);
     try {
-      res.json({ configured: true, ...(await controller.inspect(grant, target)) });
+      res.json({
+        configured: true,
+        ...(await controller.inspect(grant, target)),
+        lastDriftObservation,
+      });
     } catch {
-      res.json({ configured: true, record, observationUnavailable: true });
+      res.json({ configured: true, record, observationUnavailable: true, lastDriftObservation });
     }
   });
 

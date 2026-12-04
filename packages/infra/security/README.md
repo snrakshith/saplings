@@ -16,4 +16,4 @@ CodeQL use depends on repository eligibility. Trivy, Gitleaks and ZAP are open-s
 
 Use branch protection and required checks, short-lived CI credentials, approved deployment environments and immutable image promotion. Never turn off a gate merely to pass CI. Review advisories against actual runtime and record any genuine exception with an owner, scope, expiry and remediation; the supplied gate implements no exception bypass.
 
-The prior API runtime scan reported Debian 12 system-package vulnerabilities without fixed versions. The Starter API now uses the official Node 26.13.1 Debian 13 slim build and runtime images. Rebuild and rescan before release; the OS change is not proof that all findings are gone.
+The prior API runtime scan reported Debian 12 system-package vulnerabilities without fixed versions. The Debian 13 follow-up scan also reported unfixed high-severity OS findings. The Starter API now uses official Node 26.13.1 Alpine 3.23 for both build and runtime. Rebuild and rescan, verify musl dependency compatibility and run the durable application journey before release. An OS change is not proof of remediation.

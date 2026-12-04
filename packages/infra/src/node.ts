@@ -72,3 +72,5 @@ export function createKubectlRunner(options: KubectlRunnerOptions): KubernetesRu
     });
   };
 }
+
+export * from './drift-monitor.js';

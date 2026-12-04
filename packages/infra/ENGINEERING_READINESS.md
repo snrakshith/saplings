@@ -10,16 +10,16 @@ The shared package is the owner of reusable infrastructure contracts. Console, t
 | P0 | Provider abstraction | SDK implementation and bounded Node kubectl runner | Contract and real staging Kubernetes tests |
 | P0 | State persistence | PostgreSQL CAS and atomic history | Real concurrent PostgreSQL, migration, backup/restore and recovery tests |
 | P0 | AWS remote state | Backend renderer and state bootstrap root | AWS provisioning, IAM and recovery qualification |
-| P0 | AWS infrastructure | Eight reusable modules; opt-in VM/object storage and independently composed identity | Static CI, staging plan/apply; greenfield only |
+| P0 | AWS infrastructure | Nine reusable modules; opt-in VM/object storage and budget; independently composed identity | Static CI, staging plan/apply; greenfield only |
 | P0 | Helm | Package-owned durable and quality charts; release asset API | Rendered parity and live staging acceptance |
 | P1 | Rollback | Approved rollback and observed previous-state recovery | Live failure, rollback and irreversible migration drills |
 | P1 | Disaster recovery | Suspended logical backup CronJob and restore drill scripts | Off-cluster retention, scheduled restore and RPO/RTO evidence |
 | P1 | Networking and ingress | cert-manager, ExternalDNS and selected controller ingress plan | Controller installation, DNS ownership, CNI enforcement, TLS and egress rules |
-| P1 | Drift | Bounded inventory observation, missing-resource detection, approval-based remediation | Trusted scheduler, durable evidence, undeclared resource inventory and live drift drills |
+| P1 | Drift | Bounded scheduled inventory, local persistent latest evidence, approval-based remediation | Distributed scheduler, undeclared resource inventory and live drift drills |
 | P1 | Secrets | Native Infisical v2, same-namespace identity, reload opt-in, optional external provider | Install reviewed operator, configure machine identities, actual upstream rotation and reload drill |
 | P1 | Observability | Telemetry stack values/locked render, console planner, ServiceMonitor and alert renderer | Live chart compatibility, network isolation, S3 retention, alert delivery and failover |
 | P1 | DevSecOps | Shared source/container profiles (CodeQL, Trivy, Gitleaks, ZAP, SBOM) and canonical evidence checker | Generated workflow acceptance, resolve existing findings and verify staging gates |
-| P2 | Cost and multi-cloud | Supplied-rate estimate and provider contract | Provider-specific pricing data and independent provider qualification |
+| P2 | Cost and multi-cloud | Supplied-rate estimate, AWS account budget module and provider contract | AWS pricing data, notification delivery and additional providers |
 
 ## Gate before enabling live execution
 
