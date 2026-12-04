@@ -3,6 +3,14 @@ title: "@saplings/types"
 description: "Dependency-free, type-only public contracts for Saplings runtime packages, providers, infrastructure and application consumers. Implementations and runtime validation remain in their owning packages."
 ---
 
+## Operational diagrams
+
+### Shared type contracts and ownership
+
+![Shared type contracts and ownership](/assets/architecture/types-contract-ownership.svg)
+
+No runtime dependencies; SDK and frontend stores retain distinct meanings.
+
 ## Architecture and ownership
 
 Consumers import from the root or focused subpaths. The package has no runtime dependency on SDK, infra, Express, React, cloud SDKs or Node-specific APIs. TypeScript erases the contracts at runtime.

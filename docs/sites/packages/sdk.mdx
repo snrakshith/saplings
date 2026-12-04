@@ -3,6 +3,16 @@ title: "@saplings/sdk"
 description: "Server-side TypeScript SDK for multi-tenant applications. It combines tenant-scoped data, authorization, identity and gateway integration, storage, billing, events, and background jobs behind one configured instance."
 ---
 
+## Operational diagrams
+
+Conceptual integration views of the documented package behavior; host prerequisites are explicit.
+
+### Tenant-scoped SDK integration
+
+![Tenant-scoped SDK integration](/assets/architecture/sdk-application-integration.svg)
+
+The host owns provider credentials, authorization integration and release acceptance.
+
 ## Install
 
 Use Node.js 26.13.1 or newer in the Node.js 26 line. The SDK uses ESM and ships TypeScript declarations.

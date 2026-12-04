@@ -3,6 +3,14 @@ title: "@saplings/realtime"
 description: "Broker tenant-scoped application events over SSE, WebSocket, or Socket.IO."
 ---
 
+## Operational diagrams
+
+### Tenant-scoped realtime delivery
+
+![Tenant-scoped realtime delivery](/assets/architecture/realtime-event-delivery.svg)
+
+Journal is optional; on ReplayGapError reload authoritative application state.
+
 ## Install
 
 ```bash

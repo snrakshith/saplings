@@ -3,6 +3,14 @@ title: "@saplings/client"
 description: "Typed, application-defined JSON endpoints for browser and Node fetch clients."
 ---
 
+## Operational diagrams
+
+### Typed API client boundary
+
+![Typed API client boundary](/assets/architecture/client-typed-request.svg)
+
+Configured GET retries are bounded; writes execute once and may require reconciliation.
+
 ## Install
 
 ```bash

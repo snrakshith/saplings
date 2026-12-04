@@ -5,7 +5,7 @@ description: "Source-derived context and component diagrams for every Saplings p
 
 Each package guide includes two SVGs: a package-context view of declared dependency relationships and a source-component inventory. The diagrams and complete dependency table are generated from package manifests and source directories at site preparation. This includes newly added packages automatically; no separate architecture inventory is required.
 
-Dependency edges indicate declared dependencies, optional dependencies or peers, not runtime calls. Development-only dependencies are excluded. Console and Starter workspace manifests are included as consumers. Runtime diagrams for infrastructure are maintained separately in the [infrastructure architecture guide](/architecture/infrastructure).
+Dependency edges indicate declared dependencies, optional dependencies or peers, not runtime calls. Development-only dependencies are excluded. Console and Starter workspace manifests are included as consumers. Checked-in operational illustrations complement these generated views. They describe documented integration behavior and host responsibilities, not measured runtime traces or deployment certification. The eight infrastructure diagrams remain in the [infrastructure architecture guide](/architecture/infrastructure).
 
 For a local visual preview, build the workspace and run:
 
@@ -16,4 +16,65 @@ cd /tmp/saplings-docs-preview
 npx --yes mint@4.3.76 dev
 ```
 
-Use a fresh destination. The committed package README remains the canonical textual guide; generated SVGs are reproducible site artifacts, not independent source files.
+Use a fresh destination. The committed package README remains the canonical textual guide; the two generated SVGs per package are reproducible site artifacts. Operational SVGs are maintained as source assets in `docs/sites/assets/architecture/`.
+
+## Operational visual catalog
+
+63 checked-in diagrams cover 50 package guides, including infrastructure. Kingsman, Harbor and Miner have multiple illustrations for their core workflows.
+
+| Package | Operational SVGs |
+| --- | --- |
+| [@saplings/adapters](/packages/adapters) | 1 |
+| [@saplings/ai](/packages/ai) | 1 |
+| [@saplings/authorization](/packages/authorization) | 1 |
+| [@saplings/backend-quality](/packages/backend-quality) | 1 |
+| [@saplings/billing](/packages/billing) | 1 |
+| [@saplings/catalog](/packages/catalog) | 1 |
+| [@saplings/charts](/packages/charts) | 1 |
+| [@saplings/cli](/packages/cli) | 1 |
+| [@saplings/client](/packages/client) | 1 |
+| [@saplings/collaboration](/packages/collaboration) | 1 |
+| [@saplings/data-exchange](/packages/data-exchange) | 1 |
+| [@saplings/data-grid](/packages/data-grid) | 1 |
+| [@saplings/documents](/packages/documents) | 1 |
+| [@saplings/entitlements](/packages/entitlements) | 1 |
+| [@saplings/forms](/packages/forms) | 1 |
+| [@saplings/frontend-quality](/packages/frontend-quality) | 1 |
+| [@saplings/governance](/packages/governance) | 1 |
+| [@saplings/harbor](/packages/harbor) | 3 |
+| [@saplings/hooks](/packages/hooks) | 1 |
+| [@saplings/infra](/architecture/infrastructure) | 8 |
+| [@saplings/kingsman](/packages/kingsman) | 3 |
+| [@saplings/mcp](/packages/mcp) | 1 |
+| [@saplings/metering](/packages/metering) | 1 |
+| [@saplings/middleware](/packages/middleware) | 1 |
+| [@saplings/miner](/packages/miner) | 3 |
+| [@saplings/murph-appui](/packages/murph-appui) | 1 |
+| [@saplings/murphi-ui](/packages/murphi-ui) | 1 |
+| [@saplings/notifications](/packages/notifications) | 1 |
+| [@saplings/observability](/packages/observability) | 1 |
+| [@saplings/offline](/packages/offline) | 1 |
+| [@saplings/plugins](/packages/plugins) | 1 |
+| [@saplings/quality-browser-runtime](/packages/quality-browser-runtime) | 1 |
+| [@saplings/quality-contracts](/packages/quality-contracts) | 1 |
+| [@saplings/quality-core](/packages/quality-core) | 1 |
+| [@saplings/quality-node-diagnostics](/packages/quality-node-diagnostics) | 1 |
+| [@saplings/react](/packages/react) | 1 |
+| [@saplings/realtime](/packages/realtime) | 1 |
+| [@saplings/remote-config](/packages/remote-config) | 1 |
+| [@saplings/sdk](/packages/sdk) | 1 |
+| [@saplings/search](/packages/search) | 1 |
+| [@saplings/security](/packages/security) | 1 |
+| [@saplings/state](/packages/state) | 1 |
+| [@saplings/storage](/packages/storage) | 1 |
+| [@saplings/tenancy](/packages/tenancy) | 1 |
+| [@saplings/testing](/packages/testing) | 1 |
+| [@saplings/types](/packages/types) | 1 |
+| [@saplings/ui-core](/packages/ui-core) | 1 |
+| [@saplings/validations](/packages/validations) | 1 |
+| [@saplings/webhooks](/packages/webhooks) | 1 |
+| [@saplings/workflows](/packages/workflows) | 1 |
+
+The remaining packages (`branding`, `growth`, `i18n`, `icons-core`, `icons-native`, `icons-web`, `reporting`, `support`, `utils`) retain generated context and component diagrams. Small pure helpers, utility and icon families can use their existing API examples and catalogs rather than artificial runtime flows. Add a dedicated operational visual when it clarifies a real integration or workflow.
+
+Use lowercase package-prefixed SVG names, accessible titles and descriptions, explicit host prerequisites and meaningful Markdown alt text. Update the visual and its guide together when the integration changes.

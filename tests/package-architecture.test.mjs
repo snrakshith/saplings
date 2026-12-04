@@ -1,6 +1,6 @@
 import { test } from 'vitest';
 import assert from 'node:assert/strict';
-import { existsSync, mkdtempSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdtempSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import {
@@ -50,6 +50,70 @@ test('site preparation generates both diagrams and links for every guide', () =>
       }
       assert.ok(page.includes('## Architecture'));
       assert.ok(page.includes('Example'));
+    }
+  } finally {
+    rmSync(destination, { recursive: true, force: true });
+  }
+});
+
+test('checked-in operational diagrams are accessible, linked and preserved by package staging', () => {
+  const source = 'docs/sites';
+  const directory = join(source, 'assets', 'architecture');
+  const packages = packageArchitecture();
+  const referenced = new Set();
+  const destination = mkdtempSync(join(tmpdir(), 'saplings-operational-'));
+  try {
+    mkdirSync(join(destination, 'packages'));
+    mkdirSync(join(destination, 'architecture'));
+    mkdirSync(join(destination, 'assets', 'architecture'), { recursive: true });
+    writeFileSync(join(destination, 'architecture/package-diagrams.mdx'), '# Directory\n');
+    for (const name of readdirSync(directory).filter((file) => file.endsWith('.svg'))) {
+      const svg = readFileSync(join(directory, name), 'utf8');
+      assert.match(name, /^[a-z0-9-]+\.svg$/);
+      assert.match(svg, /<svg\b[^>]*role="img"[^>]*aria-labelledby="title desc"/);
+      assert.match(svg, /<title id="title">[^<]+<\/title>/);
+      assert.match(svg, /<desc id="desc">[^<]+<\/desc>/);
+      assert.doesNotMatch(svg, /<(?:script|foreignObject)\b|\son\w+\s*=/i);
+      writeFileSync(join(destination, 'assets', 'architecture', name), svg);
+    }
+    const priority = new Set(['kingsman', 'harbor', 'miner']);
+    for (const { name } of packages) {
+      const path = join('packages', name + '.mdx');
+      const guide = readFileSync(join(source, path), 'utf8');
+      const links = [
+        ...guide.matchAll(/!\[([^\]]+)\]\(\/assets\/architecture\/([a-z0-9-]+\.svg)\)/g),
+      ];
+      if (priority.has(name)) assert.ok(links.length >= 3, name);
+      for (const [, alt, asset] of links) {
+        assert.ok(alt.trim());
+        assert.ok(asset.startsWith(name + '-'), asset);
+        assert.ok(existsSync(join(directory, asset)), asset);
+        referenced.add(asset);
+      }
+      writeFileSync(join(destination, path), guide);
+    }
+    const infra = readFileSync(join(source, 'architecture/infrastructure.mdx'), 'utf8');
+    for (const [, asset] of infra.matchAll(/!\[[^\]]+\]\(\/assets\/architecture\/([a-z0-9-]+\.svg)\)/g)) {
+      assert.ok(existsSync(join(directory, asset)), asset);
+      referenced.add(asset);
+    }
+    const staticAssets = readdirSync(directory).filter((name) => name.endsWith('.svg')).sort();
+    assert.deepEqual([...referenced].sort(), staticAssets);
+    assert.ok(staticAssets.length >= 63);
+    writePackageArchitecture(destination);
+    for (const { name } of packages) {
+      const path = join('packages', name + '.mdx');
+      const original = readFileSync(join(source, path), 'utf8');
+      const staged = readFileSync(join(destination, path), 'utf8');
+      for (const [link, , asset] of original.matchAll(
+        /!\[([^\]]+)\]\(\/assets\/architecture\/([a-z0-9-]+\.svg)\)/g,
+      )) {
+        assert.ok(staged.includes(link));
+        assert.equal(
+          readFileSync(join(destination, 'assets', 'architecture', asset), 'utf8'),
+          readFileSync(join(directory, asset), 'utf8'),
+        );
+      }
     }
   } finally {
     rmSync(destination, { recursive: true, force: true });

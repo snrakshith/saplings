@@ -3,6 +3,14 @@ title: "@saplings/quality-node-diagnostics"
 description: "Collect process and event-loop metrics in a Node.js service. The implementation is shared with [@saplings/observability](https://www.npmjs.com/package/@saplings/observability), which also provides correlated JSON logs and OpenTelemetry helpers."
 ---
 
+## Operational diagrams
+
+### Node process diagnostic sampling
+
+![Node process diagnostic sampling](/assets/architecture/quality-node-diagnostics-process-sampling.svg)
+
+The implementation is shared with observability; a single snapshot is not a health verdict.
+
 ## Install
 
 ```bash

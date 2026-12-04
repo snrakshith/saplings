@@ -3,6 +3,16 @@ title: "@saplings/adapters"
 description: "Optional provider integrations under independent import paths. The root entry point does not load provider SDKs. Provider-specific imports load their required clients, which are declared as optional peers; install only the providers your application uses. The interfaces have been type-checked with Mixpanel 2.x, PostHog 1.x, BullMQ 5.x, amqplib 0.10.x, Redis 5.x, and Sentry SDK clients. The application creates and closes provider clients and owns credentials, consent, retries, and infrastructure."
 ---
 
+## Operational diagrams
+
+Conceptual integration views of the documented package behavior; host prerequisites are explicit.
+
+### Provider adapter boundary
+
+![Provider adapter boundary](/assets/architecture/adapters-provider-boundary.svg)
+
+Provider SDKs are optional peers; consent, retries and credentials are host-owned.
+
 ## Provider guides
 
 Each integration has a dedicated guide with installation, usage and operational notes:
