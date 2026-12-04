@@ -1,5 +1,6 @@
-import { readdirSync, readFileSync } from 'node:fs';
+import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
+import { readInfrastructureAssets } from '../packages/infra/scripts/assets.mjs';
 
 /** Canonical checked-in reference assets shared by the MCP and console builds. */
 export function referenceTemplates(root) {
@@ -28,6 +29,7 @@ export function referenceTemplates(root) {
     if (!['.env.example', '.node-version'].includes(path)) safePath(path);
     return 'templates/starter/' + path;
   });
+  const infrastructure = readInfrastructureAssets(root);
   const groups = {
     'saas-starter-foundation': [
       'tsconfig.base.json',
@@ -42,16 +44,9 @@ export function referenceTemplates(root) {
     ...categoryGroups,
     kingsman: ['starter/examples/platform/RealmConfig-full.json'],
     harbor: ['starter/examples/platform/GatewayConfig.json'],
-    helm: [
-      'infra/helm/sapling-quality/Chart.yaml',
-      'infra/helm/sapling-quality/values.yaml',
-      'infra/helm/sapling-quality/templates/runner.yaml',
-    ],
-    kubernetes: ['infra/kubernetes/api.example.yaml'],
     quality: [
       'starter/examples/configs/fullstack-quality-profile.ts',
       'starter/examples/configs/openapi.yaml',
-      'infra/kubernetes/chaos-pod.yaml',
     ],
     observability: [
       'starter/examples/observability/README.md',
@@ -62,17 +57,20 @@ export function referenceTemplates(root) {
       'starter/examples/observability/prometheus/prometheus.yaml',
       'starter/examples/observability/slos.md',
     ],
-    aws: readdirSync(join(root, 'infra/opentofu/aws'))
-      .filter((name) => name.endsWith('.tf') || name === 'README.md')
-      .sort()
-      .map((name) => 'infra/opentofu/aws/' + name),
   };
-  return Object.fromEntries(
+  const templates = Object.fromEntries(
     Object.entries(groups).map(([name, paths]) => [
       name,
       paths.map((path) => {
         let content = readFileSync(
-          join(root, path.startsWith('starter/') ? 'templates/' + path : path),
+          join(
+            root,
+            path.startsWith('templates/starter/deploy/helm/')
+              ? path.replace('templates/starter/deploy/helm/', 'packages/infra/helm/')
+              : path.startsWith('starter/')
+                ? 'templates/' + path
+                : path,
+          ),
           'utf8',
         );
         // Preserve the logical path of exported legacy reference bundles.
@@ -83,4 +81,9 @@ export function referenceTemplates(root) {
       }),
     ]),
   );
+  return {
+    ...templates,
+    ...infrastructure,
+    quality: [...templates.quality, ...infrastructure.quality],
+  };
 }

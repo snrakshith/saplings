@@ -70,7 +70,6 @@ const source = [
   'scripts',
   'templates',
   'console',
-  'infra',
   'sapling.config.ts',
   '.github',
   'package.json',

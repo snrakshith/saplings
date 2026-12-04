@@ -9,12 +9,18 @@
     ".": {
       "types": "./dist/index.d.ts",
       "default": "./dist/index.js"
+    },
+    "./assets": {
+      "types": "./dist/assets.d.ts",
+      "node": "./dist/assets.js"
     }
   },
   "files": [
     "dist",
     "README.md",
-    "CHANGELOG.md"
+    "CHANGELOG.md",
+    "ASSETS.md",
+    "ENGINEERING_READINESS.md"
   ],
   "engines": {
     "node": ">=22"

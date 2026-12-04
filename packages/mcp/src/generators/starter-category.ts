@@ -106,7 +106,7 @@ export function starterCategoryApplication(
     if (source.path === 'scripts/check-starter-helm.sh') {
       files.set(
         source.path,
-        replace(source.content, 'templates/starter/deploy/helm/', 'deploy/helm/'),
+        replace(source.content, 'packages/infra/helm/', 'deploy/helm/'),
       );
       continue;
     }
@@ -114,6 +114,8 @@ export function starterCategoryApplication(
       files.set(
         source.path,
         source.content
+          .replaceAll('packages/infra/helm/', 'deploy/helm/')
+          .replaceAll('packages/infra/opentofu/', 'infra/opentofu/')
           .replaceAll('templates/starter/deploy/', 'deploy/')
           .replaceAll('templates/starter/scripts/', 'scripts/')
           .replaceAll('templates/starter/.starter/', '.starter/')

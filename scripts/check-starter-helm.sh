@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-chart=templates/starter/deploy/helm/saplings-app
+chart=packages/infra/helm/saplings-app
 tmp="$(mktemp -d)"
 trap 'rm -rf "$tmp"' EXIT
 digest="$(printf '%064d' 0)"

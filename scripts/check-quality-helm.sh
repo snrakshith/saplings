@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-chart=infra/helm/sapling-quality
+chart=packages/infra/helm/sapling-quality
 tmp="$(mktemp -d)"
 trap 'rm -rf "$tmp"' EXIT
 helm lint "$chart"
@@ -16,7 +16,7 @@ grep -q 'runAsNonRoot: true' "$tmp/default.yaml"
 helm template quality "$chart" --set activeDeadlineSeconds=900 --set-string schedule='0 4 * * *' > "$tmp/custom.yaml"
 grep -q 'activeDeadlineSeconds: 900' "$tmp/custom.yaml"
 grep -Fq 'schedule: "0 4 * * *"' "$tmp/custom.yaml"
-for script in infra/operations/*.sh; do
+for script in packages/infra/operations/*.sh; do
   bash -n "$script"
 done
 echo 'Consolidated quality runner Helm and operations checks passed'
