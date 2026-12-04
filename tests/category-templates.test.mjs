@@ -18,8 +18,8 @@ test(
     const list = tools.find((tool) => tool.name === 'list_category_templates');
     const create = tools.find((tool) => tool.name === 'create_category_application');
     const categories = await list.run({});
-    assert.equal(categories.length, 8);
-    for (const removed of ['project-management', 'white-label-saas']) {
+    assert.equal(categories.length, 7);
+    for (const removed of ['project-management', 'white-label-saas', 'ai-saas']) {
       assert.ok(!categories.some(({ id }) => id === removed));
       assert.throws(() => create.run({ name: 'removed-template', category: removed }));
     }

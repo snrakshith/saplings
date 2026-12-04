@@ -30,11 +30,6 @@ const profiles: Record<string, Profile> = {
       sum('Quoted discounts in minor units', 'discountMinor'),
     ],
   },
-  'ai-saas': {
-    title: 'Text processing activity',
-    primary: '#6d28d9',
-    metrics: [sum('Input words', 'inputWords'), sum('Output words', 'outputWords')],
-  },
   'api-as-a-service': {
     title: 'API usage and credentials',
     primary: '#334155',

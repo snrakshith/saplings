@@ -109,13 +109,6 @@
       "files": ["README.md", "packages/domain/index.mjs", "packages/domain/domain.test.mjs"]
     },
     {
-      "id": "ai-saas",
-      "layout": "web",
-      "scope": "Local extractive summary and output budget",
-      "remaining": "Live model-provider credentials, product-specific inference and entitlements; mock generation and budget settlement implemented",
-      "files": ["README.md", "packages/domain/index.mjs", "packages/domain/domain.test.mjs"]
-    },
-    {
       "id": "api-as-a-service",
       "layout": "api",
       "scope": "SDK usage metering and replay protection",
