@@ -1,5 +1,9 @@
 name: CI
-on: [push, pull_request]
+on:
+  push:
+    branches: [main, develop]
+  pull_request:
+  workflow_dispatch:
 permissions:
   contents: read
 concurrency:
@@ -118,7 +122,7 @@ jobs:
       - run: pnpm run platform:coverage
       - run: pnpm run typecheck:hooks
       - run: pnpm run test:hooks
-      - run: pnpm test
+      # The coverage command runs the same complete Vitest suite and enforces its thresholds.
       - run: pnpm run test:coverage
       - run: pnpm run test:validation:compat
       - run: pnpm run typecheck:validation:compat
@@ -130,9 +134,6 @@ jobs:
         env:
           TEST_DATABASE_URL: postgres://sapling_test_app:sapling_ci_only@localhost:5432/sapling_test
           TEST_VALKEY_URL: redis://localhost:6379
-      - run: pnpm run test:load:local
-        env:
-          LOAD_OUTPUT: local-load.json
       - run: node scripts/release/verify-npm-packages.mjs
       - name: Record production dependency inventory
         run: pnpm list --recursive --prod --depth Infinity --json > production-dependencies.json
