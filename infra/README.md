@@ -11,6 +11,10 @@ This is the single repository-level home for infrastructure. It does not replace
 | [operations](operations) | PostgreSQL logical backup and disposable restore verification |
 | [Starter deployment](../templates/starter/deploy) | Application-owned Dockerfiles, Compose, Helm, migrations and runtime configuration |
 
+## Shared capability API
+
+[`@saplings/infra`](../packages/infra/README.md) owns workload validation, deterministic rendering and the shared reference plan contract. The console consumes the renderer directly; MCP exposes canonical reference plans and generated category templates consume the package through `pnpm infra:plan`. The Starter uses the same API. This is not a cloud execution engine; existing application Helm and OpenTofu validation remain required.
+
 ## Consolidation and migration
 
 - The root `examples` symlink is gone. Use `templates/starter/examples/` in checkout commands; package-owned examples and MCP-generated logical bundle paths are not removed.

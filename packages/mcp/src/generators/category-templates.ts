@@ -2,6 +2,7 @@ import type { Catalog } from '../catalog.js';
 import type { GeneratedFile, GenerationPlan } from '../types.js';
 import { starterCategoryApplication } from './starter-category.js';
 import { categoryDashboard } from './category-dashboard.js';
+import { addInfrastructureDependency, infrastructureConsumer } from './infrastructure-consumer.js';
 
 type Layout = 'web' | 'api' | 'mobile';
 interface Category {
@@ -244,6 +245,12 @@ export function categoryApplication(
       2,
     ),
   });
+  const infrastructure = infrastructureConsumer(catalog, name);
+  if (infrastructure.length) {
+    const root = files.find(({ path }) => path === 'package.json')!;
+    root.content = addInfrastructureDependency(catalog, root.content);
+    files.push(...infrastructure);
+  }
   if (new Set(files.map(({ path }) => path.toLowerCase())).size !== files.length)
     throw Error('Category path collision');
   return {

@@ -4,6 +4,10 @@ The [reference configurations and walkthroughs](examples/README.md) are maintain
 
 Use these applications as the starting point for a Saplings project. The starter pairs a React and TypeScript frontend using Murphi UI and UI Core tokens with an Express API using the Saplings SDK. The developer console discovers the project in development.
 
+## Shared infrastructure capability
+
+After building workspace dependencies, use `pnpm infra:plan infra/workload.example.json` to preview a generic HTTP workload. Replace the illustrative image digest and adapt the health path and port to your application first. The command emits a plan, not a deployment. The durable Starter Helm workflow remains responsible for application-specific migration, bootstrap and worker orchestration. See [`@saplings/infra`](../../packages/infra/README.md).
+
 ## Run your first app
 
 Fork or clone the repository. Use the Node version in `.node-version` and pnpm 10.11.0. Run these commands from the checkout:

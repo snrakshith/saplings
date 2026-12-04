@@ -1,6 +1,7 @@
 import type { Catalog } from '../catalog.js';
 import type { GeneratedFile, GenerationPlan } from '../types.js';
 import { categoryDashboard } from './category-dashboard.js';
+import { addInfrastructureDependency, infrastructureConsumer } from './infrastructure-consumer.js';
 
 const prefix = 'templates/starter/';
 const json = (value: unknown) => JSON.stringify(value, null, 2) + '\n';
@@ -367,6 +368,11 @@ export const reviewTransitions: Readonly<Record<string, readonly string[]>>;
       productionReady: false,
     }),
   );
+  const infrastructure = infrastructureConsumer(catalog, name);
+  if (infrastructure.length) {
+    files.set('package.json', addInfrastructureDependency(catalog, files.get('package.json')!));
+    for (const file of infrastructure) files.set(file.path, file.content);
+  }
   return {
     files: [...files].map(([path, content]) => ({ path, content })),
     commands: ['pnpm install', 'pnpm test', 'pnpm build', 'pnpm dev'],
