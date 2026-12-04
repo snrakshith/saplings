@@ -76,3 +76,7 @@ consume an individual module from a versioned copy of this package's asset bundl
 
 Pass a reviewed provider configuration in the consumer root. The composed default remains
 two-AZ and greenfield. Apply only after inspecting a saved plan and estimated charges.
+
+## Optional private compute and object storage
+
+Set `private_vm` to use the private EC2 module with an approved AMI, instance profile, KMS key and restricted HTTPS egress. The module has no public IP or inbound SSH, requires IMDSv2 and encrypts its root disk. Supply VPC endpoints and DNS/SSM reachability; it is a single instance, not an HA service. The `object_storage` option provisions a private, versioned, KMS-encrypted S3 bucket with TLS enforcement and noncurrent version retention. Both are opt-in; no change to the default baseline. Validate IAM, KMS key policies, backups, budgets and live behavior before use. These modules can also be composed independently.

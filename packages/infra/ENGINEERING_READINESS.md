@@ -6,19 +6,19 @@ The shared package is the owner of reusable infrastructure contracts. Console, t
 | --- | --- | --- | --- |
 | P0 | Workload validation/rendering | Implemented | Kubernetes admission and runtime smoke |
 | P0 | Environment and scoped target contracts | Implemented | Verify authenticated project/tenant boundaries in console |
-| P0 | Approval and lifecycle | SDK implementation | Integrate durable host authorization and audit, worker fencing and crash recovery |
+| P0 | Approval and lifecycle | SDK implementation | Integrate durable host authorization, verified worker fencing implementation and crash recovery |
 | P0 | Provider abstraction | SDK implementation and bounded Node kubectl runner | Contract and real staging Kubernetes tests |
-| P0 | State persistence | PostgreSQL CAS adapter | Real concurrent PostgreSQL, migration, backup/restore and recovery tests |
+| P0 | State persistence | PostgreSQL CAS and atomic history | Real concurrent PostgreSQL, migration, backup/restore and recovery tests |
 | P0 | AWS remote state | Backend renderer and state bootstrap root | AWS provisioning, IAM and recovery qualification |
-| P0 | AWS infrastructure | Five reusable modules and root composition | Static CI, staging plan/apply; greenfield only |
+| P0 | AWS infrastructure | Seven reusable modules and opt-in private VM/object storage | Static CI, staging plan/apply; greenfield only |
 | P0 | Helm | Package-owned durable and quality charts; release asset API | Rendered parity and live staging acceptance |
 | P1 | Rollback | New approved rollback proposal | Live failure, rollback and irreversible migration drills |
-| P1 | Networking and ingress | Optional ingress policy | CNI enforcement, cross-namespace ingress, TLS and egress rules |
+| P1 | Networking and ingress | Ingress and TLS plan, optional ingress policy | CNI enforcement, cross-namespace ingress, TLS and egress rules |
 | P1 | Drift | Declared-resource observation | Full resource inventory, scheduled drift checks and evidence |
-| P1 | Secrets | Existing reference validation | Workload identity, rotation and external secret controller |
+| P1 | Secrets | ExternalSecret reference renderer | Workload identity, rotation and external secret controller |
 | P1 | Observability | Existing reference stack | Shared production provisioning and alert routing |
 | P1 | DevSecOps | Existing workflows | Reusable pipeline profiles and staging deployment gates |
-| P2 | Cost and multi-cloud | Pending | Provider-specific pricing data and independent provider qualification |
+| P2 | Cost and multi-cloud | Supplied-rate estimate and provider contract | Provider-specific pricing data and independent provider qualification |
 
 ## Gate before enabling live execution
 

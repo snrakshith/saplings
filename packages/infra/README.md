@@ -52,3 +52,9 @@ See [asset ownership](./ASSETS.md) for the repository layout and validation comm
 ## AWS composition
 
 Use the `aws` asset bundle for the greenfield network, EKS, data, flow-logs and WAF modules. Use `aws-state-bootstrap` separately to prepare a reviewed S3/KMS/DynamoDB backend. Module resource addresses differ from the old flat baseline; never point the new root at an existing state file. The package does not apply infrastructure automatically.
+
+## Environment and operational planning
+
+`environmentProfile` returns recommended replica counts, resource targets and ingress isolation by environment. `createIngressPlan` renders an explicit TLS ingress for an existing controller, and rejects workloads with an unresolved ingress policy. `createExternalSecretPlan` emits only references to an existing namespace-scoped External Secrets Operator store. `estimateMonthlyCost` computes estimates from caller-supplied monthly quantities and unit rates; it never claims a current AWS quote. Optional EC2 and S3 modules can be composed independently or enabled in the AWS baseline.
+
+The deployment controller supports cancellation of unapplied intent and recovery of stranded applying records only after a trusted host fencing callback confirms the prior worker cannot write. PostgreSQL CAS now atomically appends each revision to a history table; restrict update/delete rights on that table and define retention. The fencing callback is a contract, not a distributed worker implementation.

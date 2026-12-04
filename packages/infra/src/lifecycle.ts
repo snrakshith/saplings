@@ -23,7 +23,7 @@ export interface DeploymentProvider {
   matches(target: DeploymentTarget, workload: WorkloadInput): Promise<boolean>;
 }
 
-export type DeploymentStatus = 'proposed' | 'approved' | 'applying' | 'deployed' | 'uncertain';
+export type DeploymentStatus = 'proposed' | 'approved' | 'applying' | 'deployed' | 'uncertain' | 'cancelled';
 export interface DeploymentRecord {
   target: DeploymentTarget;
   revision: number;
@@ -34,6 +34,8 @@ export interface DeploymentRecord {
   requestedBy: string;
   approvedBy?: string;
   operationId?: string;
+  recoveredBy?: string;
+  cancelledBy?: string;
 }
 
 export interface DeploymentStore {
@@ -83,6 +85,7 @@ export function createDeploymentController(
   store: DeploymentStore,
   provider: DeploymentProvider,
   authorize: DeploymentAuthorization,
+  fence?: (target: DeploymentTarget, operationId: string) => Promise<boolean>,
 ) {
   async function access(
     actor: DeploymentActor,
@@ -134,7 +137,7 @@ export function createDeploymentController(
       const key = await access(actor, 'propose', target);
       const workload = scopedWorkload(target, input);
       const current = await store.get(key);
-      if (current && current.status !== 'deployed')
+      if (current && current.status !== 'deployed' && current.status !== 'cancelled')
         throw Error('Resolve the current deployment before proposing another');
       return save(key, current, proposal(target, workload, actor, current));
     },
@@ -192,6 +195,40 @@ export function createDeploymentController(
           : undefined;
       return { record: copy(current), drifted };
     },
+    async cancel(actor: DeploymentActor, target: DeploymentTarget, revision: number) {
+      const key = await access(actor, 'propose', target);
+      const current = await read(key);
+      if (
+        current.revision !== revision ||
+        !['proposed', 'approved'].includes(current.status) ||
+        current.requestedBy !== actor.id
+      )
+        throw Error('Only the requester can cancel an unapplied proposal');
+      return save(key, current, {
+        ...current,
+        revision: revision + 1,
+        status: 'cancelled',
+        cancelledBy: actor.id,
+      });
+    },
+    async recoverInterrupted(actor: DeploymentActor, target: DeploymentTarget, revision: number) {
+      const key = await access(actor, 'recover', target);
+      const current = await read(key);
+      if (
+        current.revision !== revision ||
+        current.status !== 'applying' ||
+        !current.operationId ||
+        !fence ||
+        !(await fence(copy(target), current.operationId))
+      )
+        throw Error('Verified worker fencing required');
+      return save(key, current, {
+        ...current,
+        revision: revision + 1,
+        status: 'uncertain',
+        recoveredBy: actor.id,
+      });
+    },
     async reconcile(actor: DeploymentActor, target: DeploymentTarget, revision: number) {
       const key = await access(actor, 'recover', target);
       const current = await read(key);
@@ -207,6 +244,7 @@ export function createDeploymentController(
         status: 'deployed',
         previousDeployed: current.lastDeployed,
         lastDeployed: workload,
+        recoveredBy: actor.id,
       });
     },
     async proposeRollback(actor: DeploymentActor, target: DeploymentTarget, revision: number) {

@@ -7,6 +7,13 @@ CREATE TABLE IF NOT EXISTS saplings_infra_deployments (
   revision bigint NOT NULL CHECK (revision > 0),
   record jsonb NOT NULL
 );
+CREATE TABLE IF NOT EXISTS saplings_infra_deployment_history (
+  target_key text NOT NULL,
+  revision bigint NOT NULL CHECK (revision > 0),
+  record jsonb NOT NULL,
+  recorded_at timestamptz NOT NULL DEFAULT now(),
+  PRIMARY KEY (target_key, revision)
+);
 `;
 
 export interface DeploymentSql {
@@ -32,11 +39,11 @@ export function createPostgresDeploymentStore(sql: DeploymentSql): DeploymentSto
       const result =
         expected === undefined
           ? await sql.query(
-              'INSERT INTO saplings_infra_deployments (target_key, revision, record) VALUES ($1, $2, $3::jsonb) ON CONFLICT (target_key) DO NOTHING',
+              'WITH changed AS (INSERT INTO saplings_infra_deployments (target_key, revision, record) VALUES ($1, $2, $3::jsonb) ON CONFLICT (target_key) DO NOTHING RETURNING target_key, revision, record) INSERT INTO saplings_infra_deployment_history (target_key, revision, record) SELECT target_key, revision, record FROM changed',
               [key, next.revision, record],
             )
           : await sql.query(
-              'UPDATE saplings_infra_deployments SET revision = $2, record = $3::jsonb WHERE target_key = $1 AND revision = $4',
+              'WITH changed AS (UPDATE saplings_infra_deployments SET revision = $2, record = $3::jsonb WHERE target_key = $1 AND revision = $4 RETURNING target_key, revision, record) INSERT INTO saplings_infra_deployment_history (target_key, revision, record) SELECT target_key, revision, record FROM changed',
               [key, next.revision, record, expected],
             );
       return result.rowCount === 1;

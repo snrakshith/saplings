@@ -17,12 +17,16 @@ const definitions = {
       'tofu -chdir=infra/opentofu/state-bootstrap init -backend=false',
       'tofu -chdir=infra/opentofu/state-bootstrap validate',
     ],
-    notes: ['Chargeable resources; review bootstrap state, IAM, KMS and locking before provisioning.'],
+    notes: [
+      'Chargeable resources; review bootstrap state, IAM, KMS and locking before provisioning.',
+    ],
   },
   'application-helm': {
     description: 'Preview the shared durable application Helm chart and isolated setup jobs.',
     commands: [],
-    notes: ['Supply reviewed values and secret references before rendering; do not deploy defaults.'],
+    notes: [
+      'Supply reviewed values and secret references before rendering; do not deploy defaults.',
+    ],
   },
   operations: {
     description: 'Preview PostgreSQL backup and disposable restore-drill scripts.',
