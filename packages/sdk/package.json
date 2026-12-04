@@ -76,6 +76,7 @@
     "CHANGELOG.md"
   ],
   "dependencies": {
+    "@saplings/types": "workspace:*",
     "@saplings/catalog": "workspace:*",
     "@saplings/security": "workspace:*",
     "@saplings/quality-contracts": "workspace:*",

@@ -23,7 +23,7 @@
     "test:providers:live": "node scripts/release/providers-live.mjs",
     "release:gate": "node scripts/release/gate.mjs",
     "test:aws": "vitest run --config vitest.integration.config.mts tests/integration/aws.test.mjs",
-    "build:quality": "tsc -p packages/observability && tsc -p packages/quality-contracts && tsc -p packages/quality-node-diagnostics && tsc -p packages/quality-browser-runtime && tsc -p packages/quality-core && tsc -p packages/backend-quality && tsc -p packages/frontend-quality && pnpm run build:mcp && tsc -p packages/cli",
+    "build:quality": "pnpm run build:types && tsc -p packages/observability && tsc -p packages/quality-contracts && tsc -p packages/quality-node-diagnostics && tsc -p packages/quality-browser-runtime && tsc -p packages/quality-core && tsc -p packages/backend-quality && tsc -p packages/frontend-quality && pnpm run build:mcp && tsc -p packages/cli",
     "quality": "node packages/cli/dist/index.js quality",
     "quality:test": "vitest run --config vitest.config.mts tests/quality.test.mjs tests/fullstack-quality.test.mjs",
     "quality:legacy": "node packages/cli/dist/index.js quality legacy",
@@ -34,7 +34,8 @@
     "build:quality:demo": "pnpm run build:starter",
     "typecheck:quality": "pnpm run build:quality && pnpm run build:hooks && pnpm run build:murphi-ui && tsc --noEmit -p templates/starter/frontend/tsconfig.json && tsc -p templates/starter/backend",
     "build:quality:local": "tsc -p packages/observability && tsc -p packages/quality-contracts && tsc -p packages/quality-node-diagnostics && tsc -p packages/quality-core && tsc -p packages/backend-quality && tsc -p packages/quality-browser-runtime && tsc -p packages/frontend-quality/tsconfig.local.json && pnpm run build:mcp && tsc -p packages/cli",
-    "build:infra": "tsc -p packages/infra && node packages/infra/scripts/build-assets.mjs",
+    "build:types": "tsc -p packages/types",
+    "build:infra": "pnpm run build:types && tsc -p packages/infra && node packages/infra/scripts/build-assets.mjs",
     "build:foundation": "pnpm run build:infra && tsc -p packages/observability && tsc -p packages/utils && tsc -p packages/validations && tsc -p packages/realtime && tsc -p packages/middleware && tsc -p packages/remote-config && tsc -p packages/miner && pnpm run build:saas-primitives",
     "test:foundation": "vitest run --config vitest.config.mts tests/foundation.test.mjs",
     "test:foundation:live": "vitest run --config vitest.integration.config.mts tests/integration/foundation-transports.test.mjs",
@@ -54,7 +55,7 @@
     "docs:site:check": "node scripts/sync-site-package-guides.mjs --check",
     "docs:verify": "node scripts/verify-feature-specs.mjs",
     "saas:audit": "node scripts/release/saas-gap-audit.mjs",
-    "build:platforms": "tsc -p packages/kingsman && tsc -p packages/harbor",
+    "build:platforms": "pnpm run build:types && tsc -p packages/kingsman && tsc -p packages/harbor",
     "test:platforms": "vitest run --config vitest.config.mts tests/v013.test.mjs",
     "platform:coverage": "node scripts/platform-config-audit.mjs",
     "build:ui-core": "tsc -p packages/ui-core",
@@ -160,7 +161,8 @@
     "@changesets/cli": "3.0.3",
     "prettier": "3.10.1",
     "oxlint": "1.95.0",
-    "@saplings/adapters": "workspace:*"
+    "@saplings/adapters": "workspace:*",
+    "@saplings/types": "workspace:*"
   },
   "packageManager": "pnpm@10.11.0"
 }

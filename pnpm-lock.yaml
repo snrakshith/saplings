@@ -87,6 +87,9 @@ importers:
       '@saplings/security':
         specifier: workspace:*
         version: link:packages/security
+      '@saplings/types':
+        specifier: workspace:*
+        version: link:packages/types
       '@saplings/ui-core':
         specifier: workspace:*
         version: link:packages/ui-core
@@ -529,7 +532,11 @@ importers:
         specifier: ^19.2.0
         version: 19.3.1
 
-  packages/infra: {}
+  packages/infra:
+    dependencies:
+      '@saplings/types':
+        specifier: workspace:*
+        version: link:../types
 
   packages/kingsman:
     devDependencies:
@@ -751,6 +758,9 @@ importers:
       '@saplings/support':
         specifier: workspace:*
         version: link:../support
+      '@saplings/types':
+        specifier: workspace:*
+        version: link:../types
 
   packages/search:
     dependencies:
@@ -781,6 +791,8 @@ importers:
         version: link:../sdk
 
   packages/testing: {}
+
+  packages/types: {}
 
   packages/ui-core: {}
 

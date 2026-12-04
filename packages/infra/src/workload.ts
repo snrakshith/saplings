@@ -1,26 +1,5 @@
-export interface InfrastructureFile {
-  path: string;
-  content: string;
-}
-
-export interface InfrastructurePlan {
-  files: InfrastructureFile[];
-  commands: string[];
-  notes: string[];
-}
-
-export interface WorkloadInput {
-  name: string;
-  namespace: string;
-  environment: 'development' | 'staging' | 'production';
-  image: string;
-  port: number;
-  healthPath: string;
-  replicas?: number;
-  existingSecret?: string;
-  restrictIngress?: boolean;
-  infisicalReload?: boolean;
-}
+import type { InfrastructurePlan, WorkloadInput } from '@saplings/types/infra';
+export type { InfrastructureFile, InfrastructurePlan, WorkloadInput } from '@saplings/types/infra';
 
 const dns = /^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$/;
 const reserved = new Set(['default', 'kube-system', 'kube-public', 'kube-node-lease']);
