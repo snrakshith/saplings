@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { cpSync, existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
 import { dirname, join, relative, resolve, sep } from 'node:path';
 import ts from 'typescript';
+import { writePackageArchitecture } from './package-architecture.mjs';
 
 const read = (path) => readFileSync(path, 'utf8');
 const json = (path) => JSON.parse(read(path));
@@ -18,6 +19,9 @@ cpSync(source, destination, {
       .split(sep)
       .some((part) => ['storybook', 'node_modules', '.git', '.mint'].includes(part)),
 });
+
+const diagramCount = writePackageArchitecture(destination);
+console.log('Generated ' + diagramCount * 2 + ' package architecture diagrams');
 
 const configPath = join(destination, 'docs.json');
 const config = json(configPath);

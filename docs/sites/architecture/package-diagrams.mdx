@@ -1,0 +1,19 @@
+---
+title: "Package architecture directory"
+description: "Source-derived context and component diagrams for every Saplings package."
+---
+
+Each package guide includes two SVGs: a package-context view of declared dependency relationships and a source-component inventory. The diagrams and complete dependency table are generated from package manifests and source directories at site preparation. This includes newly added packages automatically; no separate architecture inventory is required.
+
+Dependency edges indicate declared dependencies, optional dependencies or peers, not runtime calls. Development-only dependencies are excluded. Console and Starter workspace manifests are included as consumers. Runtime diagrams for infrastructure are maintained separately in the [infrastructure architecture guide](/architecture/infrastructure).
+
+For a local visual preview, build the workspace and run:
+
+```bash
+pnpm run build:all
+node scripts/prepare-docs-site.mjs /tmp/saplings-docs-preview
+cd /tmp/saplings-docs-preview
+npx --yes mint@4.3.76 dev
+```
+
+Use a fresh destination. The committed package README remains the canonical textual guide; generated SVGs are reproducible site artifacts, not independent source files.
