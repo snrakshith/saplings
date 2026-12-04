@@ -6,7 +6,7 @@ Use these applications as the starting point for a Saplings project. The starter
 
 ## Shared infrastructure capability
 
-After building workspace dependencies, use `pnpm infra:plan infra/workload.example.json` to preview a generic HTTP workload. Replace the illustrative image digest and adapt the health path and port to your application first. The command emits a plan, not a deployment. The durable Starter Helm workflow remains responsible for application-specific migration, bootstrap and worker orchestration. See [`@saplings/infra`](../../packages/infra/README.md).
+After building workspace dependencies, use `pnpm infra:plan infra/workload.example.json` to preview a generic HTTP workload. Replace the illustrative image digest and adapt the health path and port to your application first. The command emits a plan, not a deployment. The durable Starter Helm workflow uses the shared chart at `packages/infra/helm/saplings-app` in the checkout. Generated applications receive their own chart from that canonical asset; migration, bootstrap and worker implementation remain application-owned. See [`@saplings/infra`](../../packages/infra/README.md).
 
 ## Run your first app
 

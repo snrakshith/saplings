@@ -71,6 +71,7 @@
         "group": "SDK and operations",
         "pages": [
           "packages/sdk",
+          "packages/infra",
           "sdk/configuration",
           "sdk/providers",
           "sdk/security",

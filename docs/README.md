@@ -27,7 +27,7 @@ This is the single repository documentation directory. The published documentati
 | Feature-level specification and acceptance backlog | [Generated index](features/README.md), [manifest](features/manifest.json) |
 | Provider integration contracts | [Adapters](../packages/adapters/README.md), [expansion catalog](../packages/adapters/expansion-catalog.json) |
 | Application adapters | [Utils migration](../packages/utils/ADAPTER_APP_README.md); the standalone adapter-app package is retired |
-| Deployment and runtime configuration | [Starter](../templates/starter/README.md), [OpenTofu](../infra/opentofu), [Helm](../infra/helm), application-owned configuration |
+| Deployment and runtime configuration | [Starter](../templates/starter/README.md), [OpenTofu](../packages/infra/opentofu), [Helm](../packages/infra/helm), application-owned configuration |
 | Release acceptance | Source-bound CI, [release validation](RELEASE_VALIDATION.md) and independent live evidence; historical snapshots do not establish current acceptance |
 
 ## Folder ownership and lifecycle

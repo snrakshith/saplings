@@ -10,8 +10,8 @@ The shared package is the owner of reusable infrastructure contracts. Console, t
 | P0 | Provider abstraction | SDK implementation | Contract and real staging Kubernetes tests |
 | P0 | State persistence | PostgreSQL CAS adapter | Real concurrent PostgreSQL, migration, backup/restore and recovery tests |
 | P0 | AWS remote state | Backend renderer | Bootstrap S3/KMS/lock table, IAM and migration qualification |
-| P0 | AWS infrastructure | Existing baseline | Extract composable modules with state-preserving migration and stage plan/apply |
-| P0 | Helm | Existing Starter and quality charts | Shared library components and rendered parity tests |
+| P0 | AWS infrastructure | Package-owned baseline | Extract composable modules and stage plan/apply; greenfield only |
+| P0 | Helm | Package-owned durable and quality charts; release asset API | Rendered parity and live staging acceptance |
 | P1 | Rollback | New approved rollback proposal | Live failure, rollback and irreversible migration drills |
 | P1 | Networking and ingress | Optional ingress policy | CNI enforcement, cross-namespace ingress, TLS and egress rules |
 | P1 | Drift | Declared-resource observation | Full resource inventory, scheduled drift checks and evidence |

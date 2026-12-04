@@ -1,6 +1,6 @@
 # @saplings/infra
 
-Shared infrastructure capability layer for the developer console, MCP and application templates. The package is cloud-credential-free and side-effect-free: it validates inputs, creates deterministic plans and renders Kubernetes workloads. The canonical OpenTofu, Helm and operational assets remain under the repository's `infra/` directory; application-specific migration and runtime orchestration stay with their owning application.
+Shared infrastructure capability layer for the developer console, MCP and application templates. Planning APIs are cloud-credential-free and side-effect-free; deployment providers require a separately authorized host. OpenTofu modules, both Helm charts, Docker, Kubernetes and operational assets are owned by this package. Application-specific migration code and runtime configuration remain with their owning application.
 
 ```ts
 import { createWorkloadPlan } from '@saplings/infra';
@@ -32,4 +32,19 @@ Use `createDeploymentController(store, provider, authorize)` with a trusted, aut
 
 `createAwsStatePlan` renders per-project/environment encrypted S3 state configuration with an existing DynamoDB locking table. The host must bootstrap and qualify the remote backend independently.
 
-See [engineering readiness](../../infra/ENGINEERING_READINESS.md) for remaining release gates.
+See [engineering readiness](./ENGINEERING_READINESS.md) for remaining release gates.
+
+## Bundled infrastructure assets
+
+Node.js consumers can use the explicit release asset API, without a Saplings checkout:
+
+```ts
+import { loadBundledAssets, listBundledAssets } from '@saplings/infra/assets';
+
+const groups = listBundledAssets();
+const chart = loadBundledAssets('application-helm');
+```
+
+Assets are returned as path/content pairs for a reviewed destination. The API does not write files or execute commands. The package build snapshots only explicitly listed files, never Terraform state, secret inputs or working directories. The browser-safe main entry point does not import Node filesystem code. MCP uses its authorized snapshot and never bypasses it to read the installed package's assets.
+
+See [asset ownership](./ASSETS.md) for the repository layout and validation commands.
