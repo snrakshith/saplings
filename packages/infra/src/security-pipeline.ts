@@ -52,7 +52,7 @@ export function createDevSecOpsPlan(profile: SecurityPipelineProfile = 'source')
       - name: ZAP passive baseline
         if: always() && steps.target.outcome == 'success'
         env:
-          ZAP_IMAGE: ${{ vars.SAPLINGS_ZAP_IMAGE }}
+          ZAP_IMAGE: \${{ vars.SAPLINGS_ZAP_IMAGE }}
         run: |
           [[ "$ZAP_IMAGE" =~ ^ghcr\\.io/zaproxy/zaproxy@sha256:[a-f0-9]{64}$ ]]
           chmod a+w security-evidence/dast
@@ -125,7 +125,7 @@ jobs:
       - uses: gitleaks/gitleaks-action@e0c47f4f8be36e29cdc102c57e68cb5cbf0e8d1e
         if: always()
         env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GITHUB_TOKEN: \${{ secrets.GITHUB_TOKEN }}
           GITLEAKS_VERSION: '8.30.1'
           GITLEAKS_ENABLE_COMMENTS: 'false'
           GITLEAKS_ENABLE_UPLOAD_ARTIFACT: 'false'
