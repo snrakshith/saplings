@@ -403,7 +403,11 @@ importers:
         specifier: 1.65.1
         version: 1.65.1
 
-  packages/client: {}
+  packages/client:
+    dependencies:
+      '@saplings/types':
+        specifier: workspace:*
+        version: link:../types
 
   packages/collaboration: {}
 
@@ -427,6 +431,10 @@ importers:
         version: link:../sdk
 
   packages/forms:
+    dependencies:
+      '@saplings/types':
+        specifier: workspace:*
+        version: link:../types
     devDependencies:
       '@types/react':
         specifier: ^19.2.0
@@ -710,6 +718,10 @@ importers:
         version: link:../observability
 
   packages/react:
+    dependencies:
+      '@saplings/types':
+        specifier: workspace:*
+        version: link:../types
     devDependencies:
       '@types/react':
         specifier: ^19.2.0
@@ -791,7 +803,11 @@ importers:
         specifier: workspace:*
         version: link:../types
 
-  packages/state: {}
+  packages/state:
+    dependencies:
+      '@saplings/types':
+        specifier: workspace:*
+        version: link:../types
 
   packages/storage:
     dependencies:
