@@ -40,6 +40,17 @@ export function infrastructureTools(catalog: Catalog): ToolDefinition[] {
       },
     },
     {
+      name: 'generate_container_devsecops',
+      description: 'Preview disposable container scan, SBOM and local DAST workflow.',
+      inputSchema: schema(),
+      run: () => {
+        const plan = createDevSecOpsPlan('container');
+        const evidence = catalog.template('security');
+        if (!evidence.length) throw Error('Security evidence assets unavailable');
+        return { ...plan, files: [...plan.files, ...evidence] };
+      },
+    },
+    {
       name: 'generate_pipeline',
       description: 'Preview a pinned npm CI workflow; does not run it.',
       inputSchema: schema(),

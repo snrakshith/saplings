@@ -3,7 +3,9 @@ import type { InfrastructurePlan } from './workload.js';
 export type SecurityPipelineProfile = 'source' | 'container';
 
 /** Fixed paths and commands; a container profile targets only a disposable local CI image. */
-export function createDevSecOpsPlan(profile: SecurityPipelineProfile = 'source'): InfrastructurePlan {
+export function createDevSecOpsPlan(
+  profile: SecurityPipelineProfile = 'source',
+): InfrastructurePlan {
   if (profile !== 'source' && profile !== 'container') throw Error('Unknown security profile');
   const runtime =
     profile === 'container'

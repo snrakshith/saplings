@@ -78,9 +78,6 @@
     "opentofu/state-bootstrap/variables.tf",
     "opentofu/state-bootstrap/versions.tf"
   ],
-  "telemetry": [
-    "telemetry/README.md",
-    "operations/render-telemetry.sh"
-  ],
-  "security": ["security/check-report.mjs"]
+  "telemetry": ["telemetry/README.md", "operations/render-telemetry.sh"],
+  "security": ["security/check-report.mjs", "security/README.md"]
 }

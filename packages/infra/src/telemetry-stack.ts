@@ -116,7 +116,11 @@ export function createTelemetryStackPlan(input: TelemetryStackInput): Infrastruc
   };
   const metrics = {
     grafana: {
-      admin: { existingSecret: grafanaAdminSecret, userKey: 'admin-user', passwordKey: 'admin-password' },
+      admin: {
+        existingSecret: grafanaAdminSecret,
+        userKey: 'admin-user',
+        passwordKey: 'admin-password',
+      },
       service: { type: 'ClusterIP' },
       ingress: { enabled: false },
       persistence: { enabled: true, storageClassName: storageClass, size: '10Gi' },
@@ -164,7 +168,13 @@ export function createTelemetryStackPlan(input: TelemetryStackInput): Infrastruc
       commonConfig: { replication_factor: 3 },
       schemaConfig: {
         configs: [
-          { from: '2024-04-01', store: 'tsdb', object_store: 's3', schema: 'v13', index: { prefix: 'index_', period: '24h' } },
+          {
+            from: '2024-04-01',
+            store: 'tsdb',
+            object_store: 's3',
+            schema: 'v13',
+            index: { prefix: 'index_', period: '24h' },
+          },
         ],
       },
       storage: {
@@ -247,9 +257,12 @@ export function createTelemetryStackPlan(input: TelemetryStackInput): Infrastruc
         memory_limiter: { check_interval: '1s', limit_percentage: 75, spike_limit_percentage: 15 },
         batch: {},
         'attributes/redact': {
-          actions: ['authorization', 'http.request.header.authorization', 'http.request.header.cookie', 'db.statement'].map(
-            (key) => ({ key, action: 'delete' }),
-          ),
+          actions: [
+            'authorization',
+            'http.request.header.authorization',
+            'http.request.header.cookie',
+            'db.statement',
+          ].map((key) => ({ key, action: 'delete' })),
         },
       },
       exporters: {
@@ -260,9 +273,21 @@ export function createTelemetryStackPlan(input: TelemetryStackInput): Infrastruc
       },
       service: {
         pipelines: {
-          metrics: { receivers: ['otlp'], processors: ['memory_limiter', 'batch'], exporters: ['prometheusremotewrite'] },
-          logs: { receivers: ['otlp'], processors: ['memory_limiter', 'attributes/redact', 'batch'], exporters: ['otlphttp/logs'] },
-          traces: { receivers: ['otlp'], processors: ['memory_limiter', 'attributes/redact', 'batch'], exporters: ['otlphttp/traces'] },
+          metrics: {
+            receivers: ['otlp'],
+            processors: ['memory_limiter', 'batch'],
+            exporters: ['prometheusremotewrite'],
+          },
+          logs: {
+            receivers: ['otlp'],
+            processors: ['memory_limiter', 'attributes/redact', 'batch'],
+            exporters: ['otlphttp/logs'],
+          },
+          traces: {
+            receivers: ['otlp'],
+            processors: ['memory_limiter', 'attributes/redact', 'batch'],
+            exporters: ['otlphttp/traces'],
+          },
         },
       },
     },
@@ -305,7 +330,10 @@ export function createTelemetryStackPlan(input: TelemetryStackInput): Infrastruc
       })),
       {
         path: 'infra/telemetry/chart-lock.json',
-        content: json({ namespace, charts: Object.fromEntries(names.map((name) => [name, charts[name]])) }),
+        content: json({
+          namespace,
+          charts: Object.fromEntries(names.map((name) => [name, charts[name]])),
+        }),
       },
       { path: 'infra/telemetry/network-policy.json', content: json(policy) },
     ],
