@@ -37,6 +37,18 @@
     "./security": {
       "types": "./dist/security.d.ts",
       "default": "./dist/security.js"
+    },
+    "./ui": {
+      "types": "./dist/ui.d.ts",
+      "default": "./dist/ui.js"
+    },
+    "./hooks": {
+      "types": "./dist/hooks.d.ts",
+      "default": "./dist/hooks.js"
+    },
+    "./utility": {
+      "types": "./dist/utility.d.ts",
+      "default": "./dist/utility.js"
     }
   },
   "files": [

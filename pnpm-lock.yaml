@@ -491,6 +491,10 @@ importers:
         version: 5.9.3
 
   packages/hooks:
+    dependencies:
+      '@saplings/types':
+        specifier: workspace:*
+        version: link:../types
     devDependencies:
       '@types/react':
         specifier: ^19.2.0
@@ -807,9 +811,17 @@ importers:
 
   packages/types: {}
 
-  packages/ui-core: {}
+  packages/ui-core:
+    dependencies:
+      '@saplings/types':
+        specifier: workspace:*
+        version: link:../types
 
   packages/utils:
+    dependencies:
+      '@saplings/types':
+        specifier: workspace:*
+        version: link:../types
     devDependencies:
       graphql:
         specifier: ^16.11.0

@@ -1,9 +1,7 @@
 'use client';
 import { useCallback, useSyncExternalStore } from 'react';
-export interface StorageCodec<T> {
-  encode(value: T): string;
-  decode(value: string): T;
-}
+import type { StorageCodec } from '@saplings/types/hooks';
+export type { StorageCodec } from '@saplings/types/hooks';
 const EVENT = 'sapling:storage-change';
 /** Storage changes synchronize within the document and across tabs (localStorage). Never store secrets here. */
 export function useStorage<T>(

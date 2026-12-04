@@ -3,19 +3,9 @@ import { typography } from './typography.js';
 import { spacing } from './spacing.js';
 import { breakpoints } from './breakpoints.js';
 import type { XloxTheme, ThemeColors, ThemeTypography } from './types.js';
-export type ColorMode = 'light' | 'dark';
-export type Density = 'comfortable' | 'compact';
-export type ComponentSize = 'small' | 'medium' | 'large';
-export type ButtonVariant = 'primary' | 'secondary' | 'outlined' | 'text';
-export type SemanticTone =
-  'primary' | 'secondary' | 'success' | 'warning' | 'error' | 'info' | 'neutral';
-export interface DesignOverrides {
-  primary?: string;
-  secondary?: string;
-  radius?: number;
-  density?: Density;
-  direction?: 'ltr' | 'rtl';
-}
+import type { ColorMode, Density, DesignOverrides } from '@saplings/types/ui';
+export type { ColorMode, Density, ComponentSize, ButtonVariant, SemanticTone, DesignOverrides } from '@saplings/types/ui';
+
 const shadow = [
   'none',
   '0 1px 2px rgb(0 0 0 / 0.05)',

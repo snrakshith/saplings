@@ -1,10 +1,8 @@
 'use client';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useEvent } from './state.js';
-export type AsyncState<T> =
-  | { status: 'idle' | 'pending' | 'cancelled'; data?: T; error?: never }
-  | { status: 'success'; data: T; error?: never }
-  | { status: 'error'; data?: T; error: unknown };
+import type { AsyncState, FetchOptions } from '@saplings/types/hooks';
+export type { AsyncState, FetchOptions } from '@saplings/types/hooks';
 /** Last invocation wins. Caller receives rejected errors; aborted/stale results never update state. */
 export function useAsync<T, A extends unknown[]>(
   operation: (signal: AbortSignal, ...args: A) => Promise<T>,
@@ -54,10 +52,6 @@ export function useAsync<T, A extends unknown[]>(
     [task],
   );
   return { state, run, cancel, reset };
-}
-export interface FetchOptions<T> {
-  request?: RequestInit;
-  parse: (response: Response) => Promise<T>;
 }
 /** Explicit execution; does not infer trust or response types from JSON. */
 export function useFetch<T>(options: FetchOptions<T>) {
