@@ -20,6 +20,8 @@ on:
       - 'scripts/prepare-docs-site.mjs'
       - 'tests/docs-examples.test.mjs'
       - 'scripts/sync-site-package-guides.mjs'
+      - 'scripts/site-package-links.mjs'
+      - 'tests/site-package-links.test.mjs'
       - 'scripts/verify-storybook-coverage.mjs'
       - '.github/workflows/docs-pages.yml'
   push:
@@ -41,6 +43,8 @@ on:
       - 'scripts/prepare-docs-site.mjs'
       - 'tests/docs-examples.test.mjs'
       - 'scripts/sync-site-package-guides.mjs'
+      - 'scripts/site-package-links.mjs'
+      - 'tests/site-package-links.test.mjs'
       - 'scripts/verify-storybook-coverage.mjs'
       - '.github/workflows/docs-pages.yml'
   workflow_dispatch:
@@ -80,6 +84,7 @@ jobs:
           fi
           bash scripts/build-docs-pages.sh "$PAGES_BASE_PATH" "$RUNNER_TEMP/saplings-pages"
       - uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9 # v5
+        if: github.ref == 'refs/heads/main'
         with:
           path: ${{ runner.temp }}/saplings-pages
 

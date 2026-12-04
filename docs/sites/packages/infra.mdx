@@ -33,7 +33,7 @@ Use `createDeploymentController(store, provider, authorize)` with a trusted, aut
 
 `createAwsStatePlan` renders per-project/environment encrypted S3 state configuration with an existing DynamoDB locking table. The package includes a separate encrypted, versioned state-bootstrap root. The host must provision and qualify the backend independently.
 
-See [engineering readiness](./ENGINEERING_READINESS.md) for remaining release gates.
+See [engineering readiness](https://github.com/snrakshith/saplings/blob/main/packages/infra/ENGINEERING_READINESS.md) for remaining release gates.
 
 ## Bundled infrastructure assets
 
@@ -48,7 +48,7 @@ const chart = loadBundledAssets('application-helm');
 
 Assets are returned as path/content pairs for a reviewed destination. The API does not write files or execute commands. The package build snapshots only explicitly listed files, never Terraform state, secret inputs or working directories. The browser-safe main entry point does not import Node filesystem code. MCP uses its authorized snapshot and never bypasses it to read the installed package's assets.
 
-See [asset ownership](./ASSETS.md) for the repository layout and validation commands.
+See [asset ownership](https://github.com/snrakshith/saplings/blob/main/packages/infra/ASSETS.md) for the repository layout and validation commands.
 
 ## AWS composition
 
@@ -76,7 +76,7 @@ Use `createBundledDevSecOpsPlan('source' | 'container')` from `@saplings/infra/a
 
 ## Infisical and operational recovery
 
-Use `createInfisicalPlan` for the native operator v2 resources. See [Infisical setup and rotation](./secrets/README.md). Workloads use an existing synced Secret and opt in to reload with `infisicalReload: true`; the durable application chart supports `infisicalAutoReload: true`. No controller is installed by the planner. Infisical identity and upstream credential rotation require platform bootstrap and live qualification.
+Use `createInfisicalPlan` for the native operator v2 resources. See [Infisical setup and rotation](https://github.com/snrakshith/saplings/blob/main/packages/infra/secrets/README.md). Workloads use an existing synced Secret and opt in to reload with `infisicalReload: true`; the durable application chart supports `infisicalAutoReload: true`. No controller is installed by the planner. Infisical identity and upstream credential rotation require platform bootstrap and live qualification.
 
 `createManagedIngressPlan` composes cert-manager Certificate, ExternalDNS hostname annotation and a narrowly selected ingress-controller NetworkPolicy. It requires existing controllers and a reviewed ClusterIssuer. `createBackupSchedulePlan` produces a suspended, non-root PostgreSQL backup CronJob for a reviewed image, TLS credentials and encrypted PVC; restore testing and off-cluster retention remain explicit operations. `inspectDeploymentInventory` performs a bounded read-only sweep; `proposeRemediation` creates a fresh proposal after detecting drift, and `recoverPrevious` observes the last deployed workload without issuing writes. The console provides remediation and previous-state recovery actions. The Node-only drift monitor now supports bounded, non-overlapping scheduled observations, and the local console persists the latest observation per trusted target. Real distributed worker fencing remains a host responsibility.
 

@@ -2,6 +2,9 @@ name: Sapling Quality PR
 on: [pull_request, workflow_dispatch]
 permissions:
   contents: read
+concurrency:
+  group: quality-pr-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 jobs:
   quality:
     runs-on: ubuntu-24.04

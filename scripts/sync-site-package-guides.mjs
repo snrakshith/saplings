@@ -1,5 +1,7 @@
 import assert from 'node:assert/strict';
-import { existsSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
+import { existsSync, readFileSync, readdirSync, statSync, writeFileSync } from 'node:fs';
+
+import { packageGuideLinks } from './site-package-links.mjs';
 
 const read = (path) => readFileSync(path, 'utf8');
 const readJson = (path) => JSON.parse(read(path));
@@ -31,13 +33,11 @@ for (const name of packageNames) {
     `description: ${JSON.stringify(intro)}`,
     '---',
     '',
-    // Package-relative license links work in npm archives but not in the exported site.
-    sections
-      .join('\n\n')
-      .replaceAll(
-        '](./LUCIDE-LICENSE)',
-        `](https://github.com/snrakshith/saplings/blob/main/packages/${name}/LUCIDE-LICENSE)`,
-      ),
+    // Package-relative links remain valid in README files and point to source from the site.
+    packageGuideLinks(sections.join('\n\n'), name, (target) => {
+      if (!existsSync(target)) return undefined;
+      return statSync(target).isDirectory() ? 'tree' : 'blob';
+    }),
     '',
   ].join('\n');
   const path = `docs/sites/packages/${name}.mdx`;
