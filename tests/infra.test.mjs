@@ -53,7 +53,7 @@ test('invalid images, reserved namespaces and unsafe settings fail closed', () =
 });
 
 test('reference capabilities use caller-scoped assets and reject duplicate paths', () => {
-  assert.equal(listInfrastructureCapabilities().length, 8);
+  assert.ok(listInfrastructureCapabilities().some(({ id }) => id === 'infisical'));
   const files = [{ path: 'infra/network.tf', content: 'fixture' }];
   const plan = createReferencePlan('aws', () => files);
   assert.deepEqual(plan.files, files);

@@ -18,6 +18,7 @@ export function infrastructureTools(catalog: Catalog): ToolDefinition[] {
     'quality-runner': 'generate_quality_runner',
     observability: 'generate_observability',
     telemetry: 'generate_telemetry_reference',
+    infisical: 'generate_infisical_reference',
     helm: 'generate_helm_chart',
     kubernetes: 'generate_kubernetes',
   };

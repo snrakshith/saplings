@@ -18,6 +18,7 @@ web:
 existingRuntimeSecret: ''
 existingSigningSecret: ''
 existingTlsSecret: ''
+infisicalAutoReload: false
 environment: production
 setup:
   phase: ''

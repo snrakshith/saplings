@@ -13,7 +13,8 @@ export type BundledAsset =
   | 'quality-runner'
   | 'application-helm'
   | 'telemetry'
-  | 'security';
+  | 'security'
+  | 'infisical';
 
 function snapshot(): Record<BundledAsset, InfrastructureFile[]> {
   return JSON.parse(readFileSync(new URL('./assets.json', import.meta.url), 'utf8'));

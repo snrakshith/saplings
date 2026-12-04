@@ -8,6 +8,10 @@ apiVersion: apps/v1
 kind: Deployment
 metadata:
   name: {{ $.Release.Name }}-{{ $component }}
+  {{- if $.Values.infisicalAutoReload }}
+  annotations:
+    secrets.infisical.com/auto-reload: 'true'
+  {{- end }}
 spec:
   replicas: {{ (index $.Values $component).replicas }}
   {{- if eq $component "api" }}
@@ -77,6 +81,10 @@ apiVersion: apps/v1
 kind: Deployment
 metadata:
   name: {{ .Release.Name }}-web
+  {{- if .Values.infisicalAutoReload }}
+  annotations:
+    secrets.infisical.com/auto-reload: 'true'
+  {{- end }}
 spec:
   replicas: {{ .Values.web.replicas }}
   minReadySeconds: 10

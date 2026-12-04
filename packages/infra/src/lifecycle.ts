@@ -250,6 +250,31 @@ export function createDeploymentController(
         recoveredBy: actor.id,
       });
     },
+    async proposeRemediation(actor: DeploymentActor, target: DeploymentTarget, revision: number) {
+      const key = await access(actor, 'propose', target);
+      const current = await read(key);
+      if (current.revision !== revision || current.status !== 'deployed')
+        throw Error('Current deployed revision required');
+      const workload = scopedWorkload(target, current.workload);
+      if (await provider.matches(copy(target), copy(workload))) throw Error('No drift observed');
+      return save(key, current, proposal(target, workload, actor, current));
+    },
+    async recoverPrevious(actor: DeploymentActor, target: DeploymentTarget, revision: number) {
+      const key = await access(actor, 'recover', target);
+      const current = await read(key);
+      if (current.revision !== revision || current.status !== 'uncertain' || !current.lastDeployed)
+        throw Error('No previous deployment available for recovery');
+      const workload = scopedWorkload(target, current.lastDeployed);
+      if (!(await provider.matches(copy(target), copy(workload))))
+        throw Error('Previous workload not observed; manual recovery required');
+      return save(key, current, {
+        ...current,
+        revision: revision + 1,
+        workload,
+        status: 'deployed',
+        recoveredBy: actor.id,
+      });
+    },
     async proposeRollback(actor: DeploymentActor, target: DeploymentTarget, revision: number) {
       const key = await access(actor, 'recover', target);
       const current = await read(key);

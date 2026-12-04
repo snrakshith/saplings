@@ -9,3 +9,5 @@ export * from './observability.js';
 export * from './pipeline.js';
 export * from './telemetry-stack.js';
 export * from './security-pipeline.js';
+export * from './infisical.js';
+export * from './operations.js';

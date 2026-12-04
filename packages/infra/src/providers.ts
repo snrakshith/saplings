@@ -129,16 +129,21 @@ export function createKubernetesDeploymentProvider(
         const result = await runner([
           ...args(target),
           'get',
+          '--ignore-not-found',
           resource.kind.toLowerCase(),
           target.name,
           '-o',
           'json',
         ]);
+        if (!result.stdout.trim()) return false;
         const observed = JSON.parse(result.stdout);
         if (
           observed.kind !== resource.kind ||
           observed.metadata?.namespace !== target.namespace ||
           observed.metadata?.name !== target.name ||
+          !contains(observed.metadata?.labels, resource.metadata.labels) ||
+          (resource.metadata.annotations &&
+            !contains(observed.metadata?.annotations, resource.metadata.annotations)) ||
           !contains(observed.spec, resource.spec)
         )
           return false;

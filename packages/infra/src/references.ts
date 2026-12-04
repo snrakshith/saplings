@@ -41,6 +41,11 @@ const definitions = {
     commands: [],
     notes: ['Quality and chaos jobs are non-production only and require operator review.'],
   },
+  infisical: {
+    description: 'Preview native Infisical operator setup and rotation runbook.',
+    commands: [],
+    notes: ['Use createInfisicalPlan for namespace-scoped native operator v2 resources.'],
+  },
   telemetry: {
     description: 'Preview reviewed upstream telemetry chart rendering and qualification guide.',
     commands: ['bash -n infra/operations/render-telemetry.sh'],
