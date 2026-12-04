@@ -90,7 +90,11 @@ export function createDeploymentController(
     target: DeploymentTarget,
   ) {
     const key = deploymentKey(target);
-    if (typeof actor?.id !== 'string' || !actor.id || !(await authorize(actor, action, copy(target))))
+    if (
+      typeof actor?.id !== 'string' ||
+      !actor.id ||
+      !(await authorize(actor, action, copy(target)))
+    )
       throw Error('Deployment access denied');
     return key;
   }

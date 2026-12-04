@@ -49,10 +49,7 @@ export interface CommandResult {
 }
 
 /** Trusted server-side runner: no shell, bounded time/output, nonzero exit rejects. */
-export type KubernetesRunner = (
-  args: readonly string[],
-  stdin?: string,
-) => Promise<CommandResult>;
+export type KubernetesRunner = (args: readonly string[], stdin?: string) => Promise<CommandResult>;
 
 export interface KubernetesBinding {
   target: DeploymentTarget;
@@ -167,8 +164,7 @@ function contains(observed: unknown, desired: unknown): boolean {
       desired.every((entry, index) => contains(observed[index], entry))
     );
   if (desired !== null && typeof desired === 'object') {
-    if (observed === null || typeof observed !== 'object' || Array.isArray(observed))
-      return false;
+    if (observed === null || typeof observed !== 'object' || Array.isArray(observed)) return false;
     return Object.entries(desired).every(([key, value]) =>
       contains((observed as Record<string, unknown>)[key], value),
     );

@@ -400,7 +400,9 @@ const hasYaml = await import('yaml').then(
 test.skipIf(!hasYaml)(
   'gateway YAML representative schema can be loaded after dependency install',
   async () => {
-    const config = await loadGatewayConfig('templates/starter/examples/platform/GatewayConfig.yaml');
+    const config = await loadGatewayConfig(
+      'templates/starter/examples/platform/GatewayConfig.yaml',
+    );
     const g = new Gateway(config, {
       verifyJwt: async () => ({ sub: 'x', roles: ['orders-reader'] }),
       resolveSecret: async () => 'test-key',

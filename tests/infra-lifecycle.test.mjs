@@ -10,7 +10,12 @@ import {
   createWorkloadPlan,
 } from '../packages/infra/dist/index.js';
 
-const target = { project: 'sample', environment: 'production', namespace: 'sample-app', name: 'api' };
+const target = {
+  project: 'sample',
+  environment: 'production',
+  namespace: 'sample-app',
+  name: 'api',
+};
 const workload = {
   name: target.name,
   namespace: target.namespace,

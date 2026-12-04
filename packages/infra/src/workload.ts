@@ -131,7 +131,11 @@ export function createWorkloadPlan(input: unknown): InfrastructurePlan {
       apiVersion: 'v1',
       kind: 'Service',
       metadata,
-      spec: { type: 'ClusterIP', selector: labels, ports: [{ name: 'http', port, targetPort: port }] },
+      spec: {
+        type: 'ClusterIP',
+        selector: labels,
+        ports: [{ name: 'http', port, targetPort: port }],
+      },
     },
   ];
   if (replicas > 1)
