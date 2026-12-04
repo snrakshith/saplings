@@ -111,6 +111,7 @@ export function categoryTemplates(catalog: Catalog) {
           catalog.get('@saplings/client');
           catalog.get('@saplings/state');
           catalog.get('@saplings/i18n');
+          catalog.get('@saplings/remote-config');
         }
         assets(catalog, 'saas-category-shared', 'templates/_shared/', [
           ...value.shared.common,
@@ -192,6 +193,10 @@ export function categoryApplication(
       .replaceAll(
         '__SAPLINGS_I18N_VERSION__',
         category.layout === 'mobile' ? catalog.get('@saplings/i18n').version : '',
+      )
+      .replaceAll(
+        '__SAPLINGS_REMOTE_CONFIG_VERSION__',
+        category.layout === 'mobile' ? catalog.get('@saplings/remote-config').version : '',
       ),
   }));
   files.push({

@@ -13,9 +13,19 @@ import {
 } from '../runtime.mjs';
 import { apiOrigin, demoEnabled } from './config';
 import { secureStorage } from './native-storage';
+import { createScopedConfigReader } from '@saplings/remote-config/browser';
 
 const call = createMobileClient({ origin: apiOrigin, allowLocal: demoEnabled });
+type MobileConfig = { taskCapture: boolean; simulatedPush: boolean };
+const fallback: MobileConfig = { taskCapture: false, simulatedPush: false };
+function parseConfig(value: unknown): MobileConfig {
+  const config = value as Partial<MobileConfig> | null;
+  if (typeof config?.taskCapture !== 'boolean' || typeof config.simulatedPush !== 'boolean')
+    throw new Error('Invalid mobile config');
+  return { taskCapture: config.taskCapture, simulatedPush: config.simulatedPush };
+}
 type Connection = SessionIdentity & {
+  configReader: ReturnType<typeof createScopedConfigReader<MobileConfig>>;
   token: string;
   store: ReturnType<typeof createSecureQueueStore>;
   queue: ReturnType<typeof createOfflineQueue<Task>>;
@@ -24,6 +34,7 @@ type Connection = SessionIdentity & {
 
 export function useWorkspace() {
   const [session, setSession] = useState<Connection | null>(null);
+  const [config, setConfig] = useState<MobileConfig>(fallback);
   const [records, setRecords] = useState<MobileRecord[]>([]);
   const [queued, setQueued] = useState<readonly OfflineOperation<Task>[]>([]);
   const [inbox, setInbox] = useState<string[]>([]);
@@ -33,6 +44,8 @@ export function useWorkspace() {
   const operation = useRef<string | null>(null);
 
   function clear() {
+    session?.configReader.reset();
+    setConfig(fallback);
     setSession(null);
     setRecords([]);
     setQueued([]);
@@ -81,9 +94,15 @@ export function useWorkspace() {
         deviceId = uuid();
         await secureStorage.setItemAsync(deviceKey, deviceId);
       }
+      const configReader = createScopedConfigReader({
+        fallback,
+        parse: parseConfig,
+        load: () => call(token, undefined, undefined, undefined, '/api/mobile-config'),
+      });
+      setConfig(await configReader.read());
       const pending = await store.list();
       setQueued(pending);
-      setSession({ ...identity, token, store, queue, deviceId });
+      setSession({ ...identity, token, store, queue, deviceId, configReader });
     });
 
   const signOut = () => {
@@ -94,7 +113,7 @@ export function useWorkspace() {
 
   const addTask = (task: string) =>
     run(async () => {
-      if (!session?.canWrite || !task.trim() || task.trim().length > 100)
+      if (!session?.canWrite || !config.taskCapture || !task.trim() || task.trim().length > 100)
         throw new MobileRequestError('permission', 'Enter a valid task with write access.');
       await session.queue.enqueue({ id: uuid(), payload: { task: task.trim(), minutes: 15 } });
       setQueued(await session.store.list());
@@ -103,7 +122,9 @@ export function useWorkspace() {
   const sync = () =>
     run(async () => {
       if (!session) return;
-      if (session.canWrite) {
+      const nextConfig = await session.configReader.read(true);
+      setConfig(nextConfig);
+      if (session.canWrite && nextConfig.taskCapture) {
         const result = await session.queue.flush();
         setQueued(await session.store.list());
         if (result.error instanceof MobileRequestError) throw result.error;
@@ -122,7 +143,7 @@ export function useWorkspace() {
 
   const push = (action: 'register' | 'test' | 'revoke') =>
     run(async () => {
-      if (!session?.canWrite) return;
+      if (!session?.canWrite || !config.simulatedPush) return;
       if (action === 'test' && !operation.current) operation.current = uuid();
       const status = validatePush(
         await call(
@@ -143,6 +164,7 @@ export function useWorkspace() {
 
   return {
     session,
+    config,
     records,
     queued,
     inbox,

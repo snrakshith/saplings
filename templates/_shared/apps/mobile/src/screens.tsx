@@ -143,7 +143,7 @@ export function ExampleScreen(props: ScreenProps) {
             w.busy,
           )}
           {link('Search')}
-          {w.session?.canWrite && link('CreateTask')}
+          {w.session?.canWrite && w.config.taskCapture && link('CreateTask')}
           {w.records.length ? taskList() : label('No refreshed tasks yet.')}
         </>
       );
@@ -161,7 +161,7 @@ export function ExampleScreen(props: ScreenProps) {
                 }
               });
             },
-            w.busy || !entry.trim() || !w.session?.canWrite,
+            w.busy || !entry.trim() || !w.session?.canWrite || !w.config.taskCapture,
           )}
         </>
       );
@@ -231,7 +231,7 @@ export function ExampleScreen(props: ScreenProps) {
                 () => {
                   void w.push(action);
                 },
-                w.busy || !w.session?.canWrite,
+                w.busy || !w.session?.canWrite || !w.config.simulatedPush,
               )}
             </View>
           ))}
@@ -355,6 +355,11 @@ export function ExampleScreen(props: ScreenProps) {
     case 'FeatureFlags':
       return (
         <>
+          {label('Server task capture: ' + (w.config.taskCapture ? 'enabled' : 'disabled'))}
+          {label('Server simulated push: ' + (w.config.simulatedPush ? 'enabled' : 'disabled'))}
+          {button('Refresh server configuration', () => {
+            void w.sync();
+          }, w.busy)}
           {toggle('Experimental greeting (local flag)', 'experimental')}
           {label(p.experimental ? 'Experimental experience enabled' : 'Standard experience')}
         </>

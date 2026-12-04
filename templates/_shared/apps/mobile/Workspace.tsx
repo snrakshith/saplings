@@ -50,12 +50,6 @@ export default function Workspace() {
     };
   }, [store]);
 
-  if (!ready) return;
-    writes.current = writes.current
-      .then(() => secureStorage.setItemAsync(preferenceKey, JSON.stringify(preferences)))
-      .catch(() => setStorageError(true));
-  }, [preferences, ready]);
-
   if (!ready) return <ActivityIndicator accessibilityLabel="Loading preferences" />;
   return (
     <SafeAreaProvider>

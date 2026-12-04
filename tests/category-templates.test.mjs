@@ -94,7 +94,7 @@ test(
           assert.equal(reopened.status, 0, reopened.stderr);
           assert.equal(readFileSync(grantPath, 'utf8'), grants);
           mkdirSync(join(dest, 'apps/mobile/node_modules/@saplings'), { recursive: true });
-          for (const pkg of ['offline', 'client', 'state', 'i18n']) {
+          for (const pkg of ['offline', 'client', 'state', 'i18n', 'remote-config']) {
             symlinkSync(
               join(root, 'packages', pkg),
               join(dest, 'apps/mobile/node_modules/@saplings', pkg),

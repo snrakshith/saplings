@@ -71,3 +71,9 @@ queue policy from @saplings/offline, asynchronous persistence from @saplings/sta
 translation from @saplings/i18n. Only native storage adapters and task-specific validation
 remain in the template. Build and locally pack the changed packages or publish the changeset
 versions before installing a generated project from a registry.
+
+The remote-config browser entry point also exports a platform-neutral scoped reader. The mobile
+feature-flags screen reads authenticated server capabilities, uses restrictive fallback values,
+and refreshes with task synchronization. This is not a production remote-config administration
+workflow. The client token-session lifecycle is available for native OIDC adapters; the current
+mobile app still uses debug-only local grants.

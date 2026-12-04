@@ -50,6 +50,17 @@ test('authenticated action is isolated, validated and idempotent', async () => {
     const deviceId = randomUUID();
     const register = { action: 'register', deviceId };
     if (domain.mobilePush) {
+      const config = (secret) =>
+        fetch(base + '/api/mobile-config', { headers: { authorization: 'Bearer ' + secret } });
+      assert.equal((await config('invalid')).status, 401);
+      assert.deepEqual(await (await config(owner)).json(), {
+        taskCapture: true,
+        simulatedPush: true,
+      });
+      assert.deepEqual(await (await config(viewer)).json(), {
+        taskCapture: false,
+        simulatedPush: false,
+      });
       assert.equal((await push(viewer, register)).status, 403);
       assert.equal((await push(owner, { ...register, token: 'real-token' })).status, 400);
       assert.equal((await push(owner, register)).status, 200);

@@ -51,3 +51,5 @@ export function createConfigReader<T extends Document>(
     },
   };
 }
+
+export { createScopedConfigReader } from './reader.js';

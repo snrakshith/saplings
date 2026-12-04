@@ -1,7 +1,7 @@
 import { BearerRequestError, createBearerClient, resolveBearerEndpoint } from '@saplings/client';
 
 export { BearerRequestError as MobileRequestError };
-const paths = ['/api/session', '/api/schema', '/api/records', '/api/push'];
+const paths = ['/api/session', '/api/schema', '/api/records', '/api/push', '/api/mobile-config'];
 const routes = new Set(paths);
 
 export function resolveEndpoint(origin, path, allowLocal = false) {

@@ -4,19 +4,30 @@ import { createSecureOfflineStore } from '../packages/offline/src/secure-store.t
 import { createStore } from '../packages/state/src/store.ts';
 import { persistAsyncStore } from '../packages/state/src/async-persistence.ts';
 import { createBearerClient } from '../packages/client/src/bearer.ts';
+import { createTokenSession } from '../packages/client/src/token-session.ts';
+import { createScopedConfigReader } from '../packages/remote-config/src/reader.ts';
 
 test('bounded secure queue serializes writes, isolates scopes and preserves failed operations', async () => {
   const values = new Map();
   const storage = {
     getItemAsync: async (key) => values.get(key) ?? null,
-    setItemAsync: async (key, value) => { values.set(key, value); },
+    setItemAsync: async (key, value) => {
+      values.set(key, value);
+    },
     deleteItemAsync: async (key) => { values.delete(key); },
   };
-  const open = (key) => createSecureOfflineStore({
-    storage, key, validatePayload: (value) => typeof value === 'string', maxPending: 2,
-  });
+  const open = (key) =>
+    createSecureOfflineStore({
+      storage,
+      key,
+      validatePayload: (value) => typeof value === 'string',
+      maxPending: 2,
+    });
   const queue = open('a');
-  await Promise.all([queue.add({ id: 'one', payload: 'first' }), queue.add({ id: 'two', payload: 'second' })]);
+  await Promise.all([
+    queue.add({ id: 'one', payload: 'first' }),
+    queue.add({ id: 'two', payload: 'second' }),
+  ]);
   await assert.rejects(queue.add({ id: 'three', payload: 'third' }));
   assert.equal((await open('a').list()).length, 2);
   assert.deepEqual(await open('b').list(), []);
@@ -32,7 +43,10 @@ test('async state hydrates, persists in order, and protects corrupt storage', as
   const store = createStore(0);
   const storage = {
     getItem: async () => data,
-    setItem: async (_key, value) => { writes.push(value); data = value; },
+    setItem: async (_key, value) => {
+      writes.push(value);
+      data = value;
+    },
   };
   const persistence = persistAsyncStore(store, { storage, key: 'prefs', parse: Number });
   assert.equal(await persistence.hydrate(), true);
@@ -65,4 +79,63 @@ test('bearer client constrains routes, validates content and keeps replay keys',
   await client('demo', '/records', { name: 'record' }, 'operation-1');
   assert.equal(requests.length, 1);
   assert.equal(requests[0][1].headers['Idempotency-Key'], 'operation-1');
+});
+
+test('token session deduplicates refresh, persists only rotated refresh token and signs out', async () => {
+  let stored = null;
+  let calls = 0;
+  let now = 0;
+  const revoked = [];
+  const session = createTokenSession({
+    vault: {
+      read: async () => stored,
+      write: async (token) => {
+        stored = token;
+      },
+      clear: async () => {
+        stored = null;
+      },
+    },
+    now: () => now,
+    skewMs: 0,
+    refresh: async (token) => {
+      assert.equal(token, 'refresh-1');
+      calls++;
+      return { accessToken: 'access-2', refreshToken: 'refresh-2', expiresAt: 300 };
+    },
+    revoke: async (token) => {
+      revoked.push(token);
+    },
+  });
+  await session.establish({ accessToken: 'access-1', refreshToken: 'refresh-1', expiresAt: 100 });
+  assert.equal(stored, 'refresh-1');
+  now = 101;
+  assert.deepEqual(await Promise.all([session.getAccessToken(), session.getAccessToken()]), [
+    'access-2',
+    'access-2',
+  ]);
+  assert.equal(calls, 1);
+  assert.equal(stored, 'refresh-2');
+  await session.signOut();
+  assert.deepEqual(revoked, ['refresh-2']);
+  await assert.rejects(session.getAccessToken(), /Sign in required/);
+});
+
+test('remote configuration validates values and resets stale in-flight results', async () => {
+  let resolve;
+  const reader = createScopedConfigReader({
+    fallback: false,
+    load: () => new Promise((done) => {
+      resolve = done;
+    }),
+    parse: (value) => {
+      if (typeof value !== 'boolean') throw new Error('Invalid flag');
+      return value;
+    },
+  });
+  const pending = reader.read();
+  await Promise.resolve();
+  reader.reset();
+  resolve(true);
+  assert.equal(await pending, false);
 });
