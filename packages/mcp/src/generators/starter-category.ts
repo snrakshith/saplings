@@ -234,6 +234,10 @@ RUN pnpm install --frozen-lockfile && pnpm --filter @${name}/api build
 RUN pnpm --filter @${name}/api deploy --legacy --prod /out
 
 FROM node:26.13.1-bookworm-slim
+# Runtime needs Node, not the package manager or its bundled dependency tree.
+RUN apt-get update && apt-get upgrade -y --no-install-recommends \\
+    && rm -rf /var/lib/apt/lists/* /usr/local/lib/node_modules/npm \\
+    && rm -f /usr/local/bin/npm /usr/local/bin/npx
 WORKDIR /app
 COPY --from=build --chown=node:node /out/ ./
 ENV NODE_ENV=production PORT=3000 SAPLINGS_STARTER_PROFILE=durable
@@ -250,6 +254,7 @@ RUN npm install --global pnpm@10.11.0
 COPY . .
 RUN pnpm install --frozen-lockfile && pnpm --filter @${name}/web build
 FROM nginx:stable-alpine
+RUN apk upgrade --no-cache
 COPY deploy/nginx.conf /etc/nginx/conf.d/default.conf
 COPY --from=build /app/apps/web/dist /usr/share/nginx/html
 EXPOSE 8443

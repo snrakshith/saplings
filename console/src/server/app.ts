@@ -1,5 +1,6 @@
 import { resolve } from 'node:path';
 import express from 'express';
+import { MemoryRateLimitStore } from '@saplings/harbor';
 
 import type { githubEvidence } from './github-evidence.js';
 import { InputError } from './input.js';
@@ -40,6 +41,17 @@ export function createConsoleApp({
   app.disable('x-powered-by');
   app.set('etag', false);
   app.use(localRequestsOnly);
+  // The console is loopback-only and single-process; protect expensive authentication and discovery.
+  const rateLimit = new MemoryRateLimitStore();
+  app.use(async (req, res, next) => {
+    const result = await rateLimit.check(req.socket.remoteAddress ?? 'unknown', 600, 60_000);
+    if (!result.allowed) {
+      res.set('Retry-After', String(Math.max(1, Math.ceil((result.resetAt - Date.now()) / 1000))));
+      res.status(429).json({ error: 'Too many console requests.' });
+      return;
+    }
+    next();
+  });
 
   app.use('/customer-api', customerRoutes(authenticateCustomer, store.customer));
 

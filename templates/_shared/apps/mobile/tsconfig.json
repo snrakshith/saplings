@@ -2,6 +2,7 @@
   "extends": "@react-native/typescript-config",
   "compilerOptions": {
     "strict": true,
+    "types": ["react", "react-native", "node"],
     "noEmit": true,
     "allowJs": true,
     "checkJs": false,

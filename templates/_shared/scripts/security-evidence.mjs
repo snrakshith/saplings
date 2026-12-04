@@ -7,7 +7,7 @@ function requireEvidence(condition, message) {
 }
 
 /** Fail closed on missing, failed or uninterpretable scanner evidence. */
-export function sarifFailures(report) {
+export function sarifFailures(report, { includeLocations = false } = {}) {
   requireEvidence(Array.isArray(report?.runs) && report.runs.length > 0, 'Missing SARIF runs');
   const failures = [];
   for (const run of report.runs) {
@@ -32,8 +32,13 @@ export function sarifFailures(report) {
         'Invalid security severity',
       );
       const level = result.level ?? rule.defaultConfiguration?.level;
-      if (level === 'error' || (score !== undefined && score >= 7))
-        failures.push(String(result.ruleId));
+      if (level === 'error' || (score !== undefined && score >= 7)) {
+        const location = result.locations?.[0]?.physicalLocation;
+        const suffix = includeLocations && location?.artifactLocation?.uri
+          ? ' at ' + location.artifactLocation.uri + ':' + (location.region?.startLine ?? '?')
+          : '';
+        failures.push(String(result.ruleId) + suffix);
+      }
       else if (score === undefined)
         requireEvidence(['note', 'warning', 'none'].includes(level), 'Unknown SARIF severity');
     }
@@ -110,7 +115,7 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
     const reports = readdirSync(path).filter((name) => name.endsWith('.sarif'));
     requireEvidence(reports.length > 0, 'No SARIF reports found');
     failures = reports.flatMap((name) =>
-      sarifFailures(JSON.parse(readFileSync(join(path, name), 'utf8'))),
+      sarifFailures(JSON.parse(readFileSync(join(path, name), 'utf8')), { includeLocations: true }),
     );
   } else if (mode === 'zap') {
     failures = zapFailures(JSON.parse(readFileSync(path, 'utf8')), target);
