@@ -46,7 +46,11 @@ export function Input({
   return (
     <View style={[componentStyles.input?.container, containerStyle]}>
       {label ? (
-        <Typography variant="subtitle2" nativeID={`${id}-label`} style={[componentStyles.input?.label, labelStyle]}>
+        <Typography
+          variant="subtitle2"
+          nativeID={`${id}-label`}
+          style={[componentStyles.input?.label, labelStyle]}
+        >
           {label}
           {required ? ' *' : ''}
         </Typography>
@@ -73,11 +77,20 @@ export function Input({
         ]}
       />
       {error ? (
-        <Typography color="error" variant="caption" accessibilityRole="alert" style={[componentStyles.input?.helperText, helperTextStyle]}>
+        <Typography
+          color="error"
+          variant="caption"
+          accessibilityRole="alert"
+          style={[componentStyles.input?.helperText, helperTextStyle]}
+        >
           {error}
         </Typography>
       ) : helperText ? (
-        <Typography color="muted" variant="caption" style={[componentStyles.input?.helperText, helperTextStyle]}>
+        <Typography
+          color="muted"
+          variant="caption"
+          style={[componentStyles.input?.helperText, helperTextStyle]}
+        >
           {helperText}
         </Typography>
       ) : null}

@@ -1,6 +1,6 @@
 # mobile-saas
 
-Bare React Native Community CLI application with 27 independent TypeScript screens and a
+Bare React Native Community CLI application with 27 TypeScript screens grouped into eight feature folders and a
 local-first workspace. The single seed document is apps/mobile/src/data/workspace.json.
 Edits persist in on-device AsyncStorage through @saplings/state's serialized document repository.
 The bundled seed is immutable. No server is needed for the default experience.
@@ -24,3 +24,11 @@ backend before using this template for such data.
 Run pnpm test for regression tests and pnpm build for JS bundle generation. Native build and
 device validation are separate. Changes to Saplings packages require locally packed or published
 versions before registry installation.
+
+## Customize and extend
+
+See [styling guide](docs/styling-guide.md) for global component slots and local StyleSheet examples.
+The feature flags screen controls a real dashboard metric with a local rollout policy. Diagnostics
+provides optional aggregate counters that are cleared on consent revocation. No events are sent.
+The HTTPS link resolver rejects non-allowlisted routes and gates workspace-only routes; configure
+an owned domain, native associations and verified identity before connecting a production service.

@@ -63,7 +63,8 @@ export function WorkspaceProvider({
   }
   if (!data) return <>{fallback(error, load)}</>;
   return (
-    <Context.Provider value={{
+    <Context.Provider
+      value={{
         data,
         update,
         busy,
@@ -74,7 +75,8 @@ export function WorkspaceProvider({
           setOpen(value);
         },
         id: () => uuid(),
-      }}>
+      }}
+    >
       {children}
     </Context.Provider>
   );

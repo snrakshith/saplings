@@ -13,8 +13,8 @@ export function PrivacyScreen(_props: ScreenProps) {
       />
       <Card gap={2}>
         <Typography>
-          Enable anonymous in-memory counters for local diagnostics. Nothing is transmitted.
-          Turning off consent clears the counters.
+          Enable anonymous in-memory counters for local diagnostics. Nothing is transmitted. Turning
+          off consent clears the counters.
         </Typography>
         <Switch
           label="Analytics consent"

@@ -19,3 +19,10 @@ integration, but are not the active data source for the new screens.
 - The local data store is not encrypted. Never store credentials or sensitive customer data there.
   Use native secure storage for credentials when integrating OIDC.
 - Publish or locally pack updated Saplings packages before installing generated projects.
+
+## Local policies
+
+The release policy is persisted in the workspace JSON document, with safe defaults for older
+v1 documents. A rollback disables the experimental dashboard feature. This does not replace
+store binary rollout or server-published remote configuration. Local telemetry has no external
+exporter. Configure a verified app link domain and OS associations before release.

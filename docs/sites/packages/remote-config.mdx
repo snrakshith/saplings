@@ -60,3 +60,7 @@ Revalidate every 30 seconds by default. The reader uses a scoped cached value fo
 ## Hands-on tutorials
 
 - [Remote Config and experiments tutorial](https://snrakshith.github.io/saplings/guides/config-experiments/)
+
+## Native release policies
+
+Import evaluateRollout and releaseSupported from @saplings/remote-config/browser. Use a stable non-secret subject and an enabled flag, integer percentage and minimum version. Disabling the policy rolls back a feature without changing the binary. This is presentation policy, not authorization or store distribution.

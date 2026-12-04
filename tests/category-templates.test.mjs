@@ -62,7 +62,8 @@ test(
           ])
             assert.ok(paths.includes(path));
           assert.equal(
-            paths.filter((path) => /^apps\/mobile\/src\/screens\/[a-z]+\/.*Screen\.tsx$/.test(path)).length,
+            paths.filter((path) => /^apps\/mobile\/src\/screens\/[a-z]+\/.*Screen\.tsx$/.test(path))
+              .length,
             27,
           );
           assert.ok(!paths.includes('apps/mobile/src/screens.tsx'));

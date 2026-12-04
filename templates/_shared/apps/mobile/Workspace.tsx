@@ -1,6 +1,11 @@
 import React, { useEffect, useRef } from 'react';
 import { ActivityIndicator, Linking, ScrollView, View } from 'react-native';
-import { NavigationContainer, DarkTheme, DefaultTheme, useNavigationContainerRef } from '@react-navigation/native';
+import {
+  NavigationContainer,
+  DarkTheme,
+  DefaultTheme,
+  useNavigationContainerRef,
+} from '@react-navigation/native';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { Alert, Button, MurphAppThemeProvider, useAppTheme } from '@saplings/murph-appui';
@@ -64,9 +69,11 @@ function Shell() {
   }
   useEffect(() => {
     const subscription = Linking.addEventListener('url', ({ url }) => handleLink(url));
-    void Linking.getInitialURL().then((url) => {
-      if (url) handleLink(url);
-    }).catch(() => undefined);
+    void Linking.getInitialURL()
+      .then((url) => {
+        if (url) handleLink(url);
+      })
+      .catch(() => undefined);
     return () => subscription.remove();
   }, [navigation]);
   return (

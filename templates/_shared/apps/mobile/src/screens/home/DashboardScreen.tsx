@@ -30,9 +30,13 @@ export function DashboardScreen({ go }: ScreenProps) {
           {complete} of {data.tasks.length} tasks completed
         </Typography>
       </Card>
-      {data.preferences.experimental && evaluateRollout(data.rollout, appVersion, 'local-workspace') && (
-        <MetricCard label="High priority open tasks" value={data.tasks.filter((t) => t.priority === 'high' && !t.completed).length} />
-      )}
+      {data.preferences.experimental &&
+        evaluateRollout(data.rollout, appVersion, 'local-workspace') && (
+          <MetricCard
+            label="High priority open tasks"
+            value={data.tasks.filter((t) => t.priority === 'high' && !t.completed).length}
+          />
+        )}
       <Button onPress={() => go('Tasks')}>View tasks</Button>
     </>
   );

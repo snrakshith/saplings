@@ -10,7 +10,10 @@ test('27 distinct routes have independent screen files and registry entries', ()
   for (const { id } of routes) {
     const match = registry.match(new RegExp("from '../screens/([a-z]+/" + id + "Screen)'"));
     assert.ok(match, id);
-    const source = readFileSync(new URL('../screens/' + match[1] + '.tsx', import.meta.url), 'utf8');
+    const source = readFileSync(
+      new URL('../screens/' + match[1] + '.tsx', import.meta.url),
+      'utf8',
+    );
     assert.match(source, new RegExp('export function ' + id + 'Screen'));
     assert.ok(registry.includes(id + ': ' + id + 'Screen'));
     assert.match(source, /@saplings\/murph-appui/);

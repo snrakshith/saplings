@@ -1,17 +1,32 @@
-# Mobile package-first tracker
+# Mobile package-first engineering tracker
 
-- P0 implemented in code: separate TypeScript screens, typed local document, serialized durable
-  mutations, route gating for local workspace access, native theme and navigation.
-- P0 open: actual identity verification, native OIDC/PKCE, production PostgreSQL/Harbor,
-  signed native release, device tests and secure deep links.
-- P1 implemented in code: local task creation/completion/removal, search, profile editing,
-  settings, inbox read status, local feedback and plan selection; reusable document persistence
-  in state and reusable native components in murph-appui.
-- P1 partial: locale preference and localized greeting, local consent, feature toggle,
-  device settings link. Existing client/offline/remote-config APIs are retained for connected mode.
-- P1 open: full translations/RTL, real push, store receipts, telemetry, media/biometrics,
-  connected synchronization and conflict resolution.
-- P2 implemented in code: individual screen modules and registry, package ownership and
-  one JSON seed. P2 open: native Storybook coverage, staged rollout and rollback.
+## Implemented in source
 
-All implementation claims require final CI and device verification.
+- P0: 27 TypeScript screens grouped by eight features, typed routes, validated JSON document
+  persistence, serialized mutations and local workspace route gating.
+- P0: reusable bearer transport, rotating token lifecycle and exact HTTPS route allowlist.
+  Native link events are wired to the allowlist; domain association is deployment-specific.
+- P1: local task CRUD, search, profile, settings, inbox, feedback and plan selection.
+- P1: consent-gated aggregate diagnostics through @saplings/observability/native.
+  Counters are in-memory, bounded, contain no payloads and clear on consent revocation.
+- P1: local release policy and deterministic feature rollout through @saplings/remote-config/browser.
+  The settings screen controls a real dashboard feature and can disable it immediately.
+- P2: feature folders, native UI primitives, typed global style slots, per-instance styles,
+  screen/component StyleSheet examples and Storybook examples.
+- P2: eight category templates; redundant standalone project-management and white-label-saas
+  templates removed. The separate starter project-management scaffold remains.
+
+## Remaining qualification and integration
+
+- P0: production Kingsman OIDC/PKCE login, authenticated connected repository,
+  PostgreSQL/Harbor ingress, verified Android App Links/iOS Universal Links,
+  signed release and device acceptance.
+- P1: full translation catalog/RTL, OS push and store receipt verification,
+  external telemetry and crash reporting, camera/biometrics/uploads and connected
+  synchronization/conflict resolution.
+- P2: production release distribution and remote rollback, complete native Storybook
+  acceptance and binary security scanning.
+
+The local workspace is not authentication, local plan selection is not payment,
+and AsyncStorage is not a secure credential store. Source changes and mock behavior
+do not establish production readiness. Require successful CI and device evidence.

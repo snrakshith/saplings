@@ -12,7 +12,14 @@ export function CreateTaskScreen({ go }: ScreenProps) {
     <>
       <PageHeader title="Create task" description="Give your task a name and priority." />
       <Card gap={2} style={styles.form}>
-        <Input label="Task name" style={styles.input} value={title} onChangeText={setTitle} maxLength={100} required />
+        <Input
+          label="Task name"
+          style={styles.input}
+          value={title}
+          onChangeText={setTitle}
+          maxLength={100}
+          required
+        />
         <RadioGroup
           label="Priority"
           value={priority}

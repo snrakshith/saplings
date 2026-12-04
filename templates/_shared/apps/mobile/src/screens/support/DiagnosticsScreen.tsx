@@ -16,7 +16,9 @@ export function DiagnosticsScreen(_props: ScreenProps) {
         <Typography>Runtime: local workspace</Typography>
         <Typography>Storage: device document</Typography>
         <Typography>Application version: 0.1.0</Typography>
-        <Typography>Local telemetry: {data.preferences.analytics ? 'Enabled' : 'Disabled'}</Typography>
+        <Typography>
+          Local telemetry: {data.preferences.analytics ? 'Enabled' : 'Disabled'}
+        </Typography>
         <Typography>Screen transitions: {counts.screen_view}</Typography>
         <Typography>Successful saves: {counts.save_succeeded}</Typography>
         <Typography>Failed saves: {counts.save_failed}</Typography>

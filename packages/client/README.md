@@ -81,3 +81,7 @@ fetch adapter must enforce redirect policy; verify platform behavior before send
 `createTokenSession` coordinates rotating refresh tokens through an injected secure vault and
 provider refresh/revocation functions. It does not implement the native system-browser OIDC flow
 or verify token signatures; those remain provider and server responsibilities.
+
+## Native deep links
+
+Use createDeepLinkResolver with an owned HTTPS origin and explicit route map. It rejects encoded paths, queries, fragments and unknown routes. Private routes require the caller's verified session state. Native app association and authorization remain application responsibilities.
