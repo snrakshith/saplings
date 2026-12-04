@@ -1,6 +1,7 @@
-import type { InfrastructurePlan } from './workload.js';
+import type { SecurityPipelineProfile } from '@saplings/types/infra';
+export type { SecurityPipelineProfile } from '@saplings/types/infra';
 
-export type SecurityPipelineProfile = 'source' | 'container';
+import type { InfrastructurePlan } from './workload.js';
 
 /** Fixed paths and commands; a container profile targets only a disposable local CI image. */
 export function createDevSecOpsPlan(

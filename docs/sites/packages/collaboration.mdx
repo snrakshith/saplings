@@ -3,6 +3,14 @@ title: "@saplings/collaboration"
 description: "Tenant-scoped optimistic document revisions with a pluggable atomic storage contract."
 ---
 
+## Operational diagrams
+
+### Optimistic document revision
+
+![Optimistic document revision](/assets/architecture/collaboration-optimistic-revision.svg)
+
+Use a durable atomic store in production; this is not a CRDT or presence service.
+
 ## Usage
 
 ```ts

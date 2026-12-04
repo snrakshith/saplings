@@ -3,6 +3,16 @@ title: "@saplings/observability"
 description: "Reusable backend observability for Node.js services. Write structured JSON logs, correlate them with OpenTelemetry spans, record metrics with an OpenTelemetry meter, and measure the health of a Node.js process."
 ---
 
+## Operational diagrams
+
+Conceptual integration views of the documented package behavior; host prerequisites are explicit.
+
+### Application telemetry signals
+
+![Application telemetry signals](/assets/architecture/observability-signal-pipeline.svg)
+
+Without a registered OpenTelemetry provider spans and metrics use no-op defaults.
+
 ## Install
 
 Use Node.js 22 or later. This package ships ESM and TypeScript declarations.

@@ -3,6 +3,9 @@
   "version": "0.17.2",
   "description": "Platform-independent Murphi design tokens and responsive design language",
   "type": "module",
+  "dependencies": {
+    "@saplings/types": "workspace:*"
+  },
   "sideEffects": false,
   "files": [
     "dist",

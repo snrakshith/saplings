@@ -1,3 +1,4 @@
+import type { ActorContext } from '@saplings/types/core';
 import { createHash } from 'node:crypto';
 import { Router, type Request } from 'express';
 import type { RateState } from '@saplings/security';
@@ -5,7 +6,6 @@ import {
   ResourceService,
   StoreRateState,
   transactionalHttpOperation,
-  type ActorContext,
   type SaplingSDK,
   type ResourceRecord,
   type JsonRecord,

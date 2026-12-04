@@ -12,6 +12,7 @@
     "bootstrap": "node dist/deployment/bootstrap.js"
   },
   "dependencies": {
+    "@saplings/types": "workspace:*",
     "express": "^5.1.0",
     "@saplings/quality-node-diagnostics": "workspace:*",
     "@saplings/sdk": "workspace:*",

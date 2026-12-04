@@ -3,6 +3,14 @@ title: "@saplings/offline"
 description: "Ordered, dependency-free offline operation replay with a pluggable persistence contract."
 ---
 
+## Operational diagrams
+
+### Offline queue replay and acknowledgement
+
+![Offline queue replay and acknowledgement](/assets/architecture/offline-queue-replay.svg)
+
+Cross-tab locking and conflict resolution are host-owned; never store secrets.
+
 ## Queue operations
 
 ```ts

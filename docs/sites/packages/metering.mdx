@@ -3,6 +3,14 @@ title: "@saplings/metering"
 description: "Usage metering and quota enforcement for SaaS applications."
 ---
 
+## Operational diagrams
+
+### Usage metering and quota boundary
+
+![Usage metering and quota boundary](/assets/architecture/metering-usage-ledger.svg)
+
+Metering shares BillingService; there is no independently extracted meter engine.
+
 ## Install
 
 ```bash

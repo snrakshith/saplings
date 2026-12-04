@@ -1,11 +1,6 @@
-export interface QueueMessage {
-  id: string;
-  type: string;
-  payload: unknown;
-}
-export interface QueuePublisher {
-  publish(message: QueueMessage): Promise<void>;
-}
+import type { QueueMessage } from '@saplings/types/adapters';
+export type { QueueMessage, QueuePublisher } from '@saplings/types/adapters';
+
 export function validateMessage(message: QueueMessage): void {
   if (
     !message ||

@@ -1,6 +1,7 @@
+import type { ActorContext } from '@saplings/types/core';
 import { createHash } from 'node:crypto';
 import { Router } from 'express';
-import { StoreRateState, type ActorContext, type SaplingSDK } from '@saplings/sdk';
+import { StoreRateState, type SaplingSDK } from '@saplings/sdk';
 import { body, RequestError, type createServiceAuth } from '../services/auth.js';
 
 const adminPath = '/api/starter/machine';

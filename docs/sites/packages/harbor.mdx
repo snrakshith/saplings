@@ -3,6 +3,28 @@ title: "@saplings/harbor"
 description: "Run a config-driven HTTP gateway core. Harbor provides routing, upstream selection, health checks, plugin hooks, and TLS configuration."
 ---
 
+## Operational diagrams
+
+Conceptual integration views of the documented package behavior; host prerequisites are explicit.
+
+### Gateway request lifecycle
+
+![Gateway request lifecycle](/assets/architecture/harbor-request-routing.svg)
+
+A gateway identity check does not replace upstream resource authorization.
+
+### Upstream health and selection
+
+![Upstream health and selection](/assets/architecture/harbor-upstream-health.svg)
+
+Active health checks require explicit startup; avoid unsafe mutation retries.
+
+### Signed upstream identity
+
+![Signed upstream identity](/assets/architecture/harbor-signed-identity.svg)
+
+Opt-in migration; use private authenticated transport and enforce resource policy.
+
 ## Install
 
 ```bash

@@ -3,6 +3,9 @@
   "version": "0.3.0",
   "description": "Reusable Saplings react toolkit",
   "type": "module",
+  "dependencies": {
+    "@saplings/types": "workspace:*"
+  },
   "sideEffects": false,
   "main": "./dist/index.js",
   "types": "./dist/index.d.ts",

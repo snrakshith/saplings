@@ -27,6 +27,7 @@
     "build": "tsc -p ."
   },
   "dependencies": {
+    "@saplings/types": "workspace:*",
     "@opentelemetry/api": "^1.10.0"
   },
   "devDependencies": {

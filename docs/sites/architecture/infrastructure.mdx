@@ -1,0 +1,82 @@
+---
+title: "Infrastructure architecture and operations"
+description: "Visual guide to the Saplings infrastructure capability layer, trust boundaries and operating lifecycle."
+---
+
+Saplings infrastructure is a reusable capability package, not a deployed cluster or a second application. Console, MCP and Starter consume the same SDK. See the [package guide](/packages/infra) for callable APIs and examples.
+
+## Capability architecture
+
+![Shared infrastructure capability layer](/assets/architecture/infra-capabilities.svg)
+
+| Capability | API or asset | Execution boundary |
+| --- | --- | --- |
+| Generic workload | createWorkloadPlan, environmentProfile | Pure render; existing namespace and immutable image |
+| Managed ingress | createManagedIngressPlan | Existing ingress controller, cert-manager, ExternalDNS |
+| Deployment lifecycle | createDeploymentController | Host authorization, provider, CAS store |
+| AWS state and networking | createAwsStatePlan, aws and aws-state-bootstrap assets | Separately reviewed OpenTofu apply |
+| Secrets | createInfisicalPlan | Native operator and preconfigured identity |
+| Monitoring | createMonitoringPlan, createTelemetryStackPlan | Qualified upstream charts and private storage |
+| CI and security | createPipelinePlan, createBundledDevSecOpsPlan | Runner executes reviewed workflows |
+| Backup and drift | createBackupSchedulePlan, inspectDeploymentInventory | Explicit scheduler, protected storage, approval |
+
+## Deployment sequence
+
+![Approval and deployment lifecycle](/assets/architecture/infra-deployment.svg)
+
+The caller sends an explicit target, workload and authenticated actor. Proposals are versioned. Approval must come from a different identity, and execution must claim the approved revision atomically. Kubernetes provider bindings map logical targets to trusted contexts. Server-side validation and rollout observation are separate from plan generation. A provider failure becomes uncertain; reconcile only after observing the requested state. Rollback is a new approved intent, not a blind replay. Worker fencing must be implemented and verified by the host.
+
+For an application with database migrations and workers, use the application Helm chart rather than the generic HTTP workload plan. See the [durable Starter tutorial](/guides/durable-starter).
+
+## AWS topology and state
+
+![AWS foundation and state ownership](/assets/architecture/infra-aws.svg)
+
+Prepare the isolated state backend first. Use separate environment keys and access policies, private subnets for workloads, restricted ingress and existing approved credentials. Render the bundled root and modules into a new reviewed directory. Use OpenTofu validation and plan before apply; AWS charges and quotas require separate review. Optional budget alerts are not a hard spending cap.
+
+## Infisical secret management
+
+![Infisical native operator secret synchronization](/assets/architecture/infra-secrets.svg)
+
+Configure a dedicated machine identity with the exact project, environment and path permissions. Create the service account and identity reference outside the plan. The native operator synchronizes the target Kubernetes Secret; the workload consumes it by reference. Enable reload only when the operator and the workload have passed staging tests. Rotation of credentials is distinct from refreshing a synced Secret. Maintain overlap before revoking older credentials and avoid multiple controllers owning the same Secret.
+
+## Observability and operational evidence
+
+![Metrics logs traces and alerts](/assets/architecture/infra-telemetry.svg)
+
+The telemetry planner generates values and a checksum lock for reviewed chart archives. Prometheus collects metrics; OpenTelemetry Collector routes signals to the configured backends; Loki and Tempo use dedicated object storage, and Grafana provides queries and dashboards. Alertmanager routing must be configured and tested. Keep telemetry private, redact sensitive fields and qualify retention, CNI connectivity and delivery. See the [observability runbook](/guides/observability-runbook).
+
+## Environments
+
+![Environment profiles and operational boundaries](/assets/architecture/infra-environments.svg)
+
+| Environment | Recommended replicas | Profile CPU | Profile memory |
+| --- | --- | --- | --- |
+| Development | 1 | 100m | 128Mi |
+| Staging | 2 | 200m | 256Mi |
+| Production | 3 | 250m | 256Mi |
+
+The profile values are recommendations returned by environmentProfile, not automatically applied resource overrides. The generic workload renderer has its own resource defaults and requires at least two production replicas. Local mock providers validate behavior without deploying infrastructure. Keep staging secrets, storage and cloud state isolated from production.
+
+## DevSecOps
+
+![Reusable CI and DevSecOps gates](/assets/architecture/infra-security.svg)
+
+Source profiles generate static analysis, dependency, IaC and secret scans. The container profile adds image scanning, SBOM generation and a passive ZAP baseline against an isolated disposable service. Fail closed on missing or invalid evidence. Review the [quality CI guide](/guides/quality-ci) before using the generated workflow in a release pipeline.
+
+## Reliability and recovery
+
+![Drift backup and disaster recovery](/assets/architecture/infra-recovery.svg)
+
+Read-only drift sweeps do not change a cluster. An operator reviews latest evidence and proposes a new independently approved deployment revision. Backup plans start suspended; configure an approved client image, verified TLS, least-privilege backup identity and encrypted storage. Perform a disposable restore drill and record measured RPO and RTO. A local backup volume is not off-cluster disaster recovery.
+
+## End-to-end onboarding
+
+1. Choose an environment, dedicated namespace, approved immutable image and workload health endpoint.
+2. Generate the workload, secret, ingress and telemetry plans using the shared SDK or Starter CLI.
+3. Review generated files, provision existing controllers and state dependencies, and validate against the intended cluster.
+4. Configure trusted console bindings only if lifecycle execution is required; keep credentials off the browser.
+5. Propose and independently approve the exact revision, then execute and observe readiness.
+6. Exercise alerts, secret rotation, backup/restore, drift remediation and rollback in staging before production promotion.
+
+All diagrams explain the implemented capability boundaries and prerequisite components. They are not evidence that a live AWS or Kubernetes installation has passed acceptance.

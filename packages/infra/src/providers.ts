@@ -1,3 +1,6 @@
+import type { KubernetesRunner, KubernetesBinding } from '@saplings/types/infra';
+export type { CommandResult, KubernetesRunner, KubernetesBinding } from '@saplings/types/infra';
+
 import { deploymentKey, type DeploymentProvider, type DeploymentTarget } from './lifecycle.js';
 import { createWorkloadPlan, validateWorkload, type WorkloadInput } from './workload.js';
 
@@ -42,18 +45,6 @@ export function createMockDeploymentProvider() {
       observed.delete(deploymentKey(target));
     },
   };
-}
-
-export interface CommandResult {
-  stdout: string;
-}
-
-/** Trusted server-side runner: no shell, bounded time/output, nonzero exit rejects. */
-export type KubernetesRunner = (args: readonly string[], stdin?: string) => Promise<CommandResult>;
-
-export interface KubernetesBinding {
-  target: DeploymentTarget;
-  context: string;
 }
 
 /**

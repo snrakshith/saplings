@@ -1,3 +1,6 @@
+import type { DeploymentSql } from '@saplings/types/infra';
+export type { DeploymentSql } from '@saplings/types/infra';
+
 import type { DeploymentRecord, DeploymentStore } from './lifecycle.js';
 
 /** Apply this migration once using a privileged migration identity, not the runtime role. */
@@ -15,13 +18,6 @@ CREATE TABLE IF NOT EXISTS saplings_infra_deployment_history (
   PRIMARY KEY (target_key, revision)
 );
 `;
-
-export interface DeploymentSql {
-  query(
-    sql: string,
-    parameters: readonly unknown[],
-  ): Promise<{ rows: readonly { record?: unknown }[]; rowCount: number | null }>;
-}
 
 /** Single-row atomic CAS; the host supplies its own pool and least-privilege DB credentials. */
 export function createPostgresDeploymentStore(sql: DeploymentSql): DeploymentStore {

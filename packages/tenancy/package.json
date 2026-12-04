@@ -21,6 +21,7 @@
     "node": ">=22"
   },
   "dependencies": {
+    "@saplings/types": "workspace:*",
     "@saplings/sdk": "workspace:*"
   },
   "license": "MIT",

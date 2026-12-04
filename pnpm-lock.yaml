@@ -87,6 +87,9 @@ importers:
       '@saplings/security':
         specifier: workspace:*
         version: link:packages/security
+      '@saplings/types':
+        specifier: workspace:*
+        version: link:packages/types
       '@saplings/ui-core':
         specifier: workspace:*
         version: link:packages/ui-core
@@ -201,6 +204,9 @@ importers:
       '@saplings/sdk':
         specifier: workspace:*
         version: link:../packages/sdk
+      '@saplings/types':
+        specifier: workspace:*
+        version: link:../packages/types
       '@saplings/ui-core':
         specifier: workspace:*
         version: link:../packages/ui-core
@@ -282,6 +288,10 @@ importers:
         version: 7.3.8(@types/node@26.6.6)(jiti@2.7.0)(terser@5.51.2)(tsx@4.23.15)(yaml@2.9.1)
 
   packages/adapters:
+    dependencies:
+      '@saplings/types':
+        specifier: workspace:*
+        version: link:../types
     devDependencies:
       '@aws-sdk/client-s3':
         specifier: ^3.0.0
@@ -352,6 +362,9 @@ importers:
       '@saplings/sdk':
         specifier: workspace:*
         version: link:../sdk
+      '@saplings/types':
+        specifier: workspace:*
+        version: link:../types
 
   packages/branding: {}
 
@@ -393,7 +406,11 @@ importers:
         specifier: 1.65.1
         version: 1.65.1
 
-  packages/client: {}
+  packages/client:
+    dependencies:
+      '@saplings/types':
+        specifier: workspace:*
+        version: link:../types
 
   packages/collaboration: {}
 
@@ -417,6 +434,10 @@ importers:
         version: link:../sdk
 
   packages/forms:
+    dependencies:
+      '@saplings/types':
+        specifier: workspace:*
+        version: link:../types
     devDependencies:
       '@types/react':
         specifier: ^19.2.0
@@ -481,6 +502,10 @@ importers:
         version: 5.9.3
 
   packages/hooks:
+    dependencies:
+      '@saplings/types':
+        specifier: workspace:*
+        version: link:../types
     devDependencies:
       '@types/react':
         specifier: ^19.2.0
@@ -529,7 +554,11 @@ importers:
         specifier: ^19.2.0
         version: 19.3.1
 
-  packages/infra: {}
+  packages/infra:
+    dependencies:
+      '@saplings/types':
+        specifier: workspace:*
+        version: link:../types
 
   packages/kingsman:
     devDependencies:
@@ -634,12 +663,18 @@ importers:
       '@saplings/sdk':
         specifier: workspace:*
         version: link:../sdk
+      '@saplings/types':
+        specifier: workspace:*
+        version: link:../types
 
   packages/observability:
     dependencies:
       '@opentelemetry/api':
         specifier: ^1.10.0
         version: 1.10.0
+      '@saplings/types':
+        specifier: workspace:*
+        version: link:../types
     devDependencies:
       '@opentelemetry/context-async-hooks':
         specifier: 3.1.1
@@ -689,6 +724,10 @@ importers:
         version: link:../observability
 
   packages/react:
+    dependencies:
+      '@saplings/types':
+        specifier: workspace:*
+        version: link:../types
     devDependencies:
       '@types/react':
         specifier: ^19.2.0
@@ -751,6 +790,9 @@ importers:
       '@saplings/support':
         specifier: workspace:*
         version: link:../support
+      '@saplings/types':
+        specifier: workspace:*
+        version: link:../types
 
   packages/search:
     dependencies:
@@ -763,8 +805,15 @@ importers:
       '@saplings/catalog':
         specifier: workspace:*
         version: link:../catalog
+      '@saplings/types':
+        specifier: workspace:*
+        version: link:../types
 
-  packages/state: {}
+  packages/state:
+    dependencies:
+      '@saplings/types':
+        specifier: workspace:*
+        version: link:../types
 
   packages/storage:
     dependencies:
@@ -779,12 +828,25 @@ importers:
       '@saplings/sdk':
         specifier: workspace:*
         version: link:../sdk
+      '@saplings/types':
+        specifier: workspace:*
+        version: link:../types
 
   packages/testing: {}
 
-  packages/ui-core: {}
+  packages/types: {}
+
+  packages/ui-core:
+    dependencies:
+      '@saplings/types':
+        specifier: workspace:*
+        version: link:../types
 
   packages/utils:
+    dependencies:
+      '@saplings/types':
+        specifier: workspace:*
+        version: link:../types
     devDependencies:
       graphql:
         specifier: ^16.11.0
@@ -882,6 +944,9 @@ importers:
       '@saplings/security':
         specifier: workspace:*
         version: link:../../../packages/security
+      '@saplings/types':
+        specifier: workspace:*
+        version: link:../../../packages/types
       '@saplings/utils':
         specifier: workspace:*
         version: link:../../../packages/utils

@@ -7,6 +7,26 @@ const read = (path) => readFileSync(path, 'utf8');
 const readJson = (path) => JSON.parse(read(path));
 const check = process.argv.includes('--check');
 
+// The README owns the textual guide. The site owns its checked-in visual prelude.
+// Preserve only this tightly bounded image/caption block, never arbitrary prose.
+function operationalPrelude(path) {
+  if (!existsSync(path)) return '';
+  const guide = read(path);
+  const frontmatterEnd = guide.indexOf('\n---\n', 4);
+  if (frontmatterEnd < 0) return '';
+  const body = guide.slice(frontmatterEnd + 5).trimStart();
+  if (!body.startsWith('## Operational diagrams\n')) return '';
+  const intro =
+    '(?:Conceptual integration views of the documented package behavior; host prerequisites are explicit.\\n\\n)?';
+  const figure =
+    '### [^\\n]+\\n\\n!\\[[^\\]\\n]+\\]\\(/assets/architecture/[a-z0-9-]+\\.svg\\)\\n\\n[^\\n]+\\n\\n';
+  const match = body.match(
+    new RegExp('^## Operational diagrams\\n\\n' + intro + '(?:' + figure + ')+'),
+  );
+  assert.ok(match, 'Malformed operational diagrams: ' + path);
+  return match[0];
+}
+
 const { navigation } = readJson('docs/sites/docs.json');
 const pages = navigation.groups.flatMap(({ pages }) => pages);
 assert.equal(new Set(pages).size, pages.length, 'Duplicate Mintlify navigation page');
@@ -27,6 +47,8 @@ for (const name of packageNames) {
   assert.equal(heading, `# ${manifest.name}`, `Use the npm package name in ${root}/README.md`);
   assert.ok(intro && sections.length, `Add an introduction and examples to ${root}/README.md`);
 
+  const path = `docs/sites/packages/${name}.mdx`;
+  const visual = operationalPrelude(path);
   const page = [
     '---',
     `title: ${JSON.stringify(manifest.name)}`,
@@ -34,13 +56,12 @@ for (const name of packageNames) {
     '---',
     '',
     // Package-relative links remain valid in README files and point to source from the site.
-    packageGuideLinks(sections.join('\n\n'), name, (target) => {
+    visual + packageGuideLinks(sections.join('\n\n'), name, (target) => {
       if (!existsSync(target)) return undefined;
       return statSync(target).isDirectory() ? 'tree' : 'blob';
     }),
     '',
   ].join('\n');
-  const path = `docs/sites/packages/${name}.mdx`;
   if (check) {
     assert.ok(
       existsSync(path) && read(path) === page,

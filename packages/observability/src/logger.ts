@@ -1,3 +1,6 @@
+import type { LogEvent, LoggerOptions } from '@saplings/types/observability';
+export type { LogLevel, LogEvent, LoggerOptions } from '@saplings/types/observability';
+
 import { context, isSpanContextValid, trace } from '@opentelemetry/api';
 import { stdout } from 'node:process';
 
@@ -23,20 +26,6 @@ const credentialKeys = [
   'otp',
 ];
 const normalizeKey = (key: string) => key.toLowerCase().replace(/[^a-z0-9]/g, '');
-
-export type LogLevel = keyof typeof priorities;
-export interface LogEvent {
-  level: LogLevel;
-  event: string;
-  at?: string;
-  fields?: Record<string, unknown>;
-}
-export interface LoggerOptions {
-  serviceName: string;
-  minLevel?: LogLevel;
-  redactKeys?: readonly string[];
-  write?: (line: string) => void | Promise<void>;
-}
 
 function sanitizeFields(fields: Record<string, unknown>, redact: Set<string>) {
   let remaining = 200;

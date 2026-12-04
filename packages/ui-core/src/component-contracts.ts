@@ -1,14 +1,9 @@
 import type { XloxTheme } from './types.js';
 import type { ButtonVariant, ComponentSize } from './design-system.js';
 import { spacingPx } from './design-system.js';
-/** Shared visual/behavioral contract for web and native button implementations. */
-export interface ButtonAppearance {
-  backgroundColor: string;
-  color: string;
-  borderColor: string;
-  borderWidth: 0 | 1;
-  hoverColor: string;
-}
+import type { ButtonAppearance } from '@saplings/types/ui';
+export type { ButtonAppearance } from '@saplings/types/ui';
+
 export function buttonAppearance(
   theme: XloxTheme,
   variant: ButtonVariant = 'primary',

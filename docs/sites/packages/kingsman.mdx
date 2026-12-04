@@ -3,6 +3,28 @@ title: "@saplings/kingsman"
 description: "Configure a tenant-aware identity realm for application identity, memberships, sessions, and OAuth/OIDC flows."
 ---
 
+## Operational diagrams
+
+Conceptual integration views of the documented package behavior; host prerequisites are explicit.
+
+### Realm identity and trust boundaries
+
+![Realm identity and trust boundaries](/assets/architecture/kingsman-realm-boundaries.svg)
+
+The host owns resource authorization and external identity integration.
+
+### Authorization code with PKCE
+
+![Authorization code with PKCE](/assets/architecture/kingsman-oidc-code.svg)
+
+Use exact redirect URIs; access tokens are not ID tokens.
+
+### Session and token safeguards
+
+![Session and token safeguards](/assets/architecture/kingsman-session-security.svg)
+
+Resource ownership and permission checks remain in the receiving application.
+
 ## Install
 
 ```bash

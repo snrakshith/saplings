@@ -3,6 +3,28 @@ title: "@saplings/miner"
 description: "Product analytics, feature targeting, and experiments for application-owned data."
 ---
 
+## Operational diagrams
+
+Conceptual integration views of the documented package behavior; host prerequisites are explicit.
+
+### Consented analytics ingestion
+
+![Consented analytics ingestion](/assets/architecture/miner-event-ingestion.svg)
+
+Browser-provided identity is untrusted; derive it on the server.
+
+### Feature experiment lifecycle
+
+![Feature experiment lifecycle](/assets/architecture/miner-experiments.svg)
+
+Reported lift is absolute percentage-point lift; significance testing is separate scope.
+
+### Scoped analytics reporting
+
+![Scoped analytics reporting](/assets/architecture/miner-reporting.svg)
+
+Queries cap event scans at 50,000; use narrower time windows as needed.
+
 ## Server setup
 
 Register allowed event names and property types. Pass a transactional store and derive trusted subject, consent, project, environment, and tenant context on the server. Use a server-issued anonymous ID for pre-login tracking. Derive signed-in user identity from the application session and link the visitor only after authentication.

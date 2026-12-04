@@ -1,6 +1,7 @@
-import type { InfrastructurePlan } from './workload.js';
+import type { PipelineProfile } from '@saplings/types/infra';
+export type { PipelineProfile } from '@saplings/types/infra';
 
-export type PipelineProfile = 'npm' | 'pnpm';
+import type { InfrastructurePlan } from './workload.js';
 
 /** Fixed, read-only CI profiles. No untrusted command interpolation or deployment credentials. */
 export function createPipelinePlan(profile: PipelineProfile = 'pnpm'): InfrastructurePlan {

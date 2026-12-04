@@ -43,6 +43,8 @@
           "architecture/hld",
           "architecture/lld",
           "architecture/flows",
+          "architecture/package-diagrams",
+          "architecture/infrastructure",
           "architecture/saas-expansion"
         ]
       },
@@ -72,6 +74,7 @@
         "pages": [
           "packages/sdk",
           "packages/infra",
+          "packages/types",
           "sdk/configuration",
           "sdk/providers",
           "sdk/security",

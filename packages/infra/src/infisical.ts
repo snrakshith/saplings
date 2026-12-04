@@ -1,17 +1,7 @@
-import type { InfrastructurePlan, WorkloadInput } from './workload.js';
+import type { InfisicalBinding } from '@saplings/types/infra';
+export type { InfisicalBinding } from '@saplings/types/infra';
 
-export interface InfisicalBinding {
-  namespace: string;
-  name: string;
-  environment: WorkloadInput['environment'];
-  address: string;
-  projectSlug: string;
-  serviceAccount: string;
-  identityReference: string;
-  secretPath: string;
-  targetSecret: string;
-  refreshSeconds?: number;
-}
+import type { InfrastructurePlan } from './workload.js';
 
 const dns = /^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$/;
 const reserved = new Set(['default', 'kube-system', 'kube-public', 'kube-node-lease']);

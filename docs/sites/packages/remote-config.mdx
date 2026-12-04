@@ -3,6 +3,14 @@ title: "@saplings/remote-config"
 description: "Versioned application JSON with review, publication, and tenant-scoped reads."
 ---
 
+## Operational diagrams
+
+### Configuration review and publication
+
+![Configuration review and publication](/assets/architecture/remote-config-review-publish.svg)
+
+Staging and production default to distinct reviewers; never put secrets in browser config.
+
 ## Server setup
 
 Install `@saplings/remote-config` in the application API. Construct the service once with a transactional store, trusted scopes, and registered document validators. The Saplings SDK's InMemoryStore supports local testing. DrizzleStore uses PostgreSQL row-level security and tenant transactions for durable operation.

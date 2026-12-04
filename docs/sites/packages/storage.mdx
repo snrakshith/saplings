@@ -3,6 +3,14 @@ title: "@saplings/storage"
 description: "Tenant-aware storage services for SaaS applications."
 ---
 
+## Operational diagrams
+
+### Tenant-aware object storage
+
+![Tenant-aware object storage](/assets/architecture/storage-object-storage.svg)
+
+Use a durable provider in production; the facade does not add a second storage engine.
+
 ## Install
 
 ```bash
