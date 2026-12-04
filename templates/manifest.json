@@ -32,11 +32,20 @@
       "apps/mobile/secure-queue.test.mjs",
       "apps/mobile/runtime.mjs",
       "apps/mobile/runtime.test.mjs",
-      "apps/mobile/eas.json",
       "apps/mobile/Workspace.tsx",
       "apps/mobile/runtime.d.mts",
       "apps/mobile/secure-queue.d.mts",
-      "apps/mobile/tsconfig.json"
+      "apps/mobile/tsconfig.json",
+      "apps/mobile/babel.config.js",
+      "apps/mobile/metro.config.js",
+      "apps/mobile/scripts/bundle.mjs",
+      "apps/mobile/src/native-storage.ts",
+      "apps/mobile/src/config.ts",
+      "apps/mobile/src/use-workspace.ts",
+      "apps/mobile/src/screens.tsx",
+      "apps/mobile/features.mjs",
+      "apps/mobile/features.d.mts",
+      "apps/mobile/features.test.mjs"
     ],
     "api": []
   },
@@ -121,14 +130,17 @@
     {
       "id": "mobile-saas",
       "layout": "mobile",
-      "scope": "Native Android/iOS task capture",
-      "remaining": "Native OIDC, live push, store billing and physical device validation; encrypted offline queue and local push simulator implemented",
+      "scope": "Bare React Native native-stack application with 27 example routes",
+      "remaining": "Native OIDC, durable production backend, real push and store billing, native build and device qualification; mock billing, push and encrypted outbox remain local examples",
       "files": [
         "README.md",
         "packages/domain/index.mjs",
         "packages/domain/domain.test.mjs",
         "scripts/quickstart.mjs",
-        "docs/mobile-release.md"
+        "docs/mobile-release.md",
+        "scripts/native-init.mjs",
+        "scripts/native-icons.mjs",
+        "scripts/native-icons.test.mjs"
       ]
     },
     {

@@ -1,46 +1,56 @@
-# Mobile engineering and release gates
+# Native mobile engineering and release gates
 
-This starter is a local reference, not a store-approved application or production API.
+## Implemented examples
 
-## Platform setup
+- Welcome (public route)
+- Sign in (public route)
+- Help and FAQ (public route)
+- About this app (public route)
+- Privacy and consent (public route)
+- Home (private route)
+- Dashboard (private route)
+- Tasks (private route)
+- Create task (private route)
+- Search (private route)
+- Offline queue (private route)
+- Notification inbox (private route)
+- Push simulator (private route)
+- Profile (private route)
+- Edit profile (private route)
+- Settings (private route)
+- Appearance (private route)
+- Language (private route)
+- Accessibility (private route)
+- Security (private route)
+- Permissions (private route)
+- Plans and billing (private route)
+- Usage (private route)
+- Feature flags (private route)
+- Diagnostics (private route)
+- Support (private route)
+- Feedback (private route)
 
-- Use the repository-pinned Expo, React Native and React versions. Run the mobile check:expo
-  script after dependency changes; commit the generated lockfile.
-- Android: install Android Studio, SDK and emulator. With the local backend running, execute
-  adb reverse tcp:3000 tcp:3000. iOS simulator: use macOS and Xcode.
-- Run the mobile android or ios scripts to build locally. JavaScript export alone is not a native build.
-- EAS preview profile is for internal distribution only; link your own EAS project and supply
-  signing credentials. The local demo is not supported in release builds. Replace the local
-  backend and implement verified native authentication before creating a store build.
+The native stack only mounts private routes after verified local sign-in. The demo remains
+debug-only. Preferences are device-local, encrypted with native secure storage; profile edits,
+notification inbox, mock subscription and feedback are session-local examples. The language
+example changes the greeting, not the entire application. Push and store billing do not contact
+providers. The application uses Murph AppUI theme context and React Native controls.
 
-## Security and operational acceptance
+## Native release checklist
 
-| Area          | Acceptance required before production                                                                                                   |
-| ------------- | --------------------------------------------------------------------------------------------------------------------------------------- |
-| Identity      | OIDC authorization code + PKCE using system browser; validated issuer, audience, state and nonce; verified backend token and revocation |
-| Session       | SecureStore refresh token, rotation, expiry, logout, account switching and device-level recovery tests                                  |
-| API           | TLS without redirects; server-side RBAC and tenant isolation, durable PostgreSQL, distributed rate limits and idempotency               |
-| Offline       | Encrypted durable storage, bounded retention, conflict resolution, reconnect and account isolation tests                                |
-| Push          | Permission UX, APNs/FCM or Expo provider, token lifecycle, consent, delivery receipts and revocation                                    |
-| Billing       | Store billing adapter, server-side receipt verification, restore purchases, sandbox renewals and refunds                                |
-| Privacy       | Consent, PII redaction, retention, account deletion, privacy manifest and store disclosures                                             |
-| Monitoring    | Crash reporting, traces, alerting, release attribution and no token or PII in logs                                                      |
-| Accessibility | VoiceOver, TalkBack, text scaling, touch targets, contrast and reduced-motion testing                                                   |
-| Release       | Signed Android and iOS builds, device smoke tests, staged rollout and rollback procedure                                                |
-| Supply chain  | Frozen lockfile, SCA, SAST, secrets scan, backend DAST, native binary assessment                                                        |
+- Replace the generated bundle and application IDs, product branding and signing identities.
+- Confirm the launcher icon and native launch screen on physical iOS and Android devices.
+- Verify the CLI-generated Gradle and CocoaPods project, autolinking and dependency lockfile.
+- Integrate Kingsman OIDC via authorization code with PKCE, rotation and backend validation.
+- Deploy durable tenant-scoped database, Harbor ingress, distributed limits and idempotency.
+- Verify HTTPS configuration and native redirect handling; never enable debug cleartext in release.
+- Integrate APNs/FCM permissions, push token lifecycle and provider receipts.
+- Integrate store SDKs and server-side purchase verification, refunds and restore.
+- Expand encrypted offline storage, conflict resolution and reconnect replay beyond manual sync.
+- Add complete translations, RTL, secure deep linking, biometric reauthentication and media upload.
+- Add consent-bound crash reporting, traces, remote feature flags and privacy-safe analytics.
+- Add component tests, native Maestro E2E, signed builds, binary security scans and staged rollout.
+- Verify TalkBack, VoiceOver, font scaling, reduced motion and accessibility contrast.
+- Complete privacy notices, deletion, data retention and store review requirements.
 
-Do not bypass the local server's production-mode refusal. The native client uses a route
-allowlist and timeout; React Native redirect handling must be verified on both platforms,
-and production ingress must not redirect authenticated requests. The mock push simulator is
-not an OS push provider. No payment or store credentials belong in the app bundle.
-
-## Useful commands
-
-- pnpm quickstart: install dependencies, create private local grants and start API/Expo.
-- pnpm test: domain, API and mobile transport/outbox regression tests.
-- pnpm build: API syntax check, strict TypeScript check and mobile JavaScript export.
-- pnpm --filter './apps/mobile' check:expo: verify Expo dependency alignment.
-- pnpm --filter './apps/mobile' android / ios: native toolchain verification.
-
-Before any release, collect evidence from actual devices, provider sandboxes and backend
-integration tests. Never mark the app production-ready based only on mock or JS tests.
+No live provider qualification or native device evidence is implied by JS tests.

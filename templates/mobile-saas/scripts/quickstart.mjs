@@ -25,6 +25,7 @@ if (!process.argv.includes('--prepare-only')) {
     if (result.error) throw result.error;
     if (result.status !== 0) process.exit(result.status ?? 1);
   }
+  run(['native:init']);
   run(['install', ...(existsSync(join(root, 'pnpm-lock.yaml')) ? ['--frozen-lockfile'] : [])]);
-  run(['dev']);
+  if (!process.argv.includes('--install-only')) run(['dev']);
 }

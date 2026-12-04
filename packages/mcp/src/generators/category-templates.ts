@@ -103,7 +103,10 @@ export function categoryTemplates(catalog: Catalog) {
   return value.categories
     .filter((category) => {
       try {
-        if (category.layout === 'mobile') catalog.get('@saplings/offline');
+        if (category.layout === 'mobile') {
+          catalog.get('@saplings/offline');
+          catalog.get('@saplings/murph-appui');
+        }
         assets(catalog, 'saas-category-shared', 'templates/_shared/', [
           ...value.shared.common,
           ...value.shared[category.layout],
@@ -168,6 +171,10 @@ export function categoryApplication(
       .replaceAll(
         '__SAPLINGS_OFFLINE_VERSION__',
         category.layout === 'mobile' ? catalog.get('@saplings/offline').version : '',
+      )
+      .replaceAll(
+        '__SAPLINGS_MURPH_VERSION__',
+        category.layout === 'mobile' ? catalog.get('@saplings/murph-appui').version : '',
       ),
   }));
   files.push({
@@ -180,6 +187,8 @@ export function categoryApplication(
     const pkg = JSON.parse(root.content);
     pkg.scripts.test += ' && pnpm --filter "./apps/mobile" test';
     pkg.scripts.quickstart = 'node scripts/quickstart.mjs';
+    pkg.scripts['native:init'] = 'node scripts/native-init.mjs';
+    pkg.scripts.test += ' && node --test scripts/native-icons.test.mjs';
     root.content = JSON.stringify(pkg, null, 2) + '\n';
     const api = files.find(({ path }) => path === 'apps/api/package.json')!;
     const apiPkg = JSON.parse(api.content);

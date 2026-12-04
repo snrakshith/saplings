@@ -2,28 +2,44 @@
   "name": "@__SAPLINGS_APP_NAME__/mobile",
   "version": "0.1.0",
   "private": true,
-  "type": "module",
   "main": "index.js",
   "scripts": {
-    "dev": "expo start",
-    "android": "expo run:android",
-    "ios": "expo run:ios",
-    "build": "pnpm typecheck && expo export --platform android && expo export --platform ios",
-    "test": "node --test secure-queue.test.mjs runtime.test.mjs",
-    "check:expo": "expo install --check",
-    "typecheck": "tsc --noEmit"
+    "dev": "react-native start",
+    "android": "react-native run-android",
+    "ios": "react-native run-ios",
+    "typecheck": "tsc --noEmit",
+    "build": "pnpm typecheck && node scripts/bundle.mjs",
+    "test": "node --test secure-queue.test.mjs runtime.test.mjs features.test.mjs",
+    "doctor": "react-native doctor"
   },
   "dependencies": {
-    "expo": "~58.0.0",
     "react": "19.3.0",
     "react-native": "0.88.1",
-    "expo-crypto": "~58.0.9",
-    "expo-secure-store": "~58.0.3",
-    "@saplings/offline": "__SAPLINGS_OFFLINE_VERSION__"
+    "@react-navigation/native": "^7.1.0",
+    "@react-navigation/native-stack": "^7.3.0",
+    "react-native-screens": "^4.10.0",
+    "react-native-safe-area-context": "^5.4.0",
+    "react-native-keychain": "^11.0.0",
+    "react-native-get-random-values": "^1.11.0",
+    "uuid": "^11.1.0",
+    "@react-native-community/netinfo": "^11.4.1",
+    "react-native-url-polyfill": "^2.0.0",
+    "@saplings/offline": "__SAPLINGS_OFFLINE_VERSION__",
+    "@saplings/murph-appui": "__SAPLINGS_MURPH_VERSION__"
   },
   "devDependencies": {
     "@types/node": "^26.0.0",
     "@types/react": "^19.3.0",
-    "typescript": "^5.9.3"
+    "typescript": "^5.9.3",
+    "@react-native-community/cli": "20.0.0",
+    "@react-native-community/cli-platform-android": "20.0.0",
+    "@react-native-community/cli-platform-ios": "20.0.0",
+    "@react-native/babel-preset": "0.88.1",
+    "@react-native/metro-config": "0.88.1",
+    "@react-native/typescript-config": "0.88.1",
+    "@react-native/gradle-plugin": "0.88.1",
+    "@react-native/codegen": "0.88.1",
+    "@babel/core": "^7.25.2",
+    "@babel/runtime": "^7.25.0"
   }
 }

@@ -44,11 +44,19 @@ test(
             'apps/mobile/runtime.mjs',
             'apps/mobile/Workspace.tsx',
             'apps/mobile/tsconfig.json',
-            'apps/mobile/eas.json',
+            'apps/mobile/metro.config.js',
+            'apps/mobile/src/screens.tsx',
+            'apps/mobile/features.mjs',
+            'scripts/native-init.mjs',
             'scripts/quickstart.mjs',
             'docs/mobile-release.md',
           ])
             assert.ok(paths.includes(path));
+          const mobilePackage = JSON.parse(
+            readFileSync(join(dest, 'apps/mobile/package.json'), 'utf8'),
+          );
+          assert.ok(Object.hasOwn(mobilePackage.dependencies, 'react-native-keychain'));
+          assert.ok(!Object.keys(mobilePackage.dependencies).some((name) => name.startsWith('expo')));
           const prepared = spawnSync(process.execPath, ['scripts/quickstart.mjs', '--prepare-only'], {
             cwd: dest,
             encoding: 'utf8',
@@ -83,7 +91,12 @@ test(
             'apps/api/server.test.mjs',
             'packages/domain/domain.test.mjs',
             ...(category.layout === 'mobile'
-              ? ['apps/mobile/secure-queue.test.mjs', 'apps/mobile/runtime.test.mjs']
+              ? [
+                  'apps/mobile/secure-queue.test.mjs',
+                  'apps/mobile/runtime.test.mjs',
+                  'apps/mobile/features.test.mjs',
+                  'scripts/native-icons.test.mjs',
+                ]
               : []),
           ],
           {

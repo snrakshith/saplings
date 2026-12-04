@@ -1,19 +1,4 @@
 {
-  "expo": {
-    "name": "__SAPLINGS_APP_NAME__",
-    "slug": "__SAPLINGS_APP_NAME__",
-    "version": "0.1.0",
-    "orientation": "portrait",
-    "android": {
-      "package": "com.saplings.__SAPLINGS_MOBILE_ID__"
-    },
-    "ios": {
-      "bundleIdentifier": "com.saplings.__SAPLINGS_MOBILE_ID__"
-    },
-    "plugins": [
-      "expo-secure-store"
-    ],
-    "userInterfaceStyle": "automatic",
-    "scheme": "__SAPLINGS_APP_NAME__"
-  }
+  "name": "SaplingsMobile",
+  "displayName": "__SAPLINGS_APP_NAME__"
 }

@@ -1,14 +1,16 @@
 {
-  "extends": "expo/tsconfig.base",
+  "extends": "@react-native/typescript-config",
   "compilerOptions": {
     "strict": true,
     "noEmit": true,
     "allowJs": true,
-    "checkJs": false
+    "checkJs": false,
+    "resolveJsonModule": true
   },
   "include": [
     "Workspace.tsx",
-    "runtime.d.mts",
-    "secure-queue.d.mts"
+    "src/**/*.ts",
+    "src/**/*.tsx",
+    "*.d.mts"
   ]
 }
