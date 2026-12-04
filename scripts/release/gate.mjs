@@ -56,7 +56,7 @@ const root = realpathSync(process.cwd()),
 function files(dir) {
   return readdirSync(dir, { withFileTypes: true }).flatMap((e) => {
     const p = resolve(dir, e.name);
-    return e.isSymbolicLink() || ['node_modules', 'dist', '.git', 'evidence'].includes(e.name)
+    return e.isSymbolicLink() || ['node_modules', 'dist', '.git', 'evidence', '.starter', '.data', 'coverage'].includes(e.name)
       ? []
       : e.isDirectory()
         ? files(p)
@@ -67,11 +67,10 @@ const source = [
   'packages',
   'tests',
   'scripts',
-  'examples',
-  'apps',
+  'templates',
+  'console',
   'infra',
   'sapling.config.ts',
-  'deploy',
   '.github',
   'package.json',
   'pnpm-workspace.yaml',
@@ -81,7 +80,6 @@ const source = [
   'vitest.integration.config.mts',
   'vitest.quality.config.mts',
   'types',
-  'Dockerfile',
   'compose.yaml',
   ...(existsSync(resolve(root, 'pnpm-lock.yaml')) ? ['pnpm-lock.yaml'] : []),
 ]

@@ -120,7 +120,7 @@ For the complete local application, durable PostgreSQL stack, developer console,
 | `docs/sites/` | Published developer guides, architecture and generated package pages |
 | `docs/` | Engineering records, feature inventory and release evidence |
 | `tests/`, `scripts/` | Automated verification and build tooling |
-| `deploy/`, `infra/` | Infrastructure and deployment templates |
+| [`infra/`](infra/README.md) | Shared infrastructure, Kubernetes/Helm, quality runner and operational scripts |
 | `.github/workflows/` | CI, security, documentation and release automation |
 
 ## Production readiness

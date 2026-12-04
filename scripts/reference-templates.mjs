@@ -47,7 +47,7 @@ export function referenceTemplates(root) {
       'infra/helm/sapling-quality/values.yaml',
       'infra/helm/sapling-quality/templates/runner.yaml',
     ],
-    kubernetes: ['deploy/kubernetes/api.example.yaml'],
+    kubernetes: ['infra/kubernetes/api.example.yaml'],
     quality: [
       'starter/examples/configs/fullstack-quality-profile.ts',
       'starter/examples/configs/openapi.yaml',

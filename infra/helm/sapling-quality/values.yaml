@@ -4,10 +4,12 @@ image:
   tag: CHANGE_ME
 serviceAccountName: sapling-quality-runner
 apiUrl: http://sapling-example-api:3000
-webUrl: http://sapling-example-web:8080
+webUrl: https://sapling-example-web:8443
 schedule: '0 2 * * *'
-profile: pr
 nightlyProfile: nightly
+activeDeadlineSeconds: 5400
+successfulJobsHistoryLimit: 2
+failedJobsHistoryLimit: 4
 resources:
-  requests: { cpu: '500m', memory: 1Gi }
-  limits: { cpu: '2', memory: 4Gi }
+  requests: { cpu: '1', memory: 2Gi }
+  limits: { cpu: '3', memory: 6Gi }

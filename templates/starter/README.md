@@ -160,7 +160,7 @@ From `starter/`, install Playwright Chromium with `pnpm exec playwright install 
 
 The frontend uses React Router and loads feature pages on demand. The top-level `Providers` component owns the router, theme, TanStack Query client, session, locale, and error boundary. The session provider shares and invalidates request state after identity changes; `RequireSession` demonstrates a protected UI state on Activity and the profile-based Get started page. Projects can extend the onboarding page with their own requirements. Add routes in `frontend/src/app/routes.ts`; client navigation improves the experience but does not authorize requests. Server-side authorization remains mandatory.
 
-Browser diagnostics are gated by the server-confirmed Miner analytics consent; the default is no collection. `VITE_TELEMETRY_URL` is an optional destination, and application owners should review the data and privacy policy before enabling it. Backend request instrumentation comes from `@saplings/observability`. For a local collector and Grafana, see `starter/examples/observability/README.md`.
+Browser diagnostics are gated by the server-confirmed Miner analytics consent; the default is no collection. `VITE_TELEMETRY_URL` is an optional destination, and application owners should review the data and privacy policy before enabling it. Backend request instrumentation comes from `@saplings/observability`. For a local collector and Grafana, see `templates/starter/examples/observability/README.md`.
 
 The Settings page includes a small English/Spanish navigation example using `@saplings/utils/i18n`. It demonstrates locale persistence and fallback; application pages still need their own translations and review.
 

@@ -7,13 +7,19 @@ spec:
   schedule: {{ .Values.schedule | quote }}
   suspend: true # operator enables after review
   concurrencyPolicy: Forbid
+  successfulJobsHistoryLimit: {{ .Values.successfulJobsHistoryLimit }}
+  failedJobsHistoryLimit: {{ .Values.failedJobsHistoryLimit }}
   jobTemplate:
     spec:
       backoffLimit: 0
+      activeDeadlineSeconds: {{ .Values.activeDeadlineSeconds }}
       template:
         spec:
           restartPolicy: Never
           serviceAccountName: {{ .Values.serviceAccountName }}
+          securityContext:
+            runAsNonRoot: true
+            seccompProfile: { type: RuntimeDefault }
           containers:
             - name: runner
               image: "{{ .Values.image.repository }}:{{ .Values.image.tag }}"
@@ -23,5 +29,8 @@ spec:
                 - {name: SAPLING_QUALITY_CONFIRM, value: "yes"}
                 - {name: API_URL, value: {{ .Values.apiUrl | quote }}}
                 - {name: WEB_URL, value: {{ .Values.webUrl | quote }}}
+              securityContext:
+                allowPrivilegeEscalation: false
+                capabilities: { drop: [ALL] }
               resources:
 {{ toYaml .Values.resources | indent 16 }}

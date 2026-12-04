@@ -13,7 +13,7 @@ import { IdentityPlatform } from '@saplings/kingsman';
 import { createSapling, InMemoryStore } from '@saplings/sdk';
 const root = new URL('../', import.meta.url);
 const config = JSON.parse(
-  readFileSync(new URL('../examples/platform/RealmConfig-full.json', import.meta.url), 'utf8'),
+  readFileSync(new URL('../templates/starter/examples/platform/RealmConfig-full.json', import.meta.url), 'utf8'),
 );
 const realm = () => {
   const c = structuredClone(config);

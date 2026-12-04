@@ -1,13 +1,24 @@
-import { lstatSync, readFileSync, readlinkSync } from 'node:fs';
+import { lstatSync, readFileSync } from 'node:fs';
 import { execFileSync } from 'node:child_process';
 import assert from 'node:assert/strict';
 
-assert.throws(() => lstatSync('starter'), { code: 'ENOENT' });
+for (const legacy of ['starter', 'examples', 'deploy'])
+  assert.throws(() => lstatSync(legacy), { code: 'ENOENT' });
 assert.ok(lstatSync('templates/starter').isDirectory());
-assert.equal(readlinkSync('examples'), 'templates/starter/examples');
+assert.ok(lstatSync('templates/starter/examples').isDirectory());
+assert.ok(lstatSync('infra').isDirectory());
 const manifest = JSON.parse(readFileSync('templates/starter-assets.json', 'utf8'));
 for (const path of manifest.files)
   assert.ok(lstatSync('templates/starter/' + path).isFile(), 'Missing canonical asset: ' + path);
 const tracked = execFileSync('git', ['ls-files', '-z'], { encoding: 'utf8' }).split('\0');
-assert.ok(!tracked.some((path) => path === 'starter' || path.startsWith('starter/')));
-console.log('Canonical Starter exists; root compatibility alias is absent.');
+for (const legacy of ['starter', 'examples', 'deploy'])
+  assert.ok(!tracked.some((path) => path === legacy || path.startsWith(legacy + '/')));
+for (const path of [
+  'infra/kubernetes/api.example.yaml',
+  'infra/operations/postgres-backup.sh',
+  'infra/operations/postgres-restore-drill.sh',
+  'infra/helm/sapling-quality/templates/runner.yaml',
+])
+  assert.ok(tracked.includes(path), 'Missing infrastructure asset: ' + path);
+assert.ok(!tracked.includes('infra/kubernetes/runner-cronjob.yaml'));
+console.log('Canonical Starter exists; root aliases and duplicate infrastructure are absent.');

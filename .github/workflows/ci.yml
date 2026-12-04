@@ -53,6 +53,7 @@ jobs:
         with:
           persist-credentials: false
       - run: bash scripts/check-starter-helm.sh
+      - run: bash scripts/check-quality-helm.sh
   typecheck:
     runs-on: ubuntu-latest
     steps:
