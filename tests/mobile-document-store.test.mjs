@@ -27,7 +27,10 @@ test('document writes publish only after storage accepts the new snapshot', asyn
   ]);
   assert.deepEqual(store.getSnapshot(), { count: 2 });
   rejectWrite = true;
-  await assert.rejects(store.update(() => ({ count: 3 })), /Storage unavailable/);
+  await assert.rejects(
+    store.update(() => ({ count: 3 })),
+    /Storage unavailable/,
+  );
   assert.deepEqual(store.getSnapshot(), { count: 2 });
   assert.equal(raw, '{"count":2}');
 });
