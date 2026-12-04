@@ -30,6 +30,8 @@ test('category metrics use actual loaded records and reject unsafe aggregate val
     [1, 1],
   );
   assert.throws(() => categoryDashboard('__proto__'));
+  assert.throws(() => categoryDashboard('project-management'));
+  assert.throws(() => categoryDashboard('white-label-saas'));
 });
 
 test('each category has a distinct theme and bounded metrics', () => {
@@ -37,10 +39,8 @@ test('each category has a distinct theme and bounded metrics', () => {
     'b2b-saas',
     'b2c-saas',
     'ai-saas',
-    'project-management',
     'api-as-a-service',
     'enterprise-saas',
-    'white-label-saas',
     'mobile-saas',
     'data-analytics-saas',
     'internal-enterprise-tools',

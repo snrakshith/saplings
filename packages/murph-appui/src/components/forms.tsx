@@ -9,6 +9,7 @@ import {
   type TextInputProps,
   type StyleProp,
   type ViewStyle,
+  type TextStyle,
   type ViewProps,
   type SwitchProps,
 } from 'react-native';
@@ -20,6 +21,8 @@ export interface InputProps extends TextInputProps {
   error?: string;
   helperText?: string;
   containerStyle?: StyleProp<ViewStyle>;
+  labelStyle?: StyleProp<TextStyle>;
+  helperTextStyle?: StyleProp<TextStyle>;
   required?: boolean;
 }
 export function Input({
@@ -27,21 +30,23 @@ export function Input({
   error,
   helperText,
   containerStyle,
+  labelStyle,
+  helperTextStyle,
   required,
   style,
   editable = true,
   ...rest
 }: InputProps) {
-  const { theme } = useAppTheme();
+  const { theme, componentStyles } = useAppTheme();
   const id =
     rest.nativeID ??
     `input-${String(label ?? 'field')
       .replace(/[^\w-]/g, '-')
       .toLowerCase()}`;
   return (
-    <View style={containerStyle}>
+    <View style={[componentStyles.input?.container, containerStyle]}>
       {label ? (
-        <Typography variant="subtitle2" nativeID={`${id}-label`}>
+        <Typography variant="subtitle2" nativeID={`${id}-label`} style={[componentStyles.input?.label, labelStyle]}>
           {label}
           {required ? ' *' : ''}
         </Typography>
@@ -63,15 +68,16 @@ export function Input({
             color: theme.colors.text.primary,
             backgroundColor: theme.colors.background.paper,
           },
+          componentStyles.input?.root,
           style,
         ]}
       />
       {error ? (
-        <Typography color="error" variant="caption" accessibilityRole="alert">
+        <Typography color="error" variant="caption" accessibilityRole="alert" style={[componentStyles.input?.helperText, helperTextStyle]}>
           {error}
         </Typography>
       ) : helperText ? (
-        <Typography color="muted" variant="caption">
+        <Typography color="muted" variant="caption" style={[componentStyles.input?.helperText, helperTextStyle]}>
           {helperText}
         </Typography>
       ) : null}

@@ -18,7 +18,11 @@ test(
     const list = tools.find((tool) => tool.name === 'list_category_templates');
     const create = tools.find((tool) => tool.name === 'create_category_application');
     const categories = await list.run({});
-    assert.equal(categories.length, 10);
+    assert.equal(categories.length, 8);
+    for (const removed of ['project-management', 'white-label-saas']) {
+      assert.ok(!categories.some(({ id }) => id === removed));
+      assert.throws(() => create.run({ name: 'removed-template', category: removed }));
+    }
     for (const category of categories) {
       const plan = await create.run({
         name: 'category-demo',
@@ -58,7 +62,7 @@ test(
           ])
             assert.ok(paths.includes(path));
           assert.equal(
-            paths.filter((path) => /^apps\/mobile\/src\/screens\/.*Screen\.tsx$/.test(path)).length,
+            paths.filter((path) => /^apps\/mobile\/src\/screens\/[a-z]+\/.*Screen\.tsx$/.test(path)).length,
             27,
           );
           assert.ok(!paths.includes('apps/mobile/src/screens.tsx'));

@@ -7,6 +7,7 @@ import { Alert, Button, MurphAppThemeProvider, useAppTheme } from '@saplings/mur
 import { WorkspaceProvider, useLocalWorkspace } from './src/data/context';
 import { visibleRoutes, type ParamList } from './src/navigation/routes';
 import { screens } from './src/navigation/registry';
+import { design, componentStyles } from './src/theme/styles';
 
 const Stack = createNativeStackNavigator<ParamList>();
 
@@ -37,7 +38,7 @@ export default function Workspace() {
 function ThemeShell() {
   const { data } = useLocalWorkspace();
   return (
-    <MurphAppThemeProvider mode={data.preferences.theme}>
+    <MurphAppThemeProvider mode={data.preferences.theme} overrides={design} componentStyles={componentStyles}>
       <Shell />
     </MurphAppThemeProvider>
   );

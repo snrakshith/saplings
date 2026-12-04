@@ -35,15 +35,6 @@ const profiles: Record<string, Profile> = {
     primary: '#6d28d9',
     metrics: [sum('Input words', 'inputWords'), sum('Output words', 'outputWords')],
   },
-  'project-management': {
-    title: 'Project delivery',
-    primary: '#0f766e',
-    metrics: [
-      sum('Estimated hours', 'estimateHours'),
-      count('Completed projects', 'status', 'completed'),
-      count('High priority', 'priority', 'high'),
-    ],
-  },
   'api-as-a-service': {
     title: 'API usage and credentials',
     primary: '#334155',
@@ -55,15 +46,6 @@ const profiles: Record<string, Profile> = {
     metrics: [
       count('Pending review', 'status', 'pending-review'),
       count('Approved decisions', 'status', 'approved'),
-    ],
-  },
-  'white-label-saas': {
-    title: 'Brand portfolio',
-    primary: '#9d174d',
-    metrics: [
-      count('Brand drafts', 'status', 'draft'),
-      count('Archived drafts', 'status', 'archived'),
-      count('Verified domains', 'verified', true),
     ],
   },
   'mobile-saas': {
