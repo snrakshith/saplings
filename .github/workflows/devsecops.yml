@@ -1,8 +1,18 @@
 name: DevSecOps
 on:
   pull_request:
-  push:
-    branches: [main]
+    paths:
+      - 'packages/**'
+      - 'console/**'
+      - 'templates/**'
+      - 'scripts/**'
+      - 'tests/**'
+      - 'package.json'
+      - 'pnpm-lock.yaml'
+      - 'pnpm-workspace.yaml'
+      - '.github/workflows/devsecops.yml'
+  schedule:
+    - cron: '0 2 * * 1'
   workflow_dispatch:
     inputs:
       publish:
@@ -70,7 +80,8 @@ jobs:
           pnpm audit --audit-level=high --json > security-evidence/dependencies.json || code=$?
           node packages/infra/security/check-report.mjs audit security-evidence/dependencies.json "$code"
       - uses: gitleaks/gitleaks-action@e0c47f4f8be36e29cdc102c57e68cb5cbf0e8d1e
-        if: always()
+        # PR secrets are checked once by the independent lightweight Secret scan workflow.
+        if: always() && github.event_name != 'pull_request'
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           GITLEAKS_VERSION: '8.30.1'
@@ -140,6 +151,7 @@ jobs:
           if-no-files-found: warn
 
   runtime-security:
+    if: github.event_name != 'pull_request'
     runs-on: ubuntu-24.04
     timeout-minutes: 55
     steps:
