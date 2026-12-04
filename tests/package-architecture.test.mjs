@@ -110,6 +110,25 @@ test('checked-in operational diagrams are accessible, linked and preserved by pa
       assert.match(visual, /marker-end="url\(#arrow\)"/);
       assert.match(visual, /Ownership &amp; integration boundary/);
       assert.match(visual, /Conceptual integration view/);
+      const blocks = [...visual.matchAll(/data-architecture-block="(\d+)"/g)].map((match) =>
+        Number(match[1]),
+      );
+      const flows = [...visual.matchAll(/data-flow="(\d+)"/g)].map((match) => Number(match[1]));
+      assert.ok(blocks.length >= 5 && blocks.length <= 10, name);
+      assert.deepEqual(
+        blocks,
+        Array.from({ length: blocks.length }, (_, index) => index + 1),
+      );
+      assert.ok(flows.length >= blocks.length - 1, name);
+      assert.deepEqual(
+        flows,
+        Array.from({ length: flows.length }, (_, index) => index + 1),
+      );
+      assert.match(visual, new RegExp(String(blocks.length) + ' architecture blocks'));
+      assert.match(visual, /Flow reference/);
+      if (['harbor', 'kingsman', 'miner', 'infra', 'sdk', 'adapters'].includes(name)) {
+        assert.equal(blocks.length, 10, name);
+      }
       assert.doesNotMatch(visual, /<(?:script|foreignObject)\b|\son\w+\s*=/i);
       writeFileSync(join(destination, 'assets', 'capabilities', capability), visual);
       writeFileSync(join(destination, path), guide);
