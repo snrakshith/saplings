@@ -4,19 +4,19 @@ import { categoryDashboard } from '../packages/mcp/src/generators/category-dashb
 import { dashboardMetrics } from '../templates/_shared/packages/domain/dashboard.mjs';
 
 test('category metrics use actual loaded records and reject unsafe aggregate values', () => {
-  const profile = categoryDashboard('b2b-saas');
+  const profile = categoryDashboard('api-as-a-service');
   assert.deepEqual(
     dashboardMetrics(profile, [
-      { result: { seats: 5, totalMinor: 6000 } },
-      { result: { seats: 2, totalMinor: 2400 } },
+      { result: { quantity: 5 } },
+      { result: { quantity: 2 } },
     ]).map(({ value }) => value),
-    [7, 8400],
+    [7],
   );
-  assert.equal(dashboardMetrics(profile, [{ result: { seats: '5' } }])[0].value, null);
+  assert.equal(dashboardMetrics(profile, [{ result: { quantity: '5' } }])[0].value, null);
   assert.equal(
     dashboardMetrics(profile, [
-      { result: { seats: Number.MAX_SAFE_INTEGER } },
-      { result: { seats: 1 } },
+      { result: { quantity: Number.MAX_SAFE_INTEGER } },
+      { result: { quantity: 1 } },
     ])[0].value,
     null,
   );
@@ -33,18 +33,13 @@ test('category metrics use actual loaded records and reject unsafe aggregate val
   assert.throws(() => categoryDashboard('project-management'));
   assert.throws(() => categoryDashboard('white-label-saas'));
   assert.throws(() => categoryDashboard('ai-saas'));
+  assert.throws(() => categoryDashboard('b2b-saas'));
+  assert.throws(() => categoryDashboard('b2c-saas'));
+  assert.throws(() => categoryDashboard('data-analytics-saas'));
 });
 
 test('each category has a distinct theme and bounded metrics', () => {
-  const ids = [
-    'b2b-saas',
-    'b2c-saas',
-    'api-as-a-service',
-    'enterprise-saas',
-    'mobile-saas',
-    'data-analytics-saas',
-    'internal-enterprise-tools',
-  ];
+  const ids = ['api-as-a-service', 'enterprise-saas', 'mobile-saas', 'internal-enterprise-tools'];
   const profiles = ids.map(categoryDashboard);
   assert.equal(new Set(profiles.map(({ primary }) => primary)).size, ids.length);
   for (const profile of profiles) {

@@ -18,8 +18,19 @@ test(
     const list = tools.find((tool) => tool.name === 'list_category_templates');
     const create = tools.find((tool) => tool.name === 'create_category_application');
     const categories = await list.run({});
-    assert.equal(categories.length, 7);
-    for (const removed of ['project-management', 'white-label-saas', 'ai-saas']) {
+    const manifest = JSON.parse(readFileSync(join(root, 'templates/manifest.json'), 'utf8'));
+    assert.deepEqual(
+      categories.map(({ id }) => id).sort(),
+      manifest.categories.map(({ id }) => id).sort(),
+    );
+    for (const removed of [
+      'project-management',
+      'white-label-saas',
+      'ai-saas',
+      'b2b-saas',
+      'b2c-saas',
+      'data-analytics-saas',
+    ]) {
       assert.ok(!categories.some(({ id }) => id === removed));
       assert.throws(() => create.run({ name: 'removed-template', category: removed }));
     }
@@ -246,13 +257,13 @@ function linkDependencies(source, target, domain) {
 }
 
 test(
-  'generated mature B2B app typechecks and builds with workspace dependencies',
+  'generated mature enterprise app typechecks and builds with workspace dependencies',
   { timeout: 120000 },
   async () => {
     const root = fileURLToPath(new URL('../', import.meta.url));
     const tools = scaffoldingTools(createCatalog(consoleScaffoldSnapshot(root)));
     const create = tools.find((tool) => tool.name === 'create_category_application');
-    const plan = await create.run({ name: 'compiled-demo', category: 'b2b-saas' });
+    const plan = await create.run({ name: 'compiled-demo', category: 'enterprise-saas' });
     const parent = mkdtempSync(join(root, '.mature-build-'));
     const dest = join(parent, 'app');
     try {

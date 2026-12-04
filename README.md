@@ -115,7 +115,7 @@ For the complete local application, durable PostgreSQL stack, developer console,
 | --- | --- |
 | `packages/` | Reusable TypeScript libraries and npm package references |
 | `templates/starter/` | Runnable full-stack integration reference, scaffold profiles and examples |
-| `templates/` | Canonical starter, shared runtime and ten category-specific pnpm monorepo profiles |
+| `templates/` | Canonical starter, shared runtime and four category-specific pnpm monorepo profiles |
 | `console/` | Local developer onboarding and operations console |
 | `docs/sites/` | Published developer guides, architecture and generated package pages |
 | `docs/` | Engineering records, feature inventory and release evidence |

@@ -95,20 +95,6 @@
   },
   "categories": [
     {
-      "id": "b2b-saas",
-      "layout": "web",
-      "scope": "Organization seat quote",
-      "remaining": "Real recurring provider credentials, invitations and enterprise SSO; mock subscription lifecycle implemented",
-      "files": ["README.md", "packages/domain/index.mjs", "packages/domain/domain.test.mjs"]
-    },
-    {
-      "id": "b2c-saas",
-      "layout": "web",
-      "scope": "Checkout quote and discount",
-      "remaining": "Real payment capture, taxes, fulfillment and referral attribution; mock checkout implemented",
-      "files": ["README.md", "packages/domain/index.mjs", "packages/domain/domain.test.mjs"]
-    },
-    {
       "id": "api-as-a-service",
       "layout": "api",
       "scope": "SDK usage metering and replay protection",
@@ -144,13 +130,6 @@
         "docs/engineering-tracker.md",
         "docs/styling-guide.md"
       ]
-    },
-    {
-      "id": "data-analytics-saas",
-      "layout": "web",
-      "scope": "Validated dataset and aggregate report",
-      "remaining": "Large dataset ingestion, scheduled reports and exports; durable category records implemented",
-      "files": ["README.md", "packages/domain/index.mjs", "packages/domain/domain.test.mjs"]
     },
     {
       "id": "internal-enterprise-tools",
