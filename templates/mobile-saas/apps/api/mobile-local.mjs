@@ -25,9 +25,11 @@ try {
     });
   });
   for (const signal of ['SIGINT', 'SIGTERM']) {
-    process.once(signal, () => server.close(() => {
-      void store.close();
-    }));
+    process.once(signal, () =>
+      server.close(() => {
+        void store.close();
+      }),
+    );
   }
 } catch (error) {
   await store.close();
