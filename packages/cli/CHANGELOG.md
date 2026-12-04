@@ -1,5 +1,12 @@
 # @saplings/cli
 
+## 0.21.2
+
+### Patch Changes
+
+- Updated dependencies [f00a557]
+  - @saplings/mcp@0.5.0
+
 ## 0.21.1
 
 ### Patch Changes
