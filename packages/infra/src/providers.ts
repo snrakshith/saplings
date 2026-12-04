@@ -68,11 +68,19 @@ export function createKubernetesDeploymentProvider(
   bindings: readonly KubernetesBinding[],
 ): DeploymentProvider {
   const targets = new Map<string, string>();
+  const physicalTargets = new Set<string>();
   for (const { target, context } of bindings) {
     const key = deploymentKey(target);
-    if (!/^[a-zA-Z0-9][a-zA-Z0-9_.:@/-]{0,255}$/.test(context) || targets.has(key))
+    const physical = JSON.stringify([context, target.namespace, target.name]);
+    if (
+      typeof context !== 'string' ||
+      !/^[a-zA-Z0-9][a-zA-Z0-9_.:@/-]{0,255}$/.test(context) ||
+      targets.has(key) ||
+      physicalTargets.has(physical)
+    )
       throw Error('Invalid or duplicate Kubernetes binding');
     targets.set(key, context);
+    physicalTargets.add(physical);
   }
   function args(target: DeploymentTarget) {
     const context = targets.get(deploymentKey(target));
@@ -93,7 +101,15 @@ export function createKubernetesDeploymentProvider(
   return {
     async validate(target, workload) {
       await runner(
-        [...args(target), 'apply', '--server-side', '--dry-run=server', '--field-manager=saplings-infra', '-f', '-'],
+        [
+          ...args(target),
+          'apply',
+          '--server-side',
+          '--dry-run=server',
+          '--field-manager=saplings-infra',
+          '-f',
+          '-',
+        ],
         manifest(target, workload),
       );
     },
@@ -102,24 +118,60 @@ export function createKubernetesDeploymentProvider(
         [...args(target), 'apply', '--server-side', '--field-manager=saplings-infra', '-f', '-'],
         manifest(target, workload),
       );
-      await runner([...args(target), 'rollout', 'status', 'deployment/' + target.name, '--timeout=300s']);
+      await runner([
+        ...args(target),
+        'rollout',
+        'status',
+        'deployment/' + target.name,
+        '--timeout=300s',
+      ]);
     },
     async matches(target, workload) {
-      manifest(target, workload);
-      const value = validateWorkload(workload);
-      const result = await runner([...args(target), 'get', 'deployment', target.name, '-o', 'json']);
-      const observed = JSON.parse(result.stdout);
-      const container = observed.spec?.template?.spec?.containers?.find(
-        (entry: { name?: string }) => entry.name === target.name,
-      );
-      return (
-        observed.metadata?.namespace === target.namespace &&
-        observed.metadata?.name === target.name &&
-        observed.spec?.replicas === value.replicas &&
-        observed.status?.observedGeneration === observed.metadata?.generation &&
-        observed.status?.readyReplicas === value.replicas &&
-        container?.image === value.image
-      );
+      const desired = JSON.parse(manifest(target, workload)).items;
+      for (const resource of desired) {
+        const result = await runner([
+          ...args(target),
+          'get',
+          resource.kind.toLowerCase(),
+          target.name,
+          '-o',
+          'json',
+        ]);
+        const observed = JSON.parse(result.stdout);
+        if (
+          observed.kind !== resource.kind ||
+          observed.metadata?.namespace !== target.namespace ||
+          observed.metadata?.name !== target.name ||
+          !contains(observed.spec, resource.spec)
+        )
+          return false;
+        if (
+          resource.kind === 'Deployment' &&
+          (observed.status?.observedGeneration !== observed.metadata?.generation ||
+            observed.status?.readyReplicas !== resource.spec.replicas ||
+            observed.status?.updatedReplicas !== resource.spec.replicas)
+        )
+          return false;
+      }
+      return true;
     },
   };
+}
+
+/** Check every declared field, allowing Kubernetes to add object defaults. */
+function contains(observed: unknown, desired: unknown): boolean {
+  if (Array.isArray(desired))
+    return (
+      Array.isArray(observed) &&
+      desired.length === observed.length &&
+      desired.every((entry, index) => contains(observed[index], entry))
+    );
+  if (desired !== null && typeof desired === 'object') {
+    if (observed === null || typeof observed !== 'object' || Array.isArray(observed))
+      return false;
+    return Object.entries(desired).every(([key, value]) =>
+      contains((observed as Record<string, unknown>)[key], value),
+    );
+  }
+  return Object.is(observed, desired);
 }

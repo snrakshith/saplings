@@ -34,7 +34,9 @@ export function InfrastructurePreview() {
       <WorkloadPlanner />
       <section className="panel">
         <h2>Infrastructure and observability plans</h2>
-        <p>Shared infrastructure reference previews. No commands run and no resources are created.</p>
+        <p>
+          Shared infrastructure reference previews. No commands run and no resources are created.
+        </p>
         <FormError error={error} />
         <label className="field">
           Infrastructure template

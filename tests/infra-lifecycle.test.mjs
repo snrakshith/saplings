@@ -123,7 +123,9 @@ test('AWS remote state and opt-in network policy render without secrets', () => 
   assert.match(plan.files[0].content, /sample\/production\/terraform.tfstate/);
   assert.match(plan.files[0].content, /encrypt = true/);
   assert.throws(() => createAwsStatePlan({ ...input, project: '../bad' }));
-  const objects = JSON.parse(createWorkloadPlan({ ...workload, restrictIngress: true }).files[0].content).items;
+  const objects = JSON.parse(
+    createWorkloadPlan({ ...workload, restrictIngress: true }).files[0].content,
+  ).items;
   const policy = objects.find(({ kind }) => kind === 'NetworkPolicy');
   assert.deepEqual(policy.spec.policyTypes, ['Ingress']);
 });

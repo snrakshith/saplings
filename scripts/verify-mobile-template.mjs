@@ -54,6 +54,7 @@ try {
       manifest.dependencies,
       manifest.optionalDependencies,
       manifest.peerDependencies,
+      manifest.devDependencies,
     ]) {
       for (const name of Object.keys(group ?? {})) {
         if (!name.startsWith('@saplings/') || selected.has(name)) continue;

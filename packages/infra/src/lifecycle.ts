@@ -51,8 +51,11 @@ const copy = <T>(value: T): T => JSON.parse(JSON.stringify(value)) as T;
 export function deploymentKey(target: DeploymentTarget): string {
   if (
     !target ||
+    typeof target.project !== 'string' ||
     !identifier.test(target.project) ||
+    typeof target.namespace !== 'string' ||
     !identifier.test(target.namespace) ||
+    typeof target.name !== 'string' ||
     !identifier.test(target.name) ||
     !['development', 'staging', 'production'].includes(target.environment)
   )
@@ -81,9 +84,13 @@ export function createDeploymentController(
   provider: DeploymentProvider,
   authorize: DeploymentAuthorization,
 ) {
-  async function access(actor: DeploymentActor, action: DeploymentAction, target: DeploymentTarget) {
+  async function access(
+    actor: DeploymentActor,
+    action: DeploymentAction,
+    target: DeploymentTarget,
+  ) {
     const key = deploymentKey(target);
-    if (!actor?.id || !(await authorize(actor, action, copy(target))))
+    if (typeof actor?.id !== 'string' || !actor.id || !(await authorize(actor, action, copy(target))))
       throw Error('Deployment access denied');
     return key;
   }
@@ -158,7 +165,11 @@ export function createDeploymentController(
         if (!(await provider.matches(copy(target), copy(workload))))
           throw Error('Desired workload not observed');
       } catch {
-        return save(key, applying, { ...applying, revision: applying.revision + 1, status: 'uncertain' });
+        return save(key, applying, {
+          ...applying,
+          revision: applying.revision + 1,
+          status: 'uncertain',
+        });
       }
       return save(key, applying, {
         ...applying,
@@ -171,9 +182,10 @@ export function createDeploymentController(
     async inspect(actor: DeploymentActor, target: DeploymentTarget) {
       const key = await access(actor, 'inspect', target);
       const current = await read(key);
-      const drifted = current.status === 'deployed'
-        ? !(await provider.matches(copy(target), scopedWorkload(target, current.workload)))
-        : undefined;
+      const drifted =
+        current.status === 'deployed'
+          ? !(await provider.matches(copy(target), scopedWorkload(target, current.workload)))
+          : undefined;
       return { record: copy(current), drifted };
     },
     async reconcile(actor: DeploymentActor, target: DeploymentTarget, revision: number) {
@@ -196,7 +208,11 @@ export function createDeploymentController(
     async proposeRollback(actor: DeploymentActor, target: DeploymentTarget, revision: number) {
       const key = await access(actor, 'recover', target);
       const current = await read(key);
-      if (current.revision !== revision || current.status !== 'deployed' || !current.previousDeployed)
+      if (
+        current.revision !== revision ||
+        current.status !== 'deployed' ||
+        !current.previousDeployed
+      )
         throw Error('No eligible rollback');
       await access(actor, 'propose', target);
       return save(

@@ -23,7 +23,9 @@ const definitions = {
       'helm lint infra/helm/sapling-quality',
       'helm template quality infra/helm/sapling-quality',
     ],
-    notes: ['Replace placeholder image and environment values. Does not install or deploy the chart.'],
+    notes: [
+      'Replace placeholder image and environment values. Does not install or deploy the chart.',
+    ],
   },
   kubernetes: {
     description: 'Preview existing canonical Starter API and worker deployment manifests.',

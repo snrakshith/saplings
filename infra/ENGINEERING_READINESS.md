@@ -14,7 +14,7 @@ The shared package is the owner of reusable infrastructure contracts. Console, t
 | P0 | Helm | Existing Starter and quality charts | Shared library components and rendered parity tests |
 | P1 | Rollback | New approved rollback proposal | Live failure, rollback and irreversible migration drills |
 | P1 | Networking and ingress | Optional ingress policy | CNI enforcement, cross-namespace ingress, TLS and egress rules |
-| P1 | Drift | Partial deployment observation | Full resource inventory, scheduled drift checks and evidence |
+| P1 | Drift | Declared-resource observation | Full resource inventory, scheduled drift checks and evidence |
 | P1 | Secrets | Existing reference validation | Workload identity, rotation and external secret controller |
 | P1 | Observability | Existing reference stack | Shared production provisioning and alert routing |
 | P1 | DevSecOps | Existing workflows | Reusable pipeline profiles and staging deployment gates |

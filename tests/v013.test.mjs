@@ -103,11 +103,13 @@ test('uploaded JSON configs validate as authored with all major sections retaine
 });
 test('load original realm JSON, gateway JSON, and YAML only when the yaml dependency is installed', async () => {
   assert.equal(
-    (await loadRealmConfig('templates/starter/examples/platform/RealmConfig-full.json')).metadata.name,
+    (await loadRealmConfig('templates/starter/examples/platform/RealmConfig-full.json')).metadata
+      .name,
     'school-platform',
   );
   assert.equal(
-    (await loadGatewayConfig('templates/starter/examples/platform/GatewayConfig.json')).metadata.name,
+    (await loadGatewayConfig('templates/starter/examples/platform/GatewayConfig.json')).metadata
+      .name,
     'school-platform',
   );
   let installed = false;

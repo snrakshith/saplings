@@ -33,7 +33,9 @@ export function WorkloadPlanner() {
   return (
     <section className="panel">
       <h2>Reusable workload capability</h2>
-      <p>Render a private HTTP workload using the same infrastructure API as application templates.</p>
+      <p>
+        Render a private HTTP workload using the same infrastructure API as application templates.
+      </p>
       <label className="field">
         Workload configuration (JSON)
         <textarea
@@ -52,7 +54,14 @@ export function WorkloadPlanner() {
       </Button>
       {plan && (
         <>
-          <pre style={{ whiteSpace: 'pre-wrap', overflowWrap: 'anywhere', maxHeight: '24rem', overflowY: 'auto' }}>
+          <pre
+            style={{
+              whiteSpace: 'pre-wrap',
+              overflowWrap: 'anywhere',
+              maxHeight: '24rem',
+              overflowY: 'auto',
+            }}
+          >
             {plan.files[0].content}
           </pre>
           {plan.notes.map((note) => (

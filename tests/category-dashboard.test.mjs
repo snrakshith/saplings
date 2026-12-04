@@ -6,7 +6,7 @@ import { dashboardMetrics } from '../templates/_shared/packages/domain/dashboard
 test('category metrics use actual loaded records and reject unsafe aggregate values', () => {
   const profile = categoryDashboard('api-as-a-service');
   assert.deepEqual(
-    dashboardMetrics(profile, [{ result: { quantity: 5 } }, { result: { quantity: 2 } } }]).map(
+    dashboardMetrics(profile, [{ result: { quantity: 5 } }, { result: { quantity: 2 } }]).map(
       ({ value }) => value,
     ),
     [7],

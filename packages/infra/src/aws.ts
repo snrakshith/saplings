@@ -40,7 +40,10 @@ export function createAwsStatePlan(input: AwsStateInput): InfrastructurePlan {
     files: [
       {
         path: 'backend.hcl',
-        content: Object.entries(config).map(([key, value]) => key + ' = ' + JSON.stringify(value)).join('\n') + '\n',
+        content:
+          Object.entries(config)
+            .map(([key, value]) => key + ' = ' + JSON.stringify(value))
+            .join('\n') + '\n',
       },
     ],
     commands: [],

@@ -41,8 +41,10 @@ export function validateWorkload(input: unknown): WorkloadInput & { replicas: nu
     throw Error('Expected workload object');
   const value = input as Record<string, unknown>;
   if (Object.keys(value).some((key) => !keys.has(key))) throw Error('Unknown workload field');
-  const { name, namespace, environment, image, port, healthPath, existingSecret, restrictIngress } = value;
-  const replicas = value.replicas === undefined ? (environment === 'production' ? 2 : 1) : value.replicas;
+  const { name, namespace, environment, image, port, healthPath, existingSecret, restrictIngress } =
+    value;
+  const replicas =
+    value.replicas === undefined ? (environment === 'production' ? 2 : 1) : value.replicas;
   if (typeof name !== 'string' || !dns.test(name)) throw Error('Invalid workload name');
   if (typeof namespace !== 'string' || !dns.test(namespace) || reserved.has(namespace))
     throw Error('Dedicated namespace required');
@@ -52,22 +54,40 @@ export function validateWorkload(input: unknown): WorkloadInput & { replicas: nu
     throw Error('Immutable image digest required');
   if (typeof port !== 'number' || !Number.isInteger(port) || port < 1024 || port > 65535)
     throw Error('Invalid non-privileged port');
-  if (typeof healthPath !== 'string' || healthPath.length > 128 || !/^\/[a-zA-Z0-9/_-]*$/.test(healthPath))
+  if (
+    typeof healthPath !== 'string' ||
+    healthPath.length > 128 ||
+    !/^\/[a-zA-Z0-9/_-]*$/.test(healthPath)
+  )
     throw Error('Invalid health path');
   if (typeof replicas !== 'number' || !Number.isInteger(replicas) || replicas < 1 || replicas > 20)
     throw Error('Invalid replica count');
   if (environment === 'production' && replicas < 2) throw Error('Production requires two replicas');
-  if (existingSecret !== undefined && (typeof existingSecret !== 'string' || !dns.test(existingSecret)))
+  if (
+    existingSecret !== undefined &&
+    (typeof existingSecret !== 'string' || !dns.test(existingSecret))
+  )
     throw Error('Invalid existing secret name');
   if (restrictIngress !== undefined && typeof restrictIngress !== 'boolean')
     throw Error('Invalid ingress policy flag');
-  return { name, namespace, environment, image, port, healthPath, replicas, existingSecret, restrictIngress };
+  return {
+    name,
+    namespace,
+    environment,
+    image,
+    port,
+    healthPath,
+    replicas,
+    existingSecret,
+    restrictIngress,
+  };
 }
 
 /** Pure, deterministic render. No filesystem, cluster credentials or execution. */
 export function createWorkloadPlan(input: unknown): InfrastructurePlan {
   const config = validateWorkload(input);
-  const { name, namespace, environment, image, port, healthPath, replicas, existingSecret } = config;
+  const { name, namespace, environment, image, port, healthPath, replicas, existingSecret } =
+    config;
   const labels = { 'app.kubernetes.io/name': name, 'saplings.io/environment': environment };
   const metadata = { name, namespace, labels };
   const probe = { httpGet: { path: healthPath, port }, periodSeconds: 10, timeoutSeconds: 3 };

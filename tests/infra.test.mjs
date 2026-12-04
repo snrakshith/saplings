@@ -29,7 +29,11 @@ test('workload rendering is deterministic, private and uses secret references', 
   assert.equal(pod.securityContext.runAsNonRoot, true);
   assert.deepEqual(pod.containers[0].envFrom, [{ secretRef: { name: 'runtime-secret' } }]);
   assert.ok(plan.commands.every((command) => command.includes('--dry-run=client')));
-  const staging = createWorkloadPlan({ ...input, environment: 'staging', existingSecret: undefined });
+  const staging = createWorkloadPlan({
+    ...input,
+    environment: 'staging',
+    existingSecret: undefined,
+  });
   assert.equal(JSON.parse(staging.files[0].content).items.length, 2);
 });
 
