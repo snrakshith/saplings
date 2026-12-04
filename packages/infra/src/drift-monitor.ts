@@ -1,8 +1,4 @@
-import {
-  deploymentKey,
-  type DeploymentActor,
-  type DeploymentTarget,
-} from './lifecycle.js';
+import { deploymentKey, type DeploymentActor, type DeploymentTarget } from './lifecycle.js';
 import { inspectDeploymentInventory, type DriftObservation } from './operations.js';
 
 type Inspector = Parameters<typeof inspectDeploymentInventory>[0];

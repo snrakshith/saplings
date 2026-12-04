@@ -157,7 +157,15 @@ export function InfrastructureLifecycle({ api }: { api: ReturnType<typeof consol
       </Button>{' '}
       {record &&
         (
-          ['approve', 'execute', 'cancel', 'reconcile', 'rollback', 'remediate', 'recover-previous'] as const
+          [
+            'approve',
+            'execute',
+            'cancel',
+            'reconcile',
+            'rollback',
+            'remediate',
+            'recover-previous',
+          ] as const
         ).map((action) => {
           const eligible =
             (action === 'approve' && record.status === 'proposed') ||

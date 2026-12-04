@@ -9,7 +9,9 @@ test('drift monitor coalesces observations and persists latest evidence without 
   const store = new ConsoleStore(':memory:');
   let inspections = 0;
   let release;
-  const gate = new Promise((resolve) => { release = resolve; });
+  const gate = new Promise((resolve) => {
+    release = resolve;
+  });
   const monitor = createDriftMonitor({
     controller: {
       async inspect() {
