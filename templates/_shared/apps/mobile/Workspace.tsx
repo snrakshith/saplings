@@ -1,6 +1,6 @@
-import React from 'react';
-import { ActivityIndicator, ScrollView, View } from 'react-native';
-import { NavigationContainer, DarkTheme, DefaultTheme } from '@react-navigation/native';
+import React, { useEffect, useRef } from 'react';
+import { ActivityIndicator, Linking, ScrollView, View } from 'react-native';
+import { NavigationContainer, DarkTheme, DefaultTheme, useNavigationContainerRef } from '@react-navigation/native';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { Alert, Button, MurphAppThemeProvider, useAppTheme } from '@saplings/murph-appui';
@@ -8,6 +8,8 @@ import { WorkspaceProvider, useLocalWorkspace } from './src/data/context';
 import { visibleRoutes, type ParamList } from './src/navigation/routes';
 import { screens } from './src/navigation/registry';
 import { design, componentStyles } from './src/theme/styles';
+import { resolveAppLink } from './src/navigation/deep-links';
+import { telemetry } from './src/telemetry';
 
 const Stack = createNativeStackNavigator<ParamList>();
 
@@ -38,7 +40,11 @@ export default function Workspace() {
 function ThemeShell() {
   const { data } = useLocalWorkspace();
   return (
-    <MurphAppThemeProvider mode={data.preferences.theme} overrides={design} componentStyles={componentStyles}>
+    <MurphAppThemeProvider
+      mode={data.preferences.theme}
+      overrides={design}
+      componentStyles={componentStyles}
+    >
       <Shell />
     </MurphAppThemeProvider>
   );
@@ -46,8 +52,34 @@ function ThemeShell() {
 function Shell() {
   const { data, busy, error, open } = useLocalWorkspace();
   const { mode } = useAppTheme();
+  const navigation = useNavigationContainerRef<ParamList>();
+  const pendingLink = useRef<string | null>(null);
+  const localOpen = useRef(open);
+  localOpen.current = open;
+  function handleLink(url: string) {
+    const route = resolveAppLink(url, localOpen.current);
+    if (!route) return;
+    if (navigation.isReady()) navigation.navigate(route);
+    else pendingLink.current = url;
+  }
+  useEffect(() => {
+    const subscription = Linking.addEventListener('url', ({ url }) => handleLink(url));
+    void Linking.getInitialURL().then((url) => {
+      if (url) handleLink(url);
+    }).catch(() => undefined);
+    return () => subscription.remove();
+  }, [navigation]);
   return (
-    <NavigationContainer theme={mode === 'dark' ? DarkTheme : DefaultTheme}>
+    <NavigationContainer
+      ref={navigation}
+      theme={mode === 'dark' ? DarkTheme : DefaultTheme}
+      onStateChange={() => telemetry.record('screen_view')}
+      onReady={() => {
+        const url = pendingLink.current;
+        pendingLink.current = null;
+        if (url) handleLink(url);
+      }}
+    >
       <Stack.Navigator
         key={open ? 'workspace' : 'guest'}
         initialRouteName={open ? 'Home' : 'Welcome'}

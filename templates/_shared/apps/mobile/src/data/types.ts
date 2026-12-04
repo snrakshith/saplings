@@ -22,6 +22,7 @@ export interface Notice {
 }
 export interface WorkspaceData {
   version: 1;
+  rollout: { enabled: boolean; percentage: number; minimumVersion: string };
   profile: { name: string; workspace: string; role: string };
   tasks: Task[];
   notifications: Notice[];

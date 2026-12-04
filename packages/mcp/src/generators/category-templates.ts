@@ -112,6 +112,7 @@ export function categoryTemplates(catalog: Catalog) {
           catalog.get('@saplings/state');
           catalog.get('@saplings/i18n');
           catalog.get('@saplings/remote-config');
+          catalog.get('@saplings/observability');
           catalog.get('@saplings/adapters');
         }
         assets(catalog, 'saas-category-shared', 'templates/_shared/', [
@@ -198,6 +199,10 @@ export function categoryApplication(
       .replaceAll(
         '__SAPLINGS_REMOTE_CONFIG_VERSION__',
         category.layout === 'mobile' ? catalog.get('@saplings/remote-config').version : '',
+      )
+      .replaceAll(
+        '__SAPLINGS_OBSERVABILITY_VERSION__',
+        category.layout === 'mobile' ? catalog.get('@saplings/observability').version : '',
       ),
   }));
   files.push({

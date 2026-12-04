@@ -87,7 +87,9 @@
       "apps/mobile/src/screens/tasks/styles.ts",
       "apps/mobile/src/components/task-card/styles.ts",
       "apps/mobile/src/screens/settings/styles.ts",
-      "apps/mobile/src/theme/styles.ts"
+      "apps/mobile/src/theme/styles.ts",
+      "apps/mobile/src/telemetry.ts",
+      "apps/mobile/src/navigation/deep-links.ts"
     ],
     "api": []
   },

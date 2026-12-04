@@ -75,5 +75,10 @@
       "question": "Can I use this on another device?",
       "answer": "Cross-device synchronization requires a connected backend."
     }
-  ]
+  ],
+  "rollout": {
+    "enabled": false,
+    "percentage": 100,
+    "minimumVersion": "0.1.0"
+  }
 }

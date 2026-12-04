@@ -22,8 +22,17 @@ export function parseWorkspace(value: unknown): WorkspaceData {
   const d = object(value);
   const p = object(d.profile);
   const settings = object(d.preferences);
+  // Preserve existing v1 local documents when adding release policy.
+  const rollout = object(d.rollout ?? { enabled: false, percentage: 100, minimumVersion: '0.1.0' });
   if (
     d.version !== 1 ||
+    typeof rollout.enabled !== 'boolean' ||
+    typeof rollout.percentage !== 'number' ||
+    !Number.isSafeInteger(rollout.percentage) ||
+    rollout.percentage < 0 ||
+    rollout.percentage > 100 ||
+    typeof rollout.minimumVersion !== 'string' ||
+    !/^\d{1,6}\.\d{1,6}\.\d{1,6}$/.test(rollout.minimumVersion) ||
     !text(p.name, 80) ||
     !text(p.workspace, 80) ||
     !text(p.role, 80) ||
@@ -59,7 +68,7 @@ export function parseWorkspace(value: unknown): WorkspaceData {
     !rows(d.faq, (r) => text(r.question) && text(r.answer), 30)
   )
     throw new Error('Invalid workspace data');
-  return value as WorkspaceData;
+  return { ...d, rollout } as unknown as WorkspaceData;
 }
 
 export function createWorkspaceRepository(storage: AsyncStorageAdapter, seed: unknown) {

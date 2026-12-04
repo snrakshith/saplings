@@ -3,6 +3,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { v4 as uuid } from 'uuid';
 import { createWorkspaceRepository } from './repository';
 import seed from './workspace.json';
+import { telemetry } from '../telemetry';
 import type { WorkspaceData } from './types';
 
 const repository = createWorkspaceRepository(AsyncStorage, seed);
@@ -32,6 +33,9 @@ export function WorkspaceProvider({
   const busy = pending > 0;
   const [error, setError] = useState('');
   const [open, setOpen] = useState(false);
+  useEffect(() => {
+    telemetry.setConsent(data?.preferences.analytics === true);
+  }, [data?.preferences.analytics]);
   function load() {
     setError('');
     void repository
@@ -45,9 +49,12 @@ export function WorkspaceProvider({
     setPending((count) => count + 1);
     setError('');
     try {
-      await repository.update(change);
+      const next = await repository.update(change);
+      telemetry.setConsent(next.preferences.analytics);
+      telemetry.record('save_succeeded');
       return true;
     } catch {
+      telemetry.record('save_failed');
       setError('Changes could not be saved. Please retry.');
       return false;
     } finally {
@@ -56,7 +63,18 @@ export function WorkspaceProvider({
   }
   if (!data) return <>{fallback(error, load)}</>;
   return (
-    <Context.Provider value={{ data, update, busy, error, open, setOpen, id: () => uuid() }}>
+    <Context.Provider value={{
+        data,
+        update,
+        busy,
+        error,
+        open,
+        setOpen: (value) => {
+          if (value) telemetry.record('workspace_opened');
+          setOpen(value);
+        },
+        id: () => uuid(),
+      }}>
       {children}
     </Context.Provider>
   );
