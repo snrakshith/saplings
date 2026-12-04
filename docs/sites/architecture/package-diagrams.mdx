@@ -3,7 +3,7 @@ title: "Package architecture directory"
 description: "Source-derived context and component diagrams for every Saplings package."
 ---
 
-Package guides with operational illustrations now lead with a product capability map: the visual identifies the package purpose and six major capability areas before readers reach implementation details. The 50 overview SVGs live in `docs/sites/assets/capabilities/`; they describe the documented building blocks, not a hosted service or production certification. The remaining nine packages retain generated technical views.
+All 59 package guides lead with a curated component and integration architecture SVG. Each diagram identifies consumers, package-owned components, downstream integrations or outputs, labeled flows, and an explicit ownership boundary. Solid arrows show conceptual request, data or result relationships; dashed arrows show configuration, control or compile-time contracts. The illustrations use neutral backgrounds and pastel component groups. They are not observed runtime traces, deployed topologies or production certification. The SVG source assets retain their existing paths in `docs/sites/assets/capabilities/`.
 
 Each package guide includes two technical SVGs near the end: a package-context view of declared dependency relationships and a source-component inventory. The diagrams and complete dependency table are generated from package manifests and source directories at site preparation. This includes newly added packages automatically; no separate architecture inventory is required.
 
@@ -22,7 +22,7 @@ Use a fresh destination. The committed package README remains the canonical text
 
 ## Operational visual catalog
 
-Open any package guide below to see its new capability map before the existing workflow and source reference.
+Open any package guide to see its architecture overview before workflow explanations and the generated technical inventory.
 
 63 checked-in diagrams cover 50 package guides, including infrastructure. Kingsman, Harbor and Miner have multiple illustrations for their core workflows.
 
@@ -79,6 +79,6 @@ Open any package guide below to see its new capability map before the existing w
 | [@saplings/webhooks](/packages/webhooks) | 1 |
 | [@saplings/workflows](/packages/workflows) | 1 |
 
-The remaining packages (`branding`, `growth`, `i18n`, `icons-core`, `icons-native`, `icons-web`, `reporting`, `support`, `utils`) retain generated context and component diagrams. Small pure helpers, utility and icon families can use their existing API examples and catalogs rather than artificial runtime flows. Add a dedicated operational visual when it clarifies a real integration or workflow.
+The nine smaller packages (`branding`, `growth`, `i18n`, `icons-core`, `icons-native`, `icons-web`, `reporting`, `support`, `utils`) also have dedicated architecture overviews. Their diagrams focus on the actual helper, renderer or contract boundary without inventing runtime services. They do not require separate operational workflow figures.
 
 Use lowercase package-prefixed SVG names, accessible titles and descriptions, explicit host prerequisites and meaningful Markdown alt text. Update the visual and its guide together when the integration changes.

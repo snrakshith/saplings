@@ -56,7 +56,7 @@ test('site preparation generates both diagrams and links for every guide', () =>
         assert.ok(existsSync(join(destination, relative)));
         assert.ok(page.includes('/' + relative));
       }
-      assert.ok(page.includes('## Architecture'));
+      assert.ok(page.includes('## Technical architecture'));
       assert.ok(page.includes('Example'));
     }
   } finally {
@@ -101,16 +101,26 @@ test('checked-in operational diagrams are accessible, linked and preserved by pa
       }
       const capability = name + '.svg';
       const capabilityPath = join(source, 'assets', 'capabilities', capability);
-      if (links.length || name === 'infra') {
-        assert.ok(existsSync(capabilityPath), name + ' is missing its capability overview');
-        const visual = readFileSync(capabilityPath, 'utf8');
-        assert.match(visual, /<title id="title">[^<]+<\/title>/);
-        assert.match(visual, /<desc id="desc">[^<]+<\/desc>/);
-        assert.doesNotMatch(visual, /<(?:script|foreignObject)\b|\son\w+\s*=/i);
-        writeFileSync(join(destination, 'assets', 'capabilities', capability), visual);
-      }
+      assert.ok(existsSync(capabilityPath), name + ' is missing its architecture overview');
+      const visual = readFileSync(capabilityPath, 'utf8');
+      assert.match(visual, /<svg\b[^>]*role="img"[^>]*aria-labelledby="title desc"/);
+      assert.match(visual, /<title id="title">[^<]+ architecture<\/title>/);
+      assert.match(visual, /<desc id="desc">[^<]+<\/desc>/);
+      assert.match(visual, /<rect[^>]+fill="#ffffff"/);
+      assert.match(visual, /marker-end="url\(#arrow\)"/);
+      assert.match(visual, /Ownership &amp; integration boundary/);
+      assert.match(visual, /Conceptual integration view/);
+      assert.doesNotMatch(visual, /<(?:script|foreignObject)\b|\son\w+\s*=/i);
+      writeFileSync(join(destination, 'assets', 'capabilities', capability), visual);
       writeFileSync(join(destination, path), guide);
     }
+    const overviewAssets = readdirSync(join(source, 'assets', 'capabilities'))
+      .filter((name) => name.endsWith('.svg'))
+      .sort();
+    assert.deepEqual(
+      overviewAssets,
+      packages.map(({ name }) => name + '.svg').sort(),
+    );
     const infra = readFileSync(join(source, 'architecture/infrastructure.mdx'), 'utf8');
     for (const [, asset] of infra.matchAll(
       /!\[[^\]]+\]\(\/assets\/architecture\/([a-z0-9-]+\.svg)\)/g,
@@ -128,10 +138,15 @@ test('checked-in operational diagrams are accessible, linked and preserved by pa
       const path = join('packages', name + '.mdx');
       const original = readFileSync(join(source, path), 'utf8');
       const staged = readFileSync(join(destination, path), 'utf8');
-      if (existsSync(join(destination, 'assets', 'capabilities', name + '.svg'))) {
-        assert.ok(staged.includes('/assets/capabilities/' + name + '.svg'));
-        assert.ok(staged.indexOf('## Capability overview') < staged.indexOf('## Architecture'));
-      }
+      assert.ok(staged.includes('/assets/capabilities/' + name + '.svg'));
+      assert.ok(staged.includes('## Architecture overview'));
+      assert.ok(
+        staged.indexOf('## Architecture overview') < staged.indexOf('## Technical architecture'),
+      );
+      assert.equal(
+        readFileSync(join(destination, 'assets', 'capabilities', name + '.svg'), 'utf8'),
+        readFileSync(join(source, 'assets', 'capabilities', name + '.svg'), 'utf8'),
+      );
       for (const [link, , asset] of original.matchAll(
         /!\[([^\]]+)\]\(\/assets\/architecture\/([a-z0-9-]+\.svg)\)/g,
       )) {
