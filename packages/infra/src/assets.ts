@@ -2,7 +2,15 @@ import { readFileSync } from 'node:fs';
 import { createReferencePlan, type ReferenceCapability } from './references.js';
 import type { InfrastructureFile } from './workload.js';
 
-export type BundledAsset = 'aws' | 'helm' | 'kubernetes' | 'quality' | 'operations' | 'quality-runner' | 'application-helm';
+export type BundledAsset =
+  | 'aws'
+  | 'aws-state-bootstrap'
+  | 'helm'
+  | 'kubernetes'
+  | 'quality'
+  | 'operations'
+  | 'quality-runner'
+  | 'application-helm';
 
 function snapshot(): Record<BundledAsset, InfrastructureFile[]> {
   return JSON.parse(readFileSync(new URL('./assets.json', import.meta.url), 'utf8'));

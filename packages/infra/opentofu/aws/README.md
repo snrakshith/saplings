@@ -1,6 +1,6 @@
-# AWS OpenTofu starter deployment
+# AWS OpenTofu composition
 
-This is a new, unvalidated infrastructure baseline, not a turnkey production deployment.
+This greenfield infrastructure composition uses independently consumable modules for network, EKS, managed data, WAF and flow logs. It is not a turnkey production deployment.
 It creates a two-AZ VPC with public NAT subnets, private EKS worker subnets and isolated
 data subnets, an EKS private API and managed workers, encrypted multi-AZ PostgreSQL
 and encrypted multi-AZ Valkey. It creates chargeable AWS resources; do not apply
@@ -10,7 +10,7 @@ without cost, quota, IAM, region and security review.
 
 Use an authorized AWS identity with scoped provisioning privileges. Configure an
 encrypted, access-controlled remote state backend and locking before running init;
-the supplied root has no backend configuration and defaults to local state.
+the supplied root has no backend configuration and defaults to local state. Use the separate state-bootstrap root and configure the backend before provisioning.
 The Valkey token is sensitive but will exist in state. Supply it from protected
 automation, not a committed tfvars file. Do not commit state or plans.
 
@@ -26,8 +26,7 @@ and the application Helm deployment separately. Provision restricted application
 database roles; never use the managed master credential in the application.
 
 Database deletion protection is intentional. Final snapshot identifiers must be
-reviewed before planned destruction. This module has not been initialized,
-planned, applied or tested against AWS in this change.
+reviewed before planned destruction. This rewritten module composition has not been planned or applied against AWS. Its resource addresses differ from the old flat root; do not point it at existing state.
 
 ## Optional shared ingress WAF
 
@@ -61,3 +60,19 @@ provisioning identity must be authorized to create the key and alias and grant
 EKS access to the key. Review KMS charges and key lifecycle before applying or
 destroying the stack. Never schedule key deletion while the cluster or retained
 encrypted data still depends on it.
+
+## Independent module consumption
+
+The root composes the five child modules under `modules/`. An application can instead
+consume an individual module from a versioned copy of this package's asset bundle.
+
+| Module | Inputs | Outputs |
+| --- | --- | --- |
+| network | Name, two AZs, VPC CIDR | VPC, public, app and data subnet IDs |
+| eks | App subnets, cluster version, admin role, node types | Cluster and cluster security group |
+| data | VPC, isolated subnets, client security group, database/cache versions and protected token | Database and cache endpoints, managed secret ARN |
+| flow-logs | VPC, region, retention and optional KMS | CloudWatch log group |
+| waf | Name, optional ALB ARN and rate limit | Web ACL ARN |
+
+Pass a reviewed provider configuration in the consumer root. The composed default remains
+two-AZ and greenfield. Apply only after inspecting a saved plan and estimated charges.
