@@ -1,3 +1,4 @@
+import { createPipelinePlan } from '@saplings/infra';
 import type { Catalog } from '../catalog.js';
 import type { GenerationPlan } from '../types.js';
 import { scaffoldFiles } from './scaffolds.js';
@@ -156,35 +157,7 @@ test('request fixture', async () => {
       );
     },
     pipeline(): GenerationPlan {
-      return plan(
-        [
-          {
-            path: '.github/workflows/ci.yml',
-            content: `name: CI
-on: [push, pull_request]
-permissions:
-  contents: read
-jobs:
-  test:
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
-        with:
-          persist-credentials: false
-      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1
-        with:
-          node-version: '22'
-      - run: npm ci
-      - run: npm audit --omit=dev --audit-level=high
-      - run: npm test
-`,
-          },
-        ],
-        [],
-        [
-          'Requires committed npm lockfile and test script. Add SAST, DAST and deployment gates separately.',
-        ],
-      );
+      return createPipelinePlan('npm');
     },
   };
 }

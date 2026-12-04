@@ -5,3 +5,5 @@ export * from './providers.js';
 export * from './postgres.js';
 export * from './aws.js';
 export * from './profiles.js';
+export * from './observability.js';
+export * from './pipeline.js';

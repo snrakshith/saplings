@@ -62,3 +62,7 @@ The deployment controller supports cancellation of unapplied intent and recovery
 ## Developer console integration
 
 The local console exposes scoped infrastructure routes and a deployment lifecycle panel. Configure `SAPLINGS_CONSOLE_INFRASTRUCTURE` on the trusted server as JSON with absolute `binary` and `kubeconfig` paths and a `bindings` array containing `{ target: { project, environment, namespace, name }, context }`. Without this setting the execution API is disabled. Editors propose or cancel, operators approve/execute/reconcile, and approval must be independent of the requester. SQLite persists local state and history; the PostgreSQL adapter is the multi-host building block. Back up the console database and do not repoint bindings to another physical cluster without a new state scope. Live execution still needs staged acceptance and real worker fencing; the console does not expose interrupted-worker recovery.
+
+## Operational capabilities
+
+`createMonitoringPlan` emits a ServiceMonitor and availability alert for an existing Prometheus Operator. `createPipelinePlan('npm' | 'pnpm')` generates a least-privilege CI and SCA baseline; MCP uses the same implementation. The AWS identity module grants an EKS service account narrowly scoped access to existing Secrets Manager and KMS resources. These are composable capabilities, not a replacement for live alert routing, full DevSecOps pipelines, secret rotation or staging acceptance.

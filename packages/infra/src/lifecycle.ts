@@ -23,7 +23,8 @@ export interface DeploymentProvider {
   matches(target: DeploymentTarget, workload: WorkloadInput): Promise<boolean>;
 }
 
-export type DeploymentStatus = 'proposed' | 'approved' | 'applying' | 'deployed' | 'uncertain' | 'cancelled';
+export type DeploymentStatus =
+  'proposed' | 'approved' | 'applying' | 'deployed' | 'uncertain' | 'cancelled';
 export interface DeploymentRecord {
   target: DeploymentTarget;
   revision: number;

@@ -132,7 +132,9 @@ export function createExternalSecretPlan(
     },
   };
   return {
-    files: [{ path: 'infra/external-secret.json', content: JSON.stringify(resource, null, 2) + '\n' }],
+    files: [
+      { path: 'infra/external-secret.json', content: JSON.stringify(resource, null, 2) + '\n' },
+    ],
     commands: [],
     notes: [
       'Requires the External Secrets Operator v1 CRD and a namespace-scoped SecretStore.',

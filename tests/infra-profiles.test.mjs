@@ -42,7 +42,10 @@ test('profiles, TLS ingress, secret references and cost arithmetic', () => {
     secretKey: 'DATABASE_URL',
   });
   assert.equal(JSON.parse(secret.files[0].content).spec.target.name, 'runtime');
-  assert.equal(estimateMonthlyCost([{ resource: 'vm-hours', quantity: 730, unitRate: 0.1 }], 'USD').total, 73);
+  assert.equal(
+    estimateMonthlyCost([{ resource: 'vm-hours', quantity: 730, unitRate: 0.1 }], 'USD').total,
+    73,
+  );
   assert.throws(() => estimateMonthlyCost([{ resource: 'vm', quantity: -1, unitRate: 2 }], 'USD'));
 });
 
@@ -65,7 +68,12 @@ test('cancel unapplied intent and require a trusted fence before recovering a wo
   };
   await store.compareAndSwap(deploymentKey(target), approved.revision, applying);
   await assert.rejects(controller.recoverInterrupted(actor, target, applying.revision), /fencing/);
-  const recovery = createDeploymentController(store, mock.provider, () => true, async () => true);
+  const recovery = createDeploymentController(
+    store,
+    mock.provider,
+    () => true,
+    async () => true,
+  );
   const result = await recovery.recoverInterrupted(actor, target, applying.revision);
   assert.equal(result.status, 'uncertain');
   assert.equal(result.recoveredBy, actor.id);
