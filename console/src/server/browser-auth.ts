@@ -77,7 +77,14 @@ export function browserAuthentication(
     state.remove('pending', cookie(req, stateCookie));
     const attempt = client.begin();
     const id = opaque();
-    if (!state.put('pending', id, { state: attempt.state, verifier: attempt.verifier, expires: now() + 300000 }, now()))
+    if (
+      !state.put(
+        'pending',
+        id,
+        { state: attempt.state, verifier: attempt.verifier, expires: now() + 300000 },
+        now(),
+      )
+    )
       throw new InputError('Too many pending logins.', 429);
     res.cookie(stateCookie, id, { ...cookieOptions, maxAge: 300000 });
     res.redirect(303, attempt.url);
@@ -107,7 +114,9 @@ export function browserAuthentication(
     state.remove('session', cookie(req, sessionCookie));
     const session = opaque();
     const maxAge = Math.min(result.expiresIn * 1000, 3600000);
-    if (!state.put('session', session, { token: result.accessToken, expires: now() + maxAge }, now()))
+    if (
+      !state.put('session', session, { token: result.accessToken, expires: now() + maxAge }, now())
+    )
       throw new InputError('Too many console sessions.', 429);
     res.cookie(sessionCookie, session, { ...cookieOptions, maxAge });
     res.redirect(303, '/');

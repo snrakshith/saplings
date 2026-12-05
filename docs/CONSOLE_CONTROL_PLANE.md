@@ -202,3 +202,5 @@ Shared quality-contracts owns bounded evidence parsing and comparison. GitHub di
 ## IDP engineering extension
 
 The [95% IDP engineering roadmap](CONSOLE_IDP_ROADMAP.md) adds explicit developer golden-path and software release acceptance criteria without replacing these 25 milestones. The initial project release catalog uses canonical MCP digest verification and independent publication; full application orchestration remains partial.
+
+IDP increment: canonical release source archives, encrypted optional browser session persistence, and SDK-backed logical tenant fixture implementation are submitted. The fixture is development/test only; shared hosting and actual runtime/provider verification remain open. See the dedicated IDP roadmap for the full engineering acceptance criteria.

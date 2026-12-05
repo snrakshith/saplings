@@ -71,7 +71,9 @@ const browser =
         enterprise,
         fetch,
         Date.now,
-        sessionKey ? store.browserState(Buffer.from(sessionKey, 'hex'), 'http://127.0.0.1:' + port) : undefined,
+        sessionKey
+          ? store.browserState(Buffer.from(sessionKey, 'hex'), 'http://127.0.0.1:' + port)
+          : undefined,
       )
     : undefined;
 const customerSettings = process.env.SAPLINGS_CUSTOMER_AUTH

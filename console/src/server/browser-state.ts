@@ -50,20 +50,32 @@ export function sqliteBrowserState(
   key: Uint8Array,
   scope: string,
 ): BrowserStateStore {
-  if (key.byteLength !== 32 || !scope) throw Error('Browser state requires a 32-byte key and scope');
+  if (key.byteLength !== 32 || !scope)
+    throw Error('Browser state requires a 32-byte key and scope');
   const digest = (id: string) => createHash('sha256').update(id).digest('hex');
   const aad = (kind: Kind, id: string, expires: number) =>
     Buffer.from(JSON.stringify([scope, kind, digest(id), expires]));
   const query = (kind: Kind, id: string) =>
-    db.prepare('SELECT expires, payload FROM console_browser_state WHERE scope=? AND kind=? AND id=?').get(scope, kind, digest(id)) as { expires: number; payload: string } | undefined;
-  function decode<K extends Kind>(kind: K, id: string, row: { expires: number; payload: string } | undefined, now: number): Entries[K] | undefined {
+    db
+      .prepare(
+        'SELECT expires, payload FROM console_browser_state WHERE scope=? AND kind=? AND id=?',
+      )
+      .get(scope, kind, digest(id)) as { expires: number; payload: string } | undefined;
+  function decode<K extends Kind>(
+    kind: K,
+    id: string,
+    row: { expires: number; payload: string } | undefined,
+    now: number,
+  ): Entries[K] | undefined {
     if (!row || row.expires <= now) return undefined;
     try {
       const bytes = Buffer.from(row.payload, 'base64url');
       const decipher = createDecipheriv('aes-256-gcm', key, bytes.subarray(0, 12));
       decipher.setAAD(aad(kind, id, row.expires));
       decipher.setAuthTag(bytes.subarray(12, 28));
-      return JSON.parse(Buffer.concat([decipher.update(bytes.subarray(28)), decipher.final()]).toString('utf8')) as Entries[K];
+      return JSON.parse(
+        Buffer.concat([decipher.update(bytes.subarray(28)), decipher.final()]).toString('utf8'),
+      ) as Entries[K];
     } catch {
       return undefined;
     }
@@ -85,13 +97,22 @@ export function sqliteBrowserState(
       }
     },
     remove(kind, id) {
-      db.prepare('DELETE FROM console_browser_state WHERE scope=? AND kind=? AND id=?').run(scope, kind, digest(id));
+      db.prepare('DELETE FROM console_browser_state WHERE scope=? AND kind=? AND id=?').run(
+        scope,
+        kind,
+        digest(id),
+      );
     },
     put(kind, id, entry, now) {
       db.exec('BEGIN IMMEDIATE');
       try {
-        db.prepare('DELETE FROM console_browser_state WHERE scope=? AND expires<=?').run(scope, now);
-        const count = db.prepare('SELECT COUNT(*) AS total FROM console_browser_state WHERE scope=? AND kind=?').get(scope, kind) as { total: number };
+        db.prepare('DELETE FROM console_browser_state WHERE scope=? AND expires<=?').run(
+          scope,
+          now,
+        );
+        const count = db
+          .prepare('SELECT COUNT(*) AS total FROM console_browser_state WHERE scope=? AND kind=?')
+          .get(scope, kind) as { total: number };
         if (count.total >= 200) {
           db.exec('COMMIT');
           return false;
@@ -99,9 +120,14 @@ export function sqliteBrowserState(
         const iv = randomBytes(12);
         const cipher = createCipheriv('aes-256-gcm', key, iv);
         cipher.setAAD(aad(kind, id, entry.expires));
-        const encrypted = Buffer.concat([cipher.update(JSON.stringify(entry), 'utf8'), cipher.final()]);
+        const encrypted = Buffer.concat([
+          cipher.update(JSON.stringify(entry), 'utf8'),
+          cipher.final(),
+        ]);
         const payload = Buffer.concat([iv, cipher.getAuthTag(), encrypted]).toString('base64url');
-        db.prepare('INSERT INTO console_browser_state (scope,kind,id,expires,payload) VALUES (?,?,?,?,?)').run(scope, kind, digest(id), entry.expires, payload);
+        db.prepare(
+          'INSERT INTO console_browser_state (scope,kind,id,expires,payload) VALUES (?,?,?,?,?)',
+        ).run(scope, kind, digest(id), entry.expires, payload);
         db.exec('COMMIT');
         return true;
       } catch (error) {

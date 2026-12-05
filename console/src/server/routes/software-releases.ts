@@ -62,14 +62,19 @@ export function softwareReleaseRoutes(store: ConsoleStore) {
       throw new InputError('Generated files cannot be safely archived.');
     }
     res.status(201).json(
-      store.softwareReleases.create(project.id, actor.id, {
-        name,
-        version,
-        owner,
-        profile,
-        digest,
-        fileCount: manifest.files.length,
-      }, plan),
+      store.softwareReleases.create(
+        project.id,
+        actor.id,
+        {
+          name,
+          version,
+          owner,
+          profile,
+          digest,
+          fileCount: manifest.files.length,
+        },
+        plan,
+      ),
     );
   });
   router.get(base + '/:releaseId/source', (req, res) => {

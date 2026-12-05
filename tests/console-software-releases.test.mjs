@@ -57,8 +57,14 @@ test('software releases bind canonical generation, project scope and independent
     assert.equal(release.fileCount, plan.files.length);
     const artifact = await (await call(viewer, base + '/' + release.id + '/source')).json();
     assert.equal(artifact.manifest.planSha256, expectedDigest);
-    assert.equal(createHash('sha256').update(Buffer.from(artifact.base64, 'base64')).digest('hex'), artifact.sha256);
-    assert.equal((await call(viewer, base.replace('alpha', 'beta') + '/' + release.id + '/source')).status, 403);
+    assert.equal(
+      createHash('sha256').update(Buffer.from(artifact.base64, 'base64')).digest('hex'),
+      artifact.sha256,
+    );
+    assert.equal(
+      (await call(viewer, base.replace('alpha', 'beta') + '/' + release.id + '/source')).status,
+      403,
+    );
     assert.equal((await call(editor, base, input)).status, 409);
     assert.equal((await call(viewer, base)).status, 200);
     assert.equal((await call(viewer, base.replace('alpha', 'beta'))).status, 403);

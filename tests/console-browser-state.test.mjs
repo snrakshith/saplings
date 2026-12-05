@@ -24,8 +24,14 @@ test('browser state is encrypted, restart-safe, scoped and consumed atomically',
     assert.deepEqual(second.take('pending', 'pending-id', 100), pending);
     assert.equal(first.take('pending', 'pending-id', 100), undefined);
     assert.equal(second.get('session', 'session-id', 1001), undefined);
-    assert.equal(b.browserState(randomBytes(32), 'http://127.0.0.1:4178').get('session', 'session-id', 100), undefined);
-    assert.equal(b.browserState(key, 'http://127.0.0.1:4179').get('session', 'session-id', 100), undefined);
+    assert.equal(
+      b.browserState(randomBytes(32), 'http://127.0.0.1:4178').get('session', 'session-id', 100),
+      undefined,
+    );
+    assert.equal(
+      b.browserState(key, 'http://127.0.0.1:4179').get('session', 'session-id', 100),
+      undefined,
+    );
     const inspect = new DatabaseSync(path);
     try {
       const rows = inspect.prepare('SELECT id, payload FROM console_browser_state').all();

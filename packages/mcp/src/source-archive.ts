@@ -36,7 +36,12 @@ function tarEntry(path: string, content: string) {
 /** Deterministic, bounded source archive of validated regular files; no shell or filesystem writes. */
 export function createSourceArchive(plan: unknown) {
   const files = parseGenerationFiles(plan);
-  if (files.some(({ path }) => path.toLowerCase() === manifestName || path.toLowerCase().startsWith(manifestName + '/')))
+  if (
+    files.some(
+      ({ path }) =>
+        path.toLowerCase() === manifestName || path.toLowerCase().startsWith(manifestName + '/'),
+    )
+  )
     throw Error('Reserved archive manifest path');
   const manifest = {
     schema: 'saplings-source-archive-v1',
