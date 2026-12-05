@@ -75,7 +75,7 @@ export class InMemoryStorage implements StorageAdapter {
   }
 }
 export class StorageService {
-  private readonly cursorKey = randomBytes(32);
+  private readonly cursorKey: Uint8Array;
 
   constructor(
     private provider: StorageAdapter,
@@ -85,7 +85,12 @@ export class StorageService {
     private authorizeObject?: NonNullable<
       import('../types.js').SaplingConfig['storage']
     >['authorizeObject'],
-  ) {}
+    cursorKey?: Uint8Array,
+  ) {
+    if (cursorKey !== undefined && (!(cursorKey instanceof Uint8Array) || cursorKey.byteLength !== 32))
+      throw new SaplingError('CONFIG_INVALID', 'Storage cursor key must be 32 bytes');
+    this.cursorKey = cursorKey ? new Uint8Array(cursorKey) : randomBytes(32);
+  }
   private async requireObject(
     ctx: ActorContext,
     action: 'read' | 'write' | 'delete' | 'list',
