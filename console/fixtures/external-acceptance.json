@@ -36,9 +36,9 @@
     },
     {
       "taskId": "IDP-05-053",
-      "fixture": "Existing browser same-origin tests",
-      "status": "planned",
-      "remaining": "Local HTTPS/TLS proxy harness and secure cookie tests still needed"
+      "fixture": "Ephemeral loopback HTTPS console, certificate trust and authorization tests",
+      "status": "partial",
+      "remaining": "Production ingress, secure cookie/CSRF and trusted proxy conformance remain"
     },
     {
       "taskId": "IDP-05-054",

@@ -341,7 +341,7 @@ IDP-04/05 establish identity and secure persistence; IDP-06/02 establish immutab
 | IDP-05-050 | [ ] | P0 | 16 | Open | Add shared-hosting local integration harness | Two app instances, durable DB and mocked IdP | — |
 | IDP-05-051 | [ ] | P0 | 4 | Open | Add load and resource exhaustion tests | Bounded memory and latency reported | — |
 | IDP-05-052 | [ ] | P0 | 4 | Open | Add threat model and abuse case review | Trust boundaries and mitigations documented | — |
-| IDP-05-053 | [ ] | P0 | 8 | External blocked | Verify TLS ingress on staging | Real certificate, proxy and cookie evidence | Live required; fixture planned (console/fixtures/external-acceptance.json) |
+| IDP-05-053 | [ ] | P0 | 8 | External blocked | Verify TLS ingress on staging | Real certificate, proxy and cookie evidence | Live required; fixture partial (console/fixtures/external-acceptance.json) |
 | IDP-05-054 | [ ] | P0 | 8 | External blocked | Verify production database failover | Replica recovery and integrity measured | Live required; fixture partial (console/fixtures/external-acceptance.json) |
 | IDP-05-055 | [ ] | P0 | 4 | External blocked | Validate actual backup destination and restore | Independent recovery evidence | Live required; fixture implemented (console/fixtures/external-acceptance.json) |
 
@@ -813,5 +813,6 @@ IDP-04/05 establish identity and secure persistence; IDP-06/02 establish immutab
 | 2026-12-05 | BASELINE | Initial classification | Refined classification | Baseline classification refined: optional improvements moved to P2; existing capabilities needing expansion distinguished from missing code; larger work estimates increased. No new closures. | See Git diff of this commit; 67 task rows revised |
 | 2026-12-05 | EXTERNAL-21 | External blocked | External blocked | Added console-local fixture coverage mapping; live acceptance unchanged | 8546d55; console/fixtures/external-acceptance.json |
 | 2026-12-05 | IDP-05-055 | External blocked | External blocked | Local snapshot and restore fixture submitted; live destination still required | console/fixtures/database.test.mjs |
+| 2026-12-05 | IDP-05-053 | External blocked | External blocked | Local TLS fixture submitted; production ingress and cookie/proxy acceptance remain | console/fixtures/tls.test.mjs |
 
 Append one row for each real status transition; bulk changes may reference a reviewed list of exact IDs in the commit. Never overwrite previous history rows. Git history is the authoritative revision history.

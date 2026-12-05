@@ -61,13 +61,19 @@ export async function startConsoleFixture() {
       return fetch(url, {
         method: body === undefined ? 'GET' : 'POST',
         redirect: 'error',
-        headers: { ...headers, authorization: 'Bearer ' + credential, 'content-type': 'application/json' },
+        headers: {
+          ...headers,
+          authorization: 'Bearer ' + credential,
+          'content-type': 'application/json',
+        },
         body: body === undefined ? undefined : JSON.stringify(body),
         signal: AbortSignal.timeout(5000),
       });
     },
     async close() {
-      await new Promise((resolve, reject) => server.close((error) => error ? reject(error) : resolve()));
+      await new Promise((resolve, reject) =>
+        server.close((error) => (error ? reject(error) : resolve())),
+      );
       try {
         await runtime.close();
       } finally {

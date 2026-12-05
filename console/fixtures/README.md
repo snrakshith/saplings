@@ -1,6 +1,6 @@
 # Console-local simulation environment
 
-All fixtures are under the console, not in production provider startup. They reuse SDK, Infra, Remote Config and existing Console contracts. No live credentials or external network endpoints are required; the HTTP harness binds only an ephemeral loopback port. Do not import these modules into production startup or deploy the fixture harness.
+All fixtures are under the console, not in production provider startup. They reuse SDK, Infra, Remote Config and existing Console contracts. No live credentials or external network endpoints are required; the TLS fixture uses the local OpenSSL executable to generate a temporary certificate. the HTTP harness binds only an ephemeral loopback port. Do not import these modules into production startup or deploy the fixture harness.
 
 ## Run
 
@@ -20,6 +20,7 @@ The normal Vitest suite also includes these files; no production gate is waived.
 | domain-data.mjs | Canonical analytics events and Remote Config state |
 | harness.mjs | Ephemeral Console HTTP app with explicit isolated operator/customer grants |
 | database.mjs | Local SQLite backup, integrity check and reopened snapshot |
+| tls.mjs | Local HTTPS console transport, temporary certificate and trust checks |
 | external-acceptance.json | Machine-readable coverage/gaps for all 21 live acceptance tasks |
 | fixtures.test.mjs / harness.test.mjs | Positive, negative and recovery assertions |
 
@@ -36,7 +37,7 @@ Status means fixture code availability, not passed tests: implemented = a focuse
 | IDP-03-051 | Existing SDK logical tenant runtime and local harness | implemented | Physical identity/gateway/database provisioning not implemented by fixture |
 | IDP-03-052 | Logical suspension and revocable authentication fixtures | partial | Must wire tenant suspension to every actual protected runtime service |
 | IDP-04-051 | Existing PKCE/introspection tests; fixture token issue/revoke | partial | Full OIDC ID-token/JWKS/refresh/logout integration remains |
-| IDP-05-053 | Existing browser same-origin tests | planned | Local HTTPS/TLS proxy harness and secure cookie tests still needed |
+| IDP-05-053 | Ephemeral loopback HTTPS console, certificate trust and authorization tests | partial | Production ingress, secure cookie/CSRF and trusted proxy conformance remain |
 | IDP-05-054 | Existing two-connection encrypted SQLite session test | partial | Production-shaped DB failover simulation still needed |
 | IDP-05-055 | Real local SQLite backup, integrity check and restored session/project fixture | implemented | External encrypted backup destination and independent recovery remain |
 | IDP-07-050 | Canonical SDK analytics event seed and funnel assertions | implemented | Generated app ingestion and dashboard path remain |
@@ -55,4 +56,4 @@ Status means fixture code availability, not passed tests: implemented = a focuse
 
 ## Extending the simulator
 
-Select a stable task ID, reuse the owning package interface, add a positive and negative scenario and inject failure before and after a side effect where applicable. Assert state, audit, isolation and idempotency, not just HTTP 200. Use test-local keys, mock transports and bounded records. Add the new coverage to the manifest and append the tracker history only after evidence is available. For TLS and production-shaped database failover, implement dedicated local harnesses rather than returning invented success flags.
+Select a stable task ID, reuse the owning package interface, add a positive and negative scenario and inject failure before and after a side effect where applicable. Assert state, audit, isolation and idempotency, not just HTTP 200. Use test-local keys, mock transports and bounded records. Add the new coverage to the manifest and append the tracker history only after evidence is available. For ingress/proxy behavior and production-shaped database failover, extend the local harnesses rather than returning invented success flags.
