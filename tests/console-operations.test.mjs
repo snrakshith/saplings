@@ -763,7 +763,6 @@ test('ticket management follows canonical transition and rejects stale state', a
   );
 });
 
-
 test('report schedule lifecycle is scoped, idempotent and fenced before worker claim', async () => {
   const dueAt = new Date(Date.now() + 3600000).toISOString();
   const nextDueAt = new Date(Date.now() + 7200000).toISOString();
@@ -781,6 +780,9 @@ test('report schedule lifecycle is scoped, idempotent and fenced before worker c
   assert.equal((await direct('jobs', author, change, 'other-tenant')).status, 403);
   const cancel = { action: 'cancel', id: job.id, expectedDueAt: nextDueAt };
   assert.equal((await throughConsole('jobs', author, cancel)).status, 200);
-  assert.equal((await sdk.store.get(starterScope.tenantId, 'durable-jobs', job.id)).status, 'cancelled');
+  assert.equal(
+    (await sdk.store.get(starterScope.tenantId, 'durable-jobs', job.id)).status,
+    'cancelled',
+  );
   assert.equal((await throughConsole('jobs', author, cancel)).status, 409);
 });

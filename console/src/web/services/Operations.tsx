@@ -206,15 +206,37 @@ export function Operations({ request }: { request: Request }) {
                               )}
                             {section === 'jobs' && row.canSchedule === true && (
                               <>
-                                <Button type="button" disabled={busy} onClick={() => {
-                                  if (window.confirm('Cancel this queued report?'))
-                                    void mutate({ action: 'cancel', id: row.id, expectedDueAt: row.dueAt });
-                                }}>Cancel report</Button>
-                                <Button type="button" disabled={busy || !reportDueAt} onClick={() => {
-                                  if (window.confirm('Reschedule this report to the selected time?'))
-                                    void mutate({ action: 'reschedule', id: row.id,
-                                      expectedDueAt: row.dueAt, dueAt: new Date(reportDueAt).toISOString() });
-                                }}>Reschedule report</Button>
+                                <Button
+                                  type="button"
+                                  disabled={busy}
+                                  onClick={() => {
+                                    if (window.confirm('Cancel this queued report?'))
+                                      void mutate({
+                                        action: 'cancel',
+                                        id: row.id,
+                                        expectedDueAt: row.dueAt,
+                                      });
+                                  }}
+                                >
+                                  Cancel report
+                                </Button>
+                                <Button
+                                  type="button"
+                                  disabled={busy || !reportDueAt}
+                                  onClick={() => {
+                                    if (
+                                      window.confirm('Reschedule this report to the selected time?')
+                                    )
+                                      void mutate({
+                                        action: 'reschedule',
+                                        id: row.id,
+                                        expectedDueAt: row.dueAt,
+                                        dueAt: new Date(reportDueAt).toISOString(),
+                                      });
+                                  }}
+                                >
+                                  Reschedule report
+                                </Button>
                               </>
                             )}
                             {section === 'plugins' && snapshot.canWrite && (
@@ -423,8 +445,32 @@ export function Operations({ request }: { request: Request }) {
               >
                 Queue starter report
               </Button>
-              <label>Schedule time (local) <input type="datetime-local" value={reportDueAt} onChange={(event) => setReportDueAt(event.target.value)} /></label>
-              <Button type="button" disabled={busy || !snapshot.reportSubmissionAvailable || !reportDueAt} onClick={() => void mutate({ action: 'schedule-report', key: reportKey, dueAt: new Date(reportDueAt).toISOString() }, 'jobs', true, () => setReportKey(crypto.randomUUID()))}>Schedule report</Button>
+              <label>
+                Schedule time (local){' '}
+                <input
+                  type="datetime-local"
+                  value={reportDueAt}
+                  onChange={(event) => setReportDueAt(event.target.value)}
+                />
+              </label>
+              <Button
+                type="button"
+                disabled={busy || !snapshot.reportSubmissionAvailable || !reportDueAt}
+                onClick={() =>
+                  void mutate(
+                    {
+                      action: 'schedule-report',
+                      key: reportKey,
+                      dueAt: new Date(reportDueAt).toISOString(),
+                    },
+                    'jobs',
+                    true,
+                    () => setReportKey(crypto.randomUUID()),
+                  )
+                }
+              >
+                Schedule report
+              </Button>
             </>
           )}
           {section === 'approvals' && (

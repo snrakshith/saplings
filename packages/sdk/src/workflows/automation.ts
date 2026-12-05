@@ -21,7 +21,10 @@ export class Automation {
     string,
     (ctx: ActorContext, payload: JsonRecord, signal: AbortSignal) => Promise<unknown>
   >();
-  constructor(private store: Store, private audit?: AuditService) {}
+  constructor(
+    private store: Store,
+    private audit?: AuditService,
+  ) {}
   registered(name: string) {
     return this.handlers.has(name);
   }
@@ -196,22 +199,40 @@ export class Automation {
     if (action !== 'cancel' && action !== 'reschedule') return fail('Invalid schedule action');
     const expectedDueAt = text(input.expectedDueAt, 'expected due date');
     const nextTime = action === 'reschedule' ? Date.parse(text(input.dueAt)) : undefined;
-    if (nextTime !== undefined && (!Number.isFinite(nextTime) || nextTime <= Date.now() ||
-      nextTime > Date.now() + 365 * 86400000)) return fail('Invalid future due date');
+    if (
+      nextTime !== undefined &&
+      (!Number.isFinite(nextTime) ||
+        nextTime <= Date.now() ||
+        nextTime > Date.now() + 365 * 86400000)
+    )
+      return fail('Invalid future due date');
     return atomic(this.store, ctx.tenantId, async (tx) => {
       await requireActiveTenant(tx, ctx.tenantId);
       const job = await read(tx, ctx, 'durable-jobs', input.id);
-      if (!allowedTypes.includes(String(job.type)) || !this.registered(String(job.type)) ||
-        job.outboxId !== undefined || job.id.startsWith('outbox:'))
+      if (
+        !allowedTypes.includes(String(job.type)) ||
+        !this.registered(String(job.type)) ||
+        job.outboxId !== undefined ||
+        job.id.startsWith('outbox:')
+      )
         return fail('Job type is not approved for schedule management', 'FORBIDDEN', 403);
       if (job.status !== 'queued' || job.dueAt !== expectedDueAt || Number(job.attempts) !== 0)
         return fail('Schedule changed or execution has started', 'CONFLICT', 409);
-      const next = { ...job, status: action === 'cancel' ? 'cancelled' : 'queued',
+      const next = {
+        ...job,
+        status: action === 'cancel' ? 'cancelled' : 'queued',
         dueAt: nextTime === undefined ? expectedDueAt : new Date(nextTime).toISOString(),
-        updatedAt: now() };
+        updatedAt: now(),
+      };
       await tx.put(ctx.tenantId, 'durable-jobs', next);
-      await this.audit?.record(ctx, 'job.' + action, 'durable-jobs', job.id,
-        { previousDueAt: expectedDueAt, dueAt: next.dueAt }, tx);
+      await this.audit?.record(
+        ctx,
+        'job.' + action,
+        'durable-jobs',
+        job.id,
+        { previousDueAt: expectedDueAt, dueAt: next.dueAt },
+        tx,
+      );
       return next;
     });
   }
