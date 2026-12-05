@@ -13,7 +13,7 @@ This is the single repository documentation directory. The published documentati
 | System architecture | [HLD](sites/architecture/hld.mdx) |
 | Implementation contracts | [LLD](sites/architecture/lld.mdx) |
 | SDK reference and configuration | [SDK package README](../packages/sdk/README.md), [configuration](sites/sdk/configuration.mdx) |
-| Developer Console | [Capabilities](sites/console.mdx), [operator setup](../console/README.md) |
+| Developer Console | [Capabilities](sites/console.mdx), [operator setup](../console/README.md), [IDP engineering roadmap](CONSOLE_IDP_ROADMAP.md) |
 | Provider, security and deployment | [Providers](sites/sdk/providers.mdx), [security](sites/sdk/security.mdx), [deployment](sites/sdk/deployment.mdx) |
 | Build, test and release acceptance | [Repository](sites/repository.mdx), [testing](sites/testing.mdx) |
 

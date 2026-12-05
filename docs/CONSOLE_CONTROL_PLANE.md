@@ -198,3 +198,7 @@ Shared quality-contracts owns bounded evidence parsing and comparison. GitHub di
 
 - [Green CI baseline 68c3a29](https://github.com/snrakshith/saplings/actions/runs/47510683809): required browser/fixture suites and local benchmark passed. Milestones 22 and 24 now have engineering acceptance evidence.
 - `059bf4e`: fixed allowlisted operator routes and UI for notification templates and integration metadata, reusing SAAS-076 and SAAS-146. New regression tests cover authorization, field restrictions and lifecycle. Production still requires explicit domain policies; provider credentials and delivery are not configured by these metadata operations. Final-head tests pending.
+
+## IDP engineering extension
+
+The [95% IDP engineering roadmap](CONSOLE_IDP_ROADMAP.md) adds explicit developer golden-path and software release acceptance criteria without replacing these 25 milestones. The initial project release catalog uses canonical MCP digest verification and independent publication; full application orchestration remains partial.
