@@ -1,0 +1,518 @@
+diff --git a/console/src/server/routes/infrastructure.ts b/console/src/server/routes/infrastructure.ts
+--- a/console/src/server/routes/infrastructure.ts
++++ b/console/src/server/routes/infrastructure.ts
+@@ -7,44 +7,72 @@
+   type DeploymentTarget,
+   type createInfisicalStatusReader,
+ } from '@saplings/infra';
+-import { InputError, object } from '../input.js';
+-import { currentOperator } from '../middleware/access.js';
+-import { environmentAllowed } from '../middleware/operator-policy.js';
+-import type { ConsoleStore } from '../store.js';
+-
+-export interface InfrastructureWriter {
+-  id: string;
+-  fence(target: DeploymentTarget, operationId: string, workerId?: string): Promise<boolean>;
+-}
+-export function infrastructureRoutes(
+-  store: ConsoleStore,
+-  provider?: DeploymentProvider,
+-  writer?: InfrastructureWriter,
+-  infisicalStatus?: ReturnType<typeof createInfisicalStatusReader>,
+-) {
+-  const router = Router();
+-  const base = '/projects/:project/infrastructure/:environment/:namespace/:name';
+-
+-  function targetFrom(params: Record<string, unknown>): DeploymentTarget {
+-    const target = {
+-      project: params.project,
+-      environment: params.environment,
+-      namespace: params.namespace,
+-      name: params.name,
+-    } as DeploymentTarget;
+-    try {
+-      deploymentKey(target);
+-    } catch {
+-      throw new InputError('Invalid infrastructure target.');
+-    }
+-    store.project(target.project);
+-    return target;
+-  }
+-
+-  router.get(base, async (req, res) => {
+-    const target = targetFrom(req.params);
+-    const grant = currentOperator(res);
+-    if (!environmentAllowed(grant, target.environment)) throw new InputError('Forbidden.', 403);
++import { deploymentHistory, remediationPreview, rollbackVerification, type createKubernetesDiagnostics } from '../infrastructure-batch8.js';
++import { InputError, object } from '../input.js';
++import { currentOperator } from '../middleware/access.js';
++import { environmentAllowed } from '../middleware/operator-policy.js';
++import type { ConsoleStore } from '../store.js';
++
++export interface InfrastructureWriter {
++  id: string;
++  fence(target: DeploymentTarget, operationId: string, workerId?: string): Promise<boolean>;
++}
++export function infrastructureRoutes(
++  store: ConsoleStore,
++  provider?: DeploymentProvider,
++  writer?: InfrastructureWriter,
++  infisicalStatus?: ReturnType<typeof createInfisicalStatusReader>,
++  diagnostics?: ReturnType<typeof createKubernetesDiagnostics>,
++) {
++  const router = Router();
++  const base = '/projects/:project/infrastructure/:environment/:namespace/:name';
++
++  function targetFrom(params: Record<string, unknown>): DeploymentTarget {
++    const target = {
++      project: params.project,
++      environment: params.environment,
++      namespace: params.namespace,
++      name: params.name,
++    } as DeploymentTarget;
++    try {
++      deploymentKey(target);
++    } catch {
++      throw new InputError('Invalid infrastructure target.');
++    }
++    store.project(target.project);
++    return target;
++  }
++
++  router.get(base, async (req, res) => {
++    const target = targetFrom(req.params);
++    const grant = currentOperator(res);
++    if (!environmentAllowed(grant, target.environment)) throw new InputError('Forbidden.', 403);
++    if (req.query.view !== undefined) {
++      try {
++        if (req.query.view === 'history') {
++          if (req.query.cursor !== undefined && typeof req.query.cursor !== 'string') throw Error('Invalid cursor');
++          res.json(deploymentHistory(store.infrastructure.history, target,
++            req.query.limit === undefined ? 50 : Number(req.query.limit), req.query.cursor));
++          return;
++        }
++        if (req.query.view === 'health' || req.query.view === 'namespaces') {
++          if (!diagnostics) throw Error('Diagnostics not configured');
++          res.json(await diagnostics[req.query.view](target));
++          return;
++        }
++        if (!provider) throw Error('Provider unavailable');
++        const controller = createDeploymentController(store.infrastructure, provider, () => true);
++        if (req.query.view === 'remediation') {
++          res.json(await remediationPreview(controller, grant, target, Number(req.query.revision)));
++          return;
++        }
++        if (req.query.view === 'rollback') {
++          res.json(await rollbackVerification(controller, grant, target, String(req.query.expectedImage ?? '')));
++          return;
++        }
++      } catch { throw new InputError('Infrastructure diagnostics unavailable or invalid.', 409); }
++      throw new InputError('Unknown diagnostics view.', 404);
++    }
+     const record = await store.infrastructure.get(deploymentKey(target));
+     const secretSync = infisicalStatus ? await infisicalStatus(target) : { configured: false };
+     const canFence = Boolean(
+diff --git a/console/src/server/infrastructure-store.ts b/console/src/server/infrastructure-store.ts
+--- a/console/src/server/infrastructure-store.ts
++++ b/console/src/server/infrastructure-store.ts
+@@ -42,9 +42,15 @@
+ `;
+ 
+ /** Local console only; multi-host deployments use the SDK PostgreSQL adapter. */
+-export function consoleInfrastructureStore(db: DatabaseSync): DeploymentStore {
+-  db.exec(infrastructureSchema);
+-  return {
++export function consoleInfrastructureStore(db: DatabaseSync): DeploymentStore & { history(key: string, after: number, limit: number): DeploymentRecord[] } {
++  db.exec(infrastructureSchema);
++  return {
++    history(key, after, limit) {
++      if (!Number.isSafeInteger(after) || after < 0 || !Number.isSafeInteger(limit) || limit < 1 || limit > 101)
++        throw Error('Invalid history bounds');
++      return db.prepare('SELECT record FROM infrastructure_history WHERE target_key = ? AND revision > ? ORDER BY revision ASC LIMIT ?')
++        .all(key, after, limit).map(row => JSON.parse(String(row.record)) as DeploymentRecord);
++    },
+     async get(key) {
+       const row = db
+         .prepare('SELECT record FROM infrastructure_deployments WHERE target_key = ?')
+diff --git a/console/src/server/store.ts b/console/src/server/store.ts
+--- a/console/src/server/store.ts
++++ b/console/src/server/store.ts
+@@ -27,21 +27,20 @@
+ import { CustomerService } from './customer-service.js';
+ import { ManagedGrants } from './managed-grants.js';
+ import { consoleDriftStore, consoleInfrastructureStore } from './infrastructure-store.js';
+-import type { DeploymentStore } from '@saplings/infra';
+-
+-type TenantRow = TenantSummary & { revision: number; config: string };
+-
+-export class ConsoleStore {
+-  private readonly db: DatabaseSync;
+-  readonly customer: CustomerService;
+-  readonly softwareReleases: SoftwareReleaseStore;
+-  readonly catalogComponents: CatalogComponentStore;
+-  readonly developerTeams: DeveloperTeams;
+-  readonly applications: ApplicationLifecycle;
+-  readonly scorecards: Scorecards;
+-  readonly adapters: AdapterGovernance;
+-  readonly managedGrants: ManagedGrants;
+-  readonly infrastructure: DeploymentStore;
++
++type TenantRow = TenantSummary & { revision: number; config: string };
++
++export class ConsoleStore {
++  private readonly db: DatabaseSync;
++  readonly customer: CustomerService;
++  readonly softwareReleases: SoftwareReleaseStore;
++  readonly catalogComponents: CatalogComponentStore;
++  readonly developerTeams: DeveloperTeams;
++  readonly applications: ApplicationLifecycle;
++  readonly scorecards: Scorecards;
++  readonly adapters: AdapterGovernance;
++  readonly managedGrants: ManagedGrants;
++  readonly infrastructure: ReturnType<typeof consoleInfrastructureStore>;
+   readonly drift: ReturnType<typeof consoleDriftStore>;
+ 
+   constructor(file: string, evidenceKeys?: ConstructorParameters<typeof Scorecards>[1], adapterHost?: AdapterProbe) {
+diff --git a/console/src/server/app.ts b/console/src/server/app.ts
+--- a/console/src/server/app.ts
++++ b/console/src/server/app.ts
+@@ -22,171 +22,174 @@
+ import { adapterGovernanceRoutes } from './routes/adapter-governance.js';
+ import type { ApplicationDriver } from './application-lifecycle.js';
+ import { projectRoutes } from './routes/projects.js';
+-import { infrastructureRoutes, type InfrastructureWriter } from './routes/infrastructure.js';
+-import { serviceRoutes, type ServiceTarget } from './routes/services.js';
+-import { setupRoutes } from './routes/setup.js';
+-import { runtimeTenantRoutes } from './routes/runtime-tenant.js';
+-import type { TenantRuntimeProvider } from './runtime-tenant.js';
+-import { tenantRoutes } from './routes/tenants.js';
+-import { customerRoutes, type CustomerAuthenticator } from './routes/customer.js';
+-import type { ConsoleStore } from './store.js';
+-import { operatorGrantRoutes } from './routes/operator-grants.js';
+-
+-export function createConsoleApp({
+-  store,
+-  token,
+-  webRoot,
+-  starterPort,
+-  serviceTargets,
+-  operators,
+-  enterprise,
+-  browser,
+-  evidence,
+-  authenticateCustomer,
+-  infrastructureProvider,
+-  infisicalStatus,
+-  scaffoldInstaller,
+-  applicationDriver,
+-  tenantRuntime,
+-  writer,
+-}: {
+-  store: ConsoleStore;
+-  token: string;
+-  webRoot?: string;
+-  starterPort?: number;
+-  serviceTargets?: ServiceTarget[];
+-  operators?: unknown;
+-  enterprise?: ReturnType<typeof enterpriseAuthenticator>;
+-  browser?: ReturnType<typeof browserAuthentication>;
+-  evidence?: ReturnType<typeof githubEvidence>;
+-  authenticateCustomer?: CustomerAuthenticator;
+-  infrastructureProvider?: DeploymentProvider;
+-  infisicalStatus?: ReturnType<typeof createInfisicalStatusReader>;
+-  scaffoldInstaller?: ReturnType<typeof createReviewedScaffoldInstaller>;
+-  writer?: InfrastructureWriter;
+-  tenantRuntime?: TenantRuntimeProvider;
+-  applicationDriver?: ApplicationDriver;
+-}) {
+-  const app = express();
+-  app.disable('x-powered-by');
+-  app.set('etag', false);
+-  app.use(localRequestsOnly);
+-  const localIngress = new RateLimiterMemory({ points: 600, duration: 60 });
+-  app.use(async (req, res, next) => {
+-    try {
+-      await localIngress.consume(req.ip!);
+-    } catch {
+-      res.set('Retry-After', '60').status(429).json({ error: 'Too many console requests.' });
+-      return;
+-    }
+-    next();
+-  });
+-  app.use(consoleRateLimit());
+-
+-  if (browser) app.use(browser.router);
+-  else app.get('/auth/status', (_req, res) => res.json({ enabled: false, session: false }));
+-  app.use('/customer-api', customerRoutes(authenticateCustomer, store.customer));
+-
+-  const api = express.Router();
+-  api.use(
+-    authorizeConsole(token, operators, enterprise, browser, (header) =>
+-      store.managedGrants.authenticate(header),
+-    ),
+-  );
+-  api.use(auditRequests(store));
+-  api.get('/session', (_req, res) => {
+-    const { id, role, environments } = currentOperator(res);
+-    res.json({ id, role, ...(environments && { environments }) });
+-  });
+-  api.get('/ci-evidence', async (req, res) => {
+-    if (currentOperator(res).role !== 'admin') throw new InputError('Console admin required.', 403);
+-    if (!evidence) throw new InputError('GitHub evidence is not configured.', 503);
+-    res.json(await evidence(req.query.run, req.query.commit));
+-  });
+-  api.get('/access-preview', (req, res) => {
+-    res.json(accessPreview(currentOperator(res), req.query));
+-  });
+-  api.get('/console-audit', (req, res) => {
+-    if (currentOperator(res).role !== 'admin') throw new InputError('Console admin required.', 403);
+-    const { actor, project, before } = req.query;
+-    const filter = (value: unknown) => {
+-      if (value === undefined) return undefined;
+-      if (typeof value !== 'string' || !/^[a-zA-Z0-9_.:@-]{1,200}$/.test(value))
+-        throw new InputError('Invalid audit filter.');
+-      return value;
+-    };
+-    const cursor = before === undefined ? undefined : Number(before);
+-    if (
+-      before !== undefined &&
+-      (typeof before !== 'string' || !Number.isSafeInteger(cursor) || Number(cursor) < 1)
+-    )
+-      throw new InputError('Invalid audit cursor.');
+-    res.json(
+-      store.consoleAudit({ actor: filter(actor), project: filter(project), before: cursor }),
+-    );
+-  });
+-  api.use(express.json({ limit: '8mb', inflate: false }));
+-  api.get('/scaffold-installation', (_req, res) => {
+-    if (currentOperator(res).role !== 'admin') throw new InputError('Console admin required.', 403);
+-    res.json({ enabled: Boolean(scaffoldInstaller) });
+-  });
+-  api.post('/scaffold-installation/review', async (req, res) => {
+-    if (currentOperator(res).role !== 'admin') throw new InputError('Console admin required.', 403);
+-    if (!scaffoldInstaller) throw new InputError('Scaffold installation is disabled.', 503);
+-    const input = object(req.body);
+-    if (Object.keys(input).length !== 2) throw new InputError('Invalid review request.');
+-    try {
+-      res.json(await scaffoldInstaller.review(input.tool, input.arguments));
+-    } catch {
+-      throw new InputError('Canonical generation failed or arguments were invalid.');
+-    }
+-  });
+-  api.post('/scaffold-installation/apply', async (req, res) => {
+-    if (currentOperator(res).role !== 'admin') throw new InputError('Console admin required.', 403);
+-    if (!scaffoldInstaller) throw new InputError('Scaffold installation is disabled.', 503);
+-    const input = object(req.body);
+-    if (Object.keys(input).length !== 4) throw new InputError('Invalid installation request.');
+-    try {
+-      res
+-        .status(201)
+-        .json(
+-          await scaffoldInstaller.apply(
+-            input.tool,
+-            input.arguments,
+-            input.digest,
+-            input.confirmation,
+-          ),
+-        );
+-    } catch {
+-      throw new InputError(
+-        'Installation rejected or incomplete. Review the host directory before retrying.',
+-        409,
+-      );
+-    }
+-  });
+-  let runDeveloperTool: ReturnType<typeof createConsoleToolRunner> | undefined;
+-  api.post('/developer-tools', async (req, res) => {
+-    const input = object(req.body);
+-    if (Object.keys(input).length !== 2 || typeof input.tool !== 'string')
+-      throw new InputError('Select a supported developer tool.');
+-    try {
+-      runDeveloperTool ??= createConsoleToolRunner();
+-      res.json(await runDeveloperTool(input.tool, input.arguments));
+-    } catch {
+-      throw new InputError('Developer tool unavailable or arguments invalid.', 400);
+-    }
+-  });
+-  const discover = starterPort === undefined ? undefined : starterDiscovery(store, starterPort);
+-  api.use(
+-    operatorGrantRoutes(store.managedGrants),
+-    projectRoutes(store, discover),
+-    softwareReleaseRoutes(store),
+-    catalogComponentRoutes(store),
+-    developerTeamRoutes(store),
+-    applicationLifecycleRoutes(store, applicationDriver),
+-    scorecardRoutes(store),
+-    adapterGovernanceRoutes(store),
+-    infrastructureRoutes(store, infrastructureProvider, writer, infisicalStatus),
++import type { createKubernetesDiagnostics } from './infrastructure-batch8.js';
++import { infrastructureRoutes, type InfrastructureWriter } from './routes/infrastructure.js';
++import { serviceRoutes, type ServiceTarget } from './routes/services.js';
++import { setupRoutes } from './routes/setup.js';
++import { runtimeTenantRoutes } from './routes/runtime-tenant.js';
++import type { TenantRuntimeProvider } from './runtime-tenant.js';
++import { tenantRoutes } from './routes/tenants.js';
++import { customerRoutes, type CustomerAuthenticator } from './routes/customer.js';
++import type { ConsoleStore } from './store.js';
++import { operatorGrantRoutes } from './routes/operator-grants.js';
++
++export function createConsoleApp({
++  store,
++  token,
++  webRoot,
++  starterPort,
++  serviceTargets,
++  operators,
++  enterprise,
++  browser,
++  evidence,
++  authenticateCustomer,
++  infrastructureProvider,
++  infrastructureDiagnostics,
++  infisicalStatus,
++  scaffoldInstaller,
++  applicationDriver,
++  tenantRuntime,
++  writer,
++}: {
++  store: ConsoleStore;
++  token: string;
++  webRoot?: string;
++  starterPort?: number;
++  serviceTargets?: ServiceTarget[];
++  operators?: unknown;
++  enterprise?: ReturnType<typeof enterpriseAuthenticator>;
++  browser?: ReturnType<typeof browserAuthentication>;
++  evidence?: ReturnType<typeof githubEvidence>;
++  authenticateCustomer?: CustomerAuthenticator;
++  infrastructureProvider?: DeploymentProvider;
++  infrastructureDiagnostics?: ReturnType<typeof createKubernetesDiagnostics>;
++  infisicalStatus?: ReturnType<typeof createInfisicalStatusReader>;
++  scaffoldInstaller?: ReturnType<typeof createReviewedScaffoldInstaller>;
++  writer?: InfrastructureWriter;
++  tenantRuntime?: TenantRuntimeProvider;
++  applicationDriver?: ApplicationDriver;
++}) {
++  const app = express();
++  app.disable('x-powered-by');
++  app.set('etag', false);
++  app.use(localRequestsOnly);
++  const localIngress = new RateLimiterMemory({ points: 600, duration: 60 });
++  app.use(async (req, res, next) => {
++    try {
++      await localIngress.consume(req.ip!);
++    } catch {
++      res.set('Retry-After', '60').status(429).json({ error: 'Too many console requests.' });
++      return;
++    }
++    next();
++  });
++  app.use(consoleRateLimit());
++
++  if (browser) app.use(browser.router);
++  else app.get('/auth/status', (_req, res) => res.json({ enabled: false, session: false }));
++  app.use('/customer-api', customerRoutes(authenticateCustomer, store.customer));
++
++  const api = express.Router();
++  api.use(
++    authorizeConsole(token, operators, enterprise, browser, (header) =>
++      store.managedGrants.authenticate(header),
++    ),
++  );
++  api.use(auditRequests(store));
++  api.get('/session', (_req, res) => {
++    const { id, role, environments } = currentOperator(res);
++    res.json({ id, role, ...(environments && { environments }) });
++  });
++  api.get('/ci-evidence', async (req, res) => {
++    if (currentOperator(res).role !== 'admin') throw new InputError('Console admin required.', 403);
++    if (!evidence) throw new InputError('GitHub evidence is not configured.', 503);
++    res.json(await evidence(req.query.run, req.query.commit));
++  });
++  api.get('/access-preview', (req, res) => {
++    res.json(accessPreview(currentOperator(res), req.query));
++  });
++  api.get('/console-audit', (req, res) => {
++    if (currentOperator(res).role !== 'admin') throw new InputError('Console admin required.', 403);
++    const { actor, project, before } = req.query;
++    const filter = (value: unknown) => {
++      if (value === undefined) return undefined;
++      if (typeof value !== 'string' || !/^[a-zA-Z0-9_.:@-]{1,200}$/.test(value))
++        throw new InputError('Invalid audit filter.');
++      return value;
++    };
++    const cursor = before === undefined ? undefined : Number(before);
++    if (
++      before !== undefined &&
++      (typeof before !== 'string' || !Number.isSafeInteger(cursor) || Number(cursor) < 1)
++    )
++      throw new InputError('Invalid audit cursor.');
++    res.json(
++      store.consoleAudit({ actor: filter(actor), project: filter(project), before: cursor }),
++    );
++  });
++  api.use(express.json({ limit: '8mb', inflate: false }));
++  api.get('/scaffold-installation', (_req, res) => {
++    if (currentOperator(res).role !== 'admin') throw new InputError('Console admin required.', 403);
++    res.json({ enabled: Boolean(scaffoldInstaller) });
++  });
++  api.post('/scaffold-installation/review', async (req, res) => {
++    if (currentOperator(res).role !== 'admin') throw new InputError('Console admin required.', 403);
++    if (!scaffoldInstaller) throw new InputError('Scaffold installation is disabled.', 503);
++    const input = object(req.body);
++    if (Object.keys(input).length !== 2) throw new InputError('Invalid review request.');
++    try {
++      res.json(await scaffoldInstaller.review(input.tool, input.arguments));
++    } catch {
++      throw new InputError('Canonical generation failed or arguments were invalid.');
++    }
++  });
++  api.post('/scaffold-installation/apply', async (req, res) => {
++    if (currentOperator(res).role !== 'admin') throw new InputError('Console admin required.', 403);
++    if (!scaffoldInstaller) throw new InputError('Scaffold installation is disabled.', 503);
++    const input = object(req.body);
++    if (Object.keys(input).length !== 4) throw new InputError('Invalid installation request.');
++    try {
++      res
++        .status(201)
++        .json(
++          await scaffoldInstaller.apply(
++            input.tool,
++            input.arguments,
++            input.digest,
++            input.confirmation,
++          ),
++        );
++    } catch {
++      throw new InputError(
++        'Installation rejected or incomplete. Review the host directory before retrying.',
++        409,
++      );
++    }
++  });
++  let runDeveloperTool: ReturnType<typeof createConsoleToolRunner> | undefined;
++  api.post('/developer-tools', async (req, res) => {
++    const input = object(req.body);
++    if (Object.keys(input).length !== 2 || typeof input.tool !== 'string')
++      throw new InputError('Select a supported developer tool.');
++    try {
++      runDeveloperTool ??= createConsoleToolRunner();
++      res.json(await runDeveloperTool(input.tool, input.arguments));
++    } catch {
++      throw new InputError('Developer tool unavailable or arguments invalid.', 400);
++    }
++  });
++  const discover = starterPort === undefined ? undefined : starterDiscovery(store, starterPort);
++  api.use(
++    operatorGrantRoutes(store.managedGrants),
++    projectRoutes(store, discover),
++    softwareReleaseRoutes(store),
++    catalogComponentRoutes(store),
++    developerTeamRoutes(store),
++    applicationLifecycleRoutes(store, applicationDriver),
++    scorecardRoutes(store),
++    adapterGovernanceRoutes(store),
++    infrastructureRoutes(store, infrastructureProvider, writer, infisicalStatus, infrastructureDiagnostics),
+     tenantRoutes(store),
+     runtimeTenantRoutes(store, tenantRuntime),
+     setupRoutes(store),

@@ -5,6 +5,7 @@ import {
   validateWorkload,
   type DeploymentProvider,
   type DeploymentTarget,
+  type createInfisicalStatusReader,
 } from '@saplings/infra';
 import { InputError, object } from '../input.js';
 import { currentOperator } from '../middleware/access.js';
@@ -19,6 +20,7 @@ export function infrastructureRoutes(
   store: ConsoleStore,
   provider?: DeploymentProvider,
   writer?: InfrastructureWriter,
+  infisicalStatus?: ReturnType<typeof createInfisicalStatusReader>,
 ) {
   const router = Router();
   const base = '/projects/:project/infrastructure/:environment/:namespace/:name';
@@ -44,6 +46,7 @@ export function infrastructureRoutes(
     const grant = currentOperator(res);
     if (!environmentAllowed(grant, target.environment)) throw new InputError('Forbidden.', 403);
     const record = await store.infrastructure.get(deploymentKey(target));
+    const secretSync = infisicalStatus ? await infisicalStatus(target) : { configured: false };
     const canFence = Boolean(
       writer &&
       record?.status === 'applying' &&
@@ -52,7 +55,12 @@ export function infrastructureRoutes(
     );
     const lastDriftObservation = store.drift.latest(target);
     if (!record || !provider) {
-      res.json({ configured: Boolean(provider), record: record ?? null, lastDriftObservation });
+      res.json({
+        configured: Boolean(provider),
+        record: record ?? null,
+        lastDriftObservation,
+        secretSync,
+      });
       return;
     }
     const controller = createDeploymentController(store.infrastructure, provider, () => true);
@@ -62,6 +70,7 @@ export function infrastructureRoutes(
         canFence,
         ...(await controller.inspect(grant, target)),
         lastDriftObservation,
+        secretSync,
       });
     } catch {
       res.json({
@@ -70,6 +79,7 @@ export function infrastructureRoutes(
         canFence,
         observationUnavailable: true,
         lastDriftObservation,
+        secretSync,
       });
     }
   });

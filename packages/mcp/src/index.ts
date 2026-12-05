@@ -37,3 +37,7 @@ export async function runMcp(args: string[] = [], options: McpOptions = {}) {
   process.once('SIGTERM', () => listener.close());
   process.stderr.write('Saplings MCP listening on loopback\n');
 }
+
+export * from './console-tools.js';
+export * from './reviewed-scaffold.js';
+export * from './source-archive.js';

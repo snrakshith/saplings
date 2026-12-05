@@ -22,6 +22,7 @@ export function InfrastructureLifecycle({
   const [record, setRecord] = useState<DeploymentRecord>();
   const [status, setStatus] = useState('');
   const [lastDrift, setLastDrift] = useState('');
+  const [secretSync, setSecretSync] = useState<unknown>();
   const [error, setError] = useState('');
   const [configured, setConfigured] = useState(false);
   const [canFence, setCanFence] = useState(false);
@@ -37,6 +38,7 @@ export function InfrastructureLifecycle({
     setRecord(undefined);
     setStatus('');
     setLastDrift('');
+    setSecretSync(undefined);
     setError('');
   }
   async function run(action: string) {
@@ -46,6 +48,7 @@ export function InfrastructureLifecycle({
       if (action === 'inspect') {
         const result = await api<{
           configured: boolean;
+          secretSync?: unknown;
           canFence?: boolean;
           record: DeploymentRecord | null;
           drifted?: boolean;
@@ -53,6 +56,7 @@ export function InfrastructureLifecycle({
           lastDriftObservation?: { observedAt: string; observation: { status: string } };
         }>(path);
         setConfigured(result.configured);
+        setSecretSync(result.secretSync);
         setCanFence(Boolean(result.canFence));
         setRecord(result.record ?? undefined);
         const observed = result.lastDriftObservation;
@@ -89,6 +93,7 @@ export function InfrastructureLifecycle({
             : { revision: record?.revision },
         );
         setCanFence(false);
+        setSecretSync(undefined);
         setRecord(next);
         setLastDrift('');
         setStatus('Deployment state: ' + next.status);
@@ -162,6 +167,16 @@ export function InfrastructureLifecycle({
       <FormError error={error} />
       <p role="status">{status}</p>
       {lastDrift && <p>Latest scheduled observation: {lastDrift}</p>}
+      {secretSync !== undefined && (
+        <details>
+          <summary>Infisical synchronization evidence</summary>
+          <p>
+            Only host-bound controller conditions are shown; synchronization does not prove upstream
+            credential rotation.
+          </p>
+          <pre style={{ whiteSpace: 'pre-wrap' }}>{JSON.stringify(secretSync, null, 2)}</pre>
+        </details>
+      )}
       {record && (
         <>
           <p>

@@ -1,9 +1,17 @@
 import { useState } from 'react';
 import { Button } from '@saplings/murphi-ui';
 import { download, message } from '../api.js';
+import { GroundedDeveloperAssistant } from './GroundedDeveloperAssistant.js';
+import type { consoleApi } from '../api.js';
 import { LiveAI } from './LiveAI.js';
 import { BillingQuote } from './BillingQuote.js';
 import { FormError } from '../forms/FormError.js';
+import { EntitlementEditor } from './EntitlementEditor.js';
+import { QuotaEditor } from './QuotaEditor.js';
+import { CommerceCreate } from './CommerceCreate.js';
+import { MetadataEditor } from './MetadataEditor.js';
+import { TicketTransitions } from './TicketTransitions.js';
+import { operationGroups, operationLabel } from './operation-navigation.js';
 
 type Request = <T>(endpoint: string, body?: unknown) => Promise<T>;
 type Snapshot = {
@@ -23,43 +31,22 @@ type Snapshot = {
   canHold?: boolean;
   canRelease?: boolean;
   canPreviewRetention?: boolean;
+  domainExports?: string[];
+  domains?: string[];
   checkedAt?: string;
   capturedAt?: string;
   configured?: Record<string, boolean> | boolean;
   models?: string[];
   canGenerate?: boolean;
 };
-const sections = [
-  ['health', 'Service health'],
-  ['ai', 'Live AI generation'],
-  ['ai-reservations', 'AI budget reservations'],
-  ['metrics', 'Process observability'],
-  ['realtime', 'Realtime diagnostics'],
-  ['search-diagnostics', 'Search diagnostics'],
-  ['plugins', 'Trusted plugin activation'],
-  ['providers', 'Provider diagnostics'],
-  ['capabilities', 'Runtime capabilities'],
-  ['inbox', 'My notification inbox'],
-  ['billing', 'Billing quota'],
-  ['plans', 'Plans'],
-  ['invoices', 'Invoices'],
-  ['billing-schedules', 'Renewal schedules'],
-  ['billing-attempts', 'Payment attempts'],
-  ['subscriptions', 'Subscriptions'],
-  ['payments', 'Payments'],
-  ['jobs', 'Durable jobs'],
-  ['reports', 'Generated reports'],
-  ['approvals', 'Workflow approvals'],
-  ['approval-history', 'Approval history'],
-  ['outbox', 'Outbox'],
-  ['notifications', 'Delivery receipts'],
-  ['audit', 'Audit history'],
-  ['governance', 'Data governance'],
-  ['retention-evidence', 'Retention evidence'],
-  ['retention-requests', 'Retention approvals'],
-] as const;
 
-export function Operations({ request }: { request: Request }) {
+export function Operations({
+  request,
+  api,
+}: {
+  request: Request;
+  api?: ReturnType<typeof consoleApi>;
+}) {
   const [section, setSection] = useState<string>('health');
   const [snapshot, setSnapshot] = useState<Snapshot>();
   const [error, setError] = useState('');
@@ -69,16 +56,23 @@ export function Operations({ request }: { request: Request }) {
   const [confirmRelease, setConfirmRelease] = useState(false);
   const [operationResult, setOperationResult] = useState<Record<string, unknown>>();
   const [collection, setCollection] = useState('');
+  const [exportPages, setExportPages] = useState<
+    Record<string, { next: string | null; page: number }>
+  >({});
+  const [storageDomain, setStorageDomain] = useState('all');
+  const [reportDueAt, setReportDueAt] = useState('');
   const [reportKey, setReportKey] = useState(() => crypto.randomUUID());
-  async function load(nextSection = section, cursor?: string) {
+  async function load(nextSection = section, cursor?: string, domain = storageDomain) {
     setBusy(true);
     setError('');
     setSnapshot(undefined);
     try {
+      const query = new URLSearchParams();
+      if (cursor) query.set('before', cursor);
+      if (nextSection === 'storage-inventory') query.set('domain', domain);
+      const suffix = query.toString();
       setSnapshot(
-        await request<Snapshot>(
-          '/operations/' + nextSection + (cursor ? '?before=' + encodeURIComponent(cursor) : ''),
-        ),
+        await request<Snapshot>('/operations/' + nextSection + (suffix ? '?' + suffix : '')),
       );
     } catch (error) {
       setError(message(error));
@@ -115,28 +109,34 @@ export function Operations({ request }: { request: Request }) {
         Live target data, not onboarding drafts. Access depends on your application operator
         permissions.
       </p>
-      <label className="field">
-        Operational area
-        <select
-          value={section}
-          disabled={busy}
-          onChange={(event) => {
-            setSection(event.target.value);
-            setOperationResult(undefined);
-            setCollection('');
-            setReason('');
-            setQuota('');
-            setConfirmRelease(false);
-            void load(event.target.value);
-          }}
-        >
-          {sections.map(([id, label]) => (
-            <option key={id} value={id}>
-              {label}
-            </option>
-          ))}
-        </select>
-      </label>
+      <nav className="operation-groups" aria-label="Operations workspaces">
+        {operationGroups.map((group) => (
+          <section key={group.label}>
+            <h3>{group.label}</h3>
+            {group.ids.map((id) => (
+              <button
+                key={id}
+                type="button"
+                className="project-link"
+                aria-current={section === id ? 'page' : undefined}
+                disabled={busy}
+                onClick={() => {
+                  setSection(id);
+                  setOperationResult(undefined);
+                  setCollection('');
+                  setReason('');
+                  setQuota('');
+                  setConfirmRelease(false);
+                  void load(id);
+                }}
+              >
+                {operationLabel(id)}
+              </button>
+            ))}
+          </section>
+        ))}
+      </nav>
+      <h3>{operationLabel(section)}</h3>
       <Button type="button" disabled={busy} onClick={() => void load()}>
         Refresh live data
       </Button>
@@ -178,6 +178,24 @@ export function Operations({ request }: { request: Request }) {
               <p>A configured adapter does not establish live delivery or payment verification.</p>
             </>
           )}
+          {(section === 'plans' || section === 'coupons') && snapshot.canWrite && (
+            <CommerceCreate
+              key={section}
+              kind={section}
+              busy={busy}
+              submit={(input) => void mutate(input)}
+            />
+          )}
+          {(section === 'notification-templates' || section === 'integration-inventory') &&
+            snapshot.canWrite && (
+              <MetadataEditor
+                key={section}
+                templates={section === 'notification-templates'}
+                rows={snapshot.items ?? []}
+                busy={busy}
+                submit={(input) => void mutate(input)}
+              />
+            )}
           {snapshot.items && snapshot.columns ? (
             <>
               <div style={{ overflowX: 'auto' }}>
@@ -222,6 +240,41 @@ export function Operations({ request }: { request: Request }) {
                                   Retry report
                                 </Button>
                               )}
+                            {section === 'jobs' && row.canSchedule === true && (
+                              <>
+                                <Button
+                                  type="button"
+                                  disabled={busy}
+                                  onClick={() => {
+                                    if (window.confirm('Cancel this queued report?'))
+                                      void mutate({
+                                        action: 'cancel',
+                                        id: row.id,
+                                        expectedDueAt: row.dueAt,
+                                      });
+                                  }}
+                                >
+                                  Cancel report
+                                </Button>
+                                <Button
+                                  type="button"
+                                  disabled={busy || !reportDueAt}
+                                  onClick={() => {
+                                    if (
+                                      window.confirm('Reschedule this report to the selected time?')
+                                    )
+                                      void mutate({
+                                        action: 'reschedule',
+                                        id: row.id,
+                                        expectedDueAt: row.dueAt,
+                                        dueAt: new Date(reportDueAt).toISOString(),
+                                      });
+                                  }}
+                                >
+                                  Reschedule report
+                                </Button>
+                              </>
+                            )}
                             {section === 'plugins' && snapshot.canWrite && (
                               <Button
                                 type="button"
@@ -428,6 +481,32 @@ export function Operations({ request }: { request: Request }) {
               >
                 Queue starter report
               </Button>
+              <label>
+                Schedule time (local){' '}
+                <input
+                  type="datetime-local"
+                  value={reportDueAt}
+                  onChange={(event) => setReportDueAt(event.target.value)}
+                />
+              </label>
+              <Button
+                type="button"
+                disabled={busy || !snapshot.reportSubmissionAvailable || !reportDueAt}
+                onClick={() =>
+                  void mutate(
+                    {
+                      action: 'schedule-report',
+                      key: reportKey,
+                      dueAt: new Date(reportDueAt).toISOString(),
+                    },
+                    'jobs',
+                    true,
+                    () => setReportKey(crypto.randomUUID()),
+                  )
+                }
+              >
+                Schedule report
+              </Button>
             </>
           )}
           {section === 'approvals' && (
@@ -466,6 +545,64 @@ export function Operations({ request }: { request: Request }) {
                 Reconcile outbox page
               </Button>
             </>
+          )}
+          {section === 'storage-inventory' && (
+            <label className="field">
+              Storage domain
+              <select
+                value={storageDomain}
+                disabled={busy}
+                onChange={(event) => {
+                  const next = event.target.value;
+                  setStorageDomain(next);
+                  void load('storage-inventory', undefined, next);
+                }}
+              >
+                {snapshot.domains?.map((name) => (
+                  <option key={name} value={name}>
+                    {name}
+                  </option>
+                ))}
+              </select>
+            </label>
+          )}
+          {section === 'governance' && Boolean(snapshot.domainExports?.length) && (
+            <section>
+              <h4>Authorized domain metadata exports</h4>
+              <p>Download separate domain batches of up to 100 metadata records.</p>
+              {snapshot.domainExports?.map((name) => (
+                <Button
+                  key={name}
+                  type="button"
+                  disabled={busy}
+                  onClick={async () => {
+                    if (!window.confirm('Export approved metadata for ' + name + '?')) return;
+                    setBusy(true);
+                    setError('');
+                    try {
+                      const state = exportPages[name];
+                      const page = state?.next ? state.page + 1 : 1;
+                      const result = await request<{ next: string | null }>(
+                        '/operations/domain-export',
+                        { collection: name, ...(state?.next && { cursor: state.next }) },
+                      );
+                      download(name + '.metadata.' + page + '.json', result);
+                      setExportPages((previous) => ({
+                        ...previous,
+                        [name]: { page, next: result.next },
+                      }));
+                    } catch (error) {
+                      setError(message(error));
+                    } finally {
+                      setBusy(false);
+                    }
+                  }}
+                >
+                  {exportPages[name]?.next ? 'Next batch of ' : 'Start export of '}
+                  {name}
+                </Button>
+              ))}
+            </section>
           )}
           {section === 'governance' &&
             snapshot.canPreviewRetention &&
@@ -532,9 +669,33 @@ export function Operations({ request }: { request: Request }) {
             </p>
           )}
           {section === 'ai' && snapshot.canGenerate && (
-            <LiveAI request={request} models={snapshot.models ?? []} />
+            <>
+              <LiveAI request={request} models={snapshot.models ?? []} />
+              {api && (
+                <GroundedDeveloperAssistant
+                  api={api}
+                  request={request}
+                  models={snapshot.models ?? []}
+                />
+              )}
+            </>
           )}
           {section === 'plans' && <BillingQuote request={request} />}
+          {section === 'quotas' && snapshot.canWrite && (
+            <QuotaEditor request={request} onSaved={() => void load()} />
+          )}
+          {(section === 'support-tickets' || section === 'security-findings') &&
+            snapshot.canWrite && (
+              <TicketTransitions
+                findings={section === 'security-findings'}
+                rows={snapshot.items ?? []}
+                busy={busy}
+                save={(input) => void mutate(input)}
+              />
+            )}
+          {section === 'entitlements' && snapshot.canWrite && (
+            <EntitlementEditor request={request} onSaved={() => void load()} />
+          )}
           {section === 'billing' && snapshot.canWrite && (
             <form
               onSubmit={(event) => {
