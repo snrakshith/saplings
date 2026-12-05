@@ -18,7 +18,10 @@ export function ConsoleAudit({ api }: { api: ReturnType<typeof consoleApi> }) {
     try {
       const params = new URLSearchParams(
         before === undefined
-          ? { ...(actor.trim() && { actor: actor.trim() }), ...(project.trim() && { project: project.trim() }) }
+          ? {
+              ...(actor.trim() && { actor: actor.trim() }),
+              ...(project.trim() && { project: project.trim() }),
+            }
           : applied,
       );
       if (before === undefined) setApplied(params.toString());
@@ -34,8 +37,8 @@ export function ConsoleAudit({ api }: { api: ReturnType<typeof consoleApi> }) {
     <section className="panel">
       <h2>Console audit</h2>
       <p>
-        Up to 200 local request events per page. Intent and outcome share a request ID. No tokens or request
-        bodies are stored. This local ledger is not an external tamper-proof audit service.
+        Up to 200 local request events per page. Intent and outcome share a request ID. No tokens
+        or request bodies are stored. This local ledger is not an external tamper-proof audit service.
       </p>
       <div className="fields">
         <label className="field">
@@ -44,7 +47,11 @@ export function ConsoleAudit({ api }: { api: ReturnType<typeof consoleApi> }) {
         </label>
         <label className="field">
           Project ID (exact)
-          <input value={project} maxLength={200} onChange={(event) => setProject(event.target.value)} />
+          <input
+            value={project}
+            maxLength={200}
+            onChange={(event) => setProject(event.target.value)}
+          />
         </label>
       </div>
       <Button type="button" disabled={busy} onClick={() => void refresh()}>

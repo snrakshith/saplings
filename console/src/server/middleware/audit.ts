@@ -21,7 +21,7 @@ export function auditRequests(store: ConsoleStore): RequestHandler {
           : parts[4] === 'services'
             ? (safeKey(req.get('x-saplings-environment')) ?? 'default')
             : null;
-    const action =
+    let action =
       parts[2] === 'infrastructure'
         ? 'infrastructure.request'
         : parts.length === 1 && parts[0] === 'projects'
@@ -39,6 +39,8 @@ export function auditRequests(store: ConsoleStore): RequestHandler {
                   : parts[4] === 'setup' || parts[6] === 'setup'
                     ? 'setup.request'
                     : 'other.request';
+    if (parts.length === 3 && parts[2] === 'name') action = 'project.rename';
+    if (parts.length === 5 && parts[4] === 'name' && tenant) action = 'tenant.rename';
     const event = {
       actor: currentOperator(res).id,
       method: req.method,

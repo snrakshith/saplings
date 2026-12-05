@@ -157,6 +157,32 @@ test('billing updates actual SDK state and rejects reviewer and invalid inputs',
   assert.equal((await (await throughConsole('billing', reviewer)).json()).limit, 25);
 });
 
+test('commerce inventory projects real tenant records and enforces billing read permissions', async () => {
+  const ctx = {
+    tenantId: starterScope.tenantId,
+    actorId: 'author',
+    permissions: ['billing:write', 'billing:meter', 'billing:read'],
+  };
+  await sdk.billing.setQuota(ctx, 'console-test.metric', 12);
+  await sdk.billing.meter(ctx, 'console-test.metric', 3, 'monthly', 'console-test-event');
+  await sdk.billing.setEntitlement(ctx, 'console-test-feature', true);
+  await sdk.store.put('other-tenant', 'entitlements', { id: 'private-other', enabled: true });
+  for (const [section, id, field, expected] of [
+    ['usage', 'monthly:console-test.metric', 'quantity', 3],
+    ['quotas', 'monthly:console-test.metric', 'limit', 12],
+    ['entitlements', 'console-test-feature', 'enabled', true],
+  ]) {
+    const result = await throughConsole(section, reviewer);
+    assert.equal(result.status, 200);
+    const page = await result.json();
+    assert.equal(page.items.find((row) => row.id === id)[field], expected);
+    assert.ok(!page.items.some((row) => row.id === 'private-other'));
+    assert.equal((await throughConsole(section, member)).status, 403);
+    assert.equal((await direct(section, author, undefined, 'other-tenant')).status, 403);
+    assert.equal((await throughConsole(section, author, {})).status, 404);
+  }
+});
+
 test('legal hold uses SDK revision and independent release', async () => {
   const held = await throughConsole('governance', author, { action: 'hold', reason: 'regression' });
   assert.equal(held.status, 200);

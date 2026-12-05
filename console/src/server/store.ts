@@ -66,6 +66,30 @@ export class ConsoleStore {
     return project;
   }
 
+  renameProject(id: string, expectedName: string, name: string): Project {
+    this.project(id);
+    const result = this.db
+      .prepare(
+        'UPDATE projects SET name = ? WHERE id = ? AND name = ? AND NOT EXISTS (SELECT 1 FROM sample_imports WHERE project_id = ?)',
+      )
+      .run(name, id, expectedName, id);
+    if (!result.changes)
+      throw new InputError('Project changed or is managed by Starter discovery. Reload it.', 409);
+    return { id, name };
+  }
+
+  renameTenant(projectId: string, tenantId: string, revision: number, name: string): Tenant {
+    this.tenant(projectId, tenantId);
+    const result = this.db
+      .prepare(
+        'UPDATE tenants SET name = ?, revision = revision + 1 WHERE project_id = ? AND id = ? AND revision = ? AND NOT EXISTS (SELECT 1 FROM sample_imports WHERE project_id = ? AND tenant_id = ?)',
+      )
+      .run(name, projectId, tenantId, revision, projectId, tenantId);
+    if (!result.changes)
+      throw new InputError('Tenant changed or is managed by Starter discovery. Reload it.', 409);
+    return this.tenant(projectId, tenantId);
+  }
+
   tenant(projectId: string, tenantId: string): Tenant {
     const row = this.db
       .prepare('SELECT id, name, config, revision FROM tenants WHERE project_id = ? AND id = ?')
@@ -332,7 +356,9 @@ export class ConsoleStore {
       );
   }
 
-  consoleAudit(filters: { actor?: string; project?: string; before?: number } = {}): ConsoleAuditEvent[] {
+  consoleAudit(
+    filters: { actor?: string; project?: string; before?: number } = {},
+  ): ConsoleAuditEvent[] {
     const predicates: string[] = [];
     const values: (string | number)[] = [];
     if (filters.actor !== undefined) {

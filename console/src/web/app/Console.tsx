@@ -97,7 +97,31 @@ export function Console({
       />
       <main className="workspace" id="workspace" tabIndex={-1}>
         {screen === 'overview' ? (
-          <PlatformOverview projects={projects} open={open} />
+          <PlatformOverview
+            projects={projects}
+            open={open}
+            api={api}
+            operator={operator}
+            updateProject={(updated) =>
+              setProjects((current) =>
+                current.map((item) => (item.id === updated.id ? { ...item, ...updated } : item)),
+              )
+            }
+            updateTenant={(projectId, updated) =>
+              setProjects((current) =>
+                current.map((item) =>
+                  item.id === projectId
+                    ? {
+                        ...item,
+                        tenants: item.tenants.map((tenant) =>
+                          tenant.id === updated.id ? { id: updated.id, name: updated.name } : tenant,
+                        ),
+                      }
+                    : item,
+                ),
+              )
+            }
+          />
         ) : screen === 'access' ? (
           <AccessPreview api={api} projects={projects} operator={operator} />
         ) : screen === 'operator' ? (

@@ -156,6 +156,19 @@ test('local project roles fence reads and mutations and audit request metadata',
     assert.equal(allowed.checks.find((check) => check.label === 'Edit environment draft').allowed, true);
     assert.equal(allowed.checks.find((check) => check.label === 'Request runtime mutation').allowed, false);
     assert.equal((await call(scoped, '/access-preview?project=bad%2Fpath&tenant=north&environment=staging')).status, 400);
+    const namePath = base + '/north/name';
+    const current = await (await call(admin, base + '/north')).json();
+    const rename = { name: 'North updated', revision: current.revision };
+    assert.equal((await call(viewer, namePath, 'PUT', rename)).status, 403);
+    assert.equal((await call(scoped, namePath, 'PUT', rename)).status, 403);
+    assert.equal((await call(editor, namePath, 'PUT', rename)).status, 200);
+    assert.equal((await call(editor, namePath, 'PUT', rename)).status, 409);
+    assert.equal((await (await call(admin, base + '/north')).json()).name, 'North updated');
+    const projectName = '/projects/portal/name';
+    const projectRename = { name: 'Portal updated', expectedName: 'portal' };
+    assert.equal((await call(editor, projectName, 'PUT', projectRename)).status, 403);
+    assert.equal((await call(admin, projectName, 'PUT', projectRename)).status, 200);
+    assert.equal((await call(admin, projectName, 'PUT', projectRename)).status, 409);
     const events = await (await call(admin, '/console-audit')).json();
     const filtered = await (
       await call(admin, '/console-audit?actor=draft-editor&project=portal')

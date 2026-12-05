@@ -1,7 +1,7 @@
 import { Router } from 'express';
 import { isEnvironment } from '../../environments.js';
 import { currentOperator } from '../middleware/access.js';
-import { InputError, object } from '../input.js';
+import { InputError, object, record } from '../input.js';
 import { validatePair } from '../tenants/platform-config.js';
 import type { ConsoleStore } from '../store.js';
 import { createTenantDraft, updateTenantDraft } from '../tenants/drafts.js';
@@ -17,6 +17,19 @@ export function tenantRoutes(store: ConsoleStore) {
   router.put('/projects/:projectId/tenants/:tenantId', (req, res) => {
     const { projectId, tenantId } = req.params;
     res.json(updateTenantDraft(store, projectId, tenantId, req.body));
+  });
+  router.put('/projects/:projectId/tenants/:tenantId/name', (req, res) => {
+    const { projectId, tenantId } = req.params;
+    const input = object(req.body);
+    if (
+      Object.keys(input).length !== 2 ||
+      typeof input.revision !== 'number' ||
+      !Number.isSafeInteger(input.revision) ||
+      input.revision < 1
+    )
+      throw new InputError('Provide the current tenant revision.');
+    const tenant = record({ id: tenantId, name: input.name });
+    res.json(store.renameTenant(projectId, tenantId, input.revision, tenant.name));
   });
   const platform = '/projects/:projectId/tenants/:tenantId/environments/:environment/platform';
   router.get(platform, (req, res) => {

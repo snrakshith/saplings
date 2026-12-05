@@ -121,6 +121,8 @@ export function operatorMayAccess(
     return method === 'POST' && parts.length >= 6 && parts[4] === 'services';
   if (method === 'POST' && parts.length === 3) return true;
   if (method === 'PUT' && parts.length === 4) return true;
+  if (method === 'PUT' && parts.length === 5 && parts[4] === 'name')
+    return environmentAllowed(grant, 'shared');
   if (
     method === 'PUT' &&
     parts.length === 7 &&

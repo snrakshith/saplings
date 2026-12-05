@@ -139,7 +139,9 @@ export function operationRoutes(
     router.get(prefix + '/' + name, async (req, res) => {
       const ctx = await actor(
         req,
-        ['usage', 'quotas', 'entitlements'].includes(name) ? 'billing:read' : 'console:' + name + ':read',
+        ['usage', 'quotas', 'entitlements'].includes(name)
+          ? 'billing:read'
+          : 'console:' + name + ':read',
       );
       const service = await sdk();
       const { store } = service;

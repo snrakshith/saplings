@@ -22,8 +22,8 @@ export function EnvironmentComparison({
   path: string;
   allowed: Environment[];
 }) {
-  const [left, setLeft] = useState(allowed[0] ?? '');
-  const [right, setRight] = useState(allowed[1] ?? '');
+  const [left, setLeft] = useState<Environment>(allowed[0] ?? 'development');
+  const [right, setRight] = useState<Environment>(allowed[1] ?? 'staging');
   const [result, setResult] = useState<Comparison>();
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
