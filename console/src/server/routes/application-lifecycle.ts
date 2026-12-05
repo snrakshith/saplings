@@ -3,6 +3,7 @@ import { InputError, object } from '../input.js';
 import { currentOperator } from '../middleware/access.js';
 import type { ConsoleStore } from '../store.js';
 import type { ApplicationDriver } from '../application-lifecycle.js';
+import { handoff, type ReviewedPlan } from '../application-journey.js';
 
 export function applicationLifecycleRoutes(store: ConsoleStore, driver?: ApplicationDriver) {
   const router = Router();
@@ -20,6 +21,14 @@ export function applicationLifecycleRoutes(store: ConsoleStore, driver?: Applica
     const { projectId, appId } = req.params;
     if (typeof projectId !== 'string' || typeof appId !== 'string') throw new InputError('Invalid application scope.');
     res.json(store.applications.read(store.project(projectId).id, appId, currentOperator(res)));
+  });
+  router.get(base + '/:appId/journey', (req, res) => {
+    const {projectId,appId}=req.params;
+    if(typeof projectId!=='string'||typeof appId!=='string')throw new InputError('Invalid application scope.');
+    const project=store.project(projectId).id;
+    const journey=store.applications.journey(project,appId,currentOperator(res));
+    const source=journey.app.release?store.softwareReleases.source(project,journey.app.release):null;
+    res.json({...journey,release:source?{id:source.release.id,name:source.release.name,version:source.release.version,profile:source.release.profile,status:source.release.status,digest:source.release.digest}:null,handoff:source?handoff(source.plan as ReviewedPlan):null});
   });
   router.post(base + '/:appId/:action', (req, res) => {
     const { projectId, appId, action } = req.params;

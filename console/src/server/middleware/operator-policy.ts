@@ -90,7 +90,7 @@ export function operatorMayAccess(
   }
   if (parts[0] === 'projects' && parts[2] === 'applications') {
     if (!grant.projects.includes(parts[1]) || !environmentAllowed(grant, 'shared')) return false;
-    if (read) return parts.length === 3 || parts.length === 4;
+    if (read) return parts.length === 3 || parts.length === 4 || (parts.length === 5 && parts[4] === 'journey');
     return method === 'POST' && grant.role === 'editor' &&
       (parts.length === 3 || (parts.length === 5 && ['bind', 'transition', 'start'].includes(parts[4])));
   }

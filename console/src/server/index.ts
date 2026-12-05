@@ -21,6 +21,7 @@ import { ConsoleStore } from './store.js';
 import { createMockTenantRuntime } from './runtime-tenant.js';
 import { browserAuthentication } from './browser-auth.js';
 import { createAdapterProbeFixture } from './adapter-probe-fixture.js';
+import { createGoldenPathMockDriver } from './application-golden-path-mock.js';
 
 process.umask(0o077);
 const token = process.env.SAPLINGS_CONSOLE_TOKEN ?? randomBytes(32).toString('base64url');
@@ -176,6 +177,7 @@ const server = createConsoleApp({
   infisicalStatus,
   scaffoldInstaller,
   tenantRuntime: tenantFixture?.provider,
+  applicationDriver: process.env.SAPLINGS_CONSOLE_MOCK_APPLICATIONS === '1' ? createGoldenPathMockDriver() : undefined,
   writer,
 }).listen(port, '127.0.0.1', () => {
   console.log(`Saplings Developer Console http://127.0.0.1:${port}`);

@@ -4,6 +4,7 @@ import type { ConsoleSession, Project, ProjectSummary, Tenant } from '../../cont
 import { consoleApi, tenantPath } from '../api.js';
 import { ConsoleAudit } from './ConsoleAudit.js';
 import { CatalogWorkspace } from '../catalog/CatalogWorkspace.js';
+import { readJourneyLink } from '../catalog/golden-path-links.js';
 import { ProjectForm } from '../projects/ProjectForm.js';
 import { useProjectRefresh } from '../projects/useProjectRefresh.js';
 import { TenantForm } from '../tenants/TenantForm.js';
@@ -79,6 +80,7 @@ export function Console({
     });
   }, []);
   useProjectRefresh(api, refresh);
+  useEffect(()=>{const openJourney=()=>{const link=readJourneyLink(location.hash);if(!link)return;const p=projects.find(p=>p.id===link.project);if(!p||!p.tenants.some(t=>t.id===link.tenant)||!workspaceEnvironments(operator).includes(link.environment))return;select({projectId:link.project,tenantId:link.tenant});setEnvironment(link.environment);setScreen('catalog');};openJourney();window.addEventListener('hashchange',openJourney);return()=>window.removeEventListener('hashchange',openJourney);},[projects,operator]);
   const project = selection.projectId
     ? projects.find((item) => item.id === selection.projectId)
     : projects[0];
