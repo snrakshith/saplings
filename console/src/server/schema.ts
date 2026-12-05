@@ -81,6 +81,12 @@ CREATE TABLE IF NOT EXISTS software_releases (
   created_by TEXT NOT NULL, created_at TEXT NOT NULL, decided_by TEXT, decided_at TEXT,
   PRIMARY KEY (project_id, id), UNIQUE (project_id, name, version)
 ) STRICT;
+CREATE TABLE IF NOT EXISTS software_release_sources (
+  project_id TEXT NOT NULL, release_id TEXT NOT NULL,
+  plan TEXT NOT NULL CHECK (json_valid(plan)),
+  PRIMARY KEY (project_id, release_id),
+  FOREIGN KEY (project_id, release_id) REFERENCES software_releases(project_id, id)
+) STRICT;
 CREATE TABLE IF NOT EXISTS customer_preferences (
   tenant_id TEXT PRIMARY KEY, name TEXT NOT NULL, revision INTEGER NOT NULL
 ) STRICT;

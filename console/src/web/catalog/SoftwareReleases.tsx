@@ -173,6 +173,21 @@ export function SoftwareReleases({
             {release.owner} · {release.status} · {release.fileCount} generated files
           </p>
           <p style={{ overflowWrap: 'anywhere' }}>SHA-256: {release.digest}</p>
+          <Button type="button" disabled={busy} onClick={() => void run(async () => {
+            const artifact = await api<{ filename: string; sha256: string; base64: string }>(
+              base + '/' + release.id + '/source',
+            );
+            const bytes = Uint8Array.from(atob(artifact.base64), (value) => value.charCodeAt(0));
+            const hash = await crypto.subtle.digest('SHA-256', bytes);
+            const digest = Array.from(new Uint8Array(hash), (byte) => byte.toString(16).padStart(2, '0')).join('');
+            if (digest !== artifact.sha256) throw Error('Source archive integrity mismatch.');
+            const url = URL.createObjectURL(new Blob([bytes], { type: 'application/x-tar' }));
+            const link = document.createElement('a');
+            link.href = url;
+            link.download = artifact.filename;
+            link.click();
+            setTimeout(() => URL.revokeObjectURL(url), 1000);
+          })}>Download source archive</Button>
           {canPublish && release.status !== 'archived' && (
             <>
               {release.status === 'draft' && release.createdBy !== operator.id && (

@@ -55,6 +55,10 @@ test('software releases bind canonical generation, project scope and independent
     assert.equal(release.status, 'draft');
     assert.equal(release.digest, expectedDigest);
     assert.equal(release.fileCount, plan.files.length);
+    const artifact = await (await call(viewer, base + '/' + release.id + '/source')).json();
+    assert.equal(artifact.manifest.planSha256, expectedDigest);
+    assert.equal(createHash('sha256').update(Buffer.from(artifact.base64, 'base64')).digest('hex'), artifact.sha256);
+    assert.equal((await call(viewer, base.replace('alpha', 'beta') + '/' + release.id + '/source')).status, 403);
     assert.equal((await call(editor, base, input)).status, 409);
     assert.equal((await call(viewer, base)).status, 200);
     assert.equal((await call(viewer, base.replace('alpha', 'beta'))).status, 403);
@@ -68,7 +72,8 @@ test('software releases bind canonical generation, project scope and independent
     assert.equal(archived.status, 200);
     assert.equal((await archived.json()).status, 'archived');
     assert.equal(
-      (await call(operator, path.replace('alpha', 'beta'), { action: 'archive', revision: 3 })).status,
+      (await call(operator, path.replace('alpha', 'beta'), { action: 'archive', revision: 3 }))
+        .status,
       403,
     );
     const own = await call(admin, base, { ...input, version: '2.0.0' });
@@ -79,7 +84,9 @@ test('software releases bind canonical generation, project scope and independent
       403,
     );
     assert.ok(
-      store.consoleAudit({ project: 'alpha' }).some((row) => row.action === 'software.release.transition'),
+      store
+        .consoleAudit({ project: 'alpha' })
+        .some((row) => row.action === 'software.release.transition'),
     );
   } finally {
     await new Promise((resolve) => server.close(resolve));

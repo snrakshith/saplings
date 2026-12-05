@@ -1,6 +1,6 @@
 import { createHash } from 'node:crypto';
 import { Router } from 'express';
-import { createConsoleToolRunner } from '@saplings/mcp';
+import { createConsoleToolRunner, createSourceArchive } from '@saplings/mcp';
 import { InputError, object } from '../input.js';
 import { currentOperator } from '../middleware/access.js';
 import type { ConsoleStore } from '../store.js';
@@ -55,8 +55,12 @@ export function softwareReleaseRoutes(store: ConsoleStore) {
     const digest = createHash('sha256').update(JSON.stringify(plan)).digest('hex');
     if (digest !== expectedDigest)
       throw new InputError('Generated plan changed; review it again.', 409);
-    const content = object(plan);
-    if (!Array.isArray(content.files)) throw new InputError('Invalid generation plan.');
+    let manifest;
+    try {
+      manifest = createSourceArchive(plan).manifest;
+    } catch {
+      throw new InputError('Generated files cannot be safely archived.');
+    }
     res.status(201).json(
       store.softwareReleases.create(project.id, actor.id, {
         name,
@@ -64,9 +68,22 @@ export function softwareReleaseRoutes(store: ConsoleStore) {
         owner,
         profile,
         digest,
-        fileCount: content.files.length,
-      }),
+        fileCount: manifest.files.length,
+      }, plan),
     );
+  });
+  router.get(base + '/:releaseId/source', (req, res) => {
+    const { projectId, releaseId } = req.params;
+    if (typeof projectId !== 'string' || typeof releaseId !== 'string' || !uuid.test(releaseId))
+      throw new InputError('Invalid release scope.');
+    const { release, plan } = store.softwareReleases.source(projectId, releaseId);
+    const { archive, sha256, manifest } = createSourceArchive(plan);
+    res.json({
+      filename: release.name + '-' + release.version + '.tar',
+      sha256,
+      manifest,
+      base64: archive.toString('base64'),
+    });
   });
   router.post(base + '/:releaseId', (req, res) => {
     const { projectId, releaseId } = req.params;

@@ -40,3 +40,4 @@ export async function runMcp(args: string[] = [], options: McpOptions = {}) {
 
 export * from './console-tools.js';
 export * from './reviewed-scaffold.js';
+export * from './source-archive.js';

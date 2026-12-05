@@ -1,4 +1,4 @@
-import { randomUUID } from 'node:crypto';
+import { createHash, randomUUID } from 'node:crypto';
 import type { DatabaseSync } from 'node:sqlite';
 import type { ConsoleSoftwareRelease } from '@saplings/types/console';
 import { InputError } from './input.js';
@@ -35,8 +35,10 @@ export class SoftwareReleaseStore {
     return row;
   }
 
-  create(project: string, actor: string, draft: Draft) {
+  create(project: string, actor: string, draft: Draft, plan?: unknown) {
     const id = randomUUID();
+    this.db.exec('BEGIN IMMEDIATE');
+    try {
     const result = this.db
       .prepare(
         "INSERT INTO software_releases (project_id,id,name,version,owner,profile,digest,file_count,status,created_by,created_at) VALUES (?,?,?,?,?,?,?,?,'draft',?,?) ON CONFLICT(project_id,name,version) DO NOTHING",
@@ -54,7 +56,28 @@ export class SoftwareReleaseStore {
         new Date().toISOString(),
       );
     if (!result.changes) throw new InputError('This release version already exists.', 409);
-    return this.get(project, id);
+    if (plan !== undefined) {
+      const json = JSON.stringify(plan);
+      if (createHash('sha256').update(json).digest('hex') !== draft.digest)
+        throw new InputError('Release source integrity mismatch.', 409);
+      this.db.prepare('INSERT INTO software_release_sources (project_id,release_id,plan) VALUES (?,?,?)').run(project, id, json);
+    }
+    const created = this.get(project, id);
+    this.db.exec('COMMIT');
+    return created;
+    } catch (error) {
+      this.db.exec('ROLLBACK');
+      throw error;
+    }
+  }
+
+  source(project: string, id: string) {
+    const release = this.get(project, id);
+    const row = this.db.prepare('SELECT plan FROM software_release_sources WHERE project_id=? AND release_id=?').get(project, id) as { plan: string } | undefined;
+    if (!row) throw new InputError('Source unavailable for this legacy release.', 404);
+    if (createHash('sha256').update(row.plan).digest('hex') !== release.digest)
+      throw new InputError('Release source integrity mismatch.', 409);
+    return { release, plan: JSON.parse(row.plan) as unknown };
   }
 
   transition(
