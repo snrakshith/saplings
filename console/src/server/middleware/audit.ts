@@ -53,7 +53,7 @@ export function auditRequests(store: ConsoleStore): RequestHandler {
     if (parts[2] === 'developer-teams')
       action = parts.length === 3 ? 'developer.team.create' : 'developer.team.operation';
     if (parts[2] === 'catalog-components')
-      action = parts.length === 3 ? 'catalog.component.create' : parts[4] === 'archive' ? 'catalog.component.archive' : 'catalog.component.dependencies';
+      action = parts.length === 3 ? 'catalog.component.create' : parts[4] === 'archive' ? 'catalog.component.archive' : parts[4] === 'repository-refresh' ? 'catalog.component.repository-refresh' : 'catalog.component.dependencies';
     if (parts[2] === 'software-releases')
       action = parts.length === 3 ? 'software.release.create' : 'software.release.transition';
     if (parts[0] === 'operator-grants')

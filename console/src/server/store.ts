@@ -18,6 +18,7 @@ import { InputError } from './input.js';
 import { consoleSchema } from './schema.js';
 import { sqliteBrowserState } from './browser-state.js';
 import { SoftwareReleaseStore } from './software-releases.js';
+import { installReleaseSafety } from './release-archive-safety.js';
 import { CatalogComponentStore } from './catalog-components.js';
 import { DeveloperTeams } from './developer-teams.js';
 import { ApplicationLifecycle } from './application-lifecycle.js';
@@ -67,6 +68,7 @@ export class ConsoleStore {
     this.infrastructure = consoleInfrastructureStore(this.db);
     this.drift = consoleDriftStore(this.db);
     this.batch11 = new Batch11(this.db);
+    installReleaseSafety(this.db);
   }
 
   browserState(key: Uint8Array, scope: string, previousKeys: readonly Uint8Array[] = []) {
