@@ -5,6 +5,10 @@ export type Result =
       data: { total: number; unique: number; groups: { key: string; count: number }[] };
     }
   | { kind: 'funnel'; data: { name: string; users: number }[] }
+  | { kind: 'comparison'; data: {
+      baseline: { name: string; users: number }[];
+      cohorts: { id: string; steps: { name: string; users: number }[] }[];
+    } }
   | {
       kind: 'retention';
       data: { cohort: number; days: { day: number; users: number; rate: number | null }[] };
@@ -14,6 +18,7 @@ export type Result =
       data: {
         variants: { variant: string; exposed: number; converted: number; rate: number | null }[];
         lift: number | null;
+        confidence?: { sampleSize: number; method: string; limitation: string };
       };
     };
 
@@ -46,6 +51,25 @@ function Table({ columns, rows }: { columns: string[]; rows: Cell[][] }) {
   );
 }
 
+function FunnelChart({ label, steps }: { label: string; steps: { name: string; users: number }[] }) {
+  const initial = steps[0]?.users ?? 0;
+  return (
+    <section aria-label={label}>
+      <h4>{label}</h4>
+      {steps.map((step, index) => {
+        const previous = index ? steps[index - 1].users : initial;
+        return (
+          <div key={index}>
+            <p>{step.name}: {step.users} reached · {percent(initial ? step.users / initial : null)} overall ·
+              {' '}{percent(previous ? (previous - step.users) / previous : null)} step drop-off</p>
+            <meter min={0} max={initial || 1} value={step.users} aria-label={step.name + ' reached'} />
+          </div>
+        );
+      })}
+    </section>
+  );
+}
+
 function ResultTable({ result }: { result: Result }) {
   switch (result.kind) {
     case 'trends':
@@ -62,11 +86,16 @@ function ResultTable({ result }: { result: Result }) {
         </>
       );
     case 'funnel':
+      return <FunnelChart label="Selected population" steps={result.data} />;
+    case 'comparison':
       return (
-        <Table
-          columns={['Event', 'Subjects reached']}
-          rows={result.data.map((row) => [row.name, row.users])}
-        />
+        <>
+          <FunnelChart label="All subjects" steps={result.data.baseline} />
+          {result.data.cohorts.map(cohort => (
+            <FunnelChart key={cohort.id} label={cohort.id} steps={cohort.steps} />
+          ))}
+          <p>Cohorts may overlap; do not add their counts.</p>
+        </>
       );
     case 'retention':
       return (
@@ -86,6 +115,10 @@ function ResultTable({ result }: { result: Result }) {
               ? 'Lift requires exposure in both variants.'
               : 'Absolute lift ' + (result.data.lift * 100).toFixed(1) + ' percentage points'}
           </p>
+          {result.data.confidence && (
+            <p>Sample size: {result.data.confidence.sampleSize} · {result.data.confidence.method}.
+              {' '}{result.data.confidence.limitation}</p>
+          )}
           <Table
             columns={['Variant', 'Exposed', 'Converted', 'Conversion rate']}
             rows={result.data.variants.map((row) => [

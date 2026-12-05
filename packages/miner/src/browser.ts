@@ -23,10 +23,10 @@ export function createMinerClient(options: { base?: string; fetch?: typeof fetch
     }
   }
   return {
-    track(name: string, properties?: Properties, id = crypto.randomUUID()) {
+    track(name: string, properties?: Properties, id = crypto.randomUUID(), at?: string) {
       return send<{ duplicate: boolean }>(
         '/events',
-        { id, name, properties, at: new Date().toISOString() },
+        { id, name, properties, ...(at !== undefined && { at }) },
         true,
       );
     },

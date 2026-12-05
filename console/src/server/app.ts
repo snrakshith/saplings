@@ -1,22 +1,43 @@
+import { RateLimiterMemory } from 'rate-limiter-flexible';
+import { trackRequest } from './hosting-security.js';
+import { consoleTracing, traceTenantProvider } from './telemetry.js';
 import { resolve } from 'node:path';
 import express from 'express';
-import type { DeploymentProvider } from '@saplings/infra';
+import type { DeploymentProvider, createInfisicalStatusReader } from '@saplings/infra';
 
 import type { githubEvidence } from './github-evidence.js';
-import { InputError } from './input.js';
+import { InputError, object } from './input.js';
+import { createConsoleToolRunner, type createReviewedScaffoldInstaller } from '@saplings/mcp';
+import { accessPreview } from './access-preview.js';
+import type { browserAuthentication } from './browser-auth.js';
 import { starterDiscovery } from './discovery/starter.js';
 import { authorizeConsole, currentOperator, localRequestsOnly } from './middleware/access.js';
 import type { enterpriseAuthenticator } from './middleware/enterprise-auth.js';
 import { auditRequests } from './middleware/audit.js';
 import { consoleRateLimit } from './middleware/rate-limit.js';
 import { apiNotFound, handleError } from './middleware/errors.js';
+import { softwareReleaseRoutes } from './routes/software-releases.js';
+import { catalogComponentRoutes } from './routes/catalog-components.js';
+import { developerTeamRoutes } from './routes/developer-teams.js';
+import { applicationLifecycleRoutes } from './routes/application-lifecycle.js';
+import { batch11Routes } from './routes/batch-11.js';
+import { scorecardRoutes } from './routes/scorecards.js';
+import { adapterGovernanceRoutes } from './routes/adapter-governance.js';
+import type { ApplicationDriver } from './application-lifecycle.js';
 import { projectRoutes } from './routes/projects.js';
 import { infrastructureRoutes, type InfrastructureWriter } from './routes/infrastructure.js';
 import { serviceRoutes, type ServiceTarget } from './routes/services.js';
 import { setupRoutes } from './routes/setup.js';
+import { harborRuntimeRoutes } from './routes/harbor-runtime.js';
+import type { HarborRuntimeProvider } from './harbor-runtime.js';
+import { runtimeTenantRoutes } from './routes/runtime-tenant.js';
+import type { TenantRuntimeProvider } from './runtime-tenant.js';
 import { tenantRoutes } from './routes/tenants.js';
 import { customerRoutes, type CustomerAuthenticator } from './routes/customer.js';
 import type { ConsoleStore } from './store.js';
+import { emergencyAccessRoutes } from './routes/emergency-access.js';
+import { operatorGrantRoutes } from './routes/operator-grants.js';
+import { browserBoundary, trustedIngress, hostingConfig, requestLogs, type HostingConfig, lifecycle } from './hosting-security.js';
 
 export function createConsoleApp({
   store,
@@ -26,52 +47,224 @@ export function createConsoleApp({
   serviceTargets,
   operators,
   enterprise,
+  browser,
+  emergencyApprovers,
   evidence,
   authenticateCustomer,
   infrastructureProvider,
+  infisicalStatus,
+  scaffoldInstaller,
+  applicationDriver,
+  applicationTargets,
+  tenantRuntime,
+  harborRuntime,
   writer,
+  ingressMaximum = 600,
+  hosting,
+  health = lifecycle(),
+  dependenciesReady = () => true,
+  log,
 }: {
   store: ConsoleStore;
+  ingressMaximum?: number;
+  hosting?: HostingConfig;
+  health?: ReturnType<typeof lifecycle>;
+  dependenciesReady?: () => boolean;
+  log?: (line: string) => void;
   token: string;
   webRoot?: string;
   starterPort?: number;
   serviceTargets?: ServiceTarget[];
   operators?: unknown;
   enterprise?: ReturnType<typeof enterpriseAuthenticator>;
+  browser?: ReturnType<typeof browserAuthentication>;
+  emergencyApprovers?: readonly string[];
   evidence?: ReturnType<typeof githubEvidence>;
   authenticateCustomer?: CustomerAuthenticator;
   infrastructureProvider?: DeploymentProvider;
+  infisicalStatus?: ReturnType<typeof createInfisicalStatusReader>;
+  scaffoldInstaller?: ReturnType<typeof createReviewedScaffoldInstaller>;
   writer?: InfrastructureWriter;
+  tenantRuntime?: TenantRuntimeProvider;
+  harborRuntime?: HarborRuntimeProvider;
+  applicationDriver?: ApplicationDriver;
+  applicationTargets?: readonly import('@saplings/infra').DeploymentTarget[];
 }) {
   const app = express();
   app.disable('x-powered-by');
   app.set('etag', false);
-  app.use(localRequestsOnly);
-  app.use(consoleRateLimit());
+  app.use(consoleTracing);
+  if (log) app.use(requestLogs(log));
+  if (hosting) {
+    const config = hostingConfig(hosting.origin, hosting.proxies);
+    app.locals.consoleOrigin = config.origin;
+    app.set('trust proxy', (ip: string, hop: number) => hop === 0 && config.proxies.includes(ip));
+    app.use(trustedIngress(config));
+  } else app.use(localRequestsOnly);
+  app.use(browserBoundary());
+  app.get('/health/live', (_req, res) => res.set('Cache-Control', 'no-store').json({ status: 'ok' }));
+  app.get('/health/ready', (_req, res) => {
+    let ready = false;
+    try { ready = !health.draining() && store.ready() && dependenciesReady(); } catch { /* fail closed */ }
+    res.set('Cache-Control', 'no-store').status(ready ? 200 : 503).json({ status: ready ? 'ready' : 'unavailable' });
+  });
+  app.use((_req, res, next) => {
+    if (!health.admit(_req, res)) { res.status(503).json({ error: 'Console is draining.' }); return; }
+    next();
+  });
+  const localIngress = new RateLimiterMemory({ points: 600, duration: 60 });
+  app.use(async (req, res, next) => trackRequest(req, async () => {
+    try {
+      await localIngress.consume(req.ip!);
+    } catch {
+      res.set('Retry-After', '60').status(429).json({ error: 'Too many console requests.' });
+      return;
+    }
+    if (!res.destroyed) next();
+  }));
+  app.use(consoleRateLimit(600,store.rateLimit('console-ingress')));
+  if (!Number.isSafeInteger(ingressMaximum) || ingressMaximum < 1 || ingressMaximum > 600)
+    throw Error('Invalid shared ingress limit');
+  app.use((_req, res, next) => {
+    const budget = store.ingress(ingressMaximum);
+    if (!budget.allowed) {
+      res.set('Retry-After', String(budget.retryAfter)).status(429).json({ error: 'Too many console requests.' });
+      return;
+    }
+    next();
+  });
 
+  if (browser) app.use(browser.router);
+  else app.get('/auth/status', (_req, res) => res.json({ enabled: false, session: false }));
   app.use('/customer-api', customerRoutes(authenticateCustomer, store.customer));
 
   const api = express.Router();
-  api.use(authorizeConsole(token, operators, enterprise));
+  api.use(
+    authorizeConsole(token, operators, enterprise, browser, (header) =>
+      store.managedGrants.authenticate(header),
+    ),
+  );
   api.use(auditRequests(store));
   api.get('/session', (_req, res) => {
     const { id, role, environments } = currentOperator(res);
     res.json({ id, role, ...(environments && { environments }) });
   });
-  api.get('/ci-evidence', async (req, res) => {
+  api.get('/ci-evidence', async (req, res) => trackRequest(req, async () => {
     if (currentOperator(res).role !== 'admin') throw new InputError('Console admin required.', 403);
     if (!evidence) throw new InputError('GitHub evidence is not configured.', 503);
     res.json(await evidence(req.query.run, req.query.commit));
+  }));
+  api.get('/access-preview', (req, res) => {
+    res.json(accessPreview(currentOperator(res), req.query));
   });
-  api.get('/console-audit', (_req, res) => {
-    res.json(store.consoleAudit());
+  api.get('/console-audit', (req, res) => {
+    if (currentOperator(res).role !== 'admin') throw new InputError('Console admin required.', 403);
+    const { actor, project, before } = req.query;
+    const filter = (value: unknown) => {
+      if (value === undefined) return undefined;
+      if (typeof value !== 'string' || !/^[a-zA-Z0-9_.:@-]{1,200}$/.test(value))
+        throw new InputError('Invalid audit filter.');
+      return value;
+    };
+    const cursor = before === undefined ? undefined : Number(before);
+    if (
+      before !== undefined &&
+      (typeof before !== 'string' || !Number.isSafeInteger(cursor) || Number(cursor) < 1)
+    )
+      throw new InputError('Invalid audit cursor.');
+    res.json(
+      store.consoleAudit({ actor: filter(actor), project: filter(project), before: cursor }),
+    );
   });
   api.use(express.json({ limit: '8mb', inflate: false }));
+  api.use((req, _res, next) => {
+    const parts = req.path.split('/').filter(Boolean).map(part => { try { return decodeURIComponent(part); } catch { throw new InputError('Invalid project path.'); } });
+    if (['POST','PUT','PATCH','DELETE'].includes(req.method) && parts[0] === 'projects' && parts[1] && !(parts[2] === 'governance' && parts[3] === 'transition' && parts.length === 4)) store.batch11.assertActive(parts[1]);
+    next();
+  });
+  api.get('/scaffold-installation', (_req, res) => {
+    if (currentOperator(res).role !== 'admin') throw new InputError('Console admin required.', 403);
+    res.json({ enabled: Boolean(scaffoldInstaller) });
+  });
+  api.post('/scaffold-installation/review', async (req, res) => trackRequest(req, async () => {
+    if (currentOperator(res).role !== 'admin') throw new InputError('Console admin required.', 403);
+    if (!scaffoldInstaller) throw new InputError('Scaffold installation is disabled.', 503);
+    const input = object(req.body);
+    if (Object.keys(input).length !== 2) throw new InputError('Invalid review request.');
+    try {
+      res.json(await scaffoldInstaller.review(input.tool, input.arguments));
+    } catch {
+      throw new InputError('Canonical generation failed or arguments were invalid.');
+    }
+  }));
+  api.post('/scaffold-installation/apply', async (req, res) => trackRequest(req, async () => {
+    if (currentOperator(res).role !== 'admin') throw new InputError('Console admin required.', 403);
+    if (!scaffoldInstaller) throw new InputError('Scaffold installation is disabled.', 503);
+    const input = object(req.body);
+    if (Object.keys(input).length !== 4) throw new InputError('Invalid installation request.');
+    try {
+      res
+        .status(201)
+        .json(
+          await scaffoldInstaller.apply(
+            input.tool,
+            input.arguments,
+            input.digest,
+            input.confirmation,
+          ),
+        );
+    } catch {
+      throw new InputError(
+        'Installation rejected or incomplete. Review the host directory before retrying.',
+        409,
+      );
+    }
+  }));
+  let runDeveloperTool: ReturnType<typeof createConsoleToolRunner> | undefined;
+  api.post('/developer-tools', async (req, res) => trackRequest(req, async () => {
+    const input = object(req.body);
+    if (Object.keys(input).length !== 2 || typeof input.tool !== 'string')
+      throw new InputError('Select a supported developer tool.');
+    try {
+      runDeveloperTool ??= createConsoleToolRunner();
+      res.json(await runDeveloperTool(input.tool, input.arguments));
+    } catch {
+      throw new InputError('Developer tool unavailable or arguments invalid.', 400);
+    }
+  }));
+  api.post('/projects/:projectId/guide-feedback', (req, res) => {
+    const actor = currentOperator(res);
+    const projectId = req.params.projectId;
+    if (actor.role !== 'admin' && !actor.projects.includes(projectId))
+      throw new InputError('Console operator permission required.', 403);
+    store.project(projectId);
+    res.status(201).json(store.guideFeedback.submit(projectId, actor.id, req.body));
+  });
+  api.get('/projects/:projectId/guide-feedback', (req, res) => {
+    if (currentOperator(res).role !== 'admin') throw new InputError('Console admin required.', 403);
+    store.project(req.params.projectId);
+    res.json(store.guideFeedback.list(req.params.projectId));
+  });
   const discover = starterPort === undefined ? undefined : starterDiscovery(store, starterPort);
   api.use(
+    operatorGrantRoutes(store.managedGrants),
+    emergencyAccessRoutes(store.managedGrants,browser,emergencyApprovers),
     projectRoutes(store, discover),
-    infrastructureRoutes(store, infrastructureProvider, writer),
+    softwareReleaseRoutes(store),
+    catalogComponentRoutes(store),
+    developerTeamRoutes(store,()=>[
+      {id:'local-admin',role:'admin',projects:[]},
+      ...(Array.isArray(operators)?operators.map((g:{id:string;role:string;projects:string[];environments?:string[]})=>({id:g.id,role:g.role,projects:g.projects,environments:g.environments})):[]),
+      ...(enterprise?.reviewGrants?.()??[]),
+    ]),
+    batch11Routes(store, applicationTargets),
+    applicationLifecycleRoutes(store, applicationDriver, applicationTargets),
+    scorecardRoutes(store),
+    adapterGovernanceRoutes(store),
+    infrastructureRoutes(store, infrastructureProvider, writer, infisicalStatus),
     tenantRoutes(store),
+    runtimeTenantRoutes(store, tenantRuntime && traceTenantProvider(tenantRuntime)),
+    harborRuntimeRoutes(store, harborRuntime),
     setupRoutes(store),
     serviceRoutes(serviceTargets),
   );

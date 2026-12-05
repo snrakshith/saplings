@@ -16,6 +16,13 @@ export interface StorageAdapter {
     tenantId: string,
     prefix?: string,
   ): Promise<{ key: string; version: string; size: number }[]>;
+  /** A bounded page ordered by UTF-8 object key, with an exclusive last-key cursor. */
+  page?(
+    tenantId: string,
+    prefix: string,
+    limit: number,
+    after?: string,
+  ): Promise<{ items: { key: string; version: string; size: number }[]; next?: string }>;
   delete(tenantId: string, key: string): Promise<void>;
 }
 export interface NotificationAdapter {

@@ -1,10 +1,23 @@
 import { createHash } from 'node:crypto';
 import { Router, type Request } from 'express';
-import { quotePlanChange, type ActorContext, type SaplingSDK } from '@saplings/sdk';
+import {
+  quotePlanChange,
+  isManagementInventory,
+  managementInventory,
+  managementDomainExport,
+  managementExportDomains,
+  managementFindingTransition,
+  managementStorageInventory,
+  managementStorageDomains,
+  managementSupportTickets,
+  type ActorContext,
+  type SaplingSDK,
+} from '@saplings/sdk';
 import { body, RequestError, type createServiceAuth } from './auth.js';
 import type { starterScope } from './runtime.js';
 import { setup } from '../config/sapling.js';
 import type { consoleAI } from './console-ai.js';
+import { objectPrefix } from '../deployment/providers/runtime.js';
 import { providerDiagnostics } from './provider-diagnostics.js';
 
 type Scope = Omit<typeof starterScope, 'environment'> & { environment: string };
@@ -17,6 +30,9 @@ const scalar = (value: unknown) =>
       : null;
 
 const views = {
+  usage: { collection: 'usage', fields: ['id', 'quantity', 'period', 'updatedAt'] },
+  quotas: { collection: 'quotas', fields: ['id', 'limit', 'period', 'updatedAt'] },
+  entitlements: { collection: 'entitlements', fields: ['id', 'enabled'] },
   'ai-reservations': {
     collection: 'console-ai-requests',
     fields: [
@@ -131,10 +147,265 @@ export function operationRoutes(
     return { tenantId: user.tenantId, actorId: user.userId, permissions: user.permissions };
   }
 
+  const machineScopes = ['billing:read','billing:meter'];
+  async function machineActor(req: Request) {
+    const ctx = await actor(req,'machine-api:admin');
+    return {...ctx,permissions:['apikeys:read','apikeys:write',...machineScopes]};
+  }
+  router.get(prefix+'/machine-credentials',async(req,res)=>{
+    const ctx=await machineActor(req),app=await sdk();
+    const accounts=await app.identity.listServiceAccounts(ctx), keys=await app.identity.listKeys(ctx);
+    res.set('Cache-Control','no-store').json({accounts:accounts.slice(0,200),keys:keys.slice(0,200),truncated:accounts.length>200||keys.length>200,scopes:machineScopes});
+  });
+  router.post(prefix+'/machine-credentials',async(req,res)=>{
+    const ctx=await machineActor(req),app=await sdk(),input=body(req);
+    const {action,id,name,revision,scopes,ttlDays}=input;
+    const validScopes=Array.isArray(scopes)&&scopes.length>0&&scopes.length<=machineScopes.length&&new Set(scopes).size===scopes.length&&scopes.every(s=>typeof s==='string'&&machineScopes.includes(s));
+    if(action==='create'&&Object.keys(input).length===4&&typeof name==='string'&&name.trim()&&name.length<=100&&validScopes&&typeof ttlDays==='number'){
+      res.status(201).set('Cache-Control','no-store').json(await app.identity.createServiceAccount(ctx,{name,scopes:scopes as string[],ttlDays}));return;
+    }
+    if(action==='rotate'&&Object.keys(input).length===5&&typeof id==='string'&&/^[a-f0-9-]{36}$/.test(id)&&typeof revision==='number'&&Number.isSafeInteger(revision)&&validScopes&&typeof ttlDays==='number'){
+      res.set('Cache-Control','no-store').json(await app.identity.rotateServiceAccount(ctx,id,{revision,scopes:scopes as string[],ttlDays}));return;
+    }
+    if(action==='revoke'&&Object.keys(input).length===2&&typeof id==='string'&&/^[a-f0-9-]{36}$/.test(id)){
+      res.set('Cache-Control','no-store').json({revoked:await app.identity.revokeApiKey(ctx,id)});return;
+    }
+    throw new RequestError('Invalid machine credential request.');
+  });
+  function cursor(req: Request) {
+    const after = req.query.before;
+    if (after !== undefined && (typeof after !== 'string' || !after || after.length > 1024))
+      throw new RequestError('Invalid page cursor.');
+    return after;
+  }
+
+  for (const name of [
+    'notification-templates',
+    'notification-deliveries',
+    'webhook-receipts',
+    'coupons',
+    'refunds',
+    'security-findings',
+    'integration-inventory',
+  ]) {
+    if (!isManagementInventory(name)) throw Error('Unknown management inventory');
+    router.get(prefix + '/' + name, async (req, res) => {
+      const ctx = await actor(req, 'console:' + name + ':read');
+      res.json({
+        environment: scope.environment,
+        ...(await managementInventory(await sdk(), ctx, name, { after: cursor(req) })),
+        ...((name === 'notification-templates' ||
+          name === 'integration-inventory' ||
+          name === 'coupons' ||
+          name === 'security-findings') && {
+          canWrite: ctx.permissions?.includes('console:' + name + ':write') === true,
+        }),
+      });
+    });
+  }
+  // Only these two explicitly registered metadata capabilities are mutable here.
+  for (const [name, feature] of [
+    ['notification-templates', 'SAAS-076'],
+    ['integration-inventory', 'SAAS-146'],
+  ] as const) {
+    router.post(prefix + '/' + name, async (req, res) => {
+      const ctx = await actor(req, 'console:' + name + ':write');
+      const input = body(req);
+      const { action, id } = input;
+      if (action === 'delete') {
+        if (Object.keys(input).length !== 2 || typeof id !== 'string' || !id || id.length > 200)
+          throw new RequestError('Invalid delete request.');
+        await (await sdk()).invokeCapability(ctx, feature, 'delete', { id });
+        res.json({ id, deleted: true });
+        return;
+      }
+      if (action !== 'create' && action !== 'update')
+        throw new RequestError('Unknown metadata action.');
+      const data = {
+        name: input.name,
+        ...(feature === 'SAAS-076' && { body: input.body }),
+      };
+      if (
+        Object.keys(input).length !== Object.keys(data).length + (action === 'update' ? 2 : 1) ||
+        Object.keys(data).some((key) => !Object.hasOwn(input, key)) ||
+        typeof input.name !== 'string' ||
+        !input.name.trim() ||
+        input.name.length > 200 ||
+        (feature === 'SAAS-076' &&
+          (typeof input.body !== 'string' || !input.body.trim() || input.body.length > 4096)) ||
+        (action === 'update' && (typeof id !== 'string' || !id || id.length > 200))
+      )
+        throw new RequestError('Invalid metadata input.');
+      const result = (await (
+        await sdk()
+      ).invokeCapability(
+        ctx,
+        feature,
+        action,
+        action === 'create' ? data : { id, changes: data },
+      )) as Row;
+      res.json({ id: scalar(result.id), name: scalar(result.name) });
+    });
+  }
+  router.post(prefix + '/security-findings', async (req, res) => {
+    const ctx = await actor(req, 'console:security-findings:write');
+    const input = body(req);
+    const { id, expectedStatus, status } = input;
+    if (
+      Object.keys(input).length !== 3 ||
+      typeof id !== 'string' ||
+      typeof expectedStatus !== 'string' ||
+      typeof status !== 'string'
+    )
+      throw new RequestError('Invalid finding transition.');
+    res.json(await managementFindingTransition(await sdk(), ctx, { id, expectedStatus, status }));
+  });
+  router.post(prefix + '/coupons', async (req, res) => {
+    const ctx = await actor(req, 'console:coupons:write');
+    const input = body(req);
+    const { code, discountBps, maxUses, perCustomerLimit, expiresAt } = input;
+    if (
+      Object.keys(input).some(
+        (key) => !['code', 'discountBps', 'maxUses', 'perCustomerLimit', 'expiresAt'].includes(key),
+      ) ||
+      typeof code !== 'string' ||
+      !/^[A-Za-z0-9_-]{1,80}$/.test(code) ||
+      typeof discountBps !== 'number' ||
+      !Number.isSafeInteger(discountBps) ||
+      discountBps < 1 ||
+      discountBps > 10000 ||
+      typeof maxUses !== 'number' ||
+      !Number.isSafeInteger(maxUses) ||
+      maxUses < 1 ||
+      typeof perCustomerLimit !== 'number' ||
+      !Number.isSafeInteger(perCustomerLimit) ||
+      perCustomerLimit < 1 ||
+      perCustomerLimit > maxUses ||
+      (expiresAt !== undefined &&
+        (typeof expiresAt !== 'string' ||
+          !Number.isFinite(Date.parse(expiresAt)) ||
+          Date.parse(expiresAt) <= Date.now()))
+    )
+      throw new RequestError('Invalid coupon configuration.');
+    const result = (await (await sdk()).invokeCapability(ctx, 'SAAS-045', 'create', input)) as Row;
+    res.status(201).json({ id: scalar(result.id), discountBps: scalar(result.discountBps) });
+  });
+  router.post(prefix + '/plans', async (req, res) => {
+    const ctx = await actor(req, 'console:plans:write');
+    const input = body(req);
+    const { name, priceMinor, currency, features } = input;
+    if (
+      Object.keys(input).length !== 4 ||
+      typeof name !== 'string' ||
+      !name.trim() ||
+      name.length > 200 ||
+      typeof priceMinor !== 'number' ||
+      !Number.isSafeInteger(priceMinor) ||
+      priceMinor < 0 ||
+      typeof currency !== 'string' ||
+      !/^[A-Z]{3}$/.test(currency) ||
+      !Array.isArray(features) ||
+      features.length > 100 ||
+      features.some((value) => typeof value !== 'string' || !value.trim() || value.length > 200)
+    )
+      throw new RequestError('Invalid plan configuration.');
+    const result = (await (await sdk()).invokeCapability(ctx, 'SAAS-034', 'create', input)) as Row;
+    res.status(201).json({ id: scalar(result.id), name: scalar(result.name) });
+  });
+  router.get(prefix + '/storage-inventory', async (req, res) => {
+    const ctx = await actor(req, 'console:storage-inventory:read');
+    const service = await sdk();
+    const after = req.query.before;
+    if (after !== undefined && (typeof after !== 'string' || after.length > 4096))
+      throw new RequestError('Invalid storage cursor.');
+    const domain = req.query.domain ?? 'all';
+    if (typeof domain !== 'string' || !managementStorageDomains.some((name) => name === domain))
+      throw new RequestError('Invalid storage domain.');
+    const root = service.config.app.environment === 'production' ? objectPrefix(ctx.actorId) : '';
+    const objectScope = root + (domain === 'all' ? '' : domain + '/');
+    res.json({
+      environment: scope.environment,
+      domain,
+      domains: managementStorageDomains,
+      ...(await managementStorageInventory(service, ctx, after, objectScope)),
+    });
+  });
+  router.get(prefix + '/support-tickets', async (req, res) => {
+    const ctx = await actor(req, 'console:support-tickets:read');
+    res.json({
+      environment: scope.environment,
+      ...(await managementSupportTickets(await sdk(), ctx, cursor(req))),
+      canWrite:
+        ctx.permissions?.includes('tickets:manage') === true &&
+        ctx.permissions?.includes('capabilities:SAAS-178:update') === true,
+    });
+  });
+  router.post(prefix + '/revenue-metric', async (req, res) => {
+    res.set('Cache-Control', 'private, no-store');
+    const ctx = await actor(req, 'billing:read');
+    if (Object.keys(body(req)).length) throw new RequestError('Revenue metric takes no parameters.');
+    const totals = await (await sdk()).commerce.revenue(ctx);
+    res.json({
+      capturedAt: new Date().toISOString(),
+      basis: 'lifetime-invoice-status',
+      currencies: Object.entries(totals).map(([currency, { open, paid }]) => ({
+        currency, openMinor: open, paidMinor: paid,
+      })),
+    });
+  });
+  router.get(prefix + '/usage-summary', async (req, res) => {
+    const ctx = await actor(req, 'billing:read');
+    res.json({
+      environment: scope.environment,
+      columns: ['id', 'period', 'quantity', 'limit', 'remaining', 'overage'],
+      ...(await (await sdk()).billing.usageSummary(ctx, cursor(req))),
+    });
+  });
+  router.post(prefix + '/quotas', async (req, res) => {
+    const ctx = await actor(req, 'billing:write');
+    const input = body(req);
+    if (
+      Object.keys(input).length !== 4 ||
+      typeof input.metric !== 'string' ||
+      typeof input.period !== 'string' ||
+      typeof input.limit !== 'number' ||
+      (input.expected !== null && typeof input.expected !== 'number')
+    )
+      throw new RequestError('Invalid quota update.');
+    res.json(
+      await (
+        await sdk()
+      ).billing.updateQuota(ctx, input.metric, input.period, input.expected, input.limit),
+    );
+  });
+  router.post(prefix + '/support-tickets', async (req, res) => {
+    const ctx = await actor(req, 'tickets:manage');
+    const input = body(req);
+    const states = ['open', 'pending', 'resolved', 'closed'];
+    if (
+      Object.keys(input).length !== 3 ||
+      typeof input.id !== 'string' ||
+      !input.id ||
+      input.id.length > 200 ||
+      typeof input.expectedStatus !== 'string' ||
+      !states.includes(input.expectedStatus) ||
+      typeof input.status !== 'string' ||
+      !states.includes(input.status)
+    )
+      throw new RequestError('Invalid ticket transition.');
+    const result = (await (await sdk()).invokeCapability(ctx, 'SAAS-178', 'update', input)) as Row;
+    res.json({ id: scalar(result.id), status: scalar(result.status) });
+  });
+
   // A closed set of projections; no caller-supplied collection or arbitrary SDK execution.
   for (const [name, view] of Object.entries(views)) {
     router.get(prefix + '/' + name, async (req, res) => {
-      const ctx = await actor(req, 'console:' + name + ':read');
+      const ctx = await actor(
+        req,
+        ['usage', 'quotas', 'entitlements'].includes(name)
+          ? 'billing:read'
+          : 'console:' + name + ':read',
+      );
       const service = await sdk();
       const { store } = service;
       const after = req.query.before;
@@ -147,6 +418,15 @@ export function operationRoutes(
         columns: view.fields,
         items: page.items.map((row) => ({
           ...Object.fromEntries(view.fields.map((key) => [key, scalar(row[key])])),
+          ...(name === 'jobs' && {
+            canSchedule:
+              ctx.permissions?.includes('console:jobs:submit') === true &&
+              row.type === 'starter.report' &&
+              row.status === 'queued' &&
+              row.attempts === 0 &&
+              row.outboxId === undefined &&
+              service.automation.registered('starter.report'),
+          }),
           ...(name === 'ai-reservations' && {
             canReconcile:
               Boolean(ai) &&
@@ -177,6 +457,12 @@ export function operationRoutes(
           }),
         })),
         next: page.next,
+        ...(name === 'plans' && {
+          canWrite: ctx.permissions?.includes('console:plans:write') === true,
+        }),
+        ...(['entitlements', 'quotas'].includes(name) && {
+          canWrite: ctx.permissions?.includes('billing:write') === true,
+        }),
         ...(name === 'reports' && {
           canExport: ctx.permissions?.includes('console:reports:export') === true,
         }),
@@ -193,6 +479,34 @@ export function operationRoutes(
     });
   }
 
+  const exportCollections = managementExportDomains;
+  router.post(prefix + '/domain-export', async (req, res) => {
+    const ctx = await actor(req, 'console:domain-export');
+    const input = body(req);
+    const { collection, cursor } = input;
+    if (
+      Object.keys(input).some((key) => !['collection', 'cursor'].includes(key)) ||
+      typeof collection !== 'string' ||
+      !exportCollections.some((name) => name === collection) ||
+      (cursor !== undefined && (typeof cursor !== 'string' || cursor.length > 4096))
+    )
+      throw new RequestError('Invalid domain export collection or cursor.');
+    const { items, next } = await managementDomainExport(await sdk(), ctx, collection, cursor);
+    const snapshot = {
+      schema: 'saplings-console-domain-export-page-v2',
+      tenantId: ctx.tenantId,
+      environment: scope.environment,
+      collection,
+      exportedAt: new Date().toISOString(),
+      count: items.length,
+      items,
+      next: next ?? null,
+    };
+    const json = JSON.stringify(snapshot);
+    if (Buffer.byteLength(json) > 1500000)
+      throw new RequestError('Domain export exceeds console response limit.', 413);
+    res.json({ ...snapshot, sha256: createHash('sha256').update(json).digest('hex') });
+  });
   router.post(prefix + '/reports-export', async (req, res) => {
     const ctx = await actor(req, 'console:reports:export');
     if (Object.keys(body(req)).length !== 0)
@@ -407,10 +721,15 @@ export function operationRoutes(
 
   router.post(prefix + '/jobs', async (req, res) => {
     const input = body(req);
-    if (input.action === 'enqueue-report') {
+    if (input.action === 'enqueue-report' || input.action === 'schedule-report') {
       const ctx = await actor(req, 'console:jobs:submit');
       if (
-        Object.keys(input).length !== 2 ||
+        Object.keys(input).length !== (input.action === 'schedule-report' ? 3 : 2) ||
+        (input.action === 'schedule-report' &&
+          (typeof input.dueAt !== 'string' ||
+            !Number.isFinite(Date.parse(input.dueAt)) ||
+            Date.parse(input.dueAt) <= Date.now() ||
+            Date.parse(input.dueAt) > Date.now() + 365 * 86400000)) ||
         typeof input.key !== 'string' ||
         !/^[a-zA-Z0-9_-]{16,128}$/.test(input.key)
       )
@@ -426,8 +745,22 @@ export function operationRoutes(
         idempotencyKey,
         payload: {},
         maxAttempts: setup.workflows.attempts,
+        ...(input.action === 'schedule-report' && { dueAt: input.dueAt }),
       });
       res.status(202).json({ id: row.id, status: row.status });
+      return;
+    }
+    if (input.action === 'cancel' || input.action === 'reschedule') {
+      const ctx = await actor(req, 'console:jobs:submit');
+      if (
+        Object.keys(input).length !== (input.action === 'cancel' ? 3 : 4) ||
+        typeof input.id !== 'string' ||
+        typeof input.expectedDueAt !== 'string' ||
+        (input.action === 'reschedule' && typeof input.dueAt !== 'string')
+      )
+        throw new RequestError('Invalid schedule change.');
+      const row = await (await sdk()).automation.changeSchedule(ctx, input, ['starter.report']);
+      res.json({ id: row.id, status: row.status, dueAt: row.dueAt });
       return;
     }
     const ctx = await actor(req, 'console:jobs:retry');
@@ -655,6 +988,23 @@ export function operationRoutes(
       canWrite: ctx.permissions?.includes('billing:write') === true,
     });
   });
+  router.post(prefix + '/entitlements', async (req, res) => {
+    const ctx = await actor(req, 'billing:write');
+    const input = body(req);
+    if (
+      Object.keys(input).length !== 3 ||
+      typeof input.feature !== 'string' ||
+      !/^[A-Za-z0-9][A-Za-z0-9_.:-]{0,199}$/.test(input.feature) ||
+      (input.expected !== null && typeof input.expected !== 'boolean') ||
+      typeof input.enabled !== 'boolean'
+    )
+      throw new RequestError('Invalid entitlement update.');
+    const result = await (
+      await sdk()
+    ).billing.updateEntitlement(ctx, input.feature, input.expected, input.enabled);
+    res.json(result);
+  });
+
   router.post(prefix + '/billing', async (req, res) => {
     const ctx = await actor(req, 'billing:write');
     const input = body(req);
@@ -685,6 +1035,9 @@ export function operationRoutes(
       canRelease:
         ctx.permissions?.includes('governance:release') === true && hold?.setBy !== ctx.actorId,
       canPreviewRetention: ctx.permissions?.includes('governance:retention') === true,
+      domainExports: ctx.permissions?.includes('console:domain-export')
+        ? exportCollections.filter((name) => ctx.permissions?.includes(name + ':read'))
+        : [],
       policies: Object.entries(service.config.services?.retentionPolicies ?? {}).map(
         ([collection, rule]) => ({ collection, days: rule.days }),
       ),

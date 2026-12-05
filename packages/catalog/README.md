@@ -34,3 +34,7 @@ Read the [integration guide](https://github.com/snrakshith/saplings/blob/main/do
 ## SaaS expansion planning
 
 Use `expansionCandidates`, `packageExpansions`, `crossCuttingExpansions` and `planExpansionProfile('b2b-saas')` to inspect the proposed domain scope and dependency order. Plans are preview-only and never establish an available npm package or production acceptance. Existing feature IDs remain authoritative.
+
+## Console operation registry
+
+`consoleReadOperations` and `ConsoleReadOperation` define the fixed runtime read allowlist consumed by console navigation, proxy and API explorer. The registry is metadata, not an authorization grant; target permissions remain mandatory.

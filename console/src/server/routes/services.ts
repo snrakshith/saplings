@@ -1,4 +1,7 @@
+import { trackRequest } from '../hosting-security.js';
+import { traceServiceRequest } from '../telemetry.js';
 import { Router, type Request, type Response } from 'express';
+import { consoleReadOperations } from '@saplings/catalog';
 import { InputError } from '../input.js';
 import { currentOperator } from '../middleware/access.js';
 import { environmentAllowed } from '../middleware/operator-policy.js';
@@ -59,9 +62,12 @@ export function serviceRoutes(targets: ServiceTarget[] = []) {
     });
   });
   async function forward(req: Request, res: Response, route: string) {
+    return trackRequest(req, async () => {
     const { projectId, tenantId } = req.params;
     if (typeof projectId !== 'string' || typeof tenantId !== 'string')
       throw new InputError('Invalid service scope.', 400);
+    if (route === 'miner' || route === 'operations/revenue-metric')
+      res.set('Cache-Control', 'private, no-store');
     const selected = req.get('x-saplings-environment') ?? 'default';
     const origin = origins.get(targetKey(projectId, tenantId))?.get(selected);
     if (!origin) throw new InputError('This tenant has no configured service target.', 404);
@@ -73,11 +79,16 @@ export function serviceRoutes(targets: ServiceTarget[] = []) {
       throw new InputError('Service request is too large.', 413);
     const url = new URL('/api/services/' + route, origin);
     if (typeof req.query.before === 'string') url.searchParams.set('before', req.query.before);
+    if (route === 'operations/storage-inventory' && typeof req.query.domain === 'string')
+      url.searchParams.set('domain', req.query.domain);
+    const cancellation = new AbortController();
+    const cancel = () => { if (!res.writableEnded) cancellation.abort(); };
+    res.once('close', cancel);
     try {
-      const response = await fetch(url, {
+      const response = await traceServiceRequest(() => fetch(url, {
         method: req.method,
         redirect: 'error',
-        signal: AbortSignal.timeout(route === 'operations/ai' ? 20000 : 5000),
+        signal: AbortSignal.any([cancellation.signal, AbortSignal.timeout(route === 'operations/ai' ? 20000 : 5000)]),
         headers: {
           Authorization: 'Bearer ' + operator,
           'x-saplings-project': projectId,
@@ -86,7 +97,7 @@ export function serviceRoutes(targets: ServiceTarget[] = []) {
           'content-type': 'application/json',
         },
         body: payload,
-      });
+      }));
       if (!response.headers.get('content-type')?.startsWith('application/json') || !response.body)
         throw new Error('Invalid service response');
       const reader = response.body.getReader();
@@ -104,8 +115,9 @@ export function serviceRoutes(targets: ServiceTarget[] = []) {
       }
       res.status(response.status).json(JSON.parse(Buffer.concat(parts).toString('utf8')));
     } catch {
-      throw new InputError('Application service is unavailable.', 502);
-    }
+      if (!cancellation.signal.aborted) throw new InputError('Application service is unavailable.', 502);
+    } finally { res.off('close', cancel); }
+    });
   }
   router.get(`${base}/config`, (req, res) => forward(req, res, 'config'));
   router.get(`${base}/config/:key`, (req, res) =>
@@ -116,43 +128,27 @@ export function serviceRoutes(targets: ServiceTarget[] = []) {
   );
   router.get(`${base}/miner`, (req, res) => forward(req, res, 'miner'));
   router.post(`${base}/miner`, (req, res) => forward(req, res, 'miner'));
-  for (const section of [
-    'health',
-    'ai',
-    'ai-reservations',
-    'plugins',
-    'search-diagnostics',
-    'metrics',
-    'realtime',
-    'providers',
-    'capabilities',
-    'inbox',
-    'billing',
-    'governance',
-    'jobs',
-    'outbox',
-    'notifications',
-    'subscriptions',
-    'payments',
-    'audit',
-    'plans',
-    'invoices',
-    'billing-schedules',
-    'billing-attempts',
-    'reports',
-    'retention-evidence',
-    'retention-requests',
-    'approvals',
-    'approval-history',
-  ]) {
+  router.get(base+'/operations/machine-credentials',(req,res)=>forward(req,res,'operations/machine-credentials'));
+  router.post(base+'/operations/machine-credentials',(req,res)=>{if(!['admin','operator'].includes(currentOperator(res).role))throw new InputError('Console operator required.',403);return forward(req,res,'operations/machine-credentials');});
+  for (const [section] of consoleReadOperations) {
     router.get(base + '/operations/' + section, (req, res) =>
       forward(req, res, 'operations/' + section),
     );
   }
   for (const section of [
     'billing',
+    'revenue-metric',
+    'entitlements',
+    'quotas',
+    'support-tickets',
+    'notification-templates',
+    'integration-inventory',
     'billing-quote',
+    'plans',
+    'coupons',
+    'security-findings',
     'reports-export',
+    'domain-export',
     'billing-schedules',
     'ai',
     'ai-reservations',

@@ -2,24 +2,38 @@ import { useCallback, useEffect, useState } from 'react';
 import { Button } from '@saplings/murphi-ui';
 import { type consoleApi, message } from '../api.js';
 import { FormError } from '../forms/FormError.js';
+import { MachineCredentials } from './MachineCredentials.js';
 import { Operations } from './Operations.js';
 import { Miner } from './Miner.js';
 import { RemoteConfig } from './RemoteConfig.js';
+import { RuntimeApiExplorer } from './RuntimeApiExplorer.js';
 
 export function ServiceWorkspace({
   api,
   path,
   section,
+  preferredEnvironment,
+  onEnvironmentChange,
 }: {
   api: ReturnType<typeof consoleApi>;
   path: string;
   section: 'Remote Config' | 'Miner' | 'Operations';
+  preferredEnvironment?: string;
+  onEnvironmentChange?: (environment: string) => void;
 }) {
   const [input, setInput] = useState('');
-  const [operator, setOperator] = useState('');
+  const [connection, setConnection] = useState<{ scope: string; token: string }>();
   const [session, setSession] = useState(0);
   const [targets, setTargets] = useState<string[]>([]);
-  const [environment, setEnvironment] = useState('');
+  const [localEnvironment, setEnvironment] = useState('');
+  const environment =
+    preferredEnvironment && preferredEnvironment !== 'shared'
+      ? targets.includes(preferredEnvironment)
+        ? preferredEnvironment
+        : ''
+      : localEnvironment;
+  const scope = JSON.stringify([path, environment]);
+  const operator = connection?.scope === scope ? connection.token : '';
   const [targetError, setTargetError] = useState('');
   useEffect(() => {
     let active = true;
@@ -37,14 +51,20 @@ export function ServiceWorkspace({
       active = false;
     };
   }, [api, path]);
+  useEffect(() => {
+    setConnection(undefined);
+    setInput('');
+    setSession((current) => current + 1);
+  }, [path, environment]);
   const request = useCallback(
-    <T,>(endpoint: string, body?: unknown) =>
+    <T,>(endpoint: string, body?: unknown, signal?: AbortSignal) =>
       api<T>(
         path + '/services' + endpoint,
         body === undefined ? 'GET' : 'POST',
         body,
         operator,
         environment,
+        signal,
       ),
     [api, path, operator, environment],
   );
@@ -54,8 +74,8 @@ export function ServiceWorkspace({
         className="panel"
         onSubmit={(event) => {
           event.preventDefault();
-          if (!environment) return;
-          setOperator(input.trim());
+          if (!environment || !input.trim()) return;
+          setConnection({ scope, token: input.trim() });
           setSession((session) => session + 1);
           setInput('');
         }}
@@ -67,8 +87,12 @@ export function ServiceWorkspace({
             required
             value={environment}
             onChange={(event) => {
-              setEnvironment(event.target.value);
-              setOperator('');
+              const nextEnvironment = event.target.value;
+              // Reselecting the current target must not disconnect the active operator.
+              if (nextEnvironment === environment) return;
+              setEnvironment(nextEnvironment);
+              onEnvironmentChange?.(nextEnvironment);
+              setConnection(undefined);
               setInput('');
             }}
           >
@@ -92,15 +116,33 @@ export function ServiceWorkspace({
             autoComplete="off"
           />
         </label>
-        <Button type="submit" disabled={!environment}>
+        <Button type="submit" disabled={!environment || !input.trim()}>
           {operator ? 'Switch operator' : 'Connect service'}
         </Button>
+        {operator && (
+          <Button
+            type="button"
+            variant="outlined"
+            onClick={() => {
+              setConnection(undefined);
+              setInput('');
+              setSession((current) => current + 1);
+            }}
+          >
+            Disconnect service
+          </Button>
+        )}
       </form>
       {operator &&
+        environment &&
         (section === 'Remote Config' ? (
           <RemoteConfig key={session} request={request} />
         ) : section === 'Operations' ? (
-          <Operations key={session} request={request} />
+          <>
+            <RuntimeApiExplorer key={'api-' + session} request={request} />
+            <MachineCredentials key={'machine-'+session} request={request} />
+            <Operations key={session} request={request} api={api} />
+          </>
         ) : (
           <Miner key={session} request={request} />
         ))}

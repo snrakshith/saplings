@@ -434,6 +434,13 @@ export class IdentityPlatform {
     await this.emit('RESET_PASSWORD', { userId: user.id });
     return { reset: true };
   }
+  /** Trusted host-only lookup of current enabled user roles; no credential or token is returned. */
+  async currentUserRoles(userId: string) {
+    if (typeof userId !== 'string' || !userId || userId.length > 200) return undefined;
+    const user = await this.store.get<RealmUser>(this.realm, 'users', userId);
+    if (!user?.enabled || (this.config.spec.registration?.verifyEmail && !user.emailVerified)) return undefined;
+    return this.effectiveRoles(user);
+  }
   private effectiveRoles(user: RealmUser) {
     const roles = new Set(user.roles);
     const find = (
@@ -1263,7 +1270,7 @@ export { createIdentityHttpHandler } from './http.js';
 export { AccessService } from './saas-access.js';
 export type { Role, AbacRule } from './saas-access.js';
 export { IdentityService } from './saas-api-keys.js';
-export type { StoredApiKey } from './saas-api-keys.js';
+export type { StoredApiKey, ServiceAccount } from './saas-api-keys.js';
 export { Accounts } from './saas-accounts.js';
 export type { AccountPasswordPolicy } from './saas-accounts.js';
 export * from './totp.js';
@@ -1271,3 +1278,8 @@ export { SaasIdentityError } from './saas-foundation.js';
 export type { SaasActorContext, SaasStore, SaasAuditPort } from './saas-foundation.js';
 export { ImpersonationService } from './saas-impersonation.js';
 export { KingsmanMembership } from './saas-membership.js';
+
+export * from './authorization-code-client.js';
+export * from './managed-credential.js';
+
+export { writeInvitation } from './saas-invitations.js';

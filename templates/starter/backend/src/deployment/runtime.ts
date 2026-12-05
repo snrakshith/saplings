@@ -7,6 +7,9 @@ import { Pool } from 'pg';
 import { project, setup, tenant } from '../config/sapling.js';
 import { durableRealm } from '../config/kingsman.js';
 import { durableLogin } from './login.js';
+import { configPublicationHandler } from '../services/config-release-events.js';
+import { starterScope } from '../services/runtime.js';
+import { consoleDomainPolicies } from '../services/console-domain-policies.js';
 import { configuredPluginCatalog } from '../services/plugin-catalog.js';
 import { registerStarterReports } from './reports.js';
 import { passwordHasher } from './passwords.js';
@@ -73,7 +76,8 @@ export async function openDurableRuntime(settings: DurableSettings, telemetry?: 
         workflows: { enabled: true },
         audit: { enabled: true },
         services: {
-          worker: { maxPerTenant: 10 },
+          worker: { maxPerTenant: 10, eventHandlers: { 'config.published': configPublicationHandler(store, { ...starterScope, environment: settings.environment }) } },
+          domainPolicies: consoleDomainPolicies,
           retentionPolicies: { [setup.governance.collection]: { days: setup.governance.days } },
           operations: { readiness: external.readiness, pluginCatalog: configuredPluginCatalog() },
           encryptionKey: external.encryptionKey,

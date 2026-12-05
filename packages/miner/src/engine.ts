@@ -1,4 +1,6 @@
 import { isDeepStrictEqual } from 'node:util';
+import { productSchemas } from './product-analytics.js';
+import { boundedReport, checkReportBudget, invalidateReports, reportBudget, reportRows } from './report-policy.js';
 import { compareActivity, nextOrder } from './order.js';
 import type {
   Actor,
@@ -66,6 +68,12 @@ export function createEngine(
       }
       const order = await nextOrder(tx, actor);
       await tx.put(actor.tenantId, events, { id, name, time, order, subject, properties });
+      if (Object.hasOwn(productSchemas, name)) {
+        const stream = collection(actor, 'product-health');
+        const previous = await tx.get<{ acceptedAt: number }>(actor.tenantId, stream, 'latest');
+        await tx.put(actor.tenantId, stream, { id: 'latest', acceptedAt: Math.max(now, previous?.acceptedAt ?? now) });
+      }
+      await invalidateReports(tx, actor);
       return { duplicate: false };
     });
   }
@@ -84,40 +92,74 @@ export function createEngine(
         (await tx.get(actor.tenantId, deleted, actor.subject))
       )
         return reject('Subject data has been deleted.', 403);
-      if (!alias)
+      if (!alias) {
         await tx.put(actor.tenantId, aliases, { id: anonymous, canonical: actor.subject });
+        await invalidateReports(tx, actor);
+      }
     });
   }
   async function canonicalSubjects(actor: Actor, tx: Records = store) {
     const aliases = await tx.list<Alias>(actor.tenantId, names(actor).aliases);
     return new Map(aliases.map((alias) => [alias.id, alias.canonical]));
   }
-  async function events(actor: Actor, range: Window): Promise<Event[]> {
+  async function events(actor: Actor, range: Window, signal = reportBudget()): Promise<Event[]> {
+    return boundedReport(signal, async () => {
     window(range, retentionDays);
     const { events } = names(actor);
     const from = Math.max(range.from, clock() - retentionDays * day);
-    const rows = store.minerEvents
-      ? await store.minerEvents(actor, events, from, range.to, 50_001)
-      : (await store.list<Event>(actor.tenantId, events)).filter(
-          (row) => row.time >= from && row.time < range.to,
-        );
+    let rows: Event[];
+    if (store.minerEvents) {
+      try { rows = await store.minerEvents(actor, events, from, range.to, 50_001, signal); }
+      catch (error) {
+        if ((error as { code?: string })?.code === 'MINER_QUERY_TIMEOUT') return reject('Report query deadline exceeded.', 504);
+        throw error;
+      }
+    } else if (store.page) {
+      rows = [];
+      let after: string | undefined;
+      let scanned = 0;
+      const cursors = new Set<string>();
+      do {
+        checkReportBudget(signal);
+        const page = await store.page<Event>(actor.tenantId, events, 500, after);
+        checkReportBudget(signal);
+        scanned += page.items.length;
+        if (scanned > 50_000 || page.items.length > 500) return reject('Choose a shorter time range.', 413);
+        rows.push(...page.items.filter(row => row.time >= from && row.time < range.to));
+        if (page.next) {
+          if (!page.items.length || cursors.has(page.next) || cursors.size >= 100) return reject('Invalid report storage cursor.', 503);
+          cursors.add(page.next);
+        }
+        after = page.next;
+      } while (after);
+    } else {
+      const all = await store.list<Event>(actor.tenantId, events);
+      if (all.length > 50_000) return reject('Choose a shorter time range.', 413);
+      rows = all.filter(row => row.time >= from && row.time < range.to);
+    }
+    checkReportBudget(signal);
     if (rows.length > 50_000) return reject('Choose a shorter time range.', 413);
-    const aliases = await canonicalSubjects(actor);
+    const links = await reportRows<Alias>(store, actor, names(actor).aliases, signal);
+    const aliases = new Map(links.map(row => [row.id, row.canonical]));
+    checkReportBudget(signal);
     const canonical = rows
       .map((event) => ({ ...event, subject: aliases.get(event.subject) ?? event.subject }))
       .sort(compareActivity);
     if (!range.cohort) return canonical;
-    const members = await cohortMembers(actor, range.cohort, range.to);
+    const members = await cohortMembers(actor, range.cohort, range.to, signal);
     return canonical.filter((row) => members.has(row.subject));
+    });
   }
   async function cohortMembers(
     actor: Actor,
     id: string,
     until = clock() + 1,
+    signal = reportBudget(),
   ): Promise<Set<string>> {
+    checkReportBudget(signal);
     const cohort = await store.get<Cohort>(actor.tenantId, names(actor).cohorts, key(id));
     if (!cohort) return reject('Unknown cohort.', 404);
-    const rows = await events(actor, { from: Math.max(0, until - cohort.days * day), to: until });
+    const rows = await events(actor, { from: Math.max(0, until - cohort.days * day), to: until }, signal);
     const property = cohort.property;
     return new Set(
       rows
@@ -143,7 +185,10 @@ export function createEngine(
     )
       return reject('Invalid cohort.');
     if (cohort.property) props({ [cohort.property.key]: cohort.property.equals });
-    await store.put(actor.tenantId, names(actor).cohorts, cohort);
+    await store.transaction(actor.tenantId, async tx => {
+      await tx.put(actor.tenantId, names(actor).cohorts, cohort);
+      await invalidateReports(tx, actor);
+    });
     return cohort;
   }
   async function deleteSubject(actor: Actor, subject: string) {
@@ -170,6 +215,7 @@ export function createEngine(
         ))
           if (related.has(row.subject))
             await tx.delete(actor.tenantId, collection(actor, section), row.id);
+      await invalidateReports(tx, actor);
     });
   }
   async function purge(actor: Actor) {
@@ -181,6 +227,7 @@ export function createEngine(
         for (const row of await tx.list<{ id: string; time: number }>(actor.tenantId, name))
           if (row.time < cutoff) await tx.delete(actor.tenantId, name, row.id);
       }
+      await invalidateReports(tx, actor);
     });
   }
   return {

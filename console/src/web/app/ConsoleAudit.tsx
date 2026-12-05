@@ -1,18 +1,32 @@
 import { useState } from 'react';
 import { Button } from '@saplings/murphi-ui';
 import type { ConsoleAuditEvent } from '../../contracts.js';
-import { type consoleApi, message } from '../api.js';
+import { type consoleApi, download, message } from '../api.js';
 import { FormError } from '../forms/FormError.js';
 
 export function ConsoleAudit({ api }: { api: ReturnType<typeof consoleApi> }) {
   const [events, setEvents] = useState<ConsoleAuditEvent[]>();
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
-  async function refresh() {
+  const [actor, setActor] = useState('');
+  const [project, setProject] = useState('');
+  const [applied, setApplied] = useState('');
+  async function refresh(before?: number) {
     setBusy(true);
     setError('');
+    setEvents(undefined);
     try {
-      setEvents(await api<ConsoleAuditEvent[]>('/console-audit'));
+      const params = new URLSearchParams(
+        before === undefined
+          ? {
+              ...(actor.trim() && { actor: actor.trim() }),
+              ...(project.trim() && { project: project.trim() }),
+            }
+          : applied,
+      );
+      if (before === undefined) setApplied(params.toString());
+      else params.set('before', String(before));
+      setEvents(await api<ConsoleAuditEvent[]>('/console-audit?' + params.toString()));
     } catch (error) {
       setError(message(error));
     } finally {
@@ -23,12 +37,38 @@ export function ConsoleAudit({ api }: { api: ReturnType<typeof consoleApi> }) {
     <section className="panel">
       <h2>Console audit</h2>
       <p>
-        Latest 200 local request events. Intent and outcome share a request ID. No tokens or request
-        bodies are stored. This local ledger is not an external tamper-proof audit service.
+        Up to 200 local request events per page. Intent and outcome share a request ID. No tokens or
+        request bodies are stored. This local ledger is not an external tamper-proof audit service.
       </p>
+      <div className="fields">
+        <label className="field">
+          Actor ID (exact)
+          <input value={actor} maxLength={200} onChange={(event) => setActor(event.target.value)} />
+        </label>
+        <label className="field">
+          Project ID (exact)
+          <input
+            value={project}
+            maxLength={200}
+            onChange={(event) => setProject(event.target.value)}
+          />
+        </label>
+      </div>
       <Button type="button" disabled={busy} onClick={() => void refresh()}>
         Load audit events
       </Button>
+      {events && (
+        <>
+          <Button type="button" onClick={() => download('console-audit-page.json', events)}>
+            Export current audit page
+          </Button>
+          {events.length === 200 && (
+            <Button type="button" disabled={busy} onClick={() => void refresh(events[199].id)}>
+              Older audit events
+            </Button>
+          )}
+        </>
+      )}
       <FormError error={error} />
       {events && (
         <div style={{ overflowX: 'auto' }}>

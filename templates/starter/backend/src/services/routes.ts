@@ -1,8 +1,9 @@
 import { randomBytes } from 'node:crypto';
 import { ConfigError, type ReviewPolicy, type Scope } from '@saplings/remote-config';
 import { MinerError } from '@saplings/miner';
+import { GrowthError } from '@saplings/sdk/growth';
 import { IdentityError } from '@saplings/kingsman';
-import { SaplingError, StoreRateState, type Store } from '@saplings/sdk';
+import { SaplingError, StoreRateState, tenantIsActive, type Store } from '@saplings/sdk';
 import type { RateState } from '@saplings/security';
 import { Router, type ErrorRequestHandler } from 'express';
 
@@ -16,7 +17,7 @@ import {
 } from './auth.js';
 import { configRoutes } from './config-routes.js';
 import { minerRoutes } from './miner-routes.js';
-import { createServices, publicTenantId, starterScope } from './runtime.js';
+import { createServices, publicTenantId, starterScope, releaseAuthorizationFor, starterFlagReferences, advanceConfigReleases } from './runtime.js';
 
 const localHost = /^(?:localhost|127\.0\.0\.1)(?::\d{1,5})?$/;
 const loopback = new Set(['::1', '127.0.0.1', '::ffff:127.0.0.1']);
@@ -46,11 +47,11 @@ export function serviceRoutes(options: {
   origin?: URL;
   reviewPolicy?: ReviewPolicy;
   rateState: RateState;
-}): { router: Router; auth: ReturnType<typeof createServiceAuth> } {
+}): { router: Router; auth: ReturnType<typeof createServiceAuth>; advanceReleases: () => Promise<void> } {
   const { store, login, secret, scope, origin, reviewPolicy, rateState } = options;
   const router = Router();
-  const auth = createServiceAuth(login, secret, Boolean(origin));
-  const services = createServices(store, { reviewPolicy });
+  const auth = createServiceAuth(login, secret, Boolean(origin), async tenantId => tenantId === scope.tenantId && await tenantIsActive(store, tenantId));
+  const services = createServices(store, { reviewPolicy, releaseAuthorization: releaseAuthorizationFor(store, login, scope), flagReferences: starterFlagReferences(), canonicalOutbox: true });
   router.use(servicePaths, (req, res, next) => {
     const host = req.get('host') ?? '';
     if (
@@ -105,7 +106,7 @@ export function serviceRoutes(options: {
     });
   router.use(configRoutes(services, auth, scope, publicTenantId));
   router.use(minerRoutes(services, auth, scope, rateState));
-  return { router, auth };
+  return { router, auth, advanceReleases: () => advanceConfigReleases(services, scope, () => console.error('Starter config release tick failed.')) };
 }
 
 export const serviceErrors: ErrorRequestHandler = (error, _req, res, next) => {
@@ -113,6 +114,7 @@ export const serviceErrors: ErrorRequestHandler = (error, _req, res, next) => {
   if (
     error instanceof RequestError ||
     error instanceof MinerError ||
+    error instanceof GrowthError ||
     error instanceof ConfigError ||
     error instanceof IdentityError
   ) {
@@ -148,6 +150,7 @@ export function localServices(store: ServiceStore & Store): {
   router: Router;
   auth: ReturnType<typeof createServiceAuth>;
   credentials: ReturnType<typeof createLocalLogin>['credentials'];
+  advanceReleases: () => Promise<void>;
 } {
   const { login, credentials } = createLocalLogin(starterScope.tenantId);
   const policy = process.env.SAPLINGS_CONFIG_REVIEW;

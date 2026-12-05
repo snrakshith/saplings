@@ -22,7 +22,7 @@ import { durableSettings, starterProfile } from './deployment/settings.js';
 import { localServices, serviceErrors, serviceRoutes } from './services/routes.js';
 import { configuredConsoleAI } from './services/console-ai.js';
 import { operationRoutes } from './services/operations-routes.js';
-import { starterScope } from './services/runtime.js';
+import { publicTenantId, starterScope } from './services/runtime.js';
 import { qualityRoutes } from './starter/quality-routes.js';
 import { starterRoutes } from './starter/routes.js';
 import { startStarterSdk } from './starter/runtime.js';
@@ -38,6 +38,8 @@ async function main(telemetry: StarterTelemetry) {
   const { diagnostics } = telemetry;
   let totalRequests = 0;
   let closing = false;
+  let localReleaseTimer: ReturnType<typeof setInterval> | undefined;
+  let localReleaseTick: Promise<void> | undefined;
   app.disable('x-powered-by');
   app.use(...requestPolicy(settings?.origin), telemetry.http);
   app.use((req, res, next) => {
@@ -126,6 +128,16 @@ async function main(telemetry: StarterTelemetry) {
   } else {
     const store = new InMemoryStore();
     const services = localServices(store);
+    localReleaseTimer = setInterval(() => {
+      if (closing || localReleaseTick || !starter) return;
+      localReleaseTick = services.advanceReleases().then(async () => {
+        const local = await starter;
+        await local.sdk.worker.tick([{ tenantId: starterScope.tenantId, actorId: 'starter-worker' }, { tenantId: publicTenantId, actorId: 'starter-worker' }]);
+      }).catch(() => {
+        console.error('Local config release tick failed.');
+      }).finally(() => { localReleaseTick = undefined; });
+    }, 1000);
+    localReleaseTimer.unref();
     credentials = { store, values: services.credentials };
     app.use(express.json({ limit: '1mb' }));
     app.use(
@@ -213,6 +225,7 @@ async function main(telemetry: StarterTelemetry) {
   async function shutdown(code: number) {
     if (closing) return;
     closing = true;
+    if (localReleaseTimer) clearInterval(localReleaseTimer);
     const drainMs = profile === 'local' ? 0 : Number(process.env.SHUTDOWN_DRAIN_MS ?? 10000);
     const safeDrainMs =
       Number.isFinite(drainMs) && drainMs >= 0 && drainMs <= 30000 ? drainMs : 10000;
@@ -222,6 +235,7 @@ async function main(telemetry: StarterTelemetry) {
       const closed = new Promise<void>((resolve) => server.close(() => resolve()));
       server.closeIdleConnections();
       await closed;
+      await localReleaseTick;
       if (runtime) {
         const gateway = await catalogGateway?.catch(() => undefined);
         await gateway?.close();

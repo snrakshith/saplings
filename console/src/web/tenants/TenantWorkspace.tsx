@@ -11,6 +11,9 @@ import { ServiceWorkspace } from '../services/ServiceWorkspace.js';
 import { EnvironmentPlatform } from './EnvironmentPlatform.js';
 import { ConfigEditor } from './ConfigEditor.js';
 import { ConfigExport } from './ConfigExport.js';
+import { RuntimeTenant } from './RuntimeTenant.js';
+import { HarborRuntimeWorkspace } from './HarborRuntimeWorkspace.js';
+import { OffboardingWorkspace } from './OffboardingWorkspace.js';
 import { PlatformSummary } from './PlatformSummary.js';
 
 const tabs = [
@@ -31,11 +34,15 @@ export function TenantWorkspace({
   project,
   initial,
   operator,
+  preferredEnvironment,
+  onEnvironmentChange,
 }: {
   api: ReturnType<typeof consoleApi>;
   project: Project;
   initial: Tenant;
   operator: ConsoleSession;
+  preferredEnvironment?: string;
+  onEnvironmentChange?: (environment: string) => void;
 }) {
   const [tenant, setTenant] = useState(initial);
   const [tab, setTab] = useState<Tab>('Onboarding');
@@ -46,9 +53,16 @@ export function TenantWorkspace({
   const allowed = environments.filter(
     (environment) => !operator.environments || operator.environments.includes(environment),
   );
-  const [draftEnvironment, setDraftEnvironment] = useState<Environment | ''>(
+  const [localEnvironment, setLocalEnvironment] = useState<Environment | ''>(
     shared ? '' : (allowed[0] ?? ''),
   );
+  const preferred = allowed.find((item) => item === preferredEnvironment);
+  const draftEnvironment =
+    preferred ?? (preferredEnvironment === 'shared' && shared ? '' : localEnvironment);
+  function setDraftEnvironment(environment: Environment | '') {
+    setLocalEnvironment(environment);
+    onEnvironmentChange?.(environment || 'shared');
+  }
   const path = tenantPath(project.id, tenant.id);
   const { kingsman, harbor } = tenant;
   const save = async (config: unknown) => {
@@ -92,6 +106,15 @@ export function TenantWorkspace({
       </div>
       {tab === 'Onboarding' && (
         <>
+          {draftEnvironment && (
+            <RuntimeTenant
+              key={draftEnvironment}
+              api={api}
+              path={path + '/environments/' + draftEnvironment + '/runtime-tenant'}
+              operator={operator}
+            />
+          )}
+          {draftEnvironment && <OffboardingWorkspace key={draftEnvironment} api={api} operator={operator} tenantId={tenant.id} path={path+'/environments/'+draftEnvironment+'/runtime-tenant/offboarding'} />}
           <section className="panel">
             <label className="field">
               SDK draft environment
@@ -144,9 +167,11 @@ export function TenantWorkspace({
       {tab === 'Kingsman' && (
         <Identity config={kingsman} save={(config) => save({ kingsman: config, harbor })} />
       )}
-      {tab === 'Harbor' && (
+      {tab === 'Harbor' && (<>
         <Gateway config={harbor} save={(config) => save({ kingsman, harbor: config })} />
-      )}
+        <label className="field">Harbor runtime environment<select value={draftEnvironment} onChange={e=>setDraftEnvironment(allowed.find(a=>a===e.target.value)??'')}><option value="">Select environment</option>{allowed.map(a=><option key={a}>{a}</option>)}</select></label>
+        {draftEnvironment&&<HarborRuntimeWorkspace key={draftEnvironment} api={api} operator={operator} path={path+'/environments/'+draftEnvironment+'/harbor-runtime'} platformPath={path+'/environments/'+draftEnvironment+'/platform'} />}
+      </>)}
       {tab === 'Environment platform' && (
         <EnvironmentPlatform
           api={api}
@@ -154,13 +179,22 @@ export function TenantWorkspace({
           allowed={allowed}
           sharedConfig={{ kingsman, harbor }}
           canEdit={operator.role === 'admin' || operator.role === 'editor'}
+          preferredEnvironment={preferredEnvironment}
+          onEnvironmentChange={onEnvironmentChange}
         />
       )}
       {tab === 'Configuration' && (
         <ConfigEditor key={tenant.revision} config={{ kingsman, harbor }} save={save} />
       )}
       {(tab === 'Remote Config' || tab === 'Miner' || tab === 'Operations') && (
-        <ServiceWorkspace key={tab} api={api} path={path} section={tab} />
+        <ServiceWorkspace
+          key={tab}
+          api={api}
+          path={path}
+          section={tab}
+          preferredEnvironment={preferredEnvironment}
+          onEnvironmentChange={onEnvironmentChange}
+        />
       )}
       {tab === 'Export' && (
         <ConfigExport project={project} tenant={tenant} config={{ kingsman, harbor }} />

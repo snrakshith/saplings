@@ -1,3 +1,5 @@
+import type { ConfigSchema } from './governance.js';
+
 export type JsonValue =
   null | boolean | number | string | JsonValue[] | { [key: string]: JsonValue };
 export type Document = { [key: string]: JsonValue };
@@ -9,6 +11,10 @@ export type Actor = Scope & { actorId: string; permissions: readonly string[] };
 export type Definition = {
   audience: 'public' | 'signed-in';
   validate: (value: Document) => boolean;
+  schema?: ConfigSchema;
+  /** Opt in to feature flag cohort binding and reference-fenced archive. */
+  flag?: boolean;
+  targetAttributes?: Readonly<Record<string, 'string' | 'number' | 'boolean'>>;
 };
 export type Revision = {
   id: string;
@@ -16,8 +22,10 @@ export type Revision = {
   base: number | null;
   state: 'draft' | 'submitted' | 'published' | 'rejected';
   value: Document;
+  schema?: ConfigSchema;
   author: string;
   reviewer?: string;
+  promotion?: { environment: Environment; revision: number; digest: string };
   at: string;
 };
 export interface Records {

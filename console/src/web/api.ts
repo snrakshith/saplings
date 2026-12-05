@@ -7,6 +7,14 @@ export class ConsoleError extends Error {
   }
 }
 
+export async function browserMutationHeaders(): Promise<Record<string, string>> {
+  const response = await fetch('/auth/csrf', { headers: { 'X-Saplings-Console-Session': '1' }, cache: 'no-store', redirect: 'error' });
+  if (!response.ok) throw new ConsoleError('Browser session expired or unavailable.', response.status);
+  const { token } = await response.json();
+  if (typeof token !== 'string' || !/^[A-Za-z0-9_-]{43}$/.test(token)) throw Error('Invalid session CSRF response.');
+  return { 'X-Saplings-Console-Session': '1', 'X-Saplings-CSRF': token };
+}
+
 export function consoleApi(token: string) {
   return async <T>(
     path: string,
@@ -14,17 +22,19 @@ export function consoleApi(token: string) {
     body?: unknown,
     operator?: string,
     environment?: string,
+    signal?: AbortSignal,
   ): Promise<T> => {
     const response = await fetch('/api' + path, {
       method,
       headers: {
-        Authorization: 'Bearer ' + token,
+        ...(token ? { Authorization: 'Bearer ' + token } : ['GET','HEAD','OPTIONS'].includes(method.toUpperCase()) ? { 'X-Saplings-Console-Session': '1' } : await browserMutationHeaders()),
         ...(operator && { 'X-Saplings-Operator': operator }),
         ...(environment && environment !== 'default' && { 'X-Saplings-Environment': environment }),
         ...(body === undefined ? {} : { 'Content-Type': 'application/json' }),
       },
       body: body === undefined ? undefined : JSON.stringify(body),
       cache: 'no-store',
+      signal,
     });
     if (!response.ok) {
       const detail = await response.json().catch(() => ({}));

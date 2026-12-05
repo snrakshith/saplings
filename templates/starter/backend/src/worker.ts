@@ -1,7 +1,7 @@
 import { openDurableRuntime } from './deployment/runtime.js';
 import { durableSettings, starterProfile } from './deployment/settings.js';
 import { startTelemetry } from './deployment/telemetry.js';
-import { createServices, starterScope } from './services/runtime.js';
+import { createServices, starterScope, publicTenantId, releaseAuthorizationFor, starterFlagReferences, advanceConfigReleases } from './services/runtime.js';
 
 const controller = new AbortController();
 process.once('SIGINT', () => controller.abort());
@@ -16,11 +16,15 @@ try {
   try {
     if ((await runtime.sdk.readiness()).status !== 'ready')
       throw new Error('Worker database is unavailable.');
-    const { miner } = createServices(runtime.store);
     const scope = { ...starterScope, environment: settings.environment };
+    const services = createServices(runtime.store, { reviewPolicy: 'distinct-reviewer', releaseAuthorization: releaseAuthorizationFor(runtime.store, runtime.login, scope), flagReferences: starterFlagReferences(), canonicalOutbox: true });
+    const { miner } = services;
     let purgeAfter = 0;
     await telemetry.log({ level: 'info', event: 'starter.worker.ready' });
     await runtime.sdk.worker.run(async () => {
+      let failed = false;
+      await advanceConfigReleases(services, scope, () => { failed = true; });
+      if (failed) await telemetry!.log({ level: 'warn', event: 'starter.config.release.tick-failed' });
       if (Date.now() >= purgeAfter) {
         await miner.purge({
           ...scope,
@@ -30,7 +34,7 @@ try {
         });
         purgeAfter = Date.now() + 86400000;
       }
-      return [runtime.workerActor];
+      return [runtime.workerActor, { ...runtime.workerActor, tenantId: publicTenantId }];
     }, controller.signal);
   } finally {
     await runtime.close();
