@@ -27,3 +27,39 @@ export function referralEligible(input: {
     input.consented
   );
 }
+
+export type CampaignState = 'draft' | 'running' | 'paused' | 'archived';
+export type Campaign = { id: string; state: CampaignState; revision: number };
+
+/** Pure transition policy; persist the result with compare-and-set in the caller's tenant transaction. */
+export function transitionCampaign(campaign: Campaign, expectedRevision: number, next: CampaignState): Campaign {
+  integer(expectedRevision, 'revision', 1);
+  integer(campaign.revision, 'revision', 1, Number.MAX_SAFE_INTEGER - 1);
+  if (campaign.revision !== expectedRevision) throw Error('Campaign changed');
+  const allowed: Record<CampaignState, readonly CampaignState[]> = {
+    draft: ['running', 'archived'],
+    running: ['paused'],
+    paused: ['running', 'archived'],
+    archived: [],
+  };
+  if (!Object.hasOwn(allowed, campaign.state) || !allowed[campaign.state].includes(next))
+    throw Error('Invalid campaign transition');
+  return { ...campaign, state: next, revision: campaign.revision + 1 };
+}
+
+export type ReferralPolicy = {
+  enabled: boolean;
+  maxClaimsPerReferrer: number;
+};
+
+/** Use a transactionally read claim count; this function does not reserve a claim. */
+export function referralPolicyEligible(
+  policy: ReferralPolicy,
+  input: Parameters<typeof referralEligible>[0] & { existingClaims: number },
+) {
+  if (typeof policy.enabled !== 'boolean') throw Error('Invalid referral policy');
+  integer(policy.maxClaimsPerReferrer, 'claim limit', 1, 10000);
+  integer(input.existingClaims, 'existing claims');
+  const eligible = referralEligible(input);
+  return policy.enabled && eligible && input.existingClaims < policy.maxClaimsPerReferrer;
+}

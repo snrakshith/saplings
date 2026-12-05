@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { downloadAnalytics } from './download-analytics.js';
 import { Button } from '@saplings/murphi-ui';
 import { message } from '../api.js';
 import type { Request } from './RemoteConfig.js';
@@ -79,6 +80,11 @@ export function ProductAnalytics({ request }: { request: Request }) {
       {page?.items.map((row) => (
         <div key={row.id}>
           <p>{row.name} · {row.widgets.join(', ')} · revision {row.revision}</p>
+          <Button type="button" disabled={busy} onClick={() => void run(async () => {
+            const snapshot = await request('/miner', { action: 'product-dashboard-export', id: row.id,
+              from: Date.parse(from), to: Math.min(Date.parse(through) + day, Date.now()) });
+            downloadAnalytics('dashboard-snapshot.json', snapshot);
+          })}>Export dashboard snapshot</Button>
           <Button type="button" disabled={busy} onClick={() => { setId(row.id); setName(row.name); setWidgets(row.widgets); setRevision(row.revision); }}>Edit dashboard</Button>
           <Button type="button" disabled={busy} onClick={() => {
             if (!window.confirm('Delete this saved dashboard definition?')) return;

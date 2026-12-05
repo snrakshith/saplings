@@ -176,6 +176,7 @@ export function createExperiments(
   async function expose(actor: Actor, id: string, variant: Variation) {
     if (!actor.consent) return reject('Analytics consent is required.', 403);
     key(id);
+    if (variant !== 'control' && variant !== 'treatment') return reject('Unknown experiment variant.');
     return store.transaction(actor.tenantId, async (tx) => {
       const config = await tx.get<ExperimentRecord>(
         actor.tenantId,
@@ -251,6 +252,12 @@ export function createExperiments(
     const [baseline, treatment] = variants;
     return {
       variants,
+      confidence: {
+        sampleSize: baseline.exposed + treatment.exposed,
+        perVariant: variants.map(({ variant, exposed }) => ({ variant, sampleSize: exposed })),
+        method: 'descriptive-only' as const,
+        limitation: 'No statistical significance is inferred. Exposure windows may be incomplete and linked identities may affect estimates.',
+      },
       lift:
         baseline.rate === null || treatment.rate === null ? null : treatment.rate - baseline.rate,
     };

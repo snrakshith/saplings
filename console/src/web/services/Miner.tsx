@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { Button } from '@saplings/murphi-ui';
 import { message } from '../api.js';
 import { useForm } from '../forms/useForm.js';
+import { downloadAnalytics } from './download-analytics.js';
 import { MinerExperiments } from './MinerExperiments.js';
 import { ProductAnalytics } from './ProductAnalytics.js';
 import { MinerResults, type Result } from './MinerResults.js';
@@ -21,6 +22,8 @@ export function Miner({ request }: { request: Request }) {
   const [through, setThrough] = useState(() => readDate(Date.now()));
   const [cohort, setCohort] = useState('');
   const [type, setType] = useState('trend');
+  const [segments, setSegments] = useState<string[]>([]);
+  const [experimentId, setExperimentId] = useState<string>();
   const reportForm = useForm();
   const load = useCallback(async () => setInventory(await request<Inventory>('/miner')), [request]);
   useEffect(() => {
@@ -36,10 +39,17 @@ export function Miner({ request }: { request: Request }) {
       cohort: cohort || undefined,
       ...input,
     });
-    if (input.action === 'report') {
+    if (input.action === 'compare-funnel') {
+      setExperimentId(undefined);
+      setResult({ kind: 'comparison', data } as Result);
+    } else if (input.action === 'experiment-export') {
+      downloadAnalytics('experiment-results.json', data);
+    } else if (input.action === 'report') {
+      setExperimentId(undefined);
       const type = (input.report as { type: string }).type;
       setResult({ kind: type === 'trend' ? 'trends' : type, data } as Result);
     } else if (input.action === 'results') {
+      setExperimentId(String(input.id));
       setResult({ kind: 'experiment', data } as Result);
     } else {
       setNotice('Changes saved.');
@@ -103,7 +113,12 @@ export function Miner({ request }: { request: Request }) {
                   days: Number(form.get('days')),
                 };
                 await apply({ action: 'save-report', report }, true);
-                await apply({ action: 'report', report });
+                if (report.type === 'funnel') {
+                  await apply({ action: 'compare-funnel', steps: report.steps,
+                    segments: [...new Set([...(cohort ? [cohort] : []), ...segments])].slice(0, 4) });
+                } else {
+                  await apply({ action: 'report', report });
+                }
               })}
             >
               <fieldset disabled={reportForm.busy}>
@@ -134,10 +149,24 @@ export function Miner({ request }: { request: Request }) {
                     </>
                   )}
                   {type === 'funnel' && (
-                    <label className="field">
-                      Ordered events, separated by commas
-                      <input name="steps" required />
-                    </label>
+                    <>
+                      <label className="field">
+                        Ordered events, separated by commas
+                        <input name="steps" required />
+                      </label>
+                      <fieldset>
+                        <legend>Compare up to four cohorts (all subjects is the baseline)</legend>
+                        {inventory.cohorts.map(({ id }) => (
+                          <label key={id}>
+                            <input type="checkbox" checked={segments.includes(id)}
+                              disabled={!segments.includes(id) && segments.length >= 4}
+                              onChange={(event) => setSegments(current => event.target.checked
+                                ? [...current, id] : current.filter(value => value !== id))} />
+                            {id}
+                          </label>
+                        ))}
+                      </fieldset>
+                    </>
                   )}
                   {type === 'retention' && (
                     <>
@@ -182,6 +211,11 @@ export function Miner({ request }: { request: Request }) {
           </>
         )}
         {result && <MinerResults result={result} />}
+        {result?.kind === 'experiment' && experimentId && (
+          <Button onClick={() => run({ action: 'experiment-export', id: experimentId })}>
+            Export aggregate experiment results for selected window
+          </Button>
+        )}
       </section>
       {inventory && (
         <>

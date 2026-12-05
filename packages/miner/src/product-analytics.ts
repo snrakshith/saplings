@@ -93,6 +93,25 @@ export function createProductAnalytics(store: MinerStore, engine: Engine, clock 
       }
       return {accepted,duplicates,rejected};
     },
+    async exportDashboard(actor: Actor, id: string, range: Window) {
+      const dashboard = await owned(actor, id);
+      window(range, retentionDays);
+      const now = clock();
+      if (range.to > now + 1 || range.from < now - retentionDays * day)
+        return reject('Report window outside retained history.');
+      const metrics = productMetrics(await engine.events(actor, range), range);
+      const values = Object.fromEntries(dashboard.widgets.map(widget => [
+        widget, widget === 'volume' ? metrics.daily.map(({ date, volume }) => ({ date, volume })) :
+          widget === 'activation' ? metrics.activation :
+          { count: metrics[widget], completeWindow: metrics.completeWindows[widget] },
+      ]));
+      return {
+        dashboard: { id: dashboard.id, name: dashboard.name, revision: dashboard.revision },
+        window: { from: range.from, to: range.to, cohort: range.cohort ?? null },
+        capturedAt: new Date(clock()).toISOString(),
+        values,
+      };
+    },
     async metrics(actor: Actor, range: Window) {
       permission(actor,'miner:read'); window(range,retentionDays);
       const now = clock();

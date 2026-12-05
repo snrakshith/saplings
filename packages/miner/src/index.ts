@@ -13,7 +13,7 @@ import type {
   Schema,
   Window,
 } from './types.js';
-import { collection, key, permission, reject } from './validation.js';
+import { collection, key, permission, reject, window } from './validation.js';
 
 export { MinerError } from './validation.js';
 export type * from './types.js';
@@ -54,6 +54,22 @@ export function createMiner(options: {
     async report(actor: Actor, range: Window, report: SavedReport) {
       permission(actor, 'miner:read');
       return query(await engine.events(actor, range), report);
+    },
+    async compareFunnel(actor: Actor, range: Window, steps: string[], segments: string[]) {
+      permission(actor, 'miner:read');
+      window(range, retentionDays);
+      if (!Array.isArray(segments) || segments.length > 4 || new Set(segments).size !== segments.length)
+        return reject('Select at most four distinct cohorts.');
+      segments.forEach(key);
+      funnel([], steps);
+      const all = await engine.events(actor, { from: range.from, to: range.to });
+      const baseline = funnel(all, steps);
+      const cohorts = [];
+      for (const id of segments) {
+        const members = await engine.cohortMembers(actor, id, range.to);
+        cohorts.push({ id, steps: funnel(all.filter(row => members.has(row.subject)), steps) });
+      }
+      return { baseline, cohorts };
     },
     async saveReport(actor: Actor, report: SavedReport) {
       permission(actor, 'miner:admin');

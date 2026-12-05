@@ -97,6 +97,7 @@ export function minerRoutes(
     res.json(await services.miner.expose(await actor(req), req.params.id, variant));
   });
   router.get('/api/services/miner', async (req, res) => {
+    res.set('Cache-Control', 'private, no-store');
     res.json(await services.miner.inventory(await actor(req, true)));
   });
   router.post('/api/services/miner', async (req, res) => {
@@ -106,7 +107,27 @@ export function minerRoutes(
     const product = services.miner.product;
     if (typeof input.action === 'string' && input.action.startsWith('product-') && !product)
       throw new RequestError('Product analytics is not enabled.', 503);
+    res.set('Cache-Control', 'private, no-store');
     switch (input.action) {
+      case 'compare-funnel':
+        res.json(await services.miner.compareFunnel(
+          principal, range, input.steps as string[], input.segments as string[],
+        ));
+        break;
+      case 'product-dashboard-export':
+        res.json(await product!.exportDashboard(principal, input.id as string, range));
+        break;
+      case 'experiment-export': {
+        const id = input.id as string;
+        const result = await services.miner.results(principal, id, range);
+        res.json({
+          experiment: id,
+          window: { from: range.from, to: range.to, cohort: range.cohort ?? null },
+          capturedAt: new Date().toISOString(),
+          result,
+        });
+        break;
+      }
       case 'product-metrics':
         res.json(await product!.metrics(principal, range));
         break;

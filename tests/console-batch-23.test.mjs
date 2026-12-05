@@ -1,0 +1,70 @@
+import assert from 'node:assert/strict';
+import { test } from 'vitest';
+import { InMemoryStore } from '../packages/sdk/dist/index.js';
+import { createMiner } from '../packages/miner/dist/index.js';
+import { transitionCampaign, referralPolicyEligible } from '../packages/growth/dist/index.js';
+
+const now = Date.parse('2026-10-10T12:00:00Z');
+const range = { from: now - 10000, to: now + 1 };
+const actor = { tenantId: 'tenant', projectId: 'project', environment: 'development',
+  subject: 'u:operator', consent: true, permissions: ['miner:read', 'miner:admin'] };
+function setup() {
+  return createMiner({ store: new InMemoryStore(), schemas: { viewed: {}, paid: {} },
+    productAnalytics: true, now: () => now });
+}
+
+test('funnel comparison reuses canonical ordered counts, fences scope and bounds cohort count', async () => {
+  const miner = setup();
+  await miner.saveCohort(actor, { id: 'buyers', event: 'paid', days: 1 });
+  await miner.track({ ...actor, subject: 'a:one' }, { id: 'one', name: 'viewed' });
+  await miner.track({ ...actor, subject: 'a:one' }, { id: 'two', name: 'paid' });
+  await miner.track({ ...actor, subject: 'a:two' }, { id: 'three', name: 'viewed' });
+  const result = await miner.compareFunnel(actor, range, ['viewed', 'paid'], ['buyers']);
+  assert.deepEqual(result.baseline.map(row => row.users), [2, 1]);
+  assert.deepEqual(result.cohorts[0].steps.map(row => row.users), [1, 1]);
+  assert.ok(!JSON.stringify(result).includes('a:one'));
+  await assert.rejects(miner.compareFunnel(actor, range, ['viewed', 'paid'], ['a','b','c','d','e']), { status: 400 });
+  await assert.rejects(miner.compareFunnel({ ...actor, tenantId: 'other' }, range, ['viewed','paid'], ['buyers']), { status: 404 });
+  await assert.rejects(miner.compareFunnel({ ...actor, permissions: [] }, range, ['viewed','paid'], []), { status: 403 });
+});
+
+test('dashboard snapshot is private and projects only selected metrics', async () => {
+  const miner = setup();
+  await miner.product.createDashboard(actor, { id: 'dash', name: 'Usage', widgets: ['volume'] });
+  const snapshot = await miner.product.exportDashboard(actor, 'dash', range);
+  assert.deepEqual(Object.keys(snapshot.values), ['volume']);
+  assert.equal(snapshot.capturedAt, new Date(now).toISOString());
+  assert.ok(!JSON.stringify(snapshot).includes(actor.subject));
+  for (const other of [{ subject: 'u:other' }, { tenantId: 'other' }, { environment: 'production' }])
+    await assert.rejects(miner.product.exportDashboard({ ...actor, ...other }, 'dash', range), { status: 404 });
+});
+
+test('unknown exposure is rejected; replay does not count twice; sample limits are explicit', async () => {
+  const miner = setup();
+  await miner.saveExperiment(actor, { id: 'exp', allocation: 100, treatment: 50, conversionEvent: 'paid' });
+  await miner.launch(actor, 'exp');
+  const assignment = await miner.assign(actor, 'exp');
+  await assert.rejects(miner.expose(actor, 'exp', 'unknown'), { status: 400 });
+  await miner.expose(actor, 'exp', assignment.variant);
+  assert.equal((await miner.expose(actor, 'exp', assignment.variant)).duplicate, true);
+  const result = await miner.results(actor, 'exp', range);
+  assert.equal(result.confidence.sampleSize, 1);
+  assert.equal(result.confidence.method, 'descriptive-only');
+  assert.equal(result.lift, null);
+});
+
+test('campaign transition and referral policy reject invalid state, stale revision and exhausted limit', () => {
+  const draft = { id: 'campaign', state: 'draft', revision: 1 };
+  const running = transitionCampaign(draft, 1, 'running');
+  assert.throws(() => transitionCampaign(running, 1, 'paused'));
+  assert.throws(() => transitionCampaign(running, 2, 'archived'));
+  const paused = transitionCampaign(running, 2, 'paused');
+  const archived = transitionCampaign(paused, 3, 'archived');
+  assert.throws(() => transitionCampaign(archived, 4, 'running'));
+  const input = { referrer: 'one', referred: 'two', expiresAt: 20, now: 10,
+    alreadyClaimed: false, consented: true, existingClaims: 1 };
+  assert.equal(referralPolicyEligible({ enabled: true, maxClaimsPerReferrer: 2 }, input), true);
+  assert.equal(referralPolicyEligible({ enabled: true, maxClaimsPerReferrer: 1 }, input), false);
+  assert.equal(referralPolicyEligible({ enabled: false, maxClaimsPerReferrer: 2 }, input), false);
+  assert.equal(referralPolicyEligible({ enabled: true, maxClaimsPerReferrer: 2 }, { ...input, referred: 'one' }), false);
+});
