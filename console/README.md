@@ -319,3 +319,28 @@ See [the IDP engineering roadmap](../docs/CONSOLE_IDP_ROADMAP.md). In the softwa
 ## Isolated console simulation
 
 See [console fixtures](fixtures/README.md) for the credential-free SDK/provider and HTTP harness, fault injection, synthetic data, and exact external acceptance mapping. Run `pnpm run test:console:fixtures` after building. Fixtures are never production providers.
+
+
+### Developer teams and team-local RBAC
+
+The Console exposes project-scoped developer teams through `GET/POST /api/projects/:projectId/developer-teams` and `GET /api/projects/:projectId/developer-teams/:teamId`. An existing authenticated project/shared-environment grant is mandatory; creating a team requires an editor or admin. A team owner is an authenticated principal, not a freely assignable label. Membership cannot expand project/environment authorization or create Console credentials. Admin's existing project-wide authority is unchanged.
+
+Team operations use `POST /api/projects/:projectId/developer-teams/:teamId/:action` with these exact JSON fields:
+
+| Action | Fields |
+| --- | --- |
+| invite | recipient, ttlHours |
+| invite-decision | invitationId, token, decision (accept or reject) |
+| invite-revoke | invitationId |
+| member-remove | principal, revision |
+| transfer-request | principal, revision |
+| transfer-approve | transferId, revision |
+| role-create | roleId, name, rules |
+| role-preview | roleId, revision, rules |
+| role-update | roleId, revision, rules, reviewDigest |
+| role-archive | roleId, revision |
+| role-assign | principal, roleId (null to unassign), revision |
+
+Invitation recipients must already authenticate with an eligible project grant; the invitation token is returned once and only its digest is persisted. Deliver the token privately to the exact recipient. Team-scoped custom rules use `{allow: ['read', 'invite'], deny: []}`; only those two permissions are delegable, explicit denies take precedence for non-admins, and an existing Console role is the upper bound. Membership, role administration and transfer remain owner-controlled, with existing Console admin authority retained. Ownership transfer requires the current owner to request and an independently authenticated eligible target member to approve the exact revision. Role updates require an impact preview digest, and assigned roles cannot be archived. Mutation bodies and invitation secrets are excluded from audit logs.
+
+This batch implements the backend contract, persistence, policy and API. The dedicated team-administration UI, simultaneous invitation concurrency test, verified catalog team-owner linkage and live identity-provider validation remain separate acceptance items. The isolated store tests exercise 16 scenarios; full Console HTTP/browser tests were not executed during this batch.

@@ -81,6 +81,18 @@ export function operatorMayAccess(
   if (method === 'POST' && path === '/developer-tools') return true;
   const parts = path.split('/').slice(1);
   if (parts.some((part) => !/^[a-zA-Z0-9_.:-]{1,128}$/.test(part))) return false;
+  if (parts[0] === 'projects' && parts[2] === 'developer-teams') {
+    if (!grant.projects.includes(parts[1]) || !environmentAllowed(grant, 'shared')) return false;
+    if (read) return parts.length === 3 || parts.length === 4;
+    if (method !== 'POST') return false;
+    if (parts.length === 3) return grant.role === 'editor';
+    if (parts.length !== 5) return false;
+    if (parts[4] === 'invite-decision') return true;
+    return grant.role === 'editor' && [
+      'invite', 'invite-revoke', 'member-remove', 'transfer-request', 'transfer-approve',
+      'role-create', 'role-preview', 'role-update', 'role-archive', 'role-assign',
+    ].includes(parts[4]);
+  }
   if (parts[0] === 'projects' && parts[2] === 'catalog-components') {
     if (!grant.projects.includes(parts[1]) || !environmentAllowed(grant, 'shared')) return false;
     if (read)
