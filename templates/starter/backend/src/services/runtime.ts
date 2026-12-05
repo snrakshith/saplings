@@ -40,6 +40,7 @@ export function createServices(
     }),
     miner: createMiner({
       store,
+      productAnalytics: true,
       schemas: {
         'starter.viewed': { page: 'string' },
         'starter.completed': {},
