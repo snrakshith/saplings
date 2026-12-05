@@ -397,3 +397,48 @@ Endpoints below `/api/projects/:projectId/scorecards/:environment`:
 Rules use metric, source, context, threshold, maxAgeMs and maxRegression. Supported metrics: coverage.lines, coverage.branches, performance.p95, performance.p99, performance.throughput. Threshold direction and unit are fixed per metric. Coverage regressions are percentage-point differences; latency and throughput use absolute metric units. Edit and review are separately authorized; authors cannot approve their own policy, including admins. Reads require the existing project/environment grant; ingestion and approval require operator/admin. The API audit middleware records mutation intent/outcome without request bodies. Missing, stale and revoked evidence cannot turn a scorecard green; the overall result is unknown unless a known failure exists or all configured rules pass. Historical comparisons are advisory and only match metric/source/context/scope, never unlike fixtures. Trend returns at most 50 observations. Exports have a content checksum, not a new signature.
 
 Local acceptance: 15 independent Node 22 SQLite tests passed against the exact existing quality evidence parser; standalone service strict TypeScript compilation passed. An HTTP integration test and Console workspace were added but not executed. The service does not yet provide release-to-binary artifact binding, a remote attestation acquisition pipeline, scanner outage ingestion, or full browser acceptance. Existing CI workflows and gates remain unchanged.
+
+
+### Managed adapters: configuration review and diagnostics
+
+The Adapter Hub now includes a tenant/environment management workspace backed by durable SQLite metadata. The server reads the installed `@saplings/adapters` package manifest and its canonical expansion catalog, verifies declared subpath exports, and registers the 22 entries owned by that package in the current version. The three AI-package catalog entries remain reference-only in the existing catalog and are not part of managed adapter governance. Planned entries are searchable but not configurable. Catalog implementation status and published verification metadata do not imply live connectivity.
+
+The API under `/api/projects/:projectId/tenants/:tenantId/environments/:environment/adapters` supports:
+
+| Method / action | Input |
+| --- | --- |
+| GET / | optional query, category, verification (all/verified/unverified), implementation (all/implemented/planned; default implemented) |
+| GET /:adapter | latest draft and approved revision, logical state, health |
+| POST /:adapter/draft | expected latest revision, config {version,runtime:"node",bindings} |
+| POST /:adapter/approve | revision, exact stored digest |
+| POST /:adapter/probe | approved revision |
+| POST /:adapter/revoke | latest revision and active revision |
+| GET /:adapter/history | optional before cursor |
+| GET /:adapter/audit | optional before cursor; paginated export |
+
+Authors require editor/admin and reviewers operator/admin grants. Independent approval checks the exact stored digest and revision, including scope; even admins cannot approve their own draft. A new draft does not replace an approved revision until independently approved. Configurations pin the installed package version and require exactly the catalog's required binding keys, including dotted fields. Only reference syntax `env:VARIABLE` or `host:binding` is permitted. Never put actual credentials in reference names. A reference is not automatically trusted: the injected host must authorize the exact tenant/project/environment/adapter and all reference names, resolve any credentials internally, and never return a secret to the Console. Existing Console grants are project/environment scoped, so an operator authorized for a project can legitimately administer its tenants; this is not tenant-specific user membership authorization.
+
+Without a trusted host, probe requests return 503. The `AdapterProbe` injection contract has mode (fixture/live), resolve and probe methods. The host owns fixed endpoints and performs only read-only connectivity diagnostics; never interpret a caller binding as a URL or arbitrary command, and never execute business mutations in a probe. The Console uses the existing adapter runtime for a five-second timeout and bounded concurrency. It records only normalized status, mode, observation time, latency, correlation ID and revision, retaining the latest 200 per adapter/scope. Evidence expires after 60 seconds; old, incompatible or missing evidence is unknown. Each probe claim is fenced to its active revision and request ID; approval/revocation invalidates outstanding claims. Expired read-only claims may be superseded after the timeout plus a one-second allowance. Hosts must honor abort signals and not rely on probing for external-effect idempotency. A fixture healthy observation may produce logical active status but remains explicitly labeled fixture; it is never proof of real connectivity. Revocation denies future Console probes and activeConfiguration reads; separate application runtimes must integrate the fence to block their own requests.
+
+For local simulation only, set `SAPLINGS_CONSOLE_ADAPTER_FIXTURES` to a JSON array such as:
+
+```json
+[
+  {
+    "project": "saplings-starter",
+    "tenant": "local",
+    "environment": "development",
+    "adapter": "resend",
+    "bindings": {
+      "apiKey": "host:fixture-key",
+      "from": "host:fixture-sender",
+      "authorize": "host:fixture-policy"
+    },
+    "status": "healthy"
+  }
+]
+```
+
+Allowed fixture statuses: healthy, unavailable, unauthorized, timeout. Fixtures enforce exact scope/reference match, perform no network calls and access no credentials. Omit the setting outside simulation. The local Console CLI does not install a live probe provider; trusted host integration is an injection seam. Audit entries record draft, approval and revocation decisions with scope, actor and revision; the existing API audit records request intent/outcome without bodies. Audit export is one bounded page at a time.
+
+Local acceptance: 16 isolated Node 22 SQLite scenarios passed against the exact canonical adapter runtime and equivalent Node test runner with InputError shim; strict standalone TypeScript compilation passed. An HTTP test and the UI are added but not executed. Broader runtime revocation enforcement, replacement and rollback, retry/failover, plugin lifecycle, search/AI administration and live provider verification remain open. No CI investigation or workflow modifications were made.

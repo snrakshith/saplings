@@ -20,6 +20,7 @@ import { githubEvidence } from './github-evidence.js';
 import { ConsoleStore } from './store.js';
 import { createMockTenantRuntime } from './runtime-tenant.js';
 import { browserAuthentication } from './browser-auth.js';
+import { createAdapterProbeFixture } from './adapter-probe-fixture.js';
 
 process.umask(0o077);
 const token = process.env.SAPLINGS_CONSOLE_TOKEN ?? randomBytes(32).toString('base64url');
@@ -35,7 +36,9 @@ if (!Number.isInteger(starterPort) || starterPort < 1 || starterPort > 65535)
 const database = resolve(process.env.SAPLINGS_CONSOLE_DB ?? '.data/console.sqlite');
 mkdirSync(dirname(database), { recursive: true, mode: 0o700 });
 const evidenceKeys = process.env.SAPLINGS_CONSOLE_SCORECARD_KEYS;
-const store = new ConsoleStore(database, evidenceKeys ? JSON.parse(evidenceKeys) : undefined);
+const adapterFixtures = process.env.SAPLINGS_CONSOLE_ADAPTER_FIXTURES;
+const store = new ConsoleStore(database, evidenceKeys ? JSON.parse(evidenceKeys) : undefined,
+  adapterFixtures ? createAdapterProbeFixture(JSON.parse(adapterFixtures)) : undefined);
 const webRoot = fileURLToPath(new URL('../web/', import.meta.url));
 
 const starterTarget = {

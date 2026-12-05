@@ -193,6 +193,9 @@ importers:
 
   console:
     dependencies:
+      '@saplings/adapters':
+        specifier: workspace:*
+        version: link:../packages/adapters
       '@saplings/catalog':
         specifier: workspace:*
         version: link:../packages/catalog

@@ -150,6 +150,11 @@ export function operatorMayAccess(
   if (parts[0] !== 'projects' || !grant.projects.includes(parts[1]) || parts[2] !== 'tenants')
     return false;
   if (parts[4] === 'environments' && !environmentAllowed(grant, parts[5])) return false;
+  if (parts[4] === 'environments' && parts[6] === 'adapters') {
+    if (!['development','staging','production','test'].includes(parts[5])) return false;
+    if (read) return parts.length === 7 || parts.length === 8 || (parts.length === 9 && ['history','audit'].includes(parts[8]));
+    return method === 'POST' && parts.length === 9 && ((grant.role === 'editor' && parts[8] === 'draft') || (grant.role === 'operator' && ['approve','probe','revoke'].includes(parts[8])));
+  }
   if (parts[4] === 'setup' && !environmentAllowed(grant, 'shared')) return false;
   if (
     parts[4] === 'services' &&

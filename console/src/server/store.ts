@@ -22,6 +22,8 @@ import { CatalogComponentStore } from './catalog-components.js';
 import { DeveloperTeams } from './developer-teams.js';
 import { ApplicationLifecycle } from './application-lifecycle.js';
 import { Scorecards } from './scorecards.js';
+import { AdapterGovernance, type AdapterProbe } from './adapter-governance.js';
+import { installedAdapterCatalog } from './adapter-catalog.js';
 import { CustomerService } from './customer-service.js';
 import { ManagedGrants } from './managed-grants.js';
 import { consoleDriftStore, consoleInfrastructureStore } from './infrastructure-store.js';
@@ -37,11 +39,12 @@ export class ConsoleStore {
   readonly developerTeams: DeveloperTeams;
   readonly applications: ApplicationLifecycle;
   readonly scorecards: Scorecards;
+  readonly adapters: AdapterGovernance;
   readonly managedGrants: ManagedGrants;
   readonly infrastructure: DeploymentStore;
   readonly drift: ReturnType<typeof consoleDriftStore>;
 
-  constructor(file: string, evidenceKeys?: ConstructorParameters<typeof Scorecards>[1]) {
+  constructor(file: string, evidenceKeys?: ConstructorParameters<typeof Scorecards>[1], adapterHost?: AdapterProbe) {
     this.db = new DatabaseSync(file);
     this.db.exec(consoleSchema);
     this.customer = new CustomerService(this.db);
@@ -50,6 +53,8 @@ export class ConsoleStore {
     this.developerTeams = new DeveloperTeams(this.db);
     this.applications = new ApplicationLifecycle(this.db);
     this.scorecards = new Scorecards(this.db, evidenceKeys);
+    const { catalog, version } = installedAdapterCatalog();
+    this.adapters = new AdapterGovernance(this.db, catalog, version, adapterHost);
     this.managedGrants = new ManagedGrants(this.db);
     this.infrastructure = consoleInfrastructureStore(this.db);
     this.drift = consoleDriftStore(this.db);
