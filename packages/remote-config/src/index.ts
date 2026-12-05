@@ -606,6 +606,20 @@ export function createRemoteConfig(options: {
       const revision = await load(store, actor.tenantId, id, number);
       return previewTargeting(actor, key, revision.value, subject, version, traits);
     },
+    async validateDraft(actor: Actor, key: string, input: unknown, expected: number) {
+      const id = authorize(actor, key, 'config:edit');
+      const value = document(input);
+      validateValue(key, value);
+      return store.transaction(actor.tenantId, async tx => {
+        const head = (await tx.get<Head>(actor.tenantId, heads, id)) ?? initial(id);
+        if (head.archived || head.latest !== expected) throw new ConfigError('Config changed or archived. Reload the revision.', 409);
+        if (activeJob(await tx.get<Job>(actor.tenantId, releaseJobs, id))) throw new ConfigError('Cancel or halt the active release before editing.', 409);
+        if (head.latest && (await load(tx, actor.tenantId, id, head.latest)).state === 'submitted') throw new ConfigError('Resolve the submitted revision before editing.', 409);
+        await checkCohort(tx, actor, key, value);
+        await checkSchema(tx, actor, key, head, schemas.get(key));
+        return { valid: true, revision: head.latest, schemaVersion: schemas.get(key)?.version ?? null, requiresReview: true };
+      });
+    },
     saveDraft: (actor: Actor, key: string, input: unknown, expected: number) =>
       draft(actor, key, input, expected),
     submit: (actor: Actor, key: string, number: number) => transition(actor, key, number, 'submit'),

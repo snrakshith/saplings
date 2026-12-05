@@ -350,3 +350,14 @@ test('IDP-08-039 lifecycle timeline is paginated and includes non-publication ac
   assert.equal(older.events.at(-1).action,'drafted');
   assert.equal((await c.timeline(foreign,'rollout')).events.length,0);
 }));
+
+test('draft validation checks current schema and compatibility without writing revisions',()=>fixture(async(c,store)=>{
+  assert.deepEqual(await c.validateDraft(author,'feature',{enabled:true},0),{valid:true,revision:0,schemaVersion:1,requiresReview:true});
+  assert.equal((await c.history(author,'feature')).latest,0);
+  await assert.rejects(c.validateDraft(author,'feature',{enabled:'invalid'},0),/Expected boolean/);
+  await assert.rejects(c.validateDraft(reviewer,'feature',{enabled:true},0),/denied/);
+  await publish(c,'feature',{enabled:true});
+  await assert.rejects(c.validateDraft(author,'feature',{enabled:false},0),/changed/);
+  await assert.rejects(service(store,schema(2,{enabled:{type:'string',required:true}})).validateDraft(author,'feature',{enabled:'yes'},1),/Breaking field/);
+  assert.equal((await c.history(author,'feature')).latest,1);
+}));

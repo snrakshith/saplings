@@ -144,6 +144,10 @@ export function configRoutes(
           res.json(await services.config.emergencyDisable(principal, key, revision, value.expectedPublished));
         }
         break;
+      case 'validate-draft':
+        if (Object.keys(value).length !== 3 || !Object.hasOwn(value, 'value')) throw new ConfigError('Invalid validation request.');
+        res.json(await services.config.validateDraft(principal, key, value.value, revision));
+        break;
       case 'save':
         res.json(await services.config.saveDraft(principal, key, value.value, revision));
         break;

@@ -25,6 +25,7 @@ export function ProductAnalytics({ request }: { request: Request }) {
   const [name, setName] = useState('');
   const [widgets, setWidgets] = useState<Widget[]>([...kinds]);
   const [revision, setRevision] = useState<number>();
+  const [selectedDashboard, setSelectedDashboard] = useState<Dashboard>();
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState('');
@@ -36,6 +37,13 @@ export function ProductAnalytics({ request }: { request: Request }) {
     try { await task(); } catch (cause) { setError(message(cause)); }
     finally { setBusy(false); }
   }
+  async function fetchMetrics() {
+    const start = Date.parse(from), end = Math.min(Date.parse(through) + day, Date.now());
+    if (!Number.isFinite(start) || !Number.isFinite(end) || start >= end) throw Error('Choose a valid UTC report window.');
+    setMetrics(undefined);
+    setMetrics(await request<Metrics>('/miner',{action:'product-metrics',from:start,to:end}));
+  }
+  const visible = selectedDashboard?.widgets ?? kinds;
   function reset() {
     setId(''); setName(''); setWidgets([...kinds]); setRevision(undefined);
   }
@@ -48,8 +56,8 @@ export function ProductAnalytics({ request }: { request: Request }) {
       <form onSubmit={(event) => {
         event.preventDefault();
         void run(async () => {
-          setMetrics(undefined);
-          setMetrics(await request<Metrics>('/miner', { action: 'product-metrics', from: Date.parse(from), to: Math.min(Date.parse(through) + day, Date.now()) }));
+          setSelectedDashboard(undefined);
+          await fetchMetrics();
         });
       }}>
         <fieldset disabled={busy}>
@@ -61,15 +69,16 @@ export function ProductAnalytics({ request }: { request: Request }) {
       </form>
       {metrics && (
         <>
+          <h3>{selectedDashboard?.name ?? 'All product KPIs'}</h3>
           <dl>
-            {(['dau', 'wau', 'mau'] as const).map((kind) => (
+            {(['dau', 'wau', 'mau'] as const).filter(kind=>visible.includes(kind)).map((kind) => (
               <div key={kind}><dt>{kind.toUpperCase()}</dt><dd>{metrics[kind]}{!metrics.completeWindows[kind] && ' (partial window)'}</dd></div>
             ))}
-            <dt>Activation</dt><dd>{metrics.activation.activated} / {metrics.activation.signups} ({metrics.activation.rate === null ? 'No signups' : (metrics.activation.rate * 100).toFixed(1) + '%'})</dd>
+            {visible.includes('activation') && <><dt>Activation</dt><dd>{metrics.activation.activated} / {metrics.activation.signups} ({metrics.activation.rate === null ? 'No signups' : (metrics.activation.rate * 100).toFixed(1) + '%'})</dd></>}
           </dl>
-          <table><caption>UTC daily activity and volume</caption><thead><tr><th>Day</th><th>Events</th><th>Active users</th></tr></thead><tbody>
+          {visible.includes('volume') && <table><caption>UTC daily activity and volume</caption><thead><tr><th>Day</th><th>Events</th><th>Active users</th></tr></thead><tbody>
             {metrics.daily.map((row) => <tr key={row.date}><th scope="row">{row.date}</th><td>{row.volume}</td><td>{row.active}</td></tr>)}
-          </tbody></table>
+          </tbody></table>}
         </>
       )}
       <h3>Saved dashboard definitions</h3>
@@ -79,10 +88,11 @@ export function ProductAnalytics({ request }: { request: Request }) {
       {page?.items.map((row) => (
         <div key={row.id}>
           <p>{row.name} · {row.widgets.join(', ')} · revision {row.revision}</p>
+          <Button type="button" disabled={busy} onClick={()=>void run(async()=>{ setSelectedDashboard(row); await fetchMetrics(); })}>Run saved dashboard</Button>
           <Button type="button" disabled={busy} onClick={() => { setId(row.id); setName(row.name); setWidgets(row.widgets); setRevision(row.revision); }}>Edit dashboard</Button>
           <Button type="button" disabled={busy} onClick={() => {
             if (!window.confirm('Delete this saved dashboard definition?')) return;
-            void run(async () => { await request('/miner', { action: 'product-dashboard-delete', id: row.id, revision: row.revision }); reset(); await load(); setNotice('Dashboard deleted.'); });
+            void run(async () => { await request('/miner', { action: 'product-dashboard-delete', id: row.id, revision: row.revision }); if(selectedDashboard?.id===row.id){setSelectedDashboard(undefined);setMetrics(undefined);} reset(); await load(); setNotice('Dashboard deleted.'); });
           }}>Delete dashboard</Button>
         </div>
       ))}
@@ -91,7 +101,7 @@ export function ProductAnalytics({ request }: { request: Request }) {
         event.preventDefault();
         void run(async () => {
           await request('/miner', { action: revision === undefined ? 'product-dashboard-create' : 'product-dashboard-update', dashboard: { id, name, widgets }, revision });
-          reset(); await load(); setNotice('Dashboard saved.');
+          setSelectedDashboard(undefined); setMetrics(undefined); reset(); await load(); setNotice('Dashboard saved.');
         });
       }}>
         <fieldset disabled={busy}>

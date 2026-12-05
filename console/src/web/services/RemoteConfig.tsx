@@ -34,6 +34,7 @@ export function RemoteConfig({ request }: { request: Request }) {
   const [json, setJson] = useState('{}');
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
+  const [validation, setValidation] = useState<{key:string; revision:number; json:string; schemaVersion:number|null}>();
   useEffect(() => {
     let active = true;
     request<{ documents: typeof documents }>('/config').then(
@@ -73,6 +74,16 @@ export function RemoteConfig({ request }: { request: Request }) {
   const published =
     history?.publishedRevision ??
     history?.versions.find((item) => item.number === history.published);
+  async function validate() {
+    if (!history) return;
+    setValidation(undefined); setBusy(true); setError('');
+    try {
+      const result = await request<{valid:boolean;revision:number;schemaVersion:number|null}>(url,{action:'validate-draft',revision:history.latest,value:parseJson(json,'Config')});
+      if (result.valid !== true || result.revision !== history.latest) throw Error('Invalid validation response.');
+      setValidation({key:selected,revision:result.revision,json,schemaVersion:result.schemaVersion});
+    } catch (cause) { setError(message(cause)); }
+    finally { setBusy(false); }
+  }
   async function change(action: string, from?: number) {
     if (!history) return;
     setBusy(true);
@@ -155,6 +166,8 @@ export function RemoteConfig({ request }: { request: Request }) {
               setJson(JSON.stringify(next.versions[0]?.value ?? {}, null, 2));
             }} />
           <div className="actions">
+            <Button type="button" variant="outlined" disabled={busy || history.archived === true || latest?.state === 'submitted'} onClick={() => void validate()}>Validate draft without saving</Button>
+            {validation?.key === selected && validation.revision === history.latest && validation.json === json && <p role="status">Draft matches registered schema {validation.schemaVersion ?? '(host validator)'} and current published compatibility rules. Saving and approval revalidate.</p>}
             <Button
               disabled={busy || history.archived === true || latest?.state === 'submitted' || history.release?.state === 'pending'}
               onClick={() => void change('save')}
