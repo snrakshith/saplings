@@ -40,8 +40,15 @@ export type DeploymentAuthorization = (
 ) => boolean | Promise<boolean>;
 
 export interface DeploymentProvider {
+  bindingIdentity?(target: DeploymentTarget): Promise<string>;
+  absent?(target: DeploymentTarget): Promise<boolean>;
   validate(target: DeploymentTarget, workload: WorkloadInput): Promise<void>;
-  apply(target: DeploymentTarget, workload: WorkloadInput, operationId: string): Promise<void>;
+  apply(
+    target: DeploymentTarget,
+    workload: WorkloadInput,
+    operationId: string,
+    bindingIdentity?: string,
+  ): Promise<void>;
   matches(target: DeploymentTarget, workload: WorkloadInput): Promise<boolean>;
 }
 
@@ -58,6 +65,8 @@ export interface DeploymentRecord {
   approvedBy?: string;
   executedBy?: string;
   operationId?: string;
+  workerId?: string;
+  bindingIdentity?: string;
   recoveredBy?: string;
   cancelledBy?: string;
 }
@@ -81,6 +90,7 @@ export type KubernetesRunner = (args: readonly string[], stdin?: string) => Prom
 export interface KubernetesBinding {
   target: DeploymentTarget;
   context: string;
+  version?: string;
 }
 
 export interface InfisicalBinding {

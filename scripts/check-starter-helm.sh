@@ -67,7 +67,14 @@ web:
 existingRuntimeSecret: runtime-test
 existingSigningSecret: signing-test
 existingTlsSecret: tls-test
+setup:
+  existingMigrationSecret: migration-test
 EOF
+if bash "$deploy" plan test-context test-namespace test-release "$tmp/values.yaml"; then
+  echo 'Preflight accepted a missing bootstrap Secret reference' >&2
+  exit 1
+fi
+echo '  existingBootstrapSecret: bootstrap-test' >> "$tmp/values.yaml"
 bash "$deploy" plan test-context test-namespace test-release "$tmp/values.yaml"
 if SAPLINGS_DEPLOY_CONFIRM= bash "$deploy" apply test-context test-namespace test-release "$tmp/values.yaml"; then
   echo 'Unconfirmed deployment unexpectedly accepted' >&2

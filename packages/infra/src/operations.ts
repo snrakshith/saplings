@@ -120,13 +120,13 @@ export async function inspectDeploymentInventory(
         target: scope,
         revision: record.revision,
         status:
-          record.status !== 'deployed'
-            ? 'not-deployed'
-            : drifted === undefined
+          drifted !== undefined
+            ? drifted
+              ? 'drifted'
+              : 'in-sync'
+            : ['applying', 'uncertain', 'deployed'].includes(record.status)
               ? 'unavailable'
-              : drifted
-                ? 'drifted'
-                : 'in-sync',
+              : 'not-deployed',
       });
     } catch {
       result.push({ target: scope, status: 'unavailable' });

@@ -51,7 +51,11 @@ export function customerRoutes(
     res.json(await identity(req));
   });
   router.get('/overview', async (req, res) => {
-    res.json(operations().overview(await identity(req)));
+    const ctx = await identity(req);
+    const { after } = req.query;
+    if (after !== undefined && (typeof after !== 'string' || !/^[a-f0-9-]{36}$/.test(after)))
+      throw new InputError('Invalid request cursor.');
+    res.json(operations().overview(ctx, after));
   });
   router.use(json({ limit: '16kb', inflate: false }));
   router.post('/preferences', async (req, res) => {

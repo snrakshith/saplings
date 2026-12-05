@@ -2,6 +2,7 @@ import { ConsoleError } from './api.js';
 
 export interface CustomerOverview {
   preferences: { name: string; revision: number };
+  nextCursor?: string;
   requests: { id: string; subject: string; status: string; createdAt: string }[];
 }
 

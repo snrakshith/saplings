@@ -1,5 +1,6 @@
 {
   "aws": [
+    "opentofu/aws/.terraform.lock.hcl",
     "opentofu/aws/README.md",
     "opentofu/aws/data.tf",
     "opentofu/aws/eks.tf",
@@ -77,6 +78,7 @@
     "helm/saplings-app/values.yaml"
   ],
   "aws-state-bootstrap": [
+    "opentofu/state-bootstrap/.terraform.lock.hcl",
     "opentofu/state-bootstrap/README.md",
     "opentofu/state-bootstrap/main.tf",
     "opentofu/state-bootstrap/outputs.tf",

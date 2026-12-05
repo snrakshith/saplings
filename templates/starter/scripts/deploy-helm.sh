@@ -43,8 +43,12 @@ if [[ -n "${SAPLINGS_DEPLOY_TARGET:-}" ]]; then
 fi
 helm lint "$chart" "${args[@]}" --set-string setup.phase=
 helm template "$release" "$chart" "${args[@]}" --set-string setup.phase= > "$tmp/runtime.yaml"
+run_id="$(date -u +%s)-$RANDOM"
+for phase in migrate bootstrap; do
+  helm template "$release-$run_id" "$chart" "${args[@]}" --set "setup.phase=$phase" > "$tmp/$phase.yaml"
+done
 if [[ "$mode" == plan ]]; then
-  echo 'Chart lint and runtime render passed; no cluster changes made.'
+  echo 'Chart lint and runtime, migration and bootstrap renders passed; no cluster changes made.'
   exit 0
 fi
 [[ "${SAPLINGS_DEPLOY_CONFIRM:-}" == "$context/$namespace/$release" ]] || {
@@ -57,10 +61,8 @@ kubectl --context "$context" get namespace "$namespace" >/dev/null
   echo 'Review migration compatibility and recovery plan first' >&2
   exit 2
 }
-run_id="$(date -u +%s)-$RANDOM"
 for phase in migrate bootstrap; do
   job="$release-$run_id-$phase"
-  helm template "$release-$run_id" "$chart" "${args[@]}" --set "setup.phase=$phase" > "$tmp/$phase.yaml"
   kubectl --context "$context" -n "$namespace" create -f "$tmp/$phase.yaml"
   kubectl --context "$context" -n "$namespace" wait --for=condition=complete --timeout=360s "job/$job"
 done

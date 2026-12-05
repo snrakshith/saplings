@@ -10,6 +10,7 @@ import { mkdirSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
+import { acquireWriterLock } from './writer-lock.js';
 import { createConsoleApp } from './app.js';
 import { enterpriseAuthenticator } from './middleware/enterprise-auth.js';
 import { customerAuthenticator } from './middleware/customer-auth.js';
@@ -76,10 +77,13 @@ const evidence =
 const infrastructureConfig = process.env.SAPLINGS_CONSOLE_INFRASTRUCTURE
   ? JSON.parse(process.env.SAPLINGS_CONSOLE_INFRASTRUCTURE)
   : undefined;
+const writer =
+  infrastructureConfig && process.platform === 'linux' ? acquireWriterLock(database) : undefined;
 const infrastructureProvider = infrastructureConfig
   ? createKubernetesDeploymentProvider(
       createKubectlRunner({
         binary: infrastructureConfig.binary,
+        writerLockFd: writer?.fd,
         kubeconfig: infrastructureConfig.kubeconfig,
       }),
       infrastructureConfig.bindings,
@@ -122,6 +126,7 @@ const server = createConsoleApp({
   evidence,
   authenticateCustomer,
   infrastructureProvider,
+  writer,
 }).listen(port, '127.0.0.1', () => {
   console.log(`Saplings Developer Console http://127.0.0.1:${port}`);
   if (!process.env.SAPLINGS_CONSOLE_TOKEN) console.log(`Console access token ${token}`);
@@ -131,6 +136,7 @@ server.once('close', () => {
   void (async () => {
     await driftMonitor?.stop();
     store.close();
+    // Keep the writer descriptor until process exit, including disconnected requests.
   })();
 });
 for (const signal of ['SIGINT', 'SIGTERM'] as const) {

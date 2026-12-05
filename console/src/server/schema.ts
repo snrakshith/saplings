@@ -64,6 +64,8 @@ CREATE TABLE IF NOT EXISTS customer_requests (
   status TEXT NOT NULL CHECK (status IN ('submitted','withdrawn')), created_at TEXT NOT NULL,
   PRIMARY KEY (tenant_id, id)
 ) STRICT;
+CREATE INDEX IF NOT EXISTS customer_request_history ON customer_requests(tenant_id, created_at DESC, id DESC);
+CREATE INDEX IF NOT EXISTS customer_open_requests ON customer_requests(tenant_id) WHERE status = 'submitted';
 CREATE TABLE IF NOT EXISTS customer_operations (
   tenant_id TEXT NOT NULL, actor_id TEXT NOT NULL, operation TEXT NOT NULL, key TEXT NOT NULL,
   digest TEXT NOT NULL, response TEXT NOT NULL CHECK (json_valid(response)),

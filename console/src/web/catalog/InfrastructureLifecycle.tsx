@@ -4,7 +4,15 @@ import { environmentProfile, type DeploymentRecord } from '@saplings/infra';
 import { type consoleApi, message } from '../api.js';
 import { FormError } from '../forms/FormError.js';
 
-export function InfrastructureLifecycle({ api }: { api: ReturnType<typeof consoleApi> }) {
+import type { ConsoleSession } from '../../contracts.js';
+
+export function InfrastructureLifecycle({
+  api,
+  operator,
+}: {
+  api: ReturnType<typeof consoleApi>;
+  operator: ConsoleSession;
+}) {
   const [project, setProject] = useState('');
   const [namespace, setNamespace] = useState('');
   const [name, setName] = useState('');
@@ -15,11 +23,17 @@ export function InfrastructureLifecycle({ api }: { api: ReturnType<typeof consol
   const [status, setStatus] = useState('');
   const [lastDrift, setLastDrift] = useState('');
   const [error, setError] = useState('');
+  const [configured, setConfigured] = useState(false);
+  const [canFence, setCanFence] = useState(false);
+  const canPropose = operator.role === 'admin' || operator.role === 'editor';
+  const canOperate = operator.role === 'admin' || operator.role === 'operator';
   const [busy, setBusy] = useState(false);
   const valid = [project, namespace, name].every((value) => /^[a-z0-9][a-z0-9-]*$/.test(value));
   const path =
     '/projects/' + project + '/infrastructure/' + environment + '/' + namespace + '/' + name;
   function reset() {
+    setConfigured(false);
+    setCanFence(false);
     setRecord(undefined);
     setStatus('');
     setLastDrift('');
@@ -32,11 +46,14 @@ export function InfrastructureLifecycle({ api }: { api: ReturnType<typeof consol
       if (action === 'inspect') {
         const result = await api<{
           configured: boolean;
+          canFence?: boolean;
           record: DeploymentRecord | null;
           drifted?: boolean;
           observationUnavailable?: boolean;
           lastDriftObservation?: { observedAt: string; observation: { status: string } };
         }>(path);
+        setConfigured(result.configured);
+        setCanFence(Boolean(result.canFence));
         setRecord(result.record ?? undefined);
         const observed = result.lastDriftObservation;
         setLastDrift(observed ? observed.observation.status + ' at ' + observed.observedAt : '');
@@ -71,6 +88,7 @@ export function InfrastructureLifecycle({ api }: { api: ReturnType<typeof consol
               }
             : { revision: record?.revision },
         );
+        setCanFence(false);
         setRecord(next);
         setLastDrift('');
         setStatus('Deployment state: ' + next.status);
@@ -145,14 +163,67 @@ export function InfrastructureLifecycle({ api }: { api: ReturnType<typeof consol
       <p role="status">{status}</p>
       {lastDrift && <p>Latest scheduled observation: {lastDrift}</p>}
       {record && (
-        <p>
-          Revision {record.revision} · {record.status} · {record.workload.image}
-        </p>
+        <>
+          <p>
+            Revision {record.revision} · {record.status} · Requested by {record.requestedBy}
+          </p>
+          {record.approvedBy && <p>Approved by {record.approvedBy}</p>}
+          {record.bindingIdentity && (
+            <p>
+              Target binding <code>{record.bindingIdentity}</code>
+            </p>
+          )}
+          <table>
+            <caption>Workload at revision {record.revision}</caption>
+            <thead>
+              <tr>
+                <th>Field</th>
+                <th>Last deployed</th>
+                <th>This revision</th>
+              </tr>
+            </thead>
+            <tbody>
+              {(
+                Object.keys({
+                  ...record.lastDeployed,
+                  ...record.workload,
+                }) as (keyof DeploymentRecord['workload'])[]
+              ).map((field) => {
+                const previous = record.lastDeployed?.[field];
+                const next = record.workload[field];
+                return (
+                  <tr key={field}>
+                    <th scope="row">{field}</th>
+                    <td>{String(previous ?? '—')}</td>
+                    <td>
+                      {previous === next ? (
+                        String(next ?? '—')
+                      ) : (
+                        <strong>{String(next ?? 'Removed')} (changed)</strong>
+                      )}
+                    </td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+        </>
       )}
       <Button type="button" disabled={busy || !valid} onClick={() => void run('inspect')}>
         Inspect target
       </Button>{' '}
-      <Button type="button" disabled={busy || !valid || !image} onClick={() => void run('propose')}>
+      <Button
+        type="button"
+        disabled={
+          busy ||
+          !configured ||
+          !canPropose ||
+          !valid ||
+          !image ||
+          Boolean(record && !['cancelled', 'deployed'].includes(record.status))
+        }
+        onClick={() => void run('propose')}
+      >
         Propose deployment
       </Button>{' '}
       {record &&
@@ -165,25 +236,38 @@ export function InfrastructureLifecycle({ api }: { api: ReturnType<typeof consol
             'rollback',
             'remediate',
             'recover-previous',
+            'recover-interrupted',
           ] as const
         ).map((action) => {
           const eligible =
-            (action === 'approve' && record.status === 'proposed') ||
-            (action === 'execute' && record.status === 'approved') ||
-            (action === 'cancel' && ['approved', 'proposed'].includes(record.status)) ||
-            (action === 'reconcile' && record.status === 'uncertain') ||
-            (action === 'remediate' && record.status === 'deployed') ||
+            (action === 'approve' &&
+              canOperate &&
+              operator.id !== record.requestedBy &&
+              record.status === 'proposed') ||
+            (action === 'execute' && canOperate && record.status === 'approved') ||
+            (action === 'cancel' &&
+              canPropose &&
+              operator.id === record.requestedBy &&
+              ['approved', 'proposed'].includes(record.status)) ||
+            (action === 'reconcile' && canOperate && record.status === 'uncertain') ||
+            (action === 'remediate' && canPropose && record.status === 'deployed') ||
+            (action === 'recover-interrupted' &&
+              canOperate &&
+              canFence &&
+              record.status === 'applying') ||
             (action === 'recover-previous' &&
+              canOperate &&
               record.status === 'uncertain' &&
               Boolean(record.lastDeployed)) ||
             (action === 'rollback' &&
+              canPropose &&
               record.status === 'deployed' &&
               Boolean(record.previousDeployed));
           return (
             <Button
               key={action}
               type="button"
-              disabled={busy || !eligible}
+              disabled={busy || !configured || !eligible}
               onClick={() => {
                 if (
                   action !== 'execute' ||

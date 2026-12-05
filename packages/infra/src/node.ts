@@ -7,6 +7,8 @@ export interface KubectlRunnerOptions {
   kubeconfig: string;
   timeoutMs?: number;
   maxOutputBytes?: number;
+  /** Open host writer-lock descriptor inherited by kubectl while a command is outstanding. */
+  writerLockFd?: number;
   /** Trusted host configuration only; never populate from request headers or body. */
   env?: NodeJS.ProcessEnv;
 }
@@ -40,7 +42,12 @@ export function createKubectlRunner(options: KubectlRunnerOptions): KubernetesRu
       const child = spawn(binary, [...args], {
         env,
         shell: false,
-        stdio: ['pipe', 'pipe', 'pipe'],
+        stdio: [
+          'pipe',
+          'pipe',
+          'pipe',
+          ...(options.writerLockFd === undefined ? [] : [options.writerLockFd]),
+        ],
         windowsHide: true,
       });
       const chunks: Buffer[] = [];
@@ -56,9 +63,9 @@ export function createKubectlRunner(options: KubectlRunnerOptions): KubernetesRu
         if (total > limit) stop('kubectl output limit exceeded');
         else if (stdout) chunks.push(chunk);
       };
-      child.stdout.on('data', (chunk: Buffer) => collect(chunk, true));
-      child.stderr.on('data', (chunk: Buffer) => collect(chunk, false));
-      child.stdin.on('error', () => stop('kubectl input failed'));
+      child.stdout!.on('data', (chunk: Buffer) => collect(chunk, true));
+      child.stderr!.on('data', (chunk: Buffer) => collect(chunk, false));
+      child.stdin!.on('error', () => stop('kubectl input failed'));
       child.on('error', () => {
         failure = Error('kubectl could not start');
       });
@@ -68,7 +75,7 @@ export function createKubectlRunner(options: KubectlRunnerOptions): KubernetesRu
         else if (code !== 0) reject(Error('kubectl failed'));
         else resolve({ stdout: Buffer.concat(chunks).toString('utf8') });
       });
-      child.stdin.end(stdin);
+      child.stdin!.end(stdin);
     });
   };
 }

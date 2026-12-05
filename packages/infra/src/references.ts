@@ -5,7 +5,7 @@ const definitions = {
     description: 'Preview the checked-in OpenTofu AWS infrastructure; never provision resources.',
     commands: [
       'tofu -chdir=infra/opentofu/aws fmt -check -recursive',
-      'tofu -chdir=infra/opentofu/aws init -backend=false',
+      'tofu -chdir=infra/opentofu/aws init -backend=false -lockfile=readonly',
       'tofu -chdir=infra/opentofu/aws validate',
     ],
     notes: ['Review costs, IAM, region, TLS, network isolation and plan before any apply.'],
@@ -14,7 +14,7 @@ const definitions = {
     description: 'Preview the isolated encrypted AWS state bootstrap root.',
     commands: [
       'tofu -chdir=infra/opentofu/state-bootstrap fmt -check -recursive',
-      'tofu -chdir=infra/opentofu/state-bootstrap init -backend=false',
+      'tofu -chdir=infra/opentofu/state-bootstrap init -backend=false -lockfile=readonly',
       'tofu -chdir=infra/opentofu/state-bootstrap validate',
     ],
     notes: [
@@ -104,7 +104,11 @@ export function createReferencePlan(
     if (
       !file ||
       typeof file.path !== 'string' ||
-      !file.path.split('/').every((part) => /^[a-zA-Z0-9_-][a-zA-Z0-9_.-]*$/.test(part)) ||
+      (![
+        'infra/opentofu/aws/.terraform.lock.hcl',
+        'infra/opentofu/state-bootstrap/.terraform.lock.hcl',
+      ].includes(file.path) &&
+        !file.path.split('/').every((part) => /^[a-zA-Z0-9_-][a-zA-Z0-9_.-]*$/.test(part))) ||
       typeof file.content !== 'string' ||
       seen.has(file.path.toLowerCase())
     )

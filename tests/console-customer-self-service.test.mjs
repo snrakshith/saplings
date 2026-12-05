@@ -65,3 +65,31 @@ test('customer self-service is tenant isolated, revision checked and replay safe
     store.close();
   }
 });
+
+test('history is tenant-scoped and only open requests consume quota', () => {
+  const store = new ConsoleStore(':memory:');
+  const tenant = { actorId: 'agent', tenantId: 'one' };
+  const other = { ...tenant, tenantId: 'two' };
+  try {
+    const ids = new Set();
+    for (let i = 0; i < 1000; i++)
+      ids.add(store.customer.createRequest(tenant, 'key-' + i, 'request').id);
+    assert.throws(
+      () => store.customer.createRequest(tenant, 'full', 'request'),
+      /Open support request limit/,
+    );
+    const first = store.customer.overview(tenant);
+    assert.equal(first.requests.length, 100);
+    assert.throws(() => store.customer.overview(other, first.nextCursor), /Unknown request cursor/);
+    store.customer.withdrawRequest(tenant, 'withdraw', first.requests[0].id);
+    store.customer.createRequest(tenant, 'new', 'newer');
+    let page = first;
+    do {
+      for (const row of page.requests) assert.ok(ids.delete(row.id));
+      page = page.nextCursor && store.customer.overview(tenant, page.nextCursor);
+    } while (page);
+    assert.equal(ids.size, 0);
+  } finally {
+    store.close();
+  }
+});

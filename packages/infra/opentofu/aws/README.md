@@ -15,7 +15,7 @@ The Valkey token is sensitive but will exist in state. Supply it from protected
 automation, not a committed tfvars file. Do not commit state or plans.
 
 Run `tofu fmt -check`, `tofu init`, `tofu validate` and `tofu plan` after supplying
-the variables. Commit the provider lockfile after reviewing checksums and versions.
+the variables. Use `tofu init -lockfile=readonly` with the bundled provider lockfile. Review version and checksum changes for both executable roots during upgrades.
 Choose currently supported EKS, PostgreSQL and Valkey versions in your region.
 The EKS API is private: arrange a trusted VPC-connected administration runner.
 The default node role includes CNI privileges; move these to a dedicated workload
