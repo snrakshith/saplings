@@ -8,6 +8,7 @@ import { BillingQuote } from './BillingQuote.js';
 import { FormError } from '../forms/FormError.js';
 import { EntitlementEditor } from './EntitlementEditor.js';
 import { QuotaEditor } from './QuotaEditor.js';
+import { CommerceCreate } from './CommerceCreate.js';
 import { MetadataEditor } from './MetadataEditor.js';
 import { TicketTransitions } from './TicketTransitions.js';
 import { operationGroups, operationLabel } from './operation-navigation.js';
@@ -168,6 +169,9 @@ export function Operations({
               </ul>
               <p>A configured adapter does not establish live delivery or payment verification.</p>
             </>
+          )}
+          {(section === 'plans' || section === 'coupons') && snapshot.canWrite && (
+            <CommerceCreate key={section} kind={section} busy={busy} submit={(input) => void mutate(input)} />
           )}
           {(section === 'notification-templates' || section === 'integration-inventory') &&
             snapshot.canWrite && (

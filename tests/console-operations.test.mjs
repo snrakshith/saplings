@@ -799,7 +799,6 @@ test('every registered runtime read rejects mismatched tenant and missing operat
   }
 });
 
-
 test('notification template and integration metadata use canonical capability authorization', async () => {
   for (const [section, collection, values] of [
     ['notification-templates', 'notification-templates', { name: 'Welcome', body: 'Hello' }],
@@ -828,4 +827,21 @@ test('notification template and integration metadata use canonical capability au
     assert.equal((await throughConsole(section, author, { action: 'delete', id })).status, 200);
     assert.equal(await sdk.store.get(starterScope.tenantId, collection, id), undefined);
   }
+});
+
+test('commerce creation is scoped, validated and uses the canonical SDK', async () => {
+  const coupon = { code: 'CLOSURE10', discountBps: 1000, maxUses: 10, perCustomerLimit: 1 };
+  const plan = { name: 'Closure test plan', priceMinor: 1000, currency: 'USD', features: ['reports'] };
+  for (const [section, input] of [['coupons', coupon], ['plans', plan]]) {
+    assert.equal((await throughConsole(section, reviewer, input)).status, 403);
+    assert.equal((await direct(section, author, input, 'foreign-tenant')).status, 403);
+    assert.equal((await throughConsole(section, author, { ...input, secret: 'no' })).status, 400);
+    const result = await throughConsole(section, author, input);
+    assert.equal(result.status, 201);
+    const { id } = await result.json();
+    assert.ok(await sdk.store.get(starterScope.tenantId, section, id));
+    assert.equal(await sdk.store.get('foreign-tenant', section, id), undefined);
+  }
+  assert.equal((await throughConsole('coupons', author, coupon)).status, 409);
+  assert.equal((await throughConsole('coupons', author, { ...coupon, code: 'INVALID', discountBps: 10001 })).status, 400);
 });

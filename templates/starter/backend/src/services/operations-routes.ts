@@ -164,7 +164,7 @@ export function operationRoutes(
       res.json({
         environment: scope.environment,
         ...(await managementInventory(await sdk(), ctx, name, { after: cursor(req) })),
-        ...((name === 'notification-templates' || name === 'integration-inventory') && {
+        ...((name === 'notification-templates' || name === 'integration-inventory' || name === 'coupons') && {
           canWrite: ctx.permissions?.includes('console:' + name + ':write') === true,
         }),
       });
@@ -203,7 +203,9 @@ export function operationRoutes(
         (action === 'update' && (typeof id !== 'string' || !id || id.length > 200))
       )
         throw new RequestError('Invalid metadata input.');
-      const result = (await (await sdk()).invokeCapability(
+      const result = (await (
+        await sdk()
+      ).invokeCapability(
         ctx,
         feature,
         action,
@@ -212,6 +214,58 @@ export function operationRoutes(
       res.json({ id: scalar(result.id), name: scalar(result.name) });
     });
   }
+  router.post(prefix + '/coupons', async (req, res) => {
+    const ctx = await actor(req, 'console:coupons:write');
+    const input = body(req);
+    const { code, discountBps, maxUses, perCustomerLimit, expiresAt } = input;
+    if (
+      Object.keys(input).some(
+        (key) => !['code', 'discountBps', 'maxUses', 'perCustomerLimit', 'expiresAt'].includes(key),
+      ) ||
+      typeof code !== 'string' ||
+      !/^[A-Za-z0-9_-]{1,80}$/.test(code) ||
+      typeof discountBps !== 'number' ||
+      !Number.isSafeInteger(discountBps) ||
+      discountBps < 1 ||
+      discountBps > 10000 ||
+      typeof maxUses !== 'number' ||
+      !Number.isSafeInteger(maxUses) ||
+      maxUses < 1 ||
+      typeof perCustomerLimit !== 'number' ||
+      !Number.isSafeInteger(perCustomerLimit) ||
+      perCustomerLimit < 1 ||
+      perCustomerLimit > maxUses ||
+      (expiresAt !== undefined &&
+        (typeof expiresAt !== 'string' ||
+          !Number.isFinite(Date.parse(expiresAt)) ||
+          Date.parse(expiresAt) <= Date.now()))
+    )
+      throw new RequestError('Invalid coupon configuration.');
+    const result = (await (await sdk()).invokeCapability(ctx, 'SAAS-045', 'create', input)) as Row;
+    res.status(201).json({ id: scalar(result.id), discountBps: scalar(result.discountBps) });
+  });
+  router.post(prefix + '/plans', async (req, res) => {
+    const ctx = await actor(req, 'console:plans:write');
+    const input = body(req);
+    const { name, priceMinor, currency, features } = input;
+    if (
+      Object.keys(input).length !== 4 ||
+      typeof name !== 'string' ||
+      !name.trim() ||
+      name.length > 200 ||
+      typeof priceMinor !== 'number' ||
+      !Number.isSafeInteger(priceMinor) ||
+      priceMinor < 0 ||
+      typeof currency !== 'string' ||
+      !/^[A-Z]{3}$/.test(currency) ||
+      !Array.isArray(features) ||
+      features.length > 100 ||
+      features.some((value) => typeof value !== 'string' || !value.trim() || value.length > 200)
+    )
+      throw new RequestError('Invalid plan configuration.');
+    const result = (await (await sdk()).invokeCapability(ctx, 'SAAS-034', 'create', input)) as Row;
+    res.status(201).json({ id: scalar(result.id), name: scalar(result.name) });
+  });
   router.get(prefix + '/storage-inventory', async (req, res) => {
     const ctx = await actor(req, 'console:storage-inventory:read');
     res.json({
@@ -333,6 +387,7 @@ export function operationRoutes(
           }),
         })),
         next: page.next,
+        ...(name === 'plans' && { canWrite: ctx.permissions?.includes('console:plans:write') === true }),
         ...(['entitlements', 'quotas'].includes(name) && {
           canWrite: ctx.permissions?.includes('billing:write') === true,
         }),

@@ -130,6 +130,8 @@ export function serviceRoutes(targets: ServiceTarget[] = []) {
     'notification-templates',
     'integration-inventory',
     'billing-quote',
+    'plans',
+    'coupons',
     'reports-export',
     'billing-schedules',
     'ai',
