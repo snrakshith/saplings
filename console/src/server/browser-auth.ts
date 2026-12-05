@@ -42,6 +42,7 @@ export function browserAuthentication(
     redirect.hash
   )
     throw Error('Browser authentication requires an exact loopback callback');
+  if (configuredOrigin && !settings.oidc) throw Error('Shared hosting requires OIDC ID-token verification');
   const client = authorizationCodeClient(settings, send);
   const cookieOptions = { httpOnly: true, sameSite: 'lax' as const, path: '/', secure: redirect.protocol === 'https:' };
   const correctHost = (req: Request) => requestOrigin(req) === redirect.origin;
@@ -90,7 +91,7 @@ export function browserAuthentication(
       !state.put(
         'pending',
         id,
-        { state: attempt.state, verifier: attempt.verifier, expires: now() + 300000 },
+        { state: attempt.state, verifier: attempt.verifier, nonce: attempt.nonce, expires: now() + 300000 },
         now(),
       )
     )
@@ -114,15 +115,16 @@ export function browserAuthentication(
       throw new InputError('Invalid or expired login attempt.', 403);
     let result;
     try {
-      result = await client.exchange(req.query.code, attempt.verifier);
+      result = await client.exchange(req.query.code, attempt.verifier, attempt.nonce);
     } catch {
       throw new InputError('Identity provider exchange failed.', 401);
     }
-    if (!(await verify('Bearer ' + result.accessToken)))
+    if (!(await verify('Bearer ' + result.accessToken, result.identity?.subject)))
       throw new InputError('No authorized console grant.', 403);
     state.remove('session', cookie(req, sessionCookie));
     const session = opaque();
-    const maxAge = Math.min(result.expiresIn * 1000, 3600000);
+    const maxAge = Math.min(result.expiresIn * 1000, 3600000, result.identity ? result.identity.expiresAt - now() : Infinity);
+    if (maxAge <= 0) throw new InputError('Identity token expired.', 401);
     if (
       !state.put('session', session, { token: result.accessToken, expires: now() + maxAge }, now())
     )

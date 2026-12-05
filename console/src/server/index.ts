@@ -92,6 +92,11 @@ const enterprise = process.env.SAPLINGS_CONSOLE_ENTERPRISE
     })
   : undefined;
 const browserSettings = process.env.SAPLINGS_CONSOLE_BROWSER_AUTH;
+if (browserSettings) {
+  const config = JSON.parse(browserSettings);
+  const identity = JSON.parse(process.env.SAPLINGS_CONSOLE_ENTERPRISE ?? '{}');
+  if (!config.oidc || config.oidc.issuer !== identity.issuer) throw Error('Browser authentication requires OIDC issuer and matching enterprise issuer.');
+}
 const origin = hosting?.origin ?? 'http://127.0.0.1:' + port;
 const health = lifecycle();
 if (browserSettings && !enterprise)

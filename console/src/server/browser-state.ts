@@ -2,7 +2,7 @@ import { createHash, createCipheriv, createDecipheriv, randomBytes } from 'node:
 import type { DatabaseSync } from 'node:sqlite';
 
 type Entries = {
-  pending: { state: string; verifier: string; expires: number };
+  pending: { state: string; verifier: string; nonce?: string; expires: number };
   session: { token: string; expires: number };
 };
 type Kind = keyof Entries;

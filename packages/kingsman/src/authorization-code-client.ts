@@ -1,4 +1,5 @@
 import { createHash, randomBytes } from 'node:crypto';
+import { idTokenVerifier, type IdTokenSettings } from './id-token.js';
 
 export interface AuthorizationCodeSettings {
   authorizationEndpoint: string;
@@ -6,6 +7,7 @@ export interface AuthorizationCodeSettings {
   clientId: string;
   redirectUri: string;
   scope?: string;
+  oidc?: IdTokenSettings;
 }
 
 function endpoint(value: string) {
@@ -34,10 +36,13 @@ export function authorizationCodeClient(settings: AuthorizationCodeSettings, sen
   const scope = settings.scope ?? 'openid';
   if (!scope || scope.length > 512 || /[^a-zA-Z0-9_.: -]/.test(scope))
     throw Error('Invalid authorization scope');
+  const verifierForId = settings.oidc ? idTokenVerifier(settings.oidc, settings.clientId, send) : undefined;
+  if (verifierForId && !scope.split(' ').includes('openid')) throw Error('OIDC requires openid scope');
   return {
     begin() {
       const state = randomBytes(32).toString('base64url');
       const verifier = randomBytes(32).toString('base64url');
+      const nonce = verifierForId ? randomBytes(32).toString('base64url') : undefined;
       const url = new URL(authorization);
       url.search = new URLSearchParams({
         response_type: 'code',
@@ -47,10 +52,11 @@ export function authorizationCodeClient(settings: AuthorizationCodeSettings, sen
         state,
         code_challenge: createHash('sha256').update(verifier).digest('base64url'),
         code_challenge_method: 'S256',
+        ...(nonce && {nonce}),
       }).toString();
-      return { state, verifier, url: url.href };
+      return { state, verifier, nonce, url: url.href };
     },
-    async exchange(code: string, verifier: string) {
+    async exchange(code: string, verifier: string, nonce?: string) {
       if (
         typeof code !== 'string' ||
         !code ||
@@ -104,7 +110,9 @@ export function authorizationCodeClient(settings: AuthorizationCodeSettings, sen
         result.expires_in < 1
       )
         throw Error('Invalid authorization token response');
+      const identity = verifierForId ? await verifierForId(result.id_token, nonce ?? '', result.access_token) : undefined;
       return {
+        identity,
         accessToken: result.access_token as string,
         expiresIn: Math.min(result.expires_in as number, 3600),
       };
