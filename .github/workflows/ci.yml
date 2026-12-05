@@ -1,8 +1,7 @@
 name: CI
 on:
-  push:
-    branches: [main, develop]
   pull_request:
+    branches: [main]
   workflow_dispatch:
 permissions:
   contents: read
@@ -11,6 +10,7 @@ concurrency:
   cancel-in-progress: true
 jobs:
   format-and-lint:
+    if: github.event_name == 'pull_request' || github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
@@ -33,6 +33,7 @@ jobs:
       - run: pnpm run docs:site:check
       - run: pnpm run lint
   infrastructure-validation:
+    if: github.event_name == 'pull_request' || github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     timeout-minutes: 10
     defaults:
@@ -62,6 +63,7 @@ jobs:
       - run: tofu validate -no-color
         working-directory: packages/infra/opentofu/aws/modules/identity
   helm-validation:
+    if: github.event_name == 'pull_request' || github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
@@ -71,6 +73,7 @@ jobs:
       - run: bash scripts/check-starter-helm.sh
       - run: bash scripts/check-quality-helm.sh
   typecheck:
+    if: github.event_name == 'pull_request' || github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
@@ -84,6 +87,7 @@ jobs:
       - run: pnpm run typecheck
       - run: pnpm run typecheck:icons
   build-and-test:
+    if: github.event_name == 'pull_request' || github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     services:
       postgres:
@@ -201,6 +205,7 @@ jobs:
           if-no-files-found: error
 
   generated-mobile:
+    if: github.event_name == 'pull_request' || github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     timeout-minutes: 35
     steps:
@@ -215,3 +220,15 @@ jobs:
       - run: pnpm run build
       - run: pnpm run build:ui
       - run: node scripts/verify-mobile-template.mjs
+
+  ci-required:
+    name: CI required
+    if: always() && github.event_name == 'pull_request'
+    needs: [format-and-lint, infrastructure-validation, helm-validation, typecheck, build-and-test, generated-mobile]
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    steps:
+      - name: Require every mandatory PR job to succeed
+        env:
+          RESULTS: ${{ toJSON(needs.*.result) }}
+        run: jq -e 'length > 0 and all(.[]; . == "success")' <<< "$RESULTS"

@@ -21,3 +21,27 @@ export function checkWorkflowSource(source, file) {
   }
   return errors;
 }
+
+// The repository uses block-style workflow triggers. Disallow automatic push
+// execution, and require main-targeted, unfiltered PR checks for merge gates.
+export function checkWorkflowTriggers(source, file) {
+  const errors = [];
+  const header = source.match(/^on:\s*\n((?:[ \t]+[^\n]*\n|\n)*)/m);
+  if (!header) return [file + ': expected block-style workflow triggers'];
+  const events = [...header[1].matchAll(/^  ([a-z_]+):[^\n]*$/gm)].map((match) => match[1]);
+  const allowed = new Set(['pull_request', 'workflow_dispatch', 'schedule', 'workflow_call']);
+  for (const event of events) {
+    if (!allowed.has(event)) errors.push(file + ': prohibited trigger ' + event);
+  }
+  if (!events.length) errors.push(file + ': no recognized triggers');
+  if (events.includes('pull_request')) {
+    const pr = header[1].match(/^  pull_request:\n((?:    [^\n]*\n)*)/m)?.[1] ?? '';
+    if (pr.trim() !== 'branches: [main]')
+      errors.push(file + ': PR trigger must target main without path filters');
+  }
+  if (events.includes('schedule') && !['devsecops.yml', 'quality-scheduled.yml'].includes(file))
+    errors.push(file + ': unapproved scheduled workflow');
+  if (events.includes('workflow_call') && file !== 'fortnightly-gate.yml')
+    errors.push(file + ': unapproved reusable workflow');
+  return errors;
+}

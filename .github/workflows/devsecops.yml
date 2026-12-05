@@ -1,16 +1,7 @@
 name: DevSecOps
 on:
   pull_request:
-    paths:
-      - 'packages/**'
-      - 'console/**'
-      - 'templates/**'
-      - 'scripts/**'
-      - 'tests/**'
-      - 'package.json'
-      - 'pnpm-lock.yaml'
-      - 'pnpm-workspace.yaml'
-      - '.github/workflows/devsecops.yml'
+    branches: [main]
   schedule:
     - cron: '30 4 * * 1'
   workflow_dispatch:
@@ -278,14 +269,14 @@ jobs:
       api: ${{ steps.publish.outputs.api }}
       web: ${{ steps.publish.outputs.web }}
     steps:
-      - name: Require opted-in release and successful CI at current main
+      - name: Require opted-in release and manually verified CI at current main
         env:
           GH_TOKEN: ${{ github.token }}
           RELEASE_ENABLED: ${{ vars.SAPLINGS_RELEASE_ENABLED }}
         run: |
           test "$RELEASE_ENABLED" = true
           test "$(gh api "repos/$GITHUB_REPOSITORY/git/ref/heads/main" --jq .object.sha)" = "$GITHUB_SHA"
-          count=$(gh api --method GET "repos/$GITHUB_REPOSITORY/actions/workflows/ci.yml/runs" -f head_sha="$GITHUB_SHA" -f event=push -f status=success --jq .total_count)
+          count=$(gh api --method GET "repos/$GITHUB_REPOSITORY/actions/workflows/ci.yml/runs" -f head_sha="$GITHUB_SHA" -f branch=main -f event=workflow_dispatch -f status=success --jq .total_count)
           test "$count" -ge 1
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
         with:
@@ -359,3 +350,15 @@ jobs:
           export SAPLINGS_DEPLOY_CONFIRM="$CONTEXT/$NAMESPACE/$RELEASE"
           bash templates/starter/scripts/deploy-helm.sh plan "$CONTEXT" "$NAMESPACE" "$RELEASE" "$values"
           bash templates/starter/scripts/deploy-helm.sh apply "$CONTEXT" "$NAMESPACE" "$RELEASE" "$values"
+
+  devsecops-required:
+    name: DevSecOps required
+    if: always() && github.event_name == 'pull_request'
+    needs: [schedule-gate, sast, supply-chain, iac]
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    steps:
+      - name: Require every mandatory PR job to succeed
+        env:
+          RESULTS: ${{ toJSON(needs.*.result) }}
+        run: jq -e 'length > 0 and all(.[]; . == "success")' <<< "$RESULTS"
