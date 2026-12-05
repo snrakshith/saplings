@@ -107,7 +107,7 @@ export function browserAuthentication(
     try {
       result = await client.exchange(req.query.code, attempt.verifier);
     } catch {
-      throw new InputError('Identity provider exchange failed.', 401);
+      throw new InputError('Identity provider exchange failed. Restart sign-in.', 401);
     }
     if (!(await verify('Bearer ' + result.accessToken)))
       throw new InputError('No authorized console grant.', 403);
@@ -120,6 +120,16 @@ export function browserAuthentication(
       throw new InputError('Too many console sessions.', 429);
     res.cookie(sessionCookie, session, { ...cookieOptions, maxAge });
     res.redirect(303, '/');
+  });
+  router.post('/auth/refresh',async(req,res)=>{
+    if(!requestAllowed(req))throw new InputError('Cross-origin session request denied.',403);
+    const id=cookie(req,sessionCookie),entry=state.get('session',id,now());
+    if(!entry)throw new InputError('Session expired. Sign in again.',401);
+    if(!(await verify('Bearer '+entry.token)))throw new InputError('Identity provider unavailable or session no longer authorized. Sign in again.',401);
+    const next=opaque();
+    if(!state.rotate(id,next,now()))throw new InputError('Session already rotated. Sign in again if necessary.',409);
+    res.cookie(sessionCookie,next,{...cookieOptions,maxAge:Math.max(0,entry.expires-now())});
+    res.json({refreshed:true});
   });
   router.post('/auth/logout', (req, res) => {
     if (!requestAllowed(req)) throw new InputError('Cross-origin session request denied.', 403);

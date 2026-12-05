@@ -1,6 +1,5 @@
 import { resolve } from 'node:path';
 import express from 'express';
-import { RateLimiterMemory } from 'rate-limiter-flexible';
 import type { DeploymentProvider, createInfisicalStatusReader } from '@saplings/infra';
 
 import type { githubEvidence } from './github-evidence.js';
@@ -74,17 +73,7 @@ export function createConsoleApp({
   app.disable('x-powered-by');
   app.set('etag', false);
   app.use(localRequestsOnly);
-  const localIngress = new RateLimiterMemory({ points: 600, duration: 60 });
-  app.use(async (req, res, next) => {
-    try {
-      await localIngress.consume(req.ip!);
-    } catch {
-      res.set('Retry-After', '60').status(429).json({ error: 'Too many console requests.' });
-      return;
-    }
-    next();
-  });
-  app.use(consoleRateLimit());
+  app.use(consoleRateLimit(600,store.rateLimit('console-ingress')));
 
   if (browser) app.use(browser.router);
   else app.get('/auth/status', (_req, res) => res.json({ enabled: false, session: false }));

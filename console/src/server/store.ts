@@ -17,6 +17,9 @@ import { reconcileStarter } from './discovery/reconcile.js';
 import { InputError } from './input.js';
 import { consoleSchema } from './schema.js';
 import { sqliteBrowserState } from './browser-state.js';
+import type {Keyring} from './browser-keyring.js';
+import {migrateSQLite,rateMigration} from './storage-migrations.js';
+import {sqliteRateLimit} from './shared-rate-limit.js';
 import { SoftwareReleaseStore } from './software-releases.js';
 import { CatalogComponentStore } from './catalog-components.js';
 import { DeveloperTeams } from './developer-teams.js';
@@ -49,6 +52,7 @@ export class ConsoleStore {
   constructor(file: string, evidenceKeys?: ConstructorParameters<typeof Scorecards>[1], adapterHost?: AdapterProbe) {
     this.db = new DatabaseSync(file);
     this.db.exec(consoleSchema);
+    migrateSQLite(this.db,[{version:1,sql:rateMigration}]);
     this.customer = new CustomerService(this.db);
     this.softwareReleases = new SoftwareReleaseStore(this.db);
     this.catalogComponents = new CatalogComponentStore(this.db);
@@ -63,7 +67,9 @@ export class ConsoleStore {
     this.batch11 = new Batch11(this.db);
   }
 
-  browserState(key: Uint8Array, scope: string) {
+  rateLimit(scope:string){return sqliteRateLimit(this.db,scope);}
+
+  browserState(key: Uint8Array|Keyring, scope: string) {
     return sqliteBrowserState(this.db, key, scope);
   }
 

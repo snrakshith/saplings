@@ -21,6 +21,17 @@ export function developerTeamRoutes(store: ConsoleStore) {
     if (typeof projectId !== 'string' || typeof teamId !== 'string') throw new InputError('Invalid team scope.');
     res.json(store.developerTeams.detail(store.project(projectId).id, teamId, currentOperator(res)));
   });
+  router.get(base+'/:teamId/access-review',(req,res)=>{
+    const {projectId,teamId}=req.params;
+    if(typeof projectId!=='string'||typeof teamId!=='string')throw new InputError('Invalid team scope.');
+    const actor=currentOperator(res),project=store.project(projectId).id,raw=req.query.after??'0';
+    if(typeof raw!=='string'||!/^(0|[1-9][0-9]{0,14})$/.test(raw))throw new InputError('Invalid access review cursor.');
+    const review=store.developerTeams.accessReview(project,teamId,actor,Number(raw));
+    const principals=new Set(review.members.map(m=>String(m.principal)));
+    // Managed grant evidence is restricted to team principals and requested project, never credential digests.
+    const grants=store.managedGrants.list().filter(g=>principals.has('managed:'+g.id)&&g.projects.includes(project)).map(g=>({id:'managed:'+g.id,role:g.role,project,environments:g.environments,expiresAt:g.expiresAt,revokedAt:g.revokedAt}));
+    res.json({...review,managedGrants:grants,grantCoverage:'managed grants only; host-configured grants and identity-provider assignments are not exported'});
+  });
   router.post(base + '/:teamId/:action', (req, res) => {
     const { projectId, teamId, action } = req.params;
     if (typeof projectId !== 'string' || typeof teamId !== 'string') throw new InputError('Invalid team scope.');

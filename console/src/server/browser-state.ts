@@ -1,20 +1,21 @@
-import { createHash, createCipheriv, createDecipheriv, randomBytes } from 'node:crypto';
+import { browserKeyring, stateDigest, sealState, openState, type Keyring } from './browser-keyring.js';
 import type { DatabaseSync } from 'node:sqlite';
 
-type Entries = {
+export type BrowserEntries = {
   pending: { state: string; verifier: string; expires: number };
   session: { token: string; expires: number };
 };
-type Kind = keyof Entries;
+type Kind = keyof BrowserEntries;
 export interface BrowserStateStore {
-  get<K extends Kind>(kind: K, id: string, now: number): Entries[K] | undefined;
-  take<K extends Kind>(kind: K, id: string, now: number): Entries[K] | undefined;
+  get<K extends Kind>(kind: K, id: string, now: number): BrowserEntries[K] | undefined;
+  take<K extends Kind>(kind: K, id: string, now: number): BrowserEntries[K] | undefined;
   remove(kind: Kind, id: string): void;
-  put<K extends Kind>(kind: K, id: string, entry: Entries[K], now: number): boolean;
+  rotate(id:string,nextId:string,now:number): boolean;
+  put<K extends Kind>(kind: K, id: string, entry: BrowserEntries[K], now: number): boolean;
 }
 
 export function memoryBrowserState(): BrowserStateStore {
-  const maps: { [K in Kind]: Map<string, Entries[K]> } = {
+  const maps: { [K in Kind]: Map<string, BrowserEntries[K]> } = {
     pending: new Map(),
     session: new Map(),
   };
@@ -34,10 +35,11 @@ export function memoryBrowserState(): BrowserStateStore {
     remove(kind, id) {
       maps[kind].delete(id);
     },
+    rotate(id,nextId,now){const entry=this.get('session',id,now);if(!entry||id===nextId||maps.session.has(nextId))return false;maps.session.delete(id);maps.session.set(nextId,entry);return true;},
     put(kind, id, entry, now) {
       const map = maps[kind];
       for (const [key, row] of map) if (row.expires <= now) map.delete(key);
-      if (map.size >= 200) return false;
+      if (map.size >= 200 || map.has(id) || entry.expires<=now) return false;
       map.set(id, entry);
       return true;
     },
@@ -47,14 +49,11 @@ export function memoryBrowserState(): BrowserStateStore {
 /** Shared database session storage with one-time callback consumption and encrypted tokens/verifiers. */
 export function sqliteBrowserState(
   db: DatabaseSync,
-  key: Uint8Array,
+  key: Uint8Array | Keyring,
   scope: string,
 ): BrowserStateStore {
-  if (key.byteLength !== 32 || !scope)
-    throw Error('Browser state requires a 32-byte key and scope');
-  const digest = (id: string) => createHash('sha256').update(id).digest('hex');
-  const aad = (kind: Kind, id: string, expires: number) =>
-    Buffer.from(JSON.stringify([scope, kind, digest(id), expires]));
+  if(!scope)throw Error('Browser state requires a scope.');
+  const ring=browserKeyring(key),digest=stateDigest;
   const query = (kind: Kind, id: string) =>
     db
       .prepare(
@@ -66,19 +65,9 @@ export function sqliteBrowserState(
     id: string,
     row: { expires: number; payload: string } | undefined,
     now: number,
-  ): Entries[K] | undefined {
+  ): BrowserEntries[K] | undefined {
     if (!row || row.expires <= now) return undefined;
-    try {
-      const bytes = Buffer.from(row.payload, 'base64url');
-      const decipher = createDecipheriv('aes-256-gcm', key, bytes.subarray(0, 12));
-      decipher.setAAD(aad(kind, id, row.expires));
-      decipher.setAuthTag(bytes.subarray(12, 28));
-      return JSON.parse(
-        Buffer.concat([decipher.update(bytes.subarray(28)), decipher.final()]).toString('utf8'),
-      ) as Entries[K];
-    } catch {
-      return undefined;
-    }
+    return openState<BrowserEntries[K]>(ring,scope,kind,id,row.expires,row.payload);
   }
   return {
     get(kind, id, now) {
@@ -95,6 +84,18 @@ export function sqliteBrowserState(
         db.exec('ROLLBACK');
         throw error;
       }
+    },
+    rotate(id,nextId,now){
+      if(id===nextId)return false;
+      db.exec('BEGIN IMMEDIATE');
+      try{
+        const value=decode('session',id,query('session',id),now);
+        if(!value||query('session',nextId)){db.exec('COMMIT');return false;}
+        const payload=sealState(ring,scope,'session',nextId,value.expires,value);
+        this.remove('session',id);
+        db.prepare('INSERT INTO console_browser_state(scope,kind,id,expires,payload) VALUES(?,?,?,?,?)').run(scope,'session',digest(nextId),value.expires,payload);
+        db.exec('COMMIT');return true;
+      }catch(error){db.exec('ROLLBACK');throw error;}
     },
     remove(kind, id) {
       db.prepare('DELETE FROM console_browser_state WHERE scope=? AND kind=? AND id=?').run(
@@ -113,18 +114,11 @@ export function sqliteBrowserState(
         const count = db
           .prepare('SELECT COUNT(*) AS total FROM console_browser_state WHERE scope=? AND kind=?')
           .get(scope, kind) as { total: number };
-        if (count.total >= 200) {
+        if (count.total >= 200 || query(kind,id) || entry.expires<=now) {
           db.exec('COMMIT');
           return false;
         }
-        const iv = randomBytes(12);
-        const cipher = createCipheriv('aes-256-gcm', key, iv);
-        cipher.setAAD(aad(kind, id, entry.expires));
-        const encrypted = Buffer.concat([
-          cipher.update(JSON.stringify(entry), 'utf8'),
-          cipher.final(),
-        ]);
-        const payload = Buffer.concat([iv, cipher.getAuthTag(), encrypted]).toString('base64url');
+        const payload=sealState(ring,scope,kind,id,entry.expires,entry);
         db.prepare(
           'INSERT INTO console_browser_state (scope,kind,id,expires,payload) VALUES (?,?,?,?,?)',
         ).run(scope, kind, digest(id), entry.expires, payload);

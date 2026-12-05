@@ -21,8 +21,13 @@ import { ConsoleStore } from './store.js';
 import { createMockTenantRuntime } from './runtime-tenant.js';
 import { browserAuthentication } from './browser-auth.js';
 import { createAdapterProbeFixture } from './adapter-probe-fixture.js';
+import {sharedHostingConfig} from './shared-hosting.js';
+import {browserKeyring} from './browser-keyring.js';
 
 process.umask(0o077);
+const hosting=sharedHostingConfig(process.env);
+// Do not expose the local-only Console until remote middleware and full durable service migration are accepted.
+if(hosting.mode==='shared')throw Error('Shared hosting is not yet enabled for this runtime; remote bind refused.');
 const token = process.env.SAPLINGS_CONSOLE_TOKEN ?? randomBytes(32).toString('base64url');
 if (token.length < 32) throw new Error('SAPLINGS_CONSOLE_TOKEN must be at least 32 characters.');
 const port = Number(process.env.SAPLINGS_CONSOLE_PORT ?? '4178');
@@ -61,6 +66,9 @@ const enterprise = process.env.SAPLINGS_CONSOLE_ENTERPRISE
   : undefined;
 const browserSettings = process.env.SAPLINGS_CONSOLE_BROWSER_AUTH;
 const sessionKey = process.env.SAPLINGS_CONSOLE_SESSION_KEY;
+const rawRing=process.env.SAPLINGS_CONSOLE_SESSION_KEYRING;
+if(rawRing&&sessionKey)throw Error('Choose session key or keyring, not both.');
+const sessionRing=rawRing?(()=>{const r=JSON.parse(rawRing);if(!r.keys||Object.values(r.keys).some(v=>typeof v!=='string'||!/^[a-fA-F0-9]{64}$/.test(v)))throw Error('Invalid session keyring.');return browserKeyring({active:r.active,legacy:r.legacy,keys:Object.fromEntries(Object.entries(r.keys).map(([id,value])=>[id,Buffer.from(String(value),'hex')]))});})():undefined;
 if (sessionKey !== undefined && !/^[a-f0-9]{64}$/i.test(sessionKey))
   throw Error('SAPLINGS_CONSOLE_SESSION_KEY must be a 32-byte hexadecimal key.');
 if (browserSettings && !enterprise)
@@ -75,8 +83,8 @@ const browser =
         enterprise,
         fetch,
         Date.now,
-        sessionKey
-          ? store.browserState(Buffer.from(sessionKey, 'hex'), 'http://127.0.0.1:' + port)
+        sessionRing || sessionKey
+          ? store.browserState(sessionRing ?? Buffer.from(sessionKey!, 'hex'), 'http://127.0.0.1:' + port)
           : undefined,
       )
     : undefined;

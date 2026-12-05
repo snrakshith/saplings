@@ -14,6 +14,7 @@ import { SoftwareReleases } from './SoftwareReleases.js';
 import { CatalogComponents } from './CatalogComponents.js';
 import { ScaffoldPreview } from './ScaffoldPreview.js';
 import { Batch11Workspace } from './Batch11Workspace.js';
+import { TeamAdministration } from './TeamAdministration.js';
 import { type consoleApi, download } from '../api.js';
 import { GitHubEvidence } from './GitHubEvidence.js';
 import { LocalizationStudio } from './LocalizationStudio.js';
@@ -102,6 +103,7 @@ export function CatalogWorkspace({
       {group.id === 'scaffolds' && (
         <ScaffoldPreview api={api} canInstall={operator.role === 'admin'} />
       )}
+      {group.id === 'scaffolds' && projectId && <TeamAdministration key={'teams:'+projectId} api={api} operator={operator} projectId={projectId} />}
       {group.id === 'scaffolds' && projectId && (
         <Batch11Workspace key={'batch11:'+projectId} api={api} projectId={projectId} canWrite={['admin','editor'].includes(operator.role)} admin={operator.role==='admin'} />
       )}
