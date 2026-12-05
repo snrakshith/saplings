@@ -1,6 +1,6 @@
 {
   "name": "@saplings/metering",
-  "version": "0.1.4",
+  "version": "0.1.5",
   "description": "Usage metering and quota enforcement",
   "type": "module",
   "sideEffects": false,

@@ -1,6 +1,6 @@
 {
   "name": "@saplings/infra",
-  "version": "0.2.2",
+  "version": "0.2.3",
   "description": "Reusable infrastructure planning and workload rendering capabilities for Saplings",
   "type": "module",
   "main": "./dist/index.js",

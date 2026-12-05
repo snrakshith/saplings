@@ -1,5 +1,13 @@
 # @saplings/tenancy
 
+## 0.1.5
+
+### Patch Changes
+
+- Updated dependencies [424e414]
+  - @saplings/types@1.0.0
+  - @saplings/sdk@0.19.4
+
 ## 0.1.4
 
 ### Patch Changes

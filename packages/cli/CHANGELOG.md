@@ -1,5 +1,14 @@
 # @saplings/cli
 
+## 0.21.5
+
+### Patch Changes
+
+- @saplings/sdk@0.19.4
+  - @saplings/security@0.17.6
+  - @saplings/mcp@0.5.3
+  - @saplings/backend-quality@0.18.9
+
 ## 0.21.4
 
 ### Patch Changes

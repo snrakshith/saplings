@@ -1,5 +1,11 @@
 # @saplings/mcp
 
+## 0.5.3
+
+### Patch Changes
+
+- @saplings/infra@0.2.3
+
 ## 0.5.2
 
 ### Patch Changes

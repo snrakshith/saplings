@@ -1,6 +1,6 @@
 {
   "name": "@saplings/billing",
-  "version": "0.1.4",
+  "version": "0.1.5",
   "description": "Subscription and billing services",
   "type": "module",
   "sideEffects": false,

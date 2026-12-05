@@ -1,5 +1,11 @@
 # @saplings/quality-node-diagnostics
 
+## 0.17.8
+
+### Patch Changes
+
+- @saplings/observability@0.3.3
+
 ## 0.17.7
 
 ### Patch Changes

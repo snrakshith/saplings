@@ -1,6 +1,6 @@
 {
   "name": "@saplings/notifications",
-  "version": "0.1.4",
+  "version": "0.1.5",
   "description": "Notification delivery integration",
   "type": "module",
   "sideEffects": false,
