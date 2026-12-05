@@ -1,7 +1,14 @@
 import assert from 'node:assert/strict';
 import { generateKeyPairSync } from 'node:crypto';
 import { test } from 'vitest';
-import { createIdentityFixture, createAwsFixture, createWebhookReceiver, verifyFixtureAttestation, createSdkFixture, createPlatformFixture } from './index.mjs';
+import {
+  createIdentityFixture,
+  createAwsFixture,
+  createWebhookReceiver,
+  verifyFixtureAttestation,
+  createSdkFixture,
+  createPlatformFixture,
+} from './index.mjs';
 
 test('identity transport rejects wrong PKCE, replay, unknown membership, expiry and revoked access', async () => {
   const f = createIdentityFixture();
@@ -29,7 +36,7 @@ test('real AWS adapters exercise injected commands, versioning, paging, tenant s
   const first = await f.storage.put(tenant, 'reports/a', new Uint8Array([1]));
   await f.storage.put(tenant, 'reports/a', new Uint8Array([2]));
   await f.storage.put(tenant, 'reports/b', new Uint8Array([3]));
-  assert.deepEqual([...((await f.storage.get(tenant, 'reports/a', first.version)).data)], [1]);
+  assert.deepEqual([...(await f.storage.get(tenant, 'reports/a', first.version)).data], [1]);
   const page = await f.storage.page(tenant, 'reports/', 1);
   assert.equal(page.next, 'reports/a');
   assert.equal((await f.storage.page(tenant, 'reports/', 1, page.next)).items[0].key, 'reports/b');
@@ -39,7 +46,12 @@ test('real AWS adapters exercise injected commands, versioning, paging, tenant s
   assert.ok(await f.storage.get(tenant, 'reports/a'));
   await f.storage.delete(tenant, 'reports/a');
   assert.equal(await f.storage.get(tenant, 'reports/a'), undefined);
-  const message = { tenantId: tenant, channel: 'email', to: 'fixture@example.invalid', body: 'fixture' };
+  const message = {
+    tenantId: tenant,
+    channel: 'email',
+    to: 'fixture@example.invalid',
+    body: 'fixture',
+  };
   f.faults.arm('aws.ses');
   await assert.rejects(f.notifications.send(message));
   assert.equal((await f.notifications.send(message)).status, 'sent');
@@ -81,7 +93,7 @@ test('tenant fixture revocation fences existing tokens and preserves foreign ten
     const b = f.issueToken(principal('fixture-beta'));
     f.blockTenant('fixture-alpha');
     assert.equal(await f.providers.authentication.verifyAccessToken(a), undefined);
-    assert.equal(await f.providers.authentication.verifyAccessToken(f.issueToken(principal('fixture-alpha'))), undefined);
+    assert.throws(() => f.issueToken(principal('fixture-alpha')));
     assert.ok(await f.providers.authentication.verifyAccessToken(b));
     f.unblockTenant('fixture-alpha');
     assert.equal(await f.providers.authentication.verifyAccessToken(a), undefined);

@@ -93,7 +93,9 @@ export function createSdkFixture() {
     async verifyAccessToken(token) {
       faults.checkpoint('identity.verify', 'before');
       const principal = tokens.get(token);
-      return principal && !blockedTenants.has(principal.tenantId) ? structuredClone(principal) : undefined;
+      return principal && !blockedTenants.has(principal.tenantId)
+        ? structuredClone(principal)
+        : undefined;
     },
   };
   const telemetry = {
@@ -155,13 +157,15 @@ export function createSdkFixture() {
     },
     issueToken(principal) {
       fixtureTenant(principal.tenantId);
+      if (blockedTenants.has(principal.tenantId)) throw Error('Fixture tenant suspended');
       const token = randomBytes(32).toString('base64url');
       tokens.set(token, structuredClone(principal));
       return token;
     },
     blockTenant(tenantId) {
       blockedTenants.add(fixtureTenant(tenantId));
-      for (const [token, principal] of tokens) if (principal.tenantId === tenantId) tokens.delete(token);
+      for (const [token, principal] of tokens)
+        if (principal.tenantId === tenantId) tokens.delete(token);
     },
     unblockTenant(tenantId) {
       blockedTenants.delete(fixtureTenant(tenantId));
