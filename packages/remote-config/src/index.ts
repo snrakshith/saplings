@@ -22,6 +22,13 @@ const heads = 'remote-config-heads';
 const revisions = 'remote-config-revisions';
 const releaseJobs = 'remote-config-release-jobs';
 const releaseEvents = 'remote-config-release-events';
+const timelineCollection = 'remote-config-timeline';
+const safeCollection = 'remote-config-safe-revisions';
+const referenceCollection = 'remote-config-flag-references';
+type Timeline = { id: string; sequence: number; revision: number; actorId: string; action: string; digest: string; at: string; scope: Scope; key: string; restoredFrom?: number };
+type Safe = { id: string; revision: number; digest: string; reviewer: string; at: string; revoked: boolean };
+type References = { id: string; consumers: string[] };
+const timelineId = (id: string, n: number) => JSON.stringify([id, n]);
 type Stage = { at: number; percentage: number };
 type Job = {
   id: string;
@@ -91,6 +98,10 @@ export function createRemoteConfig(options: {
   cohortMembership?: CohortMembership;
   flagReferences?: FlagReferences;
   now?: () => number;
+  /** Host uses the canonical SDK durable outbox with a registered event handler. */
+  canonicalOutbox?: boolean;
+  /** Require independent safe-revision certification before emergency rollback. */
+  requireSafeRollback?: boolean;
 }) {
   const { store, publicTenantId, definitions, reviewPolicy = defaultPolicy } = options;
   const now = options.now ?? Date.now;
@@ -118,6 +129,19 @@ export function createRemoteConfig(options: {
     rejectSecretLike(value);
     const schema = schemas.get(key);
     if (schema) validateTyped(value, schema);
+    const attributes = definition(key).targetAttributes;
+    if (attributes) {
+      if (!Array.isArray(value.rules) || value.rules.length > 20)
+        throw new ConfigError('Invalid targeting rules.');
+      for (const rule of value.rules) {
+        if (!rule || typeof rule !== 'object' || Array.isArray(rule) ||
+            Object.keys(rule).length !== 3 || typeof rule.attribute !== 'string' ||
+            !Object.hasOwn(attributes, rule.attribute) ||
+            typeof rule.equals !== attributes[rule.attribute] ||
+            (rule.effect !== 'allow' && rule.effect !== 'deny'))
+          throw new ConfigError('Unsupported targeting attribute, equality value or effect.');
+      }
+    }
     if (!definition(key).validate(value)) throw new ConfigError('Config does not match its registered schema.');
   }
   async function checkCohort(tx: Records, scope: Scope, key: string, value: Document) {
@@ -147,9 +171,20 @@ export function createRemoteConfig(options: {
     number: number,
     restoredFrom?: number,
   ) {
+    const id = scopedKey(actor, key);
+    const cursor = await tx.get<{ id: string; sequence: number }>(actor.tenantId, timelineCollection, id);
+    const sequence = (cursor?.sequence ?? 0) + 1;
+    const revision = await load(tx, actor.tenantId, id, number);
+    const at = new Date(now()).toISOString();
+    const event: Timeline = { id: timelineId(id, sequence), sequence, revision: number,
+      actorId: actor.actorId, action, digest: revisionDigest(revision), at, key,
+      scope: { tenantId: actor.tenantId, projectId: actor.projectId, environment: actor.environment },
+      ...(restoredFrom === undefined ? {} : { restoredFrom }) };
+    await tx.put(actor.tenantId, timelineCollection, event);
+    await tx.put(actor.tenantId, timelineCollection, { id, sequence });
     await tx.put(actor.tenantId, 'audit', {
       id: randomUUID(),
-      at: new Date().toISOString(),
+      at,
       tenantId: actor.tenantId,
       actorId: actor.actorId,
       resourceType: 'remote-config',
@@ -166,7 +201,7 @@ export function createRemoteConfig(options: {
   async function recordRelease(tx: Records, actor: Actor, key: string, revision: Revision, action: string) {
     const id = revisionId(scopedKey(actor, key), revision.number);
     // A durable, deterministic outbox row, written atomically with each publication.
-    await tx.put(actor.tenantId, releaseEvents, {
+    const event = {
       id,
       type: 'config.published',
       scope: { tenantId: actor.tenantId, projectId: actor.projectId, environment: actor.environment },
@@ -176,7 +211,15 @@ export function createRemoteConfig(options: {
       action,
       digest: revisionDigest(revision),
       at: new Date(now()).toISOString(),
-    });
+    };
+    await tx.put(actor.tenantId, releaseEvents, event);
+    if (options.canonicalOutbox) {
+      const outboxId = 'config-published:' + digest([actor.tenantId, id]);
+      if (!(await tx.get(actor.tenantId, 'outbox', outboxId)))
+        await tx.put(actor.tenantId, 'outbox', { id: outboxId, type: event.type, payload: event,
+          status: 'pending', tenantId: actor.tenantId, actorId: actor.actorId,
+          createdAt: event.at, updatedAt: event.at });
+    }
   }
   async function stopJob(tx: Records, actor: Actor, key: string, id: string, state: 'cancelled' | 'halted' | 'blocked', reason: string) {
     const job = await tx.get<Job>(actor.tenantId, releaseJobs, id);
@@ -307,6 +350,11 @@ export function createRemoteConfig(options: {
         throw new ConfigError('Select an earlier published revision.');
       const source = from === undefined ? published : await load(tx, actor.tenantId, id, from);
       if (source.state !== 'published') throw new ConfigError('Rollback requires a published revision.', 409);
+      if (from !== undefined && options.requireSafeRollback !== false) {
+        const safe = await tx.get<Safe>(actor.tenantId, safeCollection, revisionId(id, from));
+        if (!safe || safe.revoked || safe.digest !== revisionDigest(source))
+          throw new ConfigError('Rollback requires an independently certified safe revision.', 409);
+      }
       if (from === undefined && typeof source.value.enabled !== 'boolean')
         throw new ConfigError('Kill switch requires an enabled boolean.');
       const value = document(from === undefined ? { ...source.value, enabled: false } : source.value);
@@ -441,6 +489,57 @@ export function createRemoteConfig(options: {
       const lease = await claimRelease(scope, key, job.requestId);
       return lease ? executeRelease(scope, key, job.requestId, lease.token) : null;
     },
+    async certifySafe(actor: Actor, key: string, number: number, expectedDigest: string, revoke = false) {
+      const id = authorize(actor, key, 'config:review');
+      return store.transaction(actor.tenantId, async (tx) => {
+        const current = await load(tx, actor.tenantId, id, number);
+        if (current.state !== 'published' || revisionDigest(current) !== expectedDigest)
+          throw new ConfigError('Safe revision digest changed.', 409);
+        if (current.author === actor.actorId) throw new ConfigError('Independent safety reviewer required.', 403);
+        const previous = await tx.get<Safe>(actor.tenantId, safeCollection, revisionId(id, number));
+        if (revoke && (!previous || previous.revoked)) throw new ConfigError('No active safety certification.', 409);
+        const safe: Safe = { id: revisionId(id, number), revision: number, digest: expectedDigest,
+          reviewer: actor.actorId, at: new Date(now()).toISOString(), revoked: revoke };
+        await tx.put(actor.tenantId, safeCollection, safe);
+        await audit(tx, actor, revoke ? 'safe.revoked' : 'safe.certified', key, number);
+        return safe;
+      });
+    },
+    /** A trusted host registers consumers before using a managed flag; archived keys cannot acquire new consumers. */
+    async setFlagReference(actor: Actor, key: string, consumer: string, present: boolean) {
+      const id = authorize(actor, key, 'config:edit');
+      authorize(actor, key, 'config:review');
+      if (!definition(key).flag || typeof consumer !== 'string' || !/^[a-zA-Z0-9][a-zA-Z0-9_.:/-]{0,127}$/.test(consumer) || typeof present !== 'boolean')
+        throw new ConfigError('Invalid flag consumer.');
+      return store.transaction(actor.tenantId, async (tx) => {
+        const head = await tx.get<Head>(actor.tenantId, heads, id);
+        if (present && head?.archived) throw new ConfigError('Archived flag cannot acquire new references.', 409);
+        const prior = await tx.get<References>(actor.tenantId, referenceCollection, id);
+        const next = new Set(prior?.consumers ?? []);
+        if (present) next.add(consumer); else next.delete(consumer);
+        if (next.size > 1000) throw new ConfigError('Flag reference limit exceeded.', 409);
+        const consumers = [...next].sort();
+        await tx.put(actor.tenantId, referenceCollection, { id, consumers });
+        if (head?.latest) await audit(tx, actor, present ? 'flag.reference-added' : 'flag.reference-removed', key, head.latest);
+        return { consumers };
+      });
+    },
+    async timeline(actor: Actor, key: string, before?: number) {
+      const id = authorize(actor, key, 'config:read');
+      if (before !== undefined && (!Number.isSafeInteger(before) || before < 1))
+        throw new ConfigError('Invalid timeline cursor.');
+      return store.transaction(actor.tenantId, async tx => {
+        const cursor = await tx.get<{ id: string; sequence: number }>(actor.tenantId, timelineCollection, id);
+        const start = Math.min(cursor?.sequence ?? 0, (before ?? (cursor?.sequence ?? 0) + 1) - 1);
+        const events: Timeline[] = [];
+        for (let n = start; n > Math.max(0, start - 50); n--) {
+          const event = await tx.get<Timeline>(actor.tenantId, timelineCollection, timelineId(id, n));
+          if (!event) throw new ConfigError('Timeline record missing.', 409);
+          events.push(event);
+        }
+        return { events, next: start > 50 ? start - 49 : null };
+      });
+    },
     async archiveFlag(actor: Actor, key: string, expected: number) {
       const id = authorize(actor, key, 'config:review');
       authorize(actor, key, 'config:edit');
@@ -455,7 +554,8 @@ export function createRemoteConfig(options: {
             activeJob(await tx.get<Job>(actor.tenantId, releaseJobs, id)))
           throw new ConfigError('Disable the flag and stop active releases before archiving.', 409);
         const references = await options.flagReferences!(actor, key, tx);
-        if (!Array.isArray(references) || references.length)
+        const registered = await tx.get<References>(actor.tenantId, referenceCollection, id);
+        if (!Array.isArray(references) || references.length || registered?.consumers.length)
           throw new ConfigError('Flag is referenced or reference inventory is unavailable.', 409);
         // Preserve the published disabled document and history; never delete a key.
         await tx.put(actor.tenantId, heads, { ...head, archived: true });
@@ -485,7 +585,7 @@ export function createRemoteConfig(options: {
       emergency(actor, key, expected, expectedPublished, from),
     describe(actor: Actor, key: string) {
       authorize(actor, key, 'config:read');
-      return { key, audience: definition(key).audience, schema: structuredClone(schemas.get(key) ?? null) };
+      return { key, audience: definition(key).audience, schema: structuredClone(schemas.get(key) ?? null), targetAttributes: structuredClone(definition(key).targetAttributes ?? {}) };
     },
     async search(actor: Actor, key: string, number: number, query: unknown) {
       const id = authorize(actor, key, 'config:read');
@@ -538,6 +638,9 @@ export function createRemoteConfig(options: {
             ? await load(tx, actor.tenantId, id, head.published)
             : undefined,
           versions,
+          safety: await Promise.all(versions.filter(v => v.state === 'published').map(async v => ({
+            revision: v.number, digest: revisionDigest(v), certified: Boolean((await tx.get<Safe>(actor.tenantId, safeCollection, revisionId(id, v.number)))?.revoked === false),
+          }))),
           releaseEvents: (await Promise.all(versions.map(version =>
             tx.get(actor.tenantId, releaseEvents, revisionId(id, version.number))))).filter(Boolean),
           next: start > 25 ? start - 24 : null,

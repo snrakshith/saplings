@@ -14,6 +14,7 @@ export type Definition = {
   schema?: ConfigSchema;
   /** Opt in to feature flag cohort binding and reference-fenced archive. */
   flag?: boolean;
+  targetAttributes?: Readonly<Record<string, 'string' | 'number' | 'boolean'>>;
 };
 export type Revision = {
   id: string;
