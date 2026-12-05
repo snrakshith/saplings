@@ -100,8 +100,6 @@ export function createRemoteConfig(options: {
   now?: () => number;
   /** Host uses the canonical SDK durable outbox with a registered event handler. */
   canonicalOutbox?: boolean;
-  /** Require independent safe-revision certification before emergency rollback. */
-  requireSafeRollback?: boolean;
 }) {
   const { store, publicTenantId, definitions, reviewPolicy = defaultPolicy } = options;
   const now = options.now ?? Date.now;
@@ -208,6 +206,7 @@ export function createRemoteConfig(options: {
       key,
       revision: revision.number,
       actorId: actor.actorId,
+      recipientId: revision.author,
       action,
       digest: revisionDigest(revision),
       at: new Date(now()).toISOString(),
@@ -350,7 +349,7 @@ export function createRemoteConfig(options: {
         throw new ConfigError('Select an earlier published revision.');
       const source = from === undefined ? published : await load(tx, actor.tenantId, id, from);
       if (source.state !== 'published') throw new ConfigError('Rollback requires a published revision.', 409);
-      if (from !== undefined && options.requireSafeRollback !== false) {
+      if (from !== undefined) {
         const safe = await tx.get<Safe>(actor.tenantId, safeCollection, revisionId(id, from));
         if (!safe || safe.revoked || safe.digest !== revisionDigest(source))
           throw new ConfigError('Rollback requires an independently certified safe revision.', 409);

@@ -83,7 +83,7 @@ export function configRoutes(
       key,
       cursor === undefined ? undefined : Number(cursor),
     );
-    res.json({ ...history, release: await services.config.releaseStatus(principal, key), descriptor: services.config.describe(principal, key) });
+    res.json({ ...history, release: await services.config.releaseStatus(principal, key), descriptor: services.config.describe(principal, key), timeline: await services.config.timeline(principal, key) });
   });
   router.post('/api/services/config/:key', async (req, res) => {
     const { key } = req.params;
@@ -93,6 +93,22 @@ export function configRoutes(
     if (typeof revision !== 'number' || !Number.isSafeInteger(revision) || revision < 0)
       throw new ConfigError('A current revision is required.');
     switch (value.action) {
+      case 'timeline':
+        if (value.before !== undefined && (typeof value.before !== 'number' || !Number.isSafeInteger(value.before) || value.before < 1))
+          throw new ConfigError('Invalid timeline cursor.');
+        res.json(await services.config.timeline(principal, key, value.before as number | undefined));
+        break;
+      case 'certify-safe':
+      case 'revoke-safe':
+        if (typeof value.digest !== 'string' || !/^[a-f0-9]{64}$/.test(value.digest))
+          throw new ConfigError('Revision digest required.');
+        res.json(await services.config.certifySafe(principal, key, revision, value.digest, value.action === 'revoke-safe'));
+        break;
+      case 'set-flag-reference':
+        if (typeof value.consumer !== 'string' || typeof value.present !== 'boolean')
+          throw new ConfigError('Consumer and presence are required.');
+        res.json(await services.config.setFlagReference(principal, key, value.consumer, value.present));
+        break;
       case 'search':
         res.json(await services.config.search(principal, key, revision, value.query));
         break;

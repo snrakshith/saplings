@@ -43,6 +43,7 @@ import {
   update,
 } from '../runtime/primitives.js';
 import { randomUUID } from 'node:crypto';
+import { sendInAppNotification } from '../domains/notifications.js';
 export type Operation = (ctx: ActorContext, input: JsonRecord) => unknown | Promise<unknown>;
 export type FeatureOperations = Record<string, Operation>;
 export interface FeatureBinding {
@@ -688,7 +689,7 @@ export class SaasServicesRegistry {
     );
     bind(75, {
       send: (c, i) =>
-        insert(s, c, 'inapp-notifications', { to: text(i.to), body: text(i.body), read: false }),
+        sendInAppNotification(s, c, { to: i.to, body: i.body }),
       list: async (c, i) => {
         const p = await page(s, c, 'inapp-notifications', i);
         return { ...p, items: p.items.filter((r) => r.to === c.actorId) };
