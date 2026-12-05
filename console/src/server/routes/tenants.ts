@@ -36,10 +36,9 @@ export function tenantRoutes(store: ConsoleStore) {
   router.get(platform, (req, res) => {
     const { projectId, tenantId, environment } = req.params;
     if (!isEnvironment(environment)) throw new InputError('Unknown environment.', 404);
-    res.json({
-      draft: store.environmentPlatform(projectId, tenantId, environment),
-      promotion: store.platformPromotion(projectId, tenantId, environment),
-    });
+    const draft = store.environmentPlatform(projectId, tenantId, environment);
+    const promotion = store.platformPromotion(projectId, tenantId, environment);
+    res.json({ draft, ...(promotion && { promotion }) });
   });
   router.put(platform, (req, res) => {
     const { projectId, tenantId, environment } = req.params;

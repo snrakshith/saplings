@@ -1,5 +1,6 @@
 import { randomBytes, timingSafeEqual } from 'node:crypto';
 import { Router, type Request } from 'express';
+import { RateLimiterMemory } from 'rate-limiter-flexible';
 import { authorizationCodeClient, type AuthorizationCodeSettings } from '@saplings/kingsman';
 import type { enterpriseAuthenticator } from './middleware/enterprise-auth.js';
 import { InputError } from './input.js';
@@ -62,6 +63,16 @@ export function browserAuthentication(
   });
   router.get('/auth/status', (req, res) => {
     res.json({ enabled: req.get('host') === redirect.host, session: Boolean(read(req)) });
+  });
+  const loginLimiter = new RateLimiterMemory({ points: 30, duration: 60 });
+  router.use('/auth', async (req, res, next) => {
+    try {
+      await loginLimiter.consume(req.ip!);
+    } catch {
+      res.set('Retry-After', '60').status(429).json({ error: 'Too many authentication requests.' });
+      return;
+    }
+    next();
   });
   router.get('/auth/login', (req, res) => {
     if (req.get('host') !== redirect.host)
