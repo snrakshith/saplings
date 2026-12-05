@@ -14,8 +14,23 @@ function metadataPolicy(section: string, fields: string[], required: string[]) {
   };
 }
 
+function exportPolicy(collection: string) {
+  return {
+    read: ['name', 'status', 'createdAt', 'updatedAt'],
+    write: [],
+    authorize: (ctx: ActorContext, action: Action) =>
+      action === 'read' &&
+      ctx.permissions?.includes('data:export') === true &&
+      ctx.permissions?.includes(collection + ':read') === true,
+  };
+}
+
 /** Explicit production row and field policies for the fixed console metadata routes. */
 export const consoleDomainPolicies = {
+  organizations: exportPolicy('organizations'),
+  workspaces: exportPolicy('workspaces'),
+  projects: exportPolicy('projects'),
+  teams: exportPolicy('teams'),
   'notification-templates': metadataPolicy(
     'notification-templates',
     ['name', 'body'],

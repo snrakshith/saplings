@@ -898,3 +898,26 @@ test('storage pages use opaque actor-bound cursors and never expose foreign tena
   await assert.rejects(sdk.storage.page({ ...ctx, tenantId: 'foreign' }, 'page-', 3, first.next));
   await assert.rejects(sdk.storage.page(ctx, 'other-', 3, first.next));
 });
+
+test('domain exports are fixed, authorized, tenant scoped and metadata only', async () => {
+  await sdk.store.put(starterScope.tenantId, 'projects', {
+    id: 'export-fixture-project',
+    name: 'Visible project',
+    secret: 'private-export-field',
+  });
+  await sdk.store.put('foreign-tenant', 'projects', {
+    id: 'foreign-export-fixture',
+    name: 'Foreign',
+  });
+  const input = { collection: 'projects' };
+  assert.equal((await throughConsole('domain-export', reviewer, input)).status, 403);
+  assert.equal((await direct('domain-export', author, input, 'foreign-tenant')).status, 403);
+  assert.equal((await throughConsole('domain-export', author, { collection: 'users' })).status, 400);
+  const response = await throughConsole('domain-export', author, input);
+  assert.equal(response.status, 200);
+  const snapshot = await response.json();
+  assert.ok(snapshot.items.some((item) => item.id === 'export-fixture-project'));
+  assert.equal(JSON.stringify(snapshot).includes('foreign-export-fixture'), false);
+  assert.equal(JSON.stringify(snapshot).includes('private-export-field'), false);
+  assert.match(snapshot.sha256, /^[a-f0-9]{64}$/);
+});

@@ -31,6 +31,7 @@ type Snapshot = {
   canHold?: boolean;
   canRelease?: boolean;
   canPreviewRetention?: boolean;
+  domainExports?: string[];
   checkedAt?: string;
   capturedAt?: string;
   configured?: Record<string, boolean> | boolean;
@@ -537,6 +538,35 @@ export function Operations({
                 Reconcile outbox page
               </Button>
             </>
+          )}
+          {section === 'governance' && Boolean(snapshot.domainExports?.length) && (
+            <section>
+              <h4>Authorized domain metadata exports</h4>
+              <p>Exports contain only identifiers, names, status and timestamps.</p>
+              {snapshot.domainExports?.map((name) => (
+                <Button
+                  key={name}
+                  type="button"
+                  disabled={busy}
+                  onClick={async () => {
+                    if (!window.confirm('Export approved metadata for ' + name + '?')) return;
+                    setBusy(true);
+                    setError('');
+                    try {
+                      download(name + '.metadata.json', await request('/operations/domain-export', {
+                        collection: name,
+                      }));
+                    } catch (error) {
+                      setError(message(error));
+                    } finally {
+                      setBusy(false);
+                    }
+                  }}
+                >
+                  Export {name}
+                </Button>
+              ))}
+            </section>
           )}
           {section === 'governance' &&
             snapshot.canPreviewRetention &&

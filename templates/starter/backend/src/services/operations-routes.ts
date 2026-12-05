@@ -432,6 +432,42 @@ export function operationRoutes(
     });
   }
 
+  const exportCollections = ['organizations', 'workspaces', 'projects', 'teams'] as const;
+  router.post(prefix + '/domain-export', async (req, res) => {
+    const ctx = await actor(req, 'console:domain-export');
+    const input = body(req);
+    const { collection } = input;
+    if (
+      Object.keys(input).length !== 1 ||
+      typeof collection !== 'string' ||
+      !exportCollections.some((name) => name === collection)
+    )
+      throw new RequestError('Invalid domain export collection.');
+    if (!ctx.permissions?.includes(collection + ':read'))
+      throw new RequestError('Domain read permission required.', 403);
+    const result = await (await sdk()).exportTenantData(ctx, [collection]);
+    const items = result.collections[collection].map((row) =>
+      Object.fromEntries(
+        ['id', 'name', 'status', 'createdAt', 'updatedAt'].map((key) => [
+          key,
+          scalar((row as Row)[key]),
+        ]),
+      ),
+    );
+    const snapshot = {
+      schema: 'saplings-console-domain-export-v1',
+      tenantId: result.tenantId,
+      environment: scope.environment,
+      collection,
+      exportedAt: result.exportedAt,
+      count: items.length,
+      items,
+    };
+    const json = JSON.stringify(snapshot);
+    if (Buffer.byteLength(json) > 1500000)
+      throw new RequestError('Domain export exceeds console response limit.', 413);
+    res.json({ ...snapshot, sha256: createHash('sha256').update(json).digest('hex') });
+  });
   router.post(prefix + '/reports-export', async (req, res) => {
     const ctx = await actor(req, 'console:reports:export');
     if (Object.keys(body(req)).length !== 0)
@@ -960,6 +996,9 @@ export function operationRoutes(
       canRelease:
         ctx.permissions?.includes('governance:release') === true && hold?.setBy !== ctx.actorId,
       canPreviewRetention: ctx.permissions?.includes('governance:retention') === true,
+      domainExports: ctx.permissions?.includes('console:domain-export')
+        ? exportCollections.filter((name) => ctx.permissions?.includes(name + ':read'))
+        : [],
       policies: Object.entries(service.config.services?.retentionPolicies ?? {}).map(
         ([collection, rule]) => ({ collection, days: rule.days }),
       ),
