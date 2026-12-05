@@ -79,17 +79,19 @@ export class BillingService {
     return atomic(this.store, ctx.tenantId, async (tx) => {
       if (!tx.page) throw new SaplingError('CONFIG_REQUIRED', 'Cursor pagination unavailable', 503);
       const page = await tx.page<Usage>(ctx.tenantId, 'usage', 50, after);
-      const items = await Promise.all(page.items.map(async (usage) => {
-        const quota = await tx.get<Quota>(ctx.tenantId, 'quotas', usage.id);
-        return {
-          id: usage.id,
-          period: usage.period,
-          quantity: usage.quantity,
-          limit: quota?.limit ?? null,
-          remaining: quota ? Math.max(0, quota.limit - usage.quantity) : null,
-          overage: quota ? Math.max(0, usage.quantity - quota.limit) : null,
-        };
-      }));
+      const items = await Promise.all(
+        page.items.map(async (usage) => {
+          const quota = await tx.get<Quota>(ctx.tenantId, 'quotas', usage.id);
+          return {
+            id: usage.id,
+            period: usage.period,
+            quantity: usage.quantity,
+            limit: quota?.limit ?? null,
+            remaining: quota ? Math.max(0, quota.limit - usage.quantity) : null,
+            overage: quota ? Math.max(0, usage.quantity - quota.limit) : null,
+          };
+        }),
+      );
       return { items, next: page.next };
     });
   }

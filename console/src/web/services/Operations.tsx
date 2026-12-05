@@ -520,7 +520,11 @@ export function Operations({ request }: { request: Request }) {
             <QuotaEditor request={request} onSaved={() => void load()} />
           )}
           {section === 'support-tickets' && snapshot.canWrite && (
-            <TicketTransitions rows={snapshot.items ?? []} busy={busy} save={(input) => void mutate(input)} />
+            <TicketTransitions
+              rows={snapshot.items ?? []}
+              busy={busy}
+              save={(input) => void mutate(input)}
+            />
           )}
           {section === 'entitlements' && snapshot.canWrite && (
             <EntitlementEditor request={request} onSaved={() => void load()} />

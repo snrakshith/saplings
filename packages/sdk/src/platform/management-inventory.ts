@@ -77,30 +77,43 @@ export async function managementInventory(
   const page = policy
     ? await sdk.domains.list(ctx, view.collection, { limit, after })
     : await sdk.store.page!<JsonRecord>(ctx.tenantId, view.collection, limit, after);
-  return { columns: view.fields, items: page.items.map((row) => project(row, view.fields)), next: page.next };
+  return {
+    columns: view.fields,
+    items: page.items.map((row) => project(row, view.fields)),
+    next: page.next,
+  };
 }
 
 /** Inventory without object contents, metadata or presigned links. */
-export async function managementStorageInventory(sdk: SaplingSDK, ctx: ActorContext, after?: string) {
+export async function managementStorageInventory(
+  sdk: SaplingSDK,
+  ctx: ActorContext,
+  after?: string,
+) {
   await sdk.access.requireService(ctx, 'console:storage-inventory:read');
   if (after !== undefined) text(after, 'cursor', 1024);
   const rows = await sdk.storage.list(ctx);
   if (rows.length > 10000)
     return fail('Object inventory requires a paginated provider', 'QUERY_LIMIT', 413);
-  const page = rows.sort((a, b) => a.key < b.key ? -1 : a.key > b.key ? 1 : 0)
+  const page = rows
+    .sort((a, b) => (a.key < b.key ? -1 : a.key > b.key ? 1 : 0))
     .filter((row) => after === undefined || row.key > after)
     .slice(0, 51);
   const items = page.slice(0, 50).map(({ key, version, size }) => ({ key, version, size }));
-  return { columns: ['key', 'version', 'size'], items, next: page.length > 50 ? items[49].key : undefined };
+  return {
+    columns: ['key', 'version', 'size'],
+    items,
+    next: page.length > 50 ? items[49].key : undefined,
+  };
 }
 
 /** Explicit support management uses the canonical ticket capability and its requester/manager policy. */
 export async function managementSupportTickets(sdk: SaplingSDK, ctx: ActorContext, after?: string) {
   await sdk.access.requireService(ctx, 'console:support-tickets:read');
-  const result = await sdk.invokeCapability(ctx, 'SAAS-178', 'list', {
+  const result = (await sdk.invokeCapability(ctx, 'SAAS-178', 'list', {
     limit: 50,
     ...(after === undefined ? {} : { after: text(after, 'cursor', 512) }),
-  }) as { items: JsonRecord[]; next?: string };
+  })) as { items: JsonRecord[]; next?: string };
   const columns = ['id', 'subject', 'status', 'createdAt', 'updatedAt'];
   return { columns, items: result.items.map((row) => project(row, columns)), next: result.next };
 }

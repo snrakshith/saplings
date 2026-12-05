@@ -179,7 +179,8 @@ export function operationRoutes(
     res.json({
       environment: scope.environment,
       ...(await managementSupportTickets(await sdk(), ctx, cursor(req))),
-      canWrite: ctx.permissions?.includes('tickets:manage') === true &&
+      canWrite:
+        ctx.permissions?.includes('tickets:manage') === true &&
         ctx.permissions?.includes('capabilities:SAAS-178:update') === true,
     });
   });
@@ -202,9 +203,11 @@ export function operationRoutes(
       (input.expected !== null && typeof input.expected !== 'number')
     )
       throw new RequestError('Invalid quota update.');
-    res.json(await (await sdk()).billing.updateQuota(
-      ctx, input.metric, input.period, input.expected, input.limit,
-    ));
+    res.json(
+      await (
+        await sdk()
+      ).billing.updateQuota(ctx, input.metric, input.period, input.expected, input.limit),
+    );
   });
   router.post(prefix + '/support-tickets', async (req, res) => {
     const ctx = await actor(req, 'tickets:manage');
@@ -212,12 +215,16 @@ export function operationRoutes(
     const states = ['open', 'pending', 'resolved', 'closed'];
     if (
       Object.keys(input).length !== 3 ||
-      typeof input.id !== 'string' || !input.id || input.id.length > 200 ||
-      typeof input.expectedStatus !== 'string' || !states.includes(input.expectedStatus) ||
-      typeof input.status !== 'string' || !states.includes(input.status)
+      typeof input.id !== 'string' ||
+      !input.id ||
+      input.id.length > 200 ||
+      typeof input.expectedStatus !== 'string' ||
+      !states.includes(input.expectedStatus) ||
+      typeof input.status !== 'string' ||
+      !states.includes(input.status)
     )
       throw new RequestError('Invalid ticket transition.');
-    const result = await (await sdk()).invokeCapability(ctx, 'SAAS-178', 'update', input) as Row;
+    const result = (await (await sdk()).invokeCapability(ctx, 'SAAS-178', 'update', input)) as Row;
     res.json({ id: scalar(result.id), status: scalar(result.status) });
   });
 

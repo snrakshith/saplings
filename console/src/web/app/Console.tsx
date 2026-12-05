@@ -127,11 +127,16 @@ export function Console({
                 value={project?.id ?? ''}
                 onChange={(event) => {
                   const selected = projects.find((item) => item.id === event.target.value);
-                  if (selected) select({ projectId: selected.id, tenantId: selected.tenants[0]?.id });
+                  if (selected)
+                    select({ projectId: selected.id, tenantId: selected.tenants[0]?.id });
                 }}
               >
                 {!projects.length && <option value="">No projects</option>}
-                {projects.map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}
+                {projects.map((item) => (
+                  <option key={item.id} value={item.id}>
+                    {item.name}
+                  </option>
+                ))}
               </select>
             </label>
             <label className="field">
@@ -139,18 +144,25 @@ export function Console({
               <select
                 value={tenantId ?? ''}
                 onChange={(event) => {
-                  if (project) select({ projectId: project.id, tenantId: event.target.value || undefined });
+                  if (project)
+                    select({ projectId: project.id, tenantId: event.target.value || undefined });
                 }}
               >
                 <option value="">No tenant selected</option>
-                {project?.tenants.map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}
+                {project?.tenants.map((item) => (
+                  <option key={item.id} value={item.id}>
+                    {item.name}
+                  </option>
+                ))}
               </select>
             </label>
             <label className="field">
               Workspace environment
               <select value={environment} onChange={(event) => setEnvironment(event.target.value)}>
                 <option value="">Choose per workspace</option>
-                {allowedEnvironments.map((item) => <option key={item}>{item}</option>)}
+                {allowedEnvironments.map((item) => (
+                  <option key={item}>{item}</option>
+                ))}
               </select>
             </label>
           </div>

@@ -41,7 +41,15 @@ export const operationGroups = [
   },
   {
     label: 'Communication',
-    ids: ['inbox', 'outbox', 'notifications', 'notification-templates', 'notification-deliveries', 'webhook-receipts', 'support-tickets'],
+    ids: [
+      'inbox',
+      'outbox',
+      'notifications',
+      'notification-templates',
+      'notification-deliveries',
+      'webhook-receipts',
+      'support-tickets',
+    ],
   },
   {
     label: 'Workflows and reporting',

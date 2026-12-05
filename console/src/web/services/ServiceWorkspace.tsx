@@ -21,13 +21,18 @@ export function ServiceWorkspace({
   onEnvironmentChange?: (environment: string) => void;
 }) {
   const [input, setInput] = useState('');
-  const [operator, setOperator] = useState('');
+  const [connection, setConnection] = useState<{ scope: string; token: string }>();
   const [session, setSession] = useState(0);
   const [targets, setTargets] = useState<string[]>([]);
   const [localEnvironment, setEnvironment] = useState('');
-  const environment = preferredEnvironment && preferredEnvironment !== 'shared'
-    ? targets.includes(preferredEnvironment) ? preferredEnvironment : ''
-    : localEnvironment;
+  const environment =
+    preferredEnvironment && preferredEnvironment !== 'shared'
+      ? targets.includes(preferredEnvironment)
+        ? preferredEnvironment
+        : ''
+      : localEnvironment;
+  const scope = JSON.stringify([path, environment]);
+  const operator = connection?.scope === scope ? connection.token : '';
   const [targetError, setTargetError] = useState('');
   useEffect(() => {
     let active = true;
@@ -46,7 +51,7 @@ export function ServiceWorkspace({
     };
   }, [api, path]);
   useEffect(() => {
-    setOperator('');
+    setConnection(undefined);
     setInput('');
     setSession((current) => current + 1);
   }, [path, environment]);
@@ -68,7 +73,7 @@ export function ServiceWorkspace({
         onSubmit={(event) => {
           event.preventDefault();
           if (!environment || !input.trim()) return;
-          setOperator(input.trim());
+          setConnection({ scope, token: input.trim() });
           setSession((session) => session + 1);
           setInput('');
         }}
@@ -82,7 +87,7 @@ export function ServiceWorkspace({
             onChange={(event) => {
               setEnvironment(event.target.value);
               onEnvironmentChange?.(event.target.value);
-              setOperator('');
+              setConnection(undefined);
               setInput('');
             }}
           >
@@ -114,7 +119,7 @@ export function ServiceWorkspace({
             type="button"
             variant="outlined"
             onClick={() => {
-              setOperator('');
+              setConnection(undefined);
               setInput('');
               setSession((current) => current + 1);
             }}
@@ -123,7 +128,8 @@ export function ServiceWorkspace({
           </Button>
         )}
       </form>
-      {operator && environment &&
+      {operator &&
+        environment &&
         (section === 'Remote Config' ? (
           <RemoteConfig key={session} request={request} />
         ) : section === 'Operations' ? (

@@ -17,29 +17,72 @@ export function QuotaEditor({
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   return (
-    <form onSubmit={async (event) => {
-      event.preventDefault();
-      if (busy || !/^\d+$/.test(limit) || (expected && !/^\d+$/.test(expected))) return;
-      setBusy(true);
-      setError('');
-      try {
-        await request('/operations/quotas', {
-          metric, period, expected: expected === '' ? null : Number(expected), limit: Number(limit),
-        });
-        onSaved();
-      } catch (cause) {
-        setError(message(cause));
-      } finally {
-        setBusy(false);
-      }
-    }}>
+    <form
+      onSubmit={async (event) => {
+        event.preventDefault();
+        if (busy || !/^\d+$/.test(limit) || (expected && !/^\d+$/.test(expected))) return;
+        setBusy(true);
+        setError('');
+        try {
+          await request('/operations/quotas', {
+            metric,
+            period,
+            expected: expected === '' ? null : Number(expected),
+            limit: Number(limit),
+          });
+          onSaved();
+        } catch (cause) {
+          setError(message(cause));
+        } finally {
+          setBusy(false);
+        }
+      }}
+    >
       <h3>Update an explicit usage quota</h3>
-      <p>Blank expected limit means the quota must not already exist. Lowering a quota does not erase usage.</p>
+      <p>
+        Blank expected limit means the quota must not already exist. Lowering a quota does not erase
+        usage.
+      </p>
       <fieldset disabled={busy}>
-        <label className="field">Metric<input required maxLength={100} value={metric} onChange={(event) => setMetric(event.target.value)} /></label>
-        <label className="field">Period<input required maxLength={100} value={period} onChange={(event) => setPeriod(event.target.value)} /></label>
-        <label className="field">Expected current limit<input type="number" min={0} step={1} value={expected} onChange={(event) => setExpected(event.target.value)} /></label>
-        <label className="field">New limit<input required type="number" min={0} step={1} value={limit} onChange={(event) => setLimit(event.target.value)} /></label>
+        <label className="field">
+          Metric
+          <input
+            required
+            maxLength={100}
+            value={metric}
+            onChange={(event) => setMetric(event.target.value)}
+          />
+        </label>
+        <label className="field">
+          Period
+          <input
+            required
+            maxLength={100}
+            value={period}
+            onChange={(event) => setPeriod(event.target.value)}
+          />
+        </label>
+        <label className="field">
+          Expected current limit
+          <input
+            type="number"
+            min={0}
+            step={1}
+            value={expected}
+            onChange={(event) => setExpected(event.target.value)}
+          />
+        </label>
+        <label className="field">
+          New limit
+          <input
+            required
+            type="number"
+            min={0}
+            step={1}
+            value={limit}
+            onChange={(event) => setLimit(event.target.value)}
+          />
+        </label>
         <Button type="submit">Save quota</Button>
       </fieldset>
       <FormError error={error} />

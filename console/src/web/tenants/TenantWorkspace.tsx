@@ -54,7 +54,8 @@ export function TenantWorkspace({
     shared ? '' : (allowed[0] ?? ''),
   );
   const preferred = allowed.find((item) => item === preferredEnvironment);
-  const draftEnvironment = preferred ?? (preferredEnvironment === 'shared' && shared ? '' : localEnvironment);
+  const draftEnvironment =
+    preferred ?? (preferredEnvironment === 'shared' && shared ? '' : localEnvironment);
   function setDraftEnvironment(environment: Environment | '') {
     setLocalEnvironment(environment);
     onEnvironmentChange?.(environment || 'shared');
