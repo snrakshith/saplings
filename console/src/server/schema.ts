@@ -72,6 +72,15 @@ CREATE TABLE IF NOT EXISTS sample_imports (
   PRIMARY KEY (project_id, tenant_id),
   FOREIGN KEY (project_id, tenant_id) REFERENCES tenants(project_id, id)
 ) STRICT;
+CREATE TABLE IF NOT EXISTS software_releases (
+  project_id TEXT NOT NULL REFERENCES projects(id), id TEXT NOT NULL,
+  name TEXT NOT NULL, version TEXT NOT NULL, owner TEXT NOT NULL,
+  profile TEXT NOT NULL, digest TEXT NOT NULL, file_count INTEGER NOT NULL,
+  revision INTEGER NOT NULL DEFAULT 1,
+  status TEXT NOT NULL CHECK (status IN ('draft','published','archived')),
+  created_by TEXT NOT NULL, created_at TEXT NOT NULL, decided_by TEXT, decided_at TEXT,
+  PRIMARY KEY (project_id, id), UNIQUE (project_id, name, version)
+) STRICT;
 CREATE TABLE IF NOT EXISTS customer_preferences (
   tenant_id TEXT PRIMARY KEY, name TEXT NOT NULL, revision INTEGER NOT NULL
 ) STRICT;

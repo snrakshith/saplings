@@ -62,3 +62,21 @@ export interface ConsoleWorkspaceContext {
   tenantId?: string;
   environment: string;
 }
+
+/** Project-owned software catalog release; publication is not deployment. */
+export interface ConsoleSoftwareRelease {
+  id: string;
+  projectId: string;
+  name: string;
+  version: string;
+  owner: string;
+  profile: string;
+  digest: string;
+  fileCount: number;
+  revision: number;
+  status: 'draft' | 'published' | 'archived';
+  createdBy: string;
+  createdAt: string;
+  decidedBy: string | null;
+  decidedAt: string | null;
+}

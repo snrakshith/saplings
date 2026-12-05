@@ -8,6 +8,7 @@ import { DeveloperPlayground } from './DeveloperPlayground.js';
 import { AdapterSetup } from './AdapterSetup.js';
 import { QualityEvidence } from './QualityEvidence.js';
 import { ValidationPlayground } from './ValidationPlayground.js';
+import { SoftwareReleases } from './SoftwareReleases.js';
 import { ScaffoldPreview } from './ScaffoldPreview.js';
 import { type consoleApi, download } from '../api.js';
 import { GitHubEvidence } from './GitHubEvidence.js';
@@ -22,9 +23,11 @@ const pageSize = 24;
 export function CatalogWorkspace({
   api,
   operator,
+  projectId,
 }: {
   api: ReturnType<typeof consoleApi>;
   operator: ConsoleSession;
+  projectId?: string;
 }) {
   const [groupId, setGroupId] = useState('packages');
   const [query, setQuery] = useState('');
@@ -94,6 +97,9 @@ export function CatalogWorkspace({
       </nav>
       {group.id === 'scaffolds' && (
         <ScaffoldPreview api={api} canInstall={operator.role === 'admin'} />
+      )}
+      {group.id === 'scaffolds' && projectId && (
+        <SoftwareReleases key={projectId} api={api} operator={operator} projectId={projectId} />
       )}
       {group.id === 'scaffolds' && <InfrastructurePreview />}
       {group.id === 'scaffolds' && <InfrastructureLifecycle api={api} operator={operator} />}

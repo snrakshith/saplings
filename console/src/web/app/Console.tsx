@@ -254,7 +254,7 @@ export function Console({
         ) : screen === 'audit' ? (
           <ConsoleAudit api={api} />
         ) : screen === 'catalog' ? (
-          <CatalogWorkspace api={api} operator={operator} />
+          <CatalogWorkspace api={api} operator={operator} projectId={project?.id} />
         ) : screen === 'project' ? (
           <>
             <header className="page-heading">

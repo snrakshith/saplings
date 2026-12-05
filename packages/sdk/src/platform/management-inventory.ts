@@ -152,9 +152,20 @@ export async function managementFindingTransition(
   });
 }
 
-export const managementStorageDomains = ['all', 'documents', 'reports', 'attachments', 'exports'] as const;
+export const managementStorageDomains = [
+  'all',
+  'documents',
+  'reports',
+  'attachments',
+  'exports',
+] as const;
 
-export const managementExportDomains = ['organizations', 'workspaces', 'projects', 'teams'] as const;
+export const managementExportDomains = [
+  'organizations',
+  'workspaces',
+  'projects',
+  'teams',
+] as const;
 const domainCursorCrypto = new WeakMap<SaplingSDK, EnvelopeCrypto>();
 
 /** One independently downloadable, authorized metadata batch. No total record ceiling. */

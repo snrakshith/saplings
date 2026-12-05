@@ -71,7 +71,9 @@ export function Operations({
       if (cursor) query.set('before', cursor);
       if (nextSection === 'storage-inventory') query.set('domain', domain);
       const suffix = query.toString();
-      setSnapshot(await request<Snapshot>('/operations/' + nextSection + (suffix ? '?' + suffix : '')));
+      setSnapshot(
+        await request<Snapshot>('/operations/' + nextSection + (suffix ? '?' + suffix : '')),
+      );
     } catch (error) {
       setError(message(error));
     } finally {

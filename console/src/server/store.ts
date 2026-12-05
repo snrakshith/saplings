@@ -16,6 +16,7 @@ import type { StarterManifest } from './discovery/manifest.js';
 import { reconcileStarter } from './discovery/reconcile.js';
 import { InputError } from './input.js';
 import { consoleSchema } from './schema.js';
+import { SoftwareReleaseStore } from './software-releases.js';
 import { CustomerService } from './customer-service.js';
 import { ManagedGrants } from './managed-grants.js';
 import { consoleDriftStore, consoleInfrastructureStore } from './infrastructure-store.js';
@@ -26,6 +27,7 @@ type TenantRow = TenantSummary & { revision: number; config: string };
 export class ConsoleStore {
   private readonly db: DatabaseSync;
   readonly customer: CustomerService;
+  readonly softwareReleases: SoftwareReleaseStore;
   readonly managedGrants: ManagedGrants;
   readonly infrastructure: DeploymentStore;
   readonly drift: ReturnType<typeof consoleDriftStore>;
@@ -34,6 +36,7 @@ export class ConsoleStore {
     this.db = new DatabaseSync(file);
     this.db.exec(consoleSchema);
     this.customer = new CustomerService(this.db);
+    this.softwareReleases = new SoftwareReleaseStore(this.db);
     this.managedGrants = new ManagedGrants(this.db);
     this.infrastructure = consoleInfrastructureStore(this.db);
     this.drift = consoleDriftStore(this.db);

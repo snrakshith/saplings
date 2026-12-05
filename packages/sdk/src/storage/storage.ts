@@ -142,11 +142,7 @@ export class StorageService {
     let after: string | undefined;
     if (cursor !== undefined) {
       try {
-        if (
-          typeof cursor !== 'string' ||
-          cursor.length > 4096 ||
-          !/^[A-Za-z0-9_-]+$/.test(cursor)
-        )
+        if (typeof cursor !== 'string' || cursor.length > 4096 || !/^[A-Za-z0-9_-]+$/.test(cursor))
           throw Error('Invalid cursor');
         const bytes = Buffer.from(cursor, 'base64url');
         if (bytes.length <= 28) throw Error('Invalid cursor');

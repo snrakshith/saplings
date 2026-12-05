@@ -14,6 +14,7 @@ import type { enterpriseAuthenticator } from './middleware/enterprise-auth.js';
 import { auditRequests } from './middleware/audit.js';
 import { consoleRateLimit } from './middleware/rate-limit.js';
 import { apiNotFound, handleError } from './middleware/errors.js';
+import { softwareReleaseRoutes } from './routes/software-releases.js';
 import { projectRoutes } from './routes/projects.js';
 import { infrastructureRoutes, type InfrastructureWriter } from './routes/infrastructure.js';
 import { serviceRoutes, type ServiceTarget } from './routes/services.js';
@@ -167,6 +168,7 @@ export function createConsoleApp({
   api.use(
     operatorGrantRoutes(store.managedGrants),
     projectRoutes(store, discover),
+    softwareReleaseRoutes(store),
     infrastructureRoutes(store, infrastructureProvider, writer, infisicalStatus),
     tenantRoutes(store),
     setupRoutes(store),
