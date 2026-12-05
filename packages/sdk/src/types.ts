@@ -113,6 +113,8 @@ export interface SaplingConfig {
     enabled?: boolean;
     provider?: 'memory' | 'custom';
     maxUploadBytes?: number;
+    /** Stable secret, shared by replicas; changing it invalidates existing cursors. */
+    cursorKey?: Uint8Array;
     authorizeObject?: (
       ctx: ActorContext,
       action: 'read' | 'write' | 'delete' | 'list',
@@ -157,6 +159,7 @@ export interface ResolvedConfig extends SaplingConfig {
     enabled: boolean;
     provider: 'memory' | 'custom';
     maxUploadBytes: number;
+    cursorKey?: Uint8Array;
     authorizeObject?: NonNullable<SaplingConfig['storage']>['authorizeObject'];
   };
   notifications: { enabled: boolean; provider: string };

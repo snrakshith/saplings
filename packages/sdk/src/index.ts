@@ -281,6 +281,7 @@ export class SaplingSDK {
       this.audit,
       this.config.storage.maxUploadBytes,
       this.config.storage.authorizeObject,
+      this.config.storage.cursorKey,
     );
     this.notifications = new NotificationService(config.providers?.notifications, this.audit);
     const p = this.config.payments;
