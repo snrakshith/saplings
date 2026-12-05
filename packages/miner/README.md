@@ -26,7 +26,7 @@ Use InMemoryStore locally. For PostgreSQL, apply the Drizzle adapter migrations 
 
 ## Browser SDK
 
-Install the browser SDK against your own authenticated or consent-aware endpoints. It captures events only when you call it. Reuse the event ID for retries and have the server derive identities from its session and visitor cookie.
+Install the browser SDK against your own authenticated or consent-aware endpoints. It captures events only when you call it. Reuse the event ID for retries and have the server derive identities from its session and visitor cookie. The server records receipt time by default, so a later retry with the same ID retains the original recorded time. To preserve an explicit occurrence time, pass the same ISO timestamp as the fourth argument on each retry.
 
 ```ts
 import { createMinerClient } from '@saplings/miner/browser';
