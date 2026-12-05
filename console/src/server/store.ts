@@ -21,6 +21,7 @@ import { SoftwareReleaseStore } from './software-releases.js';
 import { CatalogComponentStore } from './catalog-components.js';
 import { DeveloperTeams } from './developer-teams.js';
 import { ApplicationLifecycle } from './application-lifecycle.js';
+import { Batch11 } from './batch-11.js';
 import { Scorecards } from './scorecards.js';
 import { AdapterGovernance, type AdapterProbe } from './adapter-governance.js';
 import { installedAdapterCatalog } from './adapter-catalog.js';
@@ -38,6 +39,7 @@ export class ConsoleStore {
   readonly catalogComponents: CatalogComponentStore;
   readonly developerTeams: DeveloperTeams;
   readonly applications: ApplicationLifecycle;
+  readonly batch11: Batch11;
   readonly scorecards: Scorecards;
   readonly adapters: AdapterGovernance;
   readonly managedGrants: ManagedGrants;
@@ -58,6 +60,7 @@ export class ConsoleStore {
     this.managedGrants = new ManagedGrants(this.db);
     this.infrastructure = consoleInfrastructureStore(this.db);
     this.drift = consoleDriftStore(this.db);
+    this.batch11 = new Batch11(this.db);
   }
 
   browserState(key: Uint8Array, scope: string) {

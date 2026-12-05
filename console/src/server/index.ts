@@ -173,6 +173,7 @@ const server = createConsoleApp({
   evidence,
   authenticateCustomer,
   infrastructureProvider,
+  applicationTargets: infrastructureConfig ? (infrastructureConfig.bindings as KubernetesBinding[]).map(({ target }) => target) : [],
   infisicalStatus,
   scaffoldInstaller,
   tenantRuntime: tenantFixture?.provider,

@@ -18,6 +18,7 @@ import { softwareReleaseRoutes } from './routes/software-releases.js';
 import { catalogComponentRoutes } from './routes/catalog-components.js';
 import { developerTeamRoutes } from './routes/developer-teams.js';
 import { applicationLifecycleRoutes } from './routes/application-lifecycle.js';
+import { batch11Routes } from './routes/batch-11.js';
 import { scorecardRoutes } from './routes/scorecards.js';
 import { adapterGovernanceRoutes } from './routes/adapter-governance.js';
 import type { ApplicationDriver } from './application-lifecycle.js';
@@ -47,6 +48,7 @@ export function createConsoleApp({
   infisicalStatus,
   scaffoldInstaller,
   applicationDriver,
+  applicationTargets,
   tenantRuntime,
   writer,
 }: {
@@ -66,6 +68,7 @@ export function createConsoleApp({
   writer?: InfrastructureWriter;
   tenantRuntime?: TenantRuntimeProvider;
   applicationDriver?: ApplicationDriver;
+  applicationTargets?: readonly import('@saplings/infra').DeploymentTarget[];
 }) {
   const app = express();
   app.disable('x-powered-by');
@@ -126,6 +129,11 @@ export function createConsoleApp({
     );
   });
   api.use(express.json({ limit: '8mb', inflate: false }));
+  api.use((req, _res, next) => {
+    const parts = req.path.split('/').slice(1);
+    if (['POST','PUT','PATCH','DELETE'].includes(req.method) && parts[0] === 'projects' && parts[1] && !(parts[2] === 'governance' && parts[3] === 'transition' && parts.length === 4)) store.batch11.assertActive(parts[1]);
+    next();
+  });
   api.get('/scaffold-installation', (_req, res) => {
     if (currentOperator(res).role !== 'admin') throw new InputError('Console admin required.', 403);
     res.json({ enabled: Boolean(scaffoldInstaller) });
@@ -183,6 +191,7 @@ export function createConsoleApp({
     softwareReleaseRoutes(store),
     catalogComponentRoutes(store),
     developerTeamRoutes(store),
+    batch11Routes(store, applicationTargets),
     applicationLifecycleRoutes(store, applicationDriver),
     scorecardRoutes(store),
     adapterGovernanceRoutes(store),

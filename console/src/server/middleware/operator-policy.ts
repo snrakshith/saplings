@@ -88,6 +88,16 @@ export function operatorMayAccess(
     return method === 'POST' && ((grant.role === 'editor' && parts[4] === 'draft') ||
       (grant.role === 'operator' && ['approve','ingest'].includes(parts[4])));
   }
+  if (parts[0] === 'projects' && parts[2] === 'governance') {
+    if (!grant.projects.includes(parts[1]) || !environmentAllowed(grant, 'shared')) return false;
+    if (read) return parts.length === 3 || (parts.length === 4 && parts[3] === 'transfers');
+    return method === 'POST' && grant.role === 'editor' && parts.length === 4 && ['transition','transfer'].includes(parts[3]);
+  }
+  if (parts[0] === 'projects' && parts[2] === 'applications' && parts[4] === 'wizard') {
+    if (!grant.projects.includes(parts[1]) || !environmentAllowed(grant, 'shared')) return false;
+    if (read) return parts.length === 5 || (parts.length === 6 && parts[5] === 'targets');
+    return method === 'POST' && (parts.length === 6 && parts[5] === 'review' || (parts.length === 5 && grant.role === 'editor'));
+  }
   if (parts[0] === 'projects' && parts[2] === 'applications') {
     if (!grant.projects.includes(parts[1]) || !environmentAllowed(grant, 'shared')) return false;
     if (read) return parts.length === 3 || parts.length === 4;

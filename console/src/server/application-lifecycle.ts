@@ -6,10 +6,11 @@ type Actor = { id: string; role: string; projects: readonly string[]; environmen
 type App = { id: string; name: string; team: string; description: string; tags: string[]; tenant: string | null; release: string | null; revision: number; state: 'draft' | 'ready' | 'archived' };
 const stages = ['review', 'provision', 'deploy', 'connect'] as const;
 export type Stage = typeof stages[number];
-type Step = { stage: Stage; state: 'pending' | 'running' | 'complete' | 'retryable' | 'permanent' | 'unknown'; attempt: number; evidence: string | null; recovery: string | null; lease: string | null; expires: number | null };
+type RecoveryProgress = { status:string; error:string|null; nextAction:string|null; compensation:string[] };
+type Step = { progress?: RecoveryProgress; stage: Stage; state: 'pending' | 'running' | 'complete' | 'retryable' | 'permanent' | 'unknown'; attempt: number; evidence: string | null; recovery: string | null; lease: string | null; expires: number | null };
 type Operation = { id: string; app: string; state: 'active' | 'complete' | 'cancelled'; steps: Step[] };
 type Result = { state: 'complete'; evidence: string } | { state: 'retryable' | 'permanent' | 'unknown'; recovery: string };
-export type StageContext = { project: string; application: App; operationId: string; stage: Stage; idempotencyKey: string; attempt: number; signal: AbortSignal };
+export type StageContext = { reviewedWizard?: {digest:string;release:string;target:{project:string;environment:string;namespace:string;name:string}}; project: string; application: App; operationId: string; stage: Stage; idempotencyKey: string; attempt: number; signal: AbortSignal };
 // The host driver must enforce the stable idempotency key at the side-effect boundary.
 // 'absent' means the previous attempt definitively cannot commit later.
 export type ApplicationDriver = { execute(context: StageContext): Promise<Result>; reconcile(context: StageContext): Promise<Result | { state: 'absent' }> };
@@ -62,6 +63,7 @@ export class ApplicationLifecycle {
     this.scope(p,a,true);const x=obj(input);exact(x,['revision','tenant','release']);const expected=rev(x.revision),tenant=x.tenant===null?null:key(x.tenant),release=x.release===null?null:safeRef(x.release);
     return this.tx(()=>{const app=this.get(p,id);this.owner(p,app.team,a);if(app.revision!==expected||app.state==='archived'||this.active(p,id))throw fail('Application changed or operation active.');
       if(app.state==='ready'&&(!tenant||!release))throw fail('Ready application requires bindings.');
+      const pin=this.wizard(p,id);if(pin&&release!==pin.release)throw fail('Reviewed release is immutable.');
       if(tenant&&!this.db.prepare('SELECT 1 FROM tenants WHERE project_id=? AND id=?').get(p,tenant))throw new InputError('Tenant not found in project.',404);
       if(release&&!this.db.prepare("SELECT 1 FROM software_releases WHERE project_id=? AND id=? AND name=? AND owner=? AND status='published'").get(p,release,app.name,app.team))throw new InputError('Published application release not found.',404);
       this.db.prepare('UPDATE idp_applications SET tenant=?,release=?,revision=revision+1 WHERE project_id=? AND id=?').run(tenant,release,p,id);this.event(p,id,a.id,'bind');return this.get(p,id);});
@@ -79,7 +81,16 @@ export class ApplicationLifecycle {
   private active(p:string,id:string){return this.db.prepare("SELECT 1 FROM idp_operations WHERE project_id=? AND app=? AND state='active'").get(p,id);}
   private op(p:string,id:string):Operation{const row=this.db.prepare('SELECT id,app,state,steps FROM idp_operations WHERE project_id=? AND id=?').get(p,safeRef(id));if(!row)throw new InputError('Operation not found.',404);return {...row,steps:JSON.parse(String(row.steps))} as Operation;}
   private save(p:string,op:Operation){this.db.prepare('UPDATE idp_operations SET state=?,steps=? WHERE project_id=? AND id=?').run(op.state,JSON.stringify(op.steps),p,op.id);}
-  private public(op:Operation){return {...op,steps:op.steps.map(({lease:_lease,...step})=>step)};}
+  private public(op:Operation){return {...op,steps:op.steps.map(({lease:_lease,...step})=>({...step,progress:step.progress??this.progress(step)}))};}
+  private progress(step:Step):RecoveryProgress {
+    const failed=['retryable','permanent','unknown'].includes(step.state);
+    return {status:failed?'failed':step.state,error:failed?'Stage '+step.stage+' did not complete.':null,nextAction:failed?(step.state==='permanent'?'Escalate for independent recovery review.':'Reconcile provider outcome before retrying.'):null,compensation:failed?['Preserve prior completed stage evidence.','Inspect '+step.stage+' provider state; do not repeat uncertain side effects.','Require separately authorized compensating action if resources exist.']:[]};
+  }
+  private wizard(p:string,id:string){
+    if(!this.db.prepare("SELECT 1 FROM sqlite_master WHERE type='table' AND name='idp_application_wizards'").get())return undefined;
+    const row=this.db.prepare('SELECT pin FROM idp_application_wizards WHERE project_id=? AND app_id=?').get(p,id);
+    return row?JSON.parse(String(row.pin)) as NonNullable<StageContext['reviewedWizard']>:undefined;
+  }
   operation(p:string,id:string,a:Actor){this.scope(p,a);return this.public(this.op(p,id));}
   start(p:string,id:string,a:Actor,input:unknown){
     this.scope(p,a,true);const x=obj(input);exact(x,['revision','key']);const expected=rev(x.revision),request=key(x.key);const hash=digest([id,expected]);
@@ -93,7 +104,7 @@ export class ApplicationLifecycle {
     this.scope(p,a,true);if(!Number.isSafeInteger(timeout)||timeout<10||timeout>30000)throw new InputError('Invalid stage timeout.');
     const claim=this.tx(()=>{const op=this.op(p,id),app=this.get(p,op.app);this.owner(p,app.team,a);if(op.state!=='active')throw fail('Operation inactive.');const step=op.steps.find(s=>s.state!=='complete');if(!step||step.state==='permanent')throw fail('No recoverable stage.');if(step.state==='running'&&step.expires!>this.now())throw fail('Stage already leased.');const reconcile=step.attempt>0;if(!reconcile)this.assertBindings(p,app);const lease=randomUUID();step.state='running';step.attempt++;step.lease=lease;step.expires=this.now()+timeout+5000;this.save(p,op);this.event(p,app.id,a.id,'stage.claim:'+step.stage);return {app,stage:step.stage,attempt:step.attempt,lease,reconcile};});
     const controller=new AbortController();let timer:ReturnType<typeof setTimeout>|undefined;
-    const ctx:StageContext={project:p,application:claim.app,operationId:id,stage:claim.stage,idempotencyKey:digest([p,id,claim.stage]),attempt:claim.attempt,signal:controller.signal};
+    const ctx:StageContext={reviewedWizard:this.wizard(p,claim.app.id),project:p,application:claim.app,operationId:id,stage:claim.stage,idempotencyKey:digest([p,id,claim.stage]),attempt:claim.attempt,signal:controller.signal};
     let result:Result;
     try{const work=async()=>{if(claim.reconcile){const observed=await driver.reconcile(ctx);if(observed.state!=='absent')return observed;if(controller.signal.aborted)throw Error('timeout');this.assertBindings(p,claim.app);}return driver.execute(ctx);};
       const outcome=await Promise.race([work(),new Promise<never>((_,reject)=>{timer=setTimeout(()=>{controller.abort();reject(Error('timeout'));},timeout);})]);
@@ -101,6 +112,6 @@ export class ApplicationLifecycle {
       else if(['retryable','permanent','unknown'].includes(outcome.state)&&'recovery' in outcome)result={state:outcome.state,recovery:safeRef(outcome.recovery)};
       else throw Error('invalid driver result');
     }catch{result={state:'unknown',recovery:'reconcile-provider-outcome'};}finally{if(timer)clearTimeout(timer);}
-    return this.tx(()=>{const op=this.op(p,id),step=op.steps.find(s=>s.stage===claim.stage)!;if(step.lease!==claim.lease||step.state!=='running'||step.expires!<=this.now())throw fail('Stage lease expired or replaced.');step.state=result.state;step.lease=null;step.expires=null;step.evidence=result.state==='complete'?result.evidence:null;step.recovery=result.state==='complete'?null:result.recovery;if(op.steps.every(s=>s.state==='complete'))op.state='complete';this.save(p,op);this.event(p,op.app,a.id,'stage.'+result.state+':'+step.stage);return this.public(op);});
+    return this.tx(()=>{const op=this.op(p,id),step=op.steps.find(s=>s.stage===claim.stage)!;if(step.lease!==claim.lease||step.state!=='running'||step.expires!<=this.now())throw fail('Stage lease expired or replaced.');step.state=result.state;step.lease=null;step.expires=null;step.evidence=result.state==='complete'?result.evidence:null;step.recovery=result.state==='complete'?null:result.recovery;step.progress=this.progress(step);if(op.steps.every(s=>s.state==='complete'))op.state='complete';this.save(p,op);this.event(p,op.app,a.id,'stage.'+result.state+':'+step.stage);return this.public(op);});
   }
 }
