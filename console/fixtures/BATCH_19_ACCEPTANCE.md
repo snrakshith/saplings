@@ -1,0 +1,11 @@
+# Batch 19 — shared-hosting hardening
+
+Implementation submitted for IDP-05-018 through IDP-05-032; integration and current-head acceptance are outstanding. Run the focused Vitest tests `pnpm exec vitest run tests/console-batch-19.test.mjs tests/console-browser-auth.test.mjs tests/console-browser-state.test.mjs` and the Console browser identity test. No workflow changes.
+
+Default listener remains loopback. Optional HTTPS reverse-proxy mode requires `SAPLINGS_CONSOLE_EXTERNAL_ORIGIN` (exact HTTPS origin, no trailing slash), `SAPLINGS_CONSOLE_TRUSTED_PROXIES` (JSON array of exact loopback peer addresses), enterprise/browser authentication, explicit console token and durable 32-byte session key. The trusted local reverse proxy MUST overwrite X-Forwarded-Host, X-Forwarded-Proto and X-Forwarded-For (exactly one IP), remove Forwarded and restrict access to the upstream listener. Do not enable public access before the remaining shared-hosting acceptance gates. Customer bearer authentication remains separate.
+
+Rotate keys by stopping old-key writers, retaining the old key in `SAPLINGS_CONSOLE_PREVIOUS_SESSION_KEYS` (JSON array of at most three 64-hex keys), and restarting with the new `SAPLINGS_CONSOLE_SESSION_KEY`. The bounded worker runs on startup and every minute, rotates at most 100 records per tick transactionally, records aggregate counts and deletes at most 100 expired entries per tick. Keep previous keys until all live records decrypt with the new key; coordinate replicas before retiring keys. No external key manager or automated key generation is implied. Scope changes require a fresh login.
+
+Readiness checks storage and configured session keys, maintenance health and draining state. Liveness returns a fixed status. HTTP header/request/socket deadlines are configured; application-specific provider cancellation and disconnected-request drain certification remain outstanding. Logs contain a server-generated correlation ID, method, status and duration only; the pre-existing local bootstrap token banner remains for local development when no explicit token is configured.
+
+Tests added for scope, rotation and rollback, expiry, origin and proxy validation, CSRF and redaction. Full monorepo, real TLS reverse-proxy deployment, browser mutation coverage, slow-client load and replica shutdown tests have not been executed.

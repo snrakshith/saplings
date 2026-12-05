@@ -5,10 +5,10 @@ import { authorizationCodeClient, type AuthorizationCodeSettings } from '@saplin
 import type { enterpriseAuthenticator } from './middleware/enterprise-auth.js';
 import { memoryBrowserState, type BrowserStateStore } from './browser-state.js';
 import { InputError } from './input.js';
+import { csrfFor, validCsrf, mutation, externalOrigin, requestOrigin } from './hosting-security.js';
 
 const stateCookie = 'saplings-console-login';
 const sessionCookie = 'saplings-console-session';
-const cookieOptions = { httpOnly: true, sameSite: 'lax' as const, path: '/' };
 const opaque = () => randomBytes(32).toString('base64url');
 const match = (a: string, b: string) =>
   a.length === b.length && timingSafeEqual(Buffer.from(a), Buffer.from(b));
@@ -29,25 +29,29 @@ export function browserAuthentication(
   send = fetch,
   now = Date.now,
   state: BrowserStateStore = memoryBrowserState(),
+  configuredOrigin?: string,
 ) {
   const redirect = new URL(settings.redirectUri);
   if (
-    redirect.protocol !== 'http:' ||
-    redirect.hostname !== '127.0.0.1' ||
+    (configuredOrigin ? redirect.origin !== externalOrigin(configuredOrigin) :
+      redirect.protocol !== 'http:' || redirect.hostname !== '127.0.0.1') ||
+    redirect.username || redirect.password ||
     redirect.pathname !== '/auth/callback' ||
     redirect.search ||
     redirect.hash
   )
     throw Error('Browser authentication requires an exact loopback callback');
   const client = authorizationCodeClient(settings, send);
+  const cookieOptions = { httpOnly: true, sameSite: 'lax' as const, path: '/', secure: redirect.protocol === 'https:' };
+  const correctHost = (req: Request) => requestOrigin(req) === redirect.origin;
 
   function read(req: Request) {
-    if (req.get('host') !== redirect.host) return undefined;
+    if (!correctHost(req)) return undefined;
     return state.get('session', cookie(req, sessionCookie), now())?.token;
   }
   function requestAllowed(req: Request) {
     return (
-      req.get('host') === redirect.host &&
+      correctHost(req) &&
       req.get('x-saplings-console-session') === '1' &&
       (!req.get('origin') || req.get('origin') === redirect.origin) &&
       (!req.get('sec-fetch-site') || req.get('sec-fetch-site') === 'same-origin')
@@ -59,7 +63,11 @@ export function browserAuthentication(
     next();
   });
   router.get('/auth/status', (req, res) => {
-    res.json({ enabled: req.get('host') === redirect.host, session: Boolean(read(req)) });
+    res.json({ enabled: correctHost(req), session: Boolean(read(req)) });
+  });
+  router.get('/auth/csrf', (req, res) => {
+    if (!requestAllowed(req) || !read(req)) throw new InputError('Browser session required.', 403);
+    res.json({ token: csrfFor(cookie(req, sessionCookie)) });
   });
   const loginLimiter = new RateLimiterMemory({ points: 30, duration: 60 });
   router.use('/auth', async (req, res, next) => {
@@ -72,8 +80,8 @@ export function browserAuthentication(
     next();
   });
   router.get('/auth/login', (req, res) => {
-    if (req.get('host') !== redirect.host)
-      throw new InputError('Use the configured local URL.', 403);
+    if (!correctHost(req))
+      throw new InputError('Use the configured console URL.', 403);
     state.remove('pending', cookie(req, stateCookie));
     const attempt = client.begin();
     const id = opaque();
@@ -90,8 +98,8 @@ export function browserAuthentication(
     res.redirect(303, attempt.url);
   });
   router.get('/auth/callback', async (req, res) => {
-    if (req.get('host') !== redirect.host)
-      throw new InputError('Use the configured local URL.', 403);
+    if (!correctHost(req))
+      throw new InputError('Use the configured console URL.', 403);
     const id = cookie(req, stateCookie);
     const attempt = state.take('pending', id, now());
     res.clearCookie(stateCookie, cookieOptions);
@@ -122,7 +130,8 @@ export function browserAuthentication(
     res.redirect(303, '/');
   });
   router.post('/auth/logout', (req, res) => {
-    if (!requestAllowed(req)) throw new InputError('Cross-origin session request denied.', 403);
+    if (!requestAllowed(req) || !read(req) || !validCsrf(cookie(req, sessionCookie), req.get('x-saplings-csrf')))
+      throw new InputError('Invalid session or CSRF token.', 403);
     state.remove('session', cookie(req, sessionCookie));
     res.clearCookie(sessionCookie, cookieOptions);
     res.json({ signedOut: true });
@@ -132,6 +141,8 @@ export function browserAuthentication(
     authorization(req: Request) {
       if (!requestAllowed(req)) return undefined;
       const token = read(req);
+      if (token && mutation(req.method) && !validCsrf(cookie(req, sessionCookie), req.get('x-saplings-csrf')))
+        throw new InputError('Invalid CSRF token.', 403);
       return token ? 'Bearer ' + token : undefined;
     },
   };
