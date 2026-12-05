@@ -43,7 +43,7 @@ export function projectRuntimeStatus(value: unknown): TenantRuntimeStatus {
     !row.region.trim() ||
     row.region.length > 100 ||
     typeof row.status !== 'string' ||
-    !['active', 'suspended', 'offboarding', 'deleted'].includes(row.status) ||
+    !['active', 'suspended', 'offboarding', 'deleted', 'offboarded'].includes(row.status) ||
     typeof row.revision !== 'number' ||
     !Number.isSafeInteger(row.revision) ||
     row.revision < 1

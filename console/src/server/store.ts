@@ -21,6 +21,7 @@ import { SoftwareReleaseStore } from './software-releases.js';
 import { installReleaseSafety } from './release-archive-safety.js';
 import { CatalogComponentStore } from './catalog-components.js';
 import { DeveloperTeams } from './developer-teams.js';
+import { HarborRuntimeFixture } from './harbor-runtime.js';
 import { ApplicationLifecycle } from './application-lifecycle.js';
 import { Batch11 } from './batch-11.js';
 import { Scorecards } from './scorecards.js';
@@ -44,6 +45,7 @@ export class ConsoleStore {
   readonly catalogComponents: CatalogComponentStore;
   readonly developerTeams: DeveloperTeams;
   readonly applications: ApplicationLifecycle;
+  readonly harborRuntime: HarborRuntimeFixture;
   readonly batch11: Batch11;
   readonly scorecards: Scorecards;
   readonly adapters: AdapterGovernance;
@@ -61,6 +63,7 @@ export class ConsoleStore {
     this.catalogComponents = new CatalogComponentStore(this.db);
     this.developerTeams = new DeveloperTeams(this.db);
     this.applications = new ApplicationLifecycle(this.db);
+    this.harborRuntime = new HarborRuntimeFixture(this.db);
     this.scorecards = new Scorecards(this.db, evidenceKeys);
     const { catalog, version } = installedAdapterCatalog();
     this.adapters = new AdapterGovernance(this.db, catalog, version, adapterHost);

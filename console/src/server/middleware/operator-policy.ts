@@ -76,7 +76,14 @@ export function operatorMayAccess(
   targetEnvironment = 'default',
 ) {
   if (grant.role === 'admin') return true;
+  if(grant.id.startsWith('emergency:') && path!=='/session' && path!=='/projects') {
+    const parts=path.split('/');
+    // Emergency access is limited to explicit environment-scoped operational routes; no shared or generic target mutations.
+    const target=parts[5]==='environments'?parts[6]:parts[3]==='infrastructure'?parts[4]:undefined;
+    if(!target||!grant.environments?.includes(target))return false;
+  }
   const read = method === 'GET' || method === 'HEAD';
+  if(path==='/emergency-access')return grant.id.startsWith('sso:')&&(read||method==='POST');
   if (read && ['/projects', '/session', '/access-preview'].includes(path)) return true;
   if (method === 'POST' && path === '/developer-tools') return true;
   const parts = path.split('/').slice(1);
@@ -163,6 +170,13 @@ export function operatorMayAccess(
   if (parts[0] !== 'projects' || !grant.projects.includes(parts[1]) || parts[2] !== 'tenants')
     return false;
   if (parts[4] === 'environments' && !environmentAllowed(grant, parts[5])) return false;
+  if (parts[4] === 'environments' && parts[6] === 'harbor-runtime') {
+    if(read)return parts.length===7;
+    return method==='POST'&&parts.length===8&&((['editor','operator'].includes(grant.role)&&parts[7]==='preview')||(grant.role==='editor'&&['propose','rollback'].includes(parts[7]))||(grant.role==='operator'&&parts[7]==='approve'));
+  }
+  if (parts[4] === 'environments' && parts[6] === 'runtime-tenant' && parts[7] === 'offboarding') {
+    return parts.length===8 && (read || (method==='POST' && grant.role==='operator'));
+  }
   if (parts[4] === 'environments' && parts[6] === 'adapters') {
     if (!['development','staging','production','test'].includes(parts[5])) return false;
     if (read) return parts.length === 7 || parts.length === 8 || (parts.length === 9 && ['history','audit'].includes(parts[8]));

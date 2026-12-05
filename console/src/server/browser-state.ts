@@ -2,14 +2,19 @@ import { createHash, createCipheriv, createDecipheriv, randomBytes } from 'node:
 import type { DatabaseSync } from 'node:sqlite';
 
 type Entries = {
-  pending: { state: string; verifier: string; expires: number };
-  session: { token: string; expires: number };
+  pending: { state: string; verifier: string; nonce?: string; expires: number };
+  session: { token: string; expires: number; oidcVerified?: boolean; subject?: string; principalEpoch?: number; absoluteExpires?: number; accessExpires?: number; mfaAt?: number; refreshToken?: string };
 };
 type Kind = keyof Entries;
 export interface BrowserStateStore {
+  readonly durable?: boolean;
   get<K extends Kind>(kind: K, id: string, now: number): Entries[K] | undefined;
   take<K extends Kind>(kind: K, id: string, now: number): Entries[K] | undefined;
   remove(kind: Kind, id: string): void;
+  principalEpoch(subject: string): number;
+  revokePrincipal(subject: string): void;
+  revokeSession(id:string,now:number):void;
+  renew(id: string, now: number, expires: number): boolean;
   put<K extends Kind>(kind: K, id: string, entry: Entries[K], now: number): boolean;
   cleanup?(now: number, limit: number): number;
   rotate?(limit: number): number;
@@ -21,7 +26,13 @@ export function memoryBrowserState(): BrowserStateStore {
     pending: new Map(),
     session: new Map(),
   };
+  const epochs = new Map<string,number>();
+  const revoked = new Map<string,number>();
   return {
+    revokeSession(id,now) { maps.session.delete(id); for(const [k,at] of revoked)if(at<=now)revoked.delete(k); if(id)revoked.set(id,now+3600000); },
+    principalEpoch(subject) { return epochs.get(subject) ?? 0; },
+    revokePrincipal(subject) { if (!epochs.has(subject) && epochs.size >= 1000) throw Error('Principal revocation registry full'); epochs.set(subject,(epochs.get(subject)??0)+1); },
+    renew(id,now,expires) { const row=this.get('session',id,now); if (!row || !row.subject || row.principalEpoch!==this.principalEpoch(row.subject) || !row.absoluteExpires || !row.accessExpires) return false; const next=Math.min(expires,row.absoluteExpires,row.refreshToken?Infinity:row.accessExpires); if(next<=now)return false; maps.session.set(id,{...row,expires:next});return true; },
     cleanup(now, limit) {
       if (!Number.isInteger(limit) || limit < 1 || limit > 400) throw Error('Invalid cleanup limit');
       let removed = 0;
@@ -52,7 +63,7 @@ export function memoryBrowserState(): BrowserStateStore {
     put(kind, id, entry, now) {
       const map = maps[kind];
       for (const [key, row] of map) if (row.expires <= now) map.delete(key);
-      if (map.size >= 200) return false;
+      if (map.size >= 200 || (kind==='session'&&(revoked.get(id)??0)>now)) return false;
       map.set(id, entry);
       return true;
     },
@@ -68,6 +79,8 @@ export function sqliteBrowserState(
 ): BrowserStateStore {
   if (key.byteLength !== 32 || !scope || previousKeys.length > 3 || previousKeys.some(k => k.byteLength !== 32))
     throw Error('Browser state requires a 32-byte key and scope');
+  db.exec('CREATE TABLE IF NOT EXISTS console_principal_epochs(scope TEXT NOT NULL, subject_digest TEXT NOT NULL, epoch INTEGER NOT NULL, PRIMARY KEY(scope,subject_digest)) STRICT');
+  db.exec('CREATE TABLE IF NOT EXISTS console_revoked_sessions(scope TEXT NOT NULL,id TEXT NOT NULL,expires INTEGER NOT NULL,PRIMARY KEY(scope,id)) STRICT');
   const digest = (id: string) => createHash('sha256').update(id).digest('hex');
   const activeKey = Buffer.from(key);
   const oldKeys = previousKeys.map(k => Buffer.from(k));
@@ -119,6 +132,11 @@ export function sqliteBrowserState(
     } catch { return undefined; }
   }
   return {
+    durable: true,
+    revokeSession(id,now) { if(!id)return;db.exec('BEGIN IMMEDIATE');try{db.prepare('DELETE FROM console_revoked_sessions WHERE expires<=?').run(now);db.prepare('INSERT INTO console_revoked_sessions VALUES(?,?,?) ON CONFLICT(scope,id) DO UPDATE SET expires=excluded.expires').run(scope,digest(id),now+3600000);this.remove('session',id);db.exec('COMMIT');}catch(e){db.exec('ROLLBACK');throw e;} },
+    principalEpoch(subject) { return Number(db.prepare('SELECT epoch FROM console_principal_epochs WHERE scope=? AND subject_digest=?').get(scope,digest(subject))?.epoch??0); },
+    revokePrincipal(subject) { db.prepare('INSERT INTO console_principal_epochs VALUES(?,?,1) ON CONFLICT(scope,subject_digest) DO UPDATE SET epoch=epoch+1').run(scope,digest(subject)); },
+    renew(id,now,expires) { db.exec('BEGIN IMMEDIATE'); try { const row=this.get('session',id,now); if(!row||!row.subject||row.principalEpoch!==this.principalEpoch(row.subject)||!row.absoluteExpires||!row.accessExpires) {db.exec('COMMIT');return false;} const next=Math.min(expires,row.absoluteExpires,row.refreshToken?Infinity:row.accessExpires); if(next<=now){db.exec('COMMIT');return false;} const entry={...row,expires:next}; db.prepare('UPDATE console_browser_state SET expires=?,payload=? WHERE scope=? AND kind=\'session\' AND id=?').run(next,seal({kind:'session',id:digest(id),expires:entry.expires},Buffer.from(JSON.stringify(entry))),scope,digest(id)); db.exec('COMMIT');return true; } catch(e){db.exec('ROLLBACK');throw e;} },
     cleanup(now, limit) {
       limitCheck(limit);
       return Number(db.prepare('DELETE FROM console_browser_state WHERE rowid IN (SELECT rowid FROM console_browser_state WHERE scope=? AND expires<=? ORDER BY expires LIMIT ?)').run(scope, now, limit).changes);
@@ -173,6 +191,7 @@ export function sqliteBrowserState(
           scope,
           now,
         );
+        if(kind==='session'&&db.prepare('SELECT 1 FROM console_revoked_sessions WHERE scope=? AND id=? AND expires>?').get(scope,digest(id),now)){db.exec('COMMIT');return false;}
         const count = db
           .prepare('SELECT COUNT(*) AS total FROM console_browser_state WHERE scope=? AND kind=?')
           .get(scope, kind) as { total: number };

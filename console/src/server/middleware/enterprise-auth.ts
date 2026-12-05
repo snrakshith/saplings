@@ -59,7 +59,7 @@ export function enterpriseAuthenticator(settings: Settings, send: typeof fetch =
       ...(grant.environments && { environments: [...grant.environments] }),
     });
   }
-  return async (authorization: string | undefined): Promise<ConsoleGrant | undefined> => {
+  return async (authorization: string | undefined, expectedSubject?: string): Promise<ConsoleGrant | undefined> => {
     if (!authorization || !/^Bearer \S{16,8192}$/.test(authorization)) return;
     try {
       const response = await send(endpoint, {
@@ -109,6 +109,7 @@ export function enterpriseAuthenticator(settings: Settings, send: typeof fetch =
         claims.active !== true ||
         claims.iss !== settings.issuer ||
         typeof claims.sub !== 'string' ||
+        (expectedSubject !== undefined && claims.sub !== expectedSubject) ||
         typeof claims.exp !== 'number' ||
         !Number.isSafeInteger(claims.exp) ||
         claims.exp <= now ||

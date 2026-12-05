@@ -11,6 +11,18 @@ import {
   type TenantRuntimeTarget,
 } from '../runtime-tenant.js';
 
+async function offboardingCall(provider: TenantRuntimeProvider, scope: TenantRuntimeTarget, actor: string, input: Parameters<NonNullable<TenantRuntimeProvider['offboarding']>>[2]) {
+  try { return await provider.offboarding!(scope,actor,input); } catch (error) { if(error instanceof InputError) throw error; const code=(error as {statusCode?:number;status?:number}).statusCode??(error as {status?:number}).status; throw new InputError('Offboarding request rejected (check approval, legal hold and current state).',[400,403,404,409,503].includes(code??0)?code!:502); }
+}
+function offboardingView(value: unknown) {
+  if(value===null)return null;
+  const row=object(value);
+  if(!['requested','approved','running','complete'].includes(String(row.status)))throw new InputError('Invalid offboarding state.',502);
+  const step=Number(row.step??(row.status==='complete'?6:0));
+  if(!Number.isSafeInteger(step)||step<0||step>6)throw new InputError('Invalid offboarding progress.',502);
+  return {status:row.status,step,requestedBy:typeof row.requestedBy==='string'?row.requestedBy:null,approvedBy:typeof row.approvedBy==='string'?row.approvedBy:null,evidenceCount:Array.isArray(row.evidence)?Math.min(row.evidence.length,6):0};
+}
+
 export function runtimeTenantRoutes(store: ConsoleStore, provider?: TenantRuntimeProvider) {
   const router = Router();
   const base = '/projects/:projectId/tenants/:tenantId/environments/:environment/runtime-tenant';
@@ -28,6 +40,25 @@ export function runtimeTenantRoutes(store: ConsoleStore, provider?: TenantRuntim
   }
   const available = (scope: TenantRuntimeTarget) =>
     provider && (provider.mode === 'live' || ['development', 'test'].includes(scope.environment)) && (provider.configured?.(scope) ?? true);
+  router.get(base + '/offboarding', async (req, res) => {
+    const scope=target(req.params), grant=currentOperator(res);
+    if (!environmentAllowed(grant,scope.environment)) throw new InputError('Forbidden.',403);
+    if (!provider?.offboarding || !available(scope)) {res.json({configured:false,mode:null,record:null});return;}
+    res.json({configured:true,mode:provider.mode,record:offboardingView(await offboardingCall(provider,scope,grant.id,{action:'status'}))});
+  });
+  router.post(base + '/offboarding', async (req,res) => {
+    const scope=target(req.params), grant=currentOperator(res);
+    if (!['admin','operator'].includes(grant.role)||!environmentAllowed(grant,scope.environment)) throw new InputError('Runtime operator required.',403);
+    if (!provider?.offboarding||!available(scope)) throw new InputError('Offboarding not configured.',503);
+    const body=object(req.body);
+    if (body.action==='request' && Object.keys(body).length===3 && body.confirm===scope.tenantId && typeof body.reason==='string' && body.reason.trim() && body.reason.length<=500) {
+      res.json({mode:provider.mode,record:offboardingView(await offboardingCall(provider,scope,grant.id,{action:'request',reason:body.reason}))});return;
+    }
+    if ((body.action==='approve'||body.action==='advance')&&Object.keys(body).length===1) {
+      res.json({mode:provider.mode,record:offboardingView(await offboardingCall(provider,scope,grant.id,{action:body.action}))});return;
+    }
+    throw new InputError('Invalid offboarding request.');
+  });
   router.get(base, async (req, res) => trackRequest(req, async () => {
     const scope = target(req.params);
     const grant = currentOperator(res);

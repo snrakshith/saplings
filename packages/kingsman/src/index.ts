@@ -1270,7 +1270,7 @@ export { createIdentityHttpHandler } from './http.js';
 export { AccessService } from './saas-access.js';
 export type { Role, AbacRule } from './saas-access.js';
 export { IdentityService } from './saas-api-keys.js';
-export type { StoredApiKey } from './saas-api-keys.js';
+export type { StoredApiKey, ServiceAccount } from './saas-api-keys.js';
 export { Accounts } from './saas-accounts.js';
 export type { AccountPasswordPolicy } from './saas-accounts.js';
 export * from './totp.js';

@@ -99,7 +99,9 @@ const origin = hosting?.origin ?? 'http://127.0.0.1:' + port;
 const health = lifecycle();
 if (browserSettings && !enterprise)
   throw Error('Browser login requires enterprise token introspection.');
-const browserState = sessionKey ? store.browserState(Buffer.from(sessionKey, 'hex'), origin, predecessors.map(k => Buffer.from(k, 'hex'))) : memoryBrowserState();
+if (browserSettings && JSON.parse(browserSettings).issuer !== JSON.parse(process.env.SAPLINGS_CONSOLE_ENTERPRISE!).issuer)
+  throw Error('Browser issuer must match the introspection issuer.');
+const browserState = sessionKey ? store.browserState(Buffer.from(sessionKey, 'hex'), browserSettings ? origin + '|' + JSON.parse(browserSettings).issuer + '|' + JSON.parse(browserSettings).clientId : origin, predecessors.map(k => Buffer.from(k, 'hex'))) : memoryBrowserState();
 let maintenanceHealthy = true;
 const maintain = () => {
   try { browserState.cleanup?.(Date.now(), 100); browserState.rotate?.(100); maintenanceHealthy = true; }
@@ -117,6 +119,7 @@ const browser =
         Date.now,
         browserState,
         hosting?.origin,
+        (event,actor,status)=>store.appendConsoleAudit({actor:actor??'anonymous',action:'auth.'+event,method:'POST',project:null,tenant:null,environment:null,requestId:randomBytes(16).toString('hex'),status}),
       )
     : undefined;
 const customerSettings = process.env.SAPLINGS_CUSTOMER_AUTH
@@ -213,6 +216,7 @@ const server = createConsoleApp({
   operators,
   enterprise,
   browser,
+  emergencyApprovers: process.env.SAPLINGS_CONSOLE_EMERGENCY_APPROVERS ? JSON.parse(process.env.SAPLINGS_CONSOLE_EMERGENCY_APPROVERS) : undefined,
   evidence,
   authenticateCustomer,
   infrastructureProvider,
@@ -221,6 +225,7 @@ const server = createConsoleApp({
   scaffoldInstaller,
   tenantRuntime: tenantFixture?.provider ?? liveRuntime,
   applicationDriver: process.env.SAPLINGS_CONSOLE_MOCK_APPLICATIONS === '1' ? createGoldenPathMockDriver() : undefined,
+  harborRuntime: process.env.SAPLINGS_CONSOLE_MOCK_HARBOR === '1' ? store.harborRuntime : undefined,
   writer,
   hosting,
   health,
