@@ -179,7 +179,11 @@ export function createConsoleApp({
     projectRoutes(store, discover),
     softwareReleaseRoutes(store),
     catalogComponentRoutes(store),
-    developerTeamRoutes(store),
+    developerTeamRoutes(store,()=>[
+      {id:'local-admin',role:'admin',projects:[]},
+      ...(Array.isArray(operators)?operators.map((g:{id:string;role:string;projects:string[];environments?:string[]})=>({id:g.id,role:g.role,projects:g.projects,environments:g.environments})):[]),
+      ...(enterprise?.reviewGrants?.()??[]),
+    ]),
     batch11Routes(store, applicationTargets),
     applicationLifecycleRoutes(store, applicationDriver, applicationTargets),
     scorecardRoutes(store),

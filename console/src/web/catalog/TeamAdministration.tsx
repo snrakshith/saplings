@@ -9,6 +9,7 @@ export function TeamAdministration({api,operator,projectId}:{api:ReturnType<type
   const base='/projects/'+encodeURIComponent(projectId)+'/developer-teams';
   const [page,setPage]=useState<{items:Team[];next:string|null}>({items:[],next:null});
   const [detail,setDetail]=useState<Detail>(),[review,setReview]=useState<Review>(),[error,setError]=useState(''),[busy,setBusy]=useState(false);
+  const [newRoleId,setNewRoleId]=useState(''),[newRoleName,setNewRoleName]=useState(''),[roleInvite,setRoleInvite]=useState(false);
   const [id,setId]=useState(''),[name,setName]=useState(''),[recipient,setRecipient]=useState(''),[target,setTarget]=useState(''),[role,setRole]=useState('');
   const [invite,setInvite]=useState<{id:string;token:string;recipient:string}>(),[decisionTeam,setDecisionTeam]=useState(''),[decisionId,setDecisionId]=useState(''),[secret,setSecret]=useState(''),[transferId,setTransferId]=useState(''),[transferRevision,setTransferRevision]=useState('1');
   const path=(id:string)=>base+'/'+encodeURIComponent(id);
@@ -34,6 +35,10 @@ export function TeamAdministration({api,operator,projectId}:{api:ReturnType<type
         {invite&&<section aria-label="One-time invitation"><p>Share only with {invite.recipient}. The token is shown once.</p><p>Invitation ID: {invite.id}</p><p>Invitation token: {invite.token}</p><Button type="button" onClick={()=>setInvite(undefined)}>Hide invitation token</Button></section>}
         {allowed('members')&&review&&<><h4>Pending invitations</h4>{review.invites.map(i=><p key={i.id}>{i.recipient} <Button type="button" onClick={()=>{if(window.confirm('Revoke this invitation?'))void run(()=>operate('invite-revoke',{invitationId:i.id}));}}>Revoke invitation {i.recipient}</Button></p>)}
           <Button type="button" onClick={()=>void run(async()=>download(detail.team.id+'-access-review.json',await api(path(detail.team.id)+'/access-review')))}>Export access review</Button></>}
+        {allowed('roles')&&<form onSubmit={e=>{e.preventDefault();void run(async()=>{await operate('role-create',{roleId:newRoleId,name:newRoleName,rules:{allow:roleInvite?['read','invite']:['read'],deny:[]}});setNewRoleId('');setNewRoleName('');setRoleInvite(false);});}}>
+          <label>New role key<input required value={newRoleId} onChange={e=>setNewRoleId(e.target.value)}/></label><label>New role name<input required value={newRoleName} onChange={e=>setNewRoleName(e.target.value)}/></label>
+          <label><input type="checkbox" checked={roleInvite} onChange={e=>setRoleInvite(e.target.checked)}/>Allow invitations</label><Button type="submit">Create team role</Button>
+        </form>}
         {(allowed('roles')||allowed('members')||allowed('transfer'))&&<><label>Target team member<select value={target} onChange={e=>setTarget(e.target.value)}><option value="">Select member</option>{detail.members.filter(m=>m.principal!==detail.team.owner).map(m=><option key={m.principal}>{m.principal}</option>)}</select></label>
           {allowed('roles')&&<><label>Assigned role<select value={role} onChange={e=>setRole(e.target.value)}><option value="">Default member</option>{detail.roles.filter(r=>r.status==='active').map(r=><option key={r.id} value={r.id}>{r.name}</option>)}</select></label><Button type="button" disabled={!target} onClick={()=>void run(()=>operate('role-assign',{principal:target,roleId:role||null,revision:detail.team.revision}))}>Assign team role</Button></>}
           {allowed('members')&&<Button type="button" disabled={!target} onClick={()=>{if(window.confirm('Remove selected team member?'))void run(()=>operate('member-remove',{principal:target,revision:detail.team.revision}));}}>Remove team member</Button>}

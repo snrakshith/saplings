@@ -3,7 +3,8 @@ import { InputError, object } from '../input.js';
 import { currentOperator } from '../middleware/access.js';
 import type { ConsoleStore } from '../store.js';
 
-export function developerTeamRoutes(store: ConsoleStore) {
+type PublicGrant={id:string;role:string;projects:readonly string[];environments?:readonly string[]};
+export function developerTeamRoutes(store: ConsoleStore,configured:()=>PublicGrant[]=()=>[]) {
   const router = Router();
   const base = '/projects/:projectId/developer-teams';
   router.get(base, (req, res) => {
@@ -30,7 +31,8 @@ export function developerTeamRoutes(store: ConsoleStore) {
     const principals=new Set(review.members.map(m=>String(m.principal)));
     // Managed grant evidence is restricted to team principals and requested project, never credential digests.
     const grants=store.managedGrants.list().filter(g=>principals.has('managed:'+g.id)&&g.projects.includes(project)).map(g=>({id:'managed:'+g.id,role:g.role,project,environments:g.environments,expiresAt:g.expiresAt,revokedAt:g.revokedAt}));
-    res.json({...review,managedGrants:grants,grantCoverage:'managed grants only; host-configured grants and identity-provider assignments are not exported'});
+    const configuredGrants=configured().filter(g=>principals.has(g.id)&&(g.role==='admin'||g.projects.includes(project))).map(g=>({id:g.id,role:g.role,project,environments:g.environments??null}));
+    res.json({...review,managedGrants:grants,configuredGrants,grantCoverage:'Console configured and managed grants for scoped team principals; external identity-provider group membership is not queried'});
   });
   router.post(base + '/:teamId/:action', (req, res) => {
     const { projectId, teamId, action } = req.params;
