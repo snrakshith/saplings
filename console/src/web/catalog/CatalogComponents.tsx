@@ -9,6 +9,7 @@ type Component = {
   kind: string;
   owner: string;
   documentation: string | null;
+  version: string | null;
   revision: number;
   status: string;
 };
@@ -34,8 +35,9 @@ export function CatalogComponents({ api, operator, projectId }: {
   const [owner, setOwner] = useState('');
   const [kind, setKind] = useState('service');
   const [documentation, setDocumentation] = useState('');
+  const [version, setVersion] = useState('');
   const [targets, setTargets] = useState('');
-  const [filter, setFilter] = useState({ name: '', owner: '', kind: '', status: '' });
+  const [filter, setFilter] = useState({ name: '', owner: '', team: '', version: '', kind: '', status: '' });
   const [applied, setApplied] = useState('');
   const [busy, setBusy] = useState(false);
   const [loading, setLoading] = useState(true);
@@ -85,8 +87,8 @@ export function CatalogComponents({ api, operator, projectId }: {
         <form onSubmit={(event) => {
           event.preventDefault();
           void run(async () => {
-            await api(base, 'POST', { id: name, name, owner, kind, documentation: documentation || null });
-            setName(''); setDocumentation('');
+            await api(base, 'POST', { id: name, name, owner, kind, version: version || null, documentation: documentation || null });
+            setName(''); setDocumentation(''); setVersion('');
             await list();
           });
         }}>
@@ -97,6 +99,7 @@ export function CatalogComponents({ api, operator, projectId }: {
             <label className="field">Component kind<select value={kind} onChange={(e) => setKind(e.target.value)}>
               {['service', 'library', 'app', 'tool'].map((value) => <option key={value}>{value}</option>)}
             </select></label>
+            <label className="field">Component version (optional)<input maxLength={64} value={version} onChange={(e) => setVersion(e.target.value)} /></label>
             <label className="field">Documentation HTTPS URL<input type="url" maxLength={2048} value={documentation} onChange={(e) => setDocumentation(e.target.value)} /></label>
             <Button type="submit">Register component</Button>
           </fieldset>
@@ -111,6 +114,8 @@ export function CatalogComponents({ api, operator, projectId }: {
           <legend>Filter components</legend>
           <label className="field">Exact component name<input value={filter.name} onChange={(e) => setFilter({ ...filter, name: e.target.value })} /></label>
           <label className="field">Owner label filter<input value={filter.owner} onChange={(e) => setFilter({ ...filter, owner: e.target.value })} /></label>
+          <label className="field">Registered team key<input maxLength={64} value={filter.team} onChange={(e) => setFilter({ ...filter, team: e.target.value })} /></label>
+          <label className="field">Exact component version<input maxLength={64} value={filter.version} onChange={(e) => setFilter({ ...filter, version: e.target.value })} /></label>
           <label className="field">Kind filter<select value={filter.kind} onChange={(e) => setFilter({ ...filter, kind: e.target.value })}>
             <option value="">All</option>{['service', 'library', 'app', 'tool'].map((value) => <option key={value}>{value}</option>)}
           </select></label>
@@ -124,7 +129,7 @@ export function CatalogComponents({ api, operator, projectId }: {
       {page.items.map((component) => (
         <section className="panel" key={component.id}>
           <h3>{component.name}</h3>
-          <p>{component.kind} · {component.owner} · {component.status} · revision {component.revision}</p>
+          <p>{component.kind} · {component.owner} · {component.version ?? 'unversioned'} · {component.status} · revision {component.revision}</p>
           {component.documentation && <a href={component.documentation} target="_blank" rel="noopener noreferrer">Documentation</a>}
           <Button type="button" disabled={busy} onClick={() => void run(() => inspect(component.id))}>Inspect dependencies</Button>
           {canArchive && component.status === 'active' && (

@@ -12,6 +12,8 @@ test('software releases bind canonical generation, project scope and independent
   const viewer = randomBytes(32).toString('base64url');
   const store = new ConsoleStore(':memory:');
   for (const id of ['alpha', 'beta']) store.addProject({ id, name: id });
+  store.developerTeams.create('alpha', {id:'local-admin',role:'admin',projects:[]}, {id:'platform',name:'Platform'});
+  store.developerTeams.create('beta', {id:'local-admin',role:'admin',projects:[]}, {id:'foreign',name:'Foreign'});
   const operators = [
     ['editor', editor],
     ['operator', operator],
@@ -49,6 +51,8 @@ test('software releases bind canonical generation, project scope and independent
       (await call(editor, base, { ...input, expectedDigest: '0'.repeat(64) })).status,
       409,
     );
+    assert.equal((await call(editor, base, {...input,owner:'missing'})).status,409);
+    assert.equal((await call(editor, base, {...input,owner:'foreign'})).status,409);
     const created = await call(editor, base, input);
     assert.equal(created.status, 201);
     const release = await created.json();

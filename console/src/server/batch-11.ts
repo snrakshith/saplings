@@ -1,9 +1,10 @@
 import { createHash, randomUUID } from 'node:crypto';
 import type { DatabaseSync } from 'node:sqlite';
 import { InputError, object } from './input.js';
+import { dependencyIssue, installedRangeMatches, type InstalledPackage } from './package-compatibility.js';
 
 type Actor = { id: string; role: string; projects: readonly string[]; environments?: readonly string[] };
-type Package = { name: string; version: string };
+type Package = InstalledPackage;
 type Target = { project: string; environment: string; namespace: string; name: string };
 type Project = { owner: string | null; revision: number; state: 'active' | 'archived' };
 type Pin = { template: string; version: string; release: string; digest: string; packages: string[]; target: Target | null; completed: string[] };
@@ -54,7 +55,7 @@ export function reviewSummary(plan: unknown, installed: readonly Package[]) {
   const available = new Map(installed.map(p => [p.name,p.version]));
   const packages = [...requirements].sort(([a],[b])=>a.localeCompare(b)).map(([name,ranges])=>{
     const version=available.get(name);
-    const reason=!version?'Package is not in the installed catalog.': [...ranges].every(r=>r===version||r==='workspace:*')?null:'Package range requires a new compatibility review.';
+    const reason=!version?'Package is not in the installed catalog.': [...ranges].every(r=>installedRangeMatches(version,r))?dependencyIssue(name,installed):'Package range requires a new compatibility review.';
     return {name,version:version??null,ranges:[...ranges].sort(),reason};
   });
   return {fileCount:data.files.length,commands:data.commands as string[],packages};

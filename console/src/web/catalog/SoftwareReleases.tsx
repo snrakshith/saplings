@@ -65,7 +65,7 @@ export function SoftwareReleases({
   return (
     <section className="panel">
       <h2>Project software release catalog</h2>
-      <p>Register reviewed generated releases for {projectId}. Publishing is not deployment.</p>
+      <p>Register reviewed generated releases for {projectId}. Publishing is not deployment. The owner must be a registered project team.</p>
       {error && <p role="alert">{error}</p>}
       {canEdit && (
         <form

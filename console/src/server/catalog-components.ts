@@ -1,5 +1,6 @@
 import type { DatabaseSync } from 'node:sqlite';
 import { InputError, object } from './input.js';
+import { validReleaseVersion } from './software-releases.js';
 
 export const componentSchema = [
   "CREATE TABLE IF NOT EXISTS catalog_components (sequence INTEGER PRIMARY KEY AUTOINCREMENT, project_id TEXT NOT NULL REFERENCES projects(id), id TEXT NOT NULL, name TEXT NOT NULL, kind TEXT NOT NULL CHECK(kind IN ('service','library','app','tool')), owner TEXT NOT NULL, documentation TEXT, revision INTEGER NOT NULL DEFAULT 1, status TEXT NOT NULL DEFAULT 'active' CHECK(status IN ('active','archived')), UNIQUE(project_id,id), UNIQUE(project_id,name)) STRICT;",
@@ -11,7 +12,7 @@ export const componentSchema = [
 const key = /^[a-z0-9][a-z0-9-]{0,63}$/;
 const kinds = ['service', 'library', 'app', 'tool'];
 const statuses = ['active', 'archived'];
-const columns = 'id,name,kind,owner,documentation,revision,status';
+const columns = 'id,name,kind,owner,documentation,revision,status,version';
 
 type Component = {
   id: string;
@@ -19,6 +20,7 @@ type Component = {
   kind: string;
   owner: string;
   documentation: string | null;
+  version: string | null;
   revision: number;
   status: string;
 };
@@ -53,6 +55,12 @@ function revision(value: unknown): number {
 export class CatalogComponentStore {
   constructor(private readonly db: DatabaseSync) {
     db.exec(componentSchema);
+    db.exec('BEGIN IMMEDIATE');
+    try {
+      if (!db.prepare('PRAGMA table_info(catalog_components)').all().some(row => row.name === 'version'))
+        db.exec('ALTER TABLE catalog_components ADD COLUMN version TEXT');
+      db.exec('COMMIT');
+    } catch (error) { db.exec('ROLLBACK'); throw error; }
   }
 
   private transaction<T>(fn: () => T): T {
@@ -77,21 +85,23 @@ export class CatalogComponentStore {
 
   create(project: string, input: unknown): Component {
     const data = object(input);
-    if (Object.keys(data).some((field) => !['id', 'name', 'kind', 'owner', 'documentation'].includes(field)))
+    if (Object.keys(data).some((field) => !['id', 'name', 'kind', 'owner', 'documentation', 'version'].includes(field)))
       throw new InputError('Unknown component field.');
     const id = slug(data.id), name = slug(data.name), owner = slug(data.owner);
     if (typeof data.kind !== 'string' || !kinds.includes(data.kind))
       throw new InputError('Invalid component kind.');
     const url = documentation(data.documentation);
+    const version = data.version ?? null;
+    if (version !== null && !validReleaseVersion(version)) throw new InputError('Invalid component version.');
     const result = this.db
-      .prepare('INSERT INTO catalog_components(project_id,id,name,kind,owner,documentation) VALUES(?,?,?,?,?,?) ON CONFLICT DO NOTHING')
-      .run(project, id, name, data.kind, owner, url);
+      .prepare('INSERT INTO catalog_components(project_id,id,name,kind,owner,documentation,version) VALUES(?,?,?,?,?,?,?) ON CONFLICT DO NOTHING')
+      .run(project, id, name, data.kind, owner, url, version);
     if (!result.changes) throw new InputError('Component key or name already exists.', 409);
     return this.get(project, id);
   }
 
   list(project: string, query: Record<string, unknown> = {}) {
-    if (Object.keys(query).some((field) => !['name', 'owner', 'kind', 'status', 'cursor'].includes(field)))
+    if (Object.keys(query).some((field) => !['name', 'owner', 'kind', 'status', 'version', 'team', 'cursor'].includes(field)))
       throw new InputError('Unknown catalog filter.');
     const filters = ['project_id=?'], values: (string | number)[] = [project];
     for (const field of ['name', 'owner', 'kind', 'status'] as const) {
@@ -102,6 +112,16 @@ export class CatalogComponentStore {
         throw new InputError('Invalid catalog filter.');
       filters.push(field + '=?');
       values.push(value);
+    }
+    if (query.version !== undefined) {
+      if (!validReleaseVersion(query.version)) throw new InputError('Invalid catalog version filter.');
+      filters.push('version=?'); values.push(query.version);
+    }
+    if (query.team !== undefined) {
+      const team = slug(query.team);
+      if (!this.db.prepare('SELECT 1 FROM developer_teams WHERE project_id=? AND id=?').get(project, team))
+        throw new InputError('Catalog team not found.', 404);
+      filters.push('owner=?'); values.push(team);
     }
     let after = 0, ceiling: number;
     if (query.cursor === undefined) {

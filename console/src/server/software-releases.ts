@@ -40,6 +40,11 @@ export class SoftwareReleaseStore {
     return { items, next: rows.length > 50 ? items[49].id : null };
   }
 
+  private assertOwner(project: string, owner: string) {
+    if (!/^[a-z0-9][a-z0-9-]{0,63}$/.test(owner) || !this.db.prepare('SELECT 1 FROM developer_teams WHERE project_id=? AND id=?').get(project, owner))
+      throw new InputError('Release owner must be a registered team in this project.', 409);
+  }
+
   private get(project: string, id: string) {
     const row = this.db
       .prepare('SELECT ' + columns + ' FROM software_releases WHERE project_id = ? AND id = ?')
@@ -79,6 +84,7 @@ export class SoftwareReleaseStore {
     const id = randomUUID();
     this.db.exec('BEGIN IMMEDIATE');
     try {
+      this.assertOwner(project, draft.owner);
       const result = this.db
         .prepare(
           "INSERT INTO software_releases (project_id,id,name,version,owner,profile,digest,file_count,status,created_by,created_at) VALUES (?,?,?,?,?,?,?,?,'draft',?,?) ON CONFLICT(project_id,name,version) DO NOTHING",
@@ -146,7 +152,10 @@ export class SoftwareReleaseStore {
         (action === 'archive' && current.status === 'archived')
       )
         throw new InputError('Invalid release transition.', 409);
-      if (action === 'publish') this.source(project, id);
+      if (action === 'publish') {
+        this.assertOwner(project, current.owner);
+        this.source(project, id);
+      }
       const status = action === 'publish' ? 'published' : 'archived';
       const result = this.db
         .prepare(

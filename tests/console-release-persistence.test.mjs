@@ -31,6 +31,7 @@ test('release sources, rollback and immutable history survive reopen and reject 
   let store = new ConsoleStore(path);
   try {
     store.addProject({ id: 'alpha', name: 'Alpha' });
+    store.developerTeams.create('alpha', {id:'admin',role:'admin',projects:[]}, {id:'platform',name:'Platform'});
     const plan = { files: [{ path: 'src/index.ts', content: 'export const value = 1;\n' }] };
     const digest = createHash('sha256').update(JSON.stringify(plan)).digest('hex');
     const draft = {
@@ -41,6 +42,7 @@ test('release sources, rollback and immutable history survive reopen and reject 
       digest,
       fileCount: 1,
     };
+    assert.throws(() => store.softwareReleases.create('alpha', 'editor', {...draft,owner:'missing'}, plan), /registered team/);
     assert.throws(
       () => store.softwareReleases.create('alpha', 'editor', draft, { files: [] }),
       /integrity/,
