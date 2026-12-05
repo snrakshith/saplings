@@ -87,7 +87,14 @@ export function tenantRoutes(store: ConsoleStore) {
       throw new InputError('Both native documents must match the target environment.');
     res.json(
       store.promotePlatform(
-        projectId, tenantId, environment, source, sourceDigest, targetRevision, pair, operator.id,
+        projectId,
+        tenantId,
+        environment,
+        source,
+        sourceDigest,
+        targetRevision,
+        pair,
+        operator.id,
       ),
     );
   });

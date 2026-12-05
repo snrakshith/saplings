@@ -46,9 +46,9 @@ export function EnvironmentPromotion({
     <details className="panel">
       <summary>Promote an approved platform revision</summary>
       <p>
-        Prepare a new {target} draft from an approved source. Review environment-specific
-        endpoints and secret references before saving. The target requires its own independent
-        review; nothing is deployed or automatically approved.
+        Prepare a new {target} draft from an approved source. Review environment-specific endpoints
+        and secret references before saving. The target requires its own independent review; nothing
+        is deployed or automatically approved.
       </p>
       <label className="field">
         Approved source environment
@@ -61,7 +61,9 @@ export function EnvironmentPromotion({
             setError('');
           }}
         >
-          {sources.map((item) => <option key={item}>{item}</option>)}
+          {sources.map((item) => (
+            <option key={item}>{item}</option>
+          ))}
         </select>
       </label>
       <Button
@@ -72,9 +74,11 @@ export function EnvironmentPromotion({
           setError('');
           setApproved(undefined);
           try {
-            setApproved(await api<ApprovedSource>(
-              path + '/environments/' + source + '/platform/approved-export',
-            ));
+            setApproved(
+              await api<ApprovedSource>(
+                path + '/environments/' + source + '/platform/approved-export',
+              ),
+            );
           } catch (cause) {
             setError(message(cause));
           } finally {
@@ -87,7 +91,9 @@ export function EnvironmentPromotion({
       <FormError error={error} />
       {approved && config && (
         <>
-          <p>Source revision {approved.draft.revision} · target revision {targetRevision}</p>
+          <p>
+            Source revision {approved.draft.revision} · target revision {targetRevision}
+          </p>
           <ConfigEditor
             key={approved.digest}
             config={config}
