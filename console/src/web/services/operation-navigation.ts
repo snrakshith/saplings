@@ -31,7 +31,15 @@ export const operationSections = [
 export const operationGroups = [
   {
     label: 'Runtime and integrations',
-    ids: ['health', 'metrics', 'realtime', 'search-diagnostics', 'providers', 'capabilities', 'plugins'],
+    ids: [
+      'health',
+      'metrics',
+      'realtime',
+      'search-diagnostics',
+      'providers',
+      'capabilities',
+      'plugins',
+    ],
   },
   {
     label: 'AI',
@@ -39,7 +47,15 @@ export const operationGroups = [
   },
   {
     label: 'Commerce',
-    ids: ['billing', 'plans', 'invoices', 'billing-schedules', 'billing-attempts', 'subscriptions', 'payments'],
+    ids: [
+      'billing',
+      'plans',
+      'invoices',
+      'billing-schedules',
+      'billing-attempts',
+      'subscriptions',
+      'payments',
+    ],
   },
   {
     label: 'Communication',

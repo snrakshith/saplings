@@ -1,0 +1,125 @@
+# Saplings Console: capability assessment and control-plane roadmap
+
+Assessment as of 5 December 2026. Baseline: main at 71857521b62907bb48e917014275c9122805af07. The manifest inventory contains 59 packages, nine tenant tabs and 27 operations across three distinct console surfaces. PR #60 (Miner/offline) was separate at review time. Counts are source inventory, not runtime acceptance.
+
+## Current capability inventory
+
+| Surface / area | Implemented baseline | Boundary |
+| --- | --- | --- |
+| Developer Console | 9 tenant tabs; onboarding, Kingsman, Harbor, environment drafts, config, export, catalog and playgrounds | Drafts are not applied by saving; canonical generators only |
+| Operator Console | 27 fixed operational areas: health, AI, metrics, realtime, search, plugins, providers, capabilities, inbox, billing, plans, invoices, schedules, attempts, subscriptions, payments, jobs, reports, approvals, history, outbox, receipts, audit and retention | Target-owned permissions; only registered actions |
+| Customer portal | Separate identity, organization name and support requests/withdrawal | Team, billing and integrations remain open |
+| Infrastructure | Configured Kubernetes proposal, approval, execution, cancellation, drift, rollback, remediation and recovery; AWS/Helm plans | Disabled by default; no arbitrary cloud execution |
+| Evidence and quality | Historical catalog, CI manifests, authenticated GitHub metadata and digest comparison | Not signed production acceptance |
+| Hosting | Loopback, SQLite, local grants, optional OAuth introspection | No shared browser SSO or HA |
+
+## First implementation increment
+
+- Authorized platform overview with project and tenant counts and direct navigation; no fabricated health indicators.
+- Six domain groups for all 27 existing operational endpoints; no new unrestricted proxy or mutation permissions.
+- Explicit service disconnect and nonempty credential guard; changing target still clears credentials.
+- Operator navigation chooses an available tenant when the current project has none.
+- Regression coverage added for navigation inventory and browser overview; CI acceptance remains pending.
+
+## Target architecture and navigation
+
+Developer / SaaS Operator / Customer Administration → separate identity boundaries → typed console API and policy enforcement → domain workspaces → application-owned runtime APIs, canonical Saplings packages and explicitly configured providers. Local draft storage remains separate from runtime state. Keep shared types in packages/types and business logic in existing packages. Proposed shared hosting requires browser OIDC, CSRF protection, TLS, durable multi-writer storage, project/tenant/environment RBAC and external audit before remote binding.
+
+Overview → Platform (projects, tenants, identity, gateway, environments, secrets) → Infrastructure (cloud, Kubernetes, deployments, CI/CD) → Operations (observability, security, audit, workflows, notifications, webhooks) → Business (billing, entitlements, metering, analytics, growth, support) → Developer tools (catalog, adapters, MCP, API explorer, UI, quality). The first increment groups existing runtime sections; remaining workspaces are proposals.
+
+## 40-workstream implementation tracker
+
+12 P0, 20 P1, 8 P2. Status refers to the proposed full workstream, not just the first increment.
+
+| ID | Priority | Workstream | Packages | Status | Remaining engineering | Acceptance |
+| --- | --- | --- | --- | --- | --- | --- |
+| 1 | P0 | Authentication | Kingsman, security | Partial | Browser OIDC code/PKCE, server sessions, logout and IdP conformance | Test token expiry, session rotation, CSRF and revoked access |
+| 2 | P0 | User management | tenancy, authorization | Planned | Invite, membership and revocation workflows | Test invitation expiry and cross-tenant denial |
+| 3 | P0 | Authorization | authorization, Kingsman, security | Partial | Role editor, policy simulator and scoped operator grants | Test deny precedence and independent target authorization |
+| 4 | P0 | Project management | tenancy, SDK | Partial | Scoped overview delivered; edit, archive and ownership transfer | Test stale revisions, archive safety and grant boundaries |
+| 5 | P0 | Tenant management | tenancy, SDK | Partial | Scoped directory delivered; suspension, activation and usage | Test lifecycle transitions and tenant isolation |
+| 6 | P0 | Environment management | remote-config, infra | Partial | Shared context, compare revisions and promote approved configuration | Test switching, approval digest and drift |
+| 7 | P0 | Secret management | infra, adapters | Partial | Infisical references, rotation evidence and access policy | Test no raw secret transport and denied reference changes |
+| 8 | P0 | API key management | Kingsman, security | Planned | Scoped service accounts, API key issue/expiry/revoke | Test one-time disclosure and revoked key denial |
+| 9 | P0 | Adapter management | adapters, utils | Partial | Provider settings, health, failover and credential references | Test bounded probes and provider failure |
+| 10 | P0 | Security center | security, backend-quality, frontend-quality | Partial | Findings, policy results and compliance evidence | Test artifact provenance and permission filtering |
+| 11 | P0 | Audit center | governance, observability | Partial | Search, actor timelines and external immutable audit sink | Test redaction, tamper evidence and access denial |
+| 12 | P0 | Shared console hosting | infra, storage, security | Planned | Secure shared hosting, durable state, backups and HA | Test TLS, CSRF, restore, concurrent writers and isolation |
+| 13 | P1 | Infrastructure center | infra | Partial | Dedicated inventory and Kubernetes deployment/drift history | Test explicit bindings, approval and rollback; AWS live acceptance separate |
+| 14 | P1 | CI/CD center | quality-contracts, infra | Partial | PR runs, approval gates, artifacts and failed-job diagnostics | Test exact commit provenance; no unrestricted workflow execution |
+| 15 | P1 | Observability center | observability | Partial | Remote logs, traces, metrics, SLO and incident timeline | Test scoped queries, redaction and degraded providers |
+| 16 | P1 | Billing center | billing | Partial | Subscription changes, refunds and provider reconciliation | Test idempotency, quote fencing and verified webhooks |
+| 17 | P1 | Entitlement management | entitlements | Planned | Plan mapping, access overrides and limits | Test permission and expiration |
+| 18 | P1 | Metering center | metering | Planned | Usage trends, quotas and overages | Test window boundaries, duplicates and tenant isolation |
+| 19 | P1 | Notification center | notifications | Partial | Templates, channels, preferences and test delivery | Test recipient authorization, retry and external receipts |
+| 20 | P1 | Webhook management | webhooks | Partial | Endpoint registration, delivery logs and bounded replay | Test SSRF protection, signatures and idempotency |
+| 21 | P1 | Workflow management | workflows, reporting | Partial | Registered schedules, execution and recovery | Test allowlist, retries and approvals |
+| 22 | P1 | Storage management | storage, documents | Partial | Inventory, access policies, quotas and lifecycle | Test object scoping and deletion approval |
+| 23 | P1 | Search management | search | Partial | Index lifecycle, query testing and diagnostics | Test tenant filtering and provider errors |
+| 24 | P1 | AI management | ai | Partial | Provider/model catalog, latency, token usage and budgets | Test budget fencing and conservative reconciliation |
+| 25 | P1 | Analytics and experiments | miner | Partial | Rich dashboards, funnels, cohorts and experiment analysis | Test sample windows, targeting and privacy |
+| 26 | P1 | Feature flag center | remote-config, miner | Partial | Rollout rules, scheduled changes and kill switches | Test revision conflicts and staged approvals |
+| 27 | P1 | Plugin management | plugins | Partial | Trusted catalog, compatibility and activation history | Test revocation fencing; never execute arbitrary code |
+| 28 | P1 | Data governance | governance, data-exchange | Partial | Domain exports, retention policy and deletion requests | Test exact snapshot approval and legal hold |
+| 29 | P1 | Support center | support | Partial | Ticket ownership, comments, escalation and SLA | Test actor scope and ticket lifecycle |
+| 30 | P1 | Realtime and collaboration | realtime, collaboration | Partial | Presence metrics, session and event diagnostics | Test bounded metrics and privacy |
+| 31 | P1 | Offline management | offline | Planned | Sync health, retry statistics and conflict diagnostics | Test replay ordering and idempotency |
+| 32 | P1 | Growth management | growth | Planned | Referral campaigns, promotions and conversion analytics | Test eligibility and abuse protection |
+| 33 | P2 | Application builder | mcp, cli, sdk | Partial | Profile customization and reviewed generation | Test canonical generator parity and path safety |
+| 34 | P2 | Component studio | murphi-ui, murph-appui, ui-core | Partial | Broader interactive component coverage | Test accessibility and web/native boundaries |
+| 35 | P2 | Branding studio | branding, icons-core, icons-web, icons-native | Planned | Tokens, typography, themes and export | Test schema and platform compatibility |
+| 36 | P2 | Internationalization center | i18n | Planned | Translation editor and locale coverage | Test fallback, pluralization and escaping |
+| 37 | P2 | API explorer | sdk, catalog, types, client | Planned | Typed API documentation and authorized test calls | Test fixed allowlist and no generic proxy |
+| 38 | P2 | Developer toolkit | forms, validations, hooks, react, state, charts, data-grid | Partial | Interactive examples and integration debugging | Test deterministic fixtures and accessibility |
+| 39 | P2 | Quality engineering center | testing, backend-quality, frontend-quality, quality-core, quality-contracts, quality-browser-runtime, quality-node-diagnostics | Partial | Coverage trends, performance and release scorecards | Test exact source evidence and unknown state |
+| 40 | P2 | AI developer assistant | mcp, ai | Planned | Package guidance and scoped troubleshooting | Test tool permissions and confirmation for mutations |
+
+## Indicative maturity
+
+Qualitative assessment from the baseline, not a measured test or production readiness score. Equal-weighted rounded average: 58/100. Target 95/100 is aspirational.
+
+| Area | Indicative score / 100 |
+| --- | --- |
+| Capability discovery | 85 |
+| Project/tenant configuration | 75 |
+| Remote Config | 80 |
+| Miner | 75 |
+| Infrastructure | 70 |
+| Identity | 55 |
+| Adapters | 55 |
+| Commerce | 55 |
+| Developer tooling | 60 |
+| Governance | 65 |
+| Observability | 45 |
+| Security | 45 |
+| Notifications/workflows | 55 |
+| Customer administration | 25 |
+| Shared hosting | 25 |
+
+## Execution phases
+
+| Phase | Priority | Scope |
+| --- | --- | --- |
+| 1. Foundation | P0 | Domain navigation, scoped inventory, service disconnect (delivered); identity, context, shared hosting (remaining) |
+| 2. Platform engineering | P0/P1 | Identity, Harbor, infrastructure, secret references, adapters, CI and security |
+| 3. SaaS operations | P1 | Commerce, communication, workflows, data, AI, analytics, support and customer self-service |
+| 4. Developer experience | P2 | Scaffolds, component/branding studio, localization, API and quality |
+| 5. Acceptance | All | Unit/integration, browser, isolation, mock failure recovery, real provider/staging evidence |
+
+## Acceptance boundaries
+
+A feature is complete only when typed routes, domain authorization, failure and isolation tests, browser behavior and evidence are established. Partial means an existing bounded path; planned means the proposed workflow is not implemented. No live provider, production hosting or full 40-workstream acceptance is claimed. Use mock providers for deterministic regression, not as proof of external delivery. Do not add post-merge workflow triggers.
+
+## Evidence
+
+- [Tenant workspace](https://github.com/snrakshith/saplings/blob/71857521b62907bb48e917014275c9122805af07/console/src/web/tenants/TenantWorkspace.tsx)
+- [Operations](https://github.com/snrakshith/saplings/blob/71857521b62907bb48e917014275c9122805af07/console/src/web/services/Operations.tsx)
+- [Infrastructure lifecycle](https://github.com/snrakshith/saplings/blob/71857521b62907bb48e917014275c9122805af07/console/src/web/catalog/InfrastructureLifecycle.tsx)
+- [Customer portal](https://github.com/snrakshith/saplings/blob/71857521b62907bb48e917014275c9122805af07/console/src/web/app/CustomerPortal.tsx)
+- [Hosting](https://github.com/snrakshith/saplings/blob/71857521b62907bb48e917014275c9122805af07/console/src/server/index.ts)
+- [Package inventory](https://github.com/snrakshith/saplings/tree/71857521b62907bb48e917014275c9122805af07/packages)
+- [Historical roadmap](https://github.com/snrakshith/saplings/blob/71857521b62907bb48e917014275c9122805af07/docs/CONSOLE_CAPABILITY_ROADMAP.md)
+
+## Product positioning
+
+The SDK provides reusable application primitives, Console provides management, MCP provides agent-assisted discovery and generation, and Infrastructure provides reusable deployment capabilities. Borrow useful workflows from Backstage, AWS Console, Keycloak, PostHog, Grafana, Stripe Dashboard, Storybook and Infisical without duplicating their full feature sets.
