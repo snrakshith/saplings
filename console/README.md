@@ -281,3 +281,19 @@ For durable Starter plugin activation, set `SAPLINGS_STARTER_PLUGIN_CATALOG` to 
 ## Three console surfaces
 
 The Developer Console retains project configuration and catalog tools. Admin/operator grants can open SaaS Operator Console; live operations require the separate application's operator token. Customer Administration Portal uses `/customer-api/session`, not `/api`, and is unavailable until configured. For local execution set `SAPLINGS_CUSTOMER_AUTH` to JSON with `endpoint`, `issuer`, `audience`, `clientId` and `grants` (each `subject`, `id`, `tenantId`); provide `SAPLINGS_CUSTOMER_CLIENT_SECRET` via the environment. Use HTTPS introspection, a distinct customer audience and reviewed explicit customer-admin grants. Customer administrators can update their organization name and submit or withdraw support requests. Each tenant can have 1,000 open requests. The overview shows 100 at a time, with older history available through **Older requests** and the next cursor on the overview API. The console still binds to loopback; public hosting is not supported by this change.
+
+## Local browser sign-in and managed credentials
+
+Set `SAPLINGS_CONSOLE_ENTERPRISE` and its client secret as described above. To enable browser sign-in, additionally set `SAPLINGS_CONSOLE_BROWSER_AUTH` to a JSON object containing `authorizationEndpoint`, `tokenEndpoint`, `clientId` and optionally `scope` (defaults to `openid`). Register the exact redirect URL `http://127.0.0.1:4178/auth/callback` (use the configured console port) on a trusted public PKCE client. Both provider endpoints must use HTTPS. The callback verifies one-time state and exchanges the code with S256 PKCE; access tokens are verified by the existing enterprise introspection and explicit subject grants on every protected request. This flow authenticates the introspected access token, not an ID token. Provider logout, refresh, full OIDC conformance and shared session persistence are not implemented. Local sessions are bounded to one hour or provider expiry, whichever is shorter, and are invalidated on local logout or restart. The server remains loopback-only; use the exact configured 127.0.0.1 origin. Do not expose it through a public reverse proxy.
+
+The admin **Managed operator grants** workspace issues expiring viewer/editor/operator credentials scoped to existing projects and explicit environments. Copy the opaque credential at issuance; only its SHA-256 digest is persisted. Revocation takes effect on the next request. The `scl_` credential namespace is reserved for locally managed grants and is never forwarded to enterprise introspection. Host-configured tokens and identity-provider grants are not managed by this screen. These credentials are not tenant application API keys.
+
+## Package-first developer tooling
+
+- The Localization Studio edits bounded flat string/plural catalogs, audits missing/empty/incompatible messages, previews fallback and exports JSON using `@saplings/i18n`.
+- Branding Studio previews shared design tokens, measures opaque color contrast and exports theme settings using `@saplings/ui-core`.
+- Runtime API Explorer invokes only the shared 30 fixed read operations through the selected service connection. Target application authorization remains mandatory.
+- MCP scaffold generation uses canonical tool schemas and the built package catalog for customized plans. The developer guide supports fixed discovery tools, not arbitrary commands or autonomous agents. No generated files are applied by the console.
+- The entitlement editor uses SDK transactional compare-and-set on explicit tenant feature state; it does not change plans or reconcile provider payments.
+
+See [the 25-milestone acceptance tracker](../docs/CONSOLE_CONTROL_PLANE.md) for remaining requirements.

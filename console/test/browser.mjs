@@ -46,6 +46,11 @@ try {
   await page.getByText('No accessible projects.', { exact: true }).waitFor();
   await button('Capability catalog').click();
   await page.getByRole('heading', { name: 'Capability catalog' }).waitFor();
+  await page.getByText('Localization studio', { exact: true }).click();
+  await button('Validate translation').click();
+  await page.getByText('0 / 2 messages valid', { exact: true }).waitFor();
+  await page.getByText('Branding studio', { exact: true }).click();
+  await page.getByText(/Primary text contrast:/).waitFor();
   await fill('Search catalog', '@saplings/sdk');
   await page.locator('summary').getByText('@saplings/sdk', { exact: true }).waitFor();
   await page.getByRole('button', { name: /^Adapter Hub/ }).click();

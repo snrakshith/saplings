@@ -139,3 +139,7 @@ Run `sapling templates list` and `sapling create --template internal-enterprise-
 ## Mature category foundation
 
 Web category generation now defaults to `templates/starter/`, including its authenticated React/Express runtime, durable PostgreSQL and provider configuration source. CLI `--foundation local` or MCP `foundation: "local"` selects the lightweight reference. API-as-a-Service now defaults to the mature runtime with a web key administration shell and scoped machine credentials; mobile retains the local API and encrypted offline queue. Opt-in mock subscriptions, checkout and AI are limited to local/staging. The mature generator includes application Helm and AWS OpenTofu references, and all category workspaces include CI checks. No external provider setup or production certification is implied.
+
+## Management-host tool runner
+
+`createConsoleToolRunner(snapshot?)` invokes a bounded allowlist of canonical discovery and application-plan tools with schema validation. It accepts no local execution tools, never applies files, and limits serialized output. The embedding host must authenticate and authorize requests. This is not an autonomous agent.

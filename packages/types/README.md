@@ -57,3 +57,7 @@ import type { Result, DeepPartial } from '@saplings/types/utility';
 ```
 
 The root exports SDK Store and StorageAdapter; frontend equivalents are named StateStore and StateStorageAdapter at the root, or retain their original names under the state subpath. React resource AsyncState has different status values from the hook invocation state, so it is exported as AsyncResourceState at the root. No forced unification of incompatible meanings is performed. All runtime constructors, validation and behavior remain in owners. Existing SDK, UI-core, hooks, utilities, client, forms, React, state and domain type exports remain source compatible.
+
+## Console management contracts
+
+The `@saplings/types/console` subpath exports managed grant contracts and the fixed `consoleReadOperations` registry with `ConsoleReadOperation` identifiers. The registry is an API surface contract, not authorization; hosts still enforce project, tenant, environment and target permissions.
