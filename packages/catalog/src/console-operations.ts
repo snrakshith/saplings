@@ -31,6 +31,7 @@ export const consoleReadOperations = [
   ['retention-evidence', 'Retention evidence'],
   ['retention-requests', 'Retention approvals'],
   ['storage-inventory', 'Storage inventory'],
+  ['storage-usage', 'Storage usage'],
   ['notification-templates', 'Notification templates'],
   ['notification-deliveries', 'Notification delivery history'],
   ['webhook-receipts', 'Verified webhook receipts'],

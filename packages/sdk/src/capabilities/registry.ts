@@ -733,6 +733,8 @@ export class SaasServicesRegistry {
     bind(82, {
       render: async (c, i) => {
         const r = await read(s, c, 'notification-templates', i.id);
+        if (this.domains.hasPolicy('notification-templates')) await this.domains.authorizeRecord(c,'notification-templates','read',r);
+        else if (sdk.config.app.environment==='production') return fail('Notification template domain policy required','FORBIDDEN',403);
         const translations = object(r.translations ?? {});
         const lang = text(i.locale);
         return {
@@ -1196,7 +1198,7 @@ export class SaasServicesRegistry {
   }
   private render(template: string, variables: JsonRecord) {
     return template.replace(/\{\{([A-Za-z0-9_]+)\}\}/g, (_, key: string) =>
-      String(variables[key] ?? ''),
+      String(Object.hasOwn(variables,key) ? variables[key] ?? '' : ''),
     );
   }
   private async preference(c: ActorContext, i: JsonRecord) {

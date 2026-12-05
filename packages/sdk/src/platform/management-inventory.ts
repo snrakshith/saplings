@@ -21,7 +21,7 @@ const inventories = {
   },
   coupons: {
     collection: 'coupons',
-    fields: ['id', 'discountBps', 'maxUses', 'uses', 'perCustomerLimit', 'expiresAt'],
+    fields: ['id', 'discountBps', 'maxUses', 'uses', 'perCustomerLimit', 'expiresAt', 'availability'],
   },
   refunds: {
     collection: 'provider-refunds',
@@ -81,7 +81,7 @@ export async function managementInventory(
     : await sdk.store.page!<JsonRecord>(ctx.tenantId, view.collection, limit, after);
   return {
     columns: view.fields,
-    items: page.items.map((row) => project(row, view.fields)),
+    items: page.items.map((row) => project(name==='coupons'?{...row,availability:row.availability??'active'}:row, view.fields)),
     next: page.next,
   };
 }
@@ -218,4 +218,42 @@ export async function managementDomainExport(
     items,
     next: result.next ? JSON.stringify(crypto.encrypt(scope, result.next)) : undefined,
   };
+}
+
+/** Availability only: existing purchases and redemptions remain immutable. */
+export async function managementCommerceAvailability(sdk:SaplingSDK,ctx:ActorContext,kind:'plans'|'coupons',input:{id:string;expected:string;availability:string}) {
+  await sdk.access.requireService(ctx,'console:'+kind+':write');
+  await sdk.access.requireService(ctx,'capabilities:'+(kind==='plans'?'SAAS-034':'SAAS-045')+':create');
+  if(kind==='plans')await sdk.access.requireService(ctx,'plans:write');
+  const id=text(input.id,'record id',200);
+  if(!['active','inactive'].includes(input.expected)||!['active','inactive'].includes(input.availability)||input.expected===input.availability)return fail('Invalid availability transition');
+  return atomic(sdk.store,ctx.tenantId,async tx=>{
+    await requireActiveTenant(tx,ctx.tenantId);
+    const row=await tx.get<JsonRecord>(ctx.tenantId,kind,id);
+    if(!row)return fail('Commerce record not found','NOT_FOUND',404);
+    if((row.availability??'active')!==input.expected)return fail('Commerce record changed','CONFLICT',409);
+    await tx.put(ctx.tenantId,kind,{...row,id,availability:input.availability,updatedAt:now()});
+    await sdk.audit.record(ctx,kind+'.availability.changed',kind,id,{from:input.expected,to:input.availability},tx);
+    return {id,availability:input.availability};
+  });
+}
+
+/** Bounded observation, not a billing-grade or transactionally consistent provider total. */
+export async function managementStorageUsage(sdk:SaplingSDK,ctx:ActorContext,prefix:string) {
+  await sdk.access.requireService(ctx,'console:storage-inventory:read');
+  const startedAt=new Date().toISOString();
+  let count=0,bytes=0,next:string|undefined;
+  const cursors=new Set<string>();
+  for(let n=0;n<4;n++){
+    const page=await sdk.storage.page(ctx,prefix,50,next);
+    for(const item of page.items){
+      if(!Number.isSafeInteger(item.size)||item.size<0||!Number.isSafeInteger(bytes+item.size))return fail('Invalid storage size','PROVIDER_INVALID',502);
+      count++;bytes+=item.size;
+    }
+    next=page.next;
+    if(!next)break;
+    if(cursors.has(next))return fail('Invalid storage continuation','PROVIDER_INVALID',502);
+    cursors.add(next);
+  }
+  return {count,bytes,complete:!next,maxObjects:200,startedAt,checkedAt:new Date().toISOString()};
 }

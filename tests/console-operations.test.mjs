@@ -995,3 +995,38 @@ test('domain exports traverse 10050 records per domain without exposing private 
     managementDomainExport(service, { ...ctx, actorId: 'other' }, 'projects', first.next),
   );
 });
+
+test('notification preview uses canonical rendering without delivery or foreign access',async()=>{
+ const created=await throughConsole('notification-templates',author,{action:'create',name:'Preview fixture',body:'Hello {{name}} at {{company}}'});
+ assert.equal(created.status,200);const {id}=await created.json();
+ const before=await sdk.store.get(starterScope.tenantId,'notification-templates',id);
+ const result=await throughConsole('notification-preview',author,{id,locale:'en'});
+ assert.equal(result.status,200);assert.deepEqual(await result.json(),{body:'Hello Demo user at Example company',fixture:true});
+ assert.equal((await direct('notification-preview',author,{id,locale:'en'},'foreign-tenant')).status,403);
+ assert.equal((await throughConsole('notification-preview',author,{id,locale:'en',variables:{name:'custom'}})).status,400);
+ assert.deepEqual(await sdk.store.get(starterScope.tenantId,'notification-templates',id),before);
+});
+test('commerce availability is tenant scoped, audited and compare-and-set',async()=>{
+ const tenant=starterScope.tenantId;
+ for(const [section,id] of [['plans','availability-plan'],['coupons','AVAILABILITY']]){
+  await sdk.store.put(tenant,section,{id,availability:'active'});
+  const input={action:'availability',id,expected:'active',availability:'inactive'};
+  assert.equal((await throughConsole(section,reviewer,input)).status,403);
+  assert.equal((await direct(section,author,input,'foreign-tenant')).status,403);
+  assert.equal((await throughConsole(section,author,input)).status,200);
+  assert.equal((await throughConsole(section,author,input)).status,409);
+  assert.equal((await sdk.store.get(tenant,section,id)).availability,'inactive');
+  assert.equal((await throughConsole(section,author,{...input,expected:'inactive',availability:'active'})).status,200);
+ }
+});
+test('unregistered workflow worker fails closed and registered workflow queues canonical job',async()=>{
+ const input={action:'execute-workflow',workflow:'starter.report',key:'workflow-fixture-1234'};
+ assert.equal((await throughConsole('jobs',author,input)).status,503);
+ assert.equal((await throughConsole('jobs',reviewer,input)).status,403);
+ sdk.automation.register('workflow.execute',async()=>{});
+ const result=await throughConsole('jobs',author,input);assert.equal(result.status,202);
+ const {id}=await result.json();
+ assert.equal((await sdk.store.get(starterScope.tenantId,'durable-jobs',id)).type,'workflow.execute');
+ assert.equal((await (await throughConsole('jobs',author,input)).json()).id,id);
+ assert.equal((await throughConsole('jobs',author,{...input,workflow:'unregistered'})).status,400);
+});
