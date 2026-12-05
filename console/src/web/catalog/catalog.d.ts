@@ -50,3 +50,11 @@ declare module 'virtual:saplings-console-infrastructure' {
   }[];
   export default plans;
 }
+
+declare module 'virtual:saplings-console-icons' {
+  const registry: {
+    version: string;
+    icons: Record<'check' | 'info' | 'triangle-exclamation-point', readonly (readonly [string, Readonly<Record<string, string | number>>])[]>;
+  };
+  export default registry;
+}

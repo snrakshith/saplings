@@ -107,6 +107,12 @@ export function minerRoutes(
     if (typeof input.action === 'string' && input.action.startsWith('product-') && !product)
       throw new RequestError('Product analytics is not enabled.', 503);
     switch (input.action) {
+      case 'product-health':
+        res.json(await product!.health(principal));
+        break;
+      case 'product-retention':
+        res.json(await product!.retention(principal, range));
+        break;
       case 'product-metrics':
         res.json(await product!.metrics(principal, range));
         break;

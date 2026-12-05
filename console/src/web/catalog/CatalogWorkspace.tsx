@@ -4,6 +4,7 @@ import catalog from 'virtual:saplings-console-catalog';
 import { InfrastructurePreview } from './InfrastructurePreview.js';
 import { InfrastructureLifecycle } from './InfrastructureLifecycle.js';
 import { ComponentPlayground } from './ComponentPlayground.js';
+import { ToolkitExamples } from './ToolkitExamples.js';
 import { DeveloperPlayground } from './DeveloperPlayground.js';
 import { StateResourcePlayground } from './StateResourcePlayground.js';
 import { AdapterSetup } from './AdapterSetup.js';
@@ -120,6 +121,7 @@ export function CatalogWorkspace({
       {group.id === 'readiness' && operator.role === 'admin' && <GitHubEvidence api={api} />}
       {group.id === 'packages' && <DeveloperPlayground />}
       {group.id === 'packages' && <StateResourcePlayground />}
+      {group.id === 'packages' && <ToolkitExamples />}
       {group.id === 'packages' && <ComponentPlayground />}
       {group.id === 'packages' && <BrandingStudio />}
       {group.id === 'packages' && <LocalizationStudio />}

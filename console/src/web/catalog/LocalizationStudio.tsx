@@ -35,7 +35,11 @@ export function LocalizationStudio() {
       setPreview(
         localize([tag], { en: source, [tag]: target }, 'en').t(key, { name: 'Sam', count: 2 }),
       );
-      if (exportCatalog) download(tag + '.messages.json', target);
+      if (exportCatalog) {
+        if (audit.incompatible.length || audit.extra.length || audit.empty.length)
+          throw Error('Resolve invalid, extra or empty translations before export.');
+        download(tag + '.messages.json', target);
+      }
     } catch (cause) {
       setError(message(cause));
     }
@@ -68,6 +72,9 @@ export function LocalizationStudio() {
       <label className="field">
         Target message catalog
         <textarea
+          maxLength={200000}
+          aria-invalid={Boolean(error || result?.incompatible.length)}
+          aria-describedby="translation-feedback"
           rows={6}
           value={translation}
           onChange={(event) => {
@@ -92,7 +99,8 @@ export function LocalizationStudio() {
       <Button type="button" variant="outlined" onClick={() => inspect(true)}>
         Export target catalog
       </Button>
-      <FormError error={error} />
+      <div id="translation-feedback"><FormError error={error} />
+        {result && result.incompatible.length > 0 && <p role="alert">Resolve placeholder mismatch before export.</p>}</div>
       {result && (
         <div role="status">
           <p>
