@@ -1,9 +1,10 @@
+import {isIP} from 'node:net';
 type Environment=Readonly<Record<string,string|undefined>>;
 export function sharedHostingConfig(env : Environment){
   const bind=env.SAPLINGS_CONSOLE_BIND??'127.0.0.1';
   if(bind==='127.0.0.1')return {mode:'local',bind};
   if(env.SAPLINGS_CONSOLE_SHARED_HOSTING!=='1')throw Error('Remote bind requires explicit shared-hosting opt-in.');
-  if(!/^(?:0\.0\.0\.0|::|(?:[0-9]{1,3}\.){3}[0-9]{1,3})$/.test(bind))throw Error('Invalid shared bind address.');
+  if(!isIP(bind))throw Error('Invalid shared bind address.');
   const origin=new URL(env.SAPLINGS_CONSOLE_PUBLIC_ORIGIN??'');
   if(origin.protocol!=='https:'||origin.username||origin.password||origin.search||origin.hash||origin.pathname!=='/'||!origin.hostname)throw Error('Shared hosting requires exact HTTPS origin.');
   if(!env.SAPLINGS_CONSOLE_TOKEN||env.SAPLINGS_CONSOLE_TOKEN.length<32||!env.SAPLINGS_CONSOLE_ENTERPRISE||

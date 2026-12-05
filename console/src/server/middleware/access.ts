@@ -38,7 +38,7 @@ export function authorizeConsole(
     const grant = header
       ? (authenticate(header) ??
         (header.startsWith('Bearer scl_') ? managed?.(header) : await enterprise?.(header)))
-      : await enterprise?.(browser?.authorization(req));
+      : await enterprise?.(await browser?.authorization(req));
     if (!grant) {
       res.status(401).json({ error: 'Enter a valid console access token.' });
       return;

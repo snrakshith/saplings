@@ -4,6 +4,7 @@ import { RateLimiterMemory } from 'rate-limiter-flexible';
 import { authorizationCodeClient, type AuthorizationCodeSettings } from '@saplings/kingsman';
 import type { enterpriseAuthenticator } from './middleware/enterprise-auth.js';
 import { memoryBrowserState, type BrowserStateStore } from './browser-state.js';
+import type {DurableBrowserState} from './postgres-repository.js';
 import { InputError } from './input.js';
 
 const stateCookie = 'saplings-console-login';
@@ -28,7 +29,7 @@ export function browserAuthentication(
   verify: ReturnType<typeof enterpriseAuthenticator>,
   send = fetch,
   now = Date.now,
-  state: BrowserStateStore = memoryBrowserState(),
+  state: BrowserStateStore | DurableBrowserState = memoryBrowserState(),
 ) {
   const redirect = new URL(settings.redirectUri);
   if (
@@ -41,9 +42,9 @@ export function browserAuthentication(
     throw Error('Browser authentication requires an exact loopback callback');
   const client = authorizationCodeClient(settings, send);
 
-  function read(req: Request) {
+  async function read(req: Request) {
     if (req.get('host') !== redirect.host) return undefined;
-    return state.get('session', cookie(req, sessionCookie), now())?.token;
+    return (await state.get('session', cookie(req, sessionCookie), now()))?.token;
   }
   function requestAllowed(req: Request) {
     return (
@@ -58,8 +59,8 @@ export function browserAuthentication(
     res.set('Cache-Control', 'no-store');
     next();
   });
-  router.get('/auth/status', (req, res) => {
-    res.json({ enabled: req.get('host') === redirect.host, session: Boolean(read(req)) });
+  router.get('/auth/status', async (req, res) => {
+    res.json({ enabled: req.get('host') === redirect.host, session: Boolean(await read(req)) });
   });
   const loginLimiter = new RateLimiterMemory({ points: 30, duration: 60 });
   router.use('/auth', async (req, res, next) => {
@@ -71,14 +72,14 @@ export function browserAuthentication(
     }
     next();
   });
-  router.get('/auth/login', (req, res) => {
+  router.get('/auth/login', async (req, res) => {
     if (req.get('host') !== redirect.host)
       throw new InputError('Use the configured local URL.', 403);
-    state.remove('pending', cookie(req, stateCookie));
+    await state.remove('pending', cookie(req, stateCookie));
     const attempt = client.begin();
     const id = opaque();
     if (
-      !state.put(
+      !await state.put(
         'pending',
         id,
         { state: attempt.state, verifier: attempt.verifier, expires: now() + 300000 },
@@ -93,7 +94,7 @@ export function browserAuthentication(
     if (req.get('host') !== redirect.host)
       throw new InputError('Use the configured local URL.', 403);
     const id = cookie(req, stateCookie);
-    const attempt = state.take('pending', id, now());
+    const attempt = await state.take('pending', id, now());
     res.clearCookie(stateCookie, cookieOptions);
     if (
       !attempt ||
@@ -111,11 +112,11 @@ export function browserAuthentication(
     }
     if (!(await verify('Bearer ' + result.accessToken)))
       throw new InputError('No authorized console grant.', 403);
-    state.remove('session', cookie(req, sessionCookie));
+    await state.remove('session', cookie(req, sessionCookie));
     const session = opaque();
     const maxAge = Math.min(result.expiresIn * 1000, 3600000);
     if (
-      !state.put('session', session, { token: result.accessToken, expires: now() + maxAge }, now())
+      !await state.put('session', session, { token: result.accessToken, expires: now() + maxAge }, now())
     )
       throw new InputError('Too many console sessions.', 429);
     res.cookie(sessionCookie, session, { ...cookieOptions, maxAge });
@@ -123,25 +124,25 @@ export function browserAuthentication(
   });
   router.post('/auth/refresh',async(req,res)=>{
     if(!requestAllowed(req))throw new InputError('Cross-origin session request denied.',403);
-    const id=cookie(req,sessionCookie),entry=state.get('session',id,now());
+    const id=cookie(req,sessionCookie),entry=await state.get('session',id,now());
     if(!entry)throw new InputError('Session expired. Sign in again.',401);
     if(!(await verify('Bearer '+entry.token)))throw new InputError('Identity provider unavailable or session no longer authorized. Sign in again.',401);
     const next=opaque();
-    if(!state.rotate(id,next,now()))throw new InputError('Session already rotated. Sign in again if necessary.',409);
+    if(!await state.rotate(id,next,now()))throw new InputError('Session already rotated. Sign in again if necessary.',409);
     res.cookie(sessionCookie,next,{...cookieOptions,maxAge:Math.max(0,entry.expires-now())});
     res.json({refreshed:true});
   });
-  router.post('/auth/logout', (req, res) => {
+  router.post('/auth/logout', async (req, res) => {
     if (!requestAllowed(req)) throw new InputError('Cross-origin session request denied.', 403);
-    state.remove('session', cookie(req, sessionCookie));
+    await state.remove('session', cookie(req, sessionCookie));
     res.clearCookie(sessionCookie, cookieOptions);
     res.json({ signedOut: true });
   });
   return {
     router,
-    authorization(req: Request) {
+    async authorization(req: Request) {
       if (!requestAllowed(req)) return undefined;
-      const token = read(req);
+      const token = await read(req);
       return token ? 'Bearer ' + token : undefined;
     },
   };
