@@ -123,7 +123,7 @@ export class DrizzleStore implements Store {
     });
   }
   /** Bounded time-range Scan for Miner's tenant and application partition. */
-  async minerEvents(scope: Scope, collection: string, from: number, to: number, limit: number) {
+  async minerEvents(scope: Scope, collection: string, from: number, to: number, limit: number, signal?: AbortSignal) {
     const expected = 'miner:events:' + JSON.stringify([scope.projectId, scope.environment]);
     if (
       collection !== expected ||
@@ -134,7 +134,13 @@ export class DrizzleStore implements Store {
       !Number.isSafeInteger(to)
     )
       throw Error('Invalid Miner query');
-    return this.scopedRead(scope.tenantId, async (db) => {
+    signal?.throwIfAborted();
+    try {
+    return await this.scopedRead(scope.tenantId, async (db) => {
+      signal?.throwIfAborted();
+      // Transaction-local server-side cancellation bounds the actual SQL, not just HTTP waiting.
+      await db.execute(sql`select set_config('statement_timeout', '3000', true)`);
+      signal?.throwIfAborted();
       const time = sql`(body->>'time')::bigint`;
       const rows = await db
         .select({ body: saplingRecords.body })
@@ -149,8 +155,17 @@ export class DrizzleStore implements Store {
         )
         .orderBy(asc(time), asc(saplingRecords.id))
         .limit(limit);
+      signal?.throwIfAborted();
       return rows.map(({ body }) => body as Event);
     });
+    } catch (error) {
+      const cause = error as { code?: string; cause?: { code?: string } };
+      if (signal?.aborted || cause?.code === '57014' || cause?.cause?.code === '57014') {
+        // Preserve the package-neutral error boundary: the Miner budget also observes the signal.
+        throw Object.assign(new Error('Miner query deadline exceeded.'), { code: 'MINER_QUERY_TIMEOUT' });
+      }
+      throw error;
+    }
   }
 
   async resourcePage(tenantId: string, collection: string, limit: number, after?: ResourceCursor) {

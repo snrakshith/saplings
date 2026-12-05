@@ -340,6 +340,19 @@ export function operationRoutes(
         ctx.permissions?.includes('capabilities:SAAS-178:update') === true,
     });
   });
+  router.post(prefix + '/revenue-metric', async (req, res) => {
+    res.set('Cache-Control', 'private, no-store');
+    const ctx = await actor(req, 'billing:read');
+    if (Object.keys(body(req)).length) throw new RequestError('Revenue metric takes no parameters.');
+    const totals = await (await sdk()).commerce.revenue(ctx);
+    res.json({
+      capturedAt: new Date().toISOString(),
+      basis: 'lifetime-invoice-status',
+      currencies: Object.entries(totals).map(([currency, { open, paid }]) => ({
+        currency, openMinor: open, paidMinor: paid,
+      })),
+    });
+  });
   router.get(prefix + '/usage-summary', async (req, res) => {
     const ctx = await actor(req, 'billing:read');
     res.json({

@@ -1,3 +1,4 @@
+import { boundedReport, enforceSmallGroups, reportBudget } from './report-policy.js';
 import type { Actor, Event, EventInput, MinerStore, Schema, Window } from './types.js';
 import { retention } from './reports.js';
 import { collection, day, key, permission, reject, window } from './validation.js';
@@ -36,7 +37,7 @@ export function cleanProductEvent(input: unknown): EventInput {
   return { id, name, at: data.at, properties: { channel } };
 }
 
-type Engine = { track(actor: Actor, input: EventInput): Promise<{ duplicate: boolean }>; events(actor: Actor, range: Window): Promise<Event[]> };
+type Engine = { track(actor: Actor, input: EventInput): Promise<{ duplicate: boolean }>; events(actor: Actor, range: Window, signal?: AbortSignal): Promise<Event[]> };
 const widgets = ['dau', 'wau', 'mau', 'activation', 'volume'] as const;
 type Widget = typeof widgets[number];
 type Dashboard = { id: string; owner: string; name: string; widgets: Widget[]; revision: number };
@@ -92,7 +93,24 @@ export function productRetention(events: Event[], range: Window) {
     })) };
 }
 
-export function createProductAnalytics(store: MinerStore, engine: Engine, clock = Date.now, retentionDays = 90) {
+export function createProductAnalytics(store: MinerStore, engine: Engine, clock = Date.now, retentionDays = 90, minimum = 1) {
+  function projectedMetrics(events: Event[], range: Window) {
+    const metrics = productMetrics(events, range);
+    if (range.cohort) {
+      const daily = new Map<string, Set<string>>();
+      for (const event of events) if (names.includes(event.name)) {
+        const date = new Date(event.time).toISOString().slice(0, 10);
+        const people = daily.get(date) ?? new Set<string>();
+        people.add(event.subject); daily.set(date, people);
+      }
+      enforceSmallGroups([
+        metrics.dau, metrics.wau, metrics.mau, metrics.activation.signups,
+        metrics.activation.activated, metrics.activation.signups - metrics.activation.activated,
+        ...metrics.daily.map(row => row.active), ...[...daily.values()].map(people => people.size),
+      ], minimum);
+    }
+    return metrics;
+  }
   const section = (actor: Actor) => collection(actor, 'product-dashboards');
   const owned = async (actor: Actor, id: string, tx: Pick<MinerStore,'get'> = store) => {
     permission(actor,'miner:read');
@@ -112,11 +130,36 @@ export function createProductAnalytics(store: MinerStore, engine: Engine, clock 
       }
       return {accepted,duplicates,rejected};
     },
-    async metrics(actor: Actor, range: Window) {
+    async exportDashboard(actor: Actor, id: string, range: Window, signal?: AbortSignal) {
+      const budget = reportBudget(signal);
+      return boundedReport(budget, async () => {
+      const dashboard = await owned(actor, id);
+      window(range, retentionDays);
+      const now = clock();
+      if (range.to > now + 1 || range.from < now - retentionDays * day)
+        return reject('Report window outside retained history.');
+      const metrics = projectedMetrics(await engine.events(actor, range, budget), range);
+      const values = Object.fromEntries(dashboard.widgets.map(widget => [
+        widget, widget === 'volume' ? metrics.daily.map(({ date, volume }) => ({ date, volume })) :
+          widget === 'activation' ? metrics.activation :
+          { count: metrics[widget], completeWindow: metrics.completeWindows[widget] },
+      ]));
+      return {
+        dashboard: { id: dashboard.id, name: dashboard.name, revision: dashboard.revision },
+        window: { from: range.from, to: range.to, cohort: range.cohort ?? null },
+        capturedAt: new Date(clock()).toISOString(),
+        values,
+      };
+      });
+    },
+    async metrics(actor: Actor, range: Window, signal?: AbortSignal) {
+      const budget = reportBudget(signal);
+      return boundedReport(budget, async () => {
       permission(actor,'miner:read'); window(range,retentionDays);
       const now = clock();
       if (range.to > now+1 || range.from < now-retentionDays*day) return reject('Report window outside retained history.');
-      return productMetrics(await engine.events(actor,range),range);
+      return projectedMetrics(await engine.events(actor,range,budget),range);
+      });
     },
     async health(actor: Actor) {
       permission(actor, 'miner:read');

@@ -66,6 +66,8 @@ export function serviceRoutes(targets: ServiceTarget[] = []) {
     const { projectId, tenantId } = req.params;
     if (typeof projectId !== 'string' || typeof tenantId !== 'string')
       throw new InputError('Invalid service scope.', 400);
+    if (route === 'miner' || route === 'operations/revenue-metric')
+      res.set('Cache-Control', 'private, no-store');
     const selected = req.get('x-saplings-environment') ?? 'default';
     const origin = origins.get(targetKey(projectId, tenantId))?.get(selected);
     if (!origin) throw new InputError('This tenant has no configured service target.', 404);
@@ -79,11 +81,14 @@ export function serviceRoutes(targets: ServiceTarget[] = []) {
     if (typeof req.query.before === 'string') url.searchParams.set('before', req.query.before);
     if (route === 'operations/storage-inventory' && typeof req.query.domain === 'string')
       url.searchParams.set('domain', req.query.domain);
+    const cancellation = new AbortController();
+    const cancel = () => { if (!res.writableEnded) cancellation.abort(); };
+    res.once('close', cancel);
     try {
       const response = await traceServiceRequest(() => fetch(url, {
         method: req.method,
         redirect: 'error',
-        signal: AbortSignal.timeout(route === 'operations/ai' ? 20000 : 5000),
+        signal: AbortSignal.any([cancellation.signal, AbortSignal.timeout(route === 'operations/ai' ? 20000 : 5000)]),
         headers: {
           Authorization: 'Bearer ' + operator,
           'x-saplings-project': projectId,
@@ -110,8 +115,8 @@ export function serviceRoutes(targets: ServiceTarget[] = []) {
       }
       res.status(response.status).json(JSON.parse(Buffer.concat(parts).toString('utf8')));
     } catch {
-      throw new InputError('Application service is unavailable.', 502);
-    }
+      if (!cancellation.signal.aborted) throw new InputError('Application service is unavailable.', 502);
+    } finally { res.off('close', cancel); }
     });
   }
   router.get(`${base}/config`, (req, res) => forward(req, res, 'config'));
@@ -132,6 +137,7 @@ export function serviceRoutes(targets: ServiceTarget[] = []) {
   }
   for (const section of [
     'billing',
+    'revenue-metric',
     'entitlements',
     'quotas',
     'support-tickets',

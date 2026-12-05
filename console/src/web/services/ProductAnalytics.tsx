@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { downloadAnalytics } from './download-analytics.js';
 import { Button } from '@saplings/murphi-ui';
 import { utcWindow } from './product-window.mjs';
 import { message } from '../api.js';
@@ -28,6 +29,9 @@ export function ProductAnalytics({ request }: { request: Request }) {
   const [retention, setRetention] = useState<Retention>();
   const [selectedDashboard, setSelectedDashboard] = useState<Dashboard>();
   const selected = selectedDashboard?.widgets ?? kinds;
+  const [revenue, setRevenue] = useState<{
+    capturedAt: string; currencies: { currency: string; openMinor: number; paidMinor: number }[];
+  }>();
   const [page, setPage] = useState<Page>();
   const [id, setId] = useState('');
   const [name, setName] = useState('');
@@ -109,6 +113,25 @@ export function ProductAnalytics({ request }: { request: Request }) {
         </tbody></table>
       </section>}
       <Button type="button" onClick={() => setSelectedDashboard(undefined)}>Show all KPI widgets</Button>
+      <h3>Billing aggregate</h3>
+      <p>Lifetime open and paid invoice totals in currency minor units. Not net revenue,
+        cash settlement or a metric for the selected analytics window. Requires billing read permission.</p>
+      <Button disabled={busy} onClick={() => void run(async () => {
+        setRevenue(undefined);
+        setRevenue(await request('/operations/revenue-metric', {}));
+      })}>Load invoice totals</Button>
+      {revenue && (
+        <>
+          <p>Captured {revenue.capturedAt}</p>
+          <table><caption>Invoice totals by currency</caption>
+            <thead><tr><th>Currency</th><th>Open (minor units)</th><th>Paid (minor units)</th></tr></thead>
+            <tbody>{revenue.currencies.map(row => (
+              <tr key={row.currency}><th scope="row">{row.currency}</th>
+                <td>{row.openMinor}</td><td>{row.paidMinor}</td></tr>
+            ))}</tbody>
+          </table>
+        </>
+      )}
       <h3>Saved dashboard definitions</h3>
       <p>Definitions are private to the signed-in runtime operator. Saving requires Miner admin permission.</p>
       <Button disabled={busy} onClick={() => void run(() => load())}>Load dashboards</Button>
@@ -118,6 +141,11 @@ export function ProductAnalytics({ request }: { request: Request }) {
           <p>{row.name} · {row.widgets.join(', ')} · revision {row.revision}</p>
           <Button type="button" disabled={busy} onClick={() => setSelectedDashboard(row)}>View saved dashboard</Button>
           <Button type="button" disabled={busy} onClick={()=>void run(async()=>{setSelectedDashboard(row);await fetchMetrics();})}>Run saved dashboard</Button>
+          <Button type="button" disabled={busy} onClick={() => void run(async () => {
+            const snapshot = await request('/miner', { action: 'product-dashboard-export', id: row.id,
+              ...utcWindow(from, through) });
+            downloadAnalytics('dashboard-snapshot.json', snapshot);
+          })}>Export dashboard snapshot</Button>
           <Button type="button" disabled={busy} onClick={() => { setId(row.id); setName(row.name); setWidgets(row.widgets); setRevision(row.revision); }}>Edit dashboard</Button>
           <Button type="button" disabled={busy} onClick={() => {
             if (!window.confirm('Delete this saved dashboard definition?')) return;
