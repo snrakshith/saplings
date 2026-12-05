@@ -18,6 +18,8 @@ test('console HTTPS fixture requires certificate trust and preserves authorizati
     assert.equal(JSON.parse(session.body).role, 'admin');
     assert.equal(session.headers['cache-control'], 'no-store');
     assert.equal(session.headers['x-content-type-options'], 'nosniff');
+    assert.equal((await fixture.get('/api/session', { host: 'foreign.example.invalid', authorization: 'Bearer ' + token })).status, 403);
+    assert.equal((await fixture.get('/api/session', { 'x-forwarded-host': '127.0.0.1', authorization: 'Bearer invalid-fixture-token' })).status, 401);
   } finally {
     try {
       await fixture?.close();
