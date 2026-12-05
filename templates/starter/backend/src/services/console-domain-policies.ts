@@ -8,14 +8,19 @@ function metadataPolicy(section: string, fields: string[], required: string[]) {
     write: fields,
     required,
     authorize: (ctx: ActorContext, action: Action) =>
-      ctx.permissions?.includes('console:' + section + ':' + (action === 'read' ? 'read' : 'write')) ===
-      true,
+      ctx.permissions?.includes(
+        'console:' + section + ':' + (action === 'read' ? 'read' : 'write'),
+      ) === true,
   };
 }
 
 /** Explicit production row and field policies for the fixed console metadata routes. */
 export const consoleDomainPolicies = {
-  'notification-templates': metadataPolicy('notification-templates', ['name', 'body'], ['name', 'body']),
+  'notification-templates': metadataPolicy(
+    'notification-templates',
+    ['name', 'body'],
+    ['name', 'body'],
+  ),
   'integration-settings': metadataPolicy('integration-inventory', ['name'], ['name']),
   vulnerabilities: {
     read: ['title', 'severity', 'status', 'createdAt', 'updatedAt'],

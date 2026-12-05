@@ -831,8 +831,16 @@ test('notification template and integration metadata use canonical capability au
 
 test('commerce creation is scoped, validated and uses the canonical SDK', async () => {
   const coupon = { code: 'CLOSURE10', discountBps: 1000, maxUses: 10, perCustomerLimit: 1 };
-  const plan = { name: 'Closure test plan', priceMinor: 1000, currency: 'USD', features: ['reports'] };
-  for (const [section, input] of [['coupons', coupon], ['plans', plan]]) {
+  const plan = {
+    name: 'Closure test plan',
+    priceMinor: 1000,
+    currency: 'USD',
+    features: ['reports'],
+  };
+  for (const [section, input] of [
+    ['coupons', coupon],
+    ['plans', plan],
+  ]) {
     assert.equal((await throughConsole(section, reviewer, input)).status, 403);
     assert.equal((await direct(section, author, input, 'foreign-tenant')).status, 403);
     assert.equal((await throughConsole(section, author, { ...input, secret: 'no' })).status, 400);
@@ -843,5 +851,9 @@ test('commerce creation is scoped, validated and uses the canonical SDK', async 
     assert.equal(await sdk.store.get('foreign-tenant', section, id), undefined);
   }
   assert.equal((await throughConsole('coupons', author, coupon)).status, 409);
-  assert.equal((await throughConsole('coupons', author, { ...coupon, code: 'INVALID', discountBps: 10001 })).status, 400);
+  assert.equal(
+    (await throughConsole('coupons', author, { ...coupon, code: 'INVALID', discountBps: 10001 }))
+      .status,
+    400,
+  );
 });

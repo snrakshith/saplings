@@ -36,7 +36,10 @@ export function CommerceCreate({
                 name: name.trim(),
                 priceMinor: Number(amount),
                 currency,
-                features: features.split(',').map((value) => value.trim()).filter(Boolean),
+                features: features
+                  .split(',')
+                  .map((value) => value.trim())
+                  .filter(Boolean),
               },
         );
       }}
@@ -44,36 +47,84 @@ export function CommerceCreate({
       <h4>{coupon ? 'Create coupon' : 'Create billing plan'}</h4>
       <label className="field">
         {coupon ? 'Coupon code' : 'Plan name'}
-        <input required maxLength={coupon ? 80 : 200} value={name} disabled={busy} onChange={(event) => setName(event.target.value)} />
+        <input
+          required
+          maxLength={coupon ? 80 : 200}
+          value={name}
+          disabled={busy}
+          onChange={(event) => setName(event.target.value)}
+        />
       </label>
       <label className="field">
         {coupon ? 'Discount basis points (100 = 1%)' : 'Price in minor currency units'}
-        <input required type="number" min={coupon ? 1 : 0} max={coupon ? 10000 : undefined} step={1} value={amount} disabled={busy} onChange={(event) => setAmount(event.target.value)} />
+        <input
+          required
+          type="number"
+          min={coupon ? 1 : 0}
+          max={coupon ? 10000 : undefined}
+          step={1}
+          value={amount}
+          disabled={busy}
+          onChange={(event) => setAmount(event.target.value)}
+        />
       </label>
       {coupon ? (
         <>
           <label className="field">
             Maximum uses
-            <input required type="number" min={1} step={1} value={maxUses} disabled={busy} onChange={(event) => setMaxUses(event.target.value)} />
+            <input
+              required
+              type="number"
+              min={1}
+              step={1}
+              value={maxUses}
+              disabled={busy}
+              onChange={(event) => setMaxUses(event.target.value)}
+            />
           </label>
           <label className="field">
             Per-customer limit
-            <input required type="number" min={1} step={1} value={customerLimit} disabled={busy} onChange={(event) => setCustomerLimit(event.target.value)} />
+            <input
+              required
+              type="number"
+              min={1}
+              step={1}
+              value={customerLimit}
+              disabled={busy}
+              onChange={(event) => setCustomerLimit(event.target.value)}
+            />
           </label>
           <label className="field">
             Expiration (optional)
-            <input type="datetime-local" value={expiry} disabled={busy} onChange={(event) => setExpiry(event.target.value)} />
+            <input
+              type="datetime-local"
+              value={expiry}
+              disabled={busy}
+              onChange={(event) => setExpiry(event.target.value)}
+            />
           </label>
         </>
       ) : (
         <>
           <label className="field">
             ISO currency code
-            <input required pattern="[A-Z]{3}" maxLength={3} value={currency} disabled={busy} onChange={(event) => setCurrency(event.target.value.toUpperCase())} />
+            <input
+              required
+              pattern="[A-Z]{3}"
+              maxLength={3}
+              value={currency}
+              disabled={busy}
+              onChange={(event) => setCurrency(event.target.value.toUpperCase())}
+            />
           </label>
           <label className="field">
             Feature keys (comma separated)
-            <input value={features} maxLength={2000} disabled={busy} onChange={(event) => setFeatures(event.target.value)} />
+            <input
+              value={features}
+              maxLength={2000}
+              disabled={busy}
+              onChange={(event) => setFeatures(event.target.value)}
+            />
           </label>
         </>
       )}

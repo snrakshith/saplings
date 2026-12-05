@@ -164,7 +164,9 @@ export function operationRoutes(
       res.json({
         environment: scope.environment,
         ...(await managementInventory(await sdk(), ctx, name, { after: cursor(req) })),
-        ...((name === 'notification-templates' || name === 'integration-inventory' || name === 'coupons') && {
+        ...((name === 'notification-templates' ||
+          name === 'integration-inventory' ||
+          name === 'coupons') && {
           canWrite: ctx.permissions?.includes('console:' + name + ':write') === true,
         }),
       });
@@ -387,7 +389,9 @@ export function operationRoutes(
           }),
         })),
         next: page.next,
-        ...(name === 'plans' && { canWrite: ctx.permissions?.includes('console:plans:write') === true }),
+        ...(name === 'plans' && {
+          canWrite: ctx.permissions?.includes('console:plans:write') === true,
+        }),
         ...(['entitlements', 'quotas'].includes(name) && {
           canWrite: ctx.permissions?.includes('billing:write') === true,
         }),

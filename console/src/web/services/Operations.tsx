@@ -171,7 +171,12 @@ export function Operations({
             </>
           )}
           {(section === 'plans' || section === 'coupons') && snapshot.canWrite && (
-            <CommerceCreate key={section} kind={section} busy={busy} submit={(input) => void mutate(input)} />
+            <CommerceCreate
+              key={section}
+              kind={section}
+              busy={busy}
+              submit={(input) => void mutate(input)}
+            />
           )}
           {(section === 'notification-templates' || section === 'integration-inventory') &&
             snapshot.canWrite && (
