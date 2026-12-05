@@ -367,3 +367,8 @@ Driver contract: use the supplied key at the provider side-effect boundary; reco
 ### Product analytics workspace
 
 Connect to a configured tenant/environment runtime using the existing Miner workspace. When the runtime advertises `product.active.v1`, the panel provides UTC-window aggregate active users, activation conversion, daily volume and private saved dashboard definitions. The runtime enforces Miner read/admin permissions; dashboard revisions prevent stale updates. No raw subject records are returned by the product metrics action. Deterministic development-only fixture: `console/fixtures/product-analytics.mjs`. The fixture is not wired into production startup. See the Miner package README for the ingestion contract. Full browser/runtime acceptance remains outstanding.
+
+
+### Configuration governance and rollout preview
+
+The existing Remote Config workspace exposes host-registered schema metadata, revision-specific key search, scoped snapshot export/import review, and a non-mutating feature rollout fixture preview through the configured application service. The application operator retains its own read/edit/review authorization. Import review fills the editor only; save, submit and approval remain separate. The Console restore action supplies both latest and published revision fences. The Starter includes a signed-in `feature-rollout` definition, and typed `welcome`/`workspace` definitions. Dedicated typed form editor, cross-environment promotion, scheduled publication, staged rollout workers, live feature consumption and emergency kill switches remain open. Package-level local acceptance passed; HTTP/browser integration remains unverified.
