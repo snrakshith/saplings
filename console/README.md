@@ -315,3 +315,7 @@ For optional Infisical controller observation, configure `SAPLINGS_CONSOLE_INFIS
 ## IDP development fixtures and source delivery
 
 See [the IDP engineering roadmap](../docs/CONSOLE_IDP_ROADMAP.md). In the software release catalog, newly registered releases store their reviewed plan and offer a deterministic source TAR with integrity metadata. Older metadata-only releases have no stored source. Configure `SAPLINGS_CONSOLE_SESSION_KEY` with a host-managed 32-byte hex key to persist encrypted browser sessions in the local SQLite database. Never put the key in source control. Set `SAPLINGS_CONSOLE_MOCK_TENANTS=1` to enable the SDK-backed logical tenant fixture for development/test; it resets on restart and cannot provision staging or production. This is not remote hosting or live runtime deployment acceptance.
+
+## Isolated console simulation
+
+See [console fixtures](fixtures/README.md) for the credential-free SDK/provider and HTTP harness, fault injection, synthetic data, and exact external acceptance mapping. Run `pnpm run test:console:fixtures` after building. Fixtures are never production providers.

@@ -31,13 +31,13 @@ export function createSdkFixture() {
       return { ...old.result };
     }
     if (recover) throw Error('Fixture operation not found');
-    const result = { id: kind + '-' + hash([key, digest]).slice(0, 24), status: 'created', provider: 'fixture' };
+    const result = { id: kind + '-' + hash([key, digest]).slice(0, 24), status: 'created', provider: 'custom' };
     records.set(key, { digest, result, input: structuredClone(input) });
     return { ...result };
   }
 
   const payments = {
-    name: 'fixture',
+    name: 'custom',
     async createOrder(input) {
       faults.checkpoint('payment.order', 'before');
       const result = reserve(orders, 'order', input);
@@ -63,7 +63,7 @@ export function createSdkFixture() {
       const order = await db.get(ctx.tenantId, 'payment-orders', orderId);
       if (!order || !proof || proof.orderId !== orderId || proof.amountMinor !== order.amountMinor || proof.currency !== order.currency)
         throw Error('Fixture capture mismatch');
-      return commitVerifiedProviderCapture(db, ctx, 'fixture', order, paymentId);
+      return commitVerifiedProviderCapture(db, ctx, 'custom', order, paymentId);
     },
   };
   const notifications = {

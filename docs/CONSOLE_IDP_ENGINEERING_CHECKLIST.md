@@ -45,6 +45,10 @@ Canonical execution register for the [IDP roadmap](CONSOLE_IDP_ROADMAP.md) and t
 | IDP-11 | Adapter marketplace, plugins, search, AI and integration reliability | adapters, catalog, utils, plugins, search, ai, sdk | 8,10,14,19,20,21,23,24,25 | 49 |
 | IDP-12 | SaaS operations, billing, communication, governance and customer portal | sdk, billing, entitlements, metering, notifications, webhooks, workflows, storage, governance, reporting, support, realtime, offline | 10,11,12,13,14,15,21,22,23,24,25 | 109 |
 
+## Console-local simulation environment
+
+The [fixture harness and external acceptance mapping](../console/fixtures/README.md) covers all 21 externally blocked rows with implemented, partial or planned fixture coverage. Use `pnpm run test:console:fixtures` after building the workspace. Live status is unchanged; simulation code and acceptance results must not be confused.
+
 ## Suggested sequencing and dependencies
 
 IDP-04/05 establish identity and secure persistence; IDP-06/02 establish immutable reviewed artifacts; IDP-03/09 establish scoped runtime and deployment contracts. IDP-01 connects those foundations. IDP-07/08/11/12 extend domain workflows through existing packages in parallel. IDP-10 verifies every workstream throughout, not only at the end. Live validation follows mock and current-head engineering acceptance. Do not expose shared hosting before ingress, OIDC, session, storage, CSRF and isolation requirements pass.
@@ -104,7 +108,7 @@ IDP-04/05 establish identity and secure persistence; IDP-06/02 establish immutab
 | IDP-01-047 | [ ] | P0 | 16 | Open | Add end-to-end golden-path browser journey | Create through mock deploy and runtime connection succeeds | — |
 | IDP-01-048 | [ ] | P0 | 4 | Open | Add golden-path permission denial tests | Viewer and foreign project cannot mutate | — |
 | IDP-01-049 | [ ] | P0 | 4 | Open | Add golden-path developer quickstart | Clean checkout follows documented workflow | — |
-| IDP-01-050 | [ ] | P0 | 4 | External blocked | Verify golden path on real staging target | Staging app accessible with recorded deployment evidence | Requires live environment; no evidence |
+| IDP-01-050 | [ ] | P0 | 4 | External blocked | Verify golden path on real staging target | Staging app accessible with recorded deployment evidence | Live required; fixture partial (console/fixtures/external-acceptance.json) |
 
 ## IDP-02 — Software catalog and release management
 
@@ -160,7 +164,7 @@ IDP-04/05 establish identity and secure persistence; IDP-06/02 establish immutab
 | IDP-02-046 | [ ] | P0 | 4 | Open | Test large catalog cursor traversal | No duplicates or unbounded load | — |
 | IDP-02-047 | [ ] | P0 | 8 | Open | Add release publish/archive browser scenario | Editor registers and separate operator publishes | — |
 | IDP-02-048 | [ ] | P0 | 4 | Open | Document component registration SOP | Ownership, version and provenance fields explained | — |
-| IDP-02-049 | [ ] | P0 | 4 | External blocked | Verify real repository/artifact association | Authenticated provider returns matching commit and digest | Requires live environment; no evidence |
+| IDP-02-049 | [ ] | P0 | 4 | External blocked | Verify real repository/artifact association | Authenticated provider returns matching commit and digest | Live required; fixture implemented (console/fixtures/external-acceptance.json) |
 
 ## IDP-03 — Runtime tenant lifecycle, Kingsman and Harbor
 
@@ -218,8 +222,8 @@ IDP-04/05 establish identity and secure persistence; IDP-06/02 establish immutab
 | IDP-03-048 | [ ] | P0 | 4 | Open | Test foreign runtime target and role | Scope and viewer denial | — |
 | IDP-03-049 | [ ] | P0 | 16 | Open | Add tenant provisioning browser journey | Create draft, provision fixture, suspend/reactivate | — |
 | IDP-03-050 | [ ] | P0 | 4 | Open | Document logical vs physical tenant lifecycle | No draft or fixture claimed live | — |
-| IDP-03-051 | [ ] | P0 | 8 | External blocked | Verify actual tenant provisioning on staging | Identity, gateway and database records independently confirmed | Requires live environment; no evidence |
-| IDP-03-052 | [ ] | P0 | 4 | External blocked | Verify suspension across real services | Active tokens and provider calls denied | Requires live environment; no evidence |
+| IDP-03-051 | [ ] | P0 | 8 | External blocked | Verify actual tenant provisioning on staging | Identity, gateway and database records independently confirmed | Live required; fixture implemented (console/fixtures/external-acceptance.json) |
+| IDP-03-052 | [ ] | P0 | 4 | External blocked | Verify suspension across real services | Active tokens and provider calls denied | Live required; fixture partial (console/fixtures/external-acceptance.json) |
 
 ## IDP-04 — Developer identity, teams and RBAC
 
@@ -277,7 +281,7 @@ IDP-04/05 establish identity and secure persistence; IDP-06/02 establish immutab
 | IDP-04-048 | [ ] | P0 | 4 | Open | Test session refresh races | Rotated session cannot be replayed | — |
 | IDP-04-049 | [ ] | P0 | 4 | Open | Test identity provider outages | Fail closed and show recoverable error | — |
 | IDP-04-050 | [ ] | P0 | 16 | Open | Add developer/team browser acceptance | Owner invites, member scopes and revoke tested | — |
-| IDP-04-051 | [ ] | P0 | 8 | External blocked | Validate real enterprise OIDC interoperability | Live provider conformance and logout evidence | Requires live environment; no evidence |
+| IDP-04-051 | [ ] | P0 | 8 | External blocked | Validate real enterprise OIDC interoperability | Live provider conformance and logout evidence | Live required; fixture partial (console/fixtures/external-acceptance.json) |
 
 ## IDP-05 — Secure shared hosting and reliability
 
@@ -337,9 +341,9 @@ IDP-04/05 establish identity and secure persistence; IDP-06/02 establish immutab
 | IDP-05-050 | [ ] | P0 | 16 | Open | Add shared-hosting local integration harness | Two app instances, durable DB and mocked IdP | — |
 | IDP-05-051 | [ ] | P0 | 4 | Open | Add load and resource exhaustion tests | Bounded memory and latency reported | — |
 | IDP-05-052 | [ ] | P0 | 4 | Open | Add threat model and abuse case review | Trust boundaries and mitigations documented | — |
-| IDP-05-053 | [ ] | P0 | 8 | External blocked | Verify TLS ingress on staging | Real certificate, proxy and cookie evidence | Requires live environment; no evidence |
-| IDP-05-054 | [ ] | P0 | 8 | External blocked | Verify production database failover | Replica recovery and integrity measured | Requires live environment; no evidence |
-| IDP-05-055 | [ ] | P0 | 4 | External blocked | Validate actual backup destination and restore | Independent recovery evidence | Requires live environment; no evidence |
+| IDP-05-053 | [ ] | P0 | 8 | External blocked | Verify TLS ingress on staging | Real certificate, proxy and cookie evidence | Live required; fixture planned (console/fixtures/external-acceptance.json) |
+| IDP-05-054 | [ ] | P0 | 8 | External blocked | Verify production database failover | Replica recovery and integrity measured | Live required; fixture partial (console/fixtures/external-acceptance.json) |
+| IDP-05-055 | [ ] | P0 | 4 | External blocked | Validate actual backup destination and restore | Independent recovery evidence | Live required; fixture planned (console/fixtures/external-acceptance.json) |
 
 ## IDP-06 — Golden-path templates, MCP and developer tooling
 
@@ -452,7 +456,7 @@ IDP-04/05 establish identity and secure persistence; IDP-06/02 establish immutab
 | IDP-07-047 | [ ] | P1 | 4 | Open | Test dashboard stale revision | Concurrent writer conflict | — |
 | IDP-07-048 | [ ] | P1 | 16 | Open | Add analytics browser golden path | Seed events, save dashboard, run funnel and experiment | — |
 | IDP-07-049 | [ ] | P1 | 4 | Open | Add analytics privacy SOP | Consent, deletion, retention and reporting caveats | — |
-| IDP-07-050 | [ ] | P0 | 4 | External blocked | Verify live application event ingestion | Real app event arrives with matching scope | Requires live environment; no evidence |
+| IDP-07-050 | [ ] | P0 | 4 | External blocked | Verify live application event ingestion | Real app event arrives with matching scope | Live required; fixture implemented (console/fixtures/external-acceptance.json) |
 
 ## IDP-08 — Remote configuration, feature flags and experiments
 
@@ -508,7 +512,7 @@ IDP-04/05 establish identity and secure persistence; IDP-06/02 establish immutab
 | IDP-08-046 | [ ] | P0 | 4 | Open | Test kill switch under provider failure | Safe state and explicit failure | — |
 | IDP-08-047 | [ ] | P1 | 16 | Open | Add staged rollout browser scenario | Draft, approve, schedule, halt and restore | — |
 | IDP-08-048 | [ ] | P1 | 4 | Open | Document configuration release SOP | Approval, rollout and emergency steps | — |
-| IDP-08-049 | [ ] | P0 | 4 | External blocked | Validate client rollout on staging | Real generated app consumes intended revision | Requires live environment; no evidence |
+| IDP-08-049 | [ ] | P0 | 4 | External blocked | Validate client rollout on staging | Real generated app consumes intended revision | Live required; fixture implemented (console/fixtures/external-acceptance.json) |
 
 ## IDP-09 — Infrastructure, deployments, Infisical and observability
 
@@ -564,9 +568,9 @@ IDP-04/05 establish identity and secure persistence; IDP-06/02 establish immutab
 | IDP-09-046 | [ ] | P0 | 4 | Open | Test deployment concurrent worker fencing | Duplicate execution prevented | — |
 | IDP-09-047 | [ ] | P1 | 16 | Open | Add deployment browser golden path | Reviewed release to mock deployment and rollback | — |
 | IDP-09-048 | [ ] | P1 | 4 | Open | Document infrastructure and secret SOP | Provision, rotate, recover and audit steps | — |
-| IDP-09-049 | [ ] | P0 | 8 | External blocked | Validate AWS staging deployment | Actual cloud resources and health evidence | Requires live environment; no evidence |
-| IDP-09-050 | [ ] | P0 | 4 | External blocked | Verify real Infisical rotation/sync | Provider version and application reconciliation | Requires live environment; no evidence |
-| IDP-09-051 | [ ] | P0 | 4 | External blocked | Verify production observability backend | Real scoped metrics, logs and traces | Requires live environment; no evidence |
+| IDP-09-049 | [ ] | P0 | 8 | External blocked | Validate AWS staging deployment | Actual cloud resources and health evidence | Live required; fixture implemented (console/fixtures/external-acceptance.json) |
+| IDP-09-050 | [ ] | P0 | 4 | External blocked | Verify real Infisical rotation/sync | Provider version and application reconciliation | Live required; fixture partial (console/fixtures/external-acceptance.json) |
+| IDP-09-051 | [ ] | P0 | 4 | External blocked | Verify production observability backend | Real scoped metrics, logs and traces | Live required; fixture partial (console/fixtures/external-acceptance.json) |
 
 ## IDP-10 — Engineering scorecards, security, CI and acceptance
 
@@ -626,8 +630,8 @@ IDP-04/05 establish identity and secure persistence; IDP-06/02 establish immutab
 | IDP-10-050 | [ ] | P0 | 4 | Open | Add CI artifact upload failure recovery | Preserve gate and retry supported artifact path | — |
 | IDP-10-051 | [ ] | P1 | 4 | Open | Add task tracker consistency check | IDs, status, effort and HTML match | — |
 | IDP-10-052 | [ ] | P1 | 4 | Open | Document evidence and score recalculation SOP | No historical run used as current certification | — |
-| IDP-10-053 | [ ] | P0 | 4 | External blocked | Verify real signed build provenance | Independent trusted attestation validated | Requires live environment; no evidence |
-| IDP-10-054 | [ ] | P0 | 4 | External blocked | Verify staging load and security gates | Measured environment acceptance recorded | Requires live environment; no evidence |
+| IDP-10-053 | [ ] | P0 | 4 | External blocked | Verify real signed build provenance | Independent trusted attestation validated | Live required; fixture partial (console/fixtures/external-acceptance.json) |
+| IDP-10-054 | [ ] | P0 | 4 | External blocked | Verify staging load and security gates | Measured environment acceptance recorded | Live required; fixture partial (console/fixtures/external-acceptance.json) |
 
 ## IDP-11 — Adapter marketplace, plugins, search, AI and integration reliability
 
@@ -683,7 +687,7 @@ IDP-04/05 establish identity and secure persistence; IDP-06/02 establish immutab
 | IDP-11-046 | [ ] | P1 | 4 | Open | Test revoked provider and plugin denial | Subsequent actions blocked | — |
 | IDP-11-047 | [ ] | P1 | 16 | Open | Add adapter lifecycle browser acceptance | Configure mock, activate, fail, recover, revoke | — |
 | IDP-11-048 | [ ] | P1 | 4 | Open | Document adapter onboarding SOP | Version, secret refs, diagnostics and acceptance | — |
-| IDP-11-049 | [ ] | P0 | 8 | External blocked | Verify selected real adapters | Credentials and provider contract outcomes recorded | Requires live environment; no evidence |
+| IDP-11-049 | [ ] | P0 | 8 | External blocked | Verify selected real adapters | Credentials and provider contract outcomes recorded | Live required; fixture partial (console/fixtures/external-acceptance.json) |
 
 ## IDP-12 — SaaS operations, billing, communication, governance and customer portal
 
@@ -714,7 +718,7 @@ IDP-04/05 establish identity and secure persistence; IDP-06/02 establish immutab
 | IDP-12-021 | [ ] | P1 | 4 | Open | Add usage event deduplication test | Duplicate event counted once | — |
 | IDP-12-022 | [ ] | P1 | 4 | Open | Add quota exhaustion simulation | Write denied or overage handled by policy | — |
 | IDP-12-023 | [ ] | P1 | 4 | Open | Add billing mock payment failure flow | Pending/failed/recovered states distinguished | — |
-| IDP-12-024 | [ ] | P0 | 4 | External blocked | Verify real payment provider reconciliation | Live signed webhook and settlement evidence | Requires live environment; no evidence |
+| IDP-12-024 | [ ] | P0 | 4 | External blocked | Verify real payment provider reconciliation | Live signed webhook and settlement evidence | Live required; fixture implemented (console/fixtures/external-acceptance.json) |
 | IDP-12-025 | [ ] | P1 | 4 | Partial | Manage notification template metadata | SAAS-076 create/update/delete delivered | 68c3a29; 059bf4e; dc8f0f4; 54f454d |
 | IDP-12-026 | [ ] | P1 | 4 | Needs enhancement | Add notification template preview | Canonical rendering with fixture variables | Documented existing workspace; exact extension not verified |
 | IDP-12-027 | [ ] | P1 | 4 | Open | Add notification template versioning | Published revision immutable | — |
@@ -726,7 +730,7 @@ IDP-04/05 establish identity and secure persistence; IDP-06/02 establish immutab
 | IDP-12-033 | [ ] | P1 | 4 | Open | Add dead-letter queue workspace | Bounded failed delivery inventory | — |
 | IDP-12-034 | [ ] | P1 | 4 | Open | Add notification mock delivery provider | Success, bounce and timeout scenarios | — |
 | IDP-12-035 | [ ] | P1 | 4 | Open | Add notification retry regression | No duplicate recipient delivery | — |
-| IDP-12-036 | [ ] | P0 | 4 | External blocked | Verify live notification delivery | Provider receipt and target recipient evidence | Requires live environment; no evidence |
+| IDP-12-036 | [ ] | P0 | 4 | External blocked | Verify live notification delivery | Provider receipt and target recipient evidence | Live required; fixture implemented (console/fixtures/external-acceptance.json) |
 | IDP-12-037 | [x] | P0 | 2 | Closed | Show verified webhook receipt inventory | Existing scoped metadata projection | 68c3a29 / documented baseline |
 | IDP-12-038 | [ ] | P1 | 4 | Open | Add webhook endpoint registration | HTTPS endpoint allowlist and SSRF protection | — |
 | IDP-12-039 | [ ] | P1 | 4 | Open | Add webhook secret rotation reference | One-time secret or host reference only | — |
@@ -736,7 +740,7 @@ IDP-04/05 establish identity and secure persistence; IDP-06/02 establish immutab
 | IDP-12-043 | [ ] | P1 | 4 | Open | Add webhook replay approval | Verified event ID and replay idempotency | — |
 | IDP-12-044 | [ ] | P0 | 4 | Open | Add webhook signature failure fixture | Invalid signature denied | — |
 | IDP-12-045 | [ ] | P1 | 4 | Open | Add webhook replay duplication test | Same event cannot repeat side effect | — |
-| IDP-12-046 | [ ] | P0 | 4 | External blocked | Verify real webhook delivery | External receiver confirms signed delivery | Requires live environment; no evidence |
+| IDP-12-046 | [ ] | P0 | 4 | External blocked | Verify real webhook delivery | External receiver confirms signed delivery | Live required; fixture partial (console/fixtures/external-acceptance.json) |
 | IDP-12-047 | [ ] | P1 | 4 | Partial | Manage registered report scheduling | Schedule/reschedule/cancel code delivered | 68c3a29; 059bf4e; dc8f0f4; 54f454d |
 | IDP-12-048 | [ ] | P1 | 4 | Open | Add workflow template registry | Approved workflow type and input schema | — |
 | IDP-12-049 | [ ] | P1 | 4 | Open | Add workflow draft and version review | Exact definition and approval | — |
@@ -773,7 +777,7 @@ IDP-04/05 establish identity and secure persistence; IDP-06/02 establish immutab
 | IDP-12-080 | [ ] | P1 | 4 | Open | Test concurrent storage quota writes | Atomic reservations and rollback | — |
 | IDP-12-081 | [ ] | P0 | 4 | Open | Test object deletion under legal hold | Provider delete not called | — |
 | IDP-12-082 | [ ] | P1 | 4 | Open | Test large provider inventory traversal | More than 10,000 objects per domain | — |
-| IDP-12-083 | [ ] | P0 | 4 | External blocked | Verify real S3/MinIO provider pagination and deletion | Actual version, permission and quota evidence | Requires live environment; no evidence |
+| IDP-12-083 | [ ] | P0 | 4 | External blocked | Verify real S3/MinIO provider pagination and deletion | Actual version, permission and quota evidence | Live required; fixture partial (console/fixtures/external-acceptance.json) |
 | IDP-12-084 | [x] | P1 | 2 | Closed | Provide separate customer authentication boundary | Customer cannot reuse operator credentials | 68c3a29 / documented baseline |
 | IDP-12-085 | [x] | P1 | 2 | Closed | Save customer preferences with revision | Scope and stale update tested | 68c3a29 / documented baseline |
 | IDP-12-086 | [x] | P1 | 2 | Closed | Create and withdraw customer support request | Idempotency and tenant isolation tested | 68c3a29 / documented baseline |
@@ -799,7 +803,7 @@ IDP-04/05 establish identity and secure persistence; IDP-06/02 establish immutab
 | IDP-12-106 | [ ] | P1 | 4 | Open | Test customer billing and team isolation | Foreign tenant reads and writes denied | — |
 | IDP-12-107 | [ ] | P1 | 16 | Open | Add customer self-service browser journey | Preferences, team, billing and support paths | — |
 | IDP-12-108 | [ ] | P1 | 4 | Open | Add SaaS operations runbook | Billing, delivery, workflow, storage and customer recovery | — |
-| IDP-12-109 | [ ] | P0 | 4 | External blocked | Verify live customer runtime integrations | Real membership, billing and support evidence | Requires live environment; no evidence |
+| IDP-12-109 | [ ] | P0 | 4 | External blocked | Verify live customer runtime integrations | Real membership, billing and support evidence | Live required; fixture partial (console/fixtures/external-acceptance.json) |
 
 ## Status history (append-only)
 
@@ -807,5 +811,6 @@ IDP-04/05 establish identity and secure persistence; IDP-06/02 establish immutab
 | --- | --- | --- | --- | --- | --- |
 | 2026-12-05 | ALL | — | Baseline initialized | Planning decomposition: 668 tasks; historical evidence retained, new code unverified | 54f454d; 68c3a29; 3e8eb82 |
 | 2026-12-05 | BASELINE | Initial classification | Refined classification | Baseline classification refined: optional improvements moved to P2; existing capabilities needing expansion distinguished from missing code; larger work estimates increased. No new closures. | See Git diff of this commit; 67 task rows revised |
+| 2026-12-05 | EXTERNAL-21 | External blocked | External blocked | Added console-local fixture coverage mapping; live acceptance unchanged | 8546d55; console/fixtures/external-acceptance.json |
 
 Append one row for each real status transition; bulk changes may reference a reviewed list of exact IDs in the commit. Never overwrite previous history rows. Git history is the authoritative revision history.

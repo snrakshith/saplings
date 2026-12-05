@@ -1,0 +1,134 @@
+{
+  "schema": "saplings-console-fixture-coverage-v1",
+  "mode": "mock",
+  "baseline": "8546d55008184ad2ebc7936f7b4081022d18028a",
+  "description": "Fixture availability only; no live acceptance and no CI pass claim.",
+  "cases": [
+    {
+      "taskId": "IDP-01-050",
+      "fixture": "Local console harness, source and deployment fixtures",
+      "status": "partial",
+      "remaining": "Continuous wizard/deploy/connect integration still needed"
+    },
+    {
+      "taskId": "IDP-02-049",
+      "fixture": "GitHub exact run/commit/artifact metadata transport",
+      "status": "implemented",
+      "remaining": "Live repository and artifact bytes/provenance not verified"
+    },
+    {
+      "taskId": "IDP-03-051",
+      "fixture": "Existing SDK logical tenant runtime and local harness",
+      "status": "implemented",
+      "remaining": "Physical identity/gateway/database provisioning not implemented by fixture"
+    },
+    {
+      "taskId": "IDP-03-052",
+      "fixture": "Logical suspension and revocable authentication fixtures",
+      "status": "partial",
+      "remaining": "Must wire tenant suspension to every actual protected runtime service"
+    },
+    {
+      "taskId": "IDP-04-051",
+      "fixture": "Existing PKCE/introspection tests; fixture token issue/revoke",
+      "status": "partial",
+      "remaining": "Full OIDC ID-token/JWKS/refresh/logout integration remains"
+    },
+    {
+      "taskId": "IDP-05-053",
+      "fixture": "Existing browser same-origin tests",
+      "status": "planned",
+      "remaining": "Local HTTPS/TLS proxy harness and secure cookie tests still needed"
+    },
+    {
+      "taskId": "IDP-05-054",
+      "fixture": "Existing two-connection encrypted SQLite session test",
+      "status": "partial",
+      "remaining": "Production-shaped DB failover simulation still needed"
+    },
+    {
+      "taskId": "IDP-05-055",
+      "fixture": "Existing local SQLite store",
+      "status": "planned",
+      "remaining": "Backup/restore snapshot harness still needed"
+    },
+    {
+      "taskId": "IDP-07-050",
+      "fixture": "Canonical SDK analytics event seed and funnel assertions",
+      "status": "implemented",
+      "remaining": "Generated app ingestion and dashboard path remain"
+    },
+    {
+      "taskId": "IDP-08-049",
+      "fixture": "Canonical Remote Config draft/submit/approve/read fixture",
+      "status": "implemented",
+      "remaining": "Generated-client rollout schedule and kill switch remain"
+    },
+    {
+      "taskId": "IDP-09-049",
+      "fixture": "Canonical mock deployment provider and ambiguity/drift test",
+      "status": "implemented",
+      "remaining": "AWS inventory adapter and staging deploy remain"
+    },
+    {
+      "taskId": "IDP-09-050",
+      "fixture": "Injected Infisical CR observations and rotation-generation fixture",
+      "status": "partial",
+      "remaining": "Real rotation command and reconciliation logic remain"
+    },
+    {
+      "taskId": "IDP-09-051",
+      "fixture": "SDK TelemetryAdapter receipt fixture",
+      "status": "partial",
+      "remaining": "Scoped logs/traces/metrics query contracts remain"
+    },
+    {
+      "taskId": "IDP-10-053",
+      "fixture": "Ed25519 signed and tampered sample generator",
+      "status": "partial",
+      "remaining": "Production provenance verifier and trust policy remain"
+    },
+    {
+      "taskId": "IDP-10-054",
+      "fixture": "Existing local concurrency benchmark and DevSecOps gates",
+      "status": "partial",
+      "remaining": "Repeatable staging-shaped load/security fixture expansion remains"
+    },
+    {
+      "taskId": "IDP-11-049",
+      "fixture": "SDK fault plan and provider contract fixtures",
+      "status": "partial",
+      "remaining": "Individual adapter-specific protocol fixtures remain"
+    },
+    {
+      "taskId": "IDP-12-024",
+      "fixture": "SDK PaymentAdapter capture/recovery fixture",
+      "status": "implemented",
+      "remaining": "Live payment/webhook/settlement qualification remains"
+    },
+    {
+      "taskId": "IDP-12-036",
+      "fixture": "SDK NotificationAdapter delivery receipts/fault injection",
+      "status": "implemented",
+      "remaining": "Durable delivery retry and provider receipts remain"
+    },
+    {
+      "taskId": "IDP-12-046",
+      "fixture": "Canonical webhook signature and tamper fixture",
+      "status": "partial",
+      "remaining": "External receiver simulation and durable replay lifecycle remain"
+    },
+    {
+      "taskId": "IDP-12-083",
+      "fixture": "SDK StorageAdapter version/read/page/delete fixture",
+      "status": "partial",
+      "remaining": "S3 protocol, quota and independently approved deletion remain"
+    },
+    {
+      "taskId": "IDP-12-109",
+      "fixture": "Separate customer principal fixture and actual support API",
+      "status": "partial",
+      "remaining": "Customer membership, billing and integration runtime paths remain"
+    }
+  ]
+}
