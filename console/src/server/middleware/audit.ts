@@ -41,6 +41,8 @@ export function auditRequests(store: ConsoleStore): RequestHandler {
                     : 'other.request';
     if (parts.length === 3 && parts[2] === 'name') action = 'project.rename';
     if (parts.length === 5 && parts[4] === 'name' && tenant) action = 'tenant.rename';
+    if (parts[4] === 'environments' && parts[6] === 'platform' && parts[7] === 'promote')
+      action = 'environment.platform-promote';
     if (parts[0] === 'operator-grants')
       action = parts[2] === 'revoke' ? 'operator.grant.revoke' : 'operator.grant.issue';
     const event = {

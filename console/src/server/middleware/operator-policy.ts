@@ -118,6 +118,14 @@ export function operatorMayAccess(
     parts[7] === 'review'
   )
     return grant.role === 'editor' || grant.role === 'operator';
+  if (
+    method === 'POST' &&
+    parts.length === 8 &&
+    parts[4] === 'environments' &&
+    parts[6] === 'platform' &&
+    parts[7] === 'promote'
+  )
+    return grant.role === 'editor';
   if (grant.role === 'operator')
     return method === 'POST' && parts.length >= 6 && parts[4] === 'services';
   if (method === 'POST' && parts.length === 3) return true;

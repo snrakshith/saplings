@@ -289,6 +289,55 @@ export class ConsoleStore {
     return { revision: revision + 1, config };
   }
 
+  promotePlatform(
+    projectId: string,
+    tenantId: string,
+    target: Environment,
+    source: Environment,
+    sourceDigest: string,
+    targetRevision: number,
+    config: ConfigPair,
+    actor: string,
+  ) {
+    this.db.exec('BEGIN IMMEDIATE');
+    try {
+      const origin = this.platformReview(projectId, tenantId, source);
+      if (!origin.draft || origin.digest !== sourceDigest || origin.review?.status !== 'approved')
+        throw new InputError('The source revision is no longer approved; reload it.', 409);
+      const saved = this.saveEnvironmentPlatform(projectId, tenantId, target, targetRevision, config);
+      this.db
+        .prepare(
+          'INSERT INTO platform_promotions (project_id, tenant_id, environment, target_revision, source_environment, source_revision, source_digest, actor, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)',
+        )
+        .run(
+          projectId,
+          tenantId,
+          target,
+          saved.revision,
+          source,
+          origin.draft.revision,
+          sourceDigest,
+          actor,
+          new Date().toISOString(),
+        );
+      this.db.exec('COMMIT');
+      return { ...saved, source, sourceDigest, applied: false };
+    } catch (error) {
+      this.db.exec('ROLLBACK');
+      throw error;
+    }
+  }
+
+  platformPromotion(projectId: string, tenantId: string, environment: Environment) {
+    const draft = this.environmentPlatform(projectId, tenantId, environment);
+    if (!draft) return null;
+    return this.db
+      .prepare(
+        'SELECT source_environment AS sourceEnvironment, source_revision AS sourceRevision, source_digest AS sourceDigest, target_revision AS targetRevision, actor, created_at AS createdAt FROM platform_promotions WHERE project_id = ? AND tenant_id = ? AND environment = ? AND target_revision = ?',
+      )
+      .get(projectId, tenantId, environment, draft.revision) ?? null;
+  }
+
   environmentSetup(projectId: string, tenantId: string, environment: Environment): TenantSetup {
     this.tenant(projectId, tenantId);
     const rows = this.db
