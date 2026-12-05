@@ -36,7 +36,8 @@ export function authorizeConsole(
     res.set('Cache-Control', 'no-store');
     const header = req.get('authorization');
     const grant = header
-      ? authenticate(header) ?? managed?.(header) ?? (await enterprise?.(header))
+      ? (authenticate(header) ??
+        (header.startsWith('Bearer scl_') ? managed?.(header) : await enterprise?.(header)))
       : await enterprise?.(browser?.authorization(req));
     if (!grant) {
       res.status(401).json({ error: 'Enter a valid console access token.' });

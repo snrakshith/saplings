@@ -677,12 +677,9 @@ export function operationRoutes(
       typeof input.enabled !== 'boolean'
     )
       throw new RequestError('Invalid entitlement update.');
-    const result = await (await sdk()).billing.updateEntitlement(
-      ctx,
-      input.feature,
-      input.expected,
-      input.enabled,
-    );
+    const result = await (
+      await sdk()
+    ).billing.updateEntitlement(ctx, input.feature, input.expected, input.enabled);
     res.json(result);
   });
 

@@ -4,7 +4,11 @@ import { auditMessageCatalog, parseMessageCatalog, localize } from '@saplings/i1
 import { download, message } from '../api.js';
 import { FormError } from '../forms/FormError.js';
 
-const example = JSON.stringify({ greeting: 'Hello {name}', items: { other: '{count} items' } }, null, 2);
+const example = JSON.stringify(
+  { greeting: 'Hello {name}', items: { other: '{count} items' } },
+  null,
+  2,
+);
 
 export function LocalizationStudio() {
   const [base, setBase] = useState(example);
@@ -28,7 +32,9 @@ export function LocalizationStudio() {
       if (!tag || tag === 'en') throw Error('Choose a non-English target locale');
       const audit = auditMessageCatalog(source, target);
       setResult(audit);
-      setPreview(localize([tag], { en: source, [tag]: target }, 'en').t(key, { name: 'Sam', count: 2 }));
+      setPreview(
+        localize([tag], { en: source, [tag]: target }, 'en').t(key, { name: 'Sam', count: 2 }),
+      );
       if (exportCatalog) download(tag + '.messages.json', target);
     } catch (cause) {
       setError(message(cause));
@@ -40,40 +46,58 @@ export function LocalizationStudio() {
       <p>Edit flat translation catalogs, validate placeholders and preview fallback locally.</p>
       <label className="field">
         English source catalog
-        <textarea rows={6} value={base} onChange={(event) => {
-          setBase(event.target.value);
-          invalidate();
-        }} />
+        <textarea
+          rows={6}
+          value={base}
+          onChange={(event) => {
+            setBase(event.target.value);
+            invalidate();
+          }}
+        />
       </label>
       <label className="field">
         Target locale
-        <input value={locale} onChange={(event) => {
-          setLocale(event.target.value);
-          invalidate();
-        }} />
+        <input
+          value={locale}
+          onChange={(event) => {
+            setLocale(event.target.value);
+            invalidate();
+          }}
+        />
       </label>
       <label className="field">
         Target message catalog
-        <textarea rows={6} value={translation} onChange={(event) => {
-          setTranslation(event.target.value);
-          invalidate();
-        }} />
+        <textarea
+          rows={6}
+          value={translation}
+          onChange={(event) => {
+            setTranslation(event.target.value);
+            invalidate();
+          }}
+        />
       </label>
       <label className="field">
         Preview message key
-        <input value={key} onChange={(event) => {
-          setKey(event.target.value);
-          invalidate();
-        }} />
+        <input
+          value={key}
+          onChange={(event) => {
+            setKey(event.target.value);
+            invalidate();
+          }}
+        />
       </label>
-      <Button type="button" onClick={() => inspect()}>Validate translation</Button>
+      <Button type="button" onClick={() => inspect()}>
+        Validate translation
+      </Button>
       <Button type="button" variant="outlined" onClick={() => inspect(true)}>
         Export target catalog
       </Button>
       <FormError error={error} />
       {result && (
         <div role="status">
-          <p>{result.valid} / {result.total} messages valid</p>
+          <p>
+            {result.valid} / {result.total} messages valid
+          </p>
           <p>Missing: {result.missing.join(', ') || 'None'}</p>
           <p>Extra: {result.extra.join(', ') || 'None'}</p>
           <p>Placeholder mismatch: {result.incompatible.join(', ') || 'None'}</p>

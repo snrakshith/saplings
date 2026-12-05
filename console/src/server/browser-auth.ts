@@ -64,7 +64,8 @@ export function browserAuthentication(
     res.json({ enabled: req.get('host') === redirect.host, session: Boolean(read(req)) });
   });
   router.get('/auth/login', (req, res) => {
-    if (req.get('host') !== redirect.host) throw new InputError('Use the configured local URL.', 403);
+    if (req.get('host') !== redirect.host)
+      throw new InputError('Use the configured local URL.', 403);
     prune(pending);
     pending.delete(cookie(req, stateCookie));
     if (pending.size >= 200) throw new InputError('Too many pending logins.', 429);
@@ -75,7 +76,8 @@ export function browserAuthentication(
     res.redirect(303, attempt.url);
   });
   router.get('/auth/callback', async (req, res) => {
-    if (req.get('host') !== redirect.host) throw new InputError('Use the configured local URL.', 403);
+    if (req.get('host') !== redirect.host)
+      throw new InputError('Use the configured local URL.', 403);
     prune(pending);
     const id = cookie(req, stateCookie);
     const attempt = pending.get(id);

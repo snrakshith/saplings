@@ -72,7 +72,9 @@ export class ManagedGrants {
 
   revoke(id: string) {
     const result = this.db
-      .prepare('UPDATE console_operator_grants SET revoked_at = ? WHERE id = ? AND revoked_at IS NULL')
+      .prepare(
+        'UPDATE console_operator_grants SET revoked_at = ? WHERE id = ? AND revoked_at IS NULL',
+      )
       .run(this.now(), id);
     if (!result.changes) throw new InputError('Grant not found or already revoked.', 409);
     return { id, revoked: true };

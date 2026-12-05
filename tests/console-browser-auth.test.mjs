@@ -27,7 +27,9 @@ test('reusable PKCE client uses S256 and fixed token endpoint without exposing v
   assert.equal((await client.exchange('code', attempt.verifier)).expiresIn, 300);
   assert.equal(received.url, settings.tokenEndpoint);
   assert.equal(received.body.get('code_verifier'), attempt.verifier);
-  assert.throws(() => authorizationCodeClient({ ...settings, tokenEndpoint: 'http://example.com' }));
+  assert.throws(() =>
+    authorizationCodeClient({ ...settings, tokenEndpoint: 'http://example.com' }),
+  );
 });
 
 test('browser session is state-bound, replay-resistant, revocable and requires same-origin headers', async () => {
@@ -57,7 +59,11 @@ test('browser session is state-bound, replay-resistant, revocable and requires s
     browser,
   });
   const request = (path, options = {}) => fetch(origin + path, { redirect: 'manual', ...options });
-  const cookie = (response) => response.headers.getSetCookie().find((item) => item.includes('session='))?.split(';')[0];
+  const cookie = (response) =>
+    response.headers
+      .getSetCookie()
+      .find((item) => item.includes('session='))
+      ?.split(';')[0];
   try {
     const login = await request('/auth/login');
     assert.equal(login.status, 303);
@@ -79,7 +85,15 @@ test('browser session is state-bound, replay-resistant, revocable and requires s
     active = false;
     assert.equal((await request('/api/session', { headers })).status, 401);
     active = true;
-    assert.equal((await request('/auth/logout', { method: 'POST', headers: { ...headers, origin: 'https://other.example' } })).status, 403);
+    assert.equal(
+      (
+        await request('/auth/logout', {
+          method: 'POST',
+          headers: { ...headers, origin: 'https://other.example' },
+        })
+      ).status,
+      403,
+    );
     assert.equal((await request('/auth/logout', { method: 'POST', headers })).status, 200);
     assert.equal((await request('/api/session', { headers })).status, 401);
   } finally {

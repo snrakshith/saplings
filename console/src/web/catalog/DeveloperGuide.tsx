@@ -15,47 +15,73 @@ export function DeveloperGuide({ api }: { api: ReturnType<typeof consoleApi> }) 
       <p>Search canonical package and feature metadata. This is not an autonomous AI agent.</p>
       <label className="field">
         Discovery tool
-        <select value={kind} disabled={busy} onChange={(event) => {
-          setKind(event.target.value);
-          setResult(undefined);
-        }}>
+        <select
+          value={kind}
+          disabled={busy}
+          onChange={(event) => {
+            setKind(event.target.value);
+            setResult(undefined);
+          }}
+        >
           <option value="search_capabilities">Search capabilities</option>
           <option value="get_package_api">Package integration reference</option>
           <option value="get_adapter_contract">Adapter contract</option>
         </select>
       </label>
-      <form onSubmit={async (event) => {
-        event.preventDefault();
-        if (!query.trim() || busy) return;
-        setBusy(true);
-        setError('');
-        setResult(undefined);
-        try {
-          setResult(await api('/developer-tools', 'POST', {
-            tool: kind,
-            arguments: kind === 'search_capabilities'
-              ? { query: query.trim(), limit: 20 }
-              : kind === 'get_package_api' ? { package: query.trim() } : { id: query.trim() },
-          }));
-        } catch (cause) {
-          setError(message(cause));
-        } finally {
-          setBusy(false);
-        }
-      }}>
+      <form
+        onSubmit={async (event) => {
+          event.preventDefault();
+          if (!query.trim() || busy) return;
+          setBusy(true);
+          setError('');
+          setResult(undefined);
+          try {
+            setResult(
+              await api('/developer-tools', 'POST', {
+                tool: kind,
+                arguments:
+                  kind === 'search_capabilities'
+                    ? { query: query.trim(), limit: 20 }
+                    : kind === 'get_package_api'
+                      ? { package: query.trim() }
+                      : { id: query.trim() },
+              }),
+            );
+          } catch (cause) {
+            setError(message(cause));
+          } finally {
+            setBusy(false);
+          }
+        }}
+      >
         <label className="field">
           Search or exact identifier
-          <input value={query} maxLength={128} required disabled={busy} onChange={(event) => {
-            setQuery(event.target.value);
-            setResult(undefined);
-          }} />
+          <input
+            value={query}
+            maxLength={128}
+            required
+            disabled={busy}
+            onChange={(event) => {
+              setQuery(event.target.value);
+              setResult(undefined);
+            }}
+          />
         </label>
-        <Button type="submit" disabled={busy || !query.trim()}>Run discovery</Button>
+        <Button type="submit" disabled={busy || !query.trim()}>
+          Run discovery
+        </Button>
       </form>
       <FormError error={error} />
       {result !== undefined && (
         <>
-          <pre style={{ whiteSpace: 'pre-wrap', overflowWrap: 'anywhere', maxHeight: '24rem', overflowY: 'auto' }}>
+          <pre
+            style={{
+              whiteSpace: 'pre-wrap',
+              overflowWrap: 'anywhere',
+              maxHeight: '24rem',
+              overflowY: 'auto',
+            }}
+          >
             {JSON.stringify(result, null, 2)}
           </pre>
           <Button type="button" onClick={() => download('developer-guidance.json', result)}>

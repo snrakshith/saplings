@@ -179,7 +179,10 @@ test('commerce inventory projects real tenant records and enforces billing read 
     assert.ok(!page.items.some((row) => row.id === 'private-other'));
     assert.equal((await throughConsole(section, member)).status, 403);
     assert.equal((await direct(section, author, undefined, 'other-tenant')).status, 403);
-    assert.equal((await throughConsole(section, author, {})).status, section === 'entitlements' ? 400 : 404);
+    assert.equal(
+      (await throughConsole(section, author, {})).status,
+      section === 'entitlements' ? 400 : 404,
+    );
   }
 });
 

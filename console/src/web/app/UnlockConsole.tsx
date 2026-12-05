@@ -21,7 +21,11 @@ export function UnlockConsole({
         <Brand />
         <h1>Open your workspace</h1>
         <p>Manage project onboarding, Kingsman identity, and Harbor routes.</p>
-        {browserEnabled && <p><a href="/auth/login">Sign in with identity provider</a></p>}
+        {browserEnabled && (
+          <p>
+            <a href="/auth/login">Sign in with identity provider</a>
+          </p>
+        )}
         <form onSubmit={form.submit((fields) => unlock(value(fields, 'token')))}>
           <fieldset disabled={form.busy}>
             <Field

@@ -40,7 +40,12 @@ export function EntitlementEditor({
       <fieldset disabled={busy}>
         <label className="field">
           Feature key
-          <input required maxLength={200} value={feature} onChange={(event) => setFeature(event.target.value)} />
+          <input
+            required
+            maxLength={200}
+            value={feature}
+            onChange={(event) => setFeature(event.target.value)}
+          />
         </label>
         <label className="field">
           Expected current state

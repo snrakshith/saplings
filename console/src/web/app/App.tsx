@@ -52,7 +52,8 @@ export function App() {
           method: 'POST',
           headers: { 'X-Saplings-Console-Session': '1' },
         });
-        if (!response.ok) throw Error('Server session logout failed. Retry before leaving the browser.');
+        if (!response.ok)
+          throw Error('Server session logout failed. Retry before leaving the browser.');
       } catch (cause) {
         setError(message(cause));
         return;
@@ -64,7 +65,9 @@ export function App() {
     <div style={tokens}>
       {error && <p role="alert">{error}</p>}
       {checking ? (
-        <main><p role="status">Checking console session…</p></main>
+        <main>
+          <p role="status">Checking console session…</p>
+        </main>
       ) : customer ? (
         <CustomerPortal close={() => setCustomer(false)} />
       ) : session ? (

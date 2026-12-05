@@ -55,15 +55,16 @@ const enterprise = process.env.SAPLINGS_CONSOLE_ENTERPRISE
 const browserSettings = process.env.SAPLINGS_CONSOLE_BROWSER_AUTH;
 if (browserSettings && !enterprise)
   throw Error('Browser login requires enterprise token introspection.');
-const browser = browserSettings && enterprise
-  ? browserAuthentication(
-      {
-        ...JSON.parse(browserSettings),
-        redirectUri: 'http://127.0.0.1:' + port + '/auth/callback',
-      },
-      enterprise,
-    )
-  : undefined;
+const browser =
+  browserSettings && enterprise
+    ? browserAuthentication(
+        {
+          ...JSON.parse(browserSettings),
+          redirectUri: 'http://127.0.0.1:' + port + '/auth/callback',
+        },
+        enterprise,
+      )
+    : undefined;
 const customerSettings = process.env.SAPLINGS_CUSTOMER_AUTH
   ? JSON.parse(process.env.SAPLINGS_CUSTOMER_AUTH)
   : undefined;

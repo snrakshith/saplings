@@ -36,7 +36,8 @@ export function ScaffoldPreview({ api }: { api: ReturnType<typeof consoleApi> })
       <h2>MCP scaffold preview</h2>
       <p>
         The initial example is generated at build time. Customize the application name and invoke
-        canonical MCP generation on the server. Review and download the plan; no commands are executed.
+        canonical MCP generation on the server. Review and download the plan; no commands are
+        executed.
       </p>
       <FormError error={error} />
       <label className="field">
@@ -78,9 +79,7 @@ export function ScaffoldPreview({ api }: { api: ReturnType<typeof consoleApi> })
             const category = profile.startsWith('category/');
             const next = await api<Plans[number]['plan']>('/developer-tools', 'POST', {
               tool: category ? 'create_category_application' : 'create_application',
-              arguments: category
-                ? { name, category: profile.slice(9) }
-                : { name, profile },
+              arguments: category ? { name, category: profile.slice(9) } : { name, profile },
             });
             setGenerated(next);
             setFile(next.files[0]?.path ?? '');
