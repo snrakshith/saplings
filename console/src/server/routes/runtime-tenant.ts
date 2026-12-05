@@ -35,10 +35,18 @@ export function runtimeTenantRoutes(store: ConsoleStore, provider?: TenantRuntim
       res.json({ configured: false, mode: null, record: null });
       return;
     }
+    if (req.query.history !== undefined) {
+      if (req.query.history !== '1' || (req.query.after !== undefined && (typeof req.query.after !== 'string' || !/^\d{16}$/.test(req.query.after))))
+        throw new InputError('Invalid history request.');
+      if (!provider.history) throw new InputError('Lifecycle history not configured.', 503);
+      res.json(await provider.history(scope, grant.id, req.query.after as string | undefined));
+      return;
+    }
     const record = await provider.status(scope, grant.id);
     res.json({
       configured: true,
       mode: provider.mode,
+      ...(provider.history && { managed: true, regions: provider.regions ?? [] }),
       record: record === null ? null : projectRuntimeStatus(record),
     });
   });
@@ -51,9 +59,13 @@ export function runtimeTenantRoutes(store: ConsoleStore, provider?: TenantRuntim
     )
       throw new InputError('Runtime operator required.', 403);
     if (!provider || !available(scope)) throw new InputError('Tenant runtime not configured.', 503);
-    const { action, revision } = object(req.body);
+    const { action, revision, reason, operationKey, region } = object(req.body);
+    const managed = reason !== undefined || operationKey !== undefined || region !== undefined;
+    if (managed && (!provider.history || typeof reason !== 'string' || !reason.trim() || reason.length > 500 || typeof operationKey !== 'string' || !/^[A-Za-z0-9][A-Za-z0-9_.:-]{0,127}$/.test(operationKey) || (action === 'provision' ? typeof region !== 'string' || !provider.regions?.includes(region) : region !== undefined)))
+      throw new InputError('Invalid or unsupported managed lifecycle request.');
+    const options = managed ? { reason: reason as string, operationKey: operationKey as string, ...(typeof region === 'string' && { region }) } : undefined;
     if (
-      Object.keys(req.body).length !== 2 ||
+      Object.keys(req.body).some(key => !['action','revision','reason','operationKey','region'].includes(key)) ||
       typeof revision !== 'number' ||
       !Number.isSafeInteger(revision)
     )
@@ -63,18 +75,18 @@ export function runtimeTenantRoutes(store: ConsoleStore, provider?: TenantRuntim
         const tenant = store.tenant(scope.projectId, scope.tenantId);
         res.json({
           mode: provider.mode,
-          record: projectRuntimeStatus(await provider.provision(scope, grant.id, tenant.name)),
+          record: projectRuntimeStatus(await provider.provision(scope, grant.id, tenant.name, options)),
         });
       } else if ((action === 'activate' || action === 'suspend') && revision >= 1) {
         res.json({
           mode: provider.mode,
-          record: projectRuntimeStatus(await provider.transition(scope, grant.id, revision, action)),
+          record: projectRuntimeStatus(await provider.transition(scope, grant.id, revision, action, options)),
         });
       } else throw new InputError('Invalid tenant lifecycle action.');
     } catch (error) {
       if (error instanceof InputError) throw error;
       const status = (error as { statusCode?: unknown })?.statusCode;
-      throw new InputError('Tenant lifecycle request rejected.', status === 409 ? 409 : 502);
+      throw new InputError('Tenant lifecycle request rejected.', status === 409 || status === 400 || status === 403 ? status : 502);
     }
   });
   return router;

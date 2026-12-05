@@ -18,6 +18,7 @@ export * from './tenancy/logical-lifecycle.js';
 import { StoreRateState } from './security/security-state.js';
 export { StoreRateState } from './security/security-state.js';
 import { timeout } from './runtime/reliability.js';
+import { requireActiveTenant } from './runtime/primitives.js';
 import { WorkerRuntime } from './workflows/worker.js';
 import { SaasServicesRegistry } from './capabilities/registry.js';
 export * from './runtime/reliability.js';
@@ -375,13 +376,7 @@ export class SaplingSDK {
       Object.keys({ ...paymentCapabilities, ...config.providers?.capabilities }),
       async (ctx, id) => {
         if (id === 'SAAS-024') return;
-        const profile = await this.store.get<{ status: string }>(
-          ctx.tenantId,
-          'tenant-profile',
-          'profile',
-        );
-        if (profile && ['offboarding', 'offboarded'].includes(profile.status))
-          throw new SaplingError('TENANT_FROZEN', 'Tenant is offboarding', 403);
+        await requireActiveTenant(this.store, ctx.tenantId);
       },
     );
   }
@@ -411,6 +406,7 @@ export class SaplingSDK {
         if (context?.tenantId.startsWith('__sapling_'))
           throw new SaplingError('INVALID_TENANT', 'Reserved tenant namespace', 403);
         delete req.sapling;
+        if (context) await requireActiveTenant(this.store, context.tenantId);
         if (context)
           req.sapling = {
             impersonatorId: context.impersonatorId,

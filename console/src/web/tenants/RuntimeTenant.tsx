@@ -6,7 +6,9 @@ import { type consoleApi, message } from '../api.js';
 type State = {
   configured: boolean;
   mode: 'mock' | 'live' | null;
-  record: { name: string; status: string; revision: number } | null;
+  record: { name: string; region?: string; status: string; revision: number } | null;
+  managed?: boolean;
+  regions?: string[];
 };
 export function RuntimeTenant({
   api,
@@ -20,8 +22,13 @@ export function RuntimeTenant({
   const [state, setState] = useState<State>();
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
+  const [reason, setReason] = useState('');
+  const [region, setRegion] = useState('');
+  const [operationKey, setOperationKey] = useState('');
+  const [history, setHistory] = useState<{ items: { id: string; revision: number; action: string; reason: string; at: string }[]; next?: string }>();
   useEffect(() => {
     let active = true;
+    setState(undefined); setHistory(undefined); setReason(''); setRegion(''); setOperationKey('');
     void api<State>(path).then(
       (value) => {
         if (active) setState(value);
@@ -57,17 +64,25 @@ export function RuntimeTenant({
               : 'Configured application runtime'}
           </p>
           <p>Runtime state: {state.record?.status ?? 'not provisioned'}</p>
+          {state.managed && <>
+            <Button type="button" disabled={busy} onClick={async () => { setBusy(true); setError(''); try { setHistory(await api(path + '?history=1')); } catch (cause) { setError(message(cause)); } finally { setBusy(false); } }}>Load lifecycle history</Button>
+            {history && <><table><caption>Lifecycle transitions</caption><thead><tr><th>Revision</th><th>Action</th><th>Reason</th><th>UTC</th></tr></thead><tbody>{history.items.map(row => <tr key={row.id}><td>{row.revision}</td><td>{row.action}</td><td>{row.reason}</td><td>{row.at}</td></tr>)}</tbody></table>{history.next && <Button type="button" disabled={busy} onClick={async () => { setBusy(true); try { setHistory(await api(path + '?history=1&after=' + encodeURIComponent(history.next!))); } catch (cause) { setError(message(cause)); } finally { setBusy(false); } }}>Next page</Button>}</>}
+            {action && ['admin','operator'].includes(operator.role) && <fieldset disabled={busy}><legend>Managed lifecycle request</legend><label className="field">Reason (no secrets)<textarea maxLength={500} value={reason} onChange={e => {setReason(e.target.value);setOperationKey('');}} /></label>{action === 'provision' && <label className="field">Region<select value={region || state.regions?.[0] || ''} onChange={e => {setRegion(e.target.value);setOperationKey('');}}>{state.regions?.map(value => <option key={value}>{value}</option>)}</select></label>}</fieldset>}
+          </>}
           {action && ['admin', 'operator'].includes(operator.role) && (
             <Button
               type="button"
-              disabled={busy}
+              disabled={busy || (state.managed && !reason.trim())}
               onClick={async () => {
                 if (!window.confirm('Confirm ' + action + ' in the selected runtime?')) return;
                 setBusy(true);
                 setError('');
                 try {
-                  await api(path, 'POST', { action, revision: state.record?.revision ?? 0 });
-                  setState(await api<State>(path));
+                  const requestKey = operationKey || crypto.randomUUID();
+                  if (state.managed) setOperationKey(requestKey);
+                  await api(path, 'POST', { action, revision: state.record?.revision ?? 0,
+                    ...(state.managed && { operationKey: requestKey, reason, ...(action === 'provision' && { region: region || state.regions?.[0] }) }) });
+                  setState(await api<State>(path)); setHistory(undefined); setOperationKey(''); setReason('');
                 } catch (cause) {
                   setError(message(cause));
                 } finally {

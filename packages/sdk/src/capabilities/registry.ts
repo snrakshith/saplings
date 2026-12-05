@@ -1,3 +1,4 @@
+import { createTenantProfile } from '../tenancy/managed-lifecycle.js';
 import { BusinessWorkflows } from '../workflows/business-workflows.js';
 import { KingsmanMembership } from '@saplings/kingsman';
 import { quotePlanChange } from '../billing/billing-policy.js';
@@ -373,17 +374,9 @@ export class SaasServicesRegistry {
       19,
       {
         provision: (c, i) =>
-          atomic(s, c.tenantId, async (tx) => {
-            const old = await tx.get(c.tenantId, 'tenant-profile', 'profile');
-            if (old) return fail('Tenant exists', 'CONFLICT', 409);
-            return insert(
-              tx,
-              c,
-              'tenant-profile',
-              { name: text(i.name), status: 'active', region: text(i.region ?? 'default') },
-              'profile',
-            );
-          }),
+          atomic(s, c.tenantId, (tx) =>
+            createTenantProfile(tx, c, text(i.name), text(i.region ?? 'default')),
+          ),
       },
       'hybrid',
       'Logical provisioning only; infrastructure provisioning delegated.',

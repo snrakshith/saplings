@@ -83,3 +83,5 @@ export function createLogicalTenantLifecycle(sdk: SaplingSDK) {
   }
   return { status, provision, transition };
 }
+
+export { createManagedTenantLifecycle, type TenantLifecyclePolicy } from './managed-lifecycle.js';

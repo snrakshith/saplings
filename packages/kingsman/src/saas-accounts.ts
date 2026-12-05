@@ -6,7 +6,7 @@ import type {
   SaasStore as Store,
   SaasJsonRecord as JsonRecord,
 } from './saas-foundation.js';
-import { atomic, fail, hash, now, text, strings } from './saas-foundation.js';
+import { atomic, fail, hash, now, text, strings, tenantActive } from './saas-foundation.js';
 import type { Row } from './saas-foundation.js';
 const derive = (password: string, salt: string) =>
   new Promise<string>((resolve, reject) =>
@@ -106,6 +106,7 @@ export class Accounts {
       if (s.userId === userId) await tx.delete(tenant, 'sessions', s.id);
   }
   private async issueAfterPrimary(tx: Store, tenant: string, userId: string) {
+    if (!(await tenantActive(tx, tenant))) return fail('Tenant is not active', 'TENANT_FROZEN', 403);
     const factor = await this.factor(tx, tenant, userId);
     if (!factor?.enabled) return this.session(tx, tenant, userId);
     const secret = token();
@@ -141,6 +142,7 @@ export class Accounts {
     });
   }
   private async session(tx: Store, tenant: string, userId: string, mfa = false) {
+    if (!(await tenantActive(tx, tenant))) return fail('Tenant is not active', 'TENANT_FROZEN', 403);
     const secret = token();
     await tx.put<Session>(tenant, 'sessions', {
       id: hash(secret),
@@ -221,11 +223,13 @@ export class Accounts {
     });
   }
   async verify(tenant: string, secret: string): Promise<ActorContext | undefined> {
+    if (!(await tenantActive(this.store, tenant))) return;
     const s = await this.store.get<Session>(tenant, 'sessions', hash(secret));
     if (!s || s.revoked || s.expires < Date.now()) return;
     const u = await this.store.get<User>(tenant, 'users', s.userId);
     if (!u || u.disabled || !u.verified) return;
     if ((await this.factor(this.store, tenant, u.id))?.enabled && !s.mfa) return;
+    if (!(await tenantActive(this.store, tenant))) return;
     return { tenantId: tenant, actorId: u.id, roles: u.roles };
   }
   async enrollMfa(ctx: ActorContext, input: { password: unknown }) {
