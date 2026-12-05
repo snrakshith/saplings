@@ -1,6 +1,14 @@
 import { createHash } from 'node:crypto';
 import { Router, type Request } from 'express';
-import { quotePlanChange, type ActorContext, type SaplingSDK } from '@saplings/sdk';
+import {
+  quotePlanChange,
+  isManagementInventory,
+  managementInventory,
+  managementStorageInventory,
+  managementSupportTickets,
+  type ActorContext,
+  type SaplingSDK,
+} from '@saplings/sdk';
 import { body, RequestError, type createServiceAuth } from './auth.js';
 import type { starterScope } from './runtime.js';
 import { setup } from '../config/sapling.js';
@@ -134,6 +142,85 @@ export function operationRoutes(
     return { tenantId: user.tenantId, actorId: user.userId, permissions: user.permissions };
   }
 
+  function cursor(req: Request) {
+    const after = req.query.before;
+    if (after !== undefined && (typeof after !== 'string' || !after || after.length > 1024))
+      throw new RequestError('Invalid page cursor.');
+    return after;
+  }
+
+  for (const name of [
+    'notification-templates',
+    'notification-deliveries',
+    'webhook-receipts',
+    'coupons',
+    'refunds',
+    'security-findings',
+    'integration-inventory',
+  ]) {
+    if (!isManagementInventory(name)) throw Error('Unknown management inventory');
+    router.get(prefix + '/' + name, async (req, res) => {
+      const ctx = await actor(req, 'console:' + name + ':read');
+      res.json({
+        environment: scope.environment,
+        ...(await managementInventory(await sdk(), ctx, name, { after: cursor(req) })),
+      });
+    });
+  }
+  router.get(prefix + '/storage-inventory', async (req, res) => {
+    const ctx = await actor(req, 'console:storage-inventory:read');
+    res.json({
+      environment: scope.environment,
+      ...(await managementStorageInventory(await sdk(), ctx, cursor(req))),
+    });
+  });
+  router.get(prefix + '/support-tickets', async (req, res) => {
+    const ctx = await actor(req, 'console:support-tickets:read');
+    res.json({
+      environment: scope.environment,
+      ...(await managementSupportTickets(await sdk(), ctx, cursor(req))),
+      canWrite: ctx.permissions?.includes('tickets:manage') === true &&
+        ctx.permissions?.includes('capabilities:SAAS-178:update') === true,
+    });
+  });
+  router.get(prefix + '/usage-summary', async (req, res) => {
+    const ctx = await actor(req, 'billing:read');
+    res.json({
+      environment: scope.environment,
+      columns: ['id', 'period', 'quantity', 'limit', 'remaining', 'overage'],
+      ...(await (await sdk()).billing.usageSummary(ctx, cursor(req))),
+    });
+  });
+  router.post(prefix + '/quotas', async (req, res) => {
+    const ctx = await actor(req, 'billing:write');
+    const input = body(req);
+    if (
+      Object.keys(input).length !== 4 ||
+      typeof input.metric !== 'string' ||
+      typeof input.period !== 'string' ||
+      typeof input.limit !== 'number' ||
+      (input.expected !== null && typeof input.expected !== 'number')
+    )
+      throw new RequestError('Invalid quota update.');
+    res.json(await (await sdk()).billing.updateQuota(
+      ctx, input.metric, input.period, input.expected, input.limit,
+    ));
+  });
+  router.post(prefix + '/support-tickets', async (req, res) => {
+    const ctx = await actor(req, 'tickets:manage');
+    const input = body(req);
+    const states = ['open', 'pending', 'resolved', 'closed'];
+    if (
+      Object.keys(input).length !== 3 ||
+      typeof input.id !== 'string' || !input.id || input.id.length > 200 ||
+      typeof input.expectedStatus !== 'string' || !states.includes(input.expectedStatus) ||
+      typeof input.status !== 'string' || !states.includes(input.status)
+    )
+      throw new RequestError('Invalid ticket transition.');
+    const result = await (await sdk()).invokeCapability(ctx, 'SAAS-178', 'update', input) as Row;
+    res.json({ id: scalar(result.id), status: scalar(result.status) });
+  });
+
   // A closed set of projections; no caller-supplied collection or arbitrary SDK execution.
   for (const [name, view] of Object.entries(views)) {
     router.get(prefix + '/' + name, async (req, res) => {
@@ -185,7 +272,7 @@ export function operationRoutes(
           }),
         })),
         next: page.next,
-        ...(name === 'entitlements' && {
+        ...(['entitlements', 'quotas'].includes(name) && {
           canWrite: ctx.permissions?.includes('billing:write') === true,
         }),
         ...(name === 'reports' && {

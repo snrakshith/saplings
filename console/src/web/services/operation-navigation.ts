@@ -13,6 +13,8 @@ export const operationGroups = [
       'providers',
       'capabilities',
       'plugins',
+      'integration-inventory',
+      'security-findings',
     ],
   },
   {
@@ -24,6 +26,7 @@ export const operationGroups = [
     ids: [
       'billing',
       'usage',
+      'usage-summary',
       'quotas',
       'entitlements',
       'plans',
@@ -32,11 +35,13 @@ export const operationGroups = [
       'billing-attempts',
       'subscriptions',
       'payments',
+      'refunds',
+      'coupons',
     ],
   },
   {
     label: 'Communication',
-    ids: ['inbox', 'outbox', 'notifications'],
+    ids: ['inbox', 'outbox', 'notifications', 'notification-templates', 'notification-deliveries', 'webhook-receipts', 'support-tickets'],
   },
   {
     label: 'Workflows and reporting',
@@ -44,7 +49,7 @@ export const operationGroups = [
   },
   {
     label: 'Governance and audit',
-    ids: ['audit', 'governance', 'retention-evidence', 'retention-requests'],
+    ids: ['audit', 'governance', 'retention-evidence', 'retention-requests', 'storage-inventory'],
   },
 ] as const;
 

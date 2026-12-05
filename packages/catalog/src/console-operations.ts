@@ -30,5 +30,15 @@ export const consoleReadOperations = [
   ['governance', 'Data governance'],
   ['retention-evidence', 'Retention evidence'],
   ['retention-requests', 'Retention approvals'],
+  ['storage-inventory', 'Storage inventory'],
+  ['notification-templates', 'Notification templates'],
+  ['notification-deliveries', 'Notification delivery history'],
+  ['webhook-receipts', 'Verified webhook receipts'],
+  ['support-tickets', 'Support tickets'],
+  ['coupons', 'Growth coupons'],
+  ['refunds', 'Payment refund inventory'],
+  ['security-findings', 'Security findings'],
+  ['integration-inventory', 'Integration inventory'],
+  ['usage-summary', 'Usage and quota summary'],
 ] as const;
 export type ConsoleReadOperation = (typeof consoleReadOperations)[number][0];

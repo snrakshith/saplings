@@ -1,0 +1,106 @@
+import type { SaplingSDK } from '../index.js';
+import type { ActorContext, JsonRecord } from '../types.js';
+import { fail, integer, text } from '../runtime/primitives.js';
+
+/** Fixed metadata projections for trusted management hosts. Never accept a collection from a caller. */
+const inventories = {
+  'notification-templates': {
+    collection: 'notification-templates',
+    fields: ['id', 'name', 'createdAt', 'updatedAt'],
+    domain: true,
+  },
+  'notification-deliveries': {
+    collection: 'notification-deliveries',
+    fields: ['id', 'channel', 'status', 'createdAt', 'updatedAt'],
+  },
+  'webhook-receipts': {
+    collection: 'webhook-inbox',
+    fields: ['id', 'source', 'receivedAt'],
+  },
+  coupons: {
+    collection: 'coupons',
+    fields: ['id', 'discountBps', 'maxUses', 'uses', 'perCustomerLimit', 'expiresAt'],
+  },
+  refunds: {
+    collection: 'provider-refunds',
+    fields: ['id', 'provider', 'amountMinor', 'status', 'reconciled'],
+  },
+  'security-findings': {
+    collection: 'vulnerabilities',
+    fields: ['id', 'title', 'severity', 'status', 'createdAt', 'updatedAt'],
+    domain: true,
+  },
+  'integration-inventory': {
+    collection: 'integration-settings',
+    fields: ['id', 'name', 'createdAt', 'updatedAt'],
+    domain: true,
+  },
+} as const;
+export type ManagementInventory = keyof typeof inventories;
+
+export function isManagementInventory(name: string): name is ManagementInventory {
+  return Object.hasOwn(inventories, name);
+}
+
+function project(row: JsonRecord, fields: readonly string[]) {
+  return Object.fromEntries(
+    fields.map((key) => {
+      const value = row[key];
+      return [
+        key,
+        typeof value === 'string'
+          ? value.slice(0, 512)
+          : typeof value === 'boolean' || typeof value === 'number'
+            ? value
+            : null,
+      ];
+    }),
+  );
+}
+
+export async function managementInventory(
+  sdk: SaplingSDK,
+  ctx: ActorContext,
+  name: ManagementInventory,
+  input: { after?: string; limit?: number } = {},
+) {
+  if (!isManagementInventory(name)) return fail('Unknown management inventory', 'NOT_FOUND', 404);
+  await sdk.access.requireService(ctx, 'console:' + name + ':read');
+  const view = inventories[name];
+  const limit = integer(input.limit ?? 50, 'limit', 1, 100);
+  const after = input.after === undefined ? undefined : text(input.after, 'cursor', 512);
+  const policy = sdk.domains.hasPolicy(view.collection);
+  if ('domain' in view && sdk.config.app.environment === 'production' && !policy)
+    return fail('Explicit domain policy required', 'FORBIDDEN', 403);
+  if (!sdk.store.page && !policy)
+    return fail('Cursor pagination unavailable', 'CONFIG_REQUIRED', 503);
+  const page = policy
+    ? await sdk.domains.list(ctx, view.collection, { limit, after })
+    : await sdk.store.page!<JsonRecord>(ctx.tenantId, view.collection, limit, after);
+  return { columns: view.fields, items: page.items.map((row) => project(row, view.fields)), next: page.next };
+}
+
+/** Inventory without object contents, metadata or presigned links. */
+export async function managementStorageInventory(sdk: SaplingSDK, ctx: ActorContext, after?: string) {
+  await sdk.access.requireService(ctx, 'console:storage-inventory:read');
+  if (after !== undefined) text(after, 'cursor', 1024);
+  const rows = await sdk.storage.list(ctx);
+  if (rows.length > 10000)
+    return fail('Object inventory requires a paginated provider', 'QUERY_LIMIT', 413);
+  const page = rows.sort((a, b) => a.key < b.key ? -1 : a.key > b.key ? 1 : 0)
+    .filter((row) => after === undefined || row.key > after)
+    .slice(0, 51);
+  const items = page.slice(0, 50).map(({ key, version, size }) => ({ key, version, size }));
+  return { columns: ['key', 'version', 'size'], items, next: page.length > 50 ? items[49].key : undefined };
+}
+
+/** Explicit support management uses the canonical ticket capability and its requester/manager policy. */
+export async function managementSupportTickets(sdk: SaplingSDK, ctx: ActorContext, after?: string) {
+  await sdk.access.requireService(ctx, 'console:support-tickets:read');
+  const result = await sdk.invokeCapability(ctx, 'SAAS-178', 'list', {
+    limit: 50,
+    ...(after === undefined ? {} : { after: text(after, 'cursor', 512) }),
+  }) as { items: JsonRecord[]; next?: string };
+  const columns = ['id', 'subject', 'status', 'createdAt', 'updatedAt'];
+  return { columns, items: result.items.map((row) => project(row, columns)), next: result.next };
+}

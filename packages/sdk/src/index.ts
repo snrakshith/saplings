@@ -672,3 +672,5 @@ export * from './workflows/business-workflows.js';
 export * from './runtime/event-contracts.js';
 
 export * from './runtime/worker-leases.js';
+
+export * from './platform/management-inventory.js';

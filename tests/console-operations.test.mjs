@@ -181,7 +181,7 @@ test('commerce inventory projects real tenant records and enforces billing read 
     assert.equal((await direct(section, author, undefined, 'other-tenant')).status, 403);
     assert.equal(
       (await throughConsole(section, author, {})).status,
-      section === 'entitlements' ? 400 : 404,
+      ['entitlements', 'quotas'].includes(section) ? 400 : 404,
     );
   }
 });
@@ -671,4 +671,54 @@ test('report snapshot is authorized, complete within bounds and omits unapproved
   assert.match(data.sha256, /^[a-f0-9]{64}$/);
   assert.equal(JSON.stringify(data).includes('private-report-field'), false);
   assert.equal(JSON.stringify(data).includes('foreign-export-report'), false);
+});
+
+
+test('management inventory uses tenant-scoped storage and fixed metadata projections', async () => {
+  const ctx = { tenantId: starterScope.tenantId, actorId: 'author', permissions: ['storage:write'] };
+  await sdk.storage.upload(ctx, { key: 'fixture-report.txt', data: new Uint8Array([1, 2, 3]), metadata: { secret: 'hidden' } });
+  await sdk.storage.upload({ ...ctx, tenantId: 'other-tenant' }, { key: 'private-object', data: new Uint8Array([4]) });
+  const storage = await throughConsole('storage-inventory', reviewer);
+  assert.equal(storage.status, 200);
+  const objects = await storage.json();
+  assert.ok(objects.items.some((row) => row.key === 'fixture-report.txt' && row.size === 3));
+  assert.ok(!JSON.stringify(objects).includes('private-object'));
+  assert.ok(!JSON.stringify(objects).includes('hidden'));
+  await sdk.store.put(starterScope.tenantId, 'webhook-inbox', { id: 'receipt-management-test', source: 'fixture', payload: 'hidden' });
+  await sdk.store.put('other-tenant', 'webhook-inbox', { id: 'foreign-receipt', source: 'fixture' });
+  const receipts = await (await throughConsole('webhook-receipts', reviewer)).json();
+  assert.ok(receipts.items.some((row) => row.id === 'receipt-management-test'));
+  assert.ok(!JSON.stringify(receipts).includes('foreign-receipt'));
+  assert.ok(!JSON.stringify(receipts).includes('hidden'));
+  assert.equal((await throughConsole('storage-inventory', member)).status, 403);
+  assert.equal((await direct('webhook-receipts', author, undefined, 'other-tenant')).status, 403);
+});
+
+test('quota compare-and-set and usage summary use canonical billing state', async () => {
+  const ctx = { tenantId: starterScope.tenantId, actorId: 'author', permissions: ['billing:meter'] };
+  const input = { metric: 'management-quota', period: 'monthly', expected: null, limit: 10 };
+  assert.equal((await throughConsole('quotas', reviewer, input)).status, 403);
+  assert.equal((await throughConsole('quotas', author, input)).status, 200);
+  await sdk.billing.meter(ctx, input.metric, 8, 'monthly', 'management-quota-event');
+  assert.equal((await throughConsole('quotas', author, { ...input, expected: 10, limit: 5 })).status, 200);
+  assert.equal((await throughConsole('quotas', author, { ...input, expected: 10, limit: 9 })).status, 409);
+  const summary = await (await throughConsole('usage-summary', reviewer)).json();
+  const row = summary.items.find((item) => item.id === 'monthly:management-quota');
+  assert.equal(row.overage, 3);
+  assert.equal(row.remaining, 0);
+});
+
+test('ticket management follows canonical transition and rejects stale state', async () => {
+  await sdk.store.put(starterScope.tenantId, 'tickets', { id: 'management-ticket', subject: 'Fixture', requester: 'author', status: 'open', body: 'private-body' });
+  await sdk.store.put('other-tenant', 'tickets', { id: 'foreign-ticket', requester: 'author', status: 'open' });
+  const view = await throughConsole('support-tickets', author);
+  assert.equal(view.status, 200);
+  const page = await view.json();
+  assert.ok(page.items.some((row) => row.id === 'management-ticket'));
+  assert.ok(!JSON.stringify(page).includes('foreign-ticket'));
+  assert.ok(!JSON.stringify(page).includes('private-body'));
+  const input = { id: 'management-ticket', expectedStatus: 'open', status: 'resolved' };
+  assert.equal((await throughConsole('support-tickets', reviewer, input)).status, 403);
+  assert.equal((await throughConsole('support-tickets', author, input)).status, 200);
+  assert.equal((await throughConsole('support-tickets', author, { ...input, status: 'closed' })).status, 409);
 });
