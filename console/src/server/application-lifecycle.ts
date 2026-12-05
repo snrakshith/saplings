@@ -83,7 +83,7 @@ export class ApplicationLifecycle {
   private op(p:string,id:string):Operation{const row=this.db.prepare('SELECT id,app,state,steps FROM idp_operations WHERE project_id=? AND id=?').get(p,safeRef(id));if(!row)throw new InputError('Operation not found.',404);return {...row,steps:JSON.parse(String(row.steps))} as Operation;}
   private save(p:string,op:Operation){this.db.prepare('UPDATE idp_operations SET state=?,steps=? WHERE project_id=? AND id=?').run(op.state,JSON.stringify(op.steps),p,op.id);}
   private public(op:Operation){return {...op,steps:op.steps.map(({lease:_lease,...step})=>({...step,progress:this.progress(step)}))};}
-  private progress(step:Step):RecoveryProgress {
+  private progress(step:Pick<Step,'stage'|'state'>):RecoveryProgress {
     const failed=['retryable','permanent','unknown'].includes(step.state);
     return {status:failed?'failed':step.state,error:failed?'Stage '+step.stage+' did not complete.':null,nextAction:failed?(step.state==='permanent'?'Escalate for independent recovery review.':'Reconcile provider outcome before retrying.'):null,compensation:failed?['Preserve prior completed stage evidence.','Inspect '+step.stage+' provider state; do not repeat uncertain side effects.','Require separately authorized compensating action if resources exist.']:[]};
   }

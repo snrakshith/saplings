@@ -4,7 +4,31 @@ Source: canonical Batch 11 (15 P0 tasks). This commit adds a scoped SQLite gover
 
 ## Evidence
 
-Six pure isolated checks executed against exact helper bodies with only TypeScript annotations removed in the execution environment: catalog version match, incompatible version, missing package, summary, target key, invalid URL. All six passed. Independent SQLite/Vitest scenarios are included in tests/console-batch-11.test.mjs but not executed here. No full build, browser, or live provider acceptance; canonical task statuses are unchanged.
+**20/20 independent Node 22 SQLite scenarios passed, zero failures.** Eight scenarios are in `tests/console-batch-11.test.mjs`; twelve additional scenarios are in `tests/console-batch-11-core.test.mjs`. The exact committed TypeScript source was copied to an isolated directory and checked against Git blob hashes, then transpiled with TypeScript and tested using Node's test runner (only test-runner and local source import paths adapted). Fixtures use adjacent SQLite schemas and a deterministic driver, not a live provider. Six additional pure helper checks passed. Strict isolated TypeScript checking of the two server modules and input helper passed with a minimal Project contract stub. Full monorepo typecheck, Vitest invocation, HTTP and browser acceptance and live provider verification were not run; repository checkout and pnpm were unavailable in the execution environment. No workflow changes.
+
+Implementation: `17c33182`, `88d5067a`. Verified source blobs: batch-11 `b6c8c3dbd6d7ba5d86336c2132c48397c7838170`, application-lifecycle (type-only progress signature correction) `24ca55afdbeb43af0c464a8e960d7aa7ae16f1bf`, input `2ad20b7f71d3ae59e21659f9660bee73348fc22e`. In a complete workspace reproduce with `pnpm exec vitest run tests/console-batch-11.test.mjs tests/console-batch-11-core.test.mjs`.
+
+## Task disposition
+
+| Task | Status | Evidence / remaining scope |
+| --- | --- | --- |
+| IDP-01-006 | Verification pending | SQLite draft reloaded across connections; browser reload acceptance outstanding. |
+| IDP-01-011 | Closed | Scoped tenant and deployment dependency preview verified. |
+| IDP-01-012 | Closed | Revision CAS, audit immutability, active-deployment denial and cross-connection archive fencing verified. |
+| IDP-01-013 | Closed | Restore preserves project ID and rejects stale revisions. |
+| IDP-01-014 | Closed | Transfer request persists exact current and proposed owners. |
+| IDP-01-015 | Closed | Independent administrator approval enforced; requester and replay denied. |
+| IDP-01-016 | Closed | Approved template version and exact artifact are immutable in the persisted wizard; registry fixture used. |
+| IDP-01-017 | Closed | Selected package IDs must match reviewed manifest and installed catalog. |
+| IDP-01-018 | Partial | Missing packages and incompatible installed versions rejected with reasons; cross-package compatibility rules and dependency combinations remain. |
+| IDP-01-019 | Verification pending | Review summary returns file count, commands and packages; browser rendering acceptance outstanding. |
+| IDP-01-020 | Closed | Published source digest pinned; modified source and wrong digest rejected; registry fixture used. |
+| IDP-01-022 | Closed | Host target scope and configuration rechecked at execution; arbitrary URLs and foreign targets rejected. |
+| IDP-01-030 | Closed | Failed provision persists explicit safe compensation and recovery instructions; deterministic driver used. |
+| IDP-01-031 | Verification pending | Persisted operation progress projected to timeline; browser state rendering acceptance outstanding. |
+| IDP-01-032 | Verification pending | Sanitized stage error and next action projected; browser display acceptance outstanding. |
+
+Ten narrow engineering closures, four verification pending and one partial. Closure is not a production or end-to-end acceptance claim.
 
 ## Dependencies and limitations
 
