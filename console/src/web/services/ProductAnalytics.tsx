@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { Button } from '@saplings/murphi-ui';
+import { utcWindow } from './product-window.mjs';
 import { message } from '../api.js';
 import type { Request } from './RemoteConfig.js';
 
@@ -20,6 +21,7 @@ export function ProductAnalytics({ request }: { request: Request }) {
   const [from, setFrom] = useState(() => date(Date.now() - 30 * day));
   const [through, setThrough] = useState(() => date(Date.now() - day));
   const [metrics, setMetrics] = useState<Metrics>();
+  const [selected, setSelected] = useState<Widget[]>([...kinds]);
   const [page, setPage] = useState<Page>();
   const [id, setId] = useState('');
   const [name, setName] = useState('');
@@ -49,11 +51,13 @@ export function ProductAnalytics({ request }: { request: Request }) {
         event.preventDefault();
         void run(async () => {
           setMetrics(undefined);
-          setMetrics(await request<Metrics>('/miner', { action: 'product-metrics', from: Date.parse(from), to: Math.min(Date.parse(through) + day, Date.now()) }));
+          setMetrics(await request<Metrics>('/miner', { action: 'product-metrics', ...utcWindow(from, through) }));
         });
       }}>
         <fieldset disabled={busy}>
           <legend>Report window (UTC)</legend>
+          <p>Completed UTC calendar days only, up to 90 retained days.</p>
+          {[7, 30, 60].map((days) => <Button key={days} type="button" onClick={() => { setFrom(date(Date.now() - days * day)); setThrough(date(Date.now() - day)); setMetrics(undefined); }}>Last {days} days</Button>)}
           <label className="field">Start day<input type="date" required value={from} onChange={(e) => { setFrom(e.target.value); setMetrics(undefined); }} /></label>
           <label className="field">Through day<input type="date" required value={through} onChange={(e) => { setThrough(e.target.value); setMetrics(undefined); }} /></label>
           <Button type="submit">Run product metrics</Button>
@@ -62,16 +66,17 @@ export function ProductAnalytics({ request }: { request: Request }) {
       {metrics && (
         <>
           <dl>
-            {(['dau', 'wau', 'mau'] as const).map((kind) => (
+            {(['dau', 'wau', 'mau'] as const).filter(kind => selected.includes(kind)).map((kind) => (
               <div key={kind}><dt>{kind.toUpperCase()}</dt><dd>{metrics[kind]}{!metrics.completeWindows[kind] && ' (partial window)'}</dd></div>
             ))}
-            <dt>Activation</dt><dd>{metrics.activation.activated} / {metrics.activation.signups} ({metrics.activation.rate === null ? 'No signups' : (metrics.activation.rate * 100).toFixed(1) + '%'})</dd>
+            {selected.includes('activation') && <><dt>Activation</dt><dd>{metrics.activation.activated} / {metrics.activation.signups} ({metrics.activation.rate === null ? 'No signups' : (metrics.activation.rate * 100).toFixed(1) + '%'})</dd></>}
           </dl>
-          <table><caption>UTC daily activity and volume</caption><thead><tr><th>Day</th><th>Events</th><th>Active users</th></tr></thead><tbody>
+          {selected.includes('volume') && <table><caption>UTC daily activity and volume</caption><thead><tr><th>Day</th><th>Events</th><th>Active users</th></tr></thead><tbody>
             {metrics.daily.map((row) => <tr key={row.date}><th scope="row">{row.date}</th><td>{row.volume}</td><td>{row.active}</td></tr>)}
-          </tbody></table>
+          </tbody></table>}
         </>
       )}
+      <Button type="button" onClick={() => setSelected([...kinds])}>Show all KPI widgets</Button>
       <h3>Saved dashboard definitions</h3>
       <p>Definitions are private to the signed-in runtime operator. Saving requires Miner admin permission.</p>
       <Button disabled={busy} onClick={() => void run(() => load())}>Load dashboards</Button>
@@ -79,6 +84,7 @@ export function ProductAnalytics({ request }: { request: Request }) {
       {page?.items.map((row) => (
         <div key={row.id}>
           <p>{row.name} · {row.widgets.join(', ')} · revision {row.revision}</p>
+          <Button type="button" disabled={busy} onClick={() => setSelected(row.widgets)}>View saved dashboard</Button>
           <Button type="button" disabled={busy} onClick={() => { setId(row.id); setName(row.name); setWidgets(row.widgets); setRevision(row.revision); }}>Edit dashboard</Button>
           <Button type="button" disabled={busy} onClick={() => {
             if (!window.confirm('Delete this saved dashboard definition?')) return;

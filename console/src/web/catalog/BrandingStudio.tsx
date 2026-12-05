@@ -13,6 +13,7 @@ export function BrandingStudio() {
   const [density, setDensity] = useState<Density>('comfortable');
   const [direction, setDirection] = useState<'ltr' | 'rtl'>('ltr');
   const [sample, setSample] = useState('');
+  const [icon, setIcon] = useState<'check' | 'info' | 'warning'>('check');
   const [checked, setChecked] = useState(false);
   const [enabled, setEnabled] = useState(true);
   const overrides = { primary, secondary, radius, fontScale, density, direction };
@@ -160,6 +161,9 @@ export function BrandingStudio() {
           </Alert>
         </div>
       </MurphiThemeProvider>
+      <label className="field">Semantic icon preview<select value={icon} onChange={(event) => setIcon(event.target.value as typeof icon)}><option value="check">Success</option><option value="info">Information</option><option value="warning">Warning</option></select></label>
+      <span role="img" aria-label={icon} style={{ fontSize: theme.typography.body1.fontSize }}>{icon === 'check' ? '✓' : icon === 'info' ? 'ⓘ' : '⚠'}</span>
+      <p>Token schema: saplings-theme-v1. Semantic glyph preview only; native icon rendering is separate.</p>
       <p>Secondary text contrast: {textContrast('#ffffff', secondary).ratio.toFixed(2)}:1</p>
       <p role="status">
         Primary text contrast: {contrast.ratio.toFixed(2)}:1 —{' '}

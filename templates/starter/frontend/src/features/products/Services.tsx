@@ -143,6 +143,7 @@ export function Services() {
             onClick={() =>
               void run(async () => {
                 await miner.track('starter.viewed', { page: 'services' });
+                await miner.track('product.active.v1', { channel: 'web' }, crypto.randomUUID(), new Date().toISOString());
                 return 'Browser event recorded.';
               })
             }
