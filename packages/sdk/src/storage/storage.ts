@@ -1,4 +1,4 @@
-import { randomUUID } from 'node:crypto';
+import { createCipheriv, createDecipheriv, randomBytes, randomUUID } from 'node:crypto';
 import type { StorageAdapter, ActorContext } from '../types.js';
 import { SaplingError } from '../types.js';
 import { AccessService } from '../identity/access.js';
@@ -19,6 +19,13 @@ function cleanKey(key: string) {
   )
     throw new SaplingError('BAD_OBJECT_KEY', 'Unsafe object key');
   return key;
+}
+function compareKeys(a: string, b: string) {
+  const left = new TextEncoder().encode(a);
+  const right = new TextEncoder().encode(b);
+  for (let i = 0; i < Math.min(left.length, right.length); i++)
+    if (left[i] !== right[i]) return left[i] - right[i];
+  return left.length - right.length;
 }
 export class InMemoryStorage implements StorageAdapter {
   private data = new Map<string, Version[]>();
@@ -55,11 +62,21 @@ export class InMemoryStorage implements StorageAdapter {
     }
     return result;
   }
+  async page(tenantId: string, prefix: string, limit: number, after?: string) {
+    const rows = (await this.list(tenantId, prefix))
+      .sort((a, b) => compareKeys(a.key, b.key))
+      .filter((row) => after === undefined || compareKeys(row.key, after) > 0)
+      .slice(0, limit + 1);
+    const items = rows.slice(0, limit);
+    return { items, next: rows.length > limit ? items[items.length - 1].key : undefined };
+  }
   async delete(tenantId: string, key: string) {
     this.data.delete(this.key(tenantId, key));
   }
 }
 export class StorageService {
+  private readonly cursorKey = randomBytes(32);
+
   constructor(
     private provider: StorageAdapter,
     private access: AccessService,
@@ -111,6 +128,57 @@ export class StorageService {
     for (const item of results)
       if (await this.authorizeObject(ctx, 'read', item.key)) visible.push(item);
     return visible;
+  }
+  /** Provider-level bounded inventory. Cursor is encrypted and bound to the actor and scope. */
+  async page(ctx: ActorContext, prefix = '', limit = 50, cursor?: string) {
+    await this.access.requireService(ctx, 'storage:read');
+    await this.requireObject(ctx, 'list', prefix);
+    if (!Number.isSafeInteger(limit) || limit < 1 || limit > 100)
+      throw new SaplingError('INVALID_INPUT', 'Invalid storage page size');
+    if (prefix) cleanKey(prefix.endsWith('/') ? prefix.slice(0, -1) : prefix);
+    if (!this.provider.page)
+      throw new SaplingError('CONFIG_REQUIRED', 'Provider storage paging unavailable', 503);
+    const scope = JSON.stringify([ctx.tenantId, ctx.actorId, prefix]);
+    let after: string | undefined;
+    if (cursor !== undefined) {
+      try {
+        if (cursor.length > 4096 || !/^[A-Za-z0-9_-]+$/.test(cursor)) throw Error('Invalid cursor');
+        const bytes = Buffer.from(cursor, 'base64url');
+        if (bytes.length <= 28) throw Error('Invalid cursor');
+        const decipher = createDecipheriv('aes-256-gcm', this.cursorKey, bytes.subarray(0, 12));
+        decipher.setAAD(Buffer.from(scope));
+        decipher.setAuthTag(bytes.subarray(12, 28));
+        after = cleanKey(
+          Buffer.concat([decipher.update(bytes.subarray(28)), decipher.final()]).toString('utf8'),
+        );
+      } catch {
+        throw new SaplingError('INVALID_INPUT', 'Invalid or expired storage cursor', 400);
+      }
+    }
+    const page = await this.provider.page(ctx.tenantId, prefix, limit, after);
+    let previous = after;
+    const items = [];
+    if (page.items.length > limit)
+      throw new SaplingError('PROVIDER_INVALID', 'Storage page exceeds limit', 502);
+    for (const item of page.items) {
+      cleanKey(item.key);
+      if (!item.key.startsWith(prefix) || (previous && compareKeys(item.key, previous) <= 0))
+        throw new SaplingError('PROVIDER_INVALID', 'Invalid storage page order or scope', 502);
+      previous = item.key;
+      if (!this.authorizeObject || (await this.authorizeObject(ctx, 'read', item.key)))
+        items.push({ key: item.key, version: item.version, size: item.size });
+    }
+    let next: string | undefined;
+    if (page.next !== undefined) {
+      if (!page.items.length || page.next !== previous)
+        throw new SaplingError('PROVIDER_INVALID', 'Storage cursor failed to advance', 502);
+      const iv = randomBytes(12);
+      const cipher = createCipheriv('aes-256-gcm', this.cursorKey, iv);
+      cipher.setAAD(Buffer.from(scope));
+      const encrypted = Buffer.concat([cipher.update(page.next, 'utf8'), cipher.final()]);
+      next = Buffer.concat([iv, cipher.getAuthTag(), encrypted]).toString('base64url');
+    }
+    return { items, next };
   }
   async delete(ctx: ActorContext, key: string) {
     await this.access.requireService(ctx, 'storage:delete');

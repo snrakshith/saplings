@@ -858,7 +858,6 @@ test('commerce creation is scoped, validated and uses the canonical SDK', async 
   );
 });
 
-
 test('security remediation state is tenant scoped, authorized and conflict fenced', async () => {
   const id = 'finding-closure-fixture';
   await sdk.store.put(starterScope.tenantId, 'vulnerabilities', {
@@ -870,14 +869,32 @@ test('security remediation state is tenant scoped, authorized and conflict fence
   await sdk.store.put('foreign-tenant', 'vulnerabilities', { id, status: 'open' });
   const input = { id, expectedStatus: 'open', status: 'in_progress' };
   assert.equal((await throughConsole('security-findings', reviewer, input)).status, 403);
-  assert.equal(
-    (await direct('security-findings', author, input, 'foreign-tenant')).status,
-    403,
-  );
+  assert.equal((await direct('security-findings', author, input, 'foreign-tenant')).status, 403);
   assert.equal((await throughConsole('security-findings', author, input)).status, 200);
   assert.equal((await throughConsole('security-findings', author, input)).status, 409);
   const record = await sdk.store.get(starterScope.tenantId, 'vulnerabilities', id);
   assert.equal(record.status, 'in_progress');
   assert.equal(record.severity, 'high');
   assert.equal((await sdk.store.get('foreign-tenant', 'vulnerabilities', id)).status, 'open');
+});
+
+test('storage pages use opaque actor-bound cursors and never expose foreign tenant objects', async () => {
+  const ctx = {
+    tenantId: 'paged-storage-fixture',
+    actorId: 'reader',
+    permissions: ['storage:write', 'storage:read'],
+  };
+  for (let i = 0; i < 7; i++)
+    await sdk.storage.upload(ctx, { key: 'page-' + i, data: new Uint8Array([i]) });
+  const first = await sdk.storage.page(ctx, 'page-', 3);
+  assert.deepEqual(first.items.map((item) => item.key), ['page-0', 'page-1', 'page-2']);
+  assert.ok(first.next);
+  const second = await sdk.storage.page(ctx, 'page-', 3, first.next);
+  assert.deepEqual(second.items.map((item) => item.key), ['page-3', 'page-4', 'page-5']);
+  const last = await sdk.storage.page(ctx, 'page-', 3, second.next);
+  assert.deepEqual(last.items.map((item) => item.key), ['page-6']);
+  assert.equal(last.next, undefined);
+  await assert.rejects(sdk.storage.page({ ...ctx, actorId: 'other' }, 'page-', 3, first.next));
+  await assert.rejects(sdk.storage.page({ ...ctx, tenantId: 'foreign' }, 'page-', 3, first.next));
+  await assert.rejects(sdk.storage.page(ctx, 'other-', 3, first.next));
 });

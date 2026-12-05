@@ -27,6 +27,7 @@ export const consoleDomainPolicies = {
     write: ['status'],
     authorize: (ctx: ActorContext, action: Action) =>
       (action === 'read' && ctx.permissions?.includes('console:security-findings:read') === true) ||
-      (action === 'update' && ctx.permissions?.includes('console:security-findings:write') === true),
+      (action === 'update' &&
+        ctx.permissions?.includes('console:security-findings:write') === true),
   },
 };

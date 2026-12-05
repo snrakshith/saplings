@@ -14,6 +14,7 @@ import { body, RequestError, type createServiceAuth } from './auth.js';
 import type { starterScope } from './runtime.js';
 import { setup } from '../config/sapling.js';
 import type { consoleAI } from './console-ai.js';
+import { objectPrefix } from '../deployment/providers/runtime.js';
 import { providerDiagnostics } from './provider-diagnostics.js';
 
 type Scope = Omit<typeof starterScope, 'environment'> & { environment: string };
@@ -285,9 +286,14 @@ export function operationRoutes(
   });
   router.get(prefix + '/storage-inventory', async (req, res) => {
     const ctx = await actor(req, 'console:storage-inventory:read');
+    const service = await sdk();
+    const after = req.query.before;
+    if (after !== undefined && (typeof after !== 'string' || after.length > 4096))
+      throw new RequestError('Invalid storage cursor.');
+    const prefix = service.config.app.environment === 'production' ? objectPrefix(ctx.actorId) : '';
     res.json({
       environment: scope.environment,
-      ...(await managementStorageInventory(await sdk(), ctx, cursor(req))),
+      ...(await managementStorageInventory(service, ctx, after, prefix)),
     });
   });
   router.get(prefix + '/support-tickets', async (req, res) => {

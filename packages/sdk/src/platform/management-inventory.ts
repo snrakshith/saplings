@@ -89,22 +89,11 @@ export async function managementStorageInventory(
   sdk: SaplingSDK,
   ctx: ActorContext,
   after?: string,
+  prefix = '',
 ) {
   await sdk.access.requireService(ctx, 'console:storage-inventory:read');
-  if (after !== undefined) text(after, 'cursor', 1024);
-  const rows = await sdk.storage.list(ctx);
-  if (rows.length > 10000)
-    return fail('Object inventory requires a paginated provider', 'QUERY_LIMIT', 413);
-  const page = rows
-    .sort((a, b) => (a.key < b.key ? -1 : a.key > b.key ? 1 : 0))
-    .filter((row) => after === undefined || row.key > after)
-    .slice(0, 51);
-  const items = page.slice(0, 50).map(({ key, version, size }) => ({ key, version, size }));
-  return {
-    columns: ['key', 'version', 'size'],
-    items,
-    next: page.length > 50 ? items[49].key : undefined,
-  };
+  const page = await sdk.storage.page(ctx, prefix, 50, after);
+  return { columns: ['key', 'version', 'size'], ...page };
 }
 
 /** Explicit support management uses the canonical ticket capability and its requester/manager policy. */
@@ -117,7 +106,6 @@ export async function managementSupportTickets(sdk: SaplingSDK, ctx: ActorContex
   const columns = ['id', 'subject', 'status', 'createdAt', 'updatedAt'];
   return { columns, items: result.items.map((row) => project(row, columns)), next: result.next };
 }
-
 
 /** Record remediation state, not proof that a vulnerability has been fixed. */
 export async function managementFindingTransition(

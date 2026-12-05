@@ -618,14 +618,15 @@ export function Operations({
           {section === 'quotas' && snapshot.canWrite && (
             <QuotaEditor request={request} onSaved={() => void load()} />
           )}
-          {(section === 'support-tickets' || section === 'security-findings') && snapshot.canWrite && (
-            <TicketTransitions
-              findings={section === 'security-findings'}
-              rows={snapshot.items ?? []}
-              busy={busy}
-              save={(input) => void mutate(input)}
-            />
-          )}
+          {(section === 'support-tickets' || section === 'security-findings') &&
+            snapshot.canWrite && (
+              <TicketTransitions
+                findings={section === 'security-findings'}
+                rows={snapshot.items ?? []}
+                busy={busy}
+                save={(input) => void mutate(input)}
+              />
+            )}
           {section === 'entitlements' && snapshot.canWrite && (
             <EntitlementEditor request={request} onSaved={() => void load()} />
           )}

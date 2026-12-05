@@ -116,6 +116,27 @@ export class S3StorageAdapter implements StorageAdapter {
     } while (token);
     return result;
   }
+  async page(tenantId: string, prefix: string, limit: number, after?: string) {
+    const base = objectPath(tenantId, '_placeholder').replace(/_placeholder$/, '');
+    if (!Number.isSafeInteger(limit) || limit < 1 || limit > 100)
+      throw new SaplingError('INVALID_INPUT', 'Invalid storage page size');
+    const response = await this.client.send(
+      new ListObjectsV2Command({
+        Bucket: this.bucket,
+        Prefix: base + prefix,
+        StartAfter: after === undefined ? undefined : objectPath(tenantId, after),
+        MaxKeys: limit,
+      }),
+    );
+    const items = (response.Contents ?? []).map((obj) => {
+      if (!obj.Key?.startsWith(base + prefix))
+        throw new SaplingError('PROVIDER_INVALID', 'Storage page outside scope', 502);
+      return { key: obj.Key.slice(base.length), version: 'latest', size: obj.Size ?? 0 };
+    });
+    if (response.IsTruncated && !items.length)
+      throw new SaplingError('PROVIDER_INVALID', 'Storage cursor failed to advance', 502);
+    return { items, next: response.IsTruncated ? items[items.length - 1].key : undefined };
+  }
   async delete(tenantId: string, key: string) {
     await this.client.send(
       new DeleteObjectCommand({ Bucket: this.bucket, Key: objectPath(tenantId, key) }),
