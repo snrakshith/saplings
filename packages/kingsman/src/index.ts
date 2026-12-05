@@ -1271,3 +1271,8 @@ export { SaasIdentityError } from './saas-foundation.js';
 export type { SaasActorContext, SaasStore, SaasAuditPort } from './saas-foundation.js';
 export { ImpersonationService } from './saas-impersonation.js';
 export { KingsmanMembership } from './saas-membership.js';
+
+export * from './authorization-code-client.js';
+export * from './managed-credential.js';
+
+export { writeInvitation } from './saas-invitations.js';

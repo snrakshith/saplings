@@ -2,11 +2,13 @@ import { randomBytes } from 'node:crypto';
 import {
   createDeploymentController,
   createKubernetesDeploymentProvider,
+  createInfisicalStatusReader,
   deploymentKey,
   type KubernetesBinding,
 } from '@saplings/infra';
 import { createDriftMonitor, createKubectlRunner } from '@saplings/infra/node';
 import { mkdirSync } from 'node:fs';
+import { createReviewedScaffoldInstaller } from '@saplings/mcp';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -16,6 +18,11 @@ import { enterpriseAuthenticator } from './middleware/enterprise-auth.js';
 import { customerAuthenticator } from './middleware/customer-auth.js';
 import { githubEvidence } from './github-evidence.js';
 import { ConsoleStore } from './store.js';
+import { createMockTenantRuntime } from './runtime-tenant.js';
+import { browserAuthentication } from './browser-auth.js';
+import { memoryBrowserState } from './browser-state.js';
+import { configureTimeouts, hostingConfig, lifecycle } from './hosting-security.js';
+import { createAdapterProbeFixture } from './adapter-probe-fixture.js';
 
 process.umask(0o077);
 const token = process.env.SAPLINGS_CONSOLE_TOKEN ?? randomBytes(32).toString('base64url');
@@ -30,7 +37,10 @@ if (!Number.isInteger(starterPort) || starterPort < 1 || starterPort > 65535)
   throw new Error('Invalid SAPLINGS_STARTER_PORT.');
 const database = resolve(process.env.SAPLINGS_CONSOLE_DB ?? '.data/console.sqlite');
 mkdirSync(dirname(database), { recursive: true, mode: 0o700 });
-const store = new ConsoleStore(database);
+const evidenceKeys = process.env.SAPLINGS_CONSOLE_SCORECARD_KEYS;
+const adapterFixtures = process.env.SAPLINGS_CONSOLE_ADAPTER_FIXTURES;
+const store = new ConsoleStore(database, evidenceKeys ? JSON.parse(evidenceKeys) : undefined,
+  adapterFixtures ? createAdapterProbeFixture(JSON.parse(adapterFixtures)) : undefined);
 const webRoot = fileURLToPath(new URL('../web/', import.meta.url));
 
 const starterTarget = {
@@ -51,6 +61,44 @@ const enterprise = process.env.SAPLINGS_CONSOLE_ENTERPRISE
       clientSecret: process.env.SAPLINGS_CONSOLE_ENTERPRISE_CLIENT_SECRET,
     })
   : undefined;
+const browserSettings = process.env.SAPLINGS_CONSOLE_BROWSER_AUTH;
+const external = process.env.SAPLINGS_CONSOLE_EXTERNAL_ORIGIN;
+const proxies = process.env.SAPLINGS_CONSOLE_TRUSTED_PROXIES;
+if (Boolean(external) !== Boolean(proxies)) throw Error('Configure both ingress settings');
+const hosting = external && proxies ? hostingConfig(external, JSON.parse(proxies)) : undefined;
+const origin = hosting?.origin ?? 'http://127.0.0.1:' + port;
+const health = lifecycle();
+const sessionKey = process.env.SAPLINGS_CONSOLE_SESSION_KEY;
+if (sessionKey !== undefined && !/^[a-f0-9]{64}$/i.test(sessionKey))
+  throw Error('SAPLINGS_CONSOLE_SESSION_KEY must be a 32-byte hexadecimal key.');
+if (browserSettings && !enterprise)
+  throw Error('Browser login requires enterprise token introspection.');
+const previous = process.env.SAPLINGS_CONSOLE_PREVIOUS_SESSION_KEYS;
+const predecessors: unknown = previous ? JSON.parse(previous) : [];
+if (!Array.isArray(predecessors) || predecessors.length > 3 || predecessors.some(k => typeof k !== 'string' || !/^[a-f0-9]{64}$/i.test(k)) || (predecessors.length && !sessionKey))
+  throw Error('Invalid predecessor session key configuration');
+if (hosting && (!browserSettings || !sessionKey || !process.env.SAPLINGS_CONSOLE_TOKEN))
+  throw Error('HTTPS ingress requires browser authentication, durable session key and explicit operator token');
+const browserState = sessionKey ? store.browserState(Buffer.from(sessionKey, 'hex'), origin, predecessors.map(k => Buffer.from(k, 'hex'))) : memoryBrowserState();
+let maintenanceHealthy = true;
+const maintain = () => {
+  try { browserState.cleanup?.(Date.now(), 100); browserState.rotate?.(100); maintenanceHealthy = true; }
+  catch { maintenanceHealthy = false; console.error(JSON.stringify({ event: 'console.session-maintenance', status: 'failed' })); }
+};
+const browser =
+  browserSettings && enterprise
+    ? browserAuthentication(
+        {
+          ...JSON.parse(browserSettings),
+          redirectUri: origin + '/auth/callback',
+        },
+        enterprise,
+        fetch,
+        Date.now,
+        browserState,
+        hosting?.origin,
+      )
+    : undefined;
 const customerSettings = process.env.SAPLINGS_CUSTOMER_AUTH
   ? JSON.parse(process.env.SAPLINGS_CUSTOMER_AUTH)
   : undefined;
@@ -89,6 +137,19 @@ const infrastructureProvider = infrastructureConfig
       infrastructureConfig.bindings,
     )
   : undefined;
+const syncConfig = process.env.SAPLINGS_CONSOLE_INFISICAL_STATUS
+  ? JSON.parse(process.env.SAPLINGS_CONSOLE_INFISICAL_STATUS)
+  : undefined;
+const infisicalStatus = syncConfig
+  ? createInfisicalStatusReader(
+      createKubectlRunner({
+        binary: syncConfig.binary,
+        kubeconfig: syncConfig.kubeconfig,
+        timeoutMs: 5000,
+      }),
+      syncConfig.bindings,
+    )
+  : undefined;
 const driftInterval = infrastructureConfig?.driftIntervalMs;
 const driftMonitor =
   infrastructureProvider && driftInterval !== undefined
@@ -115,6 +176,10 @@ const driftMonitor =
         });
       })()
     : undefined;
+const scaffoldRoot = process.env.SAPLINGS_CONSOLE_SCAFFOLD_ROOT;
+const scaffoldInstaller = scaffoldRoot ? createReviewedScaffoldInstaller(scaffoldRoot) : undefined;
+const tenantFixture =
+  process.env.SAPLINGS_CONSOLE_MOCK_TENANTS === '1' ? createMockTenantRuntime() : undefined;
 const server = createConsoleApp({
   store,
   token,
@@ -123,22 +188,42 @@ const server = createConsoleApp({
   serviceTargets,
   operators,
   enterprise,
+  browser,
   evidence,
   authenticateCustomer,
   infrastructureProvider,
+  applicationTargets: infrastructureConfig ? (infrastructureConfig.bindings as KubernetesBinding[]).map(({ target }) => target) : [],
+  infisicalStatus,
+  scaffoldInstaller,
+  tenantRuntime: tenantFixture?.provider,
   writer,
+  hosting,
+  health,
+  dependenciesReady: () => maintenanceHealthy && (browserState.ready?.() ?? false),
+  log: line => console.log(line),
 }).listen(port, '127.0.0.1', () => {
   console.log(`Saplings Developer Console http://127.0.0.1:${port}`);
   if (!process.env.SAPLINGS_CONSOLE_TOKEN) console.log(`Console access token ${token}`);
 });
+configureTimeouts(server);
+maintain();
+const maintenanceTimer = setInterval(maintain, 60000);
+maintenanceTimer.unref();
 driftMonitor?.start();
 server.once('close', () => {
+  clearInterval(maintenanceTimer);
   void (async () => {
     await driftMonitor?.stop();
+    await tenantFixture?.close();
     store.close();
     // Keep the writer descriptor until process exit, including disconnected requests.
   })();
 });
 for (const signal of ['SIGINT', 'SIGTERM'] as const) {
-  process.once(signal, () => server.close());
+  process.once(signal, () => {
+    health.beginDrain();
+    clearInterval(maintenanceTimer);
+    server.close();
+    server.closeIdleConnections();
+  });
 }

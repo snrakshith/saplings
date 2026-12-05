@@ -4,9 +4,10 @@ import type { Document } from './types.js';
 export function createConfigReader<T extends Document>(
   url: string,
   fallback: T,
-  settings: { refreshMs?: number; fetch?: typeof fetch } = {},
+  settings: { refreshMs?: number; fetch?: typeof fetch; failClosed?: boolean; parse?: (value: unknown) => T } = {},
 ) {
   const request = settings.fetch ?? fetch;
+  if (settings.refreshMs !== undefined && (!Number.isFinite(settings.refreshMs) || settings.refreshMs < 0)) throw new Error('Invalid config refresh interval.');
   let cached: { value: T; etag: string | null } | undefined;
   let nextRead = 0;
   let generation = 0;
@@ -29,18 +30,23 @@ export function createConfigReader<T extends Document>(
             cache: 'no-store',
             headers: cached?.etag ? { 'If-None-Match': cached.etag } : {},
           });
-          if (started !== generation) return cached?.value ?? fallback;
+          if (started !== generation) return fallback;
           if ([401, 403, 404].includes(response.status)) cached = undefined;
           else if (response.ok) {
             const payload = (await response.json()) as { value: T };
-            if (started !== generation) return cached?.value ?? fallback;
-            cached = { value: payload.value, etag: response.headers.get('etag') };
+            if (started !== generation) return fallback;
+            cached = { value: settings.parse ? settings.parse(payload.value) : payload.value, etag: response.headers.get('etag') };
+          } else if (settings.failClosed && response.status !== 304) {
+            cached = undefined;
           }
           nextRead = time + (settings.refreshMs ?? 30_000);
         } catch {
-          if (started === generation) nextRead = time + (settings.refreshMs ?? 30_000);
+          if (started === generation) {
+            if (settings.failClosed) cached = undefined;
+            nextRead = time + (settings.refreshMs ?? 30_000);
+          }
         }
-        return cached?.value ?? fallback;
+        return started === generation ? cached?.value ?? fallback : fallback;
       })();
       inFlight = task;
       try {

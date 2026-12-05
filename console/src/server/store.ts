@@ -16,7 +16,17 @@ import type { StarterManifest } from './discovery/manifest.js';
 import { reconcileStarter } from './discovery/reconcile.js';
 import { InputError } from './input.js';
 import { consoleSchema } from './schema.js';
+import { sqliteBrowserState } from './browser-state.js';
+import { SoftwareReleaseStore } from './software-releases.js';
+import { CatalogComponentStore } from './catalog-components.js';
+import { DeveloperTeams } from './developer-teams.js';
+import { ApplicationLifecycle } from './application-lifecycle.js';
+import { Batch11 } from './batch-11.js';
+import { Scorecards } from './scorecards.js';
+import { AdapterGovernance, type AdapterProbe } from './adapter-governance.js';
+import { installedAdapterCatalog } from './adapter-catalog.js';
 import { CustomerService } from './customer-service.js';
+import { ManagedGrants } from './managed-grants.js';
 import { consoleDriftStore, consoleInfrastructureStore } from './infrastructure-store.js';
 import type { DeploymentStore } from '@saplings/infra';
 
@@ -25,15 +35,40 @@ type TenantRow = TenantSummary & { revision: number; config: string };
 export class ConsoleStore {
   private readonly db: DatabaseSync;
   readonly customer: CustomerService;
+  readonly softwareReleases: SoftwareReleaseStore;
+  readonly catalogComponents: CatalogComponentStore;
+  readonly developerTeams: DeveloperTeams;
+  readonly applications: ApplicationLifecycle;
+  readonly batch11: Batch11;
+  readonly scorecards: Scorecards;
+  readonly adapters: AdapterGovernance;
+  readonly managedGrants: ManagedGrants;
   readonly infrastructure: DeploymentStore;
   readonly drift: ReturnType<typeof consoleDriftStore>;
 
-  constructor(file: string) {
+  constructor(file: string, evidenceKeys?: ConstructorParameters<typeof Scorecards>[1], adapterHost?: AdapterProbe) {
     this.db = new DatabaseSync(file);
     this.db.exec(consoleSchema);
     this.customer = new CustomerService(this.db);
+    this.softwareReleases = new SoftwareReleaseStore(this.db);
+    this.catalogComponents = new CatalogComponentStore(this.db);
+    this.developerTeams = new DeveloperTeams(this.db);
+    this.applications = new ApplicationLifecycle(this.db);
+    this.scorecards = new Scorecards(this.db, evidenceKeys);
+    const { catalog, version } = installedAdapterCatalog();
+    this.adapters = new AdapterGovernance(this.db, catalog, version, adapterHost);
+    this.managedGrants = new ManagedGrants(this.db);
     this.infrastructure = consoleInfrastructureStore(this.db);
     this.drift = consoleDriftStore(this.db);
+    this.batch11 = new Batch11(this.db);
+  }
+
+  browserState(key: Uint8Array, scope: string, previousKeys: readonly Uint8Array[] = []) {
+    return sqliteBrowserState(this.db, key, scope, previousKeys);
+  }
+
+  ready() {
+    try { return Boolean(this.db.prepare('SELECT 1 AS ok FROM projects LIMIT 1').get() ?? this.db.prepare('SELECT 1 AS ok').get()); } catch { return false; }
   }
 
   projects(): ProjectSummary[] {
@@ -64,6 +99,30 @@ export class ConsoleStore {
       .run(project.id, project.name);
     if (!result.changes) throw new InputError('That project key is already in use.', 409);
     return project;
+  }
+
+  renameProject(id: string, expectedName: string, name: string): Project {
+    this.project(id);
+    const result = this.db
+      .prepare(
+        'UPDATE projects SET name = ? WHERE id = ? AND name = ? AND NOT EXISTS (SELECT 1 FROM sample_imports WHERE project_id = ?)',
+      )
+      .run(name, id, expectedName, id);
+    if (!result.changes)
+      throw new InputError('Project changed or is managed by Starter discovery. Reload it.', 409);
+    return { id, name };
+  }
+
+  renameTenant(projectId: string, tenantId: string, revision: number, name: string): Tenant {
+    this.tenant(projectId, tenantId);
+    const result = this.db
+      .prepare(
+        'UPDATE tenants SET name = ?, revision = revision + 1 WHERE project_id = ? AND id = ? AND revision = ? AND NOT EXISTS (SELECT 1 FROM sample_imports WHERE project_id = ? AND tenant_id = ?)',
+      )
+      .run(name, projectId, tenantId, revision, projectId, tenantId);
+    if (!result.changes)
+      throw new InputError('Tenant changed or is managed by Starter discovery. Reload it.', 409);
+    return this.tenant(projectId, tenantId);
   }
 
   tenant(projectId: string, tenantId: string): Tenant {
@@ -262,6 +321,63 @@ export class ConsoleStore {
     return { revision: revision + 1, config };
   }
 
+  promotePlatform(
+    projectId: string,
+    tenantId: string,
+    target: Environment,
+    source: Environment,
+    sourceDigest: string,
+    targetRevision: number,
+    config: ConfigPair,
+    actor: string,
+  ) {
+    this.db.exec('BEGIN IMMEDIATE');
+    try {
+      const origin = this.platformReview(projectId, tenantId, source);
+      if (!origin.draft || origin.digest !== sourceDigest || origin.review?.status !== 'approved')
+        throw new InputError('The source revision is no longer approved; reload it.', 409);
+      const saved = this.saveEnvironmentPlatform(
+        projectId,
+        tenantId,
+        target,
+        targetRevision,
+        config,
+      );
+      this.db
+        .prepare(
+          'INSERT INTO platform_promotions (project_id, tenant_id, environment, target_revision, source_environment, source_revision, source_digest, actor, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)',
+        )
+        .run(
+          projectId,
+          tenantId,
+          target,
+          saved.revision,
+          source,
+          origin.draft.revision,
+          sourceDigest,
+          actor,
+          new Date().toISOString(),
+        );
+      this.db.exec('COMMIT');
+      return { ...saved, source, sourceDigest, applied: false };
+    } catch (error) {
+      this.db.exec('ROLLBACK');
+      throw error;
+    }
+  }
+
+  platformPromotion(projectId: string, tenantId: string, environment: Environment) {
+    const draft = this.environmentPlatform(projectId, tenantId, environment);
+    if (!draft) return null;
+    return (
+      this.db
+        .prepare(
+          'SELECT source_environment AS sourceEnvironment, source_revision AS sourceRevision, source_digest AS sourceDigest, target_revision AS targetRevision, actor, created_at AS createdAt FROM platform_promotions WHERE project_id = ? AND tenant_id = ? AND environment = ? AND target_revision = ?',
+        )
+        .get(projectId, tenantId, environment, draft.revision) ?? null
+    );
+  }
+
   environmentSetup(projectId: string, tenantId: string, environment: Environment): TenantSetup {
     this.tenant(projectId, tenantId);
     const rows = this.db
@@ -332,12 +448,31 @@ export class ConsoleStore {
       );
   }
 
-  consoleAudit(): ConsoleAuditEvent[] {
+  consoleAudit(
+    filters: { actor?: string; project?: string; before?: number } = {},
+  ): ConsoleAuditEvent[] {
+    const predicates: string[] = [];
+    const values: (string | number)[] = [];
+    if (filters.actor !== undefined) {
+      predicates.push('actor = ?');
+      values.push(filters.actor);
+    }
+    if (filters.project !== undefined) {
+      predicates.push('project = ?');
+      values.push(filters.project);
+    }
+    if (filters.before !== undefined) {
+      predicates.push('id < ?');
+      values.push(filters.before);
+    }
+    const where = predicates.length ? ' WHERE ' + predicates.join(' AND ') : '';
     return this.db
       .prepare(
-        'SELECT id, at, actor, method, action, project, tenant, environment, status, request_id AS requestId FROM console_audit ORDER BY id DESC LIMIT 200',
+        'SELECT id, at, actor, method, action, project, tenant, environment, status, request_id AS requestId FROM console_audit' +
+          where +
+          ' ORDER BY id DESC LIMIT 200',
       )
-      .all() as unknown as ConsoleAuditEvent[];
+      .all(...values) as unknown as ConsoleAuditEvent[];
   }
 
   syncStarter(manifest: StarterManifest) {

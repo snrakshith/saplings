@@ -11,37 +11,55 @@ test('authenticated GitHub inventory binds exact run and commit, and projects on
     assert.ok(url.startsWith('https://api.github.com/repos/owner/repo/actions/runs/123'));
     assert.equal(options.redirect, 'error');
     return Response.json(
-      url.includes('/artifacts')
+      url.includes('/jobs')
         ? {
-            total_count: 2,
-            artifacts: [
+            total_count: 1,
+            jobs: [
               {
-                name: 'vitest-coverage',
-                id: 1,
-                size_in_bytes: 123,
-                digest: 'sha256:' + 'b'.repeat(64),
-                expired: false,
-                private: 'secret-fixture',
+                run_id: 123,
+                run_attempt: 1,
+                name: 'build',
+                status: 'completed',
+                conclusion: 'failure',
+                started_at: '2026-12-05T00:00:00Z',
+                completed_at: '2026-12-05T00:00:02Z',
+                steps: [{ name: 'test', conclusion: 'failure', private: 'secret-fixture' }],
               },
-              { name: 'unapproved', id: 2 },
             ],
           }
-        : {
-            id: 123,
-            head_sha: commit,
-            repository: { full_name: repository },
-            status: 'completed',
-            conclusion: 'success',
-            run_attempt: 1,
-          },
+        : url.includes('/artifacts')
+          ? {
+              total_count: 2,
+              artifacts: [
+                {
+                  name: 'vitest-coverage',
+                  id: 1,
+                  size_in_bytes: 123,
+                  digest: 'sha256:' + 'b'.repeat(64),
+                  expired: false,
+                  private: 'secret-fixture',
+                },
+                { name: 'unapproved', id: 2 },
+              ],
+            }
+          : {
+              id: 123,
+              head_sha: commit,
+              repository: { full_name: repository },
+              status: 'completed',
+              conclusion: 'success',
+              run_attempt: 1,
+            },
     );
   };
   const read = githubEvidence(repository, 'fixture-credential', fetch);
   const result = await read('123', commit);
   assert.equal(result.artifacts.length, 1);
+  assert.equal(result.jobs[0].durationMs, 2000);
+  assert.deepEqual(result.jobs[0].failedSteps, ['test']);
   assert.equal(result.artifactContentsVerified, false);
   assert.equal(JSON.stringify(result).includes('secret-fixture'), false);
   await assert.rejects(() => read('123', 'c'.repeat(40)), /does not match/);
   await assert.rejects(() => read('../bad', commit), /exact run/);
-  assert.equal(calls, 3);
+  assert.equal(calls, 4);
 });
