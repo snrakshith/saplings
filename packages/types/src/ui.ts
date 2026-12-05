@@ -100,6 +100,7 @@ export interface DesignOverrides {
   secondary?: string;
   radius?: number;
   density?: Density;
+  fontScale?: number;
   direction?: 'ltr' | 'rtl';
 }
 

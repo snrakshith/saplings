@@ -1,7 +1,7 @@
 import { useState } from 'react';
-import { Button } from '@saplings/murphi-ui';
-import { createTheme, cssVariables, textContrast } from '@saplings/ui-core';
-import type { ColorMode } from '@saplings/types/ui';
+import { Alert, Button, Checkbox, Input, MurphiThemeProvider, Switch } from '@saplings/murphi-ui';
+import { createTheme, themeTokenSnapshot, textContrast } from '@saplings/ui-core';
+import type { ColorMode, Density } from '@saplings/types/ui';
 import { download } from '../api.js';
 
 export function BrandingStudio() {
@@ -9,7 +9,13 @@ export function BrandingStudio() {
   const [primary, setPrimary] = useState('#166534');
   const [secondary, setSecondary] = useState('#4338ca');
   const [radius, setRadius] = useState(8);
-  const overrides = { primary, secondary, radius };
+  const [fontScale, setFontScale] = useState(1);
+  const [density, setDensity] = useState<Density>('comfortable');
+  const [direction, setDirection] = useState<'ltr' | 'rtl'>('ltr');
+  const [sample, setSample] = useState('');
+  const [checked, setChecked] = useState(false);
+  const [enabled, setEnabled] = useState(true);
+  const overrides = { primary, secondary, radius, fontScale, density, direction };
   const theme = createTheme(mode, overrides);
   const contrast = textContrast('#ffffff', theme.colors.primary[500]);
   return (
@@ -55,8 +61,27 @@ export function BrandingStudio() {
             onChange={(event) => setRadius(Number(event.target.value))}
           />
         </label>
+        <label className="field">
+          Typography scale: {fontScale.toFixed(2)}
+          <input type="range" min={0.8} max={1.5} step={0.05} value={fontScale} onChange={(event) => setFontScale(Number(event.target.value))} />
+        </label>
+        <label className="field">
+          Density
+          <select value={density} onChange={(event) => setDensity(event.target.value === 'compact' ? 'compact' : 'comfortable')}>
+            <option value="comfortable">Comfortable</option>
+            <option value="compact">Compact</option>
+          </select>
+        </label>
+        <label className="field">
+          Reading direction
+          <select value={direction} onChange={(event) => setDirection(event.target.value === 'rtl' ? 'rtl' : 'ltr')}>
+            <option value="ltr">Left to right</option>
+            <option value="rtl">Right to left</option>
+          </select>
+        </label>
       </div>
       <div
+        dir={direction}
         style={{
           background: theme.colors.background.paper,
           color: theme.colors.text.primary,
@@ -65,7 +90,7 @@ export function BrandingStudio() {
         }}
       >
         <h3>Theme preview</h3>
-        <p>Shared Saplings typography and semantic colors.</p>
+        <p style={{ fontSize: theme.typography.body1.fontSize }}>Shared Saplings typography and semantic colors.</p>
         <span
           style={{
             display: 'inline-block',
@@ -89,6 +114,17 @@ export function BrandingStudio() {
           Secondary action
         </span>
       </div>
+      <MurphiThemeProvider key={mode} defaultMode={mode} overrides={overrides}>
+        <div dir={direction} style={{ background: theme.colors.background.paper, padding: 16 }}>
+          <h3>Interactive component states</h3>
+          <Input label="Preview input" value={sample} onChange={(event) => setSample(event.target.value)} error={sample.length > 12 ? 'Maximum 12 characters' : undefined} helperText="Type a sample value" />
+          <Checkbox label="Preview checkbox" checked={checked} onChange={(event) => setChecked(event.target.checked)} />
+          <Switch label="Preview switch" checked={enabled} onChange={(event) => setEnabled(event.target.checked)} />
+          <Button type="button" disabled={!enabled}>Preview action</Button>
+          <Alert severity={checked ? 'success' : 'info'}>{checked ? 'Selected' : 'Not selected'}</Alert>
+        </div>
+      </MurphiThemeProvider>
+      <p>Secondary text contrast: {textContrast('#ffffff', secondary).ratio.toFixed(2)}:1</p>
       <p role="status">
         Primary text contrast: {contrast.ratio.toFixed(2)}:1 —{' '}
         {contrast.normalAA ? 'WCAG AA normal text passes' : 'WCAG AA normal text fails'}
@@ -96,7 +132,7 @@ export function BrandingStudio() {
       <Button
         type="button"
         onClick={() =>
-          download('saplings-branding.json', { mode, overrides, cssVariables: cssVariables(theme) })
+          download('saplings-branding.json', { mode, overrides, ...themeTokenSnapshot(theme) })
         }
       >
         Export theme tokens

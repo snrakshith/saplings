@@ -51,6 +51,11 @@ try {
   await page.getByText('0 / 2 messages valid', { exact: true }).waitFor();
   await page.getByText('Branding studio', { exact: true }).click();
   await page.getByText(/Primary text contrast:/).waitFor();
+  await page.getByLabel('Preview input').fill('long value beyond limit');
+  assert.equal(await page.getByLabel('Preview input').getAttribute('aria-invalid'), 'true');
+  await page.getByText('Maximum 12 characters').waitFor();
+  await page.getByLabel('Preview input').fill('sample');
+  await page.getByLabel('Density', { exact: true }).selectOption('compact');
   await fill('Search catalog', '@saplings/sdk');
   await page.locator('summary').getByText('@saplings/sdk', { exact: true }).waitFor();
   await page.getByRole('button', { name: /^Adapter Hub/ }).click();

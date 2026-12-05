@@ -43,14 +43,26 @@ export function createTheme(
   if (!['compact', 'comfortable'].includes(density)) throw new Error('Invalid density');
   const direction = overrides.direction ?? 'ltr';
   if (!['ltr', 'rtl'].includes(direction)) throw new Error('Invalid direction');
+  const fontScale = overrides.fontScale ?? 1;
+  if (!Number.isFinite(fontScale) || fontScale < 0.8 || fontScale > 1.5)
+    throw new Error('Invalid typography scale');
+  const scaledTypography = { ...typography };
+  for (const key of Object.keys(typography) as (keyof ThemeTypography)[]) {
+    if (key === 'fontFamily') continue;
+    const token = typography[key];
+    scaledTypography[key] = {
+      ...token,
+      fontSize: (Number.parseFloat(token.fontSize) * fontScale).toFixed(4).replace(/\.?0+$/, '') + 'rem',
+    };
+  }
   return {
     colors: {
       ...p,
       primary: scale(p.primary, overrides.primary),
       secondary: scale(p.secondary, overrides.secondary),
     },
-    typography,
-    spacing,
+    typography: scaledTypography,
+    spacing: density === 'comfortable' ? spacing : (factor) => spacingPx(factor, density) + 'px',
     breakpoints,
     shadows: [...shadow],
     shape: { borderRadius: radius },
@@ -73,8 +85,8 @@ export function spacingPx(units: number, density: Density = 'comfortable') {
 }
 export const radius = { none: 0, sm: 4, md: 8, lg: 12, xl: 16, pill: 9999 } as const;
 export const elevations = { none: 0, low: 2, medium: 4, high: 8 } as const;
-export function toNativeTypography(v: keyof Omit<ThemeTypography, 'fontFamily'>) {
-  const token = typography[v];
+export function toNativeTypography(v: keyof Omit<ThemeTypography, 'fontFamily'>, theme?: MurphUITheme) {
+  const token = (theme?.typography ?? typography)[v];
   const size = Number.parseFloat(token.fontSize) * (token.fontSize.endsWith('rem') ? 16 : 1);
   return {
     fontSize: size,
@@ -118,4 +130,18 @@ export function cssVariableText(theme: MurphUITheme, selector = ':root') {
       .join('') +
     '}'
   );
+}
+
+/** Serializable web/native design contract: functions and host-specific data are excluded. */
+export function themeTokenSnapshot(theme: MurphUITheme) {
+  return {
+    schema: 'saplings-theme-v1',
+    colors: theme.colors,
+    typography: theme.typography,
+    spacing: Object.fromEntries([0, 0.5, 1, 2, 3, 4, 6, 8].map((n) => [n, theme.spacing(n)])),
+    radius: theme.shape.borderRadius,
+    direction: theme.direction,
+    density: theme.density,
+    cssVariables: cssVariables(theme),
+  };
 }
