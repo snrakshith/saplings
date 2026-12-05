@@ -98,3 +98,9 @@ export class TenantSecretCipher {
     ]).toString('utf8');
   }
 }
+
+/** Legacy SaaS credential verification uses the canonical logical tenant profile. */
+export async function tenantActive(store: SaasStore, tenant: string) {
+  const profile = await store.get<{ status: string }>(tenant, 'tenant-profile', 'profile');
+  return !profile || profile.status === 'active';
+}

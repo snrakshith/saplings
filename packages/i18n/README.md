@@ -56,3 +56,7 @@ Set the document language and direction from `page.locale` and `page.dir`. Fallb
 1. Maintain catalogs for supported locales and use resolveLocale with a known fallback. Pass the selected locale and time zone when formatting numbers and dates.
 2. Use translation keys for labels and plural forms for counts. Render messages as text rather than injecting HTML; application authors own rich content sanitization.
 3. Apply textDirection at the layout level and check bidirectional content and missing translations. Test plural forms, fallback and locale changes.
+
+## Catalog validation and coverage
+
+Use `parseMessageCatalog(json)` to validate bounded flat string/plural messages and `auditMessageCatalog(source, target)` to report missing, extra, empty and placeholder-incompatible keys. This audit targets the package's flat message format; it is not a full ICU AST validator. Use `localize` for locale resolution and fallback rendering.

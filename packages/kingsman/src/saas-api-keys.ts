@@ -4,7 +4,7 @@ import type {
   SaasStore as Store,
   SaasAuditPort as AuditPort,
 } from './saas-foundation.js';
-import { SaasIdentityError as SaplingError } from './saas-foundation.js';
+import { SaasIdentityError as SaplingError, tenantActive } from './saas-foundation.js';
 import { AccessService } from './saas-access.js';
 
 export interface StoredApiKey {
@@ -56,12 +56,14 @@ export class IdentityService {
     tenantId: string,
     key: string,
   ): Promise<{ id: string; scopes: string[] } | undefined> {
+    if (!(await tenantActive(this.store, tenantId))) return undefined;
     const match = /^spl_([0-9a-f-]{36})\.([A-Za-z0-9_-]{40,50})$/.exec(key);
     if (!match) return undefined;
     const row = await this.store.get<StoredApiKey>(tenantId, 'apikeys', match[1]);
     if (!row || row.revoked || Date.parse(row.expiresAt) < Date.now()) return undefined;
     const attempted = createHash('sha256').update(key).digest();
     const expected = Buffer.from(row.digest, 'hex');
+    if (expected.length !== attempted.length || !(await tenantActive(this.store, tenantId))) return undefined;
     return timingSafeEqual(attempted, expected) ? { id: row.id, scopes: row.scopes } : undefined;
   }
   async revokeApiKey(ctx: ActorContext, id: string) {

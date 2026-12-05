@@ -9,6 +9,7 @@ export interface OfflineStore<T> {
   /** Atomically add a unique ID; duplicate IDs must reject. */
   add(operation: OfflineOperation<T>): Promise<void>;
   remove(id: string): Promise<void>;
+  runExclusive?<R>(operation: () => Promise<R>, signal?: AbortSignal): Promise<R>;
 }
 
 export interface FlushResult {
@@ -65,7 +66,17 @@ export function createOfflineQueue<T>(
     },
     flush(signal?: AbortSignal): Promise<FlushResult> {
       if (running) return running;
-      running = replay(signal).finally(() => {
+      running = (
+        store.runExclusive
+          ? store
+              .runExclusive(() => replay(signal), signal)
+              .catch((error) => ({
+                delivered: 0,
+                stopped: signal?.aborted ? ('aborted' as const) : ('failed' as const),
+                error,
+              }))
+          : replay(signal)
+      ).finally(() => {
         running = undefined;
       });
       return running;

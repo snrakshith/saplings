@@ -1,3 +1,4 @@
+import { createTenantProfile } from '../tenancy/managed-lifecycle.js';
 import { BusinessWorkflows } from '../workflows/business-workflows.js';
 import { KingsmanMembership } from '@saplings/kingsman';
 import { quotePlanChange } from '../billing/billing-policy.js';
@@ -42,6 +43,7 @@ import {
   update,
 } from '../runtime/primitives.js';
 import { randomUUID } from 'node:crypto';
+import { sendInAppNotification } from '../domains/notifications.js';
 export type Operation = (ctx: ActorContext, input: JsonRecord) => unknown | Promise<unknown>;
 export type FeatureOperations = Record<string, Operation>;
 export interface FeatureBinding {
@@ -126,7 +128,7 @@ export class SaasServicesRegistry {
       sdk.config.app.environment === 'production',
     );
     this.analytics = new Analytics(s);
-    this.automation = new Automation(s);
+    this.automation = new Automation(s, sdk.audit);
     this.register();
   }
   private register() {
@@ -373,17 +375,9 @@ export class SaasServicesRegistry {
       19,
       {
         provision: (c, i) =>
-          atomic(s, c.tenantId, async (tx) => {
-            const old = await tx.get(c.tenantId, 'tenant-profile', 'profile');
-            if (old) return fail('Tenant exists', 'CONFLICT', 409);
-            return insert(
-              tx,
-              c,
-              'tenant-profile',
-              { name: text(i.name), status: 'active', region: text(i.region ?? 'default') },
-              'profile',
-            );
-          }),
+          atomic(s, c.tenantId, (tx) =>
+            createTenantProfile(tx, c, text(i.name), text(i.region ?? 'default')),
+          ),
       },
       'hybrid',
       'Logical provisioning only; infrastructure provisioning delegated.',
@@ -695,7 +689,7 @@ export class SaasServicesRegistry {
     );
     bind(75, {
       send: (c, i) =>
-        insert(s, c, 'inapp-notifications', { to: text(i.to), body: text(i.body), read: false }),
+        sendInAppNotification(s, c, { to: i.to, body: i.body }),
       list: async (c, i) => {
         const p = await page(s, c, 'inapp-notifications', i);
         return { ...p, items: p.items.filter((r) => r.to === c.actorId) };

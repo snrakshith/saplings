@@ -1,0 +1,109 @@
+{{- if .Values.publicIngress.enabled }}
+{{- fail "Public Console ingress is blocked: shared runtime and all P0 acceptance controls are not yet verified" }}
+{{- end }}
+{{- if .Values.enabled }}
+{{- if ne (int .Values.replicas) 1 }}
+{{- fail "SQLite Console supports a single pod only; do not share a SQLite volume across pods" }}
+{{- end }}
+{{- if not (regexMatch "@sha256:[a-f0-9]{64}$" .Values.image) }}
+{{- fail "Use an immutable image digest" }}
+{{- end }}
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ .Release.Name }}-console
+spec:
+  replicas: {{ .Values.replicas }}
+  strategy: { type: Recreate }
+  selector:
+    matchLabels: { app.kubernetes.io/instance: {{ .Release.Name | quote }}, app.kubernetes.io/component: console }
+  template:
+    metadata:
+      labels: { app.kubernetes.io/instance: {{ .Release.Name | quote }}, app.kubernetes.io/component: console }
+    spec:
+      automountServiceAccountToken: false
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 1000
+        runAsGroup: 1000
+        fsGroup: 1000
+        seccompProfile: { type: RuntimeDefault }
+      containers:
+        - name: console
+          image: {{ .Values.image | quote }}
+          ports: [{ name: http, containerPort: 4178 }]
+          envFrom:
+            - secretRef:
+                name: {{ required "existingRuntimeSecret required" .Values.existingRuntimeSecret | quote }}
+          env:
+            - { name: SAPLINGS_CONSOLE_DB, value: /data/console.sqlite }
+            - { name: SAPLINGS_CONSOLE_PORT, value: "4178" }
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities: { drop: [ALL] }
+          resources:
+            {{- toYaml .Values.resources | nindent 12 }}
+          readinessProbe:
+            exec:
+              command: ["node","-e","fetch('http://127.0.0.1:4178/health/ready').then(r=>{if(!r.ok)process.exit(1)}).catch(()=>process.exit(1))"]
+            periodSeconds: 10
+            timeoutSeconds: 5
+          livenessProbe:
+            exec:
+              command: ["node","-e","fetch('http://127.0.0.1:4178/health/live').then(r=>{if(!r.ok)process.exit(1)}).catch(()=>process.exit(1))"]
+            periodSeconds: 20
+            timeoutSeconds: 5
+          startupProbe:
+            exec:
+              command: ["node","-e","fetch('http://127.0.0.1:4178/health/live').then(r=>{if(!r.ok)process.exit(1)}).catch(()=>process.exit(1))"]
+            periodSeconds: 5
+            failureThreshold: 24
+          volumeMounts:
+            - { name: data, mountPath: /data }
+            - { name: tmp, mountPath: /tmp }
+      volumes:
+        - name: data
+          persistentVolumeClaim:
+            claimName: {{ required "existingDataClaim required" .Values.existingDataClaim | quote }}
+        - { name: tmp, emptyDir: { sizeLimit: 64Mi } }
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: {{ .Release.Name }}-console
+spec:
+  podSelector:
+    matchLabels: { app.kubernetes.io/instance: {{ .Release.Name | quote }}, app.kubernetes.io/component: console }
+  policyTypes: [Ingress, Egress]
+  ingress:
+    - from:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: {{ .Values.network.ingressNamespace | quote }}
+          podSelector:
+            matchLabels:
+              {{- toYaml .Values.network.ingressPodLabels | nindent 14 }}
+      ports: [{ protocol: TCP, port: 4178 }]
+  egress:
+    - to:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: {{ .Values.network.databaseNamespace | quote }}
+          podSelector:
+            matchLabels:
+              {{- toYaml .Values.network.databasePodLabels | nindent 14 }}
+      ports: [{ protocol: TCP, port: {{ .Values.network.databasePort }} }]
+    {{- with .Values.network.extraEgress }}
+    {{- toYaml . | nindent 4 }}
+    {{- end }}
+---
+apiVersion: policy/v1
+kind: PodDisruptionBudget
+metadata:
+  name: {{ .Release.Name }}-console
+spec:
+  minAvailable: {{ .Values.availability.minAvailable }}
+  selector:
+    matchLabels: { app.kubernetes.io/instance: {{ .Release.Name | quote }}, app.kubernetes.io/component: console }
+{{- end }}

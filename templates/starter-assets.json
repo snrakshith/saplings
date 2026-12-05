@@ -33,6 +33,7 @@
     "backend/src/services/auth.ts",
     "backend/src/services/config-routes.ts",
     "backend/src/services/console-ai.ts",
+    "backend/src/services/console-domain-policies.ts",
     "backend/src/services/miner-routes.ts",
     "backend/src/services/operations-routes.ts",
     "backend/src/services/plugin-catalog.ts",

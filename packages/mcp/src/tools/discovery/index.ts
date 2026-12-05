@@ -1,3 +1,4 @@
+import { prepareDeveloperGuidance } from '../../developer-guidance.js';
 import type { Catalog } from '../../catalog.js';
 import { limit, object, schema, string, text } from '../../validation/index.js';
 import type { ToolDefinition } from '../../types.js';
@@ -5,6 +6,14 @@ import type { ToolDefinition } from '../../types.js';
 export function discoveryTools(catalog: Catalog): ToolDefinition[] {
   const packageSchema = schema({ package: text(128) }, ['package']);
   return [
+    {
+      name: 'prepare_developer_guidance',
+      description:
+        'Prepare bounded public catalog evidence and a reviewable model prompt; never executes actions.',
+      inputSchema: schema({ question: text(800), topic: text(80) }, ['question', 'topic']),
+      run: (args) =>
+        prepareDeveloperGuidance(catalog, string(args, 'question', 800), string(args, 'topic', 80)),
+    },
     {
       name: 'list_expansion_candidates',
       description: 'List proposed SaaS domains and existing owners; not installable packages.',

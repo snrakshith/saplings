@@ -1,0 +1,23 @@
+enabled: false
+image: ""
+replicas: 1
+existingRuntimeSecret: ""
+existingDataClaim: ""
+publicIngress:
+  enabled: false
+  host: ""
+  className: ""
+  existingTlsSecret: ""
+availability:
+  minAvailable: 1
+resources:
+  requests: { cpu: 100m, memory: 256Mi }
+  limits: { cpu: "1", memory: 768Mi }
+network:
+  ingressNamespace: ingress-nginx
+  ingressPodLabels: { app.kubernetes.io/component: controller }
+  # Host-controlled allowlist for approved dependencies. No unrestricted egress.
+  databaseNamespace: data
+  databasePodLabels: { app.kubernetes.io/name: postgresql }
+  databasePort: 5432
+  extraEgress: []
