@@ -1,5 +1,12 @@
 # @saplings/infra
 
+## 0.2.3
+
+### Patch Changes
+
+- Updated dependencies [424e414]
+  - @saplings/types@1.0.0
+
 ## 0.2.2
 
 ### Patch Changes

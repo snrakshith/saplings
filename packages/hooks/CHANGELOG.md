@@ -1,5 +1,12 @@
 # @saplings/hooks
 
+## 0.17.5
+
+### Patch Changes
+
+- Updated dependencies [424e414]
+  - @saplings/types@1.0.0
+
 ## 0.17.4
 
 ### Patch Changes

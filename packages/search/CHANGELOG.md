@@ -1,5 +1,11 @@
 # @saplings/search
 
+## 0.3.4
+
+### Patch Changes
+
+- @saplings/utils@0.19.3
+
 ## 0.3.3
 
 ### Patch Changes

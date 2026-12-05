@@ -1,5 +1,12 @@
 # @saplings/observability
 
+## 0.3.3
+
+### Patch Changes
+
+- Updated dependencies [424e414]
+  - @saplings/types@1.0.0
+
 ## 0.3.2
 
 ### Patch Changes

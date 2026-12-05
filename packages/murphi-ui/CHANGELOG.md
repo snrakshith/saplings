@@ -1,5 +1,16 @@
 # @saplings/murphi-ui
 
+## 1.0.0
+
+### Major Changes
+
+- 424e414: Rename the shared theme type to MurphUITheme and the web provider alias to MurphUIThemeProvider. Update imports of XloxTheme and XloxThemeProvider to the new names.
+
+### Patch Changes
+
+- Updated dependencies [424e414]
+  - @saplings/ui-core@1.0.0
+
 ## 0.17.4
 
 ### Patch Changes

@@ -1,5 +1,12 @@
 # @saplings/backend-quality
 
+## 0.18.9
+
+### Patch Changes
+
+- @saplings/sdk@0.19.4
+  - @saplings/quality-node-diagnostics@0.17.8
+
 ## 0.18.8
 
 ### Patch Changes

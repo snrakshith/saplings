@@ -1,5 +1,12 @@
 # @saplings/murph-appui
 
+## 0.18.3
+
+### Patch Changes
+
+- Updated dependencies [424e414]
+  - @saplings/ui-core@1.0.0
+
 ## 0.18.2
 
 ### Patch Changes

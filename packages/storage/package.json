@@ -1,6 +1,6 @@
 {
   "name": "@saplings/storage",
-  "version": "0.1.4",
+  "version": "0.1.5",
   "description": "Tenant-aware storage services",
   "type": "module",
   "sideEffects": false,
