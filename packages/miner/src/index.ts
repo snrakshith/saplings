@@ -1,3 +1,4 @@
+import { campaignSchemas, cleanCampaignEvent, registerCampaignSchemas } from './campaigns.js';
 import { createEngine } from './engine.js';
 import { cleanProductEvent, createProductAnalytics, productSchemas, registerProductSchemas } from './product-analytics.js';
 import { createExperiments } from './experiments.js';
@@ -15,6 +16,7 @@ import type {
 } from './types.js';
 import { collection, key, permission, reject } from './validation.js';
 
+export { campaignSchemas, campaignReport, cleanCampaignEvent } from './campaigns.js';
 export { MinerError } from './validation.js';
 export type * from './types.js';
 export { productSchemas, registerProductSchemas, cleanProductEvent } from './product-analytics.js';
@@ -27,7 +29,7 @@ export function createMiner(options: {
   now?: () => number;
 }) {
   const { store, retentionDays = 90, now = Date.now } = options;
-  const schemas = options.productAnalytics ? registerProductSchemas(options.schemas) : options.schemas;
+  const schemas = options.productAnalytics ? registerCampaignSchemas(registerProductSchemas(options.schemas)) : options.schemas;
   if (!Number.isSafeInteger(retentionDays) || retentionDays < 1 || retentionDays > 90)
     return reject('Choose a retention policy from 1 to 90 days.');
   const engine = createEngine(store, schemas, retentionDays, now);
@@ -44,7 +46,7 @@ export function createMiner(options: {
     }
   }
   return {
-    track: (actor: Actor, input: EventInput) => engine.track(actor, options.productAnalytics && Object.hasOwn(productSchemas, input.name) ? cleanProductEvent(input) : input),
+    track: (actor: Actor, input: EventInput) => engine.track(actor, options.productAnalytics && Object.hasOwn(productSchemas, input.name) ? cleanProductEvent(input) : options.productAnalytics && Object.hasOwn(campaignSchemas, input.name) ? cleanCampaignEvent(input) : input),
     product: options.productAnalytics ? createProductAnalytics(store, engine, now, retentionDays) : undefined,
     identify: engine.identify,
     saveCohort: engine.saveCohort,

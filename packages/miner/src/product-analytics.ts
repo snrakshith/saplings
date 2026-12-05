@@ -1,3 +1,4 @@
+import { campaignReport } from './campaigns.js';
 import type { Actor, Event, EventInput, MinerStore, Schema, Window } from './types.js';
 import { collection, day, key, permission, reject, window } from './validation.js';
 
@@ -98,6 +99,13 @@ export function createProductAnalytics(store: MinerStore, engine: Engine, clock 
       const now = clock();
       if (range.to > now+1 || range.from < now-retentionDays*day) return reject('Report window outside retained history.');
       return productMetrics(await engine.events(actor,range),range);
+    },
+    async campaigns(actor: Actor, range: Window, attributionDays: unknown) {
+      permission(actor, 'miner:read');
+      window(range, retentionDays);
+      const now = clock();
+      if (range.to > now+1 || range.from < now-retentionDays*day) return reject('Report window outside retained history.');
+      return campaignReport(await engine.events(actor, range), range, attributionDays);
     },
     async createDashboard(actor: Actor,input: unknown) {
       permission(actor,'miner:admin'); permission(actor,'miner:read'); const data = dashboardInput(input), name = section(actor);
