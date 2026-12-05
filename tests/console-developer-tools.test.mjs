@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { fileURLToPath } from 'node:url';
 import { test } from 'vitest';
 import { createCatalog } from '../packages/mcp/src/catalog.ts';
+import { createConsoleToolRunner } from '../packages/mcp/src/console-tools.ts';
 import { infrastructureTools } from '../packages/mcp/src/tools/infrastructure/index.ts';
 import { scaffoldingTools } from '../packages/mcp/src/tools/scaffolding/index.ts';
 import { consoleScaffoldSnapshot } from '../scripts/console-scaffolds.mjs';
@@ -58,4 +59,18 @@ test('infrastructure plans reuse the canonical MCP reference assets', async () =
   const aws = await tools.find((tool) => tool.name === 'generate_aws_infra').run({});
   assert.deepEqual(aws.files, snapshot.templates.aws);
   assert.ok(aws.commands.every((command) => !command.includes('apply')));
+});
+
+test('console developer tools generate canonical customized plans and deny local execution', async () => {
+  const snapshot = consoleScaffoldSnapshot(root);
+  const run = createConsoleToolRunner(snapshot);
+  const tools = scaffoldingTools(createCatalog(snapshot));
+  const input = { profile: 'node', name: 'custom-console-app' };
+  const expected = await tools.find((tool) => tool.name === 'create_application').run(input);
+  assert.deepEqual(await run('create_application', input), expected);
+  await assert.rejects(run('create_application', { ...input, name: '../escape' }));
+  await assert.rejects(run('create_application', { ...input, extra: true }));
+  await assert.rejects(run('apply_plan', {}));
+  const results = await run('search_capabilities', { query: 'billing', limit: 5 });
+  assert.ok(Array.isArray(results) && results.length <= 5);
 });

@@ -14,6 +14,7 @@
     "@saplings/infra": "workspace:*",
     "@saplings/i18n": "workspace:*",
     "@saplings/kingsman": "workspace:*",
+    "@saplings/mcp": "workspace:*",
     "@saplings/murphi-ui": "workspace:*",
     "@saplings/sdk": "workspace:*",
     "@saplings/ui-core": "workspace:*",

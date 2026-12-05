@@ -3,7 +3,8 @@ import express from 'express';
 import type { DeploymentProvider } from '@saplings/infra';
 
 import type { githubEvidence } from './github-evidence.js';
-import { InputError } from './input.js';
+import { InputError, object } from './input.js';
+import { createConsoleToolRunner } from '@saplings/mcp';
 import { accessPreview } from './access-preview.js';
 import type { browserAuthentication } from './browser-auth.js';
 import { starterDiscovery } from './discovery/starter.js';
@@ -92,6 +93,18 @@ export function createConsoleApp({
     );
   });
   api.use(express.json({ limit: '8mb', inflate: false }));
+  let runDeveloperTool: ReturnType<typeof createConsoleToolRunner> | undefined;
+  api.post('/developer-tools', async (req, res) => {
+    const input = object(req.body);
+    if (Object.keys(input).length !== 2 || typeof input.tool !== 'string')
+      throw new InputError('Select a supported developer tool.');
+    try {
+      runDeveloperTool ??= createConsoleToolRunner();
+      res.json(await runDeveloperTool(input.tool, input.arguments));
+    } catch {
+      throw new InputError('Developer tool unavailable or arguments invalid.', 400);
+    }
+  });
   const discover = starterPort === undefined ? undefined : starterDiscovery(store, starterPort);
   api.use(
     projectRoutes(store, discover),

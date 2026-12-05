@@ -1,4 +1,5 @@
 import { Router, type Request, type Response } from 'express';
+import { consoleReadOperations } from '@saplings/types/console';
 import { InputError } from '../input.js';
 import { currentOperator } from '../middleware/access.js';
 import { environmentAllowed } from '../middleware/operator-policy.js';
@@ -116,38 +117,7 @@ export function serviceRoutes(targets: ServiceTarget[] = []) {
   );
   router.get(`${base}/miner`, (req, res) => forward(req, res, 'miner'));
   router.post(`${base}/miner`, (req, res) => forward(req, res, 'miner'));
-  for (const section of [
-    'health',
-    'ai',
-    'ai-reservations',
-    'plugins',
-    'search-diagnostics',
-    'metrics',
-    'realtime',
-    'providers',
-    'capabilities',
-    'inbox',
-    'billing',
-    'usage',
-    'quotas',
-    'entitlements',
-    'governance',
-    'jobs',
-    'outbox',
-    'notifications',
-    'subscriptions',
-    'payments',
-    'audit',
-    'plans',
-    'invoices',
-    'billing-schedules',
-    'billing-attempts',
-    'reports',
-    'retention-evidence',
-    'retention-requests',
-    'approvals',
-    'approval-history',
-  ]) {
+  for (const [section] of consoleReadOperations) {
     router.get(base + '/operations/' + section, (req, res) =>
       forward(req, res, 'operations/' + section),
     );

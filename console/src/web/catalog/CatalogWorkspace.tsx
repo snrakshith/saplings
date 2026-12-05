@@ -13,6 +13,7 @@ import { type consoleApi, download } from '../api.js';
 import { GitHubEvidence } from './GitHubEvidence.js';
 import { LocalizationStudio } from './LocalizationStudio.js';
 import { BrandingStudio } from './BrandingStudio.js';
+import { DeveloperGuide } from './DeveloperGuide.js';
 
 import type { ConsoleSession } from '../../contracts.js';
 
@@ -91,7 +92,7 @@ export function CatalogWorkspace({
           </button>
         ))}
       </nav>
-      {group.id === 'scaffolds' && <ScaffoldPreview />}
+      {group.id === 'scaffolds' && <ScaffoldPreview api={api} />}
       {group.id === 'scaffolds' && <InfrastructurePreview />}
       {group.id === 'scaffolds' && <InfrastructureLifecycle api={api} operator={operator} />}
       {group.id === 'readiness' && <QualityEvidence />}
@@ -100,6 +101,7 @@ export function CatalogWorkspace({
       {group.id === 'packages' && <ComponentPlayground />}
       {group.id === 'packages' && <BrandingStudio />}
       {group.id === 'packages' && <LocalizationStudio />}
+      {group.id === 'packages' && <DeveloperGuide api={api} />}
       {group.id === 'packages' && query.toLowerCase().includes('validation') && (
         <ValidationPlayground />
       )}

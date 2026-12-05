@@ -5,6 +5,7 @@ import { FormError } from '../forms/FormError.js';
 import { Operations } from './Operations.js';
 import { Miner } from './Miner.js';
 import { RemoteConfig } from './RemoteConfig.js';
+import { RuntimeApiExplorer } from './RuntimeApiExplorer.js';
 
 export function ServiceWorkspace({
   api,
@@ -113,7 +114,10 @@ export function ServiceWorkspace({
         (section === 'Remote Config' ? (
           <RemoteConfig key={session} request={request} />
         ) : section === 'Operations' ? (
-          <Operations key={session} request={request} />
+          <>
+            <RuntimeApiExplorer key={'api-' + session} request={request} />
+            <Operations key={session} request={request} />
+          </>
         ) : (
           <Miner key={session} request={request} />
         ))}

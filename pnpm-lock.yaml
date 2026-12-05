@@ -202,6 +202,9 @@ importers:
       '@saplings/kingsman':
         specifier: workspace:*
         version: link:../packages/kingsman
+      '@saplings/mcp':
+        specifier: workspace:*
+        version: link:../packages/mcp
       '@saplings/murphi-ui':
         specifier: workspace:*
         version: link:../packages/murphi-ui
