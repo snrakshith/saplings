@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'vitest';
 import { InMemoryStore } from '../packages/sdk/dist/index.js';
 import { createMiner } from '../packages/miner/dist/index.js';
-import { transitionCampaign, referralPolicyEligible } from '../packages/growth/dist/index.js';
+import { createGrowthManagement, transitionCampaign, referralPolicyEligible } from '../packages/growth/dist/index.js';
 
 const now = Date.parse('2026-10-10T12:00:00Z');
 const range = { from: now - 10000, to: now + 1 };
@@ -83,4 +83,33 @@ test('report drilldown rejects arbitrary free text and collapses unapproved valu
   assert.ok(!JSON.stringify(result).includes('user@example.invalid'));
   await assert.rejects(miner.report(actor, range, { ...report, property: 'note' }), { status: 403 });
   await assert.rejects(miner.saveReport(actor, { ...report, property: 'note' }), { status: 403 });
+});
+
+test('durable campaign revisions, policy management and atomic claim reservation fence scope', async () => {
+  const store = new InMemoryStore();
+  const growth = createGrowthManagement(store, () => now);
+  const viewer = { ...actor, permissions: ['miner:read'] };
+  await assert.rejects(growth.create(viewer, 'campaign', 'Launch'), { status: 403 });
+  await growth.create(actor, 'campaign', 'Launch');
+  await growth.setReferralPolicy(actor, 'campaign', 0, { enabled: true, maxClaimsPerReferrer: 1, expiresAt: now + 1000 });
+  await assert.rejects(growth.setReferralPolicy(actor, 'campaign', 0, { enabled: true, maxClaimsPerReferrer: 2, expiresAt: now + 1000 }), { status: 409 });
+  const running = await growth.transition(actor, 'campaign', 1, 'running');
+  assert.equal(running.revision, 2);
+  const member = { ...actor, subject: 'u:member', permissions: [] };
+  const results = await Promise.allSettled([
+    growth.reserveClaim(member, 'campaign', 'u:referrer'),
+    growth.reserveClaim({ ...member, subject: 'u:other' }, 'campaign', 'u:referrer'),
+  ]);
+  assert.equal(results.filter(result => result.status === 'fulfilled').length, 1);
+  const winner = results[0].status === 'fulfilled' ? member : { ...member, subject: 'u:other' };
+  assert.equal((await growth.reserveClaim(winner, 'campaign', 'u:referrer')).duplicate, true);
+  await assert.rejects(growth.reserveClaim(winner, 'campaign', 'u:different'), { status: 409 });
+  await assert.rejects(growth.transition(actor, 'campaign', 1, 'paused'), { status: 409 });
+  await growth.transition(actor, 'campaign', 2, 'paused');
+  await assert.rejects(growth.reserveClaim(member, 'campaign', 'u:referrer'), { status: 409 });
+  await growth.transition(actor, 'campaign', 3, 'archived');
+  await assert.rejects(growth.setReferralPolicy(actor, 'campaign', 1, { enabled: false, maxClaimsPerReferrer: 1, expiresAt: now }), { status: 409 });
+  assert.equal((await createGrowthManagement(store).list(viewer))[0].state, 'archived');
+  for (const scope of [{ tenantId: 'foreign' }, { projectId: 'foreign' }, { environment: 'production' }])
+    assert.deepEqual(await growth.list({ ...actor, ...scope }), []);
 });

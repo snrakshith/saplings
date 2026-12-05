@@ -113,6 +113,18 @@ export function minerRoutes(
     res.once('close', cancel);
     try {
     switch (input.action) {
+      case 'growth-list':
+        res.json(await services.growth.list(principal));
+        break;
+      case 'growth-create':
+        res.status(201).json(await services.growth.create(principal, input.id, input.name));
+        break;
+      case 'growth-transition':
+        res.json(await services.growth.transition(principal, input.id, input.revision, input.state));
+        break;
+      case 'growth-referral-policy':
+        res.json(await services.growth.setReferralPolicy(principal, input.id, input.revision, input.policy));
+        break;
       case 'compare-funnel':
         res.json(await services.miner.compareFunnel(
           principal, range, input.steps as string[], input.segments as string[], cancellation.signal,

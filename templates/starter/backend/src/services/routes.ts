@@ -1,6 +1,7 @@
 import { randomBytes } from 'node:crypto';
 import { ConfigError, type ReviewPolicy, type Scope } from '@saplings/remote-config';
 import { MinerError } from '@saplings/miner';
+import { GrowthError } from '@saplings/sdk/growth';
 import { IdentityError } from '@saplings/kingsman';
 import { SaplingError, StoreRateState, tenantIsActive, type Store } from '@saplings/sdk';
 import type { RateState } from '@saplings/security';
@@ -113,6 +114,7 @@ export const serviceErrors: ErrorRequestHandler = (error, _req, res, next) => {
   if (
     error instanceof RequestError ||
     error instanceof MinerError ||
+    error instanceof GrowthError ||
     error instanceof ConfigError ||
     error instanceof IdentityError
   ) {
