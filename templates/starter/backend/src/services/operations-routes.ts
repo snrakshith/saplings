@@ -4,6 +4,8 @@ import {
   quotePlanChange,
   isManagementInventory,
   managementInventory,
+  managementDomainExport,
+  managementExportDomains,
   managementFindingTransition,
   managementStorageInventory,
   managementSupportTickets,
@@ -432,36 +434,28 @@ export function operationRoutes(
     });
   }
 
-  const exportCollections = ['organizations', 'workspaces', 'projects', 'teams'] as const;
+  const exportCollections = managementExportDomains;
   router.post(prefix + '/domain-export', async (req, res) => {
     const ctx = await actor(req, 'console:domain-export');
     const input = body(req);
-    const { collection } = input;
+    const { collection, cursor } = input;
     if (
-      Object.keys(input).length !== 1 ||
+      Object.keys(input).some((key) => !['collection', 'cursor'].includes(key)) ||
       typeof collection !== 'string' ||
-      !exportCollections.some((name) => name === collection)
+      !exportCollections.some((name) => name === collection) ||
+      (cursor !== undefined && (typeof cursor !== 'string' || cursor.length > 4096))
     )
-      throw new RequestError('Invalid domain export collection.');
-    if (!ctx.permissions?.includes(collection + ':read'))
-      throw new RequestError('Domain read permission required.', 403);
-    const result = await (await sdk()).exportTenantData(ctx, [collection]);
-    const items = result.collections[collection].map((row) =>
-      Object.fromEntries(
-        ['id', 'name', 'status', 'createdAt', 'updatedAt'].map((key) => [
-          key,
-          scalar((row as Row)[key]),
-        ]),
-      ),
-    );
+      throw new RequestError('Invalid domain export collection or cursor.');
+    const { items, next } = await managementDomainExport(await sdk(), ctx, collection, cursor);
     const snapshot = {
-      schema: 'saplings-console-domain-export-v1',
-      tenantId: result.tenantId,
+      schema: 'saplings-console-domain-export-page-v2',
+      tenantId: ctx.tenantId,
       environment: scope.environment,
       collection,
-      exportedAt: result.exportedAt,
+      exportedAt: new Date().toISOString(),
       count: items.length,
       items,
+      next: next ?? null,
     };
     const json = JSON.stringify(snapshot);
     if (Buffer.byteLength(json) > 1500000)

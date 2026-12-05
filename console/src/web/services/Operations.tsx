@@ -55,6 +55,7 @@ export function Operations({
   const [confirmRelease, setConfirmRelease] = useState(false);
   const [operationResult, setOperationResult] = useState<Record<string, unknown>>();
   const [collection, setCollection] = useState('');
+  const [exportPages, setExportPages] = useState<Record<string, { next: string | null; page: number }>>({});
   const [reportDueAt, setReportDueAt] = useState('');
   const [reportKey, setReportKey] = useState(() => crypto.randomUUID());
   async function load(nextSection = section, cursor?: string) {
@@ -542,7 +543,7 @@ export function Operations({
           {section === 'governance' && Boolean(snapshot.domainExports?.length) && (
             <section>
               <h4>Authorized domain metadata exports</h4>
-              <p>Exports contain only identifiers, names, status and timestamps.</p>
+              <p>Download separate domain batches of up to 100 metadata records.</p>
               {snapshot.domainExports?.map((name) => (
                 <Button
                   key={name}
@@ -553,10 +554,14 @@ export function Operations({
                     setBusy(true);
                     setError('');
                     try {
-                      download(
-                        name + '.metadata.json',
-                        await request('/operations/domain-export', { collection: name }),
+                      const state = exportPages[name];
+                      const page = state?.next ? state.page + 1 : 1;
+                      const result = await request<{ next: string | null }>(
+                        '/operations/domain-export',
+                        { collection: name, ...(state?.next && { cursor: state.next }) },
                       );
+                      download(name + '.metadata.' + page + '.json', result);
+                      setExportPages((previous) => ({ ...previous, [name]: { page, next: result.next } }));
                     } catch (error) {
                       setError(message(error));
                     } finally {
@@ -564,7 +569,7 @@ export function Operations({
                     }
                   }}
                 >
-                  Export {name}
+                  {exportPages[name]?.next ? 'Next batch of ' : 'Start export of '}{name}
                 </Button>
               ))}
             </section>

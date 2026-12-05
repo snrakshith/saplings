@@ -921,7 +921,10 @@ test('domain exports are fixed, authorized, tenant scoped and metadata only', as
   const input = { collection: 'projects' };
   assert.equal((await throughConsole('domain-export', reviewer, input)).status, 403);
   assert.equal((await direct('domain-export', author, input, 'foreign-tenant')).status, 403);
-  assert.equal((await throughConsole('domain-export', author, { collection: 'users' })).status, 400);
+  assert.equal(
+    (await throughConsole('domain-export', author, { collection: 'users' })).status,
+    400,
+  );
   const response = await throughConsole('domain-export', author, input);
   assert.equal(response.status, 200);
   const snapshot = await response.json();

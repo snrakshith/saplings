@@ -1,3 +1,5 @@
+import { randomBytes } from 'node:crypto';
+import { EnvelopeCrypto } from '../data/data.js';
 import type { SaplingSDK } from '../index.js';
 import type { ActorContext, JsonRecord } from '../types.js';
 import { atomic, fail, integer, now, requireActiveTenant, text } from '../runtime/primitives.js';
@@ -148,4 +150,59 @@ export async function managementFindingTransition(
     );
     return { id, status };
   });
+}
+
+export const managementExportDomains = ['organizations', 'workspaces', 'projects', 'teams'] as const;
+const domainCursorCrypto = new WeakMap<SaplingSDK, EnvelopeCrypto>();
+
+/** One independently downloadable, authorized metadata batch. No total record ceiling. */
+export async function managementDomainExport(
+  sdk: SaplingSDK,
+  ctx: ActorContext,
+  collection: string,
+  cursor?: string,
+) {
+  if (!managementExportDomains.some((name) => name === collection))
+    return fail('Invalid domain export collection');
+  await sdk.access.require(ctx, 'console:domain-export');
+  await sdk.access.require(ctx, 'data:export');
+  await sdk.access.require(ctx, collection + ':read');
+  if (!sdk.store.page) return fail('Cursor pagination unavailable', 'CONFIG_REQUIRED', 503);
+  const policy = sdk.domains.hasPolicy(collection);
+  if (sdk.config.app.environment === 'production' && !policy)
+    return fail('Explicit domain export policy required', 'FORBIDDEN', 403);
+  let crypto = domainCursorCrypto.get(sdk);
+  if (!crypto) {
+    crypto = new EnvelopeCrypto(randomBytes(32), 'management-export-v1');
+    domainCursorCrypto.set(sdk, crypto);
+  }
+  const scope = { ...ctx, tenantId: JSON.stringify([ctx.tenantId, ctx.actorId, collection]) };
+  let after: string | undefined;
+  if (cursor !== undefined) {
+    try {
+      if (typeof cursor !== 'string' || cursor.length > 4096) throw Error('Invalid cursor');
+      after = text(crypto.decrypt(scope, JSON.parse(cursor)), 'cursor', 200);
+    } catch {
+      return fail('Invalid or expired domain export cursor');
+    }
+  }
+  const limit = 100;
+  const result = policy
+    ? await sdk.domains.list(ctx, collection, { limit, after })
+    : await sdk.store.page<JsonRecord>(ctx.tenantId, collection, limit, after);
+  if (result.items.length > limit || (result.next && result.next === after))
+    return fail('Invalid export page', 'PROVIDER_INVALID', 502);
+  const items = [];
+  for (const row of result.items) {
+    if (policy || (await sdk.access.has(ctx, collection + ':read', row)))
+      items.push(project(row, ['id', 'name', 'status', 'createdAt', 'updatedAt']));
+  }
+  await sdk.audit.record(ctx, 'tenant.export.page', 'data', undefined, {
+    collection,
+    rowCount: items.length,
+  });
+  return {
+    items,
+    next: result.next ? JSON.stringify(crypto.encrypt(scope, result.next)) : undefined,
+  };
 }

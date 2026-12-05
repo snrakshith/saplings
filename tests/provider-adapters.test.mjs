@@ -178,3 +178,39 @@ test('S3 storage pagination sends one bounded tenant-prefixed request per page',
   assert.equal(requests[0].StartAfter, base + 'files/0');
   assert.equal(page.next, 'files/b');
 });
+
+test('S3 inventory can traverse more than ten thousand objects in independent domain batches', async () => {
+  const base = 'tenants/' + Buffer.from('large-tenant').toString('base64url') + '/';
+  let calls = 0;
+  const provider = new S3StorageAdapter(
+    {
+      async send({ input }) {
+        calls++;
+        assert.equal(input.MaxKeys, 100);
+        const start = input.StartAfter ? Number(input.StartAfter.split('/').at(-1)) + 1 : 0;
+        const count = Math.min(100, 10050 - start);
+        return {
+          Contents: Array.from({ length: count }, (_, i) => ({
+            Key: input.Prefix + String(start + i).padStart(5, '0'),
+            Size: 1,
+          })),
+          IsTruncated: start + count < 10050,
+        };
+      },
+    },
+    'fixture-bucket',
+  );
+  for (const domain of ['documents/', 'reports/']) {
+    let after;
+    let count = 0;
+    do {
+      const page = await provider.page('large-tenant', domain, 100, after);
+      assert.ok(page.items.every((item) => item.key.startsWith(domain)));
+      count += page.items.length;
+      after = page.next;
+    } while (after);
+    assert.equal(count, 10050);
+  }
+  assert.equal(calls, 202);
+  assert.ok(base.startsWith('tenants/'));
+});
