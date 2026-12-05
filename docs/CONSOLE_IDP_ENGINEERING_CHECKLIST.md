@@ -21,10 +21,10 @@ Canonical execution register for the [IDP roadmap](CONSOLE_IDP_ROADMAP.md) and t
 - [Latest reviewed CI](https://github.com/snrakshith/saplings/actions/runs/47516507069): required CI did not pass; DevSecOps, documentation and secret scan passed. New source archive, browser persistence and mock tenant lifecycle remain verification pending.
 - Individual task evidence markers refer to the documented baseline/commit, not proof of every proposed acceptance assertion; review and replace with exact test reference at closure. Tasks whose baseline was not clear are deliberately open or partial, not asserted absent from all source.
 
-## Initial snapshot
+## Current execution snapshot
 
-- 668 tasks across 12 workstreams; 83 historically closed, 21 verification pending, 7 partial, 19 needs enhancement, 517 open, 21 external blocked.
-- 2658 reference person-hours total; 2492 estimated person-hours on non-closed tasks, including 108 hours of live validation (external wait excluded).
+- 668 tasks across 12 workstreams; 102 historically closed, 14 verification pending, 4 partial, 19 needs enhancement, 508 open, 21 external blocked.
+- 2658 reference person-hours total; 2424 estimated person-hours on non-closed tasks, including 108 hours of live validation (external wait excluded).
 - Priority distribution: 307 P0, 337 P1, 24 P2.
 - Task-count progress and effort-weighted progress are execution indicators, not the 76/100 IDP assessment or a production-readiness percentage. The 95% and 100% goals require separate capability and release acceptance.
 
@@ -63,7 +63,7 @@ IDP-04/05 establish identity and secure persistence; IDP-06/02 establish immutab
 | IDP-01-002 | [x] | P0 | 2 | Closed | Restore tenant and environment preferences | Non-secret session preference restored without credentials | 68c3a29 / documented baseline |
 | IDP-01-003 | [x] | P0 | 2 | Closed | Clear runtime credentials on scope switch | Old credential cannot call new target | 68c3a29 / documented baseline |
 | IDP-01-004 | [x] | P0 | 2 | Closed | Organize fixed operational navigation | All registered reads reachable in correct domain | 68c3a29 / documented baseline |
-| IDP-01-005 | [ ] | P0 | 2 | Verification pending | Create project-scoped release records | Canonical release record linked to existing project | 68c3a29; 58e4516; 54f454d |
+| IDP-01-005 | [x] | P0 | 2 | Closed | Create project-scoped release records | Canonical release record linked to existing project | 7ad5f23; CI 47521013804; tests/console-software-releases.test.mjs; console/fixtures/operations.test.mjs |
 | IDP-01-006 | [ ] | P0 | 4 | Needs enhancement | Persist golden-path wizard state | Reload restores selected template and completed steps | 68c3a29; 58e4516; 54f454d |
 | IDP-01-007 | [ ] | P0 | 4 | Open | Define application lifecycle state machine | Invalid stage transition returns conflict | — |
 | IDP-01-008 | [ ] | P0 | 4 | Open | Create durable application identity separate from release | App ID survives release version changes | — |
@@ -123,11 +123,11 @@ IDP-04/05 establish identity and secure persistence; IDP-06/02 establish immutab
 | IDP-02-005 | [x] | P0 | 2 | Closed | Enforce independent publication | Creator cannot publish own release | 3e8eb82 |
 | IDP-02-006 | [x] | P0 | 2 | Closed | Fence archive by revision | Stale archive returns conflict | 3e8eb82 |
 | IDP-02-007 | [x] | P0 | 2 | Closed | Record release mutation audit | Project action recorded | 3e8eb82 |
-| IDP-02-008 | [ ] | P0 | 4 | Verification pending | Store exact reviewed plan transactionally | Draft and source commit or rollback together | 3e8eb82; bf56abe; 54f454d |
-| IDP-02-009 | [ ] | P0 | 4 | Verification pending | Generate deterministic source TAR | Same plan produces identical archive | 3e8eb82; bf56abe; 54f454d |
-| IDP-02-010 | [ ] | P0 | 2 | Verification pending | Generate per-file integrity manifest | Each source file has SHA-256 | 3e8eb82; bf56abe; 54f454d |
+| IDP-02-008 | [ ] | P0 | 4 | Verification pending | Store exact reviewed plan transactionally | Draft and source commit or rollback together | f657bb8; transaction rollback and exact plan persistence test; fresh CI pending |
+| IDP-02-009 | [x] | P0 | 4 | Closed | Generate deterministic source TAR | Same plan produces identical archive | 7ad5f23; CI 47521013804; tests/mcp-source-archive.test.mjs (deterministic bytes) |
+| IDP-02-010 | [x] | P0 | 2 | Closed | Generate per-file integrity manifest | Each source file has SHA-256 | 7ad5f23; CI 47521013804; tests/mcp-source-archive.test.mjs (per-file digest) |
 | IDP-02-011 | [ ] | P0 | 2 | Verification pending | Verify archive digest in browser | Mismatch prevents download | 3e8eb82; bf56abe; 54f454d |
-| IDP-02-012 | [ ] | P0 | 2 | Verification pending | Reject legacy missing source | No silent regenerated replacement | 3e8eb82; bf56abe; 54f454d |
+| IDP-02-012 | [ ] | P0 | 2 | Verification pending | Reject legacy missing source | No silent regenerated replacement | f657bb8; legacy source denial and publish preflight test; fresh CI pending |
 | IDP-02-013 | [ ] | P0 | 4 | Needs enhancement | Validate release owner metadata | Owner exists as team, not free-form string | 3e8eb82; bf56abe; 54f454d |
 | IDP-02-014 | [ ] | P0 | 4 | Open | Add catalog component entity model | Service/library/app/tool kinds validated | — |
 | IDP-02-015 | [ ] | P0 | 4 | Open | Register source repository association | Trusted repository identifier tied to component | — |
@@ -135,7 +135,7 @@ IDP-04/05 establish identity and secure persistence; IDP-06/02 establish immutab
 | IDP-02-017 | [ ] | P0 | 4 | Open | Resolve source commit metadata | Exact repository commit is recorded | — |
 | IDP-02-018 | [ ] | P0 | 4 | Open | Bind release to immutable artifact ID | Release points to verified artifact digest | — |
 | IDP-02-019 | [ ] | P0 | 4 | Open | Add release provenance state | Unsigned and signed states differentiated | — |
-| IDP-02-020 | [ ] | P0 | 4 | Open | Validate version semantic rules | Invalid version and excessive version segments rejected | — |
+| IDP-02-020 | [ ] | P0 | 4 | Verification pending | Validate version semantic rules | Invalid version and excessive version segments rejected | f657bb8; bounded semantic version validation and negative tests; fresh CI pending |
 | IDP-02-021 | [ ] | P0 | 4 | Open | Implement release channel metadata | Draft/stable/prerelease labels consistent | — |
 | IDP-02-022 | [ ] | P0 | 4 | Open | Add published release visibility policy | Unauthorized actor cannot see private draft | — |
 | IDP-02-023 | [ ] | P0 | 4 | Open | Add publish preflight checklist | Required ownership and artifact checks shown | — |
@@ -143,8 +143,8 @@ IDP-04/05 establish identity and secure persistence; IDP-06/02 establish immutab
 | IDP-02-025 | [ ] | P1 | 4 | Open | Add release supersession relation | Previous published version remains queryable | — |
 | IDP-02-026 | [ ] | P1 | 4 | Open | Add release deprecation notice | Consumers see replacement version | — |
 | IDP-02-027 | [ ] | P0 | 4 | Open | Add archive dependency preflight | Active references block unsafe archive | — |
-| IDP-02-028 | [ ] | P0 | 4 | Open | Add immutable release event history | Publish/archive records retained | — |
-| IDP-02-029 | [ ] | P1 | 4 | Open | Add release history pagination | Bounded timeline by cursor | — |
+| IDP-02-028 | [ ] | P0 | 4 | Verification pending | Add immutable release event history | Publish/archive records retained | f657bb8; transactional revision event history and HTTP tests; fresh CI pending |
+| IDP-02-029 | [ ] | P1 | 4 | Verification pending | Add release history pagination | Bounded timeline by cursor | f657bb8; bounded revision cursor and HTTP cursor tests; fresh CI pending |
 | IDP-02-030 | [ ] | P1 | 4 | Open | Add catalog search filters | Filter name, team, kind, status, version | — |
 | IDP-02-031 | [ ] | P2 | 4 | Open | Add catalog stable sort | Pagination stable under concurrent inserts | — |
 | IDP-02-032 | [ ] | P1 | 4 | Open | Add component dependency edges | Existing component IDs resolved | — |
@@ -156,9 +156,9 @@ IDP-04/05 establish identity and secure persistence; IDP-06/02 establish immutab
 | IDP-02-038 | [ ] | P2 | 4 | Open | Add component documentation link validation | Unsafe schemes rejected | — |
 | IDP-02-039 | [ ] | P1 | 4 | Open | Add catalog ownership summary | Team membership scoped and auditable | — |
 | IDP-02-040 | [ ] | P0 | 4 | Open | Add catalog registration form selector | Canonical profiles rather than arbitrary text | — |
-| IDP-02-041 | [ ] | P0 | 4 | Open | Add source download authorization tests | Cross-project archive read denied | — |
-| IDP-02-042 | [ ] | P0 | 4 | Open | Add source corruption regression | Tampered stored plan rejected | — |
-| IDP-02-043 | [ ] | P0 | 4 | Open | Test release restart persistence | Stored source remains byte-identical | — |
+| IDP-02-041 | [x] | P0 | 4 | Closed | Add source download authorization tests | Cross-project archive read denied | 7ad5f23; CI 47521013804; tests/console-software-releases.test.mjs (cross-project archive denial) |
+| IDP-02-042 | [ ] | P0 | 4 | Verification pending | Add source corruption regression | Tampered stored plan rejected | f657bb8; tampered stored plan regression test; fresh CI pending |
+| IDP-02-043 | [ ] | P0 | 4 | Verification pending | Test release restart persistence | Stored source remains byte-identical | f657bb8; restart persistence and identical archive test; fresh CI pending |
 | IDP-02-044 | [ ] | P0 | 4 | Open | Test concurrent duplicate publication | Only one revision transition succeeds | — |
 | IDP-02-045 | [ ] | P0 | 4 | Open | Test release owner and reviewer separation | Same principal cannot bypass approval | — |
 | IDP-02-046 | [ ] | P0 | 4 | Open | Test large catalog cursor traversal | No duplicates or unbounded load | — |
@@ -178,10 +178,10 @@ IDP-04/05 establish identity and secure persistence; IDP-06/02 establish immutab
 | IDP-03-004 | [x] | P0 | 2 | Closed | Compare native environment drafts | Changed paths only; values not leaked | 68c3a29 / documented baseline |
 | IDP-03-005 | [x] | P0 | 2 | Closed | Require independent platform approval | Self-approval denied | 68c3a29 / documented baseline |
 | IDP-03-006 | [x] | P0 | 2 | Closed | Promote approved native source | Target CAS and separate review enforced | 68c3a29 / documented baseline |
-| IDP-03-007 | [ ] | P0 | 4 | Verification pending | Reuse SAAS-019 logical tenant provision | SDK creates logical profile via capability | 68c3a29; 4c49772; 54f454d |
+| IDP-03-007 | [x] | P0 | 4 | Closed | Reuse SAAS-019 logical tenant provision | SDK creates logical profile via capability | 7ad5f23; CI 47521013804; tests/console-runtime-tenant.test.mjs; console/fixtures/operations.test.mjs |
 | IDP-03-008 | [ ] | P0 | 4 | Verification pending | Add logical lifecycle status projection | Only name, region, state and revision exposed | 68c3a29; 4c49772; 54f454d |
 | IDP-03-009 | [ ] | P0 | 4 | Verification pending | Add mock suspend/reactivate transitions | Expected revision and audit enforced | 68c3a29; 4c49772; 54f454d |
-| IDP-03-010 | [ ] | P0 | 2 | Verification pending | Deny mock staging and production | Non-fixture environment returns unavailable | 68c3a29; 4c49772; 54f454d |
+| IDP-03-010 | [x] | P0 | 2 | Closed | Deny mock staging and production | Non-fixture environment returns unavailable | 7ad5f23; CI 47521013804; tests/console-runtime-tenant.test.mjs; console/fixtures/harness.test.mjs |
 | IDP-03-011 | [ ] | P0 | 4 | Verification pending | Add scoped runtime fixture UI | Clearly labeled mock status and action | 68c3a29; 4c49772; 54f454d |
 | IDP-03-012 | [ ] | P0 | 4 | Needs enhancement | Add real runtime provider contract | Exact host bindings and typed response validation remain | 68c3a29; 4c49772; 54f454d |
 | IDP-03-013 | [ ] | P0 | 4 | Open | Implement durable tenant fixture store | Fixture survives restart without live services | — |
@@ -240,9 +240,9 @@ IDP-04/05 establish identity and secure persistence; IDP-06/02 establish immutab
 | IDP-04-007 | [x] | P0 | 2 | Closed | Scope managed grants to projects | Unassigned project denied | 68c3a29 / documented baseline |
 | IDP-04-008 | [x] | P0 | 2 | Closed | Scope managed grants to environments | Production denied to staging editor | 68c3a29 / documented baseline |
 | IDP-04-009 | [x] | P0 | 2 | Closed | Provide current-grant policy preview | Preview does not grant or execute | 68c3a29 / documented baseline |
-| IDP-04-010 | [ ] | P0 | 4 | Verification pending | Persist encrypted browser state optionally | Tokens and verifiers encrypted at rest | 68c3a29; 149e52b; 54f454d |
-| IDP-04-011 | [ ] | P0 | 4 | Verification pending | Consume PKCE callback atomically | Same pending state cannot be taken twice | 68c3a29; 149e52b; 54f454d |
-| IDP-04-012 | [ ] | P0 | 4 | Verification pending | Test two database connection session reads | Same key and scope required | 68c3a29; 149e52b; 54f454d |
+| IDP-04-010 | [x] | P0 | 4 | Closed | Persist encrypted browser state optionally | Tokens and verifiers encrypted at rest | 7ad5f23; CI 47521013804; tests/console-browser-state.test.mjs (encrypted persistent store) |
+| IDP-04-011 | [x] | P0 | 4 | Closed | Consume PKCE callback atomically | Same pending state cannot be taken twice | 7ad5f23; CI 47521013804; tests/console-browser-state.test.mjs (atomic take and replay denial) |
+| IDP-04-012 | [x] | P0 | 4 | Closed | Test two database connection session reads | Same key and scope required | 7ad5f23; CI 47521013804; tests/console-browser-state.test.mjs (two connections, key and scope denial) |
 | IDP-04-013 | [ ] | P0 | 4 | Needs enhancement | Complete ID-token verification | Signature, issuer, audience, nonce and expiry checked | 68c3a29; 149e52b; 54f454d |
 | IDP-04-014 | [ ] | P0 | 4 | Open | Validate OIDC discovery metadata | Trusted issuer endpoints pinned | — |
 | IDP-04-015 | [ ] | P0 | 4 | Open | Add nonce generation and persistence | Callback nonce matches initial request | — |
@@ -293,10 +293,10 @@ IDP-04/05 establish identity and secure persistence; IDP-06/02 establish immutab
 | IDP-05-002 | [x] | P0 | 2 | Closed | Require same-origin browser session header | Cross-origin session mutation denied | 68c3a29 / documented baseline |
 | IDP-05-003 | [x] | P0 | 2 | Closed | Bound login and API rate limits | Local request limit enforced | 68c3a29 / documented baseline |
 | IDP-05-004 | [x] | P0 | 2 | Closed | Set no-store and security headers | Sensitive responses not cached | 68c3a29 / documented baseline |
-| IDP-05-005 | [ ] | P0 | 4 | Verification pending | Add encrypted SQLite browser-state store | Stable key decrypts correct scope only | 149e52b; 54f454d; 68c3a29 |
-| IDP-05-006 | [ ] | P0 | 2 | Verification pending | Hash cookie identifiers before persistence | Plain session IDs absent from DB | 149e52b; 54f454d; 68c3a29 |
-| IDP-05-007 | [ ] | P0 | 4 | Verification pending | Add atomic pending-state consumption | Database transaction removes one-time state | 149e52b; 54f454d; 68c3a29 |
-| IDP-05-008 | [ ] | P0 | 4 | Verification pending | Add cross-connection expiry and revocation tests | Expired, revoked and wrong-key reads denied | 149e52b; 54f454d; 68c3a29 |
+| IDP-05-005 | [x] | P0 | 4 | Closed | Add encrypted SQLite browser-state store | Stable key decrypts correct scope only | 7ad5f23; CI 47521013804; tests/console-browser-state.test.mjs |
+| IDP-05-006 | [x] | P0 | 2 | Closed | Hash cookie identifiers before persistence | Plain session IDs absent from DB | 7ad5f23; CI 47521013804; tests/console-browser-state.test.mjs (hashed ID and no plaintext) |
+| IDP-05-007 | [x] | P0 | 4 | Closed | Add atomic pending-state consumption | Database transaction removes one-time state | 7ad5f23; CI 47521013804; tests/console-browser-state.test.mjs (one-time take) |
+| IDP-05-008 | [x] | P0 | 4 | Closed | Add cross-connection expiry and revocation tests | Expired, revoked and wrong-key reads denied | 7ad5f23; CI 47521013804; tests/console-browser-state.test.mjs (expiry and revocation) |
 | IDP-05-009 | [ ] | P0 | 4 | Needs enhancement | Define shared-hosting opt-in configuration | Secure config validated before remote bind | 149e52b; 54f454d; 68c3a29 |
 | IDP-05-010 | [ ] | P0 | 4 | Open | Introduce storage repository interfaces | Console services depend on durable contracts | — |
 | IDP-05-011 | [ ] | P0 | 16 | Open | Implement PostgreSQL repository adapter | Project, tenant, grant and release transactions supported | — |
@@ -363,11 +363,11 @@ IDP-04/05 establish identity and secure persistence; IDP-06/02 establish immutab
 | IDP-06-010 | [x] | P0 | 2 | Closed | Provide catalog-grounded developer guidance | Bounded public sources and confirmation | 68c3a29 / documented baseline |
 | IDP-06-011 | [x] | P0 | 2 | Closed | Export shared branding tokens | Contrast and token schema tested | 68c3a29 / documented baseline |
 | IDP-06-012 | [x] | P0 | 2 | Closed | Provide localization fallback preview | Placeholder and fallback audit available | 68c3a29 / documented baseline |
-| IDP-06-013 | [ ] | P0 | 4 | Verification pending | Export immutable TAR source archive | Canonical path validation reused | 68c3a29; bf56abe; 54f454d |
-| IDP-06-014 | [ ] | P0 | 4 | Verification pending | Add manifest digest checks | Archive and file hashes present | 68c3a29; bf56abe; 54f454d |
-| IDP-06-015 | [ ] | P0 | 4 | Open | Add archive extraction integration test | Standard tar extracts all expected paths | — |
-| IDP-06-016 | [ ] | P0 | 4 | Open | Add archive manifest round-trip test | Extracted file hashes match manifest | — |
-| IDP-06-017 | [ ] | P0 | 4 | Open | Add archive size budget test | Oversized and reserved paths rejected | — |
+| IDP-06-013 | [x] | P0 | 4 | Closed | Export immutable TAR source archive | Canonical path validation reused | 7ad5f23; CI 47521013804; tests/mcp-source-archive.test.mjs; tests/console-software-releases.test.mjs |
+| IDP-06-014 | [x] | P0 | 4 | Closed | Add manifest digest checks | Archive and file hashes present | 7ad5f23; CI 47521013804; tests/mcp-source-archive.test.mjs; console/fixtures/operations.test.mjs |
+| IDP-06-015 | [ ] | P0 | 4 | Verification pending | Add archive extraction integration test | Standard tar extracts all expected paths | f657bb8; standard TAR extraction integration test; fresh CI pending |
+| IDP-06-016 | [ ] | P0 | 4 | Verification pending | Add archive manifest round-trip test | Extracted file hashes match manifest | f657bb8; extracted file digest round-trip test; fresh CI pending |
+| IDP-06-017 | [ ] | P0 | 4 | Verification pending | Add archive size budget test | Oversized and reserved paths rejected | f657bb8; byte/count/reserved path budget tests; fresh CI pending |
 | IDP-06-018 | [ ] | P0 | 4 | Open | Add source download to scaffold preview | Unregistered reviewed template downloadable | — |
 | IDP-06-019 | [ ] | P0 | 4 | Open | Add template version registry | Version and source commit bound to profile | — |
 | IDP-06-020 | [ ] | P0 | 4 | Open | Add template approval state | Only reviewed versions listed for golden path | — |
@@ -628,7 +628,7 @@ IDP-04/05 establish identity and secure persistence; IDP-06/02 establish immutab
 | IDP-10-048 | [ ] | P1 | 8 | Open | Add scorecard browser acceptance | Green, failed, missing and stale scenarios | — |
 | IDP-10-049 | [ ] | P1 | 4 | Open | Add release acceptance checklist generator | All required current-head gates listed | — |
 | IDP-10-050 | [ ] | P0 | 4 | Open | Add CI artifact upload failure recovery | Preserve gate and retry supported artifact path | — |
-| IDP-10-051 | [ ] | P1 | 4 | Verification pending | Add task tracker consistency check | IDs, status, effort and HTML match | Required CI format/lint job now executes generator --check; fresh CI pending |
+| IDP-10-051 | [x] | P1 | 4 | Closed | Add task tracker consistency check | IDs, status, effort and HTML match | 7ad5f23; CI 47521013804; CI format-and-lint job 145677155555 (generator --check) |
 | IDP-10-052 | [ ] | P1 | 4 | Open | Document evidence and score recalculation SOP | No historical run used as current certification | — |
 | IDP-10-053 | [ ] | P0 | 4 | External blocked | Verify real signed build provenance | Independent trusted attestation validated | Live required; fixture implemented (verification pending) (console/fixtures/external-acceptance.json) |
 | IDP-10-054 | [ ] | P0 | 4 | External blocked | Verify staging load and security gates | Measured environment acceptance recorded | Live required; fixture implemented (verification pending) (console/fixtures/external-acceptance.json) |
@@ -752,9 +752,9 @@ IDP-04/05 establish identity and secure persistence; IDP-06/02 establish immutab
 | IDP-12-055 | [ ] | P1 | 4 | Open | Add report snapshot download verification | Snapshot digest and scope checked | — |
 | IDP-12-056 | [ ] | P1 | 4 | Open | Add report delivery configuration | Approved destination references only | — |
 | IDP-12-057 | [ ] | P1 | 4 | Open | Add report scheduling browser test | Create, reschedule, cancel and verify snapshot | — |
-| IDP-12-058 | [ ] | P1 | 4 | Partial | Page storage at provider level | S3-compatible bounded inventory code delivered | 68c3a29; 059bf4e; dc8f0f4; 54f454d |
-| IDP-12-059 | [ ] | P1 | 4 | Partial | Filter storage by domain | Documents/reports/attachments/exports added | 68c3a29; 059bf4e; dc8f0f4; 54f454d |
-| IDP-12-060 | [ ] | P1 | 4 | Partial | Export domain metadata in batches | 100-record cursor exports delivered | 68c3a29; 059bf4e; dc8f0f4; 54f454d |
+| IDP-12-058 | [x] | P1 | 4 | Closed | Page storage at provider level | S3-compatible bounded inventory code delivered | 7ad5f23; CI 47521013804; tests/provider-adapters.test.mjs; tests/console-operations.test.mjs (opaque scoped pagination) |
+| IDP-12-059 | [x] | P1 | 4 | Closed | Filter storage by domain | Documents/reports/attachments/exports added | 7ad5f23; CI 47521013804; tests/console-operations.test.mjs (storage domain filtering) |
+| IDP-12-060 | [x] | P1 | 4 | Closed | Export domain metadata in batches | 100-record cursor exports delivered | 7ad5f23; CI 47521013804; tests/console-operations.test.mjs (10050 records per domain, projection and scope) |
 | IDP-12-061 | [ ] | P0 | 4 | Open | Add stable storage cursor key configuration | Restart/replica continuation supported | — |
 | IDP-12-062 | [ ] | P1 | 4 | Open | Add storage upload request UI | Approved key, content type and size limits | — |
 | IDP-12-063 | [ ] | P1 | 4 | Open | Add signed upload authorization | Scoped expiring URL and provider policy | — |
@@ -816,5 +816,33 @@ IDP-04/05 establish identity and secure persistence; IDP-06/02 establish immutab
 | 2026-12-05 | IDP-05-053 | External blocked | External blocked | Local TLS fixture submitted; production ingress and cookie/proxy acceptance remain | console/fixtures/tls.test.mjs |
 | 2026-12-05 | EXTERNAL-21 | External blocked | External blocked | Submitted focused fixture extensions for the 13 partial paths; live acceptance unchanged | 847fa76; 817a32d; console/fixtures/external-acceptance.json |
 | 2026-12-05 | IDP-10-051 | Open | Verification pending | Required PR CI now checks canonical tracker and generated HTML | .github/workflows/ci.yml; generator --check |
+
+| 2026-12-05 | IDP-01-005 | Verification pending | Closed | Evidence reconciliation / release engineering batch | 7ad5f23; CI 47521013804; tests/console-software-releases.test.mjs; console/fixtures/operations.test.mjs |
+| 2026-12-05 | IDP-02-009 | Verification pending | Closed | Evidence reconciliation / release engineering batch | 7ad5f23; CI 47521013804; tests/mcp-source-archive.test.mjs (deterministic bytes) |
+| 2026-12-05 | IDP-02-010 | Verification pending | Closed | Evidence reconciliation / release engineering batch | 7ad5f23; CI 47521013804; tests/mcp-source-archive.test.mjs (per-file digest) |
+| 2026-12-05 | IDP-02-020 | Open | Verification pending | Evidence reconciliation / release engineering batch | f657bb8; bounded semantic version validation and negative tests; fresh CI pending |
+| 2026-12-05 | IDP-02-028 | Open | Verification pending | Evidence reconciliation / release engineering batch | f657bb8; transactional revision event history and HTTP tests; fresh CI pending |
+| 2026-12-05 | IDP-02-029 | Open | Verification pending | Evidence reconciliation / release engineering batch | f657bb8; bounded revision cursor and HTTP cursor tests; fresh CI pending |
+| 2026-12-05 | IDP-02-041 | Open | Closed | Evidence reconciliation / release engineering batch | 7ad5f23; CI 47521013804; tests/console-software-releases.test.mjs (cross-project archive denial) |
+| 2026-12-05 | IDP-02-042 | Open | Verification pending | Evidence reconciliation / release engineering batch | f657bb8; tampered stored plan regression test; fresh CI pending |
+| 2026-12-05 | IDP-02-043 | Open | Verification pending | Evidence reconciliation / release engineering batch | f657bb8; restart persistence and identical archive test; fresh CI pending |
+| 2026-12-05 | IDP-03-007 | Verification pending | Closed | Evidence reconciliation / release engineering batch | 7ad5f23; CI 47521013804; tests/console-runtime-tenant.test.mjs; console/fixtures/operations.test.mjs |
+| 2026-12-05 | IDP-03-010 | Verification pending | Closed | Evidence reconciliation / release engineering batch | 7ad5f23; CI 47521013804; tests/console-runtime-tenant.test.mjs; console/fixtures/harness.test.mjs |
+| 2026-12-05 | IDP-04-010 | Verification pending | Closed | Evidence reconciliation / release engineering batch | 7ad5f23; CI 47521013804; tests/console-browser-state.test.mjs (encrypted persistent store) |
+| 2026-12-05 | IDP-04-011 | Verification pending | Closed | Evidence reconciliation / release engineering batch | 7ad5f23; CI 47521013804; tests/console-browser-state.test.mjs (atomic take and replay denial) |
+| 2026-12-05 | IDP-04-012 | Verification pending | Closed | Evidence reconciliation / release engineering batch | 7ad5f23; CI 47521013804; tests/console-browser-state.test.mjs (two connections, key and scope denial) |
+| 2026-12-05 | IDP-05-005 | Verification pending | Closed | Evidence reconciliation / release engineering batch | 7ad5f23; CI 47521013804; tests/console-browser-state.test.mjs |
+| 2026-12-05 | IDP-05-006 | Verification pending | Closed | Evidence reconciliation / release engineering batch | 7ad5f23; CI 47521013804; tests/console-browser-state.test.mjs (hashed ID and no plaintext) |
+| 2026-12-05 | IDP-05-007 | Verification pending | Closed | Evidence reconciliation / release engineering batch | 7ad5f23; CI 47521013804; tests/console-browser-state.test.mjs (one-time take) |
+| 2026-12-05 | IDP-05-008 | Verification pending | Closed | Evidence reconciliation / release engineering batch | 7ad5f23; CI 47521013804; tests/console-browser-state.test.mjs (expiry and revocation) |
+| 2026-12-05 | IDP-06-013 | Verification pending | Closed | Evidence reconciliation / release engineering batch | 7ad5f23; CI 47521013804; tests/mcp-source-archive.test.mjs; tests/console-software-releases.test.mjs |
+| 2026-12-05 | IDP-06-014 | Verification pending | Closed | Evidence reconciliation / release engineering batch | 7ad5f23; CI 47521013804; tests/mcp-source-archive.test.mjs; console/fixtures/operations.test.mjs |
+| 2026-12-05 | IDP-06-015 | Open | Verification pending | Evidence reconciliation / release engineering batch | f657bb8; standard TAR extraction integration test; fresh CI pending |
+| 2026-12-05 | IDP-06-016 | Open | Verification pending | Evidence reconciliation / release engineering batch | f657bb8; extracted file digest round-trip test; fresh CI pending |
+| 2026-12-05 | IDP-06-017 | Open | Verification pending | Evidence reconciliation / release engineering batch | f657bb8; byte/count/reserved path budget tests; fresh CI pending |
+| 2026-12-05 | IDP-10-051 | Verification pending | Closed | Evidence reconciliation / release engineering batch | 7ad5f23; CI 47521013804; CI format-and-lint job 145677155555 (generator --check) |
+| 2026-12-05 | IDP-12-058 | Partial | Closed | Evidence reconciliation / release engineering batch | 7ad5f23; CI 47521013804; tests/provider-adapters.test.mjs; tests/console-operations.test.mjs (opaque scoped pagination) |
+| 2026-12-05 | IDP-12-059 | Partial | Closed | Evidence reconciliation / release engineering batch | 7ad5f23; CI 47521013804; tests/console-operations.test.mjs (storage domain filtering) |
+| 2026-12-05 | IDP-12-060 | Partial | Closed | Evidence reconciliation / release engineering batch | 7ad5f23; CI 47521013804; tests/console-operations.test.mjs (10050 records per domain, projection and scope) |
 
 Append one row for each real status transition; bulk changes may reference a reviewed list of exact IDs in the commit. Never overwrite previous history rows. Git history is the authoritative revision history.
