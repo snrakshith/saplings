@@ -13,3 +13,4 @@ export {
   runLocalLoad,
   runGoldenPathFixture,
 } from './operations.mjs';
+export { createDurableTenantFixture } from './tenant-runtime.mjs';

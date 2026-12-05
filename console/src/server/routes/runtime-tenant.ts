@@ -4,7 +4,11 @@ import { InputError, object } from '../input.js';
 import { currentOperator } from '../middleware/access.js';
 import { environmentAllowed } from '../middleware/operator-policy.js';
 import type { ConsoleStore } from '../store.js';
-import type { TenantRuntimeProvider, TenantRuntimeTarget } from '../runtime-tenant.js';
+import {
+  projectRuntimeStatus,
+  type TenantRuntimeProvider,
+  type TenantRuntimeTarget,
+} from '../runtime-tenant.js';
 
 export function runtimeTenantRoutes(store: ConsoleStore, provider?: TenantRuntimeProvider) {
   const router = Router();
@@ -31,10 +35,11 @@ export function runtimeTenantRoutes(store: ConsoleStore, provider?: TenantRuntim
       res.json({ configured: false, mode: null, record: null });
       return;
     }
+    const record = await provider.status(scope, grant.id);
     res.json({
       configured: true,
       mode: provider.mode,
-      record: await provider.status(scope, grant.id),
+      record: record === null ? null : projectRuntimeStatus(record),
     });
   });
   router.post(base, async (req, res) => {
@@ -58,12 +63,12 @@ export function runtimeTenantRoutes(store: ConsoleStore, provider?: TenantRuntim
         const tenant = store.tenant(scope.projectId, scope.tenantId);
         res.json({
           mode: provider.mode,
-          record: await provider.provision(scope, grant.id, tenant.name),
+          record: projectRuntimeStatus(await provider.provision(scope, grant.id, tenant.name)),
         });
       } else if ((action === 'activate' || action === 'suspend') && revision >= 1) {
         res.json({
           mode: provider.mode,
-          record: await provider.transition(scope, grant.id, revision, action),
+          record: projectRuntimeStatus(await provider.transition(scope, grant.id, revision, action)),
         });
       } else throw new InputError('Invalid tenant lifecycle action.');
     } catch (error) {
