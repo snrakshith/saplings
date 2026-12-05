@@ -9,3 +9,13 @@ Rotate keys by stopping old-key writers, retaining the old key in `SAPLINGS_CONS
 Readiness checks storage and configured session keys, maintenance health and draining state. Liveness returns a fixed status. HTTP header/request/socket deadlines are configured; application-specific provider cancellation and disconnected-request drain certification remain outstanding. Logs contain a server-generated correlation ID, method, status and duration only; the pre-existing local bootstrap token banner remains for local development when no explicit token is configured.
 
 Tests added for scope, rotation and rollback, expiry, origin and proxy validation, CSRF and redaction. Full monorepo, real TLS reverse-proxy deployment, browser mutation coverage, slow-client load and replica shutdown tests have not been executed.
+
+## Narrow local acceptance — 5 December 2026
+
+Node 22.16.0 isolated acceptance: 12/12 passed. Exact tested source blob hashes:
+- browser-state.ts: 2f0cdc32b804e1e688106916f6aa2201131af02c
+- hosting-security.ts: c978f5e35dcdc003f297e66a434b9c240619e885
+
+Reproduce: `node --experimental-strip-types --test console/fixtures/batch-19-state.test.mjs console/fixtures/batch-19-security.test.mjs`. The repository versions of the isolated tests use repository-relative import paths; the tested copies used adjacent imports. The security middleware tests use request/response doubles, not Express or a deployed proxy. SQLite tests use a minimal schema fixture and actual SQLite encryption and transactions. These tests do not certify integrated browser/HTTP behavior.
+
+Closed (narrow local acceptance): 018, 019, 021, 025, 026, 027, 032. Verification pending: 020, 022, 023, 024, 028, 030, 031. Partial: 029. No CI workflow was inspected, rerun, or modified. No live acceptance or public-hosting release claim.
