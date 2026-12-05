@@ -34,14 +34,14 @@ Overview → Platform (projects, tenants, identity, gateway, environments, secre
 | ID | Priority | Workstream | Packages | Status | Remaining engineering | Acceptance |
 | --- | --- | --- | --- | --- | --- | --- |
 | 1 | P0 | Authentication | Kingsman, security | Partial | Loopback authorization-code PKCE, introspection and local logout delivered; live IdP conformance and shared sessions remain | Test token expiry, session rotation, CSRF and revoked access |
-| 2 | P0 | User management | Partial | Local PKCE session and browser logout/reload/revocation scenarios implemented; mock browser rerun, full OIDC and shared persistence remain |
+| 2 | P0 | User management | tenancy, authorization | Partial | Persisted managed console operator issue/list/revoke/expiry delivered; application membership and invitation workflows remain | Test invitation expiry and cross-tenant denial |
 | 3 | P0 | Authorization | authorization, Kingsman, security | Partial | Scoped current-grant simulator and managed grants delivered; editable custom policy and role lifecycle remain | Test deny precedence and independent target authorization |
 | 4 | P0 | Project management | tenancy, SDK | Partial | Scoped overview and local label edit delivered; archive and ownership transfer | Test stale revisions, archive safety and grant boundaries |
 | 5 | P0 | Tenant management | tenancy, SDK | Partial | Scoped directory and revision-fenced local label edit delivered; suspension, activation and usage | Test lifecycle transitions and tenant isolation |
 | 6 | P0 | Environment management | remote-config, infra | Implemented; verification pending | Unified scope, native comparison and approved-source promotion to unapproved target draft delivered; runtime deployment separate | Test switching, approval digest and drift |
 | 7 | P0 | Secret management | infra, adapters | Partial | Infisical references, rotation evidence and access policy | Test no raw secret transport and denied reference changes |
-| 8 | P0 | API key management | Partial | Host-bound Infisical controller observation and redacted conditions added; actual credential rotation and access evidence remain |
-| 9 | P0 | Adapter management | Partial | Exact GitHub run/attempt job diagnostics, bounded artifact metadata and failed-step evidence added; signed provenance remains |
+| 8 | P0 | API key management | Kingsman, security | Partial | One-time scoped local console credentials delivered; application API-key and service-account lifecycle remain | Test one-time disclosure and revoked key denial |
+| 9 | P0 | Adapter management | adapters, utils | Partial | Provider diagnostics and integration inventory delivered; configuration and failover remain | Test bounded probes and provider failure |
 | 10 | P0 | Security center | security, backend-quality, frontend-quality | Partial | Policy-filtered vulnerability inventory delivered; compliance evidence and security gate remediation remain | Test artifact provenance and permission filtering |
 | 11 | P0 | Audit center | governance, observability | Partial | Filtered local audit paging and export delivered; external immutable audit sink | Test redaction, tamper evidence and access denial |
 | 12 | P0 | Shared console hosting | infra, storage, security | Planned | Secure shared hosting, durable state, backups and HA | Test TLS, CSRF, restore, concurrent writers and isolation |
@@ -49,14 +49,14 @@ Overview → Platform (projects, tenants, identity, gateway, environments, secre
 | 14 | P1 | CI/CD center | quality-contracts, infra | Partial | PR runs, approval gates, artifacts and failed-job diagnostics | Test exact commit provenance; no unrestricted workflow execution |
 | 15 | P1 | Observability center | observability | Partial | Remote logs, traces, metrics, SLO and incident timeline | Test scoped queries, redaction and degraded providers |
 | 16 | P1 | Billing center | billing | Partial | Refund inventory delivered; subscription changes, refund initiation and provider reconciliation remain | Test idempotency, quote fencing and verified webhooks |
-| 17 | P1 | Entitlement management | Implemented; verification pending | Shared typography, density, direction, contrast, token export and accessible interactive component states delivered; browser rerun required |
+| 17 | P1 | Entitlement management | entitlements | Partial | Authorized inventory and transactional explicit enable/disable delivered; subscription-plan mapping and expiring overrides remain | Test permission and expiration |
 | 18 | P1 | Metering center | metering | Partial | Usage, remaining capacity, overage and quota compare-and-set delivered; historical trends remain | Test window boundaries, duplicates and tenant isolation |
-| 19 | P1 | Notification center | Partial | Reusable quality scorecards compare commit evidence, acceptance outcomes and local performance metrics; signed provenance and passing benchmark remain |
-| 20 | P1 | Webhook management | Implemented; verification pending | Catalog-grounded model guidance uses existing target-scoped budget and explicit prompt confirmation; read-only advisory output, no autonomous execution |
-| 21 | P1 | Workflow management | Implemented; verification pending | Independent package and console regression coverage added for scorecards, UI tokens, MCP guidance, secret status and scoped operations; final-head CI required |
-| 22 | P1 | Storage management | Partial | Required PR browser gate exercises all three surfaces and login; three browser failures exposed and corrective changes submitted; passing rerun required |
-| 23 | P1 | Search management | Implemented; verification pending | Registry-driven negative tests cover all 40 runtime reads; existing credential, customer and promotion isolation tests retained; final-head acceptance required |
-| 24 | P1 | AI management | Partial | Generated app, offline recovery, Cashfree contract and platform policy checks passed; full new acceptance job and local benchmark remain unverified |
+| 19 | P1 | Notification center | notifications | Partial | Template and delivery inventories plus existing inbox test; channel/template/preferences lifecycle remains | Test recipient authorization, retry and external receipts |
+| 20 | P1 | Webhook management | webhooks | Partial | Verified webhook receipt inventory delivered; endpoint registration, delivery attempts and replay remain | Test SSRF protection, signatures and idempotency |
+| 21 | P1 | Workflow management | workflows, reporting | Partial | Registered report scheduling, fenced reschedule/cancel, execution and recovery; broader workflow lifecycle remains | Test allowlist, retries and approvals |
+| 22 | P1 | Storage management | storage, documents | Partial | Tenant storage metadata inventory delivered; scalable provider paging, policies, quotas and lifecycle remain | Test object scoping and deletion approval |
+| 23 | P1 | Search management | search | Partial | Index lifecycle, query testing and diagnostics | Test tenant filtering and provider errors |
+| 24 | P1 | AI management | ai | Partial | Provider/model catalog, latency, token usage and budgets | Test budget fencing and conservative reconciliation |
 | 25 | P1 | Analytics and experiments | miner | Partial | Rich dashboards, funnels, cohorts and experiment analysis | Test sample windows, targeting and privacy |
 | 26 | P1 | Feature flag center | remote-config, miner | Partial | Rollout rules, scheduled changes and kill switches | Test revision conflicts and staged approvals |
 | 27 | P1 | Plugin management | plugins | Partial | Trusted catalog, compatibility and activation history | Test revocation fencing; never execute arbitrary code |
@@ -138,29 +138,29 @@ The 27 original operations are the historical baseline; the current branch expos
 | ID | Phase | Milestone | Status | Evidence / remaining scope |
 | --- | --- | --- | --- | --- |
 | 1 | Foundation | Refactor navigation into domain workspaces | Implemented; verification pending | 40 fixed operations in six groups; overview and access preview |
-| 2 | Foundation | Browser SSO and session management | Partial | Local PKCE browser sign-in, server-held sessions, expiry, current introspection and logout implemented; live identity-provider conformance and shared session persistence remain |
+| 2 | Foundation | Browser SSO and session management | Partial | Local PKCE session, reload, logout and revocation passed on 68c3a29; full OIDC and shared persistence remain |
 | 3 | Foundation | Centralize project, tenant and environment context | Implemented; verification pending | Unified grant-validated project/tenant/environment selection, session-scoped non-secret restoration and exact-scope credential fencing |
 | 4 | Foundation | Operator and access management | Partial | Current-grant policy preview plus durable scoped local operator issue/list/expiry/revoke implemented; custom RBAC role editor and application membership remain |
 | 5 | Foundation | Secure shared-hosting architecture | Pending | Loopback remains enforced; TLS, durable multi-writer state, session/CSRF and deployment acceptance required |
 | 6 | Platform engineering | Expand Kingsman and Harbor management | Partial | Native drafts, reviews and approved-source promotion with target CAS and separate target approval delivered; runtime administration and traffic/policy tooling remain |
 | 7 | Platform engineering | Infrastructure and deployment center | Partial | Bounded Kubernetes lifecycle exists; cloud inventory and staging acceptance remain |
-| 8 | Platform engineering | Integrate Infisical secret management | Partial | Reference planning exists; rotation/access evidence remains |
-| 9 | Platform engineering | CI/CD and security dashboards | Partial | Authenticated CI evidence and policy-filtered vulnerability inventory delivered; signed provenance and security gate remediation remain |
-| 10 | Platform engineering | Expand Adapter Hub configuration and diagnostics | Partial | Host diagnostics, plans and integration inventory delivered; provider configuration and live acceptance remain |
+| 8 | Platform engineering | Integrate Infisical secret management | Partial | Host-bound Infisical controller observation and redacted conditions added; actual rotation/access evidence remains |
+| 9 | Platform engineering | CI/CD and security dashboards | Partial | Exact GitHub run/attempt diagnostics and bounded artifact metadata delivered; signed provenance remains |
+| 10 | Platform engineering | Expand Adapter Hub configuration and diagnostics | Partial | Host diagnostics and integration metadata create/update/delete wired to SAAS-146 on 059bf4e; provider configuration and live acceptance remain |
 | 11 | SaaS operations | Billing, entitlement and metering workspaces | Partial | Entitlement/quota compare-and-set, usage/overage and refund inventory delivered; plan mapping, trends, commerce and provider reconciliation remain |
-| 12 | SaaS operations | Notifications, webhooks and workflows | Partial | Template, delivery and webhook inventories plus registered report submit, schedule, reschedule and cancel delivered; channel/endpoint lifecycle and broader scheduling remain |
+| 12 | SaaS operations | Notifications, webhooks and workflows | Partial | Template create/update/delete wired to SAAS-076 on 059bf4e; delivery/webhook inventory and registered report lifecycle delivered; channel/endpoint lifecycle remains |
 | 13 | SaaS operations | Storage, governance and reporting | Partial | Tenant storage metadata inventory and existing exact-snapshot approvals/reports delivered; scalable provider paging, lifecycle and domain exports remain |
 | 14 | SaaS operations | AI, analytics and growth workspaces | Partial | AI/Miner operations and coupon inventory delivered; campaign/referral lifecycle and broader dashboards remain |
 | 15 | SaaS operations | Customer self-service portal | Partial | Preferences/support requests; team, subscriptions and integrations remain |
-| 16 | Developer experience | MCP application builder | Implemented | Canonical generation, review, download and opt-in digest-fenced installation delivered; generated-app build/test passed on 6a785b7; final-head and browser verification remain |
-| 17 | Developer experience | Component and branding studios | Partial | Theme preview and shared token export with reusable contrast validation implemented; broader component, typography and branding coverage remains |
+| 16 | Developer experience | MCP application builder | Implemented; verification pending | Canonical generation, review, download and opt-in digest-fenced installation delivered; generated application acceptance passed on 68c3a29 |
+| 17 | Developer experience | Component and branding studios | Implemented; verification pending | Shared typography, density, direction, contrast, token export and accessible component states delivered |
 | 18 | Developer experience | Internationalization and API explorers | Implemented; verification pending | Flat catalog editor, coverage and placeholder validation, fallback preview/export plus typed read-only API explorer implemented |
-| 19 | Developer experience | Quality engineering scorecards | Partial | CI artifact evidence exists; current signed evidence, trends and performance remain |
-| 20 | Developer experience | MCP developer assistant | Partial | Allowlisted canonical MCP package, feature and adapter discovery delivered; model-backed assistant and mutation confirmation remain |
-| 21 | Acceptance | Independent unit and integration tests | Partial | Added inventory, quota conflict, ticket transition, scope restoration and promotion tests; full final-head CI not verified |
-| 22 | Acceptance | Playwright end-to-end across three surfaces | Partial | Added workspace context browser coverage; full login and all three surfaces remain |
-| 23 | Acceptance | Authorization and cross-tenant isolation tests | Partial | Added scope restoration, credential fencing and promotion grant/revision tests; full isolation acceptance remains |
-| 24 | Acceptance | Mock-provider and failure recovery verification | Partial | Mock identity-provider exchange and revocation covered; other provider and failure-recovery verification remains |
+| 19 | Developer experience | Quality engineering scorecards | Partial | Reusable scorecards compare commit evidence and performance; benchmark passed on 68c3a29; signed provenance and trends remain |
+| 20 | Developer experience | MCP developer assistant | Implemented; verification pending | Catalog-grounded model guidance uses target-scoped budget and explicit prompt confirmation; no autonomous execution |
+| 21 | Acceptance | Independent unit and integration tests | Implemented; verification pending | Independent unit and integration coverage passed on 68c3a29; new lifecycle regressions await CI |
+| 22 | Acceptance | Playwright end-to-end across three surfaces | Implemented; verification pending | All three console surfaces and browser identity passed required acceptance on 68c3a29 |
+| 23 | Acceptance | Authorization and cross-tenant isolation tests | Implemented; verification pending | Registry-driven negative tests and local tenant isolation benchmark passed on 68c3a29 |
+| 24 | Acceptance | Mock-provider and failure recovery verification | Implemented; verification pending | Seven required browser/fixture scenarios, mock payments, offline recovery, platform policy and local concurrency benchmark passed on 68c3a29 |
 | 25 | Acceptance | Live-provider and production deployment validation | Pending | Requires configured real provider credentials, target access and independent acceptance |
 
 ## Package-first closure evidence
@@ -175,11 +175,11 @@ The 27 original operations are the historical baseline; the current branch expos
 - Validation: added regression tests, not a claim of final green CI. Previous typecheck succeeded; formatting corrections applied from CI-generated diffs. Prior CodeQL rate-limiting findings were resolved on the green 5d7a9ab baseline. No gate bypass.
 - Local browser login is not full shared-hosting or OIDC conformance: no ID token validation, provider logout, refresh-token handling, multi-instance session persistence or real provider acceptance. Keep console bound to loopback.
 
-**Current milestone status:** 8 implemented with verification pending, 15 partial, 2 pending; 0 fully accepted on the final head. The implementation target remains all 25 milestones, not only the completed local subflows. Shared hosting and live deployment validation are pending; the other partial milestones retain their listed acceptance criteria.
+**Current milestone status:** 10 implemented (previous green baseline), 13 partial, 2 pending; final-head verification remains required. The implementation target remains all 25 milestones, not only the completed local subflows. Shared hosting and live deployment validation are pending; the other partial milestones retain their listed acceptance criteria.
 
 ## Current package-reuse evidence
 
-This pass adds ten fixed runtime reads, SDK inventory projections, quota compare-and-set and usage/overage summaries, support ticket conflict-fenced transitions, unified workspace scope and approved-source promotion. Promotion records the source digest and revision, requires both environment grants and neither transfers approval nor deploys. The type-only export and generated documentation regressions were corrected. Baseline 5d7a9ab passed CI and DevSecOps. The new required acceptance gate is still being verified.
+This pass adds ten fixed runtime reads, SDK inventory projections, quota compare-and-set and usage/overage summaries, support ticket conflict-fenced transitions, unified workspace scope and approved-source promotion. Promotion records the source digest and revision, requires both environment grants and neither transfers approval nor deploys. The type-only export and generated documentation regressions were corrected. Baseline 5d7a9ab passed CI and DevSecOps. The required acceptance gate passed on `68c3a29`; later changes require a fresh run.
 
 ## Iteration evidence — 5 December 2026
 
@@ -190,6 +190,11 @@ This pass adds ten fixed runtime reads, SDK inventory projections, quota compare
 
 ## Quality-first closure iteration
 
-Target: close ten additional milestones without weakening existing acceptance criteria. The required PR acceptance job runs developer/customer, browser identity, Starter operator, generated application, offline recovery, mock payments and platform policy suites; the local load benchmark runs after acceptance. The evidence file records checkout SHA, individual outcomes and durations. The initial run on `b3e3f1a` passed generated application, offline recovery, Cashfree contract and platform policy checks, but exposed three browser failures. Corrections are included; the rerun must pass before browser acceptance is closed.
+Target: close ten additional milestones without weakening existing acceptance criteria. The required PR acceptance job runs developer/customer, browser identity, Starter operator, generated application, offline recovery, mock payments and platform policy suites; the local load benchmark runs after acceptance. The evidence file records checkout SHA, individual outcomes and durations. The initial run on `b3e3f1a` passed generated application, offline recovery, Cashfree contract and platform policy checks, but exposed three browser failures. The rerun on `68c3a29` passed all mandatory jobs, including the seven acceptance scenarios and local concurrency/tenant isolation benchmark.
 
 Shared quality-contracts owns bounded evidence parsing and comparison. GitHub diagnostics bind exact repository, run, attempt and commit; metadata/digests are not signed provenance. UI core and Types own shared font scale, density and direction; Murphi UI exposes accessible field states. MCP prepares a bounded public catalog-grounded prompt for explicit operator review, using the existing application's AI permission and budget. Infra reads only a host-bound Infisical synchronization controller, with redacted conditions and no Secret-object reads; upstream rotation remains independently unverified. No real provider or shared-hosting acceptance is claimed.
+
+## Acceptance and lifecycle evidence — 5 December 2026
+
+- [Green CI baseline 68c3a29](https://github.com/snrakshith/saplings/actions/runs/47510683809): required browser/fixture suites and local benchmark passed. Milestones 22 and 24 now have engineering acceptance evidence.
+- `059bf4e`: fixed allowlisted operator routes and UI for notification templates and integration metadata, reusing SAAS-076 and SAAS-146. New regression tests cover authorization, field restrictions and lifecycle. Production still requires explicit domain policies; provider credentials and delivery are not configured by these metadata operations. Final-head tests pending.
