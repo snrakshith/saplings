@@ -1,8 +1,8 @@
+import { RateLimiterMemory } from 'rate-limiter-flexible';
 import { trackRequest } from './hosting-security.js';
 import { consoleTracing, traceTenantProvider } from './telemetry.js';
 import { resolve } from 'node:path';
 import express from 'express';
-import { RateLimiterMemory } from 'rate-limiter-flexible';
 import type { DeploymentProvider, createInfisicalStatusReader } from '@saplings/infra';
 
 import type { githubEvidence } from './github-evidence.js';
@@ -122,7 +122,7 @@ export function createConsoleApp({
     }
     if (!res.destroyed) next();
   }));
-  app.use(consoleRateLimit());
+  app.use(consoleRateLimit(600,store.rateLimit('console-ingress')));
   if (!Number.isSafeInteger(ingressMaximum) || ingressMaximum < 1 || ingressMaximum > 600)
     throw Error('Invalid shared ingress limit');
   app.use((_req, res, next) => {
@@ -252,7 +252,11 @@ export function createConsoleApp({
     projectRoutes(store, discover),
     softwareReleaseRoutes(store),
     catalogComponentRoutes(store),
-    developerTeamRoutes(store),
+    developerTeamRoutes(store,()=>[
+      {id:'local-admin',role:'admin',projects:[]},
+      ...(Array.isArray(operators)?operators.map((g:{id:string;role:string;projects:string[];environments?:string[]})=>({id:g.id,role:g.role,projects:g.projects,environments:g.environments})):[]),
+      ...(enterprise?.reviewGrants?.()??[]),
+    ]),
     batch11Routes(store, applicationTargets),
     applicationLifecycleRoutes(store, applicationDriver, applicationTargets),
     scorecardRoutes(store),

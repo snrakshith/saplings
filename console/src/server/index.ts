@@ -28,10 +28,17 @@ import { browserAuthentication } from './browser-auth.js';
 import { memoryBrowserState } from './browser-state.js';
 import { configureTimeouts, hostingStartup, lifecycle } from './hosting-security.js';
 import { createAdapterProbeFixture } from './adapter-probe-fixture.js';
+import { sharedHostingConfig } from './shared-hosting.js';
+import { browserKeyring } from './browser-keyring.js';
 import { createGoldenPathMockDriver } from './application-golden-path-mock.js';
 
 process.umask(0o077);
+const bindConfig=sharedHostingConfig(process.env);
+if(bindConfig.mode==='shared')throw Error('Direct remote binding is not enabled; use trusted loopback ingress.');
 const { hosting, sessionKey, previousKeys: predecessors } = hostingStartup(process.env);
+const rawRing=process.env.SAPLINGS_CONSOLE_SESSION_KEYRING;
+if(rawRing&&(sessionKey||predecessors.length))throw Error('Choose session key or keyring, not both.');
+const sessionRing=rawRing?(()=>{const r=JSON.parse(rawRing);if(!r.keys||Object.values(r.keys).some(v=>typeof v!=='string'||!/^[a-fA-F0-9]{64}$/.test(v)))throw Error('Invalid session keyring.');return browserKeyring({active:r.active,legacy:r.legacy,keys:Object.fromEntries(Object.entries(r.keys).map(([id,value])=>[id,Buffer.from(String(value),'hex')]))});})():undefined;
 const telemetryEndpoint = process.env.OTEL_EXPORTER_OTLP_ENDPOINT;
 let telemetrySdk: NodeSDK | undefined;
 if (telemetryEndpoint) {
@@ -101,7 +108,7 @@ if (browserSettings && !enterprise)
   throw Error('Browser login requires enterprise token introspection.');
 if (browserSettings && JSON.parse(browserSettings).issuer !== JSON.parse(process.env.SAPLINGS_CONSOLE_ENTERPRISE!).issuer)
   throw Error('Browser issuer must match the introspection issuer.');
-const browserState = sessionKey ? store.browserState(Buffer.from(sessionKey, 'hex'), browserSettings ? origin + '|' + JSON.parse(browserSettings).issuer + '|' + JSON.parse(browserSettings).clientId : origin, predecessors.map(k => Buffer.from(k, 'hex'))) : memoryBrowserState();
+const browserState = sessionRing || sessionKey ? store.browserState(sessionRing ?? Buffer.from(sessionKey!, 'hex'), browserSettings ? origin + '|' + JSON.parse(browserSettings).issuer + '|' + JSON.parse(browserSettings).clientId : origin, predecessors.map(k => Buffer.from(k, 'hex'))) : memoryBrowserState();
 let maintenanceHealthy = true;
 const maintain = () => {
   try { browserState.cleanup?.(Date.now(), 100); browserState.rotate?.(100); maintenanceHealthy = true; }

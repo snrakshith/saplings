@@ -1,10 +1,12 @@
+import { browserKeyring, type Keyring } from './browser-keyring.js';
 import { createHash, createCipheriv, createDecipheriv, randomBytes } from 'node:crypto';
 import type { DatabaseSync } from 'node:sqlite';
 
-type Entries = {
+export type BrowserEntries = {
   pending: { state: string; verifier: string; nonce?: string; expires: number };
   session: { token: string; expires: number; oidcVerified?: boolean; subject?: string; principalEpoch?: number; absoluteExpires?: number; accessExpires?: number; mfaAt?: number; refreshToken?: string };
 };
+type Entries = BrowserEntries;
 type Kind = keyof Entries;
 export interface BrowserStateStore {
   readonly durable?: boolean;
@@ -16,6 +18,7 @@ export interface BrowserStateStore {
   revokeSession(id:string,now:number):void;
   renew(id: string, now: number, expires: number): boolean;
   put<K extends Kind>(kind: K, id: string, entry: Entries[K], now: number): boolean;
+  rotateSession(id: string, nextId: string, now: number): boolean;
   cleanup?(now: number, limit: number): number;
   rotate?(limit: number): number;
   ready?(): boolean;
@@ -33,6 +36,7 @@ export function memoryBrowserState(): BrowserStateStore {
     principalEpoch(subject) { return epochs.get(subject) ?? 0; },
     revokePrincipal(subject) { if (!epochs.has(subject) && epochs.size >= 1000) throw Error('Principal revocation registry full'); epochs.set(subject,(epochs.get(subject)??0)+1); },
     renew(id,now,expires) { const row=this.get('session',id,now); if (!row || !row.subject || row.principalEpoch!==this.principalEpoch(row.subject) || !row.absoluteExpires || !row.accessExpires) return false; const next=Math.min(expires,row.absoluteExpires,row.refreshToken?Infinity:row.accessExpires); if(next<=now)return false; maps.session.set(id,{...row,expires:next});return true; },
+    rotateSession(id,nextId,now) { if(!id||id===nextId)return false; db.exec('BEGIN IMMEDIATE'); try { const row=this.get('session',id,now); if(!row||query('session',nextId)||db.prepare('SELECT 1 FROM console_revoked_sessions WHERE scope=? AND id=? AND expires>?').get(scope,digest(nextId),now)||(row.subject&&row.principalEpoch!==this.principalEpoch(row.subject))){db.exec('COMMIT');return false;} this.remove('session',id); db.prepare('INSERT INTO console_revoked_sessions VALUES(?,?,?) ON CONFLICT(scope,id) DO UPDATE SET expires=excluded.expires').run(scope,digest(id),now+3600000); db.prepare('INSERT INTO console_browser_state(scope,kind,id,expires,payload) VALUES(?,?,?,?,?)').run(scope,'session',digest(nextId),row.expires,seal({kind:'session',id:digest(nextId),expires:row.expires},Buffer.from(JSON.stringify(row)))); db.exec('COMMIT'); return true; } catch(e){db.exec('ROLLBACK');throw e;} },
     cleanup(now, limit) {
       if (!Number.isInteger(limit) || limit < 1 || limit > 400) throw Error('Invalid cleanup limit');
       let removed = 0;
@@ -63,7 +67,7 @@ export function memoryBrowserState(): BrowserStateStore {
     put(kind, id, entry, now) {
       const map = maps[kind];
       for (const [key, row] of map) if (row.expires <= now) map.delete(key);
-      if (map.size >= 200 || (kind==='session'&&(revoked.get(id)??0)>now)) return false;
+      if (map.size >= 200 || map.has(id) || entry.expires<=now || (kind==='session'&&(revoked.get(id)??0)>now)) return false;
       map.set(id, entry);
       return true;
     },
@@ -73,17 +77,19 @@ export function memoryBrowserState(): BrowserStateStore {
 /** Shared database session storage with one-time callback consumption and encrypted tokens/verifiers. */
 export function sqliteBrowserState(
   db: DatabaseSync,
-  key: Uint8Array,
+  key: Uint8Array | Keyring,
   scope: string,
   previousKeys: readonly Uint8Array[] = [],
 ): BrowserStateStore {
-  if (key.byteLength !== 32 || !scope || previousKeys.length > 3 || previousKeys.some(k => k.byteLength !== 32))
+  const ring = browserKeyring(key);
+  const versioned = !(key instanceof Uint8Array);
+  if (!scope || previousKeys.length > 3 || previousKeys.some(k => k.byteLength !== 32) || (versioned && previousKeys.length))
     throw Error('Browser state requires a 32-byte key and scope');
   db.exec('CREATE TABLE IF NOT EXISTS console_principal_epochs(scope TEXT NOT NULL, subject_digest TEXT NOT NULL, epoch INTEGER NOT NULL, PRIMARY KEY(scope,subject_digest)) STRICT');
   db.exec('CREATE TABLE IF NOT EXISTS console_revoked_sessions(scope TEXT NOT NULL,id TEXT NOT NULL,expires INTEGER NOT NULL,PRIMARY KEY(scope,id)) STRICT');
   const digest = (id: string) => createHash('sha256').update(id).digest('hex');
-  const activeKey = Buffer.from(key);
-  const oldKeys = previousKeys.map(k => Buffer.from(k));
+  const activeKey = Buffer.from(ring.keys[ring.active]!);
+  const oldKeys = versioned ? Object.entries(ring.keys).filter(([id]) => id !== ring.active).map(([,k]) => Buffer.from(k)) : previousKeys.map(k => Buffer.from(k));
   const aad = (kind: Kind, hashedId: string, expires: number) =>
     Buffer.from(JSON.stringify([scope, kind, hashedId, expires]));
   db.exec(`CREATE TABLE IF NOT EXISTS console_browser_key_audit (
@@ -92,21 +98,26 @@ export function sqliteBrowserState(
   type Row = { kind: Kind; id: string; expires: number; payload: string };
   const rows = () => db.prepare('SELECT kind,id,expires,payload FROM console_browser_state WHERE scope=? ORDER BY kind,id').all(scope) as unknown as Row[];
   function decrypt(row: Row, candidate: Uint8Array) {
-    const bytes = Buffer.from(row.payload, 'base64url');
+    const parts = row.payload.split('.');
+    const version = parts.length===3 && parts[0]==='v1' ? parts[1] : undefined;
+    if (parts.length!==1 && !version) throw Error('Invalid ciphertext');
+    if(version && (!Object.hasOwn(ring.keys,version)||!Buffer.from(candidate).equals(Buffer.from(ring.keys[version]!)))) throw Error('Key mismatch');
+    if(!version&&versioned&&(!ring.legacy||!Buffer.from(candidate).equals(Buffer.from(ring.keys[ring.legacy]!)))) throw Error('Legacy key mismatch');
+    const bytes = Buffer.from(version?parts[2]!:row.payload, 'base64url');
     const decipher = createDecipheriv('aes-256-gcm', candidate, bytes.subarray(0, 12));
-    decipher.setAAD(aad(row.kind, row.id, row.expires));
+    decipher.setAAD(version ? Buffer.from(JSON.stringify([scope,row.kind,row.id,row.expires,version])) : aad(row.kind, row.id, row.expires));
     decipher.setAuthTag(bytes.subarray(12, 28));
     return Buffer.concat([decipher.update(bytes.subarray(28)), decipher.final()]);
   }
   function encrypt(row: Pick<Row, 'kind' | 'id' | 'expires'>, plain: Uint8Array) {
     const iv = randomBytes(12);
     const cipher = createCipheriv('aes-256-gcm', activeKey, iv);
-    cipher.setAAD(aad(row.kind, row.id, row.expires));
+    cipher.setAAD(versioned ? Buffer.from(JSON.stringify([scope,row.kind,row.id,row.expires,ring.active])) : aad(row.kind, row.id, row.expires));
     return Buffer.concat([iv, cipher.update(plain), cipher.final(), cipher.getAuthTag()]);
   }
   function seal(row: Pick<Row, 'kind' | 'id' | 'expires'>, plain: Uint8Array) {
     const bytes = encrypt(row, plain);
-    return Buffer.concat([bytes.subarray(0, 12), bytes.subarray(-16), bytes.subarray(12, -16)]).toString('base64url');
+    return (versioned?'v1.'+ring.active+'.':'')+Buffer.concat([bytes.subarray(0, 12), bytes.subarray(-16), bytes.subarray(12, -16)]).toString('base64url');
   }
   function open(row: Row, keys: readonly Uint8Array[]) {
     for (const candidate of keys) { try { return decrypt(row, candidate); } catch { /* try configured predecessor */ } }
@@ -148,8 +159,8 @@ export function sqliteBrowserState(
         let changed = 0;
         for (const row of rows()) {
           if (changed === limit) break;
-          if (open(row, [activeKey])) continue;
-          const plain = open(row, oldKeys);
+          if (open(row, [activeKey]) && (!versioned || row.payload.startsWith('v1.'+ring.active+'.'))) continue;
+          const plain = open(row, [activeKey,...oldKeys]);
           if (!plain) throw Error('Browser state key mismatch');
           db.prepare('UPDATE console_browser_state SET payload=? WHERE scope=? AND kind=? AND id=?').run(seal(row, plain), scope, row.kind, row.id);
           changed++;
@@ -195,7 +206,7 @@ export function sqliteBrowserState(
         const count = db
           .prepare('SELECT COUNT(*) AS total FROM console_browser_state WHERE scope=? AND kind=?')
           .get(scope, kind) as { total: number };
-        if (count.total >= 200) {
+        if (count.total >= 200 || query(kind,id) || entry.expires<=now) {
           db.exec('COMMIT');
           return false;
         }

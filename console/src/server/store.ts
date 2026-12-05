@@ -17,6 +17,9 @@ import { reconcileStarter } from './discovery/reconcile.js';
 import { InputError } from './input.js';
 import { consoleSchema } from './schema.js';
 import { sqliteBrowserState } from './browser-state.js';
+import type {Keyring} from './browser-keyring.js';
+import {migrateSQLite,rateMigration} from './storage-migrations.js';
+import {sqliteRateLimit} from './shared-rate-limit.js';
 import { SoftwareReleaseStore } from './software-releases.js';
 import { installReleaseSafety } from './release-archive-safety.js';
 import { CatalogComponentStore } from './catalog-components.js';
@@ -58,6 +61,7 @@ export class ConsoleStore {
     this.db.exec(consoleSchema);
     this.ingress = sharedIngress(this.db);
     this.guideFeedback = guideFeedback(this.db);
+    migrateSQLite(this.db,[{version:1,sql:rateMigration}]);
     this.customer = new CustomerService(this.db);
     this.softwareReleases = new SoftwareReleaseStore(this.db);
     this.catalogComponents = new CatalogComponentStore(this.db);
@@ -74,7 +78,9 @@ export class ConsoleStore {
     installReleaseSafety(this.db);
   }
 
-  browserState(key: Uint8Array, scope: string, previousKeys: readonly Uint8Array[] = []) {
+  rateLimit(scope:string){return sqliteRateLimit(this.db,scope);}
+
+  browserState(key: Uint8Array | Keyring, scope: string, previousKeys: readonly Uint8Array[] = []) {
     return sqliteBrowserState(this.db, key, scope, previousKeys);
   }
 

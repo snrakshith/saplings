@@ -3,7 +3,8 @@ import { InputError, object } from '../input.js';
 import { currentOperator } from '../middleware/access.js';
 import type { ConsoleStore } from '../store.js';
 
-export function developerTeamRoutes(store: ConsoleStore) {
+type PublicGrant={id:string;role:string;projects:readonly string[];environments?:readonly string[]};
+export function developerTeamRoutes(store: ConsoleStore,configured:()=>PublicGrant[]=()=>[]) {
   const router = Router();
   const base = '/projects/:projectId/developer-teams';
   router.get(base, (req, res) => {
@@ -20,6 +21,18 @@ export function developerTeamRoutes(store: ConsoleStore) {
     const { projectId, teamId } = req.params;
     if (typeof projectId !== 'string' || typeof teamId !== 'string') throw new InputError('Invalid team scope.');
     res.json(store.developerTeams.detail(store.project(projectId).id, teamId, currentOperator(res)));
+  });
+  router.get(base+'/:teamId/access-review',(req,res)=>{
+    const {projectId,teamId}=req.params;
+    if(typeof projectId!=='string'||typeof teamId!=='string')throw new InputError('Invalid team scope.');
+    const actor=currentOperator(res),project=store.project(projectId).id,raw=req.query.after??'0';
+    if(typeof raw!=='string'||!/^(0|[1-9][0-9]{0,14})$/.test(raw))throw new InputError('Invalid access review cursor.');
+    const review=store.developerTeams.accessReview(project,teamId,actor,Number(raw));
+    const principals=new Set(review.members.map(m=>String(m.principal)));
+    // Managed grant evidence is restricted to team principals and requested project, never credential digests.
+    const grants=store.managedGrants.list().filter(g=>principals.has('managed:'+g.id)&&g.projects.includes(project)).map(g=>({id:'managed:'+g.id,role:g.role,project,environments:g.environments,expiresAt:g.expiresAt,revokedAt:g.revokedAt}));
+    const configuredGrants=configured().filter(g=>principals.has(g.id)&&(g.role==='admin'||g.projects.includes(project))).map(g=>({id:g.id,role:g.role,project,environments:g.environments??null}));
+    res.json({...review,managedGrants:grants,configuredGrants,grantCoverage:'Console configured and managed grants for scoped team principals; external identity-provider group membership is not queried'});
   });
   router.post(base + '/:teamId/:action', (req, res) => {
     const { projectId, teamId, action } = req.params;

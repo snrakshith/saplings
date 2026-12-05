@@ -138,6 +138,16 @@ export function browserAuthentication(
     res.cookie(sessionCookie, session, { ...cookieOptions, maxAge });
     res.redirect(303, '/');
   }));
+  router.post('/auth/refresh', async (req,res) => trackRequest(req, async () => {
+    if(!requestAllowed(req)||!csrfAllowed(req))throw new InputError('Invalid session or CSRF token.',403);
+    const session=sessionFor(req),id=cookie(req,sessionCookie);
+    const grant=session?.subject?await verify('Bearer '+session.token,session.subject):undefined;
+    if(!session||!grant)throw new InputError('Session expired. Sign in again.',401);
+    const next=opaque();
+    if(!state.rotateSession(id,next,now()))throw new InputError('Session already rotated. Sign in again.',409);
+    res.cookie(sessionCookie,next,{...cookieOptions,maxAge:Math.max(0,session.expires-now())});
+    res.json({refreshed:true});
+  }));
   router.post('/auth/renew', async (req,res) => {
     if(!requestAllowed(req)||!csrfAllowed(req))throw new InputError('Invalid session or CSRF token.',403);
     const session=sessionFor(req,true), id=cookie(req,sessionCookie);
