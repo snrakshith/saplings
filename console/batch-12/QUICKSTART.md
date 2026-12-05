@@ -35,3 +35,7 @@ node console/test/golden-path-browser.mjs
 ```
 
 If Playwright Chromium is not installed, install it using the repository's existing browser-test setup. The browser script uses a loopback server and deterministic mock driver. It tests keyboard-driven creation, binding, review, deployment, connection, handoff and deep link navigation.
+
+### Reproducible local mock walkthrough
+
+The browser runner provisions its own isolated project, team, tenant and independently published source-backed release, starts a loopback Console and exercises the actual UI. After the build, `node console/test/golden-path-browser.mjs` is the shortest reproducible walkthrough. For a manual team registration, send `POST /api/projects/<project>/developer-teams` with `{"id":"platform","name":"Platform"}` and your Console bearer token; never commit that token. Use a separately configured editor and operator for independent release registration/publishing. Do not bypass approval to make a demo pass.

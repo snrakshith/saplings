@@ -38,3 +38,7 @@ Verified source blobs:
 The full GitHub checkout could not be fetched in the local runner because GitHub DNS resolution failed; therefore the repository-wide Console build, integrated HTTP/browser suite and clean-checkout walkthrough were not executed. A mock health result is not live provider evidence. The mock provider keeps its simulation receipts in memory and is not suitable for real external side effects; the separate crash test uses a durable SQLite provider receipt. A scoped connection that completes without an observation remains health-unknown; no live health polling is included. The duration metric is emitted for completed/returned attempts, not the duration of an abruptly terminated process. No canonical closure is claimed.
 
 Coordinator: inspect the branch diff and reconcile shared changes before cherry-pick or merge into PR #61. Run the targeted Vitest, build and browser commands in QUICKSTART.md, then update canonical tracker only with accepted evidence.
+
+## Follow-up verification
+
+The 14 independent local Node/SQLite tests were re-executed successfully (14 passed, 0 failed). Follow-up UI changes preserve a failed application selection for retry, show an in-flight status and defer link-heading focus to the next frame. Client-side future-dated observations are unknown. The integrated browser suite and clean-checkout walkthrough remain pending because the local workspace checkout/dependencies are unavailable. No additional closure claimed.
