@@ -13,9 +13,11 @@ const root = fileURLToPath(new URL('../../', import.meta.url));
 const hash = (data) => createHash('sha256').update(data).digest('hex');
 const run = createConsoleToolRunner(consoleScaffoldSnapshot(root));
 
-for (const profile of ['node', 'react', 'project-management']) {
+for (const profile of ['node', 'react', 'project-management', 'mobile-saas']) {
   test('downloaded ' + profile + ' archive extracts exactly and matches canonical manifest', async () => {
-    const plan = await run('create_application', { name: 'batch21-fixture', profile });
+    const plan = profile === 'mobile-saas'
+      ? await run('create_category_application', { name: 'batch21-fixture', category: profile, foundation: 'local' })
+      : await run('create_application', { name: 'batch21-fixture', profile });
     const artifact = createSourceArchive(plan);
     const directory = mkdtempSync(join(tmpdir(), 'console-template-'));
     try {

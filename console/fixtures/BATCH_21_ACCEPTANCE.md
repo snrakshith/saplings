@@ -16,14 +16,23 @@ Scope: PR #61, IDP-05-048–052, IDP-06-015–017, 026–030, 034, 039.
 
 ## Evidence
 
-- IDP-05-048: isolated Node 22 SQLite test passed across two database connections; 10,000 denied attempts keep one row. Actual two-app test added but not executed here.
+- IDP-05-048: isolated Node 22 SQLite test passed across two database connections (implementation blob 2ba2596); actual two-app test authored, execution outstanding.
 - IDP-05-049/050: two actual Console instances, mocked IdP, shared database, restored HTTP policy test authored; execution outstanding.
-- IDP-05-051: bounded counter test passed; HTTP load latency/memory measurement remains outstanding.
-- IDP-05-052: threat model above; review required.
-- IDP-06-015/016/017: existing canonical TAR tests retained; additional real generated archive extraction/hash/budget cases authored, not executed here.
-- IDP-06-027: downloaded Node health test wired after extraction; execution outstanding.
-- IDP-06-034: persistent scoped feedback API and UI authored; HTTP/browser verification outstanding.
-- IDP-06-026/028/029/030/039: frozen lock verification, React/full-stack/native builds and declaration-based examples still open. No placeholder pass or substitute template claims.
-- Run targeted tests in a provisioned checkout: `pnpm exec vitest run console/fixtures/batch-21-ingress.test.mjs console/fixtures/batch-21-shared-host.test.mjs console/fixtures/batch-21-template.test.mjs tests/mcp-source-archive.test.mjs` after building package dependencies.
+- IDP-05-051: isolated shared ingress core benchmark, 10,000 requests, 600 accepted, 9,400 denied, one row, p95 0.931 ms, p99 1.210 ms, peak sampled RSS increase 10,092,544 bytes. Node 22.16.0; sequential calls across two connections, not concurrent HTTP load or production SLA. Benchmark regression test added.
+- IDP-05-052: documented trust boundaries and abuse cases above; security review outstanding.
+- IDP-06-015/016/017: isolated Node 22 tests passed using exact source-archive blob 8cff7c7 and apply blob 96892fc, with equivalent object validator and Node test adapter. Standard tar extracted paths and Unicode content, SHA-256 matched, and single/cumulative byte, count and reserved-path rejection passed. Existing canonical Vitest suite and generated-profile extraction tests remain to run.
+- IDP-06-026–030: explicit local archive-to-build harness covers all four actual canonical profiles. Verifies archive bytes before fixture-only local package overrides; resolves a fresh lock once, then requires frozen install with unchanged lock digest, Node tests, React production build, full-stack backend tests and frontend build, and mobile tests/typecheck/Android+iOS JS bundles. No generated lockfile is shipped; native devices and cross-host reproducibility remain unverified. Build execution outstanding.
+- IDP-06-034: persistent scoped feedback API/UI; HTTP/browser acceptance pending.
+- IDP-06-039: compile exact client README quick start and query-parameter examples against actual built package declarations; execution pending.
 
-No CI workflows modified or inspected. Repository dependency installation and full test suite unavailable in this execution environment. Canonical checklist statuses intentionally unchanged pending applicable acceptance.
+## Run locally
+
+First install the repository with its existing frozen lock and build package dependencies.
+Then run:
+
+```sh
+pnpm exec vitest run console/fixtures/batch-21-ingress.test.mjs console/fixtures/batch-21-shared-host.test.mjs console/fixtures/batch-21-load.test.mjs console/fixtures/batch-21-template.test.mjs console/fixtures/batch-21-package-examples.test.mjs tests/mcp-source-archive.test.mjs
+node console/fixtures/verify-downloaded-templates.mjs all
+```
+
+The opt-in build runner supports individual profile names and needs a package registry or populated store, a working pnpm, tar, and built local packages. It executes only fixed host-side commands on trusted repository-generated plans, never arbitrary user archives or plan commands. No CI workflows modified or inspected. Full repository, build harness, browser and live acceptance were not executed here.

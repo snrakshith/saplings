@@ -23,8 +23,8 @@ Canonical execution register for the [IDP roadmap](CONSOLE_IDP_ROADMAP.md) and t
 
 ## Current execution snapshot
 
-- 668 tasks across 12 workstreams; 226 historically closed (including narrow local acceptance), 37 verification pending, 9 partial, 16 needs enhancement, 359 open, 21 external blocked.
-- 2658 reference person-hours total; 1916 estimated person-hours on non-closed tasks, including 108 hours of live validation (external wait excluded).
+- 668 tasks across 12 workstreams; 229 historically closed (including narrow local acceptance), 45 verification pending, 10 partial, 16 needs enhancement, 347 open, 21 external blocked.
+- 2658 reference person-hours total; 1904 estimated person-hours on non-closed tasks, including 108 hours of live validation (external wait excluded).
 - Priority distribution: 307 P0, 337 P1, 24 P2.
 - Task-count progress and effort-weighted progress are execution indicators, not the 76/100 IDP assessment or a production-readiness percentage. The 95% and 100% goals require separate capability and release acceptance.
 
@@ -336,11 +336,11 @@ IDP-04/05 establish identity and secure persistence; IDP-06/02 establish immutab
 | IDP-05-045 | [ ] | P0 | 4 | Open | Add deployment readiness checklist | No public bind before all P0 controls pass | — |
 | IDP-05-046 | [ ] | P0 | 4 | Open | Test two-instance session continuity | Login on one instance, access on another | — |
 | IDP-05-047 | [ ] | P0 | 4 | Open | Test cross-instance logout | All replicas deny revoked session | — |
-| IDP-05-048 | [ ] | P0 | 4 | Open | Test distributed rate limiting | Combined requests enforce one limit | — |
-| IDP-05-049 | [ ] | P0 | 4 | Open | Test backup/restore end to end | Restored data and access policy verified | — |
-| IDP-05-050 | [ ] | P0 | 16 | Open | Add shared-hosting local integration harness | Two app instances, durable DB and mocked IdP | — |
-| IDP-05-051 | [ ] | P0 | 4 | Open | Add load and resource exhaustion tests | Bounded memory and latency reported | — |
-| IDP-05-052 | [ ] | P0 | 4 | Open | Add threat model and abuse case review | Trust boundaries and mitigations documented | — |
+| IDP-05-048 | [ ] | P0 | 4 | Verification pending | Test distributed rate limiting | Combined requests enforce one limit | 276b7a6; SQLite shared limit core passed; two-app HTTP verification pending |
+| IDP-05-049 | [ ] | P0 | 4 | Verification pending | Test backup/restore end to end | Restored data and access policy verified | Batch 21 restored Console HTTP data and policy fixture; execution pending |
+| IDP-05-050 | [ ] | P0 | 16 | Verification pending | Add shared-hosting local integration harness | Two app instances, durable DB and mocked IdP | Batch 21 two-app shared SQLite and mock IdP fixture; execution pending |
+| IDP-05-051 | [ ] | P0 | 4 | Partial | Add load and resource exhaustion tests | Bounded memory and latency reported | Batch 21 isolated 10000-request ingress benchmark passed; full HTTP load pending |
+| IDP-05-052 | [ ] | P0 | 4 | Verification pending | Add threat model and abuse case review | Trust boundaries and mitigations documented | Batch 21 threat model and abuse mitigations documented; review pending |
 | IDP-05-053 | [ ] | P0 | 8 | External blocked | Verify TLS ingress on staging | Real certificate, proxy and cookie evidence | Live required; fixture implemented (verification pending) (console/fixtures/external-acceptance.json) |
 | IDP-05-054 | [ ] | P0 | 8 | External blocked | Verify production database failover | Replica recovery and integrity measured | Live required; fixture implemented (verification pending) (console/fixtures/external-acceptance.json) |
 | IDP-05-055 | [ ] | P0 | 4 | External blocked | Validate actual backup destination and restore | Independent recovery evidence | Live required; fixture implemented (console/fixtures/external-acceptance.json) |
@@ -365,9 +365,9 @@ IDP-04/05 establish identity and secure persistence; IDP-06/02 establish immutab
 | IDP-06-012 | [x] | P0 | 2 | Closed | Provide localization fallback preview | Placeholder and fallback audit available | 68c3a29 / documented baseline |
 | IDP-06-013 | [x] | P0 | 4 | Closed | Export immutable TAR source archive | Canonical path validation reused | 7ad5f23; CI 47521013804; tests/mcp-source-archive.test.mjs; tests/console-software-releases.test.mjs |
 | IDP-06-014 | [x] | P0 | 4 | Closed | Add manifest digest checks | Archive and file hashes present | 7ad5f23; CI 47521013804; tests/mcp-source-archive.test.mjs; console/fixtures/operations.test.mjs |
-| IDP-06-015 | [ ] | P0 | 4 | Verification pending | Add archive extraction integration test | Standard tar extracts all expected paths | f657bb8; standard TAR extraction integration test; fresh CI pending |
-| IDP-06-016 | [ ] | P0 | 4 | Verification pending | Add archive manifest round-trip test | Extracted file hashes match manifest | f657bb8; extracted file digest round-trip test; fresh CI pending |
-| IDP-06-017 | [ ] | P0 | 4 | Verification pending | Add archive size budget test | Oversized and reserved paths rejected | f657bb8; byte/count/reserved path budget tests; fresh CI pending |
+| IDP-06-015 | [x] | P0 | 4 | Closed | Add archive extraction integration test | Standard tar extracts all expected paths | Batch 21 isolated Node 22 standard TAR extraction passed; archive 8cff7c7/apply 96892fc |
+| IDP-06-016 | [x] | P0 | 4 | Closed | Add archive manifest round-trip test | Extracted file hashes match manifest | Batch 21 isolated manifest SHA-256 round-trip passed; archive 8cff7c7/apply 96892fc |
+| IDP-06-017 | [x] | P0 | 4 | Closed | Add archive size budget test | Oversized and reserved paths rejected | Batch 21 isolated single/cumulative byte, count and reserved-path rejection passed; archive 8cff7c7/apply 96892fc |
 | IDP-06-018 | [ ] | P0 | 4 | Open | Add source download to scaffold preview | Unregistered reviewed template downloadable | — |
 | IDP-06-019 | [ ] | P0 | 4 | Open | Add template version registry | Version and source commit bound to profile | — |
 | IDP-06-020 | [ ] | P0 | 4 | Open | Add template approval state | Only reviewed versions listed for golden path | — |
@@ -376,20 +376,20 @@ IDP-04/05 establish identity and secure persistence; IDP-06/02 establish immutab
 | IDP-06-023 | [ ] | P0 | 4 | Open | Add template capability selection UI | Required and optional capabilities shown | — |
 | IDP-06-024 | [ ] | P0 | 4 | Open | Add template parameter schema form | Canonical validation errors surfaced | — |
 | IDP-06-025 | [ ] | P0 | 4 | Open | Add template documentation preview | README and setup instructions available | — |
-| IDP-06-026 | [ ] | P0 | 4 | Open | Add template dependency lock verification | Frozen lockfile build in fixture | — |
-| IDP-06-027 | [ ] | P0 | 4 | Open | Build downloaded Node template | Clean extraction and test pass | — |
-| IDP-06-028 | [ ] | P0 | 4 | Open | Build downloaded React template | Clean extraction and production build pass | — |
-| IDP-06-029 | [ ] | P0 | 4 | Open | Build downloaded full-stack template | API/UI and tests pass | — |
-| IDP-06-030 | [ ] | P0 | 4 | Open | Build downloaded React Native template | Typecheck and platform smoke test | — |
+| IDP-06-026 | [ ] | P0 | 4 | Verification pending | Add template dependency lock verification | Frozen lockfile build in fixture | Batch 21 fresh-lock then frozen-install fixture runner; execution pending |
+| IDP-06-027 | [ ] | P0 | 4 | Verification pending | Build downloaded Node template | Clean extraction and test pass | Batch 21 canonical downloaded Node archive and health/build fixture; execution pending |
+| IDP-06-028 | [ ] | P0 | 4 | Verification pending | Build downloaded React template | Clean extraction and production build pass | Batch 21 canonical downloaded React archive and production build fixture; execution pending |
+| IDP-06-029 | [ ] | P0 | 4 | Verification pending | Build downloaded full-stack template | API/UI and tests pass | Batch 21 canonical downloaded full-stack archive, backend tests and frontend build fixture; execution pending |
+| IDP-06-030 | [ ] | P0 | 4 | Verification pending | Build downloaded React Native template | Typecheck and platform smoke test | Batch 21 canonical downloaded mobile archive, typecheck and Android/iOS JS bundle fixture; execution pending |
 | IDP-06-031 | [ ] | P0 | 4 | Open | Add template migration guidance | Old template update steps documented | — |
 | IDP-06-032 | [ ] | P2 | 4 | Open | Add template search and tags | Profile and capability filtering | — |
 | IDP-06-033 | [ ] | P2 | 4 | Open | Add template usage telemetry | No source contents or developer secrets recorded | — |
-| IDP-06-034 | [ ] | P2 | 4 | Open | Add developer guide feedback action | Scoped feedback with bounded text | — |
+| IDP-06-034 | [ ] | P2 | 4 | Verification pending | Add developer guide feedback action | Scoped feedback with bounded text | 276b7a6; scoped bounded persistent feedback API and UI; HTTP/browser acceptance pending |
 | IDP-06-035 | [ ] | P0 | 4 | Open | Add MCP tool confirmation for mutations | Explicit reviewed action; no autonomous execution | — |
 | IDP-06-036 | [ ] | P0 | 4 | Open | Add MCP operation budget and cancellation | Per-request tool cap and timeout | — |
 | IDP-06-037 | [ ] | P0 | 4 | Open | Add MCP prompt injection regression | Retrieved documentation cannot grant tools | — |
 | IDP-06-038 | [ ] | P2 | 4 | Open | Add package dependency graph preview | Actual manifest dependencies only | — |
-| IDP-06-039 | [ ] | P1 | 4 | Open | Add package API example validation | Example typechecks against current declarations | — |
+| IDP-06-039 | [ ] | P1 | 4 | Verification pending | Add package API example validation | Example typechecks against current declarations | Batch 21 exact README examples against built client declarations fixture; execution pending |
 | IDP-06-040 | [ ] | P2 | 4 | Needs enhancement | Expand hooks/state/data-fetching playground | Deterministic interactive sample | Documented existing workspace; exact extension not verified |
 | IDP-06-041 | [ ] | P2 | 4 | Needs enhancement | Expand forms and validation playground | Invalid, async and nested examples | Documented existing workspace; exact extension not verified |
 | IDP-06-042 | [ ] | P2 | 4 | Needs enhancement | Expand component state coverage | Loading, empty, error, disabled, focus states | Documented existing workspace; exact extension not verified |
@@ -1012,3 +1012,18 @@ IDP-04/05 establish identity and secure persistence; IDP-06/02 establish immutab
 | 2026-12-05 | IDP-05-032 | Open | Closed | Batch 19 engineering | 9201176; console/fixtures/BATCH_19_ACCEPTANCE.md; Generated correlation ID, bounded status and log redaction tested in middleware doubles |
 
 Append one row for each real status transition; bulk changes may reference a reviewed list of exact IDs in the commit. Never overwrite previous history rows. Git history is the authoritative revision history.
+| 2026-12-05 | IDP-05-048 | Open | Verification pending | Batch 21 engineering | 276b7a6; SQLite shared limit core passed; two-app HTTP verification pending |
+| 2026-12-05 | IDP-05-049 | Open | Verification pending | Batch 21 engineering | Batch 21 restored Console HTTP data and policy fixture; execution pending |
+| 2026-12-05 | IDP-05-050 | Open | Verification pending | Batch 21 engineering | Batch 21 two-app shared SQLite and mock IdP fixture; execution pending |
+| 2026-12-05 | IDP-05-051 | Open | Partial | Batch 21 engineering | Batch 21 isolated 10000-request ingress benchmark passed; full HTTP load pending |
+| 2026-12-05 | IDP-05-052 | Open | Verification pending | Batch 21 engineering | Batch 21 threat model and abuse mitigations documented; review pending |
+| 2026-12-05 | IDP-06-015 | Verification pending | Closed | Batch 21 engineering | Batch 21 isolated Node 22 standard TAR extraction passed; archive 8cff7c7/apply 96892fc |
+| 2026-12-05 | IDP-06-016 | Verification pending | Closed | Batch 21 engineering | Batch 21 isolated manifest SHA-256 round-trip passed; archive 8cff7c7/apply 96892fc |
+| 2026-12-05 | IDP-06-017 | Verification pending | Closed | Batch 21 engineering | Batch 21 isolated single/cumulative byte, count and reserved-path rejection passed; archive 8cff7c7/apply 96892fc |
+| 2026-12-05 | IDP-06-026 | Open | Verification pending | Batch 21 engineering | Batch 21 fresh-lock then frozen-install fixture runner; execution pending |
+| 2026-12-05 | IDP-06-027 | Open | Verification pending | Batch 21 engineering | Batch 21 canonical downloaded Node archive and health/build fixture; execution pending |
+| 2026-12-05 | IDP-06-028 | Open | Verification pending | Batch 21 engineering | Batch 21 canonical downloaded React archive and production build fixture; execution pending |
+| 2026-12-05 | IDP-06-029 | Open | Verification pending | Batch 21 engineering | Batch 21 canonical downloaded full-stack archive, backend tests and frontend build fixture; execution pending |
+| 2026-12-05 | IDP-06-030 | Open | Verification pending | Batch 21 engineering | Batch 21 canonical downloaded mobile archive, typecheck and Android/iOS JS bundle fixture; execution pending |
+| 2026-12-05 | IDP-06-034 | Open | Verification pending | Batch 21 engineering | 276b7a6; scoped bounded persistent feedback API and UI; HTTP/browser acceptance pending |
+| 2026-12-05 | IDP-06-039 | Open | Verification pending | Batch 21 engineering | Batch 21 exact README examples against built client declarations fixture; execution pending |

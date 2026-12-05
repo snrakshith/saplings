@@ -60,9 +60,9 @@ test('two loopback Console instances share database, mocked IdP policy, feedback
     // host-configured limit must refuse further work on both instances.
     const limitedA = await start(path, 1);
     const limitedB = await start(path, 1);
-    const outcomes = await Promise.all([limitedA('/session', admin), limitedB('/session', admin)]);
-    // A minute boundary can admit one request; never more than one.
-    assert.ok(outcomes.filter(response => response.status === 200).length <= 1);
+    const outcomes = await Promise.all([limitedA('/session', admin), limitedB('/session', admin), limitedA('/session', admin)]);
+    // Even across one minute boundary at most two requests can be admitted.
+    assert.ok(outcomes.filter(response => response.status === 200).length <= 2);
     assert.ok(outcomes.some(response => response.status === 429));
   } finally {
     for (const server of servers) await new Promise(resolve => server.close(resolve));
