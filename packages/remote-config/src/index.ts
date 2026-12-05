@@ -90,6 +90,7 @@ const defaultPolicy = {
 
 export function createRemoteConfig(options: {
   store: ConfigStore;
+  now?: () => number;
   definitions: Readonly<Record<string, Definition>>;
   publicTenantId: string;
   reviewPolicy?: ReviewPolicy;
@@ -103,6 +104,8 @@ export function createRemoteConfig(options: {
 }) {
   const { store, publicTenantId, definitions, reviewPolicy = defaultPolicy } = options;
   const now = options.now ?? Date.now;
+  const clock = options.now ?? Date.now;
+  const schedules = 'remote-config-publish-requests';
   const schemas = new Map<string, ConfigSchema>();
   for (const [key, entry] of Object.entries(definitions)) {
     if (entry.schema) schemas.set(key, normalizeSchema(entry.schema, entry.audience));
@@ -232,7 +235,7 @@ export function createRemoteConfig(options: {
     const policy = typeof reviewPolicy === 'string' ? reviewPolicy : reviewPolicy[actor.environment];
     if (policy !== 'operator' && policy !== 'distinct-reviewer')
       throw new ConfigError('Config review policy is invalid.', 500);
-    if (policy === 'distinct-reviewer' && current.author === actor.actorId)
+    if ((policy === 'distinct-reviewer' || current.promotion) && current.author === actor.actorId)
       throw new ConfigError('A reviewer distinct from the author is required.', 403);
   }
   async function schedule(actor: Actor, key: string, number: number, due: unknown, stages?: unknown) {
@@ -450,7 +453,7 @@ export function createRemoteConfig(options: {
         throw new ConfigError('Config review policy is invalid.', 500);
       if (
         action === 'approve' &&
-        policy === 'distinct-reviewer' &&
+        (policy === 'distinct-reviewer' || Boolean(current.promotion)) &&
         current.author === actor.actorId
       )
         throw new ConfigError('A reviewer distinct from the author is required.', 403);
@@ -477,6 +480,20 @@ export function createRemoteConfig(options: {
       return next;
     });
   }
+  function pair(source: Actor, target: Actor, key: string, write: boolean) {
+    if (source.tenantId !== target.tenantId || source.projectId !== target.projectId ||
+        source.actorId !== target.actorId || source.environment === target.environment)
+      throw new ConfigError('Distinct environments of the same authorized project are required.', 403);
+    const from = authorize(source, key, 'config:read');
+    const to = authorize(target, key, 'config:read');
+    if (write) authorize(target, key, 'config:edit');
+    return { from, to };
+  }
+  function digest(actor: Actor, key: string, revision: Revision) {
+    return exportConfig(actor, key, revision.number, revision.value, revision.schema?.version ?? null).digest;
+  }
+  const upward = (a: Scope['environment'], b: Scope['environment']) =>
+    ['development', 'staging', 'production'].indexOf(a) < ['development', 'staging', 'production'].indexOf(b);
   return {
     schedule,
     claimRelease,
@@ -582,6 +599,96 @@ export function createRemoteConfig(options: {
       emergency(actor, key, expected, expectedPublished),
     emergencyRollback: (actor: Actor, key: string, expected: number, expectedPublished: number, from: number) =>
       emergency(actor, key, expected, expectedPublished, from),
+    async validateDraft(actor: Actor, key: string, input: unknown, expected: number) {
+      const id = authorize(actor, key, 'config:edit');
+      const value = document(input);
+      validateValue(key, value);
+      const schema = schemas.get(key);
+      return store.transaction(actor.tenantId, async tx => {
+        const head = (await tx.get<Head>(actor.tenantId, heads, id)) ?? initial(id);
+        if (head.latest !== expected || head.archived) throw new ConfigError('Config changed or archived. Reload the revision.', 409);
+        await checkCohort(tx, actor, key, value);
+        await checkSchema(tx, actor, key, head, schema);
+        return { valid: true as const, schemaVersion: schema?.version ?? null };
+      });
+    },
+    /** Host supplies independently authorized actor contexts, never caller-supplied permissions. Values are not returned. */
+    async compareEnvironments(source: Actor, target: Actor, key: string) {
+      const { from, to } = pair(source, target, key, false);
+      return store.transaction(source.tenantId, async tx => {
+        const a = (await tx.get<Head>(source.tenantId, heads, from)) ?? initial(from);
+        const b = (await tx.get<Head>(source.tenantId, heads, to)) ?? initial(to);
+        const av = a.published ? await load(tx, source.tenantId, from, a.published) : undefined;
+        const bv = b.published ? await load(tx, source.tenantId, to, b.published) : undefined;
+        if (av) rejectSecretLike(av.value);
+        if (bv) rejectSecretLike(bv.value);
+        const keys = [...new Set([...Object.keys(av?.value ?? {}), ...Object.keys(bv?.value ?? {})])].sort();
+        if (keys.length > 256) throw new ConfigError('Configuration comparison exceeds key budget.', 413);
+        return { source: { environment:source.environment, published:a.published },
+          target:{environment:target.environment, latest:b.latest, published:b.published},
+          fields:keys.map(key => ({key, state: !Object.hasOwn(av?.value ?? {},key) ? 'target-only' :
+            !Object.hasOwn(bv?.value ?? {},key) ? 'source-only' :
+            JSON.stringify(av!.value[key]) === JSON.stringify(bv!.value[key]) ? 'same' : 'changed'})) };
+      });
+    },
+    async promoteEnvironment(source: Actor, target: Actor, key: string, expectedSource: number, expectedTarget: number, expectedPublished: number | null) {
+      const { from, to } = pair(source, target, key, true);
+      if (!upward(source.environment,target.environment)) throw new ConfigError('Promotion must target a higher environment.');
+      return store.transaction(source.tenantId, async tx => {
+        const a = (await tx.get<Head>(source.tenantId, heads, from)) ?? initial(from);
+        const b = (await tx.get<Head>(source.tenantId, heads, to)) ?? initial(to);
+        if (a.archived || b.archived || !a.published || a.published !== expectedSource || b.latest !== expectedTarget || b.published !== expectedPublished)
+          throw new ConfigError('Source or target revision changed.', 409);
+        if (activeJob(await tx.get<Job>(target.tenantId, releaseJobs, to))) throw new ConfigError('A target release is already scheduled.', 409);
+        if (b.latest && (await load(tx,target.tenantId,to,b.latest)).state === 'submitted')
+          throw new ConfigError('Resolve the submitted target revision first.', 409);
+        const old = await load(tx,source.tenantId,from,a.published);
+        const value = document(old.value);
+        validateValue(key,value);
+        const schema = schemas.get(key);
+        await checkCohort(tx,target,key,value);
+        await checkSchema(tx,target,key,b,schema);
+        const number = b.latest+1;
+        const promoted: Revision = { id:revisionId(to,number),number,base:b.published,state:'draft',value,
+          ...(schema && {schema:structuredClone(schema)}),author:target.actorId,at:new Date(clock()).toISOString(),
+          promotion:{environment:source.environment,revision:old.number,digest:digest(source,key,old)} };
+        await tx.put(target.tenantId,revisions,promoted);
+        await tx.put(target.tenantId,heads,{...b,latest:number});
+        await audit(tx,target,'promotion-drafted',key,number);
+        return promoted;
+      });
+    },
+    /** A reviewed durable request only. No timer, worker, or automatic publication is implied. */
+    async requestScheduledPublish(actor: Actor, key: string, number: number, dueAt: unknown, approvedDigest: unknown) {
+      const id = authorize(actor,key,'config:review');
+      const due = typeof dueAt === 'string' ? Date.parse(dueAt) : NaN;
+      const now = clock();
+      if (typeof dueAt !== 'string' || !Number.isFinite(due) || new Date(due).toISOString() !== dueAt ||
+          due <= now || due > now+30*86400000 || typeof approvedDigest !== 'string' || !/^[a-f0-9]{64}$/.test(approvedDigest))
+        throw new ConfigError('Canonical UTC future time (within 30 days) and approved digest required.');
+      return store.transaction(actor.tenantId,async tx=>{
+        const head = await tx.get<Head>(actor.tenantId,heads,id);
+        if (!head || head.archived || head.latest !== number) throw new ConfigError('Config changed or archived. Reload the revision.',409);
+        const current = await load(tx,actor.tenantId,id,number);
+        if (current.state !== 'submitted' || current.base !== head.published || digest(actor,key,current) !== approvedDigest)
+          throw new ConfigError('Submitted revision or digest changed.',409);
+        if (current.author === actor.actorId) throw new ConfigError('A distinct reviewer is required.',403);
+        await checkSchema(tx,actor,key,head,current.schema);
+        await checkCohort(tx,actor,key,current.value);
+        validateValue(key,current.value);
+        const requestId = revisionId(id,number);
+        const existing = await tx.get<{id:string;dueAt:string;digest:string;reviewer:string;state:string}>(actor.tenantId,schedules,requestId);
+        if (existing) {
+          if (existing.dueAt !== dueAt || existing.digest !== approvedDigest || existing.reviewer !== actor.actorId)
+            throw new ConfigError('Scheduled request already exists.',409);
+          return existing;
+        }
+        const request = {id:requestId,revision:number,dueAt,digest:approvedDigest,reviewer:actor.actorId,state:'requested' as const};
+        await tx.put(actor.tenantId,schedules,request);
+        await audit(tx,actor,'schedule-requested',key,number);
+        return request;
+      });
+    },
     describe(actor: Actor, key: string) {
       authorize(actor, key, 'config:read');
       return { key, audience: definition(key).audience, schema: structuredClone(schemas.get(key) ?? null), targetAttributes: structuredClone(definition(key).targetAttributes ?? {}) };

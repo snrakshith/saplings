@@ -1,5 +1,6 @@
 import type { DatabaseSync } from 'node:sqlite';
 import { InputError, object } from './input.js';
+import { configuredCatalogRepositoryHost, validCatalogCommit, type CatalogRepositoryHost, type CatalogRepositoryEvidence } from './catalog-repository-evidence.js';
 import { validReleaseVersion } from './software-releases.js';
 
 export const componentSchema = [
@@ -7,6 +8,7 @@ export const componentSchema = [
   "CREATE INDEX IF NOT EXISTS catalog_components_project_sequence ON catalog_components(project_id,sequence);",
   "CREATE TABLE IF NOT EXISTS catalog_dependencies (project_id TEXT NOT NULL, source_id TEXT NOT NULL, target_id TEXT NOT NULL, PRIMARY KEY(project_id,source_id,target_id), CHECK(source_id<>target_id), FOREIGN KEY(project_id,source_id) REFERENCES catalog_components(project_id,id), FOREIGN KEY(project_id,target_id) REFERENCES catalog_components(project_id,id)) STRICT;",
   "CREATE INDEX IF NOT EXISTS catalog_dependencies_reverse ON catalog_dependencies(project_id,target_id,source_id);",
+  "CREATE TABLE IF NOT EXISTS catalog_repository_evidence(project_id TEXT NOT NULL,component_id TEXT NOT NULL,evidence TEXT NOT NULL CHECK(json_valid(evidence)),actor TEXT NOT NULL,PRIMARY KEY(project_id,component_id),FOREIGN KEY(project_id,component_id) REFERENCES catalog_components(project_id,id)) STRICT;",
 ].join('\n');
 
 const key = /^[a-z0-9][a-z0-9-]{0,63}$/;
@@ -53,6 +55,8 @@ function revision(value: unknown): number {
 
 /** Project-local catalog metadata. Ownership labels are not team authorization. */
 export class CatalogComponentStore {
+  private evidenceHost = configuredCatalogRepositoryHost();
+  configureEvidenceHost(host:CatalogRepositoryHost){if(this.evidenceHost)throw Error('Repository evidence host already configured.');this.evidenceHost=host;}
   constructor(private readonly db: DatabaseSync) {
     db.exec(componentSchema);
     db.exec('BEGIN IMMEDIATE');
@@ -101,7 +105,7 @@ export class CatalogComponentStore {
   }
 
   list(project: string, query: Record<string, unknown> = {}) {
-    if (Object.keys(query).some((field) => !['name', 'owner', 'kind', 'status', 'version', 'team', 'cursor'].includes(field)))
+    if (Object.keys(query).some((field) => !['name', 'owner', 'kind', 'status', 'version', 'releaseVersion', 'team', 'cursor'].includes(field)))
       throw new InputError('Unknown catalog filter.');
     const filters = ['project_id=?'], values: (string | number)[] = [project];
     for (const field of ['name', 'owner', 'kind', 'status'] as const) {
@@ -123,6 +127,11 @@ export class CatalogComponentStore {
         throw new InputError('Catalog team not found.', 404);
       filters.push('owner=?'); values.push(team);
     }
+    if(query.releaseVersion!==undefined){
+      if(!validReleaseVersion(query.releaseVersion))throw new InputError('Invalid release version filter.');
+      filters.push("EXISTS(SELECT 1 FROM software_releases r WHERE r.project_id=catalog_components.project_id AND r.name=catalog_components.name AND r.owner=catalog_components.owner AND r.version=? AND r.status='published')");
+      values.push(query.releaseVersion);
+    }
     let after = 0, ceiling: number;
     if (query.cursor === undefined) {
       ceiling = Number(this.db.prepare('SELECT COALESCE(MAX(sequence),0) AS ceiling FROM catalog_components WHERE project_id=?').get(project)?.ceiling);
@@ -140,6 +149,30 @@ export class CatalogComponentStore {
       items: page.map(({ sequence: _sequence, ...row }) => row),
       next: rows.length > 50 ? page[49]!.sequence + ':' + ceiling : null,
     };
+  }
+
+  repositoryEvidence(project:string,id:string) {
+    this.get(project,id);
+    const row=this.db.prepare('SELECT evidence,actor FROM catalog_repository_evidence WHERE project_id=? AND component_id=?').get(project,id);
+    return row?{...JSON.parse(String(row.evidence)) as CatalogRepositoryEvidence,refreshedBy:String(row.actor)}:null;
+  }
+  async refreshRepositoryEvidence(project:string,id:string,actor:string,input:unknown) {
+    const data=object(input),expected=revision(data.revision);
+    if(Object.keys(data).length!==2||!validCatalogCommit(data.commit))throw new InputError('Provide exact commit and component revision.');
+    const current=this.get(project,id);
+    if(current.revision!==expected||current.status!=='active')throw new InputError('Component changed or archived.',409);
+    if(!this.evidenceHost)throw new InputError('Repository evidence is not configured.',503);
+    let evidence:CatalogRepositoryEvidence;
+    try{evidence=await this.evidenceHost(project,id,data.commit);}
+    catch{throw new InputError('Configured repository evidence unavailable.',502);}
+    if(evidence.commit!==data.commit)throw new InputError('Repository commit mismatch.',409);
+    return this.transaction(()=>{
+      const update=this.db.prepare("UPDATE catalog_components SET revision=revision+1 WHERE project_id=? AND id=? AND revision=? AND status='active'").run(project,id,expected);
+      if(!update.changes)throw new InputError('Component changed during evidence refresh.',409);
+      this.db.prepare('INSERT INTO catalog_repository_evidence(project_id,component_id,evidence,actor) VALUES(?,?,?,?) ON CONFLICT(project_id,component_id) DO UPDATE SET evidence=excluded.evidence,actor=excluded.actor')
+        .run(project,id,JSON.stringify(evidence),actor);
+      return {component:this.get(project,id),evidence:this.repositoryEvidence(project,id)};
+    });
   }
 
   setDependencies(project: string, id: string, input: unknown) {

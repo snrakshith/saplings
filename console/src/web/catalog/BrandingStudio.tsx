@@ -1,5 +1,5 @@
-import { createElement,useState } from 'react';
-import iconCatalog from 'virtual:saplings-console-icons';
+import { createElement, useState } from 'react';
+import registry from 'virtual:saplings-console-icons';
 import { Alert, Button, Checkbox, Input, MurphiThemeProvider, Switch } from '@saplings/murphi-ui';
 import { createTheme, themeTokenSnapshot, textContrast } from '@saplings/ui-core';
 import type { ColorMode, Density } from '@saplings/types/ui';
@@ -14,12 +14,12 @@ export function BrandingStudio() {
   const [density, setDensity] = useState<Density>('comfortable');
   const [direction, setDirection] = useState<'ltr' | 'rtl'>('ltr');
   const [sample, setSample] = useState('');
+  const [icon, setIcon] = useState<keyof typeof registry.icons>('check');
+  const [iconSize, setIconSize] = useState(24);
   const [checked, setChecked] = useState(false);
   const [enabled, setEnabled] = useState(true);
   const overrides = { primary, secondary, radius, fontScale, density, direction };
-  const [icon,setIcon]=useState('activity');
-  const [iconSize,setIconSize]=useState(24);
-  const [versions,setVersions]=useState<{revision:number;mode:ColorMode;overrides:typeof overrides;icon:string;iconSize:number}[]>([]);
+  const [versions,setVersions]=useState<{revision:number;mode:ColorMode;overrides:typeof overrides;icon:keyof typeof registry.icons;iconSize:number}[]>([]);
   const [sequence,setSequence]=useState(0);
   const theme = createTheme(mode, overrides);
   const contrast = textContrast('#ffffff', theme.colors.primary[500]);
@@ -137,8 +137,8 @@ export function BrandingStudio() {
           Secondary action
         </span>
       </div>
-      <section><h3>Shared typography and icon preview</h3><p>Token schema: saplings-theme-v1 · icon catalog {iconCatalog.version}</p>{(['h1','h2','h3','body1','body2','caption'] as const).map(key=><p key={key} style={{fontFamily:theme.typography.fontFamily,fontSize:theme.typography[key].fontSize,fontWeight:theme.typography[key].fontWeight,lineHeight:theme.typography[key].lineHeight}}>{key}: Saplings design tokens</p>)}<label className="field">Icon<select value={icon} onChange={e=>setIcon(e.target.value)}>{Object.keys(iconCatalog.icons).map(name=><option key={name}>{name}</option>)}</select></label><label className="field">Icon size {iconSize}<input type="range" min={16} max={48} value={iconSize} onChange={e=>setIconSize(Number(e.target.value))}/></label><svg width={iconSize} height={iconSize} viewBox="0 0 24 24" fill="none" stroke={primary} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" role="img" aria-label={icon}>{iconCatalog.icons[icon]?.map(([tag,attrs],index)=>createElement(tag,{...attrs,key:index}))}</svg></section>
-      <section><h3>Local theme revisions</h3><p>Keep up to 10 drafts in this workspace session. Nothing is published.</p><Button type="button" onClick={()=>{setSequence(sequence+1);setVersions(previous=>[...previous,{revision:sequence+1,mode,overrides,icon,iconSize}].slice(-10))}}>Capture revision</Button>{versions.map(v=><div key={v.revision}><span>Revision {v.revision} · {v.mode}</span><Button type="button" onClick={()=>{setMode(v.mode);setPrimary(v.overrides.primary);setSecondary(v.overrides.secondary);setRadius(v.overrides.radius);setFontScale(v.overrides.fontScale);setDensity(v.overrides.density);setDirection(v.overrides.direction);setIcon(v.icon);setIconSize(v.iconSize)}}>Restore draft</Button><Button type="button" onClick={()=>download('saplings-theme-r'+v.revision+'.json',{revision:v.revision,mode:v.mode,overrides:v.overrides,icons:{catalogVersion:iconCatalog.version,name:v.icon,size:v.iconSize},...themeTokenSnapshot(createTheme(v.mode,v.overrides))})}>Export revision</Button></div>)}</section>
+      <section><h3>Shared typography preview</h3>{(['h1','h2','h3','body1','body2','caption'] as const).map(key=><p key={key} style={{fontFamily:theme.typography.fontFamily,fontSize:theme.typography[key].fontSize,fontWeight:theme.typography[key].fontWeight,lineHeight:theme.typography[key].lineHeight}}>{key}: Saplings design tokens</p>)}</section>
+      <section><h3>Local theme revisions</h3><p>Keep up to 10 drafts in this workspace session. Nothing is published.</p><Button type="button" onClick={()=>{setSequence(sequence+1);setVersions(previous=>[...previous,{revision:sequence+1,mode,overrides,icon,iconSize}].slice(-10))}}>Capture revision</Button>{versions.map(v=><div key={v.revision}><span>Revision {v.revision} · {v.mode}</span><Button type="button" onClick={()=>{setMode(v.mode);setPrimary(v.overrides.primary);setSecondary(v.overrides.secondary);setRadius(v.overrides.radius);setFontScale(v.overrides.fontScale);setDensity(v.overrides.density);setDirection(v.overrides.direction);setIcon(v.icon);setIconSize(v.iconSize)}}>Restore draft</Button><Button type="button" onClick={()=>download('saplings-theme-r'+v.revision+'.json',{revision:v.revision,mode:v.mode,overrides:v.overrides,icons:{catalogVersion:registry.version,name:v.icon,size:v.iconSize},...themeTokenSnapshot(createTheme(v.mode,v.overrides))})}>Export revision</Button></div>)}</section>
       <MurphiThemeProvider key={mode} defaultMode={mode} overrides={overrides}>
         <div dir={direction} style={{ background: theme.colors.background.paper, padding: 16 }}>
           <h3>Interactive component states</h3>
@@ -167,6 +167,13 @@ export function BrandingStudio() {
           </Alert>
         </div>
       </MurphiThemeProvider>
+      <label className="field">Semantic icon preview<select value={icon} onChange={(event) => setIcon(event.target.value as typeof icon)}><option value="check">Success</option><option value="info">Information</option><option value="triangle-exclamation-point">Warning</option>{(['activity','alarm-clock','settings','shield','search'] as const).map(name=><option key={name} value={name}>{name}</option>)}</select></label>
+      <label className="field">Icon size<input type="range" min={16} max={48} value={iconSize} onChange={(event) => setIconSize(Number(event.target.value))} /></label>
+      <svg role="img" aria-label={icon} width={iconSize} height={iconSize} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round">
+        {registry.icons[icon].map(([tag, attrs], index) => createElement(tag, { ...attrs, key: index }))}
+      </svg>
+      <Button type="button" onClick={() => { setIcon('check'); setIconSize(24); }}>Reset icon preview</Button>
+      <p>Token schema: saplings-theme-v1. Shared icon catalog {registry.version}; web SVG preview, native rendering is separate.</p>
       <p>Secondary text contrast: {textContrast('#ffffff', secondary).ratio.toFixed(2)}:1</p>
       <p role="status">
         Primary text contrast: {contrast.ratio.toFixed(2)}:1 —{' '}
@@ -175,7 +182,7 @@ export function BrandingStudio() {
       <Button
         type="button"
         onClick={() =>
-          download('saplings-branding.json', { mode, overrides, icons:{catalogVersion:iconCatalog.version,name:icon,size:iconSize}, ...themeTokenSnapshot(theme) })
+          download('saplings-branding.json', { mode, overrides, ...themeTokenSnapshot(theme), icon: { catalogVersion: registry.version, name: icon, size: iconSize } })
         }
       >
         Export theme tokens

@@ -1,5 +1,5 @@
 import { createHash, randomBytes } from 'node:crypto';
-import { idTokenVerifier, type IdTokenSettings } from './id-token.js';
+import { createOidcKeyCache, discoverOidc, validateOidcPins, verifyOidcIdToken } from './oidc-verification.js';
 
 export interface AuthorizationCodeSettings {
   authorizationEndpoint: string;
@@ -7,7 +7,11 @@ export interface AuthorizationCodeSettings {
   clientId: string;
   redirectUri: string;
   scope?: string;
-  oidc?: IdTokenSettings;
+  issuer?: string;
+  jwksUri?: string;
+  endSessionEndpoint?: string;
+  /** Enable only for a provider enforcing one-time refresh rotation and family reuse revocation. */
+  rotateRefreshTokens?: boolean;
 }
 
 function endpoint(value: string) {
@@ -36,35 +40,15 @@ export function authorizationCodeClient(settings: AuthorizationCodeSettings, sen
   const scope = settings.scope ?? 'openid';
   if (!scope || scope.length > 512 || /[^a-zA-Z0-9_.: -]/.test(scope))
     throw Error('Invalid authorization scope');
-  const verifierForId = settings.oidc ? idTokenVerifier(settings.oidc, settings.clientId, send) : undefined;
-  if (verifierForId && !scope.split(' ').includes('openid')) throw Error('OIDC requires openid scope');
-  return {
-    begin() {
-      const state = randomBytes(32).toString('base64url');
-      const verifier = randomBytes(32).toString('base64url');
-      const nonce = verifierForId ? randomBytes(32).toString('base64url') : undefined;
-      const url = new URL(authorization);
-      url.search = new URLSearchParams({
-        response_type: 'code',
-        client_id: settings.clientId,
-        redirect_uri: redirect.href,
-        scope,
-        state,
-        code_challenge: createHash('sha256').update(verifier).digest('base64url'),
-        code_challenge_method: 'S256',
-        ...(nonce && {nonce}),
-      }).toString();
-      return { state, verifier, nonce, url: url.href };
-    },
-    async exchange(code: string, verifier: string, nonce?: string) {
-      if (
-        typeof code !== 'string' ||
-        !code ||
-        code.length > 4096 ||
-        !/^[A-Za-z0-9_-]{43,128}$/.test(verifier)
-      )
-        throw Error('Invalid authorization response');
-      const response = await send(token, {
+  if (Boolean(settings.issuer) !== Boolean(settings.jwksUri)) throw Error('Both issuer and JWKS pins required');
+  const pins = settings.issuer && settings.jwksUri ? {...settings, issuer: settings.issuer, jwksUri: settings.jwksUri} : undefined;
+  if (pins) { validateOidcPins(pins); if (!scope.split(' ').includes('openid')) throw Error('OIDC openid scope required'); }
+  const keyCache = pins ? createOidcKeyCache(pins, send) : undefined;
+  const logoutEndpoint = settings.endSessionEndpoint ? endpoint(settings.endSessionEndpoint) : undefined;
+  if (logoutEndpoint && (!pins || logoutEndpoint.origin !== new URL(pins.issuer).origin)) throw Error('Logout endpoint must be pinned to issuer origin');
+  const refreshToken = (value:unknown) => {if(typeof value!=='string'||!/^\S{16,8192}$/.test(value))throw Error('Rotating refresh token required');return value;};
+  async function tokenRequest(body:URLSearchParams){
+    const response = await send(token, {
         method: 'POST',
         redirect: 'error',
         signal: AbortSignal.timeout(5000),
@@ -72,13 +56,7 @@ export function authorizationCodeClient(settings: AuthorizationCodeSettings, sen
           'content-type': 'application/x-www-form-urlencoded',
           accept: 'application/json',
         },
-        body: new URLSearchParams({
-          grant_type: 'authorization_code',
-          client_id: settings.clientId,
-          redirect_uri: redirect.href,
-          code,
-          code_verifier: verifier,
-        }),
+        body,
       });
       if (!response.ok || !response.body) {
         await response.body?.cancel();
@@ -110,11 +88,47 @@ export function authorizationCodeClient(settings: AuthorizationCodeSettings, sen
         result.expires_in < 1
       )
         throw Error('Invalid authorization token response');
-      const identity = verifierForId ? await verifierForId(result.id_token, nonce ?? '', result.access_token) : undefined;
+      return result as {access_token:string;expires_in:number;id_token?:unknown;refresh_token?:unknown};
+  }
+  if (settings.rotateRefreshTokens && !pins) throw Error('Refresh requires pinned OIDC');
+  return {
+    async refresh(previous:string) { if (!settings.rotateRefreshTokens) throw Error('Refresh disabled'); await discoverOidc(pins!,send); const result=await tokenRequest(new URLSearchParams({grant_type:'refresh_token',client_id:settings.clientId,refresh_token:refreshToken(previous)})); const next=refreshToken(result.refresh_token); if(next===previous)throw Error('Provider failed to rotate refresh token'); return {accessToken:result.access_token,expiresIn:Math.min(result.expires_in,3600),refreshToken:next}; },
+    endSessionUrl() { if (!logoutEndpoint) return undefined; const url=new URL(logoutEndpoint); url.searchParams.set('client_id', settings.clientId); return url.href; },
+    async discover() { if (pins) await discoverOidc(pins, send); },
+    begin(fresh = false) {
+      const state = randomBytes(32).toString('base64url');
+      const verifier = randomBytes(32).toString('base64url');
+      const nonce = randomBytes(32).toString('base64url');
+      const url = new URL(authorization);
+      url.search = new URLSearchParams({
+        response_type: 'code',
+        client_id: settings.clientId,
+        redirect_uri: redirect.href,
+        scope,
+        state,
+        ...(pins && { nonce, ...(fresh && {prompt:'login',max_age:'0'}) }),
+        code_challenge: createHash('sha256').update(verifier).digest('base64url'),
+        code_challenge_method: 'S256',
+      }).toString();
+      return { state, verifier, nonce, url: url.href };
+    },
+    async exchange(code: string, verifier: string, nonce?: string, now = Date.now) {
+      if (
+        typeof code !== 'string' ||
+        !code ||
+        code.length > 4096 ||
+        !/^[A-Za-z0-9_-]{43,128}$/.test(verifier)
+      )
+        throw Error('Invalid authorization response');
+      if (pins) { if (!nonce) throw Error('OIDC nonce required'); await discoverOidc(pins, send); }
+      const result = await tokenRequest(new URLSearchParams({grant_type:'authorization_code',client_id:settings.clientId,redirect_uri:redirect.href,code,code_verifier:verifier}));
+      const identity = pins ? await verifyOidcIdToken(pins, result.id_token, nonce!, send, now, keyCache, result.access_token) : undefined;
       return {
-        identity,
         accessToken: result.access_token as string,
-        expiresIn: Math.min(result.expires_in as number, 3600),
+        expiresIn: Math.min(result.expires_in as number, 3600, identity?.expiresIn ?? Infinity),
+        subject: identity?.subject,
+        mfaAt: identity?.mfaAt,
+        refreshToken: settings.rotateRefreshTokens ? refreshToken(result.refresh_token) : undefined,
       };
     },
   };

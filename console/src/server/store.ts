@@ -17,9 +17,14 @@ import { reconcileStarter } from './discovery/reconcile.js';
 import { InputError } from './input.js';
 import { consoleSchema } from './schema.js';
 import { sqliteBrowserState } from './browser-state.js';
+import type {Keyring} from './browser-keyring.js';
+import {migrateSQLite,rateMigration} from './storage-migrations.js';
+import {sqliteRateLimit} from './shared-rate-limit.js';
 import { SoftwareReleaseStore } from './software-releases.js';
+import { installReleaseSafety } from './release-archive-safety.js';
 import { CatalogComponentStore } from './catalog-components.js';
 import { DeveloperTeams } from './developer-teams.js';
+import { HarborRuntimeFixture } from './harbor-runtime.js';
 import { ApplicationLifecycle } from './application-lifecycle.js';
 import { Batch11 } from './batch-11.js';
 import { Scorecards } from './scorecards.js';
@@ -43,6 +48,7 @@ export class ConsoleStore {
   readonly catalogComponents: CatalogComponentStore;
   readonly developerTeams: DeveloperTeams;
   readonly applications: ApplicationLifecycle;
+  readonly harborRuntime: HarborRuntimeFixture;
   readonly batch11: Batch11;
   readonly scorecards: Scorecards;
   readonly adapters: AdapterGovernance;
@@ -55,11 +61,13 @@ export class ConsoleStore {
     this.db.exec(consoleSchema);
     this.ingress = sharedIngress(this.db);
     this.guideFeedback = guideFeedback(this.db);
+    migrateSQLite(this.db,[{version:1,sql:rateMigration}]);
     this.customer = new CustomerService(this.db);
     this.softwareReleases = new SoftwareReleaseStore(this.db);
     this.catalogComponents = new CatalogComponentStore(this.db);
     this.developerTeams = new DeveloperTeams(this.db);
     this.applications = new ApplicationLifecycle(this.db);
+    this.harborRuntime = new HarborRuntimeFixture(this.db);
     this.scorecards = new Scorecards(this.db, evidenceKeys);
     const { catalog, version } = installedAdapterCatalog();
     this.adapters = new AdapterGovernance(this.db, catalog, version, adapterHost);
@@ -67,9 +75,12 @@ export class ConsoleStore {
     this.infrastructure = consoleInfrastructureStore(this.db);
     this.drift = consoleDriftStore(this.db);
     this.batch11 = new Batch11(this.db);
+    installReleaseSafety(this.db);
   }
 
-  browserState(key: Uint8Array, scope: string, previousKeys: readonly Uint8Array[] = []) {
+  rateLimit(scope:string){return sqliteRateLimit(this.db,scope);}
+
+  browserState(key: Uint8Array | Keyring, scope: string, previousKeys: readonly Uint8Array[] = []) {
     return sqliteBrowserState(this.db, key, scope, previousKeys);
   }
 

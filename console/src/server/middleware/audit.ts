@@ -43,8 +43,9 @@ export function auditRequests(store: ConsoleStore): RequestHandler {
     if (parts.length === 5 && parts[4] === 'name' && tenant) action = 'tenant.rename';
     if (parts[4] === 'environments' && parts[6] === 'platform' && parts[7] === 'promote')
       action = 'environment.platform-promote';
+    if (parts[4] === 'environments' && parts[6] === 'harbor-runtime') action = 'harbor.runtime.'+(['preview','propose','approve','rollback'].includes(parts[7])?parts[7]:'request');
     if (parts[4] === 'environments' && parts[6] === 'runtime-tenant')
-      action = 'tenant.runtime.lifecycle';
+      action = parts[7]==='offboarding'?'tenant.runtime.offboarding':'tenant.runtime.lifecycle';
     if (parts[4] === 'environments' && parts[6] === 'adapters')
       action = 'adapter.' + (['draft','approve','probe','revoke'].includes(parts[8]) ? parts[8] : 'request');
     if (parts[2] === 'scorecards') action = 'scorecard.' + (['draft','approve','ingest'].includes(parts[4]) ? parts[4] : 'request');
@@ -53,9 +54,10 @@ export function auditRequests(store: ConsoleStore): RequestHandler {
     if (parts[2] === 'developer-teams')
       action = parts.length === 3 ? 'developer.team.create' : 'developer.team.operation';
     if (parts[2] === 'catalog-components')
-      action = parts.length === 3 ? 'catalog.component.create' : parts[4] === 'archive' ? 'catalog.component.archive' : 'catalog.component.dependencies';
+      action = parts.length === 3 ? 'catalog.component.create' : parts[4] === 'archive' ? 'catalog.component.archive' : parts[4] === 'repository-refresh' ? 'catalog.component.repository-refresh' : 'catalog.component.dependencies';
     if (parts[2] === 'software-releases')
       action = parts.length === 3 ? 'software.release.create' : 'software.release.transition';
+    if (parts[0] === 'emergency-access') action = 'auth.emergency.request';
     if (parts[0] === 'operator-grants')
       action = parts[2] === 'revoke' ? 'operator.grant.revoke' : 'operator.grant.issue';
     const event = {

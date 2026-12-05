@@ -1,8 +1,8 @@
+import { RateLimiterMemory } from 'rate-limiter-flexible';
 import { trackRequest } from './hosting-security.js';
 import { consoleTracing, traceTenantProvider } from './telemetry.js';
 import { resolve } from 'node:path';
 import express from 'express';
-import { RateLimiterMemory } from 'rate-limiter-flexible';
 import type { DeploymentProvider, createInfisicalStatusReader } from '@saplings/infra';
 
 import type { githubEvidence } from './github-evidence.js';
@@ -28,11 +28,14 @@ import { projectRoutes } from './routes/projects.js';
 import { infrastructureRoutes, type InfrastructureWriter } from './routes/infrastructure.js';
 import { serviceRoutes, type ServiceTarget } from './routes/services.js';
 import { setupRoutes } from './routes/setup.js';
+import { harborRuntimeRoutes } from './routes/harbor-runtime.js';
+import type { HarborRuntimeProvider } from './harbor-runtime.js';
 import { runtimeTenantRoutes } from './routes/runtime-tenant.js';
 import type { TenantRuntimeProvider } from './runtime-tenant.js';
 import { tenantRoutes } from './routes/tenants.js';
 import { customerRoutes, type CustomerAuthenticator } from './routes/customer.js';
 import type { ConsoleStore } from './store.js';
+import { emergencyAccessRoutes } from './routes/emergency-access.js';
 import { operatorGrantRoutes } from './routes/operator-grants.js';
 import { browserBoundary, trustedIngress, hostingConfig, requestLogs, type HostingConfig, lifecycle } from './hosting-security.js';
 
@@ -45,6 +48,7 @@ export function createConsoleApp({
   operators,
   enterprise,
   browser,
+  emergencyApprovers,
   evidence,
   authenticateCustomer,
   infrastructureProvider,
@@ -54,6 +58,7 @@ export function createConsoleApp({
   applicationDriver,
   applicationTargets,
   tenantRuntime,
+  harborRuntime,
   writer,
   ingressMaximum = 600,
   hosting,
@@ -74,6 +79,7 @@ export function createConsoleApp({
   operators?: unknown;
   enterprise?: ReturnType<typeof enterpriseAuthenticator>;
   browser?: ReturnType<typeof browserAuthentication>;
+  emergencyApprovers?: readonly string[];
   evidence?: ReturnType<typeof githubEvidence>;
   authenticateCustomer?: CustomerAuthenticator;
   infrastructureProvider?: DeploymentProvider;
@@ -82,6 +88,7 @@ export function createConsoleApp({
   scaffoldInstaller?: ReturnType<typeof createReviewedScaffoldInstaller>;
   writer?: InfrastructureWriter;
   tenantRuntime?: TenantRuntimeProvider;
+  harborRuntime?: HarborRuntimeProvider;
   applicationDriver?: ApplicationDriver;
   applicationTargets?: readonly import('@saplings/infra').DeploymentTarget[];
 }) {
@@ -117,7 +124,7 @@ export function createConsoleApp({
     }
     if (!res.destroyed) next();
   }));
-  app.use(consoleRateLimit());
+  app.use(consoleRateLimit(600,store.rateLimit('console-ingress')));
   if (!Number.isSafeInteger(ingressMaximum) || ingressMaximum < 1 || ingressMaximum > 600)
     throw Error('Invalid shared ingress limit');
   app.use((_req, res, next) => {
@@ -254,10 +261,15 @@ export function createConsoleApp({
   const discover = starterPort === undefined ? undefined : starterDiscovery(store, starterPort);
   api.use(
     operatorGrantRoutes(store.managedGrants),
+    emergencyAccessRoutes(store.managedGrants,browser,emergencyApprovers),
     projectRoutes(store, discover),
     softwareReleaseRoutes(store),
     catalogComponentRoutes(store),
-    developerTeamRoutes(store),
+    developerTeamRoutes(store,()=>[
+      {id:'local-admin',role:'admin',projects:[]},
+      ...(Array.isArray(operators)?operators.map((g:{id:string;role:string;projects:string[];environments?:string[]})=>({id:g.id,role:g.role,projects:g.projects,environments:g.environments})):[]),
+      ...(enterprise?.reviewGrants?.()??[]),
+    ]),
     batch11Routes(store, applicationTargets),
     applicationLifecycleRoutes(store, applicationDriver, applicationTargets),
     scorecardRoutes(store),
@@ -265,6 +277,7 @@ export function createConsoleApp({
     infrastructureRoutes(store, infrastructureProvider, writer, infisicalStatus),
     tenantRoutes(store),
     runtimeTenantRoutes(store, tenantRuntime && traceTenantProvider(tenantRuntime)),
+    harborRuntimeRoutes(store, harborRuntime),
     setupRoutes(store),
     serviceRoutes(serviceTargets),
   );

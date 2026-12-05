@@ -120,6 +120,16 @@ export class DeveloperTeams {
     const roles=this.db.prepare('SELECT id FROM developer_team_roles WHERE project_id=? AND team_id=? ORDER BY id LIMIT 101').all(project,id).map(row=>this.role(project,id,String(row.id)));
     return {team,members,roles,permissions:this.explain(project,id,actor)};
   }
+  accessReview(project:string,id:string,actor:Actor,after:unknown=0){
+    const team=this.require(project,id,actor,'members');
+    if(typeof after!=='number'||!Number.isSafeInteger(after)||after<0)throw new InputError('Invalid access review cursor.');
+    const members=this.db.prepare('SELECT principal,role_id AS roleId FROM developer_team_members WHERE project_id=? AND team_id=? ORDER BY principal LIMIT 201').all(project,id);
+    const roles=this.db.prepare('SELECT id FROM developer_team_roles WHERE project_id=? AND team_id=? ORDER BY id LIMIT 101').all(project,id).map(row=>this.role(project,id,String(row.id)));
+    const invites=this.db.prepare("SELECT id,recipient,expires,status FROM developer_team_invites WHERE project_id=? AND team_id=? AND status='pending' AND expires>? ORDER BY id LIMIT 200").all(project,id,this.now());
+    const transfers=this.db.prepare("SELECT id,target,requester,revision,status FROM developer_team_transfers WHERE project_id=? AND team_id=? AND status='pending' ORDER BY id LIMIT 1").all(project,id);
+    const events=this.db.prepare('SELECT sequence,actor,action,at FROM developer_team_events WHERE project_id=? AND team_id=? AND sequence>? ORDER BY sequence LIMIT 51').all(project,id,after);
+    return {schema:'saplings-team-access-review-v1',project,team,members,roles,invites,transfers,events:events.slice(0,50),next:events.length>50?Number(events[49]!.sequence):null,observedAt:this.now()};
+  }
   invite(project:string,id:string,actor:Actor,recipientValue:unknown,ttlHours:unknown) {
     const recipient=principal(recipientValue);
     if(typeof ttlHours!=='number'||!Number.isInteger(ttlHours)||ttlHours<1||ttlHours>168) throw new InputError('Invalid invitation lifetime.');

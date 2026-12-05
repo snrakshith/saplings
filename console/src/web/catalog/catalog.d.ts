@@ -52,6 +52,9 @@ declare module 'virtual:saplings-console-infrastructure' {
 }
 
 declare module 'virtual:saplings-console-icons' {
-  const data:{version:string;icons:Record<string,readonly (readonly ['path'|'circle'|'rect'|'line'|'ellipse'|'polyline'|'polygon',Readonly<Record<string,string|number>>])[]>};
-  export default data;
+  const registry: {
+    version: string;
+    icons: Record<'check' | 'info' | 'triangle-exclamation-point' | 'activity' | 'alarm-clock' | 'settings' | 'shield' | 'search', readonly (readonly [string, Readonly<Record<string, string | number>>])[]>;
+  };
+  export default registry;
 }

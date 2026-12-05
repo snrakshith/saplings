@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { Button } from '@saplings/murphi-ui';
 import { type consoleApi, message } from '../api.js';
 import { FormError } from '../forms/FormError.js';
+import { MachineCredentials } from './MachineCredentials.js';
 import { Operations } from './Operations.js';
 import { Miner } from './Miner.js';
 import { RemoteConfig } from './RemoteConfig.js';
@@ -56,13 +57,14 @@ export function ServiceWorkspace({
     setSession((current) => current + 1);
   }, [path, environment]);
   const request = useCallback(
-    <T,>(endpoint: string, body?: unknown) =>
+    <T,>(endpoint: string, body?: unknown, signal?: AbortSignal) =>
       api<T>(
         path + '/services' + endpoint,
         body === undefined ? 'GET' : 'POST',
         body,
         operator,
         environment,
+        signal,
       ),
     [api, path, operator, environment],
   );
@@ -138,6 +140,7 @@ export function ServiceWorkspace({
         ) : section === 'Operations' ? (
           <>
             <RuntimeApiExplorer key={'api-' + session} request={request} />
+            <MachineCredentials key={'machine-'+session} request={request} />
             <Operations key={session} request={request} api={api} />
           </>
         ) : (

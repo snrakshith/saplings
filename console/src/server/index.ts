@@ -22,14 +22,24 @@ import { customerAuthenticator } from './middleware/customer-auth.js';
 import { githubEvidence } from './github-evidence.js';
 import { ConsoleStore } from './store.js';
 import { createMockTenantRuntime } from './runtime-tenant.js';
-import { hostTenantRuntime, hostAwsInventory } from './host-providers.js';
+import { SQLiteStore } from '@saplings/adapters/database/sqlite';
+import { createHostTenantRuntime } from './runtime-tenant-host.js';
+import { hostAwsInventory } from './host-providers.js';
 import { browserAuthentication } from './browser-auth.js';
 import { memoryBrowserState } from './browser-state.js';
 import { configureTimeouts, hostingStartup, lifecycle } from './hosting-security.js';
 import { createAdapterProbeFixture } from './adapter-probe-fixture.js';
+import { sharedHostingConfig } from './shared-hosting.js';
+import { browserKeyring } from './browser-keyring.js';
+import { createGoldenPathMockDriver } from './application-golden-path-mock.js';
 
 process.umask(0o077);
+const bindConfig=sharedHostingConfig(process.env);
+if(bindConfig.mode==='shared')throw Error('Direct remote binding is not enabled; use trusted loopback ingress.');
 const { hosting, sessionKey, previousKeys: predecessors } = hostingStartup(process.env);
+const rawRing=process.env.SAPLINGS_CONSOLE_SESSION_KEYRING;
+if(rawRing&&(sessionKey||predecessors.length))throw Error('Choose session key or keyring, not both.');
+const sessionRing=rawRing?(()=>{const r=JSON.parse(rawRing);if(!r.keys||Object.values(r.keys).some(v=>typeof v!=='string'||!/^[a-fA-F0-9]{64}$/.test(v)))throw Error('Invalid session keyring.');return browserKeyring({active:r.active,legacy:r.legacy,keys:Object.fromEntries(Object.entries(r.keys).map(([id,value])=>[id,Buffer.from(String(value),'hex')]))});})():undefined;
 const telemetryEndpoint = process.env.OTEL_EXPORTER_OTLP_ENDPOINT;
 let telemetrySdk: NodeSDK | undefined;
 if (telemetryEndpoint) {
@@ -93,16 +103,13 @@ const enterprise = process.env.SAPLINGS_CONSOLE_ENTERPRISE
     })
   : undefined;
 const browserSettings = process.env.SAPLINGS_CONSOLE_BROWSER_AUTH;
-if (browserSettings) {
-  const config = JSON.parse(browserSettings);
-  const identity = JSON.parse(process.env.SAPLINGS_CONSOLE_ENTERPRISE ?? '{}');
-  if (!config.oidc || config.oidc.issuer !== identity.issuer) throw Error('Browser authentication requires OIDC issuer and matching enterprise issuer.');
-}
 const origin = hosting?.origin ?? 'http://127.0.0.1:' + port;
 const health = lifecycle();
 if (browserSettings && !enterprise)
   throw Error('Browser login requires enterprise token introspection.');
-const browserState = sessionKey ? store.browserState(Buffer.from(sessionKey, 'hex'), origin, predecessors.map(k => Buffer.from(k, 'hex'))) : memoryBrowserState();
+if (browserSettings && JSON.parse(browserSettings).issuer !== JSON.parse(process.env.SAPLINGS_CONSOLE_ENTERPRISE!).issuer)
+  throw Error('Browser issuer must match the introspection issuer.');
+const browserState = sessionRing || sessionKey ? store.browserState(sessionRing ?? Buffer.from(sessionKey!, 'hex'), browserSettings ? origin + '|' + JSON.parse(browserSettings).issuer + '|' + JSON.parse(browserSettings).clientId : origin, predecessors.map(k => Buffer.from(k, 'hex'))) : memoryBrowserState();
 let maintenanceHealthy = true;
 const maintain = () => {
   try { browserState.cleanup?.(Date.now(), 100); browserState.rotate?.(100); maintenanceHealthy = true; }
@@ -120,6 +127,7 @@ const browser =
         Date.now,
         browserState,
         hosting?.origin,
+        (event,actor,status)=>store.appendConsoleAudit({actor:actor??'anonymous',action:'auth.'+event,method:'POST',project:null,tenant:null,environment:null,requestId:randomBytes(16).toString('hex'),status}),
       )
     : undefined;
 const customerSettings = process.env.SAPLINGS_CUSTOMER_AUTH
@@ -201,16 +209,16 @@ const driftMonitor =
     : undefined;
 const scaffoldRoot = process.env.SAPLINGS_CONSOLE_SCAFFOLD_ROOT;
 const scaffoldInstaller = scaffoldRoot ? createReviewedScaffoldInstaller(scaffoldRoot) : undefined;
-const runtimeConfig = process.env.SAPLINGS_CONSOLE_TENANT_RUNTIME;
-const runtimeToken = process.env.SAPLINGS_CONSOLE_TENANT_RUNTIME_TOKEN;
 const awsConfig = process.env.SAPLINGS_CONSOLE_AWS_INVENTORY;
 const awsToken = process.env.SAPLINGS_CONSOLE_AWS_INVENTORY_TOKEN;
-if (Boolean(runtimeConfig)!==Boolean(runtimeToken) || Boolean(awsConfig)!==Boolean(awsToken)) throw Error('Configure host provider settings and token together.');
-if (runtimeConfig && process.env.SAPLINGS_CONSOLE_MOCK_TENANTS === '1') throw Error('Choose either live or mock tenant runtime.');
-const liveRuntime = runtimeConfig && runtimeToken ? hostTenantRuntime(JSON.parse(runtimeConfig),runtimeToken) : undefined;
+if (Boolean(awsConfig)!==Boolean(awsToken)) throw Error('Configure AWS inventory settings and token together.');
 const awsInventory = awsConfig && awsToken ? hostAwsInventory(JSON.parse(awsConfig),awsToken) : undefined;
-const tenantFixture =
-  process.env.SAPLINGS_CONSOLE_MOCK_TENANTS === '1' ? createMockTenantRuntime() : undefined;
+const liveRuntimeConfig = process.env.SAPLINGS_CONSOLE_TENANT_RUNTIME_TARGETS;
+const mockRuntime = process.env.SAPLINGS_CONSOLE_MOCK_TENANTS === '1';
+if (liveRuntimeConfig && mockRuntime) throw Error('Select either live or mock tenant runtime.');
+const tenantFixtureStore = mockRuntime ? new SQLiteStore(database + '.tenant-fixture.sqlite') : undefined;
+const tenantFixture = tenantFixtureStore ? createMockTenantRuntime(tenantFixtureStore) : undefined;
+const liveRuntime = liveRuntimeConfig ? createHostTenantRuntime(JSON.parse(liveRuntimeConfig), name => process.env[name]) : undefined;
 const server = createConsoleApp({
   store,
   token,
@@ -220,14 +228,17 @@ const server = createConsoleApp({
   operators,
   enterprise,
   browser,
+  emergencyApprovers: process.env.SAPLINGS_CONSOLE_EMERGENCY_APPROVERS ? JSON.parse(process.env.SAPLINGS_CONSOLE_EMERGENCY_APPROVERS) : undefined,
   evidence,
   authenticateCustomer,
   infrastructureProvider,
+  awsInventory,
   applicationTargets: infrastructureConfig ? (infrastructureConfig.bindings as KubernetesBinding[]).map(({ target }) => target) : [],
   infisicalStatus,
   scaffoldInstaller,
-  tenantRuntime: liveRuntime ?? tenantFixture?.provider,
-  awsInventory,
+  tenantRuntime: tenantFixture?.provider ?? liveRuntime,
+  applicationDriver: process.env.SAPLINGS_CONSOLE_MOCK_APPLICATIONS === '1' ? createGoldenPathMockDriver() : undefined,
+  harborRuntime: process.env.SAPLINGS_CONSOLE_MOCK_HARBOR === '1' ? store.harborRuntime : undefined,
   writer,
   hosting,
   health,
@@ -262,6 +273,7 @@ server.once('close', () => {
     await auditRun?.catch(() => undefined);
     auditDb?.close();
     await telemetrySdk?.shutdown().catch(() => console.error('Console telemetry shutdown failed.'));
+    await tenantFixtureStore?.close();
     store.close();
     // Keep the writer descriptor until process exit.
     clearTimeout(shutdownDeadline);

@@ -109,6 +109,12 @@ export function configRoutes(
           throw new ConfigError('Consumer and presence are required.');
         res.json(await services.config.setFlagReference(principal, key, value.consumer, value.present));
         break;
+      case 'validate-draft':
+        res.json(await services.config.validateDraft(principal,key,value.value,revision));
+        break;
+      case 'schedule-publish':
+        res.json(await services.config.requestScheduledPublish(principal,key,revision,value.dueAt,value.digest));
+        break;
       case 'search':
         res.json(await services.config.search(principal, key, revision, value.query));
         break;

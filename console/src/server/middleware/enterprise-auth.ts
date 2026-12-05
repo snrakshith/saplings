@@ -59,7 +59,7 @@ export function enterpriseAuthenticator(settings: Settings, send: typeof fetch =
       ...(grant.environments && { environments: [...grant.environments] }),
     });
   }
-  return async (authorization: string | undefined, expectedSubject?: string): Promise<ConsoleGrant | undefined> => {
+  const authenticate = async (authorization: string | undefined, expectedSubject?: string): Promise<ConsoleGrant | undefined> => {
     if (!authorization || !/^Bearer \S{16,8192}$/.test(authorization)) return;
     try {
       const response = await send(endpoint, {
@@ -126,4 +126,6 @@ export function enterpriseAuthenticator(settings: Settings, send: typeof fetch =
       return undefined;
     }
   };
+  // Return public grant metadata only; subject identifiers, token and introspection credentials remain private.
+  return Object.assign(authenticate,{reviewGrants:()=>[...subjects.values()].map(g=>({id:g.id,role:g.role,projects:[...g.projects],environments:g.environments?[...g.environments]:undefined}))});
 }

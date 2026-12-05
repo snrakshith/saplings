@@ -1,5 +1,4 @@
 import { hostJson } from './host-json.js';
-import { createBoundTenantRuntime, type TenantRuntimeTarget } from './runtime-tenant.js';
 import { createAwsInventoryReader, type AwsScope, type AwsReader } from './infrastructure-batch8.js';
 
 type Settings<T> = {endpoint:string; bindings:T[]};
@@ -9,10 +8,6 @@ function settings<T>(value: unknown): Settings<T> {
   if (Object.keys(data).length!==2 || typeof data.endpoint!=='string' || !Array.isArray(data.bindings) ||
       !data.bindings.length || data.bindings.length>100) throw Error('Invalid host provider bindings');
   return data;
-}
-export function hostTenantRuntime(value:unknown, token:string, send=fetch) {
-  const config=settings<TenantRuntimeTarget>(value), request=hostJson(config.endpoint,token,send);
-  return createBoundTenantRuntime(config.bindings,(target,actor,operation,signal)=>request({target,actor,operation},signal));
 }
 export function hostAwsInventory(value:unknown, token:string, send=fetch) {
   const config=settings<AwsScope>(value), request=hostJson(config.endpoint,token,send);

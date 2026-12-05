@@ -1,3 +1,4 @@
+import { createGrowthManagement } from '@saplings/sdk/growth';
 import { createMiner, type MinerStore } from '@saplings/miner';
 import {
   createRemoteConfig,
@@ -52,6 +53,8 @@ export function createServices(
   const miner = createMiner({
     store,
     productAnalytics: true,
+      minimumReportSubjects: 5,
+      reportBreakdowns: { 'starter.viewed': { page: ['home', 'dashboard', 'pricing', 'login'] } },
     schemas: {
       'starter.viewed': { page: 'string' },
       'starter.completed': {},
@@ -60,6 +63,7 @@ export function createServices(
   });
   return {
     definitions,
+    growth: createGrowthManagement(store),
     config: createRemoteConfig({
       store,
       definitions,

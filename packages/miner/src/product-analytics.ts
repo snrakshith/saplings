@@ -1,4 +1,7 @@
+import { boundedReport, enforceSmallGroups, reportBudget } from './report-policy.js';
+import { campaignReport } from './campaigns.js';
 import type { Actor, Event, EventInput, MinerStore, Schema, Window } from './types.js';
+import { retention } from './reports.js';
 import { collection, day, key, permission, reject, window } from './validation.js';
 
 /** Versioned, deliberately low-cardinality product taxonomy. No user free text. */
@@ -35,7 +38,7 @@ export function cleanProductEvent(input: unknown): EventInput {
   return { id, name, at: data.at, properties: { channel } };
 }
 
-type Engine = { track(actor: Actor, input: EventInput): Promise<{ duplicate: boolean }>; events(actor: Actor, range: Window): Promise<Event[]> };
+type Engine = { track(actor: Actor, input: EventInput): Promise<{ duplicate: boolean }>; events(actor: Actor, range: Window, signal?: AbortSignal): Promise<Event[]> };
 const widgets = ['dau', 'wau', 'mau', 'activation', 'volume'] as const;
 type Widget = typeof widgets[number];
 type Dashboard = { id: string; owner: string; name: string; widgets: Widget[]; revision: number };
@@ -73,7 +76,42 @@ export function productMetrics(events: Event[], range: Window) {
     daily: [...buckets].map(([date,b]) => ({ date, volume:b.events, active:b.subjects.size })) };
 }
 
-export function createProductAnalytics(store: MinerStore, engine: Engine, clock = Date.now, retentionDays = 90) {
+/** One UTC signup-day cohort; later signup days are excluded, incomplete follow-up is null. */
+export function productRetention(events: Event[], range: Window) {
+  window(range, 90);
+  if (range.from % day !== 0 || range.to % day !== 0)
+    return reject('Retention requires completed UTC days.');
+  const cohortEnd = range.from + day;
+  const rows = events.filter(e => e.time >= range.from && e.time < range.to &&
+    (e.name === 'product.active.v1' || (e.name === 'product.signup.v1' && e.time < cohortEnd)))
+    .sort((a,b) => a.time-b.time || (a.order??0)-(b.order??0) || a.id.localeCompare(b.id));
+  const result = retention(rows, 'product.signup.v1', 'product.active.v1', 30);
+  return { cohort: result.cohort, cohortStart: range.from, cohortEnd, observedThrough: range.to,
+    days: result.days.map(point => ({
+      day: point.day,
+      users: range.from + (point.day+1)*day <= range.to ? point.users : null,
+      rate: range.from + (point.day+1)*day <= range.to ? point.rate : null,
+    })) };
+}
+
+export function createProductAnalytics(store: MinerStore, engine: Engine, clock = Date.now, retentionDays = 90, minimum = 1) {
+  function projectedMetrics(events: Event[], range: Window) {
+    const metrics = productMetrics(events, range);
+    if (range.cohort) {
+      const daily = new Map<string, Set<string>>();
+      for (const event of events) if (names.includes(event.name)) {
+        const date = new Date(event.time).toISOString().slice(0, 10);
+        const people = daily.get(date) ?? new Set<string>();
+        people.add(event.subject); daily.set(date, people);
+      }
+      enforceSmallGroups([
+        metrics.dau, metrics.wau, metrics.mau, metrics.activation.signups,
+        metrics.activation.activated, metrics.activation.signups - metrics.activation.activated,
+        ...metrics.daily.map(row => row.active), ...[...daily.values()].map(people => people.size),
+      ], minimum);
+    }
+    return metrics;
+  }
   const section = (actor: Actor) => collection(actor, 'product-dashboards');
   const owned = async (actor: Actor, id: string, tx: Pick<MinerStore,'get'> = store) => {
     permission(actor,'miner:read');
@@ -93,11 +131,56 @@ export function createProductAnalytics(store: MinerStore, engine: Engine, clock 
       }
       return {accepted,duplicates,rejected};
     },
-    async metrics(actor: Actor, range: Window) {
+    async exportDashboard(actor: Actor, id: string, range: Window, signal?: AbortSignal) {
+      const budget = reportBudget(signal);
+      return boundedReport(budget, async () => {
+      const dashboard = await owned(actor, id);
+      window(range, retentionDays);
+      const now = clock();
+      if (range.to > now + 1 || range.from < now - retentionDays * day)
+        return reject('Report window outside retained history.');
+      const metrics = projectedMetrics(await engine.events(actor, range, budget), range);
+      const values = Object.fromEntries(dashboard.widgets.map(widget => [
+        widget, widget === 'volume' ? metrics.daily.map(({ date, volume }) => ({ date, volume })) :
+          widget === 'activation' ? metrics.activation :
+          { count: metrics[widget], completeWindow: metrics.completeWindows[widget] },
+      ]));
+      return {
+        dashboard: { id: dashboard.id, name: dashboard.name, revision: dashboard.revision },
+        window: { from: range.from, to: range.to, cohort: range.cohort ?? null },
+        capturedAt: new Date(clock()).toISOString(),
+        values,
+      };
+      });
+    },
+    async metrics(actor: Actor, range: Window, signal?: AbortSignal) {
+      const budget = reportBudget(signal);
+      return boundedReport(budget, async () => {
       permission(actor,'miner:read'); window(range,retentionDays);
       const now = clock();
       if (range.to > now+1 || range.from < now-retentionDays*day) return reject('Report window outside retained history.');
-      return productMetrics(await engine.events(actor,range),range);
+      return projectedMetrics(await engine.events(actor,range,budget),range);
+      });
+    },
+    async health(actor: Actor) {
+      permission(actor, 'miner:read');
+      const now = clock();
+      const row = await store.get<{ acceptedAt: number }>(actor.tenantId, collection(actor,'product-health'), 'latest');
+      const lastAcceptedAt = row && Number.isSafeInteger(row.acceptedAt) && row.acceptedAt <= now && row.acceptedAt >= now-retentionDays*day ? row.acceptedAt : null;
+      return { observedAt: now, lastAcceptedAt, freshness: lastAcceptedAt === null ? 'unknown' : now-lastAcceptedAt <= 3600000 ? 'recent' : 'stale' };
+    },
+    async retention(actor: Actor, range: Window) {
+      permission(actor, 'miner:read'); window(range,retentionDays);
+      const now = clock();
+      if (range.to > now || range.from < now-retentionDays*day || range.cohort !== undefined) return reject('Retention window outside retained history or unsupported cohort filter.');
+      return productRetention(await engine.events(actor,range),range);
+    },
+    async campaigns(actor: Actor, range: Window, attributionDays: unknown) {
+      permission(actor, 'miner:read');
+      window(range, retentionDays);
+      const now = clock();
+      if (range.to > now+1 || range.from < now-retentionDays*day || range.cohort !== undefined) return reject('Report window outside retained history or unsupported cohort filter.');
+      return campaignReport(await engine.events(actor, range), range, attributionDays);
     },
     async createDashboard(actor: Actor,input: unknown) {
       permission(actor,'miner:admin'); permission(actor,'miner:read'); const data = dashboardInput(input), name = section(actor);

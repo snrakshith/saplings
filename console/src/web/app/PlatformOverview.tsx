@@ -1,6 +1,7 @@
 import type { ConsoleSession, Project, ProjectSummary, TenantSummary } from '../../contracts.js';
 import type { consoleApi } from '../api.js';
 import { NameEditor } from './NameEditor.js';
+import { RuntimeDirectory } from '../tenants/RuntimeDirectory.js';
 
 export function PlatformOverview({
   projects,
@@ -36,6 +37,7 @@ export function PlatformOverview({
           <p className="summary-value">{tenantCount}</p>
         </div>
       </section>
+      <RuntimeDirectory projects={projects} api={api} operator={operator} open={open} />
       <section className="panel">
         <h2>Project directory</h2>
         {projects.length === 0 && <p>No accessible projects.</p>}
