@@ -4,7 +4,7 @@ import { message, parseJson } from '../api.js';
 import { ConfigDiff } from './ConfigDiff.js';
 import { ConfigGovernance, type ConfigDescriptor } from './ConfigGovernance.js';
 
-export type Request = <T>(path: string, body?: unknown) => Promise<T>;
+export type Request = <T>(path: string, body?: unknown, signal?: AbortSignal) => Promise<T>;
 type Revision = {
   number: number;
   state: string;

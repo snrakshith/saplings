@@ -14,6 +14,7 @@ export function consoleApi(token: string) {
     body?: unknown,
     operator?: string,
     environment?: string,
+    signal?: AbortSignal,
   ): Promise<T> => {
     const response = await fetch('/api' + path, {
       method,
@@ -25,6 +26,7 @@ export function consoleApi(token: string) {
       },
       body: body === undefined ? undefined : JSON.stringify(body),
       cache: 'no-store',
+      signal,
     });
     if (!response.ok) {
       const detail = await response.json().catch(() => ({}));

@@ -104,12 +104,12 @@ export function createMiner(options: {
   }
   return {
     track: (actor: Actor, input: EventInput) => engine.track(actor, options.productAnalytics && Object.hasOwn(productSchemas, input.name) ? cleanProductEvent(input) : input),
-    product: options.productAnalytics ? createProductAnalytics(store, engine, now, retentionDays) : undefined,
+    product: options.productAnalytics ? createProductAnalytics(store, engine, now, retentionDays, minimum) : undefined,
     identify: engine.identify,
     saveCohort: engine.saveCohort,
     deleteSubject: engine.deleteSubject,
     purge: engine.purge,
-    ...createExperiments(store, engine, schemas, now),
+    ...createExperiments(store, engine, schemas, now, minimum),
     async report(actor: Actor, range: Window, report: SavedReport, signal?: AbortSignal) {
       permission(actor, 'miner:read');
       window(range, retentionDays);

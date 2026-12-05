@@ -113,3 +113,71 @@ test('durable campaign revisions, policy management and atomic claim reservation
   for (const scope of [{ tenantId: 'foreign' }, { projectId: 'foreign' }, { environment: 'production' }])
     assert.deepEqual(await growth.list({ ...actor, ...scope }), []);
 });
+
+test('report cache is scoped, detached, version-invalidated across instances and expires', async () => {
+  let clock = now;
+  let scans = 0;
+  const store = new InMemoryStore();
+  const page = store.page.bind(store);
+  store.page = async (...args) => { if (args[1].startsWith('miner:events:')) scans++; return page(...args); };
+  const options = { store, schemas: { viewed: {} }, now: () => clock };
+  const reader = createMiner(options), writer = createMiner(options);
+  const report = { id: 'view', type: 'trend', event: 'viewed' };
+  const historical = { from: now - 10000, to: now };
+  const at = new Date(now - 1000).toISOString();
+  await writer.track(actor, { id: 'one', name: 'viewed', at });
+  const first = await reader.report(actor, historical, report);
+  const count = scans;
+  first.total = 100;
+  assert.equal((await reader.report(actor, historical, report)).total, 1);
+  assert.equal(scans, count);
+  await reader.report({ ...actor, subject: 'u:other' }, historical, report);
+  assert.ok(scans > count);
+  assert.equal((await reader.report({ ...actor, tenantId: 'foreign' }, historical, report)).total, 0);
+  await assert.rejects(reader.report({ ...actor, permissions: [] }, historical, report), { status: 403 });
+  await writer.track({ ...actor, subject: 'a:two' }, { id: 'two', name: 'viewed', at });
+  assert.equal((await reader.report(actor, historical, report)).total, 2);
+  await writer.deleteSubject({ ...actor, permissions: [...actor.permissions, 'miner:privacy'] }, 'a:two');
+  assert.equal((await reader.report(actor, historical, report)).total, 1);
+  const beforeExpiry = scans; clock += 15001;
+  await reader.report(actor, historical, report);
+  assert.ok(scans > beforeExpiry);
+});
+
+test('report cancellation reaches storage and rejects late results; pre-cancel avoids storage', async () => {
+  const store = new InMemoryStore();
+  let entered = 0, aborted = false;
+  let started;
+  const ready = new Promise(resolve => { started = resolve; });
+  store.minerEvents = async (_actor, _collection, _from, _to, _limit, signal) => {
+    entered++; started();
+    await new Promise(resolve => signal.addEventListener('abort', () => { aborted = true; resolve(); }, { once: true }));
+    return [];
+  };
+  const miner = createMiner({ store, schemas: { viewed: {} }, now: () => now });
+  const report = { id: 'view', type: 'trend', event: 'viewed' };
+  const controller = new AbortController();
+  const pending = miner.report(actor, range, report, controller.signal);
+  await ready;
+  controller.abort();
+  await assert.rejects(pending, { status: 504 });
+  assert.equal(aborted, true);
+  await assert.rejects(miner.report(actor, range, report, controller.signal), { status: 504 });
+  assert.equal(entered, 1);
+});
+
+test('small group suppression counts distinct people, not event volume, including funnel complements', async () => {
+  const miner = createMiner({ store: new InMemoryStore(), schemas: { viewed: { page: 'string' }, paid: {} },
+    reportBreakdowns: { viewed: { page: ['home','pricing'] } }, minimumReportSubjects: 5, now: () => now });
+  for (let n = 0; n < 10; n++)
+    await miner.track({ ...actor, subject: 'a:small' }, { id: 'small-' + n, name: 'viewed', properties: { page: 'pricing' } });
+  for (let n = 0; n < 5; n++) {
+    const member = { ...actor, subject: 'a:large-' + n };
+    await miner.track(member, { id: 'large-' + n, name: 'viewed', properties: { page: 'home' } });
+    await miner.track(member, { id: 'paid-' + n, name: 'paid' });
+  }
+  await miner.saveCohort(actor, { id: 'buyers', event: 'paid', days: 1 });
+  await assert.rejects(miner.report(actor, range, { id: 'trend', type: 'trend', event: 'viewed', property: 'page' }), { status: 403 });
+  await assert.rejects(miner.compareFunnel(actor, range, ['viewed','paid'], ['buyers']), { status: 403 });
+  assert.equal((await miner.report(actor, range, { id: 'trend', type: 'trend', event: 'viewed' })).unique, 6);
+});

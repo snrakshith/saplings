@@ -1,4 +1,4 @@
-import { boundedReport, reportBudget } from './report-policy.js';
+import { boundedReport, enforceSmallGroups, reportBudget } from './report-policy.js';
 import type { Actor, Event, EventInput, MinerStore, Schema, Window } from './types.js';
 import { collection, day, key, permission, reject, window } from './validation.js';
 
@@ -74,7 +74,24 @@ export function productMetrics(events: Event[], range: Window) {
     daily: [...buckets].map(([date,b]) => ({ date, volume:b.events, active:b.subjects.size })) };
 }
 
-export function createProductAnalytics(store: MinerStore, engine: Engine, clock = Date.now, retentionDays = 90) {
+export function createProductAnalytics(store: MinerStore, engine: Engine, clock = Date.now, retentionDays = 90, minimum = 1) {
+  function projectedMetrics(events: Event[], range: Window) {
+    const metrics = productMetrics(events, range);
+    if (range.cohort) {
+      const daily = new Map<string, Set<string>>();
+      for (const event of events) if (names.includes(event.name)) {
+        const date = new Date(event.time).toISOString().slice(0, 10);
+        const people = daily.get(date) ?? new Set<string>();
+        people.add(event.subject); daily.set(date, people);
+      }
+      enforceSmallGroups([
+        metrics.dau, metrics.wau, metrics.mau, metrics.activation.signups,
+        metrics.activation.activated, metrics.activation.signups - metrics.activation.activated,
+        ...metrics.daily.map(row => row.active), ...[...daily.values()].map(people => people.size),
+      ], minimum);
+    }
+    return metrics;
+  }
   const section = (actor: Actor) => collection(actor, 'product-dashboards');
   const owned = async (actor: Actor, id: string, tx: Pick<MinerStore,'get'> = store) => {
     permission(actor,'miner:read');
@@ -102,7 +119,7 @@ export function createProductAnalytics(store: MinerStore, engine: Engine, clock 
       const now = clock();
       if (range.to > now + 1 || range.from < now - retentionDays * day)
         return reject('Report window outside retained history.');
-      const metrics = productMetrics(await engine.events(actor, range, budget), range);
+      const metrics = projectedMetrics(await engine.events(actor, range, budget), range);
       const values = Object.fromEntries(dashboard.widgets.map(widget => [
         widget, widget === 'volume' ? metrics.daily.map(({ date, volume }) => ({ date, volume })) :
           widget === 'activation' ? metrics.activation :
@@ -122,7 +139,7 @@ export function createProductAnalytics(store: MinerStore, engine: Engine, clock 
       permission(actor,'miner:read'); window(range,retentionDays);
       const now = clock();
       if (range.to > now+1 || range.from < now-retentionDays*day) return reject('Report window outside retained history.');
-      return productMetrics(await engine.events(actor,range,budget),range);
+      return projectedMetrics(await engine.events(actor,range,budget),range);
       });
     },
     async createDashboard(actor: Actor,input: unknown) {

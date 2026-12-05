@@ -56,13 +56,14 @@ export function ServiceWorkspace({
     setSession((current) => current + 1);
   }, [path, environment]);
   const request = useCallback(
-    <T,>(endpoint: string, body?: unknown) =>
+    <T,>(endpoint: string, body?: unknown, signal?: AbortSignal) =>
       api<T>(
         path + '/services' + endpoint,
         body === undefined ? 'GET' : 'POST',
         body,
         operator,
         environment,
+        signal,
       ),
     [api, path, operator, environment],
   );

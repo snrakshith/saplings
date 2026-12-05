@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { Button } from '@saplings/murphi-ui';
 import { message } from '../api.js';
 import { useForm } from '../forms/useForm.js';
@@ -26,6 +26,9 @@ export function Miner({ request }: { request: Request }) {
   const [segments, setSegments] = useState<string[]>([]);
   const [experimentId, setExperimentId] = useState<string>();
   const reportForm = useForm();
+  const activeReport = useRef<AbortController | null>(null);
+  const [reportRunning, setReportRunning] = useState(false);
+  useEffect(() => () => activeReport.current?.abort(), [request]);
   const load = useCallback(async () => setInventory(await request<Inventory>('/miner')), [request]);
   useEffect(() => {
     void load().catch((error) => setError(message(error)));
@@ -34,12 +37,18 @@ export function Miner({ request }: { request: Request }) {
   async function apply(input: Record<string, unknown>, refresh = false) {
     setError('');
     setNotice('');
+    const expensive = ['report', 'compare-funnel', 'results', 'experiment-export'].includes(String(input.action));
+    if (expensive && activeReport.current) return;
+    const controller = expensive ? new AbortController() : undefined;
+    if (controller) { activeReport.current = controller; setReportRunning(true); }
+    try {
     const data = await request('/miner', {
       from: Date.parse(from),
       to: Date.parse(through) + day,
       cohort: cohort || undefined,
       ...input,
-    });
+    }, controller?.signal);
+    if (controller?.signal.aborted) return;
     if (input.action === 'compare-funnel') {
       setExperimentId(undefined);
       setResult({ kind: 'comparison', data } as Result);
@@ -56,6 +65,14 @@ export function Miner({ request }: { request: Request }) {
       setNotice('Changes saved.');
     }
     if (refresh) await load();
+    } catch (cause) {
+      if (controller?.signal.aborted) { setNotice('Report cancelled.'); return; }
+      throw cause;
+    } finally {
+      if (controller && activeReport.current === controller) {
+        activeReport.current = null; setReportRunning(false);
+      }
+    }
   }
   function run(input: Record<string, unknown>, refresh = false) {
     void apply(input, refresh).catch((error) => setError(message(error)));
@@ -122,7 +139,7 @@ export function Miner({ request }: { request: Request }) {
                 }
               })}
             >
-              <fieldset disabled={reportForm.busy}>
+              <fieldset disabled={reportForm.busy || reportRunning}>
                 <h3>Build a report</h3>
                 <div className="fields">
                   <label className="field">
@@ -203,7 +220,7 @@ export function Miner({ request }: { request: Request }) {
                   <span>
                     {String(report.id)} · {String(report.type)}
                   </span>
-                  <Button variant="outlined" onClick={() => run({ action: 'report', report })}>
+                  <Button disabled={reportRunning} variant="outlined" onClick={() => run({ action: 'report', report })}>
                     Run report
                   </Button>
                 </li>
@@ -211,6 +228,7 @@ export function Miner({ request }: { request: Request }) {
             </ul>
           </>
         )}
+        {reportRunning && <Button onClick={() => activeReport.current?.abort()}>Cancel running report</Button>}
         {result && <MinerResults result={result} />}
         {result?.kind === 'experiment' && experimentId && (
           <Button onClick={() => run({ action: 'experiment-export', id: experimentId })}>

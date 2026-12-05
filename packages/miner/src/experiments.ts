@@ -1,4 +1,4 @@
-import { boundedReport, reportBudget } from './report-policy.js';
+import { boundedReport, enforceSmallGroups, reportBudget, reportRows } from './report-policy.js';
 import { createHash } from 'node:crypto';
 import { compareActivity, compareTime, nextOrder } from './order.js';
 import type {
@@ -32,6 +32,7 @@ export function createExperiments(
   engine: ReturnType<typeof createEngine>,
   schemas: Readonly<Record<string, Schema>>,
   clock: () => number,
+  minimum = 1,
 ) {
   function rules(input: Pick<Flag, 'trait' | 'cohort'>) {
     if (input.trait) props({ [input.trait.key]: input.trait.equals });
@@ -225,8 +226,7 @@ export function createExperiments(
       ? await engine.cohortMembers(actor, range.cohort, range.to, budget)
       : undefined;
     const exposed = new Map<string, Exposure>();
-    const rows = await store.list<Exposure>(actor.tenantId, collection(actor, 'exposures'));
-    if (rows.length > 50_000) return reject('Exposure report exceeds row budget.', 413);
+    const rows = await reportRows<Exposure>(store, actor, collection(actor, 'exposures'), budget);
     for (const row of rows.sort(compareActivity)) {
       if (row.experiment !== id || row.time < range.from || row.time >= range.to) continue;
       const subject = aliases.get(row.subject) ?? row.subject;
@@ -253,6 +253,7 @@ export function createExperiments(
         rate: people.length ? count / people.length : null,
       };
     });
+    if (range.cohort) enforceSmallGroups(variants.flatMap(row => [row.exposed, row.converted, row.exposed - row.converted]), minimum);
     const [baseline, treatment] = variants;
     return {
       variants,

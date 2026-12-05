@@ -25,6 +25,9 @@ export async function boundedReport<T>(signal: AbortSignal, work: () => Promise<
     const result = await Promise.race([Promise.resolve().then(work), abort]);
     checkReportBudget(signal);
     return result;
+  } catch (error) {
+    checkReportBudget(signal);
+    throw error;
   } finally {
     signal.removeEventListener('abort', cancel);
   }
@@ -61,6 +64,34 @@ export function createReportCache(store: MinerStore, retentionDays: number, cloc
     entries.set(cacheKey, { token, expires: Math.min(started + 15000, range.from + retentionDays * day), value: structuredClone(result) });
     return result;
   };
+}
+
+/** Bounded scan for secondary report inputs; never silently truncates results. */
+export async function reportRows<T>(store: MinerStore, actor: Actor, name: string, signal: AbortSignal): Promise<T[]> {
+  const limit = 50000;
+  checkReportBudget(signal);
+  if (!store.page) {
+    const result = await store.list<T>(actor.tenantId, name);
+    checkReportBudget(signal);
+    if (result.length > limit) return reject('Report exceeds row budget.', 413);
+    return result;
+  }
+  const rows: T[] = [];
+  const seen = new Set<string>();
+  let after: string | undefined;
+  do {
+    checkReportBudget(signal);
+    const page = await store.page<T>(actor.tenantId, name, 500, after);
+    checkReportBudget(signal);
+    rows.push(...page.items);
+    if (page.items.length > 500 || rows.length > limit) return reject('Report exceeds row budget.', 413);
+    if (page.next) {
+      if (!page.items.length || seen.has(page.next) || seen.size >= 100) return reject('Invalid report storage cursor.', 503);
+      seen.add(page.next);
+    }
+    after = page.next;
+  } while (after);
+  return rows;
 }
 
 export function enforceSmallGroups(counts: Iterable<number>, minimum: number) {

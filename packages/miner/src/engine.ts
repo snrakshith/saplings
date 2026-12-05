@@ -1,5 +1,5 @@
 import { isDeepStrictEqual } from 'node:util';
-import { boundedReport, checkReportBudget, invalidateReports, reportBudget } from './report-policy.js';
+import { boundedReport, checkReportBudget, invalidateReports, reportBudget, reportRows } from './report-policy.js';
 import { compareActivity, nextOrder } from './order.js';
 import type {
   Actor,
@@ -103,11 +103,16 @@ export function createEngine(
     const from = Math.max(range.from, clock() - retentionDays * day);
     let rows: Event[];
     if (store.minerEvents) {
-      rows = await store.minerEvents(actor, events, from, range.to, 50_001, signal);
+      try { rows = await store.minerEvents(actor, events, from, range.to, 50_001, signal); }
+      catch (error) {
+        if ((error as { code?: string })?.code === 'MINER_QUERY_TIMEOUT') return reject('Report query deadline exceeded.', 504);
+        throw error;
+      }
     } else if (store.page) {
       rows = [];
       let after: string | undefined;
       let scanned = 0;
+      const cursors = new Set<string>();
       do {
         checkReportBudget(signal);
         const page = await store.page<Event>(actor.tenantId, events, 500, after);
@@ -115,7 +120,10 @@ export function createEngine(
         scanned += page.items.length;
         if (scanned > 50_000 || page.items.length > 500) return reject('Choose a shorter time range.', 413);
         rows.push(...page.items.filter(row => row.time >= from && row.time < range.to));
-        if (page.next && after !== undefined && page.next <= after) return reject('Invalid report storage cursor.', 503);
+        if (page.next) {
+          if (!page.items.length || cursors.has(page.next) || cursors.size >= 100) return reject('Invalid report storage cursor.', 503);
+          cursors.add(page.next);
+        }
         after = page.next;
       } while (after);
     } else {
@@ -125,9 +133,9 @@ export function createEngine(
     }
     checkReportBudget(signal);
     if (rows.length > 50_000) return reject('Choose a shorter time range.', 413);
-    const aliases = await canonicalSubjects(actor);
+    const links = await reportRows<Alias>(store, actor, names(actor).aliases, signal);
+    const aliases = new Map(links.map(row => [row.id, row.canonical]));
     checkReportBudget(signal);
-    if (aliases.size > 50_000) return reject('Report identity budget exceeded.', 413);
     const canonical = rows
       .map((event) => ({ ...event, subject: aliases.get(event.subject) ?? event.subject }))
       .sort(compareActivity);
