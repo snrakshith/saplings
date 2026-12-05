@@ -32,7 +32,7 @@ export function configRoutes(
     if (principal?.tenantId !== scope.tenantId)
       throw new RequestError('Tenant access denied.', 403);
     res.set('Cache-Control', 'private, no-cache');
-    const result = await services.config.read(scope, req.params.key, 'signed-in');
+    const result = await services.config.read(scope, req.params.key, 'signed-in', principal && auth.visitor(req) ? 'u:' + principal.userId : undefined);
     if (!result) {
       res.sendStatus(404);
       return;
@@ -112,6 +112,9 @@ export function configRoutes(
       case 'halt-release':
         if (typeof value.requestId !== 'string') throw new ConfigError('Release request ID required.');
         res.json(await services.config.stopRelease(principal, key, value.requestId, value.action === 'cancel-release' ? 'cancelled' : 'halted'));
+        break;
+      case 'archive-flag':
+        res.json(await services.config.archiveFlag(principal, key, revision));
         break;
       case 'emergency-disable':
       case 'emergency-rollback':

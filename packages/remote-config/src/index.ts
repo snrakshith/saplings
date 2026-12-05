@@ -39,6 +39,9 @@ type Job = {
   lease?: { token: string; until: number };
   reason?: string;
 };
+export type CohortReference = (scope: Scope, id: string, records: Records) => Promise<boolean>;
+export type CohortMembership = (scope: Scope, id: string, subject: string) => Promise<boolean>;
+export type FlagReferences = (scope: Scope, key: string, records: Records) => Promise<readonly string[]>;
 export type ReleaseAuthorization = (scope: Scope, reviewer: string, key: string) => Promise<boolean>;
 const digest = (value: unknown) => createHash('sha256').update(JSON.stringify(value)).digest('hex');
 const revisionDigest = (revision: Revision) => digest([revision.number, revision.base, revision.value, revision.schema ?? null, revision.author]);
@@ -69,7 +72,7 @@ function normalizeStages(input: unknown, due: number, value: Document): Stage[] 
     return { at, percentage };
   });
 }
-type Head = { id: string; latest: number; published: number | null };
+type Head = { id: string; latest: number; published: number | null; archived?: boolean };
 const initial = (id: string): Head => ({ id, latest: 0, published: null });
 const revisionId = (id: string, number: number) => JSON.stringify([id, number]);
 const defaultPolicy = {
@@ -84,6 +87,9 @@ export function createRemoteConfig(options: {
   publicTenantId: string;
   reviewPolicy?: ReviewPolicy;
   releaseAuthorization?: ReleaseAuthorization;
+  cohortReference?: CohortReference;
+  cohortMembership?: CohortMembership;
+  flagReferences?: FlagReferences;
   now?: () => number;
 }) {
   const { store, publicTenantId, definitions, reviewPolicy = defaultPolicy } = options;
@@ -113,6 +119,14 @@ export function createRemoteConfig(options: {
     const schema = schemas.get(key);
     if (schema) validateTyped(value, schema);
     if (!definition(key).validate(value)) throw new ConfigError('Config does not match its registered schema.');
+  }
+  async function checkCohort(tx: Records, scope: Scope, key: string, value: Document) {
+    if (!definition(key).flag || !Object.hasOwn(value, 'cohort')) return;
+    if (definition(key).audience !== 'signed-in' || typeof value.enabled !== 'boolean' ||
+        typeof value.cohort !== 'string' || !/^[a-zA-Z0-9][a-zA-Z0-9_.:-]{0,127}$/.test(value.cohort))
+      throw new ConfigError('Invalid private rollout cohort binding.');
+    if (!options.cohortReference || !(await options.cohortReference(scope, value.cohort, tx)))
+      throw new ConfigError('Canonical cohort reference is unavailable.', 409);
   }
   async function checkSchema(tx: Records, actor: Actor, key: string, head: Head, currentSchema?: ConfigSchema) {
     const registered = schemas.get(key);
@@ -193,6 +207,7 @@ export function createRemoteConfig(options: {
       distinctReviewer(actor, current);
       await checkSchema(tx, actor, key, head, current.schema);
       validateValue(key, current.value);
+      await checkCohort(tx, actor, key, current.value);
       const plan = normalizeStages(stages, due, current.value);
       for (const stage of plan) validateValue(key, { ...current.value, percentage: stage.percentage });
       if (activeJob(await tx.get<Job>(actor.tenantId, releaseJobs, id)))
@@ -245,6 +260,7 @@ export function createRemoteConfig(options: {
           if (original.base !== head.published) throw new ConfigError('Release base drift.', 409);
           await checkSchema(tx, actor, key, head, original.schema);
           validateValue(key, original.value);
+          await checkCohort(tx, scope, key, original.value);
           next = { ...original, state: 'published', reviewer: job.reviewer };
         } else {
           const stage = job.stages[job.nextStage];
@@ -254,6 +270,7 @@ export function createRemoteConfig(options: {
           await checkSchema(tx, actor, key, head, original.schema);
           const value = document({ ...original.value, percentage: stage.percentage });
           validateValue(key, value);
+          await checkCohort(tx, scope, key, value);
           next = { ...original, id: revisionId(id, head.latest + 1), number: head.latest + 1,
             base: head.published, value, state: 'published', reviewer: job.reviewer,
             at: new Date(now()).toISOString() };
@@ -283,7 +300,7 @@ export function createRemoteConfig(options: {
     authorize(actor, key, 'config:edit');
     return store.transaction(actor.tenantId, async (tx) => {
       const head = await tx.get<Head>(actor.tenantId, heads, id);
-      if (!head || head.latest !== expected || head.published !== expectedPublished || !head.published)
+      if (!head || head.archived || head.latest !== expected || head.published !== expectedPublished || !head.published)
         throw new ConfigError('Emergency action requires current revision and publication.', 409);
       const published = await load(tx, actor.tenantId, id, head.published);
       if (from !== undefined && (!Number.isSafeInteger(from) || from < 1 || from >= head.published))
@@ -296,6 +313,7 @@ export function createRemoteConfig(options: {
       const schema = schemas.get(key);
       await checkSchema(tx, actor, key, head, schema);
       validateValue(key, value);
+      if (from !== undefined) await checkCohort(tx, actor, key, value);
       const latest = await load(tx, actor.tenantId, id, head.latest);
       if (latest.state === 'submitted' || latest.state === 'draft') {
         await tx.put(actor.tenantId, revisions, { ...latest, state: 'rejected', reviewer: actor.actorId });
@@ -327,6 +345,8 @@ export function createRemoteConfig(options: {
     const schema = schemas.get(key);
     return store.transaction(actor.tenantId, async (tx) => {
       const head = (await tx.get<Head>(actor.tenantId, heads, id)) ?? initial(id);
+      if (head.archived) throw new ConfigError('Archived flag cannot be edited.', 409);
+      await checkCohort(tx, actor, key, value);
       if (activeJob(await tx.get<Job>(actor.tenantId, releaseJobs, id)))
         throw new ConfigError('Cancel or halt the active release before editing.', 409);
       if (expected !== head.latest || (expectedPublished !== undefined && expectedPublished !== head.published))
@@ -389,6 +409,7 @@ export function createRemoteConfig(options: {
         throw new ConfigError('A reviewer distinct from the author is required.', 403);
       if (action !== 'reject') {
         await checkSchema(tx, actor, key, head, current.schema);
+        await checkCohort(tx, actor, key, current.value);
         try { validateValue(key, current.value); } catch (error) {
           if (error instanceof ConfigError) throw new ConfigError(error.message, 409);
           throw error;
@@ -419,6 +440,28 @@ export function createRemoteConfig(options: {
       if (!activeJob(job)) return null;
       const lease = await claimRelease(scope, key, job.requestId);
       return lease ? executeRelease(scope, key, job.requestId, lease.token) : null;
+    },
+    async archiveFlag(actor: Actor, key: string, expected: number) {
+      const id = authorize(actor, key, 'config:review');
+      authorize(actor, key, 'config:edit');
+      if (!definition(key).flag) throw new ConfigError('Only registered feature flags may be archived.');
+      if (!options.flagReferences) throw new ConfigError('Authoritative flag reference inventory is required.', 503);
+      return store.transaction(actor.tenantId, async (tx) => {
+        const head = await tx.get<Head>(actor.tenantId, heads, id);
+        if (!head || head.archived || head.latest !== expected || head.published !== expected)
+          throw new ConfigError('Archive requires the current published revision.', 409);
+        const current = await load(tx, actor.tenantId, id, expected);
+        if (current.state !== 'published' || current.value.enabled !== false ||
+            activeJob(await tx.get<Job>(actor.tenantId, releaseJobs, id)))
+          throw new ConfigError('Disable the flag and stop active releases before archiving.', 409);
+        const references = await options.flagReferences!(actor, key, tx);
+        if (!Array.isArray(references) || references.length)
+          throw new ConfigError('Flag is referenced or reference inventory is unavailable.', 409);
+        // Preserve the published disabled document and history; never delete a key.
+        await tx.put(actor.tenantId, heads, { ...head, archived: true });
+        await audit(tx, actor, 'flag.archived', key, expected);
+        return { archived: true, revision: expected };
+      });
     },
     async releaseStatus(actor: Actor, key: string) {
       const id = authorize(actor, key, 'config:read');
@@ -490,6 +533,7 @@ export function createRemoteConfig(options: {
         return {
           latest: head.latest,
           published: head.published,
+          archived: head.archived === true,
           publishedRevision: head.published
             ? await load(tx, actor.tenantId, id, head.published)
             : undefined,
@@ -500,7 +544,7 @@ export function createRemoteConfig(options: {
         };
       });
     },
-    async read(scope: Scope, key: string, audience: Definition['audience']) {
+    async read(scope: Scope, key: string, audience: Definition['audience'], subject?: string) {
       if (definition(key).audience !== audience)
         throw new ConfigError('Unknown config document.', 404);
       if (audience === 'public' && scope.tenantId !== publicTenantId)
@@ -509,13 +553,22 @@ export function createRemoteConfig(options: {
       const head = await store.get<Head>(scope.tenantId, heads, id);
       if (!head?.published) return;
       const version = await load(store, scope.tenantId, id, head.published);
+      let value = version.value;
+      if (definition(key).flag && Object.hasOwn(value, 'cohort')) {
+        let eligible = false;
+        if (value.enabled === true && typeof value.cohort === 'string' && subject && options.cohortMembership) {
+          try { eligible = await options.cohortMembership(scope, value.cohort, subject); }
+          catch { /* No membership evidence: disabled. */ }
+        }
+        if (!eligible) value = { ...value, enabled: false };
+      }
       const etag =
         '"' +
         createHash('sha256')
-          .update(JSON.stringify([scope.tenantId, id, version.number, version.value]))
+          .update(JSON.stringify([scope.tenantId, id, version.number, value]))
           .digest('hex') +
         '"';
-      return { revision: version.number, value: version.value, etag };
+      return { revision: version.number, value, etag };
     },
   };
 }

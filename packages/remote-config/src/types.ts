@@ -12,6 +12,8 @@ export type Definition = {
   audience: 'public' | 'signed-in';
   validate: (value: Document) => boolean;
   schema?: ConfigSchema;
+  /** Opt in to feature flag cohort binding and reference-fenced archive. */
+  flag?: boolean;
 };
 export type Revision = {
   id: string;

@@ -260,3 +260,33 @@ test('Scheduled schema drift fails preflight before publication', () => fixture(
   assert.equal((await make(2).runDueRelease(scope,'feature')).state,'blocked');
   assert.equal(await c.read(scope,'feature','signed-in'),undefined);
 }));
+
+test('IDP-08-027 canonical cohort validation and fail-closed member projection', () => fixture(async (_c,store) => {
+  const c = createRemoteConfig({store,publicTenantId:'public-app',
+    cohortReference: async (scope,id) => scope.tenantId==='alpha' && id==='canonical',
+    cohortMembership: async (_scope,id,subject) => id==='canonical' && subject==='u:member',
+    definitions:{rollout:{audience:'signed-in',flag:true,validate:()=>true}}});
+  await assert.rejects(c.saveDraft(author,'rollout',{...policy(100),cohort:'missing'},0),/cohort reference/);
+  await assert.rejects(c.saveDraft(foreign,'rollout',{...policy(100),cohort:'canonical'},0),/cohort reference/);
+  await publish(c,'rollout',{...policy(100),cohort:'canonical'});
+  assert.equal((await c.read(scope,'rollout','signed-in')).value.enabled,false);
+  assert.equal((await c.read(scope,'rollout','signed-in','u:other')).value.enabled,false);
+  assert.equal((await c.read(scope,'rollout','signed-in','u:member')).value.enabled,true);
+  assert.notEqual((await c.read(scope,'rollout','signed-in','u:member')).etag,(await c.read(scope,'rollout','signed-in')).etag);
+  assert.equal((await c.previewRollout(author,'rollout',1,'fixture','1.0.0',{})).reason,'cohort-membership-unverified');
+}));
+test('IDP-08-034 archive denies references and missing inventory; disabled document remains readable', () => fixture(async (_c,store) => {
+  let refs=['dependent-app'];
+  const options={store,publicTenantId:'public-app',definitions:{rollout:{audience:'signed-in',flag:true,validate:()=>true}}};
+  const c=createRemoteConfig({...options,flagReferences:async()=>refs});
+  const operator={...reviewer,permissions:['config:read','config:review','config:edit']};
+  await publish(c,'rollout',{...policy(0),enabled:false});
+  await assert.rejects(c.archiveFlag(operator,'rollout',1),/referenced/);
+  await assert.rejects(createRemoteConfig(options).archiveFlag(operator,'rollout',1),/inventory/);
+  refs=[];
+  await assert.rejects(c.archiveFlag(author,'rollout',1),/denied/);
+  assert.equal((await c.archiveFlag(operator,'rollout',1)).archived,true);
+  assert.equal((await c.read(scope,'rollout','signed-in')).value.enabled,false);
+  assert.equal((await c.history(author,'rollout')).archived,true);
+  await assert.rejects(c.saveDraft(author,'rollout',policy(100),1),/Archived/);
+}));

@@ -4,6 +4,8 @@ import { createExperiments } from './experiments.js';
 import { funnel, retention, trends } from './reports.js';
 import type {
   Actor,
+  Scope,
+  Records,
   Cohort,
   ExperimentRecord,
   EventInput,
@@ -48,6 +50,16 @@ export function createMiner(options: {
     product: options.productAnalytics ? createProductAnalytics(store, engine, now, retentionDays) : undefined,
     identify: engine.identify,
     saveCohort: engine.saveCohort,
+    // Trusted host lookup, usable inside a shared transaction.
+    async hasCohort(scope: Scope, id: string, records: Pick<Records, 'get'> = store) {
+      return Boolean(await records.get<Cohort>(scope.tenantId, collection(scope, 'cohorts'), key(id)));
+    },
+    async isCohortMember(actor: Actor, id: string) {
+      if (!actor.consent) return false;
+      const subject = key(actor.subject);
+      const aliases = await engine.canonicalSubjects(actor);
+      return (await engine.cohortMembers(actor, id)).has(aliases.get(subject) ?? subject);
+    },
     deleteSubject: engine.deleteSubject,
     purge: engine.purge,
     ...createExperiments(store, engine, schemas, now),

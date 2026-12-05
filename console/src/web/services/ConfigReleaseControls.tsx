@@ -25,10 +25,10 @@ export type ReleaseEvent = {
   scope: { tenantId: string; projectId: string; environment: string };
 };
 
-export function ConfigReleaseControls({ request, url, revision, published, submitted, flag,
+export function ConfigReleaseControls({ request, url, revision, published, submitted, flag, archived,
   release, events, prior, disabled, onBusy, onChanged }: {
   request: Request; url: string; revision: number; published: number | null;
-  submitted: boolean; flag: boolean; release?: ConfigRelease | null; events: ReleaseEvent[];
+  submitted: boolean; flag: boolean; archived: boolean; release?: ConfigRelease | null; events: ReleaseEvent[];
   prior: number[]; disabled: boolean; onBusy: (busy: boolean) => void; onChanged: () => Promise<void>;
 }) {
   const [due, setDue] = useState('');
@@ -53,7 +53,8 @@ export function ConfigReleaseControls({ request, url, revision, published, submi
       {release && <p role="status">Release {release.state} · revision {release.expectedLatest} · stage {release.nextStage} of {release.stages.length}
         {pending && ' · next execution ' + new Date(release.due).toISOString()}
         {release.reason && ' · ' + release.reason}</p>}
-      <fieldset disabled={disabled}>
+      {archived && <p role="status">Archived — disabled publication and history retained.</p>}
+      <fieldset disabled={disabled || archived}>
         {submitted && !pending && <>
           <p>Scheduling requires a host-configured authorization resolver and worker.</p>
           <label className="field">Publish at (local time)<input type="datetime-local" value={due} onChange={event => setDue(event.target.value)} /></label>
@@ -76,6 +77,7 @@ export function ConfigReleaseControls({ request, url, revision, published, submi
         {published !== null && <>
           <label><input type="checkbox" checked={confirm} onChange={event => setConfirm(event.target.checked)} /> Confirm emergency publication bypasses normal review and halts active releases</label>
           {flag && <Button type="button" disabled={!confirm} onClick={() => void run('emergency-disable', { expectedPublished: published })}>Emergency disable</Button>}
+          {flag && <Button type="button" disabled={!confirm || pending || submitted} onClick={() => void run('archive-flag')}>Archive disabled flag (reference check required)</Button>}
           <label className="field">Previously published revision<select value={rollback} onChange={event => setRollback(event.target.value)}>
             <option value="">Choose revision</option>
             {prior.map(number => <option key={number} value={number}>{number}</option>)}
@@ -98,6 +100,7 @@ export function TargetRuleEditor({ draft, updateDraft, disabled }: {
 }) {
   const [attribute, setAttribute] = useState('plan');
   const [equals, setEquals] = useState('"pro"');
+  const [cohort, setCohort] = useState('');
   const [effect, setEffect] = useState<'allow' | 'deny'>('allow');
   const [error, setError] = useState('');
   function mutate(remove?: number) {
@@ -121,6 +124,17 @@ export function TargetRuleEditor({ draft, updateDraft, disabled }: {
       updateDraft(JSON.stringify({ ...data, rules: [...rules, { attribute, equals: value, effect }] }, null, 2));
     } catch (cause) { setError(message(cause)); }
   }
+  function bindCohort() {
+    setError('');
+    try {
+      const parsed = parseJson(draft, 'Draft');
+      if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) throw new Error('Draft must be an object.');
+      const value = { ...parsed } as Record<string, unknown>;
+      if (cohort && !/^[a-zA-Z0-9][a-zA-Z0-9_.:-]{0,127}$/.test(cohort)) throw new Error('Invalid Miner cohort ID.');
+      if (cohort) value.cohort = cohort; else delete value.cohort;
+      updateDraft(JSON.stringify(value, null, 2));
+    } catch (cause) { setError(message(cause)); }
+  }
   let rows: unknown[] = [];
   try { const value = JSON.parse(draft); if (Array.isArray(value?.rules)) rows = value.rules; } catch { /* Draft may be mid-edit. */ }
   return <fieldset disabled={disabled}>
@@ -135,5 +149,7 @@ export function TargetRuleEditor({ draft, updateDraft, disabled }: {
       <option value="allow">Allow</option><option value="deny">Deny</option>
     </select></label>
     <Button type="button" onClick={() => mutate()}>Add equality rule</Button>
+    <label className="field">Canonical Miner cohort ID (empty clears)<input value={cohort} maxLength={128} onChange={event => setCohort(event.target.value)} /></label>
+    <Button type="button" onClick={bindCohort}>Set draft cohort binding</Button>
   </fieldset>;
 }

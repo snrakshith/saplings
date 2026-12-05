@@ -94,12 +94,14 @@ export function previewTargeting(scope: Scope, key: string, input: unknown, subj
   const scopeId = scopedKey(scope, key);
   const data = document(input), attributes = document(traits);
   rejectSecretLike(data);
-  if (typeof subject !== 'string' || !/^[a-zA-Z0-9_.:@-]{1,128}$/.test(subject) || typeof version !== 'string' || !/^\d{1,6}\.\d{1,6}\.\d{1,6}$/.test(version) || Object.keys(attributes).length > 16 || Object.keys(data).length !== 4 || typeof data.enabled !== 'boolean' || typeof data.percentage !== 'number' || !Number.isSafeInteger(data.percentage) || data.percentage < 0 || data.percentage > 100 || typeof data.minimumVersion !== 'string' || !/^\d{1,6}\.\d{1,6}\.\d{1,6}$/.test(data.minimumVersion) || !Array.isArray(data.rules) || data.rules.length > 20) throw new ConfigError('Invalid rollout preview.');
+  if (typeof subject !== 'string' || !/^[a-zA-Z0-9_.:@-]{1,128}$/.test(subject) || typeof version !== 'string' || !/^\d{1,6}\.\d{1,6}\.\d{1,6}$/.test(version) || Object.keys(attributes).length > 16 || (Object.keys(data).length !== (Object.hasOwn(data, 'cohort') ? 5 : 4)) || (Object.hasOwn(data, 'cohort') && (typeof data.cohort !== 'string' || !/^[a-zA-Z0-9][a-zA-Z0-9_.:-]{0,127}$/.test(data.cohort))) || typeof data.enabled !== 'boolean' || typeof data.percentage !== 'number' || !Number.isSafeInteger(data.percentage) || data.percentage < 0 || data.percentage > 100 || typeof data.minimumVersion !== 'string' || !/^\d{1,6}\.\d{1,6}\.\d{1,6}$/.test(data.minimumVersion) || !Array.isArray(data.rules) || data.rules.length > 20) throw new ConfigError('Invalid rollout preview.');
   const rules = data.rules.map(rule => {
     if (!rule || typeof rule !== 'object' || Array.isArray(rule) || Object.keys(rule).length !== 3 || typeof rule.attribute !== 'string' || !name.test(rule.attribute) || reserved.test(rule.attribute) || !['string','boolean','number'].includes(typeof rule.equals) || (rule.effect !== 'allow' && rule.effect !== 'deny')) throw new ConfigError('Invalid targeting rule.');
     return rule as TargetRule;
   });
   rejectSecretLike(attributes);
+  // A fixture preview is not authoritative membership evidence.
+  if (Object.hasOwn(data, 'cohort')) return { enabled: false, reason: 'cohort-membership-unverified' };
   const matches = (rule: TargetRule) => Object.hasOwn(attributes, rule.attribute) && attributes[rule.attribute] === rule.equals;
   const policy = { enabled: data.enabled, percentage: data.percentage, minimumVersion: data.minimumVersion };
   const stable = hash([scope.tenantId, scopeId, subject]);

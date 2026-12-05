@@ -6,6 +6,7 @@ import {
   type Definition,
   type ReviewPolicy,
   type ReleaseAuthorization,
+  type FlagReferences,
 } from '@saplings/remote-config';
 import { project, tenant } from '../config/sapling.js';
 
@@ -23,6 +24,7 @@ const definitions = {
   },
   'feature-rollout': {
     audience: 'signed-in',
+    flag: true,
     validate: (value) => {
       try {
         previewTargeting(starterScope, 'feature-rollout', value, 'fixture-validation', '1.0.0', {});
@@ -41,8 +43,17 @@ export const starterScope = {
 
 export function createServices(
   store: ConfigStore & MinerStore,
-  options: { reviewPolicy?: ReviewPolicy; releaseAuthorization?: ReleaseAuthorization } = {},
+  options: { reviewPolicy?: ReviewPolicy; releaseAuthorization?: ReleaseAuthorization; flagReferences?: FlagReferences } = {},
 ) {
+  const miner = createMiner({
+    store,
+    productAnalytics: true,
+    schemas: {
+      'starter.viewed': { page: 'string' },
+      'starter.completed': {},
+      'starter.backend': {},
+    },
+  });
   return {
     definitions,
     config: createRemoteConfig({
@@ -51,16 +62,11 @@ export function createServices(
       publicTenantId,
       reviewPolicy: options.reviewPolicy,
       releaseAuthorization: options.releaseAuthorization,
+      flagReferences: options.flagReferences,
+      cohortReference: (scope, id, records) => miner.hasCohort(scope, id, records),
+      cohortMembership: (scope, id, subject) => miner.isCohortMember({ ...scope, subject, consent: true }, id),
     }),
-    miner: createMiner({
-      store,
-      productAnalytics: true,
-      schemas: {
-        'starter.viewed': { page: 'string' },
-        'starter.completed': {},
-        'starter.backend': {},
-      },
-    }),
+    miner,
   };
 }
 export type Services = ReturnType<typeof createServices>;

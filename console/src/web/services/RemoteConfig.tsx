@@ -21,6 +21,7 @@ type History = {
   publishedRevision?: Revision;
   descriptor?: ConfigDescriptor;
   release?: ConfigRelease | null;
+  archived?: boolean;
   releaseEvents?: ReleaseEvent[];
 };
 
@@ -139,11 +140,11 @@ export function RemoteConfig({ request }: { request: Request }) {
           <ConfigDiff draft={json} published={published?.value ?? {}} />
           {selected === 'feature-rollout' && (
             <TargetRuleEditor key={selected + ':' + history.latest} draft={json} updateDraft={setJson}
-              disabled={busy || latest?.state === 'submitted' || history.release?.state === 'pending'} />
+              disabled={busy || history.archived === true || latest?.state === 'submitted' || history.release?.state === 'pending'} />
           )}
           <ConfigReleaseControls key={selected + ':' + history.latest} request={request} url={url}
             revision={history.latest} published={history.published}
-            submitted={latest?.state === 'submitted'} flag={selected === 'feature-rollout'}
+            submitted={latest?.state === 'submitted'} flag={selected === 'feature-rollout'} archived={history.archived === true}
             release={history.release} events={history.releaseEvents ?? []}
             prior={history.versions.filter(v => v.state === 'published' && v.number !== history.published).map(v => v.number)}
             disabled={busy} onBusy={setBusy} onChanged={async () => {
@@ -177,7 +178,7 @@ export function RemoteConfig({ request }: { request: Request }) {
           {history.descriptor && (
             <ConfigGovernance key={selected + ':' + history.latest} request={request} url={url}
               descriptor={history.descriptor} revision={history.latest}
-              disabled={busy || latest?.state === 'submitted'} importDraft={setJson} onBusy={setBusy} />
+              disabled={busy || history.archived === true || latest?.state === 'submitted'} importDraft={setJson} onBusy={setBusy} />
           )}
           <h3>Revision history</h3>
           <ul className="rows">
