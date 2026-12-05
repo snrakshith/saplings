@@ -4,7 +4,7 @@ type Action = 'read' | 'create' | 'update' | 'delete';
 
 function metadataPolicy(section: string, fields: string[], required: string[]) {
   return {
-    read: ['name', 'createdAt', 'updatedAt'],
+    read: ['name', 'provider', 'createdAt', 'updatedAt','revision'],
     write: fields,
     required,
     authorize: (ctx: ActorContext, action: Action) =>
@@ -36,7 +36,7 @@ export const consoleDomainPolicies = {
     ['name', 'body'],
     ['name', 'body'],
   ),
-  'integration-settings': metadataPolicy('integration-inventory', ['name'], ['name']),
+  'integration-settings': metadataPolicy('integration-inventory', ['name','provider'], ['name']),
   vulnerabilities: {
     read: ['title', 'severity', 'status', 'createdAt', 'updatedAt'],
     write: ['status'],

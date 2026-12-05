@@ -1,4 +1,4 @@
-import { createPublicKey, verify } from 'node:crypto';
+import { createHash, createPublicKey, timingSafeEqual, verify } from 'node:crypto';
 
 export type OidcPins = { issuer: string; authorizationEndpoint: string; tokenEndpoint: string; jwksUri: string; clientId: string };
 function https(value: string) {
@@ -57,7 +57,7 @@ function decode(part: string) {
   if (!/^[A-Za-z0-9_-]+$/.test(part) || Buffer.from(part, 'base64url').toString('base64url') !== part) throw Error('Invalid JWT encoding');
   return object(JSON.parse(Buffer.from(part, 'base64url').toString('utf8')));
 }
-export async function verifyOidcIdToken(pins: OidcPins, token: unknown, nonce: string, send: typeof fetch = fetch, now = Date.now, cachedKeys?: ReturnType<typeof createOidcKeyCache>) {
+export async function verifyOidcIdToken(pins: OidcPins, token: unknown, nonce: string, send: typeof fetch = fetch, now = Date.now, cachedKeys?: ReturnType<typeof createOidcKeyCache>, accessToken?: string) {
   validateOidcPins(pins);
   if (typeof token !== 'string' || token.length > 16384 || !/^[A-Za-z0-9_-]{43}$/.test(nonce)) throw Error('Invalid ID token or nonce');
   const parts = token.split('.');
@@ -75,10 +75,16 @@ export async function verifyOidcIdToken(pins: OidcPins, token: unknown, nonce: s
   if ((publicKey.asymmetricKeyDetails?.modulusLength ?? 0) < 2048 || !verify('RSA-SHA256', Buffer.from(headerPart + '.' + payloadPart), publicKey, Buffer.from(signature, 'base64url'))) throw Error('Invalid ID token signature');
   const seconds = Math.floor(now()/1000);
   const aud = typeof claims.aud === 'string' ? [claims.aud] : claims.aud;
-  if (claims.iss !== pins.issuer || !Array.isArray(aud) || !aud.length || aud.some(a => typeof a !== 'string') || !aud.includes(pins.clientId) || (aud.length > 1 && claims.azp !== pins.clientId) || (claims.azp !== undefined && claims.azp !== pins.clientId) ||
+  if (claims.iss !== pins.issuer || !Array.isArray(aud) || !aud.length || aud.length > 16 || new Set(aud).size !== aud.length || aud.some(a => typeof a !== 'string' || !a) || !aud.includes(pins.clientId) || (aud.length > 1 && claims.azp !== pins.clientId) || (claims.azp !== undefined && claims.azp !== pins.clientId) ||
       claims.nonce !== nonce || typeof claims.sub !== 'string' || !claims.sub || claims.sub.length > 512 ||
       typeof claims.exp !== 'number' || !Number.isSafeInteger(claims.exp) || claims.exp <= seconds ||
-      typeof claims.iat !== 'number' || !Number.isSafeInteger(claims.iat) || claims.iat > seconds + 30 || claims.iat < seconds - 600 ||
+      typeof claims.iat !== 'number' || !Number.isSafeInteger(claims.iat) || claims.iat > seconds + 30 || claims.iat < seconds - 600 || claims.exp <= claims.iat ||
       (claims.nbf !== undefined && (typeof claims.nbf !== 'number' || !Number.isSafeInteger(claims.nbf) || claims.nbf > seconds))) throw Error('Invalid ID token claims');
+  if (claims.at_hash !== undefined) {
+    if (typeof accessToken !== 'string' || typeof claims.at_hash !== 'string') throw Error('Missing access token binding');
+    const expected = createHash('sha256').update(accessToken).digest().subarray(0, 16).toString('base64url');
+    const actual = Buffer.from(claims.at_hash), wanted = Buffer.from(expected);
+    if (actual.length !== wanted.length || !timingSafeEqual(actual, wanted)) throw Error('Invalid access token binding');
+  }
   return { subject: claims.sub, expiresIn: claims.exp - seconds, ...(typeof claims.auth_time === 'number' && Number.isSafeInteger(claims.auth_time) && claims.auth_time <= seconds && Array.isArray(claims.amr) && claims.amr.includes('mfa') ? { mfaAt: claims.auth_time * 1000 } : {}) };
 }

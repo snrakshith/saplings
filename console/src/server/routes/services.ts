@@ -79,7 +79,7 @@ export function serviceRoutes(targets: ServiceTarget[] = []) {
       throw new InputError('Service request is too large.', 413);
     const url = new URL('/api/services/' + route, origin);
     if (typeof req.query.before === 'string') url.searchParams.set('before', req.query.before);
-    if (route === 'operations/storage-inventory' && typeof req.query.domain === 'string')
+    if (['operations/storage-inventory','operations/storage-usage'].includes(route) && typeof req.query.domain === 'string')
       url.searchParams.set('domain', req.query.domain);
     const cancellation = new AbortController();
     const cancel = () => { if (!res.writableEnded) cancellation.abort(); };
@@ -142,11 +142,13 @@ export function serviceRoutes(targets: ServiceTarget[] = []) {
     'quotas',
     'support-tickets',
     'notification-templates',
+    'notification-preview',
     'integration-inventory',
     'billing-quote',
     'plans',
     'coupons',
     'security-findings',
+    'security-finding-history',
     'reports-export',
     'domain-export',
     'billing-schedules',

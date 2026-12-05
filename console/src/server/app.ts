@@ -52,6 +52,7 @@ export function createConsoleApp({
   evidence,
   authenticateCustomer,
   infrastructureProvider,
+  awsInventory,
   infisicalStatus,
   scaffoldInstaller,
   applicationDriver,
@@ -82,6 +83,7 @@ export function createConsoleApp({
   evidence?: ReturnType<typeof githubEvidence>;
   authenticateCustomer?: CustomerAuthenticator;
   infrastructureProvider?: DeploymentProvider;
+  awsInventory?: ReturnType<typeof import('./host-providers.js').hostAwsInventory>;
   infisicalStatus?: ReturnType<typeof createInfisicalStatusReader>;
   scaffoldInstaller?: ReturnType<typeof createReviewedScaffoldInstaller>;
   writer?: InfrastructureWriter;
@@ -153,6 +155,17 @@ export function createConsoleApp({
     if (currentOperator(res).role !== 'admin') throw new InputError('Console admin required.', 403);
     if (!evidence) throw new InputError('GitHub evidence is not configured.', 503);
     res.json(await evidence(req.query.run, req.query.commit));
+  }));
+  api.get('/aws-inventory', async (req,res) => trackRequest(req,async()=>{
+    if(currentOperator(res).role!=='admin') throw new InputError('Console admin required.',403);
+    if(!awsInventory) {res.json({configured:false,scopes:[],items:[],next:null});return;}
+    if(!Object.keys(req.query).length){res.json({configured:true,scopes:awsInventory.scopes()});return;}
+    const {account,region,service,after}=req.query;
+    if(typeof account!=='string'||typeof region!=='string'||typeof service!=='string'||!['vpc','subnet','ec2','eks','rds'].includes(service)||
+       (after!==undefined&&typeof after!=='string')||Object.keys(req.query).some(k=>!['account','region','service','after'].includes(k)))throw new InputError('Invalid AWS inventory query.');
+    if(!awsInventory.scopes().some(s=>s.account===account&&s.region===region))throw new InputError('AWS scope not configured.',404);
+    try {res.json({configured:true,checkedAt:new Date().toISOString(),...await awsInventory.read({account,region},service as import('./infrastructure-batch8.js').AwsService,50,after as string|undefined)});}
+    catch {throw new InputError('AWS inventory unavailable or cursor invalid.',502);}
   }));
   api.get('/access-preview', (req, res) => {
     res.json(accessPreview(currentOperator(res), req.query));

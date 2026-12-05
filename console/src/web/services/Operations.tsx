@@ -10,6 +10,8 @@ import { EntitlementEditor } from './EntitlementEditor.js';
 import { QuotaEditor } from './QuotaEditor.js';
 import { CommerceCreate } from './CommerceCreate.js';
 import { MetadataEditor } from './MetadataEditor.js';
+import { NotificationPreview } from './NotificationPreview.js';
+import { FindingHistory } from './FindingHistory.js';
 import { TicketTransitions } from './TicketTransitions.js';
 import { operationGroups, operationLabel } from './operation-navigation.js';
 
@@ -24,6 +26,13 @@ type Snapshot = {
   limit?: number | null;
   policies?: { collection: string; days: number }[];
   reportSubmissionAvailable?: boolean;
+  workflowSubmissionAvailable?: boolean;
+  providerChecks?:{at:number;items:{name:string;status:string}[]};
+  domain?:string;
+  count?:number;
+  bytes?:number;
+  complete?:boolean;
+  startedAt?:string;
   canWrite?: boolean;
   canExport?: boolean;
   canRetry?: boolean;
@@ -62,6 +71,7 @@ export function Operations({
   const [storageDomain, setStorageDomain] = useState('all');
   const [reportDueAt, setReportDueAt] = useState('');
   const [reportKey, setReportKey] = useState(() => crypto.randomUUID());
+  const [workflowKey,setWorkflowKey]=useState(()=>crypto.randomUUID());
   async function load(nextSection = section, cursor?: string, domain = storageDomain) {
     setBusy(true);
     setError('');
@@ -69,7 +79,7 @@ export function Operations({
     try {
       const query = new URLSearchParams();
       if (cursor) query.set('before', cursor);
-      if (nextSection === 'storage-inventory') query.set('domain', domain);
+      if (['storage-inventory','storage-usage'].includes(nextSection)) query.set('domain', domain);
       const suffix = query.toString();
       setSnapshot(
         await request<Snapshot>('/operations/' + nextSection + (suffix ? '?' + suffix : '')),
@@ -186,6 +196,11 @@ export function Operations({
               submit={(input) => void mutate(input)}
             />
           )}
+          {(section === 'plans' || section === 'coupons') && snapshot.canWrite && <section><h4>Record availability</h4><p>Existing subscriptions and redemptions are retained. Inactive records cannot be used for new purchases.</p>{snapshot.items?.map(row=>typeof row.id==='string'&&['active','inactive'].includes(String(row.availability))?<p key={row.id}>{String(row.name??row.id)} · {String(row.availability)} <Button disabled={busy} onClick={()=>{if(window.confirm('Change availability for future purchases?'))void mutate({action:'availability',id:row.id,expected:row.availability,availability:row.availability==='active'?'inactive':'active'})}}>{row.availability==='active'?'Deactivate':'Reactivate'}</Button></p>:null)}</section>}
+          {section==='notification-templates' && <NotificationPreview request={request} rows={snapshot.items??[]} />}
+          {section==='security-findings'&&<FindingHistory request={request} rows={snapshot.items??[]} />}
+          {section==='integration-inventory'&&snapshot.providerChecks&&<section><h4>Host provider observations</h4><p>Checked {new Date(snapshot.providerChecks.at).toISOString()}. Metadata links are not credential configuration or proof of delivery.</p><ul>{snapshot.providerChecks.items.map(item=><li key={item.name}>{item.name}: {item.status}</li>)}</ul></section>}
+          {section==='jobs' && <section><h4>Registered workflow execution</h4><p>Only the host-registered starter report workflow is allowed.</p><Button disabled={busy||!snapshot.workflowSubmissionAvailable} onClick={()=>{if(window.confirm('Request the registered starter report workflow?'))void mutate({action:'execute-workflow',workflow:'starter.report',key:workflowKey},'jobs',true,()=>setWorkflowKey(crypto.randomUUID()))}}>Request workflow execution</Button></section>}
           {(section === 'notification-templates' || section === 'integration-inventory') &&
             snapshot.canWrite && (
               <MetadataEditor
@@ -546,7 +561,8 @@ export function Operations({
               </Button>
             </>
           )}
-          {section === 'storage-inventory' && (
+          {section==='storage-usage' && <section><h4>Observed authorized storage</h4><p>{snapshot.count??'—'} objects · {snapshot.bytes??'—'} bytes · {snapshot.complete?'Completed bounded traversal':'Partial observation (lower bound)'}</p><p>Started {snapshot.startedAt??'—'} · checked {snapshot.checkedAt??'—'}. Not a billing-grade total or a consistent point-in-time snapshot.</p></section>}
+          {(section === 'storage-inventory'||section==='storage-usage') && (
             <label className="field">
               Storage domain
               <select
@@ -555,10 +571,10 @@ export function Operations({
                 onChange={(event) => {
                   const next = event.target.value;
                   setStorageDomain(next);
-                  void load('storage-inventory', undefined, next);
+                  void load(section, undefined, next);
                 }}
               >
-                {snapshot.domains?.map((name) => (
+                {(snapshot.domains??['all','documents','reports','attachments','exports']).map((name) => (
                   <option key={name} value={name}>
                     {name}
                   </option>

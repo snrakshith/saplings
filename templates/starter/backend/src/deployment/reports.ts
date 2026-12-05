@@ -14,7 +14,7 @@ export function registerStarterReports(
 ) {
   const { miner } = createServices(store);
   const scope = { ...starterScope, environment };
-  sdk.automation.register('starter.report', async (actor, job) => {
+  const report: Parameters<SaplingSDK['automation']['register']>[1] = async (actor, job) => {
     async function generate() {
       const id = actor.correlationId;
       if (!id || actor.tenantId !== scope.tenantId)
@@ -44,5 +44,10 @@ export function registerStarterReports(
           generate,
         )
       : generate();
+  };
+  sdk.automation.register('starter.report', report);
+  sdk.automation.register('workflow.execute', async (actor, job) => {
+    if (job.workflow !== 'starter.report') throw new Error('Unsupported Starter workflow.');
+    return report(actor, job);
   });
 }

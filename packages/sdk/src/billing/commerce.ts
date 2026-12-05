@@ -50,6 +50,7 @@ export class Commerce {
           });
         return active;
       }
+      if ((plan.availability ?? 'active') !== 'active') return fail('Plan is not available for new subscriptions','CONFLICT',409);
       const sub = await insert(tx, ctx, 'subscriptions', {
         planId: plan.id,
         status: days ? 'trialing' : 'pending',
@@ -205,6 +206,7 @@ export class Commerce {
           return fail('Conflicting redemption', 'CONFLICT', 409);
         return old;
       }
+      if ((c.availability ?? 'active') !== 'active') return fail('Coupon is inactive','CONFLICT',409);
       if (
         c.expiresAt &&
         (!Number.isFinite(Date.parse(String(c.expiresAt))) ||

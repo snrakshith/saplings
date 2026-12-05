@@ -23,6 +23,7 @@ import { type consoleApi, download } from '../api.js';
 import { GitHubEvidence } from './GitHubEvidence.js';
 import { LocalizationStudio } from './LocalizationStudio.js';
 import { BrandingStudio } from './BrandingStudio.js';
+import { AwsInventoryWorkspace } from './AwsInventoryWorkspace.js';
 import { DeveloperGuide } from './DeveloperGuide.js';
 
 import type { ConsoleSession } from '../../contracts.js';
@@ -122,6 +123,7 @@ export function CatalogWorkspace({
       )}
       {group.id === 'scaffolds' && <InfrastructurePreview />}
       {group.id === 'scaffolds' && <InfrastructureLifecycle api={api} operator={operator} />}
+      {group.id === 'scaffolds' && operator.role === 'admin' && <AwsInventoryWorkspace api={api} />}
       {group.id === 'readiness' && projectId && <ScorecardWorkspace key={projectId} api={api} operator={operator} projectId={projectId} />}
       {group.id === 'adapters' && projectId && <AdapterGovernanceWorkspace key={projectId} api={api} operator={operator} projectId={projectId} />}
       {group.id === 'readiness' && <QualityEvidence />}

@@ -57,7 +57,7 @@ export const operationGroups = [
   },
   {
     label: 'Governance and audit',
-    ids: ['audit', 'governance', 'retention-evidence', 'retention-requests', 'storage-inventory'],
+    ids: ['audit', 'governance', 'retention-evidence', 'retention-requests', 'storage-inventory', 'storage-usage'],
   },
 ] as const;
 

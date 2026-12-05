@@ -122,7 +122,7 @@ export function authorizationCodeClient(settings: AuthorizationCodeSettings, sen
         throw Error('Invalid authorization response');
       if (pins) { if (!nonce) throw Error('OIDC nonce required'); await discoverOidc(pins, send); }
       const result = await tokenRequest(new URLSearchParams({grant_type:'authorization_code',client_id:settings.clientId,redirect_uri:redirect.href,code,code_verifier:verifier}));
-      const identity = pins ? await verifyOidcIdToken(pins, result.id_token, nonce!, send, now, keyCache) : undefined;
+      const identity = pins ? await verifyOidcIdToken(pins, result.id_token, nonce!, send, now, keyCache, result.access_token) : undefined;
       return {
         accessToken: result.access_token as string,
         expiresIn: Math.min(result.expires_in as number, 3600, identity?.expiresIn ?? Infinity),

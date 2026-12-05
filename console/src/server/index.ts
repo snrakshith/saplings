@@ -24,6 +24,7 @@ import { ConsoleStore } from './store.js';
 import { createMockTenantRuntime } from './runtime-tenant.js';
 import { SQLiteStore } from '@saplings/adapters/database/sqlite';
 import { createHostTenantRuntime } from './runtime-tenant-host.js';
+import { hostAwsInventory } from './host-providers.js';
 import { browserAuthentication } from './browser-auth.js';
 import { memoryBrowserState } from './browser-state.js';
 import { configureTimeouts, hostingStartup, lifecycle } from './hosting-security.js';
@@ -208,6 +209,10 @@ const driftMonitor =
     : undefined;
 const scaffoldRoot = process.env.SAPLINGS_CONSOLE_SCAFFOLD_ROOT;
 const scaffoldInstaller = scaffoldRoot ? createReviewedScaffoldInstaller(scaffoldRoot) : undefined;
+const awsConfig = process.env.SAPLINGS_CONSOLE_AWS_INVENTORY;
+const awsToken = process.env.SAPLINGS_CONSOLE_AWS_INVENTORY_TOKEN;
+if (Boolean(awsConfig)!==Boolean(awsToken)) throw Error('Configure AWS inventory settings and token together.');
+const awsInventory = awsConfig && awsToken ? hostAwsInventory(JSON.parse(awsConfig),awsToken) : undefined;
 const liveRuntimeConfig = process.env.SAPLINGS_CONSOLE_TENANT_RUNTIME_TARGETS;
 const mockRuntime = process.env.SAPLINGS_CONSOLE_MOCK_TENANTS === '1';
 if (liveRuntimeConfig && mockRuntime) throw Error('Select either live or mock tenant runtime.');
@@ -227,6 +232,7 @@ const server = createConsoleApp({
   evidence,
   authenticateCustomer,
   infrastructureProvider,
+  awsInventory,
   applicationTargets: infrastructureConfig ? (infrastructureConfig.bindings as KubernetesBinding[]).map(({ target }) => target) : [],
   infisicalStatus,
   scaffoldInstaller,

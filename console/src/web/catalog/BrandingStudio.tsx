@@ -19,6 +19,8 @@ export function BrandingStudio() {
   const [checked, setChecked] = useState(false);
   const [enabled, setEnabled] = useState(true);
   const overrides = { primary, secondary, radius, fontScale, density, direction };
+  const [versions,setVersions]=useState<{revision:number;mode:ColorMode;overrides:typeof overrides;icon:keyof typeof registry.icons;iconSize:number}[]>([]);
+  const [sequence,setSequence]=useState(0);
   const theme = createTheme(mode, overrides);
   const contrast = textContrast('#ffffff', theme.colors.primary[500]);
   return (
@@ -135,6 +137,8 @@ export function BrandingStudio() {
           Secondary action
         </span>
       </div>
+      <section><h3>Shared typography preview</h3>{(['h1','h2','h3','body1','body2','caption'] as const).map(key=><p key={key} style={{fontFamily:theme.typography.fontFamily,fontSize:theme.typography[key].fontSize,fontWeight:theme.typography[key].fontWeight,lineHeight:theme.typography[key].lineHeight}}>{key}: Saplings design tokens</p>)}</section>
+      <section><h3>Local theme revisions</h3><p>Keep up to 10 drafts in this workspace session. Nothing is published.</p><Button type="button" onClick={()=>{setSequence(sequence+1);setVersions(previous=>[...previous,{revision:sequence+1,mode,overrides,icon,iconSize}].slice(-10))}}>Capture revision</Button>{versions.map(v=><div key={v.revision}><span>Revision {v.revision} · {v.mode}</span><Button type="button" onClick={()=>{setMode(v.mode);setPrimary(v.overrides.primary);setSecondary(v.overrides.secondary);setRadius(v.overrides.radius);setFontScale(v.overrides.fontScale);setDensity(v.overrides.density);setDirection(v.overrides.direction);setIcon(v.icon);setIconSize(v.iconSize)}}>Restore draft</Button><Button type="button" onClick={()=>download('saplings-theme-r'+v.revision+'.json',{revision:v.revision,mode:v.mode,overrides:v.overrides,icons:{catalogVersion:registry.version,name:v.icon,size:v.iconSize},...themeTokenSnapshot(createTheme(v.mode,v.overrides))})}>Export revision</Button></div>)}</section>
       <MurphiThemeProvider key={mode} defaultMode={mode} overrides={overrides}>
         <div dir={direction} style={{ background: theme.colors.background.paper, padding: 16 }}>
           <h3>Interactive component states</h3>
@@ -163,7 +167,7 @@ export function BrandingStudio() {
           </Alert>
         </div>
       </MurphiThemeProvider>
-      <label className="field">Semantic icon preview<select value={icon} onChange={(event) => setIcon(event.target.value as typeof icon)}><option value="check">Success</option><option value="info">Information</option><option value="triangle-exclamation-point">Warning</option></select></label>
+      <label className="field">Semantic icon preview<select value={icon} onChange={(event) => setIcon(event.target.value as typeof icon)}><option value="check">Success</option><option value="info">Information</option><option value="triangle-exclamation-point">Warning</option>{(['activity','alarm-clock','settings','shield','search'] as const).map(name=><option key={name} value={name}>{name}</option>)}</select></label>
       <label className="field">Icon size<input type="range" min={16} max={48} value={iconSize} onChange={(event) => setIconSize(Number(event.target.value))} /></label>
       <svg role="img" aria-label={icon} width={iconSize} height={iconSize} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round">
         {registry.icons[icon].map(([tag, attrs], index) => createElement(tag, { ...attrs, key: index }))}
