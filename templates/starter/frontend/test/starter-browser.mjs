@@ -151,6 +151,11 @@ try {
   await page.goto('http://127.0.0.1:' + consoleServer.address().port);
   await page.getByLabel('Console access token').fill(token);
   await page.getByRole('button', { name: 'Unlock console' }).click();
+  await page.getByRole('heading', { name: 'Platform overview', exact: true }).waitFor();
+  await page
+    .getByRole('main')
+    .getByRole('button', { name: 'Local workspace', exact: true })
+    .click();
   await page.getByRole('heading', { name: 'Local workspace', exact: true }).waitFor();
   await page.getByText('11 of 11 SDK setup drafts saved', { exact: true }).waitFor();
   const credentials = Object.fromEntries(

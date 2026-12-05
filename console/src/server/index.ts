@@ -1,12 +1,17 @@
+import { NodeSDK } from '@opentelemetry/sdk-node';
+import { DatabaseSync } from 'node:sqlite';
+import { auditDelivery, httpsAuditSink } from './audit-delivery.js';
 import { randomBytes } from 'node:crypto';
 import {
   createDeploymentController,
   createKubernetesDeploymentProvider,
+  createInfisicalStatusReader,
   deploymentKey,
   type KubernetesBinding,
 } from '@saplings/infra';
 import { createDriftMonitor, createKubectlRunner } from '@saplings/infra/node';
 import { mkdirSync } from 'node:fs';
+import { createReviewedScaffoldInstaller } from '@saplings/mcp';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -16,8 +21,22 @@ import { enterpriseAuthenticator } from './middleware/enterprise-auth.js';
 import { customerAuthenticator } from './middleware/customer-auth.js';
 import { githubEvidence } from './github-evidence.js';
 import { ConsoleStore } from './store.js';
+import { createMockTenantRuntime } from './runtime-tenant.js';
+import { browserAuthentication } from './browser-auth.js';
+import { createAdapterProbeFixture } from './adapter-probe-fixture.js';
 
 process.umask(0o077);
+const telemetryEndpoint = process.env.OTEL_EXPORTER_OTLP_ENDPOINT;
+let telemetrySdk: NodeSDK | undefined;
+if (telemetryEndpoint) {
+  const url = new URL(telemetryEndpoint);
+  if (!['http:', 'https:'].includes(url.protocol) || url.username || url.password || url.search || url.hash)
+    throw Error('Invalid OpenTelemetry endpoint.');
+  process.env.OTEL_SERVICE_NAME ??= 'saplings-console';
+  process.env.OTEL_EXPORTER_OTLP_PROTOCOL ??= 'http/protobuf';
+  telemetrySdk = new NodeSDK();
+  telemetrySdk.start();
+}
 const token = process.env.SAPLINGS_CONSOLE_TOKEN ?? randomBytes(32).toString('base64url');
 if (token.length < 32) throw new Error('SAPLINGS_CONSOLE_TOKEN must be at least 32 characters.');
 const port = Number(process.env.SAPLINGS_CONSOLE_PORT ?? '4178');
@@ -30,7 +49,25 @@ if (!Number.isInteger(starterPort) || starterPort < 1 || starterPort > 65535)
   throw new Error('Invalid SAPLINGS_STARTER_PORT.');
 const database = resolve(process.env.SAPLINGS_CONSOLE_DB ?? '.data/console.sqlite');
 mkdirSync(dirname(database), { recursive: true, mode: 0o700 });
-const store = new ConsoleStore(database);
+const evidenceKeys = process.env.SAPLINGS_CONSOLE_SCORECARD_KEYS;
+const adapterFixtures = process.env.SAPLINGS_CONSOLE_ADAPTER_FIXTURES;
+const store = new ConsoleStore(database, evidenceKeys ? JSON.parse(evidenceKeys) : undefined,
+  adapterFixtures ? createAdapterProbeFixture(JSON.parse(adapterFixtures)) : undefined);
+const auditEndpoint = process.env.SAPLINGS_CONSOLE_AUDIT_ENDPOINT;
+const auditToken = process.env.SAPLINGS_CONSOLE_AUDIT_TOKEN;
+const auditDestination = process.env.SAPLINGS_CONSOLE_AUDIT_DESTINATION;
+if ([auditEndpoint, auditToken, auditDestination].some(Boolean) && ![auditEndpoint, auditToken, auditDestination].every(Boolean))
+  throw Error('Configure the audit endpoint, token and stable destination together.');
+const auditDb = auditEndpoint ? new DatabaseSync(database) : undefined;
+const delivery = auditDb && auditEndpoint && auditToken && auditDestination
+  ? auditDelivery(auditDb, httpsAuditSink(auditEndpoint, auditToken), auditDestination)
+  : undefined;
+let auditRun: Promise<number> | undefined;
+const auditTimer = delivery ? setInterval(() => {
+  if (auditRun) return;
+  auditRun = delivery.flush();
+  void auditRun.catch(() => console.error('External audit delivery delayed; local evidence retained.')).finally(() => { auditRun = undefined; });
+}, 5000) : undefined;
 const webRoot = fileURLToPath(new URL('../web/', import.meta.url));
 
 const starterTarget = {
@@ -51,6 +88,27 @@ const enterprise = process.env.SAPLINGS_CONSOLE_ENTERPRISE
       clientSecret: process.env.SAPLINGS_CONSOLE_ENTERPRISE_CLIENT_SECRET,
     })
   : undefined;
+const browserSettings = process.env.SAPLINGS_CONSOLE_BROWSER_AUTH;
+const sessionKey = process.env.SAPLINGS_CONSOLE_SESSION_KEY;
+if (sessionKey !== undefined && !/^[a-f0-9]{64}$/i.test(sessionKey))
+  throw Error('SAPLINGS_CONSOLE_SESSION_KEY must be a 32-byte hexadecimal key.');
+if (browserSettings && !enterprise)
+  throw Error('Browser login requires enterprise token introspection.');
+const browser =
+  browserSettings && enterprise
+    ? browserAuthentication(
+        {
+          ...JSON.parse(browserSettings),
+          redirectUri: 'http://127.0.0.1:' + port + '/auth/callback',
+        },
+        enterprise,
+        fetch,
+        Date.now,
+        sessionKey
+          ? store.browserState(Buffer.from(sessionKey, 'hex'), 'http://127.0.0.1:' + port)
+          : undefined,
+      )
+    : undefined;
 const customerSettings = process.env.SAPLINGS_CUSTOMER_AUTH
   ? JSON.parse(process.env.SAPLINGS_CUSTOMER_AUTH)
   : undefined;
@@ -89,6 +147,19 @@ const infrastructureProvider = infrastructureConfig
       infrastructureConfig.bindings,
     )
   : undefined;
+const syncConfig = process.env.SAPLINGS_CONSOLE_INFISICAL_STATUS
+  ? JSON.parse(process.env.SAPLINGS_CONSOLE_INFISICAL_STATUS)
+  : undefined;
+const infisicalStatus = syncConfig
+  ? createInfisicalStatusReader(
+      createKubectlRunner({
+        binary: syncConfig.binary,
+        kubeconfig: syncConfig.kubeconfig,
+        timeoutMs: 5000,
+      }),
+      syncConfig.bindings,
+    )
+  : undefined;
 const driftInterval = infrastructureConfig?.driftIntervalMs;
 const driftMonitor =
   infrastructureProvider && driftInterval !== undefined
@@ -115,6 +186,10 @@ const driftMonitor =
         });
       })()
     : undefined;
+const scaffoldRoot = process.env.SAPLINGS_CONSOLE_SCAFFOLD_ROOT;
+const scaffoldInstaller = scaffoldRoot ? createReviewedScaffoldInstaller(scaffoldRoot) : undefined;
+const tenantFixture =
+  process.env.SAPLINGS_CONSOLE_MOCK_TENANTS === '1' ? createMockTenantRuntime() : undefined;
 const server = createConsoleApp({
   store,
   token,
@@ -123,9 +198,14 @@ const server = createConsoleApp({
   serviceTargets,
   operators,
   enterprise,
+  browser,
   evidence,
   authenticateCustomer,
   infrastructureProvider,
+  applicationTargets: infrastructureConfig ? (infrastructureConfig.bindings as KubernetesBinding[]).map(({ target }) => target) : [],
+  infisicalStatus,
+  scaffoldInstaller,
+  tenantRuntime: tenantFixture?.provider,
   writer,
 }).listen(port, '127.0.0.1', () => {
   console.log(`Saplings Developer Console http://127.0.0.1:${port}`);
@@ -135,6 +215,11 @@ driftMonitor?.start();
 server.once('close', () => {
   void (async () => {
     await driftMonitor?.stop();
+    await tenantFixture?.close();
+    if (auditTimer) clearInterval(auditTimer);
+    await auditRun?.catch(() => undefined);
+    auditDb?.close();
+    await telemetrySdk?.shutdown().catch(() => console.error('Console telemetry shutdown failed.'));
     store.close();
     // Keep the writer descriptor until process exit, including disconnected requests.
   })();

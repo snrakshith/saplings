@@ -1,3 +1,4 @@
+export * from './console-operations.js';
 export * from './expansion.js';
 /** Canonical, machine-readable scope; native=reference code, adapter=extension contract, planned=roadmap. */
 export type Coverage = 'native' | 'adapter' | 'planned';

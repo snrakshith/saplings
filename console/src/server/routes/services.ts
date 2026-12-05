@@ -1,4 +1,6 @@
+import { traceServiceRequest } from '../telemetry.js';
 import { Router, type Request, type Response } from 'express';
+import { consoleReadOperations } from '@saplings/catalog';
 import { InputError } from '../input.js';
 import { currentOperator } from '../middleware/access.js';
 import { environmentAllowed } from '../middleware/operator-policy.js';
@@ -73,8 +75,10 @@ export function serviceRoutes(targets: ServiceTarget[] = []) {
       throw new InputError('Service request is too large.', 413);
     const url = new URL('/api/services/' + route, origin);
     if (typeof req.query.before === 'string') url.searchParams.set('before', req.query.before);
+    if (route === 'operations/storage-inventory' && typeof req.query.domain === 'string')
+      url.searchParams.set('domain', req.query.domain);
     try {
-      const response = await fetch(url, {
+      const response = await traceServiceRequest(() => fetch(url, {
         method: req.method,
         redirect: 'error',
         signal: AbortSignal.timeout(route === 'operations/ai' ? 20000 : 5000),
@@ -86,7 +90,7 @@ export function serviceRoutes(targets: ServiceTarget[] = []) {
           'content-type': 'application/json',
         },
         body: payload,
-      });
+      }));
       if (!response.headers.get('content-type')?.startsWith('application/json') || !response.body)
         throw new Error('Invalid service response');
       const reader = response.body.getReader();
@@ -116,43 +120,24 @@ export function serviceRoutes(targets: ServiceTarget[] = []) {
   );
   router.get(`${base}/miner`, (req, res) => forward(req, res, 'miner'));
   router.post(`${base}/miner`, (req, res) => forward(req, res, 'miner'));
-  for (const section of [
-    'health',
-    'ai',
-    'ai-reservations',
-    'plugins',
-    'search-diagnostics',
-    'metrics',
-    'realtime',
-    'providers',
-    'capabilities',
-    'inbox',
-    'billing',
-    'governance',
-    'jobs',
-    'outbox',
-    'notifications',
-    'subscriptions',
-    'payments',
-    'audit',
-    'plans',
-    'invoices',
-    'billing-schedules',
-    'billing-attempts',
-    'reports',
-    'retention-evidence',
-    'retention-requests',
-    'approvals',
-    'approval-history',
-  ]) {
+  for (const [section] of consoleReadOperations) {
     router.get(base + '/operations/' + section, (req, res) =>
       forward(req, res, 'operations/' + section),
     );
   }
   for (const section of [
     'billing',
+    'entitlements',
+    'quotas',
+    'support-tickets',
+    'notification-templates',
+    'integration-inventory',
     'billing-quote',
+    'plans',
+    'coupons',
+    'security-findings',
     'reports-export',
+    'domain-export',
     'billing-schedules',
     'ai',
     'ai-reservations',

@@ -200,3 +200,5 @@ export type SuiteRunner = (ctx: RunContext) => Promise<SuiteResult>;
 export function defineQualityConfig<T extends QualityConfig>(config: T): T {
   return config;
 }
+
+export * from './evidence.js';
