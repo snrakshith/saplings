@@ -22,6 +22,8 @@ import { customerAuthenticator } from './middleware/customer-auth.js';
 import { githubEvidence } from './github-evidence.js';
 import { ConsoleStore } from './store.js';
 import { createMockTenantRuntime } from './runtime-tenant.js';
+import { SQLiteStore } from '@saplings/adapters/database/sqlite';
+import { createHostTenantRuntime } from './runtime-tenant-host.js';
 import { browserAuthentication } from './browser-auth.js';
 import { memoryBrowserState } from './browser-state.js';
 import { configureTimeouts, hostingStartup, lifecycle } from './hosting-security.js';
@@ -195,8 +197,12 @@ const driftMonitor =
     : undefined;
 const scaffoldRoot = process.env.SAPLINGS_CONSOLE_SCAFFOLD_ROOT;
 const scaffoldInstaller = scaffoldRoot ? createReviewedScaffoldInstaller(scaffoldRoot) : undefined;
-const tenantFixture =
-  process.env.SAPLINGS_CONSOLE_MOCK_TENANTS === '1' ? createMockTenantRuntime() : undefined;
+const liveRuntimeConfig = process.env.SAPLINGS_CONSOLE_TENANT_RUNTIME_TARGETS;
+const mockRuntime = process.env.SAPLINGS_CONSOLE_MOCK_TENANTS === '1';
+if (liveRuntimeConfig && mockRuntime) throw Error('Select either live or mock tenant runtime.');
+const tenantFixtureStore = mockRuntime ? new SQLiteStore(database + '.tenant-fixture.sqlite') : undefined;
+const tenantFixture = tenantFixtureStore ? createMockTenantRuntime(tenantFixtureStore) : undefined;
+const liveRuntime = liveRuntimeConfig ? createHostTenantRuntime(JSON.parse(liveRuntimeConfig), name => process.env[name]) : undefined;
 const server = createConsoleApp({
   store,
   token,
@@ -212,7 +218,7 @@ const server = createConsoleApp({
   applicationTargets: infrastructureConfig ? (infrastructureConfig.bindings as KubernetesBinding[]).map(({ target }) => target) : [],
   infisicalStatus,
   scaffoldInstaller,
-  tenantRuntime: tenantFixture?.provider,
+  tenantRuntime: tenantFixture?.provider ?? liveRuntime,
   writer,
   hosting,
   health,
@@ -247,6 +253,7 @@ server.once('close', () => {
     await auditRun?.catch(() => undefined);
     auditDb?.close();
     await telemetrySdk?.shutdown().catch(() => console.error('Console telemetry shutdown failed.'));
+    await tenantFixtureStore?.close();
     store.close();
     // Keep the writer descriptor until process exit.
     clearTimeout(shutdownDeadline);

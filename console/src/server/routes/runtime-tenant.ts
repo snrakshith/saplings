@@ -27,7 +27,7 @@ export function runtimeTenantRoutes(store: ConsoleStore, provider?: TenantRuntim
     return { projectId, tenantId, environment };
   }
   const available = (scope: TenantRuntimeTarget) =>
-    provider && (provider.mode === 'live' || ['development', 'test'].includes(scope.environment));
+    provider && (provider.mode === 'live' || ['development', 'test'].includes(scope.environment)) && (provider.configured?.(scope) ?? true);
   router.get(base, async (req, res) => trackRequest(req, async () => {
     const scope = target(req.params);
     const grant = currentOperator(res);
