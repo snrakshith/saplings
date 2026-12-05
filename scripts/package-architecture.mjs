@@ -275,7 +275,10 @@ export function writePackageArchitecture(destination, root = '.') {
       guide.slice(0, marker + 5) +
         '\n' +
         overview +
-        guide.slice(marker + 5).trimStart().trimEnd() +
+        guide
+          .slice(marker + 5)
+          .trimStart()
+          .trimEnd() +
         '\n' +
         architecture,
     );

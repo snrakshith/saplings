@@ -136,10 +136,7 @@ test('checked-in operational diagrams are accessible, linked and preserved by pa
     const overviewAssets = readdirSync(join(source, 'assets', 'capabilities'))
       .filter((name) => name.endsWith('.svg'))
       .sort();
-    assert.deepEqual(
-      overviewAssets,
-      packages.map(({ name }) => name + '.svg').sort(),
-    );
+    assert.deepEqual(overviewAssets, packages.map(({ name }) => name + '.svg').sort());
     const infra = readFileSync(join(source, 'architecture/infrastructure.mdx'), 'utf8');
     for (const [, asset] of infra.matchAll(
       /!\[[^\]]+\]\(\/assets\/architecture\/([a-z0-9-]+\.svg)\)/g,

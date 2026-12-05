@@ -131,19 +131,21 @@ jobs:
       - run: pnpm run test:foundation:live
       - name: Restore a known record into a disposable database with the bundled scripts
         env:
-          PGHOST: localhost
-          PGUSER: postgres
-          PGPASSWORD: sapling_ci_admin
+          POSTGRES_CONTAINER: ${{ job.services.postgres.id }}
         run: |
-          export PGDATABASE=saplings_drill_source BACKUP_DIR="$RUNNER_TEMP/restore-drill"
+          docker cp packages/infra/operations/postgres-backup.sh "$POSTGRES_CONTAINER:/tmp/postgres-backup.sh"
+          docker cp packages/infra/operations/postgres-restore-drill.sh "$POSTGRES_CONTAINER:/tmp/postgres-restore-drill.sh"
+          docker exec -i -e PGHOST=/var/run/postgresql -e PGUSER=postgres "$POSTGRES_CONTAINER" bash -seu <<'RESTORE'
+          export PGDATABASE=saplings_drill_source BACKUP_DIR="$(mktemp -d)"
           createdb "$PGDATABASE"
           psql -v ON_ERROR_STOP=1 -c "CREATE TABLE sapling_records (id text PRIMARY KEY); INSERT INTO sapling_records VALUES ('restore-canary');"
-          bash packages/infra/operations/postgres-backup.sh
+          bash /tmp/postgres-backup.sh
           export SOURCE_PGDATABASE="$PGDATABASE" SOURCE_PGHOST="$PGHOST" PGDATABASE=saplings_drill_target
           createdb "$PGDATABASE"
           archives=("$BACKUP_DIR"/*.dump)
-          BACKUP_FILE="${archives[0]}" SAPLING_DISPOSABLE_RESTORE_CONFIRM=yes bash packages/infra/operations/postgres-restore-drill.sh
+          BACKUP_FILE="${archives[0]}" SAPLING_DISPOSABLE_RESTORE_CONFIRM=yes bash /tmp/postgres-restore-drill.sh
           test "$(psql -XAtq -v ON_ERROR_STOP=1 -c 'SELECT id FROM sapling_records')" = restore-canary
+          RESTORE
       - run: node scripts/setup-test-postgres.mjs
         env:
           TEST_ADMIN_DATABASE_URL: postgres://postgres:sapling_ci_admin@localhost:5432/sapling_test
