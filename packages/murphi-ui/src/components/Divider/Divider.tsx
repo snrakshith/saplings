@@ -1,6 +1,6 @@
 import React from 'react';
 import styled from '@emotion/styled';
-import { XloxTheme } from '../../theme/types.js';
+import { MurphUITheme } from '../../theme/types.js';
 
 export interface DividerProps extends React.HTMLAttributes<HTMLDivElement> {
   orientation?: 'horizontal' | 'vertical';
@@ -12,7 +12,7 @@ export interface DividerProps extends React.HTMLAttributes<HTMLDivElement> {
 const StyledDivider = styled.div<DividerProps>`
   border: none;
   flex-shrink: 0;
-  background-color: ${(props) => (props.theme as XloxTheme).colors.neutral[200]};
+  background-color: ${(props) => (props.theme as MurphUITheme).colors.neutral[200]};
 
   ${(props) => {
     if (props.orientation === 'vertical') {
@@ -27,10 +27,10 @@ const StyledDivider = styled.div<DividerProps>`
     let marginRight = '0';
 
     if (props.variant === 'inset') {
-      marginLeft = (props.theme as XloxTheme).spacing(9);
+      marginLeft = (props.theme as MurphUITheme).spacing(9);
     } else if (props.variant === 'middle') {
-      marginLeft = (props.theme as XloxTheme).spacing(2);
-      marginRight = (props.theme as XloxTheme).spacing(2);
+      marginLeft = (props.theme as MurphUITheme).spacing(2);
+      marginRight = (props.theme as MurphUITheme).spacing(2);
     }
 
     return `
@@ -47,36 +47,36 @@ const DividerWithText = styled.div<{ textAlign?: 'left' | 'center' | 'right' }>`
   align-items: center;
   text-align: ${(props) => props.textAlign || 'center'};
   white-space: nowrap;
-  color: ${(props) => (props.theme as XloxTheme).colors.text.secondary};
-  font-size: ${(props) => (props.theme as XloxTheme).typography.body2.fontSize};
+  color: ${(props) => (props.theme as MurphUITheme).colors.text.secondary};
+  font-size: ${(props) => (props.theme as MurphUITheme).typography.body2.fontSize};
 
   &::before,
   &::after {
     content: '';
     flex: 1;
-    border-bottom: 1px solid ${(props) => (props.theme as XloxTheme).colors.neutral[200]};
+    border-bottom: 1px solid ${(props) => (props.theme as MurphUITheme).colors.neutral[200]};
   }
 
   &::before {
-    margin-right: ${(props) => (props.theme as XloxTheme).spacing(1)};
+    margin-right: ${(props) => (props.theme as MurphUITheme).spacing(1)};
   }
 
   &::after {
-    margin-left: ${(props) => (props.theme as XloxTheme).spacing(1)};
+    margin-left: ${(props) => (props.theme as MurphUITheme).spacing(1)};
   }
 
   ${(props) => {
     if (props.textAlign === 'left') {
       return `
         &::before {
-          flex: 0 0 ${(props.theme as XloxTheme).spacing(2)};
+          flex: 0 0 ${(props.theme as MurphUITheme).spacing(2)};
         }
       `;
     }
     if (props.textAlign === 'right') {
       return `
         &::after {
-          flex: 0 0 ${(props.theme as XloxTheme).spacing(2)};
+          flex: 0 0 ${(props.theme as MurphUITheme).spacing(2)};
         }
       `;
     }

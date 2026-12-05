@@ -1,6 +1,6 @@
 import React, { forwardRef } from 'react';
 import styled from '@emotion/styled';
-import { XloxTheme } from '../../theme/types.js';
+import { MurphUITheme } from '../../theme/types.js';
 
 export interface RadioProps extends Omit<React.InputHTMLAttributes<HTMLInputElement>, 'type'> {
   label?: string;
@@ -12,7 +12,7 @@ const RadioWrapper = styled.label`
   align-items: center;
   cursor: pointer;
   user-select: none;
-  gap: ${(props) => (props.theme as XloxTheme).spacing(1)};
+  gap: ${(props) => (props.theme as MurphUITheme).spacing(1)};
 `;
 
 const HiddenRadio = styled.input`
@@ -28,7 +28,7 @@ const StyledRadio = styled.div<{ checked?: boolean; error?: boolean; disabled?: 
   border-radius: 50%;
   border: 2px solid
     ${(props) => {
-      const theme = props.theme as XloxTheme;
+      const theme = props.theme as MurphUITheme;
       if (props.error) return theme.colors.error[500];
       if (props.checked) return theme.colors.primary[500];
       return theme.colors.neutral[400];
@@ -43,7 +43,7 @@ const StyledRadio = styled.div<{ checked?: boolean; error?: boolean; disabled?: 
   &:hover {
     border-color: ${(props) => {
       if (props.disabled) return;
-      const theme = props.theme as XloxTheme;
+      const theme = props.theme as MurphUITheme;
       if (props.error) return theme.colors.error[600];
       return theme.colors.primary[600];
     }};
@@ -54,18 +54,18 @@ const StyledRadio = styled.div<{ checked?: boolean; error?: boolean; disabled?: 
     width: 10px;
     height: 10px;
     border-radius: 50%;
-    background-color: ${(props) => (props.theme as XloxTheme).colors.primary[500]};
+    background-color: ${(props) => (props.theme as MurphUITheme).colors.primary[500]};
     transform: scale(${(props) => (props.checked ? 1 : 0)});
     transition: transform 0.2s ease-in-out;
   }
 `;
 
 const Label = styled.span<{ disabled?: boolean }>`
-  font-size: ${(props) => (props.theme as XloxTheme).typography.body1.fontSize};
+  font-size: ${(props) => (props.theme as MurphUITheme).typography.body1.fontSize};
   color: ${(props) =>
     props.disabled
-      ? (props.theme as XloxTheme).colors.text.disabled
-      : (props.theme as XloxTheme).colors.text.primary};
+      ? (props.theme as MurphUITheme).colors.text.disabled
+      : (props.theme as MurphUITheme).colors.text.primary};
 `;
 
 export const Radio = forwardRef<HTMLInputElement, RadioProps>(

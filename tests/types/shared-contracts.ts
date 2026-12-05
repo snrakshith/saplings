@@ -1,5 +1,5 @@
 import type { ActorContext, Store, NotificationAdapter } from '@saplings/types';
-import type { XloxTheme, ComponentSize, ResponsiveValue } from '@saplings/types/ui';
+import type { MurphUITheme, ComponentSize, ResponsiveValue } from '@saplings/types/ui';
 import type { AsyncState, StorageCodec } from '@saplings/types/hooks';
 import type { Result, DeepPartial } from '@saplings/types/utility';
 import type { FormSchema, ValidationIssue } from '@saplings/types/forms';
@@ -12,7 +12,7 @@ import type {
   NotificationAdapter as SdkNotification,
 } from '@saplings/sdk';
 import type {
-  XloxTheme as UiTheme,
+  MurphUITheme as UiTheme,
   ComponentSize as UiSize,
   ResponsiveValue as UiResponsive,
 } from '@saplings/ui-core';
@@ -35,7 +35,7 @@ export type SharedContractChecks = [
   Assert<Equal<ActorContext, SdkActor>>,
   Assert<Equal<Store, SdkStore>>,
   Assert<Equal<NotificationAdapter, SdkNotification>>,
-  Assert<Equal<XloxTheme, UiTheme>>,
+  Assert<Equal<MurphUITheme, UiTheme>>,
   Assert<Equal<ComponentSize, UiSize>>,
   Assert<Equal<ResponsiveValue<number>, UiResponsive<number>>>,
   Assert<Equal<AsyncState<string>, HookState<string>>>,

@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import styled from '@emotion/styled';
-import { XloxTheme } from '../../theme/types.js';
+import { MurphUITheme } from '../../theme/types.js';
 
 export interface TabsProps extends Omit<React.HTMLAttributes<HTMLDivElement>, 'onChange'> {
   value?: number;
@@ -21,7 +21,7 @@ const TabsContainer = styled.div`
 
 const TabsList = styled.div<{ variant?: string }>`
   display: flex;
-  border-bottom: 1px solid ${(props) => (props.theme as XloxTheme).colors.neutral[200]};
+  border-bottom: 1px solid ${(props) => (props.theme as MurphUITheme).colors.neutral[200]};
   position: relative;
 
   ${(props) =>
@@ -36,12 +36,12 @@ const TabsList = styled.div<{ variant?: string }>`
 const StyledTab = styled.button<{ active?: boolean; disabled?: boolean }>`
   background: none;
   border: none;
-  padding: ${(props) => `${(props.theme as XloxTheme).spacing(1.5)} ${(props.theme as XloxTheme).spacing(2)}`};
-  font-family: ${(props) => (props.theme as XloxTheme).typography.fontFamily};
-  font-size: ${(props) => (props.theme as XloxTheme).typography.button.fontSize};
-  font-weight: ${(props) => (props.theme as XloxTheme).typography.button.fontWeight};
+  padding: ${(props) => `${(props.theme as MurphUITheme).spacing(1.5)} ${(props.theme as MurphUITheme).spacing(2)}`};
+  font-family: ${(props) => (props.theme as MurphUITheme).typography.fontFamily};
+  font-size: ${(props) => (props.theme as MurphUITheme).typography.button.fontSize};
+  font-weight: ${(props) => (props.theme as MurphUITheme).typography.button.fontWeight};
   color: ${(props) => {
-    const theme = props.theme as XloxTheme;
+    const theme = props.theme as MurphUITheme;
     if (props.disabled) return theme.colors.text.disabled;
     if (props.active) return theme.colors.primary[500];
     return theme.colors.text.secondary;
@@ -51,13 +51,13 @@ const StyledTab = styled.button<{ active?: boolean; disabled?: boolean }>`
   transition: color 0.2s ease-in-out;
   display: flex;
   align-items: center;
-  gap: ${(props) => (props.theme as XloxTheme).spacing(1)};
+  gap: ${(props) => (props.theme as MurphUITheme).spacing(1)};
   white-space: nowrap;
 
   &:hover {
     color: ${(props) => {
       if (props.disabled) return;
-      return (props.theme as XloxTheme).colors.primary[600];
+      return (props.theme as MurphUITheme).colors.primary[600];
     }};
   }
 
@@ -68,7 +68,7 @@ const StyledTab = styled.button<{ active?: boolean; disabled?: boolean }>`
     left: 0;
     right: 0;
     height: 2px;
-    background-color: ${(props) => (props.theme as XloxTheme).colors.primary[500]};
+    background-color: ${(props) => (props.theme as MurphUITheme).colors.primary[500]};
     transform: scaleX(${(props) => (props.active ? 1 : 0)});
     transition: transform 0.2s ease-in-out;
   }
@@ -76,7 +76,7 @@ const StyledTab = styled.button<{ active?: boolean; disabled?: boolean }>`
 
 const TabPanel = styled.div<{ active?: boolean }>`
   display: ${(props) => (props.active ? 'block' : 'none')};
-  padding: ${(props) => `${(props.theme as XloxTheme).spacing(3)} 0`};
+  padding: ${(props) => `${(props.theme as MurphUITheme).spacing(3)} 0`};
 `;
 
 export const Tabs: React.FC<TabsProps> = ({

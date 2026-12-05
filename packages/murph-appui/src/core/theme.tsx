@@ -4,12 +4,12 @@ import {
   createTheme,
   type ColorMode,
   type DesignOverrides,
-  type XloxTheme,
+  type MurphUITheme,
 } from '@saplings/ui-core';
 import type { NativeComponentStyles } from './component-styles.js';
 export * from '@saplings/ui-core';
 export interface AppThemeContext {
-  theme: XloxTheme;
+  theme: MurphUITheme;
   componentStyles: NativeComponentStyles;
   mode: ColorMode;
   setMode: (mode: ColorMode) => void;

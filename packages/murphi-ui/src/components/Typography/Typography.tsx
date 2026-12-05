@@ -1,6 +1,6 @@
 import React from 'react';
 import styled from '@emotion/styled';
-import { XloxTheme } from '../../theme/types.js';
+import { MurphUITheme } from '../../theme/types.js';
 
 export interface TypographyProps extends React.HTMLAttributes<HTMLElement> {
   children: React.ReactNode;
@@ -27,10 +27,10 @@ export interface TypographyProps extends React.HTMLAttributes<HTMLElement> {
 
 const StyledTypography = styled.span<TypographyProps>`
   margin: 0;
-  font-family: ${(props) => (props.theme as XloxTheme).typography.fontFamily};
+  font-family: ${(props) => (props.theme as MurphUITheme).typography.fontFamily};
 
   ${(props) => {
-    const theme = props.theme as XloxTheme;
+    const theme = props.theme as MurphUITheme;
     const variant = props.variant || 'body1';
     const typography = theme.typography[variant];
 
@@ -43,7 +43,7 @@ const StyledTypography = styled.span<TypographyProps>`
   }}
 
   color: ${(props) => {
-    const theme = props.theme as XloxTheme;
+    const theme = props.theme as MurphUITheme;
     switch (props.color) {
       case 'primary':
         return theme.colors.primary[500];
@@ -59,7 +59,7 @@ const StyledTypography = styled.span<TypographyProps>`
   }};
 
   text-align: ${(props) => props.align || 'left'};
-  margin-bottom: ${(props) => (props.gutterBottom ? (props.theme as XloxTheme).spacing(2) : 0)};
+  margin-bottom: ${(props) => (props.gutterBottom ? (props.theme as MurphUITheme).spacing(2) : 0)};
 
   ${(props) =>
     props.noWrap &&

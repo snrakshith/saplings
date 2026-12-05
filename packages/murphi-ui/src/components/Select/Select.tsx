@@ -1,6 +1,6 @@
 import React, { useState, useRef, useEffect, forwardRef } from 'react';
 import styled from '@emotion/styled';
-import { XloxTheme } from '../../theme/types.js';
+import { MurphUITheme } from '../../theme/types.js';
 
 export interface SelectOption {
   value: string;
@@ -21,14 +21,14 @@ const SelectWrapper = styled.div<{ fullWidth?: boolean }>`
   display: inline-flex;
   flex-direction: column;
   width: ${(props) => (props.fullWidth ? '100%' : 'auto')};
-  gap: ${(props) => (props.theme as XloxTheme).spacing(0.5)};
+  gap: ${(props) => (props.theme as MurphUITheme).spacing(0.5)};
 `;
 
 const Label = styled.label`
-  font-size: ${(props) => (props.theme as XloxTheme).typography.body2.fontSize};
-  font-weight: ${(props) => (props.theme as XloxTheme).typography.subtitle2.fontWeight};
-  color: ${(props) => (props.theme as XloxTheme).colors.text.primary};
-  margin-bottom: ${(props) => (props.theme as XloxTheme).spacing(0.5)};
+  font-size: ${(props) => (props.theme as MurphUITheme).typography.body2.fontSize};
+  font-weight: ${(props) => (props.theme as MurphUITheme).typography.subtitle2.fontWeight};
+  color: ${(props) => (props.theme as MurphUITheme).colors.text.primary};
+  margin-bottom: ${(props) => (props.theme as MurphUITheme).spacing(0.5)};
 `;
 
 const SelectContainer = styled.div`
@@ -39,18 +39,18 @@ const SelectContainer = styled.div`
 
 const StyledSelect = styled.select<{ hasError?: boolean }>`
   width: 100%;
-  padding: ${(props) => `${(props.theme as XloxTheme).spacing(1)} ${(props.theme as XloxTheme).spacing(1.5)}`};
-  padding-right: ${(props) => (props.theme as XloxTheme).spacing(4)};
-  font-family: ${(props) => (props.theme as XloxTheme).typography.fontFamily};
-  font-size: ${(props) => (props.theme as XloxTheme).typography.body1.fontSize};
-  color: ${(props) => (props.theme as XloxTheme).colors.text.primary};
-  background-color: ${(props) => (props.theme as XloxTheme).colors.background.paper};
+  padding: ${(props) => `${(props.theme as MurphUITheme).spacing(1)} ${(props.theme as MurphUITheme).spacing(1.5)}`};
+  padding-right: ${(props) => (props.theme as MurphUITheme).spacing(4)};
+  font-family: ${(props) => (props.theme as MurphUITheme).typography.fontFamily};
+  font-size: ${(props) => (props.theme as MurphUITheme).typography.body1.fontSize};
+  color: ${(props) => (props.theme as MurphUITheme).colors.text.primary};
+  background-color: ${(props) => (props.theme as MurphUITheme).colors.background.paper};
   border: 1px solid
     ${(props) =>
       props.hasError
-        ? (props.theme as XloxTheme).colors.error[500]
-        : (props.theme as XloxTheme).colors.neutral[300]};
-  border-radius: ${(props) => `${(props.theme as XloxTheme).shape.borderRadius}px`};
+        ? (props.theme as MurphUITheme).colors.error[500]
+        : (props.theme as MurphUITheme).colors.neutral[300]};
+  border-radius: ${(props) => `${(props.theme as MurphUITheme).shape.borderRadius}px`};
   outline: none;
   cursor: pointer;
   appearance: none;
@@ -59,33 +59,33 @@ const StyledSelect = styled.select<{ hasError?: boolean }>`
   &:focus {
     border-color: ${(props) =>
       props.hasError
-        ? (props.theme as XloxTheme).colors.error[500]
-        : (props.theme as XloxTheme).colors.primary[500]};
+        ? (props.theme as MurphUITheme).colors.error[500]
+        : (props.theme as MurphUITheme).colors.primary[500]};
   }
 
   &:disabled {
-    background-color: ${(props) => (props.theme as XloxTheme).colors.neutral[100]};
-    color: ${(props) => (props.theme as XloxTheme).colors.text.disabled};
+    background-color: ${(props) => (props.theme as MurphUITheme).colors.neutral[100]};
+    color: ${(props) => (props.theme as MurphUITheme).colors.text.disabled};
     cursor: not-allowed;
   }
 `;
 
 const SelectIcon = styled.div`
   position: absolute;
-  right: ${(props) => (props.theme as XloxTheme).spacing(1.5)};
+  right: ${(props) => (props.theme as MurphUITheme).spacing(1.5)};
   pointer-events: none;
   display: flex;
   align-items: center;
-  color: ${(props) => (props.theme as XloxTheme).colors.text.secondary};
+  color: ${(props) => (props.theme as MurphUITheme).colors.text.secondary};
 `;
 
 const HelperText = styled.span<{ isError?: boolean }>`
-  font-size: ${(props) => (props.theme as XloxTheme).typography.caption.fontSize};
+  font-size: ${(props) => (props.theme as MurphUITheme).typography.caption.fontSize};
   color: ${(props) =>
     props.isError
-      ? (props.theme as XloxTheme).colors.error[500]
-      : (props.theme as XloxTheme).colors.text.secondary};
-  margin-top: ${(props) => (props.theme as XloxTheme).spacing(0.5)};
+      ? (props.theme as MurphUITheme).colors.error[500]
+      : (props.theme as MurphUITheme).colors.text.secondary};
+  margin-top: ${(props) => (props.theme as MurphUITheme).spacing(0.5)};
 `;
 
 export const Select = forwardRef<HTMLSelectElement, SelectProps>(

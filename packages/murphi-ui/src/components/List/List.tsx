@@ -1,6 +1,6 @@
 import React from 'react';
 import styled from '@emotion/styled';
-import { XloxTheme } from '../../theme/types.js';
+import { MurphUITheme } from '../../theme/types.js';
 
 export interface ListProps extends React.HTMLAttributes<HTMLUListElement> {
   children: React.ReactNode;
@@ -19,7 +19,7 @@ export interface ListItemProps extends Omit<React.HTMLAttributes<HTMLLIElement>,
 const StyledList = styled.ul<{ disablePadding?: boolean }>`
   list-style: none;
   margin: 0;
-  padding: ${(props) => (props.disablePadding ? 0 : `${(props.theme as XloxTheme).spacing(1)} 0`)};
+  padding: ${(props) => (props.disablePadding ? 0 : `${(props.theme as MurphUITheme).spacing(1)} 0`)};
 `;
 
 const StyledListItem = styled.li<{
@@ -31,21 +31,21 @@ const StyledListItem = styled.li<{
   display: flex;
   align-items: center;
   padding: ${(props) => {
-    const theme = props.theme as XloxTheme;
+    const theme = props.theme as MurphUITheme;
     if (props.dense) {
       return `${theme.spacing(0.5)} ${theme.spacing(2)}`;
     }
     return `${theme.spacing(1)} ${theme.spacing(2)}`;
   }};
-  font-family: ${(props) => (props.theme as XloxTheme).typography.fontFamily};
-  font-size: ${(props) => (props.theme as XloxTheme).typography.body1.fontSize};
+  font-family: ${(props) => (props.theme as MurphUITheme).typography.fontFamily};
+  font-size: ${(props) => (props.theme as MurphUITheme).typography.body1.fontSize};
   color: ${(props) => {
-    const theme = props.theme as XloxTheme;
+    const theme = props.theme as MurphUITheme;
     if (props.disabled) return theme.colors.text.disabled;
     return theme.colors.text.primary;
   }};
   background-color: ${(props) => {
-    const theme = props.theme as XloxTheme;
+    const theme = props.theme as MurphUITheme;
     if (props.selected) return theme.colors.primary[50];
     return 'transparent';
   }};
@@ -61,7 +61,7 @@ const StyledListItem = styled.li<{
     !props.disabled &&
     `
     &:hover {
-      background-color: ${(props.theme as XloxTheme).colors.neutral[50]};
+      background-color: ${(props.theme as MurphUITheme).colors.neutral[50]};
     }
   `}
 `;

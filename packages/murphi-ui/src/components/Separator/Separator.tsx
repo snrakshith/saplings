@@ -1,6 +1,6 @@
 import React from 'react';
 import styled from '@emotion/styled';
-import { XloxTheme } from '../../theme/types.js';
+import { MurphUITheme } from '../../theme/types.js';
 
 export interface SeparatorProps extends React.HTMLAttributes<HTMLDivElement> {
   orientation?: 'horizontal' | 'vertical';
@@ -9,7 +9,7 @@ export interface SeparatorProps extends React.HTMLAttributes<HTMLDivElement> {
 
 const StyledSeparator = styled.div<SeparatorProps>`
   flex-shrink: 0;
-  background-color: ${(props) => (props.theme as XloxTheme).colors.neutral[200]};
+  background-color: ${(props) => (props.theme as MurphUITheme).colors.neutral[200]};
 
   ${(props) => {
     if (props.orientation === 'vertical') {

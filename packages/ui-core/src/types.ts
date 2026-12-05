@@ -7,5 +7,5 @@ export type {
   ThemeBreakpoints,
   ThemeShadows,
   ThemeShape,
-  XloxTheme,
+  MurphUITheme,
 } from '@saplings/types/ui';

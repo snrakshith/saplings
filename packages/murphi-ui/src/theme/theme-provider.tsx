@@ -4,10 +4,10 @@ import {
   createTheme,
   type ColorMode,
   type DesignOverrides,
-  type XloxTheme,
+  type MurphUITheme,
 } from '@saplings/ui-core';
 export interface MurphiThemeContext {
-  theme: XloxTheme;
+  theme: MurphUITheme;
   mode: ColorMode;
   setMode: (mode: ColorMode) => void;
   toggleTheme: () => void;
@@ -46,4 +46,4 @@ export function MurphiThemeProvider({
   );
 }
 /** Compatibility alias for the provided Murphi source; prefer MurphiThemeProvider. */
-export const XloxThemeProvider = MurphiThemeProvider;
+export const MurphUIThemeProvider = MurphiThemeProvider;

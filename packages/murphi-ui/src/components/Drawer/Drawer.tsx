@@ -1,7 +1,7 @@
 import React, { useEffect } from 'react';
 import { createPortal } from 'react-dom';
 import styled from '@emotion/styled';
-import { XloxTheme } from '../../theme/types.js';
+import { MurphUITheme } from '../../theme/types.js';
 
 export interface DrawerProps extends React.HTMLAttributes<HTMLDivElement> {
   open: boolean;
@@ -26,8 +26,8 @@ const Backdrop = styled.div<{ open: boolean }>`
 const DrawerContainer = styled.div<{ anchor: string; width: string | number; open: boolean }>`
   position: fixed;
   z-index: 1300;
-  background-color: ${(props) => (props.theme as XloxTheme).colors.background.paper};
-  box-shadow: ${(props) => (props.theme as XloxTheme).shadows[4]};
+  background-color: ${(props) => (props.theme as MurphUITheme).colors.background.paper};
+  box-shadow: ${(props) => (props.theme as MurphUITheme).shadows[4]};
   overflow-y: auto;
   transition: transform 0.3s ease-in-out;
 

@@ -1,6 +1,6 @@
 import React from 'react';
 import styled from '@emotion/styled';
-import { XloxTheme } from '../../theme/types.js';
+import { MurphUITheme } from '../../theme/types.js';
 
 export interface BadgeProps {
   children: React.ReactNode;
@@ -33,8 +33,8 @@ const StyledBadge = styled.span<{
   justify-content: center;
   position: absolute;
   box-sizing: border-box;
-  font-family: ${(props) => (props.theme as XloxTheme).typography.fontFamily};
-  font-weight: ${(props) => (props.theme as XloxTheme).typography.button.fontWeight};
+  font-family: ${(props) => (props.theme as MurphUITheme).typography.fontFamily};
+  font-weight: ${(props) => (props.theme as MurphUITheme).typography.button.fontWeight};
   font-size: 0.75rem;
   min-width: ${(props) => (props.variant === 'dot' ? '8px' : '20px')};
   height: ${(props) => (props.variant === 'dot' ? '8px' : '20px')};
@@ -44,7 +44,7 @@ const StyledBadge = styled.span<{
   transition: transform 0.2s ease-in-out;
 
   ${(props) => {
-    const theme = props.theme as XloxTheme;
+    const theme = props.theme as MurphUITheme;
     const colorMap = {
       primary: theme.colors.primary[500],
       secondary: theme.colors.secondary[500],

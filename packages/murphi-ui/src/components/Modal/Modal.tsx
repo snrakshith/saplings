@@ -1,7 +1,7 @@
 import React, { useEffect } from 'react';
 import { createPortal } from 'react-dom';
 import styled from '@emotion/styled';
-import { XloxTheme } from '../../theme/types.js';
+import { MurphUITheme } from '../../theme/types.js';
 
 export interface ModalProps extends React.HTMLAttributes<HTMLDivElement> {
   open: boolean;
@@ -36,9 +36,9 @@ const Backdrop = styled.div`
 `;
 
 const ModalContainer = styled.div<{ maxWidth?: string }>`
-  background-color: ${(props) => (props.theme as XloxTheme).colors.background.paper};
-  border-radius: ${(props) => `${(props.theme as XloxTheme).shape.borderRadius}px`};
-  box-shadow: ${(props) => (props.theme as XloxTheme).shadows[5]};
+  background-color: ${(props) => (props.theme as MurphUITheme).colors.background.paper};
+  border-radius: ${(props) => `${(props.theme as MurphUITheme).shape.borderRadius}px`};
+  box-shadow: ${(props) => (props.theme as MurphUITheme).shadows[5]};
   max-width: ${(props) => {
     const widths = {
       xs: '444px',
@@ -71,36 +71,36 @@ const ModalHeader = styled.div`
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: ${(props) => `${(props.theme as XloxTheme).spacing(2)} ${(props.theme as XloxTheme).spacing(3)}`};
-  border-bottom: 1px solid ${(props) => (props.theme as XloxTheme).colors.neutral[200]};
+  padding: ${(props) => `${(props.theme as MurphUITheme).spacing(2)} ${(props.theme as MurphUITheme).spacing(3)}`};
+  border-bottom: 1px solid ${(props) => (props.theme as MurphUITheme).colors.neutral[200]};
 `;
 
 const ModalTitle = styled.h2`
   margin: 0;
-  font-size: ${(props) => (props.theme as XloxTheme).typography.h6.fontSize};
-  font-weight: ${(props) => (props.theme as XloxTheme).typography.h6.fontWeight};
-  color: ${(props) => (props.theme as XloxTheme).colors.text.primary};
+  font-size: ${(props) => (props.theme as MurphUITheme).typography.h6.fontSize};
+  font-weight: ${(props) => (props.theme as MurphUITheme).typography.h6.fontWeight};
+  color: ${(props) => (props.theme as MurphUITheme).colors.text.primary};
 `;
 
 const CloseButton = styled.button`
   background: none;
   border: none;
   cursor: pointer;
-  padding: ${(props) => (props.theme as XloxTheme).spacing(0.5)};
+  padding: ${(props) => (props.theme as MurphUITheme).spacing(0.5)};
   display: flex;
   align-items: center;
   justify-content: center;
   border-radius: 4px;
-  color: ${(props) => (props.theme as XloxTheme).colors.text.secondary};
+  color: ${(props) => (props.theme as MurphUITheme).colors.text.secondary};
   transition: background-color 0.2s;
 
   &:hover {
-    background-color: ${(props) => (props.theme as XloxTheme).colors.neutral[100]};
+    background-color: ${(props) => (props.theme as MurphUITheme).colors.neutral[100]};
   }
 `;
 
 const ModalContent = styled.div`
-  padding: ${(props) => `${(props.theme as XloxTheme).spacing(3)}`};
+  padding: ${(props) => `${(props.theme as MurphUITheme).spacing(3)}`};
   overflow-y: auto;
   flex: 1;
 `;

@@ -1,6 +1,6 @@
 import React, { forwardRef } from 'react';
 import styled from '@emotion/styled';
-import { XloxTheme } from '../../theme/types.js';
+import { MurphUITheme } from '../../theme/types.js';
 
 export interface CheckboxProps extends Omit<React.InputHTMLAttributes<HTMLInputElement>, 'type'> {
   label?: string;
@@ -13,7 +13,7 @@ const CheckboxWrapper = styled.label`
   align-items: center;
   cursor: pointer;
   user-select: none;
-  gap: ${(props) => (props.theme as XloxTheme).spacing(1)};
+  gap: ${(props) => (props.theme as MurphUITheme).spacing(1)};
 `;
 
 const HiddenCheckbox = styled.input`
@@ -29,13 +29,13 @@ const StyledCheckbox = styled.div<{ checked?: boolean; error?: boolean; disabled
   border-radius: 4px;
   border: 2px solid
     ${(props) => {
-      const theme = props.theme as XloxTheme;
+      const theme = props.theme as MurphUITheme;
       if (props.error) return theme.colors.error[500];
       if (props.checked) return theme.colors.primary[500];
       return theme.colors.neutral[400];
     }};
   background-color: ${(props) =>
-    props.checked ? (props.theme as XloxTheme).colors.primary[500] : 'transparent'};
+    props.checked ? (props.theme as MurphUITheme).colors.primary[500] : 'transparent'};
   display: flex;
   align-items: center;
   justify-content: center;
@@ -45,7 +45,7 @@ const StyledCheckbox = styled.div<{ checked?: boolean; error?: boolean; disabled
   &:hover {
     border-color: ${(props) => {
       if (props.disabled) return;
-      const theme = props.theme as XloxTheme;
+      const theme = props.theme as MurphUITheme;
       if (props.error) return theme.colors.error[600];
       return theme.colors.primary[600];
     }};
@@ -63,11 +63,11 @@ const StyledCheckbox = styled.div<{ checked?: boolean; error?: boolean; disabled
 `;
 
 const Label = styled.span<{ disabled?: boolean }>`
-  font-size: ${(props) => (props.theme as XloxTheme).typography.body1.fontSize};
+  font-size: ${(props) => (props.theme as MurphUITheme).typography.body1.fontSize};
   color: ${(props) =>
     props.disabled
-      ? (props.theme as XloxTheme).colors.text.disabled
-      : (props.theme as XloxTheme).colors.text.primary};
+      ? (props.theme as MurphUITheme).colors.text.disabled
+      : (props.theme as MurphUITheme).colors.text.primary};
 `;
 
 export const Checkbox = forwardRef<HTMLInputElement, CheckboxProps>(

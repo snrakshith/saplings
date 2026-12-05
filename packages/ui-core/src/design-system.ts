@@ -2,7 +2,7 @@ import { lightPalette, darkPalette } from './palette.js';
 import { typography } from './typography.js';
 import { spacing } from './spacing.js';
 import { breakpoints } from './breakpoints.js';
-import type { XloxTheme, ThemeColors, ThemeTypography } from './types.js';
+import type { MurphUITheme, ThemeColors, ThemeTypography } from './types.js';
 import type { ColorMode, Density, DesignOverrides } from '@saplings/types/ui';
 export type {
   ColorMode,
@@ -30,7 +30,7 @@ function scale(base: ThemeColors['primary'], brand?: string) {
   return brand ? { ...base, 500: hex(brand) } : base;
 }
 /** Shared, deterministic design language used by Emotion web and native StyleSheet components. */
-export function createTheme(mode: ColorMode = 'light', overrides: DesignOverrides = {}): XloxTheme {
+export function createTheme(mode: ColorMode = 'light', overrides: DesignOverrides = {}): MurphUITheme {
   if (!['light', 'dark'].includes(mode)) throw new Error('Invalid color mode');
   const p = mode === 'light' ? lightPalette : darkPalette;
   const radius = overrides.radius ?? 8;
@@ -79,7 +79,7 @@ export function toNativeTypography(v: keyof Omit<ThemeTypography, 'fontFamily'>)
     lineHeight: size * Number(token.lineHeight),
   };
 }
-export function getSemanticColors(theme: XloxTheme) {
+export function getSemanticColors(theme: MurphUITheme) {
   return {
     background: theme.colors.background.default,
     surface: theme.colors.background.paper,
@@ -95,7 +95,7 @@ export function getSemanticColors(theme: XloxTheme) {
     info: theme.colors.info[500],
   } as const;
 }
-export function cssVariables(theme: XloxTheme): Record<string, string> {
+export function cssVariables(theme: MurphUITheme): Record<string, string> {
   const c = getSemanticColors(theme);
   return Object.fromEntries(
     Object.entries(c).map(([key, value]) => [
@@ -104,7 +104,7 @@ export function cssVariables(theme: XloxTheme): Record<string, string> {
     ]),
   );
 }
-export function cssVariableText(theme: XloxTheme, selector = ':root') {
+export function cssVariableText(theme: MurphUITheme, selector = ':root') {
   if (!/^(:root|\[data-sapling-theme=(?:"light"|"dark")\])$/.test(selector))
     throw new Error('Unsafe selector');
   return (

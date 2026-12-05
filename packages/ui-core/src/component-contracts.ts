@@ -1,11 +1,11 @@
-import type { XloxTheme } from './types.js';
+import type { MurphUITheme } from './types.js';
 import type { ButtonVariant, ComponentSize } from './design-system.js';
 import { spacingPx } from './design-system.js';
 import type { ButtonAppearance } from '@saplings/types/ui';
 export type { ButtonAppearance } from '@saplings/types/ui';
 
 export function buttonAppearance(
-  theme: XloxTheme,
+  theme: MurphUITheme,
   variant: ButtonVariant = 'primary',
 ): ButtonAppearance {
   const primary = theme.colors.primary,

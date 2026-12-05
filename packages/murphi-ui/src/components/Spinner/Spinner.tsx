@@ -1,6 +1,6 @@
 import React from 'react';
 import styled from '@emotion/styled';
-import { XloxTheme } from '../../theme/types.js';
+import { MurphUITheme } from '../../theme/types.js';
 
 export interface SpinnerProps extends React.HTMLAttributes<HTMLDivElement> {
   size?: 'small' | 'medium' | 'large' | number;
@@ -25,13 +25,13 @@ const StyledSpinner = styled.div<SpinnerProps>`
   height: ${(props) => getSize(props.size)};
   border: 3px solid
     ${(props) => {
-      const theme = props.theme as XloxTheme;
+      const theme = props.theme as MurphUITheme;
       if (props.color === 'inherit') return 'currentColor';
       if (props.color === 'secondary') return theme.colors.secondary[200];
       return theme.colors.primary[200];
     }};
   border-top-color: ${(props) => {
-    const theme = props.theme as XloxTheme;
+    const theme = props.theme as MurphUITheme;
     if (props.color === 'inherit') return 'currentColor';
     if (props.color === 'secondary') return theme.colors.secondary[500];
     return theme.colors.primary[500];

@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import styled from '@emotion/styled';
-import { XloxTheme } from '../../theme/types.js';
+import { MurphUITheme } from '../../theme/types.js';
 
 export interface FeedbackProps {
   value?: 'up' | 'down' | null;
@@ -18,7 +18,7 @@ export interface FeedbackProps {
 const FeedbackContainer = styled.div`
   display: inline-flex;
   align-items: center;
-  gap: ${(props) => (props.theme as XloxTheme).spacing(1)};
+  gap: ${(props) => (props.theme as MurphUITheme).spacing(1)};
 `;
 
 const FeedbackButton = styled.button<{
@@ -29,9 +29,9 @@ const FeedbackButton = styled.button<{
 }>`
   display: inline-flex;
   align-items: center;
-  gap: ${(props) => (props.theme as XloxTheme).spacing(0.5)};
+  gap: ${(props) => (props.theme as MurphUITheme).spacing(0.5)};
   padding: ${(props) => {
-    const theme = props.theme as XloxTheme;
+    const theme = props.theme as MurphUITheme;
     switch (props.size) {
       case 'small':
         return `${theme.spacing(0.5)} ${theme.spacing(1)}`;
@@ -42,7 +42,7 @@ const FeedbackButton = styled.button<{
     }
   }};
   background-color: ${(props) => {
-    const theme = props.theme as XloxTheme;
+    const theme = props.theme as MurphUITheme;
     if (props.active) {
       if (props.variant === 'up') {
         return theme.colors.success[50];
@@ -53,7 +53,7 @@ const FeedbackButton = styled.button<{
   }};
   border: 1px solid
     ${(props) => {
-      const theme = props.theme as XloxTheme;
+      const theme = props.theme as MurphUITheme;
       if (props.active) {
         if (props.variant === 'up') {
           return theme.colors.success[500];
@@ -62,9 +62,9 @@ const FeedbackButton = styled.button<{
       }
       return theme.colors.neutral[300];
     }};
-  border-radius: ${(props) => `${(props.theme as XloxTheme).shape.borderRadius}px`};
+  border-radius: ${(props) => `${(props.theme as MurphUITheme).shape.borderRadius}px`};
   color: ${(props) => {
-    const theme = props.theme as XloxTheme;
+    const theme = props.theme as MurphUITheme;
     if (props.active) {
       if (props.variant === 'up') {
         return theme.colors.success[700];
@@ -76,7 +76,7 @@ const FeedbackButton = styled.button<{
   cursor: ${(props) => (props.disabled ? 'not-allowed' : 'pointer')};
   opacity: ${(props) => (props.disabled ? 0.5 : 1)};
   transition: all 0.2s ease-in-out;
-  font-family: ${(props) => (props.theme as XloxTheme).typography.fontFamily};
+  font-family: ${(props) => (props.theme as MurphUITheme).typography.fontFamily};
   font-size: ${(props) => {
     switch (props.size) {
       case 'small':
@@ -95,14 +95,14 @@ const FeedbackButton = styled.button<{
       background-color: ${
         props.active
           ? props.variant === 'up'
-            ? (props.theme as XloxTheme).colors.success[100]
-            : (props.theme as XloxTheme).colors.error[100]
-          : (props.theme as XloxTheme).colors.neutral[50]
+            ? (props.theme as MurphUITheme).colors.success[100]
+            : (props.theme as MurphUITheme).colors.error[100]
+          : (props.theme as MurphUITheme).colors.neutral[50]
       };
       border-color: ${
         props.variant === 'up'
-          ? (props.theme as XloxTheme).colors.success[500]
-          : (props.theme as XloxTheme).colors.error[500]
+          ? (props.theme as MurphUITheme).colors.success[500]
+          : (props.theme as MurphUITheme).colors.error[500]
       };
     }
   `}

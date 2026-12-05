@@ -1,6 +1,6 @@
 import React from 'react';
 import styled from '@emotion/styled';
-import { XloxTheme } from '../../theme/types.js';
+import { MurphUITheme } from '../../theme/types.js';
 
 export interface ProgressProps extends React.HTMLAttributes<HTMLDivElement> {
   value?: number;
@@ -21,8 +21,8 @@ const getHeight = (size: ProgressProps['size']): string => {
 const ProgressContainer = styled.div<{ size?: string }>`
   width: 100%;
   height: ${(props) => getHeight(props.size as ProgressProps['size'])};
-  background-color: ${(props) => (props.theme as XloxTheme).colors.neutral[200]};
-  border-radius: ${(props) => `${(props.theme as XloxTheme).shape.borderRadius}px`};
+  background-color: ${(props) => (props.theme as MurphUITheme).colors.neutral[200]};
+  border-radius: ${(props) => `${(props.theme as MurphUITheme).shape.borderRadius}px`};
   overflow: hidden;
   position: relative;
 `;
@@ -30,7 +30,7 @@ const ProgressContainer = styled.div<{ size?: string }>`
 const ProgressBar = styled.div<{ value?: number; variant?: string; color?: string }>`
   height: 100%;
   background-color: ${(props) => {
-    const theme = props.theme as XloxTheme;
+    const theme = props.theme as MurphUITheme;
     switch (props.color) {
       case 'secondary':
         return theme.colors.secondary[500];
@@ -42,7 +42,7 @@ const ProgressBar = styled.div<{ value?: number; variant?: string; color?: strin
         return theme.colors.primary[500];
     }
   }};
-  border-radius: ${(props) => `${(props.theme as XloxTheme).shape.borderRadius}px`};
+  border-radius: ${(props) => `${(props.theme as MurphUITheme).shape.borderRadius}px`};
   transition: width 0.3s ease-in-out;
 
   ${(props) => {

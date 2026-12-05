@@ -13,7 +13,7 @@ for (const p of packageNames) {
     // Token-core is platform-independent and intentionally has no rendering component folder.
     if (p === 'ui-core') continue;
     if (!fs.existsSync(`packages/${p}/${child}`))
-      throw Error(`Missing Xlox-structured directory ${p}/${child}`);
+      throw Error(`Missing UI package directory ${p}/${child}`);
   }
 }
 const webBase = 'packages/murphi-ui/src/components';

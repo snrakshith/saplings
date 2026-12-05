@@ -1,10 +1,10 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
-import { Button, XloxThemeProvider } from '@saplings/murphi-ui';
+import { Button, MurphUIThemeProvider } from '@saplings/murphi-ui';
 
 const meta = {
   tags: ['autodocs'],
-  title: 'Components/Theme/XloxThemeProvider',
-  component: XloxThemeProvider,
+  title: 'Components/Theme/MurphUIThemeProvider',
+  component: MurphUIThemeProvider,
   parameters: {
     docs: {
       description: {
@@ -13,15 +13,15 @@ const meta = {
       },
     },
   },
-} satisfies Meta<typeof XloxThemeProvider>;
+} satisfies Meta<typeof MurphUIThemeProvider>;
 export default meta;
 
 export const Example: StoryObj = {
   render: function Example() {
     return (
-      <XloxThemeProvider defaultMode="light">
+      <MurphUIThemeProvider defaultMode="light">
         <Button variant="outlined">Themed action</Button>
-      </XloxThemeProvider>
+      </MurphUIThemeProvider>
     );
   },
 };

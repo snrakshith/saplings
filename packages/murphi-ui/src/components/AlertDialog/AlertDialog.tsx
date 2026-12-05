@@ -1,7 +1,7 @@
 import React from 'react';
 import { createPortal } from 'react-dom';
 import styled from '@emotion/styled';
-import { XloxTheme } from '../../theme/types.js';
+import { MurphUITheme } from '../../theme/types.js';
 
 export interface AlertDialogProps {
   open: boolean;
@@ -39,9 +39,9 @@ const Backdrop = styled.div`
 `;
 
 const DialogContainer = styled.div`
-  background-color: ${(props) => (props.theme as XloxTheme).colors.background.paper};
-  border-radius: ${(props) => `${(props.theme as XloxTheme).shape.borderRadius}px`};
-  box-shadow: ${(props) => (props.theme as XloxTheme).shadows[5]};
+  background-color: ${(props) => (props.theme as MurphUITheme).colors.background.paper};
+  border-radius: ${(props) => `${(props.theme as MurphUITheme).shape.borderRadius}px`};
+  box-shadow: ${(props) => (props.theme as MurphUITheme).shadows[5]};
   max-width: 400px;
   width: 90%;
   animation: slideIn 0.2s ease-in-out;
@@ -59,13 +59,13 @@ const DialogContainer = styled.div`
 `;
 
 const DialogHeader = styled.div<{ severity?: string }>`
-  padding: ${(props) => `${(props.theme as XloxTheme).spacing(3)}`};
+  padding: ${(props) => `${(props.theme as MurphUITheme).spacing(3)}`};
   display: flex;
   align-items: flex-start;
-  gap: ${(props) => (props.theme as XloxTheme).spacing(2)};
+  gap: ${(props) => (props.theme as MurphUITheme).spacing(2)};
 
   ${(props) => {
-    const theme = props.theme as XloxTheme;
+    const theme = props.theme as MurphUITheme;
     if (props.severity === 'error') {
       return `border-left: 4px solid ${theme.colors.error[500]};`;
     }
@@ -80,7 +80,7 @@ const IconWrapper = styled.div<{ severity?: string }>`
   display: flex;
   align-items: center;
   color: ${(props) => {
-    const theme = props.theme as XloxTheme;
+    const theme = props.theme as MurphUITheme;
     switch (props.severity) {
       case 'error':
         return theme.colors.error[500];
@@ -98,38 +98,38 @@ const DialogContent = styled.div`
 
 const DialogTitle = styled.h2`
   margin: 0;
-  font-size: ${(props) => (props.theme as XloxTheme).typography.h6.fontSize};
-  font-weight: ${(props) => (props.theme as XloxTheme).typography.h6.fontWeight};
-  color: ${(props) => (props.theme as XloxTheme).colors.text.primary};
-  margin-bottom: ${(props) => (props.theme as XloxTheme).spacing(1)};
+  font-size: ${(props) => (props.theme as MurphUITheme).typography.h6.fontSize};
+  font-weight: ${(props) => (props.theme as MurphUITheme).typography.h6.fontWeight};
+  color: ${(props) => (props.theme as MurphUITheme).colors.text.primary};
+  margin-bottom: ${(props) => (props.theme as MurphUITheme).spacing(1)};
 `;
 
 const DialogDescription = styled.p`
   margin: 0;
-  font-size: ${(props) => (props.theme as XloxTheme).typography.body2.fontSize};
-  color: ${(props) => (props.theme as XloxTheme).colors.text.secondary};
+  font-size: ${(props) => (props.theme as MurphUITheme).typography.body2.fontSize};
+  color: ${(props) => (props.theme as MurphUITheme).colors.text.secondary};
   line-height: 1.5;
 `;
 
 const DialogActions = styled.div`
   display: flex;
   justify-content: flex-end;
-  gap: ${(props) => (props.theme as XloxTheme).spacing(1)};
-  padding: ${(props) => `${(props.theme as XloxTheme).spacing(2)} ${(props.theme as XloxTheme).spacing(3)} ${(props.theme as XloxTheme).spacing(3)}`};
+  gap: ${(props) => (props.theme as MurphUITheme).spacing(1)};
+  padding: ${(props) => `${(props.theme as MurphUITheme).spacing(2)} ${(props.theme as MurphUITheme).spacing(3)} ${(props.theme as MurphUITheme).spacing(3)}`};
 `;
 
 const Button = styled.button<{ variant?: 'primary' | 'secondary' }>`
-  padding: ${(props) => `${(props.theme as XloxTheme).spacing(1)} ${(props.theme as XloxTheme).spacing(2)}`};
-  border-radius: ${(props) => `${(props.theme as XloxTheme).shape.borderRadius}px`};
-  font-family: ${(props) => (props.theme as XloxTheme).typography.fontFamily};
-  font-size: ${(props) => (props.theme as XloxTheme).typography.button.fontSize};
-  font-weight: ${(props) => (props.theme as XloxTheme).typography.button.fontWeight};
+  padding: ${(props) => `${(props.theme as MurphUITheme).spacing(1)} ${(props.theme as MurphUITheme).spacing(2)}`};
+  border-radius: ${(props) => `${(props.theme as MurphUITheme).shape.borderRadius}px`};
+  font-family: ${(props) => (props.theme as MurphUITheme).typography.fontFamily};
+  font-size: ${(props) => (props.theme as MurphUITheme).typography.button.fontSize};
+  font-weight: ${(props) => (props.theme as MurphUITheme).typography.button.fontWeight};
   cursor: pointer;
   transition: all 0.2s ease-in-out;
   border: none;
 
   ${(props) => {
-    const theme = props.theme as XloxTheme;
+    const theme = props.theme as MurphUITheme;
     if (props.variant === 'primary') {
       return `
         background-color: ${theme.colors.primary[500]};

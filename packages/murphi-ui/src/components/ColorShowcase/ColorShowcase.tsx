@@ -1,7 +1,7 @@
 import React from 'react';
 import styled from '@emotion/styled';
 import { colors, type ColorName, type ColorShade } from '../../theme/colors.js';
-import { XloxTheme } from '../../theme/types.js';
+import { MurphUITheme } from '../../theme/types.js';
 
 export interface ColorShowcaseProps {
   colorName?: ColorName;
@@ -12,28 +12,28 @@ export interface ColorShowcaseProps {
 const ShowcaseContainer = styled.div`
   display: flex;
   flex-direction: column;
-  gap: ${(props) => (props.theme as XloxTheme).spacing(3)};
-  padding: ${(props) => (props.theme as XloxTheme).spacing(2)};
+  gap: ${(props) => (props.theme as MurphUITheme).spacing(3)};
+  padding: ${(props) => (props.theme as MurphUITheme).spacing(2)};
 `;
 
 const ColorGroup = styled.div`
   display: flex;
   flex-direction: column;
-  gap: ${(props) => (props.theme as XloxTheme).spacing(1)};
+  gap: ${(props) => (props.theme as MurphUITheme).spacing(1)};
 `;
 
 const ColorName = styled.h3`
   margin: 0;
-  font-size: ${(props) => (props.theme as XloxTheme).typography.h6.fontSize};
-  font-weight: ${(props) => (props.theme as XloxTheme).typography.h6.fontWeight};
-  color: ${(props) => (props.theme as XloxTheme).colors.text.primary};
+  font-size: ${(props) => (props.theme as MurphUITheme).typography.h6.fontSize};
+  font-weight: ${(props) => (props.theme as MurphUITheme).typography.h6.fontWeight};
+  color: ${(props) => (props.theme as MurphUITheme).colors.text.primary};
   text-transform: capitalize;
 `;
 
 const ColorRow = styled.div`
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(80px, 1fr));
-  gap: ${(props) => (props.theme as XloxTheme).spacing(1)};
+  gap: ${(props) => (props.theme as MurphUITheme).spacing(1)};
 `;
 
 const ColorSwatch = styled.div<{ color: string; isLight: boolean }>`
@@ -41,10 +41,10 @@ const ColorSwatch = styled.div<{ color: string; isLight: boolean }>`
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  padding: ${(props) => (props.theme as XloxTheme).spacing(2)};
+  padding: ${(props) => (props.theme as MurphUITheme).spacing(2)};
   background-color: ${(props) => props.color};
-  border-radius: ${(props) => `${(props.theme as XloxTheme).shape.borderRadius}px`};
-  border: 1px solid ${(props) => (props.theme as XloxTheme).colors.neutral[200]};
+  border-radius: ${(props) => `${(props.theme as MurphUITheme).shape.borderRadius}px`};
+  border: 1px solid ${(props) => (props.theme as MurphUITheme).colors.neutral[200]};
   min-height: 80px;
   cursor: pointer;
   transition: transform 0.2s ease-in-out;
@@ -55,14 +55,14 @@ const ColorSwatch = styled.div<{ color: string; isLight: boolean }>`
 `;
 
 const SwatchLabel = styled.span<{ isLight: boolean }>`
-  font-size: ${(props) => (props.theme as XloxTheme).typography.caption.fontSize};
+  font-size: ${(props) => (props.theme as MurphUITheme).typography.caption.fontSize};
   font-weight: 600;
   color: ${(props) => (props.isLight ? '#000' : '#fff')};
-  margin-bottom: ${(props) => (props.theme as XloxTheme).spacing(0.5)};
+  margin-bottom: ${(props) => (props.theme as MurphUITheme).spacing(0.5)};
 `;
 
 const SwatchValue = styled.span<{ isLight: boolean }>`
-  font-size: ${(props) => (props.theme as XloxTheme).typography.caption.fontSize};
+  font-size: ${(props) => (props.theme as MurphUITheme).typography.caption.fontSize};
   font-family: monospace;
   color: ${(props) => (props.isLight ? '#000' : '#fff')};
   opacity: 0.8;

@@ -1,6 +1,6 @@
 import React from 'react';
 import styled from '@emotion/styled';
-import { XloxTheme } from '../../theme/types.js';
+import { MurphUITheme } from '../../theme/types.js';
 
 export interface TableProps extends React.HTMLAttributes<HTMLTableElement> {
   children: React.ReactNode;
@@ -17,19 +17,19 @@ const TableContainer = styled.div`
 const StyledTable = styled.table<{ striped?: boolean; hoverable?: boolean; bordered?: boolean }>`
   width: 100%;
   border-collapse: collapse;
-  font-family: ${(props) => (props.theme as XloxTheme).typography.fontFamily};
-  font-size: ${(props) => (props.theme as XloxTheme).typography.body2.fontSize};
+  font-family: ${(props) => (props.theme as MurphUITheme).typography.fontFamily};
+  font-size: ${(props) => (props.theme as MurphUITheme).typography.body2.fontSize};
 
   ${(props) =>
     props.bordered &&
     `
-    border: 1px solid ${(props.theme as XloxTheme).colors.neutral[200]};
+    border: 1px solid ${(props.theme as MurphUITheme).colors.neutral[200]};
   `}
 `;
 
 const TableHead = styled.thead`
-  background-color: ${(props) => (props.theme as XloxTheme).colors.neutral[50]};
-  border-bottom: 2px solid ${(props) => (props.theme as XloxTheme).colors.neutral[200]};
+  background-color: ${(props) => (props.theme as MurphUITheme).colors.neutral[50]};
+  border-bottom: 2px solid ${(props) => (props.theme as MurphUITheme).colors.neutral[200]};
 `;
 
 const TableBody = styled.tbody<{ striped?: boolean; hoverable?: boolean }>`
@@ -37,7 +37,7 @@ const TableBody = styled.tbody<{ striped?: boolean; hoverable?: boolean }>`
     props.striped &&
     `
     tr:nth-of-type(even) {
-      background-color: ${(props.theme as XloxTheme).colors.neutral[50]};
+      background-color: ${(props.theme as MurphUITheme).colors.neutral[50]};
     }
   `}
 
@@ -45,25 +45,25 @@ const TableBody = styled.tbody<{ striped?: boolean; hoverable?: boolean }>`
     props.hoverable &&
     `
     tr:hover {
-      background-color: ${(props.theme as XloxTheme).colors.neutral[100]};
+      background-color: ${(props.theme as MurphUITheme).colors.neutral[100]};
     }
   `}
 `;
 
 const TableRow = styled.tr`
-  border-bottom: 1px solid ${(props) => (props.theme as XloxTheme).colors.neutral[200]};
+  border-bottom: 1px solid ${(props) => (props.theme as MurphUITheme).colors.neutral[200]};
 `;
 
 const TableHeader = styled.th`
-  padding: ${(props) => `${(props.theme as XloxTheme).spacing(1.5)} ${(props.theme as XloxTheme).spacing(2)}`};
+  padding: ${(props) => `${(props.theme as MurphUITheme).spacing(1.5)} ${(props.theme as MurphUITheme).spacing(2)}`};
   text-align: left;
-  font-weight: ${(props) => (props.theme as XloxTheme).typography.subtitle2.fontWeight};
-  color: ${(props) => (props.theme as XloxTheme).colors.text.primary};
+  font-weight: ${(props) => (props.theme as MurphUITheme).typography.subtitle2.fontWeight};
+  color: ${(props) => (props.theme as MurphUITheme).colors.text.primary};
 `;
 
 const TableCell = styled.td`
-  padding: ${(props) => `${(props.theme as XloxTheme).spacing(1.5)} ${(props.theme as XloxTheme).spacing(2)}`};
-  color: ${(props) => (props.theme as XloxTheme).colors.text.primary};
+  padding: ${(props) => `${(props.theme as MurphUITheme).spacing(1.5)} ${(props.theme as MurphUITheme).spacing(2)}`};
+  color: ${(props) => (props.theme as MurphUITheme).colors.text.primary};
 `;
 
 export const Table: React.FC<TableProps> & {
