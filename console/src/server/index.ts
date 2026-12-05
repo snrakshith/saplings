@@ -1,3 +1,5 @@
+import { DatabaseSync } from 'node:sqlite';
+import { auditDelivery, httpsAuditSink } from './audit-delivery.js';
 import { randomBytes } from 'node:crypto';
 import {
   createDeploymentController,
@@ -39,6 +41,21 @@ const evidenceKeys = process.env.SAPLINGS_CONSOLE_SCORECARD_KEYS;
 const adapterFixtures = process.env.SAPLINGS_CONSOLE_ADAPTER_FIXTURES;
 const store = new ConsoleStore(database, evidenceKeys ? JSON.parse(evidenceKeys) : undefined,
   adapterFixtures ? createAdapterProbeFixture(JSON.parse(adapterFixtures)) : undefined);
+const auditEndpoint = process.env.SAPLINGS_CONSOLE_AUDIT_ENDPOINT;
+const auditToken = process.env.SAPLINGS_CONSOLE_AUDIT_TOKEN;
+const auditDestination = process.env.SAPLINGS_CONSOLE_AUDIT_DESTINATION;
+if ([auditEndpoint, auditToken, auditDestination].some(Boolean) && ![auditEndpoint, auditToken, auditDestination].every(Boolean))
+  throw Error('Configure the audit endpoint, token and stable destination together.');
+const auditDb = auditEndpoint ? new DatabaseSync(database) : undefined;
+const delivery = auditDb && auditEndpoint && auditToken && auditDestination
+  ? auditDelivery(auditDb, httpsAuditSink(auditEndpoint, auditToken), auditDestination)
+  : undefined;
+let auditRun: Promise<number> | undefined;
+const auditTimer = delivery ? setInterval(() => {
+  if (auditRun) return;
+  auditRun = delivery.flush();
+  void auditRun.catch(() => console.error('External audit delivery delayed; local evidence retained.')).finally(() => { auditRun = undefined; });
+}, 5000) : undefined;
 const webRoot = fileURLToPath(new URL('../web/', import.meta.url));
 
 const starterTarget = {
@@ -187,6 +204,9 @@ server.once('close', () => {
   void (async () => {
     await driftMonitor?.stop();
     await tenantFixture?.close();
+    if (auditTimer) clearInterval(auditTimer);
+    await auditRun?.catch(() => undefined);
+    auditDb?.close();
     store.close();
     // Keep the writer descriptor until process exit, including disconnected requests.
   })();

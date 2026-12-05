@@ -1,0 +1,6 @@
+apiVersion: v2
+name: saplings-console
+description: Private Console operational baseline; shared public ingress is intentionally blocked
+type: application
+version: 0.1.0
+appVersion: "0.17.0"

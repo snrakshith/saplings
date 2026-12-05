@@ -1,3 +1,4 @@
+import { consoleTracing, traceTenantProvider } from './telemetry.js';
 import { resolve } from 'node:path';
 import express from 'express';
 import { RateLimiterMemory } from 'rate-limiter-flexible';
@@ -73,7 +74,10 @@ export function createConsoleApp({
   const app = express();
   app.disable('x-powered-by');
   app.set('etag', false);
+  app.use(consoleTracing);
   app.use(localRequestsOnly);
+  app.get('/health', (_req, res) => res.json({ status: 'ok' }));
+  app.get('/ready', (_req, res) => { store.projects(); res.json({ status: 'ready' }); });
   const localIngress = new RateLimiterMemory({ points: 600, duration: 60 });
   app.use(async (req, res, next) => {
     try {
@@ -197,7 +201,7 @@ export function createConsoleApp({
     adapterGovernanceRoutes(store),
     infrastructureRoutes(store, infrastructureProvider, writer, infisicalStatus),
     tenantRoutes(store),
-    runtimeTenantRoutes(store, tenantRuntime),
+    runtimeTenantRoutes(store, tenantRuntime && traceTenantProvider(tenantRuntime)),
     setupRoutes(store),
     serviceRoutes(serviceTargets),
   );
