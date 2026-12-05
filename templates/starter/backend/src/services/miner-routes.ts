@@ -97,13 +97,55 @@ export function minerRoutes(
     res.json(await services.miner.expose(await actor(req), req.params.id, variant));
   });
   router.get('/api/services/miner', async (req, res) => {
+    res.set('Cache-Control', 'private, no-store');
     res.json(await services.miner.inventory(await actor(req, true)));
   });
   router.post('/api/services/miner', async (req, res) => {
     const principal = await actor(req, true);
     const input = body(req);
     const range = { from: input.from, to: input.to, cohort: input.cohort } as Window;
+    const product = services.miner.product;
+    if (typeof input.action === 'string' && input.action.startsWith('product-') && !product)
+      throw new RequestError('Product analytics is not enabled.', 503);
+    res.set('Cache-Control', 'private, no-store');
     switch (input.action) {
+      case 'compare-funnel':
+        res.json(await services.miner.compareFunnel(
+          principal, range, input.steps as string[], input.segments as string[],
+        ));
+        break;
+      case 'product-dashboard-export':
+        res.json(await product!.exportDashboard(principal, input.id as string, range));
+        break;
+      case 'experiment-export': {
+        const id = input.id as string;
+        const result = await services.miner.results(principal, id, range);
+        res.json({
+          experiment: id,
+          window: { from: range.from, to: range.to, cohort: range.cohort ?? null },
+          capturedAt: new Date().toISOString(),
+          result,
+        });
+        break;
+      }
+      case 'product-metrics':
+        res.json(await product!.metrics(principal, range));
+        break;
+      case 'product-dashboard-list':
+        res.json(await product!.listDashboards(principal, input.after as string | undefined));
+        break;
+      case 'product-dashboard-get':
+        res.json(await product!.getDashboard(principal, input.id as string));
+        break;
+      case 'product-dashboard-create':
+        res.status(201).json(await product!.createDashboard(principal, input.dashboard));
+        break;
+      case 'product-dashboard-update':
+        res.json(await product!.updateDashboard(principal, input.dashboard, input.revision));
+        break;
+      case 'product-dashboard-delete':
+        res.json(await product!.deleteDashboard(principal, input.id as string, input.revision));
+        break;
       case 'report':
         res.json(
           await services.miner.report(

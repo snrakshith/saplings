@@ -1,4 +1,5 @@
 import { Router, type Request, type Response } from 'express';
+import { consoleReadOperations } from '@saplings/catalog';
 import { InputError } from '../input.js';
 import { currentOperator } from '../middleware/access.js';
 import { environmentAllowed } from '../middleware/operator-policy.js';
@@ -62,6 +63,8 @@ export function serviceRoutes(targets: ServiceTarget[] = []) {
     const { projectId, tenantId } = req.params;
     if (typeof projectId !== 'string' || typeof tenantId !== 'string')
       throw new InputError('Invalid service scope.', 400);
+    if (route === 'miner' || route === 'operations/revenue-metric')
+      res.set('Cache-Control', 'private, no-store');
     const selected = req.get('x-saplings-environment') ?? 'default';
     const origin = origins.get(targetKey(projectId, tenantId))?.get(selected);
     if (!origin) throw new InputError('This tenant has no configured service target.', 404);
@@ -73,6 +76,8 @@ export function serviceRoutes(targets: ServiceTarget[] = []) {
       throw new InputError('Service request is too large.', 413);
     const url = new URL('/api/services/' + route, origin);
     if (typeof req.query.before === 'string') url.searchParams.set('before', req.query.before);
+    if (route === 'operations/storage-inventory' && typeof req.query.domain === 'string')
+      url.searchParams.set('domain', req.query.domain);
     try {
       const response = await fetch(url, {
         method: req.method,
@@ -116,43 +121,25 @@ export function serviceRoutes(targets: ServiceTarget[] = []) {
   );
   router.get(`${base}/miner`, (req, res) => forward(req, res, 'miner'));
   router.post(`${base}/miner`, (req, res) => forward(req, res, 'miner'));
-  for (const section of [
-    'health',
-    'ai',
-    'ai-reservations',
-    'plugins',
-    'search-diagnostics',
-    'metrics',
-    'realtime',
-    'providers',
-    'capabilities',
-    'inbox',
-    'billing',
-    'governance',
-    'jobs',
-    'outbox',
-    'notifications',
-    'subscriptions',
-    'payments',
-    'audit',
-    'plans',
-    'invoices',
-    'billing-schedules',
-    'billing-attempts',
-    'reports',
-    'retention-evidence',
-    'retention-requests',
-    'approvals',
-    'approval-history',
-  ]) {
+  for (const [section] of consoleReadOperations) {
     router.get(base + '/operations/' + section, (req, res) =>
       forward(req, res, 'operations/' + section),
     );
   }
   for (const section of [
     'billing',
+    'revenue-metric',
+    'entitlements',
+    'quotas',
+    'support-tickets',
+    'notification-templates',
+    'integration-inventory',
     'billing-quote',
+    'plans',
+    'coupons',
+    'security-findings',
     'reports-export',
+    'domain-export',
     'billing-schedules',
     'ai',
     'ai-reservations',

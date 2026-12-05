@@ -31,3 +31,11 @@ Read the [integration guide](https://github.com/snrakshith/saplings/blob/main/do
 1. Define palette and density at the application boundary and resolve semantic colors for text, surfaces and actions. Use the same token conventions on web and native.
 2. Choose web CSS variables or native numeric typography and spacing at the renderer boundary. Keep platform-specific styles out of shared token definitions.
 3. Test light/dark themes, compact spacing, contrast and layout at multiple viewport sizes. Verify actual web and native rendering separately.
+
+## Text contrast
+
+`relativeLuminance`, `contrastRatio` and `textContrast` calculate WCAG sRGB contrast for opaque `#RRGGBB` colors. Results include normal/large AA and normal AAA thresholds. Alpha compositing, gradients and whole-page accessibility require separate review.
+
+## Theme studio tokens
+
+`createTheme` supports bounded font scaling, compact density and reading direction. `themeTokenSnapshot` exports a serializable theme contract, including typography and spacing. `toNativeTypography` accepts an optional theme. Previewing or exporting does not deploy a theme.

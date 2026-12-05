@@ -139,13 +139,101 @@ test('local project roles fence reads and mutations and audit request metadata',
     const approved = await (await call(viewer, platform + '/approved-export')).json();
     assert.equal(approved.digest, digest);
     assert.equal(approved.applied, false);
+    const target = platform.replace('staging', 'development');
+    const promotion = {
+      source: 'staging',
+      sourceDigest: digest,
+      targetRevision: 0,
+      config: {
+        kingsman: {
+          ...pair.kingsman,
+          metadata: { ...pair.kingsman.metadata, environment: 'development' },
+        },
+        harbor: {
+          ...pair.harbor,
+          metadata: { ...pair.harbor.metadata, environment: 'development' },
+        },
+      },
+    };
+    assert.equal((await call(scoped, target + '/promote', 'POST', promotion)).status, 403);
+    assert.equal((await call(viewer, target + '/promote', 'POST', promotion)).status, 403);
+    assert.equal(
+      (
+        await call(editor, target + '/promote', 'POST', {
+          ...promotion,
+          sourceDigest: '0'.repeat(64),
+        })
+      ).status,
+      409,
+    );
+    assert.equal((await call(editor, target + '/promote', 'POST', promotion)).status, 200);
+    const promoted = await (await call(editor, target)).json();
+    assert.equal(promoted.draft.revision, 1);
+    assert.equal(promoted.promotion.sourceDigest, digest);
+    assert.equal((await call(editor, target + '/approved-export')).status, 409);
+    assert.equal((await call(editor, target + '/promote', 'POST', promotion)).status, 409);
+
     assert.equal((await call(scoped, platform, 'PUT', { revision: 1, config: pair })).status, 200);
     assert.equal((await call(viewer, platform + '/approved-export')).status, 409);
+    assert.equal(
+      (await call(editor, target + '/promote', 'POST', { ...promotion, targetRevision: 1 })).status,
+      409,
+    );
     assert.equal(
       (await call(operator, reviewPath, 'POST', { action: 'approve', digest })).status,
       409,
     );
+    const preview = await (
+      await call(scoped, '/access-preview?project=portal&tenant=north&environment=production')
+    ).json();
+    assert.equal(
+      preview.checks.find((check) => check.label === 'Read runtime health').allowed,
+      false,
+    );
+    assert.equal(
+      preview.checks.find((check) => check.label === 'Edit environment draft').allowed,
+      false,
+    );
+    const allowed = await (
+      await call(scoped, '/access-preview?project=portal&tenant=north&environment=staging')
+    ).json();
+    assert.equal(
+      allowed.checks.find((check) => check.label === 'Edit environment draft').allowed,
+      true,
+    );
+    assert.equal(
+      allowed.checks.find((check) => check.label === 'Request runtime mutation').allowed,
+      false,
+    );
+    assert.equal(
+      (await call(scoped, '/access-preview?project=bad%2Fpath&tenant=north&environment=staging'))
+        .status,
+      400,
+    );
+    const namePath = base + '/north/name';
+    const current = await (await call(admin, base + '/north')).json();
+    const rename = { name: 'North updated', revision: current.revision };
+    assert.equal((await call(viewer, namePath, 'PUT', rename)).status, 403);
+    assert.equal((await call(scoped, namePath, 'PUT', rename)).status, 403);
+    assert.equal((await call(editor, namePath, 'PUT', rename)).status, 200);
+    assert.equal((await call(editor, namePath, 'PUT', rename)).status, 409);
+    assert.equal((await (await call(admin, base + '/north')).json()).name, 'North updated');
+    const projectName = '/projects/portal/name';
+    const projectRename = { name: 'Portal updated', expectedName: 'portal' };
+    assert.equal((await call(editor, projectName, 'PUT', projectRename)).status, 403);
+    assert.equal((await call(admin, projectName, 'PUT', projectRename)).status, 200);
+    assert.equal((await call(admin, projectName, 'PUT', projectRename)).status, 409);
     const events = await (await call(admin, '/console-audit')).json();
+    const filtered = await (
+      await call(admin, '/console-audit?actor=draft-editor&project=portal')
+    ).json();
+    assert.ok(filtered.length > 0);
+    assert.ok(
+      filtered.every((event) => event.actor === 'draft-editor' && event.project === 'portal'),
+    );
+    const older = await (await call(admin, '/console-audit?before=' + events[0].id)).json();
+    assert.ok(older.every((event) => event.id < events[0].id));
+    assert.equal((await call(admin, '/console-audit?before=invalid')).status, 400);
     const saved = events.filter(
       (event) => event.actor === 'draft-editor' && event.action === 'setup.request',
     );

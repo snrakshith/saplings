@@ -1,6 +1,7 @@
 import { createMiner, type MinerStore } from '@saplings/miner';
 import {
   createRemoteConfig,
+  previewTargeting,
   type ConfigStore,
   type Definition,
   type ReviewPolicy,
@@ -11,11 +12,22 @@ const text = (value: unknown) => typeof value === 'string' && value.length <= 12
 const definitions = {
   welcome: {
     audience: 'public',
+    schema: { version: 1, owner: 'platform', namespace: 'public', fields: { message: { type: 'string', required: true } } },
     validate: (value) => Object.keys(value).length === 1 && text(value.message),
   },
   workspace: {
     audience: 'signed-in',
+    schema: { version: 1, owner: 'platform', namespace: 'private', fields: { message: { type: 'string', required: true } } },
     validate: (value) => Object.keys(value).length === 1 && text(value.message),
+  },
+  'feature-rollout': {
+    audience: 'signed-in',
+    validate: (value) => {
+      try {
+        previewTargeting(starterScope, 'feature-rollout', value, 'fixture-validation', '1.0.0', {});
+        return true;
+      } catch { return false; }
+    },
   },
 } satisfies Record<string, Definition>;
 
@@ -40,6 +52,8 @@ export function createServices(
     }),
     miner: createMiner({
       store,
+      productAnalytics: true,
+      reportBreakdowns: { 'starter.viewed': { page: ['home', 'dashboard', 'pricing', 'login'] } },
       schemas: {
         'starter.viewed': { page: 'string' },
         'starter.completed': {},

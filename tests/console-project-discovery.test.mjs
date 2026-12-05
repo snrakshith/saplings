@@ -1,6 +1,7 @@
 import { test, vi } from 'vitest';
 import assert from 'node:assert/strict';
 import express from 'express';
+import { RateLimiterMemory } from 'rate-limiter-flexible';
 import { authorizeConsole } from '../console/src/server/middleware/access.ts';
 import { consoleRateLimit } from '../console/src/server/middleware/rate-limit.ts';
 import { projectRoutes } from '../console/src/server/routes/projects.ts';
@@ -8,6 +9,16 @@ import { projectRoutes } from '../console/src/server/routes/projects.ts';
 test('project listing remains available when starter discovery fails', async () => {
   const app = express();
   const token = 'local-discovery-test-token-not-a-secret';
+  const ingress = new RateLimiterMemory({ points: 3, duration: 60 });
+  app.use(async (req, res, next) => {
+    try {
+      await ingress.consume(req.ip);
+    } catch {
+      res.set('Retry-After', '60').sendStatus(429);
+      return;
+    }
+    next();
+  });
   app.use(consoleRateLimit(2), authorizeConsole(token));
   const warning = vi.spyOn(console, 'warn').mockImplementation(() => {});
   app.use(

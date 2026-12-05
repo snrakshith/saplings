@@ -287,6 +287,22 @@ test('Miner browser retries keep the same event identity and clock', async () =>
   assert.deepEqual(bodies[0], bodies[1]);
 });
 
+test('Miner manual retries preserve an explicit timestamp or omit it for server deduplication', async () => {
+  const bodies = [];
+  const miner = createMinerClient({
+    fetch: async (_url, options) => {
+      bodies.push(JSON.parse(options.body));
+      return Response.json({ duplicate: bodies.length > 1 });
+    },
+  });
+  await miner.track('viewed', {}, 'stable');
+  await miner.track('viewed', {}, 'stable');
+  assert.deepEqual(bodies[0], bodies[1]);
+  assert.equal('at' in bodies[0], false);
+  await miner.track('viewed', {}, 'explicit', '2026-01-01T00:00:00.000Z');
+  assert.equal(bodies[2].at, '2026-01-01T00:00:00.000Z');
+});
+
 test('config readers share in-flight reads and reset isolates old responses', async () => {
   const requests = [];
   const reader = createConfigReader(

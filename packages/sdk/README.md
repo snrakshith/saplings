@@ -104,3 +104,15 @@ The SDK exposes 15 domain entry points under `@saplings/sdk/<domain>`. Existing 
 ## Worker leases and event contracts
 
 `TransactionalLeaseService` coordinates trusted workers using the same tenant transaction store. Acquire a bounded lease, pass it to `run` for database-only work, and release it when finished. Reacquisition increments a persistent fence. Never delete fence records or perform external side effects inside the transaction; external recipients need their own fencing enforcement. Use synchronized clocks and verify multi-replica behavior on the actual database. `EventContractRegistry` validates versioned event payloads before dispatch; it does not supply delivery or schema migration.
+
+## Explicit entitlement updates
+
+`billing.updateEntitlement(ctx, feature, expected, enabled)` compares the current tenant's explicit feature state inside a transaction, requires billing write permission and active tenant state, and records audit evidence. Use `null` for an absent override; stale state is rejected with a conflict. It does not infer subscription-plan entitlements.
+
+## Tenant management projections
+
+`managementInventory`, `managementStorageInventory` and `managementSupportTickets` provide fixed, scoped metadata projections for trusted management hosts with explicit permissions. Domain policies are applied where configured and required in production for policy-controlled inventories. `billing.updateQuota` compares the expected explicit quota in a tenant transaction with audit evidence; `billing.usageSummary` reports remaining capacity and overage. Ticket transitions accept an optional expected status. Provider lifecycle and independent production validation remain separate.
+
+## Report schedule lifecycle
+
+`automation.changeSchedule(ctx, input, allowedTypes)` atomically reschedules or cancels an unclaimed queued job only when its expected due date matches and its registered type is explicitly allowed. It rejects outbox jobs, already-started jobs, stale schedules and inactive tenants; changes are audited when an audit service is configured. The trusted host must authorize the request. Explicit enqueue due dates are included in idempotency matching.

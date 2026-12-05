@@ -1,5 +1,5 @@
 import type { SaasActorContext as ActorContext, SaasStore as Store } from './saas-foundation.js';
-import { SaasIdentityError as SaplingError } from './saas-foundation.js';
+import { SaasIdentityError as SaplingError, tenantActive } from './saas-foundation.js';
 export interface Role {
   id: string;
   permissions: string[];
@@ -78,6 +78,7 @@ export class AccessService {
     resource?: Record<string, unknown>,
     store?: Store,
   ) {
+    if (!(await tenantActive(store ?? this.store, ctx.tenantId))) throw new SaplingError('TENANT_FROZEN', 'Tenant is not active', 403);
     if (this.options.enforceOnServices) await this.require(ctx, permission, resource, store);
   }
   async requireGrant(ctx: ActorContext, permissions: string[]) {

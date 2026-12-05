@@ -1,35 +1,66 @@
 import { createEngine } from './engine.js';
+import { cleanProductEvent, createProductAnalytics, productSchemas, registerProductSchemas } from './product-analytics.js';
 import { createExperiments } from './experiments.js';
 import { funnel, retention, trends } from './reports.js';
 import type {
   Actor,
   Cohort,
   ExperimentRecord,
+  EventInput,
   Flag,
   MinerStore,
   SavedReport,
   Schema,
   Window,
 } from './types.js';
-import { collection, key, permission, reject } from './validation.js';
+import { collection, key, permission, reject, window } from './validation.js';
 
 export { MinerError } from './validation.js';
 export type * from './types.js';
+export { productSchemas, registerProductSchemas, cleanProductEvent } from './product-analytics.js';
 
 export function createMiner(options: {
   store: MinerStore;
   schemas: Readonly<Record<string, Schema>>;
   retentionDays?: number;
+  productAnalytics?: boolean;
+  /** Explicitly public, bounded enum dimensions; unapproved values are never emitted. */
+  reportBreakdowns?: Readonly<Record<string, Readonly<Record<string, readonly string[]>>>>;
   now?: () => number;
 }) {
-  const { store, schemas, retentionDays = 90, now = Date.now } = options;
+  const { store, retentionDays = 90, now = Date.now } = options;
+  const schemas = options.productAnalytics ? registerProductSchemas(options.schemas) : options.schemas;
   if (!Number.isSafeInteger(retentionDays) || retentionDays < 1 || retentionDays > 90)
     return reject('Choose a retention policy from 1 to 90 days.');
   const engine = createEngine(store, schemas, retentionDays, now);
+  const dimensions = new Map<string, ReadonlySet<string>>();
+  for (const [event, fields] of Object.entries(options.reportBreakdowns ?? {})) {
+    for (const [field, values] of Object.entries(fields)) {
+      if (!Object.hasOwn(schemas, event) || !Object.hasOwn(schemas[event], field) ||
+        schemas[event][field] !== 'string' || !Array.isArray(values) || !values.length ||
+        values.length > 20 || new Set(values).size !== values.length)
+        reject('Invalid public report dimension.');
+      values.forEach(key);
+      dimensions.set(JSON.stringify([event, field]), new Set(values));
+    }
+  }
+  if (options.productAnalytics) {
+    for (const event of Object.keys(productSchemas))
+      dimensions.set(JSON.stringify([event, 'channel']), new Set(['web', 'mobile', 'api', 'unknown']));
+  }
   function query(rows: Awaited<ReturnType<typeof engine.events>>, report: SavedReport) {
     switch (report.type) {
-      case 'trend':
-        return trends(rows, report.event, report.property);
+      case 'trend': {
+        if (report.property === undefined) return trends(rows, report.event);
+        const allowed = dimensions.get(JSON.stringify([key(report.event), key(report.property)]));
+        if (!allowed) return reject('Report breakdown is not an approved public dimension.', 403);
+        const property = report.property;
+        const projected = rows.filter(row => row.name === report.event).map(row => {
+          const value = row.properties[property];
+          return { ...row, properties: { [property]: typeof value === 'string' && allowed.has(value) ? value : null } };
+        });
+        return trends(projected, report.event, property);
+      }
       case 'funnel':
         return funnel(rows, report.steps);
       case 'retention':
@@ -39,7 +70,8 @@ export function createMiner(options: {
     }
   }
   return {
-    track: engine.track,
+    track: (actor: Actor, input: EventInput) => engine.track(actor, options.productAnalytics && Object.hasOwn(productSchemas, input.name) ? cleanProductEvent(input) : input),
+    product: options.productAnalytics ? createProductAnalytics(store, engine, now, retentionDays) : undefined,
     identify: engine.identify,
     saveCohort: engine.saveCohort,
     deleteSubject: engine.deleteSubject,
@@ -48,6 +80,22 @@ export function createMiner(options: {
     async report(actor: Actor, range: Window, report: SavedReport) {
       permission(actor, 'miner:read');
       return query(await engine.events(actor, range), report);
+    },
+    async compareFunnel(actor: Actor, range: Window, steps: string[], segments: string[]) {
+      permission(actor, 'miner:read');
+      window(range, retentionDays);
+      if (!Array.isArray(segments) || segments.length > 4 || new Set(segments).size !== segments.length)
+        return reject('Select at most four distinct cohorts.');
+      segments.forEach(key);
+      funnel([], steps);
+      const all = await engine.events(actor, { from: range.from, to: range.to });
+      const baseline = funnel(all, steps);
+      const cohorts = [];
+      for (const id of segments) {
+        const members = await engine.cohortMembers(actor, id, range.to);
+        cohorts.push({ id, steps: funnel(all.filter(row => members.has(row.subject)), steps) });
+      }
+      return { baseline, cohorts };
     },
     async saveReport(actor: Actor, report: SavedReport) {
       permission(actor, 'miner:admin');

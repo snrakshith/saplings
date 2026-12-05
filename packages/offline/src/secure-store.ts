@@ -6,6 +6,8 @@ export interface AsyncSecureStorage {
   deleteItemAsync(key: string): Promise<void>;
 }
 
+const queues = new WeakMap<AsyncSecureStorage, Map<string, Promise<unknown>>>();
+
 /** Storage must itself provide encryption; this adapter only manages bounded JSON records. */
 export function createSecureOfflineStore<T>(options: {
   storage: AsyncSecureStorage;
@@ -24,10 +26,15 @@ export function createSecureOfflineStore<T>(options: {
   )
     throw new Error('Invalid secure queue configuration');
 
-  let chain: Promise<unknown> = Promise.resolve();
+  const chains = queues.get(storage) ?? new Map<string, Promise<unknown>>();
+  queues.set(storage, chains);
   function serialize<R>(operation: () => Promise<R>): Promise<R> {
-    const next = chain.then(operation);
-    chain = next.catch(() => undefined);
+    const next = (chains.get(key) ?? Promise.resolve()).then(operation);
+    const settled = next.catch(() => undefined);
+    chains.set(key, settled);
+    void settled.then(() => {
+      if (chains.get(key) === settled) chains.delete(key);
+    });
     return next;
   }
   function valid(value: unknown): value is OfflineOperation<T> {
