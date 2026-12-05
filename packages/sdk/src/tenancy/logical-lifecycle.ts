@@ -43,16 +43,21 @@ export function createLogicalTenantLifecycle(sdk: SaplingSDK) {
   async function transition(ctx: ActorContext, revision: number, action: 'suspend' | 'activate') {
     scope(ctx);
     await sdk.access.require(ctx, 'tenant:lifecycle:write');
-    if (!Number.isSafeInteger(revision) || revision < 1 || !['suspend', 'activate'].includes(action))
+    if (
+      !Number.isSafeInteger(revision) ||
+      revision < 1 ||
+      !['suspend', 'activate'].includes(action)
+    )
       return fail('Invalid lifecycle transition');
     return atomic(sdk.store, ctx.tenantId, async (tx) => {
       const row = await tx.get<Row>(ctx.tenantId, collection, 'profile');
       if (!row) return fail('Tenant not provisioned', 'NOT_FOUND', 404);
       const current = projection(row);
-      if (current.revision !== revision)
-        return fail('Tenant revision changed', 'CONFLICT', 409);
-      if ((action === 'suspend' && current.status !== 'active') ||
-          (action === 'activate' && current.status !== 'suspended'))
+      if (current.revision !== revision) return fail('Tenant revision changed', 'CONFLICT', 409);
+      if (
+        (action === 'suspend' && current.status !== 'active') ||
+        (action === 'activate' && current.status !== 'suspended')
+      )
         return fail('Invalid tenant status transition', 'CONFLICT', 409);
       const updated = {
         ...row,
@@ -61,9 +66,18 @@ export function createLogicalTenantLifecycle(sdk: SaplingSDK) {
         updatedAt: now(),
       };
       await tx.put(ctx.tenantId, collection, updated);
-      await sdk.audit.record(ctx, 'tenant.lifecycle.changed', collection, 'profile', {
-        from: current.status, to: updated.status, revision: updated.revision,
-      }, tx);
+      await sdk.audit.record(
+        ctx,
+        'tenant.lifecycle.changed',
+        collection,
+        'profile',
+        {
+          from: current.status,
+          to: updated.status,
+          revision: updated.revision,
+        },
+        tx,
+      );
       return projection(updated);
     });
   }

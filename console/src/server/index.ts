@@ -155,7 +155,8 @@ const driftMonitor =
     : undefined;
 const scaffoldRoot = process.env.SAPLINGS_CONSOLE_SCAFFOLD_ROOT;
 const scaffoldInstaller = scaffoldRoot ? createReviewedScaffoldInstaller(scaffoldRoot) : undefined;
-const tenantFixture = process.env.SAPLINGS_CONSOLE_MOCK_TENANTS === '1' ? createMockTenantRuntime() : undefined;
+const tenantFixture =
+  process.env.SAPLINGS_CONSOLE_MOCK_TENANTS === '1' ? createMockTenantRuntime() : undefined;
 const server = createConsoleApp({
   store,
   token,

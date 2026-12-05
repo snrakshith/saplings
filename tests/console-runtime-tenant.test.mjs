@@ -13,31 +13,51 @@ test('mock logical runtime provisioning is idempotent, scope-fenced and revision
   const store = new ConsoleStore(':memory:');
   const fixture = createMockTenantRuntime();
   const server = createConsoleApp({
-    store, token: admin, tenantRuntime: fixture.provider,
-    operators: [['operator', operator], ['viewer', viewer]].map(([role, token]) => ({
-      id: role, role, projects: ['alpha'], environments: ['development'],
+    store,
+    token: admin,
+    tenantRuntime: fixture.provider,
+    operators: [
+      ['operator', operator],
+      ['viewer', viewer],
+    ].map(([role, token]) => ({
+      id: role,
+      role,
+      projects: ['alpha'],
+      environments: ['development'],
       tokenSha256: createHash('sha256').update(token).digest('hex'),
     })),
   }).listen(0, '127.0.0.1');
   await once(server, 'listening');
   const origin = 'http://127.0.0.1:' + server.address().port + '/api';
-  const call = (token, path, body) => fetch(origin + path, {
-    method: body === undefined ? 'GET' : 'POST',
-    headers: { authorization: 'Bearer ' + token, 'content-type': 'application/json' },
-    body: body === undefined ? undefined : JSON.stringify(body),
-  });
+  const call = (token, path, body) =>
+    fetch(origin + path, {
+      method: body === undefined ? 'GET' : 'POST',
+      headers: { authorization: 'Bearer ' + token, 'content-type': 'application/json' },
+      body: body === undefined ? undefined : JSON.stringify(body),
+    });
   try {
     for (const project of ['alpha', 'beta']) {
       await call(admin, '/projects', { id: project, name: project });
-      assert.equal((await call(admin, '/projects/' + project + '/tenants', {
-        id: 'north', name: 'North', mode: 'new', issuerBase: 'https://auth.example.com',
-      })).status, 201);
+      assert.equal(
+        (
+          await call(admin, '/projects/' + project + '/tenants', {
+            id: 'north',
+            name: 'North',
+            mode: 'new',
+            issuerBase: 'https://auth.example.com',
+          })
+        ).status,
+        201,
+      );
     }
     const base = '/projects/alpha/tenants/north/environments/development/runtime-tenant';
     const provision = { action: 'provision', revision: 0 };
     assert.equal((await call(viewer, base, provision)).status, 403);
     assert.equal((await call(operator, base.replace('alpha', 'beta'), provision)).status, 403);
-    assert.equal((await call(admin, base.replace('development', 'production'), provision)).status, 503);
+    assert.equal(
+      (await call(admin, base.replace('development', 'production'), provision)).status,
+      503,
+    );
     const first = await (await call(operator, base, provision)).json();
     assert.equal(first.mode, 'mock');
     assert.equal(first.record.status, 'active');
@@ -48,7 +68,10 @@ test('mock logical runtime provisioning is idempotent, scope-fenced and revision
     const resumed = await (await call(operator, base, { action: 'activate', revision: 2 })).json();
     assert.equal(resumed.record.status, 'active');
     assert.equal((await (await call(admin, base.replace('alpha', 'beta'))).json()).record, null);
-    assert.equal((await (await call(admin, base.replace('development', 'test'))).json()).record, null);
+    assert.equal(
+      (await (await call(admin, base.replace('development', 'test'))).json()).record,
+      null,
+    );
   } finally {
     await new Promise((resolve) => server.close(resolve));
     await fixture.close();
