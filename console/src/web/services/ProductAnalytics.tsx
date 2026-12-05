@@ -17,10 +17,15 @@ type Metrics = {
   daily: { date: string; volume: number; active: number }[];
 };
 
+type Health = { observedAt: number; lastAcceptedAt: number | null; freshness: string };
+type Retention = { cohort: number; cohortStart: number; cohortEnd: number; observedThrough: number; days: { day: number; users: number | null; rate: number | null }[] };
+
 export function ProductAnalytics({ request }: { request: Request }) {
   const [from, setFrom] = useState(() => date(Date.now() - 30 * day));
   const [through, setThrough] = useState(() => date(Date.now() - day));
   const [metrics, setMetrics] = useState<Metrics>();
+  const [health, setHealth] = useState<Health>();
+  const [retention, setRetention] = useState<Retention>();
   const [selected, setSelected] = useState<Widget[]>([...kinds]);
   const [page, setPage] = useState<Page>();
   const [id, setId] = useState('');
@@ -47,17 +52,26 @@ export function ProductAnalytics({ request }: { request: Request }) {
       <p>Versioned product events. Aggregates only; no raw subject identifiers.</p>
       {error && <p role="alert">{error}</p>}
       {notice && <p role="status">{notice}</p>}
+      <section aria-label="Event stream health">
+        <h3>Event stream health</h3>
+        <Button type="button" disabled={busy} onClick={() => void run(async () => { setHealth(undefined); setHealth(await request<Health>('/miner', { action: 'product-health' })); })}>Refresh event health</Button>
+        {health && <p role="status">{health.freshness} · last accepted: {health.lastAcceptedAt === null ? 'Unknown (no retained receipt)' : new Date(health.lastAcceptedAt).toISOString()} · checked {new Date(health.observedAt).toISOString()}</p>}
+        <p>Recent means within one hour. No receipt is not proof of failure; this is not provider uptime.</p>
+      </section>
       <form onSubmit={(event) => {
         event.preventDefault();
         void run(async () => {
-          setMetrics(undefined);
-          setMetrics(await request<Metrics>('/miner', { action: 'product-metrics', ...utcWindow(from, through) }));
+          setMetrics(undefined); setRetention(undefined);
+          const range = utcWindow(from, through);
+          const next = await request<Metrics>('/miner', { action: 'product-metrics', ...range });
+          setMetrics(next);
+          setRetention(await request<Retention>('/miner', { action: 'product-retention', ...range }));
         });
       }}>
         <fieldset disabled={busy}>
           <legend>Report window (UTC)</legend>
           <p>Completed UTC calendar days only, up to 90 retained days.</p>
-          {[7, 30, 60].map((days) => <Button key={days} type="button" onClick={() => { setFrom(date(Date.now() - days * day)); setThrough(date(Date.now() - day)); setMetrics(undefined); }}>Last {days} days</Button>)}
+          {[7, 30, 60].map((days) => <Button key={days} type="button" onClick={() => { setFrom(date(Date.now() - days * day)); setThrough(date(Date.now() - day)); setMetrics(undefined); setRetention(undefined); }}>Last {days} days</Button>)}
           <label className="field">Start day<input type="date" required value={from} onChange={(e) => { setFrom(e.target.value); setMetrics(undefined); }} /></label>
           <label className="field">Through day<input type="date" required value={through} onChange={(e) => { setThrough(e.target.value); setMetrics(undefined); }} /></label>
           <Button type="submit">Run product metrics</Button>
@@ -76,6 +90,18 @@ export function ProductAnalytics({ request }: { request: Request }) {
           </tbody></table>}
         </>
       )}
+      {retention && <section aria-label="Product retention">
+        <h3>Signup retention curve</h3>
+        <p>Cohort: {date(retention.cohortStart)} UTC ({retention.cohort} signups). Active users on each day since signup; observations end before {date(retention.observedThrough)} UTC. Missing follow-up is not zero retention.</p>
+        <div style={{ overflowX: 'auto' }}>
+          <svg viewBox="0 0 320 120" role="img" aria-label="Retention curve by day" style={{ width: '100%', minWidth: 0, maxWidth: 500 }}>
+            {retention.days.filter(p => p.rate !== null).map(p => <circle key={p.day} cx={10+p.day*10} cy={110-(p.rate ?? 0)*100} r="3" fill="currentColor" />)}
+          </svg>
+        </div>
+        <table><caption>Retention by elapsed UTC day</caption><thead><tr><th>Day</th><th>Returning users</th><th>Rate</th></tr></thead><tbody>
+          {retention.days.map(p => <tr key={p.day}><th scope="row">{p.day}</th><td>{p.users ?? 'Not observed'}</td><td>{p.rate === null ? (p.users === null ? 'Not observed' : 'No cohort') : (p.rate*100).toFixed(1)+'%'}</td></tr>)}
+        </tbody></table>
+      </section>}
       <Button type="button" onClick={() => setSelected([...kinds])}>Show all KPI widgets</Button>
       <h3>Saved dashboard definitions</h3>
       <p>Definitions are private to the signed-in runtime operator. Saving requires Miner admin permission.</p>

@@ -1,4 +1,5 @@
 import type { Actor, Event, EventInput, MinerStore, Schema, Window } from './types.js';
+import { retention } from './reports.js';
 import { collection, day, key, permission, reject, window } from './validation.js';
 
 /** Versioned, deliberately low-cardinality product taxonomy. No user free text. */
@@ -73,6 +74,24 @@ export function productMetrics(events: Event[], range: Window) {
     daily: [...buckets].map(([date,b]) => ({ date, volume:b.events, active:b.subjects.size })) };
 }
 
+/** One UTC signup-day cohort; later signup days are excluded, incomplete follow-up is null. */
+export function productRetention(events: Event[], range: Window) {
+  window(range, 90);
+  if (range.from % day !== 0 || range.to % day !== 0)
+    return reject('Retention requires completed UTC days.');
+  const cohortEnd = range.from + day;
+  const rows = events.filter(e => e.time >= range.from && e.time < range.to &&
+    (e.name === 'product.active.v1' || (e.name === 'product.signup.v1' && e.time < cohortEnd)))
+    .sort((a,b) => a.time-b.time || (a.order??0)-(b.order??0) || a.id.localeCompare(b.id));
+  const result = retention(rows, 'product.signup.v1', 'product.active.v1', 30);
+  return { cohort: result.cohort, cohortStart: range.from, cohortEnd, observedThrough: range.to,
+    days: result.days.map(point => ({
+      day: point.day,
+      users: range.from + (point.day+1)*day <= range.to ? point.users : null,
+      rate: range.from + (point.day+1)*day <= range.to ? point.rate : null,
+    })) };
+}
+
 export function createProductAnalytics(store: MinerStore, engine: Engine, clock = Date.now, retentionDays = 90) {
   const section = (actor: Actor) => collection(actor, 'product-dashboards');
   const owned = async (actor: Actor, id: string, tx: Pick<MinerStore,'get'> = store) => {
@@ -98,6 +117,19 @@ export function createProductAnalytics(store: MinerStore, engine: Engine, clock 
       const now = clock();
       if (range.to > now+1 || range.from < now-retentionDays*day) return reject('Report window outside retained history.');
       return productMetrics(await engine.events(actor,range),range);
+    },
+    async health(actor: Actor) {
+      permission(actor, 'miner:read');
+      const now = clock();
+      const row = await store.get<{ acceptedAt: number }>(actor.tenantId, collection(actor,'product-health'), 'latest');
+      const lastAcceptedAt = row && Number.isSafeInteger(row.acceptedAt) && row.acceptedAt <= now && row.acceptedAt >= now-retentionDays*day ? row.acceptedAt : null;
+      return { observedAt: now, lastAcceptedAt, freshness: lastAcceptedAt === null ? 'unknown' : now-lastAcceptedAt <= 3600000 ? 'recent' : 'stale' };
+    },
+    async retention(actor: Actor, range: Window) {
+      permission(actor, 'miner:read'); window(range,retentionDays);
+      const now = clock();
+      if (range.to > now || range.from < now-retentionDays*day || range.cohort !== undefined) return reject('Retention window outside retained history or unsupported cohort filter.');
+      return productRetention(await engine.events(actor,range),range);
     },
     async createDashboard(actor: Actor,input: unknown) {
       permission(actor,'miner:admin'); permission(actor,'miner:read'); const data = dashboardInput(input), name = section(actor);

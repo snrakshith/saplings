@@ -20,7 +20,7 @@ export function ToolkitExamples() {
     if (fail) throw Error('Synthetic request failed');
     return ['catalog', 'analytics'];
   });
-  const [form] = useState(() => createFormController(initial, {
+  const [form] = useState(() => createFormController<typeof initial>(initial, {
     async safeParseAsync(value) {
       const parsed = schema.safeParse(value);
       if (!parsed.success) return parsed;
