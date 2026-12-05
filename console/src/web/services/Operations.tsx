@@ -1,6 +1,8 @@
 import { useState } from 'react';
 import { Button } from '@saplings/murphi-ui';
 import { download, message } from '../api.js';
+import { GroundedDeveloperAssistant } from './GroundedDeveloperAssistant.js';
+import type { consoleApi } from '../api.js';
 import { LiveAI } from './LiveAI.js';
 import { BillingQuote } from './BillingQuote.js';
 import { FormError } from '../forms/FormError.js';
@@ -34,7 +36,7 @@ type Snapshot = {
   canGenerate?: boolean;
 };
 
-export function Operations({ request }: { request: Request }) {
+export function Operations({ request, api }: { request: Request; api?: ReturnType<typeof consoleApi> }) {
   const [section, setSection] = useState<string>('health');
   const [snapshot, setSnapshot] = useState<Snapshot>();
   const [error, setError] = useState('');
@@ -575,7 +577,10 @@ export function Operations({ request }: { request: Request }) {
             </p>
           )}
           {section === 'ai' && snapshot.canGenerate && (
-            <LiveAI request={request} models={snapshot.models ?? []} />
+            <>
+              <LiveAI request={request} models={snapshot.models ?? []} />
+              {api && <GroundedDeveloperAssistant api={api} request={request} models={snapshot.models ?? []} />}
+            </>
           )}
           {section === 'plans' && <BillingQuote request={request} />}
           {section === 'quotas' && snapshot.canWrite && (

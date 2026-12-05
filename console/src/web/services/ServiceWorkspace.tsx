@@ -135,7 +135,7 @@ export function ServiceWorkspace({
         ) : section === 'Operations' ? (
           <>
             <RuntimeApiExplorer key={'api-' + session} request={request} />
-            <Operations key={session} request={request} />
+            <Operations key={session} request={request} api={api} />
           </>
         ) : (
           <Miner key={session} request={request} />
