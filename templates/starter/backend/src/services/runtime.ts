@@ -5,6 +5,7 @@ import {
   type ConfigStore,
   type Definition,
   type ReviewPolicy,
+  type ReleaseAuthorization,
 } from '@saplings/remote-config';
 import { project, tenant } from '../config/sapling.js';
 
@@ -40,7 +41,7 @@ export const starterScope = {
 
 export function createServices(
   store: ConfigStore & MinerStore,
-  options: { reviewPolicy?: ReviewPolicy } = {},
+  options: { reviewPolicy?: ReviewPolicy; releaseAuthorization?: ReleaseAuthorization } = {},
 ) {
   return {
     definitions,
@@ -49,6 +50,7 @@ export function createServices(
       definitions,
       publicTenantId,
       reviewPolicy: options.reviewPolicy,
+      releaseAuthorization: options.releaseAuthorization,
     }),
     miner: createMiner({
       store,

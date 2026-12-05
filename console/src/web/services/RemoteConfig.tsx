@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Button } from '@saplings/murphi-ui';
 import { message, parseJson } from '../api.js';
+import { ConfigReleaseControls, TargetRuleEditor, type ConfigRelease, type ReleaseEvent } from './ConfigReleaseControls.js';
 import { ConfigDiff } from './ConfigDiff.js';
 import { ConfigGovernance, type ConfigDescriptor } from './ConfigGovernance.js';
 
@@ -19,6 +20,8 @@ type History = {
   next?: number | null;
   publishedRevision?: Revision;
   descriptor?: ConfigDescriptor;
+  release?: ConfigRelease | null;
+  releaseEvents?: ReleaseEvent[];
 };
 
 export function RemoteConfig({ request }: { request: Request }) {
@@ -134,9 +137,23 @@ export function RemoteConfig({ request }: { request: Request }) {
             </label>
           </div>
           <ConfigDiff draft={json} published={published?.value ?? {}} />
+          {selected === 'feature-rollout' && (
+            <TargetRuleEditor key={selected + ':' + history.latest} draft={json} updateDraft={setJson}
+              disabled={busy || latest?.state === 'submitted' || history.release?.state === 'pending'} />
+          )}
+          <ConfigReleaseControls key={selected + ':' + history.latest} request={request} url={url}
+            revision={history.latest} published={history.published}
+            submitted={latest?.state === 'submitted'} flag={selected === 'feature-rollout'}
+            release={history.release} events={history.releaseEvents ?? []}
+            prior={history.versions.filter(v => v.state === 'published' && v.number !== history.published).map(v => v.number)}
+            disabled={busy} onBusy={setBusy} onChanged={async () => {
+              const next = await request<History>(url);
+              setHistory(next);
+              setJson(JSON.stringify(next.versions[0]?.value ?? {}, null, 2));
+            }} />
           <div className="actions">
             <Button
-              disabled={busy || latest?.state === 'submitted'}
+              disabled={busy || latest?.state === 'submitted' || history.release?.state === 'pending'}
               onClick={() => void change('save')}
             >
               Save draft
@@ -148,7 +165,7 @@ export function RemoteConfig({ request }: { request: Request }) {
             )}
             {latest?.state === 'submitted' && (
               <>
-                <Button disabled={busy} onClick={() => void change('approve')}>
+                <Button disabled={busy || history.release?.state === 'pending'} onClick={() => void change('approve')}>
                   Approve and publish
                 </Button>
                 <Button disabled={busy} variant="outlined" onClick={() => void change('reject')}>
@@ -194,6 +211,7 @@ export function RemoteConfig({ request }: { request: Request }) {
                     ...history,
                     versions: [...history.versions, ...older.versions],
                     next: older.next,
+                    releaseEvents: [...(history.releaseEvents ?? []), ...(older.releaseEvents ?? [])],
                   });
                 } catch (error) {
                   setError(message(error));

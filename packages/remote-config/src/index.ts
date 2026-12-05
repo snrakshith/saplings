@@ -7,6 +7,7 @@ import type {
   ReviewPolicy,
   Scope,
   Records,
+  Document,
 } from './types.js';
 import { ConfigError, document, scopedKey } from './validation.js';
 import { normalizeSchema, schemaChanges, validateTyped, rejectSecretLike, searchConfigKeys, exportConfig, inspectImport, previewTargeting } from './governance.js';
@@ -19,6 +20,55 @@ export { previewTargeting };
 
 const heads = 'remote-config-heads';
 const revisions = 'remote-config-revisions';
+const releaseJobs = 'remote-config-release-jobs';
+const releaseEvents = 'remote-config-release-events';
+type Stage = { at: number; percentage: number };
+type Job = {
+  id: string;
+  requestId: string;
+  revision: number;
+  expectedLatest: number;
+  expectedPublished: number | null;
+  reviewer: string;
+  author: string;
+  digest: string;
+  due: number;
+  stages: Stage[];
+  nextStage: number;
+  state: 'pending' | 'completed' | 'cancelled' | 'halted' | 'blocked';
+  lease?: { token: string; until: number };
+  reason?: string;
+};
+export type ReleaseAuthorization = (scope: Scope, reviewer: string, key: string) => Promise<boolean>;
+const digest = (value: unknown) => createHash('sha256').update(JSON.stringify(value)).digest('hex');
+const revisionDigest = (revision: Revision) => digest([revision.number, revision.base, revision.value, revision.schema ?? null, revision.author]);
+const activeJob = (job: Job | undefined): job is Job => job?.state === 'pending';
+const jobView = (job: Job) => {
+  const { lease, ...view } = job;
+  return { ...view, leasedUntil: lease?.until ?? null };
+};
+function normalizeStages(input: unknown, due: number, value: Document): Stage[] {
+  if (input === undefined) return [];
+  if (!Array.isArray(input) || input.length < 1 || input.length > 20)
+    throw new ConfigError('Choose between one and twenty rollout stages.');
+  let previousAt = due;
+  let previousPercent = value.percentage;
+  if (typeof previousPercent !== 'number' || !Number.isSafeInteger(previousPercent) ||
+      previousPercent < 0 || previousPercent > 100 || value.enabled !== true)
+    throw new ConfigError('Staged rollout requires an enabled percentage policy.');
+  return input.map((entry) => {
+    const stage = document(entry);
+    const { at, percentage } = stage;
+    if (Object.keys(stage).length !== 2 || typeof at !== 'number' || !Number.isSafeInteger(at) ||
+        at <= previousAt || at - due > 90 * 86400000 ||
+        typeof percentage !== 'number' || !Number.isSafeInteger(percentage) ||
+        percentage <= (previousPercent as number) || percentage > 100)
+      throw new ConfigError('Rollout stages require increasing times and percentages.');
+    previousAt = at;
+    previousPercent = percentage;
+    return { at, percentage };
+  });
+}
 type Head = { id: string; latest: number; published: number | null };
 const initial = (id: string): Head => ({ id, latest: 0, published: null });
 const revisionId = (id: string, number: number) => JSON.stringify([id, number]);
@@ -33,8 +83,11 @@ export function createRemoteConfig(options: {
   definitions: Readonly<Record<string, Definition>>;
   publicTenantId: string;
   reviewPolicy?: ReviewPolicy;
+  releaseAuthorization?: ReleaseAuthorization;
+  now?: () => number;
 }) {
   const { store, publicTenantId, definitions, reviewPolicy = defaultPolicy } = options;
+  const now = options.now ?? Date.now;
   const schemas = new Map<string, ConfigSchema>();
   for (const [key, entry] of Object.entries(definitions)) {
     if (entry.schema) schemas.set(key, normalizeSchema(entry.schema, entry.audience));
@@ -96,6 +149,170 @@ export function createRemoteConfig(options: {
       },
     });
   }
+  async function recordRelease(tx: Records, actor: Actor, key: string, revision: Revision, action: string) {
+    const id = revisionId(scopedKey(actor, key), revision.number);
+    // A durable, deterministic outbox row, written atomically with each publication.
+    await tx.put(actor.tenantId, releaseEvents, {
+      id,
+      type: 'config.published',
+      scope: { tenantId: actor.tenantId, projectId: actor.projectId, environment: actor.environment },
+      key,
+      revision: revision.number,
+      actorId: actor.actorId,
+      action,
+      digest: revisionDigest(revision),
+      at: new Date(now()).toISOString(),
+    });
+  }
+  async function stopJob(tx: Records, actor: Actor, key: string, id: string, state: 'cancelled' | 'halted' | 'blocked', reason: string) {
+    const job = await tx.get<Job>(actor.tenantId, releaseJobs, id);
+    if (!activeJob(job)) return;
+    const next: Job = { ...job, state, reason, lease: undefined };
+    await tx.put(actor.tenantId, releaseJobs, next);
+    await audit(tx, actor, 'release.' + state, key, job.expectedLatest);
+    return next;
+  }
+  function distinctReviewer(actor: Actor, current: Revision) {
+    const policy = typeof reviewPolicy === 'string' ? reviewPolicy : reviewPolicy[actor.environment];
+    if (policy !== 'operator' && policy !== 'distinct-reviewer')
+      throw new ConfigError('Config review policy is invalid.', 500);
+    if (policy === 'distinct-reviewer' && current.author === actor.actorId)
+      throw new ConfigError('A reviewer distinct from the author is required.', 403);
+  }
+  async function schedule(actor: Actor, key: string, number: number, due: unknown, stages?: unknown) {
+    const id = authorize(actor, key, 'config:review');
+    if (!options.releaseAuthorization) throw new ConfigError('Scheduled publishing requires a host authorization resolver.', 503);
+    if (typeof due !== 'number' || !Number.isSafeInteger(due) || due <= now() || due - now() > 90 * 86400000)
+      throw new ConfigError('Choose a future publication time within 90 days.');
+    return store.transaction(actor.tenantId, async (tx) => {
+      const head = await tx.get<Head>(actor.tenantId, heads, id);
+      if (!head || head.latest !== number) throw new ConfigError('Config changed. Reload the revision.', 409);
+      const current = await load(tx, actor.tenantId, id, number);
+      if (current.state !== 'submitted' || current.base !== head.published)
+        throw new ConfigError('Only a current submitted revision can be scheduled.', 409);
+      distinctReviewer(actor, current);
+      await checkSchema(tx, actor, key, head, current.schema);
+      validateValue(key, current.value);
+      const plan = normalizeStages(stages, due, current.value);
+      for (const stage of plan) validateValue(key, { ...current.value, percentage: stage.percentage });
+      if (activeJob(await tx.get<Job>(actor.tenantId, releaseJobs, id)))
+        throw new ConfigError('A release is already scheduled.', 409);
+      if (!(await options.releaseAuthorization!(actor, actor.actorId, key)))
+        throw new ConfigError('Scheduled release authorization denied.', 403);
+      const job: Job = { id, requestId: randomUUID(), revision: number, expectedLatest: number,
+        expectedPublished: head.published, reviewer: actor.actorId, author: current.author,
+        digest: revisionDigest(current), due, stages: plan, nextStage: 0, state: 'pending' };
+      await tx.put(actor.tenantId, releaseJobs, job);
+      await audit(tx, actor, 'release.scheduled', key, number);
+      return jobView(job);
+    });
+  }
+  // Invoked only by a trusted host worker; never expose lease tokens to browser clients.
+  async function claimRelease(scope: Scope, key: string, requestId: string) {
+    const id = scopedKey(scope, key);
+    definition(key);
+    return store.transaction(scope.tenantId, async (tx) => {
+      const job = await tx.get<Job>(scope.tenantId, releaseJobs, id);
+      const time = now();
+      if (!activeJob(job) || job.requestId !== requestId || job.due > time ||
+          (job.lease && job.lease.until > time)) return null;
+      const lease = { token: randomUUID(), until: time + 30000 };
+      await tx.put(scope.tenantId, releaseJobs, { ...job, lease });
+      return lease;
+    });
+  }
+  async function executeRelease(scope: Scope, key: string, requestId: string, token: string) {
+    const id = scopedKey(scope, key);
+    return store.transaction(scope.tenantId, async (tx) => {
+      const job = await tx.get<Job>(scope.tenantId, releaseJobs, id);
+      if (!activeJob(job) || job.requestId !== requestId || !job.lease ||
+          job.lease.token !== token || job.lease.until <= now() || job.due > now())
+        throw new ConfigError('Release lease is no longer valid.', 409);
+      const actor: Actor = { ...scope, actorId: job.reviewer, permissions: ['config:review'] };
+      const head = await tx.get<Head>(scope.tenantId, heads, id);
+      let next: Revision;
+      try {
+        authorize(actor, key, 'config:review');
+        if (!options.releaseAuthorization || !(await options.releaseAuthorization(scope, job.reviewer, key)))
+          throw new ConfigError('Release approval was revoked.', 403);
+        if (!head || head.latest !== job.expectedLatest || head.published !== job.expectedPublished)
+          throw new ConfigError('Release revision drift.', 409);
+        const original = await load(tx, scope.tenantId, id, job.revision);
+        distinctReviewer(actor, original);
+        if (revisionDigest(original) !== job.digest) throw new ConfigError('Release digest drift.', 409);
+        const first = job.expectedLatest === job.revision && original.state === 'submitted';
+        if (first) {
+          if (original.base !== head.published) throw new ConfigError('Release base drift.', 409);
+          await checkSchema(tx, actor, key, head, original.schema);
+          validateValue(key, original.value);
+          next = { ...original, state: 'published', reviewer: job.reviewer };
+        } else {
+          const stage = job.stages[job.nextStage];
+          if (!stage || original.state !== 'published' || head.latest !== head.published)
+            throw new ConfigError('Rollout stage drift.', 409);
+          const previous = await load(tx, scope.tenantId, id, head.latest);
+          await checkSchema(tx, actor, key, head, original.schema);
+          const value = document({ ...original.value, percentage: stage.percentage });
+          validateValue(key, value);
+          next = { ...original, id: revisionId(id, head.latest + 1), number: head.latest + 1,
+            base: head.published, value, state: 'published', reviewer: job.reviewer,
+            at: new Date(now()).toISOString() };
+          if (previous.state !== 'published') throw new ConfigError('Rollout state drift.', 409);
+        }
+        if (job.lease.until <= now()) throw new ConfigError('Release lease expired.', 409);
+      } catch (error) {
+        // Authorization lookup failures and validation failures never publish.
+        const reason = error instanceof ConfigError ? 'preflight-denied' : 'preflight-unavailable';
+        return jobView((await stopJob(tx, actor, key, id, 'blocked', reason))!);
+      }
+      const first = next.number === job.revision;
+      const nextStage = job.nextStage + (first ? 0 : 1);
+      const upcoming = job.stages[nextStage];
+      await tx.put(scope.tenantId, revisions, next);
+      await tx.put(scope.tenantId, heads, { ...head!, latest: next.number, published: next.number });
+      await recordRelease(tx, actor, key, next, first ? 'scheduled' : 'rollout-stage');
+      await audit(tx, actor, first ? 'release.executed' : 'release.stage', key, next.number);
+      const updated: Job = { ...job, expectedLatest: next.number, expectedPublished: next.number,
+        nextStage, due: upcoming?.at ?? job.due, state: upcoming ? 'pending' : 'completed', lease: undefined };
+      await tx.put(scope.tenantId, releaseJobs, updated);
+      return jobView(updated);
+    });
+  }
+  async function emergency(actor: Actor, key: string, expected: number, expectedPublished: number, from?: number) {
+    const id = authorize(actor, key, 'config:review');
+    authorize(actor, key, 'config:edit');
+    return store.transaction(actor.tenantId, async (tx) => {
+      const head = await tx.get<Head>(actor.tenantId, heads, id);
+      if (!head || head.latest !== expected || head.published !== expectedPublished || !head.published)
+        throw new ConfigError('Emergency action requires current revision and publication.', 409);
+      const published = await load(tx, actor.tenantId, id, head.published);
+      if (from !== undefined && (!Number.isSafeInteger(from) || from < 1 || from >= head.published))
+        throw new ConfigError('Select an earlier published revision.');
+      const source = from === undefined ? published : await load(tx, actor.tenantId, id, from);
+      if (source.state !== 'published') throw new ConfigError('Rollback requires a published revision.', 409);
+      if (from === undefined && typeof source.value.enabled !== 'boolean')
+        throw new ConfigError('Kill switch requires an enabled boolean.');
+      const value = document(from === undefined ? { ...source.value, enabled: false } : source.value);
+      const schema = schemas.get(key);
+      await checkSchema(tx, actor, key, head, schema);
+      validateValue(key, value);
+      const latest = await load(tx, actor.tenantId, id, head.latest);
+      if (latest.state === 'submitted' || latest.state === 'draft') {
+        await tx.put(actor.tenantId, revisions, { ...latest, state: 'rejected', reviewer: actor.actorId });
+        await audit(tx, actor, 'emergency.superseded', key, latest.number);
+      }
+      await stopJob(tx, actor, key, id, 'halted', 'emergency');
+      const next: Revision = { id: revisionId(id, head.latest + 1), number: head.latest + 1,
+        base: head.published, state: 'published', value, ...(schema && { schema: structuredClone(schema) }),
+        author: actor.actorId, reviewer: actor.actorId, at: new Date(now()).toISOString() };
+      await tx.put(actor.tenantId, revisions, next);
+      await tx.put(actor.tenantId, heads, { ...head, latest: next.number, published: next.number });
+      const action = from === undefined ? 'emergency.disable' : 'emergency.rollback';
+      await recordRelease(tx, actor, key, next, action);
+      await audit(tx, actor, action, key, next.number, from);
+      return next;
+    });
+  }
   async function draft(
     actor: Actor,
     key: string,
@@ -110,6 +327,8 @@ export function createRemoteConfig(options: {
     const schema = schemas.get(key);
     return store.transaction(actor.tenantId, async (tx) => {
       const head = (await tx.get<Head>(actor.tenantId, heads, id)) ?? initial(id);
+      if (activeJob(await tx.get<Job>(actor.tenantId, releaseJobs, id)))
+        throw new ConfigError('Cancel or halt the active release before editing.', 409);
       if (expected !== head.latest || (expectedPublished !== undefined && expectedPublished !== head.published))
         throw new ConfigError('Config changed. Reload the revision.', 409);
       if (head.latest && (await load(tx, actor.tenantId, id, head.latest)).state === 'submitted')
@@ -156,6 +375,8 @@ export function createRemoteConfig(options: {
         current.state !== (action === 'submit' ? 'draft' : 'submitted')
       )
         throw new ConfigError('Revision is no longer eligible for this transition.', 409);
+      if (action === 'approve' && activeJob(await tx.get<Job>(actor.tenantId, releaseJobs, id)))
+        throw new ConfigError('Cancel the scheduled release before immediate approval.', 409);
       const policy =
         typeof reviewPolicy === 'string' ? reviewPolicy : reviewPolicy[actor.environment];
       if (policy !== 'operator' && policy !== 'distinct-reviewer')
@@ -179,12 +400,46 @@ export function createRemoteConfig(options: {
         ...(action !== 'submit' && { reviewer: actor.actorId }),
       };
       await tx.put(actor.tenantId, revisions, next);
-      if (action === 'approve') await tx.put(actor.tenantId, heads, { ...head, published: number });
+      if (action === 'approve') {
+        await tx.put(actor.tenantId, heads, { ...head, published: number });
+        await recordRelease(tx, actor, key, next, 'approve');
+      }
+      if (action === 'reject') await stopJob(tx, actor, key, id, 'cancelled', 'revision-rejected');
       await audit(tx, actor, action, key, number);
       return next;
     });
   }
   return {
+    schedule,
+    claimRelease,
+    executeRelease,
+    async runDueRelease(scope: Scope, key: string) {
+      const id = scopedKey(scope, key);
+      const job = await store.get<Job>(scope.tenantId, releaseJobs, id);
+      if (!activeJob(job)) return null;
+      const lease = await claimRelease(scope, key, job.requestId);
+      return lease ? executeRelease(scope, key, job.requestId, lease.token) : null;
+    },
+    async releaseStatus(actor: Actor, key: string) {
+      const id = authorize(actor, key, 'config:read');
+      const job = await store.get<Job>(actor.tenantId, releaseJobs, id);
+      return job ? jobView(job) : null;
+    },
+    async stopRelease(actor: Actor, key: string, requestId: string, action: 'cancelled' | 'halted') {
+      const id = authorize(actor, key, 'config:review');
+      if (action !== 'cancelled' && action !== 'halted') throw new ConfigError('Invalid release stop action.');
+      return store.transaction(actor.tenantId, async (tx) => {
+        const job = await tx.get<Job>(actor.tenantId, releaseJobs, id);
+        if (!activeJob(job) || job.requestId !== requestId ||
+            (action === 'cancelled' && (job.expectedLatest !== job.revision || job.expectedPublished === job.revision)))
+          throw new ConfigError('Release is not eligible for this action.', 409);
+        return jobView((await stopJob(tx, actor, key, id, action, 'operator'))!);
+      });
+    },
+    emergencyDisable: (actor: Actor, key: string, expected: number, expectedPublished: number) =>
+      emergency(actor, key, expected, expectedPublished),
+    emergencyRollback: (actor: Actor, key: string, expected: number, expectedPublished: number, from: number) =>
+      emergency(actor, key, expected, expectedPublished, from),
     describe(actor: Actor, key: string) {
       authorize(actor, key, 'config:read');
       return { key, audience: definition(key).audience, schema: structuredClone(schemas.get(key) ?? null) };
@@ -239,6 +494,8 @@ export function createRemoteConfig(options: {
             ? await load(tx, actor.tenantId, id, head.published)
             : undefined,
           versions,
+          releaseEvents: (await Promise.all(versions.map(version =>
+            tx.get(actor.tenantId, releaseEvents, revisionId(id, version.number))))).filter(Boolean),
           next: start > 25 ? start - 24 : null,
         };
       });

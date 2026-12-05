@@ -83,7 +83,7 @@ export function configRoutes(
       key,
       cursor === undefined ? undefined : Number(cursor),
     );
-    res.json({ ...history, descriptor: services.config.describe(principal, key) });
+    res.json({ ...history, release: await services.config.releaseStatus(principal, key), descriptor: services.config.describe(principal, key) });
   });
   router.post('/api/services/config/:key', async (req, res) => {
     const { key } = req.params;
@@ -104,6 +104,26 @@ export function configRoutes(
         break;
       case 'preview-rollout':
         res.json(await services.config.previewRollout(principal, key, revision, value.subject, value.version, value.traits));
+        break;
+      case 'schedule':
+        res.json(await services.config.schedule(principal, key, revision, value.due, value.stages));
+        break;
+      case 'cancel-release':
+      case 'halt-release':
+        if (typeof value.requestId !== 'string') throw new ConfigError('Release request ID required.');
+        res.json(await services.config.stopRelease(principal, key, value.requestId, value.action === 'cancel-release' ? 'cancelled' : 'halted'));
+        break;
+      case 'emergency-disable':
+      case 'emergency-rollback':
+        if (typeof value.expectedPublished !== 'number' || !Number.isSafeInteger(value.expectedPublished) || value.expectedPublished < 1)
+          throw new ConfigError('Current published revision required.');
+        if (value.action === 'emergency-rollback') {
+          if (typeof value.from !== 'number' || !Number.isSafeInteger(value.from) || value.from < 1)
+            throw new ConfigError('Prior published revision required.');
+          res.json(await services.config.emergencyRollback(principal, key, revision, value.expectedPublished, value.from));
+        } else {
+          res.json(await services.config.emergencyDisable(principal, key, revision, value.expectedPublished));
+        }
         break;
       case 'save':
         res.json(await services.config.saveDraft(principal, key, value.value, revision));

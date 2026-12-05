@@ -129,3 +129,134 @@ test('IDP-08-045 private rollout evaluation cannot cross tenant, project or envi
 test('reader reset fences old response and invalid intervals',async()=>{
   let resolve;const reader=createConfigReader('/api/config/flag',{enabled:false},{fetch:()=>new Promise(r=>{resolve=r;})});const pending=reader.read(0);reader.reset();resolve(Response.json({value:{enabled:true}}));assert.deepEqual(await pending,{enabled:false});assert.throws(()=>createConfigReader('/api/config/flag',{}, {refreshMs:-1}),/Invalid/);
 });
+
+function scheduledService(store, clock, allowed = async () => true) {
+  return createRemoteConfig({
+    store, publicTenantId: 'public-app', now: () => clock.time, releaseAuthorization: allowed,
+    definitions: { rollout: { audience: 'signed-in', validate: value => typeof value.enabled === 'boolean' && Number.isInteger(value.percentage) && value.percentage >= 0 && value.percentage <= 100 } },
+  });
+}
+async function submitted(c, value = policy(10), expected = 0) {
+  const d = await c.saveDraft(author, 'rollout', value, expected);
+  await c.submit(author, 'rollout', d.number);
+  return d.number;
+}
+test('IDP-08-020 schedule persists across restart; IDP-08-037 durable publication event', () => fixture(async (_c, store, file) => {
+  const clock = { time: 1000 };
+  const c = scheduledService(store, clock);
+  const revision = await submitted(c);
+  const job = await c.schedule(reviewer, 'rollout', revision, 2000);
+  assert.equal(await c.claimRelease(scope, 'rollout', job.requestId), null);
+  const reopened = sqlite(file);
+  try {
+    const next = scheduledService(reopened, clock);
+    assert.equal((await next.releaseStatus(author, 'rollout')).requestId, job.requestId);
+    clock.time = 2000;
+    const lease = await next.claimRelease(scope, 'rollout', job.requestId);
+    assert.ok(lease);
+    assert.equal((await next.executeRelease(scope, 'rollout', job.requestId, lease.token)).state, 'completed');
+    await assert.rejects(next.executeRelease(scope, 'rollout', job.requestId, lease.token), /lease/);
+    assert.equal((await next.read(scope, 'rollout', 'signed-in')).revision, 1);
+    const history = await next.history(author, 'rollout');
+    assert.equal(history.releaseEvents.length, 1);
+    assert.equal(history.releaseEvents[0].actorId, reviewer.actorId);
+    assert.deepEqual(history.releaseEvents[0].scope, scope);
+    assert.match(history.releaseEvents[0].digest, /^[a-f0-9]{64}$/);
+  } finally { reopened.close(); }
+}));
+test('IDP-08-021 cancellation is authorized, scoped and fences a claimed release', () => fixture(async (_c, store) => {
+  const clock = { time: 1000 }; const c = scheduledService(store, clock);
+  const job = await c.schedule(reviewer, 'rollout', await submitted(c), 2000);
+  await assert.rejects(c.stopRelease(author, 'rollout', job.requestId, 'cancelled'), /denied/);
+  await assert.rejects(c.stopRelease({...reviewer,tenantId:'beta'}, 'rollout', job.requestId, 'cancelled'), /eligible/);
+  clock.time = 2000; const lease = await c.claimRelease(scope, 'rollout', job.requestId);
+  await c.stopRelease(reviewer, 'rollout', job.requestId, 'cancelled');
+  await assert.rejects(c.executeRelease(scope, 'rollout', job.requestId, lease.token), /lease/);
+  assert.equal(await c.read(scope, 'rollout', 'signed-in'), undefined);
+}));
+test('IDP-08-022/043 current reviewer authorization and approval revocation fence scheduled publication', () => fixture(async (_c, store) => {
+  const clock = { time: 1000 }; let allowed = true;
+  const c = scheduledService(store, clock, async () => allowed);
+  const rev = await submitted(c);
+  await assert.rejects(c.schedule({...author,permissions:['config:review']}, 'rollout', rev, 2000), /distinct/);
+  const job = await c.schedule(reviewer, 'rollout', rev, 2000);
+  await assert.rejects(c.approve(reviewer, 'rollout', rev), /scheduled/);
+  allowed = false; clock.time = 2000;
+  const lease = await c.claimRelease(scope, 'rollout', job.requestId);
+  assert.equal((await c.executeRelease(scope, 'rollout', job.requestId, lease.token)).state, 'blocked');
+  assert.equal(await c.read(scope, 'rollout', 'signed-in'), undefined);
+  allowed = true;
+  const second = await c.schedule(reviewer, 'rollout', rev, 3000);
+  await c.reject(reviewer, 'rollout', rev);
+  clock.time = 3000;
+  assert.equal(await c.claimRelease(scope, 'rollout', second.requestId), null);
+}));
+test('IDP-08-028/029/030 staged rollout uses fenced leases, immutable revisions and halt', () => fixture(async (_c, store) => {
+  const clock = { time: 1000 }; const c = scheduledService(store, clock);
+  const rev = await submitted(c);
+  await assert.rejects(c.schedule(reviewer, 'rollout', rev, 2000, [{at:3000,percentage:5}]), /increasing/);
+  const job = await c.schedule(reviewer, 'rollout', rev, 2000, [{at:3000,percentage:50},{at:4000,percentage:100}]);
+  clock.time = 2000;
+  const first = await c.claimRelease(scope, 'rollout', job.requestId);
+  assert.equal(await c.claimRelease(scope, 'rollout', job.requestId), null);
+  await c.executeRelease(scope, 'rollout', job.requestId, first.token);
+  clock.time = 3000;
+  const second = await c.claimRelease(scope, 'rollout', job.requestId);
+  await c.executeRelease(scope, 'rollout', job.requestId, second.token);
+  assert.equal((await c.read(scope,'rollout','signed-in')).value.percentage,50);
+  await c.stopRelease(reviewer, 'rollout', job.requestId, 'halted');
+  clock.time = 4000;
+  assert.equal(await c.claimRelease(scope, 'rollout', job.requestId),null);
+  assert.deepEqual((await c.history(author,'rollout')).versions.map(v=>v.value.percentage),[50,10]);
+}));
+test('IDP-08-031/032/033 emergency disable and rollback require current scoped revisions and dual permissions', () => fixture(async (_c,store) => {
+  const clock = {time:1000}; const c=scheduledService(store,clock);
+  const operator={...reviewer,permissions:['config:read','config:review','config:edit']};
+  await publish(c,'rollout',policy(10));
+  await publish(c,'rollout',policy(50),1);
+  await assert.rejects(c.emergencyDisable(reviewer,'rollout',2,2),/denied/);
+  await assert.rejects(c.emergencyDisable(operator,'rollout',1,1),/current revision/);
+  const disabled=await c.emergencyDisable(operator,'rollout',2,2);
+  assert.equal(disabled.value.enabled,false);
+  const restored=await c.emergencyRollback(operator,'rollout',3,3,1);
+  assert.equal(restored.value.percentage,10);
+  assert.equal(restored.number,4);
+  assert.equal((await c.history(author,'rollout')).releaseEvents.length,4);
+}));
+test('Expired lease cannot publish and can be reclaimed by a new worker', () => fixture(async (_c,store) => {
+  const clock={time:1000}; const c=scheduledService(store,clock);
+  const job=await c.schedule(reviewer,'rollout',await submitted(c),2000);
+  clock.time=2000; const old=await c.claimRelease(scope,'rollout',job.requestId);
+  clock.time=32001; const fresh=await c.claimRelease(scope,'rollout',job.requestId);
+  assert.notEqual(old.token,fresh.token);
+  await assert.rejects(c.executeRelease(scope,'rollout',job.requestId,old.token),/lease/);
+  assert.equal((await c.executeRelease(scope,'rollout',job.requestId,fresh.token)).state,'completed');
+}));
+
+test('Scheduled rollout rechecks authorization before each stage and emergency halt fences a claimed worker', () => fixture(async (_c,store) => {
+  const clock={time:1000}; let allowed=true; const c=scheduledService(store,clock,async()=>allowed);
+  const operator={...reviewer,permissions:['config:read','config:review','config:edit']};
+  const job=await c.schedule(reviewer,'rollout',await submitted(c),2000,[{at:3000,percentage:100}]);
+  clock.time=2000; await c.runDueRelease(scope,'rollout');
+  clock.time=3000; const lease=await c.claimRelease(scope,'rollout',job.requestId);
+  await c.emergencyDisable(operator,'rollout',1,1);
+  await assert.rejects(c.executeRelease(scope,'rollout',job.requestId,lease.token),/lease/);
+  assert.equal((await c.read(scope,'rollout','signed-in')).value.enabled,false);
+  const next=await c.schedule(reviewer,'rollout',await submitted(c,policy(30),2),4000,[{at:5000,percentage:100}]);
+  clock.time=4000; await c.runDueRelease(scope,'rollout');
+  allowed=false; clock.time=5000;
+  assert.equal((await c.runDueRelease(scope,'rollout')).state,'blocked');
+  assert.equal((await c.read(scope,'rollout','signed-in')).value.percentage,30);
+  assert.equal((await c.releaseStatus(author,'rollout')).requestId,next.requestId);
+}));
+test('Scheduled schema drift fails preflight before publication', () => fixture(async (_c,store) => {
+  const clock={time:1000};
+  const make=(version)=>createRemoteConfig({store,publicTenantId:'public-app',now:()=>clock.time,releaseAuthorization:async()=>true,
+    definitions:{feature:{audience:'signed-in',schema:schema(version),validate:()=>true}}});
+  const c=make(1); const d=await c.saveDraft(author,'feature',{enabled:true},0);
+  await c.submit(author,'feature',d.number);
+  await c.schedule(reviewer,'feature',d.number,2000);
+  clock.time=2000;
+  assert.equal((await make(2).runDueRelease(scope,'feature')).state,'blocked');
+  assert.equal(await c.read(scope,'feature','signed-in'),undefined);
+}));
