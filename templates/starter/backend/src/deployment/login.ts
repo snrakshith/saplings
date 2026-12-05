@@ -176,6 +176,10 @@ export function durableLogin(
   redirectUri: string,
 ): ServiceLogin {
   return {
+    async currentPrincipal(userId) {
+      const roles = await identity.currentUserRoles(userId);
+      return roles ? principal(userId, roles) : undefined;
+    },
     async session(token) {
       const session = await verified(() => identity.sessionUser(token));
       if (session) return principal(session.user.id, session.user.roles);

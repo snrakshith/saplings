@@ -7,7 +7,10 @@ import {
   type ReviewPolicy,
   type ReleaseAuthorization,
   type FlagReferences,
+  type Scope,
 } from '@saplings/remote-config';
+import { tenantIsActive } from '@saplings/sdk';
+import type { ServiceLogin } from './auth.js';
 import { project, tenant } from '../config/sapling.js';
 
 const text = (value: unknown) => typeof value === 'string' && value.length <= 120;
@@ -25,6 +28,7 @@ const definitions = {
   'feature-rollout': {
     audience: 'signed-in',
     flag: true,
+    targetAttributes: { plan: 'string', blocked: 'boolean', region: 'string', seats: 'number' },
     validate: (value) => {
       try {
         previewTargeting(starterScope, 'feature-rollout', value, 'fixture-validation', '1.0.0', {});
@@ -43,7 +47,7 @@ export const starterScope = {
 
 export function createServices(
   store: ConfigStore & MinerStore,
-  options: { reviewPolicy?: ReviewPolicy; releaseAuthorization?: ReleaseAuthorization; flagReferences?: FlagReferences } = {},
+  options: { reviewPolicy?: ReviewPolicy; releaseAuthorization?: ReleaseAuthorization; flagReferences?: FlagReferences; canonicalOutbox?: boolean } = {},
 ) {
   const miner = createMiner({
     store,
@@ -63,6 +67,7 @@ export function createServices(
       reviewPolicy: options.reviewPolicy,
       releaseAuthorization: options.releaseAuthorization,
       flagReferences: options.flagReferences,
+      canonicalOutbox: options.canonicalOutbox,
       cohortReference: (scope, id, records) => miner.hasCohort(scope, id, records),
       cohortMembership: (scope, id, subject) => miner.isCohortMember({ ...scope, subject, consent: true }, id),
     }),
@@ -70,3 +75,42 @@ export function createServices(
   };
 }
 export type Services = ReturnType<typeof createServices>;
+
+/** Exact Starter application scope; never reuses an expired browser credential. */
+export function releaseAuthorizationFor(store: Pick<ConfigStore, 'get'>, login: ServiceLogin, scope: Scope): ReleaseAuthorization {
+  return async (target, reviewer, key) => {
+    if (target.projectId !== scope.projectId || target.environment !== scope.environment ||
+        !Object.hasOwn(definitions, key)) return false;
+    const isPublic = definitions[key as keyof typeof definitions].audience === 'public';
+    if (target.tenantId !== (isPublic ? publicTenantId : scope.tenantId) ||
+        !(await tenantIsActive(store, scope.tenantId))) return false;
+    const principal = await login.currentPrincipal?.(reviewer);
+    return Boolean(principal && principal.tenantId === scope.tenantId &&
+      principal.permissions.includes('config:review') &&
+      (!isPublic || principal.permissions.includes('config:public')));
+  };
+}
+
+/** Registered Starter consumers use the durable package registry; host integrations
+ * must register their consumers before using the flag. Additional external consumers
+ * are supplied by a trusted deployment manifest, not by browser requests. */
+export function starterFlagReferences(): FlagReferences {
+  const raw = process.env.SAPLINGS_FLAG_CONSUMERS;
+  // No manifest means no assertion about unmanaged consumers; fail closed.
+  const manifest: unknown = raw === undefined ? undefined : JSON.parse(raw);
+  if (manifest !== undefined && (!manifest || typeof manifest !== 'object' || Array.isArray(manifest)))
+    throw new Error('Invalid SAPLINGS_FLAG_CONSUMERS manifest.');
+  const data = manifest as Record<string, unknown> | undefined;
+  return async (_scope, key) => {
+    const refs = data && Object.hasOwn(data, key) ? data[key] : undefined;
+    if (!Array.isArray(refs) || refs.length > 1000 || refs.some(ref => typeof ref !== 'string' || !/^[a-zA-Z0-9][a-zA-Z0-9_.:/-]{0,127}$/.test(ref)))
+      throw new Error('Authoritative flag consumer manifest required.');
+    return refs as string[];
+  };
+}
+
+export async function advanceConfigReleases(services: Services, scope: Scope) {
+  for (const [key, definition] of Object.entries(services.definitions)) {
+    await services.config.runDueRelease({ ...scope, tenantId: definition.audience === 'public' ? publicTenantId : scope.tenantId }, key);
+  }
+}

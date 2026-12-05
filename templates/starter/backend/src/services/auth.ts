@@ -32,6 +32,7 @@ function cookies(req: import('node:http').IncomingMessage) {
 }
 
 export type ServiceLogin = {
+  currentPrincipal?: (userId: string) => ReturnType<AuthenticationAdapter['verifyAccessToken']>;
   session: AuthenticationAdapter['verifyAccessToken'];
   bearer: AuthenticationAdapter['verifyAccessToken'];
   signIn(input: Record<string, unknown>): Promise<string>;
@@ -264,6 +265,10 @@ export function createLocalLogin(tenantId: string) {
     },
   };
   const login: ServiceLogin = {
+    async currentPrincipal(userId) {
+      const actor = credentials.find(entry => entry.label === userId);
+      return actor ? { tenantId, userId, roles: [], permissions: actor.permissions } : undefined;
+    },
     session: authentication.verifyAccessToken,
     bearer: authentication.verifyAccessToken,
     async signIn({ token }) {

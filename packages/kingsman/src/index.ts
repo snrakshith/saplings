@@ -434,6 +434,13 @@ export class IdentityPlatform {
     await this.emit('RESET_PASSWORD', { userId: user.id });
     return { reset: true };
   }
+  /** Trusted host-only lookup of current enabled user roles; no credential or token is returned. */
+  async currentUserRoles(userId: string) {
+    if (typeof userId !== 'string' || !userId || userId.length > 200) return undefined;
+    const user = await this.store.get<RealmUser>(this.realm, 'users', userId);
+    if (!user?.enabled || (this.config.spec.registration?.verifyEmail && !user.emailVerified)) return undefined;
+    return this.effectiveRoles(user);
+  }
   private effectiveRoles(user: RealmUser) {
     const roles = new Set(user.roles);
     const find = (
