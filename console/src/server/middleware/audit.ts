@@ -14,7 +14,7 @@ export function auditRequests(store: ConsoleStore): RequestHandler {
     const project = parts[0] === 'projects' ? safeKey(parts[1]) : null;
     const tenant = parts[2] === 'tenants' ? safeKey(parts[3]) : null;
     const environment =
-      parts[2] === 'infrastructure'
+      (parts[2] === 'infrastructure' || parts[2] === 'scorecards')
         ? safeKey(parts[3])
         : parts[4] === 'environments'
           ? safeKey(parts[5])
@@ -45,6 +45,7 @@ export function auditRequests(store: ConsoleStore): RequestHandler {
       action = 'environment.platform-promote';
     if (parts[4] === 'environments' && parts[6] === 'runtime-tenant')
       action = 'tenant.runtime.lifecycle';
+    if (parts[2] === 'scorecards') action = 'scorecard.' + (['draft','approve','ingest'].includes(parts[4]) ? parts[4] : 'request');
     if (parts[2] === 'applications' || parts[2] === 'application-operations')
       action = parts.length === 3 ? 'application.create' : 'application.operation';
     if (parts[2] === 'developer-teams')

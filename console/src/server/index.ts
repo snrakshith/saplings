@@ -34,7 +34,8 @@ if (!Number.isInteger(starterPort) || starterPort < 1 || starterPort > 65535)
   throw new Error('Invalid SAPLINGS_STARTER_PORT.');
 const database = resolve(process.env.SAPLINGS_CONSOLE_DB ?? '.data/console.sqlite');
 mkdirSync(dirname(database), { recursive: true, mode: 0o700 });
-const store = new ConsoleStore(database);
+const evidenceKeys = process.env.SAPLINGS_CONSOLE_SCORECARD_KEYS;
+const store = new ConsoleStore(database, evidenceKeys ? JSON.parse(evidenceKeys) : undefined);
 const webRoot = fileURLToPath(new URL('../web/', import.meta.url));
 
 const starterTarget = {

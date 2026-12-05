@@ -372,3 +372,28 @@ Connect to a configured tenant/environment runtime using the existing Miner work
 ### Configuration governance and rollout preview
 
 The existing Remote Config workspace exposes host-registered schema metadata, revision-specific key search, scoped snapshot export/import review, and a non-mutating feature rollout fixture preview through the configured application service. The application operator retains its own read/edit/review authorization. Import review fills the editor only; save, submit and approval remain separate. The Console restore action supplies both latest and published revision fences. The Starter includes a signed-in `feature-rollout` definition, and typed `welcome`/`workspace` definitions. Dedicated typed form editor, cross-environment promotion, scheduled publication, staged rollout workers, live feature consumption and emergency kill switches remain open. Package-level local acceptance passed; HTTP/browser integration remains unverified.
+
+
+### Advisory quality scorecards and signed evidence
+
+The readiness catalog now includes project/environment scorecards. They are advisory measurements, never a replacement for protected release checks, CI gate decisions or deployment approval. No workflow execution or modification is implied.
+
+Configure `SAPLINGS_CONSOLE_SCORECARD_KEYS` as a host-controlled JSON array of at most 100 entries. Each entry has `id`, `source`, `publicKey` (Ed25519 SPKI PEM), `validFrom`, `validUntil` (UTC epoch milliseconds), and optional `revoked: true`. A configured source signer is trusted to attest its project/environment/commit/fixture claims; only configure vetted signers authorized for those scopes. Keys are not user-supplied in evidence requests. With no configured keys, ingestion fails closed. Keep a prior public key and its original validity interval for historical verification during planned rotation; revoke compromised keys and use a new key ID for replacements. Never configure the deterministic fixture private keys in a deployed Console.
+
+Evidence envelopes have three fields: `statement`, `signature`, and `artifact` (exact UTF-8 JSON string). The signed statement is the UTF-8 JSON.stringify representation of the ordered fields returned by `scorecardStatement`: project, environment, commit (40 lowercase hex), source, context, keyId, observedAt, expiresAt, artifactDigest (SHA-256 lowercase hex of artifact). Sign using Ed25519 and encode the 64-byte signature as unpadded base64url. Use a stable suite/fixture context that changes when measurement conditions change. The verifier checks the source, scope, key validity, observation/expiry window, signature and exact artifact bytes before parsing the existing quality-contracts coverage and local benchmark formats. Only bounded normalized numerical metrics, signer fingerprint and attestation metadata are persisted; raw artifacts and signatures are not stored. Keep originals with the trusted producer for independent re-verification. A trusted signature authenticates the configured signer's claims, not independent proof that the claimed commit was built.
+
+Endpoints below `/api/projects/:projectId/scorecards/:environment`:
+
+| Method / action | Input |
+| --- | --- |
+| GET policy | current policy revisions |
+| POST draft | expected latest revision, rules |
+| POST approve | revision, exact stored digest |
+| POST ingest | signed envelope |
+| GET report / export | commit query |
+| GET trend | metric, source, context queries |
+| GET compare | metric, source, context, baseline and current commit queries |
+
+Rules use metric, source, context, threshold, maxAgeMs and maxRegression. Supported metrics: coverage.lines, coverage.branches, performance.p95, performance.p99, performance.throughput. Threshold direction and unit are fixed per metric. Coverage regressions are percentage-point differences; latency and throughput use absolute metric units. Edit and review are separately authorized; authors cannot approve their own policy, including admins. Reads require the existing project/environment grant; ingestion and approval require operator/admin. The API audit middleware records mutation intent/outcome without request bodies. Missing, stale and revoked evidence cannot turn a scorecard green; the overall result is unknown unless a known failure exists or all configured rules pass. Historical comparisons are advisory and only match metric/source/context/scope, never unlike fixtures. Trend returns at most 50 observations. Exports have a content checksum, not a new signature.
+
+Local acceptance: 15 independent Node 22 SQLite tests passed against the exact existing quality evidence parser; standalone service strict TypeScript compilation passed. An HTTP integration test and Console workspace were added but not executed. The service does not yet provide release-to-binary artifact binding, a remote attestation acquisition pipeline, scanner outage ingestion, or full browser acceptance. Existing CI workflows and gates remain unchanged.

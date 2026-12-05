@@ -81,6 +81,13 @@ export function operatorMayAccess(
   if (method === 'POST' && path === '/developer-tools') return true;
   const parts = path.split('/').slice(1);
   if (parts.some((part) => !/^[a-zA-Z0-9_.:-]{1,128}$/.test(part))) return false;
+  if (parts[0] === 'projects' && parts[2] === 'scorecards') {
+    if (!grant.projects.includes(parts[1]) || !['development','staging','production'].includes(parts[3]) ||
+        !environmentAllowed(grant,parts[3]) || parts.length !== 5) return false;
+    if (read) return ['policy','report','export','trend','compare'].includes(parts[4]);
+    return method === 'POST' && ((grant.role === 'editor' && parts[4] === 'draft') ||
+      (grant.role === 'operator' && ['approve','ingest'].includes(parts[4])));
+  }
   if (parts[0] === 'projects' && parts[2] === 'applications') {
     if (!grant.projects.includes(parts[1]) || !environmentAllowed(grant, 'shared')) return false;
     if (read) return parts.length === 3 || parts.length === 4;

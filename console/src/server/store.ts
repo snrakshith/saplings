@@ -21,6 +21,7 @@ import { SoftwareReleaseStore } from './software-releases.js';
 import { CatalogComponentStore } from './catalog-components.js';
 import { DeveloperTeams } from './developer-teams.js';
 import { ApplicationLifecycle } from './application-lifecycle.js';
+import { Scorecards } from './scorecards.js';
 import { CustomerService } from './customer-service.js';
 import { ManagedGrants } from './managed-grants.js';
 import { consoleDriftStore, consoleInfrastructureStore } from './infrastructure-store.js';
@@ -35,11 +36,12 @@ export class ConsoleStore {
   readonly catalogComponents: CatalogComponentStore;
   readonly developerTeams: DeveloperTeams;
   readonly applications: ApplicationLifecycle;
+  readonly scorecards: Scorecards;
   readonly managedGrants: ManagedGrants;
   readonly infrastructure: DeploymentStore;
   readonly drift: ReturnType<typeof consoleDriftStore>;
 
-  constructor(file: string) {
+  constructor(file: string, evidenceKeys?: ConstructorParameters<typeof Scorecards>[1]) {
     this.db = new DatabaseSync(file);
     this.db.exec(consoleSchema);
     this.customer = new CustomerService(this.db);
@@ -47,6 +49,7 @@ export class ConsoleStore {
     this.catalogComponents = new CatalogComponentStore(this.db);
     this.developerTeams = new DeveloperTeams(this.db);
     this.applications = new ApplicationLifecycle(this.db);
+    this.scorecards = new Scorecards(this.db, evidenceKeys);
     this.managedGrants = new ManagedGrants(this.db);
     this.infrastructure = consoleInfrastructureStore(this.db);
     this.drift = consoleDriftStore(this.db);

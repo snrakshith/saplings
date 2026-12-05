@@ -18,6 +18,7 @@ import { softwareReleaseRoutes } from './routes/software-releases.js';
 import { catalogComponentRoutes } from './routes/catalog-components.js';
 import { developerTeamRoutes } from './routes/developer-teams.js';
 import { applicationLifecycleRoutes } from './routes/application-lifecycle.js';
+import { scorecardRoutes } from './routes/scorecards.js';
 import type { ApplicationDriver } from './application-lifecycle.js';
 import { projectRoutes } from './routes/projects.js';
 import { infrastructureRoutes, type InfrastructureWriter } from './routes/infrastructure.js';
@@ -182,6 +183,7 @@ export function createConsoleApp({
     catalogComponentRoutes(store),
     developerTeamRoutes(store),
     applicationLifecycleRoutes(store, applicationDriver),
+    scorecardRoutes(store),
     infrastructureRoutes(store, infrastructureProvider, writer, infisicalStatus),
     tenantRoutes(store),
     runtimeTenantRoutes(store, tenantRuntime),

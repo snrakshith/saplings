@@ -7,6 +7,7 @@ import { ComponentPlayground } from './ComponentPlayground.js';
 import { DeveloperPlayground } from './DeveloperPlayground.js';
 import { AdapterSetup } from './AdapterSetup.js';
 import { QualityEvidence } from './QualityEvidence.js';
+import { ScorecardWorkspace } from './ScorecardWorkspace.js';
 import { ValidationPlayground } from './ValidationPlayground.js';
 import { SoftwareReleases } from './SoftwareReleases.js';
 import { CatalogComponents } from './CatalogComponents.js';
@@ -107,6 +108,7 @@ export function CatalogWorkspace({
       )}
       {group.id === 'scaffolds' && <InfrastructurePreview />}
       {group.id === 'scaffolds' && <InfrastructureLifecycle api={api} operator={operator} />}
+      {group.id === 'readiness' && projectId && <ScorecardWorkspace key={projectId} api={api} operator={operator} projectId={projectId} />}
       {group.id === 'readiness' && <QualityEvidence />}
       {group.id === 'readiness' && operator.role === 'admin' && <GitHubEvidence api={api} />}
       {group.id === 'packages' && <DeveloperPlayground />}
