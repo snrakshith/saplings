@@ -13,14 +13,19 @@ export function EnvironmentPlatform({
   allowed,
   sharedConfig,
   canEdit,
+  preferredEnvironment,
+  onEnvironmentChange,
 }: {
   api: ReturnType<typeof consoleApi>;
   path: string;
   allowed: Environment[];
   sharedConfig: ConfigPair;
   canEdit: boolean;
+  preferredEnvironment?: string;
+  onEnvironmentChange?: (environment: string) => void;
 }) {
-  const [environment, setEnvironment] = useState<Environment | ''>(allowed[0] ?? '');
+  const [localEnvironment, setEnvironment] = useState<Environment | ''>(allowed[0] ?? '');
+  const environment = allowed.find((item) => item === preferredEnvironment) ?? localEnvironment;
   const [draft, setDraft] = useState<EnvironmentPlatformDraft | null>();
   const [error, setError] = useState('');
   const [review, setReview] = useState<{
@@ -114,7 +119,9 @@ export function EnvironmentPlatform({
           onChange={(event) => {
             generation.current++;
             setDraft(undefined);
-            setEnvironment(allowed.find((item) => item === event.target.value) ?? '');
+            const selected = allowed.find((item) => item === event.target.value) ?? '';
+            setEnvironment(selected);
+            onEnvironmentChange?.(selected);
           }}
         >
           {allowed.map((item) => (

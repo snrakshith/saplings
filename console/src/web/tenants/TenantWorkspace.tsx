@@ -31,11 +31,15 @@ export function TenantWorkspace({
   project,
   initial,
   operator,
+  preferredEnvironment,
+  onEnvironmentChange,
 }: {
   api: ReturnType<typeof consoleApi>;
   project: Project;
   initial: Tenant;
   operator: ConsoleSession;
+  preferredEnvironment?: string;
+  onEnvironmentChange?: (environment: string) => void;
 }) {
   const [tenant, setTenant] = useState(initial);
   const [tab, setTab] = useState<Tab>('Onboarding');
@@ -46,9 +50,15 @@ export function TenantWorkspace({
   const allowed = environments.filter(
     (environment) => !operator.environments || operator.environments.includes(environment),
   );
-  const [draftEnvironment, setDraftEnvironment] = useState<Environment | ''>(
+  const [localEnvironment, setLocalEnvironment] = useState<Environment | ''>(
     shared ? '' : (allowed[0] ?? ''),
   );
+  const preferred = allowed.find((item) => item === preferredEnvironment);
+  const draftEnvironment = preferred ?? (preferredEnvironment === 'shared' && shared ? '' : localEnvironment);
+  function setDraftEnvironment(environment: Environment | '') {
+    setLocalEnvironment(environment);
+    onEnvironmentChange?.(environment || 'shared');
+  }
   const path = tenantPath(project.id, tenant.id);
   const { kingsman, harbor } = tenant;
   const save = async (config: unknown) => {
@@ -154,13 +164,22 @@ export function TenantWorkspace({
           allowed={allowed}
           sharedConfig={{ kingsman, harbor }}
           canEdit={operator.role === 'admin' || operator.role === 'editor'}
+          preferredEnvironment={preferredEnvironment}
+          onEnvironmentChange={onEnvironmentChange}
         />
       )}
       {tab === 'Configuration' && (
         <ConfigEditor key={tenant.revision} config={{ kingsman, harbor }} save={save} />
       )}
       {(tab === 'Remote Config' || tab === 'Miner' || tab === 'Operations') && (
-        <ServiceWorkspace key={tab} api={api} path={path} section={tab} />
+        <ServiceWorkspace
+          key={tab}
+          api={api}
+          path={path}
+          section={tab}
+          preferredEnvironment={preferredEnvironment}
+          onEnvironmentChange={onEnvironmentChange}
+        />
       )}
       {tab === 'Export' && (
         <ConfigExport project={project} tenant={tenant} config={{ kingsman, harbor }} />

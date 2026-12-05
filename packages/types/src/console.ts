@@ -55,3 +55,10 @@ export interface ManagedConsoleGrantInput {
   environments: string[];
   ttlHours: number;
 }
+
+/** Non-secret selected workspace scope; not an authorization grant. */
+export interface ConsoleWorkspaceContext {
+  projectId: string;
+  tenantId?: string;
+  environment: string;
+}

@@ -11,16 +11,23 @@ export function ServiceWorkspace({
   api,
   path,
   section,
+  preferredEnvironment,
+  onEnvironmentChange,
 }: {
   api: ReturnType<typeof consoleApi>;
   path: string;
   section: 'Remote Config' | 'Miner' | 'Operations';
+  preferredEnvironment?: string;
+  onEnvironmentChange?: (environment: string) => void;
 }) {
   const [input, setInput] = useState('');
   const [operator, setOperator] = useState('');
   const [session, setSession] = useState(0);
   const [targets, setTargets] = useState<string[]>([]);
-  const [environment, setEnvironment] = useState('');
+  const [localEnvironment, setEnvironment] = useState('');
+  const environment = preferredEnvironment && preferredEnvironment !== 'shared'
+    ? targets.includes(preferredEnvironment) ? preferredEnvironment : ''
+    : localEnvironment;
   const [targetError, setTargetError] = useState('');
   useEffect(() => {
     let active = true;
@@ -38,6 +45,11 @@ export function ServiceWorkspace({
       active = false;
     };
   }, [api, path]);
+  useEffect(() => {
+    setOperator('');
+    setInput('');
+    setSession((current) => current + 1);
+  }, [path, environment]);
   const request = useCallback(
     <T,>(endpoint: string, body?: unknown) =>
       api<T>(
@@ -69,6 +81,7 @@ export function ServiceWorkspace({
             value={environment}
             onChange={(event) => {
               setEnvironment(event.target.value);
+              onEnvironmentChange?.(event.target.value);
               setOperator('');
               setInput('');
             }}
@@ -110,7 +123,7 @@ export function ServiceWorkspace({
           </Button>
         )}
       </form>
-      {operator &&
+      {operator && environment &&
         (section === 'Remote Config' ? (
           <RemoteConfig key={session} request={request} />
         ) : section === 'Operations' ? (

@@ -197,6 +197,7 @@ try {
 
   const draftEnvironment = page.getByLabel('SDK draft environment', { exact: true });
   await draftEnvironment.selectOption('staging');
+  assert.equal(await page.getByLabel('Workspace environment', { exact: true }).inputValue(), 'staging');
   await page.getByText('0 of 11 SDK setup drafts saved', { exact: true }).waitFor();
   await button('Set up Feature flags').click();
   await fill('Flag key', 'staging-only');
