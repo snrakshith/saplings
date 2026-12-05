@@ -67,7 +67,10 @@ test('software releases bind canonical generation, project scope and independent
     const archived = await call(operator, path, { action: 'archive', revision: 2 });
     assert.equal(archived.status, 200);
     assert.equal((await archived.json()).status, 'archived');
-    assert.equal((await call(operator, path.replace('alpha', 'beta'), { action: 'archive', revision: 3 })).status, 403);
+    assert.equal(
+      (await call(operator, path.replace('alpha', 'beta'), { action: 'archive', revision: 3 })).status,
+      403,
+    );
     const own = await call(admin, base, { ...input, version: '2.0.0' });
     const ownRelease = await own.json();
     assert.equal(own.status, 201);
@@ -75,7 +78,9 @@ test('software releases bind canonical generation, project scope and independent
       (await call(admin, base + '/' + ownRelease.id, { action: 'publish', revision: 1 })).status,
       403,
     );
-    assert.ok(store.consoleAudit({ project: 'alpha' }).some((row) => row.action === 'software.release.transition'));
+    assert.ok(
+      store.consoleAudit({ project: 'alpha' }).some((row) => row.action === 'software.release.transition'),
+    );
   } finally {
     await new Promise((resolve) => server.close(resolve));
     store.close();

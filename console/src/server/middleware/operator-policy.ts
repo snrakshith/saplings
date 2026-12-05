@@ -84,9 +84,11 @@ export function operatorMayAccess(
   if (parts[0] === 'projects' && parts[2] === 'software-releases') {
     if (!grant.projects.includes(parts[1]) || !environmentAllowed(grant, 'shared')) return false;
     if (read) return parts.length === 3;
-    return method === 'POST' &&
+    return (
+      method === 'POST' &&
       ((parts.length === 3 && grant.role === 'editor') ||
-        (parts.length === 4 && grant.role === 'operator'));
+        (parts.length === 4 && grant.role === 'operator'))
+    );
   }
   if (parts[0] === 'projects' && parts[2] === 'infrastructure') {
     if (

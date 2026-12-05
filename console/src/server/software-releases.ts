@@ -6,7 +6,10 @@ import { InputError } from './input.js';
 const columns =
   'id, project_id AS projectId, name, version, owner, profile, digest, file_count AS fileCount, revision, status, created_by AS createdBy, created_at AS createdAt, decided_by AS decidedBy, decided_at AS decidedAt';
 
-type Draft = Pick<ConsoleSoftwareRelease, 'name' | 'version' | 'owner' | 'profile' | 'digest' | 'fileCount'>;
+type Draft = Pick<
+  ConsoleSoftwareRelease,
+  'name' | 'version' | 'owner' | 'profile' | 'digest' | 'fileCount'
+>;
 
 /** Console-owned catalog metadata, not an application or deployment record. */
 export class SoftwareReleaseStore {
@@ -15,7 +18,9 @@ export class SoftwareReleaseStore {
   list(project: string, after?: string) {
     const rows = this.db
       .prepare(
-        'SELECT ' + columns + ' FROM software_releases WHERE project_id = ? AND id > ? ORDER BY id LIMIT 51',
+        'SELECT ' +
+          columns +
+          ' FROM software_releases WHERE project_id = ? AND id > ? ORDER BY id LIMIT 51',
       )
       .all(project, after ?? '') as unknown as ConsoleSoftwareRelease[];
     const items = rows.slice(0, 50);

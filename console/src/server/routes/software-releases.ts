@@ -69,21 +69,23 @@ export function softwareReleaseRoutes(store: ConsoleStore) {
     );
   });
   router.post(base + '/:releaseId', (req, res) => {
-    const project = store.project(req.params.projectId);
+    const { projectId, releaseId } = req.params;
+    if (typeof projectId !== 'string' || typeof releaseId !== 'string' || !uuid.test(releaseId))
+      throw new InputError('Invalid release scope.');
+    const project = store.project(projectId);
     const actor = currentOperator(res);
     if (!['admin', 'operator'].includes(actor.role))
       throw new InputError('Release publisher required.', 403);
     const { action, revision } = object(req.body);
     if (
       Object.keys(req.body).length !== 2 ||
-      !uuid.test(req.params.releaseId) ||
       (action !== 'publish' && action !== 'archive') ||
       typeof revision !== 'number' ||
       !Number.isSafeInteger(revision) ||
       revision < 1
     )
       throw new InputError('Invalid release transition.');
-    res.json(store.softwareReleases.transition(project.id, req.params.releaseId, actor.id, revision, action));
+    res.json(store.softwareReleases.transition(project.id, releaseId, actor.id, revision, action));
   });
   return router;
 }

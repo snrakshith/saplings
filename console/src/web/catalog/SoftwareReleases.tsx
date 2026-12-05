@@ -29,16 +29,28 @@ export function SoftwareReleases({
   useEffect(() => {
     let active = true;
     void api<Page>(base).then(
-      (result) => { if (active) setPage(result); },
-      (cause) => { if (active) setError(message(cause)); },
+      (result) => {
+        if (active) setPage(result);
+      },
+      (cause) => {
+        if (active) setError(message(cause));
+      },
     );
-    return () => { active = false; };
+    return () => {
+      active = false;
+    };
   }, [api, base]);
 
   async function run(task: () => Promise<void>) {
     setBusy(true);
     setError('');
-    try { await task(); } catch (cause) { setError(message(cause)); } finally { setBusy(false); }
+    try {
+      await task();
+    } catch (cause) {
+      setError(message(cause));
+    } finally {
+      setBusy(false);
+    }
   }
 
   return (
@@ -47,47 +59,103 @@ export function SoftwareReleases({
       <p>Register reviewed generated releases for {projectId}. Publishing is not deployment.</p>
       {error && <p role="alert">{error}</p>}
       {canEdit && (
-        <form onSubmit={(event) => {
-          event.preventDefault();
-          void run(async () => {
-            const category = profile.startsWith('category/');
-            const plan = await api<unknown>('/developer-tools', 'POST', {
-              tool: category ? 'create_category_application' : 'create_application',
-              arguments: category ? { name, category: profile.slice(9) } : { name, profile },
+        <form
+          onSubmit={(event) => {
+            event.preventDefault();
+            void run(async () => {
+              const category = profile.startsWith('category/');
+              const plan = await api<unknown>('/developer-tools', 'POST', {
+                tool: category ? 'create_category_application' : 'create_application',
+                arguments: category ? { name, category: profile.slice(9) } : { name, profile },
+              });
+              const bytes = await crypto.subtle.digest(
+                'SHA-256',
+                new TextEncoder().encode(JSON.stringify(plan)),
+              );
+              const digest = Array.from(new Uint8Array(bytes), (byte) =>
+                byte.toString(16).padStart(2, '0'),
+              ).join('');
+              setReview({ plan, digest });
             });
-            const bytes = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(JSON.stringify(plan)));
-            const digest = Array.from(new Uint8Array(bytes), (byte) => byte.toString(16).padStart(2, '0')).join('');
-            setReview({ plan, digest });
-          });
-        }}>
+          }}
+        >
           <fieldset disabled={busy}>
-            <label className="field">Release application name
-              <input required maxLength={64} value={name} onChange={(event) => { setName(event.target.value); setReview(undefined); }} />
+            <label className="field">
+              Release application name
+              <input
+                required
+                maxLength={64}
+                value={name}
+                onChange={(event) => {
+                  setName(event.target.value);
+                  setReview(undefined);
+                }}
+              />
             </label>
-            <label className="field">Owner team key
-              <input required maxLength={64} value={owner} onChange={(event) => { setOwner(event.target.value); setReview(undefined); }} />
+            <label className="field">
+              Owner team key
+              <input
+                required
+                maxLength={64}
+                value={owner}
+                onChange={(event) => {
+                  setOwner(event.target.value);
+                  setReview(undefined);
+                }}
+              />
             </label>
-            <label className="field">Release version
-              <input required maxLength={64} value={version} onChange={(event) => { setVersion(event.target.value); setReview(undefined); }} />
+            <label className="field">
+              Release version
+              <input
+                required
+                maxLength={64}
+                value={version}
+                onChange={(event) => {
+                  setVersion(event.target.value);
+                  setReview(undefined);
+                }}
+              />
             </label>
-            <label className="field">Release scaffold profile
-              <input required maxLength={73} value={profile} onChange={(event) => { setProfile(event.target.value); setReview(undefined); }} />
+            <label className="field">
+              Release scaffold profile
+              <input
+                required
+                maxLength={73}
+                value={profile}
+                onChange={(event) => {
+                  setProfile(event.target.value);
+                  setReview(undefined);
+                }}
+              />
             </label>
             <Button type="submit">Review release generation</Button>
             {review && (
               <>
                 <p style={{ overflowWrap: 'anywhere' }}>Plan SHA-256: {review.digest}</p>
-                <Button type="button" onClick={() => download(name + '.generation-plan.json', review.plan)}>
+                <Button
+                  type="button"
+                  onClick={() => download(name + '.generation-plan.json', review.plan)}
+                >
                   Download reviewed release plan
                 </Button>
-                <Button type="button" onClick={() => {
-                  if (!window.confirm('Register this exact generated plan as a draft release?')) return;
-                  void run(async () => {
-                    await api(base, 'POST', { name, owner, version, profile, expectedDigest: review.digest });
-                    setReview(undefined);
-                    setPage(await api<Page>(base));
-                  });
-                }}>
+                <Button
+                  type="button"
+                  onClick={() => {
+                    if (!window.confirm('Register this exact generated plan as a draft release?'))
+                      return;
+                    void run(async () => {
+                      await api(base, 'POST', {
+                        name,
+                        owner,
+                        version,
+                        profile,
+                        expectedDigest: review.digest,
+                      });
+                      setReview(undefined);
+                      setPage(await api<Page>(base));
+                    });
+                  }}
+                >
                   Register draft release
                 </Button>
               </>
@@ -98,37 +166,77 @@ export function SoftwareReleases({
       {page.items.length === 0 && <p>No software releases registered.</p>}
       {page.items.map((release) => (
         <div className="panel" key={release.id}>
-          <h3>{release.name} · {release.version}</h3>
-          <p>{release.owner} · {release.status} · {release.fileCount} generated files</p>
+          <h3>
+            {release.name} · {release.version}
+          </h3>
+          <p>
+            {release.owner} · {release.status} · {release.fileCount} generated files
+          </p>
           <p style={{ overflowWrap: 'anywhere' }}>SHA-256: {release.digest}</p>
           {canPublish && release.status !== 'archived' && (
             <>
               {release.status === 'draft' && release.createdBy !== operator.id && (
-                <Button type="button" disabled={busy} onClick={() => {
-                  if (!window.confirm('Publish reviewed catalog metadata?')) return;
+                <Button
+                  type="button"
+                  disabled={busy}
+                  onClick={() => {
+                    if (!window.confirm('Publish reviewed catalog metadata?')) return;
+                    void run(async () => {
+                      await api(base + '/' + release.id, 'POST', {
+                        action: 'publish',
+                        revision: release.revision,
+                      });
+                      setPage(await api<Page>(base));
+                    });
+                  }}
+                >
+                  Publish release
+                </Button>
+              )}
+              <Button
+                type="button"
+                disabled={busy}
+                onClick={() => {
+                  if (!window.confirm('Archive this catalog release?')) return;
                   void run(async () => {
-                    await api(base + '/' + release.id, 'POST', { action: 'publish', revision: release.revision });
+                    await api(base + '/' + release.id, 'POST', {
+                      action: 'archive',
+                      revision: release.revision,
+                    });
                     setPage(await api<Page>(base));
                   });
-                }}>Publish release</Button>
-              )}
-              <Button type="button" disabled={busy} onClick={() => {
-                if (!window.confirm('Archive this catalog release?')) return;
-                void run(async () => {
-                  await api(base + '/' + release.id, 'POST', { action: 'archive', revision: release.revision });
-                  setPage(await api<Page>(base));
-                });
-              }}>Archive release</Button>
+                }}
+              >
+                Archive release
+              </Button>
             </>
           )}
         </div>
       ))}
-      {page.next && <Button type="button" disabled={busy} onClick={() => void run(async () => {
-        setPage(await api<Page>(base + '?after=' + encodeURIComponent(page.next!)));
-      })}>Next release page</Button>}
-      <Button type="button" disabled={busy} onClick={() => void run(async () => {
-        setPage(await api<Page>(base));
-      })}>Refresh releases</Button>
+      {page.next && (
+        <Button
+          type="button"
+          disabled={busy}
+          onClick={() =>
+            void run(async () => {
+              setPage(await api<Page>(base + '?after=' + encodeURIComponent(page.next!)));
+            })
+          }
+        >
+          Next release page
+        </Button>
+      )}
+      <Button
+        type="button"
+        disabled={busy}
+        onClick={() =>
+          void run(async () => {
+            setPage(await api<Page>(base));
+          })
+        }
+      >
+        Refresh releases
+      </Button>
     </section>
   );
 }
