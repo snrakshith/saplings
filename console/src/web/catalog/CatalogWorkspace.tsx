@@ -11,6 +11,8 @@ import { ValidationPlayground } from './ValidationPlayground.js';
 import { ScaffoldPreview } from './ScaffoldPreview.js';
 import { type consoleApi, download } from '../api.js';
 import { GitHubEvidence } from './GitHubEvidence.js';
+import { LocalizationStudio } from './LocalizationStudio.js';
+import { BrandingStudio } from './BrandingStudio.js';
 
 import type { ConsoleSession } from '../../contracts.js';
 
@@ -96,6 +98,8 @@ export function CatalogWorkspace({
       {group.id === 'readiness' && operator.role === 'admin' && <GitHubEvidence api={api} />}
       {group.id === 'packages' && <DeveloperPlayground />}
       {group.id === 'packages' && <ComponentPlayground />}
+      {group.id === 'packages' && <BrandingStudio />}
+      {group.id === 'packages' && <LocalizationStudio />}
       {group.id === 'packages' && query.toLowerCase().includes('validation') && (
         <ValidationPlayground />
       )}

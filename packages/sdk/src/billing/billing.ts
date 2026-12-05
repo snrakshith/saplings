@@ -212,6 +212,33 @@ export class BillingService {
     await this.store.put(ctx.tenantId, 'plans', plan);
     return plan;
   }
+  /** Compare-and-set a tenant entitlement; null expects an absent explicit override. */
+  async updateEntitlement(
+    ctx: ActorContext,
+    feature: string,
+    expected: boolean | null,
+    enabled: boolean,
+  ) {
+    await this.access.requireService(ctx, 'billing:write');
+    text(feature, 'feature', 200);
+    if ((expected !== null && typeof expected !== 'boolean') || typeof enabled !== 'boolean')
+      throw new SaplingError('INVALID_INPUT', 'Invalid entitlement state');
+    return atomic(this.store, ctx.tenantId, async (tx) => {
+      await requireActiveTenant(tx, ctx.tenantId);
+      const current = await tx.get<{ id: string; enabled: boolean }>(
+        ctx.tenantId,
+        'entitlements',
+        feature,
+      );
+      if ((current?.enabled ?? null) !== expected)
+        throw new SaplingError('CONFLICT', 'Entitlement changed; reload before editing', 409);
+      const row = { id: feature, enabled };
+      await tx.put(ctx.tenantId, 'entitlements', row);
+      await this.audit.record(ctx, 'entitlement.changed', 'entitlements', feature, { enabled }, tx);
+      return row;
+    });
+  }
+
   async hasEntitlement(ctx: ActorContext, feature: string) {
     scope(ctx);
     text(feature, 'feature', 200);

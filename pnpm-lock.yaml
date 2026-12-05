@@ -193,6 +193,9 @@ importers:
       '@saplings/harbor':
         specifier: workspace:*
         version: link:../packages/harbor
+      '@saplings/i18n':
+        specifier: workspace:*
+        version: link:../packages/i18n
       '@saplings/infra':
         specifier: workspace:*
         version: link:../packages/infra

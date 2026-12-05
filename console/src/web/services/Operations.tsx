@@ -4,6 +4,7 @@ import { download, message } from '../api.js';
 import { LiveAI } from './LiveAI.js';
 import { BillingQuote } from './BillingQuote.js';
 import { FormError } from '../forms/FormError.js';
+import { EntitlementEditor } from './EntitlementEditor.js';
 import { operationGroups, operationLabel } from './operation-navigation.js';
 
 type Request = <T>(endpoint: string, body?: unknown) => Promise<T>;
@@ -513,6 +514,9 @@ export function Operations({ request }: { request: Request }) {
             <LiveAI request={request} models={snapshot.models ?? []} />
           )}
           {section === 'plans' && <BillingQuote request={request} />}
+          {section === 'entitlements' && snapshot.canWrite && (
+            <EntitlementEditor request={request} onSaved={() => void load()} />
+          )}
           {section === 'billing' && snapshot.canWrite && (
             <form
               onSubmit={(event) => {

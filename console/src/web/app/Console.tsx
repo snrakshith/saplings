@@ -107,7 +107,9 @@ export function Console({
                     ? {
                         ...item,
                         tenants: item.tenants.map((tenant) =>
-                          tenant.id === updated.id ? { id: updated.id, name: updated.name } : tenant,
+                          tenant.id === updated.id
+                            ? { id: updated.id, name: updated.name }
+                            : tenant,
                         ),
                       }
                     : item,

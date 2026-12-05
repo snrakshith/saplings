@@ -179,8 +179,23 @@ test('commerce inventory projects real tenant records and enforces billing read 
     assert.ok(!page.items.some((row) => row.id === 'private-other'));
     assert.equal((await throughConsole(section, member)).status, 403);
     assert.equal((await direct(section, author, undefined, 'other-tenant')).status, 403);
-    assert.equal((await throughConsole(section, author, {})).status, 404);
+    assert.equal((await throughConsole(section, author, {})).status, section === 'entitlements' ? 400 : 404);
   }
+});
+
+test('entitlement mutations enforce current state, billing permission and tenant scope', async () => {
+  const input = { feature: 'console-cas-feature', expected: null, enabled: true };
+  assert.equal((await throughConsole('entitlements', reviewer, input)).status, 403);
+  assert.equal((await direct('entitlements', author, input, 'other-tenant')).status, 403);
+  assert.equal((await throughConsole('entitlements', author, input)).status, 200);
+  assert.equal((await throughConsole('entitlements', author, input)).status, 409);
+  const updates = await Promise.all([
+    throughConsole('entitlements', author, { ...input, expected: true, enabled: false }),
+    throughConsole('entitlements', author, { ...input, expected: true, enabled: false }),
+  ]);
+  assert.deepEqual(updates.map((response) => response.status).sort(), [200, 409]);
+  const result = await (await throughConsole('entitlements', reviewer)).json();
+  assert.equal(result.items.find((row) => row.id === input.feature).enabled, false);
 });
 
 test('legal hold uses SDK revision and independent release', async () => {

@@ -185,6 +185,9 @@ export function operationRoutes(
           }),
         })),
         next: page.next,
+        ...(name === 'entitlements' && {
+          canWrite: ctx.permissions?.includes('billing:write') === true,
+        }),
         ...(name === 'reports' && {
           canExport: ctx.permissions?.includes('console:reports:export') === true,
         }),
@@ -663,6 +666,26 @@ export function operationRoutes(
       canWrite: ctx.permissions?.includes('billing:write') === true,
     });
   });
+  router.post(prefix + '/entitlements', async (req, res) => {
+    const ctx = await actor(req, 'billing:write');
+    const input = body(req);
+    if (
+      Object.keys(input).length !== 3 ||
+      typeof input.feature !== 'string' ||
+      !/^[A-Za-z0-9][A-Za-z0-9_.:-]{0,199}$/.test(input.feature) ||
+      (input.expected !== null && typeof input.expected !== 'boolean') ||
+      typeof input.enabled !== 'boolean'
+    )
+      throw new RequestError('Invalid entitlement update.');
+    const result = await (await sdk()).billing.updateEntitlement(
+      ctx,
+      input.feature,
+      input.expected,
+      input.enabled,
+    );
+    res.json(result);
+  });
+
   router.post(prefix + '/billing', async (req, res) => {
     const ctx = await actor(req, 'billing:write');
     const input = body(req);
