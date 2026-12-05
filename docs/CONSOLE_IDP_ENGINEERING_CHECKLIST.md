@@ -23,7 +23,7 @@ Canonical execution register for the [IDP roadmap](CONSOLE_IDP_ROADMAP.md) and t
 
 ## Current execution snapshot
 
-- 668 tasks across 12 workstreams; 219 historically closed (including narrow local acceptance), 30 verification pending, 8 partial, 16 needs enhancement, 374 open, 21 external blocked.
+- 668 tasks across 12 workstreams; 219 historically closed (including narrow local acceptance), 40 verification pending, 12 partial, 16 needs enhancement, 360 open, 21 external blocked.
 - 2658 reference person-hours total; 1944 estimated person-hours on non-closed tasks, including 108 hours of live validation (external wait excluded).
 - Priority distribution: 307 P0, 337 P1, 24 P2.
 - Task-count progress and effort-weighted progress are execution indicators, not the 76/100 IDP assessment or a production-readiness percentage. The 95% and 100% goals require separate capability and release acceptance.
@@ -430,22 +430,22 @@ IDP-04/05 establish identity and secure persistence; IDP-06/02 establish immutab
 | IDP-07-021 | [x] | P1 | 4 | Closed | Add weekly/monthly active users | Distinct subject counts validated | This commit; product-analytics.ts blob b3cc88b; tests/product-analytics.test.mjs blob 06ac984; isolated Node 22 SQLite test 021 passed (16/16 total, Node test runner with exact canonical Miner engine/validation/order/types and transactional test store); distinct 7- and 30-day active users with incomplete-window indicators; full runtime/browser unverified |
 | IDP-07-022 | [x] | P1 | 4 | Closed | Add activation conversion KPI | Defined first-value event and denominator | This commit; product-analytics.ts blob b3cc88b; tests/product-analytics.test.mjs blob 06ac984; isolated Node 22 SQLite test 022 passed (16/16 total, Node test runner with exact canonical Miner engine/validation/order/types and transactional test store); ordered signup-to-activation conversion with explicit denominator and empty-window null; full runtime/browser unverified |
 | IDP-07-023 | [ ] | P1 | 4 | Open | Add retention curve widget | Cohort window and missing periods explained | — |
-| IDP-07-024 | [ ] | P1 | 4 | Open | Add funnel comparison chart | Conversion and drop-off from canonical report | — |
-| IDP-07-025 | [ ] | P1 | 4 | Open | Add cohort segmentation widget | Scoped segment and bounded cardinality | — |
+| IDP-07-024 | [ ] | P1 | 4 | Verification pending | Add funnel comparison chart | Conversion and drop-off from canonical report | 567135c; 46e4356; console/fixtures/BATCH_23_ACCEPTANCE.md; Canonical comparison chart and drop-off meters; browser verification outstanding. |
+| IDP-07-025 | [ ] | P1 | 4 | Verification pending | Add cohort segmentation widget | Scoped segment and bounded cardinality | 567135c; 46e4356; console/fixtures/BATCH_23_ACCEPTANCE.md; Bounded scoped cohort comparison; regression test submitted, not run. |
 | IDP-07-026 | [x] | P1 | 4 | Closed | Add event volume trend | Zero-event buckets shown correctly | This commit; product-analytics.ts blob b3cc88b; tests/product-analytics.test.mjs blob 06ac984; isolated Node 22 SQLite test 026 passed (16/16 total, Node test runner with exact canonical Miner engine/validation/order/types and transactional test store); UTC event-volume buckets with explicit zero days; full runtime/browser unverified |
-| IDP-07-027 | [ ] | P1 | 4 | Open | Add revenue metric integration | Canonical billing aggregate, no double-counting | — |
-| IDP-07-028 | [ ] | P2 | 4 | Open | Add analytics report cache policy | Scope and window in cache key | — |
+| IDP-07-027 | [ ] | P1 | 4 | Verification pending | Add revenue metric integration | Canonical billing aggregate, no double-counting | 567135c; 46e4356; console/fixtures/BATCH_23_ACCEPTANCE.md; Canonical Commerce.revenue aggregate and billing authorization; lifetime open/paid invoice totals, not net revenue. |
+| IDP-07-028 | [ ] | P2 | 4 | Partial | Add analytics report cache policy | Scope and window in cache key | 567135c; 46e4356; console/fixtures/BATCH_23_ACCEPTANCE.md; Runtime and proxy private no-store; scoped cache key and invalidation remain. |
 | IDP-07-029 | [ ] | P1 | 4 | Open | Add expensive query cancellation | Timeout and bounded execution | — |
-| IDP-07-030 | [ ] | P1 | 4 | Open | Add report drilldown privacy policy | No unauthorized raw subject data | — |
-| IDP-07-031 | [ ] | P1 | 4 | Open | Add dashboard export snapshot | Authorized projected values and timestamp | — |
-| IDP-07-032 | [ ] | P1 | 4 | Open | Add report scheduling UI | Registered report types only | — |
-| IDP-07-033 | [ ] | P1 | 4 | Open | Add scheduled report delivery fixture | Generated snapshot and delivery evidence | — |
-| IDP-07-034 | [ ] | P1 | 4 | Open | Add scheduled report retry UI | Existing idempotency and retry policy reused | — |
-| IDP-07-035 | [ ] | P1 | 4 | Open | Add experiment result confidence metadata | Sample size and limitations shown | — |
-| IDP-07-036 | [ ] | P1 | 4 | Open | Add experiment exposure validation | Unknown variant and duplicate exposure denied | — |
-| IDP-07-037 | [ ] | P1 | 4 | Open | Add experiment result export | Scoped, aggregate evidence | — |
-| IDP-07-038 | [ ] | P1 | 4 | Open | Add growth campaign lifecycle | Draft, launch, pause, archive transitions | — |
-| IDP-07-039 | [ ] | P1 | 4 | Open | Add referral policy management | Eligibility and limits via canonical growth logic | — |
+| IDP-07-030 | [ ] | P1 | 4 | Partial | Add report drilldown privacy policy | No unauthorized raw subject data | 567135c; 46e4356; console/fixtures/BATCH_23_ACCEPTANCE.md; Bounded public breakdown enums and aggregate-only exports; small-group privacy policy remains. |
+| IDP-07-031 | [ ] | P1 | 4 | Verification pending | Add dashboard export snapshot | Authorized projected values and timestamp | 567135c; 46e4356; console/fixtures/BATCH_23_ACCEPTANCE.md; Owner-authorized saved-widget snapshot and capture time; test submitted. |
+| IDP-07-032 | [ ] | P1 | 4 | Verification pending | Add report scheduling UI | Registered report types only | 567135c; 46e4356; console/fixtures/BATCH_23_ACCEPTANCE.md; Existing Operations scheduling form and registered starter.report allowlist; verification outstanding. |
+| IDP-07-033 | [ ] | P1 | 4 | Verification pending | Add scheduled report delivery fixture | Generated snapshot and delivery evidence | 567135c; 46e4356; console/fixtures/BATCH_23_ACCEPTANCE.md; Actual registered Starter report scheduler fixture submitted; not executed. |
+| IDP-07-034 | [ ] | P1 | 4 | Verification pending | Add scheduled report retry UI | Existing idempotency and retry policy reused | 567135c; 46e4356; console/fixtures/BATCH_23_ACCEPTANCE.md; Existing Operations retry controls reuse canonical Automation.requeue; verification outstanding. |
+| IDP-07-035 | [ ] | P1 | 4 | Verification pending | Add experiment result confidence metadata | Sample size and limitations shown | 567135c; 46e4356; console/fixtures/BATCH_23_ACCEPTANCE.md; Sample size and descriptive-only limitations on results; tests not executed. |
+| IDP-07-036 | [ ] | P1 | 4 | Verification pending | Add experiment exposure validation | Unknown variant and duplicate exposure denied | 567135c; 46e4356; console/fixtures/BATCH_23_ACCEPTANCE.md; Explicit unknown variant denial and idempotent duplicate no-op; regression test not executed. |
+| IDP-07-037 | [ ] | P1 | 4 | Verification pending | Add experiment result export | Scoped, aggregate evidence | 567135c; 46e4356; console/fixtures/BATCH_23_ACCEPTANCE.md; Authorized aggregate experiment export; HTTP/browser acceptance outstanding. |
+| IDP-07-038 | [ ] | P1 | 4 | Partial | Add growth campaign lifecycle | Draft, launch, pause, archive transitions | 567135c; 46e4356; console/fixtures/BATCH_23_ACCEPTANCE.md; Revision-fenced growth transition policy; durable management and UI remain. |
+| IDP-07-039 | [ ] | P1 | 4 | Partial | Add referral policy management | Eligibility and limits via canonical growth logic | 567135c; 46e4356; console/fixtures/BATCH_23_ACCEPTANCE.md; Canonical eligibility and claim-limit policy; durable configuration and atomic reservation remain. |
 | IDP-07-040 | [ ] | P1 | 4 | Open | Add referral abuse safeguards | Duplicate identity and excessive redemption denied | — |
 | IDP-07-041 | [ ] | P1 | 4 | Open | Add coupon performance analytics | Redemption and conversion summaries | — |
 | IDP-07-042 | [ ] | P2 | 4 | Open | Add campaign attribution contract | Explicit source/medium and attribution window | — |
@@ -995,5 +995,19 @@ IDP-04/05 establish identity and secure persistence; IDP-06/02 establish immutab
 | 2026-12-05 | IDP-01-030 | Open | Closed | Batch 11 engineering | 88d5067; tests/console-batch-11.test.mjs; tests/console-batch-11-core.test.mjs; 20/20 isolated Node 22 SQLite tests; Failed provision persists explicit safe compensation and recovery instructions; deterministic driver used. |
 | 2026-12-05 | IDP-01-031 | Open | Verification pending | Batch 11 engineering | 88d5067; tests/console-batch-11.test.mjs; tests/console-batch-11-core.test.mjs; 20/20 isolated Node 22 SQLite tests; Persisted operation progress projected to timeline; browser state rendering acceptance outstanding. |
 | 2026-12-05 | IDP-01-032 | Open | Verification pending | Batch 11 engineering | 88d5067; tests/console-batch-11.test.mjs; tests/console-batch-11-core.test.mjs; 20/20 isolated Node 22 SQLite tests; Sanitized stage error and next action projected; browser display acceptance outstanding. |
+| 2026-12-05 | IDP-07-024 | Open | Verification pending | Batch 23 engineering | 567135c; 46e4356; console/fixtures/BATCH_23_ACCEPTANCE.md; Canonical comparison chart and drop-off meters; browser verification outstanding. |
+| 2026-12-05 | IDP-07-025 | Open | Verification pending | Batch 23 engineering | 567135c; 46e4356; console/fixtures/BATCH_23_ACCEPTANCE.md; Bounded scoped cohort comparison; regression test submitted, not run. |
+| 2026-12-05 | IDP-07-027 | Open | Verification pending | Batch 23 engineering | 567135c; 46e4356; console/fixtures/BATCH_23_ACCEPTANCE.md; Canonical Commerce.revenue aggregate and billing authorization; lifetime open/paid invoice totals, not net revenue. |
+| 2026-12-05 | IDP-07-028 | Open | Partial | Batch 23 engineering | 567135c; 46e4356; console/fixtures/BATCH_23_ACCEPTANCE.md; Runtime and proxy private no-store; scoped cache key and invalidation remain. |
+| 2026-12-05 | IDP-07-030 | Open | Partial | Batch 23 engineering | 567135c; 46e4356; console/fixtures/BATCH_23_ACCEPTANCE.md; Bounded public breakdown enums and aggregate-only exports; small-group privacy policy remains. |
+| 2026-12-05 | IDP-07-031 | Open | Verification pending | Batch 23 engineering | 567135c; 46e4356; console/fixtures/BATCH_23_ACCEPTANCE.md; Owner-authorized saved-widget snapshot and capture time; test submitted. |
+| 2026-12-05 | IDP-07-032 | Open | Verification pending | Batch 23 engineering | 567135c; 46e4356; console/fixtures/BATCH_23_ACCEPTANCE.md; Existing Operations scheduling form and registered starter.report allowlist; verification outstanding. |
+| 2026-12-05 | IDP-07-033 | Open | Verification pending | Batch 23 engineering | 567135c; 46e4356; console/fixtures/BATCH_23_ACCEPTANCE.md; Actual registered Starter report scheduler fixture submitted; not executed. |
+| 2026-12-05 | IDP-07-034 | Open | Verification pending | Batch 23 engineering | 567135c; 46e4356; console/fixtures/BATCH_23_ACCEPTANCE.md; Existing Operations retry controls reuse canonical Automation.requeue; verification outstanding. |
+| 2026-12-05 | IDP-07-035 | Open | Verification pending | Batch 23 engineering | 567135c; 46e4356; console/fixtures/BATCH_23_ACCEPTANCE.md; Sample size and descriptive-only limitations on results; tests not executed. |
+| 2026-12-05 | IDP-07-036 | Open | Verification pending | Batch 23 engineering | 567135c; 46e4356; console/fixtures/BATCH_23_ACCEPTANCE.md; Explicit unknown variant denial and idempotent duplicate no-op; regression test not executed. |
+| 2026-12-05 | IDP-07-037 | Open | Verification pending | Batch 23 engineering | 567135c; 46e4356; console/fixtures/BATCH_23_ACCEPTANCE.md; Authorized aggregate experiment export; HTTP/browser acceptance outstanding. |
+| 2026-12-05 | IDP-07-038 | Open | Partial | Batch 23 engineering | 567135c; 46e4356; console/fixtures/BATCH_23_ACCEPTANCE.md; Revision-fenced growth transition policy; durable management and UI remain. |
+| 2026-12-05 | IDP-07-039 | Open | Partial | Batch 23 engineering | 567135c; 46e4356; console/fixtures/BATCH_23_ACCEPTANCE.md; Canonical eligibility and claim-limit policy; durable configuration and atomic reservation remain. |
 
 Append one row for each real status transition; bulk changes may reference a reviewed list of exact IDs in the commit. Never overwrite previous history rows. Git history is the authoritative revision history.
