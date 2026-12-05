@@ -83,3 +83,41 @@ test('quality evidence comparisons preserve added, missing and changed checks', 
   assert.equal(rows[2].after, 'Not recorded');
   assert.throws(() => compareQualityEvidence(previous, { kind: 'coverage', rows: [] }));
 });
+
+test('browser scorecard preserves missing and failed suites rather than claiming completion', () => {
+  const value = {
+    schema: 'saplings-console-acceptance-v1',
+    commit: 'a'.repeat(40),
+    results: [{ name: 'developer-customer', status: 'passed', durationMs: 1000 }],
+  };
+  const report = parseQualityEvidence(JSON.stringify(value));
+  assert.equal(report.kind, 'browser');
+  assert.equal(report.rows.find((row) => row.name === 'starter-operator').value, 'not recorded');
+  assert.throws(() =>
+    parseQualityEvidence(
+      JSON.stringify({ ...value, results: [...value.results, ...value.results] }),
+    ),
+  );
+});
+test('benchmark scorecard retains denial failures and rejects invalid metrics', () => {
+  const input = {
+    environment: 'local-loopback-in-memory',
+    requests: 100,
+    concurrency: 4,
+    expectedCrossTenantDenials: 5,
+    crossTenantDenials: 4,
+    unexpectedErrors: 1,
+    requestsPerSecond: 10,
+    p50Ms: 5,
+    p95Ms: 10,
+    p99Ms: 12,
+    eventLoopP95Ms: 2,
+  };
+  assert.equal(
+    parseQualityEvidence(JSON.stringify(input)).rows.find(
+      (row) => row.name === 'Cross-tenant denials',
+    ).value,
+    '4 / 5',
+  );
+  assert.throws(() => parseQualityEvidence(JSON.stringify({ ...input, p95Ms: -1 })));
+});

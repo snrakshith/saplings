@@ -281,3 +281,164 @@ For durable Starter plugin activation, set `SAPLINGS_STARTER_PLUGIN_CATALOG` to 
 ## Three console surfaces
 
 The Developer Console retains project configuration and catalog tools. Admin/operator grants can open SaaS Operator Console; live operations require the separate application's operator token. Customer Administration Portal uses `/customer-api/session`, not `/api`, and is unavailable until configured. For local execution set `SAPLINGS_CUSTOMER_AUTH` to JSON with `endpoint`, `issuer`, `audience`, `clientId` and `grants` (each `subject`, `id`, `tenantId`); provide `SAPLINGS_CUSTOMER_CLIENT_SECRET` via the environment. Use HTTPS introspection, a distinct customer audience and reviewed explicit customer-admin grants. Customer administrators can update their organization name and submit or withdraw support requests. Each tenant can have 1,000 open requests. The overview shows 100 at a time, with older history available through **Older requests** and the next cursor on the overview API. The console still binds to loopback; public hosting is not supported by this change.
+
+## Local browser sign-in and managed credentials
+
+Set `SAPLINGS_CONSOLE_ENTERPRISE` and its client secret as described above. To enable browser sign-in, additionally set `SAPLINGS_CONSOLE_BROWSER_AUTH` to a JSON object containing `authorizationEndpoint`, `tokenEndpoint`, `clientId` and optionally `scope` (defaults to `openid`). Register the exact redirect URL `http://127.0.0.1:4178/auth/callback` (use the configured console port) on a trusted public PKCE client. Both provider endpoints must use HTTPS. The callback verifies one-time state and exchanges the code with S256 PKCE; access tokens are verified by the existing enterprise introspection and explicit subject grants on every protected request. This flow authenticates the introspected access token, not an ID token. Provider logout, refresh, full OIDC conformance and shared session persistence are not implemented. Local sessions are bounded to one hour or provider expiry, whichever is shorter, and are invalidated on local logout or restart. The server remains loopback-only; use the exact configured 127.0.0.1 origin. Do not expose it through a public reverse proxy.
+
+The admin **Managed operator grants** workspace issues expiring viewer/editor/operator credentials scoped to existing projects and explicit environments. Copy the opaque credential at issuance; only its SHA-256 digest is persisted. Revocation takes effect on the next request. The `scl_` credential namespace is reserved for locally managed grants and is never forwarded to enterprise introspection. Host-configured tokens and identity-provider grants are not managed by this screen. These credentials are not tenant application API keys.
+
+## Package-first developer tooling
+
+- The Localization Studio edits bounded flat string/plural catalogs, audits missing/empty/incompatible messages, previews fallback and exports JSON using `@saplings/i18n`.
+- Branding Studio previews shared design tokens, measures opaque color contrast and exports theme settings using `@saplings/ui-core`.
+- Runtime API Explorer invokes only the shared 40 fixed read operations through the selected service connection. Target application authorization remains mandatory.
+- MCP scaffold generation uses canonical tool schemas and the built package catalog for customized plans. The developer guide supports fixed discovery tools, not arbitrary commands or autonomous agents. An administrator can opt in to reviewed local installation by setting `SAPLINGS_CONSOLE_SCAFFOLD_ROOT` to an absolute private directory owned by the console process. Review the exact plan digest, type the application name, and explicitly confirm. Only new directories are created; no dependencies are installed and no commands are run.
+- The entitlement editor uses SDK transactional compare-and-set on explicit tenant feature state; it does not change plans or reconcile provider payments.
+
+See [the 25-milestone acceptance tracker](../docs/CONSOLE_CONTROL_PLANE.md) for remaining requirements.
+
+## Shared workspace context and runtime management
+
+The console exposes 40 fixed runtime read operations. Project, tenant and environment choices are shared across native draft and runtime workspaces; only non-secret preferences are retained in session storage. Runtime credentials are bound to the exact target scope. Native platform promotion checks the approved source digest and target revision, requires both environment grants, records provenance and saves a new unapproved target draft without deploying.
+
+The SDK supplies scoped storage object, notification template/delivery, webhook receipt, support ticket, coupon, refund, security finding and integration metadata inventories. Policy-controlled inventories require an explicit production domain policy. Quota updates use compare-and-set; usage summaries show remaining capacity and overage; ticket transitions use the canonical support capability and expected status. These metadata views do not replace provider lifecycle management or independent production verification.
+
+The Jobs workspace supports a future report time, rescheduling and cancellation for unclaimed registered reports. The SDK enforces expected due dates, tenant transactions, audit and idempotency. A cancelled report is never eligible for a worker claim. Local and durable Starter operator roles include the same management inventory permissions.
+
+## Required PR quality acceptance
+
+The console acceptance job runs seven independent browser/fixture scenarios, then a local concurrency and tenant-isolation benchmark. Download the `console-browser-acceptance` artifact and import the JSON evidence into Quality Evidence. Failed or missing checks remain visible; a local benchmark is not a production SLO. GitHub job diagnostics use exact run-attempt identity. The branding studio previews and exports shared typography, density, reading direction and contrast. The grounded developer assistant prepares public catalog evidence for review; the selected application must allow AI generation and the operator must confirm the exact outgoing prompt. Never put secrets or private data in prompts. Model output is advisory only.
+
+For optional Infisical controller observation, configure `SAPLINGS_CONSOLE_INFISICAL_STATUS` with JSON keys `binary`, `kubeconfig` and `bindings` (each contains `target`, `context`, `syncName`). Use a read-only Kubernetes identity for the exact namespace and controller resource. The console does not fetch Secret objects or prove upstream rotation.
+
+## IDP development fixtures and source delivery
+
+See [the IDP engineering roadmap](../docs/CONSOLE_IDP_ROADMAP.md). In the software release catalog, newly registered releases store their reviewed plan and offer a deterministic source TAR with integrity metadata. Older metadata-only releases have no stored source. Configure `SAPLINGS_CONSOLE_SESSION_KEY` with a host-managed 32-byte hex key to persist encrypted browser sessions in the local SQLite database. Never put the key in source control. Set `SAPLINGS_CONSOLE_MOCK_TENANTS=1` to enable the SDK-backed logical tenant fixture for development/test; it resets on restart and cannot provision staging or production. This is not remote hosting or live runtime deployment acceptance.
+
+## Isolated console simulation
+
+See [console fixtures](fixtures/README.md) for the credential-free SDK/provider and HTTP harness, fault injection, synthetic data, and exact external acceptance mapping. Run `pnpm run test:console:fixtures` after building. Fixtures are never production providers.
+
+
+### Developer teams and team-local RBAC
+
+The Console exposes project-scoped developer teams through `GET/POST /api/projects/:projectId/developer-teams` and `GET /api/projects/:projectId/developer-teams/:teamId`. An existing authenticated project/shared-environment grant is mandatory; creating a team requires an editor or admin. A team owner is an authenticated principal, not a freely assignable label. Membership cannot expand project/environment authorization or create Console credentials. Admin's existing project-wide authority is unchanged.
+
+Team operations use `POST /api/projects/:projectId/developer-teams/:teamId/:action` with these exact JSON fields:
+
+| Action | Fields |
+| --- | --- |
+| invite | recipient, ttlHours |
+| invite-decision | invitationId, token, decision (accept or reject) |
+| invite-revoke | invitationId |
+| member-remove | principal, revision |
+| transfer-request | principal, revision |
+| transfer-approve | transferId, revision |
+| role-create | roleId, name, rules |
+| role-preview | roleId, revision, rules |
+| role-update | roleId, revision, rules, reviewDigest |
+| role-archive | roleId, revision |
+| role-assign | principal, roleId (null to unassign), revision |
+
+Invitation recipients must already authenticate with an eligible project grant; the invitation token is returned once and only its digest is persisted. Deliver the token privately to the exact recipient. Team-scoped custom rules use `{allow: ['read', 'invite'], deny: []}`; only those two permissions are delegable, explicit denies take precedence for non-admins, and an existing Console role is the upper bound. Membership, role administration and transfer remain owner-controlled, with existing Console admin authority retained. Ownership transfer requires the current owner to request and an independently authenticated eligible target member to approve the exact revision. Role updates require an impact preview digest, and assigned roles cannot be archived. Mutation bodies and invitation secrets are excluded from audit logs.
+
+This batch implements the backend contract, persistence, policy and API. The dedicated team-administration UI, simultaneous invitation concurrency test, verified catalog team-owner linkage and live identity-provider validation remain separate acceptance items. The isolated store tests exercise 16 scenarios; full Console HTTP/browser tests were not executed during this batch.
+
+
+### Application lifecycle and durable golden-path operations
+
+`GET/POST /api/projects/:projectId/applications` lists and creates application metadata. Create requires `{id,name,team,description,tags}` and an authenticated editor owning an existing project team (or Console admin). List filters are `after`, `name`, and `tag` (50 rows per page). Application identity is independent of release identity.
+
+| Application endpoint (relative to /applications/:appId) | JSON body |
+| --- | --- |
+| GET / | none |
+| POST /bind | revision, tenant, release |
+| POST /transition | revision, state |
+| POST /start | revision, key |
+
+Binding checks the tenant and published release against the exact project, application name and owner-team label. Ready applications require both bindings. State transitions are draft → ready → archived → draft and are revision-fenced; archival is metadata-only, not resource deletion. An active operation freezes binding and lifecycle changes. An idempotency key returns the same operation for the same request; a different request using that key returns conflict.
+
+Operation endpoints under `/api/projects/:projectId/application-operations/:operationId`: GET / reads stage metadata, POST /cancel takes an empty JSON body and cancels only before side-effect stages start, and POST /advance takes an empty JSON body and requires the existing Console admin role plus a host-injected `ApplicationDriver`. Default application execution is disabled (503) without a driver. The driver is trusted server code, not a user-configurable URL. The four stages are review, provision, deploy, connect. Each claim is persisted with a lease and attempt, and each result has a bounded evidence or recovery reference. Timeouts and ambiguous outcomes remain unknown until reconciled. A permanent failure cannot automatically retry. Repeated attempts keep the same stage idempotency key.
+
+Driver contract: use the supplied key at the provider side-effect boundary; reconcile must only return absent when a previous attempt cannot commit later. A stale worker cannot commit results after lease expiry. This does not establish exactly-once external effects for an arbitrary provider. Never pass secrets or raw provider errors as evidence references. Dedicated deployment-target mapping, actual provider bindings, compensating actions, browser workflow, and live validation remain open. The isolated SQLite suite exercises 18 scenarios; full Console integration was not executed.
+
+
+### Product analytics workspace
+
+Connect to a configured tenant/environment runtime using the existing Miner workspace. When the runtime advertises `product.active.v1`, the panel provides UTC-window aggregate active users, activation conversion, daily volume and private saved dashboard definitions. The runtime enforces Miner read/admin permissions; dashboard revisions prevent stale updates. No raw subject records are returned by the product metrics action. Deterministic development-only fixture: `console/fixtures/product-analytics.mjs`. The fixture is not wired into production startup. See the Miner package README for the ingestion contract. Full browser/runtime acceptance remains outstanding.
+
+
+### Configuration governance and rollout preview
+
+The existing Remote Config workspace exposes host-registered schema metadata, revision-specific key search, scoped snapshot export/import review, and a non-mutating feature rollout fixture preview through the configured application service. The application operator retains its own read/edit/review authorization. Import review fills the editor only; save, submit and approval remain separate. The Console restore action supplies both latest and published revision fences. The Starter includes a signed-in `feature-rollout` definition, and typed `welcome`/`workspace` definitions. Dedicated typed form editor, cross-environment promotion, scheduled publication, staged rollout workers, live feature consumption and emergency kill switches remain open. Package-level local acceptance passed; HTTP/browser integration remains unverified.
+
+
+### Advisory quality scorecards and signed evidence
+
+The readiness catalog now includes project/environment scorecards. They are advisory measurements, never a replacement for protected release checks, CI gate decisions or deployment approval. No workflow execution or modification is implied.
+
+Configure `SAPLINGS_CONSOLE_SCORECARD_KEYS` as a host-controlled JSON array of at most 100 entries. Each entry has `id`, `source`, `publicKey` (Ed25519 SPKI PEM), `validFrom`, `validUntil` (UTC epoch milliseconds), and optional `revoked: true`. A configured source signer is trusted to attest its project/environment/commit/fixture claims; only configure vetted signers authorized for those scopes. Keys are not user-supplied in evidence requests. With no configured keys, ingestion fails closed. Keep a prior public key and its original validity interval for historical verification during planned rotation; revoke compromised keys and use a new key ID for replacements. Never configure the deterministic fixture private keys in a deployed Console.
+
+Evidence envelopes have three fields: `statement`, `signature`, and `artifact` (exact UTF-8 JSON string). The signed statement is the UTF-8 JSON.stringify representation of the ordered fields returned by `scorecardStatement`: project, environment, commit (40 lowercase hex), source, context, keyId, observedAt, expiresAt, artifactDigest (SHA-256 lowercase hex of artifact). Sign using Ed25519 and encode the 64-byte signature as unpadded base64url. Use a stable suite/fixture context that changes when measurement conditions change. The verifier checks the source, scope, key validity, observation/expiry window, signature and exact artifact bytes before parsing the existing quality-contracts coverage and local benchmark formats. Only bounded normalized numerical metrics, signer fingerprint and attestation metadata are persisted; raw artifacts and signatures are not stored. Keep originals with the trusted producer for independent re-verification. A trusted signature authenticates the configured signer's claims, not independent proof that the claimed commit was built.
+
+Endpoints below `/api/projects/:projectId/scorecards/:environment`:
+
+| Method / action | Input |
+| --- | --- |
+| GET policy | current policy revisions |
+| POST draft | expected latest revision, rules |
+| POST approve | revision, exact stored digest |
+| POST ingest | signed envelope |
+| GET report / export | commit query |
+| GET trend | metric, source, context queries |
+| GET compare | metric, source, context, baseline and current commit queries |
+
+Rules use metric, source, context, threshold, maxAgeMs and maxRegression. Supported metrics: coverage.lines, coverage.branches, performance.p95, performance.p99, performance.throughput. Threshold direction and unit are fixed per metric. Coverage regressions are percentage-point differences; latency and throughput use absolute metric units. Edit and review are separately authorized; authors cannot approve their own policy, including admins. Reads require the existing project/environment grant; ingestion and approval require operator/admin. The API audit middleware records mutation intent/outcome without request bodies. Missing, stale and revoked evidence cannot turn a scorecard green; the overall result is unknown unless a known failure exists or all configured rules pass. Historical comparisons are advisory and only match metric/source/context/scope, never unlike fixtures. Trend returns at most 50 observations. Exports have a content checksum, not a new signature.
+
+Local acceptance: 15 independent Node 22 SQLite tests passed against the exact existing quality evidence parser; standalone service strict TypeScript compilation passed. An HTTP integration test and Console workspace were added but not executed. The service does not yet provide release-to-binary artifact binding, a remote attestation acquisition pipeline, scanner outage ingestion, or full browser acceptance. Existing CI workflows and gates remain unchanged.
+
+
+### Managed adapters: configuration review and diagnostics
+
+The Adapter Hub now includes a tenant/environment management workspace backed by durable SQLite metadata. The server reads the installed `@saplings/adapters` package manifest and its canonical expansion catalog, verifies declared subpath exports, and registers the 22 entries owned by that package in the current version. The three AI-package catalog entries remain reference-only in the existing catalog and are not part of managed adapter governance. Planned entries are searchable but not configurable. Catalog implementation status and published verification metadata do not imply live connectivity.
+
+The API under `/api/projects/:projectId/tenants/:tenantId/environments/:environment/adapters` supports:
+
+| Method / action | Input |
+| --- | --- |
+| GET / | optional query, category, verification (all/verified/unverified), implementation (all/implemented/planned; default implemented) |
+| GET /:adapter | latest draft and approved revision, logical state, health |
+| POST /:adapter/draft | expected latest revision, config {version,runtime:"node",bindings} |
+| POST /:adapter/approve | revision, exact stored digest |
+| POST /:adapter/probe | approved revision |
+| POST /:adapter/revoke | latest revision and active revision |
+| GET /:adapter/history | optional before cursor |
+| GET /:adapter/audit | optional before cursor; paginated export |
+
+Authors require editor/admin and reviewers operator/admin grants. Independent approval checks the exact stored digest and revision, including scope; even admins cannot approve their own draft. A new draft does not replace an approved revision until independently approved. Configurations pin the installed package version and require exactly the catalog's required binding keys, including dotted fields. Only reference syntax `env:VARIABLE` or `host:binding` is permitted. Never put actual credentials in reference names. A reference is not automatically trusted: the injected host must authorize the exact tenant/project/environment/adapter and all reference names, resolve any credentials internally, and never return a secret to the Console. Existing Console grants are project/environment scoped, so an operator authorized for a project can legitimately administer its tenants; this is not tenant-specific user membership authorization.
+
+Without a trusted host, probe requests return 503. The `AdapterProbe` injection contract has mode (fixture/live), resolve and probe methods. The host owns fixed endpoints and performs only read-only connectivity diagnostics; never interpret a caller binding as a URL or arbitrary command, and never execute business mutations in a probe. The Console uses the existing adapter runtime for a five-second timeout and bounded concurrency. It records only normalized status, mode, observation time, latency, correlation ID and revision, retaining the latest 200 per adapter/scope. Evidence expires after 60 seconds; old, incompatible or missing evidence is unknown. Each probe claim is fenced to its active revision and request ID; approval/revocation invalidates outstanding claims. Expired read-only claims may be superseded after the timeout plus a one-second allowance. Hosts must honor abort signals and not rely on probing for external-effect idempotency. A fixture healthy observation may produce logical active status but remains explicitly labeled fixture; it is never proof of real connectivity. Revocation denies future Console probes and activeConfiguration reads; separate application runtimes must integrate the fence to block their own requests.
+
+For local simulation only, set `SAPLINGS_CONSOLE_ADAPTER_FIXTURES` to a JSON array such as:
+
+```json
+[
+  {
+    "project": "saplings-starter",
+    "tenant": "local",
+    "environment": "development",
+    "adapter": "resend",
+    "bindings": {
+      "apiKey": "host:fixture-key",
+      "from": "host:fixture-sender",
+      "authorize": "host:fixture-policy"
+    },
+    "status": "healthy"
+  }
+]
+```
+
+Allowed fixture statuses: healthy, unavailable, unauthorized, timeout. Fixtures enforce exact scope/reference match, perform no network calls and access no credentials. Omit the setting outside simulation. The local Console CLI does not install a live probe provider; trusted host integration is an injection seam. Audit entries record draft, approval and revocation decisions with scope, actor and revision; the existing API audit records request intent/outcome without bodies. Audit export is one bounded page at a time.
+
+Local acceptance: 16 isolated Node 22 SQLite scenarios passed against the exact canonical adapter runtime and equivalent Node test runner with InputError shim; strict standalone TypeScript compilation passed. An HTTP test and the UI are added but not executed. Broader runtime revocation enforcement, replacement and rollback, retry/failover, plugin lifecycle, search/AI administration and live provider verification remain open. No CI investigation or workflow modifications were made.

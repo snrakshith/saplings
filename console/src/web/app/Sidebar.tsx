@@ -5,7 +5,12 @@ import { Brand } from './Brand.js';
 export function Sidebar({
   projects,
   operator,
+  openOverview,
+  openAccess,
+  accessActive,
+  overviewActive,
   openAudit,
+  openGrants,
   openOperator,
   operatorActive,
   project,
@@ -19,7 +24,12 @@ export function Sidebar({
 }: {
   projects: ProjectSummary[];
   operator: ConsoleSession;
+  openOverview: () => void;
+  openAccess: () => void;
+  accessActive: boolean;
+  overviewActive: boolean;
   openAudit: () => void;
+  openGrants: () => void;
   openOperator: () => void;
   operatorActive: boolean;
   project?: ProjectSummary;
@@ -39,15 +49,36 @@ export function Sidebar({
         <button
           type="button"
           className="project-link"
+          aria-current={overviewActive ? 'page' : undefined}
+          onClick={openOverview}
+        >
+          Platform overview
+        </button>
+        <button
+          type="button"
+          className="project-link"
+          aria-current={accessActive ? 'page' : undefined}
+          onClick={openAccess}
+        >
+          Access policy preview
+        </button>
+        <button
+          type="button"
+          className="project-link"
           aria-current={catalogActive ? 'page' : undefined}
           onClick={openCatalog}
         >
           Capability catalog
         </button>
         {operator.role === 'admin' && (
-          <button type="button" className="project-link" onClick={openAudit}>
-            Console audit
-          </button>
+          <>
+            <button type="button" className="project-link" onClick={openAudit}>
+              Console audit
+            </button>
+            <button type="button" className="project-link" onClick={openGrants}>
+              Managed operator grants
+            </button>
+          </>
         )}
       </nav>
       {['admin', 'operator'].includes(operator.role) && (

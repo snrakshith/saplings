@@ -1263,7 +1263,7 @@ export { createIdentityHttpHandler } from './http.js';
 export { AccessService } from './saas-access.js';
 export type { Role, AbacRule } from './saas-access.js';
 export { IdentityService } from './saas-api-keys.js';
-export type { StoredApiKey } from './saas-api-keys.js';
+export type { StoredApiKey, ServiceAccount } from './saas-api-keys.js';
 export { Accounts } from './saas-accounts.js';
 export type { AccountPasswordPolicy } from './saas-accounts.js';
 export * from './totp.js';
@@ -1271,3 +1271,8 @@ export { SaasIdentityError } from './saas-foundation.js';
 export type { SaasActorContext, SaasStore, SaasAuditPort } from './saas-foundation.js';
 export { ImpersonationService } from './saas-impersonation.js';
 export { KingsmanMembership } from './saas-membership.js';
+
+export * from './authorization-code-client.js';
+export * from './managed-credential.js';
+
+export { writeInvitation } from './saas-invitations.js';

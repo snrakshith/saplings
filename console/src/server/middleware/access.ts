@@ -1,5 +1,6 @@
 import type { RequestHandler, Response } from 'express';
 import type { enterpriseAuthenticator } from './enterprise-auth.js';
+import type { browserAuthentication } from '../browser-auth.js';
 import { consoleGrants, operatorMayAccess, type ConsoleGrant } from './operator-policy.js';
 
 export const localRequestsOnly: RequestHandler = (req, res, next) => {
@@ -27,12 +28,17 @@ export function authorizeConsole(
   token: string,
   operators?: unknown,
   enterprise?: ReturnType<typeof enterpriseAuthenticator>,
+  browser?: ReturnType<typeof browserAuthentication>,
+  managed?: (header: string) => ConsoleGrant | undefined,
 ): RequestHandler {
   const authenticate = consoleGrants(token, operators);
   return async (req, res, next) => {
     res.set('Cache-Control', 'no-store');
     const header = req.get('authorization');
-    const grant = authenticate(header) ?? (await enterprise?.(header));
+    const grant = header
+      ? (authenticate(header) ??
+        (header.startsWith('Bearer scl_') ? managed?.(header) : await enterprise?.(header)))
+      : await enterprise?.(browser?.authorization(req));
     if (!grant) {
       res.status(401).json({ error: 'Enter a valid console access token.' });
       return;
@@ -41,6 +47,9 @@ export function authorizeConsole(
       res.status(403).json({ error: 'Console operator permission required.' });
       return;
     }
+    // Enterprise sensitive mutations require a verified, recent browser MFA assertion; raw SSO bearer tokens cannot bypass step-up.
+    const sensitive = req.method === 'POST' && /\/(?:runtime-tenant\/offboarding|harbor-runtime\/approve|services\/operations\/machine-credentials|emergency-access)$/.test(req.path);
+    if(sensitive && (grant.id.startsWith('emergency:') || (grant.id.startsWith('sso:') && (header || !browser?.freshMfa(req))))) {res.status(403).json({error:'Fresh MFA browser authentication required. Sign in again with MFA.'});return;}
     if (['POST', 'PUT'].includes(req.method) && !req.is('application/json')) {
       res.status(415).json({ error: 'Send JSON with Content-Type application/json.' });
       return;

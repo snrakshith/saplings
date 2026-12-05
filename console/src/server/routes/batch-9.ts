@@ -1,0 +1,168 @@
+import { createHash } from 'node:crypto';
+import type { DatabaseSync } from 'node:sqlite';
+import { Router } from 'express';
+import { createConsoleToolRunner, createSourceArchive, loadSnapshot } from '@saplings/mcp';
+import { InputError, object } from '../input.js';
+import { currentOperator } from '../middleware/access.js';
+import {
+  type Template, type Version, type Plan, type Actor, type Package,
+  schemaForTemplate, generationRequest, searchTemplates, documentation,
+  compatibility, dependencyGraph, registerVersion, transitionVersion,
+  migrationGuidance, telemetryEvent, createOperationBudget, untrustedPreview,
+} from '../../../batch-9/core.mjs';
+
+const digest = (plan: Plan) => createHash('sha256').update(JSON.stringify(plan)).digest('hex');
+const versionKey = /^[0-9]{1,6}\.[0-9]{1,6}\.[0-9]{1,6}$/;
+const idKey = /^[a-z][a-z0-9-]{0,63}$/;
+const invalid = () => new InputError('Invalid template operation or unavailable result.');
+function keys(input: Record<string, unknown>, allowed: string[]) {
+  if (Object.keys(input).some(k => !allowed.includes(k))) throw invalid();
+}
+
+export function batch9Registry(db: DatabaseSync) {
+  db.exec(`
+    CREATE TABLE IF NOT EXISTS batch9_template_versions (
+      id TEXT NOT NULL, version TEXT NOT NULL, revision INTEGER NOT NULL,
+      data TEXT NOT NULL, PRIMARY KEY(id,version)
+    );
+    CREATE TABLE IF NOT EXISTS batch9_template_usage (
+      id TEXT NOT NULL, version TEXT NOT NULL, action TEXT NOT NULL,
+      count INTEGER NOT NULL DEFAULT 0, PRIMARY KEY(id,version,action)
+    );
+  `);
+  const list = () => (db.prepare('SELECT data FROM batch9_template_versions ORDER BY id,version').all()
+    as unknown as {data:string}[]).map(row => JSON.parse(row.data) as Version);
+  function get(id: unknown, version: unknown) {
+    if (typeof id !== 'string' || !idKey.test(id) || typeof version !== 'string' || !versionKey.test(version)) throw invalid();
+    const row = db.prepare('SELECT data FROM batch9_template_versions WHERE id=? AND version=?').get(id,version);
+    if (!row) throw new InputError('Template version not found.',404);
+    return JSON.parse(String(row.data)) as Version;
+  }
+  function add(entry: Version, actor: Actor) {
+    if (actor.role !== 'admin') throw new InputError('Console admin required.',403);
+    const result = db.prepare('INSERT INTO batch9_template_versions VALUES(?,?,?,?) ON CONFLICT(id,version) DO NOTHING')
+      .run(entry.id,entry.version,entry.revision,JSON.stringify(entry));
+    if (!result.changes) throw new InputError('Version already registered.',409);
+    return entry;
+  }
+  function transition(id: string, version: string, action: string, actor: Actor, revision: number, details: unknown) {
+    if (actor.role !== 'admin') throw new InputError('Console admin required.',403);
+    const old = get(id,version);
+    if (old.revision !== revision) throw new InputError('Version changed. Reload.',409);
+    const next = transitionVersion(old,action,actor,revision,Date.now(),details);
+    if (next.successor && get(id,next.successor).state !== 'approved') throw invalid();
+    const result = db.prepare('UPDATE batch9_template_versions SET revision=?,data=? WHERE id=? AND version=? AND revision=?')
+      .run(next.revision,JSON.stringify(next),id,version,revision);
+    if (!result.changes) throw new InputError('Version changed. Reload.',409);
+    return next;
+  }
+  function usage(id:string,version:string,action:string) {
+    const event=telemetryEvent(id,version,action);
+    db.prepare('INSERT INTO batch9_template_usage VALUES(?,?,?,1) ON CONFLICT(id,version,action) DO UPDATE SET count=count+1')
+      .run(event.id,event.version,event.action);
+  }
+  return {list,get,add,transition,usage,counts:()=>db.prepare('SELECT id,version,action,count FROM batch9_template_usage ORDER BY id,version,action').all()};
+}
+
+export function batch9Routes(registry: ReturnType<typeof batch9Registry>, snapshot = loadSnapshot()) {
+  const router=Router();
+  const run=createConsoleToolRunner(snapshot);
+  const packages:Package[]=snapshot.packages;
+  const base='/batch-9';
+  const admin=(actor:Actor)=>{if(actor.role!=='admin')throw new InputError('Console admin required.',403);};
+  type Scaffold={id:string;description:string;references:string[]};
+  type Category={id:string;scope:string;layout:string;foundations:string[]};
+  let cached:Template[]|undefined;
+  async function catalog() {
+    if(cached)return cached;
+    const [scaffolds,categories]=await Promise.all([run('list_scaffolds',{}),run('list_category_templates',{})]) as [Scaffold[],Category[]];
+    const result:Template[]=[
+      ...scaffolds.map(s=>({id:s.id,category:false,description:s.description,tags:['scaffold',s.id,...s.references],references:s.references,foundations:[]})),
+      ...categories.map(c=>({id:c.id,category:true,description:c.scope,tags:['category',c.layout,c.id],references:[],foundations:c.foundations})),
+    ];
+    if(new Set(result.map(t=>t.id)).size!==result.length)throw invalid();
+    cached=result;return result;
+  }
+  const find=async(id:unknown)=>{const t=(await catalog()).find(t=>t.id===id);if(!t)throw new InputError('Template not found.',404);return t;};
+  const view=(plan:Plan)=>({plan:untrustedPreview(plan),digest:digest(plan),docs:documentation(plan),compatibility:compatibility(plan,packages),graph:dependencyGraph(plan,packages)});
+  const metadata=({plan:_plan,...v}:Version)=>v;
+  const archive=(plan:Plan)=>{
+    const result=createSourceArchive(plan);
+    return {filename:'saplings-source.tar',sha256:result.sha256,manifest:result.manifest,base64:result.archive.toString('base64')};
+  };
+  // A finite, per-request read-only budget. Disconnect cancels publication of a late result.
+  async function generate(t:Template,input:unknown,signal:AbortSignal) {
+    const req=generationRequest(t,input);
+    const budget=createOperationBudget({maxOperations:1,maxConcurrent:1,durationMs:15000});
+    const plan=await budget.run(()=>run(req.tool,req.arguments),signal) as Plan;
+    createSourceArchive(plan); // validate archive paths and bound payload before persistence
+    return plan;
+  }
+  function wrap<T>(fn:()=>T):T {try{return fn();}catch(e){if(e instanceof InputError)throw e;throw invalid();}}
+  const controlled=async<T>(res:import('express').Response,fn:(signal:AbortSignal)=>Promise<T>)=>{
+    const controller=new AbortController();
+    const timer=setTimeout(()=>controller.abort(),15000);
+    const close=()=>controller.abort();
+    res.once('close',close);
+    try {
+      const result=await fn(controller.signal);
+      if(controller.signal.aborted)throw new InputError('Template operation cancelled.',408);
+      return result;
+    }catch(e){if(e instanceof InputError)throw e;throw invalid();}
+    finally{clearTimeout(timer);res.off('close',close);}
+  };
+  router.get(base+'/templates',async(req,res)=>{
+    const query=req.query.q??'';
+    const tags=typeof req.query.tag==='string'?[req.query.tag]:[];
+    if(typeof query!=='string')throw invalid();
+    const all=await catalog();
+    res.json(wrap(()=>searchTemplates(all,query,tags)).map(t=>({...t,schema:schemaForTemplate(t)})));
+  });
+  router.get(base+'/versions',(_req,res)=>res.json(registry.list().filter(v=>currentOperator(res).role==='admin'||v.state==='approved'||v.state==='deprecated').map(metadata)));
+  router.get(base+'/usage',(_req,res)=>{admin(currentOperator(res));res.json(registry.counts());});
+  router.post(base+'/preview',async(req,res)=>{
+    const input=object(req.body);keys(input,['id','parameters']);
+    const t=await find(input.id);
+    const plan=await controlled(res,signal=>generate(t,input.parameters,signal));
+    res.json(wrap(()=>view(plan)));
+  });
+  // Download the exact displayed plan as data, never execute its commands or write host files.
+  router.post(base+'/source',(req,res)=>{
+    const input=object(req.body);keys(input,['plan']);
+    res.json(wrap(()=>archive(input.plan as Plan)));
+  });
+  router.post(base+'/versions',async(req,res)=>{
+    const actor=currentOperator(res);admin(actor);
+    const input=object(req.body);keys(input,['id','version','parameters','expectedDigest']);
+    if(typeof input.version!=='string'||typeof input.expectedDigest!=='string')throw invalid();
+    const t=await find(input.id);
+    const plan=await controlled(res,signal=>generate(t,input.parameters,signal));
+    if(digest(plan)!==input.expectedDigest)throw new InputError('Preview changed. Review again.',409);
+    const entry=wrap(()=>registerVersion(registry.list(),{id:t.id,version:input.version as string,digest:digest(plan),plan},actor,Date.now()));
+    res.status(201).json(metadata(registry.add(entry,actor)));
+  });
+  router.get(base+'/versions/:id/:version',(req,res)=>{
+    const entry=registry.get(req.params.id,req.params.version);
+    if(entry.state==='draft'||entry.state==='retired')admin(currentOperator(res));
+    registry.usage(entry.id,entry.version,'preview');
+    res.json({...metadata(entry),...wrap(()=>view(entry.plan))});
+  });
+  router.post(base+'/versions/:id/:version/source',(req,res)=>{
+    const entry=registry.get(req.params.id,req.params.version);
+    if(entry.state==='draft'||entry.state==='retired')admin(currentOperator(res));
+    const result=wrap(()=>archive(entry.plan));
+    registry.usage(entry.id,entry.version,'download');res.json(result);
+  });
+  router.post(base+'/versions/:id/:version/lifecycle',(req,res)=>{
+    const actor=currentOperator(res);admin(actor);
+    const input=object(req.body);keys(input,['action','revision','details']);
+    if(typeof input.action!=='string'||typeof input.revision!=='number'||!Number.isSafeInteger(input.revision))throw invalid();
+    res.json(metadata(wrap(()=>registry.transition(req.params.id,req.params.version,input.action as string,actor,input.revision as number,input.details??{}))));
+  });
+  router.get(base+'/versions/:id/:version/migration/:target',(req,res)=>{
+    const from=registry.get(req.params.id,req.params.version),to=registry.get(req.params.id,req.params.target);
+    if(from.state==='draft'||from.state==='retired')admin(currentOperator(res));
+    res.json(wrap(()=>migrationGuidance(from,to)));
+  });
+  return router;
+}
