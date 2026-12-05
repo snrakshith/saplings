@@ -1,6 +1,6 @@
 {
   "name": "@saplings/murph-appui",
-  "version": "0.18.1",
+  "version": "0.18.2",
   "description": "Murphi design language rendered as React Native components",
   "type": "module",
   "sideEffects": false,

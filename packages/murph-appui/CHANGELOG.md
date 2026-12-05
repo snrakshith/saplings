@@ -1,5 +1,11 @@
 # @saplings/murph-appui
 
+## 0.18.2
+
+### Patch Changes
+
+- @saplings/ui-core@0.17.4
+
 ## 0.18.1
 
 ### Patch Changes

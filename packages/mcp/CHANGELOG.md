@@ -1,5 +1,13 @@
 # @saplings/mcp
 
+## 0.5.2
+
+### Patch Changes
+
+- 0557cde: Bind approvals to the Kubernetes target, preserve active-workload drift observations during updates, and support fenced recovery of interrupted deployments. Bundle provider lockfiles, preflight setup jobs, and restore PostgreSQL archives into the selected database.
+- Updated dependencies [0557cde]
+  - @saplings/infra@0.2.2
+
 ## 0.5.1
 
 ### Patch Changes

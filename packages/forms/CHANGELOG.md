@@ -1,5 +1,12 @@
 # @saplings/forms
 
+## 0.3.2
+
+### Patch Changes
+
+- Updated dependencies [0557cde]
+  - @saplings/types@0.2.1
+
 ## 0.3.1
 
 ### Patch Changes

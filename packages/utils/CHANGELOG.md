@@ -1,5 +1,12 @@
 # @saplings/utils
 
+## 0.19.2
+
+### Patch Changes
+
+- Updated dependencies [0557cde]
+  - @saplings/types@0.2.1
+
 ## 0.19.1
 
 ### Patch Changes

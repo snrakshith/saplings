@@ -1,6 +1,6 @@
 {
   "name": "@saplings/types",
-  "version": "0.2.0",
+  "version": "0.2.1",
   "description": "Dependency-free TypeScript contracts shared by Saplings packages and applications",
   "type": "module",
   "main": "./dist/index.js",

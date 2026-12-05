@@ -1,5 +1,11 @@
 # @saplings/authorization
 
+## 0.1.4
+
+### Patch Changes
+
+- @saplings/sdk@0.19.3
+
 ## 0.1.3
 
 ### Patch Changes
