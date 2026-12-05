@@ -55,3 +55,7 @@ pnpm run docs:site:check
 ```
 
 Use [build verification](BUILD_VERIFICATION.md) for additional test commands. Generator output and a valid manifest do not validate every declaration or provider. A release may only be promoted after the applicable current source-bound acceptance checks and independent reviews.
+
+## Granular IDP execution checklist
+
+Use the [canonical engineering checklist](CONSOLE_IDP_ENGINEERING_CHECKLIST.md) and [interactive HTML tracker](CONSOLE_IDP_ENGINEERING_CHECKLIST.html) to track individual tasks, estimates, priorities, statuses and evidence. Regenerate the HTML with `node docs/generate-console-idp-checklist.mjs` after changing the Markdown. The original milestone acceptance requirements remain unchanged.
