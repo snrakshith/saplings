@@ -15,14 +15,7 @@ import { ServiceWorkspace } from '../services/ServiceWorkspace.js';
 
 type Selection = { projectId: string; tenantId?: string };
 type Screen =
-  | 'overview'
-  | 'project'
-  | 'tenant'
-  | 'workspace'
-  | 'catalog'
-  | 'audit'
-  | 'operator'
-  | 'access';
+  'overview' | 'project' | 'tenant' | 'workspace' | 'catalog' | 'audit' | 'operator' | 'access';
 
 export function Console({
   token,

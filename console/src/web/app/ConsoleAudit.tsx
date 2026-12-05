@@ -37,8 +37,8 @@ export function ConsoleAudit({ api }: { api: ReturnType<typeof consoleApi> }) {
     <section className="panel">
       <h2>Console audit</h2>
       <p>
-        Up to 200 local request events per page. Intent and outcome share a request ID. No tokens
-        or request bodies are stored. This local ledger is not an external tamper-proof audit service.
+        Up to 200 local request events per page. Intent and outcome share a request ID. No tokens or
+        request bodies are stored. This local ledger is not an external tamper-proof audit service.
       </p>
       <div className="fields">
         <label className="field">

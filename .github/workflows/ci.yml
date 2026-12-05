@@ -224,7 +224,15 @@ jobs:
   ci-required:
     name: CI required
     if: always() && github.event_name == 'pull_request'
-    needs: [format-and-lint, infrastructure-validation, helm-validation, typecheck, build-and-test, generated-mobile]
+    needs:
+      [
+        format-and-lint,
+        infrastructure-validation,
+        helm-validation,
+        typecheck,
+        build-and-test,
+        generated-mobile,
+      ]
     runs-on: ubuntu-latest
     timeout-minutes: 2
     steps:

@@ -82,7 +82,9 @@ export function createConsoleApp({
       (typeof before !== 'string' || !Number.isSafeInteger(cursor) || Number(cursor) < 1)
     )
       throw new InputError('Invalid audit cursor.');
-    res.json(store.consoleAudit({ actor: filter(actor), project: filter(project), before: cursor }));
+    res.json(
+      store.consoleAudit({ actor: filter(actor), project: filter(project), before: cursor }),
+    );
   });
   api.use(express.json({ limit: '8mb', inflate: false }));
   const discover = starterPort === undefined ? undefined : starterDiscovery(store, starterPort);

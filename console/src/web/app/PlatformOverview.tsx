@@ -22,7 +22,9 @@ export function PlatformOverview({
     <>
       <header className="page-heading">
         <h1>Platform overview</h1>
-        <p>Discover authorized projects and tenants. Runtime health requires a service connection.</p>
+        <p>
+          Discover authorized projects and tenants. Runtime health requires a service connection.
+        </p>
       </header>
       <section className="panel summary-grid" aria-label="Accessible inventory">
         <div>

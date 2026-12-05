@@ -30,7 +30,10 @@ function scale(base: ThemeColors['primary'], brand?: string) {
   return brand ? { ...base, 500: hex(brand) } : base;
 }
 /** Shared, deterministic design language used by Emotion web and native StyleSheet components. */
-export function createTheme(mode: ColorMode = 'light', overrides: DesignOverrides = {}): MurphUITheme {
+export function createTheme(
+  mode: ColorMode = 'light',
+  overrides: DesignOverrides = {},
+): MurphUITheme {
   if (!['light', 'dark'].includes(mode)) throw new Error('Invalid color mode');
   const p = mode === 'light' ? lightPalette : darkPalette;
   const radius = overrides.radius ?? 8;
