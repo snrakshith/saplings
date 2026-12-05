@@ -21,6 +21,8 @@ type Dependency = {
 };
 type Page<T> = { items: T[]; next: string | null };
 type Graph = { id: string; outgoing: Page<Dependency>; incoming: Page<Dependency> };
+type Evidence={repository:string;commit:string;license:string|null;observedAt:string;refreshedBy:string};
+type Ownership={state:string;team:{id:string;name:string;owner:string;revision:number}|null;members:{principal:string;roleId:string|null}[]};
 
 export function CatalogComponents({ api, operator, projectId }: {
   api: ReturnType<typeof consoleApi>;
@@ -30,12 +32,13 @@ export function CatalogComponents({ api, operator, projectId }: {
   const base = '/projects/' + encodeURIComponent(projectId) + '/catalog-components';
   const [page, setPage] = useState<Page<Component>>({ items: [], next: null });
   const [graph, setGraph] = useState<Graph>();
+  const [details,setDetails]=useState<{id:string;evidence:Evidence|null;ownership:Ownership}>();
   const [name, setName] = useState('');
   const [owner, setOwner] = useState('');
   const [kind, setKind] = useState('service');
   const [documentation, setDocumentation] = useState('');
   const [targets, setTargets] = useState('');
-  const [filter, setFilter] = useState({ name: '', owner: '', kind: '', status: '' });
+  const [filter, setFilter] = useState({ name: '', owner: '', team:'', version:'', kind: '', status: '' });
   const [applied, setApplied] = useState('');
   const [busy, setBusy] = useState(false);
   const [loading, setLoading] = useState(true);
@@ -64,6 +67,7 @@ export function CatalogComponents({ api, operator, projectId }: {
     if (cursor) params.set('cursor', cursor);
     setPage(await api<Page<Component>>(base + '?' + params.toString()));
     setGraph(undefined);
+    setDetails(undefined);
   }
 
   async function inspect(id: string) {
@@ -111,6 +115,8 @@ export function CatalogComponents({ api, operator, projectId }: {
           <legend>Filter components</legend>
           <label className="field">Exact component name<input value={filter.name} onChange={(e) => setFilter({ ...filter, name: e.target.value })} /></label>
           <label className="field">Owner label filter<input value={filter.owner} onChange={(e) => setFilter({ ...filter, owner: e.target.value })} /></label>
+          <label className="field">Verified team filter<input value={filter.team} onChange={e=>setFilter({...filter,team:e.target.value})}/></label>
+          <label className="field">Published version filter<input value={filter.version} onChange={e=>setFilter({...filter,version:e.target.value})}/></label>
           <label className="field">Kind filter<select value={filter.kind} onChange={(e) => setFilter({ ...filter, kind: e.target.value })}>
             <option value="">All</option>{['service', 'library', 'app', 'tool'].map((value) => <option key={value}>{value}</option>)}
           </select></label>
@@ -126,6 +132,26 @@ export function CatalogComponents({ api, operator, projectId }: {
           <h3>{component.name}</h3>
           <p>{component.kind} · {component.owner} · {component.status} · revision {component.revision}</p>
           {component.documentation && <a href={component.documentation} target="_blank" rel="noopener noreferrer">Documentation</a>}
+          <Button type="button" disabled={busy} onClick={()=>void run(async()=>{
+            const path=base+'/'+component.id;
+            const [repo,ownership]=await Promise.all([api<{evidence:Evidence|null}>(path+'/repository-evidence'),api<Ownership>(path+'/ownership')]);
+            setDetails({id:component.id,evidence:repo.evidence,ownership});
+          })}>Inspect ownership and repository</Button>
+          {details?.id===component.id && <section aria-label="Catalog ownership and repository">
+            <p>Ownership: {details.ownership.team ? details.ownership.team.name+' · owner '+details.ownership.team.owner+' · revision '+details.ownership.team.revision : 'Unverified or inaccessible'}</p>
+            {details.ownership.team && <ul>{details.ownership.members.map(m=><li key={m.principal}>{m.principal} · {m.roleId??'member'}</li>)}</ul>}
+            <p>Repository: {details.evidence?.repository??'Unknown'}</p>
+            <p>Commit: {details.evidence?.commit??'Unknown'}</p>
+            <p>License: {details.evidence?.license??'Unknown'}</p>
+            {details.evidence && <p>Observed: {details.evidence.observedAt} · refreshed by {details.evidence.refreshedBy}</p>}
+          </section>}
+          {canEdit&&component.status==='active'&&<Button type="button" disabled={busy} onClick={()=>{
+            const commit=window.prompt('Exact repository commit SHA');if(commit)void run(async()=>{
+              const result=await api<{component:Component;evidence:Evidence}>(base+'/'+component.id+'/repository-refresh','POST',{commit,revision:component.revision});
+              setPage(current=>({...current,items:current.items.map(item=>item.id===component.id?result.component:item)}));
+              setDetails(current=>current?.id===component.id?{...current,evidence:result.evidence}:undefined);
+            });
+          }}>Refresh repository evidence</Button>}
           <Button type="button" disabled={busy} onClick={() => void run(() => inspect(component.id))}>Inspect dependencies</Button>
           {canArchive && component.status === 'active' && (
             <Button type="button" disabled={busy} onClick={() => {

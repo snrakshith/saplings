@@ -102,6 +102,12 @@ export function softwareReleaseRoutes(store: ConsoleStore) {
       throw new InputError('Invalid release history scope or cursor.');
     res.json(store.softwareReleases.history(projectId, releaseId, Number(after)));
   });
+  router.get(base+'/:releaseId/archive-preflight',(req,res)=>{
+    const {projectId,releaseId}=req.params;
+    if(typeof projectId!=='string'||typeof releaseId!=='string'||!uuid.test(releaseId))throw new InputError('Invalid release scope.');
+    if(!['admin','operator'].includes(currentOperator(res).role))throw new InputError('Release operator required.',403);
+    res.json(store.softwareReleases.archivePreflight(store.project(projectId).id,releaseId));
+  });
   router.post(base + '/:releaseId', (req, res) => {
     const { projectId, releaseId } = req.params;
     if (typeof projectId !== 'string' || typeof releaseId !== 'string' || !uuid.test(releaseId))

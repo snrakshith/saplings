@@ -125,16 +125,16 @@ export function operatorMayAccess(
     if (!grant.projects.includes(parts[1]) || !environmentAllowed(grant, 'shared')) return false;
     if (read)
       return parts.length === 3 || parts.length === 4 ||
-        (parts.length === 5 && ['incoming', 'outgoing'].includes(parts[4]));
+        (parts.length === 5 && ['incoming', 'outgoing', 'ownership', 'repository-evidence'].includes(parts[4]));
     return method === 'POST' &&
       ((parts.length === 3 && grant.role === 'editor') ||
-       (parts.length === 5 && parts[4] === 'dependencies' && grant.role === 'editor') ||
+       (parts.length === 5 && ['dependencies','repository-refresh'].includes(parts[4]) && grant.role === 'editor') ||
        (parts.length === 5 && parts[4] === 'archive' && grant.role === 'operator'));
   }
   if (parts[0] === 'projects' && parts[2] === 'software-releases') {
     if (!grant.projects.includes(parts[1]) || !environmentAllowed(grant, 'shared')) return false;
     if (read)
-      return parts.length === 3 || (parts.length === 5 && ['source', 'history'].includes(parts[4]));
+      return parts.length === 3 || (parts.length === 5 && ['source', 'history', 'archive-preflight'].includes(parts[4]));
     return (
       method === 'POST' &&
       ((parts.length === 3 && grant.role === 'editor') ||

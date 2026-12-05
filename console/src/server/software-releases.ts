@@ -2,6 +2,7 @@ import { createHash, randomUUID } from 'node:crypto';
 import type { DatabaseSync } from 'node:sqlite';
 import type { ConsoleSoftwareRelease, ConsoleSoftwareReleaseEvent } from '@saplings/types/console';
 import { InputError } from './input.js';
+import { releaseArchivePreflight, assertReleaseArchiveAllowed } from './release-archive-safety.js';
 
 const columns =
   'id, project_id AS projectId, name, version, owner, profile, digest, file_count AS fileCount, revision, status, created_by AS createdBy, created_at AS createdAt, decided_by AS decidedBy, decided_at AS decidedAt';
@@ -48,7 +49,10 @@ export class SoftwareReleaseStore {
     return row;
   }
 
+  archivePreflight(project:string,id:string){return releaseArchivePreflight(this.db,project,id);}
+
   history(project: string, id: string, after = 0) {
+    if(!Number.isSafeInteger(after)||after<0)throw new InputError('Invalid release history cursor.');
     this.get(project, id);
     const rows = this.db
       .prepare(
@@ -147,6 +151,7 @@ export class SoftwareReleaseStore {
       )
         throw new InputError('Invalid release transition.', 409);
       if (action === 'publish') this.source(project, id);
+      if (action === 'archive') assertReleaseArchiveAllowed(this.db,project,id);
       const status = action === 'publish' ? 'published' : 'archived';
       const result = this.db
         .prepare(
