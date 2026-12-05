@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import styled from '@emotion/styled';
-import { XloxTheme } from '../../theme/types.js';
+import { MurphUITheme } from '../../theme/types.js';
 
 export interface RatingProps {
   value?: number;
@@ -19,13 +19,13 @@ export interface RatingProps {
 const RatingContainer = styled.div`
   display: inline-flex;
   align-items: center;
-  gap: ${(props) => (props.theme as XloxTheme).spacing(0.5)};
+  gap: ${(props) => (props.theme as MurphUITheme).spacing(0.5)};
 `;
 
 const StarsContainer = styled.div`
   display: inline-flex;
   align-items: center;
-  gap: ${(props) => (props.theme as XloxTheme).spacing(0.25)};
+  gap: ${(props) => (props.theme as MurphUITheme).spacing(0.25)};
 `;
 
 const StarButton = styled.button<{
@@ -81,7 +81,7 @@ const StarButton = styled.button<{
 
 const Star = styled.svg<{ filled: number; color?: string }>`
   fill: ${(props) => {
-    const theme = props.theme as XloxTheme;
+    const theme = props.theme as MurphUITheme;
     if (props.filled === 0) {
       return theme.colors.neutral[300];
     }
@@ -98,9 +98,9 @@ const Star = styled.svg<{ filled: number; color?: string }>`
 `;
 
 const ValueDisplay = styled.span`
-  font-size: ${(props) => (props.theme as XloxTheme).typography.body2.fontSize};
-  color: ${(props) => (props.theme as XloxTheme).colors.text.secondary};
-  margin-left: ${(props) => (props.theme as XloxTheme).spacing(0.5)};
+  font-size: ${(props) => (props.theme as MurphUITheme).typography.body2.fontSize};
+  color: ${(props) => (props.theme as MurphUITheme).colors.text.secondary};
+  margin-left: ${(props) => (props.theme as MurphUITheme).spacing(0.5)};
 `;
 
 const StarIcon: React.FC<{ filled: number; color?: string }> = ({ filled, color }) => {

@@ -1,6 +1,6 @@
 import React from 'react';
 import styled from '@emotion/styled';
-import { XloxTheme } from '../../theme/types.js';
+import { MurphUITheme } from '../../theme/types.js';
 
 export interface CardProps extends React.HTMLAttributes<HTMLDivElement> {
   children: React.ReactNode;
@@ -10,15 +10,15 @@ export interface CardProps extends React.HTMLAttributes<HTMLDivElement> {
 }
 
 const StyledCard = styled.div<CardProps>`
-  background-color: ${(props) => (props.theme as XloxTheme).colors.background.paper};
-  border-radius: ${(props) => `${(props.theme as XloxTheme).shape.borderRadius}px`};
+  background-color: ${(props) => (props.theme as MurphUITheme).colors.background.paper};
+  border-radius: ${(props) => `${(props.theme as MurphUITheme).shape.borderRadius}px`};
   padding: ${(props) =>
     props.padding !== undefined
-      ? (props.theme as XloxTheme).spacing(props.padding)
-      : (props.theme as XloxTheme).spacing(2)};
+      ? (props.theme as MurphUITheme).spacing(props.padding)
+      : (props.theme as MurphUITheme).spacing(2)};
 
   ${(props) => {
-    const theme = props.theme as XloxTheme;
+    const theme = props.theme as MurphUITheme;
     if (props.variant === 'outlined') {
       return `
         border: 1px solid ${theme.colors.neutral[200]};

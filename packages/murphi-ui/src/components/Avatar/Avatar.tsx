@@ -1,6 +1,6 @@
 import React from 'react';
 import styled from '@emotion/styled';
-import { XloxTheme } from '../../theme/types.js';
+import { MurphUITheme } from '../../theme/types.js';
 
 export interface AvatarProps {
   src?: string;
@@ -23,7 +23,7 @@ const getSize = (size: AvatarProps['size']): string => {
   return sizes[size || 'medium'];
 };
 
-const getBorderRadius = (variant: AvatarProps['variant'], theme: XloxTheme): string => {
+const getBorderRadius = (variant: AvatarProps['variant'], theme: MurphUITheme): string => {
   switch (variant) {
     case 'square':
       return '0';
@@ -42,18 +42,18 @@ const StyledAvatar = styled.div<AvatarProps>`
   flex-shrink: 0;
   width: ${(props) => getSize(props.size)};
   height: ${(props) => getSize(props.size)};
-  font-family: ${(props) => (props.theme as XloxTheme).typography.fontFamily};
+  font-family: ${(props) => (props.theme as MurphUITheme).typography.fontFamily};
   font-size: ${(props) => {
     const size = getSize(props.size);
     const numSize = parseInt(size);
     return `${numSize * 0.5}px`;
   }};
   line-height: 1;
-  border-radius: ${(props) => getBorderRadius(props.variant, props.theme as XloxTheme)};
+  border-radius: ${(props) => getBorderRadius(props.variant, props.theme as MurphUITheme)};
   overflow: hidden;
   user-select: none;
-  background-color: ${(props) => (props.theme as XloxTheme).colors.neutral[300]};
-  color: ${(props) => (props.theme as XloxTheme).colors.neutral[700]};
+  background-color: ${(props) => (props.theme as MurphUITheme).colors.neutral[300]};
+  color: ${(props) => (props.theme as MurphUITheme).colors.neutral[700]};
 `;
 
 const AvatarImage = styled.img`

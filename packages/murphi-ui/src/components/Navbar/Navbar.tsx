@@ -1,6 +1,6 @@
 import React from 'react';
 import styled from '@emotion/styled';
-import { XloxTheme } from '../../theme/types.js';
+import { MurphUITheme } from '../../theme/types.js';
 
 export interface NavbarProps extends React.HTMLAttributes<HTMLElement> {
   children: React.ReactNode;
@@ -13,7 +13,7 @@ const StyledNavbar = styled.nav<NavbarProps>`
   display: flex;
   align-items: center;
   width: 100%;
-  padding: ${(props) => `${(props.theme as XloxTheme).spacing(2)} ${(props.theme as XloxTheme).spacing(3)}`};
+  padding: ${(props) => `${(props.theme as MurphUITheme).spacing(2)} ${(props.theme as MurphUITheme).spacing(3)}`};
   position: ${(props) => props.position || 'static'};
   top: ${(props) => (props.position === 'fixed' || props.position === 'sticky' ? 0 : 'auto')};
   left: 0;
@@ -22,7 +22,7 @@ const StyledNavbar = styled.nav<NavbarProps>`
   transition: all 0.3s ease-in-out;
 
   ${(props) => {
-    const theme = props.theme as XloxTheme;
+    const theme = props.theme as MurphUITheme;
     const elevation = props.elevation ?? 2;
 
     switch (props.color) {
@@ -50,22 +50,22 @@ const StyledNavbar = styled.nav<NavbarProps>`
 const NavbarBrand = styled.div`
   display: flex;
   align-items: center;
-  font-size: ${(props) => (props.theme as XloxTheme).typography.h6.fontSize};
-  font-weight: ${(props) => (props.theme as XloxTheme).typography.h6.fontWeight};
-  margin-right: ${(props) => (props.theme as XloxTheme).spacing(3)};
+  font-size: ${(props) => (props.theme as MurphUITheme).typography.h6.fontSize};
+  font-weight: ${(props) => (props.theme as MurphUITheme).typography.h6.fontWeight};
+  margin-right: ${(props) => (props.theme as MurphUITheme).spacing(3)};
 `;
 
 const NavbarContent = styled.div`
   display: flex;
   align-items: center;
   flex: 1;
-  gap: ${(props) => (props.theme as XloxTheme).spacing(2)};
+  gap: ${(props) => (props.theme as MurphUITheme).spacing(2)};
 `;
 
 const NavbarActions = styled.div`
   display: flex;
   align-items: center;
-  gap: ${(props) => (props.theme as XloxTheme).spacing(1)};
+  gap: ${(props) => (props.theme as MurphUITheme).spacing(1)};
   margin-left: auto;
 `;
 

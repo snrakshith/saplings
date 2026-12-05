@@ -1,6 +1,6 @@
 import React from 'react';
 import styled from '@emotion/styled';
-import { XloxTheme } from '../../theme/types.js';
+import { MurphUITheme } from '../../theme/types.js';
 
 export interface TagProps extends React.HTMLAttributes<HTMLSpanElement> {
   children: React.ReactNode;
@@ -13,8 +13,8 @@ export interface TagProps extends React.HTMLAttributes<HTMLSpanElement> {
 const StyledTag = styled.span<TagProps>`
   display: inline-flex;
   align-items: center;
-  gap: ${(props) => (props.theme as XloxTheme).spacing(0.5)};
-  font-family: ${(props) => (props.theme as XloxTheme).typography.fontFamily};
+  gap: ${(props) => (props.theme as MurphUITheme).spacing(0.5)};
+  font-family: ${(props) => (props.theme as MurphUITheme).typography.fontFamily};
   font-size: ${(props) => {
     switch (props.size) {
       case 'small':
@@ -27,7 +27,7 @@ const StyledTag = styled.span<TagProps>`
   }};
   font-weight: 500;
   padding: ${(props) => {
-    const theme = props.theme as XloxTheme;
+    const theme = props.theme as MurphUITheme;
     switch (props.size) {
       case 'small':
         return `${theme.spacing(0.25)} ${theme.spacing(0.75)}`;
@@ -37,11 +37,11 @@ const StyledTag = styled.span<TagProps>`
         return `${theme.spacing(0.5)} ${theme.spacing(1)}`;
     }
   }};
-  border-radius: ${(props) => `${(props.theme as XloxTheme).shape.borderRadius}px`};
+  border-radius: ${(props) => `${(props.theme as MurphUITheme).shape.borderRadius}px`};
   white-space: nowrap;
 
   ${(props) => {
-    const theme = props.theme as XloxTheme;
+    const theme = props.theme as MurphUITheme;
     const colorMap = {
       default: theme.colors.neutral,
       primary: theme.colors.primary,

@@ -21,13 +21,13 @@ The **SDK backend does not import either React UI package**. The shared tokens c
 
 ## Shared tokens (`@saplings/ui-core`)
 
-`createTheme(mode, overrides)` returns the Murphi-compatible `XloxTheme` shape with `colors`, `typography`, `spacing`, `breakpoints`, `shadows`, `shape`, `direction`, and `density`. `lightPalette`/`darkPalette` and all `colors` are derived from the uploaded files. Available helpers: `spacingPx`, `toNativeTypography`, `getSemanticColors`, `cssVariables`, `cssVariableText`, `currentBreakpoint`, `resolveResponsive`. Numeric spacing is 8 units of CSS px / native density-independent pixels per factor, multiplied by 0.75 in compact mode. Legacy `spacing(factor)` returns a CSS string; native never renders this value directly.
+`createTheme(mode, overrides)` returns the Murphi-compatible `MurphUITheme` shape with `colors`, `typography`, `spacing`, `breakpoints`, `shadows`, `shape`, `direction`, and `density`. `lightPalette`/`darkPalette` and all `colors` are derived from the uploaded files. Available helpers: `spacingPx`, `toNativeTypography`, `getSemanticColors`, `cssVariables`, `cssVariableText`, `currentBreakpoint`, `resolveResponsive`. Numeric spacing is 8 units of CSS px / native density-independent pixels per factor, multiplied by 0.75 in compact mode. Legacy `spacing(factor)` returns a CSS string; native never renders this value directly.
 
 Color overrides accept six-digit hex strings only. Themed SSR output has no browser globals; CSS-variable serialization validates selectors. The shared package is pure ESM with NodeNext declarations and no runtime peers. Web and mobile each supply a theme-provider context.
 
 ## Web (`@saplings/murphi-ui`)
 
-- `src/components` is the uploaded Murphi React/Emotion library (component implementation source), refactored for TypeScript NodeNext `.js` module paths and common design tokens. `theme-provider.tsx` supplies `MurphiThemeProvider`, `useTheme`, and `XloxThemeProvider` alias (backwards compatibility).
+- `src/components` is the uploaded Murphi React/Emotion library (component implementation source), refactored for TypeScript NodeNext `.js` module paths and common design tokens. `theme-provider.tsx` supplies `MurphiThemeProvider`, `useTheme`, and `MurphUIThemeProvider`.
 - `src/core` re-exports `ui-core`, `src/lib` uses Murphi class and responsive helpers, `src/icons` accepts icon slots without embedding font assets, `src/stories` reserved for Storybook examples. `components/index.ts` re-exports the source components, including `ToastProvider/useToast` (not a standalone `Toast` export).
 - The original Button's styling-only properties are not forwarded to HTML attributes. Input and Button use the shared theme typography font family.
 - `@emotion/react`, `@emotion/styled` are web package dependencies; React and React DOM are peers. Web renders SSR without needing document for components that are not mounted portals. Dialog and overlay focus/scroll behavior require browser tests.

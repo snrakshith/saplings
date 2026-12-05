@@ -58,7 +58,7 @@ Move a contract only when it has a clear cross-package consumer or provider boun
 Web and native components share platform-neutral theme and design contracts through ui-core. React-specific props, event handlers, view implementations and native StyleSheet details stay with their owning packages. Hook implementations and state transitions stay in hooks and React. Import these types without installing either UI runtime:
 
 ```ts
-import type { XloxTheme, ComponentSize, ResponsiveValue } from '@saplings/types/ui';
+import type { MurphUITheme, ComponentSize, ResponsiveValue } from '@saplings/types/ui';
 import type { AsyncState, StorageCodec } from '@saplings/types/hooks';
 import type { FormSchema, ValidationIssue } from '@saplings/types/forms';
 import type { Store } from '@saplings/types/state';

@@ -1,6 +1,6 @@
 import React from 'react';
 import styled from '@emotion/styled';
-import { XloxTheme } from '../../theme/types.js';
+import { MurphUITheme } from '../../theme/types.js';
 import { Radio, RadioProps } from '../Radio/index.js';
 
 export interface RadioGroupProps extends Omit<React.HTMLAttributes<HTMLDivElement>, 'onChange'> {
@@ -17,29 +17,29 @@ export interface RadioGroupProps extends Omit<React.HTMLAttributes<HTMLDivElemen
 const RadioGroupWrapper = styled.div`
   display: flex;
   flex-direction: column;
-  gap: ${(props) => (props.theme as XloxTheme).spacing(0.5)};
+  gap: ${(props) => (props.theme as MurphUITheme).spacing(0.5)};
 `;
 
 const Label = styled.label`
-  font-size: ${(props) => (props.theme as XloxTheme).typography.body2.fontSize};
-  font-weight: ${(props) => (props.theme as XloxTheme).typography.subtitle2.fontWeight};
-  color: ${(props) => (props.theme as XloxTheme).colors.text.primary};
-  margin-bottom: ${(props) => (props.theme as XloxTheme).spacing(0.5)};
+  font-size: ${(props) => (props.theme as MurphUITheme).typography.body2.fontSize};
+  font-weight: ${(props) => (props.theme as MurphUITheme).typography.subtitle2.fontWeight};
+  color: ${(props) => (props.theme as MurphUITheme).colors.text.primary};
+  margin-bottom: ${(props) => (props.theme as MurphUITheme).spacing(0.5)};
 `;
 
 const RadioContainer = styled.div<{ direction?: string }>`
   display: flex;
   flex-direction: ${(props) => props.direction || 'column'};
-  gap: ${(props) => (props.theme as XloxTheme).spacing(1.5)};
+  gap: ${(props) => (props.theme as MurphUITheme).spacing(1.5)};
 `;
 
 const HelperText = styled.span<{ isError?: boolean }>`
-  font-size: ${(props) => (props.theme as XloxTheme).typography.caption.fontSize};
+  font-size: ${(props) => (props.theme as MurphUITheme).typography.caption.fontSize};
   color: ${(props) =>
     props.isError
-      ? (props.theme as XloxTheme).colors.error[500]
-      : (props.theme as XloxTheme).colors.text.secondary};
-  margin-top: ${(props) => (props.theme as XloxTheme).spacing(0.5)};
+      ? (props.theme as MurphUITheme).colors.error[500]
+      : (props.theme as MurphUITheme).colors.text.secondary};
+  margin-top: ${(props) => (props.theme as MurphUITheme).spacing(0.5)};
 `;
 
 export const RadioGroup: React.FC<RadioGroupProps> = ({

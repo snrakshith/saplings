@@ -1,6 +1,6 @@
 import React from 'react';
 import styled from '@emotion/styled';
-import { XloxTheme } from '../../theme/types.js';
+import { MurphUITheme } from '../../theme/types.js';
 
 export interface ContainerProps extends React.HTMLAttributes<HTMLDivElement> {
   children: React.ReactNode;
@@ -8,7 +8,7 @@ export interface ContainerProps extends React.HTMLAttributes<HTMLDivElement> {
   disableGutters?: boolean;
 }
 
-const getMaxWidth = (maxWidth: ContainerProps['maxWidth'], theme: XloxTheme): string => {
+const getMaxWidth = (maxWidth: ContainerProps['maxWidth'], theme: MurphUITheme): string => {
   if (maxWidth === false) return '100%';
 
   const widths = {
@@ -26,13 +26,13 @@ const StyledContainer = styled.div<ContainerProps>`
   width: 100%;
   margin-left: auto;
   margin-right: auto;
-  max-width: ${(props) => getMaxWidth(props.maxWidth, props.theme as XloxTheme)};
-  padding-left: ${(props) => (props.disableGutters ? 0 : (props.theme as XloxTheme).spacing(2))};
-  padding-right: ${(props) => (props.disableGutters ? 0 : (props.theme as XloxTheme).spacing(2))};
+  max-width: ${(props) => getMaxWidth(props.maxWidth, props.theme as MurphUITheme)};
+  padding-left: ${(props) => (props.disableGutters ? 0 : (props.theme as MurphUITheme).spacing(2))};
+  padding-right: ${(props) => (props.disableGutters ? 0 : (props.theme as MurphUITheme).spacing(2))};
 
-  ${(props) => (props.theme as XloxTheme).breakpoints.up('sm')} {
-    padding-left: ${(props) => (props.disableGutters ? 0 : (props.theme as XloxTheme).spacing(3))};
-    padding-right: ${(props) => (props.disableGutters ? 0 : (props.theme as XloxTheme).spacing(3))};
+  ${(props) => (props.theme as MurphUITheme).breakpoints.up('sm')} {
+    padding-left: ${(props) => (props.disableGutters ? 0 : (props.theme as MurphUITheme).spacing(3))};
+    padding-right: ${(props) => (props.disableGutters ? 0 : (props.theme as MurphUITheme).spacing(3))};
   }
 `;
 

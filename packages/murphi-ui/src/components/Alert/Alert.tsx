@@ -1,6 +1,6 @@
 import React from 'react';
 import styled from '@emotion/styled';
-import { XloxTheme } from '../../theme/types.js';
+import { MurphUITheme } from '../../theme/types.js';
 
 export interface AlertProps extends React.HTMLAttributes<HTMLDivElement> {
   children: React.ReactNode;
@@ -12,13 +12,13 @@ export interface AlertProps extends React.HTMLAttributes<HTMLDivElement> {
 const StyledAlert = styled.div<{ severity: string; variant: string }>`
   display: flex;
   align-items: center;
-  padding: ${(props) => `${(props.theme as XloxTheme).spacing(1)} ${(props.theme as XloxTheme).spacing(2)}`};
-  border-radius: ${(props) => `${(props.theme as XloxTheme).shape.borderRadius}px`};
-  font-size: ${(props) => (props.theme as XloxTheme).typography.body2.fontSize};
-  gap: ${(props) => (props.theme as XloxTheme).spacing(1)};
+  padding: ${(props) => `${(props.theme as MurphUITheme).spacing(1)} ${(props.theme as MurphUITheme).spacing(2)}`};
+  border-radius: ${(props) => `${(props.theme as MurphUITheme).shape.borderRadius}px`};
+  font-size: ${(props) => (props.theme as MurphUITheme).typography.body2.fontSize};
+  gap: ${(props) => (props.theme as MurphUITheme).spacing(1)};
 
   ${(props) => {
-    const theme = props.theme as XloxTheme;
+    const theme = props.theme as MurphUITheme;
     const colorMap = {
       success: theme.colors.success,
       info: theme.colors.info,
@@ -53,7 +53,7 @@ const StyledAlert = styled.div<{ severity: string; variant: string }>`
 const IconWrapper = styled.div`
   display: flex;
   align-items: center;
-  margin-right: ${(props) => (props.theme as XloxTheme).spacing(1)};
+  margin-right: ${(props) => (props.theme as MurphUITheme).spacing(1)};
 `;
 
 const Content = styled.div`
@@ -64,7 +64,7 @@ const CloseButton = styled.button`
   background: none;
   border: none;
   cursor: pointer;
-  padding: ${(props) => (props.theme as XloxTheme).spacing(0.5)};
+  padding: ${(props) => (props.theme as MurphUITheme).spacing(0.5)};
   display: flex;
   align-items: center;
   justify-content: center;

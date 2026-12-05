@@ -1,7 +1,7 @@
 import React, { useState, useRef, useEffect } from 'react';
 import { createPortal } from 'react-dom';
 import styled from '@emotion/styled';
-import { XloxTheme } from '../../theme/types.js';
+import { MurphUITheme } from '../../theme/types.js';
 
 export interface TooltipProps {
   children: React.ReactElement;
@@ -14,11 +14,11 @@ export interface TooltipProps {
 
 const TooltipContent = styled.div<{ placement: string }>`
   position: absolute;
-  background-color: ${(props) => (props.theme as XloxTheme).colors.neutral[800]};
+  background-color: ${(props) => (props.theme as MurphUITheme).colors.neutral[800]};
   color: white;
-  padding: ${(props) => `${(props.theme as XloxTheme).spacing(0.5)} ${(props.theme as XloxTheme).spacing(1)}`};
-  border-radius: ${(props) => `${(props.theme as XloxTheme).shape.borderRadius}px`};
-  font-size: ${(props) => (props.theme as XloxTheme).typography.caption.fontSize};
+  padding: ${(props) => `${(props.theme as MurphUITheme).spacing(0.5)} ${(props.theme as MurphUITheme).spacing(1)}`};
+  border-radius: ${(props) => `${(props.theme as MurphUITheme).shape.borderRadius}px`};
+  font-size: ${(props) => (props.theme as MurphUITheme).typography.caption.fontSize};
   max-width: 300px;
   word-wrap: break-word;
   z-index: 1500;
@@ -35,7 +35,7 @@ const Arrow = styled.div<{ placement: string }>`
   position: absolute;
   width: 8px;
   height: 8px;
-  background-color: ${(props) => (props.theme as XloxTheme).colors.neutral[800]};
+  background-color: ${(props) => (props.theme as MurphUITheme).colors.neutral[800]};
   transform: rotate(45deg);
 
   ${(props) => {

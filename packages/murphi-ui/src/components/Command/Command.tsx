@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useRef } from 'react';
 import styled from '@emotion/styled';
-import { XloxTheme } from '../../theme/types.js';
+import { MurphUITheme } from '../../theme/types.js';
 
 export interface CommandItem {
   id: string;
@@ -22,61 +22,61 @@ const CommandContainer = styled.div`
   flex-direction: column;
   width: 100%;
   max-width: 640px;
-  background-color: ${(props) => (props.theme as XloxTheme).colors.background.paper};
-  border: 1px solid ${(props) => (props.theme as XloxTheme).colors.neutral[200]};
-  border-radius: ${(props) => `${(props.theme as XloxTheme).shape.borderRadius}px`};
-  box-shadow: ${(props) => (props.theme as XloxTheme).shadows[3]};
+  background-color: ${(props) => (props.theme as MurphUITheme).colors.background.paper};
+  border: 1px solid ${(props) => (props.theme as MurphUITheme).colors.neutral[200]};
+  border-radius: ${(props) => `${(props.theme as MurphUITheme).shape.borderRadius}px`};
+  box-shadow: ${(props) => (props.theme as MurphUITheme).shadows[3]};
   overflow: hidden;
 `;
 
 const SearchInput = styled.input`
   width: 100%;
-  padding: ${(props) => `${(props.theme as XloxTheme).spacing(2)} ${(props.theme as XloxTheme).spacing(2)}`};
-  font-family: ${(props) => (props.theme as XloxTheme).typography.fontFamily};
-  font-size: ${(props) => (props.theme as XloxTheme).typography.body1.fontSize};
-  color: ${(props) => (props.theme as XloxTheme).colors.text.primary};
+  padding: ${(props) => `${(props.theme as MurphUITheme).spacing(2)} ${(props.theme as MurphUITheme).spacing(2)}`};
+  font-family: ${(props) => (props.theme as MurphUITheme).typography.fontFamily};
+  font-size: ${(props) => (props.theme as MurphUITheme).typography.body1.fontSize};
+  color: ${(props) => (props.theme as MurphUITheme).colors.text.primary};
   background-color: transparent;
   border: none;
-  border-bottom: 1px solid ${(props) => (props.theme as XloxTheme).colors.neutral[200]};
+  border-bottom: 1px solid ${(props) => (props.theme as MurphUITheme).colors.neutral[200]};
   outline: none;
 
   &::placeholder {
-    color: ${(props) => (props.theme as XloxTheme).colors.text.disabled};
+    color: ${(props) => (props.theme as MurphUITheme).colors.text.disabled};
   }
 `;
 
 const CommandList = styled.div`
   max-height: 400px;
   overflow-y: auto;
-  padding: ${(props) => `${(props.theme as XloxTheme).spacing(1)} 0`};
+  padding: ${(props) => `${(props.theme as MurphUITheme).spacing(1)} 0`};
 `;
 
 const CommandItemStyled = styled.div<{ selected?: boolean }>`
   display: flex;
   align-items: center;
-  gap: ${(props) => (props.theme as XloxTheme).spacing(1.5)};
-  padding: ${(props) => `${(props.theme as XloxTheme).spacing(1.5)} ${(props.theme as XloxTheme).spacing(2)}`};
+  gap: ${(props) => (props.theme as MurphUITheme).spacing(1.5)};
+  padding: ${(props) => `${(props.theme as MurphUITheme).spacing(1.5)} ${(props.theme as MurphUITheme).spacing(2)}`};
   cursor: pointer;
-  font-size: ${(props) => (props.theme as XloxTheme).typography.body2.fontSize};
-  color: ${(props) => (props.theme as XloxTheme).colors.text.primary};
+  font-size: ${(props) => (props.theme as MurphUITheme).typography.body2.fontSize};
+  color: ${(props) => (props.theme as MurphUITheme).colors.text.primary};
   background-color: ${(props) => {
     if (props.selected) {
-      return (props.theme as XloxTheme).colors.primary[50];
+      return (props.theme as MurphUITheme).colors.primary[50];
     }
     return 'transparent';
   }};
   transition: background-color 0.2s ease-in-out;
 
   &:hover {
-    background-color: ${(props) => (props.theme as XloxTheme).colors.neutral[50]};
+    background-color: ${(props) => (props.theme as MurphUITheme).colors.neutral[50]};
   }
 `;
 
 const EmptyMessage = styled.div`
-  padding: ${(props) => `${(props.theme as XloxTheme).spacing(4)} ${(props.theme as XloxTheme).spacing(2)}`};
+  padding: ${(props) => `${(props.theme as MurphUITheme).spacing(4)} ${(props.theme as MurphUITheme).spacing(2)}`};
   text-align: center;
-  color: ${(props) => (props.theme as XloxTheme).colors.text.secondary};
-  font-size: ${(props) => (props.theme as XloxTheme).typography.body2.fontSize};
+  color: ${(props) => (props.theme as MurphUITheme).colors.text.secondary};
+  font-size: ${(props) => (props.theme as MurphUITheme).typography.body2.fontSize};
 `;
 
 export const Command: React.FC<CommandProps> = ({

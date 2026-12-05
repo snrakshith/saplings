@@ -16,7 +16,7 @@ import {
   type ButtonVariant,
   type ComponentSize,
   type ThemeTypography,
-  type XloxTheme,
+  type MurphUITheme,
 } from '@saplings/ui-core';
 import { storyTheme } from '../../.storybook/story-theme.tsx';
 
@@ -32,7 +32,7 @@ function TokenTable({
   rows,
 }: {
   title: string;
-  theme: XloxTheme;
+  theme: MurphUITheme;
   columns: string[];
   rows: ReactNode[][];
 }) {

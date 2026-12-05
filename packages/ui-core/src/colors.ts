@@ -1,5 +1,5 @@
 /**
- * Comprehensive color system for Xlox UI
+ * Comprehensive color system for Murph UI
  * Inspired by shadcn/ui color palette
  * Each color has 12 shades from 50 (lightest) to 950 (darkest)
  */

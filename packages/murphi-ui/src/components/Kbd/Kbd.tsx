@@ -1,6 +1,6 @@
 import React from 'react';
 import styled from '@emotion/styled';
-import { XloxTheme } from '../../theme/types.js';
+import { MurphUITheme } from '../../theme/types.js';
 
 export interface KbdProps extends React.HTMLAttributes<HTMLElement> {
   children: React.ReactNode;
@@ -11,9 +11,9 @@ const StyledKbd = styled.kbd<{ size?: string }>`
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  font-family: ${(props) => (props.theme as XloxTheme).typography.fontFamily};
+  font-family: ${(props) => (props.theme as MurphUITheme).typography.fontFamily};
   font-size: ${(props) => {
-    const theme = props.theme as XloxTheme;
+    const theme = props.theme as MurphUITheme;
     switch (props.size) {
       case 'small':
         return '0.75rem';
@@ -26,7 +26,7 @@ const StyledKbd = styled.kbd<{ size?: string }>`
   font-weight: 600;
   line-height: 1;
   padding: ${(props) => {
-    const theme = props.theme as XloxTheme;
+    const theme = props.theme as MurphUITheme;
     switch (props.size) {
       case 'small':
         return `${theme.spacing(0.25)} ${theme.spacing(0.5)}`;
@@ -46,12 +46,12 @@ const StyledKbd = styled.kbd<{ size?: string }>`
         return '24px';
     }
   }};
-  border-radius: ${(props) => `${(props.theme as XloxTheme).shape.borderRadius}px`};
-  background-color: ${(props) => (props.theme as XloxTheme).colors.neutral[100]};
-  border: 1px solid ${(props) => (props.theme as XloxTheme).colors.neutral[300]};
+  border-radius: ${(props) => `${(props.theme as MurphUITheme).shape.borderRadius}px`};
+  background-color: ${(props) => (props.theme as MurphUITheme).colors.neutral[100]};
+  border: 1px solid ${(props) => (props.theme as MurphUITheme).colors.neutral[300]};
   border-bottom-width: 2px;
-  color: ${(props) => (props.theme as XloxTheme).colors.text.primary};
-  box-shadow: 0 1px 0 ${(props) => (props.theme as XloxTheme).colors.neutral[400]};
+  color: ${(props) => (props.theme as MurphUITheme).colors.text.primary};
+  box-shadow: 0 1px 0 ${(props) => (props.theme as MurphUITheme).colors.neutral[400]};
   white-space: nowrap;
 `;
 

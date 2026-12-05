@@ -1,6 +1,6 @@
 import React from 'react';
 import styled from '@emotion/styled';
-import { XloxTheme } from '../../theme/types.js';
+import { MurphUITheme } from '../../theme/types.js';
 import { buttonAppearance } from '@saplings/ui-core';
 
 export interface ButtonProps extends React.ButtonHTMLAttributes<HTMLButtonElement> {
@@ -20,9 +20,9 @@ const StyledButton = styled('button', {
   justify-content: center;
   border: none;
   cursor: pointer;
-  font-family: ${(props) => (props.theme as XloxTheme).typography.fontFamily};
+  font-family: ${(props) => (props.theme as MurphUITheme).typography.fontFamily};
   font-size: ${(props) => {
-    const theme = props.theme as XloxTheme;
+    const theme = props.theme as MurphUITheme;
     switch (props.size) {
       case 'small':
         return '0.75rem';
@@ -32,10 +32,10 @@ const StyledButton = styled('button', {
         return theme.typography.button.fontSize;
     }
   }};
-  font-weight: ${(props) => (props.theme as XloxTheme).typography.button.fontWeight};
-  line-height: ${(props) => (props.theme as XloxTheme).typography.button.lineHeight};
+  font-weight: ${(props) => (props.theme as MurphUITheme).typography.button.fontWeight};
+  line-height: ${(props) => (props.theme as MurphUITheme).typography.button.lineHeight};
   padding: ${(props) => {
-    const theme = props.theme as XloxTheme;
+    const theme = props.theme as MurphUITheme;
     switch (props.size) {
       case 'small':
         return `${theme.spacing(1)} ${theme.spacing(2)}`;
@@ -45,14 +45,14 @@ const StyledButton = styled('button', {
         return `${theme.spacing(1)} ${theme.spacing(3)}`;
     }
   }};
-  border-radius: ${(props) => `${(props.theme as XloxTheme).shape.borderRadius}px`};
+  border-radius: ${(props) => `${(props.theme as MurphUITheme).shape.borderRadius}px`};
   width: ${(props) => (props.fullWidth ? '100%' : 'auto')};
   transition: all 0.2s ease-in-out;
   opacity: ${(props) => (props.disabled || props.loading ? 0.6 : 1)};
   pointer-events: ${(props) => (props.disabled || props.loading ? 'none' : 'auto')};
 
   ${(props) => {
-    const theme = props.theme as XloxTheme;
+    const theme = props.theme as MurphUITheme;
     const style = buttonAppearance(theme, props.variant);
     return `background-color: ${style.backgroundColor}; color: ${style.color}; border: ${style.borderWidth}px solid ${style.borderColor};
       &:hover { background-color: ${style.hoverColor}; }`;

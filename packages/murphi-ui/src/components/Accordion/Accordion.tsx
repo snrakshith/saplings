@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import styled from '@emotion/styled';
-import { XloxTheme } from '../../theme/types.js';
+import { MurphUITheme } from '../../theme/types.js';
 
 export interface AccordionProps extends Omit<
   React.HTMLAttributes<HTMLDivElement>,
@@ -15,8 +15,8 @@ export interface AccordionProps extends Omit<
 }
 
 const AccordionContainer = styled.div`
-  border: 1px solid ${(props) => (props.theme as XloxTheme).colors.neutral[200]};
-  border-radius: ${(props) => `${(props.theme as XloxTheme).shape.borderRadius}px`};
+  border: 1px solid ${(props) => (props.theme as MurphUITheme).colors.neutral[200]};
+  border-radius: ${(props) => `${(props.theme as MurphUITheme).shape.borderRadius}px`};
   overflow: hidden;
 `;
 
@@ -25,14 +25,14 @@ const AccordionHeader = styled.button<{ expanded?: boolean; disabled?: boolean }
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: ${(props) => `${(props.theme as XloxTheme).spacing(2)} ${(props.theme as XloxTheme).spacing(2)}`};
-  background-color: ${(props) => (props.theme as XloxTheme).colors.background.paper};
+  padding: ${(props) => `${(props.theme as MurphUITheme).spacing(2)} ${(props.theme as MurphUITheme).spacing(2)}`};
+  background-color: ${(props) => (props.theme as MurphUITheme).colors.background.paper};
   border: none;
   cursor: ${(props) => (props.disabled ? 'not-allowed' : 'pointer')};
-  font-family: ${(props) => (props.theme as XloxTheme).typography.fontFamily};
-  font-size: ${(props) => (props.theme as XloxTheme).typography.body1.fontSize};
-  font-weight: ${(props) => (props.theme as XloxTheme).typography.subtitle1.fontWeight};
-  color: ${(props) => (props.theme as XloxTheme).colors.text.primary};
+  font-family: ${(props) => (props.theme as MurphUITheme).typography.fontFamily};
+  font-size: ${(props) => (props.theme as MurphUITheme).typography.body1.fontSize};
+  font-weight: ${(props) => (props.theme as MurphUITheme).typography.subtitle1.fontWeight};
+  color: ${(props) => (props.theme as MurphUITheme).colors.text.primary};
   text-align: left;
   transition: background-color 0.2s ease-in-out;
   opacity: ${(props) => (props.disabled ? 0.5 : 1)};
@@ -40,7 +40,7 @@ const AccordionHeader = styled.button<{ expanded?: boolean; disabled?: boolean }
   &:hover {
     background-color: ${(props) => {
       if (props.disabled) return;
-      return (props.theme as XloxTheme).colors.neutral[50];
+      return (props.theme as MurphUITheme).colors.neutral[50];
     }};
   }
 `;
@@ -50,7 +50,7 @@ const AccordionIcon = styled.div<{ expanded?: boolean }>`
   align-items: center;
   transition: transform 0.2s ease-in-out;
   transform: rotate(${(props) => (props.expanded ? '180deg' : '0deg')});
-  color: ${(props) => (props.theme as XloxTheme).colors.text.secondary};
+  color: ${(props) => (props.theme as MurphUITheme).colors.text.secondary};
 `;
 
 const AccordionContent = styled.div<{ expanded?: boolean }>`
@@ -60,9 +60,9 @@ const AccordionContent = styled.div<{ expanded?: boolean }>`
 `;
 
 const AccordionBody = styled.div`
-  padding: ${(props) => `${(props.theme as XloxTheme).spacing(2)}`};
-  border-top: 1px solid ${(props) => (props.theme as XloxTheme).colors.neutral[200]};
-  color: ${(props) => (props.theme as XloxTheme).colors.text.primary};
+  padding: ${(props) => `${(props.theme as MurphUITheme).spacing(2)}`};
+  border-top: 1px solid ${(props) => (props.theme as MurphUITheme).colors.neutral[200]};
+  color: ${(props) => (props.theme as MurphUITheme).colors.text.primary};
 `;
 
 export const Accordion: React.FC<AccordionProps> = ({

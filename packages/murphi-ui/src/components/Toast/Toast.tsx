@@ -1,7 +1,7 @@
 import React, { createContext, useContext, useState, useCallback } from 'react';
 import { createPortal } from 'react-dom';
 import styled from '@emotion/styled';
-import { XloxTheme } from '../../theme/types.js';
+import { MurphUITheme } from '../../theme/types.js';
 
 export interface ToastMessage {
   id: string;
@@ -18,22 +18,22 @@ const ToastContext = createContext<ToastContextType | undefined>(undefined);
 
 const ToastContainer = styled.div`
   position: fixed;
-  top: ${(props) => (props.theme as XloxTheme).spacing(2)};
-  right: ${(props) => (props.theme as XloxTheme).spacing(2)};
+  top: ${(props) => (props.theme as MurphUITheme).spacing(2)};
+  right: ${(props) => (props.theme as MurphUITheme).spacing(2)};
   z-index: 9999;
   display: flex;
   flex-direction: column;
-  gap: ${(props) => (props.theme as XloxTheme).spacing(1)};
+  gap: ${(props) => (props.theme as MurphUITheme).spacing(1)};
   pointer-events: none;
 `;
 
 const ToastItem = styled.div<{ type: string }>`
   display: flex;
   align-items: center;
-  gap: ${(props) => (props.theme as XloxTheme).spacing(1.5)};
-  padding: ${(props) => `${(props.theme as XloxTheme).spacing(1.5)} ${(props.theme as XloxTheme).spacing(2)}`};
-  border-radius: ${(props) => `${(props.theme as XloxTheme).shape.borderRadius}px`};
-  box-shadow: ${(props) => (props.theme as XloxTheme).shadows[3]};
+  gap: ${(props) => (props.theme as MurphUITheme).spacing(1.5)};
+  padding: ${(props) => `${(props.theme as MurphUITheme).spacing(1.5)} ${(props.theme as MurphUITheme).spacing(2)}`};
+  border-radius: ${(props) => `${(props.theme as MurphUITheme).shape.borderRadius}px`};
+  box-shadow: ${(props) => (props.theme as MurphUITheme).shadows[3]};
   min-width: 300px;
   max-width: 500px;
   pointer-events: auto;
@@ -51,7 +51,7 @@ const ToastItem = styled.div<{ type: string }>`
   }
 
   ${(props) => {
-    const theme = props.theme as XloxTheme;
+    const theme = props.theme as MurphUITheme;
     const colorMap = {
       success: { bg: theme.colors.success[500], text: 'white' },
       error: { bg: theme.colors.error[500], text: 'white' },
@@ -70,7 +70,7 @@ const ToastItem = styled.div<{ type: string }>`
 
 const ToastMessage = styled.div`
   flex: 1;
-  font-size: ${(props) => (props.theme as XloxTheme).typography.body2.fontSize};
+  font-size: ${(props) => (props.theme as MurphUITheme).typography.body2.fontSize};
 `;
 
 const CloseButton = styled.button`
@@ -78,7 +78,7 @@ const CloseButton = styled.button`
   border: none;
   color: inherit;
   cursor: pointer;
-  padding: ${(props) => (props.theme as XloxTheme).spacing(0.5)};
+  padding: ${(props) => (props.theme as MurphUITheme).spacing(0.5)};
   display: flex;
   align-items: center;
   opacity: 0.8;

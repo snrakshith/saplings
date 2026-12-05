@@ -78,7 +78,7 @@ export type ThemeShape = {
   borderRadius: number;
 };
 
-export type XloxTheme = {
+export type MurphUITheme = {
   colors: ThemeColors;
   typography: ThemeTypography;
   spacing: ThemeSpacing;

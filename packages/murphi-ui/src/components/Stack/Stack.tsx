@@ -1,6 +1,6 @@
 import React from 'react';
 import styled from '@emotion/styled';
-import { XloxTheme } from '../../theme/types.js';
+import { MurphUITheme } from '../../theme/types.js';
 
 export interface StackProps extends React.HTMLAttributes<HTMLDivElement> {
   children: React.ReactNode;
@@ -19,7 +19,7 @@ const StyledStack = styled.div<StackProps>`
   justify-content: ${(props) => props.justifyContent};
   flex-wrap: ${(props) => props.flexWrap};
   gap: ${(props) =>
-    props.spacing !== undefined ? (props.theme as XloxTheme).spacing(props.spacing) : 0};
+    props.spacing !== undefined ? (props.theme as MurphUITheme).spacing(props.spacing) : 0};
 `;
 
 export const Stack: React.FC<StackProps> = ({

@@ -1,6 +1,6 @@
 import React, { useState, useRef, useEffect } from 'react';
 import styled from '@emotion/styled';
-import { XloxTheme } from '../../theme/types.js';
+import { MurphUITheme } from '../../theme/types.js';
 
 export interface SliderProps {
   value?: number;
@@ -19,29 +19,29 @@ export interface SliderProps {
 const SliderWrapper = styled.div`
   display: flex;
   flex-direction: column;
-  gap: ${(props) => (props.theme as XloxTheme).spacing(1)};
+  gap: ${(props) => (props.theme as MurphUITheme).spacing(1)};
   width: 100%;
 `;
 
 const Label = styled.label`
-  font-size: ${(props) => (props.theme as XloxTheme).typography.body2.fontSize};
-  font-weight: ${(props) => (props.theme as XloxTheme).typography.subtitle2.fontWeight};
-  color: ${(props) => (props.theme as XloxTheme).colors.text.primary};
+  font-size: ${(props) => (props.theme as MurphUITheme).typography.body2.fontSize};
+  font-weight: ${(props) => (props.theme as MurphUITheme).typography.subtitle2.fontWeight};
+  color: ${(props) => (props.theme as MurphUITheme).colors.text.primary};
   display: flex;
   justify-content: space-between;
   align-items: center;
 `;
 
 const ValueDisplay = styled.span`
-  font-size: ${(props) => (props.theme as XloxTheme).typography.body2.fontSize};
-  color: ${(props) => (props.theme as XloxTheme).colors.text.secondary};
+  font-size: ${(props) => (props.theme as MurphUITheme).typography.body2.fontSize};
+  color: ${(props) => (props.theme as MurphUITheme).colors.text.secondary};
 `;
 
 const SliderTrack = styled.div<{ disabled?: boolean }>`
   position: relative;
   width: 100%;
   height: 4px;
-  background-color: ${(props) => (props.theme as XloxTheme).colors.neutral[200]};
+  background-color: ${(props) => (props.theme as MurphUITheme).colors.neutral[200]};
   border-radius: 2px;
   cursor: ${(props) => (props.disabled ? 'not-allowed' : 'pointer')};
   opacity: ${(props) => (props.disabled ? 0.5 : 1)};
@@ -50,7 +50,7 @@ const SliderTrack = styled.div<{ disabled?: boolean }>`
 const SliderFill = styled.div<{ percentage: number }>`
   position: absolute;
   height: 100%;
-  background-color: ${(props) => (props.theme as XloxTheme).colors.primary[500]};
+  background-color: ${(props) => (props.theme as MurphUITheme).colors.primary[500]};
   border-radius: 2px;
   width: ${(props) => props.percentage}%;
   transition: width 0.1s ease-out;
@@ -63,10 +63,10 @@ const SliderThumb = styled.div<{ percentage: number; disabled?: boolean }>`
   transform: translate(-50%, -50%);
   width: 16px;
   height: 16px;
-  background-color: ${(props) => (props.theme as XloxTheme).colors.primary[500]};
+  background-color: ${(props) => (props.theme as MurphUITheme).colors.primary[500]};
   border: 2px solid white;
   border-radius: 50%;
-  box-shadow: ${(props) => (props.theme as XloxTheme).shadows[2]};
+  box-shadow: ${(props) => (props.theme as MurphUITheme).shadows[2]};
   cursor: ${(props) => (props.disabled ? 'not-allowed' : 'grab')};
   transition: transform 0.1s ease-out;
 
@@ -83,7 +83,7 @@ const SliderThumb = styled.div<{ percentage: number; disabled?: boolean }>`
 const MarksContainer = styled.div`
   position: relative;
   width: 100%;
-  margin-top: ${(props) => (props.theme as XloxTheme).spacing(1)};
+  margin-top: ${(props) => (props.theme as MurphUITheme).spacing(1)};
 `;
 
 const Mark = styled.div<{ percentage: number }>`
@@ -91,8 +91,8 @@ const Mark = styled.div<{ percentage: number }>`
   left: ${(props) => props.percentage}%;
   transform: translateX(-50%);
   text-align: center;
-  font-size: ${(props) => (props.theme as XloxTheme).typography.caption.fontSize};
-  color: ${(props) => (props.theme as XloxTheme).colors.text.secondary};
+  font-size: ${(props) => (props.theme as MurphUITheme).typography.caption.fontSize};
+  color: ${(props) => (props.theme as MurphUITheme).colors.text.secondary};
 `;
 
 export const Slider: React.FC<SliderProps> = ({

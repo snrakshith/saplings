@@ -1,6 +1,6 @@
 import React, { forwardRef } from 'react';
 import styled from '@emotion/styled';
-import { XloxTheme } from '../../theme/types.js';
+import { MurphUITheme } from '../../theme/types.js';
 
 export interface SwitchProps extends Omit<
   React.InputHTMLAttributes<HTMLInputElement>,
@@ -15,7 +15,7 @@ const SwitchWrapper = styled.label`
   align-items: center;
   cursor: pointer;
   user-select: none;
-  gap: ${(props) => (props.theme as XloxTheme).spacing(1)};
+  gap: ${(props) => (props.theme as MurphUITheme).spacing(1)};
 `;
 
 const HiddenInput = styled.input`
@@ -31,7 +31,7 @@ const Track = styled.div<{ checked?: boolean; disabled?: boolean; size?: 'small'
   height: ${(props) => (props.size === 'small' ? '20px' : '24px')};
   border-radius: ${(props) => (props.size === 'small' ? '10px' : '12px')};
   background-color: ${(props) => {
-    const theme = props.theme as XloxTheme;
+    const theme = props.theme as MurphUITheme;
     if (props.disabled) return theme.colors.neutral[200];
     return props.checked ? theme.colors.primary[500] : theme.colors.neutral[300];
   }};
@@ -41,7 +41,7 @@ const Track = styled.div<{ checked?: boolean; disabled?: boolean; size?: 'small'
   &:hover {
     background-color: ${(props) => {
       if (props.disabled) return;
-      const theme = props.theme as XloxTheme;
+      const theme = props.theme as MurphUITheme;
       return props.checked ? theme.colors.primary[600] : theme.colors.neutral[400];
     }};
   }
@@ -60,16 +60,16 @@ const Thumb = styled.div<{ checked?: boolean; size?: 'small' | 'medium' }>`
   height: ${(props) => (props.size === 'small' ? '16px' : '20px')};
   border-radius: 50%;
   background-color: white;
-  box-shadow: ${(props) => (props.theme as XloxTheme).shadows[2]};
+  box-shadow: ${(props) => (props.theme as MurphUITheme).shadows[2]};
   transition: left 0.2s ease-in-out;
 `;
 
 const Label = styled.span<{ disabled?: boolean }>`
-  font-size: ${(props) => (props.theme as XloxTheme).typography.body1.fontSize};
+  font-size: ${(props) => (props.theme as MurphUITheme).typography.body1.fontSize};
   color: ${(props) =>
     props.disabled
-      ? (props.theme as XloxTheme).colors.text.disabled
-      : (props.theme as XloxTheme).colors.text.primary};
+      ? (props.theme as MurphUITheme).colors.text.disabled
+      : (props.theme as MurphUITheme).colors.text.primary};
 `;
 
 export const Switch = forwardRef<HTMLInputElement, SwitchProps>(

@@ -1,6 +1,6 @@
 import React from 'react';
 import styled from '@emotion/styled';
-import { XloxTheme } from '../../theme/types.js';
+import { MurphUITheme } from '../../theme/types.js';
 
 export interface BreadcrumbItem {
   label: string;
@@ -18,13 +18,13 @@ const BreadcrumbContainer = styled.nav`
   display: flex;
   align-items: center;
   flex-wrap: wrap;
-  gap: ${(props) => (props.theme as XloxTheme).spacing(1)};
-  font-size: ${(props) => (props.theme as XloxTheme).typography.body2.fontSize};
+  gap: ${(props) => (props.theme as MurphUITheme).spacing(1)};
+  font-size: ${(props) => (props.theme as MurphUITheme).typography.body2.fontSize};
 `;
 
 const BreadcrumbItem = styled.span<{ isLast?: boolean; clickable?: boolean }>`
   color: ${(props) => {
-    const theme = props.theme as XloxTheme;
+    const theme = props.theme as MurphUITheme;
     if (props.isLast) return theme.colors.text.primary;
     return theme.colors.text.secondary;
   }};
@@ -36,7 +36,7 @@ const BreadcrumbItem = styled.span<{ isLast?: boolean; clickable?: boolean }>`
     !props.isLast &&
     `
     &:hover {
-      color: ${(props.theme as XloxTheme).colors.primary[500]};
+      color: ${(props.theme as MurphUITheme).colors.primary[500]};
       text-decoration: underline;
     }
   `}
@@ -44,12 +44,12 @@ const BreadcrumbItem = styled.span<{ isLast?: boolean; clickable?: boolean }>`
   ${(props) =>
     props.isLast &&
     `
-    font-weight: ${(props.theme as XloxTheme).typography.subtitle2.fontWeight};
+    font-weight: ${(props.theme as MurphUITheme).typography.subtitle2.fontWeight};
   `}
 `;
 
 const Separator = styled.span`
-  color: ${(props) => (props.theme as XloxTheme).colors.text.disabled};
+  color: ${(props) => (props.theme as MurphUITheme).colors.text.disabled};
   user-select: none;
 `;
 
