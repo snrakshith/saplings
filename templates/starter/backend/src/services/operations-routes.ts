@@ -214,7 +214,7 @@ export function operationRoutes(
         input.name.length > 200 ||
         (feature === 'SAAS-076' &&
           (typeof input.body !== 'string' || !input.body.trim() || input.body.length > 4096)) ||
-        (feature==='SAAS-146'&&Object.hasOwn(input,'provider')&&input.provider!==null&&!['storage','mail','ses','sns','valkey','database'].includes(String(input.provider))) ||
+        (feature==='SAAS-146'&&Object.hasOwn(input,'provider')&&input.provider!==null&&(typeof input.provider!=='string'||!['storage','mail','ses','sns','valkey','database'].includes(input.provider))) ||
         (action === 'update' && (typeof id !== 'string' || !id || id.length > 200))
       )
         throw new RequestError('Invalid metadata input.');
