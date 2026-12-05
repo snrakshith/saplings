@@ -30,6 +30,7 @@ jobs:
         run: |
           pnpm run format
           git diff --no-ext-diff --
+      - run: node docs/generate-console-idp-checklist.mjs --check
       - run: pnpm run docs:site:check
       - run: pnpm run lint
   infrastructure-validation:

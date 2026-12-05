@@ -23,7 +23,7 @@ Canonical execution register for the [IDP roadmap](CONSOLE_IDP_ROADMAP.md) and t
 
 ## Initial snapshot
 
-- 668 tasks across 12 workstreams; 83 historically closed, 20 verification pending, 7 partial, 19 needs enhancement, 518 open, 21 external blocked.
+- 668 tasks across 12 workstreams; 83 historically closed, 21 verification pending, 7 partial, 19 needs enhancement, 517 open, 21 external blocked.
 - 2658 reference person-hours total; 2492 estimated person-hours on non-closed tasks, including 108 hours of live validation (external wait excluded).
 - Priority distribution: 307 P0, 337 P1, 24 P2.
 - Task-count progress and effort-weighted progress are execution indicators, not the 76/100 IDP assessment or a production-readiness percentage. The 95% and 100% goals require separate capability and release acceptance.
@@ -628,7 +628,7 @@ IDP-04/05 establish identity and secure persistence; IDP-06/02 establish immutab
 | IDP-10-048 | [ ] | P1 | 8 | Open | Add scorecard browser acceptance | Green, failed, missing and stale scenarios | — |
 | IDP-10-049 | [ ] | P1 | 4 | Open | Add release acceptance checklist generator | All required current-head gates listed | — |
 | IDP-10-050 | [ ] | P0 | 4 | Open | Add CI artifact upload failure recovery | Preserve gate and retry supported artifact path | — |
-| IDP-10-051 | [ ] | P1 | 4 | Open | Add task tracker consistency check | IDs, status, effort and HTML match | — |
+| IDP-10-051 | [ ] | P1 | 4 | Verification pending | Add task tracker consistency check | IDs, status, effort and HTML match | Required CI format/lint job now executes generator --check; fresh CI pending |
 | IDP-10-052 | [ ] | P1 | 4 | Open | Document evidence and score recalculation SOP | No historical run used as current certification | — |
 | IDP-10-053 | [ ] | P0 | 4 | External blocked | Verify real signed build provenance | Independent trusted attestation validated | Live required; fixture implemented (verification pending) (console/fixtures/external-acceptance.json) |
 | IDP-10-054 | [ ] | P0 | 4 | External blocked | Verify staging load and security gates | Measured environment acceptance recorded | Live required; fixture implemented (verification pending) (console/fixtures/external-acceptance.json) |
@@ -815,5 +815,6 @@ IDP-04/05 establish identity and secure persistence; IDP-06/02 establish immutab
 | 2026-12-05 | IDP-05-055 | External blocked | External blocked | Local snapshot and restore fixture submitted; live destination still required | console/fixtures/database.test.mjs |
 | 2026-12-05 | IDP-05-053 | External blocked | External blocked | Local TLS fixture submitted; production ingress and cookie/proxy acceptance remain | console/fixtures/tls.test.mjs |
 | 2026-12-05 | EXTERNAL-21 | External blocked | External blocked | Submitted focused fixture extensions for the 13 partial paths; live acceptance unchanged | 847fa76; 817a32d; console/fixtures/external-acceptance.json |
+| 2026-12-05 | IDP-10-051 | Open | Verification pending | Required PR CI now checks canonical tracker and generated HTML | .github/workflows/ci.yml; generator --check |
 
 Append one row for each real status transition; bulk changes may reference a reviewed list of exact IDs in the commit. Never overwrite previous history rows. Git history is the authoritative revision history.

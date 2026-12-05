@@ -4,6 +4,7 @@ import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
 import { createServer, request } from 'node:https';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { checkServerIdentity } from 'node:tls';
 
 /** Local HTTPS transport only. Generates a temporary certificate; never disables TLS validation. */
 export async function startTlsFixture(handler) {
@@ -53,6 +54,9 @@ export async function startTlsFixture(handler) {
               path,
               headers,
               ca: trust ? cert : undefined,
+              // Verify the fixed transport address independently of the HTTP Host under test.
+              checkServerIdentity: (_hostname, certificate) =>
+                checkServerIdentity('127.0.0.1', certificate),
               timeout: 3000,
             },
             (res) => {

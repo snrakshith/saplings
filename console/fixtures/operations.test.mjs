@@ -1,7 +1,15 @@
 import assert from 'node:assert/strict';
 import { test } from 'vitest';
 import { createLogicalTenantLifecycle } from '@saplings/sdk';
-import { createSdkFixture, createObservabilityFixture, createStoreFailoverFixture, runLocalLoad, runGoldenPathFixture, startConsoleFixture, createPlatformFixture } from './index.mjs';
+import {
+  createSdkFixture,
+  createObservabilityFixture,
+  createStoreFailoverFixture,
+  runLocalLoad,
+  runGoldenPathFixture,
+  startConsoleFixture,
+  createPlatformFixture,
+} from './index.mjs';
 
 test('golden-path fixture uses real Console routes and checks release, tenant and deployment evidence', async () => {
   const f = await startConsoleFixture();
@@ -16,17 +24,21 @@ test('golden-path fixture uses real Console routes and checks release, tenant an
     const load = await runLocalLoad(f);
     assert.equal(load.results.length, 24);
     assert.ok(load.results.every((row) => row.status === (row.valid ? 200 : 401)));
-  } finally { await f.close(); }
+  } finally {
+    await f.close();
+  }
 });
 
 test('database fault fixture preserves committed state and rejects stale connections', async () => {
   const f = createStoreFailoverFixture();
   const old = f.connect();
   await old.put('fixture-alpha', 'items', { id: 'a', value: 1 });
-  await assert.rejects(old.transaction('fixture-alpha', async (tx) => {
-    await tx.put('fixture-alpha', 'items', { id: 'b', value: 2 });
-    f.fail();
-  }));
+  await assert.rejects(
+    old.transaction('fixture-alpha', async (tx) => {
+      await tx.put('fixture-alpha', 'items', { id: 'b', value: 2 });
+      f.fail();
+    }),
+  );
   await assert.rejects(old.get('fixture-alpha', 'items', 'a'));
   const next = f.promote();
   assert.deepEqual(await next.get('fixture-alpha', 'items', 'a'), { id: 'a', value: 1 });
@@ -54,7 +66,14 @@ test('observability fixture has bounded scoped queries and recoverable provider 
 test('tenant lifecycle and actual metering fence suspended tenants, with scoped fixture identity', async () => {
   const f = createSdkFixture();
   try {
-    const ctx = f.context('fixture-alpha', 'operator', ['tenant:lifecycle:read', 'tenant:lifecycle:write', 'capabilities:SAAS-019:provision', 'billing:meter', 'billing:read', 'billing:write']);
+    const ctx = f.context('fixture-alpha', 'operator', [
+      'tenant:lifecycle:read',
+      'tenant:lifecycle:write',
+      'capabilities:SAAS-019:provision',
+      'billing:meter',
+      'billing:read',
+      'billing:write',
+    ]);
     const lifecycle = createLogicalTenantLifecycle(f.sdk);
     const active = await lifecycle.provision(ctx, 'Fixture alpha');
     await f.sdk.billing.ensureQuota(ctx, 'requests', 10);
@@ -66,8 +85,13 @@ test('tenant lifecycle and actual metering fence suspended tenants, with scoped 
     f.unblockTenant(ctx.tenantId);
     await f.sdk.billing.meter(ctx, 'requests', 1, 'monthly', 'fixture-2');
     assert.equal((await f.sdk.billing.getUsage(ctx, 'requests')).quantity, 2);
-    assert.equal((await f.sdk.billing.getUsage({ ...ctx, tenantId: 'fixture-beta' }, 'requests')).quantity, 0);
-  } finally { await f.close(); }
+    assert.equal(
+      (await f.sdk.billing.getUsage({ ...ctx, tenantId: 'fixture-beta' }, 'requests')).quantity,
+      0,
+    );
+  } finally {
+    await f.close();
+  }
 });
 
 test('Infisical observation fixture models lag, failure and recovery without claiming rotation proof', async () => {
@@ -86,6 +110,10 @@ test('Infisical observation fixture models lag, failure and recovery without cla
     const recovered = await f.infisical(f.target);
     assert.equal(recovered.generation, recovered.observedGeneration);
     assert.equal(recovered.rotationVerified, false);
-    assert.deepEqual(await f.infisical({ ...f.target, project: 'fixture-other' }), { configured: false });
-  } finally { await f.close(); }
+    assert.deepEqual(await f.infisical({ ...f.target, project: 'fixture-other' }), {
+      configured: false,
+    });
+  } finally {
+    await f.close();
+  }
 });

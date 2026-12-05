@@ -7,4 +7,9 @@ export { createDatabaseFixture } from './database.mjs';
 export { startTlsFixture } from './tls.mjs';
 export { createIdentityFixture } from './identity.mjs';
 export { createAwsFixture, createWebhookReceiver, verifyFixtureAttestation } from './protocols.mjs';
-export { createObservabilityFixture, createStoreFailoverFixture, runLocalLoad, runGoldenPathFixture } from './operations.mjs';
+export {
+  createObservabilityFixture,
+  createStoreFailoverFixture,
+  runLocalLoad,
+  runGoldenPathFixture,
+} from './operations.mjs';

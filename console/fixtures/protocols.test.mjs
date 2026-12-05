@@ -64,31 +64,61 @@ test('webhook receiver checks scope, signature, replay and transaction rollback'
     const event = { tenantId: 'fixture-alpha', id: 'event-1', type: 'fixture' };
     const signed = receiver.sign(event);
     await assert.rejects(receiver.receive('fixture-beta', signed));
-    await assert.rejects(receiver.receive('fixture-alpha', { ...signed, payload: signed.payload + ' ' }));
+    await assert.rejects(
+      receiver.receive('fixture-alpha', { ...signed, payload: signed.payload + ' ' }),
+    );
     receiver.faults.arm('webhook.receive', 'after');
     await assert.rejects(receiver.receive('fixture-alpha', signed));
     assert.deepEqual(await receiver.receive('fixture-alpha', signed), { duplicate: false });
     assert.deepEqual(await receiver.receive('fixture-alpha', signed), { duplicate: true });
-    await assert.rejects(receiver.receive('fixture-alpha', receiver.sign({ ...event, type: 'different' })));
-    assert.equal((await receiver.store.list('fixture-alpha', 'fixture-webhook-receipts')).length, 1);
-  } finally { await f.close(); }
+    await assert.rejects(
+      receiver.receive('fixture-alpha', receiver.sign({ ...event, type: 'different' })),
+    );
+    assert.equal(
+      (await receiver.store.list('fixture-alpha', 'fixture-webhook-receipts')).length,
+      1,
+    );
+  } finally {
+    await f.close();
+  }
 });
 
 test('fixture provenance rejects untrusted keys, wrong commit and different bytes', async () => {
   const f = createPlatformFixture();
   try {
     const sample = f.signedSample();
-    assert.equal(verifyFixtureAttestation(sample, sample.publicKey, f.commit, 'fixture-artifact'), true);
-    assert.equal(verifyFixtureAttestation(sample, sample.publicKey, 'b'.repeat(40), 'fixture-artifact'), false);
+    assert.equal(
+      verifyFixtureAttestation(sample, sample.publicKey, f.commit, 'fixture-artifact'),
+      true,
+    );
+    assert.equal(
+      verifyFixtureAttestation(sample, sample.publicKey, 'b'.repeat(40), 'fixture-artifact'),
+      false,
+    );
     assert.equal(verifyFixtureAttestation(sample, sample.publicKey, f.commit, 'tampered'), false);
-    assert.equal(verifyFixtureAttestation(sample, generateKeyPairSync('ed25519').publicKey, f.commit, 'fixture-artifact'), false);
-  } finally { await f.close(); }
+    assert.equal(
+      verifyFixtureAttestation(
+        sample,
+        generateKeyPairSync('ed25519').publicKey,
+        f.commit,
+        'fixture-artifact',
+      ),
+      false,
+    );
+  } finally {
+    await f.close();
+  }
 });
 
 test('tenant fixture revocation fences existing tokens and preserves foreign tenant tokens', async () => {
   const f = createSdkFixture();
   try {
-    const principal = (tenantId) => ({ tenantId, userId: 'fixture-user', roles: [], permissions: [] });
+    const principal = (tenantId) => ({
+      tenantId,
+      userId: 'fixture-user',
+      roles: [],
+      permissions: [],
+    });
     const a = f.issueToken(principal('fixture-alpha'));
     const b = f.issueToken(principal('fixture-beta'));
     f.blockTenant('fixture-alpha');
@@ -97,5 +127,7 @@ test('tenant fixture revocation fences existing tokens and preserves foreign ten
     assert.ok(await f.providers.authentication.verifyAccessToken(b));
     f.unblockTenant('fixture-alpha');
     assert.equal(await f.providers.authentication.verifyAccessToken(a), undefined);
-  } finally { await f.close(); }
+  } finally {
+    await f.close();
+  }
 });
