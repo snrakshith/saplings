@@ -78,11 +78,14 @@ export function serviceRoutes(targets: ServiceTarget[] = []) {
     if (typeof req.query.before === 'string') url.searchParams.set('before', req.query.before);
     if (route === 'operations/storage-inventory' && typeof req.query.domain === 'string')
       url.searchParams.set('domain', req.query.domain);
+    const cancellation = new AbortController();
+    const cancel = () => { if (!res.writableEnded) cancellation.abort(); };
+    res.once('close', cancel);
     try {
       const response = await fetch(url, {
         method: req.method,
         redirect: 'error',
-        signal: AbortSignal.timeout(route === 'operations/ai' ? 20000 : 5000),
+        signal: AbortSignal.any([cancellation.signal, AbortSignal.timeout(route === 'operations/ai' ? 20000 : 5000)]),
         headers: {
           Authorization: 'Bearer ' + operator,
           'x-saplings-project': projectId,
@@ -109,8 +112,8 @@ export function serviceRoutes(targets: ServiceTarget[] = []) {
       }
       res.status(response.status).json(JSON.parse(Buffer.concat(parts).toString('utf8')));
     } catch {
-      throw new InputError('Application service is unavailable.', 502);
-    }
+      if (!cancellation.signal.aborted) throw new InputError('Application service is unavailable.', 502);
+    } finally { res.off('close', cancel); }
   }
   router.get(`${base}/config`, (req, res) => forward(req, res, 'config'));
   router.get(`${base}/config/:key`, (req, res) =>

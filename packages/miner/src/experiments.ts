@@ -1,3 +1,4 @@
+import { boundedReport, reportBudget } from './report-policy.js';
 import { createHash } from 'node:crypto';
 import { compareActivity, compareTime, nextOrder } from './order.js';
 import type {
@@ -208,7 +209,9 @@ export function createExperiments(
       return { duplicate: false };
     });
   }
-  async function results(actor: Actor, id: string, range: Window) {
+  async function results(actor: Actor, id: string, range: Window, signal?: AbortSignal) {
+    const budget = reportBudget(signal);
+    return boundedReport(budget, async () => {
     permission(actor, 'miner:read');
     const config = await store.get<ExperimentRecord>(
       actor.tenantId,
@@ -216,13 +219,14 @@ export function createExperiments(
       key(id),
     );
     if (!config || config.started === undefined) return reject('Experiment has not started.', 404);
-    const conversions = await engine.events(actor, { from: range.from, to: range.to });
+    const conversions = await engine.events(actor, { from: range.from, to: range.to }, budget);
     const aliases = await engine.canonicalSubjects(actor);
     const cohort = range.cohort
-      ? await engine.cohortMembers(actor, range.cohort, range.to)
+      ? await engine.cohortMembers(actor, range.cohort, range.to, budget)
       : undefined;
     const exposed = new Map<string, Exposure>();
     const rows = await store.list<Exposure>(actor.tenantId, collection(actor, 'exposures'));
+    if (rows.length > 50_000) return reject('Exposure report exceeds row budget.', 413);
     for (const row of rows.sort(compareActivity)) {
       if (row.experiment !== id || row.time < range.from || row.time >= range.to) continue;
       const subject = aliases.get(row.subject) ?? row.subject;
@@ -261,6 +265,7 @@ export function createExperiments(
       lift:
         baseline.rate === null || treatment.rate === null ? null : treatment.rate - baseline.rate,
     };
+    });
   }
   return {
     setFlag,

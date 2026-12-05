@@ -123,7 +123,7 @@ export class DrizzleStore implements Store {
     });
   }
   /** Bounded time-range Scan for Miner's tenant and application partition. */
-  async minerEvents(scope: Scope, collection: string, from: number, to: number, limit: number) {
+  async minerEvents(scope: Scope, collection: string, from: number, to: number, limit: number, signal?: AbortSignal) {
     const expected = 'miner:events:' + JSON.stringify([scope.projectId, scope.environment]);
     if (
       collection !== expected ||
@@ -134,7 +134,12 @@ export class DrizzleStore implements Store {
       !Number.isSafeInteger(to)
     )
       throw Error('Invalid Miner query');
+    signal?.throwIfAborted();
     return this.scopedRead(scope.tenantId, async (db) => {
+      signal?.throwIfAborted();
+      // Transaction-local server-side cancellation bounds the actual SQL, not just HTTP waiting.
+      await db.execute(sql`select set_config('statement_timeout', '3000', true)`);
+      signal?.throwIfAborted();
       const time = sql`(body->>'time')::bigint`;
       const rows = await db
         .select({ body: saplingRecords.body })
@@ -149,6 +154,7 @@ export class DrizzleStore implements Store {
         )
         .orderBy(asc(time), asc(saplingRecords.id))
         .limit(limit);
+      signal?.throwIfAborted();
       return rows.map(({ body }) => body as Event);
     });
   }

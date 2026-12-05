@@ -1,3 +1,4 @@
+import { boundedReport, reportBudget } from './report-policy.js';
 import type { Actor, Event, EventInput, MinerStore, Schema, Window } from './types.js';
 import { collection, day, key, permission, reject, window } from './validation.js';
 
@@ -35,7 +36,7 @@ export function cleanProductEvent(input: unknown): EventInput {
   return { id, name, at: data.at, properties: { channel } };
 }
 
-type Engine = { track(actor: Actor, input: EventInput): Promise<{ duplicate: boolean }>; events(actor: Actor, range: Window): Promise<Event[]> };
+type Engine = { track(actor: Actor, input: EventInput): Promise<{ duplicate: boolean }>; events(actor: Actor, range: Window, signal?: AbortSignal): Promise<Event[]> };
 const widgets = ['dau', 'wau', 'mau', 'activation', 'volume'] as const;
 type Widget = typeof widgets[number];
 type Dashboard = { id: string; owner: string; name: string; widgets: Widget[]; revision: number };
@@ -93,13 +94,15 @@ export function createProductAnalytics(store: MinerStore, engine: Engine, clock 
       }
       return {accepted,duplicates,rejected};
     },
-    async exportDashboard(actor: Actor, id: string, range: Window) {
+    async exportDashboard(actor: Actor, id: string, range: Window, signal?: AbortSignal) {
+      const budget = reportBudget(signal);
+      return boundedReport(budget, async () => {
       const dashboard = await owned(actor, id);
       window(range, retentionDays);
       const now = clock();
       if (range.to > now + 1 || range.from < now - retentionDays * day)
         return reject('Report window outside retained history.');
-      const metrics = productMetrics(await engine.events(actor, range), range);
+      const metrics = productMetrics(await engine.events(actor, range, budget), range);
       const values = Object.fromEntries(dashboard.widgets.map(widget => [
         widget, widget === 'volume' ? metrics.daily.map(({ date, volume }) => ({ date, volume })) :
           widget === 'activation' ? metrics.activation :
@@ -111,12 +114,16 @@ export function createProductAnalytics(store: MinerStore, engine: Engine, clock 
         capturedAt: new Date(clock()).toISOString(),
         values,
       };
+      });
     },
-    async metrics(actor: Actor, range: Window) {
+    async metrics(actor: Actor, range: Window, signal?: AbortSignal) {
+      const budget = reportBudget(signal);
+      return boundedReport(budget, async () => {
       permission(actor,'miner:read'); window(range,retentionDays);
       const now = clock();
       if (range.to > now+1 || range.from < now-retentionDays*day) return reject('Report window outside retained history.');
-      return productMetrics(await engine.events(actor,range),range);
+      return productMetrics(await engine.events(actor,range,budget),range);
+      });
     },
     async createDashboard(actor: Actor,input: unknown) {
       permission(actor,'miner:admin'); permission(actor,'miner:read'); const data = dashboardInput(input), name = section(actor);

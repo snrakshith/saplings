@@ -108,18 +108,22 @@ export function minerRoutes(
     if (typeof input.action === 'string' && input.action.startsWith('product-') && !product)
       throw new RequestError('Product analytics is not enabled.', 503);
     res.set('Cache-Control', 'private, no-store');
+    const cancellation = new AbortController();
+    const cancel = () => { if (!res.writableEnded) cancellation.abort(); };
+    res.once('close', cancel);
+    try {
     switch (input.action) {
       case 'compare-funnel':
         res.json(await services.miner.compareFunnel(
-          principal, range, input.steps as string[], input.segments as string[],
+          principal, range, input.steps as string[], input.segments as string[], cancellation.signal,
         ));
         break;
       case 'product-dashboard-export':
-        res.json(await product!.exportDashboard(principal, input.id as string, range));
+        res.json(await product!.exportDashboard(principal, input.id as string, range, cancellation.signal));
         break;
       case 'experiment-export': {
         const id = input.id as string;
-        const result = await services.miner.results(principal, id, range);
+        const result = await services.miner.results(principal, id, range, cancellation.signal);
         res.json({
           experiment: id,
           window: { from: range.from, to: range.to, cohort: range.cohort ?? null },
@@ -129,7 +133,7 @@ export function minerRoutes(
         break;
       }
       case 'product-metrics':
-        res.json(await product!.metrics(principal, range));
+        res.json(await product!.metrics(principal, range, cancellation.signal));
         break;
       case 'product-dashboard-list':
         res.json(await product!.listDashboards(principal, input.after as string | undefined));
@@ -152,6 +156,7 @@ export function minerRoutes(
             principal,
             range,
             document<SavedReport>(input.report, 'report'),
+            cancellation.signal,
           ),
         );
         break;
@@ -183,7 +188,7 @@ export function minerRoutes(
         res.json(await services.miner.stop(principal, input.id as string));
         break;
       case 'results':
-        res.json(await services.miner.results(principal, input.id as string, range));
+        res.json(await services.miner.results(principal, input.id as string, range, cancellation.signal));
         break;
       case 'delete-subject':
         await services.miner.deleteSubject(principal, input.subject as string);
@@ -196,6 +201,7 @@ export function minerRoutes(
       default:
         throw new RequestError('Unknown Miner action.');
     }
+    } finally { res.off('close', cancel); }
   });
   return router;
 }
