@@ -9,11 +9,15 @@ export function TenantLoader({
   project,
   tenantId,
   operator,
+  preferredEnvironment,
+  onEnvironmentChange,
 }: {
   api: ReturnType<typeof consoleApi>;
   project: Project;
   tenantId: string;
   operator: ConsoleSession;
+  preferredEnvironment?: string;
+  onEnvironmentChange?: (environment: string) => void;
 }) {
   const [tenant, setTenant] = useState<Tenant>();
   const [error, setError] = useState('');
@@ -34,5 +38,14 @@ export function TenantLoader({
 
   if (error) return <FormError error={error} />;
   if (!tenant) return <p role="status">Loading the tenant draft…</p>;
-  return <TenantWorkspace api={api} project={project} initial={tenant} operator={operator} />;
+  return (
+    <TenantWorkspace
+      api={api}
+      project={project}
+      initial={tenant}
+      operator={operator}
+      preferredEnvironment={preferredEnvironment}
+      onEnvironmentChange={onEnvironmentChange}
+    />
+  );
 }

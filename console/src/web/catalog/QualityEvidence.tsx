@@ -21,8 +21,8 @@ export function QualityEvidence() {
       <h2>Quality evidence viewer</h2>
       <p>
         Open a CI coverage-summary.json, scanner SARIF, release preflight report.json or console
-        evidence manifest. Files stay in this browser. Imported evidence is not authenticated or a
-        release signoff.
+        evidence manifest, browser acceptance report or local load benchmark. Files stay in this
+        browser. Imported evidence is not authenticated or a release signoff.
       </p>
       <label className="field">
         CI evidence file

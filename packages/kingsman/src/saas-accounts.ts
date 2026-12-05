@@ -1,12 +1,13 @@
 import { randomBytes, randomUUID, scrypt, timingSafeEqual } from 'node:crypto';
 import { TenantSecretCipher as EnvelopeCrypto } from './saas-foundation.js';
+import { writeInvitation } from './saas-invitations.js';
 import { matchTotp, newTotpSecret } from './totp.js';
 import type {
   SaasActorContext as ActorContext,
   SaasStore as Store,
   SaasJsonRecord as JsonRecord,
 } from './saas-foundation.js';
-import { atomic, fail, hash, now, text, strings } from './saas-foundation.js';
+import { atomic, fail, hash, now, text, strings, tenantActive } from './saas-foundation.js';
 import type { Row } from './saas-foundation.js';
 const derive = (password: string, salt: string) =>
   new Promise<string>((resolve, reject) =>
@@ -106,6 +107,7 @@ export class Accounts {
       if (s.userId === userId) await tx.delete(tenant, 'sessions', s.id);
   }
   private async issueAfterPrimary(tx: Store, tenant: string, userId: string) {
+    if (!(await tenantActive(tx, tenant))) return fail('Tenant is not active', 'TENANT_FROZEN', 403);
     const factor = await this.factor(tx, tenant, userId);
     if (!factor?.enabled) return this.session(tx, tenant, userId);
     const secret = token();
@@ -141,6 +143,7 @@ export class Accounts {
     });
   }
   private async session(tx: Store, tenant: string, userId: string, mfa = false) {
+    if (!(await tenantActive(tx, tenant))) return fail('Tenant is not active', 'TENANT_FROZEN', 403);
     const secret = token();
     await tx.put<Session>(tenant, 'sessions', {
       id: hash(secret),
@@ -221,11 +224,13 @@ export class Accounts {
     });
   }
   async verify(tenant: string, secret: string): Promise<ActorContext | undefined> {
+    if (!(await tenantActive(this.store, tenant))) return;
     const s = await this.store.get<Session>(tenant, 'sessions', hash(secret));
     if (!s || s.revoked || s.expires < Date.now()) return;
     const u = await this.store.get<User>(tenant, 'users', s.userId);
     if (!u || u.disabled || !u.verified) return;
     if ((await this.factor(this.store, tenant, u.id))?.enabled && !s.mfa) return;
+    if (!(await tenantActive(this.store, tenant))) return;
     return { tenantId: tenant, actorId: u.id, roles: u.roles };
   }
   async enrollMfa(ctx: ActorContext, input: { password: unknown }) {
@@ -408,21 +413,19 @@ export class Accounts {
   }
   async invite(ctx: ActorContext, address: unknown, roles: unknown) {
     const secret = token();
-    await this.store.put(ctx.tenantId, 'invitations', {
-      id: hash(secret),
-      email: email(address),
-      roles: strings(roles),
-      expires: Date.now() + 86400000,
-      invitedBy: ctx.actorId,
+    await atomic(this.store, ctx.tenantId, async tx => {
+      if (!(await tenantActive(tx, ctx.tenantId))) return fail('Tenant is not active', 'TENANT_FROZEN', 403);
+      await writeInvitation(tx, ctx, address, roles, secret, Date.now() + 86400000);
     });
     return { secret, expiresIn: 86400 };
   }
   async acceptInvite(ctx: ActorContext, secret: unknown) {
     return atomic(this.store, ctx.tenantId, async (tx) => {
+      if (!(await tenantActive(tx, ctx.tenantId))) return fail('Tenant is not active', 'TENANT_FROZEN', 403);
       const id = hash(text(secret, 'invitation', 200));
       const inv = await tx.get<Row>(ctx.tenantId, 'invitations', id),
         u = await tx.get<User>(ctx.tenantId, 'users', ctx.actorId);
-      if (!inv || !u?.verified || u.email !== inv.email || Number(inv.expires) < Date.now())
+      if (!inv || !u?.verified || u.disabled || u.email !== inv.email || Number(inv.expires) < Date.now())
         return fail('Invalid invitation', 'FORBIDDEN', 403);
       await tx.put(ctx.tenantId, 'users', {
         ...u,

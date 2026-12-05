@@ -54,8 +54,14 @@ export async function createIndexedDbOfflineStore<T>(
     throw new Error('Invalid offline database settings');
   const factory = options.factory ?? globalThis.indexedDB;
   if (!factory) throw new Error('IndexedDB unavailable');
-  const db = await openDatabase('saplings-offline:' + scope, factory);
+  const databaseName = 'saplings-offline:' + scope;
+  const db = await openDatabase(databaseName, factory);
   return {
+    async runExclusive<R>(operation: () => Promise<R>, signal?: AbortSignal): Promise<R> {
+      const locks = globalThis.navigator?.locks;
+      if (!locks) throw new Error('Web Locks are required for coordinated offline replay');
+      return locks.request(databaseName + ':replay', { mode: 'exclusive', signal }, operation);
+    },
     async list() {
       const tx = db.transaction('operations', 'readonly');
       const done = completed(tx);

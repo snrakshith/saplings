@@ -10,6 +10,13 @@ type Evidence = {
   status: string;
   conclusion: string | null;
   attempt: number | null;
+  jobs: {
+    name: string;
+    status: string;
+    conclusion: string | null;
+    durationMs: number | null;
+    failedSteps: string[];
+  }[];
   artifacts: {
     name: string;
     id: number | null;
@@ -75,6 +82,31 @@ export function GitHubEvidence({ api }: { api: ReturnType<typeof consoleApi> }) 
             {result.repository} · run {result.run} · {result.status} ·{' '}
             {result.conclusion ?? 'No conclusion'}
           </p>
+          <h3>Exact-attempt job scorecard</h3>
+          <table>
+            <thead>
+              <tr>
+                <th>Job</th>
+                <th>Conclusion</th>
+                <th>Duration</th>
+                <th>Failed steps</th>
+              </tr>
+            </thead>
+            <tbody>
+              {result.jobs.map((job, index) => (
+                <tr key={index}>
+                  <td>{job.name}</td>
+                  <td>{job.conclusion ?? job.status}</td>
+                  <td>
+                    {job.durationMs === null
+                      ? 'Not recorded'
+                      : Math.round(job.durationMs / 1000) + 's'}
+                  </td>
+                  <td>{job.failedSteps.join(', ') || '—'}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
           <pre style={{ whiteSpace: 'pre-wrap', overflowWrap: 'anywhere' }}>
             {JSON.stringify(result, null, 2)}
           </pre>

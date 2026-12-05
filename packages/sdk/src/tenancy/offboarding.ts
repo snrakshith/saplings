@@ -71,6 +71,7 @@ export class TenantOffboarding {
       const row = await read(tx, ctx, 'tenant-offboarding', 'current');
       if (row.status !== 'requested' || row.requestedBy === ctx.actorId)
         return fail('Independent approver required', 'FORBIDDEN', 403);
+      if ((await tx.get<Row>(ctx.tenantId, 'legal-holds', 'current'))?.active === true) return fail('Legal hold prevents approval', 'LEGAL_HOLD', 409);
       const next = { ...row, status: 'approved', approvedBy: ctx.actorId, approvedAt: now() };
       await tx.put(ctx.tenantId, 'tenant-offboarding', next);
       return next;
