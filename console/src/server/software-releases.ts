@@ -1,6 +1,9 @@
 import { createHash, randomUUID } from 'node:crypto';
 import type { DatabaseSync } from 'node:sqlite';
-import type { ConsoleSoftwareRelease } from '@saplings/types/console';
+import type {
+  ConsoleSoftwareRelease,
+  ConsoleSoftwareReleaseEvent,
+} from '@saplings/types/console';
 import { InputError } from './input.js';
 
 const columns =
@@ -10,6 +13,17 @@ type Draft = Pick<
   ConsoleSoftwareRelease,
   'name' | 'version' | 'owner' | 'profile' | 'digest' | 'fileCount'
 >;
+
+/** Bounded semantic versions; build metadata is not a separate catalog release identity. */
+export function validReleaseVersion(value: unknown): value is string {
+  if (typeof value !== 'string' || value.length > 64) return false;
+  const match = /^(0|[1-9]\d{0,8})\.(0|[1-9]\d{0,8})\.(0|[1-9]\d{0,8})(?:-([A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)*))?$/.exec(value);
+  return Boolean(
+    match &&
+      (!match[4] ||
+        match[4].split('.').every((part) => !/^\d+$/.test(part) || !/^0\d/.test(part))),
+  );
+}
 
 /** Console-owned catalog metadata, not an application or deployment record. */
 export class SoftwareReleaseStore {
@@ -35,7 +49,34 @@ export class SoftwareReleaseStore {
     return row;
   }
 
+  history(project: string, id: string, after = 0) {
+    this.get(project, id);
+    const rows = this.db
+      .prepare(
+        'SELECT revision, action, actor, at FROM software_release_events WHERE project_id=? AND release_id=? AND revision>? ORDER BY revision LIMIT 51',
+      )
+      .all(project, id, after) as unknown as ConsoleSoftwareReleaseEvent[];
+    const items = rows.slice(0, 50);
+    return { items, next: rows.length > 50 ? items[49].revision : null };
+  }
+
+  private event(
+    project: string,
+    id: string,
+    revision: number,
+    action: ConsoleSoftwareReleaseEvent['action'],
+    actor: string,
+    at: string,
+  ) {
+    this.db
+      .prepare(
+        'INSERT INTO software_release_events (project_id,release_id,revision,action,actor,at) VALUES (?,?,?,?,?,?)',
+      )
+      .run(project, id, revision, action, actor, at);
+  }
+
   create(project: string, actor: string, draft: Draft, plan?: unknown) {
+    if (!validReleaseVersion(draft.version)) throw new InputError('Invalid release version.');
     const id = randomUUID();
     this.db.exec('BEGIN IMMEDIATE');
     try {
@@ -67,6 +108,7 @@ export class SoftwareReleaseStore {
           .run(project, id, json);
       }
       const created = this.get(project, id);
+      this.event(project, id, created.revision, 'create', actor, created.createdAt);
       this.db.exec('COMMIT');
       return created;
     } catch (error) {
@@ -105,6 +147,7 @@ export class SoftwareReleaseStore {
         (action === 'archive' && current.status === 'archived')
       )
         throw new InputError('Invalid release transition.', 409);
+      if (action === 'publish') this.source(project, id);
       const status = action === 'publish' ? 'published' : 'archived';
       const result = this.db
         .prepare(
@@ -113,6 +156,7 @@ export class SoftwareReleaseStore {
         .run(status, actor, new Date().toISOString(), project, id, revision);
       if (!result.changes) throw new InputError('Release changed.', 409);
       const updated = this.get(project, id);
+      this.event(project, id, updated.revision, action, actor, updated.decidedAt!);
       this.db.exec('COMMIT');
       return updated;
     } catch (error) {

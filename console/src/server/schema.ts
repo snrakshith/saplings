@@ -93,6 +93,13 @@ CREATE TABLE IF NOT EXISTS software_release_sources (
   PRIMARY KEY (project_id, release_id),
   FOREIGN KEY (project_id, release_id) REFERENCES software_releases(project_id, id)
 ) STRICT;
+CREATE TABLE IF NOT EXISTS software_release_events (
+  project_id TEXT NOT NULL, release_id TEXT NOT NULL,
+  revision INTEGER NOT NULL, action TEXT NOT NULL CHECK (action IN ('create','publish','archive')),
+  actor TEXT NOT NULL, at TEXT NOT NULL,
+  PRIMARY KEY (project_id, release_id, revision),
+  FOREIGN KEY (project_id, release_id) REFERENCES software_releases(project_id, id)
+) STRICT;
 CREATE TABLE IF NOT EXISTS customer_preferences (
   tenant_id TEXT PRIMARY KEY, name TEXT NOT NULL, revision INTEGER NOT NULL
 ) STRICT;

@@ -82,6 +82,20 @@ test('software releases bind canonical generation, project scope and independent
         .status,
       403,
     );
+    const history = await call(viewer, path + '/history');
+    assert.equal(history.status, 200);
+    const events = await history.json();
+    assert.deepEqual(
+      events.items.map(({ revision, action }) => [revision, action]),
+      [[1, 'create'], [2, 'publish'], [3, 'archive']],
+    );
+    assert.equal(events.next, null);
+    const tail = await (await call(viewer, path + '/history?after=2')).json();
+    assert.deepEqual(tail.items.map((event) => event.action), ['archive']);
+    assert.equal((await call(viewer, path + '/history?after=-1')).status, 400);
+    assert.equal((await call(viewer, path.replace('alpha', 'beta') + '/history')).status, 403);
+    for (const version of ['01.0.0', '1.0.0-01', '1.0.0-rc..1', '1234567890.0.0'])
+      assert.equal((await call(editor, base, { ...input, version })).status, 400);
     const own = await call(admin, base, { ...input, version: '2.0.0' });
     const ownRelease = await own.json();
     assert.equal(own.status, 201);

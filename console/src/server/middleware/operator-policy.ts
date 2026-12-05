@@ -83,7 +83,8 @@ export function operatorMayAccess(
   if (parts.some((part) => !/^[a-zA-Z0-9_.:-]{1,128}$/.test(part))) return false;
   if (parts[0] === 'projects' && parts[2] === 'software-releases') {
     if (!grant.projects.includes(parts[1]) || !environmentAllowed(grant, 'shared')) return false;
-    if (read) return parts.length === 3 || (parts.length === 5 && parts[4] === 'source');
+    if (read)
+      return parts.length === 3 || (parts.length === 5 && ['source', 'history'].includes(parts[4]));
     return (
       method === 'POST' &&
       ((parts.length === 3 && grant.role === 'editor') ||

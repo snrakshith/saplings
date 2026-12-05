@@ -4,6 +4,7 @@ import { createConsoleToolRunner, createSourceArchive } from '@saplings/mcp';
 import { InputError, object } from '../input.js';
 import { currentOperator } from '../middleware/access.js';
 import type { ConsoleStore } from '../store.js';
+import { validReleaseVersion } from '../software-releases.js';
 
 const uuid = /^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/;
 
@@ -32,9 +33,7 @@ export function softwareReleaseRoutes(store: ConsoleStore) {
       !/^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$/.test(name) ||
       typeof owner !== 'string' ||
       !/^[a-z0-9][a-z0-9-]{0,63}$/.test(owner) ||
-      typeof version !== 'string' ||
-      version.length > 64 ||
-      !/^\d+\.\d+\.\d+(?:-[a-zA-Z0-9.-]+)?$/.test(version) ||
+      !validReleaseVersion(version) ||
       typeof profile !== 'string' ||
       !/^(?:category\/)?[a-z0-9][a-z0-9-]{0,63}$/.test(profile) ||
       typeof expectedDigest !== 'string' ||
@@ -89,6 +88,19 @@ export function softwareReleaseRoutes(store: ConsoleStore) {
       manifest,
       base64: archive.toString('base64'),
     });
+  });
+  router.get(base + '/:releaseId/history', (req, res) => {
+    const { projectId, releaseId } = req.params;
+    const after = req.query.after ?? '0';
+    if (
+      typeof projectId !== 'string' ||
+      typeof releaseId !== 'string' ||
+      !uuid.test(releaseId) ||
+      typeof after !== 'string' ||
+      !/^(?:0|[1-9]\d{0,14})$/.test(after)
+    )
+      throw new InputError('Invalid release history scope or cursor.');
+    res.json(store.softwareReleases.history(projectId, releaseId, Number(after)));
   });
   router.post(base + '/:releaseId', (req, res) => {
     const { projectId, releaseId } = req.params;

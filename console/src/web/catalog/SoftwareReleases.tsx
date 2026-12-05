@@ -1,6 +1,10 @@
 import { useEffect, useState } from 'react';
 import { Button } from '@saplings/murphi-ui';
-import type { ConsoleSoftwareRelease, ConsoleSession } from '@saplings/types/console';
+import type {
+  ConsoleSoftwareRelease,
+  ConsoleSoftwareReleaseEvent,
+  ConsoleSession,
+} from '@saplings/types/console';
 import { download, message, type consoleApi } from '../api.js';
 
 type Page = { items: ConsoleSoftwareRelease[]; next: string | null };
@@ -22,6 +26,7 @@ export function SoftwareReleases({
   const [profile, setProfile] = useState('category/internal-enterprise-tools');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
+  const [history, setHistory] = useState<{ id: string; items: ConsoleSoftwareReleaseEvent[]; next: number | null }>();
   const [review, setReview] = useState<{ digest: string; plan: unknown }>();
   const canEdit = ['admin', 'editor'].includes(operator.role);
   const canPublish = ['admin', 'operator'].includes(operator.role);
@@ -200,6 +205,46 @@ export function SoftwareReleases({
           >
             Download source archive
           </Button>
+          <Button
+            type="button"
+            disabled={busy}
+            onClick={() =>
+              void run(async () => {
+                const result = await api<{ items: ConsoleSoftwareReleaseEvent[]; next: number | null }>(
+                  base + '/' + release.id + '/history',
+                );
+                setHistory({ id: release.id, ...result });
+              })
+            }
+          >
+            Release history
+          </Button>
+          {history?.id === release.id && (
+            <section aria-label="Release history">
+              {history.items.length === 0 && <p>No recorded release events.</p>}
+              {history.items.map((event) => (
+                <p key={event.revision}>
+                  Revision {event.revision}: {event.action} · {event.actor} · {event.at}
+                </p>
+              ))}
+              {history.next !== null && (
+                <Button
+                  type="button"
+                  disabled={busy}
+                  onClick={() =>
+                    void run(async () => {
+                      const result = await api<{ items: ConsoleSoftwareReleaseEvent[]; next: number | null }>(
+                        base + '/' + release.id + '/history?after=' + history.next,
+                      );
+                      setHistory({ id: release.id, ...result });
+                    })
+                  }
+                >
+                  Next history page
+                </Button>
+              )}
+            </section>
+          )}
           {canPublish && release.status !== 'archived' && (
             <>
               {release.status === 'draft' && release.createdBy !== operator.id && (

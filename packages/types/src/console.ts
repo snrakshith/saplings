@@ -80,3 +80,10 @@ export interface ConsoleSoftwareRelease {
   decidedBy: string | null;
   decidedAt: string | null;
 }
+
+export interface ConsoleSoftwareReleaseEvent {
+  revision: number;
+  action: 'create' | 'publish' | 'archive';
+  actor: string;
+  at: string;
+}
