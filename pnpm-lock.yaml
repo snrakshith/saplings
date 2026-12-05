@@ -193,6 +193,9 @@ importers:
 
   console:
     dependencies:
+      '@opentelemetry/sdk-node':
+        specifier: 0.301.2
+        version: 0.301.2(@opentelemetry/api@1.10.0)
       '@saplings/adapters':
         specifier: workspace:*
         version: link:../packages/adapters
@@ -217,6 +220,9 @@ importers:
       '@saplings/murphi-ui':
         specifier: workspace:*
         version: link:../packages/murphi-ui
+      '@saplings/observability':
+        specifier: workspace:*
+        version: link:../packages/observability
       '@saplings/quality-contracts':
         specifier: workspace:*
         version: link:../packages/quality-contracts

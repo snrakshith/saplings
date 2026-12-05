@@ -1,3 +1,4 @@
+import { consoleTracing, traceTenantProvider } from './telemetry.js';
 import { resolve } from 'node:path';
 import express from 'express';
 import { RateLimiterMemory } from 'rate-limiter-flexible';
@@ -84,6 +85,7 @@ export function createConsoleApp({
   const app = express();
   app.disable('x-powered-by');
   app.set('etag', false);
+  app.use(consoleTracing);
   if (log) app.use(requestLogs(log));
   if (hosting) {
     const config = hostingConfig(hosting.origin, hosting.proxies);
@@ -248,7 +250,7 @@ export function createConsoleApp({
     adapterGovernanceRoutes(store),
     infrastructureRoutes(store, infrastructureProvider, writer, infisicalStatus),
     tenantRoutes(store),
-    runtimeTenantRoutes(store, tenantRuntime),
+    runtimeTenantRoutes(store, tenantRuntime && traceTenantProvider(tenantRuntime)),
     setupRoutes(store),
     serviceRoutes(serviceTargets),
   );
