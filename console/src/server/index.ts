@@ -55,6 +55,9 @@ const enterprise = process.env.SAPLINGS_CONSOLE_ENTERPRISE
     })
   : undefined;
 const browserSettings = process.env.SAPLINGS_CONSOLE_BROWSER_AUTH;
+const sessionKey = process.env.SAPLINGS_CONSOLE_SESSION_KEY;
+if (sessionKey !== undefined && !/^[a-f0-9]{64}$/i.test(sessionKey))
+  throw Error('SAPLINGS_CONSOLE_SESSION_KEY must be a 32-byte hexadecimal key.');
 if (browserSettings && !enterprise)
   throw Error('Browser login requires enterprise token introspection.');
 const browser =
@@ -65,6 +68,9 @@ const browser =
           redirectUri: 'http://127.0.0.1:' + port + '/auth/callback',
         },
         enterprise,
+        fetch,
+        Date.now,
+        sessionKey ? store.browserState(Buffer.from(sessionKey, 'hex'), 'http://127.0.0.1:' + port) : undefined,
       )
     : undefined;
 const customerSettings = process.env.SAPLINGS_CUSTOMER_AUTH

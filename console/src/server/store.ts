@@ -16,6 +16,7 @@ import type { StarterManifest } from './discovery/manifest.js';
 import { reconcileStarter } from './discovery/reconcile.js';
 import { InputError } from './input.js';
 import { consoleSchema } from './schema.js';
+import { sqliteBrowserState } from './browser-state.js';
 import { SoftwareReleaseStore } from './software-releases.js';
 import { CustomerService } from './customer-service.js';
 import { ManagedGrants } from './managed-grants.js';
@@ -40,6 +41,10 @@ export class ConsoleStore {
     this.managedGrants = new ManagedGrants(this.db);
     this.infrastructure = consoleInfrastructureStore(this.db);
     this.drift = consoleDriftStore(this.db);
+  }
+
+  browserState(key: Uint8Array, scope: string) {
+    return sqliteBrowserState(this.db, key, scope);
   }
 
   projects(): ProjectSummary[] {

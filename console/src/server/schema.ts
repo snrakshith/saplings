@@ -72,6 +72,12 @@ CREATE TABLE IF NOT EXISTS sample_imports (
   PRIMARY KEY (project_id, tenant_id),
   FOREIGN KEY (project_id, tenant_id) REFERENCES tenants(project_id, id)
 ) STRICT;
+CREATE TABLE IF NOT EXISTS console_browser_state (
+  scope TEXT NOT NULL, kind TEXT NOT NULL CHECK (kind IN ('pending','session')),
+  id TEXT NOT NULL, expires INTEGER NOT NULL, payload TEXT NOT NULL,
+  PRIMARY KEY (scope, kind, id)
+) STRICT;
+CREATE INDEX IF NOT EXISTS console_browser_state_expiry ON console_browser_state(scope, expires);
 CREATE TABLE IF NOT EXISTS software_releases (
   project_id TEXT NOT NULL REFERENCES projects(id), id TEXT NOT NULL,
   name TEXT NOT NULL, version TEXT NOT NULL, owner TEXT NOT NULL,

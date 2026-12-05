@@ -3,6 +3,7 @@ import { Router, type Request } from 'express';
 import { RateLimiterMemory } from 'rate-limiter-flexible';
 import { authorizationCodeClient, type AuthorizationCodeSettings } from '@saplings/kingsman';
 import type { enterpriseAuthenticator } from './middleware/enterprise-auth.js';
+import { memoryBrowserState, type BrowserStateStore } from './browser-state.js';
 import { InputError } from './input.js';
 
 const stateCookie = 'saplings-console-login';
@@ -27,6 +28,7 @@ export function browserAuthentication(
   verify: ReturnType<typeof enterpriseAuthenticator>,
   send = fetch,
   now = Date.now,
+  state: BrowserStateStore = memoryBrowserState(),
 ) {
   const redirect = new URL(settings.redirectUri);
   if (
@@ -38,15 +40,10 @@ export function browserAuthentication(
   )
     throw Error('Browser authentication requires an exact loopback callback');
   const client = authorizationCodeClient(settings, send);
-  const pending = new Map<string, { state: string; verifier: string; expires: number }>();
-  const sessions = new Map<string, { token: string; expires: number }>();
-  function prune<T extends { expires: number }>(map: Map<string, T>) {
-    for (const [id, entry] of map) if (entry.expires <= now()) map.delete(id);
-  }
+
   function read(req: Request) {
-    prune(sessions);
     if (req.get('host') !== redirect.host) return undefined;
-    return sessions.get(cookie(req, sessionCookie))?.token;
+    return state.get('session', cookie(req, sessionCookie), now())?.token;
   }
   function requestAllowed(req: Request) {
     return (
@@ -77,22 +74,19 @@ export function browserAuthentication(
   router.get('/auth/login', (req, res) => {
     if (req.get('host') !== redirect.host)
       throw new InputError('Use the configured local URL.', 403);
-    prune(pending);
-    pending.delete(cookie(req, stateCookie));
-    if (pending.size >= 200) throw new InputError('Too many pending logins.', 429);
+    state.remove('pending', cookie(req, stateCookie));
     const attempt = client.begin();
     const id = opaque();
-    pending.set(id, { state: attempt.state, verifier: attempt.verifier, expires: now() + 300000 });
+    if (!state.put('pending', id, { state: attempt.state, verifier: attempt.verifier, expires: now() + 300000 }, now()))
+      throw new InputError('Too many pending logins.', 429);
     res.cookie(stateCookie, id, { ...cookieOptions, maxAge: 300000 });
     res.redirect(303, attempt.url);
   });
   router.get('/auth/callback', async (req, res) => {
     if (req.get('host') !== redirect.host)
       throw new InputError('Use the configured local URL.', 403);
-    prune(pending);
     const id = cookie(req, stateCookie);
-    const attempt = pending.get(id);
-    pending.delete(id);
+    const attempt = state.take('pending', id, now());
     res.clearCookie(stateCookie, cookieOptions);
     if (
       !attempt ||
@@ -110,18 +104,17 @@ export function browserAuthentication(
     }
     if (!(await verify('Bearer ' + result.accessToken)))
       throw new InputError('No authorized console grant.', 403);
-    prune(sessions);
-    sessions.delete(cookie(req, sessionCookie));
-    if (sessions.size >= 200) throw new InputError('Too many console sessions.', 429);
+    state.remove('session', cookie(req, sessionCookie));
     const session = opaque();
     const maxAge = Math.min(result.expiresIn * 1000, 3600000);
-    sessions.set(session, { token: result.accessToken, expires: now() + maxAge });
+    if (!state.put('session', session, { token: result.accessToken, expires: now() + maxAge }, now()))
+      throw new InputError('Too many console sessions.', 429);
     res.cookie(sessionCookie, session, { ...cookieOptions, maxAge });
     res.redirect(303, '/');
   });
   router.post('/auth/logout', (req, res) => {
     if (!requestAllowed(req)) throw new InputError('Cross-origin session request denied.', 403);
-    sessions.delete(cookie(req, sessionCookie));
+    state.remove('session', cookie(req, sessionCookie));
     res.clearCookie(sessionCookie, cookieOptions);
     res.json({ signedOut: true });
   });
