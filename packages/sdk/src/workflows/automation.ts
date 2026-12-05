@@ -1,3 +1,4 @@
+import type { AuditService } from '../audit/audit.js';
 import { timeout } from '../runtime/reliability.js';
 import { randomUUID } from 'node:crypto';
 import type { ActorContext, JsonRecord, Store } from '../types.js';
@@ -20,7 +21,7 @@ export class Automation {
     string,
     (ctx: ActorContext, payload: JsonRecord, signal: AbortSignal) => Promise<unknown>
   >();
-  constructor(private store: Store) {}
+  constructor(private store: Store, private audit?: AuditService) {}
   registered(name: string) {
     return this.handlers.has(name);
   }
@@ -37,13 +38,17 @@ export class Automation {
           ? randomUUID()
           : text(input.idempotencyKey, 'idempotencyKey', 200);
     if (key.startsWith('outbox:')) return fail('Reserved job key', 'FORBIDDEN', 403);
-    const dueAt = input.dueAt === undefined ? now() : new Date(text(input.dueAt)).toISOString();
+    const timestamp = input.dueAt === undefined ? undefined : Date.parse(text(input.dueAt));
+    if (timestamp !== undefined && !Number.isFinite(timestamp)) return fail('Invalid due date');
+    const requestedDueAt = timestamp === undefined ? undefined : new Date(timestamp).toISOString();
+    const dueAt = requestedDueAt ?? now();
     return atomic(this.store, ctx.tenantId, async (tx) => {
       await requireActiveTenant(tx, ctx.tenantId);
       const old = await tx.get<Row>(ctx.tenantId, 'durable-jobs', key);
       if (old) {
         if (
           old.type !== type ||
+          (old.requestedDueAt ?? undefined) !== requestedDueAt ||
           JSON.stringify(old.payload) !== JSON.stringify(input.payload ?? {})
         )
           return fail('Job key conflict', 'CONFLICT', 409);
@@ -60,6 +65,7 @@ export class Automation {
           attempts: 0,
           maxAttempts: integer(input.maxAttempts ?? 5, 'maxAttempts', 1, 20),
           dueAt,
+          ...(requestedDueAt === undefined ? {} : { requestedDueAt }),
           actorId: ctx.actorId,
         },
         key,
@@ -181,6 +187,31 @@ export class Automation {
       const next = { ...job, status: 'queued', attempts: 0, dueAt: now() };
       await tx.put(ctx.tenantId, 'durable-jobs', next);
       await this.outboxStatus(tx, ctx, job, 'relayed');
+      return next;
+    });
+  }
+  /** The trusted caller must authorize schedule management before calling this method. */
+  async changeSchedule(ctx: ActorContext, input: JsonRecord, allowedTypes: readonly string[]) {
+    const action = text(input.action);
+    if (action !== 'cancel' && action !== 'reschedule') return fail('Invalid schedule action');
+    const expectedDueAt = text(input.expectedDueAt, 'expected due date');
+    const nextTime = action === 'reschedule' ? Date.parse(text(input.dueAt)) : undefined;
+    if (nextTime !== undefined && (!Number.isFinite(nextTime) || nextTime <= Date.now() ||
+      nextTime > Date.now() + 365 * 86400000)) return fail('Invalid future due date');
+    return atomic(this.store, ctx.tenantId, async (tx) => {
+      await requireActiveTenant(tx, ctx.tenantId);
+      const job = await read(tx, ctx, 'durable-jobs', input.id);
+      if (!allowedTypes.includes(String(job.type)) || !this.registered(String(job.type)) ||
+        job.outboxId !== undefined || job.id.startsWith('outbox:'))
+        return fail('Job type is not approved for schedule management', 'FORBIDDEN', 403);
+      if (job.status !== 'queued' || job.dueAt !== expectedDueAt || Number(job.attempts) !== 0)
+        return fail('Schedule changed or execution has started', 'CONFLICT', 409);
+      const next = { ...job, status: action === 'cancel' ? 'cancelled' : 'queued',
+        dueAt: nextTime === undefined ? expectedDueAt : new Date(nextTime).toISOString(),
+        updatedAt: now() };
+      await tx.put(ctx.tenantId, 'durable-jobs', next);
+      await this.audit?.record(ctx, 'job.' + action, 'durable-jobs', job.id,
+        { previousDueAt: expectedDueAt, dueAt: next.dueAt }, tx);
       return next;
     });
   }

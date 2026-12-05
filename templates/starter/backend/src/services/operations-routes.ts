@@ -249,6 +249,11 @@ export function operationRoutes(
         columns: view.fields,
         items: page.items.map((row) => ({
           ...Object.fromEntries(view.fields.map((key) => [key, scalar(row[key])])),
+          ...(name === 'jobs' && {
+            canSchedule: ctx.permissions?.includes('console:jobs:submit') === true &&
+              row.type === 'starter.report' && row.status === 'queued' && row.attempts === 0 &&
+              row.outboxId === undefined && service.automation.registered('starter.report'),
+          }),
           ...(name === 'ai-reservations' && {
             canReconcile:
               Boolean(ai) &&
@@ -512,10 +517,13 @@ export function operationRoutes(
 
   router.post(prefix + '/jobs', async (req, res) => {
     const input = body(req);
-    if (input.action === 'enqueue-report') {
+    if (input.action === 'enqueue-report' || input.action === 'schedule-report') {
       const ctx = await actor(req, 'console:jobs:submit');
       if (
-        Object.keys(input).length !== 2 ||
+        Object.keys(input).length !== (input.action === 'schedule-report' ? 3 : 2) ||
+        (input.action === 'schedule-report' &&
+          (typeof input.dueAt !== 'string' || !Number.isFinite(Date.parse(input.dueAt)) ||
+           Date.parse(input.dueAt) <= Date.now() || Date.parse(input.dueAt) > Date.now() + 365 * 86400000)) ||
         typeof input.key !== 'string' ||
         !/^[a-zA-Z0-9_-]{16,128}$/.test(input.key)
       )
@@ -531,8 +539,19 @@ export function operationRoutes(
         idempotencyKey,
         payload: {},
         maxAttempts: setup.workflows.attempts,
+        ...(input.action === 'schedule-report' && { dueAt: input.dueAt }),
       });
       res.status(202).json({ id: row.id, status: row.status });
+      return;
+    }
+    if (input.action === 'cancel' || input.action === 'reschedule') {
+      const ctx = await actor(req, 'console:jobs:submit');
+      if (Object.keys(input).length !== (input.action === 'cancel' ? 3 : 4) ||
+        typeof input.id !== 'string' || typeof input.expectedDueAt !== 'string' ||
+        (input.action === 'reschedule' && typeof input.dueAt !== 'string'))
+        throw new RequestError('Invalid schedule change.');
+      const row = await (await sdk()).automation.changeSchedule(ctx, input, ['starter.report']);
+      res.json({ id: row.id, status: row.status, dueAt: row.dueAt });
       return;
     }
     const ctx = await actor(req, 'console:jobs:retry');

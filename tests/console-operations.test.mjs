@@ -762,3 +762,25 @@ test('ticket management follows canonical transition and rejects stale state', a
     409,
   );
 });
+
+
+test('report schedule lifecycle is scoped, idempotent and fenced before worker claim', async () => {
+  const dueAt = new Date(Date.now() + 3600000).toISOString();
+  const nextDueAt = new Date(Date.now() + 7200000).toISOString();
+  const input = { action: 'schedule-report', key: 'schedule-report-fixture-01', dueAt };
+  assert.equal((await throughConsole('jobs', reviewer, input)).status, 403);
+  const response = await throughConsole('jobs', author, input);
+  assert.equal(response.status, 202);
+  const job = await response.json();
+  assert.equal((await (await throughConsole('jobs', author, input)).json()).id, job.id);
+  assert.equal((await throughConsole('jobs', author, { ...input, dueAt: nextDueAt })).status, 409);
+  const change = { action: 'reschedule', id: job.id, expectedDueAt: dueAt, dueAt: nextDueAt };
+  assert.equal((await throughConsole('jobs', reviewer, change)).status, 403);
+  assert.equal((await throughConsole('jobs', author, change)).status, 200);
+  assert.equal((await throughConsole('jobs', author, change)).status, 409);
+  assert.equal((await direct('jobs', author, change, 'other-tenant')).status, 403);
+  const cancel = { action: 'cancel', id: job.id, expectedDueAt: nextDueAt };
+  assert.equal((await throughConsole('jobs', author, cancel)).status, 200);
+  assert.equal((await sdk.store.get(starterScope.tenantId, 'durable-jobs', job.id)).status, 'cancelled');
+  assert.equal((await throughConsole('jobs', author, cancel)).status, 409);
+});

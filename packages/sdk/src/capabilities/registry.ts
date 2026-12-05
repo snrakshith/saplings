@@ -126,7 +126,7 @@ export class SaasServicesRegistry {
       sdk.config.app.environment === 'production',
     );
     this.analytics = new Analytics(s);
-    this.automation = new Automation(s);
+    this.automation = new Automation(s, sdk.audit);
     this.register();
   }
   private register() {
