@@ -214,6 +214,9 @@ importers:
       '@saplings/murphi-ui':
         specifier: workspace:*
         version: link:../packages/murphi-ui
+      '@saplings/quality-contracts':
+        specifier: workspace:*
+        version: link:../packages/quality-contracts
       '@saplings/sdk':
         specifier: workspace:*
         version: link:../packages/sdk
