@@ -109,6 +109,38 @@ export async function verifyProductServices({ browser, page, webUrl, apiUrl, cre
     await page.getByLabel('Event', { exact: true }).fill('starter.viewed');
     await button('Save and run report').click();
     await results.getByText('1 event · 1 unique subject', { exact: true }).waitFor();
+    // Batch 24: seed real consented product/campaign events through the Starter HTTP API.
+    const anchor = Date.now();
+    for (const [i, name, properties] of [
+      [0, 'product.signup.v1', { channel: 'web' }],
+      [1, 'product.activated.v1', { channel: 'web' }],
+      [2, 'campaign.touch.v1', { source: 'email', medium: 'email' }],
+      [3, 'campaign.conversion.v1', {}],
+      [4, 'coupon.redeemed.v1', { code: 'FIXTURE' }],
+      [5, 'coupon.converted.v1', { code: 'FIXTURE' }],
+    ]) {
+      const response = await visitor.request.post(webUrl + '/api/miner/events', {
+        data: { id: 'batch24-' + anchor + '-' + i, name, at: new Date(anchor).toISOString(), properties },
+      });
+      assert.equal(response.status(), 200, await response.text());
+    }
+    const product = page.getByRole('region', { name: 'Product analytics' });
+    await product.getByLabel('Through day').fill(new Date(anchor).toISOString().slice(0, 10));
+    await product.getByRole('button', { name: 'Run product metrics' }).click();
+    await product.getByText('1 / 1 (100.0%)', { exact: true }).waitFor();
+    await product.getByLabel('Dashboard key').fill('batch24-dashboard');
+    await product.getByLabel('Dashboard name').fill('Batch 24 dashboard');
+    await product.getByRole('button', { name: 'Save dashboard' }).click();
+    await product.getByText('Dashboard saved.', { exact: true }).waitFor();
+    await product.getByText(/Batch 24 dashboard ·/).waitFor();
+    await product.getByRole('button', { name: 'Run campaign analytics' }).click();
+    await product.getByRole('table', { name: 'Coupon telemetry' }).getByRole('cell', { name: 'FIXTURE', exact: true }).waitFor();
+    await page.getByLabel('Report ID').fill('batch24-funnel');
+    await page.getByLabel('Report type').selectOption('funnel');
+    await page.getByLabel('Ordered events, separated by commas').fill('product.signup.v1,product.activated.v1');
+    await button('Save and run report').click();
+    const activated = results.getByRole('row').filter({ hasText: 'product.activated.v1' });
+    await activated.getByRole('cell', { name: '1', exact: true }).waitFor();
     await visitor.getByRole('button', { name: 'Sign out' }).click();
     await visitor.getByText('Signed out.', { exact: true }).waitFor();
     assert.equal(await visitor.getByText('Private workspace settings', { exact: true }).count(), 0);
