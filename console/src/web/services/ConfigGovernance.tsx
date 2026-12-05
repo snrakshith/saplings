@@ -4,7 +4,7 @@ import { message, parseJson } from '../api.js';
 import type { Request } from './RemoteConfig.js';
 
 type Schema = { version: number; namespace: 'public' | 'private'; owner: string; fields: Record<string, { type: string; required: boolean }> };
-export type ConfigDescriptor = { key: string; audience: string; schema: Schema | null };
+export type ConfigDescriptor = { key: string; audience: string; schema: Schema | null; targetAttributes?: Record<string, 'string' | 'number' | 'boolean'> };
 
 export function ConfigGovernance({ request, url, descriptor, revision, disabled, importDraft, onBusy }: {
   request: Request;

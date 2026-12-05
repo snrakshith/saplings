@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto';
 import assert from 'node:assert/strict';
 import { DatabaseSync } from 'node:sqlite';
 import { mkdtempSync, rmSync } from 'node:fs';
@@ -218,6 +219,8 @@ test('IDP-08-031/032/033 emergency disable and rollback require current scoped r
   await assert.rejects(c.emergencyDisable(operator,'rollout',1,1),/current revision/);
   const disabled=await c.emergencyDisable(operator,'rollout',2,2);
   assert.equal(disabled.value.enabled,false);
+  const safe=(await c.history(author,'rollout')).safety.find(item=>item.revision===1);
+  await c.certifySafe(reviewer,'rollout',1,safe.digest);
   const restored=await c.emergencyRollback(operator,'rollout',3,3,1);
   assert.equal(restored.value.percentage,10);
   assert.equal(restored.number,4);
@@ -289,4 +292,61 @@ test('IDP-08-034 archive denies references and missing inventory; disabled docum
   assert.equal((await c.read(scope,'rollout','signed-in')).value.enabled,false);
   assert.equal((await c.history(author,'rollout')).archived,true);
   await assert.rejects(c.saveDraft(author,'rollout',policy(100),1),/Archived/);
+}));
+
+test('IDP-08-024 host attribute registry rejects unknown and mistyped attributes', () => fixture(async (_c,store) => {
+  const c=createRemoteConfig({store,publicTenantId:'public-app',definitions:{rollout:{audience:'signed-in',flag:true,targetAttributes:{plan:'string',blocked:'boolean'},validate:()=>true}}});
+  await assert.rejects(c.saveDraft(author,'rollout',policy(10,[{attribute:'unknown',equals:'pro',effect:'allow'}]),0),/Unsupported targeting/);
+  await assert.rejects(c.saveDraft(author,'rollout',policy(10,[{attribute:'blocked',equals:'true',effect:'deny'}]),0),/Unsupported targeting/);
+  await c.saveDraft(author,'rollout',policy(10,[{attribute:'blocked',equals:true,effect:'deny'}]),0);
+  assert.deepEqual(c.describe(author,'rollout').targetAttributes,{plan:'string',blocked:'boolean'});
+}));
+test('IDP-08-032 safety certification is independent, digest fenced and revocable', () => fixture(async (_c,store) => {
+  const clock={time:1000}; const c=scheduledService(store,clock);
+  const operator={...reviewer,permissions:['config:read','config:review','config:edit']};
+  await publish(c,'rollout',policy(10)); await publish(c,'rollout',policy(30),1);
+  const safe=(await c.history(author,'rollout')).safety.find(item=>item.revision===1);
+  await assert.rejects(c.emergencyRollback(operator,'rollout',2,2,1),/certified safe/);
+  await assert.rejects(c.certifySafe({...author,permissions:['config:review']},'rollout',1,safe.digest),/Independent/);
+  await assert.rejects(c.certifySafe(reviewer,'rollout',1,'0'.repeat(64)),/digest changed/);
+  await c.certifySafe(reviewer,'rollout',1,safe.digest);
+  await c.certifySafe(reviewer,'rollout',1,safe.digest,true);
+  await assert.rejects(c.emergencyRollback(operator,'rollout',2,2,1),/certified safe/);
+  await c.certifySafe(reviewer,'rollout',1,safe.digest);
+  assert.equal((await c.emergencyRollback(operator,'rollout',2,2,1)).value.percentage,10);
+}));
+test('IDP-08-034 managed references block archive and cannot be added after archive', () => fixture(async (_c,store) => {
+  const c=createRemoteConfig({store,publicTenantId:'public-app',flagReferences:async()=>[],definitions:{rollout:{audience:'signed-in',flag:true,validate:()=>true}}});
+  const operator={...reviewer,permissions:['config:read','config:review','config:edit']};
+  await publish(c,'rollout',{...policy(0),enabled:false});
+  await c.setFlagReference(operator,'rollout','consumer-a',true);
+  await assert.rejects(c.archiveFlag(operator,'rollout',1),/referenced/);
+  await c.setFlagReference(operator,'rollout','consumer-a',false);
+  await c.archiveFlag(operator,'rollout',1);
+  await assert.rejects(c.setFlagReference(operator,'rollout','consumer-b',true),/Archived/);
+}));
+test('IDP-08-037 canonical outbox event is revision-scoped and emitted exactly once', () => fixture(async (_c,store) => {
+  const c=createRemoteConfig({store,publicTenantId:'public-app',canonicalOutbox:true,definitions:{rollout:{audience:'signed-in',validate:()=>true}}});
+  await publish(c,'rollout',policy(10));
+  await assert.rejects(c.approve(reviewer,'rollout',1),/eligible/);
+  const history=await c.history(author,'rollout');
+  assert.equal(history.releaseEvents.length,1);
+  const event=history.releaseEvents[0];
+  const id='config-published:'+createHash('sha256').update(JSON.stringify([scope.tenantId,event.id])).digest('hex');
+  const outbox=await store.get(scope.tenantId,'outbox',id);
+  assert.equal(outbox.status,'pending'); assert.equal(outbox.payload.recipientId,author.actorId);
+  assert.deepEqual(outbox.payload,event);
+}));
+test('IDP-08-039 lifecycle timeline is paginated and includes non-publication actions', () => fixture(async (_c,store) => {
+  const clock={time:1000}; const c=scheduledService(store,clock);
+  const rev=await submitted(c);
+  for(let i=0;i<26;i++){const job=await c.schedule(reviewer,'rollout',rev,2000);await c.stopRelease(reviewer,'rollout',job.requestId,'cancelled');}
+  const page=await c.timeline(author,'rollout');
+  assert.equal(page.events.length,50);
+  assert.equal(page.events[0].action,'release.cancelled');
+  assert.ok(page.events.every(e=>e.scope.tenantId===scope.tenantId && /^[a-f0-9]{64}$/.test(e.digest)));
+  const older=await c.timeline(author,'rollout',page.next);
+  assert.equal(older.events.length,4);
+  assert.equal(older.events.at(-1).action,'drafted');
+  assert.equal((await c.timeline(foreign,'rollout')).events.length,0);
 }));
