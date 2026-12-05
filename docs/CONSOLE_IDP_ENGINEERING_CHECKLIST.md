@@ -23,8 +23,8 @@ Canonical execution register for the [IDP roadmap](CONSOLE_IDP_ROADMAP.md) and t
 
 ## Current execution snapshot
 
-- 668 tasks across 12 workstreams; 102 historically closed, 21 verification pending, 5 partial, 18 needs enhancement, 501 open, 21 external blocked.
-- 2658 reference person-hours total; 2424 estimated person-hours on non-closed tasks, including 108 hours of live validation (external wait excluded).
+- 668 tasks across 12 workstreams; 108 historically closed (including narrow local acceptance), 23 verification pending, 6 partial, 18 needs enhancement, 492 open, 21 external blocked.
+- 2658 reference person-hours total; 2400 estimated person-hours on non-closed tasks, including 108 hours of live validation (external wait excluded).
 - Priority distribution: 307 P0, 337 P1, 24 P2.
 - Task-count progress and effort-weighted progress are execution indicators, not the 76/100 IDP assessment or a production-readiness percentage. The 95% and 100% goals require separate capability and release acceptance.
 
@@ -129,7 +129,7 @@ IDP-04/05 establish identity and secure persistence; IDP-06/02 establish immutab
 | IDP-02-011 | [ ] | P0 | 2 | Verification pending | Verify archive digest in browser | Mismatch prevents download | 3e8eb82; bf56abe; 54f454d |
 | IDP-02-012 | [ ] | P0 | 2 | Verification pending | Reject legacy missing source | No silent regenerated replacement | f657bb8; legacy source denial and publish preflight test; fresh CI pending |
 | IDP-02-013 | [ ] | P0 | 4 | Needs enhancement | Validate release owner metadata | Owner exists as team, not free-form string | 3e8eb82; bf56abe; 54f454d |
-| IDP-02-014 | [ ] | P0 | 4 | Open | Add catalog component entity model | Service/library/app/tool kinds validated | — |
+| IDP-02-014 | [x] | P0 | 4 | Closed | Add catalog component entity model | Service/library/app/tool kinds validated | 7e7a475; tests/console-catalog-components.test.mjs; isolated Node 22 SQLite acceptance, 6/6 passed; repository-wide suite not executed (four component kinds, uniqueness and project scope) |
 | IDP-02-015 | [ ] | P0 | 4 | Open | Register source repository association | Trusted repository identifier tied to component | — |
 | IDP-02-016 | [ ] | P0 | 4 | Open | Add repository association review | Independent owner confirms repository link | — |
 | IDP-02-017 | [ ] | P0 | 4 | Open | Resolve source commit metadata | Exact repository commit is recorded | — |
@@ -145,15 +145,15 @@ IDP-04/05 establish identity and secure persistence; IDP-06/02 establish immutab
 | IDP-02-027 | [ ] | P0 | 4 | Open | Add archive dependency preflight | Active references block unsafe archive | — |
 | IDP-02-028 | [ ] | P0 | 4 | Verification pending | Add immutable release event history | Publish/archive records retained | f657bb8; transactional revision event history and HTTP tests; fresh CI pending |
 | IDP-02-029 | [ ] | P1 | 4 | Verification pending | Add release history pagination | Bounded timeline by cursor | f657bb8; bounded revision cursor and HTTP cursor tests; fresh CI pending |
-| IDP-02-030 | [ ] | P1 | 4 | Open | Add catalog search filters | Filter name, team, kind, status, version | — |
-| IDP-02-031 | [ ] | P2 | 4 | Open | Add catalog stable sort | Pagination stable under concurrent inserts | — |
-| IDP-02-032 | [ ] | P1 | 4 | Open | Add component dependency edges | Existing component IDs resolved | — |
-| IDP-02-033 | [ ] | P1 | 4 | Open | Add cycle detection | Invalid dependency cycle reported | — |
-| IDP-02-034 | [ ] | P1 | 4 | Open | Add reverse dependency view | Consumers of a component discoverable | — |
-| IDP-02-035 | [ ] | P1 | 4 | Open | Add dependency risk marker | Missing or archived dependencies indicated | — |
+| IDP-02-030 | [ ] | P1 | 4 | Partial | Add catalog search filters | Filter name, team, kind, status, version | 7e7a475; 3b60722; name/owner/kind/status filters implemented; verified team and version filter remain |
+| IDP-02-031 | [x] | P2 | 4 | Closed | Add catalog stable sort | Pagination stable under concurrent inserts | 7e7a475; tests/console-catalog-components.test.mjs; isolated Node 22 SQLite acceptance, 6/6 passed; repository-wide suite not executed (snapshot-bounded insert-stable pagination) |
+| IDP-02-032 | [x] | P1 | 4 | Closed | Add component dependency edges | Existing component IDs resolved | 7e7a475; tests/console-catalog-components.test.mjs; isolated Node 22 SQLite acceptance, 6/6 passed; repository-wide suite not executed (existing project-local target validation and revision fence) |
+| IDP-02-033 | [x] | P1 | 4 | Closed | Add cycle detection | Invalid dependency cycle reported | 7e7a475; tests/console-catalog-components.test.mjs; isolated Node 22 SQLite acceptance, 6/6 passed; repository-wide suite not executed (recursive cycle denial and atomic rejection) |
+| IDP-02-034 | [ ] | P1 | 4 | Verification pending | Add reverse dependency view | Consumers of a component discoverable | 7e7a475; 3b60722; catalog dependency API/UI and tests submitted; integrated browser/API acceptance not run (consumer view and reverse pagination) |
+| IDP-02-035 | [ ] | P1 | 4 | Verification pending | Add dependency risk marker | Missing or archived dependencies indicated | 7e7a475; 3b60722; catalog dependency API/UI and tests submitted; integrated browser/API acceptance not run (archived risk tested in isolation; missing risk and UI verification remain) |
 | IDP-02-036 | [ ] | P0 | 4 | Open | Add repository evidence refresh | Host-owned credential and exact ref | — |
 | IDP-02-037 | [ ] | P2 | 4 | Open | Add license metadata projection | Known license displayed; unknown preserved | — |
-| IDP-02-038 | [ ] | P2 | 4 | Open | Add component documentation link validation | Unsafe schemes rejected | — |
+| IDP-02-038 | [x] | P2 | 4 | Closed | Add component documentation link validation | Unsafe schemes rejected | 7e7a475; tests/console-catalog-components.test.mjs; isolated Node 22 SQLite acceptance, 6/6 passed; repository-wide suite not executed (HTTPS-only URL and credentials/control-character denial) |
 | IDP-02-039 | [ ] | P1 | 4 | Open | Add catalog ownership summary | Team membership scoped and auditable | — |
 | IDP-02-040 | [ ] | P0 | 4 | Open | Add catalog registration form selector | Canonical profiles rather than arbitrary text | — |
 | IDP-02-041 | [x] | P0 | 4 | Closed | Add source download authorization tests | Cross-project archive read denied | 7ad5f23; CI 47521013804; tests/console-software-releases.test.mjs (cross-project archive denial) |
@@ -161,7 +161,7 @@ IDP-04/05 establish identity and secure persistence; IDP-06/02 establish immutab
 | IDP-02-043 | [ ] | P0 | 4 | Verification pending | Test release restart persistence | Stored source remains byte-identical | f657bb8; restart persistence and identical archive test; fresh CI pending |
 | IDP-02-044 | [ ] | P0 | 4 | Open | Test concurrent duplicate publication | Only one revision transition succeeds | — |
 | IDP-02-045 | [ ] | P0 | 4 | Open | Test release owner and reviewer separation | Same principal cannot bypass approval | — |
-| IDP-02-046 | [ ] | P0 | 4 | Open | Test large catalog cursor traversal | No duplicates or unbounded load | — |
+| IDP-02-046 | [x] | P0 | 4 | Closed | Test large catalog cursor traversal | No duplicates or unbounded load | 7e7a475; tests/console-catalog-components.test.mjs; isolated Node 22 SQLite acceptance, 6/6 passed; repository-wide suite not executed (103 records, 50/50/3 traversal, late insert and foreign project excluded) |
 | IDP-02-047 | [ ] | P0 | 8 | Open | Add release publish/archive browser scenario | Editor registers and separate operator publishes | — |
 | IDP-02-048 | [ ] | P0 | 4 | Open | Document component registration SOP | Ownership, version and provenance fields explained | — |
 | IDP-02-049 | [ ] | P0 | 4 | External blocked | Verify real repository/artifact association | Authenticated provider returns matching commit and digest | Live required; fixture implemented (console/fixtures/external-acceptance.json) |
@@ -853,5 +853,15 @@ IDP-04/05 establish identity and secure persistence; IDP-06/02 establish immutab
 | 2026-12-05 | IDP-03-020 | Open | Verification pending | Tenant runtime engineering batch | 99da467; read-before-retry provisioning reconciliation and ambiguous write test; fresh CI pending |
 | 2026-12-05 | IDP-03-045 | Open | Verification pending | Tenant runtime engineering batch | 99da467; same-input repeat and durable restart test; fresh CI pending |
 | 2026-12-05 | IDP-03-048 | Open | Verification pending | Tenant runtime engineering batch | 99da467; prior successful scope/role regression plus bound-target test; fresh CI pending |
+
+| 2026-12-05 | IDP-02-014 | Open | Closed | Catalog component engineering batch | 7e7a475; tests/console-catalog-components.test.mjs; isolated Node 22 SQLite acceptance, 6/6 passed; repository-wide suite not executed (four component kinds, uniqueness and project scope) |
+| 2026-12-05 | IDP-02-030 | Open | Partial | Catalog component engineering batch | 7e7a475; 3b60722; name/owner/kind/status filters implemented; verified team and version filter remain |
+| 2026-12-05 | IDP-02-031 | Open | Closed | Catalog component engineering batch | 7e7a475; tests/console-catalog-components.test.mjs; isolated Node 22 SQLite acceptance, 6/6 passed; repository-wide suite not executed (snapshot-bounded insert-stable pagination) |
+| 2026-12-05 | IDP-02-032 | Open | Closed | Catalog component engineering batch | 7e7a475; tests/console-catalog-components.test.mjs; isolated Node 22 SQLite acceptance, 6/6 passed; repository-wide suite not executed (existing project-local target validation and revision fence) |
+| 2026-12-05 | IDP-02-033 | Open | Closed | Catalog component engineering batch | 7e7a475; tests/console-catalog-components.test.mjs; isolated Node 22 SQLite acceptance, 6/6 passed; repository-wide suite not executed (recursive cycle denial and atomic rejection) |
+| 2026-12-05 | IDP-02-034 | Open | Verification pending | Catalog component engineering batch | 7e7a475; 3b60722; catalog dependency API/UI and tests submitted; integrated browser/API acceptance not run (consumer view and reverse pagination) |
+| 2026-12-05 | IDP-02-035 | Open | Verification pending | Catalog component engineering batch | 7e7a475; 3b60722; catalog dependency API/UI and tests submitted; integrated browser/API acceptance not run (archived risk tested in isolation; missing risk and UI verification remain) |
+| 2026-12-05 | IDP-02-038 | Open | Closed | Catalog component engineering batch | 7e7a475; tests/console-catalog-components.test.mjs; isolated Node 22 SQLite acceptance, 6/6 passed; repository-wide suite not executed (HTTPS-only URL and credentials/control-character denial) |
+| 2026-12-05 | IDP-02-046 | Open | Closed | Catalog component engineering batch | 7e7a475; tests/console-catalog-components.test.mjs; isolated Node 22 SQLite acceptance, 6/6 passed; repository-wide suite not executed (103 records, 50/50/3 traversal, late insert and foreign project excluded) |
 
 Append one row for each real status transition; bulk changes may reference a reviewed list of exact IDs in the commit. Never overwrite previous history rows. Git history is the authoritative revision history.
