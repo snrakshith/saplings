@@ -22,6 +22,7 @@ import { customerAuthenticator } from './middleware/customer-auth.js';
 import { githubEvidence } from './github-evidence.js';
 import { ConsoleStore } from './store.js';
 import { createMockTenantRuntime } from './runtime-tenant.js';
+import { hostTenantRuntime, hostAwsInventory } from './host-providers.js';
 import { browserAuthentication } from './browser-auth.js';
 import { memoryBrowserState } from './browser-state.js';
 import { configureTimeouts, hostingStartup, lifecycle } from './hosting-security.js';
@@ -200,6 +201,14 @@ const driftMonitor =
     : undefined;
 const scaffoldRoot = process.env.SAPLINGS_CONSOLE_SCAFFOLD_ROOT;
 const scaffoldInstaller = scaffoldRoot ? createReviewedScaffoldInstaller(scaffoldRoot) : undefined;
+const runtimeConfig = process.env.SAPLINGS_CONSOLE_TENANT_RUNTIME;
+const runtimeToken = process.env.SAPLINGS_CONSOLE_TENANT_RUNTIME_TOKEN;
+const awsConfig = process.env.SAPLINGS_CONSOLE_AWS_INVENTORY;
+const awsToken = process.env.SAPLINGS_CONSOLE_AWS_INVENTORY_TOKEN;
+if (Boolean(runtimeConfig)!==Boolean(runtimeToken) || Boolean(awsConfig)!==Boolean(awsToken)) throw Error('Configure host provider settings and token together.');
+if (runtimeConfig && process.env.SAPLINGS_CONSOLE_MOCK_TENANTS === '1') throw Error('Choose either live or mock tenant runtime.');
+const liveRuntime = runtimeConfig && runtimeToken ? hostTenantRuntime(JSON.parse(runtimeConfig),runtimeToken) : undefined;
+const awsInventory = awsConfig && awsToken ? hostAwsInventory(JSON.parse(awsConfig),awsToken) : undefined;
 const tenantFixture =
   process.env.SAPLINGS_CONSOLE_MOCK_TENANTS === '1' ? createMockTenantRuntime() : undefined;
 const server = createConsoleApp({
@@ -217,7 +226,8 @@ const server = createConsoleApp({
   applicationTargets: infrastructureConfig ? (infrastructureConfig.bindings as KubernetesBinding[]).map(({ target }) => target) : [],
   infisicalStatus,
   scaffoldInstaller,
-  tenantRuntime: tenantFixture?.provider,
+  tenantRuntime: liveRuntime ?? tenantFixture?.provider,
+  awsInventory,
   writer,
   hosting,
   health,

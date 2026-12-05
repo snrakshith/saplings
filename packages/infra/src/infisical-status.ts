@@ -70,17 +70,17 @@ export function createInfisicalStatusReader(
           lastTransitionAt: safeTime(condition.lastTransitionTime),
         };
       });
+      const generation = Number.isSafeInteger(value.metadata?.generation) && value.metadata.generation > 0 ? value.metadata.generation as number : null;
+      const observedGeneration = Number.isSafeInteger(value.status?.observedGeneration) && value.status.observedGeneration > 0 ? value.status.observedGeneration as number : null;
+      const observation = generation === null || observedGeneration === null ? 'unknown' : generation === observedGeneration ? 'current' : 'stale';
       return {
         configured: true as const,
         checkedAt,
         available: true as const,
+        observation,
         syncName: binding.syncName,
-        generation: Number.isSafeInteger(value.metadata?.generation)
-          ? (value.metadata.generation as number)
-          : null,
-        observedGeneration: Number.isSafeInteger(value.status?.observedGeneration)
-          ? (value.status.observedGeneration as number)
-          : null,
+        generation,
+        observedGeneration,
         conditions: items,
         rotationVerified: false as const,
       };
