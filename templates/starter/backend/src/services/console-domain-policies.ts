@@ -24,8 +24,9 @@ export const consoleDomainPolicies = {
   'integration-settings': metadataPolicy('integration-inventory', ['name'], ['name']),
   vulnerabilities: {
     read: ['title', 'severity', 'status', 'createdAt', 'updatedAt'],
-    write: [],
+    write: ['status'],
     authorize: (ctx: ActorContext, action: Action) =>
-      action === 'read' && ctx.permissions?.includes('console:security-findings:read') === true,
+      (action === 'read' && ctx.permissions?.includes('console:security-findings:read') === true) ||
+      (action === 'update' && ctx.permissions?.includes('console:security-findings:write') === true),
   },
 };

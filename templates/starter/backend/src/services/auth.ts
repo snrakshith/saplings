@@ -139,6 +139,7 @@ export function createLocalLogin(tenantId: string) {
         'plans:write',
         'console:refunds:read',
         'console:security-findings:read',
+        'console:security-findings:write',
         'console:integration-inventory:read',
         'storage:read',
         'capabilities:SAAS-178:list',

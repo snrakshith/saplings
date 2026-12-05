@@ -4,6 +4,7 @@ import {
   quotePlanChange,
   isManagementInventory,
   managementInventory,
+  managementFindingTransition,
   managementStorageInventory,
   managementSupportTickets,
   type ActorContext,
@@ -166,7 +167,8 @@ export function operationRoutes(
         ...(await managementInventory(await sdk(), ctx, name, { after: cursor(req) })),
         ...((name === 'notification-templates' ||
           name === 'integration-inventory' ||
-          name === 'coupons') && {
+          name === 'coupons' ||
+          name === 'security-findings') && {
           canWrite: ctx.permissions?.includes('console:' + name + ':write') === true,
         }),
       });
@@ -216,6 +218,19 @@ export function operationRoutes(
       res.json({ id: scalar(result.id), name: scalar(result.name) });
     });
   }
+  router.post(prefix + '/security-findings', async (req, res) => {
+    const ctx = await actor(req, 'console:security-findings:write');
+    const input = body(req);
+    const { id, expectedStatus, status } = input;
+    if (
+      Object.keys(input).length !== 3 ||
+      typeof id !== 'string' ||
+      typeof expectedStatus !== 'string' ||
+      typeof status !== 'string'
+    )
+      throw new RequestError('Invalid finding transition.');
+    res.json(await managementFindingTransition(await sdk(), ctx, { id, expectedStatus, status }));
+  });
   router.post(prefix + '/coupons', async (req, res) => {
     const ctx = await actor(req, 'console:coupons:write');
     const input = body(req);

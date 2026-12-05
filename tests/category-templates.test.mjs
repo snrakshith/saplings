@@ -265,6 +265,7 @@ test(
     const tools = scaffoldingTools(createCatalog(consoleScaffoldSnapshot(root)));
     const create = tools.find((tool) => tool.name === 'create_category_application');
     const plan = await create.run({ name: 'compiled-demo', category: 'internal-enterprise-tools' });
+    assert.ok(plan.files.some((file) => file.path === 'apps/api/src/services/console-domain-policies.ts'));
     const parent = mkdtempSync(join(root, '.mature-build-'));
     const dest = join(parent, 'app');
     try {

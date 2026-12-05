@@ -857,3 +857,27 @@ test('commerce creation is scoped, validated and uses the canonical SDK', async 
     400,
   );
 });
+
+
+test('security remediation state is tenant scoped, authorized and conflict fenced', async () => {
+  const id = 'finding-closure-fixture';
+  await sdk.store.put(starterScope.tenantId, 'vulnerabilities', {
+    id,
+    title: 'Fixture finding',
+    severity: 'high',
+    status: 'open',
+  });
+  await sdk.store.put('foreign-tenant', 'vulnerabilities', { id, status: 'open' });
+  const input = { id, expectedStatus: 'open', status: 'in_progress' };
+  assert.equal((await throughConsole('security-findings', reviewer, input)).status, 403);
+  assert.equal(
+    (await direct('security-findings', author, input, 'foreign-tenant')).status,
+    403,
+  );
+  assert.equal((await throughConsole('security-findings', author, input)).status, 200);
+  assert.equal((await throughConsole('security-findings', author, input)).status, 409);
+  const record = await sdk.store.get(starterScope.tenantId, 'vulnerabilities', id);
+  assert.equal(record.status, 'in_progress');
+  assert.equal(record.severity, 'high');
+  assert.equal((await sdk.store.get('foreign-tenant', 'vulnerabilities', id)).status, 'open');
+});

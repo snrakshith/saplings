@@ -43,6 +43,7 @@ const rolePermissions: Readonly<Record<string, readonly string[]>> = {
     'plans:write',
     'console:refunds:read',
     'console:security-findings:read',
+    'console:security-findings:write',
     'console:integration-inventory:read',
     'capabilities:SAAS-178:list',
     'console:jobs:retry',

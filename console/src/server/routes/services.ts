@@ -132,6 +132,7 @@ export function serviceRoutes(targets: ServiceTarget[] = []) {
     'billing-quote',
     'plans',
     'coupons',
+    'security-findings',
     'reports-export',
     'billing-schedules',
     'ai',

@@ -1,6 +1,6 @@
 import type { SaplingSDK } from '../index.js';
 import type { ActorContext, JsonRecord } from '../types.js';
-import { fail, integer, text } from '../runtime/primitives.js';
+import { atomic, fail, integer, now, requireActiveTenant, text } from '../runtime/primitives.js';
 
 /** Fixed metadata projections for trusted management hosts. Never accept a collection from a caller. */
 const inventories = {
@@ -116,4 +116,48 @@ export async function managementSupportTickets(sdk: SaplingSDK, ctx: ActorContex
   })) as { items: JsonRecord[]; next?: string };
   const columns = ['id', 'subject', 'status', 'createdAt', 'updatedAt'];
   return { columns, items: result.items.map((row) => project(row, columns)), next: result.next };
+}
+
+
+/** Record remediation state, not proof that a vulnerability has been fixed. */
+export async function managementFindingTransition(
+  sdk: SaplingSDK,
+  ctx: ActorContext,
+  input: { id: string; expectedStatus: string; status: string },
+) {
+  await sdk.access.requireService(ctx, 'console:security-findings:write');
+  const id = text(input.id, 'finding id', 200);
+  const transitions: Record<string, readonly string[]> = {
+    open: ['in_progress', 'resolved'],
+    in_progress: ['open', 'resolved'],
+    resolved: ['open'],
+  };
+  const { expectedStatus, status } = input;
+  if (!Object.hasOwn(transitions, expectedStatus) || !transitions[expectedStatus].includes(status))
+    return fail('Invalid finding transition');
+  const collection = 'vulnerabilities';
+  const policy = sdk.domains.hasPolicy(collection);
+  if (sdk.config.app.environment === 'production' && !policy)
+    return fail('Explicit domain policy required', 'FORBIDDEN', 403);
+  return atomic(sdk.store, ctx.tenantId, async (tx) => {
+    await requireActiveTenant(tx, ctx.tenantId);
+    const current = await tx.get<JsonRecord>(ctx.tenantId, collection, id);
+    if (!current) return fail('Finding not found', 'NOT_FOUND', 404);
+    if (current.status !== expectedStatus)
+      return fail('Finding changed; reload before editing', 'CONFLICT', 409);
+    if (policy) {
+      await sdk.domains.mutate(ctx, collection, id, 'update', { status }, tx);
+    } else {
+      await tx.put(ctx.tenantId, collection, { ...current, id, status, updatedAt: now() });
+    }
+    await sdk.audit.record(
+      ctx,
+      'finding.status.updated',
+      collection,
+      id,
+      { from: expectedStatus, to: status },
+      tx,
+    );
+    return { id, status };
+  });
 }
