@@ -23,8 +23,8 @@ Canonical execution register for the [IDP roadmap](CONSOLE_IDP_ROADMAP.md) and t
 
 ## Current execution snapshot
 
-- 668 tasks across 12 workstreams; 229 historically closed (including narrow local acceptance), 60 verification pending, 10 partial, 16 needs enhancement, 332 open, 21 external blocked.
-- 2658 reference person-hours total; 1904 estimated person-hours on non-closed tasks, including 108 hours of live validation (external wait excluded).
+- 668 tasks across 12 workstreams; 230 historically closed (including narrow local acceptance), 61 verification pending, 9 partial, 15 needs enhancement, 332 open, 21 external blocked.
+- 2658 reference person-hours total; 1900 estimated person-hours on non-closed tasks, including 108 hours of live validation (external wait excluded).
 - Priority distribution: 307 P0, 337 P1, 24 P2.
 - Task-count progress and effort-weighted progress are execution indicators, not the 76/100 IDP assessment or a production-readiness percentage. The 95% and 100% goals require separate capability and release acceptance.
 
@@ -297,7 +297,7 @@ IDP-04/05 establish identity and secure persistence; IDP-06/02 establish immutab
 | IDP-05-006 | [x] | P0 | 2 | Closed | Hash cookie identifiers before persistence | Plain session IDs absent from DB | 7ad5f23; CI 47521013804; tests/console-browser-state.test.mjs (hashed ID and no plaintext) |
 | IDP-05-007 | [x] | P0 | 4 | Closed | Add atomic pending-state consumption | Database transaction removes one-time state | 7ad5f23; CI 47521013804; tests/console-browser-state.test.mjs (one-time take) |
 | IDP-05-008 | [x] | P0 | 4 | Closed | Add cross-connection expiry and revocation tests | Expired, revoked and wrong-key reads denied | 7ad5f23; CI 47521013804; tests/console-browser-state.test.mjs (expiry and revocation) |
-| IDP-05-009 | [ ] | P0 | 4 | Needs enhancement | Define shared-hosting opt-in configuration | Secure config validated before remote bind | 149e52b; 54f454d; 68c3a29 |
+| IDP-05-009 | [x] | P0 | 4 | Closed | Define shared-hosting opt-in configuration | Secure config validated before remote bind | 2acd6fe; console/fixtures/hosting-followup.test.mjs; 5/5 Node 22 tests, exact hosting-security blob 9d5845a; startup preflight rejects incomplete HTTPS/proxy/auth/key configuration before resource setup; public bind remains prohibited. |
 | IDP-05-010 | [ ] | P0 | 4 | Open | Introduce storage repository interfaces | Console services depend on durable contracts | — |
 | IDP-05-011 | [ ] | P0 | 16 | Open | Implement PostgreSQL repository adapter | Project, tenant, grant and release transactions supported | — |
 | IDP-05-012 | [ ] | P0 | 4 | Open | Add DB migration version table | Applied migrations tracked atomically | — |
@@ -317,7 +317,7 @@ IDP-04/05 establish identity and secure persistence; IDP-06/02 establish immutab
 | IDP-05-026 | [x] | P0 | 4 | Closed | Add strict content security policy | No arbitrary script or frame loading | 9201176; console/fixtures/BATCH_19_ACCEPTANCE.md; Strict script/frame policy tested with middleware doubles; browser compatibility pending |
 | IDP-05-027 | [x] | P0 | 4 | Closed | Add secure CORS policy | No wildcard credentialed origin | 9201176; console/fixtures/BATCH_19_ACCEPTANCE.md; Cross-origin preflight denial and no wildcard CORS grants tested |
 | IDP-05-028 | [ ] | P0 | 4 | Verification pending | Add request/body/header timeouts | Slow client cannot monopolize connection | 9201176; console/fixtures/BATCH_19_ACCEPTANCE.md; HTTP deadlines configured and inspected; slow client acceptance pending |
-| IDP-05-029 | [ ] | P0 | 4 | Partial | Add graceful shutdown and readiness | Inflight requests drain; unhealthy replica not ready | 9201176; console/fixtures/BATCH_19_ACCEPTANCE.md; Drain flag and idle close wired; disconnected asynchronous work and shutdown acceptance incomplete |
+| IDP-05-029 | [ ] | P0 | 4 | Verification pending | Add graceful shutdown and readiness | Inflight requests drain; unhealthy replica not ready | 2acd6fe; console/fixtures/hosting-followup.test.mjs; 5/5 Node 22 tests including real HTTP disconnect, in-flight promise completion, drain admission and bounded wait; 28 async handler call sites wired; full Express and process shutdown acceptance outstanding. |
 | IDP-05-030 | [ ] | P0 | 4 | Verification pending | Add liveness endpoint | No sensitive data or provider secrets | 9201176; console/fixtures/BATCH_19_ACCEPTANCE.md; Fixed liveness endpoint wired; integrated HTTP verification pending |
 | IDP-05-031 | [ ] | P0 | 4 | Verification pending | Add readiness dependency checks | Database and key configuration verified | 9201176; console/fixtures/BATCH_19_ACCEPTANCE.md; Database and key readiness wired; integrated failure and shutdown checks pending |
 | IDP-05-032 | [x] | P0 | 4 | Closed | Add structured server logs | Correlation ID and redacted status | 9201176; console/fixtures/BATCH_19_ACCEPTANCE.md; Generated correlation ID, bounded status and log redaction tested in middleware doubles |
@@ -1010,6 +1010,8 @@ IDP-04/05 establish identity and secure persistence; IDP-06/02 establish immutab
 | 2026-12-05 | IDP-05-030 | Open | Verification pending | Batch 19 engineering | 9201176; console/fixtures/BATCH_19_ACCEPTANCE.md; Fixed liveness endpoint wired; integrated HTTP verification pending |
 | 2026-12-05 | IDP-05-031 | Open | Verification pending | Batch 19 engineering | 9201176; console/fixtures/BATCH_19_ACCEPTANCE.md; Database and key readiness wired; integrated failure and shutdown checks pending |
 | 2026-12-05 | IDP-05-032 | Open | Closed | Batch 19 engineering | 9201176; console/fixtures/BATCH_19_ACCEPTANCE.md; Generated correlation ID, bounded status and log redaction tested in middleware doubles |
+| 2026-12-05 | IDP-05-009 | Needs enhancement | Closed | Shared-hosting partial/enhancement closure | 2acd6fe; console/fixtures/hosting-followup.test.mjs; 5/5 Node 22 tests, exact hosting-security blob 9d5845a; startup preflight rejects incomplete HTTPS/proxy/auth/key configuration before resource setup; public bind remains prohibited. |
+| 2026-12-05 | IDP-05-029 | Partial | Verification pending | Shared-hosting partial/enhancement closure | 2acd6fe; console/fixtures/hosting-followup.test.mjs; 5/5 Node 22 tests including real HTTP disconnect, in-flight promise completion, drain admission and bounded wait; 28 async handler call sites wired; full Express and process shutdown acceptance outstanding. |
 
 Append one row for each real status transition; bulk changes may reference a reviewed list of exact IDs in the commit. Never overwrite previous history rows. Git history is the authoritative revision history.
 | 2026-12-05 | IDP-05-048 | Open | Verification pending | Batch 21 engineering | 276b7a6; SQLite shared limit core passed; two-app HTTP verification pending |
