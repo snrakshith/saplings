@@ -1,3 +1,4 @@
+import { trackRequest } from '../hosting-security.js';
 import type { RequestHandler, Response } from 'express';
 import type { enterpriseAuthenticator } from './enterprise-auth.js';
 import type { browserAuthentication } from '../browser-auth.js';
@@ -32,7 +33,7 @@ export function authorizeConsole(
   managed?: (header: string) => ConsoleGrant | undefined,
 ): RequestHandler {
   const authenticate = consoleGrants(token, operators);
-  return async (req, res, next) => {
+  return async (req, res, next) => trackRequest(req, async () => {
     res.set('Cache-Control', 'no-store');
     const header = req.get('authorization');
     const grant = header
@@ -52,6 +53,6 @@ export function authorizeConsole(
       return;
     }
     res.locals.consoleOperator = grant;
-    next();
-  };
+    if (!res.destroyed) next();
+  });
 }

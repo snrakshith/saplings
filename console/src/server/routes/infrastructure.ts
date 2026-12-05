@@ -1,3 +1,4 @@
+import { trackRequest } from '../hosting-security.js';
 import { Router } from 'express';
 import {
   createDeploymentController,
@@ -41,7 +42,7 @@ export function infrastructureRoutes(
     return target;
   }
 
-  router.get(base, async (req, res) => {
+  router.get(base, async (req, res) => trackRequest(req, async () => {
     const target = targetFrom(req.params);
     const grant = currentOperator(res);
     if (!environmentAllowed(grant, target.environment)) throw new InputError('Forbidden.', 403);
@@ -82,9 +83,9 @@ export function infrastructureRoutes(
         secretSync,
       });
     }
-  });
+  }));
 
-  router.post(base + '/:action', async (req, res) => {
+  router.post(base + '/:action', async (req, res) => trackRequest(req, async () => {
     const target = targetFrom(req.params);
     const grant = currentOperator(res);
     if (!provider) throw new InputError('Infrastructure execution is not configured.', 503);
@@ -138,6 +139,6 @@ export function infrastructureRoutes(
     } catch {
       throw new InputError('Infrastructure action denied, stale or unavailable.', 409);
     }
-  });
+  }));
   return router;
 }

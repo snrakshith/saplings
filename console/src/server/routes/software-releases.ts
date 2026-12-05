@@ -1,3 +1,4 @@
+import { trackRequest } from '../hosting-security.js';
 import { createHash } from 'node:crypto';
 import { Router } from 'express';
 import { createConsoleToolRunner, createSourceArchive } from '@saplings/mcp';
@@ -19,7 +20,7 @@ export function softwareReleaseRoutes(store: ConsoleStore) {
       throw new InputError('Invalid release cursor.');
     res.json(store.softwareReleases.list(project.id, after));
   });
-  router.post(base, async (req, res) => {
+  router.post(base, async (req, res) => trackRequest(req, async () => {
     const project = store.project(req.params.projectId);
     const actor = currentOperator(res);
     if (!['admin', 'editor'].includes(actor.role))
@@ -75,7 +76,7 @@ export function softwareReleaseRoutes(store: ConsoleStore) {
         plan,
       ),
     );
-  });
+  }));
   router.get(base + '/:releaseId/source', (req, res) => {
     const { projectId, releaseId } = req.params;
     if (typeof projectId !== 'string' || typeof releaseId !== 'string' || !uuid.test(releaseId))

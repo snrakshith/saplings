@@ -1,3 +1,4 @@
+import { trackRequest } from '../hosting-security.js';
 import { createHash } from 'node:crypto';
 import type { DatabaseSync } from 'node:sqlite';
 import { Router } from 'express';
@@ -111,27 +112,27 @@ export function batch9Routes(registry: ReturnType<typeof batch9Registry>, snapsh
     }catch(e){if(e instanceof InputError)throw e;throw invalid();}
     finally{clearTimeout(timer);res.off('close',close);}
   };
-  router.get(base+'/templates',async(req,res)=>{
+  router.get(base+'/templates',async(req,res)=> trackRequest(req, async () => {
     const query=req.query.q??'';
     const tags=typeof req.query.tag==='string'?[req.query.tag]:[];
     if(typeof query!=='string')throw invalid();
     const all=await catalog();
     res.json(wrap(()=>searchTemplates(all,query,tags)).map(t=>({...t,schema:schemaForTemplate(t)})));
-  });
+  }));
   router.get(base+'/versions',(_req,res)=>res.json(registry.list().filter(v=>currentOperator(res).role==='admin'||v.state==='approved'||v.state==='deprecated').map(metadata)));
   router.get(base+'/usage',(_req,res)=>{admin(currentOperator(res));res.json(registry.counts());});
-  router.post(base+'/preview',async(req,res)=>{
+  router.post(base+'/preview',async(req,res)=> trackRequest(req, async () => {
     const input=object(req.body);keys(input,['id','parameters']);
     const t=await find(input.id);
     const plan=await controlled(res,signal=>generate(t,input.parameters,signal));
     res.json(wrap(()=>view(plan)));
-  });
+  }));
   // Download the exact displayed plan as data, never execute its commands or write host files.
   router.post(base+'/source',(req,res)=>{
     const input=object(req.body);keys(input,['plan']);
     res.json(wrap(()=>archive(input.plan as Plan)));
   });
-  router.post(base+'/versions',async(req,res)=>{
+  router.post(base+'/versions',async(req,res)=> trackRequest(req, async () => {
     const actor=currentOperator(res);admin(actor);
     const input=object(req.body);keys(input,['id','version','parameters','expectedDigest']);
     if(typeof input.version!=='string'||typeof input.expectedDigest!=='string')throw invalid();
@@ -140,7 +141,7 @@ export function batch9Routes(registry: ReturnType<typeof batch9Registry>, snapsh
     if(digest(plan)!==input.expectedDigest)throw new InputError('Preview changed. Review again.',409);
     const entry=wrap(()=>registerVersion(registry.list(),{id:t.id,version:input.version as string,digest:digest(plan),plan},actor,Date.now()));
     res.status(201).json(metadata(registry.add(entry,actor)));
-  });
+  }));
   router.get(base+'/versions/:id/:version',(req,res)=>{
     const entry=registry.get(req.params.id,req.params.version);
     if(entry.state==='draft'||entry.state==='retired')admin(currentOperator(res));

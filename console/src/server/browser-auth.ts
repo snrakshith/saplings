@@ -1,3 +1,4 @@
+import { trackRequest } from './hosting-security.js';
 import { randomBytes, timingSafeEqual } from 'node:crypto';
 import { Router, type Request } from 'express';
 import { RateLimiterMemory } from 'rate-limiter-flexible';
@@ -70,15 +71,15 @@ export function browserAuthentication(
     res.json({ token: csrfFor(cookie(req, sessionCookie)) });
   });
   const loginLimiter = new RateLimiterMemory({ points: 30, duration: 60 });
-  router.use('/auth', async (req, res, next) => {
+  router.use('/auth', async (req, res, next) => trackRequest(req, async () => {
     try {
       await loginLimiter.consume(req.ip!);
     } catch {
       res.set('Retry-After', '60').status(429).json({ error: 'Too many authentication requests.' });
       return;
     }
-    next();
-  });
+    if (!res.destroyed) next();
+  }));
   router.get('/auth/login', (req, res) => {
     if (!correctHost(req))
       throw new InputError('Use the configured console URL.', 403);
@@ -97,7 +98,7 @@ export function browserAuthentication(
     res.cookie(stateCookie, id, { ...cookieOptions, maxAge: 300000 });
     res.redirect(303, attempt.url);
   });
-  router.get('/auth/callback', async (req, res) => {
+  router.get('/auth/callback', async (req, res) => trackRequest(req, async () => {
     if (!correctHost(req))
       throw new InputError('Use the configured console URL.', 403);
     const id = cookie(req, stateCookie);
@@ -128,7 +129,7 @@ export function browserAuthentication(
       throw new InputError('Too many console sessions.', 429);
     res.cookie(sessionCookie, session, { ...cookieOptions, maxAge });
     res.redirect(303, '/');
-  });
+  }));
   router.post('/auth/logout', (req, res) => {
     if (!requestAllowed(req) || !read(req) || !validCsrf(cookie(req, sessionCookie), req.get('x-saplings-csrf')))
       throw new InputError('Invalid session or CSRF token.', 403);

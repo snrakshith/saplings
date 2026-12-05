@@ -1,3 +1,4 @@
+import { trackRequest } from '../hosting-security.js';
 import { traceServiceRequest } from '../telemetry.js';
 import { Router, type Request, type Response } from 'express';
 import { consoleReadOperations } from '@saplings/catalog';
@@ -61,6 +62,7 @@ export function serviceRoutes(targets: ServiceTarget[] = []) {
     });
   });
   async function forward(req: Request, res: Response, route: string) {
+    return trackRequest(req, async () => {
     const { projectId, tenantId } = req.params;
     if (typeof projectId !== 'string' || typeof tenantId !== 'string')
       throw new InputError('Invalid service scope.', 400);
@@ -110,6 +112,7 @@ export function serviceRoutes(targets: ServiceTarget[] = []) {
     } catch {
       throw new InputError('Application service is unavailable.', 502);
     }
+    });
   }
   router.get(`${base}/config`, (req, res) => forward(req, res, 'config'));
   router.get(`${base}/config/:key`, (req, res) =>

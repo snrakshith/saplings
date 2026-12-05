@@ -1,3 +1,4 @@
+import { trackRequest } from '../hosting-security.js';
 import { Router } from 'express';
 import { InputError, object } from '../input.js';
 import { currentOperator } from '../middleware/access.js';
@@ -39,7 +40,7 @@ export function applicationLifecycleRoutes(store: ConsoleStore, driver?: Applica
     if (typeof projectId !== 'string' || typeof operationId !== 'string') throw new InputError('Invalid operation scope.');
     res.json(store.applications.operation(store.project(projectId).id, operationId, currentOperator(res)));
   });
-  router.post(ops + '/:operationId/:action', async (req, res) => {
+  router.post(ops + '/:operationId/:action', async (req, res) => trackRequest(req, async () => {
     const { projectId, operationId, action } = req.params;
     if (typeof projectId !== 'string' || typeof operationId !== 'string') throw new InputError('Invalid operation scope.');
     if (Object.keys(object(req.body)).length) throw new InputError('Expected empty operation body.');
@@ -52,6 +53,6 @@ export function applicationLifecycleRoutes(store: ConsoleStore, driver?: Applica
       store.batch11.assertExecution(project, operation.app, actor, targets);
       res.json(await store.applications.advance(project, operationId, actor, driver));
     } else throw new InputError('Unknown application operation.', 404);
-  });
+  }));
   return router;
 }

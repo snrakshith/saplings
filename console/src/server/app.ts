@@ -1,3 +1,4 @@
+import { trackRequest } from './hosting-security.js';
 import { consoleTracing, traceTenantProvider } from './telemetry.js';
 import { resolve } from 'node:path';
 import express from 'express';
@@ -101,19 +102,19 @@ export function createConsoleApp({
     res.set('Cache-Control', 'no-store').status(ready ? 200 : 503).json({ status: ready ? 'ready' : 'unavailable' });
   });
   app.use((_req, res, next) => {
-    if (health.draining()) { res.status(503).json({ error: 'Console is draining.' }); return; }
+    if (!health.admit(_req, res)) { res.status(503).json({ error: 'Console is draining.' }); return; }
     next();
   });
   const localIngress = new RateLimiterMemory({ points: 600, duration: 60 });
-  app.use(async (req, res, next) => {
+  app.use(async (req, res, next) => trackRequest(req, async () => {
     try {
       await localIngress.consume(req.ip!);
     } catch {
       res.set('Retry-After', '60').status(429).json({ error: 'Too many console requests.' });
       return;
     }
-    next();
-  });
+    if (!res.destroyed) next();
+  }));
   app.use(consoleRateLimit());
   if (!Number.isSafeInteger(ingressMaximum) || ingressMaximum < 1 || ingressMaximum > 600)
     throw Error('Invalid shared ingress limit');
@@ -141,11 +142,11 @@ export function createConsoleApp({
     const { id, role, environments } = currentOperator(res);
     res.json({ id, role, ...(environments && { environments }) });
   });
-  api.get('/ci-evidence', async (req, res) => {
+  api.get('/ci-evidence', async (req, res) => trackRequest(req, async () => {
     if (currentOperator(res).role !== 'admin') throw new InputError('Console admin required.', 403);
     if (!evidence) throw new InputError('GitHub evidence is not configured.', 503);
     res.json(await evidence(req.query.run, req.query.commit));
-  });
+  }));
   api.get('/access-preview', (req, res) => {
     res.json(accessPreview(currentOperator(res), req.query));
   });
@@ -178,7 +179,7 @@ export function createConsoleApp({
     if (currentOperator(res).role !== 'admin') throw new InputError('Console admin required.', 403);
     res.json({ enabled: Boolean(scaffoldInstaller) });
   });
-  api.post('/scaffold-installation/review', async (req, res) => {
+  api.post('/scaffold-installation/review', async (req, res) => trackRequest(req, async () => {
     if (currentOperator(res).role !== 'admin') throw new InputError('Console admin required.', 403);
     if (!scaffoldInstaller) throw new InputError('Scaffold installation is disabled.', 503);
     const input = object(req.body);
@@ -188,8 +189,8 @@ export function createConsoleApp({
     } catch {
       throw new InputError('Canonical generation failed or arguments were invalid.');
     }
-  });
-  api.post('/scaffold-installation/apply', async (req, res) => {
+  }));
+  api.post('/scaffold-installation/apply', async (req, res) => trackRequest(req, async () => {
     if (currentOperator(res).role !== 'admin') throw new InputError('Console admin required.', 403);
     if (!scaffoldInstaller) throw new InputError('Scaffold installation is disabled.', 503);
     const input = object(req.body);
@@ -211,9 +212,9 @@ export function createConsoleApp({
         409,
       );
     }
-  });
+  }));
   let runDeveloperTool: ReturnType<typeof createConsoleToolRunner> | undefined;
-  api.post('/developer-tools', async (req, res) => {
+  api.post('/developer-tools', async (req, res) => trackRequest(req, async () => {
     const input = object(req.body);
     if (Object.keys(input).length !== 2 || typeof input.tool !== 'string')
       throw new InputError('Select a supported developer tool.');
@@ -223,7 +224,7 @@ export function createConsoleApp({
     } catch {
       throw new InputError('Developer tool unavailable or arguments invalid.', 400);
     }
-  });
+  }));
   api.post('/projects/:projectId/guide-feedback', (req, res) => {
     const actor = currentOperator(res);
     const projectId = req.params.projectId;

@@ -24,10 +24,11 @@ import { ConsoleStore } from './store.js';
 import { createMockTenantRuntime } from './runtime-tenant.js';
 import { browserAuthentication } from './browser-auth.js';
 import { memoryBrowserState } from './browser-state.js';
-import { configureTimeouts, hostingConfig, lifecycle } from './hosting-security.js';
+import { configureTimeouts, hostingStartup, lifecycle } from './hosting-security.js';
 import { createAdapterProbeFixture } from './adapter-probe-fixture.js';
 
 process.umask(0o077);
+const { hosting, sessionKey, previousKeys: predecessors } = hostingStartup(process.env);
 const telemetryEndpoint = process.env.OTEL_EXPORTER_OTLP_ENDPOINT;
 let telemetrySdk: NodeSDK | undefined;
 if (telemetryEndpoint) {
@@ -91,23 +92,10 @@ const enterprise = process.env.SAPLINGS_CONSOLE_ENTERPRISE
     })
   : undefined;
 const browserSettings = process.env.SAPLINGS_CONSOLE_BROWSER_AUTH;
-const external = process.env.SAPLINGS_CONSOLE_EXTERNAL_ORIGIN;
-const proxies = process.env.SAPLINGS_CONSOLE_TRUSTED_PROXIES;
-if (Boolean(external) !== Boolean(proxies)) throw Error('Configure both ingress settings');
-const hosting = external && proxies ? hostingConfig(external, JSON.parse(proxies)) : undefined;
 const origin = hosting?.origin ?? 'http://127.0.0.1:' + port;
 const health = lifecycle();
-const sessionKey = process.env.SAPLINGS_CONSOLE_SESSION_KEY;
-if (sessionKey !== undefined && !/^[a-f0-9]{64}$/i.test(sessionKey))
-  throw Error('SAPLINGS_CONSOLE_SESSION_KEY must be a 32-byte hexadecimal key.');
 if (browserSettings && !enterprise)
   throw Error('Browser login requires enterprise token introspection.');
-const previous = process.env.SAPLINGS_CONSOLE_PREVIOUS_SESSION_KEYS;
-const predecessors: unknown = previous ? JSON.parse(previous) : [];
-if (!Array.isArray(predecessors) || predecessors.length > 3 || predecessors.some(k => typeof k !== 'string' || !/^[a-f0-9]{64}$/i.test(k)) || (predecessors.length && !sessionKey))
-  throw Error('Invalid predecessor session key configuration');
-if (hosting && (!browserSettings || !sessionKey || !process.env.SAPLINGS_CONSOLE_TOKEN))
-  throw Error('HTTPS ingress requires browser authentication, durable session key and explicit operator token');
 const browserState = sessionKey ? store.browserState(Buffer.from(sessionKey, 'hex'), origin, predecessors.map(k => Buffer.from(k, 'hex'))) : memoryBrowserState();
 let maintenanceHealthy = true;
 const maintain = () => {
@@ -239,24 +227,37 @@ maintain();
 const maintenanceTimer = setInterval(maintain, 60000);
 maintenanceTimer.unref();
 driftMonitor?.start();
-server.once('close', () => {
+let shutdownDeadline: ReturnType<typeof setTimeout> | undefined;
+function beginShutdown() {
+  health.beginDrain();
+  if (auditTimer) clearInterval(auditTimer);
   clearInterval(maintenanceTimer);
+  shutdownDeadline ??= setTimeout(() => {
+    console.error('Console shutdown exceeded the deadline; process terminating without closing in-use resources.');
+    process.exit(1);
+  }, 45000);
+}
+server.once('close', () => {
+  beginShutdown();
   void (async () => {
+    if (!(await health.waitForIdle(30000)))
+      throw Error('Console request drain timed out.');
     await driftMonitor?.stop();
     await tenantFixture?.close();
-    if (auditTimer) clearInterval(auditTimer);
     await auditRun?.catch(() => undefined);
     auditDb?.close();
     await telemetrySdk?.shutdown().catch(() => console.error('Console telemetry shutdown failed.'));
     store.close();
-    // Keep the writer descriptor until process exit, including disconnected requests.
-  })();
+    // Keep the writer descriptor until process exit.
+    clearTimeout(shutdownDeadline);
+  })().catch(() => {
+    console.error('Console shutdown failed; process terminating.');
+    process.exit(1);
+  });
 });
 for (const signal of ['SIGINT', 'SIGTERM'] as const) {
   process.once(signal, () => {
-    health.beginDrain();
-    if (auditTimer) clearInterval(auditTimer);
-    clearInterval(maintenanceTimer);
+    beginShutdown();
     server.close();
     server.closeIdleConnections();
   });

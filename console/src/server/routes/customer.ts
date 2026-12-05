@@ -1,3 +1,4 @@
+import { trackRequest } from '../hosting-security.js';
 import { Router, json } from 'express';
 import type { CustomerSession } from '../../contracts.js';
 import { InputError, object } from '../input.js';
@@ -48,18 +49,18 @@ export function customerRoutes(
       throw new InputError('Cross-origin mutation denied.', 403);
     return value;
   }
-  router.get('/session', async (req, res) => {
+  router.get('/session', async (req, res) => trackRequest(req, async () => {
     res.json(await identity(req));
-  });
-  router.get('/overview', async (req, res) => {
+  }));
+  router.get('/overview', async (req, res) => trackRequest(req, async () => {
     const ctx = await identity(req);
     const { after } = req.query;
     if (after !== undefined && (typeof after !== 'string' || !/^[a-f0-9-]{36}$/.test(after)))
       throw new InputError('Invalid request cursor.');
     res.json(operations().overview(ctx, after));
-  });
+  }));
   router.use(json({ limit: '16kb', inflate: false }));
-  router.post('/preferences', async (req, res) => {
+  router.post('/preferences', async (req, res) => trackRequest(req, async () => {
     const ctx = await identity(req);
     const operation = key(req);
     const input = object(req.body);
@@ -75,8 +76,8 @@ export function customerRoutes(
     )
       throw new InputError('Invalid organization preferences.');
     res.json(operations().savePreferences(ctx, operation, name.trim(), revision));
-  });
-  router.post('/requests', async (req, res) => {
+  }));
+  router.post('/requests', async (req, res) => trackRequest(req, async () => {
     const ctx = await identity(req);
     const operation = key(req);
     const input = object(req.body);
@@ -88,8 +89,8 @@ export function customerRoutes(
     )
       throw new InputError('Invalid support request.');
     res.status(201).json(operations().createRequest(ctx, operation, input.subject.trim()));
-  });
-  router.post('/requests/withdraw', async (req, res) => {
+  }));
+  router.post('/requests/withdraw', async (req, res) => trackRequest(req, async () => {
     const ctx = await identity(req);
     const operation = key(req);
     const input = object(req.body);
@@ -100,7 +101,7 @@ export function customerRoutes(
     )
       throw new InputError('Invalid request ID.');
     res.json(operations().withdrawRequest(ctx, operation, input.id));
-  });
+  }));
   router.use((_req, res) => {
     res.status(404).json({ error: 'Customer endpoint not found.' });
   });

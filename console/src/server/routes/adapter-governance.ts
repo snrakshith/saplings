@@ -1,3 +1,4 @@
+import { trackRequest } from '../hosting-security.js';
 import { Router } from 'express';
 import { InputError } from '../input.js';
 import { currentOperator } from '../middleware/access.js';
@@ -33,7 +34,7 @@ export function adapterGovernanceRoutes(store: ConsoleStore) {
     else if (req.params.action === 'audit') res.json(store.adapters.audit(actor, s, id, before));
     else throw new InputError('Unknown adapter action.', 404);
   });
-  router.post(base + '/:adapter/:action', async (req, res) => {
+  router.post(base + '/:adapter/:action', async (req, res) => trackRequest(req, async () => {
     const s = scope(req.params), id = adapter(req.params.adapter), actor = currentOperator(res);
     switch (req.params.action) {
       case 'draft': res.status(201).json(store.adapters.draft(actor, s, id, req.body)); return;
@@ -42,6 +43,6 @@ export function adapterGovernanceRoutes(store: ConsoleStore) {
       case 'probe': res.json(await store.adapters.probe(actor, s, id, req.body)); return;
       default: throw new InputError('Unknown adapter action.', 404);
     }
-  });
+  }));
   return router;
 }

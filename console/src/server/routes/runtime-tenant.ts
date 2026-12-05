@@ -1,3 +1,4 @@
+import { trackRequest } from '../hosting-security.js';
 import { Router } from 'express';
 import { isEnvironment } from '../../environments.js';
 import { InputError, object } from '../input.js';
@@ -27,7 +28,7 @@ export function runtimeTenantRoutes(store: ConsoleStore, provider?: TenantRuntim
   }
   const available = (scope: TenantRuntimeTarget) =>
     provider && (provider.mode === 'live' || ['development', 'test'].includes(scope.environment));
-  router.get(base, async (req, res) => {
+  router.get(base, async (req, res) => trackRequest(req, async () => {
     const scope = target(req.params);
     const grant = currentOperator(res);
     if (!environmentAllowed(grant, scope.environment)) throw new InputError('Forbidden.', 403);
@@ -49,8 +50,8 @@ export function runtimeTenantRoutes(store: ConsoleStore, provider?: TenantRuntim
       ...(provider.history && { managed: true, regions: provider.regions ?? [] }),
       record: record === null ? null : projectRuntimeStatus(record),
     });
-  });
-  router.post(base, async (req, res) => {
+  }));
+  router.post(base, async (req, res) => trackRequest(req, async () => {
     const scope = target(req.params);
     const grant = currentOperator(res);
     if (
@@ -88,6 +89,6 @@ export function runtimeTenantRoutes(store: ConsoleStore, provider?: TenantRuntim
       const status = (error as { statusCode?: unknown })?.statusCode;
       throw new InputError('Tenant lifecycle request rejected.', status === 409 || status === 400 || status === 403 ? status : 502);
     }
-  });
+  }));
   return router;
 }
