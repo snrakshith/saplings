@@ -29,6 +29,7 @@ export function browserAuthentication(
   send = fetch,
   now = Date.now,
   state: BrowserStateStore = memoryBrowserState(),
+  audit: (event: 'login.success'|'login.failure'|'logout.local'|'logout.global'|'session.renew', actor: string|null, status: number) => void = () => {},
 ) {
   const redirect = new URL(settings.redirectUri);
   if (
@@ -40,12 +41,15 @@ export function browserAuthentication(
   )
     throw Error('Browser authentication requires an exact loopback callback');
   if (!settings.issuer || !settings.jwksUri) throw Error('Browser login requires pinned OIDC issuer and JWKS URI');
+  if(settings.rotateRefreshTokens&&!state.durable)throw Error('Rotating refresh tokens require encrypted durable browser state');
   const client = authorizationCodeClient(settings, send);
 
-  function read(req: Request) {
+  const idleMs = 15 * 60 * 1000, absoluteMs = 60 * 60 * 1000;
+  function record(event: Parameters<typeof audit>[0],actor:string|null,status:number){audit(event,actor,status);}
+  function sessionFor(req: Request, allowExpiredAccess = false) {
     if (req.get('host') !== redirect.host) return undefined;
     const session = state.get('session', cookie(req, sessionCookie), now());
-    return session?.oidcVerified === true ? session.token : undefined;
+    return session?.oidcVerified === true && session.subject && session.principalEpoch === state.principalEpoch(session.subject) && (session.absoluteExpires??0)>now() && (allowExpiredAccess || (session.accessExpires??0)>now()) ? session : undefined;
   }
   function requestAllowed(req: Request) {
     return (
@@ -61,7 +65,7 @@ export function browserAuthentication(
     next();
   });
   router.get('/auth/status', (req, res) => {
-    res.json({ enabled: req.get('host') === redirect.host, session: Boolean(read(req)) });
+    res.json({ enabled: req.get('host') === redirect.host, session: Boolean(sessionFor(req) || sessionFor(req,true)?.refreshToken) });
   });
   const loginLimiter = new RateLimiterMemory({ points: 30, duration: 60 });
   router.use('/auth', async (req, res, next) => {
@@ -77,8 +81,8 @@ export function browserAuthentication(
     if (req.get('host') !== redirect.host)
       throw new InputError('Use the configured local URL.', 403);
     state.remove('pending', cookie(req, stateCookie));
-    try { await client.discover(); } catch { throw new InputError('Identity discovery verification failed.', 503); }
-    const attempt = client.begin();
+    try { await client.discover(); } catch { record('login.failure',null,503);throw new InputError('Identity discovery verification failed.', 503); }
+    const attempt = client.begin(req.query.fresh==='1');
     const id = opaque();
     if (
       !state.put(
@@ -105,36 +109,67 @@ export function browserAuthentication(
       !match(attempt.state, req.query.state) ||
       typeof req.query.code !== 'string'
     )
-      throw new InputError('Invalid or expired login attempt.', 403);
+      {record('login.failure',null,403);throw new InputError('Invalid or expired login attempt.', 403);}
     let result;
     try {
       result = await client.exchange(req.query.code, attempt.verifier, attempt.nonce, now);
     } catch {
-      throw new InputError('Identity provider exchange failed.', 401);
+      record('login.failure',null,401);throw new InputError('Identity provider exchange failed.', 401);
     }
-    if (!result.subject || !(await verify('Bearer ' + result.accessToken, result.subject)))
-      throw new InputError('No authorized console grant.', 403);
-    state.remove('session', cookie(req, sessionCookie));
+    const grant = result.subject ? await verify('Bearer ' + result.accessToken, result.subject) : undefined;
+    if (!result.subject || !grant) {record('login.failure',null,403);throw new InputError('No authorized console grant.', 403);}
+    state.revokeSession(cookie(req, sessionCookie),now());
     const session = opaque();
-    const maxAge = Math.min(result.expiresIn * 1000, 3600000);
+    const started = now(), accessExpires = started + result.expiresIn * 1000, absoluteExpires = started + absoluteMs;
+    const maxAge = Math.min(result.refreshToken ? Infinity : result.expiresIn * 1000, idleMs, absoluteMs);
     if (
-      !state.put('session', session, { token: result.accessToken, expires: now() + maxAge, oidcVerified: true }, now())
+      !state.put('session', session, { token: result.accessToken, expires: started + maxAge, oidcVerified: true, subject: result.subject, principalEpoch: state.principalEpoch(result.subject), absoluteExpires, accessExpires, mfaAt: result.mfaAt, refreshToken: result.refreshToken }, now())
     )
       throw new InputError('Too many console sessions.', 429);
+    record('login.success',grant.id,200);
     res.cookie(sessionCookie, session, { ...cookieOptions, maxAge });
     res.redirect(303, '/');
   });
-  router.post('/auth/logout', (req, res) => {
+  router.post('/auth/renew', async (req,res) => {
+    if(!requestAllowed(req))throw new InputError('Cross-origin session request denied.',403);
+    const session=sessionFor(req,true), id=cookie(req,sessionCookie);
+    if(!session?.subject)throw new InputError('Session expired. Sign in again.',401);
+    if(session.refreshToken && (session.accessExpires??0)-now()<=60000){
+      // Consume the old encrypted session before network I/O: concurrent requests cannot reuse its refresh token.
+      const claimed=state.take('session',id,now());
+      if(!claimed?.refreshToken||claimed.subject!==session.subject)throw new InputError('Session already renewed or revoked.',401);
+      try{
+        const next=await client.refresh(claimed.refreshToken),grant=await verify('Bearer '+next.accessToken,session.subject);
+        if(!grant||session.principalEpoch!==state.principalEpoch(session.subject)||!session.absoluteExpires||session.absoluteExpires<=now())throw Error('Session revoked');
+        const newId=id,accessExpires=now()+next.expiresIn*1000,expires=Math.min(now()+idleMs,session.absoluteExpires);
+        if(!state.put('session',newId,{...session,token:next.accessToken,refreshToken:next.refreshToken,accessExpires,expires},now()))throw Error('Session capacity');
+        record('session.renew',grant.id,200);res.cookie(sessionCookie,newId,{...cookieOptions,maxAge:expires-now()});res.json({renewed:true,expires});return;
+      }catch{record('login.failure',null,401);res.clearCookie(sessionCookie,cookieOptions);throw new InputError('Session renewal failed. Sign in again.',401);}
+    }
+    const grant=await verify('Bearer '+session.token,session.subject);
+    if(!grant||!state.renew(id,now(),now()+idleMs))throw new InputError('Session expired. Sign in again.',401);
+    const renewed=state.get('session',id,now())!;record('session.renew',grant.id,200);
+    res.cookie(sessionCookie,id,{...cookieOptions,maxAge:renewed.expires-now()});res.json({renewed:true,expires:renewed.expires});
+  });
+  router.post('/auth/logout-all', async(req,res)=>{
+    if(!requestAllowed(req))throw new InputError('Cross-origin session request denied.',403);
+    const session=sessionFor(req),grant=session?.subject?await verify('Bearer '+session.token,session.subject):undefined;
+    if(!session?.subject||!grant)throw new InputError('Verified session required.',401);
+    state.revokePrincipal(session.subject);state.revokeSession(cookie(req,sessionCookie),now());res.clearCookie(sessionCookie,cookieOptions);record('logout.global',grant.id,200);res.json({signedOut:true,endSessionUrl:client.endSessionUrl()});
+  });
+  router.post('/auth/logout', async (req, res) => {
     if (!requestAllowed(req)) throw new InputError('Cross-origin session request denied.', 403);
-    state.remove('session', cookie(req, sessionCookie));
+    const session=sessionFor(req),grant=session?.subject?await verify('Bearer '+session.token,session.subject).catch(()=>undefined):undefined;
+    state.revokeSession(cookie(req, sessionCookie),now());
     res.clearCookie(sessionCookie, cookieOptions);
-    res.json({ signedOut: true });
+    record('logout.local',grant?.id??null,200);res.json({ signedOut: true, endSessionUrl: client.endSessionUrl() });
   });
   return {
     router,
+    freshMfa(req: Request) { const session=requestAllowed(req)?sessionFor(req):undefined; return Boolean(session?.mfaAt && session.mfaAt<=now() && now()-session.mfaAt<=300000); },
     authorization(req: Request) {
       if (!requestAllowed(req)) return undefined;
-      const token = read(req);
+      const token = sessionFor(req)?.token;
       return token ? 'Bearer ' + token : undefined;
     },
   };

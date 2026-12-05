@@ -78,8 +78,9 @@ const browser =
         fetch,
         Date.now,
         sessionKey
-          ? store.browserState(Buffer.from(sessionKey, 'hex'), 'http://127.0.0.1:' + port)
+          ? store.browserState(Buffer.from(sessionKey, 'hex'), 'http://127.0.0.1:' + port + '|' + JSON.parse(browserSettings).issuer + '|' + JSON.parse(browserSettings).clientId)
           : undefined,
+        (event,actor,status)=>store.appendConsoleAudit({actor:actor??'anonymous',action:'auth.'+event,method:'POST',project:null,tenant:null,environment:null,requestId:randomBytes(16).toString('hex'),status}),
       )
     : undefined;
 const customerSettings = process.env.SAPLINGS_CUSTOMER_AUTH
@@ -172,6 +173,7 @@ const server = createConsoleApp({
   operators,
   enterprise,
   browser,
+  emergencyApprovers: process.env.SAPLINGS_CONSOLE_EMERGENCY_APPROVERS ? JSON.parse(process.env.SAPLINGS_CONSOLE_EMERGENCY_APPROVERS) : undefined,
   evidence,
   authenticateCustomer,
   infrastructureProvider,

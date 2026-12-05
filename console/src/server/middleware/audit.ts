@@ -57,6 +57,7 @@ export function auditRequests(store: ConsoleStore): RequestHandler {
       action = parts.length === 3 ? 'catalog.component.create' : parts[4] === 'archive' ? 'catalog.component.archive' : 'catalog.component.dependencies';
     if (parts[2] === 'software-releases')
       action = parts.length === 3 ? 'software.release.create' : 'software.release.transition';
+    if (parts[0] === 'emergency-access') action = 'auth.emergency.request';
     if (parts[0] === 'operator-grants')
       action = parts[2] === 'revoke' ? 'operator.grant.revoke' : 'operator.grant.issue';
     const event = {

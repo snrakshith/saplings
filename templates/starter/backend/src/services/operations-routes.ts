@@ -147,6 +147,31 @@ export function operationRoutes(
     return { tenantId: user.tenantId, actorId: user.userId, permissions: user.permissions };
   }
 
+  const machineScopes = ['billing:read','billing:meter'];
+  async function machineActor(req: Request) {
+    const ctx = await actor(req,'machine-api:admin');
+    return {...ctx,permissions:['apikeys:read','apikeys:write',...machineScopes]};
+  }
+  router.get(prefix+'/machine-credentials',async(req,res)=>{
+    const ctx=await machineActor(req),app=await sdk();
+    const accounts=await app.identity.listServiceAccounts(ctx), keys=await app.identity.listKeys(ctx);
+    res.set('Cache-Control','no-store').json({accounts:accounts.slice(0,200),keys:keys.slice(0,200),truncated:accounts.length>200||keys.length>200,scopes:machineScopes});
+  });
+  router.post(prefix+'/machine-credentials',async(req,res)=>{
+    const ctx=await machineActor(req),app=await sdk(),input=body(req);
+    const {action,id,name,revision,scopes,ttlDays}=input;
+    const validScopes=Array.isArray(scopes)&&scopes.length>0&&scopes.length<=machineScopes.length&&new Set(scopes).size===scopes.length&&scopes.every(s=>typeof s==='string'&&machineScopes.includes(s));
+    if(action==='create'&&Object.keys(input).length===4&&typeof name==='string'&&name.trim()&&name.length<=100&&validScopes&&typeof ttlDays==='number'){
+      res.status(201).set('Cache-Control','no-store').json(await app.identity.createServiceAccount(ctx,{name,scopes:scopes as string[],ttlDays}));return;
+    }
+    if(action==='rotate'&&Object.keys(input).length===5&&typeof id==='string'&&/^[a-f0-9-]{36}$/.test(id)&&typeof revision==='number'&&Number.isSafeInteger(revision)&&validScopes&&typeof ttlDays==='number'){
+      res.set('Cache-Control','no-store').json(await app.identity.rotateServiceAccount(ctx,id,{revision,scopes:scopes as string[],ttlDays}));return;
+    }
+    if(action==='revoke'&&Object.keys(input).length===2&&typeof id==='string'&&/^[a-f0-9-]{36}$/.test(id)){
+      res.set('Cache-Control','no-store').json({revoked:await app.identity.revokeApiKey(ctx,id)});return;
+    }
+    throw new RequestError('Invalid machine credential request.');
+  });
   function cursor(req: Request) {
     const after = req.query.before;
     if (after !== undefined && (typeof after !== 'string' || !after || after.length > 1024))

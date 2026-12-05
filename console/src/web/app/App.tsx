@@ -31,6 +31,8 @@ export function App() {
         if (!active) return;
         setBrowserEnabled(status.enabled === true);
         if (status.session === true) {
+          const renewal=await fetch('/auth/renew',{method:'POST',headers:{'X-Saplings-Console-Session':'1'}});
+          if(!renewal.ok)throw Error('Browser session expired. Sign in again.');
           const resumed = await openSession('');
           if (active) setSession(resumed);
         }
@@ -44,16 +46,19 @@ export function App() {
       active = false;
     };
   }, []);
-  async function lock() {
+  async function renew() {setError('');try{const response=await fetch('/auth/renew',{method:'POST',headers:{'X-Saplings-Console-Session':'1'}});if(!response.ok)throw Error('Session renewal failed; sign in again.');setSession(await openSession(''));}catch(cause){setError(message(cause));}}
+  async function lock(global=false) {
     setError('');
     if (session?.token === '') {
       try {
-        const response = await fetch('/auth/logout', {
+        const response = await fetch(global?'/auth/logout-all':'/auth/logout', {
           method: 'POST',
           headers: { 'X-Saplings-Console-Session': '1' },
         });
         if (!response.ok)
           throw Error('Server session logout failed. Retry before leaving the browser.');
+        const result=await response.json();
+        if(typeof result.endSessionUrl==='string'&&window.confirm('Also sign out at the configured identity provider?')){window.location.assign(result.endSessionUrl);return;}
       } catch (cause) {
         setError(message(cause));
         return;
@@ -71,12 +76,15 @@ export function App() {
       ) : customer ? (
         <CustomerPortal close={() => setCustomer(false)} />
       ) : session ? (
+        <>
+        {session.token===''&&<section aria-label="Browser session controls"><button type="button" onClick={()=>void renew()}>Renew browser session</button><button type="button" onClick={()=>{if(window.confirm('Sign out all local Console sessions for this identity?'))void lock(true);}}>Sign out all Console sessions</button><a href="/auth/login?fresh=1">Sign in again with MFA</a></section>}
         <Console
           token={session.token}
           initial={session.projects}
           operator={session.operator}
           lock={() => void lock()}
         />
+        </>
       ) : (
         <UnlockConsole
           browserEnabled={browserEnabled}

@@ -119,6 +119,8 @@ export function serviceRoutes(targets: ServiceTarget[] = []) {
   );
   router.get(`${base}/miner`, (req, res) => forward(req, res, 'miner'));
   router.post(`${base}/miner`, (req, res) => forward(req, res, 'miner'));
+  router.get(base+'/operations/machine-credentials',(req,res)=>forward(req,res,'operations/machine-credentials'));
+  router.post(base+'/operations/machine-credentials',(req,res)=>{if(!['admin','operator'].includes(currentOperator(res).role))throw new InputError('Console operator required.',403);return forward(req,res,'operations/machine-credentials');});
   for (const [section] of consoleReadOperations) {
     router.get(base + '/operations/' + section, (req, res) =>
       forward(req, res, 'operations/' + section),

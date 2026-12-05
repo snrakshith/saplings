@@ -30,11 +30,34 @@ export async function discoverOidc(pins: OidcPins, send: typeof fetch = fetch) {
       !Array.isArray(metadata.response_types_supported) || !metadata.response_types_supported.includes('code') ||
       !Array.isArray(metadata.code_challenge_methods_supported) || !metadata.code_challenge_methods_supported.includes('S256')) throw Error('OIDC discovery differs from pinned configuration');
 }
+/** One cache per pinned client. Unknown kids may trigger one refresh per five seconds. */
+export function createOidcKeyCache(pins: OidcPins, send: typeof fetch = fetch, clock = Date.now) {
+  validateOidcPins(pins);
+  let keys: unknown[] = [], expires = 0, lastFetch = -Infinity;
+  let pending: Promise<void> | undefined;
+  return async (kid: string) => {
+    const matches = () => keys.filter(k => k && typeof k === 'object' && (k as {kid?:unknown}).kid === kid);
+    const at = clock();
+    if (at >= expires || (!matches().length && at - lastFetch >= 5000)) {
+      if (!pending) {
+        lastFetch = at;
+        pending = (async () => {
+          const value = await json(https(pins.jwksUri), send);
+          if (!Array.isArray(value.keys) || value.keys.length > 100) throw Error('Invalid JWKS');
+          keys = value.keys; expires = clock() + 300000;
+        })().finally(() => { pending = undefined; });
+      }
+      await pending;
+    }
+    if (clock() >= expires) throw Error('JWKS expired');
+    return { keys };
+  };
+}
 function decode(part: string) {
   if (!/^[A-Za-z0-9_-]+$/.test(part) || Buffer.from(part, 'base64url').toString('base64url') !== part) throw Error('Invalid JWT encoding');
   return object(JSON.parse(Buffer.from(part, 'base64url').toString('utf8')));
 }
-export async function verifyOidcIdToken(pins: OidcPins, token: unknown, nonce: string, send: typeof fetch = fetch, now = Date.now) {
+export async function verifyOidcIdToken(pins: OidcPins, token: unknown, nonce: string, send: typeof fetch = fetch, now = Date.now, cachedKeys?: ReturnType<typeof createOidcKeyCache>) {
   validateOidcPins(pins);
   if (typeof token !== 'string' || token.length > 16384 || !/^[A-Za-z0-9_-]{43}$/.test(nonce)) throw Error('Invalid ID token or nonce');
   const parts = token.split('.');
@@ -42,9 +65,9 @@ export async function verifyOidcIdToken(pins: OidcPins, token: unknown, nonce: s
   const [headerPart, payloadPart, signature] = parts as [string,string,string];
   const header = decode(headerPart), claims = decode(payloadPart);
   if (header.alg !== 'RS256' || typeof header.kid !== 'string' || !header.kid || header.kid.length > 200 || header.crit !== undefined || header.jku !== undefined || header.jwk !== undefined || header.x5u !== undefined || !/^[A-Za-z0-9_-]+$/.test(signature)) throw Error('Invalid ID token header');
-  const jwks = await json(https(pins.jwksUri), send);
+  const jwks = cachedKeys ? await cachedKeys(header.kid) : await json(https(pins.jwksUri), send);
   if (!Array.isArray(jwks.keys) || jwks.keys.length > 100) throw Error('Invalid JWKS');
-  const keys = jwks.keys.filter(k => k && typeof k === 'object' && k.kid === header.kid);
+  const keys = (jwks.keys as Record<string, unknown>[]).filter(k => k && typeof k === 'object' && k.kid === header.kid);
   if (keys.length !== 1) throw Error('Unknown or ambiguous signing key');
   const key = keys[0];
   if (key.kty !== 'RSA' || (key.alg !== undefined && key.alg !== 'RS256') || (key.use !== undefined && key.use !== 'sig') || (key.key_ops !== undefined && (!Array.isArray(key.key_ops) || !key.key_ops.includes('verify'))) || typeof key.n !== 'string' || typeof key.e !== 'string') throw Error('Invalid signing key');
@@ -57,5 +80,5 @@ export async function verifyOidcIdToken(pins: OidcPins, token: unknown, nonce: s
       typeof claims.exp !== 'number' || !Number.isSafeInteger(claims.exp) || claims.exp <= seconds ||
       typeof claims.iat !== 'number' || !Number.isSafeInteger(claims.iat) || claims.iat > seconds + 30 || claims.iat < seconds - 600 ||
       (claims.nbf !== undefined && (typeof claims.nbf !== 'number' || !Number.isSafeInteger(claims.nbf) || claims.nbf > seconds))) throw Error('Invalid ID token claims');
-  return { subject: claims.sub, expiresIn: claims.exp - seconds };
+  return { subject: claims.sub, expiresIn: claims.exp - seconds, ...(typeof claims.auth_time === 'number' && Number.isSafeInteger(claims.auth_time) && claims.auth_time <= seconds && Array.isArray(claims.amr) && claims.amr.includes('mfa') ? { mfaAt: claims.auth_time * 1000 } : {}) };
 }

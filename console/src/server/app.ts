@@ -33,6 +33,7 @@ import type { TenantRuntimeProvider } from './runtime-tenant.js';
 import { tenantRoutes } from './routes/tenants.js';
 import { customerRoutes, type CustomerAuthenticator } from './routes/customer.js';
 import type { ConsoleStore } from './store.js';
+import { emergencyAccessRoutes } from './routes/emergency-access.js';
 import { operatorGrantRoutes } from './routes/operator-grants.js';
 
 export function createConsoleApp({
@@ -44,6 +45,7 @@ export function createConsoleApp({
   operators,
   enterprise,
   browser,
+  emergencyApprovers,
   evidence,
   authenticateCustomer,
   infrastructureProvider,
@@ -63,6 +65,7 @@ export function createConsoleApp({
   operators?: unknown;
   enterprise?: ReturnType<typeof enterpriseAuthenticator>;
   browser?: ReturnType<typeof browserAuthentication>;
+  emergencyApprovers?: readonly string[];
   evidence?: ReturnType<typeof githubEvidence>;
   authenticateCustomer?: CustomerAuthenticator;
   infrastructureProvider?: DeploymentProvider;
@@ -191,6 +194,7 @@ export function createConsoleApp({
   const discover = starterPort === undefined ? undefined : starterDiscovery(store, starterPort);
   api.use(
     operatorGrantRoutes(store.managedGrants),
+    emergencyAccessRoutes(store.managedGrants,browser,emergencyApprovers),
     projectRoutes(store, discover),
     softwareReleaseRoutes(store),
     catalogComponentRoutes(store),

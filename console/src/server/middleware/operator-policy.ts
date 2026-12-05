@@ -76,7 +76,14 @@ export function operatorMayAccess(
   targetEnvironment = 'default',
 ) {
   if (grant.role === 'admin') return true;
+  if(grant.id.startsWith('emergency:') && path!=='/session' && path!=='/projects') {
+    const parts=path.split('/');
+    // Emergency access is limited to explicit environment-scoped operational routes; no shared or generic target mutations.
+    const target=parts[5]==='environments'?parts[6]:parts[3]==='infrastructure'?parts[4]:undefined;
+    if(!target||!grant.environments?.includes(target))return false;
+  }
   const read = method === 'GET' || method === 'HEAD';
+  if(path==='/emergency-access')return grant.id.startsWith('sso:')&&(read||method==='POST');
   if (read && ['/projects', '/session', '/access-preview'].includes(path)) return true;
   if (method === 'POST' && path === '/developer-tools') return true;
   const parts = path.split('/').slice(1);
