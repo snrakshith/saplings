@@ -5,6 +5,8 @@ import { Brand } from './Brand.js';
 export function Sidebar({
   projects,
   operator,
+  openOverview,
+  overviewActive,
   openAudit,
   openOperator,
   operatorActive,
@@ -19,6 +21,8 @@ export function Sidebar({
 }: {
   projects: ProjectSummary[];
   operator: ConsoleSession;
+  openOverview: () => void;
+  overviewActive: boolean;
   openAudit: () => void;
   openOperator: () => void;
   operatorActive: boolean;
@@ -36,6 +40,14 @@ export function Sidebar({
       <Brand />
       <nav aria-label="Developer tools" className="projects">
         <h2>Developer Console</h2>
+        <button
+          type="button"
+          className="project-link"
+          aria-current={overviewActive ? 'page' : undefined}
+          onClick={openOverview}
+        >
+          Platform overview
+        </button>
         <button
           type="button"
           className="project-link"

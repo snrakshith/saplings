@@ -9,10 +9,11 @@ import { useProjectRefresh } from '../projects/useProjectRefresh.js';
 import { TenantForm } from '../tenants/TenantForm.js';
 import { TenantLoader } from '../tenants/TenantLoader.js';
 import { Sidebar } from './Sidebar.js';
+import { PlatformOverview } from './PlatformOverview.js';
 import { ServiceWorkspace } from '../services/ServiceWorkspace.js';
 
 type Selection = { projectId: string; tenantId?: string };
-type Screen = 'project' | 'tenant' | 'workspace' | 'catalog' | 'audit' | 'operator';
+type Screen = 'overview' | 'project' | 'tenant' | 'workspace' | 'catalog' | 'audit' | 'operator';
 
 export function Console({
   token,
@@ -31,7 +32,7 @@ export function Console({
     projectId: initial[0]?.id ?? '',
     tenantId: initial[0]?.tenants[0]?.id,
   }));
-  const [screen, setScreen] = useState<Screen>('workspace');
+  const [screen, setScreen] = useState<Screen>('overview');
   const refresh = useCallback((snapshot: ProjectSummary[]) => {
     setProjects((current) => {
       // Project and tenant creation is additive. A response in flight may predate a local save.
@@ -63,8 +64,16 @@ export function Console({
       <Sidebar
         projects={projects}
         operator={operator}
+        openOverview={() => setScreen('overview')}
+        overviewActive={screen === 'overview'}
         openAudit={() => setScreen('audit')}
-        openOperator={() => setScreen('operator')}
+        openOperator={() => {
+          if (!tenantId) {
+            const available = projects.find((item) => item.tenants.length > 0);
+            if (available) select({ projectId: available.id, tenantId: available.tenants[0].id });
+          }
+          setScreen('operator');
+        }}
         operatorActive={screen === 'operator'}
         project={screen === 'project' ? undefined : project}
         activeTenantId={screen === 'workspace' ? tenantId : undefined}
@@ -76,7 +85,9 @@ export function Console({
         lock={lock}
       />
       <main className="workspace" id="workspace" tabIndex={-1}>
-        {screen === 'operator' ? (
+        {screen === 'overview' ? (
+          <PlatformOverview projects={projects} open={open} />
+        ) : screen === 'operator' ? (
           <>
             <header className="page-heading">
               <h1>SaaS Operator Console</h1>

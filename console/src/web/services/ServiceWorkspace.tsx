@@ -54,7 +54,7 @@ export function ServiceWorkspace({
         className="panel"
         onSubmit={(event) => {
           event.preventDefault();
-          if (!environment) return;
+          if (!environment || !input.trim()) return;
           setOperator(input.trim());
           setSession((session) => session + 1);
           setInput('');
@@ -92,9 +92,22 @@ export function ServiceWorkspace({
             autoComplete="off"
           />
         </label>
-        <Button type="submit" disabled={!environment}>
+        <Button type="submit" disabled={!environment || !input.trim()}>
           {operator ? 'Switch operator' : 'Connect service'}
         </Button>
+        {operator && (
+          <Button
+            type="button"
+            variant="outlined"
+            onClick={() => {
+              setOperator('');
+              setInput('');
+              setSession((current) => current + 1);
+            }}
+          >
+            Disconnect service
+          </Button>
+        )}
       </form>
       {operator &&
         (section === 'Remote Config' ? (

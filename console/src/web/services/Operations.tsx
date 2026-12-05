@@ -4,6 +4,7 @@ import { download, message } from '../api.js';
 import { LiveAI } from './LiveAI.js';
 import { BillingQuote } from './BillingQuote.js';
 import { FormError } from '../forms/FormError.js';
+import { operationGroups, operationLabel } from './operation-navigation.js';
 
 type Request = <T>(endpoint: string, body?: unknown) => Promise<T>;
 type Snapshot = {
@@ -29,35 +30,6 @@ type Snapshot = {
   models?: string[];
   canGenerate?: boolean;
 };
-const sections = [
-  ['health', 'Service health'],
-  ['ai', 'Live AI generation'],
-  ['ai-reservations', 'AI budget reservations'],
-  ['metrics', 'Process observability'],
-  ['realtime', 'Realtime diagnostics'],
-  ['search-diagnostics', 'Search diagnostics'],
-  ['plugins', 'Trusted plugin activation'],
-  ['providers', 'Provider diagnostics'],
-  ['capabilities', 'Runtime capabilities'],
-  ['inbox', 'My notification inbox'],
-  ['billing', 'Billing quota'],
-  ['plans', 'Plans'],
-  ['invoices', 'Invoices'],
-  ['billing-schedules', 'Renewal schedules'],
-  ['billing-attempts', 'Payment attempts'],
-  ['subscriptions', 'Subscriptions'],
-  ['payments', 'Payments'],
-  ['jobs', 'Durable jobs'],
-  ['reports', 'Generated reports'],
-  ['approvals', 'Workflow approvals'],
-  ['approval-history', 'Approval history'],
-  ['outbox', 'Outbox'],
-  ['notifications', 'Delivery receipts'],
-  ['audit', 'Audit history'],
-  ['governance', 'Data governance'],
-  ['retention-evidence', 'Retention evidence'],
-  ['retention-requests', 'Retention approvals'],
-] as const;
 
 export function Operations({ request }: { request: Request }) {
   const [section, setSection] = useState<string>('health');
@@ -115,28 +87,34 @@ export function Operations({ request }: { request: Request }) {
         Live target data, not onboarding drafts. Access depends on your application operator
         permissions.
       </p>
-      <label className="field">
-        Operational area
-        <select
-          value={section}
-          disabled={busy}
-          onChange={(event) => {
-            setSection(event.target.value);
-            setOperationResult(undefined);
-            setCollection('');
-            setReason('');
-            setQuota('');
-            setConfirmRelease(false);
-            void load(event.target.value);
-          }}
-        >
-          {sections.map(([id, label]) => (
-            <option key={id} value={id}>
-              {label}
-            </option>
-          ))}
-        </select>
-      </label>
+      <nav className="operation-groups" aria-label="Operations workspaces">
+        {operationGroups.map((group) => (
+          <section key={group.label}>
+            <h3>{group.label}</h3>
+            {group.ids.map((id) => (
+              <button
+                key={id}
+                type="button"
+                className="project-link"
+                aria-current={section === id ? 'page' : undefined}
+                disabled={busy}
+                onClick={() => {
+                  setSection(id);
+                  setOperationResult(undefined);
+                  setCollection('');
+                  setReason('');
+                  setQuota('');
+                  setConfirmRelease(false);
+                  void load(id);
+                }}
+              >
+                {operationLabel(id)}
+              </button>
+            ))}
+          </section>
+        ))}
+      </nav>
+      <h3>{operationLabel(section)}</h3>
       <Button type="button" disabled={busy} onClick={() => void load()}>
         Refresh live data
       </Button>

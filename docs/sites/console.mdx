@@ -3,7 +3,7 @@ title: "Developer Console"
 description: "Discover capabilities, configure tenant environments, and review application operations safely."
 ---
 
-The Developer Console is an operator-facing workspace for Saplings applications. It does not host application runtime state or apply infrastructure changes.
+The Developer Console is an operator-facing workspace for Saplings applications. It does not own application runtime state. Explicitly configured local Kubernetes bindings support a reviewed deployment lifecycle; AWS plans remain previews.
 
 ## Start the local Console
 
@@ -27,9 +27,9 @@ Open the loopback URL printed by the application (default port 4178) and unlock 
 
 | Area | Implemented path | Remaining acceptance / boundary |
 | --- | --- | --- |
-| Discovery | Current manifests, feature/scanner catalog, adapter metadata, historical readiness and documentation | Source-bound readiness evidence for the current 42 packages |
+| Discovery | Current manifests, feature/scanner catalog, adapter metadata, historical readiness and documentation | Source-bound readiness evidence for the current package manifests |
 | Operator and environment | Loopback access, scoped local roles, optional OAuth token introspection, delegated environment grants, audit | Shared browser SSO, deployed identity-provider conformance and independent audit sink |
-| Platform drafts and deployment | Native environment revisions, independent approval and approved export, infrastructure plans | Pipeline-enforced approval, real AWS staging and deployment evidence |
+| Platform drafts and deployment | Native environment revisions, independent approval and approved export, infrastructure plans, opt-in Kubernetes deployment and recovery | Pipeline-enforced approval, real AWS staging and deployment evidence |
 | Adapter Hub | 25 expansion adapters, host wiring plans, selected bounded diagnostics; GraphQL/image moved to utils | Live provider acceptance, credential rotation and failure/recovery evidence |
 | SDK operations | Billing views and quote, fenced renewal pause, recipient inbox, bounded job/outbox recovery, audit | Provider-billing reconciliation, external notification acceptance and broader workflow coverage |
 | Governance | Legal holds, independent exact-snapshot retention approval, bounded projected tenant report export and audit | Domain-specific exports and deletion policy, operational compliance review |
@@ -44,4 +44,10 @@ See [architecture](/architecture), [testing and release acceptance](/testing), a
 
 ## Three console surfaces
 
-The Developer Console retains project configuration and catalog tools. Admin/operator grants can open SaaS Operator Console; live operations require the separate application's operator token. Customer Administration Portal uses `/customer-api/session`, not `/api`, and is unavailable until configured. For local execution set `SAPLINGS_CUSTOMER_AUTH` to JSON with `endpoint`, `issuer`, `audience`, `clientId` and `grants` (each `subject`, `id`, `tenantId`); provide `SAPLINGS_CUSTOMER_CLIENT_SECRET` via the environment. Use HTTPS introspection, a distinct customer audience and reviewed explicit customer-admin grants. The initial portal returns only the verified tenant and administrator identifier. Team, subscription and other customer self-service mutations remain open. The console still binds to loopback; public hosting is not supported by this change.
+The Developer Console retains project configuration and catalog tools. Admin/operator grants can open SaaS Operator Console; live operations require the separate application's operator token. Customer Administration Portal uses `/customer-api/session`, not `/api`, and is unavailable until configured. For local execution set `SAPLINGS_CUSTOMER_AUTH` to JSON with `endpoint`, `issuer`, `audience`, `clientId` and `grants` (each `subject`, `id`, `tenantId`); provide `SAPLINGS_CUSTOMER_CLIENT_SECRET` via the environment. Use HTTPS introspection, a distinct customer audience and reviewed explicit customer-admin grants. The portal returns the verified tenant and administrator, supports organization name updates and support request submission/withdrawal. Team, subscription and integration self-service remain open. The console still binds to loopback; public hosting is not supported by this change.
+
+## Control-plane navigation
+
+The platform overview shows only the authorized project and tenant inventory, not runtime health. Application operations group the existing fixed endpoints into runtime and integrations, AI, commerce, communication, workflows and reporting, and governance and audit. The service connection can be explicitly disconnected. Existing application-side authorization remains mandatory.
+
+See the [capability assessment and 40-workstream roadmap](https://github.com/snrakshith/saplings/blob/main/docs/CONSOLE_CONTROL_PLANE.md) and [standalone HTML report](https://github.com/snrakshith/saplings/blob/main/docs/CONSOLE_CONTROL_PLANE.html).

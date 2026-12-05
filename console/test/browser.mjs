@@ -42,6 +42,8 @@ try {
   await page.goto(origin);
   await fill('Console access token', token);
   await button('Unlock console').click();
+  await page.getByRole('heading', { name: 'Platform overview' }).waitFor();
+  await page.getByText('No accessible projects.', { exact: true }).waitFor();
   await button('Capability catalog').click();
   await page.getByRole('heading', { name: 'Capability catalog' }).waitFor();
   await fill('Search catalog', '@saplings/sdk');
@@ -69,6 +71,9 @@ try {
     await button('Set up ' + title).waitFor();
   }
 
+  await button('Platform overview').click();
+  await page.getByRole('heading', { name: 'Project directory' }).waitFor();
+  await page.getByRole('main').getByRole('button', { name: 'North', exact: true }).click();
   await button('Manage identity').click();
   await button('Add client').click();
   await fill('Client ID', 'portal-web');
