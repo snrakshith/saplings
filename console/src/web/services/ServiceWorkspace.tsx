@@ -85,8 +85,11 @@ export function ServiceWorkspace({
             required
             value={environment}
             onChange={(event) => {
-              setEnvironment(event.target.value);
-              onEnvironmentChange?.(event.target.value);
+              const nextEnvironment = event.target.value;
+              // Reselecting the current target must not disconnect the active operator.
+              if (nextEnvironment === environment) return;
+              setEnvironment(nextEnvironment);
+              onEnvironmentChange?.(nextEnvironment);
               setConnection(undefined);
               setInput('');
             }}

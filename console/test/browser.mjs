@@ -222,8 +222,16 @@ try {
   assert.equal(environmentSetup.environment, 'staging');
   assert.equal(environmentSetup.setup.flags.values.flag, 'staging-only');
   await draftEnvironment.selectOption('production');
+  assert.equal(
+    await page.getByLabel('Workspace environment', { exact: true }).inputValue(),
+    'production',
+  );
   await page.getByText('0 of 11 SDK setup drafts saved', { exact: true }).waitFor();
   await draftEnvironment.selectOption('');
+  assert.equal(
+    await page.getByLabel('Workspace environment', { exact: true }).inputValue(),
+    'shared',
+  );
   await page.getByText('11 of 11 SDK setup drafts saved', { exact: true }).waitFor();
 
   await button('Console audit').click();

@@ -7,6 +7,9 @@ export async function verifyProductServices({ browser, page, webUrl, apiUrl, cre
     const target = page.getByLabel('Target environment', { exact: true });
     await target.locator('option[value="default"]').waitFor({ state: 'attached' });
     await target.selectOption('default');
+    if (name === 'Switch operator') {
+      await button('Disconnect service').waitFor();
+    }
     await page.getByLabel('Application operator token').fill(token);
     await button(name).click();
   }

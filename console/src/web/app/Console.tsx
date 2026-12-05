@@ -124,6 +124,7 @@ export function Console({
             <label className="field">
               Workspace project
               <select
+                aria-label="Workspace project"
                 value={project?.id ?? ''}
                 onChange={(event) => {
                   const selected = projects.find((item) => item.id === event.target.value);
@@ -142,6 +143,7 @@ export function Console({
             <label className="field">
               Workspace tenant
               <select
+                aria-label="Workspace tenant"
                 value={tenantId ?? ''}
                 onChange={(event) => {
                   if (project)
@@ -158,7 +160,11 @@ export function Console({
             </label>
             <label className="field">
               Workspace environment
-              <select value={environment} onChange={(event) => setEnvironment(event.target.value)}>
+              <select
+                aria-label="Workspace environment"
+                value={environment}
+                onChange={(event) => setEnvironment(event.target.value)}
+              >
                 <option value="">Choose per workspace</option>
                 {allowedEnvironments.map((item) => (
                   <option key={item}>{item}</option>
