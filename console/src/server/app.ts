@@ -32,6 +32,7 @@ import { tenantRoutes } from './routes/tenants.js';
 import { customerRoutes, type CustomerAuthenticator } from './routes/customer.js';
 import type { ConsoleStore } from './store.js';
 import { operatorGrantRoutes } from './routes/operator-grants.js';
+import { browserBoundary, trustedIngress, hostingConfig, requestLogs, type HostingConfig, lifecycle } from './hosting-security.js';
 
 export function createConsoleApp({
   store,
@@ -52,9 +53,17 @@ export function createConsoleApp({
   tenantRuntime,
   writer,
   ingressMaximum = 600,
+  hosting,
+  health = lifecycle(),
+  dependenciesReady = () => true,
+  log,
 }: {
   store: ConsoleStore;
   ingressMaximum?: number;
+  hosting?: HostingConfig;
+  health?: ReturnType<typeof lifecycle>;
+  dependenciesReady?: () => boolean;
+  log?: (line: string) => void;
   token: string;
   webRoot?: string;
   starterPort?: number;
@@ -75,7 +84,24 @@ export function createConsoleApp({
   const app = express();
   app.disable('x-powered-by');
   app.set('etag', false);
-  app.use(localRequestsOnly);
+  if (log) app.use(requestLogs(log));
+  if (hosting) {
+    const config = hostingConfig(hosting.origin, hosting.proxies);
+    app.locals.consoleOrigin = config.origin;
+    app.set('trust proxy', (ip: string, hop: number) => hop === 0 && config.proxies.includes(ip));
+    app.use(trustedIngress(config));
+  } else app.use(localRequestsOnly);
+  app.use(browserBoundary());
+  app.get('/health/live', (_req, res) => res.set('Cache-Control', 'no-store').json({ status: 'ok' }));
+  app.get('/health/ready', (_req, res) => {
+    let ready = false;
+    try { ready = !health.draining() && store.ready() && dependenciesReady(); } catch { /* fail closed */ }
+    res.set('Cache-Control', 'no-store').status(ready ? 200 : 503).json({ status: ready ? 'ready' : 'unavailable' });
+  });
+  app.use((_req, res, next) => {
+    if (health.draining()) { res.status(503).json({ error: 'Console is draining.' }); return; }
+    next();
+  });
   const localIngress = new RateLimiterMemory({ points: 600, duration: 60 });
   app.use(async (req, res, next) => {
     try {

@@ -94,7 +94,12 @@ test('browser session is state-bound, replay-resistant, revocable and requires s
       ).status,
       403,
     );
-    assert.equal((await request('/auth/logout', { method: 'POST', headers })).status, 200);
+    assert.equal((await request('/auth/logout', { method: 'POST', headers })).status, 403);
+    const csrf = await request('/auth/csrf', { headers });
+    assert.equal(csrf.status, 200);
+    const { token: csrfToken } = await csrf.json();
+    assert.equal((await request('/auth/logout', { method: 'POST', headers: { ...headers, 'x-saplings-csrf': 'x'.repeat(43) } })).status, 403);
+    assert.equal((await request('/auth/logout', { method: 'POST', headers: { ...headers, 'x-saplings-csrf': csrfToken } })).status, 200);
     assert.equal((await request('/api/session', { headers })).status, 401);
   } finally {
     await new Promise((resolve) => server.close(resolve));

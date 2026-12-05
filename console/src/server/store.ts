@@ -69,8 +69,12 @@ export class ConsoleStore {
     this.batch11 = new Batch11(this.db);
   }
 
-  browserState(key: Uint8Array, scope: string) {
-    return sqliteBrowserState(this.db, key, scope);
+  browserState(key: Uint8Array, scope: string, previousKeys: readonly Uint8Array[] = []) {
+    return sqliteBrowserState(this.db, key, scope, previousKeys);
+  }
+
+  ready() {
+    try { return Boolean(this.db.prepare('SELECT 1 AS ok FROM projects LIMIT 1').get() ?? this.db.prepare('SELECT 1 AS ok').get()); } catch { return false; }
   }
 
   projects(): ProjectSummary[] {

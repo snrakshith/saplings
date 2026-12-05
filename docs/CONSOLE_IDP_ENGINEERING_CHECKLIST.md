@@ -23,8 +23,8 @@ Canonical execution register for the [IDP roadmap](CONSOLE_IDP_ROADMAP.md) and t
 
 ## Current execution snapshot
 
-- 668 tasks across 12 workstreams; 219 historically closed (including narrow local acceptance), 30 verification pending, 8 partial, 16 needs enhancement, 374 open, 21 external blocked.
-- 2658 reference person-hours total; 1944 estimated person-hours on non-closed tasks, including 108 hours of live validation (external wait excluded).
+- 668 tasks across 12 workstreams; 226 historically closed (including narrow local acceptance), 37 verification pending, 9 partial, 16 needs enhancement, 359 open, 21 external blocked.
+- 2658 reference person-hours total; 1916 estimated person-hours on non-closed tasks, including 108 hours of live validation (external wait excluded).
 - Priority distribution: 307 P0, 337 P1, 24 P2.
 - Task-count progress and effort-weighted progress are execution indicators, not the 76/100 IDP assessment or a production-readiness percentage. The 95% and 100% goals require separate capability and release acceptance.
 
@@ -306,21 +306,21 @@ IDP-04/05 establish identity and secure persistence; IDP-06/02 establish immutab
 | IDP-05-015 | [ ] | P0 | 4 | Open | Add distributed rate-limit adapter | Shared limit across replicas | — |
 | IDP-05-016 | [ ] | P0 | 4 | Open | Add durable session store contract test | SQLite and production adapter same semantics | — |
 | IDP-05-017 | [ ] | P0 | 4 | Open | Add encryption key versioning | Old records readable during rotation | — |
-| IDP-05-018 | [ ] | P0 | 4 | Open | Add key rotation job | Records re-encrypted with audit, no token logs | — |
-| IDP-05-019 | [ ] | P0 | 4 | Open | Add session cleanup worker | Bounded expiry deletion without active loss | — |
-| IDP-05-020 | [ ] | P0 | 4 | Open | Configure secure HTTPS cookie options | Secure, HttpOnly, appropriate SameSite | — |
-| IDP-05-021 | [ ] | P0 | 4 | Open | Add explicit external URL validation | Configured scheme/host/path trusted | — |
-| IDP-05-022 | [ ] | P0 | 4 | Open | Add trusted proxy configuration | Forwarded headers only from configured ingress | — |
-| IDP-05-023 | [ ] | P0 | 4 | Open | Add CSRF token issuance | Per-session unpredictable token | — |
-| IDP-05-024 | [ ] | P0 | 4 | Open | Enforce CSRF on all cookie mutations | Missing/mismatched token rejected | — |
-| IDP-05-025 | [ ] | P0 | 4 | Open | Validate Origin and Fetch Metadata | Cross-site requests fail closed | — |
-| IDP-05-026 | [ ] | P0 | 4 | Open | Add strict content security policy | No arbitrary script or frame loading | — |
-| IDP-05-027 | [ ] | P0 | 4 | Open | Add secure CORS policy | No wildcard credentialed origin | — |
-| IDP-05-028 | [ ] | P0 | 4 | Open | Add request/body/header timeouts | Slow client cannot monopolize connection | — |
-| IDP-05-029 | [ ] | P0 | 4 | Open | Add graceful shutdown and readiness | Inflight requests drain; unhealthy replica not ready | — |
-| IDP-05-030 | [ ] | P0 | 4 | Open | Add liveness endpoint | No sensitive data or provider secrets | — |
-| IDP-05-031 | [ ] | P0 | 4 | Open | Add readiness dependency checks | Database and key configuration verified | — |
-| IDP-05-032 | [ ] | P0 | 4 | Open | Add structured server logs | Correlation ID and redacted status | — |
+| IDP-05-018 | [x] | P0 | 4 | Closed | Add key rotation job | Records re-encrypted with audit, no token logs | 9201176; console/fixtures/BATCH_19_ACCEPTANCE.md; SQLite re-encryption, bounded batches, rollback, scoped records and aggregate audit pass |
+| IDP-05-019 | [x] | P0 | 4 | Closed | Add session cleanup worker | Bounded expiry deletion without active loss | 9201176; console/fixtures/BATCH_19_ACCEPTANCE.md; SQLite and memory bounded expiry deletion and active-record preservation pass |
+| IDP-05-020 | [ ] | P0 | 4 | Verification pending | Configure secure HTTPS cookie options | Secure, HttpOnly, appropriate SameSite | 9201176; console/fixtures/BATCH_19_ACCEPTANCE.md; Secure HttpOnly SameSite=Lax options wired; HTTPS browser cookie acceptance pending |
+| IDP-05-021 | [x] | P0 | 4 | Closed | Add explicit external URL validation | Configured scheme/host/path trusted | 9201176; console/fixtures/BATCH_19_ACCEPTANCE.md; Exact HTTPS origin validator tests pass; configured callback path fenced in browser auth |
+| IDP-05-022 | [ ] | P0 | 4 | Verification pending | Add trusted proxy configuration | Forwarded headers only from configured ingress | 9201176; console/fixtures/BATCH_19_ACCEPTANCE.md; Exact peer and forwarded header checks pass in doubles; Express proxy integration pending |
+| IDP-05-023 | [ ] | P0 | 4 | Verification pending | Add CSRF token issuance | Per-session unpredictable token | 9201176; console/fixtures/BATCH_19_ACCEPTANCE.md; Session-bound token primitive passes; issuance route verification pending |
+| IDP-05-024 | [ ] | P0 | 4 | Verification pending | Enforce CSRF on all cookie mutations | Missing/mismatched token rejected | 9201176; console/fixtures/BATCH_19_ACCEPTANCE.md; Cookie mutations and logout fenced; integrated route and browser checks pending |
+| IDP-05-025 | [x] | P0 | 4 | Closed | Validate Origin and Fetch Metadata | Cross-site requests fail closed | 9201176; console/fixtures/BATCH_19_ACCEPTANCE.md; Cross-origin and Fetch Metadata deny cases pass in middleware doubles |
+| IDP-05-026 | [x] | P0 | 4 | Closed | Add strict content security policy | No arbitrary script or frame loading | 9201176; console/fixtures/BATCH_19_ACCEPTANCE.md; Strict script/frame policy tested with middleware doubles; browser compatibility pending |
+| IDP-05-027 | [x] | P0 | 4 | Closed | Add secure CORS policy | No wildcard credentialed origin | 9201176; console/fixtures/BATCH_19_ACCEPTANCE.md; Cross-origin preflight denial and no wildcard CORS grants tested |
+| IDP-05-028 | [ ] | P0 | 4 | Verification pending | Add request/body/header timeouts | Slow client cannot monopolize connection | 9201176; console/fixtures/BATCH_19_ACCEPTANCE.md; HTTP deadlines configured and inspected; slow client acceptance pending |
+| IDP-05-029 | [ ] | P0 | 4 | Partial | Add graceful shutdown and readiness | Inflight requests drain; unhealthy replica not ready | 9201176; console/fixtures/BATCH_19_ACCEPTANCE.md; Drain flag and idle close wired; disconnected asynchronous work and shutdown acceptance incomplete |
+| IDP-05-030 | [ ] | P0 | 4 | Verification pending | Add liveness endpoint | No sensitive data or provider secrets | 9201176; console/fixtures/BATCH_19_ACCEPTANCE.md; Fixed liveness endpoint wired; integrated HTTP verification pending |
+| IDP-05-031 | [ ] | P0 | 4 | Verification pending | Add readiness dependency checks | Database and key configuration verified | 9201176; console/fixtures/BATCH_19_ACCEPTANCE.md; Database and key readiness wired; integrated failure and shutdown checks pending |
+| IDP-05-032 | [x] | P0 | 4 | Closed | Add structured server logs | Correlation ID and redacted status | 9201176; console/fixtures/BATCH_19_ACCEPTANCE.md; Generated correlation ID, bounded status and log redaction tested in middleware doubles |
 | IDP-05-033 | [ ] | P0 | 4 | Open | Add OpenTelemetry tracing | Request and provider spans with bounded attributes | — |
 | IDP-05-034 | [ ] | P0 | 4 | Open | Add external audit sink interface | Append-only evidence sink and failure handling | — |
 | IDP-05-035 | [ ] | P0 | 4 | Open | Implement audit sink mock | Failure, retry and duplicate event tested | — |
@@ -995,5 +995,20 @@ IDP-04/05 establish identity and secure persistence; IDP-06/02 establish immutab
 | 2026-12-05 | IDP-01-030 | Open | Closed | Batch 11 engineering | 88d5067; tests/console-batch-11.test.mjs; tests/console-batch-11-core.test.mjs; 20/20 isolated Node 22 SQLite tests; Failed provision persists explicit safe compensation and recovery instructions; deterministic driver used. |
 | 2026-12-05 | IDP-01-031 | Open | Verification pending | Batch 11 engineering | 88d5067; tests/console-batch-11.test.mjs; tests/console-batch-11-core.test.mjs; 20/20 isolated Node 22 SQLite tests; Persisted operation progress projected to timeline; browser state rendering acceptance outstanding. |
 | 2026-12-05 | IDP-01-032 | Open | Verification pending | Batch 11 engineering | 88d5067; tests/console-batch-11.test.mjs; tests/console-batch-11-core.test.mjs; 20/20 isolated Node 22 SQLite tests; Sanitized stage error and next action projected; browser display acceptance outstanding. |
+| 2026-12-05 | IDP-05-018 | Open | Closed | Batch 19 engineering | 9201176; console/fixtures/BATCH_19_ACCEPTANCE.md; SQLite re-encryption, bounded batches, rollback, scoped records and aggregate audit pass |
+| 2026-12-05 | IDP-05-019 | Open | Closed | Batch 19 engineering | 9201176; console/fixtures/BATCH_19_ACCEPTANCE.md; SQLite and memory bounded expiry deletion and active-record preservation pass |
+| 2026-12-05 | IDP-05-020 | Open | Verification pending | Batch 19 engineering | 9201176; console/fixtures/BATCH_19_ACCEPTANCE.md; Secure HttpOnly SameSite=Lax options wired; HTTPS browser cookie acceptance pending |
+| 2026-12-05 | IDP-05-021 | Open | Closed | Batch 19 engineering | 9201176; console/fixtures/BATCH_19_ACCEPTANCE.md; Exact HTTPS origin validator tests pass; configured callback path fenced in browser auth |
+| 2026-12-05 | IDP-05-022 | Open | Verification pending | Batch 19 engineering | 9201176; console/fixtures/BATCH_19_ACCEPTANCE.md; Exact peer and forwarded header checks pass in doubles; Express proxy integration pending |
+| 2026-12-05 | IDP-05-023 | Open | Verification pending | Batch 19 engineering | 9201176; console/fixtures/BATCH_19_ACCEPTANCE.md; Session-bound token primitive passes; issuance route verification pending |
+| 2026-12-05 | IDP-05-024 | Open | Verification pending | Batch 19 engineering | 9201176; console/fixtures/BATCH_19_ACCEPTANCE.md; Cookie mutations and logout fenced; integrated route and browser checks pending |
+| 2026-12-05 | IDP-05-025 | Open | Closed | Batch 19 engineering | 9201176; console/fixtures/BATCH_19_ACCEPTANCE.md; Cross-origin and Fetch Metadata deny cases pass in middleware doubles |
+| 2026-12-05 | IDP-05-026 | Open | Closed | Batch 19 engineering | 9201176; console/fixtures/BATCH_19_ACCEPTANCE.md; Strict script/frame policy tested with middleware doubles; browser compatibility pending |
+| 2026-12-05 | IDP-05-027 | Open | Closed | Batch 19 engineering | 9201176; console/fixtures/BATCH_19_ACCEPTANCE.md; Cross-origin preflight denial and no wildcard CORS grants tested |
+| 2026-12-05 | IDP-05-028 | Open | Verification pending | Batch 19 engineering | 9201176; console/fixtures/BATCH_19_ACCEPTANCE.md; HTTP deadlines configured and inspected; slow client acceptance pending |
+| 2026-12-05 | IDP-05-029 | Open | Partial | Batch 19 engineering | 9201176; console/fixtures/BATCH_19_ACCEPTANCE.md; Drain flag and idle close wired; disconnected asynchronous work and shutdown acceptance incomplete |
+| 2026-12-05 | IDP-05-030 | Open | Verification pending | Batch 19 engineering | 9201176; console/fixtures/BATCH_19_ACCEPTANCE.md; Fixed liveness endpoint wired; integrated HTTP verification pending |
+| 2026-12-05 | IDP-05-031 | Open | Verification pending | Batch 19 engineering | 9201176; console/fixtures/BATCH_19_ACCEPTANCE.md; Database and key readiness wired; integrated failure and shutdown checks pending |
+| 2026-12-05 | IDP-05-032 | Open | Closed | Batch 19 engineering | 9201176; console/fixtures/BATCH_19_ACCEPTANCE.md; Generated correlation ID, bounded status and log redaction tested in middleware doubles |
 
 Append one row for each real status transition; bulk changes may reference a reviewed list of exact IDs in the commit. Never overwrite previous history rows. Git history is the authoritative revision history.

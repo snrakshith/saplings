@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import type { ConsoleSession, ProjectSummary } from '../../contracts.js';
-import { consoleApi, message } from '../api.js';
+import { browserMutationHeaders, consoleApi, message } from '../api.js';
 import { Console } from './Console.js';
 import { tokens } from './theme.js';
 import { UnlockConsole } from './UnlockConsole.js';
@@ -50,7 +50,7 @@ export function App() {
       try {
         const response = await fetch('/auth/logout', {
           method: 'POST',
-          headers: { 'X-Saplings-Console-Session': '1' },
+          headers: await browserMutationHeaders(),
         });
         if (!response.ok)
           throw Error('Server session logout failed. Retry before leaving the browser.');
