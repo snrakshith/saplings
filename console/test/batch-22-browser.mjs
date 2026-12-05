@@ -57,7 +57,7 @@ try {
   await button('Create project').click();
   await page.getByRole('heading',{name:'Onboard a tenant'}).waitFor();
   await button('Capability catalog').click();
-  await page.getByRole('navigation',{name:'Capability catalog sections'}).getByRole('button',{name:/scaffold/i}).click();
+  await page.getByRole('navigation',{name:'Capability catalog sections'}).getByRole('button',{name:/Starter \/ MCP profiles/i}).click();
   await page.getByLabel('Release application name').fill('batch-22-example');
   await page.getByLabel('Owner team key').fill('platform');
   await button('Review release generation').click();

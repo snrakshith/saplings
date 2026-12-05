@@ -4,6 +4,7 @@ import { useCounter, useAsync } from '../../../../packages/hooks/src/index.js';
 import { createStore } from '../../../../packages/state/src/store.js';
 import { createFormController } from '../../../../packages/forms/src/controller.js';
 import { z } from '@saplings/validations/native';
+import { createTheme, toNativeTypography, controlMetrics } from '@saplings/ui-core';
 
 const schema = z.object({
   profile: z.object({ email: z.string().email(), name: z.string().min(1) }).strict(),
@@ -69,6 +70,7 @@ export function ToolkitExamples() {
       </div>
       <h3>Native capability reference</h3>
       <p>Web preview only. Murphi UI uses DOM controls; Murph AppUI uses React Native primitives. Shared design tokens do not make DOM APIs portable.</p>
+      <p>Native design preview (simulated metrics): body text {toNativeTypography('body1', createTheme()).fontSize} dp; medium control {controlMetrics().minHeight} dp.</p>
       <ul><li>Button and forms: platform-specific inputs and accessibility events.</li><li>Feedback and empty state: native and web components with shared semantic intent.</li><li>Page header and metric card: native component exports; device behavior requires native runtime acceptance.</li></ul>
     </details>
   );

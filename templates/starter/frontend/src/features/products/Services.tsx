@@ -143,13 +143,16 @@ export function Services() {
             onClick={() =>
               void run(async () => {
                 await miner.track('starter.viewed', { page: 'services' });
-                await miner.track('product.active.v1', { channel: 'web' }, crypto.randomUUID(), new Date().toISOString());
                 return 'Browser event recorded.';
               })
             }
           >
             Record browser event
           </Button>
+          <Button disabled={busy || !session.consent} onClick={() => void run(async () => {
+            await miner.track('product.active.v1', { channel: 'web' }, crypto.randomUUID(), new Date().toISOString());
+            return 'Canonical product activity recorded.';
+          })}>Record product activity</Button>
           <Button
             disabled={busy || !session.signedIn || !session.consent}
             onClick={() =>

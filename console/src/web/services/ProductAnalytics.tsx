@@ -72,8 +72,8 @@ export function ProductAnalytics({ request }: { request: Request }) {
           <legend>Report window (UTC)</legend>
           <p>Completed UTC calendar days only, up to 90 retained days.</p>
           {[7, 30, 60].map((days) => <Button key={days} type="button" onClick={() => { setFrom(date(Date.now() - days * day)); setThrough(date(Date.now() - day)); setMetrics(undefined); setRetention(undefined); }}>Last {days} days</Button>)}
-          <label className="field">Start day<input type="date" required value={from} onChange={(e) => { setFrom(e.target.value); setMetrics(undefined); }} /></label>
-          <label className="field">Through day<input type="date" required value={through} onChange={(e) => { setThrough(e.target.value); setMetrics(undefined); }} /></label>
+          <label className="field">Start day<input type="date" required value={from} onChange={(e) => { setFrom(e.target.value); setMetrics(undefined); setRetention(undefined); }} /></label>
+          <label className="field">Through day<input type="date" required value={through} onChange={(e) => { setThrough(e.target.value); setMetrics(undefined); setRetention(undefined); }} /></label>
           <Button type="submit">Run product metrics</Button>
         </fieldset>
       </form>
