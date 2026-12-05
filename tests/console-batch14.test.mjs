@@ -1,5 +1,8 @@
 import assert from 'node:assert/strict';
 import { test } from 'vitest';
+import { randomBytes } from 'node:crypto';
+import { once } from 'node:events';
+import { createConsoleApp } from '../console/src/server/app.ts';
 import { createHash } from 'node:crypto';
 import { mkdtempSync,rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -49,6 +52,7 @@ test('IDP-02-028/029 append-only release history and bounded cursor',()=>{
     const db=new DatabaseSync(path);
     try{
       assert.throws(()=>db.prepare('DELETE FROM software_release_events WHERE release_id=?').run(r.id),/append-only/);
+      assert.throws(()=>db.prepare('INSERT OR REPLACE INTO software_release_events VALUES(?,?,?,?,?,?)').run('p',r.id,1,'archive','fake','2026-01-01'),/append-only/);
       assert.throws(()=>db.prepare('UPDATE software_release_events SET actor=? WHERE release_id=?').run('tampered',r.id),/append-only/);
       for(let i=3;i<=54;i++)db.prepare('INSERT INTO software_release_events VALUES(?,?,?,?,?,?)').run('p',r.id,i,'archive','fixture','2026-01-01');
     }finally{db.close();}
@@ -119,4 +123,18 @@ test('IDP-02-044/045 two connections cannot publish one revision twice or self a
     assert.equal(outcomes.filter(o=>o.status==='fulfilled').length,1);
     assert.equal(a.softwareReleases.history('p',r.id).items.filter(e=>e.action==='publish').length,1);
   }finally{a.close();b.close();rmSync(dir,{recursive:true,force:true});}
+});
+
+test('IDP-02-039 ownership summary is permission scoped and audited',async()=>{
+  const s=setup();component(s,'api');s.addProject({id:'other',name:'Other'});
+  const admin=randomBytes(32).toString('hex'),viewer=randomBytes(32).toString('hex');
+  const server=createConsoleApp({store:s,token:admin,operators:[{id:'outsider',role:'viewer',projects:['p'],environments:['shared'],tokenSha256:createHash('sha256').update(viewer).digest('hex')}]}).listen(0,'127.0.0.1');
+  try{
+    await once(server,'listening');const root='http://127.0.0.1:'+server.address().port+'/api/projects/';
+    const read=(token,p)=>fetch(root+p+'/catalog-components/api/ownership',{headers:{authorization:'Bearer '+token}});
+    const allowed=await (await read(admin,'p')).json();assert.equal(allowed.state,'verified');assert.equal(allowed.members[0].principal,'owner');
+    const denied=await (await read(viewer,'p')).json();assert.equal(denied.state,'unavailable');assert.deepEqual(denied.members,[]);
+    assert.equal((await read(viewer,'other')).status,403);
+    assert.ok(s.consoleAudit({project:'p'}).some(e=>e.action==='catalog.component.ownership'&&e.actor==='outsider'&&e.status===403));
+  }finally{await new Promise(resolve=>server.close(resolve));s.close();}
 });

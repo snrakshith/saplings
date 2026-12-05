@@ -19,6 +19,9 @@ export function assertReleaseArchiveAllowed(db:DatabaseSync,project:string,id:st
 /** Install after application and component schemas. Database guards protect other write paths too. */
 export function installReleaseSafety(db:DatabaseSync) {
   db.exec(`
+    CREATE TRIGGER IF NOT EXISTS batch14_release_events_immutable_replace BEFORE INSERT ON software_release_events
+      WHEN EXISTS(SELECT 1 FROM software_release_events e WHERE e.project_id=NEW.project_id AND e.release_id=NEW.release_id AND e.revision=NEW.revision)
+      BEGIN SELECT RAISE(ABORT,'Release events are append-only'); END;
     CREATE TRIGGER IF NOT EXISTS batch14_release_events_immutable_update BEFORE UPDATE ON software_release_events
       BEGIN SELECT RAISE(ABORT,'Release events are append-only'); END;
     CREATE TRIGGER IF NOT EXISTS batch14_release_events_immutable_delete BEFORE DELETE ON software_release_events
