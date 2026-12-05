@@ -21,4 +21,6 @@ Run after workspace build:
 
 Remaining: actual browser navigation, HTTP ownership access/audit, database concurrency and restart acceptance, and live repository license behavior need native verification; exact release references from external systems not tracked in Console remain outside the guard.
 
-Follow-up: ownership HTTP/audit regression added; SQL history replacement guard verified in local SQLite. Total 6 executed focused cases passed; native test suite remains pending.
+Follow-up: ownership HTTP/audit regression added; SQL history replacement guard verified in local SQLite. Total 7 executed focused cases passed; native test suite remains pending.
+
+A two-worker Node 22 SQLite test with independent connections and a synchronized start passed (one successful CAS transaction, one stale revision rejection, one publish event). The test uses a minimal fixture schema and the existing CAS transaction pattern; it is not the full release store. Added a separate compiled-store worker regression in console/test/release-publish-workers-batch14.mjs (run after build; not executed here). When integrating Batch 13, supply trusted repository proposal/review before publishing and update expected revision in this regression.
