@@ -55,7 +55,12 @@ export function infrastructureRoutes(
     );
     const lastDriftObservation = store.drift.latest(target);
     if (!record || !provider) {
-      res.json({ configured: Boolean(provider), record: record ?? null, lastDriftObservation, secretSync });
+      res.json({
+        configured: Boolean(provider),
+        record: record ?? null,
+        lastDriftObservation,
+        secretSync,
+      });
       return;
     }
     const controller = createDeploymentController(store.infrastructure, provider, () => true);

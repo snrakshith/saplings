@@ -23,11 +23,15 @@ for (const [name, file] of suites) {
   });
   writeFileSync(
     'quality-results/console-browser-acceptance.json',
-    JSON.stringify({
-      schema: 'saplings-console-acceptance-v1',
-      commit: process.env.GITHUB_SHA ?? null,
-      results,
-    }, null, 2) + '\n',
+    JSON.stringify(
+      {
+        schema: 'saplings-console-acceptance-v1',
+        commit: process.env.GITHUB_SHA ?? null,
+        results,
+      },
+      null,
+      2,
+    ) + '\n',
   );
 }
 if (results.some((result) => result.status !== 'passed')) process.exitCode = 1;

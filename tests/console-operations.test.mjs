@@ -788,10 +788,13 @@ test('report schedule lifecycle is scoped, idempotent and fenced before worker c
   assert.equal((await throughConsole('jobs', author, cancel)).status, 409);
 });
 
-
 test('every registered runtime read rejects mismatched tenant and missing operator credentials', async () => {
   for (const [operation] of consoleReadOperations) {
-    assert.equal((await direct(operation, author, undefined, 'foreign-tenant')).status, 403, operation);
+    assert.equal(
+      (await direct(operation, author, undefined, 'foreign-tenant')).status,
+      403,
+      operation,
+    );
     assert.equal((await fetch(origin + prefix + operation)).status, 401, operation);
   }
 });

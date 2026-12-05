@@ -52,7 +52,8 @@ export function createTheme(
     const token = typography[key];
     scaledTypography[key] = {
       ...token,
-      fontSize: (Number.parseFloat(token.fontSize) * fontScale).toFixed(4).replace(/\.?0+$/, '') + 'rem',
+      fontSize:
+        (Number.parseFloat(token.fontSize) * fontScale).toFixed(4).replace(/\.?0+$/, '') + 'rem',
     };
   }
   return {
@@ -85,7 +86,10 @@ export function spacingPx(units: number, density: Density = 'comfortable') {
 }
 export const radius = { none: 0, sm: 4, md: 8, lg: 12, xl: 16, pill: 9999 } as const;
 export const elevations = { none: 0, low: 2, medium: 4, high: 8 } as const;
-export function toNativeTypography(v: keyof Omit<ThemeTypography, 'fontFamily'>, theme?: MurphUITheme) {
+export function toNativeTypography(
+  v: keyof Omit<ThemeTypography, 'fontFamily'>,
+  theme?: MurphUITheme,
+) {
   const token = (theme?.typography ?? typography)[v];
   const size = Number.parseFloat(token.fontSize) * (token.fontSize.endsWith('rem') ? 16 : 1);
   return {

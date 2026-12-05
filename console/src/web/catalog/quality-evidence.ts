@@ -1,1 +1,5 @@
-export { compareQualityEvidence, parseQualityEvidence, type QualityEvidence } from '@saplings/quality-contracts';
+export {
+  compareQualityEvidence,
+  parseQualityEvidence,
+  type QualityEvidence,
+} from '@saplings/quality-contracts';

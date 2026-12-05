@@ -106,11 +106,18 @@ const infrastructureProvider = infrastructureConfig
     )
   : undefined;
 const syncConfig = process.env.SAPLINGS_CONSOLE_INFISICAL_STATUS
-  ? JSON.parse(process.env.SAPLINGS_CONSOLE_INFISICAL_STATUS) : undefined;
-const infisicalStatus = syncConfig ? createInfisicalStatusReader(
-  createKubectlRunner({ binary: syncConfig.binary, kubeconfig: syncConfig.kubeconfig, timeoutMs: 5000 }),
-  syncConfig.bindings,
-) : undefined;
+  ? JSON.parse(process.env.SAPLINGS_CONSOLE_INFISICAL_STATUS)
+  : undefined;
+const infisicalStatus = syncConfig
+  ? createInfisicalStatusReader(
+      createKubectlRunner({
+        binary: syncConfig.binary,
+        kubeconfig: syncConfig.kubeconfig,
+        timeoutMs: 5000,
+      }),
+      syncConfig.bindings,
+    )
+  : undefined;
 const driftInterval = infrastructureConfig?.driftIntervalMs;
 const driftMonitor =
   infrastructureProvider && driftInterval !== undefined

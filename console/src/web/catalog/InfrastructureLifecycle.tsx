@@ -167,7 +167,16 @@ export function InfrastructureLifecycle({
       <FormError error={error} />
       <p role="status">{status}</p>
       {lastDrift && <p>Latest scheduled observation: {lastDrift}</p>}
-      {secretSync !== undefined && <details><summary>Infisical synchronization evidence</summary><p>Only host-bound controller conditions are shown; synchronization does not prove upstream credential rotation.</p><pre style={{ whiteSpace: 'pre-wrap' }}>{JSON.stringify(secretSync, null, 2)}</pre></details>}
+      {secretSync !== undefined && (
+        <details>
+          <summary>Infisical synchronization evidence</summary>
+          <p>
+            Only host-bound controller conditions are shown; synchronization does not prove upstream
+            credential rotation.
+          </p>
+          <pre style={{ whiteSpace: 'pre-wrap' }}>{JSON.stringify(secretSync, null, 2)}</pre>
+        </details>
+      )}
       {record && (
         <>
           <p>

@@ -81,12 +81,20 @@ export function githubEvidence(repository: string, token: string, send: typeof f
         throw Error('Missing run attempt');
       const attempt = Number(details.run_attempt);
       const jobsResponse = await get(run + '/attempts/' + attempt + '/jobs?per_page=100');
-      if (!Array.isArray(jobsResponse.jobs) || jobsResponse.jobs.length > 100 ||
-        jobsResponse.total_count !== jobsResponse.jobs.length)
+      if (
+        !Array.isArray(jobsResponse.jobs) ||
+        jobsResponse.jobs.length > 100 ||
+        jobsResponse.total_count !== jobsResponse.jobs.length
+      )
         throw Error('Unbounded job inventory');
       const jobs = jobsResponse.jobs.map(record).map((job) => {
-        if (String(job.run_id) !== run || job.run_attempt !== attempt ||
-          typeof job.name !== 'string' || !Array.isArray(job.steps) || job.steps.length > 100)
+        if (
+          String(job.run_id) !== run ||
+          job.run_attempt !== attempt ||
+          typeof job.name !== 'string' ||
+          !Array.isArray(job.steps) ||
+          job.steps.length > 100
+        )
           throw Error('Invalid job provenance');
         const status = String(job.status).slice(0, 50);
         const conclusion = job.conclusion === null ? null : String(job.conclusion).slice(0, 50);
@@ -96,7 +104,9 @@ export function githubEvidence(repository: string, token: string, send: typeof f
           status,
           conclusion,
           durationMs: Number.isFinite(elapsed) && elapsed >= 0 ? elapsed : null,
-          failedSteps: job.steps.map(record).filter((step) => step.conclusion === 'failure')
+          failedSteps: job.steps
+            .map(record)
+            .filter((step) => step.conclusion === 'failure')
             .map((step) => String(step.name).slice(0, 160)),
         };
       });

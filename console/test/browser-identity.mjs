@@ -33,7 +33,10 @@ const authentication = browserAuthentication(
   },
   verify,
   async (_url, init) => {
-    assert.equal(createHash('sha256').update(init.body.get('code_verifier')).digest('base64url'), challenge);
+    assert.equal(
+      createHash('sha256').update(init.body.get('code_verifier')).digest('base64url'),
+      challenge,
+    );
     exchanges++;
     return Response.json({ access_token: bearer, token_type: 'Bearer', expires_in: 300 });
   },
@@ -48,10 +51,12 @@ app = createConsoleApp({
   enterprise: verify,
 });
 try {
-  browser = await chromium.launch({ executablePath: process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH });
+  browser = await chromium.launch({
+    executablePath: process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH,
+  });
   const page = await browser.newPage();
   let callback;
-  await page.route('https://identity.example/authorize?*', async (route) => {
+  await page.route(/^https:\/\/identity\.example\/authorize\?/, async (route) => {
     const url = new URL(route.request().url());
     challenge = url.searchParams.get('code_challenge');
     callback = new URL(url.searchParams.get('redirect_uri'));
@@ -60,7 +65,19 @@ try {
     await route.fulfill({ status: 303, headers: { location: callback.href } });
   });
   await page.goto(origin);
-  await page.getByRole('link', { name: 'Sign in with identity provider' }).click();
+  async function login() {
+    const link = page.getByRole('link', { name: 'Sign in with identity provider' });
+    await link.waitFor();
+    assert.equal(await link.getAttribute('href'), '/auth/login');
+    // Keep the actual login response and cookie. Start a separate top-level navigation
+    // so Playwright intercepts the provider rather than an intermediate redirect.
+    const response = await page.request.get(origin + '/auth/login', { maxRedirects: 0 });
+    assert.equal(response.status(), 303);
+    const destination = response.headers().location;
+    assert.equal(new URL(destination).origin, 'https://identity.example');
+    await page.goto(destination);
+  }
+  await login();
   await page.getByRole('heading', { name: 'Platform overview' }).waitFor();
   assert.equal(exchanges, 1);
   assert.equal(await page.getByText('South workspace', { exact: true }).count(), 0);
@@ -75,7 +92,7 @@ try {
   await page.getByRole('heading', { name: 'Open your workspace' }).waitFor();
   await page.reload();
   await page.getByRole('heading', { name: 'Open your workspace' }).waitFor();
-  await page.getByRole('link', { name: 'Sign in with identity provider' }).click();
+  await login();
   await page.getByRole('heading', { name: 'Platform overview' }).waitFor();
   active = false;
   await page.reload();

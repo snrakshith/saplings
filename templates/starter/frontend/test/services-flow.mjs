@@ -4,6 +4,9 @@ export async function verifyProductServices({ browser, page, webUrl, apiUrl, cre
   await page.setViewportSize({ width: 1280, height: 900 });
   const button = (name) => page.getByRole('button', { name, exact: true });
   async function operator(token, name) {
+    const target = page.getByLabel('Target environment', { exact: true });
+    await target.locator('option[value="default"]').waitFor({ state: 'attached' });
+    await target.selectOption('default');
     await page.getByLabel('Application operator token').fill(token);
     await button(name).click();
   }
@@ -14,7 +17,10 @@ export async function verifyProductServices({ browser, page, webUrl, apiUrl, cre
   await button('Refresh live data').click();
   await page.getByText('Target environment:', { exact: false }).waitFor();
   await button('Disconnect service').click();
-  await page.getByRole('navigation', { name: 'Tenants' }).getByRole('button', { name: 'Local workspace', exact: true }).click();
+  await page
+    .getByRole('navigation', { name: 'Tenants' })
+    .getByRole('button', { name: 'Local workspace', exact: true })
+    .click();
   await button('Remote Config').click();
   await operator(credentials.author, 'Connect service');
   assert.equal((await fetch(apiUrl + '/api/public/config/welcome')).status, 404);

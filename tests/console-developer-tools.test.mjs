@@ -104,15 +104,21 @@ test('reviewed scaffold installation regenerates the exact plan and never overwr
   }
 });
 
-
 test('grounded developer guidance is bounded, source-backed and never grants executable tools', async () => {
   const run = createConsoleToolRunner(consoleScaffoldSnapshot(root));
-  const result = await run('prepare_developer_guidance', { question: 'How should I set up billing?', topic: 'billing' });
+  const result = await run('prepare_developer_guidance', {
+    question: 'How should I set up billing?',
+    topic: 'billing',
+  });
   assert.ok(result.sources.length > 0);
   assert.ok(result.sources.every((row) => /^SAAS-\d+$/.test(row.id)));
   assert.ok(Buffer.byteLength(result.prompt) <= 4096);
   assert.equal(result.readOnly, true);
   assert.equal(result.requiresConfirmation, true);
-  await assert.rejects(run('prepare_developer_guidance', { question: 'x', topic: 'not-a-real-feature-xyz' }));
-  await assert.rejects(run('prepare_developer_guidance', { question: 'x', topic: 'billing', tenant: 'other' }));
+  await assert.rejects(
+    run('prepare_developer_guidance', { question: 'x', topic: 'not-a-real-feature-xyz' }),
+  );
+  await assert.rejects(
+    run('prepare_developer_guidance', { question: 'x', topic: 'billing', tenant: 'other' }),
+  );
 });

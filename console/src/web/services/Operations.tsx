@@ -36,7 +36,13 @@ type Snapshot = {
   canGenerate?: boolean;
 };
 
-export function Operations({ request, api }: { request: Request; api?: ReturnType<typeof consoleApi> }) {
+export function Operations({
+  request,
+  api,
+}: {
+  request: Request;
+  api?: ReturnType<typeof consoleApi>;
+}) {
   const [section, setSection] = useState<string>('health');
   const [snapshot, setSnapshot] = useState<Snapshot>();
   const [error, setError] = useState('');
@@ -579,7 +585,13 @@ export function Operations({ request, api }: { request: Request; api?: ReturnTyp
           {section === 'ai' && snapshot.canGenerate && (
             <>
               <LiveAI request={request} models={snapshot.models ?? []} />
-              {api && <GroundedDeveloperAssistant api={api} request={request} models={snapshot.models ?? []} />}
+              {api && (
+                <GroundedDeveloperAssistant
+                  api={api}
+                  request={request}
+                  models={snapshot.models ?? []}
+                />
+              )}
             </>
           )}
           {section === 'plans' && <BillingQuote request={request} />}

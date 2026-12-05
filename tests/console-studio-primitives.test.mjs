@@ -1,7 +1,11 @@
 import assert from 'node:assert/strict';
 import { test } from 'vitest';
 import { auditMessageCatalog, parseMessageCatalog } from '../packages/i18n/src/catalog-audit.ts';
-import { createTheme, themeTokenSnapshot, toNativeTypography } from '../packages/ui-core/src/design-system.ts';
+import {
+  createTheme,
+  themeTokenSnapshot,
+  toNativeTypography,
+} from '../packages/ui-core/src/design-system.ts';
 import { contrastRatio, textContrast } from '../packages/ui-core/src/contrast.ts';
 
 test('catalog audit detects missing, empty and incompatible messages', () => {

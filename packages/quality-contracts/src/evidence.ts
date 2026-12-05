@@ -27,14 +27,27 @@ export function parseQualityEvidence(text: string): QualityEvidence {
   const input = record(JSON.parse(text));
   if (input.schema === 'saplings-console-acceptance-v1') {
     const names = [
-      'developer-customer', 'browser-identity', 'starter-operator',
-      'generated-application', 'offline-recovery', 'mock-payments', 'platform-failures',
+      'developer-customer',
+      'browser-identity',
+      'starter-operator',
+      'generated-application',
+      'offline-recovery',
+      'mock-payments',
+      'platform-failures',
     ];
-    if (input.commit !== null && (typeof input.commit !== 'string' || !/^[a-f0-9]{40}$/.test(input.commit)))
+    if (
+      input.commit !== null &&
+      (typeof input.commit !== 'string' || !/^[a-f0-9]{40}$/.test(input.commit))
+    )
       throw Error('Invalid acceptance checkout commit.');
     const results = array(input.results, names.length).map(record);
-    if (new Set(results.map((row) => row.name)).size !== results.length ||
-      results.some((row) => !names.includes(String(row.name)) || !['passed', 'failed'].includes(String(row.status))))
+    if (
+      new Set(results.map((row) => row.name)).size !== results.length ||
+      results.some(
+        (row) =>
+          !names.includes(String(row.name)) || !['passed', 'failed'].includes(String(row.status)),
+      )
+    )
       throw Error('Invalid acceptance suite record.');
     return {
       kind: 'browser',

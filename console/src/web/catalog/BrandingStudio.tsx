@@ -63,18 +63,34 @@ export function BrandingStudio() {
         </label>
         <label className="field">
           Typography scale: {fontScale.toFixed(2)}
-          <input type="range" min={0.8} max={1.5} step={0.05} value={fontScale} onChange={(event) => setFontScale(Number(event.target.value))} />
+          <input
+            type="range"
+            min={0.8}
+            max={1.5}
+            step={0.05}
+            value={fontScale}
+            onChange={(event) => setFontScale(Number(event.target.value))}
+          />
         </label>
         <label className="field">
           Density
-          <select value={density} onChange={(event) => setDensity(event.target.value === 'compact' ? 'compact' : 'comfortable')}>
+          <select
+            aria-label="Density"
+            value={density}
+            onChange={(event) =>
+              setDensity(event.target.value === 'compact' ? 'compact' : 'comfortable')
+            }
+          >
             <option value="comfortable">Comfortable</option>
             <option value="compact">Compact</option>
           </select>
         </label>
         <label className="field">
           Reading direction
-          <select value={direction} onChange={(event) => setDirection(event.target.value === 'rtl' ? 'rtl' : 'ltr')}>
+          <select
+            value={direction}
+            onChange={(event) => setDirection(event.target.value === 'rtl' ? 'rtl' : 'ltr')}
+          >
             <option value="ltr">Left to right</option>
             <option value="rtl">Right to left</option>
           </select>
@@ -90,7 +106,9 @@ export function BrandingStudio() {
         }}
       >
         <h3>Theme preview</h3>
-        <p style={{ fontSize: theme.typography.body1.fontSize }}>Shared Saplings typography and semantic colors.</p>
+        <p style={{ fontSize: theme.typography.body1.fontSize }}>
+          Shared Saplings typography and semantic colors.
+        </p>
         <span
           style={{
             display: 'inline-block',
@@ -117,11 +135,29 @@ export function BrandingStudio() {
       <MurphiThemeProvider key={mode} defaultMode={mode} overrides={overrides}>
         <div dir={direction} style={{ background: theme.colors.background.paper, padding: 16 }}>
           <h3>Interactive component states</h3>
-          <Input label="Preview input" value={sample} onChange={(event) => setSample(event.target.value)} error={sample.length > 12 ? 'Maximum 12 characters' : undefined} helperText="Type a sample value" />
-          <Checkbox label="Preview checkbox" checked={checked} onChange={(event) => setChecked(event.target.checked)} />
-          <Switch label="Preview switch" checked={enabled} onChange={(event) => setEnabled(event.target.checked)} />
-          <Button type="button" disabled={!enabled}>Preview action</Button>
-          <Alert severity={checked ? 'success' : 'info'}>{checked ? 'Selected' : 'Not selected'}</Alert>
+          <Input
+            label="Preview input"
+            value={sample}
+            onChange={(event) => setSample(event.target.value)}
+            error={sample.length > 12 ? 'Maximum 12 characters' : undefined}
+            helperText="Type a sample value"
+          />
+          <Checkbox
+            label="Preview checkbox"
+            checked={checked}
+            onChange={(event) => setChecked(event.target.checked)}
+          />
+          <Switch
+            label="Preview switch"
+            checked={enabled}
+            onChange={(event) => setEnabled(event.target.checked)}
+          />
+          <Button type="button" disabled={!enabled}>
+            Preview action
+          </Button>
+          <Alert severity={checked ? 'success' : 'info'}>
+            {checked ? 'Selected' : 'Not selected'}
+          </Alert>
         </div>
       </MurphiThemeProvider>
       <p>Secondary text contrast: {textContrast('#ffffff', secondary).ratio.toFixed(2)}:1</p>

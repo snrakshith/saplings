@@ -8,9 +8,11 @@ export function discoveryTools(catalog: Catalog): ToolDefinition[] {
   return [
     {
       name: 'prepare_developer_guidance',
-      description: 'Prepare bounded public catalog evidence and a reviewable model prompt; never executes actions.',
+      description:
+        'Prepare bounded public catalog evidence and a reviewable model prompt; never executes actions.',
       inputSchema: schema({ question: text(800), topic: text(80) }, ['question', 'topic']),
-      run: (args) => prepareDeveloperGuidance(catalog, string(args, 'question', 800), string(args, 'topic', 80)),
+      run: (args) =>
+        prepareDeveloperGuidance(catalog, string(args, 'question', 800), string(args, 'topic', 80)),
     },
     {
       name: 'list_expansion_candidates',

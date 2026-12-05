@@ -44,3 +44,7 @@ Read the [integration guide](https://github.com/snrakshith/saplings/blob/main/do
 ## Text contrast
 
 `relativeLuminance`, `contrastRatio` and `textContrast` calculate WCAG sRGB contrast for opaque `#RRGGBB` colors. Results include normal/large AA and normal AAA thresholds. Alpha compositing, gradients and whole-page accessibility require separate review.
+
+## Theme studio tokens
+
+`createTheme` supports bounded font scaling, compact density and reading direction. `themeTokenSnapshot` exports a serializable theme contract, including typography and spacing. `toNativeTypography` accepts an optional theme. Previewing or exporting does not deploy a theme.

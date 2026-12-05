@@ -89,16 +89,30 @@ export const Input = forwardRef<HTMLInputElement, InputProps>(
     const generated = useId();
     const inputId = id ?? generated;
     const helpId = inputId + '-help';
-    const describedBy = [props['aria-describedby'], error || helperText ? helpId : undefined].filter(Boolean).join(' ') || undefined;
+    const describedBy =
+      [props['aria-describedby'], error || helperText ? helpId : undefined]
+        .filter(Boolean)
+        .join(' ') || undefined;
     return (
       <InputWrapper fullWidth={fullWidth}>
         {label && <Label htmlFor={inputId}>{label}</Label>}
         <InputContainer>
           {startAdornment && <Adornment>{startAdornment}</Adornment>}
-          <StyledInput ref={ref} hasError={!!error} {...props} id={inputId} aria-describedby={describedBy} aria-invalid={error ? true : props['aria-invalid']} />
+          <StyledInput
+            ref={ref}
+            hasError={!!error}
+            {...props}
+            id={inputId}
+            aria-describedby={describedBy}
+            aria-invalid={error ? true : props['aria-invalid']}
+          />
           {endAdornment && <Adornment>{endAdornment}</Adornment>}
         </InputContainer>
-        {(error || helperText) && <HelperText id={helpId} isError={!!error}>{error || helperText}</HelperText>}
+        {(error || helperText) && (
+          <HelperText id={helpId} isError={!!error}>
+            {error || helperText}
+          </HelperText>
+        )}
       </InputWrapper>
     );
   },
