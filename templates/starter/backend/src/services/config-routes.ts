@@ -93,6 +93,12 @@ export function configRoutes(
     if (typeof revision !== 'number' || !Number.isSafeInteger(revision) || revision < 0)
       throw new ConfigError('A current revision is required.');
     switch (value.action) {
+      case 'validate-draft':
+        res.json(await services.config.validateDraft(principal,key,value.value,revision));
+        break;
+      case 'schedule-publish':
+        res.json(await services.config.requestScheduledPublish(principal,key,revision,value.dueAt,value.digest));
+        break;
       case 'search':
         res.json(await services.config.search(principal, key, revision, value.query));
         break;
