@@ -23,8 +23,9 @@ Canonical execution register for the [IDP roadmap](CONSOLE_IDP_ROADMAP.md) and t
 
 ## Initial snapshot
 
-- 668 tasks across 12 workstreams; 83 historically closed, 20 verification pending, 19 partial, 0 needs enhancement, 525 open, 21 external blocked.
-- 2570 reference person-hours total; 2404 estimated person-hours on non-closed tasks, including 108 hours of live validation (external wait excluded).
+- 668 tasks across 12 workstreams; 83 historically closed, 20 verification pending, 7 partial, 19 needs enhancement, 518 open, 21 external blocked.
+- 2658 reference person-hours total; 2492 estimated person-hours on non-closed tasks, including 108 hours of live validation (external wait excluded).
+- Priority distribution: 307 P0, 337 P1, 24 P2.
 - Task-count progress and effort-weighted progress are execution indicators, not the 76/100 IDP assessment or a production-readiness percentage. The 95% and 100% goals require separate capability and release acceptance.
 
 ## Workstream index
@@ -59,11 +60,11 @@ IDP-04/05 establish identity and secure persistence; IDP-06/02 establish immutab
 | IDP-01-003 | [x] | P0 | 2 | Closed | Clear runtime credentials on scope switch | Old credential cannot call new target | 68c3a29 / documented baseline |
 | IDP-01-004 | [x] | P0 | 2 | Closed | Organize fixed operational navigation | All registered reads reachable in correct domain | 68c3a29 / documented baseline |
 | IDP-01-005 | [ ] | P0 | 2 | Verification pending | Create project-scoped release records | Canonical release record linked to existing project | 68c3a29; 58e4516; 54f454d |
-| IDP-01-006 | [ ] | P0 | 4 | Partial | Persist golden-path wizard state | Reload restores selected template and completed steps | 68c3a29; 58e4516; 54f454d |
+| IDP-01-006 | [ ] | P0 | 4 | Needs enhancement | Persist golden-path wizard state | Reload restores selected template and completed steps | 68c3a29; 58e4516; 54f454d |
 | IDP-01-007 | [ ] | P0 | 4 | Open | Define application lifecycle state machine | Invalid stage transition returns conflict | — |
 | IDP-01-008 | [ ] | P0 | 4 | Open | Create durable application identity separate from release | App ID survives release version changes | — |
 | IDP-01-009 | [ ] | P0 | 4 | Open | Add application owner binding | Only authorized team owns application | — |
-| IDP-01-010 | [ ] | P0 | 4 | Open | Add application description and tags | Validated metadata searchable | — |
+| IDP-01-010 | [ ] | P1 | 4 | Open | Add application description and tags | Validated metadata searchable | — |
 | IDP-01-011 | [ ] | P0 | 4 | Open | Add project archive preview | Tenant and deployment dependencies listed | — |
 | IDP-01-012 | [ ] | P0 | 4 | Open | Implement project archive transition | CAS and audit; active deployments block archival | — |
 | IDP-01-013 | [ ] | P0 | 4 | Open | Add project restoration policy | Archived record can restore without ID reuse | — |
@@ -73,11 +74,11 @@ IDP-04/05 establish identity and secure persistence; IDP-06/02 establish immutab
 | IDP-01-017 | [ ] | P0 | 4 | Open | Persist selected capability set | Package IDs validated against catalog | — |
 | IDP-01-018 | [ ] | P0 | 4 | Open | Validate capability compatibility | Incompatible combinations rejected with reasons | — |
 | IDP-01-019 | [ ] | P0 | 4 | Open | Generate application review summary | File counts, packages and commands visible | — |
-| IDP-01-020 | [ ] | P0 | 4 | Partial | Link reviewed source artifact to wizard | Exact generated plan digest reused | 68c3a29; 58e4516; 54f454d |
+| IDP-01-020 | [ ] | P0 | 4 | Needs enhancement | Link reviewed source artifact to wizard | Exact generated plan digest reused | 68c3a29; 58e4516; 54f454d |
 | IDP-01-021 | [ ] | P0 | 4 | Open | Bind tenant draft to application | Tenant association verified for selected project | — |
 | IDP-01-022 | [ ] | P0 | 4 | Open | Bind infrastructure deployment target | Host-configured target selected, no arbitrary URL | — |
 | IDP-01-023 | [ ] | P0 | 4 | Open | Define operation idempotency key | Repeat request returns same operation | — |
-| IDP-01-024 | [ ] | P0 | 8 | Open | Implement durable orchestration steps | Every stage stores status and evidence | — |
+| IDP-01-024 | [ ] | P0 | 16 | Open | Implement durable orchestration steps | Every stage stores status and evidence | — |
 | IDP-01-025 | [ ] | P0 | 4 | Open | Add orchestration lease and fencing | Concurrent worker cannot double execute | — |
 | IDP-01-026 | [ ] | P0 | 4 | Open | Add stage timeout policy | Timed-out operation stays recoverable | — |
 | IDP-01-027 | [ ] | P0 | 4 | Open | Add retry classification | Permanent errors not retried | — |
@@ -86,21 +87,21 @@ IDP-04/05 establish identity and secure persistence; IDP-06/02 establish immutab
 | IDP-01-030 | [ ] | P0 | 4 | Open | Record compensating actions | Failed provisioning leaves explicit recovery plan | — |
 | IDP-01-031 | [ ] | P0 | 4 | Open | Surface per-stage progress timeline | UI distinguishes pending, running, failed, complete | — |
 | IDP-01-032 | [ ] | P0 | 4 | Open | Add stage-specific error summary | Sanitized error and next action visible | — |
-| IDP-01-033 | [ ] | P0 | 4 | Open | Add developer handoff instructions | Commands generated from selected profile | — |
+| IDP-01-033 | [ ] | P1 | 4 | Open | Add developer handoff instructions | Commands generated from selected profile | — |
 | IDP-01-034 | [ ] | P0 | 4 | Open | Record runtime connection verification | Authenticated health evidence tied to scope | — |
 | IDP-01-035 | [ ] | P0 | 4 | Open | Add app health observation freshness | Stale health is unknown, not healthy | — |
 | IDP-01-036 | [ ] | P0 | 4 | Open | Implement project application list paging | Stable cursor and project filter | — |
-| IDP-01-037 | [ ] | P0 | 4 | Open | Add application search by name/tag | Search bounded and tenant-safe | — |
+| IDP-01-037 | [ ] | P1 | 4 | Open | Add application search by name/tag | Search bounded and tenant-safe | — |
 | IDP-01-038 | [ ] | P0 | 4 | Open | Add release and environment deep links | Navigation preserves exact application scope | — |
-| IDP-01-039 | [ ] | P0 | 4 | Open | Add application dependency summary | Direct dependencies from canonical manifests | — |
-| IDP-01-040 | [ ] | P0 | 4 | Open | Add developer journey instrumentation | Stage duration and outcome emitted without secrets | — |
+| IDP-01-039 | [ ] | P2 | 4 | Open | Add application dependency summary | Direct dependencies from canonical manifests | — |
+| IDP-01-040 | [ ] | P2 | 4 | Open | Add developer journey instrumentation | Stage duration and outcome emitted without secrets | — |
 | IDP-01-041 | [ ] | P0 | 4 | Open | Add accessible wizard keyboard navigation | Keyboard completes each review step | — |
 | IDP-01-042 | [ ] | P0 | 4 | Open | Add empty/loading/error/retry states | No blank or misleading success states | — |
 | IDP-01-043 | [ ] | P0 | 4 | Open | Test application lifecycle state transitions | Invalid edges rejected independently | — |
 | IDP-01-044 | [ ] | P0 | 4 | Open | Test concurrent duplicate creation | Single app and operation record | — |
 | IDP-01-045 | [ ] | P0 | 4 | Open | Test crash after provider success | Reconciliation prevents duplicate side effect | — |
 | IDP-01-046 | [ ] | P0 | 4 | Open | Test failed stage resume | Successful previous stages not repeated | — |
-| IDP-01-047 | [ ] | P0 | 8 | Open | Add end-to-end golden-path browser journey | Create through mock deploy and runtime connection succeeds | — |
+| IDP-01-047 | [ ] | P0 | 16 | Open | Add end-to-end golden-path browser journey | Create through mock deploy and runtime connection succeeds | — |
 | IDP-01-048 | [ ] | P0 | 4 | Open | Add golden-path permission denial tests | Viewer and foreign project cannot mutate | — |
 | IDP-01-049 | [ ] | P0 | 4 | Open | Add golden-path developer quickstart | Clean checkout follows documented workflow | — |
 | IDP-01-050 | [ ] | P0 | 4 | External blocked | Verify golden path on real staging target | Staging app accessible with recorded deployment evidence | Requires live environment; no evidence |
@@ -123,7 +124,7 @@ IDP-04/05 establish identity and secure persistence; IDP-06/02 establish immutab
 | IDP-02-010 | [ ] | P0 | 2 | Verification pending | Generate per-file integrity manifest | Each source file has SHA-256 | 3e8eb82; bf56abe; 54f454d |
 | IDP-02-011 | [ ] | P0 | 2 | Verification pending | Verify archive digest in browser | Mismatch prevents download | 3e8eb82; bf56abe; 54f454d |
 | IDP-02-012 | [ ] | P0 | 2 | Verification pending | Reject legacy missing source | No silent regenerated replacement | 3e8eb82; bf56abe; 54f454d |
-| IDP-02-013 | [ ] | P0 | 4 | Partial | Validate release owner metadata | Owner exists as team, not free-form string | 3e8eb82; bf56abe; 54f454d |
+| IDP-02-013 | [ ] | P0 | 4 | Needs enhancement | Validate release owner metadata | Owner exists as team, not free-form string | 3e8eb82; bf56abe; 54f454d |
 | IDP-02-014 | [ ] | P0 | 4 | Open | Add catalog component entity model | Service/library/app/tool kinds validated | — |
 | IDP-02-015 | [ ] | P0 | 4 | Open | Register source repository association | Trusted repository identifier tied to component | — |
 | IDP-02-016 | [ ] | P0 | 4 | Open | Add repository association review | Independent owner confirms repository link | — |
@@ -135,21 +136,21 @@ IDP-04/05 establish identity and secure persistence; IDP-06/02 establish immutab
 | IDP-02-022 | [ ] | P0 | 4 | Open | Add published release visibility policy | Unauthorized actor cannot see private draft | — |
 | IDP-02-023 | [ ] | P0 | 4 | Open | Add publish preflight checklist | Required ownership and artifact checks shown | — |
 | IDP-02-024 | [ ] | P0 | 4 | Open | Add release rejection and reason | Draft returned or rejected with audit | — |
-| IDP-02-025 | [ ] | P0 | 4 | Open | Add release supersession relation | Previous published version remains queryable | — |
-| IDP-02-026 | [ ] | P0 | 4 | Open | Add release deprecation notice | Consumers see replacement version | — |
+| IDP-02-025 | [ ] | P1 | 4 | Open | Add release supersession relation | Previous published version remains queryable | — |
+| IDP-02-026 | [ ] | P1 | 4 | Open | Add release deprecation notice | Consumers see replacement version | — |
 | IDP-02-027 | [ ] | P0 | 4 | Open | Add archive dependency preflight | Active references block unsafe archive | — |
 | IDP-02-028 | [ ] | P0 | 4 | Open | Add immutable release event history | Publish/archive records retained | — |
-| IDP-02-029 | [ ] | P0 | 4 | Open | Add release history pagination | Bounded timeline by cursor | — |
-| IDP-02-030 | [ ] | P0 | 4 | Open | Add catalog search filters | Filter name, team, kind, status, version | — |
-| IDP-02-031 | [ ] | P0 | 4 | Open | Add catalog stable sort | Pagination stable under concurrent inserts | — |
-| IDP-02-032 | [ ] | P0 | 4 | Open | Add component dependency edges | Existing component IDs resolved | — |
-| IDP-02-033 | [ ] | P0 | 4 | Open | Add cycle detection | Invalid dependency cycle reported | — |
-| IDP-02-034 | [ ] | P0 | 4 | Open | Add reverse dependency view | Consumers of a component discoverable | — |
-| IDP-02-035 | [ ] | P0 | 4 | Open | Add dependency risk marker | Missing or archived dependencies indicated | — |
+| IDP-02-029 | [ ] | P1 | 4 | Open | Add release history pagination | Bounded timeline by cursor | — |
+| IDP-02-030 | [ ] | P1 | 4 | Open | Add catalog search filters | Filter name, team, kind, status, version | — |
+| IDP-02-031 | [ ] | P2 | 4 | Open | Add catalog stable sort | Pagination stable under concurrent inserts | — |
+| IDP-02-032 | [ ] | P1 | 4 | Open | Add component dependency edges | Existing component IDs resolved | — |
+| IDP-02-033 | [ ] | P1 | 4 | Open | Add cycle detection | Invalid dependency cycle reported | — |
+| IDP-02-034 | [ ] | P1 | 4 | Open | Add reverse dependency view | Consumers of a component discoverable | — |
+| IDP-02-035 | [ ] | P1 | 4 | Open | Add dependency risk marker | Missing or archived dependencies indicated | — |
 | IDP-02-036 | [ ] | P0 | 4 | Open | Add repository evidence refresh | Host-owned credential and exact ref | — |
-| IDP-02-037 | [ ] | P0 | 4 | Open | Add license metadata projection | Known license displayed; unknown preserved | — |
-| IDP-02-038 | [ ] | P0 | 4 | Open | Add component documentation link validation | Unsafe schemes rejected | — |
-| IDP-02-039 | [ ] | P0 | 4 | Open | Add catalog ownership summary | Team membership scoped and auditable | — |
+| IDP-02-037 | [ ] | P2 | 4 | Open | Add license metadata projection | Known license displayed; unknown preserved | — |
+| IDP-02-038 | [ ] | P2 | 4 | Open | Add component documentation link validation | Unsafe schemes rejected | — |
+| IDP-02-039 | [ ] | P1 | 4 | Open | Add catalog ownership summary | Team membership scoped and auditable | — |
 | IDP-02-040 | [ ] | P0 | 4 | Open | Add catalog registration form selector | Canonical profiles rather than arbitrary text | — |
 | IDP-02-041 | [ ] | P0 | 4 | Open | Add source download authorization tests | Cross-project archive read denied | — |
 | IDP-02-042 | [ ] | P0 | 4 | Open | Add source corruption regression | Tampered stored plan rejected | — |
@@ -178,7 +179,7 @@ IDP-04/05 establish identity and secure persistence; IDP-06/02 establish immutab
 | IDP-03-009 | [ ] | P0 | 4 | Verification pending | Add mock suspend/reactivate transitions | Expected revision and audit enforced | 68c3a29; 4c49772; 54f454d |
 | IDP-03-010 | [ ] | P0 | 2 | Verification pending | Deny mock staging and production | Non-fixture environment returns unavailable | 68c3a29; 4c49772; 54f454d |
 | IDP-03-011 | [ ] | P0 | 4 | Verification pending | Add scoped runtime fixture UI | Clearly labeled mock status and action | 68c3a29; 4c49772; 54f454d |
-| IDP-03-012 | [ ] | P0 | 4 | Partial | Add real runtime provider contract | Exact host bindings and typed response validation remain | 68c3a29; 4c49772; 54f454d |
+| IDP-03-012 | [ ] | P0 | 4 | Needs enhancement | Add real runtime provider contract | Exact host bindings and typed response validation remain | 68c3a29; 4c49772; 54f454d |
 | IDP-03-013 | [ ] | P0 | 4 | Open | Implement durable tenant fixture store | Fixture survives restart without live services | — |
 | IDP-03-014 | [ ] | P0 | 4 | Open | Add fixture seed tenant scenarios | Empty, active, suspended and failure cases deterministic | — |
 | IDP-03-015 | [ ] | P0 | 4 | Open | Add provisioning request identity | Persist operation key and input digest | — |
@@ -194,8 +195,8 @@ IDP-04/05 establish identity and secure persistence; IDP-06/02 establish immutab
 | IDP-03-025 | [ ] | P0 | 4 | Open | Revoke or suspend tenant API keys | Runtime requests denied after suspension | — |
 | IDP-03-026 | [ ] | P0 | 4 | Open | Apply tenant reactivation gate | Only intended tenant and valid prerequisites restored | — |
 | IDP-03-027 | [ ] | P0 | 4 | Open | Add tenant lifecycle reason field | Bounded reason stored in audit | — |
-| IDP-03-028 | [ ] | P0 | 4 | Open | Add tenant lifecycle history | Paged transition evidence | — |
-| IDP-03-029 | [ ] | P0 | 4 | Open | Add runtime tenant directory summary | Draft and runtime status separate | — |
+| IDP-03-028 | [ ] | P1 | 4 | Open | Add tenant lifecycle history | Paged transition evidence | — |
+| IDP-03-029 | [ ] | P1 | 4 | Open | Add runtime tenant directory summary | Draft and runtime status separate | — |
 | IDP-03-030 | [ ] | P0 | 4 | Open | Add region selection validation | Host-supported regions only | — |
 | IDP-03-031 | [ ] | P0 | 4 | Open | Add tenant quota defaults | Existing entitlements and metering initialized | — |
 | IDP-03-032 | [ ] | P0 | 4 | Open | Add tenant owner membership bootstrap | Owner invitation scoped to tenant | — |
@@ -208,14 +209,14 @@ IDP-04/05 establish identity and secure persistence; IDP-06/02 establish immutab
 | IDP-03-039 | [ ] | P0 | 4 | Open | Add Harbor policy dry run | No live traffic mutation during preview | — |
 | IDP-03-040 | [ ] | P0 | 4 | Open | Add Harbor policy apply approval | Exact reviewed revision before activation | — |
 | IDP-03-041 | [ ] | P0 | 4 | Open | Add Harbor rollback action | Prior accepted revision restored with audit | — |
-| IDP-03-042 | [ ] | P0 | 4 | Open | Add Harbor traffic diagnostics | Redacted bounded route metrics | — |
+| IDP-03-042 | [ ] | P1 | 4 | Open | Add Harbor traffic diagnostics | Redacted bounded route metrics | — |
 | IDP-03-043 | [ ] | P0 | 4 | Open | Add tenant offboarding status workspace | Existing offboarding workflow visible | — |
 | IDP-03-044 | [ ] | P0 | 4 | Open | Add offboarding approval controls | Independent approver and legal hold enforced | — |
 | IDP-03-045 | [ ] | P0 | 4 | Open | Test logical provisioning retry | Same request does not duplicate profile | — |
 | IDP-03-046 | [ ] | P0 | 4 | Open | Test concurrent provision collision | Different settings conflict | — |
 | IDP-03-047 | [ ] | P0 | 4 | Open | Test suspended-tenant access matrix | All restricted operations denied | — |
 | IDP-03-048 | [ ] | P0 | 4 | Open | Test foreign runtime target and role | Scope and viewer denial | — |
-| IDP-03-049 | [ ] | P0 | 8 | Open | Add tenant provisioning browser journey | Create draft, provision fixture, suspend/reactivate | — |
+| IDP-03-049 | [ ] | P0 | 16 | Open | Add tenant provisioning browser journey | Create draft, provision fixture, suspend/reactivate | — |
 | IDP-03-050 | [ ] | P0 | 4 | Open | Document logical vs physical tenant lifecycle | No draft or fixture claimed live | — |
 | IDP-03-051 | [ ] | P0 | 8 | External blocked | Verify actual tenant provisioning on staging | Identity, gateway and database records independently confirmed | Requires live environment; no evidence |
 | IDP-03-052 | [ ] | P0 | 4 | External blocked | Verify suspension across real services | Active tokens and provider calls denied | Requires live environment; no evidence |
@@ -238,7 +239,7 @@ IDP-04/05 establish identity and secure persistence; IDP-06/02 establish immutab
 | IDP-04-010 | [ ] | P0 | 4 | Verification pending | Persist encrypted browser state optionally | Tokens and verifiers encrypted at rest | 68c3a29; 149e52b; 54f454d |
 | IDP-04-011 | [ ] | P0 | 4 | Verification pending | Consume PKCE callback atomically | Same pending state cannot be taken twice | 68c3a29; 149e52b; 54f454d |
 | IDP-04-012 | [ ] | P0 | 4 | Verification pending | Test two database connection session reads | Same key and scope required | 68c3a29; 149e52b; 54f454d |
-| IDP-04-013 | [ ] | P0 | 4 | Partial | Complete ID-token verification | Signature, issuer, audience, nonce and expiry checked | 68c3a29; 149e52b; 54f454d |
+| IDP-04-013 | [ ] | P0 | 4 | Needs enhancement | Complete ID-token verification | Signature, issuer, audience, nonce and expiry checked | 68c3a29; 149e52b; 54f454d |
 | IDP-04-014 | [ ] | P0 | 4 | Open | Validate OIDC discovery metadata | Trusted issuer endpoints pinned | — |
 | IDP-04-015 | [ ] | P0 | 4 | Open | Add nonce generation and persistence | Callback nonce matches initial request | — |
 | IDP-04-016 | [ ] | P0 | 4 | Open | Add JWKS retrieval and caching | Bounded cache and key rotation | — |
@@ -269,13 +270,13 @@ IDP-04/05 establish identity and secure persistence; IDP-06/02 establish immutab
 | IDP-04-041 | [ ] | P0 | 4 | Open | Add API-key revocation | Target verifies revoked credentials | — |
 | IDP-04-042 | [ ] | P0 | 4 | Open | Add emergency access process | Time-bound approval and audit | — |
 | IDP-04-043 | [ ] | P0 | 4 | Open | Add MFA-required sensitive actions | Fresh verified authentication required | — |
-| IDP-04-044 | [ ] | P0 | 4 | Open | Add access review export | Scoped membership and grant evidence | — |
+| IDP-04-044 | [ ] | P1 | 4 | Open | Add access review export | Scoped membership and grant evidence | — |
 | IDP-04-045 | [ ] | P0 | 4 | Open | Add team admin UI | Invite, revoke, assign and transfer controls | — |
 | IDP-04-046 | [ ] | P0 | 4 | Open | Test delegated privilege escalation | Editor cannot create admin equivalent | — |
 | IDP-04-047 | [ ] | P0 | 4 | Open | Test invitation concurrency and replay | Exactly one valid acceptance | — |
 | IDP-04-048 | [ ] | P0 | 4 | Open | Test session refresh races | Rotated session cannot be replayed | — |
 | IDP-04-049 | [ ] | P0 | 4 | Open | Test identity provider outages | Fail closed and show recoverable error | — |
-| IDP-04-050 | [ ] | P0 | 8 | Open | Add developer/team browser acceptance | Owner invites, member scopes and revoke tested | — |
+| IDP-04-050 | [ ] | P0 | 16 | Open | Add developer/team browser acceptance | Owner invites, member scopes and revoke tested | — |
 | IDP-04-051 | [ ] | P0 | 8 | External blocked | Validate real enterprise OIDC interoperability | Live provider conformance and logout evidence | Requires live environment; no evidence |
 
 ## IDP-05 — Secure shared hosting and reliability
@@ -292,9 +293,9 @@ IDP-04/05 establish identity and secure persistence; IDP-06/02 establish immutab
 | IDP-05-006 | [ ] | P0 | 2 | Verification pending | Hash cookie identifiers before persistence | Plain session IDs absent from DB | 149e52b; 54f454d; 68c3a29 |
 | IDP-05-007 | [ ] | P0 | 4 | Verification pending | Add atomic pending-state consumption | Database transaction removes one-time state | 149e52b; 54f454d; 68c3a29 |
 | IDP-05-008 | [ ] | P0 | 4 | Verification pending | Add cross-connection expiry and revocation tests | Expired, revoked and wrong-key reads denied | 149e52b; 54f454d; 68c3a29 |
-| IDP-05-009 | [ ] | P0 | 4 | Partial | Define shared-hosting opt-in configuration | Secure config validated before remote bind | 149e52b; 54f454d; 68c3a29 |
+| IDP-05-009 | [ ] | P0 | 4 | Needs enhancement | Define shared-hosting opt-in configuration | Secure config validated before remote bind | 149e52b; 54f454d; 68c3a29 |
 | IDP-05-010 | [ ] | P0 | 4 | Open | Introduce storage repository interfaces | Console services depend on durable contracts | — |
-| IDP-05-011 | [ ] | P0 | 8 | Open | Implement PostgreSQL repository adapter | Project, tenant, grant and release transactions supported | — |
+| IDP-05-011 | [ ] | P0 | 16 | Open | Implement PostgreSQL repository adapter | Project, tenant, grant and release transactions supported | — |
 | IDP-05-012 | [ ] | P0 | 4 | Open | Add DB migration version table | Applied migrations tracked atomically | — |
 | IDP-05-013 | [ ] | P0 | 4 | Open | Add migration upgrade/downgrade tests | Existing local data preserved or documented | — |
 | IDP-05-014 | [ ] | P0 | 4 | Open | Implement multi-writer CAS tests | No lost update under independent connections | — |
@@ -333,7 +334,7 @@ IDP-04/05 establish identity and secure persistence; IDP-06/02 establish immutab
 | IDP-05-047 | [ ] | P0 | 4 | Open | Test cross-instance logout | All replicas deny revoked session | — |
 | IDP-05-048 | [ ] | P0 | 4 | Open | Test distributed rate limiting | Combined requests enforce one limit | — |
 | IDP-05-049 | [ ] | P0 | 4 | Open | Test backup/restore end to end | Restored data and access policy verified | — |
-| IDP-05-050 | [ ] | P0 | 8 | Open | Add shared-hosting local integration harness | Two app instances, durable DB and mocked IdP | — |
+| IDP-05-050 | [ ] | P0 | 16 | Open | Add shared-hosting local integration harness | Two app instances, durable DB and mocked IdP | — |
 | IDP-05-051 | [ ] | P0 | 4 | Open | Add load and resource exhaustion tests | Bounded memory and latency reported | — |
 | IDP-05-052 | [ ] | P0 | 4 | Open | Add threat model and abuse case review | Trust boundaries and mitigations documented | — |
 | IDP-05-053 | [ ] | P0 | 8 | External blocked | Verify TLS ingress on staging | Real certificate, proxy and cookie evidence | Requires live environment; no evidence |
@@ -377,22 +378,22 @@ IDP-04/05 establish identity and secure persistence; IDP-06/02 establish immutab
 | IDP-06-029 | [ ] | P0 | 4 | Open | Build downloaded full-stack template | API/UI and tests pass | — |
 | IDP-06-030 | [ ] | P0 | 4 | Open | Build downloaded React Native template | Typecheck and platform smoke test | — |
 | IDP-06-031 | [ ] | P0 | 4 | Open | Add template migration guidance | Old template update steps documented | — |
-| IDP-06-032 | [ ] | P0 | 4 | Open | Add template search and tags | Profile and capability filtering | — |
-| IDP-06-033 | [ ] | P0 | 4 | Open | Add template usage telemetry | No source contents or developer secrets recorded | — |
-| IDP-06-034 | [ ] | P0 | 4 | Open | Add developer guide feedback action | Scoped feedback with bounded text | — |
+| IDP-06-032 | [ ] | P2 | 4 | Open | Add template search and tags | Profile and capability filtering | — |
+| IDP-06-033 | [ ] | P2 | 4 | Open | Add template usage telemetry | No source contents or developer secrets recorded | — |
+| IDP-06-034 | [ ] | P2 | 4 | Open | Add developer guide feedback action | Scoped feedback with bounded text | — |
 | IDP-06-035 | [ ] | P0 | 4 | Open | Add MCP tool confirmation for mutations | Explicit reviewed action; no autonomous execution | — |
 | IDP-06-036 | [ ] | P0 | 4 | Open | Add MCP operation budget and cancellation | Per-request tool cap and timeout | — |
 | IDP-06-037 | [ ] | P0 | 4 | Open | Add MCP prompt injection regression | Retrieved documentation cannot grant tools | — |
-| IDP-06-038 | [ ] | P0 | 4 | Open | Add package dependency graph preview | Actual manifest dependencies only | — |
-| IDP-06-039 | [ ] | P0 | 4 | Open | Add package API example validation | Example typechecks against current declarations | — |
-| IDP-06-040 | [ ] | P0 | 4 | Open | Expand hooks/state/data-fetching playground | Deterministic interactive sample | — |
-| IDP-06-041 | [ ] | P0 | 4 | Open | Expand forms and validation playground | Invalid, async and nested examples | — |
-| IDP-06-042 | [ ] | P0 | 4 | Open | Expand component state coverage | Loading, empty, error, disabled, focus states | — |
-| IDP-06-043 | [ ] | P0 | 4 | Open | Add native component capability preview | Web/native boundaries clearly labeled | — |
-| IDP-06-044 | [ ] | P0 | 4 | Open | Add theme typography and icon lifecycle | Versioned shared tokens and icon preview | — |
-| IDP-06-045 | [ ] | P0 | 4 | Open | Add translation catalog import validation | Unsafe keys and invalid placeholders denied | — |
-| IDP-06-046 | [ ] | P0 | 4 | Open | Add translation editor accessibility tests | Keyboard editing and error announcement | — |
-| IDP-06-047 | [ ] | P0 | 4 | Open | Add developer toolkit mobile viewport tests | No horizontal overflow in primary flows | — |
+| IDP-06-038 | [ ] | P2 | 4 | Open | Add package dependency graph preview | Actual manifest dependencies only | — |
+| IDP-06-039 | [ ] | P1 | 4 | Open | Add package API example validation | Example typechecks against current declarations | — |
+| IDP-06-040 | [ ] | P2 | 4 | Needs enhancement | Expand hooks/state/data-fetching playground | Deterministic interactive sample | Documented existing workspace; exact extension not verified |
+| IDP-06-041 | [ ] | P2 | 4 | Needs enhancement | Expand forms and validation playground | Invalid, async and nested examples | Documented existing workspace; exact extension not verified |
+| IDP-06-042 | [ ] | P2 | 4 | Needs enhancement | Expand component state coverage | Loading, empty, error, disabled, focus states | Documented existing workspace; exact extension not verified |
+| IDP-06-043 | [ ] | P2 | 4 | Open | Add native component capability preview | Web/native boundaries clearly labeled | — |
+| IDP-06-044 | [ ] | P2 | 4 | Needs enhancement | Add theme typography and icon lifecycle | Versioned shared tokens and icon preview | Documented existing workspace; exact extension not verified |
+| IDP-06-045 | [ ] | P2 | 4 | Open | Add translation catalog import validation | Unsafe keys and invalid placeholders denied | — |
+| IDP-06-046 | [ ] | P2 | 4 | Open | Add translation editor accessibility tests | Keyboard editing and error announcement | — |
+| IDP-06-047 | [ ] | P2 | 4 | Open | Add developer toolkit mobile viewport tests | No horizontal overflow in primary flows | — |
 | IDP-06-048 | [ ] | P0 | 4 | Open | Add template download browser test | Browser receives archive with expected digest | — |
 | IDP-06-049 | [ ] | P0 | 4 | Open | Add template authoring SOP | Review, version, validate and publish steps | — |
 
@@ -407,7 +408,7 @@ IDP-04/05 establish identity and secure persistence; IDP-06/02 establish immutab
 | IDP-07-003 | [x] | P1 | 2 | Closed | Save cohort definition | Canonical targeting service persists cohort | 68c3a29 / documented baseline |
 | IDP-07-004 | [x] | P1 | 2 | Closed | Create experiment draft | Existing experiment fixture supports draft | 68c3a29 / documented baseline |
 | IDP-07-005 | [x] | P1 | 2 | Closed | Launch and stop experiment | Canonical actions exposed in operator UI | 68c3a29 / documented baseline |
-| IDP-07-006 | [ ] | P1 | 4 | Partial | Provide product KPI dashboard | Saved dashboards and broader trends missing | 68c3a29; docs/CONSOLE_IDP_ROADMAP.md |
+| IDP-07-006 | [ ] | P1 | 4 | Needs enhancement | Provide product KPI dashboard | Saved dashboards and broader trends missing | 68c3a29; docs/CONSOLE_IDP_ROADMAP.md |
 | IDP-07-007 | [ ] | P1 | 4 | Open | Define standard event taxonomy | Event names, versions and allowed properties | — |
 | IDP-07-008 | [ ] | P1 | 4 | Open | Add event schema registration | Unknown or incompatible payload rejected | — |
 | IDP-07-009 | [ ] | P1 | 4 | Open | Add product event ingestion examples | Generated application sends canonical events | — |
@@ -429,7 +430,7 @@ IDP-04/05 establish identity and secure persistence; IDP-06/02 establish immutab
 | IDP-07-025 | [ ] | P1 | 4 | Open | Add cohort segmentation widget | Scoped segment and bounded cardinality | — |
 | IDP-07-026 | [ ] | P1 | 4 | Open | Add event volume trend | Zero-event buckets shown correctly | — |
 | IDP-07-027 | [ ] | P1 | 4 | Open | Add revenue metric integration | Canonical billing aggregate, no double-counting | — |
-| IDP-07-028 | [ ] | P1 | 4 | Open | Add analytics report cache policy | Scope and window in cache key | — |
+| IDP-07-028 | [ ] | P2 | 4 | Open | Add analytics report cache policy | Scope and window in cache key | — |
 | IDP-07-029 | [ ] | P1 | 4 | Open | Add expensive query cancellation | Timeout and bounded execution | — |
 | IDP-07-030 | [ ] | P1 | 4 | Open | Add report drilldown privacy policy | No unauthorized raw subject data | — |
 | IDP-07-031 | [ ] | P1 | 4 | Open | Add dashboard export snapshot | Authorized projected values and timestamp | — |
@@ -443,13 +444,13 @@ IDP-04/05 establish identity and secure persistence; IDP-06/02 establish immutab
 | IDP-07-039 | [ ] | P1 | 4 | Open | Add referral policy management | Eligibility and limits via canonical growth logic | — |
 | IDP-07-040 | [ ] | P1 | 4 | Open | Add referral abuse safeguards | Duplicate identity and excessive redemption denied | — |
 | IDP-07-041 | [ ] | P1 | 4 | Open | Add coupon performance analytics | Redemption and conversion summaries | — |
-| IDP-07-042 | [ ] | P1 | 4 | Open | Add campaign attribution contract | Explicit source/medium and attribution window | — |
-| IDP-07-043 | [ ] | P1 | 4 | Open | Add campaign conversion fixture | Known event sequence yields expected attribution | — |
+| IDP-07-042 | [ ] | P2 | 4 | Open | Add campaign attribution contract | Explicit source/medium and attribution window | — |
+| IDP-07-043 | [ ] | P2 | 4 | Open | Add campaign conversion fixture | Known event sequence yields expected attribution | — |
 | IDP-07-044 | [ ] | P1 | 4 | Open | Add analytics permissions matrix | Viewer read, operator action, foreign tenant denial | — |
 | IDP-07-045 | [ ] | P1 | 4 | Open | Test analytics timezone and empty windows | Deterministic bucket boundaries | — |
 | IDP-07-046 | [ ] | P1 | 4 | Open | Test large-event query limits | Bounded results and safe degradation | — |
 | IDP-07-047 | [ ] | P1 | 4 | Open | Test dashboard stale revision | Concurrent writer conflict | — |
-| IDP-07-048 | [ ] | P1 | 8 | Open | Add analytics browser golden path | Seed events, save dashboard, run funnel and experiment | — |
+| IDP-07-048 | [ ] | P1 | 16 | Open | Add analytics browser golden path | Seed events, save dashboard, run funnel and experiment | — |
 | IDP-07-049 | [ ] | P1 | 4 | Open | Add analytics privacy SOP | Consent, deletion, retention and reporting caveats | — |
 | IDP-07-050 | [ ] | P0 | 4 | External blocked | Verify live application event ingestion | Real app event arrives with matching scope | Requires live environment; no evidence |
 
@@ -468,7 +469,7 @@ IDP-04/05 establish identity and secure persistence; IDP-06/02 establish immutab
 | IDP-08-007 | [x] | P1 | 2 | Closed | Serve public configuration with ETag | Browser fixture verifies conditional read | 68c3a29 / documented baseline |
 | IDP-08-008 | [x] | P1 | 2 | Closed | Deny private configuration public access | Private endpoint remains protected | 68c3a29 / documented baseline |
 | IDP-08-009 | [x] | P1 | 2 | Closed | Manage experiment draft and launch | Existing Miner lifecycle tested | 68c3a29 / documented baseline |
-| IDP-08-010 | [ ] | P1 | 4 | Partial | Add configuration schema validation workflow | Explicit per-document schema and compatibility checks | 68c3a29; docs/CONSOLE_IDP_ROADMAP.md |
+| IDP-08-010 | [ ] | P1 | 4 | Needs enhancement | Add configuration schema validation workflow | Explicit per-document schema and compatibility checks | 68c3a29; docs/CONSOLE_IDP_ROADMAP.md |
 | IDP-08-011 | [ ] | P1 | 4 | Open | Add config namespace registry | Public/private namespace and owner defined | — |
 | IDP-08-012 | [ ] | P1 | 4 | Open | Add config schema version model | Schema revision linked to draft | — |
 | IDP-08-013 | [ ] | P1 | 4 | Open | Add schema compatibility check | Breaking changes flagged before approval | — |
@@ -505,7 +506,7 @@ IDP-04/05 establish identity and secure persistence; IDP-06/02 establish immutab
 | IDP-08-044 | [ ] | P1 | 4 | Open | Test deterministic rollout allocation | Same subject consistently assigned | — |
 | IDP-08-045 | [ ] | P1 | 4 | Open | Test rollout isolation | Foreign tenant cannot evaluate private config | — |
 | IDP-08-046 | [ ] | P0 | 4 | Open | Test kill switch under provider failure | Safe state and explicit failure | — |
-| IDP-08-047 | [ ] | P1 | 8 | Open | Add staged rollout browser scenario | Draft, approve, schedule, halt and restore | — |
+| IDP-08-047 | [ ] | P1 | 16 | Open | Add staged rollout browser scenario | Draft, approve, schedule, halt and restore | — |
 | IDP-08-048 | [ ] | P1 | 4 | Open | Document configuration release SOP | Approval, rollout and emergency steps | — |
 | IDP-08-049 | [ ] | P0 | 4 | External blocked | Validate client rollout on staging | Real generated app consumes intended revision | Requires live environment; no evidence |
 
@@ -521,8 +522,8 @@ IDP-04/05 establish identity and secure persistence; IDP-06/02 establish immutab
 | IDP-09-004 | [x] | P1 | 2 | Closed | Execute approved mock deployment | Existing acceptance fixture | 68c3a29 / documented baseline |
 | IDP-09-005 | [x] | P1 | 2 | Closed | Record deployment and drift history | Bounded observed evidence | 68c3a29 / documented baseline |
 | IDP-09-006 | [x] | P1 | 2 | Closed | Provide rollback and recovery workflow | Existing mock controller paths | 68c3a29 / documented baseline |
-| IDP-09-007 | [ ] | P1 | 4 | Partial | Expand AWS inventory workspace | Bounded cloud discovery and real credentials missing | 68c3a29; docs/CONSOLE_CONTROL_PLANE.md |
-| IDP-09-008 | [ ] | P1 | 4 | Partial | Add Infisical sync status projection | Host-bound redacted observation exists | 68c3a29; docs/CONSOLE_CONTROL_PLANE.md |
+| IDP-09-007 | [ ] | P1 | 4 | Needs enhancement | Expand AWS inventory workspace | Bounded cloud discovery and real credentials missing | 68c3a29; docs/CONSOLE_CONTROL_PLANE.md |
+| IDP-09-008 | [ ] | P1 | 4 | Needs enhancement | Add Infisical sync status projection | Host-bound redacted observation exists | 68c3a29; docs/CONSOLE_CONTROL_PLANE.md |
 | IDP-09-009 | [ ] | P1 | 4 | Open | Add environment deployment binding registry | Project/environment/workload exact match | — |
 | IDP-09-010 | [ ] | P1 | 4 | Open | Link release artifact digest to deployment proposal | Immutable source and image refs | — |
 | IDP-09-011 | [ ] | P1 | 4 | Open | Validate container image digest policy | Mutable tags rejected for production | — |
@@ -557,11 +558,11 @@ IDP-04/05 establish identity and secure persistence; IDP-06/02 establish immutab
 | IDP-09-040 | [ ] | P1 | 4 | Open | Add service SLO configuration | Explicit threshold and measurement source | — |
 | IDP-09-041 | [ ] | P1 | 4 | Open | Add incident timeline model | Deployments and alerts correlated | — |
 | IDP-09-042 | [ ] | P1 | 4 | Open | Add operational alert fixture | Deterministic degraded-service events | — |
-| IDP-09-043 | [ ] | P1 | 4 | Open | Add cloud cost estimate preview | Assumptions and unknowns labeled | — |
+| IDP-09-043 | [ ] | P2 | 4 | Open | Add cloud cost estimate preview | Assumptions and unknowns labeled | — |
 | IDP-09-044 | [ ] | P1 | 4 | Open | Test cross-environment deployment denial | Production inaccessible to dev-only grant | — |
 | IDP-09-045 | [ ] | P0 | 4 | Open | Test secret redaction across error paths | Raw values absent from UI/logs | — |
 | IDP-09-046 | [ ] | P0 | 4 | Open | Test deployment concurrent worker fencing | Duplicate execution prevented | — |
-| IDP-09-047 | [ ] | P1 | 8 | Open | Add deployment browser golden path | Reviewed release to mock deployment and rollback | — |
+| IDP-09-047 | [ ] | P1 | 16 | Open | Add deployment browser golden path | Reviewed release to mock deployment and rollback | — |
 | IDP-09-048 | [ ] | P1 | 4 | Open | Document infrastructure and secret SOP | Provision, rotate, recover and audit steps | — |
 | IDP-09-049 | [ ] | P0 | 8 | External blocked | Validate AWS staging deployment | Actual cloud resources and health evidence | Requires live environment; no evidence |
 | IDP-09-050 | [ ] | P0 | 4 | External blocked | Verify real Infisical rotation/sync | Provider version and application reconciliation | Requires live environment; no evidence |
@@ -583,7 +584,7 @@ IDP-04/05 establish identity and secure persistence; IDP-06/02 establish immutab
 | IDP-10-008 | [x] | P1 | 2 | Closed | Run local concurrency/isolation benchmark | Green baseline benchmark evidence | 68c3a29 / documented baseline |
 | IDP-10-009 | [x] | P1 | 2 | Closed | Bind GitHub evidence to exact commit/run/attempt | Mismatched evidence rejected | 68c3a29 / documented baseline |
 | IDP-10-010 | [x] | P1 | 2 | Closed | Parse bounded evidence manifest | Shared quality-contracts parser | 68c3a29 / documented baseline |
-| IDP-10-011 | [ ] | P1 | 4 | Partial | Display security finding remediation lifecycle | Status controls delivered; current-head evidence needed | 68c3a29; 418d7d0; 54f454d |
+| IDP-10-011 | [ ] | P1 | 4 | Needs enhancement | Display security finding remediation lifecycle | Status controls delivered; current-head evidence needed | 68c3a29; 418d7d0; 54f454d |
 | IDP-10-012 | [ ] | P1 | 4 | Open | Define scorecard metric schema | Metric, threshold, source, timestamp, scope | — |
 | IDP-10-013 | [ ] | P1 | 4 | Open | Add scorecard policy versioning | Changes reviewed and audited | — |
 | IDP-10-014 | [ ] | P1 | 4 | Open | Add per-project scorecard configuration | Authorized thresholds without gate bypass | — |
@@ -614,7 +615,7 @@ IDP-04/05 establish identity and secure persistence; IDP-06/02 establish immutab
 | IDP-10-039 | [ ] | P1 | 4 | Open | Add performance trend storage | Fixture/environment and measurement recorded | — |
 | IDP-10-040 | [ ] | P1 | 4 | Open | Add regression threshold evaluator | Compare comparable measurements only | — |
 | IDP-10-041 | [ ] | P1 | 4 | Open | Add accessibility scorecard | Automated checks and manual review evidence | — |
-| IDP-10-042 | [ ] | P1 | 4 | Open | Add dependency freshness score | Known versions and unknown status | — |
+| IDP-10-042 | [ ] | P2 | 4 | Open | Add dependency freshness score | Known versions and unknown status | — |
 | IDP-10-043 | [ ] | P1 | 4 | Open | Add scorecard export | Source-bound evidence and policy revision | — |
 | IDP-10-044 | [ ] | P1 | 4 | Open | Add project-level scorecard dashboard | Filter project, release, environment and date | — |
 | IDP-10-045 | [ ] | P0 | 4 | Open | Test forged/expired evidence | Reject invalid signature and stale claim | — |
@@ -634,7 +635,7 @@ IDP-04/05 establish identity and secure persistence; IDP-06/02 establish immutab
 
 | Task ID | Check | Priority | Effort (h) | Status | Engineering task | Acceptance / definition of done | Evidence |
 | --- | --- | --- | ---: | --- | --- | --- | --- |
-| IDP-11-001 | [ ] | P1 | 4 | Partial | Display integration metadata inventory | Canonical SAAS-146 CRUD delivered; full provider setup missing | 059bf4e; docs/CONSOLE_CONTROL_PLANE.md |
+| IDP-11-001 | [ ] | P1 | 4 | Needs enhancement | Display integration metadata inventory | Canonical SAAS-146 CRUD delivered; full provider setup missing | 059bf4e; docs/CONSOLE_CONTROL_PLANE.md |
 | IDP-11-002 | [x] | P1 | 2 | Closed | Render canonical adapter setup contract | Required host bindings listed | 68c3a29 / documented baseline |
 | IDP-11-003 | [x] | P1 | 2 | Closed | Deny raw adapter binding values | Host reference syntax validated | 68c3a29 / documented baseline |
 | IDP-11-004 | [x] | P1 | 2 | Closed | Export adapter setup plan | Explicit unverified state recorded | 68c3a29 / documented baseline |
@@ -660,8 +661,8 @@ IDP-04/05 establish identity and secure persistence; IDP-06/02 establish immutab
 | IDP-11-024 | [ ] | P1 | 4 | Open | Add integration request correlation | Sanitized request ID and outcome | — |
 | IDP-11-025 | [ ] | P1 | 4 | Open | Add provider latency and error summaries | Bounded metric windows | — |
 | IDP-11-026 | [ ] | P1 | 4 | Open | Add rate-limit diagnostics | Provider quota and retry-after surfaced | — |
-| IDP-11-027 | [ ] | P1 | 4 | Open | Add adapter audit export | Scope, config revision and decisions | — |
-| IDP-11-028 | [ ] | P1 | 4 | Open | Add marketplace search and categories | Filter implementation and verification state | — |
+| IDP-11-027 | [ ] | P2 | 4 | Open | Add adapter audit export | Scope, config revision and decisions | — |
+| IDP-11-028 | [ ] | P2 | 4 | Open | Add marketplace search and categories | Filter implementation and verification state | — |
 | IDP-11-029 | [ ] | P1 | 4 | Open | Add plugin manifest review | Trusted allowlisted plugin and version | — |
 | IDP-11-030 | [ ] | P1 | 4 | Open | Add plugin activation/revocation UI | Canonical plugin lifecycle, no arbitrary code | — |
 | IDP-11-031 | [ ] | P1 | 4 | Open | Add plugin compatibility and dependency checks | Unsafe version combination denied | — |
@@ -680,7 +681,7 @@ IDP-04/05 establish identity and secure persistence; IDP-06/02 establish immutab
 | IDP-11-044 | [ ] | P1 | 4 | Open | Test adapter cross-tenant config access | Foreign project/tenant denied | — |
 | IDP-11-045 | [ ] | P1 | 4 | Open | Test secret reference error redaction | No secret value in failures | — |
 | IDP-11-046 | [ ] | P1 | 4 | Open | Test revoked provider and plugin denial | Subsequent actions blocked | — |
-| IDP-11-047 | [ ] | P1 | 8 | Open | Add adapter lifecycle browser acceptance | Configure mock, activate, fail, recover, revoke | — |
+| IDP-11-047 | [ ] | P1 | 16 | Open | Add adapter lifecycle browser acceptance | Configure mock, activate, fail, recover, revoke | — |
 | IDP-11-048 | [ ] | P1 | 4 | Open | Document adapter onboarding SOP | Version, secret refs, diagnostics and acceptance | — |
 | IDP-11-049 | [ ] | P0 | 8 | External blocked | Verify selected real adapters | Credentials and provider contract outcomes recorded | Requires live environment; no evidence |
 
@@ -715,7 +716,7 @@ IDP-04/05 establish identity and secure persistence; IDP-06/02 establish immutab
 | IDP-12-023 | [ ] | P1 | 4 | Open | Add billing mock payment failure flow | Pending/failed/recovered states distinguished | — |
 | IDP-12-024 | [ ] | P0 | 4 | External blocked | Verify real payment provider reconciliation | Live signed webhook and settlement evidence | Requires live environment; no evidence |
 | IDP-12-025 | [ ] | P1 | 4 | Partial | Manage notification template metadata | SAAS-076 create/update/delete delivered | 68c3a29; 059bf4e; dc8f0f4; 54f454d |
-| IDP-12-026 | [ ] | P1 | 4 | Open | Add notification template preview | Canonical rendering with fixture variables | — |
+| IDP-12-026 | [ ] | P1 | 4 | Needs enhancement | Add notification template preview | Canonical rendering with fixture variables | Documented existing workspace; exact extension not verified |
 | IDP-12-027 | [ ] | P1 | 4 | Open | Add notification template versioning | Published revision immutable | — |
 | IDP-12-028 | [ ] | P1 | 4 | Open | Add notification channel configuration | Host references and approved channel types | — |
 | IDP-12-029 | [ ] | P1 | 4 | Open | Add channel activation approval | Exact revision and independent review | — |
@@ -739,7 +740,7 @@ IDP-04/05 establish identity and secure persistence; IDP-06/02 establish immutab
 | IDP-12-047 | [ ] | P1 | 4 | Partial | Manage registered report scheduling | Schedule/reschedule/cancel code delivered | 68c3a29; 059bf4e; dc8f0f4; 54f454d |
 | IDP-12-048 | [ ] | P1 | 4 | Open | Add workflow template registry | Approved workflow type and input schema | — |
 | IDP-12-049 | [ ] | P1 | 4 | Open | Add workflow draft and version review | Exact definition and approval | — |
-| IDP-12-050 | [ ] | P1 | 4 | Open | Add workflow execution request | Canonical workflow engine and scoped actor | — |
+| IDP-12-050 | [ ] | P1 | 4 | Needs enhancement | Add workflow execution request | Canonical workflow engine and scoped actor | Documented existing workspace; exact extension not verified |
 | IDP-12-051 | [ ] | P1 | 4 | Open | Add workflow run timeline | Steps, retry, failure and duration visible | — |
 | IDP-12-052 | [ ] | P1 | 4 | Open | Add workflow cancellation/recovery | Safe state transitions and lease handling | — |
 | IDP-12-053 | [ ] | P0 | 4 | Open | Add workflow retry idempotency fixture | Completed steps not reexecuted | — |
@@ -758,7 +759,7 @@ IDP-04/05 establish identity and secure persistence; IDP-06/02 establish immutab
 | IDP-12-066 | [ ] | P1 | 4 | Open | Add storage usage accounting | Tenant/domain bytes and object count tracked | — |
 | IDP-12-067 | [ ] | P0 | 4 | Open | Add storage quota enforcement | Concurrent uploads cannot exceed reservation | — |
 | IDP-12-068 | [ ] | P1 | 4 | Open | Add storage quota reservation recovery | Failed upload releases reserved capacity | — |
-| IDP-12-069 | [ ] | P1 | 4 | Open | Add storage usage dashboard | Bounded domain aggregates and freshness | — |
+| IDP-12-069 | [ ] | P1 | 4 | Needs enhancement | Add storage usage dashboard | Bounded domain aggregates and freshness | Documented existing workspace; exact extension not verified |
 | IDP-12-070 | [ ] | P1 | 4 | Open | Add object delete proposal | Exact key and version with reason | — |
 | IDP-12-071 | [ ] | P0 | 4 | Open | Add independent object delete approval | Legal hold and retention rechecked | — |
 | IDP-12-072 | [ ] | P1 | 4 | Open | Add delete execution fencing | Version drift aborts destructive action | — |
@@ -796,7 +797,7 @@ IDP-04/05 establish identity and secure persistence; IDP-06/02 establish immutab
 | IDP-12-104 | [ ] | P1 | 4 | Open | Add offline failure recovery browser scenario | Deterministic replay and conflict recovery | — |
 | IDP-12-105 | [ ] | P0 | 4 | Open | Test customer/console identity boundary | Operator and customer audiences cannot interchange | — |
 | IDP-12-106 | [ ] | P1 | 4 | Open | Test customer billing and team isolation | Foreign tenant reads and writes denied | — |
-| IDP-12-107 | [ ] | P1 | 8 | Open | Add customer self-service browser journey | Preferences, team, billing and support paths | — |
+| IDP-12-107 | [ ] | P1 | 16 | Open | Add customer self-service browser journey | Preferences, team, billing and support paths | — |
 | IDP-12-108 | [ ] | P1 | 4 | Open | Add SaaS operations runbook | Billing, delivery, workflow, storage and customer recovery | — |
 | IDP-12-109 | [ ] | P0 | 4 | External blocked | Verify live customer runtime integrations | Real membership, billing and support evidence | Requires live environment; no evidence |
 
@@ -805,5 +806,6 @@ IDP-04/05 establish identity and secure persistence; IDP-06/02 establish immutab
 | Date | Task ID | Previous | New | Actor / change | Evidence |
 | --- | --- | --- | --- | --- | --- |
 | 2026-12-05 | ALL | — | Baseline initialized | Planning decomposition: 668 tasks; historical evidence retained, new code unverified | 54f454d; 68c3a29; 3e8eb82 |
+| 2026-12-05 | BASELINE | Initial classification | Refined classification | Baseline classification refined: optional improvements moved to P2; existing capabilities needing expansion distinguished from missing code; larger work estimates increased. No new closures. | See Git diff of this commit; 67 task rows revised |
 
 Append one row for each real status transition; bulk changes may reference a reviewed list of exact IDs in the commit. Never overwrite previous history rows. Git history is the authoritative revision history.
