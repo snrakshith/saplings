@@ -61,3 +61,5 @@ The root exports SDK Store and StorageAdapter; frontend equivalents are named St
 ## Console management contracts
 
 The `@saplings/types/console` subpath exports type-only managed grant contracts. Runtime operation metadata belongs to `@saplings/catalog`; this package remains dependency-free and has no runtime exports.
+
+`ConsoleWorkspaceContext` describes non-secret project, tenant and environment selection. Runtime validation stays in the owning console and application; no runtime registry is exported here.

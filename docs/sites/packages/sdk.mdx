@@ -119,3 +119,7 @@ The SDK exposes 15 domain entry points under `@saplings/sdk/<domain>`. Existing 
 ## Explicit entitlement updates
 
 `billing.updateEntitlement(ctx, feature, expected, enabled)` compares the current tenant's explicit feature state inside a transaction, requires billing write permission and active tenant state, and records audit evidence. Use `null` for an absent override; stale state is rejected with a conflict. It does not infer subscription-plan entitlements.
+
+## Tenant management projections
+
+`managementInventory`, `managementStorageInventory` and `managementSupportTickets` provide fixed, scoped metadata projections for trusted management hosts with explicit permissions. Domain policies are applied where configured and required in production for policy-controlled inventories. `billing.updateQuota` compares the expected explicit quota in a tenant transaction with audit evidence; `billing.usageSummary` reports remaining capacity and overage. Ticket transitions accept an optional expected status. Provider lifecycle and independent production validation remain separate.

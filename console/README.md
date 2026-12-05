@@ -292,8 +292,14 @@ The admin **Managed operator grants** workspace issues expiring viewer/editor/op
 
 - The Localization Studio edits bounded flat string/plural catalogs, audits missing/empty/incompatible messages, previews fallback and exports JSON using `@saplings/i18n`.
 - Branding Studio previews shared design tokens, measures opaque color contrast and exports theme settings using `@saplings/ui-core`.
-- Runtime API Explorer invokes only the shared 30 fixed read operations through the selected service connection. Target application authorization remains mandatory.
+- Runtime API Explorer invokes only the shared 40 fixed read operations through the selected service connection. Target application authorization remains mandatory.
 - MCP scaffold generation uses canonical tool schemas and the built package catalog for customized plans. The developer guide supports fixed discovery tools, not arbitrary commands or autonomous agents. No generated files are applied by the console.
 - The entitlement editor uses SDK transactional compare-and-set on explicit tenant feature state; it does not change plans or reconcile provider payments.
 
 See [the 25-milestone acceptance tracker](../docs/CONSOLE_CONTROL_PLANE.md) for remaining requirements.
+
+## Shared workspace context and runtime management
+
+The console exposes 40 fixed runtime read operations. Project, tenant and environment choices are shared across native draft and runtime workspaces; only non-secret preferences are retained in session storage. Runtime credentials are bound to the exact target scope. Native platform promotion checks the approved source digest and target revision, requires both environment grants, records provenance and saves a new unapproved target draft without deploying.
+
+The SDK supplies scoped storage object, notification template/delivery, webhook receipt, support ticket, coupon, refund, security finding and integration metadata inventories. Policy-controlled inventories require an explicit production domain policy. Quota updates use compare-and-set; usage summaries show remaining capacity and overage; ticket transitions use the canonical support capability and expected status. These metadata views do not replace provider lifecycle management or independent production verification.

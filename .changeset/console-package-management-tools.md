@@ -1,4 +1,5 @@
 ---
+'@saplings/catalog': minor
 '@saplings/kingsman': minor
 '@saplings/sdk': minor
 '@saplings/i18n': minor
