@@ -1,6 +1,6 @@
 {
   "name": "@saplings/state",
-  "version": "0.4.1",
+  "version": "0.4.2",
   "description": "Reusable Saplings state toolkit",
   "type": "module",
   "dependencies": {

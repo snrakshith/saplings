@@ -1,6 +1,6 @@
 {
   "name": "@saplings/authorization",
-  "version": "0.1.3",
+  "version": "0.1.4",
   "description": "Resource authorization and domain policies",
   "type": "module",
   "sideEffects": false,

@@ -1,5 +1,12 @@
 # @saplings/ui-core
 
+## 0.17.4
+
+### Patch Changes
+
+- Updated dependencies [0557cde]
+  - @saplings/types@0.2.1
+
 ## 0.17.3
 
 ### Patch Changes

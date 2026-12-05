@@ -1,5 +1,13 @@
 # @saplings/notifications
 
+## 0.1.4
+
+### Patch Changes
+
+- Updated dependencies [0557cde]
+  - @saplings/types@0.2.1
+  - @saplings/sdk@0.19.3
+
 ## 0.1.3
 
 ### Patch Changes

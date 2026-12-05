@@ -1,5 +1,11 @@
 # @saplings/types
 
+## 0.2.1
+
+### Patch Changes
+
+- 0557cde: Bind approvals to the Kubernetes target, preserve active-workload drift observations during updates, and support fenced recovery of interrupted deployments. Bundle provider lockfiles, preflight setup jobs, and restore PostgreSQL archives into the selected database.
+
 ## 0.2.0
 
 ### Minor Changes

@@ -1,5 +1,12 @@
 # @saplings/security
 
+## 0.17.5
+
+### Patch Changes
+
+- Updated dependencies [0557cde]
+  - @saplings/types@0.2.1
+
 ## 0.17.4
 
 ### Patch Changes

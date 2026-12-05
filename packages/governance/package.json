@@ -1,6 +1,6 @@
 {
   "name": "@saplings/governance",
-  "version": "0.1.3",
+  "version": "0.1.4",
   "description": "Data governance service",
   "type": "module",
   "sideEffects": false,

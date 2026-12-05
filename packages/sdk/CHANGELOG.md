@@ -1,5 +1,14 @@
 # @saplings/sdk
 
+## 0.19.3
+
+### Patch Changes
+
+- Updated dependencies [0557cde]
+  - @saplings/types@0.2.1
+  - @saplings/observability@0.3.2
+  - @saplings/security@0.17.5
+
 ## 0.19.2
 
 ### Patch Changes
