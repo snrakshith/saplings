@@ -1,0 +1,51 @@
+import { Router } from 'express';
+import { InputError, object } from '../input.js';
+import { currentOperator } from '../middleware/access.js';
+import type { ConsoleStore } from '../store.js';
+import type { ApplicationDriver } from '../application-lifecycle.js';
+
+export function applicationLifecycleRoutes(store: ConsoleStore, driver?: ApplicationDriver) {
+  const router = Router();
+  const base = '/projects/:projectId/applications';
+  const ops = '/projects/:projectId/application-operations';
+  router.get(base, (req, res) => {
+    const project = store.project(req.params.projectId);
+    res.json(store.applications.list(project.id, currentOperator(res), req.query));
+  });
+  router.post(base, (req, res) => {
+    const project = store.project(req.params.projectId);
+    res.status(201).json(store.applications.create(project.id, currentOperator(res), req.body));
+  });
+  router.get(base + '/:appId', (req, res) => {
+    const { projectId, appId } = req.params;
+    if (typeof projectId !== 'string' || typeof appId !== 'string') throw new InputError('Invalid application scope.');
+    res.json(store.applications.read(store.project(projectId).id, appId, currentOperator(res)));
+  });
+  router.post(base + '/:appId/:action', (req, res) => {
+    const { projectId, appId, action } = req.params;
+    if (typeof projectId !== 'string' || typeof appId !== 'string') throw new InputError('Invalid application scope.');
+    const project = store.project(projectId).id, actor = currentOperator(res);
+    if (action === 'bind') res.json(store.applications.bind(project, appId, actor, req.body));
+    else if (action === 'transition') res.json(store.applications.transition(project, appId, actor, req.body));
+    else if (action === 'start') res.status(200).json(store.applications.start(project, appId, actor, req.body));
+    else throw new InputError('Unknown application operation.', 404);
+  });
+  router.get(ops + '/:operationId', (req, res) => {
+    const { projectId, operationId } = req.params;
+    if (typeof projectId !== 'string' || typeof operationId !== 'string') throw new InputError('Invalid operation scope.');
+    res.json(store.applications.operation(store.project(projectId).id, operationId, currentOperator(res)));
+  });
+  router.post(ops + '/:operationId/:action', async (req, res) => {
+    const { projectId, operationId, action } = req.params;
+    if (typeof projectId !== 'string' || typeof operationId !== 'string') throw new InputError('Invalid operation scope.');
+    if (Object.keys(object(req.body)).length) throw new InputError('Expected empty operation body.');
+    const project = store.project(projectId).id, actor = currentOperator(res);
+    if (action === 'cancel') res.json(store.applications.cancel(project, operationId, actor));
+    else if (action === 'advance') {
+      if (actor.role !== 'admin') throw new InputError('Console admin required.', 403);
+      if (!driver) throw new InputError('Application execution driver is not configured.', 503);
+      res.json(await store.applications.advance(project, operationId, actor, driver));
+    } else throw new InputError('Unknown application operation.', 404);
+  });
+  return router;
+}

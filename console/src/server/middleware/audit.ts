@@ -45,6 +45,8 @@ export function auditRequests(store: ConsoleStore): RequestHandler {
       action = 'environment.platform-promote';
     if (parts[4] === 'environments' && parts[6] === 'runtime-tenant')
       action = 'tenant.runtime.lifecycle';
+    if (parts[2] === 'applications' || parts[2] === 'application-operations')
+      action = parts.length === 3 ? 'application.create' : 'application.operation';
     if (parts[2] === 'developer-teams')
       action = parts.length === 3 ? 'developer.team.create' : 'developer.team.operation';
     if (parts[2] === 'catalog-components')

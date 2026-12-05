@@ -344,3 +344,21 @@ Team operations use `POST /api/projects/:projectId/developer-teams/:teamId/:acti
 Invitation recipients must already authenticate with an eligible project grant; the invitation token is returned once and only its digest is persisted. Deliver the token privately to the exact recipient. Team-scoped custom rules use `{allow: ['read', 'invite'], deny: []}`; only those two permissions are delegable, explicit denies take precedence for non-admins, and an existing Console role is the upper bound. Membership, role administration and transfer remain owner-controlled, with existing Console admin authority retained. Ownership transfer requires the current owner to request and an independently authenticated eligible target member to approve the exact revision. Role updates require an impact preview digest, and assigned roles cannot be archived. Mutation bodies and invitation secrets are excluded from audit logs.
 
 This batch implements the backend contract, persistence, policy and API. The dedicated team-administration UI, simultaneous invitation concurrency test, verified catalog team-owner linkage and live identity-provider validation remain separate acceptance items. The isolated store tests exercise 16 scenarios; full Console HTTP/browser tests were not executed during this batch.
+
+
+### Application lifecycle and durable golden-path operations
+
+`GET/POST /api/projects/:projectId/applications` lists and creates application metadata. Create requires `{id,name,team,description,tags}` and an authenticated editor owning an existing project team (or Console admin). List filters are `after`, `name`, and `tag` (50 rows per page). Application identity is independent of release identity.
+
+| Application endpoint (relative to /applications/:appId) | JSON body |
+| --- | --- |
+| GET / | none |
+| POST /bind | revision, tenant, release |
+| POST /transition | revision, state |
+| POST /start | revision, key |
+
+Binding checks the tenant and published release against the exact project, application name and owner-team label. Ready applications require both bindings. State transitions are draft → ready → archived → draft and are revision-fenced; archival is metadata-only, not resource deletion. An active operation freezes binding and lifecycle changes. An idempotency key returns the same operation for the same request; a different request using that key returns conflict.
+
+Operation endpoints under `/api/projects/:projectId/application-operations/:operationId`: GET / reads stage metadata, POST /cancel takes an empty JSON body and cancels only before side-effect stages start, and POST /advance takes an empty JSON body and requires the existing Console admin role plus a host-injected `ApplicationDriver`. Default application execution is disabled (503) without a driver. The driver is trusted server code, not a user-configurable URL. The four stages are review, provision, deploy, connect. Each claim is persisted with a lease and attempt, and each result has a bounded evidence or recovery reference. Timeouts and ambiguous outcomes remain unknown until reconciled. A permanent failure cannot automatically retry. Repeated attempts keep the same stage idempotency key.
+
+Driver contract: use the supplied key at the provider side-effect boundary; reconcile must only return absent when a previous attempt cannot commit later. A stale worker cannot commit results after lease expiry. This does not establish exactly-once external effects for an arbitrary provider. Never pass secrets or raw provider errors as evidence references. Dedicated deployment-target mapping, actual provider bindings, compensating actions, browser workflow, and live validation remain open. The isolated SQLite suite exercises 18 scenarios; full Console integration was not executed.

@@ -17,6 +17,8 @@ import { apiNotFound, handleError } from './middleware/errors.js';
 import { softwareReleaseRoutes } from './routes/software-releases.js';
 import { catalogComponentRoutes } from './routes/catalog-components.js';
 import { developerTeamRoutes } from './routes/developer-teams.js';
+import { applicationLifecycleRoutes } from './routes/application-lifecycle.js';
+import type { ApplicationDriver } from './application-lifecycle.js';
 import { projectRoutes } from './routes/projects.js';
 import { infrastructureRoutes, type InfrastructureWriter } from './routes/infrastructure.js';
 import { serviceRoutes, type ServiceTarget } from './routes/services.js';
@@ -42,6 +44,7 @@ export function createConsoleApp({
   infrastructureProvider,
   infisicalStatus,
   scaffoldInstaller,
+  applicationDriver,
   tenantRuntime,
   writer,
 }: {
@@ -60,6 +63,7 @@ export function createConsoleApp({
   scaffoldInstaller?: ReturnType<typeof createReviewedScaffoldInstaller>;
   writer?: InfrastructureWriter;
   tenantRuntime?: TenantRuntimeProvider;
+  applicationDriver?: ApplicationDriver;
 }) {
   const app = express();
   app.disable('x-powered-by');
@@ -177,6 +181,7 @@ export function createConsoleApp({
     softwareReleaseRoutes(store),
     catalogComponentRoutes(store),
     developerTeamRoutes(store),
+    applicationLifecycleRoutes(store, applicationDriver),
     infrastructureRoutes(store, infrastructureProvider, writer, infisicalStatus),
     tenantRoutes(store),
     runtimeTenantRoutes(store, tenantRuntime),
