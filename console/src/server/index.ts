@@ -1,3 +1,4 @@
+import { NodeSDK } from '@opentelemetry/sdk-node';
 import { DatabaseSync } from 'node:sqlite';
 import { auditDelivery, httpsAuditSink } from './audit-delivery.js';
 import { randomBytes } from 'node:crypto';
@@ -25,6 +26,17 @@ import { browserAuthentication } from './browser-auth.js';
 import { createAdapterProbeFixture } from './adapter-probe-fixture.js';
 
 process.umask(0o077);
+const telemetryEndpoint = process.env.OTEL_EXPORTER_OTLP_ENDPOINT;
+let telemetrySdk: NodeSDK | undefined;
+if (telemetryEndpoint) {
+  const url = new URL(telemetryEndpoint);
+  if (!['http:', 'https:'].includes(url.protocol) || url.username || url.password || url.search || url.hash)
+    throw Error('Invalid OpenTelemetry endpoint.');
+  process.env.OTEL_SERVICE_NAME ??= 'saplings-console';
+  process.env.OTEL_EXPORTER_OTLP_PROTOCOL ??= 'http/protobuf';
+  telemetrySdk = new NodeSDK();
+  telemetrySdk.start();
+}
 const token = process.env.SAPLINGS_CONSOLE_TOKEN ?? randomBytes(32).toString('base64url');
 if (token.length < 32) throw new Error('SAPLINGS_CONSOLE_TOKEN must be at least 32 characters.');
 const port = Number(process.env.SAPLINGS_CONSOLE_PORT ?? '4178');
@@ -207,6 +219,7 @@ server.once('close', () => {
     if (auditTimer) clearInterval(auditTimer);
     await auditRun?.catch(() => undefined);
     auditDb?.close();
+    await telemetrySdk?.shutdown().catch(() => console.error('Console telemetry shutdown failed.'));
     store.close();
     // Keep the writer descriptor until process exit, including disconnected requests.
   })();

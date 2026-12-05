@@ -19,6 +19,11 @@ test('encrypted SQLite snapshot validates integrity and refuses wrong key, tampe
     assert.match(result.checksum,/^[a-f0-9]{64}$/);
     assert.equal((await validateSnapshot(result.file,key,source)).valid,true);
     assert.ok(!(await readFile(result.file)).includes(Buffer.from('sensitive-fixture')));
+    const recovered = join(dir,'recovered.sqlite');
+    assert.equal((await validateSnapshot(result.file,key,source,recovered)).valid,true);
+    const restored = new DatabaseSync(recovered,{readOnly:true});
+    try { assert.equal(restored.prepare('SELECT value FROM console_audit WHERE id=1').get().value,'sensitive-fixture'); } finally { restored.close(); }
+    await assert.rejects(validateSnapshot(result.file,key,source,recovered));
     await assert.rejects(validateSnapshot(result.file,randomBytes(32),source));
     const corrupted = await readFile(result.file); corrupted[corrupted.length-1] ^= 1;
     const bad = join(out,'corrupt.backup'); await writeFile(bad,corrupted);

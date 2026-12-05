@@ -27,3 +27,12 @@ export function traceTenantProvider(provider: TenantRuntimeProvider): TenantRunt
     ...(provider.history && { history: (...args: Parameters<NonNullable<TenantRuntimeProvider['history']>>) => run('history', () => provider.history!(...args)) }),
   };
 }
+
+/** Fixed provider name, never a URL, credential, scope identifier or request payload. */
+export function traceServiceRequest(work: () => Promise<Response>) {
+  return telemetry.withSpan('console.application-service.request', async span => {
+    const response = await work();
+    span.setAttribute('http.response.status_code', response.status);
+    return response;
+  });
+}

@@ -1,3 +1,4 @@
+import { traceServiceRequest } from '../telemetry.js';
 import { Router, type Request, type Response } from 'express';
 import { consoleReadOperations } from '@saplings/catalog';
 import { InputError } from '../input.js';
@@ -77,7 +78,7 @@ export function serviceRoutes(targets: ServiceTarget[] = []) {
     if (route === 'operations/storage-inventory' && typeof req.query.domain === 'string')
       url.searchParams.set('domain', req.query.domain);
     try {
-      const response = await fetch(url, {
+      const response = await traceServiceRequest(() => fetch(url, {
         method: req.method,
         redirect: 'error',
         signal: AbortSignal.timeout(route === 'operations/ai' ? 20000 : 5000),
@@ -89,7 +90,7 @@ export function serviceRoutes(targets: ServiceTarget[] = []) {
           'content-type': 'application/json',
         },
         body: payload,
-      });
+      }));
       if (!response.headers.get('content-type')?.startsWith('application/json') || !response.body)
         throw new Error('Invalid service response');
       const reader = response.body.getReader();

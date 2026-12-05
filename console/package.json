@@ -8,7 +8,8 @@
     "start": "node dist/server/index.js",
     "typecheck": "tsc --noEmit -p tsconfig.server.json && tsc -p tsconfig.json",
     "backup:snapshot": "node ops/backup.mjs snapshot",
-    "backup:validate": "node ops/backup.mjs validate"
+    "backup:validate": "node ops/backup.mjs validate",
+    "backup:recover": "node ops/backup.mjs recover"
   },
   "dependencies": {
     "@saplings/adapters": "workspace:*",
@@ -29,7 +30,8 @@
     "react": "^19.3.0",
     "react-dom": "^19.3.0",
     "yaml": "^2.8.1",
-    "@saplings/observability": "workspace:*"
+    "@saplings/observability": "workspace:*",
+    "@opentelemetry/sdk-node": "0.301.2"
   },
   "devDependencies": {
     "@types/express": "^5.0.3",

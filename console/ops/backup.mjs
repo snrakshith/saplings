@@ -1,7 +1,7 @@
 import { DatabaseSync, backup } from 'node:sqlite';
 import { createCipheriv, createDecipheriv, createHash, randomBytes } from 'node:crypto';
 import { mkdir, mkdtemp, readFile, writeFile, link, rm, readdir, lstat } from 'node:fs/promises';
-import { join, resolve } from 'node:path';
+import { dirname, join, resolve } from 'node:path';
 import { tmpdir } from 'node:os';
 import { pathToFileURL } from 'node:url';
 
@@ -60,7 +60,7 @@ export async function createSnapshot(source, destination, key) {
     return { file, checksum: hash(payload), schema };
   } finally { await rm(pending, { force: true }); await rm(temp, { recursive: true, force: true }); }
 }
-export async function validateSnapshot(file, key, reference) {
+export async function validateSnapshot(file, key, reference, recoveryPath) {
   checkKey(key);
   const payload = await boundedRead(file, max + 4096);
   if (payload.length < 40 || !payload.subarray(0, 8).equals(magic)) throw Error('Invalid backup format');
@@ -77,6 +77,15 @@ export async function validateSnapshot(file, key, reference) {
     const path = join(temp, 'candidate.sqlite');
     await writeFile(path, bytes, { mode: 0o600, flag: 'wx' });
     if (inspect(path) !== metadata.schema || inspect(reference) !== metadata.schema) throw Error('Incompatible database schema; use a reviewed migration');
+    if (recoveryPath !== undefined) {
+      const destination = resolve(recoveryPath);
+      await privateDirectory(dirname(destination));
+      const pending = join(dirname(destination), '.recover-' + randomBytes(16).toString('hex'));
+      try {
+        await writeFile(pending, bytes, { mode: 0o600, flag: 'wx', flush: true });
+        await link(pending, destination); // never overwrite an existing database
+      } finally { await rm(pending, { force: true }); }
+    }
     return { valid: true, checksum: hash(payload), schema: metadata.schema };
   } finally { await rm(temp, { recursive: true, force: true }); }
 }
@@ -108,8 +117,10 @@ if (process.argv[1] && import.meta.url === pathToFileURL(resolve(process.argv[1]
     if (command === 'snapshot' && args.length === 2) {
       const policy = retentionPolicy(Number(process.env.SAPLINGS_CONSOLE_BACKUP_COUNT ?? '14'), Number(process.env.SAPLINGS_CONSOLE_BACKUP_DAYS ?? '30'));
       const result = await createSnapshot(args[0], args[1], key);
+      await validateSnapshot(result.file, key, args[0]);
       console.log(JSON.stringify({ ...result, removed: await pruneSnapshots(args[1], policy) }));
     } else if (command === 'validate' && args.length === 2) console.log(JSON.stringify(await validateSnapshot(args[0], key, args[1])));
-    else throw Error('Use snapshot SOURCE DESTINATION or validate SNAPSHOT CURRENT_SCHEMA_DB');
+    else if (command === 'recover' && args.length === 3) console.log(JSON.stringify(await validateSnapshot(args[0], key, args[1], args[2])));
+    else throw Error('Use snapshot SOURCE DESTINATION, validate SNAPSHOT CURRENT_SCHEMA_DB or recover SNAPSHOT CURRENT_SCHEMA_DB NEW_FILE');
   } catch { console.error('Console backup operation failed; inspect configuration and protected local diagnostics.'); process.exitCode = 1; }
 }
