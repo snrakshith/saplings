@@ -5,7 +5,7 @@ import { object } from './validation/index.js';
 const maxBytes = 1024 * 1024;
 const reserved = /^(?:con|prn|aux|nul|com[1-9]|lpt[1-9])(?:\.|$)/i;
 
-function parseFiles(value: unknown) {
+export function parseGenerationFiles(value: unknown) {
   const plan = object(value);
   if (!Array.isArray(plan.files) || plan.files.length < 1 || plan.files.length > 256)
     throw new Error('Invalid generated file count');
@@ -46,7 +46,7 @@ function parseFiles(value: unknown) {
 
 /** Explicit host-side action. Creates a new directory; never merges into an existing project. */
 export async function applyGenerationPlan(value: unknown, destination: string) {
-  const files = parseFiles(value);
+  const files = parseGenerationFiles(value);
   const directory = resolve(destination);
   const parent = await fs.realpath(dirname(directory));
   if (parent !== dirname(directory)) throw new Error('Use a canonical destination parent');

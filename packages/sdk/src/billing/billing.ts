@@ -44,6 +44,58 @@ export class BillingService {
     });
     return row;
   }
+  /** Compare-and-set a quota against its explicit limit, preserving tenant audit and transaction scope. */
+  async updateQuota(
+    ctx: ActorContext,
+    metric: string,
+    period: string,
+    expected: number | null,
+    limit: number,
+  ) {
+    await this.access.requireService(ctx, 'billing:write');
+    if (
+      !Number.isSafeInteger(limit) ||
+      limit < 0 ||
+      (expected !== null && (!Number.isSafeInteger(expected) || expected < 0))
+    )
+      throw new SaplingError('BAD_QUOTA', 'Invalid quota limit');
+    const id = usageKey(period, metric);
+    return atomic(this.store, ctx.tenantId, async (tx) => {
+      await requireActiveTenant(tx, ctx.tenantId);
+      const current = await tx.get<Quota>(ctx.tenantId, 'quotas', id);
+      if ((current?.limit ?? null) !== expected)
+        throw new SaplingError('CONFLICT', 'Quota changed; reload before editing', 409);
+      const row = { id, limit, period, updatedAt: now() };
+      await tx.put(ctx.tenantId, 'quotas', row);
+      await this.audit.record(ctx, 'quota.updated', 'quotas', id, { limit }, tx);
+      return row;
+    });
+  }
+
+  /** Paginated, transactionally consistent usage/quota comparison for existing usage counters. */
+  async usageSummary(ctx: ActorContext, after?: string) {
+    await this.access.requireService(ctx, 'billing:read');
+    if (after !== undefined) text(after, 'cursor', 512);
+    return atomic(this.store, ctx.tenantId, async (tx) => {
+      if (!tx.page) throw new SaplingError('CONFIG_REQUIRED', 'Cursor pagination unavailable', 503);
+      const page = await tx.page<Usage>(ctx.tenantId, 'usage', 50, after);
+      const items = await Promise.all(
+        page.items.map(async (usage) => {
+          const quota = await tx.get<Quota>(ctx.tenantId, 'quotas', usage.id);
+          return {
+            id: usage.id,
+            period: usage.period,
+            quantity: usage.quantity,
+            limit: quota?.limit ?? null,
+            remaining: quota ? Math.max(0, quota.limit - usage.quantity) : null,
+            overage: quota ? Math.max(0, usage.quantity - quota.limit) : null,
+          };
+        }),
+      );
+      return { items, next: page.next };
+    });
+  }
+
   /** Initialize a default without overwriting a concurrently configured quota. */
   async ensureQuota(ctx: ActorContext, metric: string, limit: number, period = 'monthly') {
     await this.access.requireService(ctx, 'billing:write');
@@ -212,6 +264,33 @@ export class BillingService {
     await this.store.put(ctx.tenantId, 'plans', plan);
     return plan;
   }
+  /** Compare-and-set a tenant entitlement; null expects an absent explicit override. */
+  async updateEntitlement(
+    ctx: ActorContext,
+    feature: string,
+    expected: boolean | null,
+    enabled: boolean,
+  ) {
+    await this.access.requireService(ctx, 'billing:write');
+    text(feature, 'feature', 200);
+    if ((expected !== null && typeof expected !== 'boolean') || typeof enabled !== 'boolean')
+      throw new SaplingError('INVALID_INPUT', 'Invalid entitlement state');
+    return atomic(this.store, ctx.tenantId, async (tx) => {
+      await requireActiveTenant(tx, ctx.tenantId);
+      const current = await tx.get<{ id: string; enabled: boolean }>(
+        ctx.tenantId,
+        'entitlements',
+        feature,
+      );
+      if ((current?.enabled ?? null) !== expected)
+        throw new SaplingError('CONFLICT', 'Entitlement changed; reload before editing', 409);
+      const row = { id: feature, enabled };
+      await tx.put(ctx.tenantId, 'entitlements', row);
+      await this.audit.record(ctx, 'entitlement.changed', 'entitlements', feature, { enabled }, tx);
+      return row;
+    });
+  }
+
   async hasEntitlement(ctx: ActorContext, feature: string) {
     scope(ctx);
     text(feature, 'feature', 200);

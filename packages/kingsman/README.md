@@ -119,3 +119,7 @@ Run `pnpm run build:platforms` and `pnpm run test:platforms` from the repository
 
 - [OIDC realm tutorial](https://snrakshith.github.io/saplings/guides/kingsman-oidc/)
 - [Gateway and identity integration](https://snrakshith.github.io/saplings/guides/gateway-identity/)
+
+## Management-host authorization utilities
+
+`authorizationCodeClient` generates S256 PKCE authorization URLs and exchanges codes against a fixed HTTPS token endpoint. The host must bind state to the browser, enforce expiry and replay protection, and verify access tokens before trusting identity. `issueManagedCredential` and `managedCredentialDigest` support opaque high-entropy local credentials; only the digest belongs in durable storage. Host policy owns grant scope, expiry and revocation.

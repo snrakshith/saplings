@@ -1,0 +1,71 @@
+import { useState } from 'react';
+import { Button } from '@saplings/murphi-ui';
+import type { ConsoleSession } from '../../contracts.js';
+import { download, message, parseJson, type consoleApi } from '../api.js';
+
+type Rule = {metric:string;source:string;context:string;threshold:number;maxAgeMs:number;maxRegression:number};
+type Policy = {revision:number;rules:Rule[];digest:string;author:string;state:string};
+type PolicyState = {latest:number;active:number|null;latestPolicy:Policy|null;activePolicy:Policy|null};
+type Observation = {commit:string;value:number;unit:string;observedAt:number;expiresAt:number;artifactDigest:string};
+type Report = {commit:string;environment:string;status:string;policy:Policy|null;rows:{rule:Rule;status:string;unit:string;evidence:Observation|null}[]};
+const sample = [{metric:'coverage.lines',source:'runner',context:'unit',threshold:80,maxAgeMs:86400000,maxRegression:5}];
+
+export function ScorecardWorkspace({api,operator,projectId}:{api:ReturnType<typeof consoleApi>;operator:ConsoleSession;projectId:string}) {
+  const allowed = ['development','staging','production'].filter(env=>operator.role==='admin'||!operator.environments||operator.environments.includes(env));
+  const [environment,setEnvironment] = useState(allowed[0]??'');
+  const [commit,setCommit] = useState('');
+  const [baseline,setBaseline] = useState('');
+  const [policy,setPolicy] = useState<PolicyState>();
+  const [rules,setRules] = useState(JSON.stringify(sample,null,2));
+  const [envelope,setEnvelope] = useState('');
+  const [report,setReport] = useState<Report>();
+  const [trend,setTrend] = useState<{items:Observation[]}>();
+  const [comparison,setComparison] = useState<unknown>();
+  const [busy,setBusy] = useState(false);
+  const [error,setError] = useState('');
+  const [notice,setNotice] = useState('');
+  const base = '/projects/'+encodeURIComponent(projectId)+'/scorecards/'+environment;
+  const canEdit = ['admin','editor'].includes(operator.role);
+  const canReview = ['admin','operator'].includes(operator.role);
+  async function run(task:()=>Promise<void>){setBusy(true);setError('');setNotice('');try{await task();}catch(cause){setError(message(cause));}finally{setBusy(false);}}
+  async function loadPolicy(){const result=await api<PolicyState>(base+'/policy');setPolicy(result);setRules(JSON.stringify(result.latestPolicy?.rules??sample,null,2));}
+  async function loadReport(){setReport(undefined);setTrend(undefined);setComparison(undefined);setReport(await api<Report>(base+'/report?commit='+encodeURIComponent(commit)));}
+  if(!allowed.length)return <section className="panel"><h2>Quality scorecards</h2><p>No authorized scorecard environment.</p></section>;
+  return <section className="panel" aria-label="Project quality scorecards">
+    <h2>Quality scorecards</h2>
+    <p>Advisory measurements for an exact commit and environment. Not a release gate or deployment certification.</p>
+    {error&&<p role="alert">{error}</p>}{notice&&<p role="status">{notice}</p>}
+    <fieldset disabled={busy}>
+      <legend>Scope</legend>
+      <label className="field">Environment<select value={environment} onChange={e=>{setEnvironment(e.target.value);setPolicy(undefined);setReport(undefined);setTrend(undefined);setComparison(undefined);setEnvelope('');setRules(JSON.stringify(sample,null,2));}}>{allowed.map(env=><option key={env}>{env}</option>)}</select></label>
+      <label className="field">Exact commit SHA<input value={commit} maxLength={40} onChange={e=>{setCommit(e.target.value);setReport(undefined);setTrend(undefined);setComparison(undefined);}}/></label>
+      <Button type="button" onClick={()=>void run(loadPolicy)}>Load policy</Button>
+      <Button type="button" disabled={!/^[a-f0-9]{40}$/.test(commit)} onClick={()=>void run(loadReport)}>Evaluate commit</Button>
+    </fieldset>
+    {policy&&<fieldset disabled={busy}>
+      <legend>Scorecard policy</legend>
+      <p>Latest revision {policy.latest} · active {policy.active??'none'}</p>
+      {policy.latestPolicy&&<p>Author: {policy.latestPolicy.author} · {policy.latestPolicy.state} · digest {policy.latestPolicy.digest}</p>}
+      <label className="field">Rules (JSON)<textarea rows={8} readOnly={!canEdit} value={rules} onChange={e=>setRules(e.target.value)}/></label>
+      {canEdit&&<Button type="button" onClick={()=>void run(async()=>{await api(base+'/draft','POST',{expected:policy.latest,rules:parseJson(rules,'Rules')});await loadPolicy();setReport(undefined);setNotice('Draft saved. Independent approval required.');})}>Save draft</Button>}
+      {canReview&&policy.latestPolicy?.state==='draft'&&policy.latestPolicy.author!==operator.id&&<><pre>{JSON.stringify(policy.latestPolicy.rules,null,2)}</pre><Button type="button" onClick={()=>void run(async()=>{await api(base+'/approve','POST',{revision:policy.latest,digest:policy.latestPolicy!.digest});await loadPolicy();setReport(undefined);setNotice('Policy approved.');})}>Approve stored draft</Button></>}
+    </fieldset>}
+    {canReview&&<fieldset disabled={busy}>
+      <legend>Verify signed evidence</legend>
+      <p>Use a host-trusted Ed25519 signing key. Raw artifacts and signatures are not persisted.</p>
+      <label className="field">Signed envelope JSON<textarea rows={6} value={envelope} onChange={e=>setEnvelope(e.target.value)}/></label>
+      <Button type="button" disabled={!envelope.trim()} onClick={()=>void run(async()=>{const result=await api<{added:number;duplicate:boolean}>(base+'/ingest','POST',parseJson(envelope,'Evidence'));setEnvelope('');setReport(undefined);setNotice(result.duplicate?'Evidence already recorded.':result.added+' verified metrics recorded.');})}>Verify and record</Button>
+    </fieldset>}
+    {report&&<>
+      <h3>Advisory result: {report.status}</h3>
+      <p>Policy revision {report.policy?.revision??'none'} · commit {report.commit}</p>
+      <label className="field">Comparison baseline commit<input maxLength={40} value={baseline} onChange={e=>{setBaseline(e.target.value);setComparison(undefined);}}/></label>
+      <table><caption>Exact scope and current evidence</caption><thead><tr><th>Metric / context</th><th>Value / threshold</th><th>State</th><th>History</th></tr></thead><tbody>
+        {report.rows.map(row=><tr key={JSON.stringify([row.rule.metric,row.rule.source,row.rule.context])}><th scope="row">{row.rule.metric} · {row.rule.source} · {row.rule.context}</th><td>{row.evidence?.value??'—'} / {row.rule.threshold} {row.unit}</td><td>{row.status}{row.evidence&&<><br/>{new Date(row.evidence.observedAt).toISOString()}</>}</td><td><Button disabled={busy} type="button" onClick={()=>void run(async()=>{const q=new URLSearchParams({metric:row.rule.metric,source:row.rule.source,context:row.rule.context});setTrend(await api(base+'/trend?'+q));setComparison(undefined);})}>Trend</Button><Button disabled={busy||!/^[a-f0-9]{40}$/.test(baseline)} type="button" onClick={()=>void run(async()=>{const q=new URLSearchParams({metric:row.rule.metric,source:row.rule.source,context:row.rule.context,baseline,current:report.commit});setComparison(await api(base+'/compare?'+q));})}>Compare</Button></td></tr>)}
+      </tbody></table>
+      <Button disabled={busy} type="button" onClick={()=>void run(async()=>{download('scorecard.json',await api(base+'/export?commit='+report.commit));})}>Export evidence report</Button>
+    </>}
+    {trend&&<table><caption>Comparable historical observations (up to 50)</caption><thead><tr><th>Commit</th><th>Value</th><th>Observed UTC</th></tr></thead><tbody>{trend.items.map((item,i)=><tr key={item.commit+':'+item.observedAt+':'+i}><td>{item.commit}</td><td>{item.value} {item.unit}</td><td>{new Date(item.observedAt).toISOString()}</td></tr>)}</tbody></table>}
+    {comparison!==undefined&&<pre>{JSON.stringify(comparison,null,2)}</pre>}
+  </section>;
+}

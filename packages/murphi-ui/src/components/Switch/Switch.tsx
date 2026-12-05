@@ -23,6 +23,10 @@ const HiddenInput = styled.input`
   opacity: 0;
   width: 0;
   height: 0;
+  &:focus-visible + div {
+    outline: 2px solid currentColor;
+    outline-offset: 3px;
+  }
 `;
 
 const Track = styled.div<{ checked?: boolean; disabled?: boolean; size?: 'small' | 'medium' }>`

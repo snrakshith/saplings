@@ -41,6 +41,22 @@ CREATE TABLE IF NOT EXISTS platform_reviews (
   PRIMARY KEY (project_id, tenant_id, environment, digest),
   FOREIGN KEY (project_id, tenant_id, environment) REFERENCES environment_platform(project_id, tenant_id, environment)
 ) STRICT;
+CREATE TABLE IF NOT EXISTS platform_promotions (
+  project_id TEXT NOT NULL, tenant_id TEXT NOT NULL, environment TEXT NOT NULL,
+  target_revision INTEGER NOT NULL, source_environment TEXT NOT NULL,
+  source_revision INTEGER NOT NULL, source_digest TEXT NOT NULL,
+  actor TEXT NOT NULL, created_at TEXT NOT NULL,
+  PRIMARY KEY (project_id, tenant_id, environment, target_revision),
+  FOREIGN KEY (project_id, tenant_id, environment) REFERENCES environment_platform(project_id, tenant_id, environment)
+) STRICT;
+CREATE TABLE IF NOT EXISTS console_operator_grants (
+  id TEXT PRIMARY KEY, label TEXT NOT NULL, role TEXT NOT NULL,
+  projects TEXT NOT NULL CHECK (json_valid(projects)),
+  environments TEXT NOT NULL CHECK (json_valid(environments)),
+  digest TEXT NOT NULL UNIQUE, created_at INTEGER NOT NULL, expires_at INTEGER NOT NULL,
+  revoked_at INTEGER,
+  CHECK (role IN ('viewer','editor','operator'))
+) STRICT;
 CREATE TABLE IF NOT EXISTS console_audit (
   id INTEGER PRIMARY KEY, at TEXT NOT NULL, actor TEXT NOT NULL, method TEXT NOT NULL,
   action TEXT NOT NULL, project TEXT, tenant TEXT, environment TEXT, status INTEGER,
@@ -55,6 +71,34 @@ CREATE TABLE IF NOT EXISTS sample_imports (
   revisions TEXT NOT NULL CHECK (json_valid(revisions)),
   PRIMARY KEY (project_id, tenant_id),
   FOREIGN KEY (project_id, tenant_id) REFERENCES tenants(project_id, id)
+) STRICT;
+CREATE TABLE IF NOT EXISTS console_browser_state (
+  scope TEXT NOT NULL, kind TEXT NOT NULL CHECK (kind IN ('pending','session')),
+  id TEXT NOT NULL, expires INTEGER NOT NULL, payload TEXT NOT NULL,
+  PRIMARY KEY (scope, kind, id)
+) STRICT;
+CREATE INDEX IF NOT EXISTS console_browser_state_expiry ON console_browser_state(scope, expires);
+CREATE TABLE IF NOT EXISTS software_releases (
+  project_id TEXT NOT NULL REFERENCES projects(id), id TEXT NOT NULL,
+  name TEXT NOT NULL, version TEXT NOT NULL, owner TEXT NOT NULL,
+  profile TEXT NOT NULL, digest TEXT NOT NULL, file_count INTEGER NOT NULL,
+  revision INTEGER NOT NULL DEFAULT 1,
+  status TEXT NOT NULL CHECK (status IN ('draft','published','archived')),
+  created_by TEXT NOT NULL, created_at TEXT NOT NULL, decided_by TEXT, decided_at TEXT,
+  PRIMARY KEY (project_id, id), UNIQUE (project_id, name, version)
+) STRICT;
+CREATE TABLE IF NOT EXISTS software_release_sources (
+  project_id TEXT NOT NULL, release_id TEXT NOT NULL,
+  plan TEXT NOT NULL CHECK (json_valid(plan)),
+  PRIMARY KEY (project_id, release_id),
+  FOREIGN KEY (project_id, release_id) REFERENCES software_releases(project_id, id)
+) STRICT;
+CREATE TABLE IF NOT EXISTS software_release_events (
+  project_id TEXT NOT NULL, release_id TEXT NOT NULL,
+  revision INTEGER NOT NULL, action TEXT NOT NULL CHECK (action IN ('create','publish','archive')),
+  actor TEXT NOT NULL, at TEXT NOT NULL,
+  PRIMARY KEY (project_id, release_id, revision),
+  FOREIGN KEY (project_id, release_id) REFERENCES software_releases(project_id, id)
 ) STRICT;
 CREATE TABLE IF NOT EXISTS customer_preferences (
   tenant_id TEXT PRIMARY KEY, name TEXT NOT NULL, revision INTEGER NOT NULL

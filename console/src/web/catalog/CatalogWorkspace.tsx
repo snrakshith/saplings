@@ -6,11 +6,19 @@ import { InfrastructureLifecycle } from './InfrastructureLifecycle.js';
 import { ComponentPlayground } from './ComponentPlayground.js';
 import { DeveloperPlayground } from './DeveloperPlayground.js';
 import { AdapterSetup } from './AdapterSetup.js';
+import { AdapterGovernanceWorkspace } from './AdapterGovernanceWorkspace.js';
 import { QualityEvidence } from './QualityEvidence.js';
+import { ScorecardWorkspace } from './ScorecardWorkspace.js';
 import { ValidationPlayground } from './ValidationPlayground.js';
+import { SoftwareReleases } from './SoftwareReleases.js';
+import { CatalogComponents } from './CatalogComponents.js';
 import { ScaffoldPreview } from './ScaffoldPreview.js';
+import { Batch11Workspace } from './Batch11Workspace.js';
 import { type consoleApi, download } from '../api.js';
 import { GitHubEvidence } from './GitHubEvidence.js';
+import { LocalizationStudio } from './LocalizationStudio.js';
+import { BrandingStudio } from './BrandingStudio.js';
+import { DeveloperGuide } from './DeveloperGuide.js';
 
 import type { ConsoleSession } from '../../contracts.js';
 
@@ -19,9 +27,11 @@ const pageSize = 24;
 export function CatalogWorkspace({
   api,
   operator,
+  projectId,
 }: {
   api: ReturnType<typeof consoleApi>;
   operator: ConsoleSession;
+  projectId?: string;
 }) {
   const [groupId, setGroupId] = useState('packages');
   const [query, setQuery] = useState('');
@@ -89,13 +99,29 @@ export function CatalogWorkspace({
           </button>
         ))}
       </nav>
-      {group.id === 'scaffolds' && <ScaffoldPreview />}
+      {group.id === 'scaffolds' && (
+        <ScaffoldPreview api={api} canInstall={operator.role === 'admin'} />
+      )}
+      {group.id === 'scaffolds' && projectId && (
+        <Batch11Workspace key={'batch11:'+projectId} api={api} projectId={projectId} canWrite={['admin','editor'].includes(operator.role)} admin={operator.role==='admin'} />
+      )}
+      {group.id === 'scaffolds' && projectId && (
+        <SoftwareReleases key={projectId} api={api} operator={operator} projectId={projectId} />
+      )}
+      {group.id === 'scaffolds' && projectId && (
+        <CatalogComponents key={projectId} api={api} operator={operator} projectId={projectId} />
+      )}
       {group.id === 'scaffolds' && <InfrastructurePreview />}
       {group.id === 'scaffolds' && <InfrastructureLifecycle api={api} operator={operator} />}
+      {group.id === 'readiness' && projectId && <ScorecardWorkspace key={projectId} api={api} operator={operator} projectId={projectId} />}
+      {group.id === 'adapters' && projectId && <AdapterGovernanceWorkspace key={projectId} api={api} operator={operator} projectId={projectId} />}
       {group.id === 'readiness' && <QualityEvidence />}
       {group.id === 'readiness' && operator.role === 'admin' && <GitHubEvidence api={api} />}
       {group.id === 'packages' && <DeveloperPlayground />}
       {group.id === 'packages' && <ComponentPlayground />}
+      {group.id === 'packages' && <BrandingStudio />}
+      {group.id === 'packages' && <LocalizationStudio />}
+      {group.id === 'packages' && <DeveloperGuide api={api} />}
       {group.id === 'packages' && query.toLowerCase().includes('validation') && (
         <ValidationPlayground />
       )}
