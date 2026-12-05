@@ -116,13 +116,13 @@ export function browserAuthentication(
     const session = opaque();
     const maxAge = Math.min(result.expiresIn * 1000, 3600000);
     sessions.set(session, { token: result.accessToken, expires: now() + maxAge });
-    res.cookie(sessionCookie, session, { ...cookieOptions, sameSite: 'strict', maxAge });
+    res.cookie(sessionCookie, session, { ...cookieOptions, maxAge });
     res.redirect(303, '/');
   });
   router.post('/auth/logout', (req, res) => {
     if (!requestAllowed(req)) throw new InputError('Cross-origin session request denied.', 403);
     sessions.delete(cookie(req, sessionCookie));
-    res.clearCookie(sessionCookie, { ...cookieOptions, sameSite: 'strict' });
+    res.clearCookie(sessionCookie, cookieOptions);
     res.json({ signedOut: true });
   });
   return {

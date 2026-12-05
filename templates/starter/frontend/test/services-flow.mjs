@@ -8,6 +8,13 @@ export async function verifyProductServices({ browser, page, webUrl, apiUrl, cre
     await button(name).click();
   }
 
+  await button('SaaS Operator Console').click();
+  await page.getByRole('heading', { name: 'SaaS Operator Console' }).waitFor();
+  await operator(credentials.author, 'Connect service');
+  await button('Refresh live data').click();
+  await page.getByText('Target environment:', { exact: false }).waitFor();
+  await button('Disconnect service').click();
+  await page.getByRole('navigation', { name: 'Tenants' }).getByRole('button', { name: 'Local workspace', exact: true }).click();
   await button('Remote Config').click();
   await operator(credentials.author, 'Connect service');
   assert.equal((await fetch(apiUrl + '/api/public/config/welcome')).status, 404);
