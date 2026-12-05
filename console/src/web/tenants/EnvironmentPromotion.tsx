@@ -27,7 +27,7 @@ export function EnvironmentPromotion({
   onSaved: () => void;
 }) {
   const sources = allowed.filter((item) => item !== target);
-  const [source, setSource] = useState(sources[0] ?? '');
+  const [source, setSource] = useState<Environment | ''>(sources[0] ?? '');
   const [approved, setApproved] = useState<ApprovedSource>();
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);

@@ -139,8 +139,29 @@ test('local project roles fence reads and mutations and audit request metadata',
     const approved = await (await call(viewer, platform + '/approved-export')).json();
     assert.equal(approved.digest, digest);
     assert.equal(approved.applied, false);
+    const target = platform.replace('staging', 'development');
+    const promotion = {
+      source: 'staging',
+      sourceDigest: digest,
+      targetRevision: 0,
+      config: {
+        kingsman: { ...pair.kingsman, metadata: { ...pair.kingsman.metadata, environment: 'development' } },
+        harbor: { ...pair.harbor, metadata: { ...pair.harbor.metadata, environment: 'development' } },
+      },
+    };
+    assert.equal((await call(scoped, target + '/promote', 'POST', promotion)).status, 403);
+    assert.equal((await call(viewer, target + '/promote', 'POST', promotion)).status, 403);
+    assert.equal((await call(editor, target + '/promote', 'POST', { ...promotion, sourceDigest: '0'.repeat(64) })).status, 409);
+    assert.equal((await call(editor, target + '/promote', 'POST', promotion)).status, 200);
+    const promoted = await (await call(editor, target)).json();
+    assert.equal(promoted.draft.revision, 1);
+    assert.equal(promoted.promotion.sourceDigest, digest);
+    assert.equal((await call(editor, target + '/approved-export')).status, 409);
+    assert.equal((await call(editor, target + '/promote', 'POST', promotion)).status, 409);
+
     assert.equal((await call(scoped, platform, 'PUT', { revision: 1, config: pair })).status, 200);
     assert.equal((await call(viewer, platform + '/approved-export')).status, 409);
+    assert.equal((await call(editor, target + '/promote', 'POST', { ...promotion, targetRevision: 1 })).status, 409);
     assert.equal(
       (await call(operator, reviewPath, 'POST', { action: 'approve', digest })).status,
       409,
