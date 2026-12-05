@@ -16,6 +16,8 @@ import { SoftwareReleases } from './SoftwareReleases.js';
 import { CatalogComponents } from './CatalogComponents.js';
 import { ScaffoldPreview } from './ScaffoldPreview.js';
 import { Batch11Workspace } from './Batch11Workspace.js';
+import { GoldenPathWorkspace } from './GoldenPathWorkspace.js';
+import { readJourneyLink } from './golden-path-links.js';
 import { type consoleApi, download } from '../api.js';
 import { GitHubEvidence } from './GitHubEvidence.js';
 import { LocalizationStudio } from './LocalizationStudio.js';
@@ -35,7 +37,7 @@ export function CatalogWorkspace({
   operator: ConsoleSession;
   projectId?: string;
 }) {
-  const [groupId, setGroupId] = useState('packages');
+  const [groupId, setGroupId] = useState(()=>readJourneyLink(location.hash)?'scaffolds':'packages');
   const [query, setQuery] = useState('');
   const [page, setPage] = useState(0);
   const group = catalog.groups.find((item) => item.id === groupId) ?? catalog.groups[0];
@@ -106,6 +108,9 @@ export function CatalogWorkspace({
       )}
       {group.id === 'scaffolds' && projectId && (
         <Batch11Workspace key={'batch11:'+projectId} api={api} projectId={projectId} canWrite={['admin','editor'].includes(operator.role)} admin={operator.role==='admin'} />
+      )}
+      {group.id === 'scaffolds' && projectId && (
+        <GoldenPathWorkspace key={'golden-path/'+projectId} api={api} operator={operator} projectId={projectId} />
       )}
       {group.id === 'scaffolds' && projectId && (
         <SoftwareReleases key={projectId} api={api} operator={operator} projectId={projectId} />

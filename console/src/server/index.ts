@@ -28,6 +28,7 @@ import { browserAuthentication } from './browser-auth.js';
 import { memoryBrowserState } from './browser-state.js';
 import { configureTimeouts, hostingStartup, lifecycle } from './hosting-security.js';
 import { createAdapterProbeFixture } from './adapter-probe-fixture.js';
+import { createGoldenPathMockDriver } from './application-golden-path-mock.js';
 
 process.umask(0o077);
 const { hosting, sessionKey, previousKeys: predecessors } = hostingStartup(process.env);
@@ -219,6 +220,7 @@ const server = createConsoleApp({
   infisicalStatus,
   scaffoldInstaller,
   tenantRuntime: tenantFixture?.provider ?? liveRuntime,
+  applicationDriver: process.env.SAPLINGS_CONSOLE_MOCK_APPLICATIONS === '1' ? createGoldenPathMockDriver() : undefined,
   writer,
   hosting,
   health,
