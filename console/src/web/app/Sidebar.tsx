@@ -10,6 +10,7 @@ export function Sidebar({
   accessActive,
   overviewActive,
   openAudit,
+  openGrants,
   openOperator,
   operatorActive,
   project,
@@ -28,6 +29,7 @@ export function Sidebar({
   accessActive: boolean;
   overviewActive: boolean;
   openAudit: () => void;
+  openGrants: () => void;
   openOperator: () => void;
   operatorActive: boolean;
   project?: ProjectSummary;
@@ -69,9 +71,14 @@ export function Sidebar({
           Capability catalog
         </button>
         {operator.role === 'admin' && (
-          <button type="button" className="project-link" onClick={openAudit}>
-            Console audit
-          </button>
+          <>
+            <button type="button" className="project-link" onClick={openAudit}>
+              Console audit
+            </button>
+            <button type="button" className="project-link" onClick={openGrants}>
+              Managed operator grants
+            </button>
+          </>
         )}
       </nav>
       {['admin', 'operator'].includes(operator.role) && (

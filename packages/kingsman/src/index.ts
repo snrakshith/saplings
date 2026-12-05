@@ -1273,3 +1273,4 @@ export { ImpersonationService } from './saas-impersonation.js';
 export { KingsmanMembership } from './saas-membership.js';
 
 export * from './authorization-code-client.js';
+export * from './managed-credential.js';

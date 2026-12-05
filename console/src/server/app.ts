@@ -20,6 +20,7 @@ import { setupRoutes } from './routes/setup.js';
 import { tenantRoutes } from './routes/tenants.js';
 import { customerRoutes, type CustomerAuthenticator } from './routes/customer.js';
 import type { ConsoleStore } from './store.js';
+import { operatorGrantRoutes } from './routes/operator-grants.js';
 
 export function createConsoleApp({
   store,
@@ -59,7 +60,11 @@ export function createConsoleApp({
   app.use('/customer-api', customerRoutes(authenticateCustomer, store.customer));
 
   const api = express.Router();
-  api.use(authorizeConsole(token, operators, enterprise, browser));
+  api.use(
+    authorizeConsole(token, operators, enterprise, browser, (header) =>
+      store.managedGrants.authenticate(header),
+    ),
+  );
   api.use(auditRequests(store));
   api.get('/session', (_req, res) => {
     const { id, role, environments } = currentOperator(res);
@@ -107,6 +112,7 @@ export function createConsoleApp({
   });
   const discover = starterPort === undefined ? undefined : starterDiscovery(store, starterPort);
   api.use(
+    operatorGrantRoutes(store.managedGrants),
     projectRoutes(store, discover),
     infrastructureRoutes(store, infrastructureProvider, writer),
     tenantRoutes(store),

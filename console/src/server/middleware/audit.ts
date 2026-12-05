@@ -41,6 +41,8 @@ export function auditRequests(store: ConsoleStore): RequestHandler {
                     : 'other.request';
     if (parts.length === 3 && parts[2] === 'name') action = 'project.rename';
     if (parts.length === 5 && parts[4] === 'name' && tenant) action = 'tenant.rename';
+    if (parts[0] === 'operator-grants')
+      action = parts[2] === 'revoke' ? 'operator.grant.revoke' : 'operator.grant.issue';
     const event = {
       actor: currentOperator(res).id,
       method: req.method,

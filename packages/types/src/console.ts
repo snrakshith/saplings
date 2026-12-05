@@ -71,3 +71,22 @@ export const consoleReadOperations = [
   ['retention-requests', 'Retention approvals'],
 ] as const;
 export type ConsoleReadOperation = (typeof consoleReadOperations)[number][0];
+
+export interface ManagedConsoleGrant {
+  id: string;
+  label: string;
+  role: Exclude<ConsoleRole, 'admin'>;
+  projects: string[];
+  environments: string[];
+  expiresAt: number;
+  createdAt: number;
+  revokedAt: number | null;
+}
+
+export interface ManagedConsoleGrantInput {
+  label: string;
+  role: ManagedConsoleGrant['role'];
+  projects: string[];
+  environments: string[];
+  ttlHours: number;
+}

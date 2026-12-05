@@ -29,13 +29,14 @@ export function authorizeConsole(
   operators?: unknown,
   enterprise?: ReturnType<typeof enterpriseAuthenticator>,
   browser?: ReturnType<typeof browserAuthentication>,
+  managed?: (header: string) => ConsoleGrant | undefined,
 ): RequestHandler {
   const authenticate = consoleGrants(token, operators);
   return async (req, res, next) => {
     res.set('Cache-Control', 'no-store');
     const header = req.get('authorization');
     const grant = header
-      ? authenticate(header) ?? (await enterprise?.(header))
+      ? authenticate(header) ?? managed?.(header) ?? (await enterprise?.(header))
       : await enterprise?.(browser?.authorization(req));
     if (!grant) {
       res.status(401).json({ error: 'Enter a valid console access token.' });

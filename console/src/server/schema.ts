@@ -41,6 +41,14 @@ CREATE TABLE IF NOT EXISTS platform_reviews (
   PRIMARY KEY (project_id, tenant_id, environment, digest),
   FOREIGN KEY (project_id, tenant_id, environment) REFERENCES environment_platform(project_id, tenant_id, environment)
 ) STRICT;
+CREATE TABLE IF NOT EXISTS console_operator_grants (
+  id TEXT PRIMARY KEY, label TEXT NOT NULL, role TEXT NOT NULL,
+  projects TEXT NOT NULL CHECK (json_valid(projects)),
+  environments TEXT NOT NULL CHECK (json_valid(environments)),
+  digest TEXT NOT NULL UNIQUE, created_at INTEGER NOT NULL, expires_at INTEGER NOT NULL,
+  revoked_at INTEGER,
+  CHECK (role IN ('viewer','editor','operator'))
+) STRICT;
 CREATE TABLE IF NOT EXISTS console_audit (
   id INTEGER PRIMARY KEY, at TEXT NOT NULL, actor TEXT NOT NULL, method TEXT NOT NULL,
   action TEXT NOT NULL, project TEXT, tenant TEXT, environment TEXT, status INTEGER,
