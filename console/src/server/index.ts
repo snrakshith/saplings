@@ -2,6 +2,7 @@ import { randomBytes } from 'node:crypto';
 import {
   createDeploymentController,
   createKubernetesDeploymentProvider,
+  createInfisicalStatusReader,
   deploymentKey,
   type KubernetesBinding,
 } from '@saplings/infra';
@@ -104,6 +105,12 @@ const infrastructureProvider = infrastructureConfig
       infrastructureConfig.bindings,
     )
   : undefined;
+const syncConfig = process.env.SAPLINGS_CONSOLE_INFISICAL_STATUS
+  ? JSON.parse(process.env.SAPLINGS_CONSOLE_INFISICAL_STATUS) : undefined;
+const infisicalStatus = syncConfig ? createInfisicalStatusReader(
+  createKubectlRunner({ binary: syncConfig.binary, kubeconfig: syncConfig.kubeconfig, timeoutMs: 5000 }),
+  syncConfig.bindings,
+) : undefined;
 const driftInterval = infrastructureConfig?.driftIntervalMs;
 const driftMonitor =
   infrastructureProvider && driftInterval !== undefined
@@ -144,6 +151,7 @@ const server = createConsoleApp({
   evidence,
   authenticateCustomer,
   infrastructureProvider,
+  infisicalStatus,
   scaffoldInstaller,
   writer,
 }).listen(port, '127.0.0.1', () => {

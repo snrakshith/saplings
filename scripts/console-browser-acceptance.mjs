@@ -8,6 +8,8 @@ const suites = [
   ['starter-operator', 'templates/starter/frontend/test/starter-browser.mjs'],
   ['generated-application', 'packages/mcp/tests/browser.mjs'],
   ['offline-recovery', 'tests/offline-browser.mjs'],
+  ['mock-payments', 'templates/starter/backend/test/cashfree.mjs'],
+  ['platform-failures', 'templates/starter/backend/test/platform-config.mjs'],
 ];
 const results = [];
 mkdirSync('quality-results', { recursive: true });

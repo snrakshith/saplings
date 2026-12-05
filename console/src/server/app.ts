@@ -1,7 +1,7 @@
 import { resolve } from 'node:path';
 import express from 'express';
 import { RateLimiterMemory } from 'rate-limiter-flexible';
-import type { DeploymentProvider } from '@saplings/infra';
+import type { DeploymentProvider, createInfisicalStatusReader } from '@saplings/infra';
 
 import type { githubEvidence } from './github-evidence.js';
 import { InputError, object } from './input.js';
@@ -35,6 +35,7 @@ export function createConsoleApp({
   evidence,
   authenticateCustomer,
   infrastructureProvider,
+  infisicalStatus,
   scaffoldInstaller,
   writer,
 }: {
@@ -49,6 +50,7 @@ export function createConsoleApp({
   evidence?: ReturnType<typeof githubEvidence>;
   authenticateCustomer?: CustomerAuthenticator;
   infrastructureProvider?: DeploymentProvider;
+  infisicalStatus?: ReturnType<typeof createInfisicalStatusReader>;
   scaffoldInstaller?: ReturnType<typeof createReviewedScaffoldInstaller>;
   writer?: InfrastructureWriter;
 }) {
@@ -165,7 +167,7 @@ export function createConsoleApp({
   api.use(
     operatorGrantRoutes(store.managedGrants),
     projectRoutes(store, discover),
-    infrastructureRoutes(store, infrastructureProvider, writer),
+    infrastructureRoutes(store, infrastructureProvider, writer, infisicalStatus),
     tenantRoutes(store),
     setupRoutes(store),
     serviceRoutes(serviceTargets),

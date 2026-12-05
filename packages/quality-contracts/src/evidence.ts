@@ -28,7 +28,7 @@ export function parseQualityEvidence(text: string): QualityEvidence {
   if (input.schema === 'saplings-console-acceptance-v1') {
     const names = [
       'developer-customer', 'browser-identity', 'starter-operator',
-      'generated-application', 'offline-recovery',
+      'generated-application', 'offline-recovery', 'mock-payments', 'platform-failures',
     ];
     if (input.commit !== null && (typeof input.commit !== 'string' || !/^[a-f0-9]{40}$/.test(input.commit)))
       throw Error('Invalid acceptance checkout commit.');
