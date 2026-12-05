@@ -5,6 +5,7 @@ import type { DeploymentProvider } from '@saplings/infra';
 import type { githubEvidence } from './github-evidence.js';
 import { InputError } from './input.js';
 import { accessPreview } from './access-preview.js';
+import type { browserAuthentication } from './browser-auth.js';
 import { starterDiscovery } from './discovery/starter.js';
 import { authorizeConsole, currentOperator, localRequestsOnly } from './middleware/access.js';
 import type { enterpriseAuthenticator } from './middleware/enterprise-auth.js';
@@ -27,6 +28,7 @@ export function createConsoleApp({
   serviceTargets,
   operators,
   enterprise,
+  browser,
   evidence,
   authenticateCustomer,
   infrastructureProvider,
@@ -39,6 +41,7 @@ export function createConsoleApp({
   serviceTargets?: ServiceTarget[];
   operators?: unknown;
   enterprise?: ReturnType<typeof enterpriseAuthenticator>;
+  browser?: ReturnType<typeof browserAuthentication>;
   evidence?: ReturnType<typeof githubEvidence>;
   authenticateCustomer?: CustomerAuthenticator;
   infrastructureProvider?: DeploymentProvider;
@@ -50,10 +53,12 @@ export function createConsoleApp({
   app.use(localRequestsOnly);
   app.use(consoleRateLimit());
 
+  if (browser) app.use(browser.router);
+  else app.get('/auth/status', (_req, res) => res.json({ enabled: false, session: false }));
   app.use('/customer-api', customerRoutes(authenticateCustomer, store.customer));
 
   const api = express.Router();
-  api.use(authorizeConsole(token, operators, enterprise));
+  api.use(authorizeConsole(token, operators, enterprise, browser));
   api.use(auditRequests(store));
   api.get('/session', (_req, res) => {
     const { id, role, environments } = currentOperator(res);

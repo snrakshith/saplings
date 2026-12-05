@@ -16,6 +16,7 @@ import { enterpriseAuthenticator } from './middleware/enterprise-auth.js';
 import { customerAuthenticator } from './middleware/customer-auth.js';
 import { githubEvidence } from './github-evidence.js';
 import { ConsoleStore } from './store.js';
+import { browserAuthentication } from './browser-auth.js';
 
 process.umask(0o077);
 const token = process.env.SAPLINGS_CONSOLE_TOKEN ?? randomBytes(32).toString('base64url');
@@ -50,6 +51,18 @@ const enterprise = process.env.SAPLINGS_CONSOLE_ENTERPRISE
       ...JSON.parse(process.env.SAPLINGS_CONSOLE_ENTERPRISE),
       clientSecret: process.env.SAPLINGS_CONSOLE_ENTERPRISE_CLIENT_SECRET,
     })
+  : undefined;
+const browserSettings = process.env.SAPLINGS_CONSOLE_BROWSER_AUTH;
+if (browserSettings && !enterprise)
+  throw Error('Browser login requires enterprise token introspection.');
+const browser = browserSettings && enterprise
+  ? browserAuthentication(
+      {
+        ...JSON.parse(browserSettings),
+        redirectUri: 'http://127.0.0.1:' + port + '/auth/callback',
+      },
+      enterprise,
+    )
   : undefined;
 const customerSettings = process.env.SAPLINGS_CUSTOMER_AUTH
   ? JSON.parse(process.env.SAPLINGS_CUSTOMER_AUTH)
@@ -123,6 +136,7 @@ const server = createConsoleApp({
   serviceTargets,
   operators,
   enterprise,
+  browser,
   evidence,
   authenticateCustomer,
   infrastructureProvider,
