@@ -1,6 +1,7 @@
 import { Router, json } from 'express';
 import type { CustomerSession } from '../../contracts.js';
 import { InputError, object } from '../input.js';
+import { requestOrigin } from '../hosting-security.js';
 import type { CustomerService } from '../customer-service.js';
 
 /** Host verifies customer token audience, tenant membership, permission and revocation. */
@@ -43,7 +44,7 @@ export function customerRoutes(
     const value = req.get('idempotency-key');
     if (!value || !/^[A-Za-z0-9_-]{16,128}$/.test(value))
       throw new InputError('Valid idempotency key required.');
-    if (req.get('origin') && req.get('origin') !== 'http://' + req.get('host'))
+    if (req.get('origin') && req.get('origin') !== requestOrigin(req))
       throw new InputError('Cross-origin mutation denied.', 403);
     return value;
   }

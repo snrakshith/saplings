@@ -11,6 +11,9 @@ export interface BrowserStateStore {
   take<K extends Kind>(kind: K, id: string, now: number): Entries[K] | undefined;
   remove(kind: Kind, id: string): void;
   put<K extends Kind>(kind: K, id: string, entry: Entries[K], now: number): boolean;
+  cleanup?(now: number, limit: number): number;
+  rotate?(limit: number): number;
+  ready?(): boolean;
 }
 
 export function memoryBrowserState(): BrowserStateStore {
@@ -19,6 +22,18 @@ export function memoryBrowserState(): BrowserStateStore {
     session: new Map(),
   };
   return {
+    cleanup(now, limit) {
+      if (!Number.isInteger(limit) || limit < 1 || limit > 400) throw Error('Invalid cleanup limit');
+      let removed = 0;
+      for (const map of Object.values(maps)) {
+        for (const [id, row] of map) {
+          if (removed === limit) return removed;
+          if (row.expires <= now) { map.delete(id); removed++; }
+        }
+      }
+      return removed;
+    },
+    ready: () => true,
     get(kind, id, now) {
       const map = maps[kind];
       const entry = map.get(id);
@@ -49,12 +64,42 @@ export function sqliteBrowserState(
   db: DatabaseSync,
   key: Uint8Array,
   scope: string,
+  previousKeys: readonly Uint8Array[] = [],
 ): BrowserStateStore {
-  if (key.byteLength !== 32 || !scope)
+  if (key.byteLength !== 32 || !scope || previousKeys.length > 3 || previousKeys.some(k => k.byteLength !== 32))
     throw Error('Browser state requires a 32-byte key and scope');
   const digest = (id: string) => createHash('sha256').update(id).digest('hex');
-  const aad = (kind: Kind, id: string, expires: number) =>
-    Buffer.from(JSON.stringify([scope, kind, digest(id), expires]));
+  const activeKey = Buffer.from(key);
+  const oldKeys = previousKeys.map(k => Buffer.from(k));
+  const aad = (kind: Kind, hashedId: string, expires: number) =>
+    Buffer.from(JSON.stringify([scope, kind, hashedId, expires]));
+  db.exec(`CREATE TABLE IF NOT EXISTS console_browser_key_audit (
+    id INTEGER PRIMARY KEY, scope TEXT NOT NULL, rotated INTEGER NOT NULL, at INTEGER NOT NULL
+  ) STRICT`);
+  type Row = { kind: Kind; id: string; expires: number; payload: string };
+  const rows = () => db.prepare('SELECT kind,id,expires,payload FROM console_browser_state WHERE scope=? ORDER BY kind,id').all(scope) as unknown as Row[];
+  function decrypt(row: Row, candidate: Uint8Array) {
+    const bytes = Buffer.from(row.payload, 'base64url');
+    const decipher = createDecipheriv('aes-256-gcm', candidate, bytes.subarray(0, 12));
+    decipher.setAAD(aad(row.kind, row.id, row.expires));
+    decipher.setAuthTag(bytes.subarray(12, 28));
+    return Buffer.concat([decipher.update(bytes.subarray(28)), decipher.final()]);
+  }
+  function encrypt(row: Pick<Row, 'kind' | 'id' | 'expires'>, plain: Uint8Array) {
+    const iv = randomBytes(12);
+    const cipher = createCipheriv('aes-256-gcm', activeKey, iv);
+    cipher.setAAD(aad(row.kind, row.id, row.expires));
+    return Buffer.concat([iv, cipher.update(plain), cipher.final(), cipher.getAuthTag()]);
+  }
+  function seal(row: Pick<Row, 'kind' | 'id' | 'expires'>, plain: Uint8Array) {
+    const bytes = encrypt(row, plain);
+    return Buffer.concat([bytes.subarray(0, 12), bytes.subarray(-16), bytes.subarray(12, -16)]).toString('base64url');
+  }
+  function open(row: Row, keys: readonly Uint8Array[]) {
+    for (const candidate of keys) { try { return decrypt(row, candidate); } catch { /* try configured predecessor */ } }
+    return undefined;
+  }
+  const limitCheck = (limit: number) => { if (!Number.isInteger(limit) || limit < 1 || limit > 400) throw Error('Invalid maintenance limit'); };
   const query = (kind: Kind, id: string) =>
     db
       .prepare(
@@ -69,18 +114,36 @@ export function sqliteBrowserState(
   ): Entries[K] | undefined {
     if (!row || row.expires <= now) return undefined;
     try {
-      const bytes = Buffer.from(row.payload, 'base64url');
-      const decipher = createDecipheriv('aes-256-gcm', key, bytes.subarray(0, 12));
-      decipher.setAAD(aad(kind, id, row.expires));
-      decipher.setAuthTag(bytes.subarray(12, 28));
-      return JSON.parse(
-        Buffer.concat([decipher.update(bytes.subarray(28)), decipher.final()]).toString('utf8'),
-      ) as Entries[K];
-    } catch {
-      return undefined;
-    }
+      const plain = open({ kind, id: digest(id), ...row }, [activeKey, ...oldKeys]);
+      return plain ? JSON.parse(plain.toString('utf8')) as Entries[K] : undefined;
+    } catch { return undefined; }
   }
   return {
+    cleanup(now, limit) {
+      limitCheck(limit);
+      return Number(db.prepare('DELETE FROM console_browser_state WHERE rowid IN (SELECT rowid FROM console_browser_state WHERE scope=? AND expires<=? ORDER BY expires LIMIT ?)').run(scope, now, limit).changes);
+    },
+    rotate(limit) {
+      limitCheck(limit);
+      db.exec('BEGIN IMMEDIATE');
+      try {
+        let changed = 0;
+        for (const row of rows()) {
+          if (changed === limit) break;
+          if (open(row, [activeKey])) continue;
+          const plain = open(row, oldKeys);
+          if (!plain) throw Error('Browser state key mismatch');
+          db.prepare('UPDATE console_browser_state SET payload=? WHERE scope=? AND kind=? AND id=?').run(seal(row, plain), scope, row.kind, row.id);
+          changed++;
+        }
+        if (changed) db.prepare('INSERT INTO console_browser_key_audit(scope,rotated,at) VALUES(?,?,?)').run(scope, changed, Date.now());
+        db.exec('COMMIT');
+        return changed;
+      } catch (error) { db.exec('ROLLBACK'); throw error; }
+    },
+    ready() {
+      try { return rows().every(row => Boolean(open(row, [activeKey, ...oldKeys]))); } catch { return false; }
+    },
     get(kind, id, now) {
       return decode(kind, id, query(kind, id), now);
     },
@@ -117,14 +180,7 @@ export function sqliteBrowserState(
           db.exec('COMMIT');
           return false;
         }
-        const iv = randomBytes(12);
-        const cipher = createCipheriv('aes-256-gcm', key, iv);
-        cipher.setAAD(aad(kind, id, entry.expires));
-        const encrypted = Buffer.concat([
-          cipher.update(JSON.stringify(entry), 'utf8'),
-          cipher.final(),
-        ]);
-        const payload = Buffer.concat([iv, cipher.getAuthTag(), encrypted]).toString('base64url');
+        const payload = seal({ kind, id: digest(id), expires: entry.expires }, Buffer.from(JSON.stringify(entry)));
         db.prepare(
           'INSERT INTO console_browser_state (scope,kind,id,expires,payload) VALUES (?,?,?,?,?)',
         ).run(scope, kind, digest(id), entry.expires, payload);
