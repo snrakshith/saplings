@@ -19,6 +19,8 @@ import { projectRoutes } from './routes/projects.js';
 import { infrastructureRoutes, type InfrastructureWriter } from './routes/infrastructure.js';
 import { serviceRoutes, type ServiceTarget } from './routes/services.js';
 import { setupRoutes } from './routes/setup.js';
+import { runtimeTenantRoutes } from './routes/runtime-tenant.js';
+import type { TenantRuntimeProvider } from './runtime-tenant.js';
 import { tenantRoutes } from './routes/tenants.js';
 import { customerRoutes, type CustomerAuthenticator } from './routes/customer.js';
 import type { ConsoleStore } from './store.js';
@@ -38,6 +40,7 @@ export function createConsoleApp({
   infrastructureProvider,
   infisicalStatus,
   scaffoldInstaller,
+  tenantRuntime,
   writer,
 }: {
   store: ConsoleStore;
@@ -54,6 +57,7 @@ export function createConsoleApp({
   infisicalStatus?: ReturnType<typeof createInfisicalStatusReader>;
   scaffoldInstaller?: ReturnType<typeof createReviewedScaffoldInstaller>;
   writer?: InfrastructureWriter;
+  tenantRuntime?: TenantRuntimeProvider;
 }) {
   const app = express();
   app.disable('x-powered-by');
@@ -171,6 +175,7 @@ export function createConsoleApp({
     softwareReleaseRoutes(store),
     infrastructureRoutes(store, infrastructureProvider, writer, infisicalStatus),
     tenantRoutes(store),
+    runtimeTenantRoutes(store, tenantRuntime),
     setupRoutes(store),
     serviceRoutes(serviceTargets),
   );

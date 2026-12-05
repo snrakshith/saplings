@@ -18,6 +18,7 @@ import { enterpriseAuthenticator } from './middleware/enterprise-auth.js';
 import { customerAuthenticator } from './middleware/customer-auth.js';
 import { githubEvidence } from './github-evidence.js';
 import { ConsoleStore } from './store.js';
+import { createMockTenantRuntime } from './runtime-tenant.js';
 import { browserAuthentication } from './browser-auth.js';
 
 process.umask(0o077);
@@ -152,6 +153,7 @@ const driftMonitor =
     : undefined;
 const scaffoldRoot = process.env.SAPLINGS_CONSOLE_SCAFFOLD_ROOT;
 const scaffoldInstaller = scaffoldRoot ? createReviewedScaffoldInstaller(scaffoldRoot) : undefined;
+const tenantFixture = process.env.SAPLINGS_CONSOLE_MOCK_TENANTS === '1' ? createMockTenantRuntime() : undefined;
 const server = createConsoleApp({
   store,
   token,
@@ -166,6 +168,7 @@ const server = createConsoleApp({
   infrastructureProvider,
   infisicalStatus,
   scaffoldInstaller,
+  tenantRuntime: tenantFixture?.provider,
   writer,
 }).listen(port, '127.0.0.1', () => {
   console.log(`Saplings Developer Console http://127.0.0.1:${port}`);
@@ -175,6 +178,7 @@ driftMonitor?.start();
 server.once('close', () => {
   void (async () => {
     await driftMonitor?.stop();
+    await tenantFixture?.close();
     store.close();
     // Keep the writer descriptor until process exit, including disconnected requests.
   })();

@@ -14,6 +14,7 @@ import { randomUUID } from 'node:crypto';
 export * from './platform/providers.js';
 export * from './billing/recurring.js';
 export * from './tenancy/offboarding.js';
+export * from './tenancy/logical-lifecycle.js';
 import { StoreRateState } from './security/security-state.js';
 export { StoreRateState } from './security/security-state.js';
 import { timeout } from './runtime/reliability.js';

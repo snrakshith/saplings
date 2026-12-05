@@ -11,6 +11,7 @@ import { ServiceWorkspace } from '../services/ServiceWorkspace.js';
 import { EnvironmentPlatform } from './EnvironmentPlatform.js';
 import { ConfigEditor } from './ConfigEditor.js';
 import { ConfigExport } from './ConfigExport.js';
+import { RuntimeTenant } from './RuntimeTenant.js';
 import { PlatformSummary } from './PlatformSummary.js';
 
 const tabs = [
@@ -103,6 +104,7 @@ export function TenantWorkspace({
       </div>
       {tab === 'Onboarding' && (
         <>
+          {draftEnvironment && <RuntimeTenant key={draftEnvironment} api={api} path={path + '/environments/' + draftEnvironment + '/runtime-tenant'} operator={operator} />}
           <section className="panel">
             <label className="field">
               SDK draft environment

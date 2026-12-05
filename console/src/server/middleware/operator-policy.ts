@@ -136,7 +136,8 @@ export function operatorMayAccess(
   )
     return grant.role === 'editor';
   if (grant.role === 'operator')
-    return method === 'POST' && parts.length >= 6 && parts[4] === 'services';
+    return method === 'POST' && ((parts.length >= 6 && parts[4] === 'services') ||
+      (parts.length === 7 && parts[4] === 'environments' && parts[6] === 'runtime-tenant'));
   if (method === 'POST' && parts.length === 3) return true;
   if (method === 'PUT' && parts.length === 4) return true;
   if (method === 'PUT' && parts.length === 5 && parts[4] === 'name')
