@@ -9,6 +9,7 @@ import { AdapterSetup } from './AdapterSetup.js';
 import { QualityEvidence } from './QualityEvidence.js';
 import { ValidationPlayground } from './ValidationPlayground.js';
 import { SoftwareReleases } from './SoftwareReleases.js';
+import { CatalogComponents } from './CatalogComponents.js';
 import { ScaffoldPreview } from './ScaffoldPreview.js';
 import { type consoleApi, download } from '../api.js';
 import { GitHubEvidence } from './GitHubEvidence.js';
@@ -100,6 +101,9 @@ export function CatalogWorkspace({
       )}
       {group.id === 'scaffolds' && projectId && (
         <SoftwareReleases key={projectId} api={api} operator={operator} projectId={projectId} />
+      )}
+      {group.id === 'scaffolds' && projectId && (
+        <CatalogComponents key={projectId} api={api} operator={operator} projectId={projectId} />
       )}
       {group.id === 'scaffolds' && <InfrastructurePreview />}
       {group.id === 'scaffolds' && <InfrastructureLifecycle api={api} operator={operator} />}
