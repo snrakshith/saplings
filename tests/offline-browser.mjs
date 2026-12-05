@@ -28,7 +28,9 @@ server.listen(0, '127.0.0.1');
 await once(server, 'listening');
 let browser;
 try {
-  browser = await chromium.launch();
+  browser = await chromium.launch({
+    executablePath: process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH,
+  });
   const page = await browser.newPage();
   await page.goto('http://127.0.0.1:' + server.address().port);
   await page.evaluate(async () => {
@@ -82,6 +84,29 @@ try {
     after: [],
     cleared: [],
   });
+  const coordinated = await page.evaluate(async () => {
+    const { createIndexedDbOfflineStore, createOfflineQueue } = await import('/index.js');
+    const first = await createIndexedDbOfflineStore('shared');
+    const second = await createIndexedDbOfflineStore('shared');
+    await first.add({ id: 'shared', payload: 1 });
+    const deliveries = [];
+    const deliver = async (operation) => {
+      deliveries.push(operation.id);
+      await new Promise((resolve) => setTimeout(resolve, 50));
+    };
+    const results = await Promise.all([
+      createOfflineQueue(first, deliver).flush(),
+      createOfflineQueue(second, deliver).flush(),
+    ]);
+    first.close();
+    second.close();
+    return { deliveries, results };
+  });
+  assert.deepEqual(coordinated.deliveries, ['shared']);
+  assert.deepEqual(
+    coordinated.results.map((result) => result.stopped),
+    ['empty', 'empty'],
+  );
   console.log('IndexedDB offline storage browser checks passed');
 } finally {
   await browser?.close();

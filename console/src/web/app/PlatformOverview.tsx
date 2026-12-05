@@ -1,0 +1,102 @@
+import type { ConsoleSession, Project, ProjectSummary, TenantSummary } from '../../contracts.js';
+import type { consoleApi } from '../api.js';
+import { NameEditor } from './NameEditor.js';
+
+export function PlatformOverview({
+  projects,
+  open,
+  api,
+  operator,
+  updateProject,
+  updateTenant,
+}: {
+  projects: ProjectSummary[];
+  api: ReturnType<typeof consoleApi>;
+  operator: ConsoleSession;
+  updateProject: (project: Project) => void;
+  updateTenant: (projectId: string, tenant: TenantSummary) => void;
+  open: (projectId: string, tenantId?: string) => void;
+}) {
+  const tenantCount = projects.reduce((total, project) => total + project.tenants.length, 0);
+  return (
+    <>
+      <header className="page-heading">
+        <h1>Platform overview</h1>
+        <p>
+          Discover authorized projects and tenants. Runtime health requires a service connection.
+        </p>
+      </header>
+      <section className="panel summary-grid" aria-label="Accessible inventory">
+        <div>
+          <h2>Accessible projects</h2>
+          <p className="summary-value">{projects.length}</p>
+        </div>
+        <div>
+          <h2>Accessible tenants</h2>
+          <p className="summary-value">{tenantCount}</p>
+        </div>
+      </section>
+      <section className="panel">
+        <h2>Project directory</h2>
+        {projects.length === 0 && <p>No accessible projects.</p>}
+        {projects.map((project) => (
+          <section key={project.id} className="panel">
+            <h3>{project.name}</h3>
+            {operator.role === 'admin' && (
+              <NameEditor
+                key={project.name}
+                label="Project display name"
+                initial={project.name}
+                save={async (name) =>
+                  updateProject(
+                    await api<Project>('/projects/' + project.id + '/name', 'PUT', {
+                      expectedName: project.name,
+                      name,
+                    }),
+                  )
+                }
+              />
+            )}
+            {project.tenants.length === 0 && (
+              <button type="button" onClick={() => open(project.id)}>
+                Open project
+              </button>
+            )}
+            {project.tenants.map((tenant) => (
+              <div key={tenant.id}>
+                <button
+                  className="project-link"
+                  type="button"
+                  onClick={() => open(project.id, tenant.id)}
+                >
+                  {tenant.name}
+                </button>
+                {(operator.role === 'admin' ||
+                  (operator.role === 'editor' &&
+                    (!operator.environments || operator.environments.includes('shared')))) && (
+                  <NameEditor
+                    key={tenant.name}
+                    label="Tenant display name"
+                    initial={tenant.name}
+                    save={async (name) => {
+                      const path = '/projects/' + project.id + '/tenants/' + tenant.id;
+                      const current = await api<{ name: string; revision: number }>(path);
+                      if (current.name !== tenant.name) throw Error('Tenant changed. Reload it.');
+                      updateTenant(
+                        project.id,
+                        await api<TenantSummary>(path + '/name', 'PUT', {
+                          name,
+                          revision: current.revision,
+                        }),
+                      );
+                    }}
+                  />
+                )}
+              </div>
+            ))}
+          </section>
+        ))}
+      </section>
+    </>
+  );
+}

@@ -13,7 +13,7 @@ This is the single repository documentation directory. The published documentati
 | System architecture | [HLD](sites/architecture/hld.mdx) |
 | Implementation contracts | [LLD](sites/architecture/lld.mdx) |
 | SDK reference and configuration | [SDK package README](../packages/sdk/README.md), [configuration](sites/sdk/configuration.mdx) |
-| Developer Console | [Capabilities](sites/console.mdx), [operator setup](../console/README.md) |
+| Developer Console | [Capabilities](sites/console.mdx), [operator setup](../console/README.md), [IDP engineering roadmap](CONSOLE_IDP_ROADMAP.md) |
 | Provider, security and deployment | [Providers](sites/sdk/providers.mdx), [security](sites/sdk/security.mdx), [deployment](sites/sdk/deployment.mdx) |
 | Build, test and release acceptance | [Repository](sites/repository.mdx), [testing](sites/testing.mdx) |
 
@@ -55,3 +55,7 @@ pnpm run docs:site:check
 ```
 
 Use [build verification](BUILD_VERIFICATION.md) for additional test commands. Generator output and a valid manifest do not validate every declaration or provider. A release may only be promoted after the applicable current source-bound acceptance checks and independent reviews.
+
+## Granular IDP execution checklist
+
+Use the [canonical engineering checklist](CONSOLE_IDP_ENGINEERING_CHECKLIST.md) and [interactive HTML tracker](CONSOLE_IDP_ENGINEERING_CHECKLIST.html) to track individual tasks, estimates, priorities, statuses and evidence. Regenerate the HTML with `node docs/generate-console-idp-checklist.mjs` after changing the Markdown. The original milestone acceptance requirements remain unchanged.

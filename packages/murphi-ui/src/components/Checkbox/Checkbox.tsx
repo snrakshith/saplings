@@ -21,6 +21,10 @@ const HiddenCheckbox = styled.input`
   opacity: 0;
   width: 0;
   height: 0;
+  &:focus-visible + div {
+    outline: 2px solid currentColor;
+    outline-offset: 3px;
+  }
 `;
 
 const StyledCheckbox = styled.div<{ checked?: boolean; error?: boolean; disabled?: boolean }>`

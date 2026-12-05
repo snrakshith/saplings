@@ -142,3 +142,30 @@ test('remote configuration validates values and resets stale in-flight results',
   resolve(true);
   assert.equal(await pending, false);
 });
+
+test('secure offline stores serialize concurrent writes for a shared storage object and key', async () => {
+  let data = null;
+  const storage = {
+    async getItemAsync() {
+      await new Promise((resolve) => setTimeout(resolve, 5));
+      return data;
+    },
+    async setItemAsync(_key, value) {
+      data = value;
+    },
+    async deleteItemAsync() {
+      data = null;
+    },
+  };
+  const options = { storage, key: 'same', validatePayload: (value) => typeof value === 'string' };
+  const first = createSecureOfflineStore(options);
+  const second = createSecureOfflineStore(options);
+  await Promise.all([
+    first.add({ id: 'one', payload: 'first' }),
+    second.add({ id: 'two', payload: 'second' }),
+  ]);
+  assert.deepEqual(
+    (await first.list()).map((row) => row.id),
+    ['one', 'two'],
+  );
+});

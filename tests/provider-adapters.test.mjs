@@ -1,5 +1,6 @@
 import { test } from 'vitest';
 import assert from 'node:assert/strict';
+import { S3StorageAdapter } from '../packages/adapters/dist/aws/index.js';
 import { EventEmitter } from 'node:events';
 import { createMixpanelAdapter } from '../packages/adapters/dist/analytics/mixpanel.js';
 import { createPostHogAdapter } from '../packages/adapters/dist/analytics/posthog.js';
@@ -150,4 +151,66 @@ test('queue consumers acknowledge successful work and reject malformed or failed
   assert.equal(errors.length, 2);
   await stop();
   assert.deepEqual(actions.at(-1), ['cancel', 'worker']);
+});
+
+test('S3 storage pagination sends one bounded tenant-prefixed request per page', async () => {
+  const requests = [];
+  const base = 'tenants/' + Buffer.from('tenant-a').toString('base64url') + '/';
+  const provider = new S3StorageAdapter(
+    {
+      async send(command) {
+        requests.push(command.input);
+        return {
+          Contents: [
+            { Key: base + 'files/a', Size: 4 },
+            { Key: base + 'files/b', Size: 5 },
+          ],
+          IsTruncated: true,
+        };
+      },
+    },
+    'fixture-bucket',
+  );
+  const page = await provider.page('tenant-a', 'files/', 2, 'files/0');
+  assert.equal(requests.length, 1);
+  assert.equal(requests[0].MaxKeys, 2);
+  assert.equal(requests[0].Prefix, base + 'files/');
+  assert.equal(requests[0].StartAfter, base + 'files/0');
+  assert.equal(page.next, 'files/b');
+});
+
+test('S3 inventory can traverse more than ten thousand objects in independent domain batches', async () => {
+  const base = 'tenants/' + Buffer.from('large-tenant').toString('base64url') + '/';
+  let calls = 0;
+  const provider = new S3StorageAdapter(
+    {
+      async send({ input }) {
+        calls++;
+        assert.equal(input.MaxKeys, 100);
+        assert.ok(input.Prefix.startsWith(base));
+        const start = input.StartAfter ? Number(input.StartAfter.split('/').at(-1)) + 1 : 0;
+        const count = Math.min(100, 10050 - start);
+        return {
+          Contents: Array.from({ length: count }, (_, i) => ({
+            Key: input.Prefix + String(start + i).padStart(5, '0'),
+            Size: 1,
+          })),
+          IsTruncated: start + count < 10050,
+        };
+      },
+    },
+    'fixture-bucket',
+  );
+  for (const domain of ['documents/', 'reports/']) {
+    let after;
+    let count = 0;
+    do {
+      const page = await provider.page('large-tenant', domain, 100, after);
+      assert.ok(page.items.every((item) => item.key.startsWith(domain)));
+      count += page.items.length;
+      after = page.next;
+    } while (after);
+    assert.equal(count, 10050);
+  }
+  assert.equal(calls, 202);
 });

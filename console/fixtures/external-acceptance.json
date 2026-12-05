@@ -1,0 +1,160 @@
+{
+  "schema": "saplings-console-fixture-coverage-v1",
+  "mode": "mock",
+  "baseline": "817a32d635a4146790c97973bfafe5be717ecfab",
+  "description": "Focused fixture implementation availability only. Current-head verification pending; live acceptance and remaining production workflows are not closed.",
+  "cases": [
+    {
+      "taskId": "IDP-01-050",
+      "fixture": "Actual Console generation, archive verification, release publishing, tenant provisioning and mock deployment journey",
+      "status": "implemented",
+      "remaining": "Production wizard durability and authenticated runtime connection remain engineering tasks",
+      "tests": "operations.test.mjs",
+      "verification": "pending current-head CI"
+    },
+    {
+      "taskId": "IDP-02-049",
+      "fixture": "GitHub exact run/commit/artifact metadata transport",
+      "status": "implemented",
+      "remaining": "Live repository and artifact bytes/provenance not verified"
+    },
+    {
+      "taskId": "IDP-03-051",
+      "fixture": "Existing SDK logical tenant runtime and local harness",
+      "status": "implemented",
+      "remaining": "Physical identity/gateway/database provisioning not implemented by fixture"
+    },
+    {
+      "taskId": "IDP-03-052",
+      "fixture": "Logical SDK suspension, canonical metering denial and tenant token revocation",
+      "status": "implemented",
+      "remaining": "Enforce suspension on every real protected service; no live ingress qualification",
+      "tests": "operations.test.mjs; protocols.test.mjs",
+      "verification": "pending current-head CI"
+    },
+    {
+      "taskId": "IDP-04-051",
+      "fixture": "Stateful PKCE code exchange and actual enterprise introspection client with replay, expiry and revocation cases",
+      "status": "implemented",
+      "remaining": "Full OIDC ID token, JWKS, refresh and provider logout remain engineering tasks",
+      "tests": "protocols.test.mjs",
+      "verification": "pending current-head CI"
+    },
+    {
+      "taskId": "IDP-05-053",
+      "fixture": "Actual loopback HTTPS Console with certificate trust, host denial and forwarded-header negative tests; existing browser origin tests",
+      "status": "implemented",
+      "remaining": "Production ingress, secure cookies, CSRF and proxy trust implementation remain",
+      "tests": "tls.test.mjs; tests/console-browser-auth.test.mjs",
+      "verification": "pending current-head CI"
+    },
+    {
+      "taskId": "IDP-05-054",
+      "fixture": "Canonical transactional store outage, epoch fencing and rollback fixture; actual SQLite snapshot",
+      "status": "implemented",
+      "remaining": "PostgreSQL replica/failover and real multi-writer infrastructure remain; epoch simulation is not replication",
+      "tests": "operations.test.mjs; database.test.mjs",
+      "verification": "pending current-head CI"
+    },
+    {
+      "taskId": "IDP-05-055",
+      "fixture": "Real local SQLite backup, integrity check and restored session/project fixture",
+      "status": "implemented",
+      "remaining": "External encrypted backup destination and independent recovery remain"
+    },
+    {
+      "taskId": "IDP-07-050",
+      "fixture": "Canonical SDK analytics event seed and funnel assertions",
+      "status": "implemented",
+      "remaining": "Generated app ingestion and dashboard path remain"
+    },
+    {
+      "taskId": "IDP-08-049",
+      "fixture": "Canonical Remote Config draft/submit/approve/read fixture",
+      "status": "implemented",
+      "remaining": "Generated-client rollout schedule and kill switch remain"
+    },
+    {
+      "taskId": "IDP-09-049",
+      "fixture": "Canonical mock deployment provider and ambiguity/drift test",
+      "status": "implemented",
+      "remaining": "AWS inventory adapter and staging deploy remain"
+    },
+    {
+      "taskId": "IDP-09-050",
+      "fixture": "Infisical controller generation lag, unavailability, reconciliation, scope denial and redacted observations",
+      "status": "implemented",
+      "remaining": "Actual rotation command, provider version proof and application reconciliation remain",
+      "tests": "operations.test.mjs",
+      "verification": "pending current-head CI"
+    },
+    {
+      "taskId": "IDP-09-051",
+      "fixture": "Scoped, bounded synthetic metrics/logs/traces query fixture and SDK telemetry receipt transport",
+      "status": "implemented",
+      "remaining": "Canonical production observability query adapters and instrumentation remain",
+      "tests": "operations.test.mjs; fixtures.test.mjs",
+      "verification": "pending current-head CI"
+    },
+    {
+      "taskId": "IDP-10-053",
+      "fixture": "Test-key-pinned Ed25519 fixture verifier with exact commit and artifact bytes",
+      "status": "implemented",
+      "remaining": "Production attestation format, issuer trust, signature policy and live provenance remain",
+      "tests": "protocols.test.mjs",
+      "verification": "pending current-head CI"
+    },
+    {
+      "taskId": "IDP-10-054",
+      "fixture": "Bounded concurrent local HTTP requests with valid/invalid credentials",
+      "status": "implemented",
+      "remaining": "Production-shaped sustained load, security testing and latency thresholds remain",
+      "tests": "operations.test.mjs",
+      "verification": "pending current-head CI"
+    },
+    {
+      "taskId": "IDP-11-049",
+      "fixture": "Real AWS S3/SES/SNS adapters with injected command transport, identity and fault fixtures",
+      "status": "implemented",
+      "remaining": "Additional adapter-specific protocols and live acceptance remain",
+      "tests": "protocols.test.mjs",
+      "verification": "pending current-head CI"
+    },
+    {
+      "taskId": "IDP-12-024",
+      "fixture": "SDK PaymentAdapter capture/recovery fixture",
+      "status": "implemented",
+      "remaining": "Live payment/webhook/settlement qualification remains"
+    },
+    {
+      "taskId": "IDP-12-036",
+      "fixture": "SDK NotificationAdapter delivery receipts/fault injection",
+      "status": "implemented",
+      "remaining": "Durable delivery retry and provider receipts remain"
+    },
+    {
+      "taskId": "IDP-12-046",
+      "fixture": "Canonical webhook signature verification and transactional receipt replay, collision and rollback simulation",
+      "status": "implemented",
+      "remaining": "Real external receiver transport and production durable workflow integration remain",
+      "tests": "protocols.test.mjs",
+      "verification": "pending current-head CI"
+    },
+    {
+      "taskId": "IDP-12-083",
+      "fixture": "Real S3 adapter command fixture with versions, scope, pagination, delete failure and recovery",
+      "status": "implemented",
+      "remaining": "Storage quota, approved deletion lifecycle and actual provider qualification remain",
+      "tests": "protocols.test.mjs",
+      "verification": "pending current-head CI"
+    },
+    {
+      "taskId": "IDP-12-109",
+      "fixture": "Actual SDK membership/subscription/integration seed and tenant-isolated support HTTP scenario",
+      "status": "implemented",
+      "remaining": "Customer-facing membership, billing and integration endpoints remain engineering tasks",
+      "tests": "customer-runtime.test.mjs",
+      "verification": "pending current-head CI"
+    }
+  ]
+}

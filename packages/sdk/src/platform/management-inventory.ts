@@ -1,0 +1,221 @@
+import { randomBytes } from 'node:crypto';
+import { EnvelopeCrypto } from '../data/data.js';
+import type { SaplingSDK } from '../index.js';
+import type { ActorContext, JsonRecord } from '../types.js';
+import { atomic, fail, integer, now, requireActiveTenant, text } from '../runtime/primitives.js';
+
+/** Fixed metadata projections for trusted management hosts. Never accept a collection from a caller. */
+const inventories = {
+  'notification-templates': {
+    collection: 'notification-templates',
+    fields: ['id', 'name', 'createdAt', 'updatedAt'],
+    domain: true,
+  },
+  'notification-deliveries': {
+    collection: 'notification-deliveries',
+    fields: ['id', 'channel', 'status', 'createdAt', 'updatedAt'],
+  },
+  'webhook-receipts': {
+    collection: 'webhook-inbox',
+    fields: ['id', 'source', 'receivedAt'],
+  },
+  coupons: {
+    collection: 'coupons',
+    fields: ['id', 'discountBps', 'maxUses', 'uses', 'perCustomerLimit', 'expiresAt'],
+  },
+  refunds: {
+    collection: 'provider-refunds',
+    fields: ['id', 'provider', 'amountMinor', 'status', 'reconciled'],
+  },
+  'security-findings': {
+    collection: 'vulnerabilities',
+    fields: ['id', 'title', 'severity', 'status', 'createdAt', 'updatedAt'],
+    domain: true,
+  },
+  'integration-inventory': {
+    collection: 'integration-settings',
+    fields: ['id', 'name', 'createdAt', 'updatedAt'],
+    domain: true,
+  },
+} as const;
+export type ManagementInventory = keyof typeof inventories;
+
+export function isManagementInventory(name: string): name is ManagementInventory {
+  return Object.hasOwn(inventories, name);
+}
+
+function project(row: JsonRecord, fields: readonly string[]) {
+  return Object.fromEntries(
+    fields.map((key) => {
+      const value = row[key];
+      return [
+        key,
+        typeof value === 'string'
+          ? value.slice(0, 512)
+          : typeof value === 'boolean' || typeof value === 'number'
+            ? value
+            : null,
+      ];
+    }),
+  );
+}
+
+export async function managementInventory(
+  sdk: SaplingSDK,
+  ctx: ActorContext,
+  name: ManagementInventory,
+  input: { after?: string; limit?: number } = {},
+) {
+  if (!isManagementInventory(name)) return fail('Unknown management inventory', 'NOT_FOUND', 404);
+  await sdk.access.requireService(ctx, 'console:' + name + ':read');
+  const view = inventories[name];
+  const limit = integer(input.limit ?? 50, 'limit', 1, 100);
+  const after = input.after === undefined ? undefined : text(input.after, 'cursor', 512);
+  const policy = sdk.domains.hasPolicy(view.collection);
+  if ('domain' in view && sdk.config.app.environment === 'production' && !policy)
+    return fail('Explicit domain policy required', 'FORBIDDEN', 403);
+  if (!sdk.store.page && !policy)
+    return fail('Cursor pagination unavailable', 'CONFIG_REQUIRED', 503);
+  const page = policy
+    ? await sdk.domains.list(ctx, view.collection, { limit, after })
+    : await sdk.store.page!<JsonRecord>(ctx.tenantId, view.collection, limit, after);
+  return {
+    columns: view.fields,
+    items: page.items.map((row) => project(row, view.fields)),
+    next: page.next,
+  };
+}
+
+/** Inventory without object contents, metadata or presigned links. */
+export async function managementStorageInventory(
+  sdk: SaplingSDK,
+  ctx: ActorContext,
+  after?: string,
+  prefix = '',
+) {
+  await sdk.access.requireService(ctx, 'console:storage-inventory:read');
+  const page = await sdk.storage.page(ctx, prefix, 50, after);
+  return { columns: ['key', 'version', 'size'], ...page };
+}
+
+/** Explicit support management uses the canonical ticket capability and its requester/manager policy. */
+export async function managementSupportTickets(sdk: SaplingSDK, ctx: ActorContext, after?: string) {
+  await sdk.access.requireService(ctx, 'console:support-tickets:read');
+  const result = (await sdk.invokeCapability(ctx, 'SAAS-178', 'list', {
+    limit: 50,
+    ...(after === undefined ? {} : { after: text(after, 'cursor', 512) }),
+  })) as { items: JsonRecord[]; next?: string };
+  const columns = ['id', 'subject', 'status', 'createdAt', 'updatedAt'];
+  return { columns, items: result.items.map((row) => project(row, columns)), next: result.next };
+}
+
+/** Record remediation state, not proof that a vulnerability has been fixed. */
+export async function managementFindingTransition(
+  sdk: SaplingSDK,
+  ctx: ActorContext,
+  input: { id: string; expectedStatus: string; status: string },
+) {
+  await sdk.access.requireService(ctx, 'console:security-findings:write');
+  const id = text(input.id, 'finding id', 200);
+  const transitions: Record<string, readonly string[]> = {
+    open: ['in_progress', 'resolved'],
+    in_progress: ['open', 'resolved'],
+    resolved: ['open'],
+  };
+  const { expectedStatus, status } = input;
+  if (!Object.hasOwn(transitions, expectedStatus) || !transitions[expectedStatus].includes(status))
+    return fail('Invalid finding transition');
+  const collection = 'vulnerabilities';
+  const policy = sdk.domains.hasPolicy(collection);
+  if (sdk.config.app.environment === 'production' && !policy)
+    return fail('Explicit domain policy required', 'FORBIDDEN', 403);
+  return atomic(sdk.store, ctx.tenantId, async (tx) => {
+    await requireActiveTenant(tx, ctx.tenantId);
+    const current = await tx.get<JsonRecord>(ctx.tenantId, collection, id);
+    if (!current) return fail('Finding not found', 'NOT_FOUND', 404);
+    if (current.status !== expectedStatus)
+      return fail('Finding changed; reload before editing', 'CONFLICT', 409);
+    if (policy) {
+      await sdk.domains.mutate(ctx, collection, id, 'update', { status }, tx);
+    } else {
+      await tx.put(ctx.tenantId, collection, { ...current, id, status, updatedAt: now() });
+    }
+    await sdk.audit.record(
+      ctx,
+      'finding.status.updated',
+      collection,
+      id,
+      { from: expectedStatus, to: status },
+      tx,
+    );
+    return { id, status };
+  });
+}
+
+export const managementStorageDomains = [
+  'all',
+  'documents',
+  'reports',
+  'attachments',
+  'exports',
+] as const;
+
+export const managementExportDomains = [
+  'organizations',
+  'workspaces',
+  'projects',
+  'teams',
+] as const;
+const domainCursorCrypto = new WeakMap<SaplingSDK, EnvelopeCrypto>();
+
+/** One independently downloadable, authorized metadata batch. No total record ceiling. */
+export async function managementDomainExport(
+  sdk: SaplingSDK,
+  ctx: ActorContext,
+  collection: string,
+  cursor?: string,
+) {
+  if (!managementExportDomains.some((name) => name === collection))
+    return fail('Invalid domain export collection');
+  await sdk.access.require(ctx, 'console:domain-export');
+  await sdk.access.require(ctx, 'data:export');
+  await sdk.access.require(ctx, collection + ':read');
+  if (!sdk.store.page) return fail('Cursor pagination unavailable', 'CONFIG_REQUIRED', 503);
+  const policy = sdk.domains.hasPolicy(collection);
+  if (sdk.config.app.environment === 'production' && !policy)
+    return fail('Explicit domain export policy required', 'FORBIDDEN', 403);
+  let crypto = domainCursorCrypto.get(sdk);
+  if (!crypto) {
+    crypto = new EnvelopeCrypto(randomBytes(32), 'management-export-v1');
+    domainCursorCrypto.set(sdk, crypto);
+  }
+  const scope = { ...ctx, tenantId: JSON.stringify([ctx.tenantId, ctx.actorId, collection]) };
+  let after: string | undefined;
+  if (cursor !== undefined) {
+    try {
+      if (typeof cursor !== 'string' || cursor.length > 4096) throw Error('Invalid cursor');
+      after = text(crypto.decrypt(scope, JSON.parse(cursor)), 'cursor', 200);
+    } catch {
+      return fail('Invalid or expired domain export cursor');
+    }
+  }
+  const limit = 100;
+  const result = policy
+    ? await sdk.domains.list(ctx, collection, { limit, after })
+    : await sdk.store.page<JsonRecord>(ctx.tenantId, collection, limit, after);
+  if (result.items.length > limit || (result.next && after && result.next <= after))
+    return fail('Invalid export page', 'PROVIDER_INVALID', 502);
+  const items = [];
+  for (const row of result.items) {
+    if (policy || (await sdk.access.has(ctx, collection + ':read', row)))
+      items.push(project(row, ['id', 'name', 'status', 'createdAt', 'updatedAt']));
+  }
+  await sdk.audit.record(ctx, 'tenant.export.page', 'data', undefined, {
+    collection,
+    rowCount: items.length,
+  });
+  return {
+    items,
+    next: result.next ? JSON.stringify(crypto.encrypt(scope, result.next)) : undefined,
+  };
+}

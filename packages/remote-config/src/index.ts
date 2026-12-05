@@ -9,9 +9,13 @@ import type {
   Records,
 } from './types.js';
 import { ConfigError, document, scopedKey } from './validation.js';
+import { normalizeSchema, schemaChanges, validateTyped, rejectSecretLike, searchConfigKeys, exportConfig, inspectImport, previewTargeting } from './governance.js';
+import type { ConfigSchema } from './governance.js';
 
 export { ConfigError };
 export type * from './types.js';
+export type { ConfigSchema, Field, TargetRule } from './governance.js';
+export { previewTargeting };
 
 const heads = 'remote-config-heads';
 const revisions = 'remote-config-revisions';
@@ -31,6 +35,10 @@ export function createRemoteConfig(options: {
   reviewPolicy?: ReviewPolicy;
 }) {
   const { store, publicTenantId, definitions, reviewPolicy = defaultPolicy } = options;
+  const schemas = new Map<string, ConfigSchema>();
+  for (const [key, entry] of Object.entries(definitions)) {
+    if (entry.schema) schemas.set(key, normalizeSchema(entry.schema, entry.audience));
+  }
   const definition = (key: string) => {
     if (!Object.hasOwn(definitions, key)) throw new ConfigError('Unknown config document.', 404);
     return definitions[key];
@@ -46,6 +54,23 @@ export function createRemoteConfig(options: {
     const stored = await tx.get<Revision>(tenant, revisions, revisionId(id, number));
     if (!stored) throw new ConfigError('Config revision missing.', 404);
     return stored;
+  }
+  function validateValue(key: string, value: ReturnType<typeof document>) {
+    rejectSecretLike(value);
+    const schema = schemas.get(key);
+    if (schema) validateTyped(value, schema);
+    if (!definition(key).validate(value)) throw new ConfigError('Config does not match its registered schema.');
+  }
+  async function checkSchema(tx: Records, actor: Actor, key: string, head: Head, currentSchema?: ConfigSchema) {
+    const registered = schemas.get(key);
+    if (JSON.stringify(currentSchema ?? null) !== JSON.stringify(registered ?? null)) throw new ConfigError('Registered schema changed. Create a new draft.', 409);
+    if (!head.published) return;
+    const previous = (await load(tx, actor.tenantId, head.id, head.published)).schema;
+    if (previous && !registered) throw new ConfigError('Cannot remove the registered schema.', 409);
+    if (previous && registered) {
+      const issues = schemaChanges(previous, registered);
+      if (issues.length) throw new ConfigError(issues.join(' '), 409);
+    }
   }
   async function audit(
     tx: Records,
@@ -77,17 +102,19 @@ export function createRemoteConfig(options: {
     input: unknown,
     expected: number,
     restoredFrom?: number,
+    expectedPublished?: number | null,
   ) {
     const id = authorize(actor, key, 'config:edit');
     const value = document(input);
-    if (!definition(key).validate(value))
-      throw new ConfigError('Config does not match its registered schema.');
+    validateValue(key, value);
+    const schema = schemas.get(key);
     return store.transaction(actor.tenantId, async (tx) => {
       const head = (await tx.get<Head>(actor.tenantId, heads, id)) ?? initial(id);
-      if (expected !== head.latest)
+      if (expected !== head.latest || (expectedPublished !== undefined && expectedPublished !== head.published))
         throw new ConfigError('Config changed. Reload the revision.', 409);
       if (head.latest && (await load(tx, actor.tenantId, id, head.latest)).state === 'submitted')
         throw new ConfigError('Resolve the submitted revision before creating another draft.', 409);
+      await checkSchema(tx, actor, key, head, schema);
       const number = head.latest + 1;
       const draft: Revision = {
         id: revisionId(id, number),
@@ -95,6 +122,7 @@ export function createRemoteConfig(options: {
         base: head.published,
         state: 'draft',
         value,
+        ...(schema && { schema: structuredClone(schema) }),
         author: actor.actorId,
         at: new Date().toISOString(),
       };
@@ -138,8 +166,13 @@ export function createRemoteConfig(options: {
         current.author === actor.actorId
       )
         throw new ConfigError('A reviewer distinct from the author is required.', 403);
-      if (action === 'approve' && !definition(key).validate(current.value))
-        throw new ConfigError('Config no longer matches its registered schema.', 409);
+      if (action !== 'reject') {
+        await checkSchema(tx, actor, key, head, current.schema);
+        try { validateValue(key, current.value); } catch (error) {
+          if (error instanceof ConfigError) throw new ConfigError(error.message, 409);
+          throw error;
+        }
+      }
       const next: Revision = {
         ...current,
         state: action === 'submit' ? 'submitted' : action === 'approve' ? 'published' : 'rejected',
@@ -152,18 +185,42 @@ export function createRemoteConfig(options: {
     });
   }
   return {
+    describe(actor: Actor, key: string) {
+      authorize(actor, key, 'config:read');
+      return { key, audience: definition(key).audience, schema: structuredClone(schemas.get(key) ?? null) };
+    },
+    async search(actor: Actor, key: string, number: number, query: unknown) {
+      const id = authorize(actor, key, 'config:read');
+      return searchConfigKeys((await load(store, actor.tenantId, id, number)).value, query);
+    },
+    async exportRevision(actor: Actor, key: string, number: number) {
+      const id = authorize(actor, key, 'config:read');
+      const revision = await load(store, actor.tenantId, id, number);
+      return exportConfig(actor, key, revision.number, revision.value, revision.schema?.version ?? null);
+    },
+    reviewImport(actor: Actor, key: string, input: unknown) {
+      authorize(actor, key, 'config:edit');
+      const value = inspectImport(actor, key, input, schemas.get(key));
+      validateValue(key, value);
+      return { value, schemaVersion: schemas.get(key)?.version ?? null, requiresReview: true };
+    },
+    async previewRollout(actor: Actor, key: string, number: number, subject: unknown, version: unknown, traits: unknown) {
+      const id = authorize(actor, key, 'config:read');
+      const revision = await load(store, actor.tenantId, id, number);
+      return previewTargeting(actor, key, revision.value, subject, version, traits);
+    },
     saveDraft: (actor: Actor, key: string, input: unknown, expected: number) =>
       draft(actor, key, input, expected),
     submit: (actor: Actor, key: string, number: number) => transition(actor, key, number, 'submit'),
     approve: (actor: Actor, key: string, number: number) =>
       transition(actor, key, number, 'approve'),
     reject: (actor: Actor, key: string, number: number) => transition(actor, key, number, 'reject'),
-    async restore(actor: Actor, key: string, from: number, expected: number) {
+    async restore(actor: Actor, key: string, from: number, expected: number, expectedPublished?: number | null) {
       const id = authorize(actor, key, 'config:edit');
       const old = await load(store, actor.tenantId, id, from);
       if (old.state !== 'published')
         throw new ConfigError('Restore requires a previously published revision.', 409);
-      return draft(actor, key, old.value, expected, from);
+      return draft(actor, key, old.value, expected, from, expectedPublished);
     },
     async history(actor: Actor, key: string, before?: number) {
       const id = authorize(actor, key, 'config:read');

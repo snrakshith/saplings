@@ -8,3 +8,4 @@ export * from './breakpoints.js';
 export * from './design-system.js';
 export * from './responsive.js';
 export * from './component-contracts.js';
+export * from './contrast.js';

@@ -139,3 +139,15 @@ Run `sapling templates list` and `sapling create --template internal-enterprise-
 ## Mature category foundation
 
 Web category generation now defaults to `templates/starter/`, including its authenticated React/Express runtime, durable PostgreSQL and provider configuration source. CLI `--foundation local` or MCP `foundation: "local"` selects the lightweight reference. API-as-a-Service now defaults to the mature runtime with a web key administration shell and scoped machine credentials; mobile retains the local API and encrypted offline queue. Opt-in mock subscriptions, checkout and AI are limited to local/staging. The mature generator includes application Helm and AWS OpenTofu references, and all category workspaces include CI checks. No external provider setup or production certification is implied.
+
+## Management-host tool runner
+
+`createConsoleToolRunner(snapshot?)` invokes a bounded allowlist of canonical discovery and application-plan tools with schema validation. It accepts no local execution tools, never applies files, and limits serialized output. The embedding host must authenticate and authorize requests. This is not an autonomous agent.
+
+## Reviewed scaffold installation
+
+`createReviewedScaffoldInstaller(root, runner?)` uses the canonical application generators and validates the exact reviewed SHA-256 digest and application name before creating a new directory under a private, canonical host-configured root. It refuses existing directories, arbitrary tool names and path traversal, and never executes generated commands or installs dependencies. The management host must explicitly authorize installation and keep the root private.
+
+## Reviewed developer guidance
+
+The `prepare_developer_guidance` tool prepares bounded public catalog evidence and an advisory prompt. The console reviews the exact outgoing prompt and uses the selected application's existing authorization and budget only after explicit confirmation. No model-driven shell, filesystem or external mutations are authorized.
