@@ -53,6 +53,7 @@ export function createServices(
     miner: createMiner({
       store,
       productAnalytics: true,
+      reportBreakdowns: { 'starter.viewed': { page: ['home', 'dashboard', 'pricing', 'login'] } },
       schemas: {
         'starter.viewed': { page: 'string' },
         'starter.completed': {},

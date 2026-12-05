@@ -68,3 +68,19 @@ test('campaign transition and referral policy reject invalid state, stale revisi
   assert.equal(referralPolicyEligible({ enabled: false, maxClaimsPerReferrer: 2 }, input), false);
   assert.equal(referralPolicyEligible({ enabled: true, maxClaimsPerReferrer: 2 }, { ...input, referred: 'one' }), false);
 });
+
+
+test('report drilldown rejects arbitrary free text and collapses unapproved values', async () => {
+  const miner = createMiner({
+    store: new InMemoryStore(), schemas: { viewed: { page: 'string', note: 'string' } },
+    reportBreakdowns: { viewed: { page: ['home', 'pricing'] } }, now: () => now,
+  });
+  await miner.track(actor, { id: 'view-1', name: 'viewed', properties: { page: 'home', note: 'private' } });
+  await miner.track(actor, { id: 'view-2', name: 'viewed', properties: { page: 'user@example.invalid' } });
+  const report = { id: 'trend', type: 'trend', event: 'viewed', property: 'page' };
+  const result = await miner.report(actor, range, report);
+  assert.deepEqual(result.groups.map(row => row.key).sort(), ['"home"', 'null']);
+  assert.ok(!JSON.stringify(result).includes('user@example.invalid'));
+  await assert.rejects(miner.report(actor, range, { ...report, property: 'note' }), { status: 403 });
+  await assert.rejects(miner.saveReport(actor, { ...report, property: 'note' }), { status: 403 });
+});

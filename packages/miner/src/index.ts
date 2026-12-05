@@ -24,6 +24,8 @@ export function createMiner(options: {
   schemas: Readonly<Record<string, Schema>>;
   retentionDays?: number;
   productAnalytics?: boolean;
+  /** Explicitly public, bounded enum dimensions; unapproved values are never emitted. */
+  reportBreakdowns?: Readonly<Record<string, Readonly<Record<string, readonly string[]>>>>;
   now?: () => number;
 }) {
   const { store, retentionDays = 90, now = Date.now } = options;
@@ -31,10 +33,34 @@ export function createMiner(options: {
   if (!Number.isSafeInteger(retentionDays) || retentionDays < 1 || retentionDays > 90)
     return reject('Choose a retention policy from 1 to 90 days.');
   const engine = createEngine(store, schemas, retentionDays, now);
+  const dimensions = new Map<string, ReadonlySet<string>>();
+  for (const [event, fields] of Object.entries(options.reportBreakdowns ?? {})) {
+    for (const [field, values] of Object.entries(fields)) {
+      if (!Object.hasOwn(schemas, event) || !Object.hasOwn(schemas[event], field) ||
+        schemas[event][field] !== 'string' || !Array.isArray(values) || !values.length ||
+        values.length > 20 || new Set(values).size !== values.length)
+        reject('Invalid public report dimension.');
+      values.forEach(key);
+      dimensions.set(JSON.stringify([event, field]), new Set(values));
+    }
+  }
+  if (options.productAnalytics) {
+    for (const event of Object.keys(productSchemas))
+      dimensions.set(JSON.stringify([event, 'channel']), new Set(['web', 'mobile', 'api', 'unknown']));
+  }
   function query(rows: Awaited<ReturnType<typeof engine.events>>, report: SavedReport) {
     switch (report.type) {
-      case 'trend':
-        return trends(rows, report.event, report.property);
+      case 'trend': {
+        if (report.property === undefined) return trends(rows, report.event);
+        const allowed = dimensions.get(JSON.stringify([key(report.event), key(report.property)]));
+        if (!allowed) return reject('Report breakdown is not an approved public dimension.', 403);
+        const property = report.property;
+        const projected = rows.filter(row => row.name === report.event).map(row => {
+          const value = row.properties[property];
+          return { ...row, properties: { [property]: typeof value === 'string' && allowed.has(value) ? value : null } };
+        });
+        return trends(projected, report.event, property);
+      }
       case 'funnel':
         return funnel(rows, report.steps);
       case 'retention':

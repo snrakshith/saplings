@@ -115,7 +115,7 @@ export function Miner({ request }: { request: Request }) {
                 await apply({ action: 'save-report', report }, true);
                 if (report.type === 'funnel') {
                   await apply({ action: 'compare-funnel', steps: report.steps,
-                    segments: [...new Set([...(cohort ? [cohort] : []), ...segments])].slice(0, 4) });
+                    segments: segments.length ? segments : cohort ? [cohort] : [] });
                 } else {
                   await apply({ action: 'report', report });
                 }
@@ -143,7 +143,7 @@ export function Miner({ request }: { request: Request }) {
                         <input name="event" list="miner-events" required />
                       </label>
                       <label className="field">
-                        Breakdown property
+                        Approved public breakdown property (optional)
                         <input name="property" />
                       </label>
                     </>

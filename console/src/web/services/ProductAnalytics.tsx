@@ -21,6 +21,9 @@ export function ProductAnalytics({ request }: { request: Request }) {
   const [from, setFrom] = useState(() => date(Date.now() - 30 * day));
   const [through, setThrough] = useState(() => date(Date.now() - day));
   const [metrics, setMetrics] = useState<Metrics>();
+  const [revenue, setRevenue] = useState<{
+    capturedAt: string; currencies: { currency: string; openMinor: number; paidMinor: number }[];
+  }>();
   const [page, setPage] = useState<Page>();
   const [id, setId] = useState('');
   const [name, setName] = useState('');
@@ -71,6 +74,25 @@ export function ProductAnalytics({ request }: { request: Request }) {
           <table><caption>UTC daily activity and volume</caption><thead><tr><th>Day</th><th>Events</th><th>Active users</th></tr></thead><tbody>
             {metrics.daily.map((row) => <tr key={row.date}><th scope="row">{row.date}</th><td>{row.volume}</td><td>{row.active}</td></tr>)}
           </tbody></table>
+        </>
+      )}
+      <h3>Billing aggregate</h3>
+      <p>Lifetime open and paid invoice totals in currency minor units. Not net revenue,
+        cash settlement or a metric for the selected analytics window. Requires billing read permission.</p>
+      <Button disabled={busy} onClick={() => void run(async () => {
+        setRevenue(undefined);
+        setRevenue(await request('/operations/revenue-metric', {}));
+      })}>Load invoice totals</Button>
+      {revenue && (
+        <>
+          <p>Captured {revenue.capturedAt}</p>
+          <table><caption>Invoice totals by currency</caption>
+            <thead><tr><th>Currency</th><th>Open (minor units)</th><th>Paid (minor units)</th></tr></thead>
+            <tbody>{revenue.currencies.map(row => (
+              <tr key={row.currency}><th scope="row">{row.currency}</th>
+                <td>{row.openMinor}</td><td>{row.paidMinor}</td></tr>
+            ))}</tbody>
+          </table>
         </>
       )}
       <h3>Saved dashboard definitions</h3>

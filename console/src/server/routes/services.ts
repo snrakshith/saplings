@@ -63,6 +63,8 @@ export function serviceRoutes(targets: ServiceTarget[] = []) {
     const { projectId, tenantId } = req.params;
     if (typeof projectId !== 'string' || typeof tenantId !== 'string')
       throw new InputError('Invalid service scope.', 400);
+    if (route === 'miner' || route === 'operations/revenue-metric')
+      res.set('Cache-Control', 'private, no-store');
     const selected = req.get('x-saplings-environment') ?? 'default';
     const origin = origins.get(targetKey(projectId, tenantId))?.get(selected);
     if (!origin) throw new InputError('This tenant has no configured service target.', 404);
@@ -126,6 +128,7 @@ export function serviceRoutes(targets: ServiceTarget[] = []) {
   }
   for (const section of [
     'billing',
+    'revenue-metric',
     'entitlements',
     'quotas',
     'support-tickets',
