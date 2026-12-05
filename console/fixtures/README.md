@@ -19,6 +19,7 @@ The normal Vitest suite also includes these files; no production gate is waived.
 | platform.mjs | Existing deployment and tenant mocks, injected Infisical/GitHub responses, signed sample |
 | domain-data.mjs | Canonical analytics events and Remote Config state |
 | harness.mjs | Ephemeral Console HTTP app with explicit isolated operator/customer grants |
+| database.mjs | Local SQLite backup, integrity check and reopened snapshot |
 | external-acceptance.json | Machine-readable coverage/gaps for all 21 live acceptance tasks |
 | fixtures.test.mjs / harness.test.mjs | Positive, negative and recovery assertions |
 
@@ -37,7 +38,7 @@ Status means fixture code availability, not passed tests: implemented = a focuse
 | IDP-04-051 | Existing PKCE/introspection tests; fixture token issue/revoke | partial | Full OIDC ID-token/JWKS/refresh/logout integration remains |
 | IDP-05-053 | Existing browser same-origin tests | planned | Local HTTPS/TLS proxy harness and secure cookie tests still needed |
 | IDP-05-054 | Existing two-connection encrypted SQLite session test | partial | Production-shaped DB failover simulation still needed |
-| IDP-05-055 | Existing local SQLite store | planned | Backup/restore snapshot harness still needed |
+| IDP-05-055 | Real local SQLite backup, integrity check and restored session/project fixture | implemented | External encrypted backup destination and independent recovery remain |
 | IDP-07-050 | Canonical SDK analytics event seed and funnel assertions | implemented | Generated app ingestion and dashboard path remain |
 | IDP-08-049 | Canonical Remote Config draft/submit/approve/read fixture | implemented | Generated-client rollout schedule and kill switch remain |
 | IDP-09-049 | Canonical mock deployment provider and ambiguity/drift test | implemented | AWS inventory adapter and staging deploy remain |
@@ -54,4 +55,4 @@ Status means fixture code availability, not passed tests: implemented = a focuse
 
 ## Extending the simulator
 
-Select a stable task ID, reuse the owning package interface, add a positive and negative scenario and inject failure before and after a side effect where applicable. Assert state, audit, isolation and idempotency, not just HTTP 200. Use test-local keys, mock transports and bounded records. Add the new coverage to the manifest and append the tracker history only after evidence is available. For TLS, production-shaped database failover and backup/restore, implement dedicated local harnesses rather than returning invented success flags.
+Select a stable task ID, reuse the owning package interface, add a positive and negative scenario and inject failure before and after a side effect where applicable. Assert state, audit, isolation and idempotency, not just HTTP 200. Use test-local keys, mock transports and bounded records. Add the new coverage to the manifest and append the tracker history only after evidence is available. For TLS and production-shaped database failover, implement dedicated local harnesses rather than returning invented success flags.

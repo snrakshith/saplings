@@ -31,7 +31,11 @@ export function createSdkFixture() {
       return { ...old.result };
     }
     if (recover) throw Error('Fixture operation not found');
-    const result = { id: kind + '-' + hash([key, digest]).slice(0, 24), status: 'created', provider: 'custom' };
+    const result = {
+      id: kind + '-' + hash([key, digest]).slice(0, 24),
+      status: 'created',
+      provider: 'custom',
+    };
     records.set(key, { digest, result, input: structuredClone(input) });
     return { ...result };
   }
@@ -61,7 +65,13 @@ export function createSdkFixture() {
       faults.checkpoint('payment.reconcile', 'before');
       const proof = captures.get(JSON.stringify([ctx.tenantId, paymentId]));
       const order = await db.get(ctx.tenantId, 'payment-orders', orderId);
-      if (!order || !proof || proof.orderId !== orderId || proof.amountMinor !== order.amountMinor || proof.currency !== order.currency)
+      if (
+        !order ||
+        !proof ||
+        proof.orderId !== orderId ||
+        proof.amountMinor !== order.amountMinor ||
+        proof.currency !== order.currency
+      )
         throw Error('Fixture capture mismatch');
       return commitVerifiedProviderCapture(db, ctx, 'custom', order, paymentId);
     },
@@ -121,7 +131,14 @@ export function createSdkFixture() {
       faults.checkpoint('storage.delete', 'after');
     },
   };
-  const providers = { store, payments, notifications, authentication, telemetry, storage: storageProvider };
+  const providers = {
+    store,
+    payments,
+    notifications,
+    authentication,
+    telemetry,
+    storage: storageProvider,
+  };
   const sdk = createSapling({
     app: { id: 'console-fixture', environment: 'test' },
     providers,
@@ -146,7 +163,9 @@ export function createSdkFixture() {
     },
     capture(tenantId, orderId) {
       fixtureTenant(tenantId);
-      const record = [...orders.values()].find((row) => row.input.tenantId === tenantId && row.result.id === orderId);
+      const record = [...orders.values()].find(
+        (row) => row.input.tenantId === tenantId && row.result.id === orderId,
+      );
       if (!record) throw Error('Fixture order not found');
       const paymentId = 'capture-' + hash([tenantId, orderId]).slice(0, 24);
       captures.set(JSON.stringify([tenantId, paymentId]), {

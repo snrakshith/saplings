@@ -42,15 +42,15 @@
     },
     {
       "taskId": "IDP-05-054",
-      "fixture": "Existing two-connection encrypted SQLite session test",
+      "fixture": "Two-connection encrypted state tests and real SQLite snapshot/reopen fixture",
       "status": "partial",
       "remaining": "Production-shaped DB failover simulation still needed"
     },
     {
       "taskId": "IDP-05-055",
-      "fixture": "Existing local SQLite store",
-      "status": "planned",
-      "remaining": "Backup/restore snapshot harness still needed"
+      "fixture": "Real local SQLite backup, integrity check and restored session/project fixture",
+      "status": "implemented",
+      "remaining": "External encrypted backup destination and independent recovery remain"
     },
     {
       "taskId": "IDP-07-050",
