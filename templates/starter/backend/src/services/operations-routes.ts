@@ -7,6 +7,7 @@ import {
   managementDomainExport,
   managementExportDomains,
   managementFindingTransition,
+  managementFindingHistory,
   managementStorageInventory,
   managementStorageUsage,
   managementCommerceAvailability,
@@ -171,6 +172,7 @@ export function operationRoutes(
       res.json({
         environment: scope.environment,
         ...(await managementInventory(await sdk(), ctx, name, { after: cursor(req) })),
+        ...(name==='integration-inventory'&&ctx.permissions?.includes('console:health:read')&&{providerChecks:await diagnose()}),
         ...((name === 'notification-templates' ||
           name === 'integration-inventory' ||
           name === 'coupons' ||
@@ -188,11 +190,12 @@ export function operationRoutes(
     router.post(prefix + '/' + name, async (req, res) => {
       const ctx = await actor(req, 'console:' + name + ':write');
       const input = body(req);
-      const { action, id } = input;
+      const { action, id, expectedRevision } = input;
+      if((action==='update'||action==='delete')&&(typeof expectedRevision!=='number'||!Number.isSafeInteger(expectedRevision)||expectedRevision<0))throw new RequestError('Current metadata revision required.');
       if (action === 'delete') {
-        if (Object.keys(input).length !== 2 || typeof id !== 'string' || !id || id.length > 200)
+        if (Object.keys(input).length !== 3 || typeof id !== 'string' || !id || id.length > 200)
           throw new RequestError('Invalid delete request.');
-        await (await sdk()).invokeCapability(ctx, feature, 'delete', { id });
+        await (await sdk()).invokeCapability(ctx, feature, 'delete', { id,expectedRevision });
         res.json({ id, deleted: true });
         return;
       }
@@ -201,15 +204,17 @@ export function operationRoutes(
       const data = {
         name: input.name,
         ...(feature === 'SAAS-076' && { body: input.body }),
+        ...(feature==='SAAS-146'&&Object.hasOwn(input,'provider')&&{provider:input.provider}),
       };
       if (
-        Object.keys(input).length !== Object.keys(data).length + (action === 'update' ? 2 : 1) ||
+        Object.keys(input).length !== Object.keys(data).length + (action === 'update' ? 3 : 1) ||
         Object.keys(data).some((key) => !Object.hasOwn(input, key)) ||
         typeof input.name !== 'string' ||
         !input.name.trim() ||
         input.name.length > 200 ||
         (feature === 'SAAS-076' &&
           (typeof input.body !== 'string' || !input.body.trim() || input.body.length > 4096)) ||
+        (feature==='SAAS-146'&&Object.hasOwn(input,'provider')&&input.provider!==null&&!['storage','mail','ses','sns','valkey','database'].includes(String(input.provider))) ||
         (action === 'update' && (typeof id !== 'string' || !id || id.length > 200))
       )
         throw new RequestError('Invalid metadata input.');
@@ -219,11 +224,12 @@ export function operationRoutes(
         ctx,
         feature,
         action,
-        action === 'create' ? data : { id, changes: data },
+        action === 'create' ? data : { id, changes: data,expectedRevision },
       )) as Row;
-      res.json({ id: scalar(result.id), name: scalar(result.name) });
+      res.json({ id: scalar(result.id), name: scalar(result.name),revision:scalar(result.revision) });
     });
   }
+  router.post(prefix+'/security-finding-history',async(req,res)=>{const ctx=await actor(req,'console:security-findings:read');const input=body(req);if(Object.keys(input).length!==1||typeof input.id!=='string')throw new RequestError('Invalid finding history request.');res.json(await managementFindingHistory(await sdk(),ctx,input.id));});
   router.post(prefix + '/security-findings', async (req, res) => {
     const ctx = await actor(req, 'console:security-findings:write');
     const input = body(req);
@@ -411,6 +417,7 @@ export function operationRoutes(
             canSchedule:
               ctx.permissions?.includes('console:jobs:submit') === true &&
               row.type === 'starter.report' &&
+              row.actorId === ctx.actorId &&
               row.status === 'queued' &&
               row.attempts === 0 &&
               row.outboxId === undefined &&
@@ -757,7 +764,7 @@ export function operationRoutes(
         (input.action === 'reschedule' && typeof input.dueAt !== 'string')
       )
         throw new RequestError('Invalid schedule change.');
-      const row = await (await sdk()).automation.changeSchedule(ctx, input, ['starter.report']);
+      const row = await (await sdk()).automation.changeSchedule(ctx, input, ['starter.report'],true);
       res.json({ id: row.id, status: row.status, dueAt: row.dueAt });
       return;
     }

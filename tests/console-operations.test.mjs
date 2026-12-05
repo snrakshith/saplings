@@ -816,15 +816,17 @@ test('notification template and integration metadata use canonical capability au
     const update = await throughConsole(section, author, {
       action: 'update',
       id,
+      expectedRevision:1,
       ...values,
       name: 'Updated',
     });
     assert.equal(update.status, 200);
+    assert.equal((await throughConsole(section,author,{action:'update',id,expectedRevision:1,...values})).status,409);
     const inventory = await (await throughConsole(section)).json();
     assert.equal(inventory.items.find((row) => row.id === id).name, 'Updated');
     assert.equal(JSON.stringify(inventory).includes('"body"'), false);
-    assert.equal((await throughConsole(section, reviewer, { action: 'delete', id })).status, 403);
-    assert.equal((await throughConsole(section, author, { action: 'delete', id })).status, 200);
+    assert.equal((await throughConsole(section, reviewer, { action: 'delete', id,expectedRevision:2 })).status, 403);
+    assert.equal((await throughConsole(section, author, { action: 'delete', id,expectedRevision:2 })).status, 200);
     assert.equal(await sdk.store.get(starterScope.tenantId, collection, id), undefined);
   }
 });
@@ -875,6 +877,8 @@ test('security remediation state is tenant scoped, authorized and conflict fence
   const record = await sdk.store.get(starterScope.tenantId, 'vulnerabilities', id);
   assert.equal(record.status, 'in_progress');
   assert.equal(record.severity, 'high');
+  const history=await throughConsole('security-finding-history',author,{id});assert.equal(history.status,200);assert.deepEqual((await history.json()).events.map(e=>[e.from,e.to]),[['open','in_progress']]);
+  assert.equal((await direct('security-finding-history',author,{id},'foreign-tenant')).status,403);
   assert.equal((await sdk.store.get('foreign-tenant', 'vulnerabilities', id)).status, 'open');
 });
 

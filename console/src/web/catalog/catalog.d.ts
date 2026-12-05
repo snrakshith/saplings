@@ -50,3 +50,8 @@ declare module 'virtual:saplings-console-infrastructure' {
   }[];
   export default plans;
 }
+
+declare module 'virtual:saplings-console-icons' {
+  const data:{version:string;icons:Record<string,readonly (readonly ['path'|'circle'|'rect'|'line'|'ellipse'|'polyline'|'polygon',Readonly<Record<string,string|number>>])[]>};
+  export default data;
+}

@@ -11,6 +11,7 @@ import { QuotaEditor } from './QuotaEditor.js';
 import { CommerceCreate } from './CommerceCreate.js';
 import { MetadataEditor } from './MetadataEditor.js';
 import { NotificationPreview } from './NotificationPreview.js';
+import { FindingHistory } from './FindingHistory.js';
 import { TicketTransitions } from './TicketTransitions.js';
 import { operationGroups, operationLabel } from './operation-navigation.js';
 
@@ -26,6 +27,7 @@ type Snapshot = {
   policies?: { collection: string; days: number }[];
   reportSubmissionAvailable?: boolean;
   workflowSubmissionAvailable?: boolean;
+  providerChecks?:{at:number;items:{name:string;status:string}[]};
   domain?:string;
   count?:number;
   bytes?:number;
@@ -196,6 +198,8 @@ export function Operations({
           )}
           {(section === 'plans' || section === 'coupons') && snapshot.canWrite && <section><h4>Record availability</h4><p>Existing subscriptions and redemptions are retained. Inactive records cannot be used for new purchases.</p>{snapshot.items?.map(row=>typeof row.id==='string'&&['active','inactive'].includes(String(row.availability))?<p key={row.id}>{String(row.name??row.id)} · {String(row.availability)} <Button disabled={busy} onClick={()=>{if(window.confirm('Change availability for future purchases?'))void mutate({action:'availability',id:row.id,expected:row.availability,availability:row.availability==='active'?'inactive':'active'})}}>{row.availability==='active'?'Deactivate':'Reactivate'}</Button></p>:null)}</section>}
           {section==='notification-templates' && <NotificationPreview request={request} rows={snapshot.items??[]} />}
+          {section==='security-findings'&&<FindingHistory request={request} rows={snapshot.items??[]} />}
+          {section==='integration-inventory'&&snapshot.providerChecks&&<section><h4>Host provider observations</h4><p>Checked {new Date(snapshot.providerChecks.at).toISOString()}. Metadata links are not credential configuration or proof of delivery.</p><ul>{snapshot.providerChecks.items.map(item=><li key={item.name}>{item.name}: {item.status}</li>)}</ul></section>}
           {section==='jobs' && <section><h4>Registered workflow execution</h4><p>Only the host-registered starter report workflow is allowed.</p><Button disabled={busy||!snapshot.workflowSubmissionAvailable} onClick={()=>{if(window.confirm('Request the registered starter report workflow?'))void mutate({action:'execute-workflow',workflow:'starter.report',key:workflowKey},'jobs',true,()=>setWorkflowKey(crypto.randomUUID()))}}>Request workflow execution</Button></section>}
           {(section === 'notification-templates' || section === 'integration-inventory') &&
             snapshot.canWrite && (

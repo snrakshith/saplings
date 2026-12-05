@@ -38,6 +38,7 @@ import {
   page,
   read,
   redact,
+  requireActiveTenant,
   strings,
   text,
   update,
@@ -185,10 +186,16 @@ export class SaasServicesRegistry {
           );
       };
       const domain = this.domains;
+      const versioned=num===76||num===146;
+      const metadataExpected=(i:JsonRecord)=>i.expectedRevision===undefined?undefined:integer(i.expectedRevision,'metadata revision',0);
       bind(num, {
         create: async (c, i) => {
           await check(c, 'create');
           const data = validate(object(i));
+          if(versioned){
+            if(Object.hasOwn(data,'revision'))return fail('Revision is server managed');
+            return domain.hasPolicy(collection)?domain.mutate(c,collection,randomUUID(),'create',data,undefined,{}):insert(s,c,collection,{...data,revision:1});
+          }
           return domain.hasPolicy(collection)
             ? domain.mutate(c, collection, randomUUID(), 'create', data)
             : insert(s, c, collection, data);
@@ -214,6 +221,12 @@ export class SaasServicesRegistry {
         update: async (c, i) => {
           await check(c, 'update');
           const changes = validate(object(i.changes), true);
+          if(versioned){
+            if(Object.hasOwn(changes,'revision'))return fail('Revision is server managed');
+            const expected=metadataExpected(i),id=text(i.id);
+            if(domain.hasPolicy(collection))return domain.mutate(c,collection,id,'update',changes,undefined,{expected});
+            return atomic(s,c.tenantId,async tx=>{await requireActiveTenant(tx,c.tenantId);const old=await read(tx,c,collection,id);const revision=integer(old.revision??0,'metadata revision',0,Number.MAX_SAFE_INTEGER-1);if(expected!==undefined&&expected!==revision)return fail('Metadata revision changed','CONFLICT',409);const next={...old,...changes,id,revision:revision+1,updatedAt:now()};await tx.put(c.tenantId,collection,next);return next;});
+          }
           return domain.hasPolicy(collection)
             ? domain.mutate(c, collection, text(i.id), 'update', changes)
             : update(s, c, collection, i.id, changes);
@@ -221,10 +234,11 @@ export class SaasServicesRegistry {
         delete: async (c, i) => {
           await check(c, 'delete');
           if (domain.hasPolicy(collection))
-            return domain.mutate(c, collection, text(i.id), 'delete');
+            return domain.mutate(c, collection, text(i.id), 'delete',{},undefined,versioned?{expected:metadataExpected(i)}:undefined);
           return atomic(s, c.tenantId, async (tx) => {
             if ((await tx.get<Row>(c.tenantId, 'legal-holds', 'current'))?.active === true)
               return fail('Legal hold active', 'LEGAL_HOLD', 409);
+            if(versioned){await requireActiveTenant(tx,c.tenantId);const old=await read(tx,c,collection,i.id);const expected=metadataExpected(i);if(expected!==undefined&&expected!==(old.revision??0))return fail('Metadata revision changed','CONFLICT',409);}
             return tx.delete(c.tenantId, collection, text(i.id));
           });
         },

@@ -57,7 +57,7 @@ export class Automation {
           return fail('Job key conflict', 'CONFLICT', 409);
         return old;
       }
-      return insert(
+      const job=await insert(
         tx,
         ctx,
         'durable-jobs',
@@ -73,6 +73,8 @@ export class Automation {
         },
         key,
       );
+      if(requestedDueAt!==undefined)await this.audit?.record(ctx,'job.scheduled','durable-jobs',job.id,{type,dueAt},tx);
+      return job;
     });
   }
   private async outboxStatus(
@@ -194,7 +196,7 @@ export class Automation {
     });
   }
   /** The trusted caller must authorize schedule management before calling this method. */
-  async changeSchedule(ctx: ActorContext, input: JsonRecord, allowedTypes: readonly string[]) {
+  async changeSchedule(ctx: ActorContext, input: JsonRecord, allowedTypes: readonly string[], ownerOnly=false) {
     const action = text(input.action);
     if (action !== 'cancel' && action !== 'reschedule') return fail('Invalid schedule action');
     const expectedDueAt = text(input.expectedDueAt, 'expected due date');
@@ -216,6 +218,7 @@ export class Automation {
         job.id.startsWith('outbox:')
       )
         return fail('Job type is not approved for schedule management', 'FORBIDDEN', 403);
+      if(ownerOnly&&job.actorId!==ctx.actorId)return fail('Schedule is owned by another operator','FORBIDDEN',403);
       if (job.status !== 'queued' || job.dueAt !== expectedDueAt || Number(job.attempts) !== 0)
         return fail('Schedule changed or execution has started', 'CONFLICT', 409);
       const next = {

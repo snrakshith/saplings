@@ -8,7 +8,7 @@ import { atomic, fail, integer, now, requireActiveTenant, text } from '../runtim
 const inventories = {
   'notification-templates': {
     collection: 'notification-templates',
-    fields: ['id', 'name', 'createdAt', 'updatedAt'],
+    fields: ['id', 'name', 'createdAt', 'updatedAt', 'revision'],
     domain: true,
   },
   'notification-deliveries': {
@@ -34,7 +34,7 @@ const inventories = {
   },
   'integration-inventory': {
     collection: 'integration-settings',
-    fields: ['id', 'name', 'createdAt', 'updatedAt'],
+    fields: ['id', 'name', 'provider', 'createdAt', 'updatedAt', 'revision'],
     domain: true,
   },
 } as const;
@@ -81,7 +81,7 @@ export async function managementInventory(
     : await sdk.store.page!<JsonRecord>(ctx.tenantId, view.collection, limit, after);
   return {
     columns: view.fields,
-    items: page.items.map((row) => project(name==='coupons'?{...row,availability:row.availability??'active'}:row, view.fields)),
+    items: page.items.map((row) => project(name==='coupons'?{...row,availability:row.availability??'active'}:name==='notification-templates'||name==='integration-inventory'?{...row,revision:row.revision??0}:row, view.fields)),
     next: page.next,
   };
 }
@@ -148,6 +148,9 @@ export async function managementFindingTransition(
       { from: expectedStatus, to: status },
       tx,
     );
+    const previous=await tx.get<{id:string;events:{from:string;to:string;actor:string;at:string}[];total:number}>(ctx.tenantId,'finding-transition-history',id);
+    const events=[...(previous?.events??[]),{from:expectedStatus,to:status,actor:ctx.actorId,at:now()}].slice(-50);
+    await tx.put(ctx.tenantId,'finding-transition-history',{id,events,total:(previous?.total??0)+1});
     return { id, status };
   });
 }
@@ -256,4 +259,16 @@ export async function managementStorageUsage(sdk:SaplingSDK,ctx:ActorContext,pre
     cursors.add(next);
   }
   return {count,bytes,complete:!next,maxObjects:200,startedAt,checkedAt:new Date().toISOString()};
+}
+
+/** Bounded recent remediation history; canonical audit remains the durable audit trail. */
+export async function managementFindingHistory(sdk:SaplingSDK,ctx:ActorContext,id:string) {
+  await sdk.access.requireService(ctx,'console:security-findings:read');
+  text(id,'finding id',200);
+  const row=await sdk.store.get<JsonRecord>(ctx.tenantId,'vulnerabilities',id);
+  if(!row)return fail('Finding not found','NOT_FOUND',404);
+  if(sdk.domains.hasPolicy('vulnerabilities'))await sdk.domains.authorizeRecord(ctx,'vulnerabilities','read',row);
+  else if(sdk.config.app.environment==='production')return fail('Explicit domain policy required','FORBIDDEN',403);
+  const history=await sdk.store.get<{id:string;events:{from:string;to:string;actor:string;at:string}[];total:number}>(ctx.tenantId,'finding-transition-history',id);
+  return {id,events:history?.events??[],truncated:(history?.total??0)>50};
 }

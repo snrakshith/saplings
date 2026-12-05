@@ -1,4 +1,6 @@
 import { fileURLToPath } from 'node:url';
+import {readFileSync} from 'node:fs';
+import {join} from 'node:path';
 import { defineConfig } from 'vite';
 import { saasFeatures, securityScanners } from '../packages/catalog/src/index.ts';
 import {
@@ -25,11 +27,18 @@ export default defineConfig({
         if (
           id === 'virtual:saplings-console-catalog' ||
           id === 'virtual:saplings-console-scaffolds' ||
-          id === 'virtual:saplings-console-infrastructure'
+          id === 'virtual:saplings-console-infrastructure' || id === 'virtual:saplings-console-icons'
         )
           return '\0' + id;
       },
       async load(id) {
+        if(id==='\0virtual:saplings-console-icons'){
+          const icons=JSON.parse(readFileSync(join(root,'packages/icons-core/src/icons.json'),'utf8'));
+          const version=JSON.parse(readFileSync(join(root,'packages/icons-core/package.json'),'utf8')).version;
+          const names=['activity','alarm-clock','check','settings','shield','search'];
+          if(names.some(name=>!Array.isArray(icons[name])))throw Error('Missing approved icon fixture');
+          return 'export default '+JSON.stringify({version,icons:Object.fromEntries(names.map(name=>[name,icons[name]]))});
+        }
         if (id === '\0virtual:saplings-console-infrastructure') {
           const tools = infrastructureTools(createCatalog(consoleScaffoldSnapshot(root)));
           const plans = await Promise.all(
