@@ -50,7 +50,7 @@ export function serviceRoutes(options: {
   const { store, login, secret, scope, origin, reviewPolicy, rateState } = options;
   const router = Router();
   const auth = createServiceAuth(login, secret, Boolean(origin), async tenantId => tenantId === scope.tenantId && await tenantIsActive(store, tenantId));
-  const services = createServices(store, { reviewPolicy, releaseAuthorization: releaseAuthorizationFor(store, login, scope), flagReferences: starterFlagReferences(), canonicalOutbox: Boolean(origin) });
+  const services = createServices(store, { reviewPolicy, releaseAuthorization: releaseAuthorizationFor(store, login, scope), flagReferences: starterFlagReferences(), canonicalOutbox: true });
   router.use(servicePaths, (req, res, next) => {
     const host = req.get('host') ?? '';
     if (
@@ -105,7 +105,7 @@ export function serviceRoutes(options: {
     });
   router.use(configRoutes(services, auth, scope, publicTenantId));
   router.use(minerRoutes(services, auth, scope, rateState));
-  return { router, auth, advanceReleases: () => advanceConfigReleases(services, scope) };
+  return { router, auth, advanceReleases: () => advanceConfigReleases(services, scope, () => console.error('Starter config release tick failed.')) };
 }
 
 export const serviceErrors: ErrorRequestHandler = (error, _req, res, next) => {

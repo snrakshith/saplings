@@ -22,7 +22,7 @@ import { durableSettings, starterProfile } from './deployment/settings.js';
 import { localServices, serviceErrors, serviceRoutes } from './services/routes.js';
 import { configuredConsoleAI } from './services/console-ai.js';
 import { operationRoutes } from './services/operations-routes.js';
-import { starterScope } from './services/runtime.js';
+import { publicTenantId, starterScope } from './services/runtime.js';
 import { qualityRoutes } from './starter/quality-routes.js';
 import { starterRoutes } from './starter/routes.js';
 import { startStarterSdk } from './starter/runtime.js';
@@ -129,8 +129,11 @@ async function main(telemetry: StarterTelemetry) {
     const store = new InMemoryStore();
     const services = localServices(store);
     localReleaseTimer = setInterval(() => {
-      if (closing || localReleaseTick) return;
-      localReleaseTick = services.advanceReleases().catch(() => {
+      if (closing || localReleaseTick || !starter) return;
+      localReleaseTick = services.advanceReleases().then(async () => {
+        const local = await starter;
+        await local.sdk.worker.tick([{ tenantId: starterScope.tenantId, actorId: 'starter-worker' }, { tenantId: publicTenantId, actorId: 'starter-worker' }]);
+      }).catch(() => {
         console.error('Local config release tick failed.');
       }).finally(() => { localReleaseTick = undefined; });
     }, 1000);

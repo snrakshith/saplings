@@ -22,7 +22,9 @@ try {
     let purgeAfter = 0;
     await telemetry.log({ level: 'info', event: 'starter.worker.ready' });
     await runtime.sdk.worker.run(async () => {
-      await advanceConfigReleases(services, scope);
+      let failed = false;
+      await advanceConfigReleases(services, scope, () => { failed = true; });
+      if (failed) await telemetry!.log({ level: 'warn', event: 'starter.config.release.tick-failed' });
       if (Date.now() >= purgeAfter) {
         await miner.purge({
           ...scope,

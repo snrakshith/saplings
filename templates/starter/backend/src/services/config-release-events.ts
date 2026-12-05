@@ -18,6 +18,10 @@ export function configPublicationHandler(store: Store, scope: Scope = starterSco
     const key = JSON.stringify([target.projectId, target.environment, payload.key]);
     const expectedId = JSON.stringify([key, payload.revision]);
     if (payload.id !== expectedId) throw new Error('Publication identity mismatch.');
+    const persisted = await store.get<JsonRecord>(ctx.tenantId, 'remote-config-release-events', expectedId);
+    // Generic outbox APIs must not be able to fabricate configuration publications.
+    if (!persisted || ['id','type','key','revision','digest','recipientId','actorId','action'].some(field => persisted[field] !== payload[field]))
+      throw new Error('Publication has no matching authoritative revision event.');
     // Public config is stored in its project namespace, but recipients belong to the actual tenant.
     return sendInAppNotification(store, { ...ctx, tenantId: scope.tenantId }, {
       to: payload.recipientId,

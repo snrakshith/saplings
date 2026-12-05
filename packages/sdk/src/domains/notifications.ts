@@ -10,8 +10,8 @@ export async function sendInAppNotification(
   ctx: ActorContext,
   input: { to: unknown; body: unknown; eventKey?: string },
 ) {
-  const to = text(input.to, 'recipient', 200);
-  const body = text(input.body, 'message', 4000);
+  const to = text(input.to, 'recipient');
+  const body = text(input.body, 'message');
   if (input.eventKey === undefined)
     return insert(store, ctx, 'inapp-notifications', { to, body, read: false });
   const id = 'event:' + hash(text(input.eventKey, 'event key', 512));

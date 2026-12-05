@@ -109,8 +109,13 @@ export function starterFlagReferences(): FlagReferences {
   };
 }
 
-export async function advanceConfigReleases(services: Services, scope: Scope) {
+export async function advanceConfigReleases(services: Services, scope: Scope, onError: () => void = () => {}) {
   for (const [key, definition] of Object.entries(services.definitions)) {
-    await services.config.runDueRelease({ ...scope, tenantId: definition.audience === 'public' ? publicTenantId : scope.tenantId }, key);
+    try {
+      await services.config.runDueRelease({ ...scope, tenantId: definition.audience === 'public' ? publicTenantId : scope.tenantId }, key);
+    } catch {
+      // A stale claim or unavailable document must not starve the other release jobs.
+      onError();
+    }
   }
 }
