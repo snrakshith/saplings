@@ -5,6 +5,7 @@ import type { Environment } from '../../environments.js';
 import { type consoleApi, download, message } from '../api.js';
 import { FormError } from '../forms/FormError.js';
 import { ConfigEditor } from './ConfigEditor.js';
+import { EnvironmentComparison } from './EnvironmentComparison.js';
 
 export function EnvironmentPlatform({
   api,
@@ -122,6 +123,7 @@ export function EnvironmentPlatform({
         </select>
       </label>
       {!environment && <p>No granted platform environments.</p>}
+      <EnvironmentComparison api={api} path={path} allowed={allowed} />
       <FormError error={error} />
       {environment && (
         <Button type="button" variant="outlined" onClick={() => setReload((value) => value + 1)}>

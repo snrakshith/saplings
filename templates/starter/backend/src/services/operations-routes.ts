@@ -17,6 +17,9 @@ const scalar = (value: unknown) =>
       : null;
 
 const views = {
+  usage: { collection: 'usage', fields: ['id', 'quantity', 'period', 'updatedAt'] },
+  quotas: { collection: 'quotas', fields: ['id', 'limit', 'period', 'updatedAt'] },
+  entitlements: { collection: 'entitlements', fields: ['id', 'enabled'] },
   'ai-reservations': {
     collection: 'console-ai-requests',
     fields: [
@@ -134,7 +137,10 @@ export function operationRoutes(
   // A closed set of projections; no caller-supplied collection or arbitrary SDK execution.
   for (const [name, view] of Object.entries(views)) {
     router.get(prefix + '/' + name, async (req, res) => {
-      const ctx = await actor(req, 'console:' + name + ':read');
+      const ctx = await actor(
+        req,
+        ['usage', 'quotas', 'entitlements'].includes(name) ? 'billing:read' : 'console:' + name + ':read',
+      );
       const service = await sdk();
       const { store } = service;
       const after = req.query.before;

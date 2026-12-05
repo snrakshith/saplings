@@ -6,6 +6,8 @@ export function Sidebar({
   projects,
   operator,
   openOverview,
+  openAccess,
+  accessActive,
   overviewActive,
   openAudit,
   openOperator,
@@ -22,6 +24,8 @@ export function Sidebar({
   projects: ProjectSummary[];
   operator: ConsoleSession;
   openOverview: () => void;
+  openAccess: () => void;
+  accessActive: boolean;
   overviewActive: boolean;
   openAudit: () => void;
   openOperator: () => void;
@@ -47,6 +51,14 @@ export function Sidebar({
           onClick={openOverview}
         >
           Platform overview
+        </button>
+        <button
+          type="button"
+          className="project-link"
+          aria-current={accessActive ? 'page' : undefined}
+          onClick={openAccess}
+        >
+          Access policy preview
         </button>
         <button
           type="button"

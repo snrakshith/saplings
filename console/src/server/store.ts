@@ -332,12 +332,29 @@ export class ConsoleStore {
       );
   }
 
-  consoleAudit(): ConsoleAuditEvent[] {
+  consoleAudit(filters: { actor?: string; project?: string; before?: number } = {}): ConsoleAuditEvent[] {
+    const predicates: string[] = [];
+    const values: (string | number)[] = [];
+    if (filters.actor !== undefined) {
+      predicates.push('actor = ?');
+      values.push(filters.actor);
+    }
+    if (filters.project !== undefined) {
+      predicates.push('project = ?');
+      values.push(filters.project);
+    }
+    if (filters.before !== undefined) {
+      predicates.push('id < ?');
+      values.push(filters.before);
+    }
+    const where = predicates.length ? ' WHERE ' + predicates.join(' AND ') : '';
     return this.db
       .prepare(
-        'SELECT id, at, actor, method, action, project, tenant, environment, status, request_id AS requestId FROM console_audit ORDER BY id DESC LIMIT 200',
+        'SELECT id, at, actor, method, action, project, tenant, environment, status, request_id AS requestId FROM console_audit' +
+          where +
+          ' ORDER BY id DESC LIMIT 200',
       )
-      .all() as unknown as ConsoleAuditEvent[];
+      .all(...values) as unknown as ConsoleAuditEvent[];
   }
 
   syncStarter(manifest: StarterManifest) {

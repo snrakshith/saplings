@@ -145,7 +145,26 @@ test('local project roles fence reads and mutations and audit request metadata',
       (await call(operator, reviewPath, 'POST', { action: 'approve', digest })).status,
       409,
     );
+    const preview = await (
+      await call(scoped, '/access-preview?project=portal&tenant=north&environment=production')
+    ).json();
+    assert.equal(preview.checks.find((check) => check.label === 'Read runtime health').allowed, false);
+    assert.equal(preview.checks.find((check) => check.label === 'Edit environment draft').allowed, false);
+    const allowed = await (
+      await call(scoped, '/access-preview?project=portal&tenant=north&environment=staging')
+    ).json();
+    assert.equal(allowed.checks.find((check) => check.label === 'Edit environment draft').allowed, true);
+    assert.equal(allowed.checks.find((check) => check.label === 'Request runtime mutation').allowed, false);
+    assert.equal((await call(scoped, '/access-preview?project=bad%2Fpath&tenant=north&environment=staging')).status, 400);
     const events = await (await call(admin, '/console-audit')).json();
+    const filtered = await (
+      await call(admin, '/console-audit?actor=draft-editor&project=portal')
+    ).json();
+    assert.ok(filtered.length > 0);
+    assert.ok(filtered.every((event) => event.actor === 'draft-editor' && event.project === 'portal'));
+    const older = await (await call(admin, '/console-audit?before=' + events[0].id)).json();
+    assert.ok(older.every((event) => event.id < events[0].id));
+    assert.equal((await call(admin, '/console-audit?before=invalid')).status, 400);
     const saved = events.filter(
       (event) => event.actor === 'draft-editor' && event.action === 'setup.request',
     );

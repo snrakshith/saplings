@@ -10,10 +10,19 @@ import { TenantForm } from '../tenants/TenantForm.js';
 import { TenantLoader } from '../tenants/TenantLoader.js';
 import { Sidebar } from './Sidebar.js';
 import { PlatformOverview } from './PlatformOverview.js';
+import { AccessPreview } from './AccessPreview.js';
 import { ServiceWorkspace } from '../services/ServiceWorkspace.js';
 
 type Selection = { projectId: string; tenantId?: string };
-type Screen = 'overview' | 'project' | 'tenant' | 'workspace' | 'catalog' | 'audit' | 'operator';
+type Screen =
+  | 'overview'
+  | 'project'
+  | 'tenant'
+  | 'workspace'
+  | 'catalog'
+  | 'audit'
+  | 'operator'
+  | 'access';
 
 export function Console({
   token,
@@ -65,6 +74,8 @@ export function Console({
         projects={projects}
         operator={operator}
         openOverview={() => setScreen('overview')}
+        openAccess={() => setScreen('access')}
+        accessActive={screen === 'access'}
         overviewActive={screen === 'overview'}
         openAudit={() => setScreen('audit')}
         openOperator={() => {
@@ -87,6 +98,8 @@ export function Console({
       <main className="workspace" id="workspace" tabIndex={-1}>
         {screen === 'overview' ? (
           <PlatformOverview projects={projects} open={open} />
+        ) : screen === 'access' ? (
+          <AccessPreview api={api} projects={projects} operator={operator} />
         ) : screen === 'operator' ? (
           <>
             <header className="page-heading">

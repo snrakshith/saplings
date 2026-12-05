@@ -10,7 +10,7 @@ test('every existing operation is discoverable exactly once', () => {
   const ids = operationGroups.flatMap((group) => [...group.ids]);
   assert.equal(new Set(ids).size, ids.length);
   assert.deepEqual(ids.sort(), operationSections.map(([id]) => id).sort());
-  assert.equal(ids.length, 27);
+  assert.equal(ids.length, 30);
 });
 
 test('operation labels remain compatible with the existing endpoint identifiers', () => {

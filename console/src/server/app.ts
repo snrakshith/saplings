@@ -4,6 +4,7 @@ import type { DeploymentProvider } from '@saplings/infra';
 
 import type { githubEvidence } from './github-evidence.js';
 import { InputError } from './input.js';
+import { accessPreview } from './access-preview.js';
 import { starterDiscovery } from './discovery/starter.js';
 import { authorizeConsole, currentOperator, localRequestsOnly } from './middleware/access.js';
 import type { enterpriseAuthenticator } from './middleware/enterprise-auth.js';
@@ -63,8 +64,25 @@ export function createConsoleApp({
     if (!evidence) throw new InputError('GitHub evidence is not configured.', 503);
     res.json(await evidence(req.query.run, req.query.commit));
   });
-  api.get('/console-audit', (_req, res) => {
-    res.json(store.consoleAudit());
+  api.get('/access-preview', (req, res) => {
+    res.json(accessPreview(currentOperator(res), req.query));
+  });
+  api.get('/console-audit', (req, res) => {
+    if (currentOperator(res).role !== 'admin') throw new InputError('Console admin required.', 403);
+    const { actor, project, before } = req.query;
+    const filter = (value: unknown) => {
+      if (value === undefined) return undefined;
+      if (typeof value !== 'string' || !/^[a-zA-Z0-9_.:@-]{1,200}$/.test(value))
+        throw new InputError('Invalid audit filter.');
+      return value;
+    };
+    const cursor = before === undefined ? undefined : Number(before);
+    if (
+      before !== undefined &&
+      (typeof before !== 'string' || !Number.isSafeInteger(cursor) || Number(cursor) < 1)
+    )
+      throw new InputError('Invalid audit cursor.');
+    res.json(store.consoleAudit({ actor: filter(actor), project: filter(project), before: cursor }));
   });
   api.use(express.json({ limit: '8mb', inflate: false }));
   const discover = starterPort === undefined ? undefined : starterDiscovery(store, starterPort);

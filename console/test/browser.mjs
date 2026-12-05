@@ -74,6 +74,13 @@ try {
   await button('Platform overview').click();
   await page.getByRole('heading', { name: 'Project directory' }).waitFor();
   await page.getByRole('main').getByRole('button', { name: 'North', exact: true }).click();
+  await button('Access policy preview').click();
+  await page.getByLabel('Project and tenant').selectOption({ label: 'Customer Portal / North' });
+  await page.getByLabel('Policy environment').selectOption('staging');
+  await button('Evaluate current grant').click();
+  await page.getByText('Allowed by console policy', { exact: true }).first().waitFor();
+  await button('Platform overview').click();
+  await page.getByRole('main').getByRole('button', { name: 'North', exact: true }).click();
   await button('Manage identity').click();
   await button('Add client').click();
   await fill('Client ID', 'portal-web');
