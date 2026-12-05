@@ -798,3 +798,34 @@ test('every registered runtime read rejects mismatched tenant and missing operat
     assert.equal((await fetch(origin + prefix + operation)).status, 401, operation);
   }
 });
+
+
+test('notification template and integration metadata use canonical capability authorization', async () => {
+  for (const [section, collection, values] of [
+    ['notification-templates', 'notification-templates', { name: 'Welcome', body: 'Hello' }],
+    ['integration-inventory', 'integration-settings', { name: 'Example integration' }],
+  ]) {
+    const input = { action: 'create', ...values };
+    assert.equal((await throughConsole(section, reviewer, input)).status, 403);
+    assert.equal((await direct(section, author, input, 'another-tenant')).status, 403);
+    assert.equal((await throughConsole(section, author, { ...input, secret: 'no' })).status, 400);
+    const created = await throughConsole(section, author, input);
+    assert.equal(created.status, 200);
+    const { id } = await created.json();
+    assert.ok(id);
+    assert.equal((await sdk.store.get(starterScope.tenantId, collection, id)).name, values.name);
+    const update = await throughConsole(section, author, {
+      action: 'update',
+      id,
+      ...values,
+      name: 'Updated',
+    });
+    assert.equal(update.status, 200);
+    const inventory = await (await throughConsole(section)).json();
+    assert.equal(inventory.items.find((row) => row.id === id).name, 'Updated');
+    assert.equal(JSON.stringify(inventory).includes('"body"'), false);
+    assert.equal((await throughConsole(section, reviewer, { action: 'delete', id })).status, 403);
+    assert.equal((await throughConsole(section, author, { action: 'delete', id })).status, 200);
+    assert.equal(await sdk.store.get(starterScope.tenantId, collection, id), undefined);
+  }
+});

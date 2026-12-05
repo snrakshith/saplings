@@ -164,7 +164,52 @@ export function operationRoutes(
       res.json({
         environment: scope.environment,
         ...(await managementInventory(await sdk(), ctx, name, { after: cursor(req) })),
+        ...((name === 'notification-templates' || name === 'integration-inventory') && {
+          canWrite: ctx.permissions?.includes('console:' + name + ':write') === true,
+        }),
       });
+    });
+  }
+  // Only these two explicitly registered metadata capabilities are mutable here.
+  for (const [name, feature] of [
+    ['notification-templates', 'SAAS-076'],
+    ['integration-inventory', 'SAAS-146'],
+  ] as const) {
+    router.post(prefix + '/' + name, async (req, res) => {
+      const ctx = await actor(req, 'console:' + name + ':write');
+      const input = body(req);
+      const { action, id } = input;
+      if (action === 'delete') {
+        if (Object.keys(input).length !== 2 || typeof id !== 'string' || !id || id.length > 200)
+          throw new RequestError('Invalid delete request.');
+        await (await sdk()).invokeCapability(ctx, feature, 'delete', { id });
+        res.json({ id, deleted: true });
+        return;
+      }
+      if (action !== 'create' && action !== 'update')
+        throw new RequestError('Unknown metadata action.');
+      const data = {
+        name: input.name,
+        ...(feature === 'SAAS-076' && { body: input.body }),
+      };
+      if (
+        Object.keys(input).length !== Object.keys(data).length + (action === 'update' ? 2 : 1) ||
+        Object.keys(data).some((key) => !Object.hasOwn(input, key)) ||
+        typeof input.name !== 'string' ||
+        !input.name.trim() ||
+        input.name.length > 200 ||
+        (feature === 'SAAS-076' &&
+          (typeof input.body !== 'string' || !input.body.trim() || input.body.length > 4096)) ||
+        (action === 'update' && (typeof id !== 'string' || !id || id.length > 200))
+      )
+        throw new RequestError('Invalid metadata input.');
+      const result = (await (await sdk()).invokeCapability(
+        ctx,
+        feature,
+        action,
+        action === 'create' ? data : { id, changes: data },
+      )) as Row;
+      res.json({ id: scalar(result.id), name: scalar(result.name) });
     });
   }
   router.get(prefix + '/storage-inventory', async (req, res) => {
