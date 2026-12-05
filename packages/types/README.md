@@ -60,4 +60,4 @@ The root exports SDK Store and StorageAdapter; frontend equivalents are named St
 
 ## Console management contracts
 
-The `@saplings/types/console` subpath exports managed grant contracts and the fixed `consoleReadOperations` registry with `ConsoleReadOperation` identifiers. The registry is an API surface contract, not authorization; hosts still enforce project, tenant, environment and target permissions.
+The `@saplings/types/console` subpath exports type-only managed grant contracts. Runtime operation metadata belongs to `@saplings/catalog`; this package remains dependency-free and has no runtime exports.

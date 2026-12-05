@@ -1,4 +1,4 @@
-import { consoleReadOperations } from '@saplings/types/console';
+import { consoleReadOperations } from '@saplings/catalog';
 
 export const operationSections = consoleReadOperations;
 

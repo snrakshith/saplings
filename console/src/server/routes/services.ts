@@ -1,5 +1,5 @@
 import { Router, type Request, type Response } from 'express';
-import { consoleReadOperations } from '@saplings/types/console';
+import { consoleReadOperations } from '@saplings/catalog';
 import { InputError } from '../input.js';
 import { currentOperator } from '../middleware/access.js';
 import { environmentAllowed } from '../middleware/operator-policy.js';

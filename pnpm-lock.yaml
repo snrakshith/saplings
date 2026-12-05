@@ -190,6 +190,9 @@ importers:
 
   console:
     dependencies:
+      '@saplings/catalog':
+        specifier: workspace:*
+        version: link:../packages/catalog
       '@saplings/harbor':
         specifier: workspace:*
         version: link:../packages/harbor

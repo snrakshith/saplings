@@ -115,3 +115,7 @@ The SDK exposes 15 domain entry points under `@saplings/sdk/<domain>`. Existing 
 ## Worker leases and event contracts
 
 `TransactionalLeaseService` coordinates trusted workers using the same tenant transaction store. Acquire a bounded lease, pass it to `run` for database-only work, and release it when finished. Reacquisition increments a persistent fence. Never delete fence records or perform external side effects inside the transaction; external recipients need their own fencing enforcement. Use synchronized clocks and verify multi-replica behavior on the actual database. `EventContractRegistry` validates versioned event payloads before dispatch; it does not supply delivery or schema migration.
+
+## Explicit entitlement updates
+
+`billing.updateEntitlement(ctx, feature, expected, enabled)` compares the current tenant's explicit feature state inside a transaction, requires billing write permission and active tenant state, and records audit evidence. Use `null` for an absent override; stale state is rejected with a conflict. It does not infer subscription-plan entitlements.

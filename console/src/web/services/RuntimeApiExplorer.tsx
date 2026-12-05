@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Button } from '@saplings/murphi-ui';
-import { consoleReadOperations, type ConsoleReadOperation } from '@saplings/types/console';
+import { consoleReadOperations, type ConsoleReadOperation } from '@saplings/catalog';
 import { message } from '../api.js';
 import { FormError } from '../forms/FormError.js';
 
