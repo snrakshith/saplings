@@ -1,4 +1,5 @@
 import { createHash, randomBytes } from 'node:crypto';
+import { discoverOidc, validateOidcPins, verifyOidcIdToken } from './oidc-verification.js';
 
 export interface AuthorizationCodeSettings {
   authorizationEndpoint: string;
@@ -6,6 +7,8 @@ export interface AuthorizationCodeSettings {
   clientId: string;
   redirectUri: string;
   scope?: string;
+  issuer?: string;
+  jwksUri?: string;
 }
 
 function endpoint(value: string) {
@@ -34,10 +37,15 @@ export function authorizationCodeClient(settings: AuthorizationCodeSettings, sen
   const scope = settings.scope ?? 'openid';
   if (!scope || scope.length > 512 || /[^a-zA-Z0-9_.: -]/.test(scope))
     throw Error('Invalid authorization scope');
+  if (Boolean(settings.issuer) !== Boolean(settings.jwksUri)) throw Error('Both issuer and JWKS pins required');
+  const pins = settings.issuer && settings.jwksUri ? {...settings, issuer: settings.issuer, jwksUri: settings.jwksUri} : undefined;
+  if (pins) { validateOidcPins(pins); if (!scope.split(' ').includes('openid')) throw Error('OIDC openid scope required'); }
   return {
+    async discover() { if (pins) await discoverOidc(pins, send); },
     begin() {
       const state = randomBytes(32).toString('base64url');
       const verifier = randomBytes(32).toString('base64url');
+      const nonce = randomBytes(32).toString('base64url');
       const url = new URL(authorization);
       url.search = new URLSearchParams({
         response_type: 'code',
@@ -45,12 +53,13 @@ export function authorizationCodeClient(settings: AuthorizationCodeSettings, sen
         redirect_uri: redirect.href,
         scope,
         state,
+        ...(pins && { nonce }),
         code_challenge: createHash('sha256').update(verifier).digest('base64url'),
         code_challenge_method: 'S256',
       }).toString();
-      return { state, verifier, url: url.href };
+      return { state, verifier, nonce, url: url.href };
     },
-    async exchange(code: string, verifier: string) {
+    async exchange(code: string, verifier: string, nonce?: string, now = Date.now) {
       if (
         typeof code !== 'string' ||
         !code ||
@@ -58,6 +67,7 @@ export function authorizationCodeClient(settings: AuthorizationCodeSettings, sen
         !/^[A-Za-z0-9_-]{43,128}$/.test(verifier)
       )
         throw Error('Invalid authorization response');
+      if (pins) { if (!nonce) throw Error('OIDC nonce required'); await discoverOidc(pins, send); }
       const response = await send(token, {
         method: 'POST',
         redirect: 'error',
@@ -104,9 +114,11 @@ export function authorizationCodeClient(settings: AuthorizationCodeSettings, sen
         result.expires_in < 1
       )
         throw Error('Invalid authorization token response');
+      const identity = pins ? await verifyOidcIdToken(pins, result.id_token, nonce!, send, now) : undefined;
       return {
         accessToken: result.access_token as string,
-        expiresIn: Math.min(result.expires_in as number, 3600),
+        expiresIn: Math.min(result.expires_in as number, 3600, identity?.expiresIn ?? Infinity),
+        subject: identity?.subject,
       };
     },
   };

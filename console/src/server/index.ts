@@ -65,6 +65,8 @@ if (sessionKey !== undefined && !/^[a-f0-9]{64}$/i.test(sessionKey))
   throw Error('SAPLINGS_CONSOLE_SESSION_KEY must be a 32-byte hexadecimal key.');
 if (browserSettings && !enterprise)
   throw Error('Browser login requires enterprise token introspection.');
+if (browserSettings && JSON.parse(browserSettings).issuer !== JSON.parse(process.env.SAPLINGS_CONSOLE_ENTERPRISE!).issuer)
+  throw Error('Browser issuer must match the introspection issuer.');
 const browser =
   browserSettings && enterprise
     ? browserAuthentication(
@@ -177,6 +179,7 @@ const server = createConsoleApp({
   infisicalStatus,
   scaffoldInstaller,
   tenantRuntime: tenantFixture?.provider,
+  harborRuntime: process.env.SAPLINGS_CONSOLE_MOCK_HARBOR === '1' ? store.harborRuntime : undefined,
   writer,
 }).listen(port, '127.0.0.1', () => {
   console.log(`Saplings Developer Console http://127.0.0.1:${port}`);

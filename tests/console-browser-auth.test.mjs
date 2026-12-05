@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import { once } from 'node:events';
+import { generateKeyPairSync, sign } from 'node:crypto';
 import { test } from 'vitest';
 import { createConsoleApp } from '../console/src/server/app.ts';
 import { ConsoleStore } from '../console/src/server/store.ts';
@@ -37,8 +38,14 @@ test('browser session is state-bound, replay-resistant, revocable and requires s
   let browser;
   const bearer = 'provider-fixture-access-token-123456';
   let active = true;
-  const verify = async (header) =>
-    active && header === 'Bearer ' + bearer
+  let nonce;
+  const keys=generateKeyPairSync('rsa',{modulusLength:2048});
+  const issuer='https://identity.example/realms/console',jwksUri='https://identity.example/jwks';
+  const fixtureMetadata={issuer,authorization_endpoint:settings.authorizationEndpoint,token_endpoint:settings.tokenEndpoint,jwks_uri:jwksUri,id_token_signing_alg_values_supported:['RS256'],response_types_supported:['code'],code_challenge_methods_supported:['S256']};
+  const b64=value=>Buffer.from(JSON.stringify(value)).toString('base64url');
+  const signed=()=>{const now=Math.floor(Date.now()/1000),msg=b64({alg:'RS256',kid:'fixture'})+'.'+b64({iss:issuer,aud:'console',sub:'fixture-operator',nonce,iat:now,exp:now+300});return msg+'.'+sign('RSA-SHA256',Buffer.from(msg),keys.privateKey).toString('base64url');};
+  const verify = async (header, expectedSubject) =>
+    active && header === 'Bearer ' + bearer && (expectedSubject===undefined||expectedSubject==='fixture-operator')
       ? { id: 'sso:operator', role: 'viewer', projects: ['portal'] }
       : undefined;
   // Allocate the ephemeral port before configuring the exact callback.
@@ -48,9 +55,9 @@ test('browser session is state-bound, replay-resistant, revocable and requires s
   await once(server, 'listening');
   const origin = 'http://127.0.0.1:' + server.address().port;
   browser = browserAuthentication(
-    { ...settings, redirectUri: origin + '/auth/callback' },
+    { ...settings, issuer, jwksUri, redirectUri: origin + '/auth/callback' },
     verify,
-    async () => Response.json({ access_token: bearer, token_type: 'Bearer', expires_in: 300 }),
+    async (url) => {if(String(url)===issuer+'/.well-known/openid-configuration')return Response.json(fixtureMetadata);if(String(url)===jwksUri)return Response.json({keys:[{...keys.publicKey.export({format:'jwk'}),kid:'fixture',alg:'RS256'}]});assert.equal(String(url),settings.tokenEndpoint);return Response.json({ access_token: bearer, token_type: 'Bearer', expires_in: 300, id_token:signed() });},
   );
   const handler = createConsoleApp({
     store,
@@ -68,6 +75,8 @@ test('browser session is state-bound, replay-resistant, revocable and requires s
     const login = await request('/auth/login');
     assert.equal(login.status, 303);
     const state = new URL(login.headers.get('location')).searchParams.get('state');
+    nonce = new URL(login.headers.get('location')).searchParams.get('nonce');
+    assert.match(nonce,/^[A-Za-z0-9_-]{43}$/);
     const pending = login.headers.getSetCookie()[0].split(';')[0];
     const callback = '/auth/callback?code=fixture&state=' + state;
     assert.equal((await request(callback)).status, 403);

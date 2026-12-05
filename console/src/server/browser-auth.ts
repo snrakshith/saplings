@@ -39,11 +39,13 @@ export function browserAuthentication(
     redirect.hash
   )
     throw Error('Browser authentication requires an exact loopback callback');
+  if (!settings.issuer || !settings.jwksUri) throw Error('Browser login requires pinned OIDC issuer and JWKS URI');
   const client = authorizationCodeClient(settings, send);
 
   function read(req: Request) {
     if (req.get('host') !== redirect.host) return undefined;
-    return state.get('session', cookie(req, sessionCookie), now())?.token;
+    const session = state.get('session', cookie(req, sessionCookie), now());
+    return session?.oidcVerified === true ? session.token : undefined;
   }
   function requestAllowed(req: Request) {
     return (
@@ -71,17 +73,18 @@ export function browserAuthentication(
     }
     next();
   });
-  router.get('/auth/login', (req, res) => {
+  router.get('/auth/login', async (req, res) => {
     if (req.get('host') !== redirect.host)
       throw new InputError('Use the configured local URL.', 403);
     state.remove('pending', cookie(req, stateCookie));
+    try { await client.discover(); } catch { throw new InputError('Identity discovery verification failed.', 503); }
     const attempt = client.begin();
     const id = opaque();
     if (
       !state.put(
         'pending',
         id,
-        { state: attempt.state, verifier: attempt.verifier, expires: now() + 300000 },
+        { state: attempt.state, verifier: attempt.verifier, nonce: attempt.nonce, expires: now() + 300000 },
         now(),
       )
     )
@@ -105,17 +108,17 @@ export function browserAuthentication(
       throw new InputError('Invalid or expired login attempt.', 403);
     let result;
     try {
-      result = await client.exchange(req.query.code, attempt.verifier);
+      result = await client.exchange(req.query.code, attempt.verifier, attempt.nonce, now);
     } catch {
       throw new InputError('Identity provider exchange failed.', 401);
     }
-    if (!(await verify('Bearer ' + result.accessToken)))
+    if (!result.subject || !(await verify('Bearer ' + result.accessToken, result.subject)))
       throw new InputError('No authorized console grant.', 403);
     state.remove('session', cookie(req, sessionCookie));
     const session = opaque();
     const maxAge = Math.min(result.expiresIn * 1000, 3600000);
     if (
-      !state.put('session', session, { token: result.accessToken, expires: now() + maxAge }, now())
+      !state.put('session', session, { token: result.accessToken, expires: now() + maxAge, oidcVerified: true }, now())
     )
       throw new InputError('Too many console sessions.', 429);
     res.cookie(sessionCookie, session, { ...cookieOptions, maxAge });

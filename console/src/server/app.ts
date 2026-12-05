@@ -26,6 +26,8 @@ import { projectRoutes } from './routes/projects.js';
 import { infrastructureRoutes, type InfrastructureWriter } from './routes/infrastructure.js';
 import { serviceRoutes, type ServiceTarget } from './routes/services.js';
 import { setupRoutes } from './routes/setup.js';
+import { harborRuntimeRoutes } from './routes/harbor-runtime.js';
+import type { HarborRuntimeProvider } from './harbor-runtime.js';
 import { runtimeTenantRoutes } from './routes/runtime-tenant.js';
 import type { TenantRuntimeProvider } from './runtime-tenant.js';
 import { tenantRoutes } from './routes/tenants.js';
@@ -50,6 +52,7 @@ export function createConsoleApp({
   applicationDriver,
   applicationTargets,
   tenantRuntime,
+  harborRuntime,
   writer,
 }: {
   store: ConsoleStore;
@@ -67,6 +70,7 @@ export function createConsoleApp({
   scaffoldInstaller?: ReturnType<typeof createReviewedScaffoldInstaller>;
   writer?: InfrastructureWriter;
   tenantRuntime?: TenantRuntimeProvider;
+  harborRuntime?: HarborRuntimeProvider;
   applicationDriver?: ApplicationDriver;
   applicationTargets?: readonly import('@saplings/infra').DeploymentTarget[];
 }) {
@@ -198,6 +202,7 @@ export function createConsoleApp({
     infrastructureRoutes(store, infrastructureProvider, writer, infisicalStatus),
     tenantRoutes(store),
     runtimeTenantRoutes(store, tenantRuntime),
+    harborRuntimeRoutes(store, harborRuntime),
     setupRoutes(store),
     serviceRoutes(serviceTargets),
   );
