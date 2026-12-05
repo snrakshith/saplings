@@ -92,7 +92,10 @@ test('reviewed scaffold installation regenerates the exact plan and never overwr
     await assert.rejects(installer.review('create_application', { ...args, name: '../escape' }));
     const applied = await installer.apply('create_application', args, review.digest, args.name);
     assert.equal(applied.executed, false);
-    assert.deepEqual(applied.files, review.plan.files.map((file) => file.path));
+    assert.deepEqual(
+      applied.files,
+      review.plan.files.map((file) => file.path),
+    );
     for (const file of review.plan.files)
       assert.equal(await readFile(join(directory, args.name, file.path), 'utf8'), file.content);
     await assert.rejects(installer.apply('create_application', args, review.digest, args.name));

@@ -132,14 +132,21 @@ export function createConsoleApp({
     const input = object(req.body);
     if (Object.keys(input).length !== 4) throw new InputError('Invalid installation request.');
     try {
-      res.status(201).json(await scaffoldInstaller.apply(
-        input.tool,
-        input.arguments,
-        input.digest,
-        input.confirmation,
-      ));
+      res
+        .status(201)
+        .json(
+          await scaffoldInstaller.apply(
+            input.tool,
+            input.arguments,
+            input.digest,
+            input.confirmation,
+          ),
+        );
     } catch {
-      throw new InputError('Installation rejected or incomplete. Review the host directory before retrying.', 409);
+      throw new InputError(
+        'Installation rejected or incomplete. Review the host directory before retrying.',
+        409,
+      );
     }
   });
   let runDeveloperTool: ReturnType<typeof createConsoleToolRunner> | undefined;

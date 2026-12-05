@@ -112,3 +112,7 @@ The SDK exposes 15 domain entry points under `@saplings/sdk/<domain>`. Existing 
 ## Tenant management projections
 
 `managementInventory`, `managementStorageInventory` and `managementSupportTickets` provide fixed, scoped metadata projections for trusted management hosts with explicit permissions. Domain policies are applied where configured and required in production for policy-controlled inventories. `billing.updateQuota` compares the expected explicit quota in a tenant transaction with audit evidence; `billing.usageSummary` reports remaining capacity and overage. Ticket transitions accept an optional expected status. Provider lifecycle and independent production validation remain separate.
+
+## Report schedule lifecycle
+
+`automation.changeSchedule(ctx, input, allowedTypes)` atomically reschedules or cancels an unclaimed queued job only when its expected due date matches and its registered type is explicitly allowed. It rejects outbox jobs, already-started jobs, stale schedules and inactive tenants; changes are audited when an audit service is configured. The trusted host must authorize the request. Explicit enqueue due dates are included in idempotency matching.

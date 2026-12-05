@@ -53,7 +53,7 @@ Overview → Platform (projects, tenants, identity, gateway, environments, secre
 | 18 | P1 | Metering center | metering | Partial | Usage, remaining capacity, overage and quota compare-and-set delivered; historical trends remain | Test window boundaries, duplicates and tenant isolation |
 | 19 | P1 | Notification center | notifications | Partial | Template and delivery inventories plus existing inbox test; channel/template/preferences lifecycle remains | Test recipient authorization, retry and external receipts |
 | 20 | P1 | Webhook management | webhooks | Partial | Verified webhook receipt inventory delivered; endpoint registration, delivery attempts and replay remain | Test SSRF protection, signatures and idempotency |
-| 21 | P1 | Workflow management | workflows, reporting | Partial | Registered schedules, execution and recovery | Test allowlist, retries and approvals |
+| 21 | P1 | Workflow management | workflows, reporting | Partial | Registered report scheduling, fenced reschedule/cancel, execution and recovery; broader workflow lifecycle remains | Test allowlist, retries and approvals |
 | 22 | P1 | Storage management | storage, documents | Partial | Tenant storage metadata inventory delivered; scalable provider paging, policies, quotas and lifecycle remain | Test object scoping and deletion approval |
 | 23 | P1 | Search management | search | Partial | Index lifecycle, query testing and diagnostics | Test tenant filtering and provider errors |
 | 24 | P1 | AI management | ai | Partial | Provider/model catalog, latency, token usage and budgets | Test budget fencing and conservative reconciliation |
@@ -148,11 +148,11 @@ The 27 original operations are the historical baseline; the current branch expos
 | 9 | Platform engineering | CI/CD and security dashboards | Partial | Authenticated CI evidence and policy-filtered vulnerability inventory delivered; signed provenance and security gate remediation remain |
 | 10 | Platform engineering | Expand Adapter Hub configuration and diagnostics | Partial | Host diagnostics, plans and integration inventory delivered; provider configuration and live acceptance remain |
 | 11 | SaaS operations | Billing, entitlement and metering workspaces | Partial | Entitlement/quota compare-and-set, usage/overage and refund inventory delivered; plan mapping, trends, commerce and provider reconciliation remain |
-| 12 | SaaS operations | Notifications, webhooks and workflows | Partial | Template, delivery and webhook receipt inventories plus registered actions delivered; channel/endpoint lifecycle and broader scheduling remain |
+| 12 | SaaS operations | Notifications, webhooks and workflows | Partial | Template, delivery and webhook inventories plus registered report submit, schedule, reschedule and cancel delivered; channel/endpoint lifecycle and broader scheduling remain |
 | 13 | SaaS operations | Storage, governance and reporting | Partial | Tenant storage metadata inventory and existing exact-snapshot approvals/reports delivered; scalable provider paging, lifecycle and domain exports remain |
 | 14 | SaaS operations | AI, analytics and growth workspaces | Partial | AI/Miner operations and coupon inventory delivered; campaign/referral lifecycle and broader dashboards remain |
 | 15 | SaaS operations | Customer self-service portal | Partial | Preferences/support requests; team, subscriptions and integrations remain |
-| 16 | Developer experience | MCP application builder | Partial | Customized canonical MCP plan generation, review and download implemented; generated-app acceptance and safe installation remain |
+| 16 | Developer experience | MCP application builder | Implemented | Canonical generation, review, download and opt-in digest-fenced installation delivered; generated-app build/test passed on 6a785b7; final-head and browser verification remain |
 | 17 | Developer experience | Component and branding studios | Partial | Theme preview and shared token export with reusable contrast validation implemented; broader component, typography and branding coverage remains |
 | 18 | Developer experience | Internationalization and API explorers | Implemented; verification pending | Flat catalog editor, coverage and placeholder validation, fallback preview/export plus typed read-only API explorer implemented |
 | 19 | Developer experience | Quality engineering scorecards | Partial | CI artifact evidence exists; current signed evidence, trends and performance remain |
@@ -175,8 +175,15 @@ The 27 original operations are the historical baseline; the current branch expos
 - Validation: added regression tests, not a claim of final green CI. Previous typecheck succeeded; formatting corrections applied from CI-generated diffs. CodeQL rate-limiting findings remain unresolved. No gate bypass.
 - Local browser login is not full shared-hosting or OIDC conformance: no ID token validation, provider logout, refresh-token handling, multi-instance session persistence or real provider acceptance. Keep console bound to loopback.
 
-**Current milestone status:** 3 implemented with verification pending, 20 partial, 2 pending; 0 fully accepted on the final head. The implementation target remains all 25 milestones, not only the completed local subflows. Shared hosting and live deployment validation are pending; the other partial milestones retain their listed acceptance criteria.
+**Current milestone status:** 4 implemented with verification pending, 19 partial, 2 pending; 0 fully accepted on the final head. The implementation target remains all 25 milestones, not only the completed local subflows. Shared hosting and live deployment validation are pending; the other partial milestones retain their listed acceptance criteria.
 
 ## Current package-reuse evidence
 
 This pass adds ten fixed runtime reads, SDK inventory projections, quota compare-and-set and usage/overage summaries, support ticket conflict-fenced transitions, unified workspace scope and approved-source promotion. Promotion records the source digest and revision, requires both environment grants and neither transfers approval nor deploys. The type-only export and generated documentation regressions were corrected. Full CI and CodeQL acceptance remain open; the requested reduction to five partial milestones has not been achieved.
+
+## Iteration evidence — 5 December 2026
+
+- `6736a74`: restored promotion API compatibility; explicit request limits resolved the prior CodeQL findings. DevSecOps passed.
+- `6a785b7`: added reusable reviewed scaffold installation; build-and-test and DevSecOps passed. Installation is opt-in, admin-only, digest-fenced, restricted to a configured private root, and does not execute commands. Formatting required correction.
+- `465fa05`: added SDK report scheduling, cancellation and rescheduling with transactional compare-and-set and audit; synchronized local/durable inventory permissions. New regression tests require final-head CI verification.
+- No shared hosting, live provider acceptance, or unrestricted lifecycle completion is claimed.

@@ -154,3 +154,7 @@ Web category generation now defaults to `templates/starter/`, including its auth
 ## Management-host tool runner
 
 `createConsoleToolRunner(snapshot?)` invokes a bounded allowlist of canonical discovery and application-plan tools with schema validation. It accepts no local execution tools, never applies files, and limits serialized output. The embedding host must authenticate and authorize requests. This is not an autonomous agent.
+
+## Reviewed scaffold installation
+
+`createReviewedScaffoldInstaller(root, runner?)` uses the canonical application generators and validates the exact reviewed SHA-256 digest and application name before creating a new directory under a private, canonical host-configured root. It refuses existing directories, arbitrary tool names and path traversal, and never executes generated commands or installs dependencies. The management host must explicitly authorize installation and keep the root private.

@@ -5,7 +5,13 @@ import { FormError } from '../forms/FormError.js';
 
 type Plans = typeof import('virtual:saplings-console-scaffolds').default;
 
-export function ScaffoldPreview({ api, canInstall = false }: { api: ReturnType<typeof consoleApi>; canInstall?: boolean }) {
+export function ScaffoldPreview({
+  api,
+  canInstall = false,
+}: {
+  api: ReturnType<typeof consoleApi>;
+  canInstall?: boolean;
+}) {
   const [plans, setPlans] = useState<Plans>([]);
   const [error, setError] = useState('');
   const [profile, setProfile] = useState('');
@@ -14,16 +20,29 @@ export function ScaffoldPreview({ api, canInstall = false }: { api: ReturnType<t
   const [generated, setGenerated] = useState<Plans[number]['plan']>();
   const [busy, setBusy] = useState(false);
   const [installationEnabled, setInstallationEnabled] = useState(false);
-  const [review, setReview] = useState<{ name: string; digest: string; plan: Plans[number]['plan']; tool: string; arguments: Record<string, string> }>();
+  const [review, setReview] = useState<{
+    name: string;
+    digest: string;
+    plan: Plans[number]['plan'];
+    tool: string;
+    arguments: Record<string, string>;
+  }>();
   const [installed, setInstalled] = useState('');
   const [confirmation, setConfirmation] = useState('');
   useEffect(() => {
     let active = true;
-    if (canInstall) void api<{ enabled: boolean }>('/scaffold-installation').then(
-      (status) => { if (active) setInstallationEnabled(status.enabled); },
-      () => { if (active) setInstallationEnabled(false); },
-    );
-    return () => { active = false; };
+    if (canInstall)
+      void api<{ enabled: boolean }>('/scaffold-installation').then(
+        (status) => {
+          if (active) setInstallationEnabled(status.enabled);
+        },
+        () => {
+          if (active) setInstallationEnabled(false);
+        },
+      );
+    return () => {
+      active = false;
+    };
   }, [api, canInstall]);
   useEffect(() => {
     let active = true;
@@ -107,7 +126,9 @@ export function ScaffoldPreview({ api, canInstall = false }: { api: ReturnType<t
           try {
             clearReview();
             const next = await api<Plans[number]['plan']>(
-              '/developer-tools', 'POST', generationRequest(),
+              '/developer-tools',
+              'POST',
+              generationRequest(),
             );
             setGenerated(next);
             setFile(next.files[0]?.path ?? '');
@@ -139,12 +160,20 @@ export function ScaffoldPreview({ api, canInstall = false }: { api: ReturnType<t
                   setError('');
                   try {
                     const request = generationRequest();
-                    const result = await api<{ name: string; digest: string; plan: Plans[number]['plan'] }>(
-                      '/scaffold-installation/review', 'POST', request,
-                    );
-                    setReview({ ...result, tool: request.tool, arguments: Object.fromEntries(
-                      Object.entries(request.arguments).filter((entry): entry is [string, string] => typeof entry[1] === 'string'),
-                    ) });
+                    const result = await api<{
+                      name: string;
+                      digest: string;
+                      plan: Plans[number]['plan'];
+                    }>('/scaffold-installation/review', 'POST', request);
+                    setReview({
+                      ...result,
+                      tool: request.tool,
+                      arguments: Object.fromEntries(
+                        Object.entries(request.arguments).filter(
+                          (entry): entry is [string, string] => typeof entry[1] === 'string',
+                        ),
+                      ),
+                    });
                     setFile(result.plan.files[0]?.path ?? '');
                   } catch (cause) {
                     setError(message(cause));
@@ -160,22 +189,41 @@ export function ScaffoldPreview({ api, canInstall = false }: { api: ReturnType<t
                   <p style={{ overflowWrap: 'anywhere' }}>Review SHA-256: {review.digest}</p>
                   <label className="field">
                     Type application name to confirm installation
-                    <input value={confirmation} disabled={busy} onChange={(event) => setConfirmation(event.target.value)} />
+                    <input
+                      value={confirmation}
+                      disabled={busy}
+                      onChange={(event) => setConfirmation(event.target.value)}
+                    />
                   </label>
                   <Button
                     type="button"
                     disabled={busy || confirmation !== review.name}
                     onClick={async () => {
-                      if (!window.confirm('Create the reviewed local files? Existing directories are not overwritten.')) return;
+                      if (
+                        !window.confirm(
+                          'Create the reviewed local files? Existing directories are not overwritten.',
+                        )
+                      )
+                        return;
                       setBusy(true);
                       setError('');
                       try {
                         const result = await api<{ name: string; files: string[] }>(
-                          '/scaffold-installation/apply', 'POST', {
-                            tool: review.tool, arguments: review.arguments, digest: review.digest, confirmation,
+                          '/scaffold-installation/apply',
+                          'POST',
+                          {
+                            tool: review.tool,
+                            arguments: review.arguments,
+                            digest: review.digest,
+                            confirmation,
                           },
                         );
-                        setInstalled(result.name + ': ' + result.files.length + ' files created; commands not executed.');
+                        setInstalled(
+                          result.name +
+                            ': ' +
+                            result.files.length +
+                            ' files created; commands not executed.',
+                        );
                         setConfirmation('');
                       } catch (cause) {
                         setError(message(cause));

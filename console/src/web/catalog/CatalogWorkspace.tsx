@@ -92,7 +92,9 @@ export function CatalogWorkspace({
           </button>
         ))}
       </nav>
-      {group.id === 'scaffolds' && <ScaffoldPreview api={api} canInstall={operator.role === 'admin'} />}
+      {group.id === 'scaffolds' && (
+        <ScaffoldPreview api={api} canInstall={operator.role === 'admin'} />
+      )}
       {group.id === 'scaffolds' && <InfrastructurePreview />}
       {group.id === 'scaffolds' && <InfrastructureLifecycle api={api} operator={operator} />}
       {group.id === 'readiness' && <QualityEvidence />}
