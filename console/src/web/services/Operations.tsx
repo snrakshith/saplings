@@ -553,9 +553,10 @@ export function Operations({
                     setBusy(true);
                     setError('');
                     try {
-                      download(name + '.metadata.json', await request('/operations/domain-export', {
-                        collection: name,
-                      }));
+                      download(
+                        name + '.metadata.json',
+                        await request('/operations/domain-export', { collection: name }),
+                      );
                     } catch (error) {
                       setError(message(error));
                     } finally {

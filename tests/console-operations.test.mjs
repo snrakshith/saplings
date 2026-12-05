@@ -887,12 +887,21 @@ test('storage pages use opaque actor-bound cursors and never expose foreign tena
   for (let i = 0; i < 7; i++)
     await sdk.storage.upload(ctx, { key: 'page-' + i, data: new Uint8Array([i]) });
   const first = await sdk.storage.page(ctx, 'page-', 3);
-  assert.deepEqual(first.items.map((item) => item.key), ['page-0', 'page-1', 'page-2']);
+  assert.deepEqual(
+    first.items.map((item) => item.key),
+    ['page-0', 'page-1', 'page-2'],
+  );
   assert.ok(first.next);
   const second = await sdk.storage.page(ctx, 'page-', 3, first.next);
-  assert.deepEqual(second.items.map((item) => item.key), ['page-3', 'page-4', 'page-5']);
+  assert.deepEqual(
+    second.items.map((item) => item.key),
+    ['page-3', 'page-4', 'page-5'],
+  );
   const last = await sdk.storage.page(ctx, 'page-', 3, second.next);
-  assert.deepEqual(last.items.map((item) => item.key), ['page-6']);
+  assert.deepEqual(
+    last.items.map((item) => item.key),
+    ['page-6'],
+  );
   assert.equal(last.next, undefined);
   await assert.rejects(sdk.storage.page({ ...ctx, actorId: 'other' }, 'page-', 3, first.next));
   await assert.rejects(sdk.storage.page({ ...ctx, tenantId: 'foreign' }, 'page-', 3, first.next));

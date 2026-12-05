@@ -161,7 +161,10 @@ test('S3 storage pagination sends one bounded tenant-prefixed request per page',
       async send(command) {
         requests.push(command.input);
         return {
-          Contents: [{ Key: base + 'files/a', Size: 4 }, { Key: base + 'files/b', Size: 5 }],
+          Contents: [
+            { Key: base + 'files/a', Size: 4 },
+            { Key: base + 'files/b', Size: 5 },
+          ],
           IsTruncated: true,
         };
       },

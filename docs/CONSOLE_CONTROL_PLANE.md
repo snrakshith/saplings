@@ -54,13 +54,13 @@ Overview → Platform (projects, tenants, identity, gateway, environments, secre
 | 19 | P1 | Notification center | notifications | Partial | Template and delivery inventories plus existing inbox test; channel/template/preferences lifecycle remains | Test recipient authorization, retry and external receipts |
 | 20 | P1 | Webhook management | webhooks | Partial | Verified webhook receipt inventory delivered; endpoint registration, delivery attempts and replay remain | Test SSRF protection, signatures and idempotency |
 | 21 | P1 | Workflow management | workflows, reporting | Partial | Registered report scheduling, fenced reschedule/cancel, execution and recovery; broader workflow lifecycle remains | Test allowlist, retries and approvals |
-| 22 | P1 | Storage management | storage, documents | Partial | Tenant storage metadata inventory delivered; scalable provider paging, policies, quotas and lifecycle remain | Test object scoping and deletion approval |
+| 22 | P1 | Storage management | storage, documents | Partial | Provider-level paging implemented; CI verification, quotas and lifecycle remain | Test object scoping and deletion approval |
 | 23 | P1 | Search management | search | Partial | Index lifecycle, query testing and diagnostics | Test tenant filtering and provider errors |
 | 24 | P1 | AI management | ai | Partial | Provider/model catalog, latency, token usage and budgets | Test budget fencing and conservative reconciliation |
 | 25 | P1 | Analytics and experiments | miner | Partial | Rich dashboards, funnels, cohorts and experiment analysis | Test sample windows, targeting and privacy |
 | 26 | P1 | Feature flag center | remote-config, miner | Partial | Rollout rules, scheduled changes and kill switches | Test revision conflicts and staged approvals |
 | 27 | P1 | Plugin management | plugins | Partial | Trusted catalog, compatibility and activation history | Test revocation fencing; never execute arbitrary code |
-| 28 | P1 | Data governance | governance, data-exchange | Partial | Domain exports, retention policy and deletion requests | Test exact snapshot approval and legal hold |
+| 28 | P1 | Data governance | governance, data-exchange | Partial | Authorized domain metadata exports and existing retention approvals; storage deletion and CI verification remain | Test exact snapshot approval and legal hold |
 | 29 | P1 | Support center | support | Partial | Ticket listing and conflict-fenced transitions delivered; ownership, comments, escalation and SLA remain | Test actor scope and ticket lifecycle |
 | 30 | P1 | Realtime and collaboration | realtime, collaboration | Partial | Presence metrics, session and event diagnostics | Test bounded metrics and privacy |
 | 31 | P1 | Offline management | offline | Planned | Sync health, retry statistics and conflict diagnostics | Test replay ordering and idempotency |
@@ -149,7 +149,7 @@ The 27 original operations are the historical baseline; the current branch expos
 | 10 | Platform engineering | Expand Adapter Hub configuration and diagnostics | Partial | Host diagnostics and integration metadata create/update/delete wired to SAAS-146 on 059bf4e; provider configuration and live acceptance remain |
 | 11 | SaaS operations | Billing, entitlement and metering workspaces | Partial | Entitlement/quota compare-and-set, usage/overage and refund inventory delivered; plan mapping, trends, commerce and provider reconciliation remain |
 | 12 | SaaS operations | Notifications, webhooks and workflows | Partial | Template create/update/delete wired to SAAS-076 on 059bf4e; delivery/webhook inventory and registered report lifecycle delivered; channel/endpoint lifecycle remains |
-| 13 | SaaS operations | Storage, governance and reporting | Partial | Tenant storage metadata inventory and existing exact-snapshot approvals/reports delivered; scalable provider paging, lifecycle and domain exports remain |
+| 13 | SaaS operations | Storage, governance and reporting | Partial | Provider-level S3-compatible inventory paging and authorized domain metadata exports implemented; CI verification, storage lifecycle, quota enforcement and approved deletion remain |
 | 14 | SaaS operations | AI, analytics and growth workspaces | Partial | AI/Miner operations and coupon inventory delivered; campaign/referral lifecycle and broader dashboards remain |
 | 15 | SaaS operations | Customer self-service portal | Partial | Preferences/support requests; team, subscriptions and integrations remain |
 | 16 | Developer experience | MCP application builder | Implemented; verification pending | Canonical generation, review, download and opt-in digest-fenced installation delivered; generated application acceptance passed on 68c3a29 |
