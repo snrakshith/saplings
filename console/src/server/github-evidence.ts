@@ -6,6 +6,9 @@ const names = new Set([
   'scanner-sarif',
   'release-preflight',
   'sapling-quality-pr',
+  'console-browser-acceptance',
+  'codeql-evidence',
+  'local-load-evidence',
 ]);
 type Row = Record<string, unknown>;
 const record = (value: unknown): Row => {
@@ -74,6 +77,39 @@ export function githubEvidence(repository: string, token: string, send: typeof f
         record(details.repository).full_name !== repository
       )
         throw new InputError('Run does not match the configured repository and commit.', 409);
+      if (!Number.isSafeInteger(details.run_attempt) || Number(details.run_attempt) < 1)
+        throw Error('Missing run attempt');
+      const attempt = Number(details.run_attempt);
+      const jobsResponse = await get(run + '/attempts/' + attempt + '/jobs?per_page=100');
+      if (
+        !Array.isArray(jobsResponse.jobs) ||
+        jobsResponse.jobs.length > 100 ||
+        jobsResponse.total_count !== jobsResponse.jobs.length
+      )
+        throw Error('Unbounded job inventory');
+      const jobs = jobsResponse.jobs.map(record).map((job) => {
+        if (
+          String(job.run_id) !== run ||
+          job.run_attempt !== attempt ||
+          typeof job.name !== 'string' ||
+          !Array.isArray(job.steps) ||
+          job.steps.length > 100
+        )
+          throw Error('Invalid job provenance');
+        const status = String(job.status).slice(0, 50);
+        const conclusion = job.conclusion === null ? null : String(job.conclusion).slice(0, 50);
+        const elapsed = Date.parse(String(job.completed_at)) - Date.parse(String(job.started_at));
+        return {
+          name: job.name.slice(0, 160),
+          status,
+          conclusion,
+          durationMs: Number.isFinite(elapsed) && elapsed >= 0 ? elapsed : null,
+          failedSteps: job.steps
+            .map(record)
+            .filter((step) => step.conclusion === 'failure')
+            .map((step) => String(step.name).slice(0, 160)),
+        };
+      });
       const response = await get(run + '/artifacts?per_page=100');
       if (
         !Array.isArray(response.artifacts) ||
@@ -106,6 +142,7 @@ export function githubEvidence(repository: string, token: string, send: typeof f
         conclusion: details.conclusion === null ? null : String(details.conclusion).slice(0, 50),
         attempt: Number.isSafeInteger(details.run_attempt) ? details.run_attempt : null,
         artifacts,
+        jobs,
         verifiedSource: 'github-api',
         artifactContentsVerified: false,
       };

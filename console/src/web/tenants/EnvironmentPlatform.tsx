@@ -5,6 +5,8 @@ import type { Environment } from '../../environments.js';
 import { type consoleApi, download, message } from '../api.js';
 import { FormError } from '../forms/FormError.js';
 import { ConfigEditor } from './ConfigEditor.js';
+import { EnvironmentComparison } from './EnvironmentComparison.js';
+import { EnvironmentPromotion } from './EnvironmentPromotion.js';
 
 export function EnvironmentPlatform({
   api,
@@ -12,14 +14,19 @@ export function EnvironmentPlatform({
   allowed,
   sharedConfig,
   canEdit,
+  preferredEnvironment,
+  onEnvironmentChange,
 }: {
   api: ReturnType<typeof consoleApi>;
   path: string;
   allowed: Environment[];
   sharedConfig: ConfigPair;
   canEdit: boolean;
+  preferredEnvironment?: string;
+  onEnvironmentChange?: (environment: string) => void;
 }) {
-  const [environment, setEnvironment] = useState<Environment | ''>(allowed[0] ?? '');
+  const [localEnvironment, setEnvironment] = useState<Environment | ''>(allowed[0] ?? '');
+  const environment = allowed.find((item) => item === preferredEnvironment) ?? localEnvironment;
   const [draft, setDraft] = useState<EnvironmentPlatformDraft | null>();
   const [error, setError] = useState('');
   const [review, setReview] = useState<{
@@ -113,7 +120,9 @@ export function EnvironmentPlatform({
           onChange={(event) => {
             generation.current++;
             setDraft(undefined);
-            setEnvironment(allowed.find((item) => item === event.target.value) ?? '');
+            const selected = allowed.find((item) => item === event.target.value) ?? '';
+            setEnvironment(selected);
+            onEnvironmentChange?.(selected);
           }}
         >
           {allowed.map((item) => (
@@ -122,6 +131,18 @@ export function EnvironmentPlatform({
         </select>
       </label>
       {!environment && <p>No granted platform environments.</p>}
+      <EnvironmentComparison api={api} path={path} allowed={allowed} />
+      {canEdit && allowed.length > 1 && environment && draft !== undefined && (
+        <EnvironmentPromotion
+          key={environment + '/' + (draft?.revision ?? 0)}
+          api={api}
+          path={path}
+          allowed={allowed}
+          target={environment}
+          targetRevision={draft?.revision ?? 0}
+          onSaved={() => setReload((value) => value + 1)}
+        />
+      )}
       <FormError error={error} />
       {environment && (
         <Button type="button" variant="outlined" onClick={() => setReload((value) => value + 1)}>

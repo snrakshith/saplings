@@ -42,8 +42,20 @@ try {
   await page.goto(origin);
   await fill('Console access token', token);
   await button('Unlock console').click();
+  await page.getByRole('heading', { name: 'Platform overview' }).waitFor();
+  await page.getByText('No accessible projects.', { exact: true }).waitFor();
   await button('Capability catalog').click();
   await page.getByRole('heading', { name: 'Capability catalog' }).waitFor();
+  await page.getByText('Localization studio', { exact: true }).click();
+  await button('Validate translation').click();
+  await page.getByText('0 / 2 messages valid', { exact: true }).waitFor();
+  await page.getByText('Branding studio', { exact: true }).click();
+  await page.getByText(/Primary text contrast:/).waitFor();
+  await page.getByLabel('Preview input').fill('long value beyond limit');
+  assert.equal(await page.getByLabel('Preview input').getAttribute('aria-invalid'), 'true');
+  await page.getByText('Maximum 12 characters').waitFor();
+  await page.getByLabel('Preview input').fill('sample');
+  await page.getByLabel('Density', { exact: true }).selectOption('compact');
   await fill('Search catalog', '@saplings/sdk');
   await page.locator('summary').getByText('@saplings/sdk', { exact: true }).waitFor();
   await page.getByRole('button', { name: /^Adapter Hub/ }).click();
@@ -69,6 +81,16 @@ try {
     await button('Set up ' + title).waitFor();
   }
 
+  await button('Platform overview').click();
+  await page.getByRole('heading', { name: 'Project directory' }).waitFor();
+  await page.getByRole('main').getByRole('button', { name: 'North', exact: true }).click();
+  await button('Access policy preview').click();
+  await page.getByLabel('Project and tenant').selectOption({ label: 'Customer Portal / North' });
+  await page.getByLabel('Policy environment').selectOption('staging');
+  await button('Evaluate current grant').click();
+  await page.getByText('Allowed by console policy', { exact: true }).first().waitFor();
+  await button('Platform overview').click();
+  await page.getByRole('main').getByRole('button', { name: 'North', exact: true }).click();
   await button('Manage identity').click();
   await button('Add client').click();
   await fill('Client ID', 'portal-web');
@@ -180,6 +202,10 @@ try {
 
   const draftEnvironment = page.getByLabel('SDK draft environment', { exact: true });
   await draftEnvironment.selectOption('staging');
+  assert.equal(
+    await page.getByLabel('Workspace environment', { exact: true }).inputValue(),
+    'staging',
+  );
   await page.getByText('0 of 11 SDK setup drafts saved', { exact: true }).waitFor();
   await button('Set up Feature flags').click();
   await fill('Flag key', 'staging-only');
@@ -196,8 +222,16 @@ try {
   assert.equal(environmentSetup.environment, 'staging');
   assert.equal(environmentSetup.setup.flags.values.flag, 'staging-only');
   await draftEnvironment.selectOption('production');
+  assert.equal(
+    await page.getByLabel('Workspace environment', { exact: true }).inputValue(),
+    'production',
+  );
   await page.getByText('0 of 11 SDK setup drafts saved', { exact: true }).waitFor();
   await draftEnvironment.selectOption('');
+  assert.equal(
+    await page.getByLabel('Workspace environment', { exact: true }).inputValue(),
+    'shared',
+  );
   await page.getByText('11 of 11 SDK setup drafts saved', { exact: true }).waitFor();
 
   await button('Console audit').click();

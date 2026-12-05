@@ -1,4 +1,5 @@
 import { isDeepStrictEqual } from 'node:util';
+import { productSchemas } from './product-analytics.js';
 import { compareActivity, nextOrder } from './order.js';
 import type {
   Actor,
@@ -66,6 +67,11 @@ export function createEngine(
       }
       const order = await nextOrder(tx, actor);
       await tx.put(actor.tenantId, events, { id, name, time, order, subject, properties });
+      if (Object.hasOwn(productSchemas, name)) {
+        const stream = collection(actor, 'product-health');
+        const previous = await tx.get<{ acceptedAt: number }>(actor.tenantId, stream, 'latest');
+        await tx.put(actor.tenantId, stream, { id: 'latest', acceptedAt: Math.max(now, previous?.acceptedAt ?? now) });
+      }
       return { duplicate: false };
     });
   }

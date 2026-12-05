@@ -18,7 +18,7 @@ export function consoleApi(token: string) {
     const response = await fetch('/api' + path, {
       method,
       headers: {
-        Authorization: 'Bearer ' + token,
+        ...(token ? { Authorization: 'Bearer ' + token } : { 'X-Saplings-Console-Session': '1' }),
         ...(operator && { 'X-Saplings-Operator': operator }),
         ...(environment && environment !== 'default' && { 'X-Saplings-Environment': environment }),
         ...(body === undefined ? {} : { 'Content-Type': 'application/json' }),

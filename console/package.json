@@ -9,15 +9,21 @@
     "typecheck": "tsc --noEmit -p tsconfig.server.json && tsc -p tsconfig.json"
   },
   "dependencies": {
+    "@saplings/adapters": "workspace:*",
     "@saplings/types": "workspace:*",
+    "@saplings/catalog": "workspace:*",
     "@saplings/harbor": "workspace:*",
     "@saplings/infra": "workspace:*",
+    "@saplings/i18n": "workspace:*",
     "@saplings/kingsman": "workspace:*",
+    "@saplings/mcp": "workspace:*",
     "@saplings/murphi-ui": "workspace:*",
+    "@saplings/quality-contracts": "workspace:*",
     "@saplings/sdk": "workspace:*",
     "@saplings/ui-core": "workspace:*",
     "@saplings/validations": "workspace:*",
     "express": "^5.1.0",
+    "rate-limiter-flexible": "11.2.1",
     "react": "^19.3.0",
     "react-dom": "^19.3.0",
     "yaml": "^2.8.1"

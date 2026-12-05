@@ -1,6 +1,7 @@
 import type { ActorContext } from '@saplings/types/core';
 import { createHash } from 'node:crypto';
 import { Router, type Request } from 'express';
+import { RateLimiterMemory } from 'rate-limiter-flexible';
 import type { RateState } from '@saplings/security';
 import {
   ResourceService,
@@ -24,6 +25,18 @@ export function categoryRoutes(
 ): Router {
   const router = Router();
   if (!definition) return router;
+  // A single bounded process-level bucket precedes durable peer and actor limits.
+  // The mounted path is constant, so varying source addresses cannot grow this store.
+  const ingress = new RateLimiterMemory({ points: 6000, duration: 60 });
+  router.use(path, async (req, res, next) => {
+    try {
+      await ingress.consume(req.baseUrl);
+    } catch {
+      res.set('Retry-After', '60').status(429).json({ error: 'Too many category requests.' });
+      return;
+    }
+    next();
+  });
   async function limit(key: string, maximum: number) {
     const state = rateState ?? new StoreRateState((await sdk()).store);
     const { count } = await state.increment(key, 60_000);
