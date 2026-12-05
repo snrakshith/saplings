@@ -77,13 +77,13 @@ export function configRoutes(
   router.get('/api/services/config/:key', async (req, res) => {
     const { key } = req.params;
     const cursor = req.query.before;
-    res.json(
-      await services.config.history(
-        await actor(req, key),
-        key,
-        cursor === undefined ? undefined : Number(cursor),
-      ),
+    const principal = await actor(req, key);
+    const history = await services.config.history(
+      principal,
+      key,
+      cursor === undefined ? undefined : Number(cursor),
     );
+    res.json({ ...history, descriptor: services.config.describe(principal, key) });
   });
   router.post('/api/services/config/:key', async (req, res) => {
     const { key } = req.params;
@@ -93,6 +93,18 @@ export function configRoutes(
     if (typeof revision !== 'number' || !Number.isSafeInteger(revision) || revision < 0)
       throw new ConfigError('A current revision is required.');
     switch (value.action) {
+      case 'search':
+        res.json(await services.config.search(principal, key, revision, value.query));
+        break;
+      case 'export':
+        res.json(await services.config.exportRevision(principal, key, revision));
+        break;
+      case 'review-import':
+        res.json(services.config.reviewImport(principal, key, value.snapshot));
+        break;
+      case 'preview-rollout':
+        res.json(await services.config.previewRollout(principal, key, revision, value.subject, value.version, value.traits));
+        break;
       case 'save':
         res.json(await services.config.saveDraft(principal, key, value.value, revision));
         break;
@@ -108,7 +120,9 @@ export function configRoutes(
       case 'restore':
         if (typeof value.from !== 'number' || !Number.isSafeInteger(value.from) || value.from < 1)
           throw new ConfigError('Select a previously published revision.');
-        res.json(await services.config.restore(principal, key, value.from, revision));
+        if (value.expectedPublished !== undefined && value.expectedPublished !== null && (typeof value.expectedPublished !== 'number' || !Number.isSafeInteger(value.expectedPublished) || value.expectedPublished < 1))
+          throw new ConfigError('Invalid expected published revision.');
+        res.json(await services.config.restore(principal, key, value.from, revision, value.expectedPublished as number | null | undefined));
         break;
       default:
         throw new ConfigError('Unknown config action.');

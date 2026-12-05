@@ -1,4 +1,4 @@
-import { useCallback, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Button } from '@saplings/murphi-ui';
 import type { ConsoleSession, Project, ProjectSummary, Tenant } from '../../contracts.js';
 import { consoleApi, tenantPath } from '../api.js';
@@ -9,10 +9,23 @@ import { useProjectRefresh } from '../projects/useProjectRefresh.js';
 import { TenantForm } from '../tenants/TenantForm.js';
 import { TenantLoader } from '../tenants/TenantLoader.js';
 import { Sidebar } from './Sidebar.js';
+import { PlatformOverview } from './PlatformOverview.js';
+import { AccessPreview } from './AccessPreview.js';
+import { OperatorGrants } from './OperatorGrants.js';
 import { ServiceWorkspace } from '../services/ServiceWorkspace.js';
+import { restoreWorkspaceContext, workspaceEnvironments } from './workspace-context.js';
 
 type Selection = { projectId: string; tenantId?: string };
-type Screen = 'project' | 'tenant' | 'workspace' | 'catalog' | 'audit' | 'operator';
+type Screen =
+  | 'overview'
+  | 'project'
+  | 'tenant'
+  | 'workspace'
+  | 'catalog'
+  | 'audit'
+  | 'operator'
+  | 'access'
+  | 'grants';
 
 export function Console({
   token,
@@ -27,11 +40,30 @@ export function Console({
 }) {
   const api = useMemo(() => consoleApi(token), [token]);
   const [projects, setProjects] = useState(initial);
+  const storageKey = 'saplings-console-context:' + operator.id;
+  const [restored] = useState(() => {
+    let saved: unknown;
+    try {
+      saved = JSON.parse(sessionStorage.getItem(storageKey) ?? 'null');
+    } catch {
+      // Storage can be unavailable; selection still works in memory.
+    }
+    return restoreWorkspaceContext(initial, operator, saved);
+  });
   const [selection, select] = useState<Selection>(() => ({
-    projectId: initial[0]?.id ?? '',
-    tenantId: initial[0]?.tenants[0]?.id,
+    projectId: restored.projectId,
+    tenantId: restored.tenantId,
   }));
-  const [screen, setScreen] = useState<Screen>('workspace');
+  const [environment, setEnvironment] = useState(restored.environment);
+  const allowedEnvironments = workspaceEnvironments(operator);
+  useEffect(() => {
+    try {
+      sessionStorage.setItem(storageKey, JSON.stringify({ ...selection, environment }));
+    } catch {
+      // Non-secret preference persistence is optional.
+    }
+  }, [storageKey, selection, environment]);
+  const [screen, setScreen] = useState<Screen>('overview');
   const refresh = useCallback((snapshot: ProjectSummary[]) => {
     setProjects((current) => {
       // Project and tenant creation is additive. A response in flight may predate a local save.
@@ -63,8 +95,19 @@ export function Console({
       <Sidebar
         projects={projects}
         operator={operator}
+        openOverview={() => setScreen('overview')}
+        openAccess={() => setScreen('access')}
+        accessActive={screen === 'access'}
+        overviewActive={screen === 'overview'}
         openAudit={() => setScreen('audit')}
-        openOperator={() => setScreen('operator')}
+        openGrants={() => setScreen('grants')}
+        openOperator={() => {
+          if (!tenantId) {
+            const available = projects.find((item) => item.tenants.length > 0);
+            if (available) select({ projectId: available.id, tenantId: available.tenants[0].id });
+          }
+          setScreen('operator');
+        }}
         operatorActive={screen === 'operator'}
         project={screen === 'project' ? undefined : project}
         activeTenantId={screen === 'workspace' ? tenantId : undefined}
@@ -76,7 +119,94 @@ export function Console({
         lock={lock}
       />
       <main className="workspace" id="workspace" tabIndex={-1}>
-        {screen === 'operator' ? (
+        <section className="panel" aria-label="Current workspace context">
+          <div className="fields">
+            <label className="field">
+              Workspace project
+              <select
+                aria-label="Workspace project"
+                value={project?.id ?? ''}
+                onChange={(event) => {
+                  const selected = projects.find((item) => item.id === event.target.value);
+                  if (selected)
+                    select({ projectId: selected.id, tenantId: selected.tenants[0]?.id });
+                }}
+              >
+                {!projects.length && <option value="">No projects</option>}
+                {projects.map((item) => (
+                  <option key={item.id} value={item.id}>
+                    {item.name}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <label className="field">
+              Workspace tenant
+              <select
+                aria-label="Workspace tenant"
+                value={tenantId ?? ''}
+                onChange={(event) => {
+                  if (project)
+                    select({ projectId: project.id, tenantId: event.target.value || undefined });
+                }}
+              >
+                <option value="">No tenant selected</option>
+                {project?.tenants.map((item) => (
+                  <option key={item.id} value={item.id}>
+                    {item.name}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <label className="field">
+              Workspace environment
+              <select
+                aria-label="Workspace environment"
+                value={environment}
+                onChange={(event) => setEnvironment(event.target.value)}
+              >
+                <option value="">Choose per workspace</option>
+                {allowedEnvironments.map((item) => (
+                  <option key={item}>{item}</option>
+                ))}
+              </select>
+            </label>
+          </div>
+          <p>Scope is a navigation preference only. Runtime credentials are never saved here.</p>
+        </section>
+        {screen === 'overview' ? (
+          <PlatformOverview
+            projects={projects}
+            open={open}
+            api={api}
+            operator={operator}
+            updateProject={(updated) =>
+              setProjects((current) =>
+                current.map((item) => (item.id === updated.id ? { ...item, ...updated } : item)),
+              )
+            }
+            updateTenant={(projectId, updated) =>
+              setProjects((current) =>
+                current.map((item) =>
+                  item.id === projectId
+                    ? {
+                        ...item,
+                        tenants: item.tenants.map((tenant) =>
+                          tenant.id === updated.id
+                            ? { id: updated.id, name: updated.name }
+                            : tenant,
+                        ),
+                      }
+                    : item,
+                ),
+              )
+            }
+          />
+        ) : screen === 'access' ? (
+          <AccessPreview api={api} projects={projects} operator={operator} />
+        ) : screen === 'grants' && operator.role === 'admin' ? (
+          <OperatorGrants api={api} projects={projects} />
+        ) : screen === 'operator' ? (
           <>
             <header className="page-heading">
               <h1>SaaS Operator Console</h1>
@@ -113,6 +243,8 @@ export function Console({
                   api={api}
                   path={tenantPath(project.id, tenantId)}
                   section="Operations"
+                  preferredEnvironment={environment}
+                  onEnvironmentChange={setEnvironment}
                 />
               </>
             ) : (
@@ -122,7 +254,7 @@ export function Console({
         ) : screen === 'audit' ? (
           <ConsoleAudit api={api} />
         ) : screen === 'catalog' ? (
-          <CatalogWorkspace api={api} operator={operator} />
+          <CatalogWorkspace api={api} operator={operator} projectId={project?.id} />
         ) : screen === 'project' ? (
           <>
             <header className="page-heading">
@@ -174,6 +306,8 @@ export function Console({
             project={project}
             tenantId={tenantId}
             operator={operator}
+            preferredEnvironment={environment}
+            onEnvironmentChange={setEnvironment}
           />
         ) : (
           <>

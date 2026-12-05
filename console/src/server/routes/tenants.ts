@@ -1,7 +1,8 @@
 import { Router } from 'express';
 import { isEnvironment } from '../../environments.js';
 import { currentOperator } from '../middleware/access.js';
-import { InputError, object } from '../input.js';
+import { environmentAllowed } from '../middleware/operator-policy.js';
+import { InputError, object, record } from '../input.js';
 import { validatePair } from '../tenants/platform-config.js';
 import type { ConsoleStore } from '../store.js';
 import { createTenantDraft, updateTenantDraft } from '../tenants/drafts.js';
@@ -18,11 +19,26 @@ export function tenantRoutes(store: ConsoleStore) {
     const { projectId, tenantId } = req.params;
     res.json(updateTenantDraft(store, projectId, tenantId, req.body));
   });
+  router.put('/projects/:projectId/tenants/:tenantId/name', (req, res) => {
+    const { projectId, tenantId } = req.params;
+    const input = object(req.body);
+    if (
+      Object.keys(input).length !== 2 ||
+      typeof input.revision !== 'number' ||
+      !Number.isSafeInteger(input.revision) ||
+      input.revision < 1
+    )
+      throw new InputError('Provide the current tenant revision.');
+    const tenant = record({ id: tenantId, name: input.name });
+    res.json(store.renameTenant(projectId, tenantId, input.revision, tenant.name));
+  });
   const platform = '/projects/:projectId/tenants/:tenantId/environments/:environment/platform';
   router.get(platform, (req, res) => {
     const { projectId, tenantId, environment } = req.params;
     if (!isEnvironment(environment)) throw new InputError('Unknown environment.', 404);
-    res.json({ draft: store.environmentPlatform(projectId, tenantId, environment) });
+    const draft = store.environmentPlatform(projectId, tenantId, environment);
+    const promotion = store.platformPromotion(projectId, tenantId, environment);
+    res.json({ draft, ...(promotion && { promotion }) });
   });
   router.put(platform, (req, res) => {
     const { projectId, tenantId, environment } = req.params;
@@ -37,6 +53,49 @@ export function tenantRoutes(store: ConsoleStore) {
     )
       throw new InputError('Both native documents must match the selected environment.');
     res.json(store.saveEnvironmentPlatform(projectId, tenantId, environment, revision, pair));
+  });
+  router.post(`${platform}/promote`, (req, res) => {
+    const { projectId, tenantId, environment } = req.params;
+    if (!isEnvironment(environment)) throw new InputError('Unknown environment.', 404);
+    const operator = currentOperator(res);
+    const input = object(req.body);
+    const { source, sourceDigest, targetRevision, config } = input;
+    if (
+      Object.keys(input).length !== 4 ||
+      typeof source !== 'string' ||
+      !isEnvironment(source) ||
+      source === environment ||
+      typeof sourceDigest !== 'string' ||
+      !/^[a-f0-9]{64}$/.test(sourceDigest) ||
+      typeof targetRevision !== 'number' ||
+      !Number.isSafeInteger(targetRevision) ||
+      targetRevision < 0
+    )
+      throw new InputError('Invalid promotion request.');
+    if (
+      !['admin', 'editor'].includes(operator.role) ||
+      !environmentAllowed(operator, source) ||
+      !environmentAllowed(operator, environment)
+    )
+      throw new InputError('Both environment grants are required.', 403);
+    const pair = validatePair(config);
+    if (
+      pair.kingsman.metadata.environment !== environment ||
+      pair.harbor.metadata.environment !== environment
+    )
+      throw new InputError('Both native documents must match the target environment.');
+    res.json(
+      store.promotePlatform(
+        projectId,
+        tenantId,
+        environment,
+        source,
+        sourceDigest,
+        targetRevision,
+        pair,
+        operator.id,
+      ),
+    );
   });
   router.get(`${platform}/review`, (req, res) => {
     const { projectId, tenantId, environment } = req.params;

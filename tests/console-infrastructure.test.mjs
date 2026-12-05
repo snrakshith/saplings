@@ -9,7 +9,10 @@ import { once } from 'node:events';
 import { test } from 'vitest';
 import { createConsoleApp } from '../console/src/server/app.ts';
 import { ConsoleStore } from '../console/src/server/store.ts';
-import { createMockDeploymentProvider } from '../packages/infra/dist/index.js';
+import {
+  createInfisicalStatusReader,
+  createMockDeploymentProvider,
+} from '../packages/infra/dist/index.js';
 
 test('console infrastructure lifecycle is scoped, approved independently and persisted', async () => {
   const admin = randomBytes(32).toString('hex');
@@ -129,3 +132,49 @@ test.skipIf(process.platform !== 'linux')(
     }
   },
 );
+
+test('Infisical controller observation is exact-scope, read-only and strips secret data and messages', async () => {
+  const target = {
+    project: 'portal',
+    environment: 'staging',
+    namespace: 'portal-app',
+    name: 'api',
+  };
+  const calls = [];
+  const reader = createInfisicalStatusReader(
+    async (args) => {
+      calls.push(args);
+      return {
+        stdout: JSON.stringify({
+          kind: 'InfisicalStaticSecret',
+          metadata: { name: 'sync-api', namespace: target.namespace, generation: 2 },
+          spec: { secret: 'private-fixture' },
+          status: {
+            observedGeneration: 2,
+            conditions: [
+              {
+                type: 'Ready',
+                status: 'True',
+                message: 'private-fixture',
+                lastTransitionTime: '2026-12-05T00:00:00Z',
+              },
+            ],
+          },
+        }),
+      };
+    },
+    [{ target, context: 'fixture', syncName: 'sync-api' }],
+  );
+  const result = await reader(target);
+  assert.equal(result.available, true);
+  assert.equal(result.rotationVerified, false);
+  assert.equal(result.conditions[0].type, 'Ready');
+  assert.ok(!JSON.stringify(result).includes('private-fixture'));
+  assert.equal(calls[0][5], 'infisicalstaticsecrets.secrets.infisical.com');
+  assert.deepEqual(await reader({ ...target, environment: 'production' }), { configured: false });
+  assert.equal(calls.length, 1);
+  const failed = createInfisicalStatusReader(async () => {
+    throw Error('private-fixture');
+  }, [{ target, context: 'fixture', syncName: 'sync-api' }]);
+  assert.equal((await failed(target)).available, false);
+});

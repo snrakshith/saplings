@@ -1,10 +1,12 @@
 import { createEngine } from './engine.js';
+import { cleanProductEvent, createProductAnalytics, productSchemas, registerProductSchemas } from './product-analytics.js';
 import { createExperiments } from './experiments.js';
 import { funnel, retention, trends } from './reports.js';
 import type {
   Actor,
   Cohort,
   ExperimentRecord,
+  EventInput,
   Flag,
   MinerStore,
   SavedReport,
@@ -15,14 +17,17 @@ import { collection, key, permission, reject } from './validation.js';
 
 export { MinerError } from './validation.js';
 export type * from './types.js';
+export { productSchemas, registerProductSchemas, cleanProductEvent } from './product-analytics.js';
 
 export function createMiner(options: {
   store: MinerStore;
   schemas: Readonly<Record<string, Schema>>;
   retentionDays?: number;
+  productAnalytics?: boolean;
   now?: () => number;
 }) {
-  const { store, schemas, retentionDays = 90, now = Date.now } = options;
+  const { store, retentionDays = 90, now = Date.now } = options;
+  const schemas = options.productAnalytics ? registerProductSchemas(options.schemas) : options.schemas;
   if (!Number.isSafeInteger(retentionDays) || retentionDays < 1 || retentionDays > 90)
     return reject('Choose a retention policy from 1 to 90 days.');
   const engine = createEngine(store, schemas, retentionDays, now);
@@ -39,7 +44,8 @@ export function createMiner(options: {
     }
   }
   return {
-    track: engine.track,
+    track: (actor: Actor, input: EventInput) => engine.track(actor, options.productAnalytics && Object.hasOwn(productSchemas, input.name) ? cleanProductEvent(input) : input),
+    product: options.productAnalytics ? createProductAnalytics(store, engine, now, retentionDays) : undefined,
     identify: engine.identify,
     saveCohort: engine.saveCohort,
     deleteSubject: engine.deleteSubject,
