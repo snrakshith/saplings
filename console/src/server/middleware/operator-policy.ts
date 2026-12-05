@@ -81,6 +81,9 @@ export function operatorMayAccess(
   if (method === 'POST' && path === '/developer-tools') return true;
   const parts = path.split('/').slice(1);
   if (parts.some((part) => !/^[a-zA-Z0-9_.:-]{1,128}$/.test(part))) return false;
+  if (parts[0] === 'projects' && parts[2] === 'guide-feedback')
+    return method === 'POST' && parts.length === 3 &&
+      grant.projects.includes(parts[1]) && environmentAllowed(grant, 'shared');
   if (parts[0] === 'projects' && parts[2] === 'scorecards') {
     if (!grant.projects.includes(parts[1]) || !['development','staging','production'].includes(parts[3]) ||
         !environmentAllowed(grant,parts[3]) || parts.length !== 5) return false;

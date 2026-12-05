@@ -51,8 +51,10 @@ export function createConsoleApp({
   applicationTargets,
   tenantRuntime,
   writer,
+  ingressMaximum = 600,
 }: {
   store: ConsoleStore;
+  ingressMaximum?: number;
   token: string;
   webRoot?: string;
   starterPort?: number;
@@ -85,6 +87,16 @@ export function createConsoleApp({
     next();
   });
   app.use(consoleRateLimit());
+  if (!Number.isSafeInteger(ingressMaximum) || ingressMaximum < 1 || ingressMaximum > 600)
+    throw Error('Invalid shared ingress limit');
+  app.use((_req, res, next) => {
+    const budget = store.ingress(ingressMaximum);
+    if (!budget.allowed) {
+      res.set('Retry-After', String(budget.retryAfter)).status(429).json({ error: 'Too many console requests.' });
+      return;
+    }
+    next();
+  });
 
   if (browser) app.use(browser.router);
   else app.get('/auth/status', (_req, res) => res.json({ enabled: false, session: false }));
@@ -183,6 +195,19 @@ export function createConsoleApp({
     } catch {
       throw new InputError('Developer tool unavailable or arguments invalid.', 400);
     }
+  });
+  api.post('/projects/:projectId/guide-feedback', (req, res) => {
+    const actor = currentOperator(res);
+    const projectId = req.params.projectId;
+    if (actor.role !== 'admin' && !actor.projects.includes(projectId))
+      throw new InputError('Console operator permission required.', 403);
+    store.project(projectId);
+    res.status(201).json(store.guideFeedback.submit(projectId, actor.id, req.body));
+  });
+  api.get('/projects/:projectId/guide-feedback', (req, res) => {
+    if (currentOperator(res).role !== 'admin') throw new InputError('Console admin required.', 403);
+    store.project(req.params.projectId);
+    res.json(store.guideFeedback.list(req.params.projectId));
   });
   const discover = starterPort === undefined ? undefined : starterDiscovery(store, starterPort);
   api.use(

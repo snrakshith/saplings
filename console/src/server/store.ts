@@ -26,6 +26,8 @@ import { Scorecards } from './scorecards.js';
 import { AdapterGovernance, type AdapterProbe } from './adapter-governance.js';
 import { installedAdapterCatalog } from './adapter-catalog.js';
 import { CustomerService } from './customer-service.js';
+import { sharedIngress } from './shared-ingress.js';
+import { guideFeedback } from './guide-feedback.js';
 import { ManagedGrants } from './managed-grants.js';
 import { consoleDriftStore, consoleInfrastructureStore } from './infrastructure-store.js';
 import type { DeploymentStore } from '@saplings/infra';
@@ -35,6 +37,8 @@ type TenantRow = TenantSummary & { revision: number; config: string };
 export class ConsoleStore {
   private readonly db: DatabaseSync;
   readonly customer: CustomerService;
+  readonly ingress: ReturnType<typeof sharedIngress>;
+  readonly guideFeedback: ReturnType<typeof guideFeedback>;
   readonly softwareReleases: SoftwareReleaseStore;
   readonly catalogComponents: CatalogComponentStore;
   readonly developerTeams: DeveloperTeams;
@@ -49,6 +53,8 @@ export class ConsoleStore {
   constructor(file: string, evidenceKeys?: ConstructorParameters<typeof Scorecards>[1], adapterHost?: AdapterProbe) {
     this.db = new DatabaseSync(file);
     this.db.exec(consoleSchema);
+    this.ingress = sharedIngress(this.db);
+    this.guideFeedback = guideFeedback(this.db);
     this.customer = new CustomerService(this.db);
     this.softwareReleases = new SoftwareReleaseStore(this.db);
     this.catalogComponents = new CatalogComponentStore(this.db);

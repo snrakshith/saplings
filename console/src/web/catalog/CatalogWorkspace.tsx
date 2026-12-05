@@ -121,7 +121,7 @@ export function CatalogWorkspace({
       {group.id === 'packages' && <ComponentPlayground />}
       {group.id === 'packages' && <BrandingStudio />}
       {group.id === 'packages' && <LocalizationStudio />}
-      {group.id === 'packages' && <DeveloperGuide api={api} />}
+      {group.id === 'packages' && <DeveloperGuide key={projectId ?? 'no-project'} api={api} projectId={projectId} />}
       {group.id === 'packages' && query.toLowerCase().includes('validation') && (
         <ValidationPlayground />
       )}
