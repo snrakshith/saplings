@@ -94,6 +94,7 @@ export class SaasServicesRegistry {
       this.providerOperations,
       sdk.config.services?.providerWorkflows ?? {},
       (c, name) => sdk.access.require(c, `provider-workflow:${name}:execute`),
+      (c, name) => sdk.access.require(c, `provider-workflow:${name}:compensate`),
     );
     this.recurring = new RecurringBilling(s, sdk.config.services?.recurring);
     this.offboarding = new TenantOffboarding(s, sdk.config.services?.offboarding);
