@@ -6,7 +6,7 @@ type Actor = { id: string; role: string; projects: readonly string[]; environmen
 type Package = { name: string; version: string };
 type Target = { project: string; environment: string; namespace: string; name: string };
 type Project = { owner: string | null; revision: number; state: 'active' | 'archived' };
-type Pin = { template: string; version: string; release: string; digest: string; packages: string[]; target: Target; completed: string[] };
+type Pin = { template: string; version: string; release: string; digest: string; packages: string[]; target: Target | null; completed: string[] };
 const schema = `
 CREATE TABLE IF NOT EXISTS idp_project_governance(project_id TEXT PRIMARY KEY REFERENCES projects(id),owner TEXT,revision INTEGER NOT NULL DEFAULT 1,state TEXT NOT NULL DEFAULT 'active' CHECK(state IN ('active','archived'))) STRICT;
 CREATE TABLE IF NOT EXISTS idp_project_transfers(project_id TEXT NOT NULL REFERENCES projects(id),id TEXT NOT NULL,requester TEXT NOT NULL,old_owner TEXT NOT NULL,new_owner TEXT NOT NULL,revision INTEGER NOT NULL,state TEXT NOT NULL CHECK(state IN ('pending','approved')),PRIMARY KEY(project_id,id)) STRICT;
@@ -74,6 +74,7 @@ export class Batch11 {
       if (!db.prepare("SELECT 1 FROM sqlite_master WHERE type='table' AND name=?").get(table)) continue;
       for (const action of ['INSERT','UPDATE']) db.exec('CREATE TRIGGER IF NOT EXISTS batch11_guard_'+table+'_'+action+' BEFORE '+action+' ON '+table+" WHEN EXISTS(SELECT 1 FROM idp_project_governance WHERE project_id=NEW.project_id AND state='archived') BEGIN SELECT RAISE(ABORT,'Project archived'); END;");
     }
+    db.exec("CREATE TRIGGER IF NOT EXISTS batch11_guard_project_update BEFORE UPDATE ON projects WHEN EXISTS(SELECT 1 FROM idp_project_governance WHERE project_id=OLD.id AND state='archived') BEGIN SELECT RAISE(ABORT,'Project archived'); END;");
     if (db.prepare("SELECT 1 FROM sqlite_master WHERE type='table' AND name='infrastructure_deployments'").get()) {
       for (const action of ['INSERT','UPDATE']) db.exec('CREATE TRIGGER IF NOT EXISTS batch11_guard_infra_'+action+' BEFORE '+action+" ON infrastructure_deployments WHEN EXISTS(SELECT 1 FROM idp_project_governance WHERE project_id=json_extract(NEW.target_key,'$[0]') AND state='archived') BEGIN SELECT RAISE(ABORT,'Project archived'); END;");
     }
@@ -84,7 +85,7 @@ export class Batch11 {
     if (!this.db.prepare('SELECT 1 FROM projects WHERE id=?').get(p)) throw new InputError('Project not found.',404);
   }
   state(p:string): Project {
-    return (this.db.prepare('SELECT owner,revision,state FROM idp_project_governance WHERE project_id=?').get(p) as Project|undefined) ?? {owner:null,revision:1,state:'active'};
+    return (this.db.prepare('SELECT owner,revision,state FROM idp_project_governance WHERE project_id=?').get(p) as unknown as Project|undefined) ?? {owner:null,revision:1,state:'active'};
   }
   assertActive(p:string) { if(this.state(p).state==='archived') throw conflict('Project is archived. Restore before writing.'); }
   private event(p:string,a:Actor,action:string,detail:unknown) {
@@ -157,16 +158,23 @@ export class Batch11 {
       if(x.digest!==review.digest)throw conflict('Review digest changed.');
       const required=review.packages.map(v=>v.name);
       if(review.packages.some(v=>v.reason))throw conflict('Package compatibility requires review: '+review.packages.filter(v=>v.reason).map(v=>v.name).join(', '));
-      if(!Array.isArray(x.packages)||new Set(x.packages).size!==x.packages.length||JSON.stringify([...x.packages].sort())!==JSON.stringify(required))throw new InputError('Selected packages must match the reviewed artifact.');
-      const target=targets.find(t=>t.project===p&&targetKey(t)===x.target&&(a.role==='admin'||!a.environments||a.environments.includes(t.environment)));
-      if(!target)throw new InputError('Select a host-configured deployment target.');
+      if(!Array.isArray(x.packages)||x.packages.some(v=>typeof v!=='string')||new Set(x.packages).size!==x.packages.length||JSON.stringify([...x.packages].sort())!==JSON.stringify(required))throw new InputError('Selected packages must match the reviewed artifact.');
+      const target=x.target===null?null:targets.find(t=>t.project===p&&targetKey(t)===x.target&&(a.role==='admin'||!a.environments||a.environments.includes(t.environment)));
+      if(x.target!==null&&!target)throw new InputError('Select a host-configured deployment target.');
       const old=this.wizard(p,id,a).pin;
       if(old&&(old.template!==review.template||old.version!==review.version||old.digest!==review.digest||old.release!==review.release))throw conflict('Template version and reviewed source are immutable.');
-      const pin:Pin={template:review.template,version:review.version,release:review.release,digest:review.digest,packages:required,target:{project:target.project,environment:target.environment,namespace:target.namespace,name:target.name},completed:['template','capabilities','review','target']};
+      const pin:Pin={template:review.template,version:review.version,release:review.release,digest:review.digest,packages:required,target:target?{project:target.project,environment:target.environment,namespace:target.namespace,name:target.name}:null,completed:['template','capabilities','review',...(target?['target']:[])]};
       this.db.prepare('INSERT INTO idp_application_wizards VALUES(?,?,?) ON CONFLICT(project_id,app_id) DO UPDATE SET pin=excluded.pin').run(p,id,JSON.stringify(pin));
       const r=this.db.prepare('UPDATE idp_applications SET release=?,revision=revision+1 WHERE project_id=? AND id=? AND revision=?').run(review.release,p,id,expected);if(!r.changes)throw conflict('Application changed.');
       this.event(p,a,'wizard.save',{app:id,digest:pin.digest,version:pin.version,target:pin.target});return this.wizard(p,id,a);
     });
+  }
+  assertExecution(p:string,id:string,a:Actor,targets:readonly Target[]) {
+    this.assertActive(p);const pin=this.wizard(p,id,a).pin;
+    if(!pin)return; // compatibility with existing lifecycle records; new reviewed flow must be complete
+    if(!pin.target||!targets.some(t=>t.project===p&&targetKey(t)===targetKey(pin.target!)&&(a.role==='admin'||!a.environments||a.environments.includes(t.environment))))throw conflict('Reviewed deployment target is not currently configured or authorized.');
+    const row=this.db.prepare('SELECT r.digest,s.plan,r.status FROM software_releases r JOIN software_release_sources s ON s.project_id=r.project_id AND s.release_id=r.id WHERE r.project_id=? AND r.id=?').get(p,pin.release);
+    if(!row||row.status!=='published'||row.digest!==pin.digest||sha(String(row.plan))!==pin.digest)throw conflict('Reviewed source is no longer eligible.');
   }
   targets(p:string,a:Actor,targets:readonly Target[]) {this.scope(p,a);return targets.filter(t=>t.project===p&&(a.role==='admin'||!a.environments||a.environments.includes(t.environment))).map(t=>({key:targetKey(t),environment:t.environment,namespace:t.namespace,name:t.name}));}
 }

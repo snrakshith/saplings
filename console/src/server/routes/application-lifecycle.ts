@@ -3,8 +3,9 @@ import { InputError, object } from '../input.js';
 import { currentOperator } from '../middleware/access.js';
 import type { ConsoleStore } from '../store.js';
 import type { ApplicationDriver } from '../application-lifecycle.js';
+import type { DeploymentTarget } from '@saplings/infra';
 
-export function applicationLifecycleRoutes(store: ConsoleStore, driver?: ApplicationDriver) {
+export function applicationLifecycleRoutes(store: ConsoleStore, driver?: ApplicationDriver, targets: readonly DeploymentTarget[] = []) {
   const router = Router();
   const base = '/projects/:projectId/applications';
   const ops = '/projects/:projectId/application-operations';
@@ -27,7 +28,10 @@ export function applicationLifecycleRoutes(store: ConsoleStore, driver?: Applica
     const project = store.project(projectId).id, actor = currentOperator(res);
     if (action === 'bind') res.json(store.applications.bind(project, appId, actor, req.body));
     else if (action === 'transition') res.json(store.applications.transition(project, appId, actor, req.body));
-    else if (action === 'start') res.status(200).json(store.applications.start(project, appId, actor, req.body));
+    else if (action === 'start') {
+      store.batch11.assertExecution(project, appId, actor, targets);
+      res.status(200).json(store.applications.start(project, appId, actor, req.body));
+    }
     else throw new InputError('Unknown application operation.', 404);
   });
   router.get(ops + '/:operationId', (req, res) => {
@@ -44,6 +48,8 @@ export function applicationLifecycleRoutes(store: ConsoleStore, driver?: Applica
     else if (action === 'advance') {
       if (actor.role !== 'admin') throw new InputError('Console admin required.', 403);
       if (!driver) throw new InputError('Application execution driver is not configured.', 503);
+      const operation = store.applications.operation(project, operationId, actor);
+      store.batch11.assertExecution(project, operation.app, actor, targets);
       res.json(await store.applications.advance(project, operationId, actor, driver));
     } else throw new InputError('Unknown application operation.', 404);
   });

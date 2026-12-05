@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { type consoleApi, message } from '../api.js';
 
 type Review = { template:string; version:string; release:string; digest:string; fileCount:number; commands:string[]; packages:{name:string;version:string|null;reason:string|null}[] };
-type Wizard = {revision:number;pin:{version:string;release:string;digest:string;completed:string[];target:{project:string;environment:string;namespace:string;name:string}}|null};
+type Wizard = {revision:number;pin:{version:string;release:string;digest:string;completed:string[];target:{project:string;environment:string;namespace:string;name:string}|null}|null};
 type Progress = {state:string;steps:{stage:string;state:string;attempt:number;progress?:{status:string;error:string|null;nextAction:string|null;compensation:string[]}}[]};
 type Governance = {owner:string|null;revision:number;state:string;tenants:string[];deployments:{target:string;status:string}[];blockers:string[]};
 type Target = {key:string;environment:string;namespace:string;name:string};
@@ -28,7 +28,7 @@ export function Batch11Workspace({api,projectId,canWrite,admin}:{api:ReturnType<
   async function refresh(){setGovernance(await api<Governance>(base+'/governance'));}
   useEffect(()=>{let active=true;void Promise.all([api<Governance>(base+'/governance'),api<{items:{id:string;name:string}[]}>(base+'/applications')]).then(([g,a])=>{if(active){setGovernance(g);setApps(a.items);}},e=>{if(active)setError(message(e));});return()=>{active=false;};},[api,base]);
   useEffect(()=>{let active=true;setWizard(undefined);setReview(undefined);setRelease('');setVersion('');setTarget('');setProgress(undefined);setOperation('');
-    if(app)void Promise.all([api<Wizard>(path),api<Target[]>(path+'/targets')]).then(([w,t])=>{if(active){setWizard(w);setTargets(t);if(w.pin){setRelease(w.pin.release);setVersion(w.pin.version);const v=w.pin.target;setTarget(JSON.stringify([v.project,v.environment,v.namespace,v.name]));}}},e=>{if(active)setError(message(e));});return()=>{active=false;};},[api,app,path]);
+    if(app)void Promise.all([api<Wizard>(path),api<Target[]>(path+'/targets')]).then(([w,t])=>{if(active){setWizard(w);setTargets(t);if(w.pin){setRelease(w.pin.release);setVersion(w.pin.version);const v=w.pin.target;if(v)setTarget(JSON.stringify([v.project,v.environment,v.namespace,v.name]));}}},e=>{if(active)setError(message(e));});return()=>{active=false;};},[api,app,path]);
   return <section className="panel"><h2>Application golden path and project governance</h2>{error&&<p role="alert">{error}</p>}
     {governance&&<><h3>Project lifecycle</h3><p>State: {governance.state} · revision {governance.revision} · owner {governance.owner??'Unassigned'}</p>
       <p>Tenant dependencies: {governance.tenants.join(', ')||'None'}</p><ul>{governance.deployments.map(d=><li key={d.target}>{d.target}: {d.status}</li>)}</ul>
@@ -43,7 +43,7 @@ export function Batch11Workspace({api,projectId,canWrite,admin}:{api:ReturnType<
     <button disabled={busy||!release||!version} onClick={()=>void run(async()=>setReview(await api<Review>(path+'/review','POST',{release,version})))}>Review exact artifact</button>
     {review&&<><p>{review.fileCount} files · SHA-256 {review.digest}</p><ul>{review.packages.map(p=><li key={p.name}>{p.name} {p.version??'missing'} {p.reason??'compatible'}</li>)}</ul><pre>{review.commands.join('\n')}</pre></>}
     <label className="field">Host deployment target<select value={target} onChange={e=>setTarget(e.target.value)}><option value="">Select configured target</option>{targets.map(t=><option key={t.key} value={t.key}>{t.environment}/{t.namespace}/{t.name}</option>)}</select></label>
-    {canWrite&&<button disabled={busy||!review||!target||review.packages.some(p=>p.reason!==null)} onClick={()=>void run(async()=>{if(!review)return;setWizard(await api<Wizard>(path,'POST',{revision:wizard.revision,release:review.release,version:review.version,digest:review.digest,packages:review.packages.map(p=>p.name),target}));})}>Save reviewed wizard state</button>}</>}
+    {canWrite&&<button disabled={busy||!review||review.packages.some(p=>p.reason!==null)} onClick={()=>void run(async()=>{if(!review)return;setWizard(await api<Wizard>(path,'POST',{revision:wizard.revision,release:review.release,version:review.version,digest:review.digest,packages:review.packages.map(p=>p.name),target:target||null}));})}>{target?'Save completed wizard state':'Save reviewed draft'}</button>}</>}
     <h3>Operation progress</h3><label className="field">Operation ID<input value={operation} onChange={e=>{setOperation(e.target.value);setProgress(undefined);}}/></label>
     <button disabled={busy||!operation} onClick={()=>void run(async()=>setProgress(await api<Progress>(base+'/application-operations/'+encodeURIComponent(operation))))}>Load / refresh timeline</button>
     {progress&&<ol>{progress.steps.map(s=><li key={s.stage}><strong>{s.stage}: {s.progress?.status??s.state}</strong> (attempt {s.attempt}){s.progress?.error&&<p>{s.progress.error} — {s.progress.nextAction}</p>}{s.progress?.compensation.map((c,i)=><p key={i}>{c}</p>)}</li>)}</ol>}

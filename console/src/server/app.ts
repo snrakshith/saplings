@@ -130,7 +130,7 @@ export function createConsoleApp({
   });
   api.use(express.json({ limit: '8mb', inflate: false }));
   api.use((req, _res, next) => {
-    const parts = req.path.split('/').slice(1);
+    const parts = req.path.split('/').filter(Boolean).map(part => { try { return decodeURIComponent(part); } catch { throw new InputError('Invalid project path.'); } });
     if (['POST','PUT','PATCH','DELETE'].includes(req.method) && parts[0] === 'projects' && parts[1] && !(parts[2] === 'governance' && parts[3] === 'transition' && parts.length === 4)) store.batch11.assertActive(parts[1]);
     next();
   });
@@ -192,7 +192,7 @@ export function createConsoleApp({
     catalogComponentRoutes(store),
     developerTeamRoutes(store),
     batch11Routes(store, applicationTargets),
-    applicationLifecycleRoutes(store, applicationDriver),
+    applicationLifecycleRoutes(store, applicationDriver, applicationTargets),
     scorecardRoutes(store),
     adapterGovernanceRoutes(store),
     infrastructureRoutes(store, infrastructureProvider, writer, infisicalStatus),
