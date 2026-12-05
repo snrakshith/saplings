@@ -256,3 +256,7 @@ Host-configured plugin catalogs now expose tenant-specific, revision-fenced acti
 ### Authenticated CI metadata and report snapshot
 
 The admin-only quality workspace can fetch a fixed host-configured GitHub repository's exact run/commit and allowlisted artifact metadata over an authenticated API. It supports browser-local ZIP digest matching. This authenticates metadata transport, not signing or automatic extraction of artifact contents. Starter report exports now provide a bounded, transactional, tenant-specific snapshot with explicit field projection, SHA-256 content digest and audit record; unrestricted domain/PII exports are not enabled.
+
+## Control-plane expansion
+
+See [current assessment and implementation tracker](CONSOLE_CONTROL_PLANE.md). The first increment introduces an authorized inventory overview, grouped operational navigation and explicit service disconnect. Wider control-plane capabilities remain tracked separately; local-only hosting and target-owned authorization are unchanged.

@@ -1,7 +1,9 @@
 import { useEffect, useState } from 'react';
 import { Button } from '@saplings/murphi-ui';
 import { message, parseJson } from '../api.js';
+import { TypedConfigEditor } from './TypedConfigEditor.js';
 import { ConfigDiff } from './ConfigDiff.js';
+import { ConfigGovernance, type ConfigDescriptor } from './ConfigGovernance.js';
 
 export type Request = <T>(path: string, body?: unknown) => Promise<T>;
 type Revision = {
@@ -17,6 +19,7 @@ type History = {
   versions: Revision[];
   next?: number | null;
   publishedRevision?: Revision;
+  descriptor?: ConfigDescriptor;
 };
 
 export function RemoteConfig({ request }: { request: Request }) {
@@ -74,6 +77,7 @@ export function RemoteConfig({ request }: { request: Request }) {
         action,
         revision: history.latest,
         from,
+        ...(action === 'restore' && { expectedPublished: history.published }),
         ...(action === 'save' && { value: parseJson(json, 'Config') }),
       });
       const next = await request<History>(url);
@@ -130,6 +134,8 @@ export function RemoteConfig({ request }: { request: Request }) {
               />
             </label>
           </div>
+          {history.descriptor && <TypedConfigEditor key={selected+':'+history.latest} descriptor={history.descriptor} json={json} onChange={setJson}
+            request={request} url={url} revision={history.latest} disabled={busy||latest?.state==='submitted'} onBusy={setBusy} />}
           <ConfigDiff draft={json} published={published?.value ?? {}} />
           <div className="actions">
             <Button
@@ -154,6 +160,11 @@ export function RemoteConfig({ request }: { request: Request }) {
               </>
             )}
           </div>
+          {history.descriptor && (
+            <ConfigGovernance key={selected + ':' + history.latest} request={request} url={url}
+              descriptor={history.descriptor} revision={history.latest}
+              disabled={busy || latest?.state === 'submitted'} importDraft={setJson} onBusy={setBusy} />
+          )}
           <h3>Revision history</h3>
           <ul className="rows">
             {history.versions.map((revision) => (

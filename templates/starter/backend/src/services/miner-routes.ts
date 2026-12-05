@@ -103,7 +103,31 @@ export function minerRoutes(
     const principal = await actor(req, true);
     const input = body(req);
     const range = { from: input.from, to: input.to, cohort: input.cohort } as Window;
+    const product = services.miner.product;
+    if (typeof input.action === 'string' && input.action.startsWith('product-') && !product)
+      throw new RequestError('Product analytics is not enabled.', 503);
     switch (input.action) {
+      case 'product-metrics':
+        res.json(await product!.metrics(principal, range));
+        break;
+      case 'product-campaigns':
+        res.json(await product!.campaigns(principal, range, input.attributionDays));
+        break;
+      case 'product-dashboard-list':
+        res.json(await product!.listDashboards(principal, input.after as string | undefined));
+        break;
+      case 'product-dashboard-get':
+        res.json(await product!.getDashboard(principal, input.id as string));
+        break;
+      case 'product-dashboard-create':
+        res.status(201).json(await product!.createDashboard(principal, input.dashboard));
+        break;
+      case 'product-dashboard-update':
+        res.json(await product!.updateDashboard(principal, input.dashboard, input.revision));
+        break;
+      case 'product-dashboard-delete':
+        res.json(await product!.deleteDashboard(principal, input.id as string, input.revision));
+        break;
       case 'report':
         res.json(
           await services.miner.report(

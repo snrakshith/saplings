@@ -3,6 +3,7 @@ import { Button } from '@saplings/murphi-ui';
 import { message } from '../api.js';
 import { useForm } from '../forms/useForm.js';
 import { MinerExperiments } from './MinerExperiments.js';
+import { ProductAnalytics } from './ProductAnalytics.js';
 import { MinerResults, type Result } from './MinerResults.js';
 import { MinerTargeting } from './MinerTargeting.js';
 import { text, type Inventory } from './miner-model.js';
@@ -184,6 +185,7 @@ export function Miner({ request }: { request: Request }) {
       </section>
       {inventory && (
         <>
+          {inventory.events.includes('product.active.v1') && <ProductAnalytics request={request} />}
           <MinerTargeting inventory={inventory} apply={apply} />
           <MinerExperiments inventory={inventory} apply={apply} run={run} />
         </>

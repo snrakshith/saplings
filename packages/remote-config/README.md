@@ -63,3 +63,33 @@ Revalidate every 30 seconds by default. The reader uses a scoped cached value fo
 ## Native release policies
 
 Import evaluateRollout and releaseSupported from @saplings/remote-config/browser. Use a stable non-secret subject and an enabled flag, integer percentage and minimum version. Disabling the policy rolls back a feature without changing the binary. This is presentation policy, not authorization or store distribution.
+
+
+## Configuration governance and rollout preview
+
+Definitions may register a host-owned, versioned scalar schema, for example:
+
+```ts
+const feature = {
+  audience: 'signed-in',
+  schema: {
+    version: 1,
+    owner: 'platform',
+    namespace: 'private',
+    fields: { enabled: { type: 'boolean', required: true } },
+  },
+  validate: (value) => typeof value.enabled === 'boolean',
+} satisfies Definition;
+```
+
+The owner is descriptive host metadata, not an authorization grant. Public schemas must declare the public namespace; signed-in schemas must declare private. Drafts capture a schema snapshot. Removing fields, changing their type or owner/namespace, adding required fields, or changing a schema without advancing its version blocks a typed draft or publication; additive optional fields can advance the version. Changing a schema while a review is pending requires rejection and redrafting. Older untyped published revisions remain readable; pending untyped revisions must be rejected and redrafted when switching to a typed definition. Intentional breaking schema migrations require a separate migration workflow.
+
+All newly saved and submitted/approved documents reject common secret-like field names and credential patterns; this is a conservative heuristic rather than a complete secret scanner. Existing published values are not retroactively sanitized. Keep secrets and raw credentials in the host secret provider, not in config. Existing documents containing flagged keys may need migration before new publication.
+
+Use `describe(actor,key)`, `search(actor,key,revision,query)` and `exportRevision(actor,key,revision)` under the current read grant. Exports include the exact scope, revision, schema version and SHA-256 content digest; this digest detects accidental edits, not malicious forgery or provenance. Treat private exports as sensitive. `reviewImport(actor,key,snapshot)` requires edit authority and exact scope/version/digest validation, returns validated content for a normal new draft, and never writes or publishes. No cross-environment promotion is implied.
+
+Register a rollout document with `{enabled:true,percentage:25,minimumVersion:'1.0.0',rules:[{attribute:'plan',equals:'pro',effect:'allow'},{attribute:'blocked',equals:true,effect:'deny'}]}`. Use `previewTargeting` to validate a proposed policy and `previewRollout(actor,key,revision,fixtureSubject,version,traits)` to evaluate a stored revision without mutation. The package reuses its existing release/percentage evaluator and salts the subject bucket with exact tenant/project/environment/document scope. Disabled/version-ineligible rules fail closed; matching deny precedes allow and then the percentage bucket. Preview is a feature-presentation decision, never an authorization grant. The host must resolve the actor from verified identity. Live flag consumption, cohort integration, scheduled publication and emergency kill-switch execution are separate work.
+
+For feature readers that must fall back on failed revalidation, pass `{failClosed:true, parse: validator}` to `createConfigReader` and supply an explicitly safe default. Cached values may still be served until the configured refresh interval or a forced revalidation. The default existing browser reader retains its previous stale-on-transient-error behavior. The platform-neutral scoped reader already returns fallback on failed fetch/parse. Reader reset fences responses from the prior scope. Restore now accepts an optional expected published revision in addition to latest revision; Console supplies both to reject stale publish/restore races.
+
+The isolated acceptance suite covers 16 scenarios using the canonical config package and a transactional SQLite fixture. Full Starter HTTP and Console browser acceptance are not executed by this batch.

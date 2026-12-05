@@ -83,6 +83,8 @@ export class BusinessWorkflows {
           resolved: ['open', 'closed'],
           closed: [],
         };
+      if (input.expectedStatus !== undefined && input.expectedStatus !== row.status)
+        return fail('Ticket changed; reload before editing', 'CONFLICT', 409);
       if (!transitions[String(row.status)]?.includes(nextState))
         return fail('Invalid ticket transition', 'CONFLICT', 409);
       await this.access.require(ctx, 'tickets:manage', row, tx);
