@@ -17,7 +17,7 @@ export function softwareReleaseRoutes(store: ConsoleStore) {
     const after = req.query.after;
     if (after !== undefined && (typeof after !== 'string' || !uuid.test(after)))
       throw new InputError('Invalid release cursor.');
-    res.json(store.softwareReleases.list(project.id, after));
+    res.json(store.softwareReleases.list(project.id, after, currentOperator(res)));
   });
   router.post(base, async (req, res) => {
     const project = store.project(req.params.projectId);
@@ -80,11 +80,11 @@ export function softwareReleaseRoutes(store: ConsoleStore) {
     const { projectId, releaseId } = req.params;
     if (typeof projectId !== 'string' || typeof releaseId !== 'string' || !uuid.test(releaseId))
       throw new InputError('Invalid release scope.');
-    const { release, plan } = store.softwareReleases.source(projectId, releaseId);
-    const { archive, sha256, manifest } = createSourceArchive(plan);
+    const { release, archive, sha256, manifest, artifactId } = store.softwareReleases.source(projectId, releaseId, currentOperator(res));
     res.json({
       filename: release.name + '-' + release.version + '.tar',
       sha256,
+      artifactId,
       manifest,
       base64: archive.toString('base64'),
     });
@@ -100,26 +100,34 @@ export function softwareReleaseRoutes(store: ConsoleStore) {
       !/^(?:0|[1-9]\d{0,14})$/.test(after)
     )
       throw new InputError('Invalid release history scope or cursor.');
-    res.json(store.softwareReleases.history(projectId, releaseId, Number(after)));
+    res.json(store.softwareReleases.history(projectId, releaseId, Number(after), currentOperator(res)));
   });
-  router.post(base + '/:releaseId', (req, res) => {
-    const { projectId, releaseId } = req.params;
-    if (typeof projectId !== 'string' || typeof releaseId !== 'string' || !uuid.test(releaseId))
-      throw new InputError('Invalid release scope.');
-    const project = store.project(projectId);
-    const actor = currentOperator(res);
-    if (!['admin', 'operator'].includes(actor.role))
-      throw new InputError('Release publisher required.', 403);
-    const { action, revision } = object(req.body);
-    if (
-      Object.keys(req.body).length !== 2 ||
-      (action !== 'publish' && action !== 'archive') ||
-      typeof revision !== 'number' ||
-      !Number.isSafeInteger(revision) ||
-      revision < 1
-    )
-      throw new InputError('Invalid release transition.');
-    res.json(store.softwareReleases.transition(project.id, releaseId, actor.id, revision, action));
+  router.get(base + '/:releaseId/preflight', (req,res)=>{
+    const {projectId,releaseId}=req.params;
+    if(typeof projectId!=='string'||typeof releaseId!=='string'||!uuid.test(releaseId))throw new InputError('Invalid release scope.');
+    res.json(store.softwareReleases.preflight(projectId,releaseId,currentOperator(res)));
+  });
+  router.post(base + '/:releaseId', async (req,res)=>{
+    const {projectId,releaseId}=req.params;
+    if(typeof projectId!=='string'||typeof releaseId!=='string'||!uuid.test(releaseId))throw new InputError('Invalid release scope.');
+    const project=store.project(projectId),actor=currentOperator(res),input=object(req.body);
+    const {action,revision}=input;
+    if(typeof revision!=='number'||!Number.isSafeInteger(revision)||revision<1)throw new InputError('Invalid release revision.');
+    const fields=(...allowed:string[])=>{
+      if(Object.keys(input).some(k=>!['action','revision',...allowed].includes(k)))throw new InputError('Invalid release action input.');
+    };
+    if(action==='repository-propose'){
+      fields('commit');res.json(await store.softwareReleases.proposeRepository(project.id,releaseId,actor,revision,input.commit));return;
+    }
+    switch(action){
+      case 'repository-approve':case 'reopen':case 'archive':fields();break;
+      case 'sign':fields('keyId','signature');break;
+      case 'reject':fields('reason');break;
+      case 'publish':fields('supersedes');break;
+      case 'deprecate':fields('replacement');break;
+      default:throw new InputError('Invalid release action.');
+    }
+    res.json(store.softwareReleases.operate(project.id,releaseId,actor,revision,action,input));
   });
   return router;
 }

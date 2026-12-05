@@ -152,16 +152,18 @@ export async function runGoldenPathFixture(fixture) {
     },
     201,
   );
-  const source = await call(base + '/software-releases/' + release.id + '/source', viewer);
+  const source = await call(base + '/software-releases/' + release.id + '/source', editor);
   if (
     source.manifest.planSha256 !== digest ||
     createHash('sha256').update(Buffer.from(source.base64, 'base64')).digest('hex') !==
       source.sha256
   )
     throw Error('Fixture source integrity mismatch');
+  const repository=await call(base+'/software-releases/'+release.id,editor,{action:'repository-propose',revision:release.revision,commit:'a'.repeat(40)});
+  const reviewed=await call(base+'/software-releases/'+release.id,admin,{action:'repository-approve',revision:repository.revision});
   const published = await call(base + '/software-releases/' + release.id, operator, {
     action: 'publish',
-    revision: release.revision,
+    revision: reviewed.revision,
   });
   await call(
     base + '/tenants',

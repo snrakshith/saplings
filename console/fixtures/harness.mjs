@@ -3,6 +3,7 @@ import { once } from 'node:events';
 import { ConsoleStore } from '../src/server/store.ts';
 import { createConsoleApp } from '../src/server/app.ts';
 import { createSdkFixture } from './sdk-providers.mjs';
+import { batch13RepositoryFixture } from './release-batch13.mjs';
 import { createPlatformFixture } from './platform.mjs';
 
 /** Ephemeral, loopback-only console with injected providers. No production startup imports this. */
@@ -28,6 +29,8 @@ export async function startConsoleFixture() {
   }));
   store.addProject({ id: 'fixture-portal', name: 'Fixture portal' });
   store.addProject({ id: 'fixture-other', name: 'Fixture other' });
+  store.developerTeams.create('fixture-portal',{id:'local-admin',role:'admin',projects:[]},{id:'fixture-team',name:'Fixture team'});
+  store.softwareReleases.configureRepositoryHost(batch13RepositoryFixture());
   const server = createConsoleApp({
     store,
     token: admin,

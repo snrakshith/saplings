@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { createHash, randomBytes } from 'node:crypto';
 import { once } from 'node:events';
 import { test } from 'vitest';
+import { batch13RepositoryFixture } from '../console/fixtures/release-batch13.mjs';
 import { createConsoleApp } from '../console/src/server/app.ts';
 import { ConsoleStore } from '../console/src/server/store.ts';
 
@@ -12,6 +13,8 @@ test('software releases bind canonical generation, project scope and independent
   const viewer = randomBytes(32).toString('base64url');
   const store = new ConsoleStore(':memory:');
   for (const id of ['alpha', 'beta']) store.addProject({ id, name: id });
+  store.developerTeams.create('alpha',{id:'local-admin',role:'admin',projects:[]},{id:'platform',name:'Platform'});
+  store.softwareReleases.configureRepositoryHost(batch13RepositoryFixture());
   const operators = [
     ['editor', editor],
     ['operator', operator],
@@ -55,7 +58,8 @@ test('software releases bind canonical generation, project scope and independent
     assert.equal(release.status, 'draft');
     assert.equal(release.digest, expectedDigest);
     assert.equal(release.fileCount, plan.files.length);
-    const artifact = await (await call(viewer, base + '/' + release.id + '/source')).json();
+    assert.equal((await call(viewer,base+'/'+release.id+'/source')).status,404);
+    const artifact = await (await call(editor, base + '/' + release.id + '/source')).json();
     assert.equal(artifact.manifest.planSha256, expectedDigest);
     assert.equal(
       createHash('sha256').update(Buffer.from(artifact.base64, 'base64')).digest('hex'),
@@ -70,15 +74,18 @@ test('software releases bind canonical generation, project scope and independent
     assert.equal((await call(viewer, base.replace('alpha', 'beta'))).status, 403);
     const path = base + '/' + release.id;
     assert.equal((await call(editor, path, { action: 'publish', revision: 1 })).status, 403);
-    const published = await call(operator, path, { action: 'publish', revision: 1 });
+    assert.equal((await call(operator,path,{action:'publish',revision:1})).status,409);
+    const proposed=await (await call(editor,path,{action:'repository-propose',revision:1,commit:'a'.repeat(40)})).json();
+    const approved=await (await call(admin,path,{action:'repository-approve',revision:proposed.revision})).json();
+    const published = await call(operator, path, { action: 'publish', revision: approved.revision });
     assert.equal(published.status, 200);
     assert.equal((await published.json()).status, 'published');
     assert.equal((await call(operator, path, { action: 'archive', revision: 1 })).status, 409);
-    const archived = await call(operator, path, { action: 'archive', revision: 2 });
+    const archived = await call(operator, path, { action: 'archive', revision: 4 });
     assert.equal(archived.status, 200);
     assert.equal((await archived.json()).status, 'archived');
     assert.equal(
-      (await call(operator, path.replace('alpha', 'beta'), { action: 'archive', revision: 3 }))
+      (await call(operator, path.replace('alpha', 'beta'), { action: 'archive', revision: 5 }))
         .status,
       403,
     );
@@ -89,12 +96,14 @@ test('software releases bind canonical generation, project scope and independent
       events.items.map(({ revision, action }) => [revision, action]),
       [
         [1, 'create'],
-        [2, 'publish'],
-        [3, 'archive'],
+        [2, 'repository-propose'],
+        [3, 'repository-approve'],
+        [4, 'publish'],
+        [5, 'archive'],
       ],
     );
     assert.equal(events.next, null);
-    const tail = await (await call(viewer, path + '/history?after=2')).json();
+    const tail = await (await call(viewer, path + '/history?after=4')).json();
     assert.deepEqual(
       tail.items.map((event) => event.action),
       ['archive'],

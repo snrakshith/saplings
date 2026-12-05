@@ -7,7 +7,11 @@ import type {
 } from '@saplings/types/console';
 import { download, message, type consoleApi } from '../api.js';
 
-type Page = { items: ConsoleSoftwareRelease[]; next: string | null };
+import { verifiedReleaseBytes } from '../release-download.js';
+import type { ReleaseGovernance } from '../../release-policy.js';
+type Release = ConsoleSoftwareRelease & {governance:ReleaseGovernance;channel:string};
+type Page = { items: Release[]; next: string | null };
+type GovernanceAction = 'repository-propose'|'repository-approve'|'sign'|'reject'|'reopen'|'publish'|'deprecate';
 
 export function SoftwareReleases({
   api,
@@ -24,11 +28,12 @@ export function SoftwareReleases({
   const [owner, setOwner] = useState('');
   const [version, setVersion] = useState('0.1.0');
   const [profile, setProfile] = useState('category/internal-enterprise-tools');
+  const [preflight,setPreflight]=useState<{id:string;checks:{key:string;ok:boolean}[];ready:boolean}>();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [history, setHistory] = useState<{
     id: string;
-    items: ConsoleSoftwareReleaseEvent[];
+    items: (ConsoleSoftwareReleaseEvent & {detail?:string|null})[];
     next: number | null;
   }>();
   const [review, setReview] = useState<{ digest: string; plan: unknown }>();
@@ -62,6 +67,11 @@ export function SoftwareReleases({
     }
   }
 
+  async function operate(release:Release,action:GovernanceAction,input:Record<string,unknown>={}){
+    await api(base+'/'+release.id,'POST',{action,revision:release.revision,...input});
+    setPreflight(undefined);
+    setPage(await api<Page>(base));
+  }
   return (
     <section className="panel">
       <h2>Project software release catalog</h2>
@@ -179,9 +189,39 @@ export function SoftwareReleases({
             {release.name} · {release.version}
           </h3>
           <p>
-            {release.owner} · {release.status} · {release.fileCount} generated files
+            {release.owner} · {release.status} · {release.channel} · {release.fileCount} generated files
           </p>
           <p style={{ overflowWrap: 'anywhere' }}>SHA-256: {release.digest}</p>
+          <p>Artifact: {release.governance.artifactId ?? 'Unbound legacy source'} · Provenance: {release.governance.provenance.state}</p>
+          {release.governance.repository && <p>Repository: {release.governance.repository.name} · Commit: {release.governance.repository.commit} · {release.governance.repository.approvedBy ? 'Owner reviewed' : 'Review pending'}</p>}
+          {release.governance.rejection && <p role="status">Rejected: {release.governance.rejection}</p>}
+          {release.governance.supersedes && <p>Supersedes release ID: {release.governance.supersedes}</p>}
+          {release.governance.deprecatedBy && <p role="status">Deprecated. Replacement: {page.items.find(r=>r.id===release.governance.deprecatedBy)?.version ?? release.governance.deprecatedBy}</p>}
+          {release.status==='draft' && <>
+            {canEdit && !release.governance.repository?.approvedBy && <Button type="button" disabled={busy} onClick={()=>{
+              const commit=window.prompt('Exact source commit SHA (40 lowercase hexadecimal characters)');
+              if(commit)void run(()=>operate(release,'repository-propose',{commit}));
+            }}>Resolve configured repository</Button>}
+            {release.governance.repository && !release.governance.repository.approvedBy && <Button type="button" disabled={busy} onClick={()=>{
+              if(window.confirm('Approve the exact displayed repository and commit as independent team owner?'))void run(()=>operate(release,'repository-approve'));
+            }}>Review repository association</Button>}
+            {canPublish && release.governance.provenance.state==='unsigned' && <Button type="button" disabled={busy} onClick={()=>{
+              const keyId=window.prompt('Trusted signing key ID'),signature=keyId&&window.prompt('Base64 Ed25519 signature of the release provenance statement');
+              if(keyId&&signature)void run(()=>operate(release,'sign',{keyId,signature}));
+            }}>Attach verified provenance signature</Button>}
+            {canPublish && !release.governance.rejection && <Button type="button" disabled={busy} onClick={()=>{
+              const reason=window.prompt('Rejection reason');if(reason)void run(()=>operate(release,'reject',{reason}));
+            }}>Reject draft</Button>}
+            {canEdit && release.governance.rejection && <Button type="button" disabled={busy} onClick={()=>void run(()=>operate(release,'reopen'))}>Reopen draft</Button>}
+            <Button type="button" disabled={busy} onClick={()=>void run(async()=>{
+              const result=await api<{checks:{key:string;ok:boolean}[];ready:boolean}>(base+'/'+release.id+'/preflight');
+              setPreflight({id:release.id,...result});
+            })}>Publish preflight</Button>
+            {preflight?.id===release.id && <section aria-label="Publication checks">{preflight.checks.map(c=><p key={c.key}>{c.key}: {c.ok?'Passed':'Blocked'}</p>)}</section>}
+          </>}
+          {canPublish && release.status==='published' && !release.governance.deprecatedBy && <Button type="button" disabled={busy} onClick={()=>{
+            const replacement=window.prompt('Published replacement release ID');if(replacement)void run(()=>operate(release,'deprecate',{replacement}));
+          }}>Deprecate release</Button>}
           <Button
             type="button"
             disabled={busy}
@@ -190,14 +230,10 @@ export function SoftwareReleases({
                 const artifact = await api<{ filename: string; sha256: string; base64: string }>(
                   base + '/' + release.id + '/source',
                 );
-                const bytes = Uint8Array.from(atob(artifact.base64), (value) =>
-                  value.charCodeAt(0),
-                );
-                const hash = await crypto.subtle.digest('SHA-256', bytes);
-                const digest = Array.from(new Uint8Array(hash), (byte) =>
-                  byte.toString(16).padStart(2, '0'),
-                ).join('');
-                if (digest !== artifact.sha256) throw Error('Source archive integrity mismatch.');
+                const bytes = await verifiedReleaseBytes(artifact,release.governance.artifactId,async (data)=>{
+                  const hash=await crypto.subtle.digest('SHA-256',new Uint8Array(data));
+                  return Array.from(new Uint8Array(hash),value=>value.toString(16).padStart(2,'0')).join('');
+                });
                 const url = URL.createObjectURL(new Blob([bytes], { type: 'application/x-tar' }));
                 const link = document.createElement('a');
                 link.href = url;
@@ -229,7 +265,7 @@ export function SoftwareReleases({
               {history.items.length === 0 && <p>No recorded release events.</p>}
               {history.items.map((event) => (
                 <p key={event.revision}>
-                  Revision {event.revision}: {event.action} · {event.actor} · {event.at}
+                  Revision {event.revision}: {event.action} · {event.actor} · {event.at}{event.detail ? ' · '+event.detail : ''}
                 </p>
               ))}
               {history.next !== null && (
@@ -253,19 +289,15 @@ export function SoftwareReleases({
           )}
           {canPublish && release.status !== 'archived' && (
             <>
-              {release.status === 'draft' && release.createdBy !== operator.id && (
+              {release.status === 'draft' && release.createdBy !== operator.id && preflight?.id === release.id && preflight.ready && (
                 <Button
                   type="button"
                   disabled={busy}
                   onClick={() => {
                     if (!window.confirm('Publish reviewed catalog metadata?')) return;
-                    void run(async () => {
-                      await api(base + '/' + release.id, 'POST', {
-                        action: 'publish',
-                        revision: release.revision,
-                      });
-                      setPage(await api<Page>(base));
-                    });
+                    const supersedes=window.prompt('Previous published release ID (optional)','');
+                    if(supersedes===null)return;
+                    void run(()=>operate(release,'publish',supersedes?{supersedes}:{}));
                   }}
                 >
                   Publish release
