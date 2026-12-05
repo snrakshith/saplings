@@ -15,6 +15,7 @@ import { auditRequests } from './middleware/audit.js';
 import { consoleRateLimit } from './middleware/rate-limit.js';
 import { apiNotFound, handleError } from './middleware/errors.js';
 import { softwareReleaseRoutes } from './routes/software-releases.js';
+import { catalogComponentRoutes } from './routes/catalog-components.js';
 import { projectRoutes } from './routes/projects.js';
 import { infrastructureRoutes, type InfrastructureWriter } from './routes/infrastructure.js';
 import { serviceRoutes, type ServiceTarget } from './routes/services.js';
@@ -173,6 +174,7 @@ export function createConsoleApp({
     operatorGrantRoutes(store.managedGrants),
     projectRoutes(store, discover),
     softwareReleaseRoutes(store),
+    catalogComponentRoutes(store),
     infrastructureRoutes(store, infrastructureProvider, writer, infisicalStatus),
     tenantRoutes(store),
     runtimeTenantRoutes(store, tenantRuntime),

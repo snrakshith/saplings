@@ -18,6 +18,7 @@ import { InputError } from './input.js';
 import { consoleSchema } from './schema.js';
 import { sqliteBrowserState } from './browser-state.js';
 import { SoftwareReleaseStore } from './software-releases.js';
+import { CatalogComponentStore } from './catalog-components.js';
 import { CustomerService } from './customer-service.js';
 import { ManagedGrants } from './managed-grants.js';
 import { consoleDriftStore, consoleInfrastructureStore } from './infrastructure-store.js';
@@ -29,6 +30,7 @@ export class ConsoleStore {
   private readonly db: DatabaseSync;
   readonly customer: CustomerService;
   readonly softwareReleases: SoftwareReleaseStore;
+  readonly catalogComponents: CatalogComponentStore;
   readonly managedGrants: ManagedGrants;
   readonly infrastructure: DeploymentStore;
   readonly drift: ReturnType<typeof consoleDriftStore>;
@@ -38,6 +40,7 @@ export class ConsoleStore {
     this.db.exec(consoleSchema);
     this.customer = new CustomerService(this.db);
     this.softwareReleases = new SoftwareReleaseStore(this.db);
+    this.catalogComponents = new CatalogComponentStore(this.db);
     this.managedGrants = new ManagedGrants(this.db);
     this.infrastructure = consoleInfrastructureStore(this.db);
     this.drift = consoleDriftStore(this.db);
