@@ -5,3 +5,5 @@ export { createFaultPlan } from './faults.mjs';
 export { startConsoleFixture } from './harness.mjs';
 export { createDatabaseFixture } from './database.mjs';
 export { startTlsFixture } from './tls.mjs';
+export { createIdentityFixture } from './identity.mjs';
+export { createAwsFixture, createWebhookReceiver, verifyFixtureAttestation } from './protocols.mjs';

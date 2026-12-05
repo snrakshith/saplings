@@ -16,9 +16,22 @@ export async function startTlsFixture(handler) {
     execFileSync(
       'openssl',
       [
-        'req', '-x509', '-newkey', 'rsa:2048', '-sha256', '-days', '1', '-nodes',
-        '-subj', '/CN=127.0.0.1', '-addext', 'subjectAltName=IP:127.0.0.1',
-        '-keyout', keyPath, '-out', certPath,
+        'req',
+        '-x509',
+        '-newkey',
+        'rsa:2048',
+        '-sha256',
+        '-days',
+        '1',
+        '-nodes',
+        '-subj',
+        '/CN=127.0.0.1',
+        '-addext',
+        'subjectAltName=IP:127.0.0.1',
+        '-keyout',
+        keyPath,
+        '-out',
+        certPath,
       ],
       { stdio: 'ignore', timeout: 15000 },
     );
@@ -34,12 +47,25 @@ export async function startTlsFixture(handler) {
           throw Error('Invalid local fixture path');
         return new Promise((resolve, reject) => {
           const req = request(
-            { hostname: '127.0.0.1', port, path, headers, ca: trust ? cert : undefined, timeout: 3000 },
+            {
+              hostname: '127.0.0.1',
+              port,
+              path,
+              headers,
+              ca: trust ? cert : undefined,
+              timeout: 3000,
+            },
             (res) => {
               const chunks = [];
               res.on('data', (chunk) => chunks.push(chunk));
               res.on('error', reject);
-              res.on('end', () => resolve({ status: res.statusCode, headers: res.headers, body: Buffer.concat(chunks).toString('utf8') }));
+              res.on('end', () =>
+                resolve({
+                  status: res.statusCode,
+                  headers: res.headers,
+                  body: Buffer.concat(chunks).toString('utf8'),
+                }),
+              );
             },
           );
           req.on('error', reject);
@@ -49,7 +75,9 @@ export async function startTlsFixture(handler) {
       },
       async close() {
         try {
-          await new Promise((resolve, reject) => server.close((error) => error ? reject(error) : resolve()));
+          await new Promise((resolve, reject) =>
+            server.close((error) => (error ? reject(error) : resolve())),
+          );
         } finally {
           rmSync(root, { recursive: true, force: true });
         }

@@ -19,6 +19,7 @@ export function createSdkFixture() {
   const deliveries = [];
   const logs = [];
   const tokens = new Map();
+  const blockedTenants = new Set();
   const store = new InMemoryStore();
 
   function reserve(records, kind, input, recover = false) {
@@ -92,7 +93,7 @@ export function createSdkFixture() {
     async verifyAccessToken(token) {
       faults.checkpoint('identity.verify', 'before');
       const principal = tokens.get(token);
-      return principal ? structuredClone(principal) : undefined;
+      return principal && !blockedTenants.has(principal.tenantId) ? structuredClone(principal) : undefined;
     },
   };
   const telemetry = {
@@ -157,6 +158,13 @@ export function createSdkFixture() {
       const token = randomBytes(32).toString('base64url');
       tokens.set(token, structuredClone(principal));
       return token;
+    },
+    blockTenant(tenantId) {
+      blockedTenants.add(fixtureTenant(tenantId));
+      for (const [token, principal] of tokens) if (principal.tenantId === tenantId) tokens.delete(token);
+    },
+    unblockTenant(tenantId) {
+      blockedTenants.delete(fixtureTenant(tenantId));
     },
     revokeToken(token) {
       tokens.delete(token);

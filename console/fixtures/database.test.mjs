@@ -12,8 +12,14 @@ test('local SQLite backup preserves committed records and encrypted session scop
     const { restored, digest } = await fixture.snapshot();
     assert.match(digest, /^[a-f0-9]{64}$/);
     assert.equal(restored.project('fixture-portal').name, 'Fixture portal');
-    assert.deepEqual(restored.browserState(fixture.key, scope).get('session', 'fixture-id', 100), session);
-    assert.equal(restored.browserState(fixture.key, scope).get('session', 'fixture-id', 1001), undefined);
+    assert.deepEqual(
+      restored.browserState(fixture.key, scope).get('session', 'fixture-id', 100),
+      session,
+    );
+    assert.equal(
+      restored.browserState(fixture.key, scope).get('session', 'fixture-id', 1001),
+      undefined,
+    );
     fixture.primary.addProject({ id: 'fixture-later', name: 'After backup' });
     assert.throws(() => restored.project('fixture-later'));
   } finally {
