@@ -1,9 +1,6 @@
 import { createHash, randomUUID } from 'node:crypto';
 import type { DatabaseSync } from 'node:sqlite';
-import type {
-  ConsoleSoftwareRelease,
-  ConsoleSoftwareReleaseEvent,
-} from '@saplings/types/console';
+import type { ConsoleSoftwareRelease, ConsoleSoftwareReleaseEvent } from '@saplings/types/console';
 import { InputError } from './input.js';
 
 const columns =
@@ -17,11 +14,13 @@ type Draft = Pick<
 /** Bounded semantic versions; build metadata is not a separate catalog release identity. */
 export function validReleaseVersion(value: unknown): value is string {
   if (typeof value !== 'string' || value.length > 64) return false;
-  const match = /^(0|[1-9]\d{0,8})\.(0|[1-9]\d{0,8})\.(0|[1-9]\d{0,8})(?:-([A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)*))?$/.exec(value);
+  const match =
+    /^(0|[1-9]\d{0,8})\.(0|[1-9]\d{0,8})\.(0|[1-9]\d{0,8})(?:-([A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)*))?$/.exec(
+      value,
+    );
   return Boolean(
     match &&
-      (!match[4] ||
-        match[4].split('.').every((part) => !/^\d+$/.test(part) || !/^0\d/.test(part))),
+    (!match[4] || match[4].split('.').every((part) => !/^\d+$/.test(part) || !/^0\d/.test(part))),
   );
 }
 

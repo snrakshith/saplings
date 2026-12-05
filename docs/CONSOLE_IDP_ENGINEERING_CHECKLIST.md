@@ -23,7 +23,7 @@ Canonical execution register for the [IDP roadmap](CONSOLE_IDP_ROADMAP.md) and t
 
 ## Current execution snapshot
 
-- 668 tasks across 12 workstreams; 102 historically closed, 14 verification pending, 4 partial, 19 needs enhancement, 508 open, 21 external blocked.
+- 668 tasks across 12 workstreams; 102 historically closed, 21 verification pending, 5 partial, 18 needs enhancement, 501 open, 21 external blocked.
 - 2658 reference person-hours total; 2424 estimated person-hours on non-closed tasks, including 108 hours of live validation (external wait excluded).
 - Priority distribution: 307 P0, 337 P1, 24 P2.
 - Task-count progress and effort-weighted progress are execution indicators, not the 76/100 IDP assessment or a production-readiness percentage. The 95% and 100% goals require separate capability and release acceptance.
@@ -179,19 +179,19 @@ IDP-04/05 establish identity and secure persistence; IDP-06/02 establish immutab
 | IDP-03-005 | [x] | P0 | 2 | Closed | Require independent platform approval | Self-approval denied | 68c3a29 / documented baseline |
 | IDP-03-006 | [x] | P0 | 2 | Closed | Promote approved native source | Target CAS and separate review enforced | 68c3a29 / documented baseline |
 | IDP-03-007 | [x] | P0 | 4 | Closed | Reuse SAAS-019 logical tenant provision | SDK creates logical profile via capability | 7ad5f23; CI 47521013804; tests/console-runtime-tenant.test.mjs; console/fixtures/operations.test.mjs |
-| IDP-03-008 | [ ] | P0 | 4 | Verification pending | Add logical lifecycle status projection | Only name, region, state and revision exposed | 68c3a29; 4c49772; 54f454d |
+| IDP-03-008 | [ ] | P0 | 4 | Verification pending | Add logical lifecycle status projection | Only name, region, state and revision exposed | 99da467; status field projection test; fresh CI pending |
 | IDP-03-009 | [ ] | P0 | 4 | Verification pending | Add mock suspend/reactivate transitions | Expected revision and audit enforced | 68c3a29; 4c49772; 54f454d |
 | IDP-03-010 | [x] | P0 | 2 | Closed | Deny mock staging and production | Non-fixture environment returns unavailable | 7ad5f23; CI 47521013804; tests/console-runtime-tenant.test.mjs; console/fixtures/harness.test.mjs |
 | IDP-03-011 | [ ] | P0 | 4 | Verification pending | Add scoped runtime fixture UI | Clearly labeled mock status and action | 68c3a29; 4c49772; 54f454d |
-| IDP-03-012 | [ ] | P0 | 4 | Needs enhancement | Add real runtime provider contract | Exact host bindings and typed response validation remain | 68c3a29; 4c49772; 54f454d |
-| IDP-03-013 | [ ] | P0 | 4 | Open | Implement durable tenant fixture store | Fixture survives restart without live services | — |
+| IDP-03-012 | [ ] | P0 | 4 | Partial | Add real runtime provider contract | Exact host bindings and typed response validation remain | 99da467; host-bound provider transport, exact response scope, typed status validation; live host wiring not qualified; fresh CI pending |
+| IDP-03-013 | [ ] | P0 | 4 | Verification pending | Implement durable tenant fixture store | Fixture survives restart without live services | 99da467; SQLite-backed durable logical fixture with restart integration test; fresh CI pending |
 | IDP-03-014 | [ ] | P0 | 4 | Open | Add fixture seed tenant scenarios | Empty, active, suspended and failure cases deterministic | — |
 | IDP-03-015 | [ ] | P0 | 4 | Open | Add provisioning request identity | Persist operation key and input digest | — |
 | IDP-03-016 | [ ] | P0 | 4 | Open | Add provisioning request audit | Actor, target and operation linked | — |
-| IDP-03-017 | [ ] | P0 | 4 | Open | Add runtime target registry | Host-configured project/tenant/environment mappings | — |
-| IDP-03-018 | [ ] | P0 | 4 | Open | Validate provider response scope | Mismatched target rejected | — |
-| IDP-03-019 | [ ] | P0 | 4 | Open | Add provider timeout handling | Timeout returns recoverable unknown state | — |
-| IDP-03-020 | [ ] | P0 | 4 | Open | Add provisioning reconciliation | Inspect actual state before retry | — |
+| IDP-03-017 | [ ] | P0 | 4 | Verification pending | Add runtime target registry | Host-configured project/tenant/environment mappings | 99da467; explicit bounded host target registry and duplicate/unbound target tests; fresh CI pending |
+| IDP-03-018 | [ ] | P0 | 4 | Verification pending | Validate provider response scope | Mismatched target rejected | 99da467; response target comparison, strict metadata projection and malformed response tests; fresh CI pending |
+| IDP-03-019 | [ ] | P0 | 4 | Verification pending | Add provider timeout handling | Timeout returns recoverable unknown state | 99da467; bounded AbortSignal timeout and unknown-outcome response; fresh CI pending |
+| IDP-03-020 | [ ] | P0 | 4 | Verification pending | Add provisioning reconciliation | Inspect actual state before retry | 99da467; read-before-retry provisioning reconciliation and ambiguous write test; fresh CI pending |
 | IDP-03-021 | [ ] | P0 | 4 | Open | Add failure compensation contract | Partial identity or config creation recoverable | — |
 | IDP-03-022 | [ ] | P0 | 4 | Open | Add tenant activation readiness checks | Identity, entitlement and runtime checks explicit | — |
 | IDP-03-023 | [ ] | P0 | 4 | Open | Wire runtime suspension to SDK middleware | Suspended tenant denied on all protected writes | — |
@@ -216,10 +216,10 @@ IDP-04/05 establish identity and secure persistence; IDP-06/02 establish immutab
 | IDP-03-042 | [ ] | P1 | 4 | Open | Add Harbor traffic diagnostics | Redacted bounded route metrics | — |
 | IDP-03-043 | [ ] | P0 | 4 | Open | Add tenant offboarding status workspace | Existing offboarding workflow visible | — |
 | IDP-03-044 | [ ] | P0 | 4 | Open | Add offboarding approval controls | Independent approver and legal hold enforced | — |
-| IDP-03-045 | [ ] | P0 | 4 | Open | Test logical provisioning retry | Same request does not duplicate profile | — |
+| IDP-03-045 | [ ] | P0 | 4 | Verification pending | Test logical provisioning retry | Same request does not duplicate profile | 99da467; same-input repeat and durable restart test; fresh CI pending |
 | IDP-03-046 | [ ] | P0 | 4 | Open | Test concurrent provision collision | Different settings conflict | — |
 | IDP-03-047 | [ ] | P0 | 4 | Open | Test suspended-tenant access matrix | All restricted operations denied | — |
-| IDP-03-048 | [ ] | P0 | 4 | Open | Test foreign runtime target and role | Scope and viewer denial | — |
+| IDP-03-048 | [ ] | P0 | 4 | Verification pending | Test foreign runtime target and role | Scope and viewer denial | 99da467; prior successful scope/role regression plus bound-target test; fresh CI pending |
 | IDP-03-049 | [ ] | P0 | 16 | Open | Add tenant provisioning browser journey | Create draft, provision fixture, suspend/reactivate | — |
 | IDP-03-050 | [ ] | P0 | 4 | Open | Document logical vs physical tenant lifecycle | No draft or fixture claimed live | — |
 | IDP-03-051 | [ ] | P0 | 8 | External blocked | Verify actual tenant provisioning on staging | Identity, gateway and database records independently confirmed | Live required; fixture implemented (console/fixtures/external-acceptance.json) |
@@ -844,5 +844,14 @@ IDP-04/05 establish identity and secure persistence; IDP-06/02 establish immutab
 | 2026-12-05 | IDP-12-058 | Partial | Closed | Evidence reconciliation / release engineering batch | 7ad5f23; CI 47521013804; tests/provider-adapters.test.mjs; tests/console-operations.test.mjs (opaque scoped pagination) |
 | 2026-12-05 | IDP-12-059 | Partial | Closed | Evidence reconciliation / release engineering batch | 7ad5f23; CI 47521013804; tests/console-operations.test.mjs (storage domain filtering) |
 | 2026-12-05 | IDP-12-060 | Partial | Closed | Evidence reconciliation / release engineering batch | 7ad5f23; CI 47521013804; tests/console-operations.test.mjs (10050 records per domain, projection and scope) |
+
+| 2026-12-05 | IDP-03-012 | Needs enhancement | Partial | Tenant runtime engineering batch | 99da467; host-bound provider transport, exact response scope, typed status validation; live host wiring not qualified; fresh CI pending |
+| 2026-12-05 | IDP-03-013 | Open | Verification pending | Tenant runtime engineering batch | 99da467; SQLite-backed durable logical fixture with restart integration test; fresh CI pending |
+| 2026-12-05 | IDP-03-017 | Open | Verification pending | Tenant runtime engineering batch | 99da467; explicit bounded host target registry and duplicate/unbound target tests; fresh CI pending |
+| 2026-12-05 | IDP-03-018 | Open | Verification pending | Tenant runtime engineering batch | 99da467; response target comparison, strict metadata projection and malformed response tests; fresh CI pending |
+| 2026-12-05 | IDP-03-019 | Open | Verification pending | Tenant runtime engineering batch | 99da467; bounded AbortSignal timeout and unknown-outcome response; fresh CI pending |
+| 2026-12-05 | IDP-03-020 | Open | Verification pending | Tenant runtime engineering batch | 99da467; read-before-retry provisioning reconciliation and ambiguous write test; fresh CI pending |
+| 2026-12-05 | IDP-03-045 | Open | Verification pending | Tenant runtime engineering batch | 99da467; same-input repeat and durable restart test; fresh CI pending |
+| 2026-12-05 | IDP-03-048 | Open | Verification pending | Tenant runtime engineering batch | 99da467; prior successful scope/role regression plus bound-target test; fresh CI pending |
 
 Append one row for each real status transition; bulk changes may reference a reviewed list of exact IDs in the commit. Never overwrite previous history rows. Git history is the authoritative revision history.

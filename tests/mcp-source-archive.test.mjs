@@ -42,7 +42,12 @@ test('source archive is deterministic, regular-file only and includes per-file d
 test('canonical source TAR extracts with standard tar and every file matches its manifest', () => {
   const root = mkdtempSync(join(tmpdir(), 'saplings-source-'));
   try {
-    const plan = { files: [{ path: 'src/index.ts', content: 'export const value = 1;\n' }, { path: 'README.md', content: 'Fixture ✓\n' }] };
+    const plan = {
+      files: [
+        { path: 'src/index.ts', content: 'export const value = 1;\n' },
+        { path: 'README.md', content: 'Fixture ✓\n' },
+      ],
+    };
     const artifact = createSourceArchive(plan);
     const path = join(root, 'source.tar');
     writeFileSync(path, artifact.archive);
@@ -59,7 +64,23 @@ test('canonical source TAR extracts with standard tar and every file matches its
 });
 
 test('source archive rejects excessive bytes and file counts before allocation', () => {
-  assert.throws(() => createSourceArchive({ files: [{ path: 'large.txt', content: 'x'.repeat(1024 * 1024 + 1) }] }), /exceeds limit/);
-  assert.throws(() => createSourceArchive({ files: Array.from({ length: 257 }, (_, i) => ({ path: i + '.txt', content: '' })) }), /file count/);
-  assert.throws(() => createSourceArchive({ files: [{ path: 'saplings-source-manifest.json/nested', content: '' }] }), /Reserved/);
+  assert.throws(
+    () =>
+      createSourceArchive({ files: [{ path: 'large.txt', content: 'x'.repeat(1024 * 1024 + 1) }] }),
+    /exceeds limit/,
+  );
+  assert.throws(
+    () =>
+      createSourceArchive({
+        files: Array.from({ length: 257 }, (_, i) => ({ path: i + '.txt', content: '' })),
+      }),
+    /file count/,
+  );
+  assert.throws(
+    () =>
+      createSourceArchive({
+        files: [{ path: 'saplings-source-manifest.json/nested', content: '' }],
+      }),
+    /Reserved/,
+  );
 });

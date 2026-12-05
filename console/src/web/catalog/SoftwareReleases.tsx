@@ -26,7 +26,11 @@ export function SoftwareReleases({
   const [profile, setProfile] = useState('category/internal-enterprise-tools');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
-  const [history, setHistory] = useState<{ id: string; items: ConsoleSoftwareReleaseEvent[]; next: number | null }>();
+  const [history, setHistory] = useState<{
+    id: string;
+    items: ConsoleSoftwareReleaseEvent[];
+    next: number | null;
+  }>();
   const [review, setReview] = useState<{ digest: string; plan: unknown }>();
   const canEdit = ['admin', 'editor'].includes(operator.role);
   const canPublish = ['admin', 'operator'].includes(operator.role);
@@ -210,9 +214,10 @@ export function SoftwareReleases({
             disabled={busy}
             onClick={() =>
               void run(async () => {
-                const result = await api<{ items: ConsoleSoftwareReleaseEvent[]; next: number | null }>(
-                  base + '/' + release.id + '/history',
-                );
+                const result = await api<{
+                  items: ConsoleSoftwareReleaseEvent[];
+                  next: number | null;
+                }>(base + '/' + release.id + '/history');
                 setHistory({ id: release.id, ...result });
               })
             }
@@ -233,9 +238,10 @@ export function SoftwareReleases({
                   disabled={busy}
                   onClick={() =>
                     void run(async () => {
-                      const result = await api<{ items: ConsoleSoftwareReleaseEvent[]; next: number | null }>(
-                        base + '/' + release.id + '/history?after=' + history.next,
-                      );
+                      const result = await api<{
+                        items: ConsoleSoftwareReleaseEvent[];
+                        next: number | null;
+                      }>(base + '/' + release.id + '/history?after=' + history.next);
                       setHistory({ id: release.id, ...result });
                     })
                   }

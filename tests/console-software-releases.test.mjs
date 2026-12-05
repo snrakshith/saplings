@@ -87,11 +87,18 @@ test('software releases bind canonical generation, project scope and independent
     const events = await history.json();
     assert.deepEqual(
       events.items.map(({ revision, action }) => [revision, action]),
-      [[1, 'create'], [2, 'publish'], [3, 'archive']],
+      [
+        [1, 'create'],
+        [2, 'publish'],
+        [3, 'archive'],
+      ],
     );
     assert.equal(events.next, null);
     const tail = await (await call(viewer, path + '/history?after=2')).json();
-    assert.deepEqual(tail.items.map((event) => event.action), ['archive']);
+    assert.deepEqual(
+      tail.items.map((event) => event.action),
+      ['archive'],
+    );
     assert.equal((await call(viewer, path + '/history?after=-1')).status, 400);
     assert.equal((await call(viewer, path.replace('alpha', 'beta') + '/history')).status, 403);
     for (const version of ['01.0.0', '1.0.0-01', '1.0.0-rc..1', '1234567890.0.0'])

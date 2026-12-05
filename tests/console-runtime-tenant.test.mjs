@@ -58,9 +58,14 @@ test('mock logical runtime provisioning is idempotent, scope-fenced and revision
       (await call(admin, base.replace('development', 'production'), provision)).status,
       503,
     );
+    assert.equal(
+      (await call(admin, base.replace('development', 'staging'), provision)).status,
+      503,
+    );
     const first = await (await call(operator, base, provision)).json();
     assert.equal(first.mode, 'mock');
     assert.equal(first.record.status, 'active');
+    assert.deepEqual(Object.keys(first.record).sort(), ['name', 'region', 'revision', 'status']);
     assert.deepEqual(await (await call(operator, base, provision)).json(), first);
     const paused = await (await call(operator, base, { action: 'suspend', revision: 1 })).json();
     assert.equal(paused.record.status, 'suspended');
