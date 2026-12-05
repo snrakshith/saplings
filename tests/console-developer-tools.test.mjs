@@ -1,5 +1,9 @@
 import assert from 'node:assert/strict';
 import { fileURLToPath } from 'node:url';
+import { mkdtemp, realpath, readFile, rm } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { createReviewedScaffoldInstaller } from '../packages/mcp/src/reviewed-scaffold.ts';
 import { test } from 'vitest';
 import { createCatalog } from '../packages/mcp/src/catalog.ts';
 import { createConsoleToolRunner } from '../packages/mcp/src/console-tools.ts';
@@ -73,4 +77,26 @@ test('console developer tools generate canonical customized plans and deny local
   await assert.rejects(run('apply_plan', {}));
   const results = await run('search_capabilities', { query: 'billing', limit: 5 });
   assert.ok(Array.isArray(results) && results.length <= 5);
+});
+
+test('reviewed scaffold installation regenerates the exact plan and never overwrites or runs commands', async () => {
+  const directory = await realpath(await mkdtemp(join(tmpdir(), 'saplings-console-review-')));
+  const runner = createConsoleToolRunner(consoleScaffoldSnapshot(root));
+  const installer = createReviewedScaffoldInstaller(directory, runner);
+  const args = { profile: 'node', name: 'reviewed-console-app' };
+  try {
+    const review = await installer.review('create_application', args);
+    await assert.rejects(installer.apply('create_application', args, '0'.repeat(64), args.name));
+    await assert.rejects(installer.apply('create_application', args, review.digest, 'wrong'));
+    await assert.rejects(installer.review('apply_plan', args));
+    await assert.rejects(installer.review('create_application', { ...args, name: '../escape' }));
+    const applied = await installer.apply('create_application', args, review.digest, args.name);
+    assert.equal(applied.executed, false);
+    assert.deepEqual(applied.files, review.plan.files.map((file) => file.path));
+    for (const file of review.plan.files)
+      assert.equal(await readFile(join(directory, args.name, file.path), 'utf8'), file.content);
+    await assert.rejects(installer.apply('create_application', args, review.digest, args.name));
+  } finally {
+    await rm(directory, { recursive: true, force: true });
+  }
 });

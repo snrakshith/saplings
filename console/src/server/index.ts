@@ -7,6 +7,7 @@ import {
 } from '@saplings/infra';
 import { createDriftMonitor, createKubectlRunner } from '@saplings/infra/node';
 import { mkdirSync } from 'node:fs';
+import { createReviewedScaffoldInstaller } from '@saplings/mcp';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -129,6 +130,8 @@ const driftMonitor =
         });
       })()
     : undefined;
+const scaffoldRoot = process.env.SAPLINGS_CONSOLE_SCAFFOLD_ROOT;
+const scaffoldInstaller = scaffoldRoot ? createReviewedScaffoldInstaller(scaffoldRoot) : undefined;
 const server = createConsoleApp({
   store,
   token,
@@ -141,6 +144,7 @@ const server = createConsoleApp({
   evidence,
   authenticateCustomer,
   infrastructureProvider,
+  scaffoldInstaller,
   writer,
 }).listen(port, '127.0.0.1', () => {
   console.log(`Saplings Developer Console http://127.0.0.1:${port}`);

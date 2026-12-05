@@ -5,7 +5,7 @@ import type { DeploymentProvider } from '@saplings/infra';
 
 import type { githubEvidence } from './github-evidence.js';
 import { InputError, object } from './input.js';
-import { createConsoleToolRunner } from '@saplings/mcp';
+import { createConsoleToolRunner, type createReviewedScaffoldInstaller } from '@saplings/mcp';
 import { accessPreview } from './access-preview.js';
 import type { browserAuthentication } from './browser-auth.js';
 import { starterDiscovery } from './discovery/starter.js';
@@ -35,6 +35,7 @@ export function createConsoleApp({
   evidence,
   authenticateCustomer,
   infrastructureProvider,
+  scaffoldInstaller,
   writer,
 }: {
   store: ConsoleStore;
@@ -48,6 +49,7 @@ export function createConsoleApp({
   evidence?: ReturnType<typeof githubEvidence>;
   authenticateCustomer?: CustomerAuthenticator;
   infrastructureProvider?: DeploymentProvider;
+  scaffoldInstaller?: ReturnType<typeof createReviewedScaffoldInstaller>;
   writer?: InfrastructureWriter;
 }) {
   const app = express();
@@ -109,6 +111,37 @@ export function createConsoleApp({
     );
   });
   api.use(express.json({ limit: '8mb', inflate: false }));
+  api.get('/scaffold-installation', (_req, res) => {
+    if (currentOperator(res).role !== 'admin') throw new InputError('Console admin required.', 403);
+    res.json({ enabled: Boolean(scaffoldInstaller) });
+  });
+  api.post('/scaffold-installation/review', async (req, res) => {
+    if (currentOperator(res).role !== 'admin') throw new InputError('Console admin required.', 403);
+    if (!scaffoldInstaller) throw new InputError('Scaffold installation is disabled.', 503);
+    const input = object(req.body);
+    if (Object.keys(input).length !== 2) throw new InputError('Invalid review request.');
+    try {
+      res.json(await scaffoldInstaller.review(input.tool, input.arguments));
+    } catch {
+      throw new InputError('Canonical generation failed or arguments were invalid.');
+    }
+  });
+  api.post('/scaffold-installation/apply', async (req, res) => {
+    if (currentOperator(res).role !== 'admin') throw new InputError('Console admin required.', 403);
+    if (!scaffoldInstaller) throw new InputError('Scaffold installation is disabled.', 503);
+    const input = object(req.body);
+    if (Object.keys(input).length !== 4) throw new InputError('Invalid installation request.');
+    try {
+      res.status(201).json(await scaffoldInstaller.apply(
+        input.tool,
+        input.arguments,
+        input.digest,
+        input.confirmation,
+      ));
+    } catch {
+      throw new InputError('Installation rejected or incomplete. Review the host directory before retrying.', 409);
+    }
+  });
   let runDeveloperTool: ReturnType<typeof createConsoleToolRunner> | undefined;
   api.post('/developer-tools', async (req, res) => {
     const input = object(req.body);
