@@ -25,6 +25,7 @@ export type Revision = {
   schema?: ConfigSchema;
   author: string;
   reviewer?: string;
+  promotion?: { environment: Environment; revision: number; digest: string };
   at: string;
 };
 export interface Records {

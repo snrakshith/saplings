@@ -24,6 +24,12 @@ type Retention = { cohort: number; cohortStart: number; cohortEnd: number; obser
 export function ProductAnalytics({ request }: { request: Request }) {
   const [from, setFrom] = useState(() => date(Date.now() - 30 * day));
   const [through, setThrough] = useState(() => date(Date.now() - day));
+  const [campaigns, setCampaigns] = useState<{
+    attributionDays: number; unattributed: number;
+    campaigns: {source:string; medium:string; touches:number; conversions:number}[];
+    coupons: {code:string; redemptions:number; uniqueRedeemers:number; conversions:number; conversionRate:number|null}[];
+  }>();
+  const [attributionDays, setAttributionDays] = useState(7);
   const [metrics, setMetrics] = useState<Metrics>();
   const [health, setHealth] = useState<Health>();
   const [retention, setRetention] = useState<Retention>();
@@ -80,9 +86,9 @@ export function ProductAnalytics({ request }: { request: Request }) {
         <fieldset disabled={busy}>
           <legend>Report window (UTC)</legend>
           <p>Completed UTC calendar days only, up to 90 retained days.</p>
-          {[7, 30, 60].map((days) => <Button key={days} type="button" onClick={() => { setFrom(date(Date.now() - days * day)); setThrough(date(Date.now() - day)); setMetrics(undefined); setRetention(undefined); }}>Last {days} days</Button>)}
-          <label className="field">Start day<input type="date" required value={from} onChange={(e) => { setFrom(e.target.value); setMetrics(undefined); setRetention(undefined); }} /></label>
-          <label className="field">Through day<input type="date" required value={through} onChange={(e) => { setThrough(e.target.value); setMetrics(undefined); setRetention(undefined); }} /></label>
+          {[7, 30, 60].map((days) => <Button key={days} type="button" onClick={() => { setFrom(date(Date.now() - days * day)); setThrough(date(Date.now() - day)); setMetrics(undefined); setRetention(undefined); setCampaigns(undefined); }}>Last {days} days</Button>)}
+          <label className="field">Start day<input type="date" required value={from} onChange={(e) => { setFrom(e.target.value); setMetrics(undefined); setRetention(undefined); setCampaigns(undefined); }} /></label>
+          <label className="field">Through day<input type="date" required value={through} onChange={(e) => { setThrough(e.target.value); setMetrics(undefined); setRetention(undefined); setCampaigns(undefined); }} /></label>
           <Button type="submit">Run product metrics</Button>
         </fieldset>
       </form>
@@ -132,6 +138,18 @@ export function ProductAnalytics({ request }: { request: Request }) {
           </table>
         </>
       )}
+      <h3>Campaign and coupon telemetry</h3>
+      <p>Last touch within the report window; not a financial ledger or proof of payment.</p>
+      <label className="field">Attribution days<input type="number" min={1} max={30} value={attributionDays} onChange={e=>{setAttributionDays(Number(e.target.value));setCampaigns(undefined);}} /></label>
+      <Button disabled={busy || !Number.isInteger(attributionDays) || attributionDays<1 || attributionDays>30} onClick={()=>void run(async()=>{
+        setCampaigns(undefined);
+        setCampaigns(await request('/miner',{action:'product-campaigns',...utcWindow(from,through),attributionDays}));
+      })}>Run campaign analytics</Button>
+      {campaigns && <>
+        <p>Unattributed conversions: {campaigns.unattributed}</p>
+        <table><caption>Campaign attribution</caption><thead><tr><th>Source</th><th>Medium</th><th>Touches</th><th>Conversions</th></tr></thead><tbody>{campaigns.campaigns.map(row=><tr key={row.source+':'+row.medium}><td>{row.source}</td><td>{row.medium}</td><td>{row.touches}</td><td>{row.conversions}</td></tr>)}</tbody></table>
+        <table><caption>Coupon telemetry</caption><thead><tr><th>Code</th><th>Redemptions</th><th>Unique redeemers</th><th>Conversions</th><th>Rate</th></tr></thead><tbody>{campaigns.coupons.map(row=><tr key={row.code}><td>{row.code}</td><td>{row.redemptions}</td><td>{row.uniqueRedeemers}</td><td>{row.conversions}</td><td>{row.conversionRate===null?'—':(row.conversionRate*100).toFixed(1)+'%'}</td></tr>)}</tbody></table>
+      </>}
       <h3>Saved dashboard definitions</h3>
       <p>Definitions are private to the signed-in runtime operator. Saving requires Miner admin permission.</p>
       <Button disabled={busy} onClick={() => void run(() => load())}>Load dashboards</Button>

@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { Button } from '@saplings/murphi-ui';
 import { message, parseJson } from '../api.js';
 import { ConfigReleaseControls, TargetRuleEditor, type ConfigRelease, type ReleaseEvent } from './ConfigReleaseControls.js';
+import { TypedConfigEditor } from './TypedConfigEditor.js';
 import { ConfigDiff } from './ConfigDiff.js';
 import { ConfigGovernance, type ConfigDescriptor } from './ConfigGovernance.js';
 
@@ -150,6 +151,8 @@ export function RemoteConfig({ request }: { request: Request }) {
               />
             </label>
           </div>
+          {history.descriptor && <TypedConfigEditor key={selected+':'+history.latest} descriptor={history.descriptor} json={json} onChange={setJson}
+            request={request} url={url} revision={history.latest} disabled={busy||latest?.state==='submitted'} onBusy={setBusy} />}
           <ConfigDiff draft={json} published={published?.value ?? {}} />
           {selected === 'feature-rollout' && (
             <TargetRuleEditor key={selected + ':' + history.latest} draft={json} updateDraft={setJson} attributes={history.descriptor?.targetAttributes ?? {}}

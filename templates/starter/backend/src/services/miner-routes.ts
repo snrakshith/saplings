@@ -153,6 +153,9 @@ export function minerRoutes(
       case 'product-metrics':
         res.json(await product!.metrics(principal, range, cancellation.signal));
         break;
+      case 'product-campaigns':
+        res.json(await product!.campaigns(principal, range, input.attributionDays));
+        break;
       case 'product-dashboard-list':
         res.json(await product!.listDashboards(principal, input.after as string | undefined));
         break;
