@@ -50,7 +50,7 @@ test('IDP-07-041–043 deterministic campaign and coupon summaries with explicit
   await seedCampaignAnalytics(m,actor,now);
   assert.deepEqual(await m.product.campaigns(actor,range,7),result);
   await assert.rejects(m.product.campaigns(actor,range,31),/Attribution window/);
-  await assert.rejects(m.track(actor,{id:'invalid',name:'campaign.touch.v1',properties:{source:'private-text',medium:'email'}}),/source or medium/);
+  assert.throws(()=>m.track(actor,{id:'invalid',name:'campaign.touch.v1',properties:{source:'private-text',medium:'email'}}),/source or medium/);
   await assert.rejects(seedCampaignAnalytics(m,{...actor,environment:'production'},now),/Fixture/);
 }));
 test('IDP-07-044 viewer read, operator action, foreign scope and unauthorized read',()=>fixture(async store=>{
