@@ -2,7 +2,7 @@ import { randomBytes } from 'node:crypto';
 import { ConfigError, type ReviewPolicy, type Scope } from '@saplings/remote-config';
 import { MinerError } from '@saplings/miner';
 import { IdentityError } from '@saplings/kingsman';
-import { SaplingError, StoreRateState, type Store } from '@saplings/sdk';
+import { SaplingError, StoreRateState, tenantIsActive, type Store } from '@saplings/sdk';
 import type { RateState } from '@saplings/security';
 import { Router, type ErrorRequestHandler } from 'express';
 
@@ -49,7 +49,7 @@ export function serviceRoutes(options: {
 }): { router: Router; auth: ReturnType<typeof createServiceAuth> } {
   const { store, login, secret, scope, origin, reviewPolicy, rateState } = options;
   const router = Router();
-  const auth = createServiceAuth(login, secret, Boolean(origin));
+  const auth = createServiceAuth(login, secret, Boolean(origin), async tenantId => tenantId === scope.tenantId && await tenantIsActive(store, tenantId));
   const services = createServices(store, { reviewPolicy });
   router.use(servicePaths, (req, res, next) => {
     const host = req.get('host') ?? '';

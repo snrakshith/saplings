@@ -1,5 +1,6 @@
 import { randomBytes, randomUUID, scrypt, timingSafeEqual } from 'node:crypto';
 import { TenantSecretCipher as EnvelopeCrypto } from './saas-foundation.js';
+import { writeInvitation } from './saas-invitations.js';
 import { matchTotp, newTotpSecret } from './totp.js';
 import type {
   SaasActorContext as ActorContext,
@@ -412,21 +413,19 @@ export class Accounts {
   }
   async invite(ctx: ActorContext, address: unknown, roles: unknown) {
     const secret = token();
-    await this.store.put(ctx.tenantId, 'invitations', {
-      id: hash(secret),
-      email: email(address),
-      roles: strings(roles),
-      expires: Date.now() + 86400000,
-      invitedBy: ctx.actorId,
+    await atomic(this.store, ctx.tenantId, async tx => {
+      if (!(await tenantActive(tx, ctx.tenantId))) return fail('Tenant is not active', 'TENANT_FROZEN', 403);
+      await writeInvitation(tx, ctx, address, roles, secret, Date.now() + 86400000);
     });
     return { secret, expiresIn: 86400 };
   }
   async acceptInvite(ctx: ActorContext, secret: unknown) {
     return atomic(this.store, ctx.tenantId, async (tx) => {
+      if (!(await tenantActive(tx, ctx.tenantId))) return fail('Tenant is not active', 'TENANT_FROZEN', 403);
       const id = hash(text(secret, 'invitation', 200));
       const inv = await tx.get<Row>(ctx.tenantId, 'invitations', id),
         u = await tx.get<User>(ctx.tenantId, 'users', ctx.actorId);
-      if (!inv || !u?.verified || u.email !== inv.email || Number(inv.expires) < Date.now())
+      if (!inv || !u?.verified || u.disabled || u.email !== inv.email || Number(inv.expires) < Date.now())
         return fail('Invalid invitation', 'FORBIDDEN', 403);
       await tx.put(ctx.tenantId, 'users', {
         ...u,

@@ -3,6 +3,9 @@ import type { SaplingSDK } from '../index.js';
 import type { ActorContext, Store } from '../types.js';
 import { atomic, fail, insert, now, scope, text, type Row } from '../runtime/primitives.js';
 
+import { initializeTenantSetup, requireTenantSetup, type TenantSetupDefaults } from './tenant-setup.js';
+import { timeout } from '../runtime/reliability.js';
+
 const profiles = 'tenant-profile';
 const requests = 'tenant-provision-requests';
 const history = 'tenant-lifecycle-history';
@@ -23,12 +26,17 @@ export async function createTenantProfile(tx: Store, ctx: ActorContext, name: st
 export interface TenantLifecyclePolicy {
   regions: readonly string[];
   /** Trusted host checks, not caller assertions; run before committing activation. */
-  readiness: (ctx: ActorContext, region: string) => Promise<{ identity: boolean; entitlement: boolean; runtime: boolean }>;
+  readiness: (ctx: ActorContext, region: string, signal: AbortSignal) => Promise<{ identity: boolean; entitlement: boolean; runtime: boolean }>;
+  readinessTimeoutMs?: number;
+  /** Read-only host policy; resolve configured defaults before the transaction. No provider mutations. */
+  setup?: (ctx: ActorContext, region: string, signal: AbortSignal) => Promise<TenantSetupDefaults>;
 }
 
 /** Managed logical lifecycle. Host checks must be read-only and honor their own deadlines. */
 export function createManagedTenantLifecycle(sdk: Pick<SaplingSDK, 'store' | 'access' | 'audit'>, policy: TenantLifecyclePolicy) {
   if (!Array.isArray(policy.regions) || !policy.regions.length || policy.regions.length > 100 || typeof policy.readiness !== 'function') return fail('Invalid lifecycle policy');
+  const deadline = policy.readinessTimeoutMs ?? 5000;
+  if (!Number.isSafeInteger(deadline) || deadline < 1 || deadline > 30000 || (policy.setup !== undefined && typeof policy.setup !== 'function')) return fail('Invalid lifecycle deadline or setup policy');
   const regions = new Set(policy.regions.map(key));
   if (regions.size !== policy.regions.length) return fail('Duplicate supported region');
   const require = async (ctx: ActorContext, permission: string) => {
@@ -38,8 +46,9 @@ export function createManagedTenantLifecycle(sdk: Pick<SaplingSDK, 'store' | 'ac
   };
   const ready = async (ctx: ActorContext, region: string) => {
     if (!regions.has(region)) return fail('Region is not supported');
-    const checks = await policy.readiness(ctx, region);
+    const checks = await timeout(signal => policy.readiness(ctx, region, signal), deadline);
     if (checks?.identity !== true || checks.entitlement !== true || checks.runtime !== true) return fail('Tenant readiness checks failed', 'NOT_READY', 409);
+    return Date.now() + deadline;
   };
   async function record(tx: Store, ctx: ActorContext, revision: number, action: string, reason: string, operationKey: string, from: string | null, to: string) {
     const evidence = { id: String(revision).padStart(16, '0'), revision, action, reason, operationKey, actor: ctx.actorId, from, to, at: now() };
@@ -60,11 +69,22 @@ export function createManagedTenantLifecycle(sdk: Pick<SaplingSDK, 'store' | 'ac
       };
       const previous = await sdk.store.get<Row>(ctx.tenantId, requests, operationKey);
       if (previous) return replay(previous);
-      await ready(ctx, region);
+      const defaults = policy.setup ? await (async () => {
+        await require(ctx, 'tenant:setup:write');
+        return timeout(signal => policy.setup!(ctx, region, signal), deadline);
+      })() : undefined;
+      if (policy.setup && !defaults) return fail('Tenant setup policy unavailable', 'NOT_READY', 409);
+      const validUntil = await ready(ctx, region);
       return atomic(sdk.store, ctx.tenantId, async tx => {
         const existing = await tx.get<Row>(ctx.tenantId, requests, operationKey);
         if (existing) return replay(existing);
+        if (Date.now() >= validUntil) return fail('Tenant readiness expired', 'NOT_READY', 409);
         const result = await createTenantProfile(tx, ctx, name, region);
+        if (defaults) {
+          await initializeTenantSetup(tx, ctx, defaults);
+          await requireTenantSetup(tx, ctx.tenantId);
+        }
+        await tx.put(ctx.tenantId, profiles, { ...result, managedLifecycle: true, setupRequired: !!defaults });
         await tx.put(ctx.tenantId, requests, { id: operationKey, inputDigest, actor: ctx.actorId, result: project(result), at: now() });
         await record(tx, ctx, 1, 'provision', reason, operationKey, null, 'active');
         return project(result);
@@ -77,12 +97,16 @@ export function createManagedTenantLifecycle(sdk: Pick<SaplingSDK, 'store' | 'ac
       const before = await sdk.store.get<Row>(ctx.tenantId, profiles, 'profile');
       if (!before) return fail('Tenant not provisioned', 'NOT_FOUND', 404);
       if (Number(before.revision ?? 1) !== revision || before.status !== (action === 'suspend' ? 'active' : 'suspended')) return fail('Tenant revision or status changed', 'CONFLICT', 409);
-      if (action === 'activate') await ready(ctx, String(before.region));
+      const validUntil = action === 'activate' ? await ready(ctx, String(before.region)) : undefined;
       return atomic(sdk.store, ctx.tenantId, async tx => {
         const current = await tx.get<Row>(ctx.tenantId, profiles, 'profile');
         if (!current || Number(current.revision ?? 1) !== revision || current.status !== before.status || current.region !== before.region) return fail('Tenant revision or status changed', 'CONFLICT', 409);
+        if (action === 'activate') {
+          if (validUntil === undefined || Date.now() >= validUntil) return fail('Tenant readiness expired', 'NOT_READY', 409);
+          if (current.setupRequired === true || policy.setup) await requireTenantSetup(tx, ctx.tenantId);
+        }
         const status = action === 'suspend' ? 'suspended' : 'active';
-        const next = { ...current, status, revision: revision + 1, updatedAt: now() };
+        const next = { ...current, status, managedLifecycle: true, revision: revision + 1, updatedAt: now() };
         await tx.put(ctx.tenantId, profiles, next);
         await record(tx, ctx, revision + 1, action, reason, operationKey, String(current.status), status);
         return project(next);

@@ -52,6 +52,7 @@ export function createLogicalTenantLifecycle(sdk: SaplingSDK) {
     return atomic(sdk.store, ctx.tenantId, async (tx) => {
       const row = await tx.get<Row>(ctx.tenantId, collection, 'profile');
       if (!row) return fail('Tenant not provisioned', 'NOT_FOUND', 404);
+      if (row.managedLifecycle === true || await tx.get(ctx.tenantId, 'tenant-lifecycle-history', '0000000000000001')) return fail('Managed lifecycle policy required', 'CONFLICT', 409);
       const current = projection(row);
       if (current.revision !== revision) return fail('Tenant revision changed', 'CONFLICT', 409);
       if (
@@ -85,3 +86,5 @@ export function createLogicalTenantLifecycle(sdk: SaplingSDK) {
 }
 
 export { createManagedTenantLifecycle, type TenantLifecyclePolicy } from './managed-lifecycle.js';
+
+export type { TenantSetupDefaults } from './tenant-setup.js';

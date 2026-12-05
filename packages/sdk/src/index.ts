@@ -671,3 +671,5 @@ export * from './runtime/event-contracts.js';
 export * from './runtime/worker-leases.js';
 
 export * from './platform/management-inventory.js';
+
+export { tenantIsActive } from './runtime/primitives.js';

@@ -1274,3 +1274,5 @@ export { KingsmanMembership } from './saas-membership.js';
 
 export * from './authorization-code-client.js';
 export * from './managed-credential.js';
+
+export { writeInvitation } from './saas-invitations.js';

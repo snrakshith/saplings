@@ -1,5 +1,5 @@
 import { createHash } from 'node:crypto';
-import { createMockTenantRuntime } from '../src/server/runtime-tenant.ts';
+import { createMockTenantRuntime, fixtureTenantSetup } from '../src/server/runtime-tenant.ts';
 
 /** Development-only exact-scope seed. No real identity, billing or cloud provider. */
 export async function createTenantScenarioFixture(store) {
@@ -8,6 +8,7 @@ export async function createTenantScenarioFixture(store) {
   const failureId = 'fixture-' + createHash('sha256').update(JSON.stringify([targets.failure.projectId, targets.failure.tenantId, targets.failure.environment])).digest('hex');
   const fixture = createMockTenantRuntime(store, {
     regions: ['default'],
+    setup: fixtureTenantSetup,
     readiness: async ctx => ({ identity: true, entitlement: true, runtime: ctx.tenantId !== failureId }),
   });
   try {

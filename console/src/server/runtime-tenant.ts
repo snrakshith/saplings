@@ -1,4 +1,4 @@
-import { createHash } from 'node:crypto';
+import { createHash, randomBytes } from 'node:crypto';
 import { createSapling, createLogicalTenantLifecycle, createManagedTenantLifecycle } from '@saplings/sdk';
 import type { ActorContext, Store, TenantLifecyclePolicy } from '@saplings/sdk';
 import { isEnvironment, type Environment } from '../environments.js';
@@ -28,9 +28,18 @@ export interface TenantRuntimeProvider {
 }
 
 /** Explicit test/development fixture. No external calls, no real tenant or infrastructure. */
+export const fixtureTenantSetup: NonNullable<TenantLifecyclePolicy['setup']> = async ctx => ({
+  quotas: [{ metric: 'api', period: 'monthly', limit: 1000 }],
+  entitlements: { workspace: true },
+  ownerEmail: 'owner-' + ctx.tenantId.slice(-24) + '@example.invalid',
+  ownerPermissions: ['projects:read', 'projects:write'],
+  invitationSecret: randomBytes(32).toString('base64url'),
+});
+
 export function createMockTenantRuntime(store?: Store, policy: TenantLifecyclePolicy = {
   regions: ['default', 'us-east-1', 'ap-south-1'],
   readiness: async () => ({ identity: true, entitlement: true, runtime: true }),
+  setup: fixtureTenantSetup,
 }) {
   const sdk = createSapling({
     app: { id: 'console-tenant-fixture', environment: 'test' },
@@ -52,6 +61,7 @@ export function createMockTenantRuntime(store?: Store, policy: TenantLifecyclePo
         'tenant:lifecycle:read',
         'tenant:lifecycle:write',
         'capabilities:SAAS-019:provision',
+        'tenant:setup:write',
       ],
     };
   }

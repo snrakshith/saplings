@@ -39,7 +39,7 @@ export type ServiceLogin = {
   operatorToken?(session: string): Promise<{ token: string; expiresIn: number }>;
 };
 
-export function createServiceAuth(login: ServiceLogin, secret: string, secure: boolean) {
+export function createServiceAuth(login: ServiceLogin, secret: string, secure: boolean, tenantActive: (tenantId: string) => Promise<boolean> = async () => true) {
   if (secret.length < 32) throw new Error('A 32-character visitor secret is required.');
   const sign = (value: string) => createHmac('sha256', secret).update(value).digest();
   const sessionCookie = secure ? '__Host-' + sessionName : sessionName;
@@ -58,6 +58,7 @@ export function createServiceAuth(login: ServiceLogin, secret: string, secure: b
       ? await login.bearer(header.slice(7))
       : token && (await login.session(token));
     if (!principal && (required || header)) throw new RequestError('Sign in to continue.', 401);
+    if (principal && !(await tenantActive(principal.tenantId))) throw new RequestError('Tenant is not active.', 403);
     return principal || undefined;
   }
   function visitor(req: Request) {
@@ -77,6 +78,11 @@ export function createServiceAuth(login: ServiceLogin, secret: string, secure: b
   }
   async function signIn(req: Request, res: Response, input: Record<string, unknown>) {
     const token = await login.signIn(input);
+    const principal = await login.session(token);
+    if (!principal || !(await tenantActive(principal.tenantId))) {
+      await login.revoke?.(token);
+      throw new RequestError('Tenant session is unavailable.', 403);
+    }
     const previous = cookies(req).get(sessionCookie);
     if (previous) await login.revoke?.(previous);
     res.cookie(sessionCookie, token, cookieSettings);
@@ -90,6 +96,8 @@ export function createServiceAuth(login: ServiceLogin, secret: string, secure: b
   async function operatorToken(req: Request) {
     const session = cookies(req).get(sessionCookie);
     if (!session || !login.operatorToken) throw new RequestError('Operator sign-in required.', 401);
+    const principal = await login.session(session);
+    if (!principal || !(await tenantActive(principal.tenantId))) throw new RequestError('Tenant session is unavailable.', 403);
     return login.operatorToken(session);
   }
   return {
