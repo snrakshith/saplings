@@ -74,6 +74,8 @@ export function serviceRoutes(targets: ServiceTarget[] = []) {
       throw new InputError('Service request is too large.', 413);
     const url = new URL('/api/services/' + route, origin);
     if (typeof req.query.before === 'string') url.searchParams.set('before', req.query.before);
+    if (route === 'operations/storage-inventory' && typeof req.query.domain === 'string')
+      url.searchParams.set('domain', req.query.domain);
     try {
       const response = await fetch(url, {
         method: req.method,

@@ -8,6 +8,7 @@ import {
   managementExportDomains,
   managementFindingTransition,
   managementStorageInventory,
+  managementStorageDomains,
   managementSupportTickets,
   type ActorContext,
   type SaplingSDK,
@@ -292,10 +293,16 @@ export function operationRoutes(
     const after = req.query.before;
     if (after !== undefined && (typeof after !== 'string' || after.length > 4096))
       throw new RequestError('Invalid storage cursor.');
-    const prefix = service.config.app.environment === 'production' ? objectPrefix(ctx.actorId) : '';
+    const domain = req.query.domain ?? 'all';
+    if (typeof domain !== 'string' || !managementStorageDomains.some((name) => name === domain))
+      throw new RequestError('Invalid storage domain.');
+    const root = service.config.app.environment === 'production' ? objectPrefix(ctx.actorId) : '';
+    const objectScope = root + (domain === 'all' ? '' : domain + '/');
     res.json({
       environment: scope.environment,
-      ...(await managementStorageInventory(service, ctx, after, prefix)),
+      domain,
+      domains: managementStorageDomains,
+      ...(await managementStorageInventory(service, ctx, after, objectScope)),
     });
   });
   router.get(prefix + '/support-tickets', async (req, res) => {

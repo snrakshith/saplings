@@ -3,7 +3,7 @@ import { consoleReadOperations } from '../packages/catalog/src/console-operation
 import { once } from 'node:events';
 import express from 'express';
 import { afterAll, beforeAll, test } from 'vitest';
-import { createSapling } from '../packages/sdk/dist/index.js';
+import { createSapling, managementDomainExport } from '../packages/sdk/dist/index.js';
 import {
   createLocalLogin,
   createServiceAuth,
@@ -932,4 +932,66 @@ test('domain exports are fixed, authorized, tenant scoped and metadata only', as
   assert.equal(JSON.stringify(snapshot).includes('foreign-export-fixture'), false);
   assert.equal(JSON.stringify(snapshot).includes('private-export-field'), false);
   assert.match(snapshot.sha256, /^[a-f0-9]{64}$/);
+});
+
+test('storage domain filtering is enforced by the service and cursor scope', async () => {
+  const ctx = {
+    tenantId: starterScope.tenantId,
+    actorId: 'author',
+    permissions: ['storage:write'],
+  };
+  for (const domain of ['documents', 'reports'])
+    await sdk.storage.upload(ctx, { key: domain + '/domain-fixture', data: new Uint8Array([1]) });
+  const response = await throughConsole('storage-inventory?domain=documents', author);
+  assert.equal(response.status, 200);
+  const page = await response.json();
+  assert.ok(page.items.some((row) => row.key === 'documents/domain-fixture'));
+  assert.ok(page.items.every((row) => row.key.startsWith('documents/')));
+  assert.equal((await throughConsole('storage-inventory?domain=invalid', author)).status, 400);
+});
+
+test('domain exports traverse 10050 records per domain without exposing private fields', async () => {
+  const ctx = { tenantId: 'large-tenant', actorId: 'operator' };
+  let calls = 0;
+  const service = {
+    config: { app: { environment: 'test' } },
+    access: { require: async () => {}, has: async () => true },
+    domains: { hasPolicy: () => false },
+    audit: { record: async () => {} },
+    store: {
+      async page(tenant, collection, limit, after) {
+        assert.equal(tenant, ctx.tenantId);
+        assert.equal(limit, 100);
+        calls++;
+        const start = after ? Number(after) + 1 : 0;
+        const count = Math.min(limit, 10050 - start);
+        const items = Array.from({ length: count }, (_, i) => ({
+          id: String(start + i).padStart(5, '0'),
+          name: collection,
+          secret: 'not exported',
+        }));
+        return {
+          items,
+          next: start + count < 10050 ? items.at(-1).id : undefined,
+        };
+      },
+    },
+  };
+  for (const collection of ['projects', 'teams']) {
+    let cursor;
+    let count = 0;
+    do {
+      const page = await managementDomainExport(service, ctx, collection, cursor);
+      assert.ok(page.items.every((row) => row.name === collection && !('secret' in row)));
+      count += page.items.length;
+      cursor = page.next;
+    } while (cursor);
+    assert.equal(count, 10050);
+  }
+  assert.equal(calls, 202);
+  const first = await managementDomainExport(service, ctx, 'projects');
+  await assert.rejects(managementDomainExport(service, ctx, 'teams', first.next));
+  await assert.rejects(
+    managementDomainExport(service, { ...ctx, actorId: 'other' }, 'projects', first.next),
+  );
 });

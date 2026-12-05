@@ -152,6 +152,8 @@ export async function managementFindingTransition(
   });
 }
 
+export const managementStorageDomains = ['all', 'documents', 'reports', 'attachments', 'exports'] as const;
+
 export const managementExportDomains = ['organizations', 'workspaces', 'projects', 'teams'] as const;
 const domainCursorCrypto = new WeakMap<SaplingSDK, EnvelopeCrypto>();
 
@@ -190,7 +192,7 @@ export async function managementDomainExport(
   const result = policy
     ? await sdk.domains.list(ctx, collection, { limit, after })
     : await sdk.store.page<JsonRecord>(ctx.tenantId, collection, limit, after);
-  if (result.items.length > limit || (result.next && result.next === after))
+  if (result.items.length > limit || (result.next && after && result.next <= after))
     return fail('Invalid export page', 'PROVIDER_INVALID', 502);
   const items = [];
   for (const row of result.items) {

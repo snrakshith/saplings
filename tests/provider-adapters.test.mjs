@@ -187,6 +187,7 @@ test('S3 inventory can traverse more than ten thousand objects in independent do
       async send({ input }) {
         calls++;
         assert.equal(input.MaxKeys, 100);
+        assert.ok(input.Prefix.startsWith(base));
         const start = input.StartAfter ? Number(input.StartAfter.split('/').at(-1)) + 1 : 0;
         const count = Math.min(100, 10050 - start);
         return {
@@ -212,5 +213,4 @@ test('S3 inventory can traverse more than ten thousand objects in independent do
     assert.equal(count, 10050);
   }
   assert.equal(calls, 202);
-  assert.ok(base.startsWith('tenants/'));
 });

@@ -32,6 +32,7 @@ type Snapshot = {
   canRelease?: boolean;
   canPreviewRetention?: boolean;
   domainExports?: string[];
+  domains?: string[];
   checkedAt?: string;
   capturedAt?: string;
   configured?: Record<string, boolean> | boolean;
@@ -55,19 +56,22 @@ export function Operations({
   const [confirmRelease, setConfirmRelease] = useState(false);
   const [operationResult, setOperationResult] = useState<Record<string, unknown>>();
   const [collection, setCollection] = useState('');
-  const [exportPages, setExportPages] = useState<Record<string, { next: string | null; page: number }>>({});
+  const [exportPages, setExportPages] = useState<
+    Record<string, { next: string | null; page: number }>
+  >({});
+  const [storageDomain, setStorageDomain] = useState('all');
   const [reportDueAt, setReportDueAt] = useState('');
   const [reportKey, setReportKey] = useState(() => crypto.randomUUID());
-  async function load(nextSection = section, cursor?: string) {
+  async function load(nextSection = section, cursor?: string, domain = storageDomain) {
     setBusy(true);
     setError('');
     setSnapshot(undefined);
     try {
-      setSnapshot(
-        await request<Snapshot>(
-          '/operations/' + nextSection + (cursor ? '?before=' + encodeURIComponent(cursor) : ''),
-        ),
-      );
+      const query = new URLSearchParams();
+      if (cursor) query.set('before', cursor);
+      if (nextSection === 'storage-inventory') query.set('domain', domain);
+      const suffix = query.toString();
+      setSnapshot(await request<Snapshot>('/operations/' + nextSection + (suffix ? '?' + suffix : '')));
     } catch (error) {
       setError(message(error));
     } finally {
@@ -540,6 +544,26 @@ export function Operations({
               </Button>
             </>
           )}
+          {section === 'storage-inventory' && (
+            <label className="field">
+              Storage domain
+              <select
+                value={storageDomain}
+                disabled={busy}
+                onChange={(event) => {
+                  const next = event.target.value;
+                  setStorageDomain(next);
+                  void load('storage-inventory', undefined, next);
+                }}
+              >
+                {snapshot.domains?.map((name) => (
+                  <option key={name} value={name}>
+                    {name}
+                  </option>
+                ))}
+              </select>
+            </label>
+          )}
           {section === 'governance' && Boolean(snapshot.domainExports?.length) && (
             <section>
               <h4>Authorized domain metadata exports</h4>
@@ -561,7 +585,10 @@ export function Operations({
                         { collection: name, ...(state?.next && { cursor: state.next }) },
                       );
                       download(name + '.metadata.' + page + '.json', result);
-                      setExportPages((previous) => ({ ...previous, [name]: { page, next: result.next } }));
+                      setExportPages((previous) => ({
+                        ...previous,
+                        [name]: { page, next: result.next },
+                      }));
                     } catch (error) {
                       setError(message(error));
                     } finally {
@@ -569,7 +596,8 @@ export function Operations({
                     }
                   }}
                 >
-                  {exportPages[name]?.next ? 'Next batch of ' : 'Start export of '}{name}
+                  {exportPages[name]?.next ? 'Next batch of ' : 'Start export of '}
+                  {name}
                 </Button>
               ))}
             </section>
