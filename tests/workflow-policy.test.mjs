@@ -1,6 +1,6 @@
 import { test } from 'vitest';
 import assert from 'node:assert/strict';
-import { checkWorkflowSource } from '../scripts/workflow-policy.mjs';
+import { checkWorkflowSource, checkWorkflowTriggers } from '../scripts/workflow-policy.mjs';
 
 test('workflow policy accepts pinned and local actions with explicit frozen installs', () => {
   const sha = 'a'.repeat(40);
@@ -23,4 +23,21 @@ test('workflow policy rejects mutable refs and missing or negated frozen flags',
     '  # pnpm install',
   ].join('\n');
   assert.equal(checkWorkflowSource(source, 'ci.yml').length, 5);
+});
+
+test('workflow triggers permit main PR checks and explicit manual operations', () => {
+  const source = 'on:\n  pull_request:\n    branches: [main]\n  workflow_dispatch:\n\njobs:\n';
+  assert.deepEqual(checkWorkflowTriggers(source, 'ci.yml'), []);
+});
+
+test('workflow trigger policy rejects push, develop PRs, path filters and unapproved schedules', () => {
+  for (const source of [
+    'on:\n  push:\n    branches: [main]\n',
+    'on:\n  pull_request:\n    branches: [develop]\n',
+    'on:\n  pull_request:\n    branches: [main]\n    paths:\n      - docs/**\n',
+    'on:\n  schedule:\n    - cron: "0 0 * * *"\n',
+    'on: [push, pull_request]\n',
+  ]) {
+    assert.ok(checkWorkflowTriggers(source, 'ci.yml').length > 0, source);
+  }
 });

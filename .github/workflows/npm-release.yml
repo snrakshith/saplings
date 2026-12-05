@@ -1,8 +1,6 @@
 name: npm Release
 
 on:
-  push:
-    branches: [main]
   workflow_dispatch:
     inputs:
       preview:
@@ -17,6 +15,7 @@ concurrency:
 
 jobs:
   select-mode:
+    if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -29,17 +28,11 @@ jobs:
         id: configuration
         env:
           PREVIEW: ${{ inputs.preview }}
-          RELEASE_ENABLED: ${{ vars.NPM_RELEASE_ENABLED }}
         run: |
           if [[ "$PREVIEW" == true ]]; then
             echo "Preview mode. This run will simulate versioning and check the package tarballs."
-          elif [[ "$GITHUB_EVENT_NAME" == workflow_dispatch && "$GITHUB_REF" != refs/heads/main ]]; then
-            echo "::error::Run a live release from main. Use preview to validate any branch."
-            exit 1
-          elif [[ "$GITHUB_EVENT_NAME" == workflow_dispatch || "$RELEASE_ENABLED" == true ]]; then
-            echo 'live=true' >> "$GITHUB_OUTPUT"
           else
-            echo "::notice::Automatic releases are disabled. Set NPM_RELEASE_ENABLED=true or manually start a live release on main."
+            echo 'live=true' >> "$GITHUB_OUTPUT"
           fi
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
