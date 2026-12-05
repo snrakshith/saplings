@@ -35,7 +35,7 @@ WHEN json_extract(OLD.metadata,'$.artifactId') IS NOT json_extract(NEW.metadata,
 BEGIN SELECT RAISE(ABORT,'Release artifact identity is immutable'); END;
 `;
 const digest = (data:string) => createHash('sha256').update(data).digest('hex');
-const fail = (message:string, status=409):never => {throw new InputError(message,status);};
+function fail(message:string,status=409):never {throw new InputError(message,status);}
 function checked<T>(fn:()=>T):T {try{return fn();}catch(error){if(error instanceof InputError)throw error;throw new InputError(error instanceof Error?error.message:'Release policy denied.',409);}}
 
 export class SoftwareReleaseStore {
@@ -72,12 +72,19 @@ export class SoftwareReleaseStore {
     if(!canReadRelease(release,actor,this.owner(release.projectId,release.owner),this.published(release.projectId,release.id)))
       throw new InputError('Release not found.',404);
   }
+  private versionFor(project:string,id:string|null){
+    if(!id)return null;
+    const row=this.db.prepare('SELECT version FROM software_releases WHERE project_id=? AND id=?').get(project,id);
+    return typeof row?.version==='string'?row.version:null;
+  }
   private view(release:ConsoleSoftwareRelease){
     const governance=this.metadata(release.projectId,release.id);
     const {provenance,...rest}=governance;
     return {...release,governance:{...rest,provenance:provenance.state==='signed'?
       {state:'signed' as const,keyId:provenance.keyId}:{state:'unsigned' as const}},
-      channel:releaseChannel(release.version,this.published(release.projectId,release.id))};
+      channel:releaseChannel(release.version,this.published(release.projectId,release.id)),
+      supersedesVersion:this.versionFor(release.projectId,governance.supersedes),
+      replacementVersion:this.versionFor(release.projectId,governance.deprecatedBy)};
   }
   list(project:string,after?:string,actor?:ReleaseActor){
     // Filter before keyset pagination: no hidden draft IDs or count leaks.
@@ -100,7 +107,7 @@ export class SoftwareReleaseStore {
     else this.db.prepare('INSERT INTO software_release_governance_events(project_id,release_id,revision,action,actor,at,detail) VALUES(?,?,?,?,?,?,?)').run(project,id,revision,action,actor,at,detail);
   }
   private saveMetadata(project:string,id:string,g:ReleaseGovernance){
-    this.db.prepare('UPDATE software_release_governance SET metadata=? WHERE project_id=? AND release_id=?').run(JSON.stringify(g),project,id);
+    this.db.prepare('INSERT INTO software_release_governance(project_id,release_id,metadata) VALUES(?,?,?) ON CONFLICT(project_id,release_id) DO UPDATE SET metadata=excluded.metadata').run(project,id,JSON.stringify(g));
   }
   create(project:string,actor:string,draft:Draft,plan?:unknown){
     if(!validReleaseVersion(draft.version))throw new InputError('Invalid release version.');
@@ -139,11 +146,12 @@ export class SoftwareReleaseStore {
     try{const source=this.source(project,id);artifactValid=verifyArtifactId(g.artifactId,source.sha256);}catch{/* fail closed */}
     const checks=publishChecks(g,this.owner(project,release.owner),artifactValid);
     checks.push({key:'draft',ok:release.status==='draft'},{key:'independent-publisher',ok:release.createdBy!==actor.id&&['admin','operator'].includes(actor.role)});
-    return {revision:release.revision,checks,ready:checks.every(c=>c.ok)};
+    const statement=g.repository?.approvedBy&&g.artifactId?provenanceStatement(release,g):null;
+    return {revision:release.revision,checks,ready:checks.every(c=>c.ok),statement};
   }
   async proposeRepository(project:string,id:string,actor:ReleaseActor,revision:number,commit:unknown){
     const current=this.get(project,id);this.visible(current,actor);
-    if(!['admin','editor'].includes(actor.role)||current.createdBy!==actor.id&&this.owner(project,current.owner)!==actor.id)
+    if(actor.role!=='admin'&&(actor.role!=='editor'||current.createdBy!==actor.id&&this.owner(project,current.owner)!==actor.id))
       fail('Release author or team owner required.',403);
     if(current.status!=='draft'||current.revision!==revision)fail('Release changed.');
     if(typeof commit!=='string'||!this.host)throw new InputError('Trusted repository resolution is unavailable.',503);
@@ -158,8 +166,7 @@ export class SoftwareReleaseStore {
       const reviewer=['admin','operator'].includes(actor.role);
       let status=current.status,detail:string|null=null;
       if(action==='repository-propose'){
-        if(current.status!=='draft'||!['admin','editor'].includes(actor.role)||
-          (current.createdBy!==actor.id&&owner!==actor.id))fail('Repository proposal denied.',403);
+        if(current.status!=='draft'||(actor.role!=='admin'&&(actor.role!=='editor'||(current.createdBy!==actor.id&&owner!==actor.id))))fail('Repository proposal denied.',403);
         if(!g.artifactId||g.repository?.approvedBy)fail('Repository association cannot be replaced after approval.');
         g.repository=checked(()=>repositoryProposal(input.binding as {id:string;name:string},String(input.commit),actor.id));
         detail=JSON.stringify(g.repository);

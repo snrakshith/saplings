@@ -111,7 +111,10 @@ test('IDP-02-012 legacy source unavailable and governance transaction lifecycle'
     const newer=s.operate('p',second.id,operator,r2.revision,'publish',{supersedes:first.id});
     const deprecated=s.operate('p',first.id,operator,published.revision,'deprecate',{replacement:newer.id});
     assert.equal(deprecated.governance.deprecatedBy,newer.id);
+    assert.equal(deprecated.replacementVersion,'2.0.0');
+    assert.equal(newer.supersedesVersion,'1.0.0');
     assert.equal(s.list('p',undefined,viewer).items.length,2);
+    assert.ok(s.preflight('p',newer.id,operator).statement.includes(newer.governance.artifactId));
     assert.ok(s.history('p',first.id).items.some(e=>e.action==='reject'&&e.detail==='Fix metadata'));
   }finally{store.close();}
 });
@@ -130,4 +133,20 @@ test('IDP-02-015/017/019 trusted GitHub identity and Ed25519 verification',async
   assert.equal(h.verify(statement,'trusted',signature),true);
   assert.equal(h.verify(statement+'x','trusted',signature),false);
   assert.equal(h.verify(statement,'unknown',signature),false);
+});
+
+test('team owner author can request an independent repository proposal from a trusted admin',async()=>{
+  const store=new ConsoleStore(':memory:');
+  try{
+    store.addProject({id:'p',name:'Project'});
+    store.developerTeams.create('p',{id:'owner',role:'admin',projects:[]},{id:'platform',name:'Platform'});
+    store.softwareReleases.configureRepositoryHost(batch13RepositoryFixture());
+    const s=store.softwareReleases,plan={files:[{path:'index.ts',content:'export {};'}]};
+    const draft={name:'api',owner:'platform',profile:'node',version:'3.0.0',digest:createHash('sha256').update(JSON.stringify(plan)).digest('hex'),fileCount:1};
+    const release=s.create('p','owner',draft,plan);
+    const p=await s.proposeRepository('p',release.id,{id:'independent-admin',role:'admin'},release.revision,commit);
+    const a=s.operate('p',release.id,{id:'owner',role:'admin'},p.revision,'repository-approve');
+    assert.equal(a.governance.repository.approvedBy,'owner');
+    assert.equal(s.operate('p',release.id,{id:'publisher',role:'operator'},a.revision,'publish').status,'published');
+  }finally{store.close();}
 });

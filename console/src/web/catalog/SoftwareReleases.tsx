@@ -9,7 +9,7 @@ import { download, message, type consoleApi } from '../api.js';
 
 import { verifiedReleaseBytes } from '../release-download.js';
 import type { ReleaseGovernance } from '../../release-policy.js';
-type Release = ConsoleSoftwareRelease & {governance:ReleaseGovernance;channel:string};
+type Release = ConsoleSoftwareRelease & {governance:Omit<ReleaseGovernance,'provenance'> & {provenance:{state:'unsigned'|'signed';keyId?:string}};channel:string;supersedesVersion:string|null;replacementVersion:string|null};
 type Page = { items: Release[]; next: string | null };
 type GovernanceAction = 'repository-propose'|'repository-approve'|'sign'|'reject'|'reopen'|'publish'|'deprecate';
 
@@ -28,7 +28,7 @@ export function SoftwareReleases({
   const [owner, setOwner] = useState('');
   const [version, setVersion] = useState('0.1.0');
   const [profile, setProfile] = useState('category/internal-enterprise-tools');
-  const [preflight,setPreflight]=useState<{id:string;checks:{key:string;ok:boolean}[];ready:boolean}>();
+  const [preflight,setPreflight]=useState<{id:string;checks:{key:string;ok:boolean}[];ready:boolean;statement:string|null}>();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [history, setHistory] = useState<{
@@ -195,8 +195,8 @@ export function SoftwareReleases({
           <p>Artifact: {release.governance.artifactId ?? 'Unbound legacy source'} · Provenance: {release.governance.provenance.state}</p>
           {release.governance.repository && <p>Repository: {release.governance.repository.name} · Commit: {release.governance.repository.commit} · {release.governance.repository.approvedBy ? 'Owner reviewed' : 'Review pending'}</p>}
           {release.governance.rejection && <p role="status">Rejected: {release.governance.rejection}</p>}
-          {release.governance.supersedes && <p>Supersedes release ID: {release.governance.supersedes}</p>}
-          {release.governance.deprecatedBy && <p role="status">Deprecated. Replacement: {page.items.find(r=>r.id===release.governance.deprecatedBy)?.version ?? release.governance.deprecatedBy}</p>}
+          {release.governance.supersedes && <p>Supersedes: {release.supersedesVersion ?? release.governance.supersedes}</p>}
+          {release.governance.deprecatedBy && <p role="status">Deprecated. Replacement: {release.replacementVersion ?? release.governance.deprecatedBy}</p>}
           {release.status==='draft' && <>
             {canEdit && !release.governance.repository?.approvedBy && <Button type="button" disabled={busy} onClick={()=>{
               const commit=window.prompt('Exact source commit SHA (40 lowercase hexadecimal characters)');
@@ -214,10 +214,10 @@ export function SoftwareReleases({
             }}>Reject draft</Button>}
             {canEdit && release.governance.rejection && <Button type="button" disabled={busy} onClick={()=>void run(()=>operate(release,'reopen'))}>Reopen draft</Button>}
             <Button type="button" disabled={busy} onClick={()=>void run(async()=>{
-              const result=await api<{checks:{key:string;ok:boolean}[];ready:boolean}>(base+'/'+release.id+'/preflight');
+              const result=await api<{checks:{key:string;ok:boolean}[];ready:boolean;statement:string|null}>(base+'/'+release.id+'/preflight');
               setPreflight({id:release.id,...result});
             })}>Publish preflight</Button>
-            {preflight?.id===release.id && <section aria-label="Publication checks">{preflight.checks.map(c=><p key={c.key}>{c.key}: {c.ok?'Passed':'Blocked'}</p>)}</section>}
+            {preflight?.id===release.id && <section aria-label="Publication checks">{preflight.checks.map(c=><p key={c.key}>{c.key}: {c.ok?'Passed':'Blocked'}</p>)}{preflight.statement && <><p>Canonical provenance statement for external signing:</p><pre style={{whiteSpace:'pre-wrap',overflowWrap:'anywhere'}}>{preflight.statement}</pre></>}</section>}
           </>}
           {canPublish && release.status==='published' && !release.governance.deprecatedBy && <Button type="button" disabled={busy} onClick={()=>{
             const replacement=window.prompt('Published replacement release ID');if(replacement)void run(()=>operate(release,'deprecate',{replacement}));

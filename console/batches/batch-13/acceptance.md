@@ -10,7 +10,7 @@ Base 0e3116de49e5c595f175a9baa5d6067e4a709755. Scope: exactly Batch 13 (15 IDs).
 - Private drafts are hidden from unauthorized project viewers in list, history, source and preflight. Operators/admins are reviewers; author/team owner access is allowed. Existing project/environment middleware remains required.
 - Rejection/reopen, preflight, supersession/deprecation preserve release history with revision CAS. Published predecessor remains queryable.
 - Host configuration: SAPLINGS_CONSOLE_RELEASE_REPOSITORIES JSON array of {project,component,id,name}; SAPLINGS_CONSOLE_RELEASE_GITHUB_TOKEN server credential; optional SAPLINGS_CONSOLE_RELEASE_SIGNING_KEYS JSON map of key ID to Ed25519 public PEM. Unconfigured source resolution fails closed. Sign canonical JSON from provenanceStatement; no private key is stored in Console.
-- Browser exposes controls and checks; the repository review and signing interaction uses native prompts. Deprecation replacement falls back to release ID if replacement not on current page.
+- Browser exposes controls and checks; the repository review and signing interaction uses native prompts. Deprecation replacement version is resolved server-side even if not on the current page. The canonical signing statement is exposed in preflight; keys remain host-configured.
 
 ## Executed evidence
 14 independent policy/browser-helper cases passed in connector JS isolate, with TypeScript annotations removed. Browser helper used a deterministic fixture decoder and injected digest (not actual WebCrypto). Repository cannot be cloned from runtime (DNS unavailable), so Vitest, real browser, actual SQLite/HTTP, cryptographic integration and TS typechecking were not executed. Additional committed native tests cover those acceptance paths; no unverified row is closed.
@@ -35,3 +35,5 @@ Base 0e3116de49e5c595f175a9baa5d6067e4a709755. Scope: exactly Batch 13 (15 IDs).
 - Run workspace build and pnpm exec vitest run tests/console-release-batch13.test.mjs tests/console-software-releases.test.mjs tests/console-release-persistence.test.mjs console/fixtures/operations.test.mjs.
 - Run Console typecheck and real browser tampered archive negative test. Verify actual host-configured GitHub repository response and Ed25519 signature with a test key; no live credential used.
 - Shared release store/routes, scoped operator policy, release UI and affected fixture/tests changed on the isolated branch. Coordinate with Batch 14/other release work before merging. Review other call sites requiring registered teams and repository preflight. Do not count closure until native integration tests pass.
+
+Follow-up review: legacy metadata upsert, cross-page replacement-version projection, and an independent trusted-admin repository proposal path for owner-authored drafts are implemented. Added a native test for that path; native execution remains pending.
