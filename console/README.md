@@ -2,7 +2,7 @@
 
 For source layout, domain ownership and the compatibility policy, see [Console source structure](STRUCTURE.md).
 
-Batch acceptance records, historical integration patches and handoff runbooks are consolidated in [BATCHES.md](BATCHES.md). Executable template governance and production evidence tooling live in `template-governance/` and `ops/production-evidence/` respectively.
+Batch acceptance records, historical integration patches and handoff runbooks are consolidated in [BATCHES.md](BATCHES.md). Executable template governance and production evidence tooling live in `shared/templates/` and `tools/acceptance/production-evidence/` respectively. The standalone native storage broker lives in `runtime/storage/`.
 
 The console guides onboarding for applications that embed [Kingsman](../packages/kingsman/README.md) for identity and [Harbor](../packages/harbor/README.md) for ingress. Each project can hold multiple tenant drafts. A draft pairs native realm and gateway documents and is saved locally with a revision number.
 

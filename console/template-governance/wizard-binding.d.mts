@@ -1,7 +1,2 @@
-export function reviewedWizardBinding(
-  entry: unknown,
-  template: string,
-  version: string,
-  releasePlan: unknown,
-): { templateDigest: string; reviewSha256: string };
-export function canonicalWizardDigest(releasePlan: unknown): string;
+// Compatibility entry point; implementation is maintained at the canonical location.
+export * from '../shared/templates/wizard-binding.mjs';

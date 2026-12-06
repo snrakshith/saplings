@@ -9,9 +9,15 @@ business logic to them. New code should import the domain implementation directl
 console/
   deploy/                         Helm and deployment assets
   fixtures/                       Mock providers and acceptance fixtures
-  ops/                            Backup and production evidence tooling
-  storage-broker/                  Native storage broker
-  template-governance/             Template governance contracts
+  tools/
+    backup/                      Database snapshot and recovery tooling
+    identity/                    Host-only native configuration export
+    acceptance/                  Live acceptance and production evidence
+      production-evidence/
+  runtime/
+    storage/                     Independently deployable native storage broker
+  shared/
+    templates/                   Build-independent template governance and contracts
   test/                           Browser and engineering regression suites
   src/
     contracts.ts                   Shared API contracts
@@ -58,6 +64,15 @@ console/
       tenants/                     Tenant administration
       styles/                      Shared styles
 ```
+
+The previous `ops/`, `storage-broker/` and `template-governance/`
+paths contain compatibility entry points only. Direct CLI invocations and imports
+remain supported while new scripts use the canonical locations. The storage
+broker is independent of the console HTTP process; template governance stays
+outside the TypeScript output tree so both emitted server code and source tests
+can load the same ESM implementation. Standalone Node test suites use the
+`.suite.mjs` suffix; the old `.test.mjs` paths preserve existing discovery without
+running a second copy of the same suite.
 
 ## Maintenance rules
 
