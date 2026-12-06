@@ -34,6 +34,8 @@ export interface AdapterEntry {
 }
 
 export interface PackageSnapshot {
+  /** Clean build checkout revision, or null when unavailable; not a signed attestation. */
+  sourceCommit?: string | null;
   packages: PackageEntry[];
   templates?: Record<string, GeneratedFile[]>;
   scaffolds?: ScaffoldProfile[];
