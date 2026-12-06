@@ -152,3 +152,22 @@ test('real HTTP control and data endpoints authenticate, transfer and reconcile 
   assert.equal(got.status,200);assert.equal(got.headers.get('cache-control'),'no-store');assert.equal(await got.text(),'abcd');
   assert.equal((await fetch(base+new URL(download.url).pathname,{headers:{authorization:'Bearer '+auth}})).status,400);
 });
+
+
+test('legacy migration preserves owner-only download and explicit independent reviewer scope',t=>{
+  const f=fixture(t),rules={...f.config.actorRules,reviewer:{domains:['documents'],actions:['head','delete-if-version','inspect-deletion','issue-download'],legacyOwners:['author']}};
+  const b=f.open({actorRules:rules}),key='documents/legacy/'+Buffer.from('author').toString('base64url')+'/12345678-1234-1234-1234-123456789012.txt';
+  const data=Buffer.from('abc'),manifest=[{key,domain:'documents',version:'s3-reviewed',bytes:3,contentType:'text/plain',sha256:digest(data),legalHold:false,retainedUntil:0}];
+  const frozen=b.freezeInventory(),imported=b.importInventory(frozen.digest,[{...manifest[0],data}],digest(JSON.stringify(manifest)));
+  b.resumeInventory(imported.digest);
+  assert.equal(f.call(b,'head',{key},'author').version,'s3-reviewed');
+  assert.throws(()=>f.call(b,'head',{key},'reader'),/Legacy object access denied/);
+  assert.equal(f.call(b,'head',{key},'reviewer').bytes,3);
+  const read={key,version:'s3-reviewed',expiresAt:f.now()+60000};
+  assert.throws(()=>f.call(b,'issue-download',read,'reader'),/Legacy object access denied/);
+  assert.throws(()=>f.call(b,'issue-download',read,'reviewer'),/Legacy object access denied/);
+  assert.equal(Buffer.from(b.download(token(f.call(b,'issue-download',read,'author'))).data).toString(),'abc');
+  assert.throws(()=>f.call(b,'delete-if-version',{key,version:'s3-reviewed',operation:'foreign'},'reader'),/access denied/);
+  assert.deepEqual(f.call(b,'delete-if-version',{key,version:'s3-reviewed',operation:'reviewed'},'reviewer'),{accepted:true});
+  assert.equal(f.call(b,'inspect-deletion',{key,version:'s3-reviewed',operation:'reviewed'},recovery),'deleted');
+});

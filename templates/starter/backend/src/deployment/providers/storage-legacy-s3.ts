@@ -3,7 +3,7 @@ import {GetBucketVersioningCommand,GetObjectLockConfigurationCommand,ListObjects
 
 const maxObject=10*1024*1024,maxTotal=64*1024*1024,maxObjects=1000;
 const sha=(v:string|Uint8Array)=>createHash('sha256').update(v).digest('hex');
-const fail=(m:string):never=>{throw Error(m);};
+function fail(m:string):never{throw Error(m);}
 const natural=(v:unknown):v is number=>typeof v==='number'&&Number.isSafeInteger(v)&&v>=0;
 const types=new Set(['application/pdf','application/json','text/plain','image/png','image/jpeg']);
 type Options={bucket:string;expectedBucketOwner:string;tenantId:string};
@@ -16,7 +16,7 @@ function targetKey(relative:string){
   if(!match||match[1]==='starter-storage-recovery')return fail('Unsupported legacy object key; explicit migration required');
   return {owner:match[1]!,key:'documents/legacy/'+Buffer.from(match[1]!).toString('base64url')+'/'+match[2]};
 }
-async function bytesOf(body:NonNullable<Awaited<ReturnType<S3Client['send']>>>|unknown,expected:number){
+async function bytesOf(body:unknown,expected:number){
   const candidate=body as {transformToWebStream?:()=>ReadableStream<Uint8Array>};
   if(!candidate||typeof candidate.transformToWebStream!=='function')return fail('Missing S3 response stream');
   const reader=candidate.transformToWebStream().getReader(),chunks:Uint8Array[]=[];let length=0;
@@ -57,6 +57,7 @@ export async function extractLegacyStarterInventory(client:Client,options:Option
     return fail('Legacy inventory exceeds page bound');
   };
   const first=await listing();if(first.reduce((n,r)=>n+r.size,0)>maxTotal)fail('Legacy inventory exceeds byte bound');
+  if(first.length===0)fail('No current legacy objects; use reviewed empty-namespace enrollment');
   const entries:Entry[]=[],source:SourceRow[]=[];
   const metadata=async(row:ObjectRow)=>{
     const h=await client.send(new HeadObjectCommand({...base,Key:row.key,IfMatch:row.etag}),request());
