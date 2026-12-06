@@ -202,6 +202,7 @@ export function operationRoutes(
       res.json({
         environment: scope.environment,
         ...(await managementInventory(await sdk(), ctx, name, { after: cursor(req) })),
+        ...(name==='notification-deliveries'&&{canRetry:ctx.permissions?.includes('console:jobs:retry')===true}),
         ...(name==='integration-inventory'&&ctx.permissions?.includes('console:health:read')&&{providerChecks:await diagnose()}),
         ...((name === 'notification-templates' ||
           name === 'integration-inventory' ||
