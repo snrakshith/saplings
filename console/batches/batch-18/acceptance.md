@@ -15,3 +15,11 @@ Node v22.16.0, real node:sqlite and AES-256-GCM, focused local harness (manually
 
 Added compiled-store worker acceptance for invitation, session rotation and generic CAS (console/test/workers-batch18.mjs); not executed in workspace. Added UI role creation and public configured grant evidence. Native tests: pnpm exec vitest run tests/console-batch18.test.mjs tests/console-browser-state.test.mjs tests/console-browser-auth.test.mjs tests/console-developer-teams.test.mjs tests/console-developer-teams-api.test.mjs. After build: node console/test/workers-batch18.mjs and node console/test/browser-batch18.mjs. The live PostgreSQL contract accepts a host-supplied pool; run against disposable test DB only. No pg server or pnpm available and GitHub cloning DNS fails here. 
 Remaining: all Console domain services still use SQLite; PostgreSQL repository uses separate schema and is not a full runtime replacement; shared hosting deliberately refuses remote bind; repository-native typecheck, Playwright and live PostgreSQL acceptance pending. SQLite migration ledger tracks Batch 18 additive migration only, not historical schema bootstrap. No tracker rows marked closed.
+
+## PR #100 PostgreSQL platform governance follow-up
+
+PR #100 1515799: typed async PlatformRepository boundary and PostgreSQL implementation for platform read/save/review/promotion submitted. Active Console routes remain on synchronous SQLite ConsoleStore; full repository contract adoption and single-source runtime cutover remain development.
+
+PR #100 1515799: added PostgreSQL platform draft CAS, independent review, cross-environment promotion lineage and tenant-row locking, with disposable two-pool contract runner. Not selected in active runtime. Remaining domain migration, runtime driver, transactional grant/release/other service parity and production validation remain.
+
+Run `console/test/postgres-platform-repository-contract.mjs` with two pools in a disposable database and canonical dev/test config fixtures after build. No production driver cutover or dual-write permitted. Current batch 1 historical Closed, 12 Verification pending, 2 Partial.

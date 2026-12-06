@@ -13,3 +13,9 @@ Narrow local acceptance demonstrated for IDP-05-034–038; IDP-05-039 and 045 ha
 ## Local test evidence
 
 - Initial backup implementation Git blob `35f32f6d288bff03811e75314a2725a2109ad396` and audit implementation blob `9c9d1decfbdcb04951d6ec0326bb649d5732e3e5` matched the local tested sources byte-for-byte. Node 22.16.0, native node:test equivalents: 3 passed, 0 failed. The audit test used the canonical audit table and append-only trigger subset; backup test used a temporary WAL fixture. The extended recovery implementation blob `bca9cc64f01464132824d1f5bd4ae1583713b324` also matched the local tested source byte-for-byte; the same 3 regressions passed again, including recovery to a new file, restored data and overwrite denial. No live provider or full repository claims.
+
+## PR #100 private pod drain follow-up
+
+PR #100 1515799: private chart enforces single-replica minAvailable=1 and at least 60 seconds termination grace for existing 45-second shutdown deadline. Multi-replica durable runtime and failover acceptance still blocked; no public ingress or HA claim.
+
+IDP-05-040 remains Partial: public ingress render gate deliberately retained. Current batch 13 Verification pending, 2 Partial. Helm and deployment acceptance not executed.
