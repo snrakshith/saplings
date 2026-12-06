@@ -84,7 +84,8 @@ export function infrastructureRoutes(
           res.json(result);
         } else {
           if (typeof expectedImage !== 'string' || expectedImage.length > 512) throw new InputError('Invalid expected image.');
-          res.json(await rollbackVerification(controller, grant, target, expectedImage));
+          const result=await rollbackVerification(controller,grant,target,expectedImage,diagnostics?.health);
+          res.json({...result,verified:result.verified&&result.healthVerified});
         }
       } catch (error) {
         if (error instanceof InputError) throw error;
