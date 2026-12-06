@@ -36,7 +36,8 @@ export function createMcpServer(
         const started = performance.now();
         try {
           const args = validateArguments(input, tool.inputSchema);
-          const signal = (context as { signal?: AbortSignal } | undefined)?.signal;
+          // MCP SDK v2 puts the request cancellation/disconnect signal on mcpReq.
+          const signal = context.mcpReq.signal;
           const value = await guard.run(tool.name, args, operationSignal => tool.run(args, operationSignal), signal);
           const output = JSON.stringify(value);
           if (!output || Buffer.byteLength(output) > 1024 * 1024) throw new Error('Output limit');

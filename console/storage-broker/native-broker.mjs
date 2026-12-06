@@ -44,7 +44,9 @@ const recovery='starter-storage-recovery';
  * One exclusive scope per local database. Not S3, HA storage, or privileged-admin WORM. */
 export function openNativeStorageBroker(options){
   const {database,namespace,clock=Date.now}=options;
-  const scope=Object.freeze({...options.scope});
+  const suppliedScope=options.scope;
+  if(!object(suppliedScope)||Object.keys(suppliedScope).length!==3)fail('Invalid broker scope',400);
+  const scope=Object.freeze({projectId:suppliedScope.projectId,tenantId:suppliedScope.tenantId,environment:suppliedScope.environment});
   if(typeof database!=='string'||!database||!principal(namespace)||!object(scope)||
     !sameScope(scope,scope)||![scope.projectId,scope.tenantId,scope.environment].every(principal))fail('Invalid broker configuration',400);
   const limits=policy(options.limits),policyHash=quotaDigest(limits);
