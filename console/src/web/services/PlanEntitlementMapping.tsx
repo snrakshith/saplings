@@ -23,7 +23,7 @@ export function PlanEntitlementMapping({request}:{request:Request}) {
     }catch(cause){setError(message(cause));}finally{setBusy(false);}
   }
   return <section className="panel"><h4>Plan entitlement mapping</h4>
-    <p>Only application-configured features are editable. Existing other features are preserved. Schedule a change, then explicitly apply it once effective.</p>
+    <p>Only application-configured features are editable. Existing other features are preserved. Scheduled changes activate when the effective plan is next read; apply manually or discard a stale proposal if needed.</p>
     <label className="field">Plan ID<input required maxLength={200} disabled={busy} value={planId} onChange={event=>{setPlanId(event.target.value);setState(undefined);}}/></label>
     <Button type="button" disabled={busy||!planId} onClick={()=>void run('inspect')}>Load mapping</Button>
     {state&&<><p>Current features: {state.features.join(', ')||'None'}</p>

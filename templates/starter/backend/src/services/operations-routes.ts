@@ -1035,10 +1035,12 @@ export function operationRoutes(
     const ctx = await actor(req,'console:plans:write'), input = body(req);
     const service = await sdk(), store = service.store;
     if (!store.transaction) throw new RequestError('Transactional store required.',503);
-    const canonicalFeatures=[setup.billing.feature];
+    const canonicalFeatures=[...setup.billing.entitlementFeatures];
     if (typeof input.planId!=='string' || !input.planId || input.planId.length>200)
       throw new RequestError('Invalid plan identifier.');
     const planId=input.planId;
+    // Lazy activation at read time, so the dated mapping becomes effective without an operator action.
+    if(input.action==='inspect')await service.commerce.effectivePlan(ctx,planId);
     const result=await store.transaction(ctx.tenantId,async tx=>{
       const plan=await tx.get<Row>(ctx.tenantId,'plans',planId);
       if(!plan)throw new RequestError('Plan not found.',404);

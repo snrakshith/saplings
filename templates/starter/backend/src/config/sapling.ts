@@ -27,6 +27,8 @@ export const setup = {
     currency: 'USD',
     price: 1000,
     feature: 'reports',
+    // Application-owned product entitlement registry; add only features enforced by the application.
+    entitlementFeatures: ['reports'],
     metric: 'reports.created',
     quota: 100,
   },

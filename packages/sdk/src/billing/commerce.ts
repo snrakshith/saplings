@@ -11,8 +11,35 @@ import {
   update,
 } from '../runtime/primitives.js';
 import type { Row } from '../runtime/primitives.js';
+/** Apply a due mapping exactly once using the same tenant transaction as its consumer. */
+export async function activateDuePlanMapping(tx: Store,ctx: ActorContext,plan: Row,at=Date.now()): Promise<Row> {
+  const proposal=await tx.get<Row>(ctx.tenantId,'plan-entitlement-mappings',plan.id);
+  if(!proposal||proposal.status!=='pending'||Date.parse(String(proposal.effectiveAt))>at)return plan;
+  if(!Number.isFinite(Date.parse(String(proposal.effectiveAt)))||!Array.isArray(proposal.features)||
+      !Array.isArray(plan.features)||proposal.features.some(item=>typeof item!=='string')||
+      JSON.stringify([...plan.features].sort())!==JSON.stringify(proposal.expectedFeatures)||
+      (plan.updatedAt??null)!==proposal.expectedRevision||(plan.availability??'active')!=='active')
+    return plan; // stale proposals remain visible for explicit discard; never silently overwrite.
+  const next={...plan,features:proposal.features,updatedAt:new Date(at).toISOString(),entitlementEffectiveAt:proposal.effectiveAt};
+  await tx.put(ctx.tenantId,'plans',next);
+  await tx.put(ctx.tenantId,'plan-entitlement-mappings',{...proposal,status:'applied'});
+  await insert(tx,ctx,'plan-entitlement-history',{planId:plan.id,proposalId:proposal.proposalId,effectiveAt:proposal.effectiveAt,action:'automatically-applied'});
+  return next;
+}
 export class Commerce {
   constructor(private store: Store) {}
+  /** Trusted application entitlement resolution for a specific subscription. */
+  async planFeatures(ctx: ActorContext, subscriptionId: string): Promise<string[]> {
+    return atomic(this.store,ctx.tenantId,async tx=>{
+      const sub=await read(tx,ctx,'subscriptions',subscriptionId);
+      if(!['active','trialing'].includes(String(sub.status)))return [];
+      const plan=await activateDuePlanMapping(tx,ctx,await read(tx,ctx,'plans',sub.planId));
+      return Array.isArray(plan.features)?plan.features.filter((item): item is string=>typeof item==='string'):[];
+    });
+  }
+  async effectivePlan(ctx: ActorContext,planId: string) {
+    return atomic(this.store,ctx.tenantId,async tx=>activateDuePlanMapping(tx,ctx,await read(tx,ctx,'plans',planId)));
+  }
   async subscribe(ctx: ActorContext, input: JsonRecord) {
     return atomic(this.store, ctx.tenantId, async (tx) => {
       const plan = await read(tx, ctx, 'plans', input.planId),
