@@ -72,7 +72,11 @@ export function governedStorageBroker(binding:Binding,token:string,scope:Scope,s
 /** Only enroll a new, exclusive namespace; an existing ledger or namespace needs an explicit migration. */
 export async function openGovernedStorage(store:Store,scope:Scope,env:NodeJS.ProcessEnv=process.env,send=fetch){
   const raw=env.SAPLINGS_GOVERNED_STORAGE,token=env.SAPLINGS_GOVERNED_STORAGE_TOKEN;
-  if(raw===undefined&&token===undefined)return undefined;
+  if(raw===undefined&&token===undefined){
+    if(await store.get(scope.tenantId,'storage-governed-binding','binding'))throw Error('Existing governed storage binding requires broker configuration; legacy fallback denied');
+    return undefined;
+  }
+  if(env.S3_BUCKET?.trim())throw Error('Governed storage and legacy S3 cannot be enabled together.');
   if(!raw||!token||!store.transaction||!store.page)throw Error('Governed storage requires complete broker settings and durable paged transactions');
   const binding=governedStorageBinding(JSON.parse(raw)),broker=governedStorageBroker(binding,token,scope,send);
   const attestation=await broker.attest();
@@ -82,15 +86,16 @@ export async function openGovernedStorage(store:Store,scope:Scope,env:NodeJS.Pro
     const old=await tx.get<{id:string;identity:string;quotaDigest?:string}>(scope.tenantId,'storage-governed-binding','binding');
     if(old){if(old.identity!==identity)throw Error('Governed storage namespace cannot be rebound');assertStoragePolicy(old,identity,quotaDigest);return;}
     if(!attestation.empty||!tx.page)throw Error('New governed namespace must be empty');
-    for(const collection of ['storage-governed-objects','storage-governed-uploads','storage-governed-deletes','storage-governed-usage']){
+    for(const collection of ['storage-governed-objects','storage-governed-uploads','storage-governed-deletes','storage-governed-usage','storage-governed-pending-uploads','storage-governed-pending-deletes','storage-governed-quota-reviews','storage-governed-inventory-reviews']){
       if((await tx.page(scope.tenantId,collection,1)).items.length)throw Error('Existing governed ledger requires explicit migration');
     }
     await tx.put(scope.tenantId,'storage-governed-binding',{id:'binding',identity,quotaDigest,createdAt:Date.now()});
   });
   const service=createGovernedStorage({
     store,provider:broker.provider,clock:Date.now,id:randomUUID,
-    authorize:async(ctx,permission)=>{
+    authorize:async(ctx,permission,key)=>{
       if(ctx.tenantId!==scope.tenantId||!ctx.permissions?.includes(permission))throw Object.assign(Error('Storage permission denied'),{statusCode:403});
+      if(key.startsWith('documents/legacy/')&&ctx.actorId!=='starter-storage-recovery'&&['storage:read','storage:write','storage:delete:propose'].includes(permission)&&!key.startsWith('documents/legacy/'+Buffer.from(ctx.actorId).toString('base64url')+'/'))throw Object.assign(Error('Legacy object access denied'),{statusCode:403});
     },
     assertPolicy:async(ctx,tx)=>assertStoragePolicy(await tx.get<{identity:string;quotaDigest?:string}>(ctx.tenantId,'storage-governed-binding','binding'),identity,quotaDigest),
     quota:async(_ctx,domain)=>{if(!domains.includes(domain as Domain))throw Error('Invalid quota domain');return binding.limits[domain as Domain];},

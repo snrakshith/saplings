@@ -30,7 +30,9 @@ export function identityProvisioningRoutes(store:ConsoleStore,service?:IdentityP
         if(body.action==='start'&&exact(['action','digest'])&&typeof body.digest==='string'){
           const state=store.platformReview(projectId,tenantId,environment);
           if(!state.draft||state.review?.status!=='approved'||state.digest!==body.digest)throw new InputError('Current independently approved platform revision required.',409);
-          res.json(await service.start(target,grant.id,{name:tenant.name,digest:body.digest,revision:state.draft.revision}));return;
+          if(typeof state.review.requestedBy!=='string'||typeof state.review.decidedBy!=='string'||state.review.requestedBy===state.review.decidedBy||state.review.revision!==state.draft.revision)throw new InputError('Approved artifact review is incomplete.',409);
+          res.json(await service.start(target,grant.id,{name:tenant.name,digest:body.digest,revision:state.draft.revision,
+            artifact:{draft:state.draft,requestedBy:state.review.requestedBy,approvedBy:state.review.decidedBy}}));return;
         }
         if(body.action==='advance'&&exact(['action'])){
           const current=await service.status(target,grant.id);

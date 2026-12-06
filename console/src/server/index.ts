@@ -1,4 +1,5 @@
 import { identityProvisioning } from './identity-provisioning.js';
+import {createPrivateTlsEdge,privateTlsEdgeSettings} from './private-tls-edge.js';
 import { createKubernetesDiagnostics, readinessRunner } from './infrastructure-batch8.js';
 import { NodeSDK } from '@opentelemetry/sdk-node';
 import { DatabaseSync } from 'node:sqlite';
@@ -26,18 +27,23 @@ import { ConsoleStore } from './store.js';
 import { createMockTenantRuntime } from './runtime-tenant.js';
 import { SQLiteStore } from '@saplings/adapters/database/sqlite';
 import { createHostTenantRuntime } from './runtime-tenant-host.js';
+import {runtimeInspectionHost} from './runtime-inspection.js';
 import { hostInfrastructureOperations } from './infrastructure-operations.js';
 import { hostInfrastructureGovernance } from './infrastructure-governance.js';
+import {nativeDeploymentPreflight} from './native-deployment-preflight.js';
 import { hostAwsInventory } from './host-providers.js';
+import { nativeAwsInventory } from './native-aws-inventory.js';
 import { browserAuthentication } from './browser-auth.js';
 import { memoryBrowserState } from './browser-state.js';
 import { configureTimeouts, hostingStartup, lifecycle } from './hosting-security.js';
 import { createAdapterProbeFixture } from './adapter-probe-fixture.js';
+import {nativeAdapterProbe} from './adapter-probe-native.js';
 import { sharedHostingConfig } from './shared-hosting.js';
 import { browserKeyring } from './browser-keyring.js';
 import { createGoldenPathMockDriver } from './application-golden-path-mock.js';
 
 process.umask(0o077);
+if((process.env.SAPLINGS_CONSOLE_BACKEND??'sqlite')!=='sqlite')throw Error('PostgreSQL runtime cutover is not enabled; refusing mixed persistence.');
 const bindConfig=sharedHostingConfig(process.env);
 if(bindConfig.mode==='shared')throw Error('Direct remote binding is not enabled; use trusted loopback ingress.');
 const { hosting, sessionKey, previousKeys: predecessors } = hostingStartup(process.env);
@@ -60,6 +66,8 @@ if (token.length < 32) throw new Error('SAPLINGS_CONSOLE_TOKEN must be at least 
 const port = Number(process.env.SAPLINGS_CONSOLE_PORT ?? '4178');
 if (!Number.isInteger(port) || port < 1 || port > 65535)
   throw new Error('Invalid SAPLINGS_CONSOLE_PORT.');
+const edgeSettings=privateTlsEdgeSettings(process.env,hosting,port);
+const edge=edgeSettings?createPrivateTlsEdge(edgeSettings,port):undefined;
 const starterPort = Number(
   process.env.SAPLINGS_STARTER_PORT ?? process.env.SAPLINGS_SAMPLE_PORT ?? '3000',
 );
@@ -69,8 +77,10 @@ const database = resolve(process.env.SAPLINGS_CONSOLE_DB ?? '.data/console.sqlit
 mkdirSync(dirname(database), { recursive: true, mode: 0o700 });
 const evidenceKeys = process.env.SAPLINGS_CONSOLE_SCORECARD_KEYS;
 const adapterFixtures = process.env.SAPLINGS_CONSOLE_ADAPTER_FIXTURES;
+const nativeAdapterBindings=process.env.SAPLINGS_CONSOLE_ADAPTER_NATIVE_BINDINGS;
+if(adapterFixtures&&nativeAdapterBindings)throw Error('Choose live or fixture adapter bindings, not both');
 const store = new ConsoleStore(database, evidenceKeys ? JSON.parse(evidenceKeys) : undefined,
-  adapterFixtures ? createAdapterProbeFixture(JSON.parse(adapterFixtures)) : undefined);
+  nativeAdapterBindings?nativeAdapterProbe(JSON.parse(nativeAdapterBindings)):adapterFixtures ? createAdapterProbeFixture(JSON.parse(adapterFixtures)) : undefined);
 const auditEndpoint = process.env.SAPLINGS_CONSOLE_AUDIT_ENDPOINT;
 const auditToken = process.env.SAPLINGS_CONSOLE_AUDIT_TOKEN;
 const auditDestination = process.env.SAPLINGS_CONSOLE_AUDIT_DESTINATION;
@@ -224,11 +234,16 @@ const scaffoldInstaller = scaffoldRoot ? createReviewedScaffoldInstaller(scaffol
 const governanceConfig = process.env.SAPLINGS_CONSOLE_INFRASTRUCTURE_GOVERNANCE;
 const governanceToken = process.env.SAPLINGS_CONSOLE_INFRASTRUCTURE_GOVERNANCE_TOKEN;
 if (Boolean(governanceConfig)!==Boolean(governanceToken)) throw Error('Configure governance settings and token together.');
-const infrastructureGovernanceHost = governanceConfig && governanceToken ? hostInfrastructureGovernance(JSON.parse(governanceConfig),governanceToken) : undefined;
+const nativePreflightConfig=process.env.SAPLINGS_CONSOLE_NATIVE_PREFLIGHT;
+if(nativePreflightConfig&&(!infrastructureConfig||!governanceConfig))throw Error('Native preflight requires governed Kubernetes targets');
+const nativePreflight=nativePreflightConfig?nativeDeploymentPreflight(createKubectlRunner({binary:infrastructureConfig.binary,kubeconfig:infrastructureConfig.kubeconfig,timeoutMs:5000}),infrastructureConfig.bindings,JSON.parse(nativePreflightConfig)):undefined;
+const infrastructureGovernanceHost = governanceConfig && governanceToken ? hostInfrastructureGovernance(JSON.parse(governanceConfig),governanceToken,fetch,nativePreflight) : undefined;
 const awsConfig = process.env.SAPLINGS_CONSOLE_AWS_INVENTORY;
 const awsToken = process.env.SAPLINGS_CONSOLE_AWS_INVENTORY_TOKEN;
 if (Boolean(awsConfig)!==Boolean(awsToken)) throw Error('Configure AWS inventory settings and token together.');
-const awsInventory = awsConfig && awsToken ? hostAwsInventory(JSON.parse(awsConfig),awsToken) : undefined;
+const nativeAwsConfig=process.env.SAPLINGS_CONSOLE_AWS_NATIVE_INVENTORY;
+if(nativeAwsConfig&&awsConfig)throw Error('Choose one AWS inventory provider');
+const awsInventory = nativeAwsConfig?nativeAwsInventory(JSON.parse(nativeAwsConfig)):awsConfig && awsToken ? hostAwsInventory(JSON.parse(awsConfig),awsToken) : undefined;
 const opsConfig = process.env.SAPLINGS_CONSOLE_INFRASTRUCTURE_OPERATIONS;
 const opsToken = process.env.SAPLINGS_CONSOLE_INFRASTRUCTURE_OPERATIONS_TOKEN;
 if (Boolean(opsConfig) !== Boolean(opsToken)) throw Error('Configure infrastructure operations settings and token together.');
@@ -278,12 +293,17 @@ const server = createConsoleApp({
   identityProvisioning:identityService,
   applicationDriver: process.env.SAPLINGS_CONSOLE_MOCK_APPLICATIONS === '1' ? createGoldenPathMockDriver() : undefined,
   harborRuntime: process.env.SAPLINGS_CONSOLE_MOCK_HARBOR === '1' ? store.harborRuntime : undefined,
+  runtimeInspection: process.env.SAPLINGS_CONSOLE_RUNTIME_INSPECTION_TARGETS ? runtimeInspectionHost(JSON.parse(process.env.SAPLINGS_CONSOLE_RUNTIME_INSPECTION_TARGETS),name=>process.env[name]) : undefined,
   writer,
   hosting,
   health,
-  dependenciesReady: () => maintenanceHealthy && (browserState.ready?.() ?? false),
+  dependenciesReady: () => maintenanceHealthy && (browserState.ready?.() ?? false) && (!edge||edge.listening),
   log: line => console.log(line),
 }).listen(port, '127.0.0.1', () => {
+  if(edge&&edgeSettings){
+    edge.once('error',()=>{console.error('Private TLS edge startup or listener failed.');process.exit(1);});
+    edge.listen(edgeSettings.port,'0.0.0.0',()=>console.log('Saplings private HTTPS edge ready.'));
+  }
   console.log(`Saplings Developer Console http://127.0.0.1:${port}`);
   if (!process.env.SAPLINGS_CONSOLE_TOKEN) console.log(`Console access token ${token}`);
 });
@@ -295,6 +315,7 @@ driftMonitor?.start();
 let shutdownDeadline: ReturnType<typeof setTimeout> | undefined;
 function beginShutdown() {
   health.beginDrain();
+  if(edge?.listening){edge.close();edge.closeIdleConnections();}
   if (auditTimer) clearInterval(auditTimer);
   clearInterval(maintenanceTimer);
   shutdownDeadline ??= setTimeout(() => {
@@ -314,6 +335,7 @@ server.once('close', () => {
     await telemetrySdk?.shutdown().catch(() => console.error('Console telemetry shutdown failed.'));
     await tenantFixtureStore?.close();
     await identityStore?.close();
+    edge?.closeAllConnections();
     store.close();
     // Keep the writer descriptor until process exit.
     clearTimeout(shutdownDeadline);

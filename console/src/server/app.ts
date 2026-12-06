@@ -30,6 +30,7 @@ import { scorecardRoutes } from './routes/scorecards.js';
 import { adapterGovernanceRoutes } from './routes/adapter-governance.js';
 import type { ApplicationDriver } from './application-lifecycle.js';
 import { projectRoutes } from './routes/projects.js';
+import {sqliteDraftRepository} from './draft-repository.js';
 import { infrastructureOperationsRoutes } from './routes/infrastructure-operations.js';
 import type { InfrastructureOperations } from './infrastructure-operations.js';
 import { infrastructureGovernanceRoutes } from './routes/infrastructure-governance.js';
@@ -38,6 +39,7 @@ import { infrastructureRoutes, type InfrastructureWriter } from './routes/infras
 import { serviceRoutes, type ServiceTarget } from './routes/services.js';
 import { setupRoutes } from './routes/setup.js';
 import { harborRuntimeRoutes } from './routes/harbor-runtime.js';
+import {runtimeInspectionRoutes} from './routes/runtime-inspection.js';
 import type { HarborRuntimeProvider } from './harbor-runtime.js';
 import { runtimeTenantRoutes } from './routes/runtime-tenant.js';
 import type { TenantRuntimeProvider } from './runtime-tenant.js';
@@ -51,6 +53,8 @@ import { browserBoundary, trustedIngress, hostingConfig, requestLogs, type Hosti
 
 export function createConsoleApp({
   store,
+  auditRepository = store,
+  sharedIngressBudget = () => store.ingress(ingressMaximum),
   token,
   webRoot,
   starterPort,
@@ -75,6 +79,7 @@ export function createConsoleApp({
   tenantRuntime,
   identityProvisioning,
   harborRuntime,
+  runtimeInspection,
   writer,
   ingressMaximum = 600,
   hosting,
@@ -83,6 +88,8 @@ export function createConsoleApp({
   log,
 }: {
   store: ConsoleStore;
+  auditRepository?: import('./audit-repository.js').AuditRepository;
+  sharedIngressBudget?: () => {allowed:boolean;retryAfter:number}|Promise<{allowed:boolean;retryAfter:number}>;
   ingressMaximum?: number;
   hosting?: HostingConfig;
   health?: ReturnType<typeof lifecycle>;
@@ -111,6 +118,7 @@ export function createConsoleApp({
   tenantRuntime?: TenantRuntimeProvider;
   identityProvisioning?: IdentityProvisioning;
   harborRuntime?: HarborRuntimeProvider;
+  runtimeInspection?: ReturnType<typeof import('./runtime-inspection.js').runtimeInspectionHost>;
   applicationDriver?: ApplicationDriver;
   applicationTargets?: readonly import('@saplings/infra').DeploymentTarget[];
 }) {
@@ -154,14 +162,14 @@ export function createConsoleApp({
   app.use(consoleRateLimit(600,store.rateLimit('console-ingress')));
   if (!Number.isSafeInteger(ingressMaximum) || ingressMaximum < 1 || ingressMaximum > 600)
     throw Error('Invalid shared ingress limit');
-  app.use((_req, res, next) => {
-    const budget = store.ingress(ingressMaximum);
+  app.use(async (req, res, next) => trackRequest(req,async()=>{
+    const budget=await sharedIngressBudget();
     if (!budget.allowed) {
       res.set('Retry-After', String(budget.retryAfter)).status(429).json({ error: 'Too many console requests.' });
       return;
     }
-    next();
-  });
+    if(!res.destroyed)next();
+  }));
 
   if (browser) app.use(browser.router);
   else app.get('/auth/status', (_req, res) => res.json({ enabled: false, session: false }));
@@ -173,7 +181,7 @@ export function createConsoleApp({
       store.managedGrants.authenticate(header),
     ),
   );
-  api.use(auditRequests(store));
+  api.use(auditRequests(auditRepository));
   api.get('/session', (_req, res) => {
     const { id, role, environments } = currentOperator(res);
     res.json({ id, role, ...(environments && { environments }) });
@@ -214,7 +222,7 @@ export function createConsoleApp({
   api.get('/access-preview', (req, res) => {
     res.json(accessPreview(currentOperator(res), req.query));
   });
-  api.get('/console-audit', (req, res) => {
+  api.get('/console-audit', async (req, res) => trackRequest(req,async()=>{
     if (currentOperator(res).role !== 'admin') throw new InputError('Console admin required.', 403);
     const { actor, project, before } = req.query;
     const filter = (value: unknown) => {
@@ -230,9 +238,9 @@ export function createConsoleApp({
     )
       throw new InputError('Invalid audit cursor.');
     res.json(
-      store.consoleAudit({ actor: filter(actor), project: filter(project), before: cursor }),
+      await auditRepository.consoleAudit({ actor: filter(actor), project: filter(project), before: cursor }),
     );
-  });
+  }));
   api.use(express.json({ limit: '8mb', inflate: false }));
   api.use((req, _res, next) => {
     const parts = req.path.split('/').filter(Boolean).map(part => { try { return decodeURIComponent(part); } catch { throw new InputError('Invalid project path.'); } });
@@ -303,13 +311,14 @@ export function createConsoleApp({
     res.json(store.guideFeedback.list(req.params.projectId));
   });
   const discover = starterPort === undefined ? undefined : starterDiscovery(store, starterPort);
+  const drafts=sqliteDraftRepository(store);
   api.use(
     operatorGrantRoutes(store.managedGrants),
     emergencyAccessRoutes(store.managedGrants,browser,emergencyApprovers),
-    projectRoutes(store, discover),
-    softwareReleaseRoutes(store),
-    catalogComponentRoutes(store),
-    developerTeamRoutes(store,()=>[
+    projectRoutes(drafts, discover),
+    softwareReleaseRoutes(store,store.softwareReleases),
+    catalogComponentRoutes({project:drafts.project,catalogComponents:store.catalogComponents,developerTeams:store.developerTeams,appendConsoleAudit:event=>auditRepository.appendConsoleAudit(event)}),
+    developerTeamRoutes({project:drafts.project,developerTeams:store.developerTeams,managedGrants:store.managedGrants},()=>[
       {id:'local-admin',role:'admin',projects:[]},
       ...(Array.isArray(operators)?operators.map((g:{id:string;role:string;projects:string[];environments?:string[]})=>({id:g.id,role:g.role,projects:g.projects,environments:g.environments})):[]),
       ...(enterprise?.reviewGrants?.()??[]),
@@ -323,11 +332,12 @@ export function createConsoleApp({
     infrastructureOperationsRoutes(store, infrastructureOperations),
     infrastructureGovernanceRoutes(store, infrastructureGovernanceHost),
     infrastructureRoutes(store, infrastructureProvider, writer, infisicalStatus, infrastructureGovernanceHost, infrastructureDiagnostics),
-    tenantRoutes(store),
+    tenantRoutes(drafts),
     runtimeTenantRoutes(store, tenantRuntime && traceTenantProvider(tenantRuntime)),
     identityProvisioningRoutes(store,identityProvisioning),
     harborRuntimeRoutes(store, harborRuntime),
-    setupRoutes(store),
+    runtimeInspectionRoutes(store,runtimeInspection),
+    setupRoutes(drafts),
     serviceRoutes(serviceTargets),
   );
   api.use(apiNotFound);

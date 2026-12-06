@@ -61,3 +61,12 @@ Command: `node --experimental-strip-types --test console/test/batch-8-inventory-
 The historical 15 isolated fixture cases remain historical, not rerun. Updated Vitest cases, HTTP/browser integration, full workspace build/typecheck, real AWS/Kubernetes and host worker fencing are not executed. Node available, pnpm absent, git ls-remote failed DNS. No CI or canonical task statuses changed.
 
 Batch 08 canonical disposition: 0 closed / 15 Open; all 15 reviewed against existing source and historical evidence, 11 fresh isolated cases (not 11 task closures). No full acceptance claimed.
+
+
+## PR #100 rollback lineage, failure injection and dispatch contract
+
+- IDP-09-024: PR #100 e9bef78, da070b1: rollback/remediation proposals derive exact previous deployed artifact from append-only approved/applying/deployed history and atomically link new proposal; source publication/digest and binding rechecked. HTTP governed rollback verification checks exact historical ancestry, live health/image and current revision; eight isolated lineage assertions passed with history/digest doubles. Full SQLite/HTTP/Kubernetes acceptance pending.
+- IDP-09-027: PR #100 e9bef78: injected kubectl simulator executes actual Kubernetes adapter, persists one resource then throws; verifies uncertain state, no duplicate apply and reconcile only after independent completion of all declared resources. Regression submitted, not run; integrated and real-cluster fault acceptance pending.
+- IDP-09-028: PR #100 e9bef78, da070b1: additive PostgreSQL dispatch journal with current target/workload/binding/operation check, atomic claim, completed replay and fail-closed claimed/unknown state across hosts; two-pool disposable PG contract runner wired, not executed. Active Console still uses SQLite; distributed startup/cutover, provider worker fencing and live acceptance remain outside this bounded dispatch contract.
+
+All 15 Batch 08 rows are Verification pending for bounded implementation scope; none newly Closed. Run after workspace build: `pnpm exec vitest run tests/console-infrastructure-recovery-lineage.test.mjs tests/infra-partial-resource-failure.test.mjs tests/console-infrastructure-batch8.test.mjs`. For the actual two-pool dispatch contract, run the existing disposable PostgreSQL test entrypoint with mode `dispatch`. Real Kubernetes and active Console multi-host acceptance remain pending; do not enable shared hosting based on this adapter.

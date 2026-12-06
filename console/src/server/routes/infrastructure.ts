@@ -1,5 +1,6 @@
 import { deploymentHistory, remediationPreview, rollbackVerification, type createKubernetesDiagnostics } from '../infrastructure-batch8.js';
 import { artifactInput, workloadDigest, type GovernanceHost } from '../infrastructure-governance.js';
+import { deployedArtifact, recoveryArtifact, verifiedRollbackLineage, assertRecoveryLineage } from '../infrastructure-lineage.js';
 import { trackRequest } from '../hosting-security.js';
 import { Router } from 'express';
 import {
@@ -85,7 +86,13 @@ export function infrastructureRoutes(
         } else {
           if (typeof expectedImage !== 'string' || expectedImage.length > 512) throw new InputError('Invalid expected image.');
           const result=await rollbackVerification(controller,grant,target,expectedImage,diagnostics?.health);
-          res.json({...result,verified:result.verified&&result.healthVerified});
+          const current=await store.infrastructure.get(deploymentKey(target));
+          const resolved=current&&current.revision===result.revision?deployedArtifact(store.infrastructure,store.infrastructureGovernance,target,current):undefined;
+          const lineage=resolved?.link.lineage;
+          // For governed deployments a successful health check is not proof of a rollback.
+          const lineageVerified=Boolean(governance&&current&&current.revision===result.revision&&
+            current.workload.image===expectedImage&&verifiedRollbackLineage(store.infrastructure,store.infrastructureGovernance,target,current,governance.binding(target).workspace));
+          res.json({...result,lineage:lineage??null,lineageVerified,verified:result.verified&&result.healthVerified&&(!governance||lineageVerified)});
         }
       } catch (error) {
         if (error instanceof InputError) throw error;
@@ -197,12 +204,36 @@ export function infrastructureRoutes(
     if (!Object.hasOwn(handlers, action))
       throw new InputError('Unknown infrastructure action.', 404);
     try {
+      if(governance&&(action==='rollback'||action==='remediate')){
+        const key=deploymentKey(target),current=await store.infrastructure.get(key);
+        if(!current||current.revision!==revision)throw Error('Stale recovery proposal');
+        const recovery=recoveryArtifact(store.infrastructure,store.infrastructureGovernance,target,current,action);
+        const workspace=governance.binding(target).workspace;
+        if(recovery.workspace!==workspace)throw Error('Historical binding changed');
+        const desired=action==='rollback'?current.previousDeployed:current.workload;
+        if(!desired)throw Error('No recovery workload');
+        const checkSource=()=>{
+          const source=store.softwareReleases.source(target.project,recovery.artifact.releaseId).release;
+          if(source.status!=='published'||source.digest!==recovery.artifact.sourceDigest)throw Error('Historical release unavailable');
+        };
+        checkSource();
+        await governance.preflight(target,desired,recovery.artifact);
+        const recoveryController=controllerFor(store.infrastructure.withProposalLink((savedKey,next)=>{
+          if(savedKey!==key||next.revision!==revision+1||next.requestedBy!==grant.id||
+            next.bindingIdentity!==current.bindingIdentity||workloadDigest(next.workload)!==recovery.workloadDigest)throw Error('Recovery linkage changed');
+          checkSource();
+          store.infrastructureGovernance.link(target,next.revision,{...recovery,actor:grant.id});
+        }));
+        res.json(await (action==='rollback'?recoveryController.proposeRollback:recoveryController.proposeRemediation)(grant,target,revision));
+        return;
+      }
       if(governance && ['approve','execute'].includes(action)) {
         const current=await store.infrastructure.get(deploymentKey(target));
         if(!current||current.revision!==revision) throw Error('Stale deployment');
         const proposalRevision=action==='approve'?revision:revision-1;
         const link=store.infrastructureGovernance.linked(target,proposalRevision);
         if(!link||link.actor!==current.requestedBy||link.workloadDigest!==workloadDigest(current.workload)||link.workspace!==governance.binding(target).workspace) throw Error('Missing immutable release linkage');
+        assertRecoveryLineage(store.infrastructure,store.infrastructureGovernance,target,proposalRevision);
         const source=store.softwareReleases.source(target.project,link.artifact.releaseId).release;
         if(source.status!=='published'||source.digest!==link.artifact.sourceDigest) throw Error('Release changed');
         await governance.preflight(target,current.workload,link.artifact);

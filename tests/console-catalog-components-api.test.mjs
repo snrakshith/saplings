@@ -53,3 +53,28 @@ test('catalog API applies project, shared environment, role and revision fences'
     store.close();
   }
 });
+
+test('catalog ownership audit uses the injected asynchronous audit repository',async()=>{
+ const store=new ConsoleStore(':memory:');
+ store.addProject({id:'alpha',name:'Alpha'});
+ const token=randomBytes(32).toString('base64url'),events=[];
+ const auditRepository={
+  async appendConsoleAudit(event){await Promise.resolve();events.push({...event});},
+  async consoleAudit(){return [];}
+ };
+ const server=createConsoleApp({store,token,auditRepository}).listen(0,'127.0.0.1');
+ await once(server,'listening');
+ const origin='http://127.0.0.1:'+server.address().port+'/api/projects/alpha/catalog-components';
+ const headers={authorization:'Bearer '+token,'content-type':'application/json'};
+ try{
+  const created=await fetch(origin,{method:'POST',headers,body:JSON.stringify({id:'a',name:'a',kind:'service',owner:'missing'})});
+  assert.equal(created.status,201);
+  const response=await fetch(origin+'/a/ownership',{headers});
+  assert.equal(response.status,200);
+  assert.equal((await response.json()).state,'unavailable');
+  const own=events.filter(e=>e.action==='catalog.component.ownership');
+  // Middleware can use the same action, so select the route's dedicated request ID.
+  assert.ok(own.some(e=>e.status===null&&own.some(o=>o.requestId===e.requestId&&o.status===404)));
+  assert.equal(store.consoleAudit().some(e=>e.action==='catalog.component.ownership'),false);
+ }finally{await new Promise(resolve=>server.close(resolve));store.close();}
+});

@@ -5,6 +5,7 @@ import { checkedTarget } from './runtime-tenant-bound.js';
 import type { TenantRuntimeTarget } from './runtime-tenant.js';
 import { hostJson } from './host-json.js';
 import { InputError } from './input.js';
+import { nativeIdentityProvider } from './native-identity-provider.js';
 
 const workflowName='managed-identity-config';
 const revision='identity-config-v1';
@@ -15,7 +16,8 @@ const kinds=['identity-create','configuration-create','configuration-undo','iden
 type Kind=typeof kinds[number];
 type Target=TenantRuntimeTarget;
 type Binding={target:Target;endpoint:string;credentialEnv:string};
-type Case={id:'current';owner:string;bindingDigest:string;digest:string;revision:number;name:string;workflowId?:string;
+type Artifact={draft:unknown;requestedBy:string;approvedBy:string};
+type Case={id:'current';owner:string;bindingDigest:string;digest:string;revision:number;name:string;workflowId?:string;artifactSource?:string;
   approval?:{id:string;requestedBy:string;reason:string;expires:number;approvedBy?:string}};
 const collection='identity-provisioning-cases';
 const targetKey=(t:Target)=>JSON.stringify([t.projectId,t.tenantId,t.environment]);
@@ -28,9 +30,17 @@ const fields=(v:Record<string,unknown>,keys:string[])=>Object.keys(v).length===k
 export function identityProvisioning(store:Store,config:unknown,secret:(name:string)=>string|undefined,send=fetch,clock=Date.now){
   if(!store.transaction)throw Error('Identity provisioning requires transactional storage.');
   if(!Array.isArray(config)||!config.length||config.length>100)throw Error('Invalid identity provisioning bindings.');
-  const registry=new Map<string,{target:Target;bindingDigest:string;call:ReturnType<typeof hostJson>}>();
+  const registry=new Map<string,{target:Target;bindingDigest:string;call?:ReturnType<typeof hostJson>;native?:ReturnType<typeof nativeIdentityProvider>}>();
   for(const value of config){
-    const item=record(value);if(!fields(item,['target','endpoint','credentialEnv']))throw Error('Invalid identity provisioning binding.');
+    const item=record(value);
+    if(item.provider==='native'&&fields(item,['target','provider'])){
+      const t=checkedTarget(item.target as Target),scope=tenantKey(t);
+      if(registry.has(scope))throw Error('Duplicate native identity binding.');
+      const bindingDigest=digest([targetKey(t),'native-config-provider-v1']);
+      registry.set(scope,{target:t,bindingDigest,native:nativeIdentityProvider(store,t,scope,bindingDigest,clock)});
+      continue;
+    }
+    if(!fields(item,['target','endpoint','credentialEnv']))throw Error('Invalid identity provisioning binding.');
     const b=item as unknown as Binding,t=checkedTarget(b.target);
     if(typeof b.endpoint!=='string'||typeof b.credentialEnv!=='string'||!/^SAPLINGS_IDENTITY_[A-Z0-9_]{1,80}$/.test(b.credentialEnv))throw Error('Invalid identity provisioning binding.');
     const token=secret(b.credentialEnv);if(!token||registry.has(tenantKey(t)))throw Error('Invalid or duplicate identity provisioning binding.');
@@ -50,6 +60,8 @@ export function identityProvisioning(store:Store,config:unknown,secret:(name:str
     const b=binding(ctx),requestId=randomUUID();
     if(!hex.test(operationId))throw Error('Invalid provider operation.');
     const payload={schema:'saplings-identity-provisioning-v1',requestId,target:b.target,actor:ctx.actorId,kind,operationId,action,...(input&&{input}),...(reference&&{reference})};
+    if(b.native)return b.native.dispatch(ctx.actorId,{kind,operationId,action,input,reference},signal);
+    if(!b.call)throw Error('Provider unavailable');
     const value=record(await b.call(payload,signal));
     if(!fields(value,['schema','requestId','target','kind','operationId','action','result'])||value.schema!==payload.schema||value.requestId!==requestId||targetKey(checkedTarget(value.target as Target))!==targetKey(b.target)||value.kind!==kind||value.operationId!==operationId||value.action!==action)throw Error('Provider observation binding mismatch.');
     const result=record(value.result);
@@ -93,13 +105,37 @@ export function identityProvisioning(store:Store,config:unknown,secret:(name:str
       const state=row.workflowId?await workflow.get({...ctx,actorId:row.owner},row.workflowId):null;
       return {...publicCase(row),state};
     },
-    async start(t:Target,actor:string,input:{name:string;digest:string;revision:number}){
+    async pinNativeRuntime(t:Target,actor:string,expectedDigest:string,expectedRevision:number){
+      const ctx=context(t,actor),row=await owned(ctx),native=binding(ctx).native;
+      if(!native||!row.workflowId)throw new InputError('Native workflow unavailable.',409);
+      const state=await workflow.get(ctx,row.workflowId);
+      if(state.state!=='succeeded')throw new InputError('Successful native workflow required.',409);
+      return native.pinForRuntime(actor,expectedDigest,expectedRevision);
+    },
+    /** Host-only resolver. Never expose the snapshot via status or an unauthenticated API. */
+    async resolveArtifact(t:Target,actor:string,expectedDigest:string,expectedRevision:number){
+      const ctx=context(t,actor),row=await owned(ctx);
+      if(row.digest!==expectedDigest||row.revision!==expectedRevision||!row.artifactSource)throw new InputError('Immutable provisioning artifact unavailable.',409);
+      const artifact=JSON.parse(row.artifactSource) as Artifact;
+      if(digest([t.projectId,t.tenantId,t.environment,artifact.draft])!==row.digest||
+        record(artifact.draft).revision!==row.revision||!identifier.test(artifact.requestedBy)||!identifier.test(artifact.approvedBy)||artifact.requestedBy===artifact.approvedBy)throw new InputError('Provisioning artifact integrity mismatch.',409);
+      return artifact;
+    },
+    async start(t:Target,actor:string,input:{name:string;digest:string;revision:number;artifact?:Artifact}){
       const ctx=context(t,actor);
       if(!hex.test(input.digest)||!Number.isSafeInteger(input.revision)||input.revision<1||typeof input.name!=='string'||!input.name.trim()||input.name.length>100)throw new InputError('Invalid approved configuration.');
+      let artifactSource:string|undefined;
+      if(input.artifact!==undefined){
+        const artifact=input.artifact;
+        if(!identifier.test(artifact.requestedBy)||!identifier.test(artifact.approvedBy)||artifact.requestedBy===artifact.approvedBy||
+          record(artifact.draft).revision!==input.revision||digest([t.projectId,t.tenantId,t.environment,artifact.draft])!==input.digest)throw new InputError('Approved artifact binding mismatch.',409);
+        artifactSource=JSON.stringify(artifact);
+        if(Buffer.byteLength(artifactSource)>8*1024*1024)throw new InputError('Approved artifact exceeds bound.',413);
+      }
       const row=await tx(ctx,async s=>{
         const old=await read(ctx,s);
-        if(old){if(old.owner!==actor||old.digest!==input.digest||old.revision!==input.revision||old.name!==input.name)throw new InputError('Existing provisioning case must be reconciled.',409);return old;}
-        const next:Case={id:'current',owner:actor,bindingDigest:binding(ctx).bindingDigest,name:input.name,digest:input.digest,revision:input.revision};
+        if(old){if(old.owner!==actor||old.digest!==input.digest||old.revision!==input.revision||old.name!==input.name||(artifactSource!==undefined&&old.artifactSource!==artifactSource))throw new InputError('Existing provisioning case must be reconciled.',409);return old;}
+        const next:Case={id:'current',owner:actor,bindingDigest:binding(ctx).bindingDigest,name:input.name,digest:input.digest,revision:input.revision,...(artifactSource!==undefined&&{artifactSource})};
         await s.put(ctx.tenantId,collection,next);await audit(s,ctx,'identity.provisioning.claimed',input.digest);return next;
       });
       // Stable key permits recovery if process exits between claim and workflow attachment.

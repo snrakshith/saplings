@@ -1,0 +1,20 @@
+# Private ClusterIP HTTPS only. Explicitly enable after reviewing network and TLS.
+enabled: false
+runtimeBackend: sqlite
+replicas: 1
+privateShared:
+  enabled: true
+  host: console.internal.example.invalid
+  existingTlsSecret: console-private-tls
+  allowedPeerCidrs: [] # actual private pod CIDRs; no default broad access
+  gateway:
+    enabled: false # optional existing, private Gateway API HTTPS listener
+    name: ""
+    namespace: ""
+    httpsListener: ""
+    existingBackendCaConfigMap: ""
+publicIngress:
+  enabled: false
+availability:
+  minAvailable: 1
+  terminationGracePeriodSeconds: 60

@@ -3,6 +3,7 @@ import type {SharedRateLimit} from './shared-rate-limit.js';
 import type {BrowserEntries,BrowserStateStore} from './browser-state.js';
 import {browserKeyring,openState,sealState,stateDigest,openStateDigest,sealStateDigest,type Keyring} from './browser-keyring.js';
 import type {Migration} from './storage-migrations.js';
+import {postgresReleaseRepository} from './postgres-release-repository.js';
 
 export interface PgQuery {
   query(sql:string,values?:unknown[]):Promise<{rows:Record<string,unknown>[];rowCount:number|null}>;
@@ -21,12 +22,12 @@ CREATE TABLE IF NOT EXISTS console_pg_releases(project_id text NOT NULL REFERENC
 CREATE TABLE IF NOT EXISTS console_pg_release_events(project_id text NOT NULL,release_id text NOT NULL,revision bigint NOT NULL,action text NOT NULL,actor text NOT NULL,at timestamptz NOT NULL DEFAULT now(),PRIMARY KEY(project_id,release_id,revision),FOREIGN KEY(project_id,release_id) REFERENCES console_pg_releases(project_id,id));
 CREATE TABLE IF NOT EXISTS console_pg_browser_state(scope text NOT NULL,kind text NOT NULL CHECK(kind IN ('session','pending')),id text NOT NULL,expires bigint NOT NULL,payload text NOT NULL,PRIMARY KEY(scope,kind,id));
 CREATE INDEX IF NOT EXISTS console_pg_browser_expiry ON console_pg_browser_state(scope,expires);
-CREATE TABLE IF NOT EXISTS console_pg_rate_windows(scope text NOT NULL,subject text NOT NULL,window bigint NOT NULL,hits bigint NOT NULL,PRIMARY KEY(scope,subject,window));
+CREATE TABLE IF NOT EXISTS console_pg_rate_windows(scope text NOT NULL,subject text NOT NULL,"window" bigint NOT NULL,hits bigint NOT NULL,PRIMARY KEY(scope,subject,"window"));
 `},{version:2,sql:`
 CREATE TABLE IF NOT EXISTS console_pg_principal_epochs(scope text NOT NULL,subject_digest text NOT NULL,epoch bigint NOT NULL CHECK(epoch>0),PRIMARY KEY(scope,subject_digest));
 CREATE TABLE IF NOT EXISTS console_pg_revoked_sessions(scope text NOT NULL,id text NOT NULL,expires bigint NOT NULL,PRIMARY KEY(scope,id));
 CREATE INDEX IF NOT EXISTS console_pg_revoked_expiry ON console_pg_revoked_sessions(scope,expires);
-CREATE INDEX IF NOT EXISTS console_pg_rate_expiry ON console_pg_rate_windows(scope,window);
+CREATE INDEX IF NOT EXISTS console_pg_rate_expiry ON console_pg_rate_windows(scope,"window");
 `},{version:3,sql:`
 ALTER TABLE console_pg_tenants ADD COLUMN IF NOT EXISTS config_source text;
 CREATE TABLE IF NOT EXISTS console_pg_sample_imports(project_id text NOT NULL,tenant_id text NOT NULL,revisions text NOT NULL CHECK(jsonb_typeof(revisions::jsonb)='object'),PRIMARY KEY(project_id,tenant_id),FOREIGN KEY(project_id,tenant_id) REFERENCES console_pg_tenants(project_id,id));
@@ -36,6 +37,43 @@ CREATE TABLE IF NOT EXISTS console_pg_environment_platform(project_id text NOT N
 CREATE TABLE IF NOT EXISTS console_pg_platform_reviews(project_id text NOT NULL,tenant_id text NOT NULL,environment text NOT NULL,digest text NOT NULL,revision bigint NOT NULL,requested_by text NOT NULL,requested_at text NOT NULL,status text NOT NULL CHECK(status IN ('pending','approved','rejected')),decided_by text,decided_at text,PRIMARY KEY(project_id,tenant_id,environment,digest),FOREIGN KEY(project_id,tenant_id,environment) REFERENCES console_pg_environment_platform(project_id,tenant_id,environment));
 CREATE TABLE IF NOT EXISTS console_pg_platform_promotions(project_id text NOT NULL,tenant_id text NOT NULL,environment text NOT NULL,target_revision bigint NOT NULL,source_environment text NOT NULL,source_revision bigint NOT NULL,source_digest text NOT NULL,actor text NOT NULL,created_at text NOT NULL,PRIMARY KEY(project_id,tenant_id,environment,target_revision),FOREIGN KEY(project_id,tenant_id,environment) REFERENCES console_pg_environment_platform(project_id,tenant_id,environment));
 CREATE TABLE IF NOT EXISTS console_pg_migration_imports(id text PRIMARY KEY,source_digest text NOT NULL,manifest jsonb NOT NULL,imported_at timestamptz NOT NULL DEFAULT now());
+`},{version:4,sql:`
+ALTER TABLE console_pg_releases ALTER COLUMN plan DROP NOT NULL;
+ALTER TABLE console_pg_releases ADD COLUMN IF NOT EXISTS file_count bigint;
+ALTER TABLE console_pg_releases ADD COLUMN IF NOT EXISTS created_at_source text;
+ALTER TABLE console_pg_releases ADD COLUMN IF NOT EXISTS decided_by text;
+ALTER TABLE console_pg_releases ADD COLUMN IF NOT EXISTS decided_at_source text;
+ALTER TABLE console_pg_release_events ADD COLUMN IF NOT EXISTS at_source text;
+CREATE TABLE IF NOT EXISTS console_pg_emergency_requests(id text PRIMARY KEY,project text NOT NULL,environment text NOT NULL,requester text NOT NULL,reason text NOT NULL,expires bigint NOT NULL,approver text,grant_id text REFERENCES console_pg_grants(id),revoked bigint);
+`},{version:5,sql:`
+CREATE TABLE IF NOT EXISTS console_pg_release_authorities(project_id text PRIMARY KEY REFERENCES console_pg_projects(id),state text NOT NULL CHECK(state IN ('staged','authoritative')));
+CREATE TABLE IF NOT EXISTS console_pg_release_teams(project_id text NOT NULL REFERENCES console_pg_projects(id),id text NOT NULL,PRIMARY KEY(project_id,id));
+CREATE TABLE IF NOT EXISTS console_pg_release_components(project_id text NOT NULL REFERENCES console_pg_projects(id),id text NOT NULL,name text NOT NULL,owner text NOT NULL,status text NOT NULL CHECK(status IN ('active','archived')),PRIMARY KEY(project_id,id),UNIQUE(project_id,name));
+CREATE TABLE IF NOT EXISTS console_pg_release_dependencies(project_id text NOT NULL,source_id text NOT NULL,target_id text NOT NULL,CHECK(source_id<>target_id),PRIMARY KEY(project_id,source_id,target_id),FOREIGN KEY(project_id,source_id) REFERENCES console_pg_release_components(project_id,id),FOREIGN KEY(project_id,target_id) REFERENCES console_pg_release_components(project_id,id));
+CREATE TABLE IF NOT EXISTS console_pg_release_apps(project_id text NOT NULL REFERENCES console_pg_projects(id),id text NOT NULL,release_id text,state text NOT NULL CHECK(state IN ('draft','ready','archived')),PRIMARY KEY(project_id,id),FOREIGN KEY(project_id,release_id) REFERENCES console_pg_releases(project_id,id));
+CREATE TABLE IF NOT EXISTS console_pg_release_operations(project_id text NOT NULL,id text NOT NULL,app_id text NOT NULL,state text NOT NULL CHECK(state IN ('active','complete','cancelled')),PRIMARY KEY(project_id,id),FOREIGN KEY(project_id,app_id) REFERENCES console_pg_release_apps(project_id,id));
+CREATE INDEX IF NOT EXISTS console_pg_release_apps_pin ON console_pg_release_apps(project_id,release_id);
+CREATE INDEX IF NOT EXISTS console_pg_release_operations_app ON console_pg_release_operations(project_id,app_id,state);
+CREATE INDEX IF NOT EXISTS console_pg_release_dependencies_target ON console_pg_release_dependencies(project_id,target_id);
+`},{version:6,sql:`
+CREATE TABLE IF NOT EXISTS console_pg_worker_leases(scope text PRIMARY KEY,owner text NOT NULL,fence bigint NOT NULL CHECK(fence>0),expires_at timestamptz NOT NULL);
+CREATE TABLE IF NOT EXISTS console_pg_ingress_budget(scope text PRIMARY KEY,"window" bigint NOT NULL,hits bigint NOT NULL CHECK(hits>=0),maximum integer NOT NULL CHECK(maximum BETWEEN 1 AND 600));
+`},{version:7,sql:`
+CREATE FUNCTION console_pg_immutable_release_event() RETURNS trigger LANGUAGE plpgsql AS $
+BEGIN RAISE EXCEPTION 'Release events are append-only'; END;
+$;
+CREATE TRIGGER console_pg_release_events_immutable BEFORE UPDATE OR DELETE ON console_pg_release_events FOR EACH ROW EXECUTE FUNCTION console_pg_immutable_release_event();
+`},{version:8,sql:`
+CREATE TABLE console_pg_audit_sequence(singleton boolean PRIMARY KEY CHECK(singleton),last_id bigint NOT NULL CHECK(last_id>=0));
+INSERT INTO console_pg_audit_sequence VALUES(true,0);
+CREATE TABLE console_pg_audit(id bigint PRIMARY KEY,at text NOT NULL,actor text NOT NULL,method text NOT NULL,action text NOT NULL,project text,tenant text,environment text,status integer,request_id text NOT NULL,CHECK(status IS NULL OR status BETWEEN 100 AND 599));
+CREATE INDEX console_pg_audit_actor ON console_pg_audit(actor,id DESC);
+CREATE INDEX console_pg_audit_project ON console_pg_audit(project,id DESC);
+CREATE TABLE console_pg_audit_delivery(destination text PRIMARY KEY,cursor bigint NOT NULL DEFAULT 0 CHECK(cursor>=0));
+CREATE FUNCTION console_pg_immutable_audit() RETURNS trigger LANGUAGE plpgsql AS $
+BEGIN RAISE EXCEPTION 'Console audit is append-only'; END;
+$;
+CREATE TRIGGER console_pg_audit_immutable BEFORE UPDATE OR DELETE ON console_pg_audit FOR EACH ROW EXECUTE FUNCTION console_pg_immutable_audit();
 `}];
 export async function migratePostgres(pool:PgPool,migrations=postgresMigrations){
   await pgTransaction(pool,async c=>{
@@ -46,7 +84,13 @@ export async function migratePostgres(pool:PgPool,migrations=postgresMigrations)
     const old=(await c.query('SELECT version,digest FROM console_pg_schema_versions ORDER BY version')).rows;
     if(old.length>sorted.length)throw Error('Downgrade requires backup restore.');
     const digest=(sql:string)=>createHash('sha256').update(sql).digest('hex');
-    for(const [i,row] of old.entries())if(row.version!==sorted[i]?.version||row.digest!==digest(sorted[i]!.sql))throw Error('Migration history mismatch.');
+    for(const [i,row] of old.entries()){
+      const migration=sorted[i];
+      if(row.version!==migration?.version||row.digest!==digest(migration!.sql)){
+        if(migration&&[1,2].includes(migration.version)&&row.version===migration.version&&row.digest===digest(migration.sql.replaceAll('"window"','window')))throw Error('Migration history mismatch: legacy unquoted WINDOW migration; reviewed restore/rehearsal required, never rewrite the ledger.');
+        throw Error('Migration history mismatch.');
+      }
+    }
     for(const m of sorted.slice(old.length)){await c.query(m.sql);await c.query('INSERT INTO console_pg_schema_versions(version,digest) VALUES($1,$2)',[m.version,digest(m.sql)]);}
   });
 }
@@ -116,31 +160,22 @@ export function createPostgresConsoleRepository(pool:PgPool):ConsoleRepository{
         return changed(await c.query('INSERT INTO console_pg_grants(id,metadata,digest,expires) VALUES($1,$2::jsonb,$3,$4) ON CONFLICT DO NOTHING',[v.id,JSON.stringify(metadata),digest,expires]));
       });
     },
-    findGrant:(digest,now)=>first('SELECT id,metadata,expires,revision FROM console_pg_grants WHERE digest=$1 AND revoked IS NULL AND expires>$2',[digest,now]),
+    findGrant:(digest,now)=>first('SELECT id,metadata,expires,revision FROM console_pg_grants WHERE digest=$1 AND revoked IS NULL AND expires>$2 AND NOT EXISTS(SELECT 1 FROM console_pg_emergency_requests WHERE grant_id=console_pg_grants.id)',[digest,now]),
     async revokeGrant(id,expected,now){checkRevision(expected);return changed(await pool.query('UPDATE console_pg_grants SET revoked=$3,revision=revision+1 WHERE id=$1 AND revision=$2 AND revoked IS NULL',[id,expected,now]));},
     async createRelease(v){
-      checkKey(v.project);checkKey(v.name);checkKey(v.owner);
-      const plan=JSON.stringify(v.plan);if(!plan||hash(plan)!==v.digest)throw Error('Release source integrity mismatch.');
-      return pgTransaction(pool,async c=>{
-        const id=randomUUID();
-        await c.query("INSERT INTO console_pg_releases(project_id,id,name,version,owner,profile,digest,plan,created_by,status) VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,'draft')",[v.project,id,v.name,v.version,v.owner,v.profile,v.digest,plan,v.actor]);
-        await c.query("INSERT INTO console_pg_release_events(project_id,release_id,revision,action,actor) VALUES($1,$2,1,'create',$3)",[v.project,id,v.actor]);return id;
-      });
+      const plan=v.plan as {files?:unknown[]}|undefined;
+      if(!plan||!Array.isArray(plan.files))throw Error('Canonical release files required.');
+      return (await postgresReleaseRepository(pool).create(v.project,v.actor,{name:v.name,version:v.version,owner:v.owner,profile:v.profile,digest:v.digest,fileCount:plan.files.length},v.plan)).id;
     },
     async getRelease(p,id){
       const row=await first('SELECT * FROM console_pg_releases WHERE project_id=$1 AND id=$2',[p,id]);
-      if(row&&hash(String(row.plan))!==row.digest)throw Error('Release source integrity mismatch.');
+      if(row&&row.plan!==null&&hash(String(row.plan))!==row.digest)throw Error('Release source integrity mismatch.');
       return row;
     },
     async transitionRelease(p,id,expected,actor,action){
-      checkRevision(expected);if(action!=='publish'&&action!=='archive')throw Error('Invalid release action.');
-      return pgTransaction(pool,async c=>{
-        const row=(await c.query('SELECT revision,status,created_by,digest,plan FROM console_pg_releases WHERE project_id=$1 AND id=$2 FOR UPDATE',[p,id])).rows[0];
-        if(!row||Number(row.revision)!==expected||row.status==='archived')return false;
-        if(action==='publish'&&(row.status!=='draft'||row.created_by===actor||hash(String(row.plan))!==row.digest))return false;
-        const ok=changed(await c.query('UPDATE console_pg_releases SET status=$4,revision=revision+1 WHERE project_id=$1 AND id=$2 AND revision=$3',[p,id,expected,action==='publish'?'published':'archived']));
-        if(ok)await c.query('INSERT INTO console_pg_release_events(project_id,release_id,revision,action,actor) VALUES($1,$2,$3,$4,$5)',[p,id,expected+1,action,actor]);return ok;
-      });
+      checkRevision(expected);
+      try{await postgresReleaseRepository(pool).transition(p,id,actor,expected,action);return true;}
+      catch(error){if((error as {status?:number}).status===409||(error as {status?:number}).status===404||(error as {status?:number}).status===403)return false;throw error;}
     },
   };
 }
@@ -151,7 +186,7 @@ export function postgresRateLimit(pool:PgQuery,scope:string,now=Date.now):Shared
     if(!Number.isSafeInteger(maximum)||maximum<1||maximum>=Number.MAX_SAFE_INTEGER||!Number.isSafeInteger(windowMs)||windowMs<1000||key.length>128)throw Error('Invalid rate policy.');
     const time=now(),window=Math.floor(time/windowMs),policyScope=JSON.stringify([scope,windowMs]);
     if(!Number.isSafeInteger(time)||time<0||!Number.isSafeInteger((window+1)*windowMs))throw Error('Invalid rate clock.');
-    const r=await pool.query('INSERT INTO console_pg_rate_windows(scope,subject,window,hits) VALUES($1,$2,$3,1) ON CONFLICT(scope,subject,window) DO UPDATE SET hits=least(console_pg_rate_windows.hits+1,$4) RETURNING hits',[policyScope,key,window,maximum+1]);
+    const r=await pool.query('INSERT INTO console_pg_rate_windows(scope,subject,"window",hits) VALUES($1,$2,$3,1) ON CONFLICT(scope,subject,"window") DO UPDATE SET hits=least(console_pg_rate_windows.hits+1,$4) RETURNING hits',[policyScope,key,window,maximum+1]);
     const hits=Number(r.rows[0]?.hits);
     if(!Number.isSafeInteger(hits)||hits<1)throw Error('Rate store unavailable.');
     return {allowed:hits<=maximum,resetAt:(window+1)*windowMs};
@@ -160,7 +195,7 @@ export function postgresRateLimit(pool:PgQuery,scope:string,now=Date.now):Shared
 /** Bounded maintenance for one policy. Keep current and previous windows. */
 export async function cleanupPostgresRateLimit(pool:PgQuery,scope:string,windowMs:number,now:number,limit=500){
   if(!scope||scope.length>200||!Number.isSafeInteger(windowMs)||windowMs<1000||!Number.isSafeInteger(now)||now<0||!Number.isSafeInteger(limit)||limit<1||limit>1000)throw Error('Invalid rate cleanup.');
-  const r=await pool.query('DELETE FROM console_pg_rate_windows WHERE (scope,subject,window) IN (SELECT scope,subject,window FROM console_pg_rate_windows WHERE scope=$1 AND window<$2 ORDER BY window,subject LIMIT $3)',[JSON.stringify([scope,windowMs]),Math.floor(now/windowMs)-1,limit]);
+  const r=await pool.query('DELETE FROM console_pg_rate_windows WHERE (scope,subject,"window") IN (SELECT scope,subject,"window" FROM console_pg_rate_windows WHERE scope=$1 AND "window"<$2 ORDER BY "window",subject LIMIT $3)',[JSON.stringify([scope,windowMs]),Math.floor(now/windowMs)-1,limit]);
   return r.rowCount??0;
 }
 type Kind=keyof BrowserEntries;

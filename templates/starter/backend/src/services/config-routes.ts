@@ -3,12 +3,14 @@ import { Router, type Request } from 'express';
 
 import { body, type createServiceAuth, RequestError } from './auth.js';
 import type { Services } from './runtime.js';
+import {issueRuntimeTicket,verifyRuntimeTicket,runtimeTicketConfig} from './config-runtime-ticket.js';
 
 export function configRoutes(
   services: Services,
   auth: ReturnType<typeof createServiceAuth>,
   scope: Scope,
   publicTenantId: string,
+  runtimeKeys=runtimeTicketConfig(process.env),
 ): Router {
   const router = Router();
   async function actor(req: Request, key: string): Promise<Actor> {
@@ -84,6 +86,28 @@ export function configRoutes(
       cursor === undefined ? undefined : Number(cursor),
     );
     res.json({ ...history, release: await services.config.releaseStatus(principal, key), descriptor: services.config.describe(principal, key), timeline: await services.config.timeline(principal, key) });
+  });
+  router.post('/api/services/config/:key/runtime-source', async(req,res)=>{
+    res.set('Cache-Control','private, no-store');
+    if(!runtimeKeys)throw new ConfigError('Cross-runtime config not configured.',503);
+    if(!req.get('authorization'))throw new RequestError('Application operator token required.',401);
+    const key=req.params.key,principal=await actor(req,key),value=body(req);
+    if(Object.keys(value).some(k=>!['target','operation','requestId','expectedSource','expectedDigest','expectedTarget','expectedPublished'].includes(k))||
+      !['development','staging','production'].includes(String(value.target))||value.target===scope.environment||
+      !['compare','promote'].includes(String(value.operation))||typeof value.requestId!=='string'||
+      (value.expectedSource!==null&&(!Number.isSafeInteger(value.expectedSource)||Number(value.expectedSource)<1))||
+      !Number.isSafeInteger(value.expectedTarget)||Number(value.expectedTarget)<0||
+      (value.expectedPublished!==null&&(!Number.isSafeInteger(value.expectedPublished)||Number(value.expectedPublished)<1))||
+      (value.operation==='promote'&&(value.expectedSource===null||typeof value.expectedDigest!=='string'||!/^[a-f0-9]{64}$/.test(value.expectedDigest))))throw new ConfigError('Invalid runtime source request.');
+    const snapshot=await services.config.runtimeSnapshot(principal,key,value.expectedSource as number|null);
+    res.json(issueRuntimeTicket(runtimeKeys,principal,snapshot,{target:value.target as Scope['environment'],operation:value.operation as 'compare'|'promote',requestId:value.requestId,expectedTarget:value.expectedTarget as number,expectedPublished:value.expectedPublished as number|null,expectedDigest:value.expectedDigest as string|undefined}));
+  });
+  router.post('/api/services/config/:key/runtime-target',async(req,res)=>{
+    res.set('Cache-Control','private, no-store');
+    if(!runtimeKeys)throw new ConfigError('Cross-runtime config not configured.',503);
+    if(!req.get('authorization'))throw new RequestError('Application operator token required.',401);
+    const key=req.params.key,principal=await actor(req,key),ticket=verifyRuntimeTicket(runtimeKeys,principal,key,body(req));
+    res.json(await services.config.applyRuntimeSnapshot(principal,key,ticket.source,ticket.operation,ticket.requestId,ticket.expectedTarget,ticket.expectedPublished));
   });
   router.post('/api/services/config/:key', async (req, res) => {
     const { key } = req.params;

@@ -14,9 +14,10 @@ import {
   validateRealmConfig,
   loadRealmConfig,
   period,
-  clientById,
 } from './config.js';
 import { MemoryIdentityStore } from './store.js';
+import {KingsmanRuntimeAdmin,type RuntimeClient} from './runtime-admin.js';
+export {KingsmanRuntimeAdmin} from './runtime-admin.js';
 import type {
   RealmConfig,
   RealmClient,
@@ -29,6 +30,7 @@ import type {
 } from './types.js';
 export type * from './types.js';
 export { IdentityError, validateRealmConfig, loadRealmConfig, MemoryIdentityStore };
+export { validateRedirectUris } from './config.js';
 const digest = (v: string) => createHash('sha256').update(v).digest('hex');
 const opaque = () => randomBytes(32).toString('base64url');
 const safeEqual = (a: string, b: string) => {
@@ -72,6 +74,7 @@ interface AuthCode {
   sessionId: string;
   clientId: string;
   redirectUri: string;
+  clientRevision?:number;
   challenge: string;
   scope: string;
   nonce?: string;
@@ -86,6 +89,7 @@ interface Refresh {
   scope: string;
   expiresAt: number;
   familyExpiresAt?: number;
+  clientRevision?:number;
   used?: boolean;
 }
 interface Org {
@@ -94,11 +98,13 @@ interface Org {
   ownerId: string;
   domains: string[];
   members: Record<string, string>;
+  revision?:number;
   createdAt: number;
 }
 export class IdentityPlatform {
   readonly config: RealmConfig;
   readonly store: IdentityStore;
+  readonly runtimeAdmin: KingsmanRuntimeAdmin;
   private now: () => number;
   private signer: { privateKey: KeyObject; publicKey: KeyObject; kid: string };
   private readonly hasher?: RealmPasswordHasher;
@@ -109,6 +115,7 @@ export class IdentityPlatform {
     this.config = validateRealmConfig(config);
     this.store = deps.store ?? new MemoryIdentityStore();
     this.now = deps.now ?? Date.now;
+    this.runtimeAdmin=new KingsmanRuntimeAdmin(this.config,this.store,this.now);
     this.hasher = deps.passwordHasher;
     if (deps.passwordHasher && deps.passwordHasher.algorithm !== 'argon2id')
       throw new IdentityError('INSECURE_HASHER', 'Argon2id credential adapter required');
@@ -738,7 +745,7 @@ export class IdentityPlatform {
   }) {
     this.checkActive();
     const { user } = await this.sessionUser(input.sessionId),
-      client = clientById(this.config, input.clientId);
+      client = await this.runtimeAdmin.client(input.clientId);
     if (!client.grants?.authorizationCode || !client.redirectUris?.includes(input.redirectUri))
       throw new IdentityError('INVALID_CLIENT', 'Client redirect/grant rejected', 401);
     if (!/^[a-zA-Z0-9_-]{43}$/.test(input.codeChallenge) || !input.state || input.state.length < 8)
@@ -757,6 +764,7 @@ export class IdentityPlatform {
         userId: user.id,
         sessionId: digest(input.sessionId),
         clientId: input.clientId,
+        clientRevision:client.runtimeRevision,
         redirectUri: input.redirectUri,
         challenge: input.codeChallenge,
         scope: requested.join(' '),
@@ -819,13 +827,14 @@ export class IdentityPlatform {
   }
   private async issue(
     user: RealmUser,
-    client: RealmClient,
+    client: RuntimeClient,
     scope: string,
     sessionId?: string,
     nonce?: string,
     refreshFamily?: string,
     refreshFamilyExpiresAt?: number,
   ): Promise<TokenSet> {
+    if((await this.runtimeAdmin.client(client.clientId)).runtimeRevision!==client.runtimeRevision)throw new IdentityError('INVALID_CLIENT','Client revision changed',401);
     const orgs = (await this.store.list<Org>(this.realm, 'organizations'))
       .filter((o) => o.members[user.id])
       .slice(0, 100)
@@ -849,6 +858,7 @@ export class IdentityPlatform {
         realm: this.realm,
         tenantId: this.realm,
         client_id: client.clientId,
+        client_revision:client.runtimeRevision,
         roles,
         groups,
         organizations: orgs,
@@ -883,12 +893,21 @@ export class IdentityPlatform {
     if (client.grants?.refreshToken && sessionId) {
       const refresh = opaque(),
         family = refreshFamily ?? randomUUID();
-      await this.store.put(this.realm, 'refresh-tokens', {
+      await this.store.transaction(this.realm, async tx => {
+        if((await this.runtimeAdmin.client(client.clientId,tx)).runtimeRevision!==client.runtimeRevision)throw new IdentityError('INVALID_CLIENT','Client revision changed',401);
+        const current = await tx.get<Session>(this.realm, 'sessions', sessionId);
+        const account = await tx.get<RealmUser>(this.realm, 'users', user.id);
+        const at = this.now();
+        const revoked = await tx.get<{revoked:boolean}>(this.realm,'refresh-families',family);
+        if (!current || current.userId !== user.id || current.revoked || current.idleUntil <= at || current.expiresAt <= at || !account?.enabled || revoked?.revoked || (refreshFamilyExpiresAt !== undefined && refreshFamilyExpiresAt <= at))
+          throw new IdentityError('INVALID_GRANT', 'Refresh denied or token family revoked', 401);
+        await tx.put(this.realm, 'refresh-tokens', {
         id: digest(refresh),
         family,
         userId: user.id,
         sessionId,
         clientId: client.clientId,
+        clientRevision:client.runtimeRevision,
         scope,
         expiresAt: Math.min(
           this.now() + period(this.config.spec.tokens.refreshToken.ttl, 2592000000),
@@ -897,6 +916,7 @@ export class IdentityPlatform {
         familyExpiresAt:
           refreshFamilyExpiresAt ??
           this.now() + period(this.config.spec.tokens.refreshToken.ttl, 2592000000),
+      });
       });
       out.refresh_token = refresh;
     }
@@ -910,7 +930,7 @@ export class IdentityPlatform {
     codeVerifier: string;
   }) {
     this.checkActive();
-    const client = clientById(this.config, input.clientId);
+    const client = await this.runtimeAdmin.client(input.clientId);
     await this.checkClient(client, input.clientSecret);
     if (!client.grants?.authorizationCode || !/^[-._~a-zA-Z0-9]{43,128}$/.test(input.codeVerifier))
       throw new IdentityError('INVALID_GRANT', 'Invalid authorization grant', 401);
@@ -921,6 +941,9 @@ export class IdentityPlatform {
           !row ||
           row.expiresAt <= this.now() ||
           row.clientId !== client.clientId ||
+          (row.clientRevision??0)!==client.runtimeRevision ||
+          (await this.runtimeAdmin.client(client.clientId,tx)).runtimeRevision!==client.runtimeRevision ||
+          !client.redirectUris?.includes(input.redirectUri) ||
           row.redirectUri !== input.redirectUri ||
           !safeEqual(
             row.challenge,
@@ -951,13 +974,14 @@ export class IdentityPlatform {
   }
   async refresh(input: { clientId: string; clientSecret?: string; refreshToken: string }) {
     this.checkActive();
-    const client = clientById(this.config, input.clientId);
+    const client = await this.runtimeAdmin.client(input.clientId);
     await this.checkClient(client, input.clientSecret);
+    if (!client.grants?.refreshToken) throw new IdentityError('UNAUTHORIZED_CLIENT', 'Refresh grant disabled', 403);
     const id = digest(input.refreshToken),
       now = this.now();
     const claim = await this.store.transaction(this.realm, async (tx) => {
       const r = await tx.get<Refresh>(this.realm, 'refresh-tokens', id);
-      if (!r || r.clientId !== client.clientId) return { error: true };
+      if (!r || r.clientId !== client.clientId || (r.clientRevision??0)!==client.runtimeRevision || (await this.runtimeAdmin.client(client.clientId,tx)).runtimeRevision!==client.runtimeRevision) return { error: true };
       const family = await tx.get<{ revoked: boolean }>(this.realm, 'refresh-families', r.family);
       if (r.used || family?.revoked) {
         await tx.put(this.realm, 'refresh-families', { id: r.family, revoked: true });
@@ -996,7 +1020,7 @@ export class IdentityPlatform {
   }
   async clientCredentials(input: { clientId: string; clientSecret: string; scope?: string }) {
     this.checkActive();
-    const c = clientById(this.config, input.clientId);
+    const c = await this.runtimeAdmin.client(input.clientId);
     if (!c.grants?.clientCredentials || c.accessType !== 'confidential')
       throw new IdentityError('UNAUTHORIZED_CLIENT', 'Client credentials disabled', 403);
     await this.checkClient(c, input.clientSecret);
@@ -1070,9 +1094,7 @@ export class IdentityPlatform {
       throw new IdentityError('INVALID_AUDIENCE', 'Invalid JWT audience', 401);
     if (await this.store.get<{ id: string }>(this.realm, 'access-revocations', digest(token)))
       throw new IdentityError('TOKEN_REVOKED', 'Access token revoked', 401);
-    if (
-      !this.config.spec.clients.some((c) => c.clientId === payload.client_id && c.enabled !== false)
-    )
+    if ((await this.runtimeAdmin.client(payload.client_id)).runtimeRevision!==(payload.client_revision??0))
       throw new IdentityError('INVALID_CLIENT', 'Token client is disabled', 401);
     if (payload.sid) {
       const s = await this.store.get<Session>(this.realm, 'sessions', String(payload.sid));
@@ -1125,6 +1147,8 @@ export class IdentityPlatform {
     const { user } = await this.sessionUser(session),
       id = digest(code);
     return this.store.transaction(this.realm, async (tx) => {
+      const current=await tx.get<Session>(this.realm,'sessions',digest(session));
+      if(!current||current.userId!==user.id||current.revoked||current.expiresAt<=this.now()||current.idleUntil<=this.now())throw new IdentityError('SESSION_EXPIRED','Session invalid',401);
       const invite = await tx.get<{ id: string; orgId: string; email: string; expiresAt: number }>(
         this.realm,
         'org-invitations',
@@ -1133,9 +1157,10 @@ export class IdentityPlatform {
       if (!invite || invite.expiresAt <= this.now() || invite.email !== user.email)
         throw new IdentityError('INVALID_INVITE', 'Invitation invalid', 401);
       const org = await tx.get<Org>(this.realm, 'organizations', invite.orgId);
-      if (!org) throw new IdentityError('INVALID_INVITE', 'Organization unavailable', 401);
+      if (!org || Object.hasOwn(org.members,user.id)) throw new IdentityError('INVALID_INVITE', 'Organization unavailable or already joined', 401);
       const updated: Org = {
         ...org,
+        revision:(org.revision??0)+1,
         members: {
           ...org.members,
           [user.id]: this.config.spec.organizations?.defaultRole ?? 'org-member',
@@ -1150,7 +1175,7 @@ export class IdentityPlatform {
   /** RFC 7009 style revocation. Confidential clients are authenticated before reading any token state. */
   async revokeToken(input: { clientId: string; clientSecret?: string; token: string }) {
     this.checkActive();
-    const client = clientById(this.config, asStr(input.clientId, 'clientId'));
+    const client = await this.runtimeAdmin.client(asStr(input.clientId, 'clientId'));
     if (client.accessType !== 'confidential')
       throw new IdentityError('CLIENT_AUTH_REQUIRED', 'Confidential client required', 401);
     await this.checkClient(client, input.clientSecret);
@@ -1178,7 +1203,7 @@ export class IdentityPlatform {
   /** Explicit issuer session logout, bound to an authenticated confidential client and its token. */
   async revokeClientSession(input: { clientId: string; clientSecret?: string; token: string }) {
     this.checkActive();
-    const client = clientById(this.config, asStr(input.clientId, 'clientId'));
+    const client = await this.runtimeAdmin.client(asStr(input.clientId, 'clientId'));
     if (client.accessType !== 'confidential')
       throw new IdentityError('CLIENT_AUTH_REQUIRED', 'Confidential client required', 401);
     await this.checkClient(client, input.clientSecret);
@@ -1212,7 +1237,7 @@ export class IdentityPlatform {
     token: string;
   }): Promise<Record<string, unknown>> {
     this.checkActive();
-    const client = clientById(this.config, asStr(input.clientId, 'clientId'));
+    const client = await this.runtimeAdmin.client(asStr(input.clientId, 'clientId'));
     if (client.accessType !== 'confidential')
       throw new IdentityError('CLIENT_AUTH_REQUIRED', 'Confidential client required', 401);
     await this.checkClient(client, input.clientSecret);
@@ -1228,6 +1253,7 @@ export class IdentityPlatform {
         ? await this.store.get<Session>(this.realm, 'sessions', row.sessionId)
         : undefined;
       return row.clientId === client.clientId &&
+        (row.clientRevision??0)===client.runtimeRevision &&
         !row.used &&
         !family?.revoked &&
         row.expiresAt > this.now() &&

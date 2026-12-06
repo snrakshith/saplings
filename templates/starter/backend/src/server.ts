@@ -12,6 +12,7 @@ import { tenant } from './config/project.js';
 import { workspaceProfileRoutes } from './features/workspace-profile.js';
 import { requestPolicy } from './http/request-policy.js';
 import { openCatalogGateway } from './platform/harbor.js';
+import {runtimeInspectionRoutes} from './deployment/runtime-inspection.js';
 import { catalogResult } from './starter/catalog-page.js';
 import { internalCatalogPath, sdkCatalogPath } from './config/harbor.js';
 import { jobRoutes } from './deployment/job-routes.js';
@@ -84,6 +85,7 @@ async function main(telemetry: StarterTelemetry) {
     });
     app.use(cashfreeRoutes(runtime, settings.origin));
     app.use(express.json({ limit: '1mb', inflate: false }));
+    app.use(runtimeInspectionRoutes({...starterScope,environment:settings.environment},runtime.identity,async()=> (await catalogGateway)?.traffic(),process.env.SAPLINGS_RUNTIME_INSPECTION_TOKEN,process.env.SAPLINGS_RUNTIME_ADMIN_TOKEN));
     app.use(
       routes.router,
       operationRoutes(

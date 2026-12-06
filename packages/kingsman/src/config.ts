@@ -22,6 +22,23 @@ export const period = (v: unknown, defaultMs: number, maxMs = 365 * 86400000) =>
     throw new IdentityError('INVALID_DURATION', 'Duration out of bounds');
   return m;
 };
+/** Exact registered redirect strings: no wildcard, credentials, fragment or non-loopback HTTP. */
+export function validateRedirectUris(value: unknown): string[] {
+  if (!Array.isArray(value) || value.length > 100 ||
+      value.some(v => typeof v !== 'string' || !v || v.length > 2048 || /[\x00-\x20\x7f]/.test(v) || v.includes('*') || v.includes('\\')))
+    throw new IdentityError('INSECURE_CLIENT', 'Invalid or unsafe redirect URI list');
+  const seen = new Set<string>();
+  for (const redirect of value as string[]) {
+    let u: URL;
+    try { u = new URL(redirect); } catch { throw new IdentityError('INSECURE_CLIENT', 'Unsafe redirect URI'); }
+    if ((u.protocol !== 'https:' && !(u.protocol === 'http:' && ['localhost', '127.0.0.1'].includes(u.hostname))) ||
+        u.hash || redirect.includes('#') || u.username || u.password || seen.has(redirect))
+      throw new IdentityError('INSECURE_CLIENT', 'Unsafe or duplicate redirect URI');
+    seen.add(redirect);
+  }
+  return [...seen];
+}
+
 export function validateRealmConfig(value: unknown): RealmConfig {
   const c = value as RealmConfig;
   if (
@@ -97,18 +114,7 @@ export function validateRealmConfig(value: unknown): RealmConfig {
         'INSECURE_CLIENT',
         'Public client requires S256 PKCE and no client credentials',
       );
-    for (const redirect of client.redirectUris ?? []) {
-      const u = new URL(redirect);
-      if (
-        (u.protocol !== 'https:' &&
-          !(u.protocol === 'http:' && ['localhost', '127.0.0.1'].includes(u.hostname))) ||
-        redirect.includes('*') ||
-        u.hash ||
-        u.username ||
-        u.password
-      )
-        throw new IdentityError('INSECURE_CLIENT', 'Unsafe redirect URI');
-    }
+    if (client.redirectUris !== undefined) validateRedirectUris(client.redirectUris);
   }
   if (c.spec.state && c.spec.state !== 'active' && c.spec.state !== 'inactive')
     throw new IdentityError('CONFIG_INVALID', 'Invalid realm state');

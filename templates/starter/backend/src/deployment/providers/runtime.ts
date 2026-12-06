@@ -19,13 +19,17 @@ import { createClient } from 'redis';
 import nodemailer from 'nodemailer';
 import type { DurableSettings } from '../settings.js';
 import { providerSettings } from './settings.js';
+import {assertLegacyStorageAvailable,fenceLegacyStorage,validateStorageMode} from './storage-cutover.js';
+import {tenant} from '../../config/sapling.js';
 
 export const objectPrefix = (actorId: string) => 'starter/' + actorId + '/';
 export const objectAllowed = (actorId: string, key: string) =>
   key.startsWith(objectPrefix(actorId));
 
 export async function openStarterProviders(settings: DurableSettings, store: Store) {
+  validateStorageMode(process.env);
   const config = providerSettings(settings.environment);
+  if(config.s3)await assertLegacyStorageAvailable(store,tenant.id);
   const readiness: Record<string, () => Promise<void>> = {};
   const diagnostics: Record<string, () => Promise<void>> = {};
   const s3 =
@@ -37,10 +41,13 @@ export async function openStarterProviders(settings: DurableSettings, store: Sto
       maxAttempts: 2,
     });
   const storage =
-    s3 && config.s3 && new S3StorageAdapter(s3, config.s3.bucket, config.s3.encryptionKeyId, 32768);
+    s3 && config.s3 && fenceLegacyStorage(store,new S3StorageAdapter(s3, config.s3.bucket, config.s3.encryptionKeyId, 32768));
   const presign =
     s3 && config.s3 && !config.s3.endpoint
-      ? new S3PresignAdapter(s3, config.s3.bucket, (ctx, key) => objectAllowed(ctx.actorId, key))
+      ? new S3PresignAdapter(s3, config.s3.bucket, async (ctx, key) => {
+          await assertLegacyStorageAvailable(store,ctx.tenantId);
+          return objectAllowed(ctx.actorId,key);
+        })
       : undefined;
   if (s3 && config.s3) {
     const bucket = config.s3.bucket;

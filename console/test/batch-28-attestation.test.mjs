@@ -28,7 +28,9 @@ test('remediation requires a signed finding-specific assertion, expires and is i
   const change=(action,params)=>{finding=service.change(operator,project,env,action,{id:finding.id,revision:finding.revision,...params});};
   assert.throws(()=>change('proof',{scanId:later.scanId,attestation:attest('security-remediation',binding,now,keys.privateKey,'security','wrong-project')}));
   assert.throws(()=>change('proof',{scanId:later.scanId,attestation:attest('security-remediation',binding,now,releaseKeys.privateKey,'release')}));
+  assert.throws(()=>change('proof',{scanId:later.scanId,attestation:attest('security-remediation',binding,now-1)}));
   change('proof',{scanId:later.scanId,attestation:attest('security-remediation',binding,now)});
+  assert.throws(()=>change('proof',{scanId:later.scanId,attestation:attest('security-remediation',binding.map((v,i)=>i===1?'other-finding':v),now)}));
   assert.equal(service.list(operator,project,env,undefined).items[0].proof.verified,true);
   assert.equal(finding.status,'open');
   assert.throws(()=>change('proof',{scanId:later.scanId}));

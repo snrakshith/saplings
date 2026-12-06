@@ -43,3 +43,5 @@ export * from './reviewed-scaffold.js';
 export * from './source-archive.js';
 
 export * from './batch-9-guard.js';
+
+export * from './isolated-host-operation.js';

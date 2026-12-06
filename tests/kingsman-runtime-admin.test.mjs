@@ -1,0 +1,52 @@
+import {test} from 'vitest';
+import assert from 'node:assert/strict';
+import {IdentityPlatform,MemoryIdentityStore} from '../packages/kingsman/dist/index.js';
+const config={apiVersion:'identity.sapling.dev/v1alpha1',kind:'RealmConfig',metadata:{name:'test-realm',environment:'test'},spec:{frontend:{issuer:'https://identity.example.invalid/realms/test-realm'},keys:{providers:[{name:'rsa',type:'rsa-generated',algorithm:'RS256',active:true}]},tokens:{defaultSignatureAlgorithm:'RS256',accessToken:{ttl:'5m'},refreshToken:{ttl:'1h',rotate:true,reuseDetection:'revoke-family'}},sessions:{sso:{idle:'30m',max:'1h'}},security:{passwordPolicy:{hashAlgorithm:'argon2id',minLength:10}},organizations:{enabled:true},clients:[{clientId:'bootstrap',accessType:'public',pkce:'S256',grants:{authorizationCode:true},redirectUris:['https://app.example.invalid/callback']}]}};
+const now=1700000000000;
+test('managed clients persist, reject stale revision, replay exact receipt and cannot change bootstrap',async()=>{
+ const store=new MemoryIdentityStore(),a=new IdentityPlatform(config,{store,now:()=>now}),b=new IdentityPlatform(config,{store,now:()=>now});
+ const op={action:'client-create',clientId:'portal',revision:0,redirectUris:['https://app.example.invalid/callback']};
+ const receipt=await a.runtimeAdmin.mutate('operator','one',op);
+ assert.deepEqual(await b.runtimeAdmin.mutate('operator','one',op),receipt);
+ await assert.rejects(b.runtimeAdmin.mutate('other','one',op),/already used/);
+ const client=await b.runtimeAdmin.client('portal');assert.equal(client.runtimeRevision,1);
+ await assert.rejects(a.runtimeAdmin.mutate('operator','two',{action:'client-revoke',clientId:'bootstrap',revision:0}),/host managed/);
+ const results=await Promise.allSettled([a.runtimeAdmin.mutate('operator','three',{...op,action:'client-update',revision:1}),b.runtimeAdmin.mutate('operator','four',{action:'client-revoke',clientId:'portal',revision:1})]);
+ assert.equal(results.filter(r=>r.status==='fulfilled').length,1);
+ const snapshot=await b.runtimeAdmin.snapshot();assert.equal(snapshot.clients.find(c=>c.clientId==='portal').revision,2);
+ assert.equal((await store.list('test-realm','runtime-admin-audit')).length,2);
+});
+test('ordinary membership mutation is revision fenced and atomically revokes sessions and invites',async()=>{
+ const store=new MemoryIdentityStore(),p=new IdentityPlatform(config,{store,now:()=>now}),realm=p.realm;
+ await store.put(realm,'users',{id:'user',email:'u@example.invalid',enabled:true,roles:[],groups:[]});
+ await store.put(realm,'organizations',{id:'org',name:'Org',ownerId:'owner',members:{owner:'org-owner'}});
+ await store.put(realm,'sessions',{id:'s',userId:'user',revoked:false});
+ await store.put(realm,'org-invitations',{id:'i',orgId:'org',email:'u@example.invalid'});
+ await p.runtimeAdmin.mutate('operator','add',{action:'member-add',organizationId:'org',userId:'user',revision:0});
+ assert.equal((await store.get(realm,'sessions','s')).revoked,true);assert.equal(await store.get(realm,'org-invitations','i'),undefined);
+ await assert.rejects(p.runtimeAdmin.mutate('operator','stale',{action:'member-remove',organizationId:'org',userId:'user',revision:0}),/changed/);
+ await p.runtimeAdmin.mutate('operator','remove',{action:'member-remove',organizationId:'org',userId:'user',revision:1});
+ assert.deepEqual((await store.get(realm,'organizations','org')).members,{owner:'org-owner'});
+});
+
+test('client revision invalidates already issued authorization codes, access and refresh tokens',async()=>{
+ const {createHash}=await import('node:crypto');
+ const store=new MemoryIdentityStore(),p=new IdentityPlatform(config,{store,now:()=>now}),realm=p.realm;
+ const session='session-token',sid=createHash('sha256').update(session).digest('hex'),verifier='v'.repeat(43),challenge=createHash('sha256').update(verifier).digest('base64url'),redirectUri='https://app.example.invalid/callback';
+ await store.put(realm,'users',{id:'user',username:'user',email:'u@example.invalid',emailVerified:true,enabled:true,roles:[],groups:[],createdAt:now});
+ await store.put(realm,'sessions',{id:sid,userId:'user',createdAt:now,idleUntil:now+60000,expiresAt:now+600000});
+ await p.runtimeAdmin.mutate('operator','create-client',{action:'client-create',clientId:'portal',revision:0,redirectUris:[redirectUri]});
+ const authorize=()=>p.authorizeCode({sessionId:session,clientId:'portal',redirectUri,codeChallenge:challenge,state:'fixture-state'});
+ const exchange=code=>p.exchangeCode({clientId:'portal',redirectUri,codeVerifier:verifier,code});
+ const issued=await exchange((await authorize()).code);
+ assert.equal((await p.verifyAccessToken(issued.access_token)).client_id,'portal');
+ const stale=(await authorize()).code;
+ await p.runtimeAdmin.mutate('operator','update-client',{action:'client-update',clientId:'portal',revision:1,redirectUris:[redirectUri]});
+ await assert.rejects(exchange(stale),/authorization code/);
+ await assert.rejects(p.verifyAccessToken(issued.access_token),/disabled|revision/);
+ await assert.rejects(p.refresh({clientId:'portal',refreshToken:issued.refresh_token}),/refresh denied/i);
+ const next=await exchange((await authorize()).code);
+ await p.runtimeAdmin.mutate('operator','revoke-client',{action:'client-revoke',clientId:'portal',revision:2});
+ await assert.rejects(p.verifyAccessToken(next.access_token),/disabled/);
+ await assert.rejects(authorize(),/disabled/);
+});

@@ -6,8 +6,11 @@ type Cursor={id:string;revision:number;after?:string};
 type Pending={id:string;status:string};
 const cursorCollection='storage-governed-recovery';
 const lanes=[
-  {id:'uploads',collection:'storage-governed-uploads',pending:['reserved']},
-  {id:'deletes',collection:'storage-governed-deletes',pending:['executing','reconciling']},
+  {id:'pending-uploads',kind:'uploads',collection:'storage-governed-pending-uploads',pending:['reserved']},
+  {id:'pending-deletes',kind:'deletes',collection:'storage-governed-pending-deletes',pending:['executing','reconciling']},
+  // Historical lanes lazily backfill pre-index work through the authoritative service.
+  {id:'uploads',kind:'uploads',collection:'storage-governed-uploads',pending:['reserved']},
+  {id:'deletes',kind:'deletes',collection:'storage-governed-deletes',pending:['executing','reconciling']},
 ] as const;
 const operationId=/^[A-Za-z0-9_-]{1,128}$/;
 
@@ -25,6 +28,7 @@ export function storageRecovery(store:Store,service:Service,tenantId:string,limi
     if(active||signal?.aborted)return {...summary,skipped:true};
     active=true;
     try{
+      const attempted=new Set<string>();
       for(const lane of lanes){
         if(signal?.aborted)break;
         const old=await store.get<Cursor>(tenantId,cursorCollection,lane.id);
@@ -42,8 +46,11 @@ export function storageRecovery(store:Store,service:Service,tenantId:string,limi
           if(signal?.aborted)break;
           summary.examined++;
           if(!(lane.pending as readonly string[]).includes(row.status))continue;
+          const operation=lane.kind+':'+row.id;
+          if(attempted.has(operation))continue;
+          attempted.add(operation);
           try{
-            const result=lane.id==='uploads'?await service.recoverUpload(actor,row.id):await service.reconcileDelete(actor,row.id);
+            const result=lane.kind==='uploads'?await service.recoverUpload(actor,row.id):await service.reconcileDelete(actor,row.id);
             if(result.status==='complete'||result.status==='failed')summary.settled++;
             else summary.pending++;
           }catch{summary.failed++;}

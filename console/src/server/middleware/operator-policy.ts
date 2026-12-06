@@ -119,7 +119,7 @@ export function operatorMayAccess(
   }
   if (parts[0] === 'projects' && parts[2] === 'applications' && parts[4] === 'wizard') {
     if (!grant.projects.includes(parts[1]) || !environmentAllowed(grant, 'shared')) return false;
-    if (read) return parts.length === 5 || (parts.length === 6 && parts[5] === 'targets');
+    if (read) return parts.length === 5 || (parts.length === 6 && ['targets','candidates'].includes(parts[5]));
     return method === 'POST' && (parts.length === 6 && parts[5] === 'review' || (parts.length === 5 && grant.role === 'editor'));
   }
   if (parts[0] === 'projects' && parts[2] === 'applications') {
@@ -186,6 +186,9 @@ export function operatorMayAccess(
   if (parts[0] !== 'projects' || !grant.projects.includes(parts[1]) || parts[2] !== 'tenants')
     return false;
   if (parts[4] === 'environments' && !environmentAllowed(grant, parts[5])) return false;
+  if(parts[4]==='environments'&&parts[6]==='kingsman-admin')return parts.length===7&&grant.role==='operator'&&!grant.id.startsWith('emergency:')&&(read||method==='POST');
+  if(parts[4]==='environments'&&parts[6]==='runtime-inspection')return read&&parts.length===8&&['kingsman','harbor'].includes(parts[7])&&!grant.id.startsWith('emergency:');
+  if(parts[4]==='environments'&&parts[6]==='kingsman-redirect-validation')return method==='POST'&&parts.length===7&&!grant.id.startsWith('emergency:');
   if (parts[4] === 'environments' && parts[6] === 'harbor-runtime') {
     if(read)return parts.length===7;
     return method==='POST'&&parts.length===8&&((['editor','operator'].includes(grant.role)&&parts[7]==='preview')||(grant.role==='editor'&&['propose','rollback'].includes(parts[7]))||(grant.role==='operator'&&parts[7]==='approve'));
@@ -215,6 +218,10 @@ export function operatorMayAccess(
     !environmentAllowed(grant, targetEnvironment)
   )
     return false;
+  // Cross-runtime comparison uses POST to avoid exposing tokens or snapshot data
+  // in query strings. The route enforces operation-specific mutation privileges.
+  if(method==='POST'&&parts.length===8&&parts[4]==='services'&&parts[5]==='config'&&parts[7]==='cross-runtime')
+    return ['viewer','editor','operator'].includes(grant.role);
   if (read) return parts.length >= 4;
   if (parts.length <= 4 && !environmentAllowed(grant, 'shared')) return false;
   if (grant.role === 'viewer') return false;

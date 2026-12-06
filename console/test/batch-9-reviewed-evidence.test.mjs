@@ -1,3 +1,4 @@
+import { reviewedWizardBinding } from '../batch-9/wizard-binding.mjs';
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {snapshotEvidence,reviewEvidence,verifyReviewEvidence,eligibleReviewedVersion,runtimeRequirements} from '../batch-9/review-evidence.mjs';
@@ -69,3 +70,5 @@ test('late provider rejection is consumed and the concurrency slot is released',
   fail(Error('late failure'));await new Promise(r=>setImmediate(r));
   assert.equal(guard.status().active,0);
 });
+
+test('wizard binding checks approved identity, exact canonical plan and review evidence',()=>{const a=evidence(),approved={id:'react',version:'1.0.0',state:'approved',plan,digest:a.planSha256,evidence:a,approvedReviewSha256:a.reviewSha256};assert.deepEqual(reviewedWizardBinding(approved,'react','1.0.0',{notes:plan.notes,commands:plan.commands,files:plan.files}),{templateDigest:a.planSha256,reviewSha256:a.reviewSha256});for(const v of [{...approved,state:'deprecated'},{...approved,evidence:undefined},{...approved,id:'node'},{...approved,version:'2.0.0'},{...approved,approvedReviewSha256:'0'.repeat(64)}])assert.throws(()=>reviewedWizardBinding(v,'react','1.0.0',plan));assert.throws(()=>reviewedWizardBinding(approved,'react','1.0.0',{...plan,commands:['changed']}));});

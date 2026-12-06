@@ -30,7 +30,7 @@ export function authorizeConsole(
   operators?: unknown,
   enterprise?: ReturnType<typeof enterpriseAuthenticator>,
   browser?: ReturnType<typeof browserAuthentication>,
-  managed?: (header: string) => ConsoleGrant | undefined,
+  managed?: (header: string) => ConsoleGrant | undefined | Promise<ConsoleGrant | undefined>,
 ): RequestHandler {
   const authenticate = consoleGrants(token, operators);
   return async (req, res, next) => trackRequest(req, async () => {
@@ -38,7 +38,7 @@ export function authorizeConsole(
     const header = req.get('authorization');
     const grant = header
       ? (authenticate(header) ??
-        (header.startsWith('Bearer scl_') ? managed?.(header) : await enterprise?.(header)))
+        (header.startsWith('Bearer scl_') ? await managed?.(header) : await enterprise?.(header)))
       : await enterprise?.(await browser?.authorization(req));
     if (!grant) {
       res.status(401).json({ error: 'Enter a valid console access token.' });
@@ -49,7 +49,7 @@ export function authorizeConsole(
       return;
     }
     // Enterprise sensitive mutations require a verified, recent browser MFA assertion; raw SSO bearer tokens cannot bypass step-up.
-    const sensitive = req.method === 'POST' && /\/(?:runtime-tenant\/offboarding|identity-provisioning|harbor-runtime\/approve|services\/operations\/machine-credentials|emergency-access|rotate-secret|configure-slo)$/.test(req.path);
+    const sensitive = req.method === 'POST' && /\/(?:runtime-tenant\/offboarding|identity-provisioning|kingsman-admin|harbor-runtime\/approve|services\/operations\/machine-credentials|emergency-access|rotate-secret|configure-slo)$/.test(req.path);
     if(sensitive && (grant.id.startsWith('emergency:') || (grant.id.startsWith('sso:') && (header || !await browser?.freshMfa(req))))) {res.status(403).json({error:'Fresh MFA browser authentication required. Sign in again with MFA.'});return;}
     if (['POST', 'PUT'].includes(req.method) && !req.is('application/json')) {
       res.status(415).json({ error: 'Send JSON with Content-Type application/json.' });

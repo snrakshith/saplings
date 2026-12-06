@@ -35,3 +35,6 @@ export interface Records {
 export interface ConfigStore extends Records {
   transaction<T>(tenant: string, run: (tx: Records) => Promise<T>): Promise<T>;
 }
+
+/** Signed by the host transport for cross-runtime point-in-time comparison and draft promotion. */
+export type RuntimeSnapshot={scope:Scope;key:string;revision:number;schemaVersion:number|null;value:Document;digest:string;schema:ConfigSchema|null;audience:Definition['audience']};

@@ -86,7 +86,19 @@ export function consoleInfrastructureStore(db: DatabaseSync) {
       beforeCommit?.();
       return true;
   }
-  return {...store, withDispatchJournal(provider:DeploymentProvider):DeploymentProvider {
+  return {...store,
+    // Bounded, target-scoped successful history. Recovery never guesses from a caller's image.
+    recentDeployed(key:string,before:number,limit=100):DeploymentRecord[]{
+      if(!Number.isSafeInteger(before)||before<1||!Number.isSafeInteger(limit)||limit<1||limit>100)throw Error('Invalid lineage bounds');
+      return db.prepare("SELECT record FROM infrastructure_history WHERE target_key=? AND revision<=? AND json_extract(record,'$.status')='deployed' ORDER BY revision DESC LIMIT ?")
+        .all(key,before,limit).map(row=>JSON.parse(String(row.record)) as DeploymentRecord);
+    },
+    historyRevision(key:string,revision:number):DeploymentRecord|undefined{
+      if(!Number.isSafeInteger(revision)||revision<1)throw Error('Invalid history revision');
+      const row=db.prepare('SELECT record FROM infrastructure_history WHERE target_key=? AND revision=?').get(key,revision);
+      return row?JSON.parse(String(row.record)) as DeploymentRecord:undefined;
+    },
+    withDispatchJournal(provider:DeploymentProvider):DeploymentProvider {
     return {...provider,async apply(target,workload,operationId,bindingIdentity){
       const key=deploymentKey(target),validated=validateWorkload(workload);
       const fingerprint=createHash('sha256').update(JSON.stringify([key,validated,bindingIdentity??null])).digest('hex');

@@ -3,6 +3,9 @@ import type { DatabaseSync } from 'node:sqlite';
 import { parseQualityEvidence } from '@saplings/quality-contracts';
 import { InputError } from './input.js';
 import { requiredReleaseGates, type ReleaseHead } from './release-quality.js';
+import {matchesRelease,projectReleaseChecklist} from './scorecard-release-gates.js';
+import {projectScorecardMeasurements} from './scorecard-measurements.js';
+import {assessScorecardEvidence,selectScorecardObservation,scorecardStatus,scorecardControls} from './scorecard-assessment.js';
 
 const metrics = {
   'release.gates': { unit: '%', direction: 'min', max: 100 },
@@ -69,7 +72,6 @@ export function scorecardStatement(input: unknown): Statement {
   if (!['development','staging','production'].includes(environment)) invalid('Invalid scorecard environment.');
   return { project:key(row.project), environment, commit:hex(row.commit,40), source:key(row.source), context:key(row.context), keyId:key(row.keyId), observedAt, expiresAt, artifactDigest:hex(row.artifactDigest,64) };
 }
-function matchesRelease(e:Observation,head:ReleaseHead){return e.commit===head.commit&&e.details?.release===head.release&&e.details?.revision===head.revision&&e.details?.digest===head.digest&&e.details?.repositoryId===head.repositoryId&&e.details?.ref===head.ref;}
 type Projected = { metric: Metric; value: number; unit: string; unavailable?: boolean; details?: Record<string,unknown> };
 function projectMetrics(artifact: string): Projected[] {
   const input: unknown = JSON.parse(artifact);
@@ -77,28 +79,9 @@ function projectMetrics(artifact: string): Projected[] {
     const doc=exact(input,['schema','kind','data']);
     const result: Projected[]=[];
     const add=(id:Metric,value:number,details?:Record<string,unknown>,unavailable=false)=>result.push({metric:id,value:number(value,0,metrics[id].max),unit:metrics[id].unit,...(details?{details}:{}),...(unavailable?{unavailable:true}:{})});
-    const count=(v:unknown)=>number(v,0,1000000,true);
-    if(doc.kind==='tests'){
-      const d=exact(doc.data,['passed','failed','skipped']);
-      const passed=count(d.passed),failed=count(d.failed),skipped=count(d.skipped);
-      const details={passed,failed,skipped};
-      add('tests.passRate',passed+failed?100*passed/(passed+failed):0,details,passed+failed===0);
-      add('tests.failed',failed,details);add('tests.skipped',skipped,details);
-    } else if(doc.kind==='accessibility'){
-      const d=exact(doc.data,['automatedPassed','automatedFailed','manualPassed','manualFailed','manualEvidenceDigest']);
-      const ap=count(d.automatedPassed),af=count(d.automatedFailed),mp=count(d.manualPassed),mf=count(d.manualFailed);
-      const manualEvidenceDigest=d.manualEvidenceDigest===null?null:hex(d.manualEvidenceDigest,64);
-      add('accessibility.automated',ap+af?100*ap/(ap+af):0,{passed:ap,failed:af},ap+af===0);
-      add('accessibility.manual',mp+mf?100*mp/(mp+mf):0,{passed:mp,failed:mf,manualEvidenceDigest},mp+mf===0||!manualEvidenceDigest);
-    } else if(doc.kind==='dependencies'){
-      const d=exact(doc.data,['entries']);
-      if(!Array.isArray(d.entries)||d.entries.length>500) return invalid('Invalid dependency inventory.');
-      const version=(v:unknown)=>typeof v==='string'&&/^[0-9][0-9A-Za-z.+-]{0,63}$/.test(v)?v:invalid('Invalid dependency version.');
-      const entries=d.entries.map(raw=>{const e=exact(raw,['name','installed','latest']);const name=typeof e.name==='string'&&/^(?:@[a-z0-9_.-]+\/)?[a-z0-9_.-]{1,100}$/.test(e.name)?e.name:invalid('Invalid dependency name.');return {name,installed:version(e.installed),latest:e.latest===null?null:version(e.latest)};});
-      if(new Set(entries.map(e=>e.name)).size!==entries.length) return invalid('Duplicate dependency.');
-      const unknown=entries.filter(e=>e.latest===null).length,fresh=entries.filter(e=>e.installed===e.latest).length;
-      add('dependencies.freshness',entries.length?100*fresh/entries.length:0,{fresh,unknown,entries},!entries.length||unknown>0);
-    } else if(doc.kind==='release-gates'){
+    const measurements=projectScorecardMeasurements(doc.kind,doc.data);
+    if(measurements)return measurements;
+    if(doc.kind==='release-gates'){
       const d=exact(doc.data,['release','revision','digest','repositoryId','ref','gates']);
       const release=key(d.release),revision=number(d.revision,1,Number.MAX_SAFE_INTEGER,true),digest=hex(d.digest,64);
       if(typeof d.repositoryId!=='string'||! /^[1-9]\d{0,19}$/.test(d.repositoryId)||typeof d.ref!=='string'||! /^refs\/(heads|tags)\/[a-zA-Z0-9][a-zA-Z0-9_./-]{0,159}$/.test(d.ref))return invalid('Invalid release gate identity.');
@@ -182,23 +165,28 @@ CREATE INDEX IF NOT EXISTS scorecard_trends_query ON scorecard_observations(proj
   report(actor:Actor,project:string,environment:string,commit:unknown,window?:{from?:unknown;to?:unknown},head?:ReleaseHead){
     authorize(actor,project,environment,['admin','editor','operator','viewer']);const sha=hex(commit,40),now=this.now(),h=this.head(project,environment);const date=(v:unknown,fallback:number)=>v===undefined?fallback:typeof v==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(v)&&Number.isFinite(Date.parse(v))&&new Date(Date.parse(v)).toISOString().slice(0,10)===v?Date.parse(v):invalid('Invalid report date.');const from=date(window?.from,0),to=date(window?.to,Number.MAX_SAFE_INTEGER);if(from>to)invalid('Invalid report window.');const policy=h.active?this.policy(project,environment,h.active):null;
     if(head&&head.commit!==sha)invalid('Release head does not match scorecard commit.',409);
-    const rows=(policy?.rules??[]).map(rule=>{const evidence=this.observations(project,environment,rule,sha)[0];let status:'missing'|'stale'|'untrusted'|'passed'|'failed'|'unknown'|'excepted'='missing';if(evidence){if(evidence.observedAt<from||(window?.to!==undefined&&evidence.observedAt>=to+DAY))status='unknown';else if(!this.trustedAt(evidence))status='untrusted';else if(evidence.expiresAt<=now||now-evidence.observedAt>rule.maxAgeMs||evidence.observedAt>now)status='stale';else if(evidence.unavailable)status='unknown';else if(rule.metric==='release.gates'){
-      if(!head||!matchesRelease(evidence,head))status='unknown';
-      else {const gates=Array.isArray(evidence.details?.gates)?evidence.details.gates:[];status=gates.some(g=>g.status==='failed')?'failed':gates.length===requiredReleaseGates().length&&gates.every(g=>g.status==='passed')?'passed':'unknown';}
-    }else status=(metrics[rule.metric].direction==='min'?evidence.value>=rule.threshold:evidence.value<=rule.threshold)?'passed':'failed';}if(rule.exception){if(rule.exception.expiresAt<=now)status='failed';else if(status==='failed')status='excepted';}return {rule,unit:metrics[rule.metric].unit,direction:metrics[rule.metric].direction,status,evidence:evidence??null};});
-    return {project,environment,commit:sha,generatedAt:now,policy,rows,status:rows.some(row=>row.status==='failed')?'failed':!rows.length||rows.some(row=>row.status==='missing'||row.status==='stale'||row.status==='untrusted'||row.status==='unknown'||row.status==='excepted')?'unknown':'passed',controls:rows.filter(row=>row.rule.control).map(row=>({control:row.rule.control,status:row.status,evidenceId:row.evidence?.id??null,artifactDigest:row.evidence?.artifactDigest??null})),advisoryOnly:true};
+    const rows=(policy?.rules??[]).map(rule=>{
+      const selected=selectScorecardObservation(this.observations(project,environment,rule,sha));
+      const evidence=selected.evidence;
+      let releaseStatus:'passed'|'failed'|'unknown'|undefined;
+      if(rule.metric==='release.gates'){
+        releaseStatus='unknown';
+        if(evidence&&head&&matchesRelease(evidence,head)){
+          const gates=Array.isArray(evidence.details?.gates)?evidence.details.gates:[];
+          releaseStatus=gates.some(g=>g.status==='failed')?'failed':gates.length===requiredReleaseGates().length&&gates.every(g=>g.status==='passed')?'passed':'unknown';
+        }
+      }
+      const status=assessScorecardEvidence({rule,...selected,now,from,throughExclusive:window?.to===undefined?undefined:to+DAY,trusted:!!(evidence&&this.trustedAt(evidence)),direction:metrics[rule.metric].direction,releaseStatus});
+      return {rule,unit:metrics[rule.metric].unit,direction:metrics[rule.metric].direction,status,evidence};
+    });
+    return {project,environment,commit:sha,generatedAt:now,policy,rows,status:scorecardStatus(rows),controls:scorecardControls(rows),advisoryOnly:true};
   }
-  trend(actor:Actor,project:string,environment:string,input:unknown){authorize(actor,project,environment,['admin','editor','operator','viewer']);const extra=['from','to'].filter(k=>input&&typeof input==='object'&&Object.hasOwn(input,k));const row=exact(input,['metric','source','context',...extra]);const date=(v:unknown,fallback:number)=>v===undefined?fallback:typeof v==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(v)&&Number.isFinite(Date.parse(v))?Date.parse(v):invalid('Invalid trend date.');const from=date(row.from,0),to=date(row.to,Number.MAX_SAFE_INTEGER);if(from>to)invalid('Invalid trend window.');const end=row.to===undefined?to:to+DAY-1;const rule={metric:metric(row.metric),source:key(row.source),context:key(row.context)};return {project,environment,...rule,items:this.db.prepare('SELECT record FROM scorecard_observations WHERE project=? AND environment=? AND source=? AND context=? AND metric=? AND observed>=? AND observed<=? ORDER BY observed DESC,id DESC LIMIT 50').all(project,environment,rule.source,rule.context,rule.metric,from,end).map(row=>JSON.parse(String(row.record)) as Observation).filter(entry=>!!this.trustedAt(entry)),limit:50};}
-  compare(actor:Actor,project:string,environment:string,input:unknown){authorize(actor,project,environment,['admin','editor','operator','viewer']);const row=exact(input,['metric','source','context','baseline','current']);const rule={metric:metric(row.metric),source:key(row.source),context:key(row.context)},baseline=hex(row.baseline,40),current=hex(row.current,40);const h=this.head(project,environment);const policy=h.active?this.policy(project,environment,h.active):null;const threshold=policy?.rules.find(entry=>entry.metric===rule.metric&&entry.source===rule.source&&entry.context===rule.context);const before=this.observations(project,environment,rule,baseline)[0],after=this.observations(project,environment,rule,current)[0];if(!threshold||!before||!after||!this.trustedAt(before)||!this.trustedAt(after)||before.unavailable||after.unavailable||after.observedAt<before.observedAt)return {status:'unknown' as const,reason:'Comparable trusted measurements or policy missing.'};const delta=after.value-before.value;const regression=metrics[rule.metric].direction==='min'?-delta:delta;return {status:regression>threshold.maxRegression?'regressed' as const:'within-threshold' as const,delta,unit:metrics[rule.metric].unit,baseline:before,current:after,policyRevision:policy!.revision,maxRegression:threshold.maxRegression};}
+  trend(actor:Actor,project:string,environment:string,input:unknown){authorize(actor,project,environment,['admin','editor','operator','viewer']);const extra=['from','to'].filter(k=>input&&typeof input==='object'&&Object.hasOwn(input,k));const row=exact(input,['metric','source','context',...extra]);const date=(v:unknown,fallback:number)=>v===undefined?fallback:typeof v==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(v)&&Number.isFinite(Date.parse(v))&&new Date(Date.parse(v)).toISOString().slice(0,10)===v?Date.parse(v):invalid('Invalid trend date.');const from=date(row.from,0),to=date(row.to,Number.MAX_SAFE_INTEGER);if(from>to)invalid('Invalid trend window.');const end=row.to===undefined?to:to+DAY-1;const rule={metric:metric(row.metric),source:key(row.source),context:key(row.context)};return {project,environment,...rule,items:this.db.prepare('SELECT record FROM scorecard_observations WHERE project=? AND environment=? AND source=? AND context=? AND metric=? AND observed>=? AND observed<=? ORDER BY observed DESC,id DESC LIMIT 50').all(project,environment,rule.source,rule.context,rule.metric,from,end).map(row=>JSON.parse(String(row.record)) as Observation).filter(entry=>!!this.trustedAt(entry)),limit:50};}
+  compare(actor:Actor,project:string,environment:string,input:unknown){authorize(actor,project,environment,['admin','editor','operator','viewer']);const row=exact(input,['metric','source','context','baseline','current']);const rule={metric:metric(row.metric),source:key(row.source),context:key(row.context)},baseline=hex(row.baseline,40),current=hex(row.current,40);const h=this.head(project,environment);const policy=h.active?this.policy(project,environment,h.active):null;const threshold=policy?.rules.find(entry=>entry.metric===rule.metric&&entry.source===rule.source&&entry.context===rule.context);const before=selectScorecardObservation(this.observations(project,environment,rule,baseline)).evidence,after=selectScorecardObservation(this.observations(project,environment,rule,current)).evidence;if(!threshold||!before||!after||!this.trustedAt(before)||!this.trustedAt(after)||before.unavailable||after.unavailable||after.observedAt<before.observedAt)return {status:'unknown' as const,reason:'Comparable trusted measurements or policy missing.'};const delta=after.value-before.value;const regression=metrics[rule.metric].direction==='min'?-delta:delta;return {status:regression>threshold.maxRegression?'regressed' as const:'within-threshold' as const,delta,unit:metrics[rule.metric].unit,baseline:before,current:after,policyRevision:policy!.revision,maxRegression:threshold.maxRegression};}
   checklist(actor:Actor,project:string,environment:string,commit:unknown,head?:ReleaseHead){
     const report=this.report(actor,project,environment,commit,undefined,head);
-    const required=requiredReleaseGates();
-    const applicable=head?report.rows.filter(row=>{const e=row.evidence;return row.rule.metric==='release.gates'&&e&&!e.unavailable&&!!this.trustedAt(e)&&e.observedAt<=report.generatedAt&&e.expiresAt>report.generatedAt&&report.generatedAt-e.observedAt<=row.rule.maxAgeMs&&matchesRelease(e,head);}):[];
-    const requiredGates=required.map(id=>{
-      const observations=applicable.flatMap(row=>{const entries=row.evidence?.details?.gates;return Array.isArray(entries)?entries.filter(g=>g.id===id).map(g=>({status:g.status,evidenceDigest:g.evidenceDigest,observationId:row.evidence!.id})):[];});
-      return {id,status:observations.some(g=>g.status==='failed')?'reported-failed':observations.length&&observations.every(g=>g.status==='passed')?'reported-passed':'unknown',observations};
-    });
-    return {project,environment,commit:report.commit,head:head??null,requiredGates,requiredGateStatus:requiredGates.some(g=>g.status==='reported-failed')?'failed':requiredGates.every(g=>g.status==='reported-passed')?'reported-complete':'unknown',policyRevision:report.policy?.revision??null,status:report.status,advisoryOnly:true,certification:'not-established',gates:report.rows.map(row=>({metric:row.rule.metric,source:row.rule.source,context:row.rule.context,status:row.status,evidenceId:row.evidence?.id??null})),requiresIndependentCurrentHeadVerification:true};
+    const {requiredGates,requiredGateStatus}=projectReleaseChecklist(requiredReleaseGates(),report.rows,head,report.generatedAt,e=>!!this.trustedAt(e));
+    return {project,environment,commit:report.commit,head:head??null,requiredGates,requiredGateStatus,policyRevision:report.policy?.revision??null,status:report.status,advisoryOnly:true,certification:'not-established',gates:report.rows.map(row=>({metric:row.rule.metric,source:row.rule.source,context:row.rule.context,status:row.status,evidenceId:row.evidence?.id??null})),requiresIndependentCurrentHeadVerification:true};
   }
   export(actor:Actor,project:string,environment:string,commit:unknown){const report=this.report(actor,project,environment,commit);return {schema:'saplings-scorecard-v1',report,digest:hash(JSON.stringify(report))};}
 }

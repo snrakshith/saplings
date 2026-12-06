@@ -33,3 +33,10 @@ Scope: IDP-12-025 through IDP-12-035 and IDP-12-038 through IDP-12-041 (15 tasks
 ## Validation
 
 Regression source: tests/console-batch33.test.mjs. Build the SDK and execute this test file using the repository's Vitest setup. Also run console/starter typechecks and browser/API acceptance. The full repository and dependencies were not available in the editing environment; no successful build or test execution is asserted. CI workflows were not modified or debugged. Do not treat code delivery as verified task closure.
+
+
+## PR #100 durable Starter retry driver
+
+PR #100 7b74045, c90eef0: opt-in production Starter worker NotificationRetryDriver using fixed trusted HTTPS endpoint, transactional request-binding/receipt ledger, same idempotency key on unknown outcomes, restart-safe receipt replay and scoped receipt validation. Two isolated exact-source Node 22 tests passed using actual reopened SQLite files with minimal transaction harness and simulated idempotent provider fetch. A real endpoint must durably deduplicate the supplied key and reconcile ambiguous outcomes; no direct blind SMTP/SES resend. Verification pending for the contract-backed worker integration; real provider service implementation/acceptance required for live delivery.
+
+Set `SAPLINGS_NOTIFICATION_RETRY_ENDPOINT` to a fixed host-owned HTTPS service and `SAPLINGS_NOTIFICATION_RETRY_TOKEN` to a secret. The service must accept `{tenantId,originalProviderId,channel,idempotencyKey}`, durably deduplicate across independent workers and unknown outcomes, and return a JSON receipt with exact tenantId/idempotencyKey plus provider id and queued/sent status. The Starter persists endpoint-bound fingerprints and accepted receipts before reuse. An ambiguous provider outcome may be retried only through this contract. No broker is supplied or deployed; require real service contract acceptance before enabling live retry. No direct SES/SMTP fallback. Batch 33: 15 Verification pending, 0 documented development for the integrated driver contract.

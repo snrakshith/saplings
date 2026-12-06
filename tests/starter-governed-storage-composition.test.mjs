@@ -83,3 +83,21 @@ test('recovery persists bounded cursor, wraps failed observations and never disp
   const controller=new AbortController();controller.abort();
   assert.equal((await tick(controller.signal)).skipped,true);
 });
+
+
+test('pending recovery index prioritizes active work over historical backlog and deduplicates observations',async()=>{
+  const store=new InMemoryStore(),tenant=scope.tenantId;
+  for(let i=0;i<30;i++)await store.put(tenant,'storage-governed-uploads',{id:'history-'+String(i).padStart(2,'0'),status:'complete'});
+  await store.put(tenant,'storage-governed-uploads',{id:'z-live',status:'reserved'});
+  await store.put(tenant,'storage-governed-pending-uploads',{id:'z-live',status:'reserved'});
+  await store.put(tenant,'storage-governed-deletes',{id:'d-live',status:'executing'});
+  await store.put(tenant,'storage-governed-pending-deletes',{id:'d-live',status:'executing'});
+  await store.put('other','storage-governed-pending-uploads',{id:'foreign',status:'reserved'});
+  const calls=[];
+  const service={async recoverUpload(ctx,id){assert.equal(ctx.tenantId,tenant);calls.push(id);return {status:'reserved'};},async reconcileDelete(ctx,id){assert.equal(ctx.tenantId,tenant);calls.push(id);return {status:'reconciling'};}};
+  const tick=storageRecovery(store,service,tenant,2);
+  const result=await tick();
+  assert.deepEqual(calls,['z-live','d-live']);
+  assert.equal(result.pending,2);
+  assert.ok(result.examined<=8);
+});

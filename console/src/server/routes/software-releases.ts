@@ -5,21 +5,22 @@ import { createConsoleToolRunner, createSourceArchive } from '@saplings/mcp';
 import { InputError, object } from '../input.js';
 import { currentOperator } from '../middleware/access.js';
 import type { ConsoleStore } from '../store.js';
+import type { ReleaseRepository } from '../release-repository.js';
 import { validReleaseVersion } from '../software-releases.js';
 
 const uuid = /^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/;
 
-export function softwareReleaseRoutes(store: ConsoleStore) {
+export function softwareReleaseRoutes(store: Pick<ConsoleStore,'project'|'softwareReleases'>, releases: ReleaseRepository=store.softwareReleases) {
   const router = Router();
   const base = '/projects/:projectId/software-releases';
   let generate: ReturnType<typeof createConsoleToolRunner> | undefined;
-  router.get(base, (req, res) => {
+  router.get(base, async (req, res) => trackRequest(req, async()=>{
     const project = store.project(req.params.projectId);
     const after = req.query.after;
     if (after !== undefined && (typeof after !== 'string' || !uuid.test(after)))
       throw new InputError('Invalid release cursor.');
-    res.json(store.softwareReleases.list(project.id, after));
-  });
+    res.json(await releases.list(project.id, after));
+  }));
   router.post(base, async (req, res) => trackRequest(req, async () => {
     const project = store.project(req.params.projectId);
     const actor = currentOperator(res);
@@ -62,7 +63,7 @@ export function softwareReleaseRoutes(store: ConsoleStore) {
       throw new InputError('Generated files cannot be safely archived.');
     }
     res.status(201).json(
-      store.softwareReleases.create(
+      await releases.create(
         project.id,
         actor.id,
         {
@@ -77,11 +78,11 @@ export function softwareReleaseRoutes(store: ConsoleStore) {
       ),
     );
   }));
-  router.get(base + '/:releaseId/source', (req, res) => {
+  router.get(base + '/:releaseId/source', async (req, res) => trackRequest(req,async()=>{
     const { projectId, releaseId } = req.params;
     if (typeof projectId !== 'string' || typeof releaseId !== 'string' || !uuid.test(releaseId))
       throw new InputError('Invalid release scope.');
-    const { release, plan } = store.softwareReleases.source(projectId, releaseId);
+    const { release, plan } = await releases.source(projectId, releaseId);
     const { archive, sha256, manifest } = createSourceArchive(plan);
     res.json({
       filename: release.name + '-' + release.version + '.tar',
@@ -89,8 +90,8 @@ export function softwareReleaseRoutes(store: ConsoleStore) {
       manifest,
       base64: archive.toString('base64'),
     });
-  });
-  router.get(base + '/:releaseId/history', (req, res) => {
+  }));
+  router.get(base + '/:releaseId/history', async (req, res) => trackRequest(req,async()=>{
     const { projectId, releaseId } = req.params;
     const after = req.query.after ?? '0';
     if (
@@ -101,15 +102,15 @@ export function softwareReleaseRoutes(store: ConsoleStore) {
       !/^(?:0|[1-9]\d{0,14})$/.test(after)
     )
       throw new InputError('Invalid release history scope or cursor.');
-    res.json(store.softwareReleases.history(projectId, releaseId, Number(after)));
-  });
-  router.get(base+'/:releaseId/archive-preflight',(req,res)=>{
+    res.json(await releases.history(projectId, releaseId, Number(after)));
+  }));
+  router.get(base+'/:releaseId/archive-preflight',async(req,res)=>trackRequest(req,async()=>{
     const {projectId,releaseId}=req.params;
     if(typeof projectId!=='string'||typeof releaseId!=='string'||!uuid.test(releaseId))throw new InputError('Invalid release scope.');
     if(!['admin','operator'].includes(currentOperator(res).role))throw new InputError('Release operator required.',403);
-    res.json(store.softwareReleases.archivePreflight(store.project(projectId).id,releaseId));
-  });
-  router.post(base + '/:releaseId', (req, res) => {
+    res.json(await releases.archivePreflight(store.project(projectId).id,releaseId));
+  }));
+  router.post(base + '/:releaseId', async (req, res) => trackRequest(req,async()=>{
     const { projectId, releaseId } = req.params;
     if (typeof projectId !== 'string' || typeof releaseId !== 'string' || !uuid.test(releaseId))
       throw new InputError('Invalid release scope.');
@@ -126,7 +127,7 @@ export function softwareReleaseRoutes(store: ConsoleStore) {
       revision < 1
     )
       throw new InputError('Invalid release transition.');
-    res.json(store.softwareReleases.transition(project.id, releaseId, actor.id, revision, action));
-  });
+    res.json(await releases.transition(project.id, releaseId, actor.id, revision, action));
+  }));
   return router;
 }

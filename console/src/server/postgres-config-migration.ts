@@ -82,6 +82,13 @@ async function readTarget(c:PgQuery){
   }
   return manifest(rows);
 }
+/** Read-only reconciliation under the caller's transaction and migration lock. */
+export async function verifyConsoleConfigTarget(c:PgQuery,expectedDigest:string){
+  await c.query('LOCK TABLE '+tables.map(target).join(',')+' IN SHARE ROW EXCLUSIVE MODE');
+  const marker=(await c.query("SELECT source_digest FROM console_pg_migration_imports WHERE id='config-v1'")).rows[0];
+  if(marker?.source_digest!==expectedDigest||hash(await readTarget(c))!==expectedDigest)throw Error('Matching unchanged configuration import required');
+  if((await c.query('SELECT 1 FROM console_pg_tenants WHERE config_source IS NULL OR config<>config_source::jsonb LIMIT 1')).rows.length||(await c.query('SELECT 1 FROM console_pg_projects WHERE revision<>1 LIMIT 1')).rows.length)throw Error('Configuration target projection mismatch');
+}
 /** Import exactly eight configuration/discovery tables, atomically into an empty target.
  * Not a whole Console migration. Never merge into existing data or authorize runtime cutover. */
 export async function importConsoleConfigSnapshot(pool:PgPool,file:string,expectedDigest:string){

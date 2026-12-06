@@ -20,3 +20,9 @@ Stacked on Batch 16 commit a32c70cbd237e16f62c68077bf857314daca7cf5, which itsel
 | IDP-04-043 | Verified signed auth_time/amr fresh-MFA guard on selected enterprise sensitive routes | Implemented; integrated browser acceptance pending |
 
 Local execution: Node v22.16.0, 7/7 passed (5 inherited OIDC verifier tests, 2 new JWKS cache tests). Tested oidc-verification.ts blob ba4505aef16985de9290cb3533f08ad735ebd4d7 matches staged GitHub source. Tests used equivalent node:test imports. Full workspace, application API, SDK integration and browser tests not executed due to GitHub DNS failure and missing pnpm/workspace dependencies. No live identity provider verified. The provider must enforce refresh-family replay revocation and support the configured logout endpoint. Global logout applies to this Console's local sessions, not other applications. Emergency access has an API and SOP, not a dedicated UI. Formal closure not claimed.
+
+## PR #100 canonical refresh issuance follow-up
+
+PR #100 ab2141d: canonical Kingsman already implements used-token replay family/session revocation; new issuance transaction rechecks live account/session, family revocation and expiry before persisting replacement, and disabled refresh grants reject renewal. Existing encrypted Console browser state retained. New regression submitted; integrated provider/session and external IdP replay acceptance pending.
+
+Current batch 15 Verification pending, 0 development; no new formal acceptance. Run `tests/console-batch-15-17-identity.test.mjs` and existing browser/provider session regressions after full build.
