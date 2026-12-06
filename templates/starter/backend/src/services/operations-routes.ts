@@ -1029,6 +1029,73 @@ export function operationRoutes(
     res.json({ currency: oldPlan.currency, quote, applied: false });
   });
 
+  // Refund review is persisted before any provider operation. The canonical payment service
+  // owns reservations, amount bounds, idempotency and ambiguous-outcome recovery.
+  router.post(prefix + '/refund-review', async (req,res) => {
+    const ctx = await actor(req,'payments:refund'), input = body(req);
+    const service = await sdk(), store = service.store;
+    if (!store.transaction) throw new RequestError('Transactional store required.',503);
+    if (input.action === 'propose') {
+      if (Object.keys(input).length !== 3 || typeof input.paymentId !== 'string' || !input.paymentId || input.paymentId.length > 200 ||
+          typeof input.amountMinor !== 'number' || !Number.isSafeInteger(input.amountMinor) || input.amountMinor <= 0)
+        throw new RequestError('Invalid refund proposal.');
+      const result = await store.transaction(ctx.tenantId,async tx => {
+        const payment = await tx.get<Row>(ctx.tenantId,'verified-payments',input.paymentId as string);
+        if (!payment || payment.status !== 'captured' || typeof payment.amountMinor !== 'number' ||
+            !Number.isSafeInteger(payment.amountMinor) || typeof payment.currency !== 'string' ||
+            typeof payment.orderId !== 'string' || Number(input.amountMinor) > payment.amountMinor-Number(payment.refundReservedMinor??0))
+          throw new RequestError('No matching captured payment with sufficient refundable balance.',409);
+        const id = randomUUID(), expiresAt = Date.now()+15*60000;
+        const row = {id,paymentId:input.paymentId,amountMinor:input.amountMinor,currency:payment.currency,
+          capturedMinor:payment.amountMinor,orderId:payment.orderId,provider:payment.provider??'razorpay',
+          requestedBy:ctx.actorId,expiresAt,status:'pending'};
+        await tx.put(ctx.tenantId,'console-refund-reviews',row);
+        await service.audit.record(ctx,'refund.review.proposed','console-refund-reviews',id,{amountMinor:input.amountMinor},tx);
+        return {id,paymentId:row.paymentId,amountMinor:row.amountMinor,currency:row.currency,expiresAt:new Date(expiresAt).toISOString(),status:row.status};
+      });
+      res.set('Cache-Control','private, no-store').json(result); return;
+    }
+    if (Object.keys(input).length !== 2 || typeof input.id !== 'string' || !/^[a-f0-9-]{36}$/.test(input.id) ||
+        !['inspect','approve','execute','recover'].includes(String(input.action)))
+      throw new RequestError('Invalid refund review request.');
+    const id = input.id;
+    const review = await store.transaction(ctx.tenantId,async tx => {
+      const row = await tx.get<Row>(ctx.tenantId,'console-refund-reviews',id);
+      if (!row) throw new RequestError('Refund review not found.',404);
+      if (input.action === 'inspect') return row;
+      if (row.requestedBy === ctx.actorId) throw new RequestError('A separate refund operator is required.',403);
+      if (input.action === 'approve') {
+        if (row.status !== 'pending' || Number(row.expiresAt) <= Date.now())
+          throw new RequestError('Refund review expired or already decided.',409);
+        const payment = await tx.get<Row>(ctx.tenantId,'verified-payments',String(row.paymentId));
+        if (!payment || payment.status !== 'captured' || payment.amountMinor !== row.capturedMinor ||
+            payment.currency !== row.currency || payment.orderId !== row.orderId ||
+            (payment.provider??'razorpay') !== row.provider ||
+            Number(row.amountMinor)>Number(payment.amountMinor)-Number(payment.refundReservedMinor??0))
+          throw new RequestError('Payment changed; request a new review.',409);
+        const next = {...row,id,status:'approved',approvedBy:ctx.actorId};
+        await tx.put(ctx.tenantId,'console-refund-reviews',next);
+        await service.audit.record(ctx,'refund.review.approved','console-refund-reviews',id,undefined,tx);
+        return next;
+      }
+      if (row.approvedBy !== ctx.actorId || !['approved','executing'].includes(String(row.status)) ||
+          (row.status==='approved' && Number(row.expiresAt)<=Date.now()) ||
+          (input.action==='recover' && row.status!=='executing'))
+        throw new RequestError('An active approved refund review is required.',409);
+      const next={...row,id,status:'executing'};
+      await tx.put(ctx.tenantId,'console-refund-reviews',next);
+      return next;
+    });
+    if (input.action==='inspect'||input.action==='approve') {
+      res.set('Cache-Control','private, no-store').json({id,paymentId:review.paymentId,amountMinor:review.amountMinor,currency:review.currency,
+        status:review.status,expiresAt:new Date(Number(review.expiresAt)).toISOString()});return;
+    }
+    const request={paymentId:String(review.paymentId),amountMinor:Number(review.amountMinor),idempotencyKey:'console-review:'+id};
+    const result=input.action==='recover'?await service.payments.reconcileRefund(ctx,request):await service.payments.refund(ctx,request);
+    // The SDK ledger is the source of truth, including whether a provider response is terminal.
+    res.set('Cache-Control','private, no-store').json({id,providerStatus:result.status,reviewStatus:'executing',note:'Consult refund inventory for verified settlement; a submitted request is not proof of settlement.'});
+  });
+
   router.post(prefix + '/subscription-lifecycle', async (req,res) => {
     const ctx = await actor(req,'billing:write'), input = body(req);
     if (Object.keys(input).length !== 3 || typeof input.id !== 'string' || !input.id || input.id.length > 200 ||
@@ -1129,7 +1196,7 @@ export function operationRoutes(
           schedule.currency !== expected.currency || plan.priceMinor !== expected.newMinor || plan.currency !== expected.currency ||
           (plan.updatedAt ?? null) !== expected.targetUpdatedAt || (plan.availability ?? 'active') !== 'active')
         throw new RequestError('Subscription or plan changed; request a new quote.',409);
-      await tx.put(ctx.tenantId,'subscription-change-quotes',{...row,status:'approved',approvedBy:ctx.actorId,approvedAt:Date.now()});
+      await tx.put(ctx.tenantId,'subscription-change-quotes',{...row,id:String(row.id),status:'approved',approvedBy:ctx.actorId,approvedAt:Date.now()});
       await service.audit.record(ctx,'subscription.quote.approved','subscription-change-quotes',String(row.id),undefined,tx);
       return {id:row.id,status:'approved',applied:false};
     });
@@ -1150,7 +1217,8 @@ export function operationRoutes(
     // Descriptions can contain arbitrary customer input; export only numeric line totals.
     const lines = Array.isArray(invoice.lines) ? invoice.lines.slice(0,500).map((line: unknown) => {
       const row = line && typeof line === 'object' ? line as Row : {};
-      return { quantity: scalar(row.quantity), unitMinor: scalar(row.unitMinor), totalMinor: scalar(row.totalMinor) };
+      const numeric = (value: unknown) => typeof value === 'number' && Number.isSafeInteger(value) && value >= 0 ? value : null;
+      return { quantity: numeric(row.quantity), unitMinor: numeric(row.unitMinor), totalMinor: numeric(row.totalMinor) };
     }) : [];
     res.set('Cache-Control','private, no-store').json({ ...detail, lines });
   });
