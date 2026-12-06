@@ -108,9 +108,51 @@ test('customer application runtime projects own records, fences mutations and de
     assert.equal((await req(b,'invoice-download',{id:'invoice-a'})).status,404);
     const invited=await req(a,'invite',{email:'member@example.test',role:'member'});
     assert.equal(invited.status,200);
-    assert.equal(typeof (await invited.json()).secret,'string');
+    const delivery=await invited.json();
+    assert.equal(delivery.status,'completed');
+    assert.equal(delivery.secret,undefined);
+    assert.equal(fixture.membershipReceipts.get(delivery.id).email,'member@example.test');
     assert.equal((await req(a,'invite',{email:'member@example.test',role:'member'})).status,200);
     assert.equal((await req(a,'revoke',{id:'member-a',revision:1})).status,200);
     assert.equal((await sdk.store.get(tenant,'memberships','member-a')).status,'revoked');
+    assert.ok(await sdk.store.get(tenant,'tenant-membership-revocations','member-user'));
+    assert.equal(await sdk.access.has({tenantId:tenant,actorId:'member-user',permissions:['*']},'memberships:read'),false);
   } finally { await fixture.close(); }
+});
+
+test('membership effects recover ambiguous provider responses and immediately fence revoked identities',async()=>{
+  const fixture=await startConsoleFixture();
+  try{
+    const [a,b]=fixture.credentials.customers;
+    const sdk=fixture.runtime.sdk,tenant='fixture-alpha';
+    await sdk.store.put(tenant,'roles',{id:'member',permissions:[]});
+    await sdk.store.put(tenant,'memberships',{id:'target-member',userId:'target-user',role:'member',status:'active',revision:1});
+    await sdk.store.put(tenant,'users',{id:'target-user',verified:true,roles:['member'],email:'target@example.test'});
+    await sdk.store.put(tenant,'sessions',{id:'session-a',userId:'target-user',revoked:false,expires:Date.now()+60000});
+    await sdk.store.put('fixture-beta','sessions',{id:'session-a',userId:'target-user',revoked:false,expires:Date.now()+60000});
+    const req=(token,path,body,key='membership-effect-key-01')=>fixture.request('/customer-api/runtime/'+path,token,body,{'idempotency-key':key});
+    fixture.membershipFaults.delivery=true;
+    const invitation=await (await req(a,'invite',{email:'target@example.test',role:'member'})).json();
+    assert.equal(invitation.status,'pending');
+    assert.equal(invitation.secret,undefined);
+    const recorded=fixture.membershipReceipts.get(invitation.id);
+    assert.ok(recorded.code);
+    const effect=await sdk.store.get(tenant,'customer-membership-effects',invitation.id);
+    assert.ok(!JSON.stringify(effect).includes(recorded.code));
+    assert.equal((await req(b,'membership-effect-retry',{id:invitation.id})).status,404);
+    fixture.membershipFaults.delivery=false;
+    const retry=await (await req(a,'membership-effect-retry',{id:invitation.id})).json();
+    assert.equal(retry.status,'completed');
+    assert.equal(fixture.membershipReceipts.size,1);
+    fixture.membershipFaults.revocation=true;
+    const revoked=await (await req(a,'revoke',{id:'target-member',revision:1})).json();
+    assert.equal(revoked.effect.status,'pending');
+    assert.equal(await sdk.store.get(tenant,'sessions','session-a'),undefined);
+    assert.ok(await sdk.store.get('fixture-beta','sessions','session-a'));
+    assert.equal(await sdk.access.has({tenantId:tenant,actorId:'target-user',permissions:['*']},'memberships:read'),false);
+    assert.ok(await sdk.store.get(tenant,'tenant-membership-revocations','target-user'));
+    fixture.membershipFaults.revocation=false;
+    assert.equal((await (await req(a,'membership-effect-retry',{id:revoked.effect.id})).json()).status,'completed');
+    assert.equal(fixture.membershipReceipts.size,2);
+  }finally{await fixture.close();}
 });

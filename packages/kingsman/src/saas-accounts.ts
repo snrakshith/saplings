@@ -108,6 +108,7 @@ export class Accounts {
   }
   private async issueAfterPrimary(tx: Store, tenant: string, userId: string) {
     if (!(await tenantActive(tx, tenant))) return fail('Tenant is not active', 'TENANT_FROZEN', 403);
+    if (await tx.get(tenant,'tenant-membership-revocations',userId)) return fail('Tenant membership revoked','FORBIDDEN',403);
     const factor = await this.factor(tx, tenant, userId);
     if (!factor?.enabled) return this.session(tx, tenant, userId);
     const secret = token();
@@ -229,6 +230,7 @@ export class Accounts {
     if (!s || s.revoked || s.expires < Date.now()) return;
     const u = await this.store.get<User>(tenant, 'users', s.userId);
     if (!u || u.disabled || !u.verified) return;
+    if (await this.store.get(tenant,'tenant-membership-revocations',u.id)) return;
     if ((await this.factor(this.store, tenant, u.id))?.enabled && !s.mfa) return;
     if (!(await tenantActive(this.store, tenant))) return;
     return { tenantId: tenant, actorId: u.id, roles: u.roles };
@@ -371,7 +373,7 @@ export class Accounts {
   }
   async activeUser(tenant: string, id: string) {
     const user = await this.store.get<User>(tenant, 'users', id);
-    return !!(user?.verified && !user.disabled);
+    return !!(user?.verified && !user.disabled && !(await this.store.get(tenant,'tenant-membership-revocations',id)));
   }
   async cleanup(tenant: string, limit = 500) {
     return atomic(this.store, tenant, async (tx) => {
@@ -425,6 +427,7 @@ export class Accounts {
       const id = hash(text(secret, 'invitation', 200));
       const inv = await tx.get<Row>(ctx.tenantId, 'invitations', id),
         u = await tx.get<User>(ctx.tenantId, 'users', ctx.actorId);
+      if (await tx.get(ctx.tenantId,'tenant-membership-revocations',ctx.actorId)) return fail('Operator-approved membership restoration required','FORBIDDEN',403);
       if (!inv || !u?.verified || u.disabled || u.email !== inv.email || Number(inv.expires) < Date.now())
         return fail('Invalid invitation', 'FORBIDDEN', 403);
       await tx.put(ctx.tenantId, 'users', {

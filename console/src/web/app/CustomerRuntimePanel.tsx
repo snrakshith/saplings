@@ -9,7 +9,7 @@ export function CustomerRuntimePanel({api,busy,run}: {api:ReturnType<typeof cust
   const [view,setView] = useState<typeof views[number]>('members');
   const [page,setPage] = useState<Page>();
   const [email,setEmail] = useState('');
-  const [invite,setInvite] = useState('');
+  const [effect,setEffect] = useState<{id:string;kind:string;status:string}>();
   const [plan,setPlan] = useState('');
   const [quote,setQuote] = useState<Row>();
   const [notice,setNotice] = useState('');
@@ -19,23 +19,26 @@ export function CustomerRuntimePanel({api,busy,run}: {api:ReturnType<typeof cust
   return <section><h2>Customer application management</h2>
     <p>Access depends on the verified application identity and its current permissions.</p>
     {views.map(v=><Button key={v} type="button" disabled={busy} onClick={()=>void run(async()=>{
-      setView(v);setPage(undefined);setQuote(undefined);setInvite('');setNotice('');await load(v);
+      setView(v);setPage(undefined);setQuote(undefined);setEffect(undefined);setNotice('');await load(v);
     })}>{v}</Button>)}
     {page && <>
       {view==='members' && <form onSubmit={event=>{event.preventDefault();void run(async()=>{
-        const result=await api<{secret?:string;replayed?:boolean}>('/runtime/invite',{email,role:'member'});
-        setInvite(result.secret??'');setNotice(result.replayed?'Invitation already issued; original secret cannot be recovered.':'Invitation created. Share the one-time code securely.');setEmail('');
+        const result=await api<{id:string;kind:string;status:string}>('/runtime/invite',{email,role:'member'});
+        setEffect(result);setNotice(result.status==='completed'?'Invitation accepted by delivery provider.':result.status==='expired'?'Invitation expired. Create a new invitation.':'Invitation recorded. Delivery pending; retry safely.');setEmail('');
       });}}>
         <label className="field">Invite member email<input type="email" required maxLength={254} value={email} onChange={e=>setEmail(e.target.value)}/></label>
         <Button type="submit" disabled={busy}>Create invitation</Button>
-        {invite && <p><code>{invite}</code> <Button type="button" onClick={()=>setInvite('')}>Hide code</Button></p>}
+
       </form>}
       {view==='subscriptions' && <label className="field">Target plan ID<input maxLength={200} value={plan} onChange={e=>{setPlan(e.target.value);setQuote(undefined);}}/></label>}
       {page.items.length===0 && <p>No visible records on this page.</p>}
       {page.items.map(row=><section key={String(row.id)}>
         <dl>{Object.entries(row).map(([k,v])=><div key={k}><dt>{k}</dt><dd>{v===null?'—':typeof v==='object'?JSON.stringify(v):String(v)}</dd></div>)}</dl>
         {view==='members' && row.status==='active' && row.role==='member' && <Button type="button" disabled={busy} onClick={()=>{
-          if(window.confirm('Revoke this membership?'))void run(async()=>{await api('/runtime/revoke',{id:row.id,revision:row.revision??0});await load();});
+          if(window.confirm('Revoke this membership?'))void run(async()=>{
+            const result=await api<{effect:{id:string;kind:string;status:string}}>('/runtime/revoke',{id:row.id,revision:row.revision??0});
+            setEffect(result.effect);setNotice(result.effect.status==='completed'?'Membership revoked and provider acknowledged.':'Membership revoked locally; external revocation pending.');await load();
+          });
         }}>Revoke membership</Button>}
         {view==='subscriptions' && row.status==='active' && <Button type="button" disabled={busy||!plan.trim()} onClick={()=>void run(async()=>setQuote(await api<Row>('/runtime/quote',{subscriptionId:row.id,planId:plan.trim()})))}>Request quote</Button>}
         {view==='invoices' && <Button type="button" disabled={busy} onClick={()=>void run(async()=>{
@@ -55,6 +58,10 @@ export function CustomerRuntimePanel({api,busy,run}: {api:ReturnType<typeof cust
         })}>Submit change request</Button></section>}
       {page.nextCursor && <Button type="button" disabled={busy} onClick={()=>void run(()=>load(view,page.nextCursor))}>Next page</Button>}
     </>}
+    {effect?.status==='pending' && <Button type="button" disabled={busy} onClick={()=>void run(async()=>{
+      const result=await api<{id:string;kind:string;status:string}>('/runtime/membership-effect-retry',{id:effect.id});
+      setEffect(result);setNotice('Membership operation: '+result.status);
+    })}>Retry pending {effect.kind==='invite'?'delivery':'revocation'}</Button>}
     {notice && <p role="status">{notice}</p>}
   </section>;
 }

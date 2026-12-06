@@ -19,6 +19,19 @@ export async function startConsoleFixture() {
     [token(), { tenantId: 'fixture-alpha', actorId: 'fixture-customer-alpha' }],
     [token(), { tenantId: 'fixture-beta', actorId: 'fixture-customer-beta' }],
   ]);
+  const membershipReceipts = new Map();
+  const membershipFaults = {delivery:false,revocation:false};
+  const membershipEffects = {
+    invitationKey:randomBytes(32),
+    async deliver(input){
+      if (!membershipReceipts.has(input.operationId)) membershipReceipts.set(input.operationId,{kind:'invite',...input});
+      if(membershipFaults.delivery)throw Error('fixture lost delivery acknowledgement');
+    },
+    async revoke(input){
+      if (!membershipReceipts.has(input.operationId)) membershipReceipts.set(input.operationId,{kind:'revoke',...input});
+      if(membershipFaults.revocation)throw Error('fixture lost revocation acknowledgement');
+    },
+  };
   const grants = Object.entries({ editor, operator, viewer }).map(([role, value]) => ({
     id: 'fixture-' + role,
     role,
@@ -49,7 +62,7 @@ export async function startConsoleFixture() {
         'customer:admin','memberships:read','memberships:write','roles:assign',
         'customer:billing:read','customer:billing:change','storage:read',
         'integration-settings:read','integration-settings:update',
-      ])};
+      ]),membershipEffects};
     },
     serviceTargets: [],
   }).listen(0, '127.0.0.1');
@@ -60,6 +73,8 @@ export async function startConsoleFixture() {
     store,
     runtime,
     platform,
+    membershipReceipts,
+    membershipFaults,
     origin,
     credentials: { admin, editor, operator, viewer, customers: [...customers.keys()] },
     async request(path, credential, body, headers = {}) {
