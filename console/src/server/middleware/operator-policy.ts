@@ -158,8 +158,9 @@ export function operatorMayAccess(
       !environmentAllowed(grant, parts[3])
     )
       return false;
-    if (read) return parts.length === 6;
+    if (read) return parts.length === 6 || (parts.length === 7 && ['secret-evidence','secret-policy','logs','trace','metrics','slo','incidents','cost'].includes(parts[6]));
     if (method !== 'POST' || parts.length !== 7) return false;
+    if (['rotate-secret','configure-slo'].includes(parts[6])) return grant.role === 'operator' && !grant.id.startsWith('emergency:');
     return grant.role === 'editor'
       ? ['propose', 'cancel', 'rollback', 'remediate'].includes(parts[6])
       : grant.role === 'operator' &&

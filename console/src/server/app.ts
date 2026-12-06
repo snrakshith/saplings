@@ -25,6 +25,8 @@ import { scorecardRoutes } from './routes/scorecards.js';
 import { adapterGovernanceRoutes } from './routes/adapter-governance.js';
 import type { ApplicationDriver } from './application-lifecycle.js';
 import { projectRoutes } from './routes/projects.js';
+import { infrastructureOperationsRoutes } from './routes/infrastructure-operations.js';
+import type { InfrastructureOperations } from './infrastructure-operations.js';
 import { infrastructureRoutes, type InfrastructureWriter } from './routes/infrastructure.js';
 import { serviceRoutes, type ServiceTarget } from './routes/services.js';
 import { setupRoutes } from './routes/setup.js';
@@ -52,6 +54,7 @@ export function createConsoleApp({
   evidence,
   authenticateCustomer,
   infrastructureProvider,
+  infrastructureOperations,
   awsInventory,
   infisicalStatus,
   scaffoldInstaller,
@@ -83,6 +86,7 @@ export function createConsoleApp({
   evidence?: ReturnType<typeof githubEvidence>;
   authenticateCustomer?: CustomerAuthenticator;
   infrastructureProvider?: DeploymentProvider;
+  infrastructureOperations?: InfrastructureOperations;
   awsInventory?: ReturnType<typeof import('./host-providers.js').hostAwsInventory>;
   infisicalStatus?: ReturnType<typeof createInfisicalStatusReader>;
   scaffoldInstaller?: ReturnType<typeof createReviewedScaffoldInstaller>;
@@ -274,6 +278,7 @@ export function createConsoleApp({
     applicationLifecycleRoutes(store, applicationDriver, applicationTargets),
     scorecardRoutes(store),
     adapterGovernanceRoutes(store),
+    infrastructureOperationsRoutes(store, infrastructureOperations),
     infrastructureRoutes(store, infrastructureProvider, writer, infisicalStatus),
     tenantRoutes(store),
     runtimeTenantRoutes(store, tenantRuntime && traceTenantProvider(tenantRuntime)),

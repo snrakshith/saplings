@@ -24,6 +24,7 @@ import { ConsoleStore } from './store.js';
 import { createMockTenantRuntime } from './runtime-tenant.js';
 import { SQLiteStore } from '@saplings/adapters/database/sqlite';
 import { createHostTenantRuntime } from './runtime-tenant-host.js';
+import { hostInfrastructureOperations } from './infrastructure-operations.js';
 import { hostAwsInventory } from './host-providers.js';
 import { browserAuthentication } from './browser-auth.js';
 import { memoryBrowserState } from './browser-state.js';
@@ -213,6 +214,10 @@ const awsConfig = process.env.SAPLINGS_CONSOLE_AWS_INVENTORY;
 const awsToken = process.env.SAPLINGS_CONSOLE_AWS_INVENTORY_TOKEN;
 if (Boolean(awsConfig)!==Boolean(awsToken)) throw Error('Configure AWS inventory settings and token together.');
 const awsInventory = awsConfig && awsToken ? hostAwsInventory(JSON.parse(awsConfig),awsToken) : undefined;
+const opsConfig = process.env.SAPLINGS_CONSOLE_INFRASTRUCTURE_OPERATIONS;
+const opsToken = process.env.SAPLINGS_CONSOLE_INFRASTRUCTURE_OPERATIONS_TOKEN;
+if (Boolean(opsConfig) !== Boolean(opsToken)) throw Error('Configure infrastructure operations settings and token together.');
+const infrastructureOperations = opsConfig && opsToken ? hostInfrastructureOperations(JSON.parse(opsConfig),opsToken) : undefined;
 const liveRuntimeConfig = process.env.SAPLINGS_CONSOLE_TENANT_RUNTIME_TARGETS;
 const mockRuntime = process.env.SAPLINGS_CONSOLE_MOCK_TENANTS === '1';
 if (liveRuntimeConfig && mockRuntime) throw Error('Select either live or mock tenant runtime.');
@@ -232,6 +237,7 @@ const server = createConsoleApp({
   evidence,
   authenticateCustomer,
   infrastructureProvider,
+  infrastructureOperations,
   awsInventory,
   applicationTargets: infrastructureConfig ? (infrastructureConfig.bindings as KubernetesBinding[]).map(({ target }) => target) : [],
   infisicalStatus,
