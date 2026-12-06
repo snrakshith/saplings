@@ -1,5 +1,6 @@
 import { ConfigError, type Actor, type Scope } from '@saplings/remote-config';
-import { Router, type Request } from 'express';
+import { Router, type Request, type RequestHandler } from 'express';
+import { RateLimiterMemory } from 'rate-limiter-flexible';
 import type { RateState } from '@saplings/security';
 import { serviceRateLimit } from './service-rate-limit.js';
 
@@ -20,6 +21,18 @@ export function configRoutes(
   rateState?: RateState,
 ): Router {
   const router = Router();
+  // Local burst protection precedes the authoritative distributed per-operation limit.
+  const runtimeBurstLimiter = new RateLimiterMemory({ points: 120, duration: 60 });
+  const runtimeBurstLimit: RequestHandler = async (req, res, next) => {
+    if (!req.ip) throw new RequestError('Request address unavailable.', 503);
+    try {
+      await runtimeBurstLimiter.consume(req.ip);
+    } catch {
+      res.set('Retry-After', '60');
+      throw new RequestError('Too many requests. Try again shortly.', 429);
+    }
+    next();
+  };
   async function actor(req: Request, key: string): Promise<Actor> {
     const principal = await auth.identity(req, true);
     if (!principal || principal.tenantId !== scope.tenantId)
@@ -106,6 +119,7 @@ export function configRoutes(
   });
   router.post(
     '/api/services/config/:key/runtime-source',
+    runtimeBurstLimit,
     serviceRateLimit(rateState, scope, 'config-runtime-source', 60),
     async (req, res) => {
       res.set('Cache-Control', 'private, no-store');
@@ -164,6 +178,7 @@ export function configRoutes(
   );
   router.post(
     '/api/services/config/:key/runtime-target',
+    runtimeBurstLimit,
     serviceRateLimit(rateState, scope, 'config-runtime-target', 60),
     async (req, res) => {
       res.set('Cache-Control', 'private, no-store');

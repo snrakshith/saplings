@@ -3,7 +3,8 @@ import {
   type GovernedStorageFactory,
 } from './storage-governance-routes.js';
 import { createHash, randomUUID } from 'node:crypto';
-import { Router, type Request } from 'express';
+import { Router, type Request, type RequestHandler } from 'express';
+import { RateLimiterMemory } from 'rate-limiter-flexible';
 import type { RateState } from '@saplings/security';
 import { serviceRateLimit } from './service-rate-limit.js';
 import {
@@ -182,6 +183,18 @@ export function operationRoutes(
   rateState?: RateState,
 ): Router {
   const router = Router();
+  // Local burst protection precedes the authoritative distributed per-operation limit.
+  const notificationBurstLimiter = new RateLimiterMemory({ points: 120, duration: 60 });
+  const notificationBurstLimit: RequestHandler = async (req, res, next) => {
+    if (!req.ip) throw new RequestError('Request address unavailable.', 503);
+    try {
+      await notificationBurstLimiter.consume(req.ip);
+    } catch {
+      res.set('Retry-After', '60');
+      throw new RequestError('Too many requests. Try again shortly.', 429);
+    }
+    next();
+  };
   const prefix = '/api/services/operations';
   const diagnose = providerDiagnostics(checks);
   const adapterBindings = integrationBindings(
@@ -614,6 +627,7 @@ export function operationRoutes(
       .filter(Boolean);
   router.post(
     prefix + '/notification-governance',
+    notificationBurstLimit,
     serviceRateLimit(rateState, scope, 'notification-governance', 60),
     async (req, res) => {
       const input = body(req),
