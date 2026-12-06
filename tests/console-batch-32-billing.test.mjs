@@ -13,10 +13,10 @@ test('expiring entitlement is audited, tenant scoped and treated as absent after
     assert.equal(await sdk.billing.hasEntitlement(actor,'reports'),true);
     assert.equal(await sdk.billing.hasEntitlement({...actor,tenantId:'batch32-b'},'reports'),false);
     assert.ok((await sdk.audit.list(actor)).some(row=>row.action==='entitlement.changed' && row.detail.expiresAt===expiresAt));
-    await assert.rejects(sdk.billing.updateEntitlement(actor,'reports',true,false,'invalid'));
+    await assert.rejects(sdk.billing.updateEntitlement(actor,'reports',1,false,'invalid'));
     await store.put(actor.tenantId,'entitlements',{id:'reports',enabled:true,expiresAt:new Date(0).toISOString()});
     assert.equal(await sdk.billing.hasEntitlement(actor,'reports'),false);
-    await sdk.billing.updateEntitlement(actor,'reports',null,true);
+    await sdk.billing.updateEntitlement(actor,'reports',0,true);
     assert.equal(await sdk.billing.hasEntitlement(actor,'reports'),true);
   } finally { await sdk.lifecycle.close(); }
 });

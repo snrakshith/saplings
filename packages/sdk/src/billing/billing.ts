@@ -10,11 +10,35 @@ interface Usage {
   period: string;
   updatedAt: string;
 }
+interface Entitlement {
+  id: string;
+  enabled: boolean;
+  expiresAt?: string;
+  revision?: number;
+}
+function nextEntitlementRevision(current: Entitlement | undefined): number {
+  const revision = current?.revision ?? 0;
+  if (!Number.isSafeInteger(revision) || revision < 0 || revision >= Number.MAX_SAFE_INTEGER)
+    throw new SaplingError('CONFLICT', 'Invalid or exhausted entitlement revision', 409);
+  return revision + 1;
+}
 interface Quota {
   id: string;
   limit: number;
   period: string;
   updatedAt: string;
+  revision?: number;
+}
+
+/** Existing stored quotas without a revision start at revision zero. */
+function quotaRevision(row: Quota | undefined): number | null {
+  return row ? row.revision ?? 0 : null;
+}
+function nextQuotaRevision(row: Quota | undefined): number {
+  const revision = (quotaRevision(row) ?? 0) + 1;
+  if (!Number.isSafeInteger(revision) || revision < 1)
+    throw new SaplingError('CONFLICT', 'Invalid quota revision', 409);
+  return revision;
 }
 function usageKey(period: string, metric: string): string {
   text(period, 'period', 100);
@@ -32,67 +56,83 @@ export class BillingService {
     await this.access.requireService(ctx, 'billing:write');
     if (!Number.isSafeInteger(limit) || limit < 0)
       throw new SaplingError('BAD_QUOTA', 'Quota must be a nonnegative safe integer');
-    const row: Quota = {
-      id: usageKey(period, metric),
-      limit,
-      period,
-      updatedAt: new Date().toISOString(),
-    };
-    await atomic(this.store, ctx.tenantId, async (tx) => {
+    const id = usageKey(period, metric);
+    return atomic(this.store, ctx.tenantId, async (tx) => {
+      const current = await tx.get<Quota>(ctx.tenantId, 'quotas', id);
+      const row = { id, limit, period, updatedAt: now(), revision: nextQuotaRevision(current) };
       await tx.put(ctx.tenantId, 'quotas', row);
-      await this.audit.record(ctx, 'quota.updated', 'quotas', row.id, { limit }, tx);
+      await this.audit.record(ctx, 'quota.updated', 'quotas', row.id, { limit, revision: row.revision }, tx);
+      return row;
     });
-    return row;
   }
-  /** Compare-and-set a quota against its explicit limit, preserving tenant audit and transaction scope. */
+  /** Compare-and-set the limit and, when supplied, the monotonic revision in one transaction. */
   async updateQuota(
     ctx: ActorContext,
     metric: string,
     period: string,
     expected: number | null,
     limit: number,
+    expectedRevision?: number | null,
   ) {
     await this.access.requireService(ctx, 'billing:write');
     if (
       !Number.isSafeInteger(limit) ||
       limit < 0 ||
-      (expected !== null && (!Number.isSafeInteger(expected) || expected < 0))
+      (expected !== null && (!Number.isSafeInteger(expected) || expected < 0)) ||
+      (expectedRevision !== undefined && expectedRevision !== null &&
+        (!Number.isSafeInteger(expectedRevision) || expectedRevision < 0))
     )
       throw new SaplingError('BAD_QUOTA', 'Invalid quota limit');
     const id = usageKey(period, metric);
     return atomic(this.store, ctx.tenantId, async (tx) => {
       await requireActiveTenant(tx, ctx.tenantId);
       const current = await tx.get<Quota>(ctx.tenantId, 'quotas', id);
-      if ((current?.limit ?? null) !== expected)
+      if ((current?.limit ?? null) !== expected ||
+          (expectedRevision !== undefined && quotaRevision(current) !== expectedRevision))
         throw new SaplingError('CONFLICT', 'Quota changed; reload before editing', 409);
-      const row = { id, limit, period, updatedAt: now() };
+      const row = { id, limit, period, updatedAt: now(), revision: nextQuotaRevision(current) };
       await tx.put(ctx.tenantId, 'quotas', row);
-      await this.audit.record(ctx, 'quota.updated', 'quotas', id, { limit }, tx);
+      await this.audit.record(ctx, 'quota.updated', 'quotas', id, { limit, revision: row.revision }, tx);
       return row;
     });
   }
 
-  /** Paginated, transactionally consistent usage/quota comparison for existing usage counters. */
+  /** Paginated union of usage counters and explicit quotas, including zero usage. */
   async usageSummary(ctx: ActorContext, after?: string) {
     await this.access.requireService(ctx, 'billing:read');
     if (after !== undefined) text(after, 'cursor', 512);
     return atomic(this.store, ctx.tenantId, async (tx) => {
       if (!tx.page) throw new SaplingError('CONFIG_REQUIRED', 'Cursor pagination unavailable', 503);
-      const page = await tx.page<Usage>(ctx.tenantId, 'usage', 50, after);
+      const [usagePage, quotaPage] = await Promise.all([
+        tx.page<Usage>(ctx.tenantId, 'usage', 50, after),
+        tx.page<Quota>(ctx.tenantId, 'quotas', 50, after),
+      ]);
+      const ids = [...new Set([
+        ...usagePage.items.map((row) => row.id),
+        ...quotaPage.items.map((row) => row.id),
+      ])].sort();
+      const selected = ids.slice(0, 50);
       const items = await Promise.all(
-        page.items.map(async (usage) => {
-          const quota = await tx.get<Quota>(ctx.tenantId, 'quotas', usage.id);
+        selected.map(async (id) => {
+          const [usage, quota] = await Promise.all([
+            tx.get<Usage>(ctx.tenantId, 'usage', id),
+            tx.get<Quota>(ctx.tenantId, 'quotas', id),
+          ]);
+          const quantity = usage?.quantity ?? 0;
           return {
-            id: usage.id,
-            period: usage.period,
-            quantity: usage.quantity,
+            id,
+            period: usage?.period ?? quota?.period ?? id.slice(0, id.indexOf(':')),
+            quantity,
             limit: quota?.limit ?? null,
-            remaining: quota ? Math.max(0, quota.limit - usage.quantity) : null,
-            overage: quota ? Math.max(0, usage.quantity - quota.limit) : null,
+            remaining: quota ? Math.max(0, quota.limit - quantity) : null,
+            overage: quota ? Math.max(0, quantity - quota.limit) : null,
           };
         }),
       );
-      return { items, next: page.next };
+      return {
+        items,
+        next: ids.length > 50 || usagePage.next || quotaPage.next ? selected.at(-1) : undefined,
+      };
     });
   }
 
@@ -106,9 +146,9 @@ export class BillingService {
       await requireActiveTenant(tx, ctx.tenantId);
       const existing = await tx.get<Quota>(ctx.tenantId, 'quotas', id);
       if (existing) return existing;
-      const row = { id, limit, period, updatedAt: new Date().toISOString() };
+      const row = { id, limit, period, updatedAt: now(), revision: 1 };
       await tx.put(ctx.tenantId, 'quotas', row);
-      await this.audit.record(ctx, 'quota.updated', 'quotas', id, { limit }, tx);
+      await this.audit.record(ctx, 'quota.updated', 'quotas', id, { limit, revision: row.revision }, tx);
       return row;
     });
   }
@@ -264,29 +304,36 @@ export class BillingService {
     await this.store.put(ctx.tenantId, 'plans', plan);
     return plan;
   }
-  /** Compare-and-set a tenant entitlement; null expects an absent explicit override. */
+  /** Revision-fenced entitlement update; null expects absence, zero denotes legacy rows. */
   async updateEntitlement(
     ctx: ActorContext,
     feature: string,
-    expected: boolean | null,
+    expectedRevision: number | null,
     enabled: boolean,
+    expiresAt?: string,
   ) {
     await this.access.requireService(ctx, 'billing:write');
+    if (expiresAt !== undefined && (typeof expiresAt !== 'string' || !Number.isFinite(Date.parse(expiresAt)) || new Date(expiresAt).toISOString() !== expiresAt || Date.parse(expiresAt) <= Date.now()))
+      throw new SaplingError('INVALID_INPUT', 'Expiry must be a future UTC timestamp');
     text(feature, 'feature', 200);
-    if ((expected !== null && typeof expected !== 'boolean') || typeof enabled !== 'boolean')
-      throw new SaplingError('INVALID_INPUT', 'Invalid entitlement state');
+    if (
+      (expectedRevision !== null &&
+        (!Number.isSafeInteger(expectedRevision) || expectedRevision < 0)) ||
+      typeof enabled !== 'boolean'
+    )
+      throw new SaplingError('INVALID_INPUT', 'Invalid entitlement revision or state');
     return atomic(this.store, ctx.tenantId, async (tx) => {
       await requireActiveTenant(tx, ctx.tenantId);
-      const current = await tx.get<{ id: string; enabled: boolean }>(
-        ctx.tenantId,
-        'entitlements',
-        feature,
-      );
-      if ((current?.enabled ?? null) !== expected)
+      const current = await tx.get<Entitlement>(ctx.tenantId, 'entitlements', feature);
+      if ((current ? current.revision ?? 0 : null) !== expectedRevision)
         throw new SaplingError('CONFLICT', 'Entitlement changed; reload before editing', 409);
-      const row = { id: feature, enabled };
+      if (expiresAt !== undefined && Date.parse(expiresAt) <= Date.now())
+        throw new SaplingError('INVALID_INPUT', 'Expiry has elapsed');
+      const row = { id: feature, enabled, revision: nextEntitlementRevision(current), ...(expiresAt !== undefined && { expiresAt }) };
       await tx.put(ctx.tenantId, 'entitlements', row);
-      await this.audit.record(ctx, 'entitlement.changed', 'entitlements', feature, { enabled }, tx);
+      await this.audit.record(ctx, 'entitlement.changed', 'entitlements', feature, {
+        enabled, revision: row.revision, ...(expiresAt !== undefined && { expiresAt }),
+      }, tx);
       return row;
     });
   }
@@ -294,12 +341,12 @@ export class BillingService {
   async hasEntitlement(ctx: ActorContext, feature: string) {
     scope(ctx);
     text(feature, 'feature', 200);
-    const ent = await this.store.get<{ id: string; enabled: boolean }>(
+    const ent = await this.store.get<{ id: string; enabled: boolean; expiresAt?: string }>(
       ctx.tenantId,
       'entitlements',
       feature,
     );
-    return ent?.enabled ?? false;
+    return ent?.enabled === true && (ent.expiresAt === undefined || Date.parse(ent.expiresAt) > Date.now());
   }
   async setEntitlement(ctx: ActorContext, feature: string, enabled: boolean) {
     await this.access.requireService(ctx, 'billing:write');
@@ -307,8 +354,10 @@ export class BillingService {
     if (typeof enabled !== 'boolean')
       throw new SaplingError('INVALID_INPUT', 'Entitlement state must be boolean');
     await atomic(this.store, ctx.tenantId, async (tx) => {
-      await tx.put(ctx.tenantId, 'entitlements', { id: feature, enabled });
-      await this.audit.record(ctx, 'entitlement.changed', 'entitlements', feature, { enabled }, tx);
+      const current = await tx.get<Entitlement>(ctx.tenantId, 'entitlements', feature);
+      const revision = nextEntitlementRevision(current);
+      await tx.put(ctx.tenantId, 'entitlements', { id: feature, enabled, revision });
+      await this.audit.record(ctx, 'entitlement.changed', 'entitlements', feature, { enabled, revision }, tx);
     });
   }
 }
