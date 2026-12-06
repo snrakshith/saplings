@@ -56,3 +56,19 @@ export function verifiedRollbackLineage(history:History,links:Links,target:Deplo
     original.link.workloadDigest===applied.link.workloadDigest&&original.link.artifact.releaseId===applied.link.artifact.releaseId&&
     original.link.artifact.sourceDigest===applied.link.artifact.sourceDigest&&original.link.artifact.image===applied.link.artifact.image);
 }
+
+/** Reconstruct recovery lineage before either independent approval or dispatch.
+ * A persisted proposal link cannot replace its original historical evidence. */
+export function assertRecoveryLineage(history:History,links:Links,target:DeploymentTarget,proposalRevision:number){
+ const link=links.linked(target,proposalRevision);
+ if(!link)throw Error('Missing release artifact link');
+ if(!link.lineage)return;
+ const lineage=link.lineage,key=deploymentKey(target);
+ if(lineage.parentRevision!==proposalRevision-1)throw Error('Invalid recovery parent');
+ const parent=history.historyRevision(key,lineage.parentRevision);
+ if(!parent)throw Error('Recovery parent history unavailable');
+ const expected=recoveryArtifact(history,links,target,parent,lineage.action);
+ if(expected.workspace!==link.workspace||expected.workloadDigest!==link.workloadDigest||
+   expected.artifact.releaseId!==link.artifact.releaseId||expected.artifact.sourceDigest!==link.artifact.sourceDigest||expected.artifact.image!==link.artifact.image||
+   expected.lineage.sourceDeploymentRevision!==lineage.sourceDeploymentRevision||expected.lineage.sourceProposalRevision!==lineage.sourceProposalRevision||expected.lineage.parentRevision!==lineage.parentRevision)throw Error('Recovery artifact lineage changed');
+}

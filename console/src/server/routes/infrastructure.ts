@@ -1,6 +1,6 @@
 import { deploymentHistory, remediationPreview, rollbackVerification, type createKubernetesDiagnostics } from '../infrastructure-batch8.js';
 import { artifactInput, workloadDigest, type GovernanceHost } from '../infrastructure-governance.js';
-import { deployedArtifact, recoveryArtifact, verifiedRollbackLineage } from '../infrastructure-lineage.js';
+import { deployedArtifact, recoveryArtifact, verifiedRollbackLineage, assertRecoveryLineage } from '../infrastructure-lineage.js';
 import { trackRequest } from '../hosting-security.js';
 import { Router } from 'express';
 import {
@@ -233,6 +233,7 @@ export function infrastructureRoutes(
         const proposalRevision=action==='approve'?revision:revision-1;
         const link=store.infrastructureGovernance.linked(target,proposalRevision);
         if(!link||link.actor!==current.requestedBy||link.workloadDigest!==workloadDigest(current.workload)||link.workspace!==governance.binding(target).workspace) throw Error('Missing immutable release linkage');
+        assertRecoveryLineage(store.infrastructure,store.infrastructureGovernance,target,proposalRevision);
         const source=store.softwareReleases.source(target.project,link.artifact.releaseId).release;
         if(source.status!=='published'||source.digest!==link.artifact.sourceDigest) throw Error('Release changed');
         await governance.preflight(target,current.workload,link.artifact);

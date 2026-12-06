@@ -56,7 +56,7 @@ export function deploymentBindings(input: unknown) {
     return structuredClone(binding);
   };
 }
-export function hostInfrastructureGovernance(input: unknown, token: string, send = fetch) {
+export function hostInfrastructureGovernance(input: unknown, token: string, send = fetch, nativePreflight?: (target:DeploymentTarget,workload:unknown)=>Promise<unknown>) {
   const config = record(input); exact(config,config.tofu===undefined?['endpoint','bindings']:['endpoint','bindings','tofu']);
   if (typeof config.endpoint !== 'string') throw Error('Invalid governance endpoint');
   const binding = deploymentBindings(config.bindings), request = hostJson(config.endpoint, token, send);
@@ -73,6 +73,7 @@ export function hostInfrastructureGovernance(input: unknown, token: string, send
     async preflight(target: DeploymentTarget, workload: unknown, artifact: Artifact) {
       const validated = validateWorkload(workload);
       if (validated.name !== target.name || validated.namespace !== target.namespace || validated.environment !== target.environment || validated.image !== artifact.image) throw Error('Workload scope mismatch');
+      if(nativePreflight&&preflightProjection(await nativePreflight(target,validated)).some(c=>!c.passed))throw Error('Native deployment preflight denied');
       const response = await call(target,'preflight',{workload:validated,artifact},5000);
       const result = preflightProjection(response);
       if (result.some(c => !c.passed)) throw Error('Deployment preflight denied');

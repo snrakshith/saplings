@@ -12,7 +12,7 @@ const operations={vpc:['ec2','describe-vpcs','Vpcs','--max-results'],subnet:['ec
 export function nativeAwsInventory(input:unknown,runOverride?:Run){
  const config=object(input);
  if(Object.keys(config).sort().join(',')!=='binary,bindings'||typeof config.binary!=='string'||!isAbsolute(config.binary)||!Array.isArray(config.bindings)||!config.bindings.length||config.bindings.length>20)throw Error('Invalid native AWS inventory config');
- const binary=config.binary as string,scopes:AwsScope[]=config.bindings.map((v:unknown)=>{const b=object(v);if(Object.keys(b).sort().join(',')!=='account,region'||!/^\d{12}$/.test(b.account)||! /^[a-z]{2}(?:-[a-z]+)+-\d+$/.test(b.region))throw Error('Invalid AWS inventory binding');return {account:b.account,region:b.region};});
+ const binary=config.binary as string,scopes:AwsScope[]=config.bindings.map((v:unknown)=>{const b=object(v);if(Object.keys(b).sort().join(',')!=='account,region'||typeof b.account!=='string'||typeof b.region!=='string'||!/^\d{12}$/.test(b.account)||! /^[a-z]{2}(?:-[a-z]+)+-\d+$/.test(b.region))throw Error('Invalid AWS inventory binding');return {account:b.account,region:b.region};});
  const run:Run=runOverride??(args=>new Promise((resolve,reject)=>{
   execFile(binary,[...args,'--output','json','--no-cli-pager','--no-cli-auto-prompt','--cli-connect-timeout','3','--cli-read-timeout','5'],{timeout:8000,maxBuffer:2*1024*1024,env:{...process.env,AWS_PAGER:'',AWS_MAX_ATTEMPTS:'1'}},(error,stdout)=>{if(error){reject(Error('AWS inventory command failed'));return;}try{resolve(JSON.parse(stdout));}catch{reject(Error('Invalid AWS inventory JSON'));}});
  }));
@@ -40,14 +40,6 @@ export function nativeAwsInventory(input:unknown,runOverride?:Run){
   const continuation=offset+limit<items.length?JSON.stringify({token,offset:offset+limit,digest:mark}):next===null?null:JSON.stringify({token:next,offset:0,digest:null});
   return {items:page,next:continuation};
  };
- // Accept a next-provider-page token without an offset; normalize to the native reader.
- const read:AwsReader=async(scope,service,limit,cursor)=>{
-  if(cursor){const c=object(JSON.parse(cursor));if(c.offset===0&&c.digest===null){
-    // The reader below accepts a zero-offset token for a new page.
-    return readRaw(scope,service,limit,JSON.stringify({token:c.token,offset:0,digest:null}));
-  }}
-  return readRaw(scope,service,limit,cursor);
- };
- const scoped=createAwsInventoryReader(scopes,read);
+ const scoped=createAwsInventoryReader(scopes,readRaw);
  return {scopes:()=>structuredClone(scopes),read:scoped,async graph(scope:AwsScope){const {rows,truncatedServices}=await collectAwsInventory(scoped,scope);return {...resourceDependencyGraph(rows.map(r=>({id:r.id,kind:r.service,dependencies:r.dependencies}))),truncatedServices,complete:truncatedServices.length===0};}};
 }
