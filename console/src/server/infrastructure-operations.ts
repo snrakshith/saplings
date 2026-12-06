@@ -43,6 +43,11 @@ function rows(x: unknown, max: number): Record<string, unknown>[] {
   if (!Array.isArray(x) || x.length > max) throw invalid();
   return x.map(object);
 }
+function pageNumber(x: unknown, fallback: number, min: number, max: number) {
+  if (x === undefined) return fallback;
+  if (typeof x !== 'number' && (typeof x !== 'string' || !/^(0|[1-9][0-9]{0,4})$/.test(x))) throw invalid();
+  return integer(Number(x),min,max);
+}
 function numeric(x: unknown, max: number): number {
   if (typeof x !== 'number' || !Number.isFinite(x) || x < 0 || x > max) throw invalid();
   return x;
@@ -97,7 +102,7 @@ export function createInfrastructureOperations(bindings: unknown, transport: Ope
       const reference = key(p.reference);
       const read = b.references.includes(reference);
       const rotate = read && b.rotators.includes(actor.id) && ['admin','operator'].includes(actor.role);
-      if (action === 'secret-policy') return { reference, read, rotate };
+      if (action === 'secret-policy') return { read, rotate };
       if (!read || (action === 'rotate-secret' && !rotate)) throw new InputError('Secret reference access denied.', 403);
       parameters = {reference, ...(action === 'rotate-secret' && {revision: integer(p.revision, 1, Number.MAX_SAFE_INTEGER)})};
     } else if (action === 'logs' || action === 'incidents') {
@@ -105,8 +110,8 @@ export function createInfrastructureOperations(bindings: unknown, transport: Ope
       parameters = {...windowParameters(p,now)};
       if (action === 'logs') {
         parameters.level = choice(p.level ?? 'all', ['all',...levels] as const);
-        parameters.offset = integer(Number(p.offset ?? 0),0,10000);
-        parameters.limit = integer(Number(p.limit ?? 25),1,100);
+        parameters.offset = pageNumber(p.offset,0,0,10000);
+        parameters.limit = pageNumber(p.limit,25,1,100);
       }
     } else if (action === 'trace') {
       keys(p,['correlationId']); parameters = {correlationId: correlation(p.correlationId)};
@@ -138,7 +143,8 @@ export function createInfrastructureOperations(bindings: unknown, transport: Ope
           return {at:inWindow(row.at,parameters), level, code:choice(row.code,codes),correlationId:correlation(row.correlationId)};
         }).sort((a,b)=>a.at.localeCompare(b.at));
         if (action === 'incidents') return {items};
-        const next = o.next === null ? null : integer(o.next,Number(parameters.offset)+1,10000);
+        const next = o.next === null ? null : integer(o.next,Number(parameters.offset)+items.length,10000);
+        if (next !== null && (!items.length || next !== Number(parameters.offset)+items.length)) throw invalid();
         return {items,next};
       }
       if (action === 'trace') {

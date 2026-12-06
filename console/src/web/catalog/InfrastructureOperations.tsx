@@ -14,15 +14,17 @@ export function InfrastructureOperations({api,path,canOperate}: {api:ReturnType<
   const [windowMinutes,setWindowMinutes] = useState('60');
   const [level,setLevel] = useState('all');
   const [offset,setOffset] = useState(0);
+  const [queryWindow,setQueryWindow] = useState<{from:string;to:string}>();
   const [result,setResult] = useState<unknown>();
   const [error,setError] = useState('');
   const [busy,setBusy] = useState(false);
   const write = action === 'rotate-secret' || action === 'configure-slo';
-  function clear(){setResult(undefined);setError('');setOffset(0);}
+  function clear(){setResult(undefined);setError('');setOffset(0);setQueryWindow(undefined);}
   async function run(next=0) {
     setBusy(true);setError('');setResult(undefined);
     const now=Date.now();
-    const window={from:new Date(now-3600000).toISOString(),to:new Date(now).toISOString()};
+    const window=next>0&&queryWindow?queryWindow:{from:new Date(now-3600000).toISOString(),to:new Date(now).toISOString()};
+    setQueryWindow(window);
     const params:Record<string,string|number> = action.startsWith('secret-') ? {reference} :
       action==='rotate-secret'?{reference,revision:Number(revision)} :
       action==='trace'?{correlationId} :
