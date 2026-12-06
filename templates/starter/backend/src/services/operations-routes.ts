@@ -390,7 +390,9 @@ export function operationRoutes(
     const input = body(req), action = input.action;
     const ctx = await actor(req, 'console:integration-inventory:' + (action === 'list' ? 'read' : 'write'));
     const app = await sdk();
-    const service = new WebhookEndpointRegistry(app.store, hostList('SAPLINGS_WEBHOOK_ENDPOINTS'), hostList('SAPLINGS_WEBHOOK_SECRET_REFERENCES'), hostList('SAPLINGS_WEBHOOK_EVENTS'));
+    const config = app.config.services?.worker?.webhookRegistry;
+    if (!config) throw new RequestError('Webhook registry unavailable.',503);
+    const service = new WebhookEndpointRegistry(app.store, config.endpoints, Object.keys(config.secrets), config.events);
     let result: unknown;
     if (action === 'list') result = await service.inventory(ctx, typeof input.after === 'string' ? input.after : undefined);
     else if (typeof input.id === 'string') {
