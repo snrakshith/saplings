@@ -1,4 +1,4 @@
-import { createHash } from 'node:crypto';
+import { createHash, randomUUID } from 'node:crypto';
 import { Router, type Request } from 'express';
 import {
   quotePlanChange,
@@ -1021,6 +1021,77 @@ export function operationRoutes(
       taxBps: Number(input.taxBps),
     });
     res.json({ currency: oldPlan.currency, quote, applied: false });
+  });
+
+  // Quote uses the actual recurring schedule, never client-supplied price or time.
+  router.post(prefix + '/subscription-quote', async (req, res) => {
+    const ctx = await actor(req, 'billing:write');
+    const input = body(req);
+    if (Object.keys(input).length !== 2 || typeof input.id !== 'string' || typeof input.planId !== 'string' ||
+        !input.id || !input.planId || input.id.length > 200 || input.planId.length > 200)
+      throw new RequestError('Invalid subscription quote request.');
+    const service = await sdk();
+    if (!service.store.transaction) throw new RequestError('Transactional store required.', 503);
+    const result = await service.store.transaction(ctx.tenantId, async tx => {
+      const sub = await tx.get<Row>(ctx.tenantId,'subscriptions',input.id as string);
+      const schedule = await tx.get<Row>(ctx.tenantId,'billing-schedules',input.id as string);
+      const plan = await tx.get<Row>(ctx.tenantId,'plans',input.planId as string);
+      if (!sub || !schedule || !plan) throw new RequestError('Subscription, schedule or target plan not found.',404);
+      if (sub.status !== 'active' || schedule.status !== 'active' || schedule.subscriptionId !== sub.id ||
+          sub.planId === plan.id || (plan.availability ?? 'active') !== 'active' ||
+          schedule.currency !== plan.currency || typeof schedule.currency !== 'string')
+        throw new RequestError('Incompatible subscription or plan.',409);
+      const at = Date.now(), end = Number(schedule.nextDueAt), start = end - Number(schedule.intervalDays)*86400000;
+      if (!Number.isSafeInteger(end) || !Number.isSafeInteger(start) || at < start || at >= end ||
+          typeof schedule.amountMinor !== 'number' || typeof plan.priceMinor !== 'number')
+        throw new RequestError('No valid current billing period.',409);
+      const quote = quotePlanChange({oldMinor:schedule.amountMinor,newMinor:plan.priceMinor,periodStart:start,periodEnd:end,effectiveAt:at});
+      const expected = { subscriptionId:sub.id, currentPlanId:sub.planId, subscriptionStatus:sub.status,
+        subscriptionUpdatedAt:sub.updatedAt ?? null, scheduleUpdatedAt:schedule.updatedAt ?? null,
+        scheduleStatus:schedule.status, nextDueAt:end, intervalDays:schedule.intervalDays,
+        oldMinor:schedule.amountMinor, newMinor:plan.priceMinor, currency:schedule.currency, targetPlanId:plan.id,
+        targetUpdatedAt:plan.updatedAt ?? null };
+      const id = randomUUID(), expiresAt = Math.min(end,at+5*60000);
+      const digest = createHash('sha256').update(JSON.stringify([id,expected,quote,at,expiresAt])).digest('hex');
+      const row = {id,expected,quote,digest,createdAt:at,expiresAt,requestedBy:ctx.actorId,status:'pending'};
+      await tx.put(ctx.tenantId,'subscription-change-quotes',row);
+      await service.audit.record(ctx,'subscription.quote.created','subscription-change-quotes',id,undefined,tx);
+      return {id,digest,quote,currency:schedule.currency,expiresAt:new Date(expiresAt).toISOString(),status:'pending',applied:false};
+    });
+    res.set('Cache-Control','private, no-store').json(result);
+  });
+
+  router.post(prefix + '/subscription-quote-approval', async (req,res) => {
+    const ctx = await actor(req,'billing:write');
+    const input = body(req);
+    if (Object.keys(input).length !== 2 || typeof input.id !== 'string' || input.id.length > 200 ||
+        typeof input.digest !== 'string' || !/^[a-f0-9]{64}$/.test(input.digest))
+      throw new RequestError('Invalid quote approval.');
+    const service = await sdk();
+    if (!service.store.transaction) throw new RequestError('Transactional store required.',503);
+    const result = await service.store.transaction(ctx.tenantId,async tx => {
+      const row = await tx.get<Row>(ctx.tenantId,'subscription-change-quotes',input.id as string);
+      if (!row) throw new RequestError('Quote not found.',404);
+      const expected = row.expected as Row;
+      const digest = createHash('sha256').update(JSON.stringify([row.id,expected,row.quote,row.createdAt,row.expiresAt])).digest('hex');
+      if (row.digest !== input.digest || digest !== input.digest || row.status !== 'pending' ||
+          Number(row.expiresAt) <= Date.now() || row.requestedBy === ctx.actorId)
+        throw new RequestError('Quote expired, changed, already decided or requires another operator.',409);
+      const sub = await tx.get<Row>(ctx.tenantId,'subscriptions',String(expected.subscriptionId));
+      const schedule = await tx.get<Row>(ctx.tenantId,'billing-schedules',String(expected.subscriptionId));
+      const plan = await tx.get<Row>(ctx.tenantId,'plans',String(expected.targetPlanId));
+      if (!sub || !schedule || !plan || sub.planId !== expected.currentPlanId || sub.status !== expected.subscriptionStatus ||
+          (sub.updatedAt ?? null) !== expected.subscriptionUpdatedAt || schedule.status !== expected.scheduleStatus ||
+          (schedule.updatedAt ?? null) !== expected.scheduleUpdatedAt || schedule.nextDueAt !== expected.nextDueAt ||
+          schedule.intervalDays !== expected.intervalDays || schedule.amountMinor !== expected.oldMinor ||
+          schedule.currency !== expected.currency || plan.priceMinor !== expected.newMinor || plan.currency !== expected.currency ||
+          (plan.updatedAt ?? null) !== expected.targetUpdatedAt || (plan.availability ?? 'active') !== 'active')
+        throw new RequestError('Subscription or plan changed; request a new quote.',409);
+      await tx.put(ctx.tenantId,'subscription-change-quotes',{...row,status:'approved',approvedBy:ctx.actorId,approvedAt:Date.now()});
+      await service.audit.record(ctx,'subscription.quote.approved','subscription-change-quotes',String(row.id),undefined,tx);
+      return {id:row.id,status:'approved',applied:false};
+    });
+    res.set('Cache-Control','private, no-store').json(result);
   });
 
   // Batch 32: invoice details are strictly projected; provider identifiers and customer PII stay server-side.
