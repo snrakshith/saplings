@@ -188,18 +188,31 @@ test('commerce inventory projects real tenant records and enforces billing read 
 });
 
 test('entitlement mutations enforce current state, billing permission and tenant scope', async () => {
-  const input = { feature: 'console-cas-feature', expected: null, enabled: true };
+  const input = { feature: 'console-cas-feature', expectedRevision: null, enabled: true };
   assert.equal((await throughConsole('entitlements', reviewer, input)).status, 403);
   assert.equal((await direct('entitlements', author, input, 'other-tenant')).status, 403);
   assert.equal((await throughConsole('entitlements', author, input)).status, 200);
   assert.equal((await throughConsole('entitlements', author, input)).status, 409);
   const updates = await Promise.all([
-    throughConsole('entitlements', author, { ...input, expected: true, enabled: false }),
-    throughConsole('entitlements', author, { ...input, expected: true, enabled: false }),
+    throughConsole('entitlements', author, { ...input, expectedRevision: 1, enabled: false }),
+    throughConsole('entitlements', author, { ...input, expectedRevision: 1, enabled: false }),
   ]);
   assert.deepEqual(updates.map((response) => response.status).sort(), [200, 409]);
   const result = await (await throughConsole('entitlements', reviewer)).json();
   assert.equal(result.items.find((row) => row.id === input.feature).enabled, false);
+  assert.equal(result.items.find((row) => row.id === input.feature).revision, 2);
+  assert.equal(
+    (await throughConsole('entitlements', author, { ...input, expectedRevision: 2 })).status,
+    200,
+  );
+  assert.equal(
+    (await throughConsole('entitlements', author, { ...input, expectedRevision: 1, enabled: false })).status,
+    409,
+  );
+  assert.equal(
+    (await throughConsole('entitlements', author, { ...input, expectedRevision: true })).status,
+    400,
+  );
 });
 
 test('legal hold uses SDK revision and independent release', async () => {
@@ -1033,4 +1046,29 @@ test('unregistered workflow worker fails closed and registered workflow queues c
  assert.equal((await sdk.store.get(starterScope.tenantId,'durable-jobs',id)).type,'workflow.execute');
  assert.equal((await (await throughConsole('jobs',author,input)).json()).id,id);
  assert.equal((await throughConsole('jobs',author,{...input,workflow:'unregistered'})).status,400);
+});
+
+test('usage summary includes quota-only and usage-only rows with bounded union pagination', async () => {
+  const ctx = { tenantId: starterScope.tenantId, actorId: 'author',
+    permissions: ['billing:write', 'billing:meter', 'billing:read'] };
+  await sdk.billing.setQuota(ctx, 'batch44-zero', 9);
+  await sdk.billing.meter(ctx, 'batch44-unlimited', 2, 'monthly', 'batch44-event');
+  for (let i = 0; i < 55; i++) {
+    await sdk.billing.setQuota(ctx, 'batch44-page-' + String(i).padStart(2, '0'), 5);
+  }
+  const rows = [];
+  let after;
+  do {
+    const page = await sdk.billing.usageSummary(ctx, after);
+    assert.ok(page.items.length <= 50);
+    rows.push(...page.items);
+    if (page.next) assert.ok(!after || page.next > after);
+    after = page.next;
+  } while (after);
+  assert.equal(new Set(rows.map((row) => row.id)).size, rows.length);
+  assert.equal(rows.filter((row) => row.id.startsWith('monthly:batch44-page-')).length, 55);
+  assert.deepEqual(rows.find((row) => row.id === 'monthly:batch44-zero'), {
+    id: 'monthly:batch44-zero', period: 'monthly', quantity: 0, limit: 9, remaining: 9, overage: 0,
+  });
+  assert.equal(rows.find((row) => row.id === 'monthly:batch44-unlimited').limit, null);
 });

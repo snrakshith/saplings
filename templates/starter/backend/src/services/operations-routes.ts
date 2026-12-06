@@ -35,7 +35,7 @@ const scalar = (value: unknown) =>
 const views = {
   usage: { collection: 'usage', fields: ['id', 'quantity', 'period', 'updatedAt'] },
   quotas: { collection: 'quotas', fields: ['id', 'limit', 'period', 'updatedAt'] },
-  entitlements: { collection: 'entitlements', fields: ['id', 'enabled'] },
+  entitlements: { collection: 'entitlements', fields: ['id', 'enabled', 'revision'] },
   'ai-reservations': {
     collection: 'console-ai-requests',
     fields: [
@@ -450,7 +450,7 @@ export function operationRoutes(
         environment: scope.environment,
         columns: view.fields,
         items: page.items.map((row) => ({
-          ...Object.fromEntries(view.fields.map((key) => [key, scalar(name==='plans'&&key==='availability'?row[key]??'active':row[key])])),
+          ...Object.fromEntries(view.fields.map((key) => [key, scalar(name === 'entitlements' && key === 'revision' ? row[key] ?? 0 : name==='plans'&&key==='availability'?row[key]??'active':row[key])])),
           ...(name === 'jobs' && {
             canSchedule:
               ctx.permissions?.includes('console:jobs:submit') === true &&
@@ -1039,13 +1039,15 @@ export function operationRoutes(
       Object.keys(input).length !== 3 ||
       typeof input.feature !== 'string' ||
       !/^[A-Za-z0-9][A-Za-z0-9_.:-]{0,199}$/.test(input.feature) ||
-      (input.expected !== null && typeof input.expected !== 'boolean') ||
+      (input.expectedRevision !== null &&
+        (typeof input.expectedRevision !== 'number' ||
+          !Number.isSafeInteger(input.expectedRevision) || input.expectedRevision < 0)) ||
       typeof input.enabled !== 'boolean'
     )
       throw new RequestError('Invalid entitlement update.');
     const result = await (
       await sdk()
-    ).billing.updateEntitlement(ctx, input.feature, input.expected, input.enabled);
+    ).billing.updateEntitlement(ctx, input.feature, input.expectedRevision, input.enabled);
     res.json(result);
   });
 

@@ -47,6 +47,13 @@ test('adapter plans cover the declared setup contract and reject raw values and 
         adapterPlan(setup, 'staging', { ...bindings, [setup.requiredBindings[0]]: 'raw-value' }),
       );
       assert.throws(() => adapterPlan(setup, 'staging', {}));
+      for (const invalid of [['env:FIXTURE'], 1, null, { toString: () => 'env:FIXTURE' }]) {
+        assert.throws(() =>
+          adapterPlan(setup, 'staging', { ...bindings, [setup.requiredBindings[0]]: invalid }),
+        );
+      }
+      assert.throws(() => adapterPlan(setup, 'staging', null));
+      assert.throws(() => adapterPlan(setup, 'staging', []));
     }
   }
 });
