@@ -42,3 +42,10 @@ Current Batch 20: 14 Verification pending and 1 Partial. Render the private prof
 PR #100 f49943a: shared ingress budget boundary now accepts async durable implementations, and audit outcome promises participate in request drain; PostgreSQL audit delivery coordinates checkpoint CAS across hosts. PostgreSQL runtime is not selected; all-writer distributed integration, external worker fencing and multi-pod failover remain Partial.
 
 Private single-writer chart and public/HA gates remain intact. The shared ingress boundary can consume a PostgreSQL-backed async budget after all domains share the durable runtime. Audit outcomes are tracked through drain and sink delivery uses CAS cursor. Do not enable mixed runtime or multi-replica SQLite. Batch 20: 14 Verification pending, 1 Partial.
+
+
+## PR #100 database-only fenced worker tick
+
+PR #100 ffab7d3: reusable PostgreSQL database-only fenced worker tick and disposable coordination contract submitted. Existing async ingress, audit drain and single-writer private profile retained. Full all-domain PostgreSQL startup/cutover, external side-effect fencing, multi-replica deployment and failover remain Partial; no HA activation or acceptance.
+
+Run the disposable PostgreSQL coordination contract after build. Do not use the fenced callback to perform external side effects. Batch 20 remains 14 Verification pending, 1 Partial until the full active repository cutover and replica/failover acceptance.

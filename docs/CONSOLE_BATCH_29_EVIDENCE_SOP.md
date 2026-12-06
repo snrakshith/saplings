@@ -46,3 +46,10 @@ Deactivation uses the revision-fenced revoke operation and denies subsequent act
 No CI workflow files edited, no CI troubleshooting. Local GitHub checkout was unavailable due to DNS resolution; full TypeScript, Vitest and Playwright suites were not executed. The batch tracker remains a historical queue snapshot, not proof of closure. Do not mark tasks acceptance-closed solely from these code changes.
 
 Isolated verification command: `node --test console/test/batch-29-artifact-recovery.test.mjs` (5 passed). After building the Console, browser acceptance: `node console/test/batch-29-browser.mjs` (requires Playwright Chromium).
+
+
+## PR #100 native adapter host
+
+PR #100 ffab7d3, c90eef0, c934668: opt-in live scoped native adapter host for existing SQLite schema (read-only identity-fenced probe) and Resend sender-domain verification (fixed GET, no dispatch), exact host-controlled reference registry; fixture/live modes mutually exclusive. Other catalog providers and binding actual application consumers to active approved revisions remain unestablished. Native probe tests submitted, not executed. Needs enhancement.
+
+Configure `SAPLINGS_CONSOLE_ADAPTER_NATIVE_BINDINGS` as JSON entries `{project,tenant,environment,adapter,bindings}`. Use `sqlite` with `filename: env:SAPLINGS_ADAPTER_DB` (existing SDK database only) or `resend` with exact `apiKey`, `from` dedicated `env:SAPLINGS_ADAPTER_*` references and `authorize: host:tenant-notification-authorizer`. This probe does not send emails or claim an installed application authorizer; Resend key requires domain read permission and a verified sender domain. Disable fixtures when using the native host. Remaining catalog adapter setup and actual active-revision consumption are pending. Batch 29: 14 Verification pending, 1 Needs enhancement.
