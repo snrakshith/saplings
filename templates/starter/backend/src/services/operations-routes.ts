@@ -462,6 +462,9 @@ export function operationRoutes(
         columns: view.fields,
         items: page.items.map((row) => ({
           ...Object.fromEntries(view.fields.map((key) => [key, scalar(name==='plans'&&key==='availability'?row[key]??'active':name==='plans'&&key==='version'?row[key]??1:row[key])])),
+          ...(name === 'plans' && {
+            features: Array.isArray(row.features) ? row.features.filter(value=>typeof value==='string').slice(0,100) : [],
+          }),
           ...(name === 'jobs' && {
             canSchedule:
               ctx.permissions?.includes('console:jobs:submit') === true &&

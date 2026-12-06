@@ -37,7 +37,7 @@ export function consoleAI(
     rate?: GenerationRate;
     timeoutMs?: number;
     /** Trusted host-only, non-billable readiness checks; never retry a dispatched request. */
-    fallback?: { provider: GenerationProvider; models: readonly string[]; ready: () => Promise<boolean> };
+    fallback?: { provider: GenerationProvider; id?: string; models: readonly string[]; ready: () => Promise<boolean> };
     ready?: () => Promise<boolean>;
   },
 ) {
@@ -47,10 +47,20 @@ export function consoleAI(
   if (!Number.isSafeInteger(timeoutMs) || timeoutMs < 1 || timeoutMs > policy.timeoutMs) throw Error('Invalid AI timeout');
   if (options.rate) estimateGenerationCost({inputTokens: 0, outputTokens: 0}, options.rate);
   if (options.fallback && (!options.ready || options.fallback.models.some(m => !models.includes(m)))) throw Error('Invalid AI fallback settings');
+  // A readiness callback is host-owned and must be non-billable. Bound it even if it ignores cancellation.
+  const readiness = async (check: (() => Promise<boolean>) | undefined) => {
+    if (!check) return 'configured' as const;
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    try {
+      return await Promise.race([Promise.resolve().then(check), new Promise<boolean>(resolve => { timer=setTimeout(()=>resolve(false),Math.min(timeoutMs,1000)); })]) === true ? 'available' as const : 'unavailable' as const;
+    } catch { return 'unavailable' as const; }
+    finally { clearTimeout(timer); }
+  };
+  // A shared rate card is valid only when every configured model/provider uses those rates.
   const selectedProvider: GenerationProvider = {
     async generate(request, signal) {
-      if (!options.ready || await options.ready()) { signal.throwIfAborted(); return provider.generate(request, signal); }
-      if (!options.fallback?.models.includes(request.model) || !await options.fallback.ready()) throw Error('No compatible ready provider');
+      if (await readiness(options.ready) !== 'unavailable') { signal.throwIfAborted(); return provider.generate(request, signal); }
+      if (!options.fallback?.models.includes(request.model) || await readiness(options.fallback.ready) !== 'available') throw Error('No compatible ready provider');
       signal.throwIfAborted();
       return options.fallback.provider.generate(request, signal);
     },
@@ -80,6 +90,8 @@ export function consoleAI(
     async status(ctx: ActorContext) {
       const period = month();
       const row = await read(ctx.tenantId, period);
+      const primaryAvailability = await readiness(options.ready);
+      const alternateAvailability = options.fallback ? await readiness(options.fallback.ready) : undefined;
       return {
         models,
         period,
@@ -89,7 +101,10 @@ export function consoleAI(
         used: row.used,
         reserved: row.reserved,
         remaining: Math.max(0, effectiveLimit(row) - row.used - row.reserved),
-        catalog: models.map(model => ({ model, provider: options.providerId ?? 'configured', availability: 'configured', fallbackConfigured: options.fallback?.models.includes(model) ?? false })),
+        catalog: [
+          ...models.map(model => ({ model, provider: options.providerId ?? 'configured', availability: primaryAvailability, fallbackConfigured: options.fallback?.models.includes(model) ?? false })),
+          ...(options.fallback ? options.fallback.models.map(model => ({model,provider:options.fallback?.id ?? 'fallback',availability:alternateAvailability ?? 'configured',fallbackConfigured:true})) : []),
+        ],
         usage: { inputTokens: row.inputTokens ?? 0, outputTokens: row.outputTokens ?? 0, completed: row.completed ?? 0, averageLatencyMs: row.completed ? Math.round((row.latencyMs ?? 0) / row.completed) : null, estimatedCost: options.rate ? { currency: options.rate.currency, micros: row.estimatedMicros ?? 0 } : null },
         guardrails: { ...policy, timeoutMs, models, reviewRequired: true },
       };
@@ -183,8 +198,8 @@ export function consoleAI(
       const client = createGenerationClient({
         provider: selectedProvider,
         models,
-        maxPromptBytes: 4096,
-        maxOutputTokens: 1024,
+        maxPromptBytes: policy.maxPromptBytes,
+        maxOutputTokens: policy.maxOutputTokens,
         timeoutMs,
         authorize: (tenant) => tenant === ctx.tenantId,
         budget: {
@@ -281,7 +296,14 @@ export function configuredConsoleAI(store: Store, env = process.env) {
   const limit = env.SAPLINGS_CONSOLE_AI_MONTHLY_TOKENS;
   if (!key && !models && !limit) return undefined;
   if (!key || !models || !limit) throw Error('All console AI settings are required.');
+  const rateCurrency=env.SAPLINGS_CONSOLE_AI_RATE_CURRENCY;
+  const inputRate=env.SAPLINGS_CONSOLE_AI_INPUT_MICROS_PER_MILLION;
+  const outputRate=env.SAPLINGS_CONSOLE_AI_OUTPUT_MICROS_PER_MILLION;
+  const hasRate=rateCurrency!==undefined||inputRate!==undefined||outputRate!==undefined;
+  if(hasRate&&(!rateCurrency||!inputRate||!outputRate||!/^\d+$/.test(inputRate)||!/^\d+$/.test(outputRate)))throw Error('Incomplete AI rate card');
+  const rate=hasRate?{currency:rateCurrency!,inputMicrosPerMillion:Number(inputRate),outputMicrosPerMillion:Number(outputRate)}:undefined;
   return consoleAI(store, {
+    ...(rate&&{rate}),
     provider: createOpenAIProvider({ apiKey: () => key, maxResponseBytes: 131072 }),
     providerId: 'openai',
     models: models.split(',').map((model) => model.trim()),

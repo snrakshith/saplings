@@ -27,10 +27,13 @@ test('IDP-12-005/007/008: immutable versions retain subscription terms; archival
 });
 test('IDP-12-006: coupon lifecycle preserves usage, detects stale changes and blocks expired reactivation',async()=>{
  const sdk=setup();
- await sdk.store.put(ctx.tenantId,'coupons',{id:'FIXTURE',discountBps:1000,maxUses:2,uses:1,perCustomerLimit:1});
+ await sdk.commerce.coupon(ctx,{code:'FIXTURE',discountBps:1000,maxUses:2,perCustomerLimit:1});
+ const original=await sdk.commerce.redeem(ctx,{code:'FIXTURE',redemptionId:'first',customerId:'a'});
  const disable={id:'FIXTURE',expected:'active',availability:'inactive'};
  await managementCommerceAvailability(sdk,ctx,'coupons',disable);
  await assert.rejects(managementCommerceAvailability(sdk,ctx,'coupons',disable),/changed/);
+ await assert.rejects(sdk.commerce.redeem(ctx,{code:'FIXTURE',redemptionId:'second',customerId:'b'}),/inactive/);
+ assert.deepEqual(await sdk.commerce.redeem(ctx,{code:'FIXTURE',redemptionId:'first',customerId:'a'}),original);
  assert.equal((await sdk.store.get(ctx.tenantId,'coupons','FIXTURE')).uses,1);
  await managementCommerceAvailability(sdk,ctx,'coupons',{...disable,expected:'inactive',availability:'active'});
  await managementCommerceAvailability(sdk,ctx,'coupons',disable);
