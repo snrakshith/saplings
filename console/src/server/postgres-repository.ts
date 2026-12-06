@@ -1,7 +1,7 @@
 import {createHash,randomUUID} from 'node:crypto';
 import type {SharedRateLimit} from './shared-rate-limit.js';
 import type {BrowserEntries,BrowserStateStore} from './browser-state.js';
-import {browserKeyring,openState,sealState,stateDigest,type Keyring} from './browser-keyring.js';
+import {browserKeyring,openState,sealState,stateDigest,openStateDigest,sealStateDigest,type Keyring} from './browser-keyring.js';
 import type {Migration} from './storage-migrations.js';
 
 export interface PgQuery {
@@ -143,6 +143,8 @@ export interface DurableBrowserState {
   rotateSession(id:string,nextId:string,now:number):Promise<boolean>;
   cleanup?(now:number,limit:number):Promise<number>;
   ready?():Promise<boolean>;
+  rotateKeys?(now:number,limit:number):Promise<number>;
+  keyHealth?(now:number):Promise<{readable:boolean;active:number;predecessor:number;unreadable:number}>;
 }
 export function asyncBrowserState(store:BrowserStateStore):DurableBrowserState{
   return {durable:store.durable,async get(k,id,n){return store.get(k,id,n)},async take(k,id,n){return store.take(k,id,n)},async put(k,id,e,n){return store.put(k,id,e,n)},async remove(k,id){store.remove(k,id)},async rotate(id,next,n){return store.rotateSession(id,next,n)},async rotateSession(id,next,n){return store.rotateSession(id,next,n)},async principalEpoch(subject){return store.principalEpoch(subject)},async revokePrincipal(subject){store.revokePrincipal(subject)},async revokeSession(id,now){store.revokeSession(id,now)},async renew(id,now,expires){return store.renew(id,now,expires)},async cleanup(now,limit){return store.cleanup?.(now,limit)??0},async ready(){return store.ready?.()??false}};
@@ -181,8 +183,46 @@ export function postgresBrowserState(pool:PgPool,key:Keyring|Uint8Array,scope:st
       await tombstone(c,id,now);return true;
     });
   };
+  // Active state is bounded to 200 rows of each kind. Read at most 401
+  // to detect a corrupt/unsupported capacity, rather than scan indefinitely.
+  const liveRows=async(c:PgQuery,now:number)=>(await c.query('SELECT kind,id,expires,payload FROM console_pg_browser_state WHERE scope=$1 AND expires>$2 ORDER BY kind,id LIMIT 401',[scope,now])).rows;
+  const decodeStored=(row:Record<string,unknown>)=>{
+    if(row.kind!=='session'&&row.kind!=='pending')return undefined;
+    return openStateDigest<BrowserEntries[Kind]>(ring,scope,row.kind,String(row.id),Number(row.expires),String(row.payload));
+  };
+  const keyHealth=async(now:number)=>{
+    const rows=await liveRows(pool,now);
+    let active=0,predecessor=0,unreadable=0;
+    for(const row of rows){
+      if(!decodeStored(row))unreadable++;
+      else if(String(row.payload).startsWith('v1.'+ring.active+'.'))active++;
+      else predecessor++;
+    }
+    return {readable:unreadable===0&&rows.length<=400,active,predecessor,unreadable};
+  };
   return {
     durable:true,
+    async keyHealth(now){return keyHealth(now);},
+    async rotateKeys(now,limit){
+      if(!Number.isSafeInteger(limit)||limit<1||limit>400)throw Error('Invalid key rotation limit');
+      return pgTransaction(pool,async c=>{
+        await lockScope(c);
+        const rows=await liveRows(c,now);
+        if(rows.length>400)throw Error('Browser state capacity exceeded');
+        // Verify every live record before changing any. A missing key is a no-go.
+        const decoded=rows.map(row=>({row,value:decodeStored(row)}));
+        if(decoded.some(x=>!x.value))throw Error('Browser state key mismatch');
+        let count=0;
+        for(const {row,value} of decoded){
+          if(count===limit)break;
+          if(String(row.payload).startsWith('v1.'+ring.active+'.'))continue;
+          const payload=sealStateDigest(ring,scope,String(row.kind),String(row.id),Number(row.expires),value);
+          if(!changed(await c.query('UPDATE console_pg_browser_state SET payload=$4 WHERE scope=$1 AND kind=$2 AND id=$3',[scope,row.kind,row.id,payload])))throw Error('Browser state changed');
+          count++;
+        }
+        return count;
+      });
+    },
     async get(k,id,now){return decode(k,id,await read(pool,k,id),now);},
     async take(k,id,now){return pgTransaction(pool,async c=>{
       await lockScope(c);const row=await read(c,k,id,true),entry=decode(k,id,row,now);
@@ -213,6 +253,6 @@ export function postgresBrowserState(pool:PgPool,key:Keyring|Uint8Array,scope:st
       return changed(await c.query("UPDATE console_pg_browser_state SET expires=$3,payload=$4 WHERE scope=$1 AND kind='session' AND id=$2",[scope,stateDigest(id),next,sealState(ring,scope,'session',id,next,{...row,expires:next})]));
     });},
     async cleanup(now,limit){return pgTransaction(pool,async c=>{await lockScope(c);return clean(c,now,limit);});},
-    async ready(){try{await pool.query('SELECT 1 FROM console_pg_principal_epochs LIMIT 1');await pool.query('SELECT 1 FROM console_pg_revoked_sessions LIMIT 1');await pool.query('SELECT 1 FROM console_pg_browser_state LIMIT 1');return true;}catch{return false;}},
+    async ready(){try{await pool.query('SELECT 1 FROM console_pg_principal_epochs LIMIT 1');await pool.query('SELECT 1 FROM console_pg_revoked_sessions LIMIT 1');await pool.query('SELECT 1 FROM console_pg_browser_state LIMIT 1');return (await keyHealth(Date.now())).readable;}catch{return false;}},
   };
 }
