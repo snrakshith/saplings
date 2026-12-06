@@ -1,8 +1,0 @@
-# Component registration SOP (IDP-02-048)
-1. Select the authorized project and confirm the owning developer team. Use a stable lowercase component key and name; choose service, library, app or tool. Record an HTTPS documentation URL without credentials.
-2. Register in the project component catalog. The current ownership field is a metadata label, not independent proof of team ownership. Verify the team in the project team directory.
-3. Register the associated source-backed release separately in Software releases. Choose a bounded semantic version (e.g. 1.2.0 or 1.2.0-rc.1), exact scaffold profile, owner team and application name. Review the generated source and SHA-256 before registering a draft. Never put credentials in the source.
-4. Have an independent authorized publisher verify and publish the exact source-backed release. A published catalog entry is not evidence of deployment. Keep its ID, version, digest and release history in the component's documentation.
-5. Add direct component dependencies only within the same project. Check the incoming/outgoing graph and resolve missing owners before archiving. Preserve prior version history.
-6. Record the trusted repository identifier, commit, immutable artifact digest, signature/provenance evidence and reviewer when available. Do not infer these from a scaffold or manually label an unsigned release signed. Repository/commit/attestation registration depends on the separate release provenance tasks; this SOP does not imply those controls are already available.
-7. On conflict, reload the current revision and re-review changes; do not override ownership or approval. For access denial, request the appropriate project grant.

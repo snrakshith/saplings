@@ -1,5 +1,5 @@
 import test from 'node:test';
-import * as api from '../batch-9/core.mjs';
+import * as api from '../template-governance/core.mjs';
 
 async function runCases(api, check) {
   const {
