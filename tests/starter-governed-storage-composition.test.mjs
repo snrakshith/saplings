@@ -29,9 +29,16 @@ test('governed storage enrollment is opt-in, empty, immutable and explicitly sco
   const legacy=new InMemoryStore();
   await legacy.put(scope.tenantId,'storage-governed-usage',{id:'all',bytes:5});
   await assert.rejects(openGovernedStorage(legacy,scope,env,send),/migration/);
-  assert.ok(await openGovernedStorage(store,scope,env,send));
+  const opened=await openGovernedStorage(store,scope,env,send);
+  assert.ok(opened);
   assert.ok(await openGovernedStorage(store,scope,env,brokerFixture(()=>({...attestation,empty:false}))));
   await assert.rejects(openGovernedStorage(store,scope,{...env,SAPLINGS_GOVERNED_STORAGE:JSON.stringify({...raw,namespace:'other'})},send),/rebound/);
+  const differentLimits={...raw,limits:{...raw.limits,all:{bytes:99,count:2}}};
+  await assert.rejects(openGovernedStorage(store,scope,{...env,SAPLINGS_GOVERNED_STORAGE:JSON.stringify(differentLimits)},send),/quota policy changed/);
+  const row=await store.get(scope.tenantId,'storage-governed-binding','binding');
+  await store.put(scope.tenantId,'storage-governed-binding',{...row,quotaDigest:'changed'});
+  await assert.rejects(opened.readiness(),/quota policy changed/);
+  await assert.rejects(opened.service.usage({tenantId:scope.tenantId,actorId:'author',permissions:['storage:usage']}),/quota policy changed/);
   assert.throws(()=>governedStorageBinding({...raw,uploadOrigin:'http://upload.invalid'}));
 });
 test('broker refuses response mixups, foreign scope and untrusted signed URL origins',async()=>{
