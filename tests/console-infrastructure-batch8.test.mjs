@@ -25,6 +25,12 @@ test('IDP-09-018 bounded service pagination',async()=>{
   const a=await read(f.scope,'subnet',1),b=await read(f.scope,'subnet',1,a.next);
   assert.notEqual(a.items[0].id,b.items[0].id);assert.equal(b.next,null);
   await assert.rejects(read(f.scope,'ec2',1,a.next));await assert.rejects(read(f.scope,'vpc',101));
+  const [payload,signature]=JSON.parse(a.next);
+  const changed=JSON.parse(payload);changed[2]='999';
+  await assert.rejects(read(f.scope,'subnet',1,JSON.stringify([JSON.stringify(changed),signature])),/signature/);
+  const stableKey=Buffer.alloc(32,4),first=createAwsInventoryReader([f.scope],f.read,stableKey),second=createAwsInventoryReader([f.scope],f.read,stableKey);
+  const stable=await first(f.scope,'subnet',1);
+  assert.equal((await second(f.scope,'subnet',1,stable.next)).next,null);
 });
 test('IDP-09-019 account region and response isolation',async()=>{
   const f=createBatch8AwsFixture(),read=createAwsInventoryReader([f.scope],f.read);
@@ -57,6 +63,8 @@ test('IDP-09-022 only configured namespaces',async()=>{
 test('IDP-09-023 rollout deadline and uncertain state',async()=>{
   const calls=[],r=readinessRunner(async args=>{calls.push(args);throw Error('deadline');},5);
   await assert.rejects(r(['rollout','status','deployment/api','--timeout=300s']));assert.ok(calls[0].includes('--timeout=5s'));
+  await assert.rejects(r(['rollout','status','deployment/api']));assert.ok(calls[1].includes('--timeout=5s'));
+  assert.throws(()=>r(['rollout','status','deployment/api','--timeout=300s','--timeout=1s']),/timeout arguments/);
   const {fixture,controller}=setup();fixture.fail('timeout');const state=await deploy(controller);
   assert.equal(state.status,'uncertain');await assert.rejects(controller.reconcile(reviewer,target,state.revision));
 });
@@ -67,6 +75,10 @@ test('IDP-09-024 independently approved rollback verifies restored digest and ma
   await assert.rejects(controller.execute(reviewer,target,p.revision));
   const a=await controller.approve(reviewer,target,p.revision);await controller.execute(reviewer,target,a.revision);
   assert.equal((await rollbackVerification(controller,author,target,workload.image)).verified,true);
+  const health=async()=>workloadHealth({kind:'Deployment',metadata:{name:target.name,namespace:target.namespace,generation:3},spec:{replicas:1,template:{spec:{containers:[{name:target.name,image:workload.image}]}}},status:{observedGeneration:3,readyReplicas:1,updatedReplicas:1}},target);
+  assert.equal((await rollbackVerification(controller,author,target,workload.image,health)).verified,true);
+  assert.equal((await rollbackVerification(controller,author,target,workload.image,async()=>({...await health(),status:'failed'}))).verified,false);
+  assert.equal((await rollbackVerification(controller,author,target,workload.image,async()=>({...await health(),observedImage:'other'}))).verified,false);
   fixture.mock.drift(target);assert.equal((await rollbackVerification(controller,author,target,workload.image)).verified,false);
 });
 test('IDP-09-025 remediation preview is current and read only',async()=>{
@@ -121,4 +133,19 @@ test('IDP-09-046 concurrent worker CAS and active fencing guard',async()=>{
     const current=await store.get(deploymentKey(target));await assert.rejects(second.recoverInterrupted(reviewer,target,current.revision));}
   finally{release();}
   assert.equal((await pending).status,'deployed');assert.equal(fixture.mock.applyCount,1);
+});
+
+test('AWS host graph validates cluster links and includes only bound workloads',async()=>{
+  const {hostAwsInventory}=await import('../console/src/server/host-providers.ts');
+  const fixture=createBatch8AwsFixture();
+  const send=async(_url,options)=>{
+    const {scope,service,limit,cursor}=JSON.parse(options.body);
+    return Response.json(await fixture.read(scope,service,limit,cursor));
+  };
+  const host=hostAwsInventory({endpoint:'https://fixture.invalid/inventory',bindings:[fixture.scope],workloads:[{scope:fixture.scope,target,clusterId:'eks-01'}]},'a'.repeat(32),send);
+  const graph=await host.graph(fixture.scope);
+  assert.equal(graph.complete,true);
+  assert.ok(graph.edges.some(e=>e.from==='workload/portal/development/portal-app/api'&&e.to==='eks-01'&&e.resolved));
+  assert.ok(graph.edges.some(e=>e.from==='eks-01'&&e.to==='subnet-01'&&e.resolved));
+  await assert.rejects(host.graph({...fixture.scope,account:'222222222222'}));
 });
