@@ -1,3 +1,4 @@
+import { AwsDependencyInventory } from './AwsDependencyInventory.js';
 import { InfrastructureDiagnostics } from './InfrastructureDiagnostics.js';
 import { InfrastructureOperations } from './InfrastructureOperations.js';
 import { useState } from 'react';
@@ -115,6 +116,7 @@ export function InfrastructureLifecycle({
     <section className="panel">
       <h2>Infrastructure deployment lifecycle</h2>
       <p>Execution requires trusted server bindings and independent operator approval.</p>
+      {operator.role==='admin'&&<AwsDependencyInventory key={operator.id} api={api}/>}
       <label className="field">
         Project key
         <input
