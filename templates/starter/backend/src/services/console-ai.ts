@@ -3,11 +3,14 @@ import {
   createGenerationClient,
   createOpenAIProvider,
   type GenerationProvider,
+  type GenerationRate,
+  estimateGenerationCost,
 } from '@saplings/ai';
 import type { ActorContext, Store } from '@saplings/sdk';
 import { RequestError } from './auth.js';
 
-type Budget = { id: string; reserved: number; used: number };
+type Budget = { id: string; reserved: number; used: number; revision?: number; limit?: number; inputTokens?: number; outputTokens?: number; completed?: number; latencyMs?: number; estimatedMicros?: number };
+const policy = { maxPromptBytes: 4096, maxOutputTokens: 1024, timeoutMs: 15000, retryAmbiguous: false } as const;
 type Reservation = {
   id: string;
   period: string;
@@ -30,10 +33,29 @@ export function consoleAI(
     provider: GenerationProvider;
     models: readonly string[];
     monthlyTokens: number;
+    providerId?: string;
+    rate?: GenerationRate;
+    timeoutMs?: number;
+    /** Trusted host-only, non-billable readiness checks; never retry a dispatched request. */
+    fallback?: { provider: GenerationProvider; models: readonly string[]; ready: () => Promise<boolean> };
+    ready?: () => Promise<boolean>;
   },
 ) {
   const { monthlyTokens, provider } = options;
   const models = [...new Set(options.models)];
+  const timeoutMs = options.timeoutMs ?? policy.timeoutMs;
+  if (!Number.isSafeInteger(timeoutMs) || timeoutMs < 1 || timeoutMs > policy.timeoutMs) throw Error('Invalid AI timeout');
+  if (options.rate) estimateGenerationCost({inputTokens: 0, outputTokens: 0}, options.rate);
+  if (options.fallback && (!options.ready || options.fallback.models.some(m => !models.includes(m)))) throw Error('Invalid AI fallback settings');
+  const selectedProvider: GenerationProvider = {
+    async generate(request, signal) {
+      if (!options.ready || await options.ready()) { signal.throwIfAborted(); return provider.generate(request, signal); }
+      if (!options.fallback?.models.includes(request.model) || !await options.fallback.ready()) throw Error('No compatible ready provider');
+      signal.throwIfAborted();
+      return options.fallback.provider.generate(request, signal);
+    },
+  };
+  const effectiveLimit = (row: Budget) => Math.min(monthlyTokens, row.limit ?? monthlyTokens);
   if (
     !models.length ||
     models.length > 20 ||
@@ -61,11 +83,30 @@ export function consoleAI(
       return {
         models,
         period,
-        limit: monthlyTokens,
+        limit: effectiveLimit(row),
+        hostLimit: monthlyTokens,
+        revision: row.revision ?? 0,
         used: row.used,
         reserved: row.reserved,
-        remaining: Math.max(0, monthlyTokens - row.used - row.reserved),
+        remaining: Math.max(0, effectiveLimit(row) - row.used - row.reserved),
+        catalog: models.map(model => ({ model, provider: options.providerId ?? 'configured', availability: 'configured', fallbackConfigured: options.fallback?.models.includes(model) ?? false })),
+        usage: { inputTokens: row.inputTokens ?? 0, outputTokens: row.outputTokens ?? 0, completed: row.completed ?? 0, averageLatencyMs: row.completed ? Math.round((row.latencyMs ?? 0) / row.completed) : null, estimatedCost: options.rate ? { currency: options.rate.currency, micros: row.estimatedMicros ?? 0 } : null },
+        guardrails: { ...policy, timeoutMs, models, reviewRequired: true },
       };
+    },
+    async reviseBudget(ctx: ActorContext, input: Record<string, unknown>) {
+      if (!ctx.permissions?.includes('console:ai:reconcile')) throw new RequestError('Budget reviewer required.', 403);
+      const { expectedRevision, limit } = input;
+      if (Object.keys(input).length !== 2 || typeof expectedRevision !== 'number' || !Number.isSafeInteger(expectedRevision) || expectedRevision < 0 || typeof limit !== 'number' || !Number.isSafeInteger(limit) || limit < 1 || limit > monthlyTokens) throw new RequestError('Invalid budget revision.');
+      const period = month();
+      return atomic(ctx.tenantId, async tx => {
+        const row = await read(ctx.tenantId, period, tx);
+        if ((row.revision ?? 0) !== expectedRevision || limit < row.used + row.reserved) throw new RequestError('Budget changed or below committed capacity.', 409);
+        const revision = expectedRevision + 1;
+        await tx.put(ctx.tenantId, budgetCollection, { ...row, revision, limit });
+        await tx.put(ctx.tenantId, 'console-ai-budget-revisions', { id: period + ':' + revision, period, revision, limit, actorId: ctx.actorId, at: new Date().toISOString() });
+        return { period, revision, limit };
+      });
     },
     async reconcile(ctx: ActorContext, input: Record<string, unknown>) {
       if (!ctx.permissions?.includes('console:ai:reconcile'))
@@ -138,12 +179,13 @@ export function consoleAI(
       const id = createHash('sha256')
         .update(JSON.stringify([ctx.actorId, input.key]))
         .digest('hex');
+      const started = Date.now();
       const client = createGenerationClient({
-        provider,
+        provider: selectedProvider,
         models,
         maxPromptBytes: 4096,
         maxOutputTokens: 1024,
-        timeoutMs: 15000,
+        timeoutMs,
         authorize: (tenant) => tenant === ctx.tenantId,
         budget: {
           async reserve(tenant, tokens) {
@@ -154,7 +196,7 @@ export function consoleAI(
                   409,
                 );
               const row = await read(tenant, period, tx);
-              if (row.used + row.reserved + tokens > monthlyTokens)
+              if (row.used + row.reserved + tokens > effectiveLimit(row))
                 throw new RequestError('Monthly token budget exceeded.', 409);
               await tx.put(tenant, budgetCollection, { ...row, reserved: row.reserved + tokens });
               await tx.put<Reservation>(tenant, requests, {
@@ -199,6 +241,11 @@ export function consoleAI(
                 ...row,
                 reserved: row.reserved - record.tokens,
                 used: row.used + actual,
+                inputTokens: (row.inputTokens ?? 0) + usage.inputTokens,
+                outputTokens: (row.outputTokens ?? 0) + usage.outputTokens,
+                completed: (row.completed ?? 0) + 1,
+                latencyMs: (row.latencyMs ?? 0) + Math.max(0, Date.now() - started),
+                estimatedMicros: (row.estimatedMicros ?? 0) + (options.rate ? estimateGenerationCost(usage, options.rate).micros : 0),
               });
               await tx.put(ctx.tenantId, requests, {
                 ...record,
@@ -236,6 +283,7 @@ export function configuredConsoleAI(store: Store, env = process.env) {
   if (!key || !models || !limit) throw Error('All console AI settings are required.');
   return consoleAI(store, {
     provider: createOpenAIProvider({ apiKey: () => key, maxResponseBytes: 131072 }),
+    providerId: 'openai',
     models: models.split(',').map((model) => model.trim()),
     monthlyTokens: Number(limit),
   });

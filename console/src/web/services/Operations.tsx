@@ -4,6 +4,7 @@ import { download, message } from '../api.js';
 import { GroundedDeveloperAssistant } from './GroundedDeveloperAssistant.js';
 import type { consoleApi } from '../api.js';
 import { LiveAI } from './LiveAI.js';
+import { AIGovernance } from './AIGovernance.js';
 import { BillingQuote } from './BillingQuote.js';
 import { FormError } from '../forms/FormError.js';
 import { EntitlementEditor } from './EntitlementEditor.js';
@@ -47,6 +48,11 @@ type Snapshot = {
   configured?: Record<string, boolean> | boolean;
   models?: string[];
   canGenerate?: boolean;
+  canReviseBudget?: boolean;
+  hostLimit?: number;
+  catalog?: {model:string;provider:string;availability:string;fallbackConfigured:boolean}[];
+  usage?: {inputTokens:number;outputTokens:number;completed:number;averageLatencyMs:number|null;estimatedCost:{currency:string;micros:number}|null};
+  guardrails?: Record<string,unknown>;
 };
 
 export function Operations({
@@ -684,6 +690,7 @@ export function Operations({
               notifications were sent.
             </p>
           )}
+          {section === 'ai' && snapshot.catalog && <AIGovernance snapshot={snapshot} busy={busy} submit={input=>void mutate(input)} />}
           {section === 'ai' && snapshot.canGenerate && (
             <>
               <LiveAI request={request} models={snapshot.models ?? []} />

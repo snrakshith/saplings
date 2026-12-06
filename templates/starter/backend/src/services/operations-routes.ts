@@ -22,6 +22,7 @@ import { setup } from '../config/sapling.js';
 import type { consoleAI } from './console-ai.js';
 import { objectPrefix } from '../deployment/providers/runtime.js';
 import { providerDiagnostics } from './provider-diagnostics.js';
+import { searchDiagnostics } from './search-diagnostics.js';
 
 type Scope = Omit<typeof starterScope, 'environment'> & { environment: string };
 type Row = Record<string, unknown>;
@@ -642,30 +643,7 @@ export function operationRoutes(
   router.get(prefix + '/search-diagnostics', async (req, res) => {
     const ctx = await actor(req, 'console:health:read');
     const store = (await sdk()).store;
-    let status = 'not-configured';
-    if (store.search) {
-      let timer: ReturnType<typeof setTimeout> | undefined;
-      try {
-        await Promise.race([
-          store.search(ctx.tenantId, 'starter-reports', 'saplings diagnostic probe', ['id'], 1),
-          new Promise<never>((_, reject) => {
-            timer = setTimeout(() => reject(Error('Diagnostic deadline')), 2500);
-          }),
-        ]);
-        status = 'ok';
-      } catch {
-        status = 'degraded';
-      } finally {
-        clearTimeout(timer);
-      }
-    }
-    res.json({
-      environment: scope.environment,
-      status,
-      configured: Boolean(store.search),
-      scope: 'tenant-store-search',
-      checkedAt: new Date().toISOString(),
-    });
+    res.json({ environment: scope.environment, scope: 'tenant-store-search', ...await searchDiagnostics(store.search ? () => store.search!(ctx.tenantId, 'starter-reports', 'saplings diagnostic probe', ['id'], 1) : undefined) });
   });
 
   router.post(prefix + '/ai-reservations', async (req, res) => {
@@ -680,13 +658,21 @@ export function operationRoutes(
       environment: scope.environment,
       configured: Boolean(ai),
       canGenerate: Boolean(ai) && ctx.permissions?.includes('console:ai:generate') === true,
+      canReviseBudget: Boolean(ai) && ctx.permissions?.includes('console:ai:reconcile') === true,
       ...(ai && (await ai.status(ctx))),
     });
   });
   router.post(prefix + '/ai', async (req, res) => {
+    const input = body(req);
+    if (input.action === 'budget-revision') {
+      const ctx = await actor(req, 'console:ai:reconcile');
+      if (!ai) throw new RequestError('Live AI is not configured.', 503);
+      const { action: _action, ...revision } = input;
+      res.json(await ai.reviseBudget(ctx, revision)); return;
+    }
     const ctx = await actor(req, 'console:ai:generate');
     if (!ai) throw new RequestError('Live AI is not configured.', 503);
-    res.json(await ai.generate(ctx, body(req)));
+    res.json(await ai.generate(ctx, input));
   });
 
   router.get(prefix + '/capabilities', async (req, res) => {
