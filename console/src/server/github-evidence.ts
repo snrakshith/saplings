@@ -110,7 +110,8 @@ export function githubEvidence(repository: string, token: string, send: typeof f
             .map((step) => String(step.name).slice(0, 160)),
         };
       });
-      const response = await get(run + '/artifacts?per_page=100');
+      let artifactInventoryStatus:'available'|'unavailable'='available';
+      const response=await get(run + '/artifacts?per_page=100').catch(()=>{artifactInventoryStatus='unavailable';return {artifacts:[],total_count:0} as Row;});
       if (
         !Array.isArray(response.artifacts) ||
         response.artifacts.length > 100 ||
@@ -142,6 +143,7 @@ export function githubEvidence(repository: string, token: string, send: typeof f
         conclusion: details.conclusion === null ? null : String(details.conclusion).slice(0, 50),
         attempt: Number.isSafeInteger(details.run_attempt) ? details.run_attempt : null,
         artifacts,
+        artifactInventoryStatus,
         jobs,
         verifiedSource: 'github-api',
         artifactContentsVerified: false,

@@ -17,6 +17,7 @@ type Evidence = {
     durationMs: number | null;
     failedSteps: string[];
   }[];
+  artifactInventoryStatus?: 'available'|'unavailable';
   artifacts: {
     name: string;
     id: number | null;
@@ -82,6 +83,7 @@ export function GitHubEvidence({ api }: { api: ReturnType<typeof consoleApi> }) 
             {result.repository} · run {result.run} · {result.status} ·{' '}
             {result.conclusion ?? 'No conclusion'}
           </p>
+          {result.artifactInventoryStatus==='unavailable'&&<><p role="alert">Artifact inventory unavailable. Existing job conclusions are preserved; artifact acceptance remains unknown.</p><Button type="button" disabled={busy} onClick={async()=>{setBusy(true);setError('');try{const next=await api<Evidence>('/ci-evidence?'+new URLSearchParams({run:result.run,commit:result.commit}));if(next.attempt!==result.attempt)throw Error('Run attempt changed; fetch a new inventory explicitly.');setResult(next);}catch(cause){setError(message(cause));}finally{setBusy(false);}}}>Retry artifact inventory</Button></>}
           <h3>Exact-attempt job scorecard</h3>
           <table>
             <thead>

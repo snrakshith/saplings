@@ -33,3 +33,31 @@ test('027: paginated audit exposes revision, actor, scope and decision without b
 test('028: search, category, and verification filters work together',()=>{const {db,service:s}=setup();try{assert.deepEqual(s.catalog(viewer,scope,'email','notifications','unverified').map(x=>x.id),['resend']);assert.deepEqual(s.catalog(viewer,scope,'','database','verified').map(x=>x.id),['sqlite']);assert.deepEqual(s.catalog(viewer,scope,'future'),[]);assert.deepEqual(s.catalog(viewer,scope,'future','','unverified','planned').map(x=>x.id),['future']);}finally{db.close();}});
 test('045: resolver exception and probe exception cannot expose raw secret errors',async()=>{for(const failResolve of [true,false]){const {db,service:s}=setup({host:{mode:'fixture',async resolve(){if(failResolve)throw Error('SECRET_VALUE');return true;},async probe(){throw Error('SECRET_VALUE');}}});try{activate(s);const r=await s.probe(operator,scope,'resend',{revision:1});assert.equal(r.health,'unavailable');assert.ok(!JSON.stringify([r,s.history(viewer,scope,'resend'),s.audit(viewer,scope,'resend')]).includes('SECRET_VALUE'));}finally{db.close();}}});
 test('extra: scope isolation, in-flight revocation and expired probe recovery',async()=>{let finish,entered;const start=new Promise(r=>entered=r);const {db,service:s}=setup({host:{mode:'fixture',async resolve(){return true;},async probe(){entered();return new Promise(r=>finish=r);}}});try{activate(s);assert.throws(()=>s.detail(viewer,{...scope,project:'beta'},'resend'),code(403));assert.equal(s.detail(viewer,{...scope,tenant:'other'},'resend').latest,0);const p=s.probe(operator,scope,'resend',{revision:1});await start;await assert.rejects(s.probe(operator,scope,'resend',{revision:1}),code(409));s.revoke(operator,scope,'resend',{revision:1,active:1});finish('healthy');await assert.rejects(p,code(409));assert.equal(s.history(viewer,scope,'resend').items.length,0);}finally{db.close();}});
+
+test('batch29: rollback creates a new immutable independently reviewed revision and preserves revocation fence',()=>{
+  const {db,service:s}=setup();try{
+    activate(s);const second=draft(s,1,{...config,bindings:{...bindings,from:'host:new-sender'}});
+    s.approve(operator,scope,'resend',{revision:2,digest:second.digest});
+    s.revoke(operator,scope,'resend',{revision:2,active:2});
+    assert.throws(()=>s.activeConfiguration(scope,'resend'),code(409));
+    assert.throws(()=>s.rollback(viewer,scope,'resend',{expected:2,target:1}),code(403));
+    const restored=s.rollback(editor,scope,'resend',{expected:2,target:1});
+    assert.equal(restored.revision,3);assert.deepEqual(restored.config,config);
+    assert.throws(()=>s.activeConfiguration(scope,'resend'),code(409));
+    assert.throws(()=>s.rollback(editor,scope,'resend',{expected:2,target:1}),code(409));
+    s.approve(operator,scope,'resend',{revision:3,digest:restored.digest});
+    assert.equal(s.activeConfiguration(scope,'resend').revision,3);
+    assert.ok(s.audit(viewer,scope,'resend').items.some(e=>e.action==='rollback-draft'));
+    assert.throws(()=>s.replacementPreview(viewer,scope,'resend','sqlite'),code(409));
+  }finally{db.close();}
+});
+test('batch29: replacement preview exposes binding and capability differences without claiming complete integration impact',()=>{
+ const {db}=setup();try{
+ const alternative={...catalog[0],id:'mail-alt',setup:{symbol:'createAlternative',requiredBindings:['apiKey','region']}};
+ const s=new AdapterGovernance(db,[...catalog,alternative],'0.3.4');
+ const result=s.replacementPreview(viewer,scope,'resend','mail-alt');
+ assert.deepEqual(result.dependencies.sharedBindings,['apiKey']);assert.deepEqual(result.dependencies.newBindings,['region']);
+ assert.equal(result.integrationImpact,'unverified');assert.equal(result.automaticReplacement,false);
+ assert.throws(()=>s.replacementPreview(viewer,{...scope,project:'beta'},'resend','mail-alt'),code(403));
+ }finally{db.close();}
+});

@@ -18,6 +18,8 @@ export function scorecardRoutes(store: ConsoleStore) {
         res.json(service.policyStatus(actor, project, environment)); return;
       case 'report':
         res.json(service.report(actor, project, environment, req.query.commit)); return;
+      case 'checklist':
+        res.json(service.checklist(actor, project, environment, req.query.commit)); return;
       case 'export':
         res.json(service.export(actor, project, environment, req.query.commit)); return;
       case 'trend':

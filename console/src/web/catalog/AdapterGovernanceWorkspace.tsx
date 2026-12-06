@@ -21,6 +21,9 @@ export function AdapterGovernanceWorkspace({ api, operator, projectId }: { api: 
   const [entries,setEntries] = useState<Entry[]>([]);
   const [detail,setDetail] = useState<Detail>();
   const [bindings,setBindings] = useState<Record<string,string>>({});
+  const [target,setTarget]=useState('');
+  const [rollbackTarget,setRollbackTarget]=useState('');
+  const [preview,setPreview]=useState<unknown>();
   const [history,setHistory] = useState<History>();
   const [busy,setBusy] = useState(false);
   const [error,setError] = useState('');
@@ -28,9 +31,9 @@ export function AdapterGovernanceWorkspace({ api, operator, projectId }: { api: 
   const base = '/projects/'+encodeURIComponent(projectId)+'/tenants/'+encodeURIComponent(tenant)+'/environments/'+environment+'/adapters';
   const endpoint = detail ? base+'/'+encodeURIComponent(detail.definition.id) : '';
   const edit = ['admin','editor'].includes(operator.role), review = ['admin','operator'].includes(operator.role);
-  function reset() {setEntries([]);setDetail(undefined);setHistory(undefined);setBindings({});}
+  function reset() {setEntries([]);setDetail(undefined);setHistory(undefined);setBindings({});setPreview(undefined);setTarget('');setRollbackTarget('');}
   async function run(fn:()=>Promise<void>) {setBusy(true);setError('');setNotice('');try{await fn();}catch(cause){setError(message(cause));}finally{setBusy(false);}}
-  function applyDetail(value: Detail) {setDetail(value);setBindings({...value.draft?.config.bindings});setHistory(undefined);}
+  function applyDetail(value: Detail) {setDetail(value);setBindings({...value.draft?.config.bindings});setHistory(undefined);setPreview(undefined);setTarget('');setRollbackTarget('');}
   async function read(id:string) {applyDetail(await api<Detail>(base+'/'+encodeURIComponent(id)));}
   async function search() {
     setDetail(undefined);setHistory(undefined);setBindings({});
@@ -66,8 +69,12 @@ export function AdapterGovernanceWorkspace({ api, operator, projectId }: { api: 
       {review&&detail.draft&&detail.active!==detail.latest&&detail.draft.author!==operator.id&&<Button type="button" onClick={()=>void run(async()=>{applyDetail(await api<Detail>(endpoint+'/approve','POST',{revision:detail.latest,digest:detail.draft!.digest}));setNotice('Configuration approved, not deployed.');})}>Approve stored revision</Button>}
       {review&&detail.active!==null&&<>
         <Button type="button" onClick={()=>void run(async()=>{applyDetail(await api<Detail>(endpoint+'/probe','POST',{revision:detail.active}));})}>Run host probe</Button>
-        <Button type="button" variant="outlined" onClick={()=>{if(window.confirm('Revoke the approved configuration?'))void run(async()=>{applyDetail(await api<Detail>(endpoint+'/revoke','POST',{revision:detail.latest,active:detail.active}));});}}>Revoke configuration</Button>
+        <Button type="button" variant="outlined" onClick={()=>{if(window.confirm('Revoke the approved configuration?'))void run(async()=>{applyDetail(await api<Detail>(endpoint+'/deactivate','POST',{revision:detail.latest,active:detail.active}));});}}>Revoke configuration</Button>
       </>}
+      <label className="field">Replacement adapter ID<input value={target} maxLength={80} onChange={e=>{setTarget(e.target.value);setPreview(undefined);}}/></label>
+      <Button type="button" disabled={!target} onClick={()=>void run(async()=>{setPreview(await api(endpoint+'/replacement?target='+encodeURIComponent(target)));})}>Preview replacement</Button>
+      {preview!==undefined&&<><p>Integration impact is not verified; no provider is changed.</p><pre>{JSON.stringify(preview,null,2)}</pre></>}
+      {edit&&<><label className="field">Previously approved revision<input type="number" min={1} max={detail.latest-1} value={rollbackTarget} onChange={e=>setRollbackTarget(e.target.value)}/></label><Button type="button" disabled={!/^[1-9]\d*$/.test(rollbackTarget)||Number(rollbackTarget)>=detail.latest} onClick={()=>void run(async()=>{await api(endpoint+'/rollback','POST',{expected:detail.latest,target:Number(rollbackTarget)});await read(detail.definition.id);setNotice('Rollback draft saved; independent approval required.');})}>Prepare rollback draft</Button></>}
       <Button type="button" onClick={()=>void run(async()=>{setHistory(await api<History>(endpoint+'/history'));})}>Load diagnostics</Button>
       <Button type="button" onClick={()=>void run(async()=>{download('adapter-audit-page.json',await api(endpoint+'/audit'));})}>Export latest audit page</Button>
     </fieldset>}

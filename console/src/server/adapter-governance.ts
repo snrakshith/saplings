@@ -105,6 +105,24 @@ CREATE TRIGGER IF NOT EXISTS adapter_revision_delete BEFORE DELETE ON adapter_re
     this.authorize(actor,s,['admin','operator']);const v=exact(input,['revision','active']),n=integer(v.revision,1),active=integer(v.active,1);
     return this.tx(()=>{const h=this.head(s,id);if(h.latest!==n||h.active!==active)throw conflict();this.db.prepare('UPDATE adapter_heads SET revoked=?,active=NULL,lease=NULL,leaseUntil=0 WHERE project=? AND tenant=? AND environment=? AND adapter=?').run(n,...this.keys(s,id));this.event(s,id,n,'revoke',actor.id);return this.detail(actor,s,id);});
   }
+  /** Restore an independently approved prior configuration as a new draft; never bypass approval. */
+  rollback(actor:Actor,s:Scope,id:string,input:unknown) {
+    this.authorize(actor,s,['admin','editor']);const v=exact(input,['expected','target']),expected=integer(v.expected),target=integer(v.target,1);
+    return this.tx(()=>{const h=this.head(s,id);if(h.latest!==expected||target>=h.latest)throw conflict();
+      if(!this.db.prepare("SELECT 1 FROM adapter_events WHERE project=? AND tenant=? AND environment=? AND adapter=? AND revision=? AND action='approve'").get(...this.keys(s,id),target))throw new InputError('Rollback target was never approved.',409);
+      const previous=this.revision(s,id,target),config=this.validate(id,previous.config),revision=h.latest+1,digest=sha([s.project,s.tenant,s.environment,id,revision,config]);
+      this.db.prepare('INSERT INTO adapter_revisions(project,tenant,environment,adapter,revision,digest,config,author,at) VALUES(?,?,?,?,?,?,?,?,?)').run(...this.keys(s,id),revision,digest,JSON.stringify(config),actor.id,this.now());
+      this.db.prepare('UPDATE adapter_heads SET latest=? WHERE project=? AND tenant=? AND environment=? AND adapter=?').run(revision,...this.keys(s,id));
+      this.event(s,id,revision,'rollback-draft',actor.id);return this.revision(s,id,revision);});
+  }
+  replacementPreview(actor:Actor,s:Scope,id:string,target:unknown){
+    this.authorize(actor,s,['admin','viewer','editor','operator']);
+    if(typeof target!=='string'||id===target)throw new InputError('Select a different registered adapter.');
+    const current=this.definition(id),replacement=this.definition(target);
+    if(current.category!==replacement.category)throw new InputError('Replacement category mismatch.',409);
+    const from=this.head(s,id),to=this.head(s,target);
+    return {scope:s,current:{id,active:from.active,capabilities:current.capabilityIds},replacement:{id:target,active:to.active,capabilities:replacement.capabilityIds,requiredBindings:replacement.requiredBindings},dependencies:{sharedBindings:current.requiredBindings.filter(field=>replacement.requiredBindings.includes(field)),newBindings:replacement.requiredBindings.filter(field=>!current.requiredBindings.includes(field))},integrationImpact:'unverified',automaticReplacement:false};
+  }
   /** Host consumers must resolve each new invocation through this fence; no provider instance is exposed. */
   activeConfiguration(s:Scope,id:string) {const h=this.head(s,id);if(h.active===null||h.active<=h.revoked)throw new InputError('Adapter is not active.',409);const r=this.revision(s,id,h.active);this.validate(id,r.config);return r;}
   detail(actor:Actor,s:Scope,id:string) {

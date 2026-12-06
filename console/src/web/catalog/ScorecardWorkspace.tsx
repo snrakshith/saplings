@@ -6,14 +6,16 @@ import { download, message, parseJson, type consoleApi } from '../api.js';
 type Rule = {metric:string;source:string;context:string;threshold:number;maxAgeMs:number;maxRegression:number};
 type Policy = {revision:number;rules:Rule[];digest:string;author:string;state:string};
 type PolicyState = {latest:number;active:number|null;latestPolicy:Policy|null;activePolicy:Policy|null};
-type Observation = {commit:string;value:number;unit:string;observedAt:number;expiresAt:number;artifactDigest:string};
-type Report = {commit:string;environment:string;status:string;policy:Policy|null;rows:{rule:Rule;status:string;unit:string;evidence:Observation|null}[]};
+type Observation = {commit:string;value:number;unit:string;observedAt:number;expiresAt:number;artifactDigest:string;unavailable?:boolean;details?:Record<string,unknown>};
+type Report = {commit:string;environment:string;status:string;policy:Policy|null;controls?:{control:string;status:string;evidenceId:string|null;artifactDigest:string|null}[];rows:{rule:Rule;status:string;unit:string;evidence:Observation|null}[]};
 const sample = [{metric:'coverage.lines',source:'runner',context:'unit',threshold:80,maxAgeMs:86400000,maxRegression:5}];
 
 export function ScorecardWorkspace({api,operator,projectId}:{api:ReturnType<typeof consoleApi>;operator:ConsoleSession;projectId:string}) {
   const allowed = ['development','staging','production'].filter(env=>operator.role==='admin'||!operator.environments||operator.environments.includes(env));
   const [environment,setEnvironment] = useState(allowed[0]??'');
   const [commit,setCommit] = useState('');
+  const [from,setFrom]=useState('');
+  const [to,setTo]=useState('');
   const [baseline,setBaseline] = useState('');
   const [policy,setPolicy] = useState<PolicyState>();
   const [rules,setRules] = useState(JSON.stringify(sample,null,2));
@@ -58,14 +60,17 @@ export function ScorecardWorkspace({api,operator,projectId}:{api:ReturnType<type
     </fieldset>}
     {report&&<>
       <h3>Advisory result: {report.status}</h3>
-      <p>Policy revision {report.policy?.revision??'none'} · commit {report.commit}</p>
+      <p>Project {projectId} · policy revision {report.policy?.revision??'none'} · commit {report.commit}</p>
+      <label className="field">Trend start (UTC)<input type="date" value={from} onChange={e=>{setFrom(e.target.value);setTrend(undefined);}}/></label><label className="field">Trend end (UTC)<input type="date" value={to} onChange={e=>{setTo(e.target.value);setTrend(undefined);}}/></label>
       <label className="field">Comparison baseline commit<input maxLength={40} value={baseline} onChange={e=>{setBaseline(e.target.value);setComparison(undefined);}}/></label>
       <table><caption>Exact scope and current evidence</caption><thead><tr><th>Metric / context</th><th>Value / threshold</th><th>State</th><th>History</th></tr></thead><tbody>
-        {report.rows.map(row=><tr key={JSON.stringify([row.rule.metric,row.rule.source,row.rule.context])}><th scope="row">{row.rule.metric} · {row.rule.source} · {row.rule.context}</th><td>{row.evidence?.value??'—'} / {row.rule.threshold} {row.unit}</td><td>{row.status}{row.evidence&&<><br/>{new Date(row.evidence.observedAt).toISOString()}</>}</td><td><Button disabled={busy} type="button" onClick={()=>void run(async()=>{const q=new URLSearchParams({metric:row.rule.metric,source:row.rule.source,context:row.rule.context});setTrend(await api(base+'/trend?'+q));setComparison(undefined);})}>Trend</Button><Button disabled={busy||!/^[a-f0-9]{40}$/.test(baseline)} type="button" onClick={()=>void run(async()=>{const q=new URLSearchParams({metric:row.rule.metric,source:row.rule.source,context:row.rule.context,baseline,current:report.commit});setComparison(await api(base+'/compare?'+q));})}>Compare</Button></td></tr>)}
+        {report.rows.map(row=><tr key={JSON.stringify([row.rule.metric,row.rule.source,row.rule.context])}><th scope="row">{row.rule.metric} · {row.rule.source} · {row.rule.context}</th><td>{row.evidence?.unavailable?'Unknown':row.evidence?.value??'—'} / {row.rule.threshold} {row.unit}</td><td>{row.status}{row.evidence&&<><br/>{new Date(row.evidence.observedAt).toISOString()}{row.evidence.details&&<details><summary>Evidence details</summary><pre>{JSON.stringify(row.evidence.details,null,2)}</pre></details>}</>}</td><td><Button disabled={busy} type="button" onClick={()=>void run(async()=>{const q=new URLSearchParams({metric:row.rule.metric,source:row.rule.source,context:row.rule.context,...(from?{from}:{}),...(to?{to}:{})});setTrend(await api(base+'/trend?'+q));setComparison(undefined);})}>Trend</Button><Button disabled={busy||!/^[a-f0-9]{40}$/.test(baseline)} type="button" onClick={()=>void run(async()=>{const q=new URLSearchParams({metric:row.rule.metric,source:row.rule.source,context:row.rule.context,baseline,current:report.commit});setComparison(await api(base+'/compare?'+q));})}>Compare</Button></td></tr>)}
       </tbody></table>
+      {!!report.controls?.length&&<table><caption>Compliance control evidence</caption><thead><tr><th>Control</th><th>Status</th><th>Evidence digest</th></tr></thead><tbody>{report.controls.map((control,i)=><tr key={i}><td>{control.control}</td><td>{control.status}</td><td>{control.artifactDigest??'Missing'}</td></tr>)}</tbody></table>}
+      <Button disabled={busy} type="button" onClick={()=>void run(async()=>{download('release-advisory-checklist.json',await api(base+'/checklist?commit='+report.commit));})}>Download advisory acceptance checklist</Button>
       <Button disabled={busy} type="button" onClick={()=>void run(async()=>{download('scorecard.json',await api(base+'/export?commit='+report.commit));})}>Export evidence report</Button>
     </>}
-    {trend&&<table><caption>Comparable historical observations (up to 50)</caption><thead><tr><th>Commit</th><th>Value</th><th>Observed UTC</th></tr></thead><tbody>{trend.items.map((item,i)=><tr key={item.commit+':'+item.observedAt+':'+i}><td>{item.commit}</td><td>{item.value} {item.unit}</td><td>{new Date(item.observedAt).toISOString()}</td></tr>)}</tbody></table>}
+    {trend&&<><div aria-label="Test pass-rate trend">{[...trend.items].reverse().filter(item=>item.unit==='%'&&item.details&&typeof item.details.passed==='number'&&typeof item.details.skipped==='number').map((item,i)=><div key={i}><span>{new Date(item.observedAt).toISOString()} · {item.unavailable?'Unknown':item.value.toFixed(1)+'%'}</span>{!item.unavailable&&<meter min={0} max={100} value={item.value}/>}<span> Passed {String(item.details?.passed)} · Failed {String(item.details?.failed)} · Skipped {String(item.details?.skipped)}</span></div>)}</div><table><caption>Comparable historical observations (up to 50)</caption><thead><tr><th>Commit</th><th>Value</th><th>Observed UTC</th></tr></thead><tbody>{trend.items.map((item,i)=><tr key={item.commit+':'+item.observedAt+':'+i}><td>{item.commit}</td><td>{item.unavailable?'Unknown':item.value} {item.unit}</td><td>{new Date(item.observedAt).toISOString()}</td></tr>)}</tbody></table></>}
     {comparison!==undefined&&<pre>{JSON.stringify(comparison,null,2)}</pre>}
   </section>;
 }

@@ -26,6 +26,7 @@ export function adapterGovernanceRoutes(store: ConsoleStore) {
   });
   router.get(base + '/:adapter/:action', (req, res) => {
     const s = scope(req.params), id = adapter(req.params.adapter), actor = currentOperator(res);
+    if (req.params.action === 'replacement') { res.json(store.adapters.replacementPreview(actor,s,id,req.query.target)); return; }
     const raw = req.query.before;
     if (raw !== undefined && (typeof raw !== 'string' || !/^[1-9]\d{0,15}$/.test(raw)))
       throw new InputError('Invalid adapter cursor.');
@@ -39,6 +40,8 @@ export function adapterGovernanceRoutes(store: ConsoleStore) {
     switch (req.params.action) {
       case 'draft': res.status(201).json(store.adapters.draft(actor, s, id, req.body)); return;
       case 'approve': res.json(store.adapters.approve(actor, s, id, req.body)); return;
+      case 'rollback': res.status(201).json(store.adapters.rollback(actor,s,id,req.body)); return;
+      case 'deactivate':
       case 'revoke': res.json(store.adapters.revoke(actor, s, id, req.body)); return;
       case 'probe': res.json(await store.adapters.probe(actor, s, id, req.body)); return;
       default: throw new InputError('Unknown adapter action.', 404);
