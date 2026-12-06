@@ -67,8 +67,12 @@ test('governed storage is mounted, permission fenced and reconciles signed fixtu
     assert.equal((await call(author,metadata)).status,409);
     assert.equal((await call(reviewer,metadata)).status,403);
     const proposal=await (await call(author,{action:'delete-propose',key:upload.key,version,reason:'fixture cleanup'})).json();
-    assert.equal((await call(author,{action:'delete-approve',requestId:proposal.id})).status,403);
-    assert.equal((await call(reviewer,{action:'delete-approve',requestId:proposal.id})).status,200);
+    const reviewResponse=await call(reviewer,{action:'delete-review',requestId:proposal.id});
+    assert.equal(reviewResponse.status,200);const review=await reviewResponse.json();
+    assert.equal(review.key,upload.key);assert.equal(review.version,version);
+    assert.equal((await call(author,{action:'delete-approve',requestId:proposal.id,reviewDigest:review.reviewDigest})).status,403);
+    assert.equal((await call(reviewer,{action:'delete-approve',requestId:proposal.id,reviewDigest:'0'.repeat(64)})).status,409);
+    assert.equal((await call(reviewer,{action:'delete-approve',requestId:proposal.id,reviewDigest:review.reviewDigest})).status,200);
     fixture.setProtection(context,upload.key,{legalHold:true,retainedUntil:0});
     assert.equal((await call(reviewer,{action:'delete-execute',requestId:proposal.id})).status,409);
     assert.equal(fixture.deleteCalls(),0);
