@@ -14,7 +14,7 @@ export function storageGovernanceRoutes(actor: Actor, service: GovernedStorageFa
     const actions = {
       'upload-request': 'storage:write', 'upload-recover': 'storage:write',
       'download': 'storage:read', 'metadata': 'storage:write', 'usage': 'storage:usage',
-      'delete-propose': 'storage:delete:propose', 'delete-approve': 'storage:delete:approve',
+      'delete-propose': 'storage:delete:propose', 'delete-review': 'storage:delete:approve', 'delete-approve': 'storage:delete:approve',
       'delete-execute': 'storage:delete:execute', 'delete-reconcile': 'storage:delete:execute',
     } as const;
     if (typeof input.action !== 'string' || !Object.hasOwn(actions, input.action))
@@ -23,7 +23,7 @@ export function storageGovernanceRoutes(actor: Actor, service: GovernedStorageFa
     const fields: Record<keyof typeof actions, readonly string[]> = {
       'upload-request':['requestId','key','bytes','contentType'], 'upload-recover':['requestId'],
       download:['key','version'], metadata:['key','version','revision','metadata'], usage:['domain'],
-      'delete-propose':['key','version','reason'], 'delete-approve':['requestId'],
+      'delete-propose':['key','version','reason'], 'delete-review':['requestId'], 'delete-approve':['requestId','reviewDigest'],
       'delete-execute':['requestId'], 'delete-reconcile':['requestId'],
     };
     if (Object.keys(input).length !== fields[action].length+1 ||
@@ -49,7 +49,8 @@ export function storageGovernanceRoutes(actor: Actor, service: GovernedStorageFa
         return res.json(await storage.editMetadata(ctx,{key:key('key'),version:key('version'),revision:input.revision,metadata:input.metadata}));
       case 'usage': return res.json(await storage.usage(ctx,key('domain')));
       case 'delete-propose': return res.json(await storage.proposeDelete(ctx,{key:key('key'),version:key('version'),reason:key('reason')}));
-      case 'delete-approve': return res.json(await storage.approveDelete(ctx,key('requestId')));
+      case 'delete-review': return res.json(await storage.reviewDelete(ctx,key('requestId')));
+      case 'delete-approve': return res.json(await storage.approveDelete(ctx,key('requestId'),key('reviewDigest')));
       case 'delete-execute': return res.json(await storage.executeDelete(ctx,key('requestId')));
       case 'delete-reconcile': return res.json(await storage.reconcileDelete(ctx,key('requestId')));
     }
