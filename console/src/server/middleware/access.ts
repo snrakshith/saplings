@@ -30,7 +30,7 @@ export function authorizeConsole(
   operators?: unknown,
   enterprise?: ReturnType<typeof enterpriseAuthenticator>,
   browser?: ReturnType<typeof browserAuthentication>,
-  managed?: (header: string) => ConsoleGrant | undefined,
+  managed?: (header: string) => ConsoleGrant | undefined | Promise<ConsoleGrant | undefined>,
 ): RequestHandler {
   const authenticate = consoleGrants(token, operators);
   return async (req, res, next) => trackRequest(req, async () => {
@@ -38,7 +38,7 @@ export function authorizeConsole(
     const header = req.get('authorization');
     const grant = header
       ? (authenticate(header) ??
-        (header.startsWith('Bearer scl_') ? managed?.(header) : await enterprise?.(header)))
+        (header.startsWith('Bearer scl_') ? await managed?.(header) : await enterprise?.(header)))
       : await enterprise?.(await browser?.authorization(req));
     if (!grant) {
       res.status(401).json({ error: 'Enter a valid console access token.' });

@@ -15,7 +15,8 @@ const kinds=['identity-create','configuration-create','configuration-undo','iden
 type Kind=typeof kinds[number];
 type Target=TenantRuntimeTarget;
 type Binding={target:Target;endpoint:string;credentialEnv:string};
-type Case={id:'current';owner:string;bindingDigest:string;digest:string;revision:number;name:string;workflowId?:string;
+type Artifact={draft:unknown;requestedBy:string;approvedBy:string};
+type Case={id:'current';owner:string;bindingDigest:string;digest:string;revision:number;name:string;workflowId?:string;artifactSource?:string;
   approval?:{id:string;requestedBy:string;reason:string;expires:number;approvedBy?:string}};
 const collection='identity-provisioning-cases';
 const targetKey=(t:Target)=>JSON.stringify([t.projectId,t.tenantId,t.environment]);
@@ -93,13 +94,30 @@ export function identityProvisioning(store:Store,config:unknown,secret:(name:str
       const state=row.workflowId?await workflow.get({...ctx,actorId:row.owner},row.workflowId):null;
       return {...publicCase(row),state};
     },
-    async start(t:Target,actor:string,input:{name:string;digest:string;revision:number}){
+    /** Host-only resolver. Never expose the snapshot via status or an unauthenticated API. */
+    async resolveArtifact(t:Target,actor:string,expectedDigest:string,expectedRevision:number){
+      const ctx=context(t,actor),row=await owned(ctx);
+      if(row.digest!==expectedDigest||row.revision!==expectedRevision||!row.artifactSource)throw new InputError('Immutable provisioning artifact unavailable.',409);
+      const artifact=JSON.parse(row.artifactSource) as Artifact;
+      if(digest([t.projectId,t.tenantId,t.environment,artifact.draft])!==row.digest||
+        record(artifact.draft).revision!==row.revision||!identifier.test(artifact.requestedBy)||!identifier.test(artifact.approvedBy)||artifact.requestedBy===artifact.approvedBy)throw new InputError('Provisioning artifact integrity mismatch.',409);
+      return artifact;
+    },
+    async start(t:Target,actor:string,input:{name:string;digest:string;revision:number;artifact?:Artifact}){
       const ctx=context(t,actor);
       if(!hex.test(input.digest)||!Number.isSafeInteger(input.revision)||input.revision<1||typeof input.name!=='string'||!input.name.trim()||input.name.length>100)throw new InputError('Invalid approved configuration.');
+      let artifactSource:string|undefined;
+      if(input.artifact!==undefined){
+        const artifact=input.artifact;
+        if(!identifier.test(artifact.requestedBy)||!identifier.test(artifact.approvedBy)||artifact.requestedBy===artifact.approvedBy||
+          record(artifact.draft).revision!==input.revision||digest([t.projectId,t.tenantId,t.environment,artifact.draft])!==input.digest)throw new InputError('Approved artifact binding mismatch.',409);
+        artifactSource=JSON.stringify(artifact);
+        if(Buffer.byteLength(artifactSource)>8*1024*1024)throw new InputError('Approved artifact exceeds bound.',413);
+      }
       const row=await tx(ctx,async s=>{
         const old=await read(ctx,s);
-        if(old){if(old.owner!==actor||old.digest!==input.digest||old.revision!==input.revision||old.name!==input.name)throw new InputError('Existing provisioning case must be reconciled.',409);return old;}
-        const next:Case={id:'current',owner:actor,bindingDigest:binding(ctx).bindingDigest,name:input.name,digest:input.digest,revision:input.revision};
+        if(old){if(old.owner!==actor||old.digest!==input.digest||old.revision!==input.revision||old.name!==input.name||(artifactSource!==undefined&&old.artifactSource!==artifactSource))throw new InputError('Existing provisioning case must be reconciled.',409);return old;}
+        const next:Case={id:'current',owner:actor,bindingDigest:binding(ctx).bindingDigest,name:input.name,digest:input.digest,revision:input.revision,...(artifactSource!==undefined&&{artifactSource})};
         await s.put(ctx.tenantId,collection,next);await audit(s,ctx,'identity.provisioning.claimed',input.digest);return next;
       });
       // Stable key permits recovery if process exits between claim and workflow attachment.

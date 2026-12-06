@@ -1,7 +1,13 @@
+{{- if ne .Values.runtimeBackend "sqlite" }}
+{{- fail "PostgreSQL runtime cutover is not yet supported; the chart refuses mixed persistence" }}
+{{- end }}
 {{- if .Values.publicIngress.enabled }}
 {{- fail "Public Console ingress is blocked: shared runtime and all P0 acceptance controls are not yet verified" }}
 {{- end }}
 {{- if .Values.enabled }}
+{{- if or (empty .Values.network.ingressPodLabels) (empty .Values.network.databasePodLabels) }}
+{{- fail "Explicit network peer labels are required; empty selectors would authorize an entire namespace" }}
+{{- end }}
 {{- if ne (int .Values.replicas) 1 }}
 {{- fail "SQLite Console supports a single pod only; do not share a SQLite volume across pods" }}
 {{- end }}
@@ -44,6 +50,7 @@ spec:
                 name: {{ required "existingRuntimeSecret required" .Values.existingRuntimeSecret | quote }}
           env:
             - { name: SAPLINGS_CONSOLE_DB, value: /data/console.sqlite }
+            - { name: SAPLINGS_CONSOLE_BIND, value: "127.0.0.1" }
             - { name: SAPLINGS_CONSOLE_PORT, value: "4178" }
           securityContext:
             allowPrivilegeEscalation: false

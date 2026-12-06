@@ -2,7 +2,8 @@ import { Router, type Response } from 'express';
 import type { ManagedConsoleGrantInput } from '@saplings/types/console';
 import { environments } from '../../environments.js';
 import { InputError, object } from '../input.js';
-import type { ManagedGrants } from '../managed-grants.js';
+import type { ManagedGrantRepository } from '../managed-grant-repository.js';
+import { trackRequest } from '../hosting-security.js';
 import { currentOperator } from '../middleware/access.js';
 
 function admin(res: Response) {
@@ -37,21 +38,21 @@ function grantInput(value: unknown): ManagedConsoleGrantInput {
   return { label: label.trim(), role, projects, environments: scopes, ttlHours };
 }
 
-export function operatorGrantRoutes(grants: ManagedGrants) {
+export function operatorGrantRoutes(grants: ManagedGrantRepository) {
   const router = Router();
-  router.get('/operator-grants', (_req, res) => {
+  router.get('/operator-grants', async (req, res) => trackRequest(req,async()=>{
     admin(res);
-    res.json(grants.list());
-  });
-  router.post('/operator-grants', (req, res) => {
+    res.json(await grants.list());
+  }));
+  router.post('/operator-grants', async (req, res) => trackRequest(req,async()=>{
     admin(res);
-    res.status(201).json(grants.issue(grantInput(req.body)));
-  });
-  router.post('/operator-grants/:id/revoke', (req, res) => {
+    res.status(201).json(await grants.issue(grantInput(req.body)));
+  }));
+  router.post('/operator-grants/:id/revoke', async (req, res) => trackRequest(req,async()=>{
     admin(res);
     if (!/^[a-f0-9-]{36}$/.test(req.params.id) || Object.keys(object(req.body)).length)
       throw new InputError('Invalid grant revocation.');
-    res.json(grants.revoke(req.params.id));
-  });
+    res.json(await grants.revoke(req.params.id));
+  }));
   return router;
 }

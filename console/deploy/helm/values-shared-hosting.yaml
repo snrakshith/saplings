@@ -1,6 +1,8 @@
 # Target configuration only. The existing SQLite/loopback runtime cannot satisfy it.
 # Keep enabled=false until the documented P0 gate is satisfied and runtime support is implemented.
 enabled: false
+# Fail closed if an operator tries to deploy the target profile before runtime cutover.
+runtimeBackend: sqlite
 replicas: 2
 publicIngress:
   enabled: false

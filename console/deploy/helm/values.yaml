@@ -1,4 +1,5 @@
 enabled: false
+runtimeBackend: sqlite
 image: ""
 replicas: 1
 existingRuntimeSecret: ""
