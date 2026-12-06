@@ -23,6 +23,8 @@
     "@saplings/murphi-ui": "workspace:*",
     "@saplings/quality-contracts": "workspace:*",
     "@saplings/sdk": "workspace:*",
+    "@saplings/plugins": "workspace:*",
+    "@saplings/search": "workspace:*",
     "@saplings/ui-core": "workspace:*",
     "@saplings/validations": "workspace:*",
     "express": "^5.1.0",

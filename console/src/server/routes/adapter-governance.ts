@@ -46,5 +46,20 @@ export function adapterGovernanceRoutes(store: ConsoleStore) {
       default: throw new InputError('Unknown adapter action.', 404);
     }
   }));
+  const tools = '/projects/:projectId/tenants/:tenantId/environments/:environment/integration-tools';
+  router.get(tools, (req,res)=>res.json(store.integrationTools.inventory(currentOperator(res),scope(req.params))));
+  router.post(tools+'/:action',async(req,res)=>trackRequest(req,async()=>{
+    const actor=currentOperator(res), s=scope(req.params);
+    switch(req.params.action){
+      case 'review-plugin': res.json(store.integrationTools.review(actor,s,req.body)); return;
+      case 'activate-plugin': res.json(store.integrationTools.activate(actor,s,req.body)); return;
+      case 'revoke-plugin': res.json(store.integrationTools.revoke(actor,s,req.body)); return;
+      case 'invoke-plugin': res.json(await store.integrationTools.invoke(actor,s,req.body)); return;
+      case 'rebuild-index': res.json(store.integrationTools.start(actor,s,req.body)); return;
+      case 'advance-index': res.json(store.integrationTools.advance(actor,s,req.body)); return;
+      case 'query-index': res.json(await store.integrationTools.query(actor,s,req.body)); return;
+      default: throw new InputError('Unknown integration tool action.',404);
+    }
+  }));
   return router;
 }

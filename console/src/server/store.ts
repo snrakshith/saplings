@@ -28,6 +28,7 @@ import { HarborRuntimeFixture } from './harbor-runtime.js';
 import { ApplicationLifecycle } from './application-lifecycle.js';
 import { Batch11 } from './batch-11.js';
 import { Scorecards } from './scorecards.js';
+import { IntegrationTools } from './integration-tools.js';
 import { AdapterGovernance, type AdapterProbe } from './adapter-governance.js';
 import { installedAdapterCatalog } from './adapter-catalog.js';
 import { CustomerService } from './customer-service.js';
@@ -52,6 +53,7 @@ export class ConsoleStore {
   readonly batch11: Batch11;
   readonly scorecards: Scorecards;
   readonly adapters: AdapterGovernance;
+  readonly integrationTools: IntegrationTools;
   readonly managedGrants: ManagedGrants;
   readonly infrastructure: DeploymentStore;
   readonly drift: ReturnType<typeof consoleDriftStore>;
@@ -71,6 +73,7 @@ export class ConsoleStore {
     this.scorecards = new Scorecards(this.db, evidenceKeys);
     const { catalog, version } = installedAdapterCatalog();
     this.adapters = new AdapterGovernance(this.db, catalog, version, adapterHost);
+    this.integrationTools = new IntegrationTools(this.db, this.adapters);
     this.managedGrants = new ManagedGrants(this.db);
     this.infrastructure = consoleInfrastructureStore(this.db);
     this.drift = consoleDriftStore(this.db);

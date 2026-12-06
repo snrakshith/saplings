@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { IntegrationToolsWorkspace } from './IntegrationToolsWorkspace.js';
 import { Button } from '@saplings/murphi-ui';
 import type { ConsoleSession, ProjectSummary } from '../../contracts.js';
 import { download, message, type consoleApi } from '../api.js';
@@ -82,6 +83,7 @@ export function AdapterGovernanceWorkspace({ api, operator, projectId }: { api: 
       <Button type="button" onClick={()=>void run(async()=>{setHistory(await api<History>(endpoint+'/history'));})}>Load diagnostics</Button>
       <Button type="button" onClick={()=>void run(async()=>{download('adapter-audit-page.json',await api(endpoint+'/audit'));})}>Export latest audit page</Button>
     </fieldset>}
+    {tenant&&<IntegrationToolsWorkspace key={base} api={api} operator={operator} endpoint={base.replace(/\/adapters$/,'/integration-tools')}/>}
     {history&&<><table><caption>Diagnostic observations (up to 50 per page)</caption><thead><tr><th>Revision</th><th>Outcome</th><th>Observed UTC</th><th>Duration</th><th>Request ID</th></tr></thead><tbody>{history.items.map(row=><tr key={row.sequence}><td>{row.revision}</td><td>{row.status} · {row.mode}</td><td>{new Date(row.at).toISOString()}</td><td>{row.durationMs} ms</td><td>{row.requestId}</td></tr>)}</tbody></table>{history.next&&<Button disabled={busy} type="button" onClick={()=>void run(async()=>{setHistory(await api<History>(endpoint+'/history?before='+history.next));})}>Older diagnostics</Button>}</>}
   </section>;
 }
