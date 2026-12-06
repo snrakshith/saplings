@@ -27,3 +27,12 @@ test('outage cannot turn originally passing gate into successful evidence',()=>f
   const client={listArtifacts:async()=>{throw Error('unavailable')},async uploadArtifact(){assert.fail('No upload without reconciliation');}};
   const result=await recoverArtifactUpload({...input,gateExitCode:0,root,client});assert.equal(result.uploadStatus,'unknown');assert.equal(result.exitCode,1);
 }));
+test('upload with missing artifacts cannot certify a passing gate',()=>fixture(async root=>{
+  const client={listArtifacts:async()=>({artifacts:[]}),uploadArtifact:async()=>({id:43})};
+  const result=await recoverArtifactUpload({...input,gateExitCode:0,root,client});assert.equal(result.uploadStatus,'uploaded');assert.equal(result.missingArtifacts.length,2);assert.equal(result.exitCode,1);
+}));
+test('complete recovered artifact set preserves a passing gate',()=>fixture(async root=>{
+  await writeFile(join(root,'scan.sarif'),'fixture');await mkdir(join(root,'docs/evidence/checks'),{recursive:true});await writeFile(join(root,'docs/evidence/checks/report.json'),'fixture');
+  const client={listArtifacts:async()=>({artifacts:[]}),uploadArtifact:async()=>({id:44})};
+  const result=await recoverArtifactUpload({...input,gateExitCode:0,root,client});assert.equal(result.uploadStatus,'uploaded');assert.deepEqual(result.missingArtifacts,[]);assert.equal(result.exitCode,0);
+}));

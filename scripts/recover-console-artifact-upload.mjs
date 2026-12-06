@@ -18,7 +18,7 @@ export async function recoverArtifactUpload({root,commit,runId,attempt,gateExitC
   const name='console-evidence-recovery-'+runId+'-'+attempt+'-'+commit.slice(0,12);
   const base=await realpath(root),stage=await mkdtemp(join(tmpdir(),'saplings-evidence-recovery-'));
   let attempts=0;
-  const finish=(uploadStatus,extra={})=>({schema:'saplings-ci-artifact-recovery-v1',name,commit,runId,attempt,gateExitCode,uploadStatus,attempts,exitCode:gateExitCode||(uploadStatus==='uploaded'?0:1),...extra});
+  const finish=(uploadStatus,extra={})=>({schema:'saplings-ci-artifact-recovery-v1',name,commit,runId,attempt,gateExitCode,uploadStatus,attempts,exitCode:gateExitCode||(uploadStatus==='uploaded'&&extra.missingArtifacts?.length===0?0:1),...extra});
   try{
     const artifacts=[],files=[];
     for(const path of paths){

@@ -18,7 +18,7 @@ export function scorecardRoutes(store: ConsoleStore, releaseHost:ReleaseHeadHost
     const head=await releaseHost(project,release);
     const latest=store.softwareReleases.getForQuality(project,releaseId);
     if(latest.revision!==release.revision||latest.digest!==release.digest||latest.status!==release.status)throw new InputError('Release changed during verification.',409);
-    const report=store.scorecards.report(actor,project,environment,head.commit,{from:req.query.from,to:req.query.to});
+    const report=store.scorecards.report(actor,project,environment,head.commit,{from:req.query.from,to:req.query.to},head);
     res.json({head,release:{id:release.id,name:release.name,version:release.version,revision:release.revision},report,checklist:store.scorecards.checklist(actor,project,environment,head.commit,head)});
   }));
   router.get(base + '/:action', (req, res) => {

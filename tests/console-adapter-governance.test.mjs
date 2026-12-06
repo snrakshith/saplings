@@ -61,3 +61,14 @@ test('batch29: replacement preview exposes binding and capability differences wi
  assert.throws(()=>s.replacementPreview(viewer,{...scope,project:'beta'},'resend','mail-alt'),code(403));
  }finally{db.close();}
 });
+
+test('batch29 preflight validates exact draft scope and revision without activating provider',async()=>{
+ const {db,service:s}=setup();try{
+ const d=draft(s);const result=await s.preflight(editor,scope,'resend',{revision:d.revision,digest:d.digest});
+ assert.equal(result.status,'bindings-resolved');assert.equal(result.mode,'fixture');assert.equal(result.liveConnectivityVerified,false);
+ assert.equal(s.detail(viewer,scope,'resend').active,null);
+ await assert.rejects(s.preflight(viewer,scope,'resend',{revision:d.revision,digest:d.digest}),code(403));
+ await assert.rejects(s.preflight(editor,scope,'resend',{revision:d.revision,digest:'f'.repeat(64)}),code(409));
+ const next=draft(s,1,{...config,bindings:{...bindings,from:'host:wrong'}});assert.equal((await s.preflight(editor,scope,'resend',{revision:next.revision,digest:next.digest})).status,'unavailable');
+ }finally{db.close();}
+});

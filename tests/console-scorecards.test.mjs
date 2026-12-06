@@ -67,3 +67,22 @@ test('batch29: a signed scanner outage supersedes a success, never certifies a h
   assert.equal(s.checklist(viewer,'alpha','staging',commit).certification,'not-established');
   assert.equal(s.checklist(viewer,'alpha','staging',next).gates[0].status,'missing');
 }));
+
+test('batch29 release checklist includes all canonical gates; only exact release head evidence is reported',()=>setup((s,db,path,time)=>{
+  const head={repository:'owner/repo',repositoryId:'123',ref:'refs/heads/main',commit,observedAt:now,release:'11111111-1111-4111-8111-111111111111',revision:1,digest:'d'.repeat(64)};
+  const r={...rule,metric:'release.gates',threshold:0};policy(s,[r]);
+  const empty=s.checklist(viewer,'alpha','staging',commit,head);
+  assert.equal(empty.requiredGates.length,45);assert.equal(empty.requiredGateStatus,'unknown');
+  const data={release:head.release,revision:head.revision,digest:head.digest,repositoryId:head.repositoryId,ref:head.ref,gates:[{id:empty.requiredGates[0].id,status:'passed',evidenceDigest:'e'.repeat(64)}]};
+  ingest(s,envelope(measurement('release-gates',data)));
+  const partial=s.checklist(viewer,'alpha','staging',commit,head);
+  assert.equal(partial.requiredGates[0].status,'reported-passed');assert.equal(partial.requiredGateStatus,'unknown');assert.equal(partial.status,'unknown');
+  assert.equal(s.checklist(viewer,'alpha','staging',commit,{...head,revision:2}).requiredGates[0].status,'unknown');
+  assert.equal(s.checklist(viewer,'alpha','staging',commit).requiredGates[0].status,'unknown');
+  assert.throws(()=>s.checklist(viewer,'alpha','staging',next,head),/does not match/);
+  const all=empty.requiredGates.map(g=>({id:g.id,status:'passed',evidenceDigest:'e'.repeat(64)}));
+  ingest(s,envelope(measurement('release-gates',{...data,gates:all}),{observedAt:now-500}));
+  assert.equal(s.checklist(viewer,'alpha','staging',commit,head).requiredGateStatus,'reported-complete');
+  assert.equal(s.checklist(viewer,'alpha','staging',commit,head).certification,'not-established');
+  time(now+60001);assert.equal(s.checklist(viewer,'alpha','staging',commit,head).requiredGateStatus,'unknown');
+}));
