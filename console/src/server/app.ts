@@ -38,6 +38,7 @@ import { infrastructureRoutes, type InfrastructureWriter } from './routes/infras
 import { serviceRoutes, type ServiceTarget } from './routes/services.js';
 import { setupRoutes } from './routes/setup.js';
 import { harborRuntimeRoutes } from './routes/harbor-runtime.js';
+import {runtimeInspectionRoutes} from './routes/runtime-inspection.js';
 import type { HarborRuntimeProvider } from './harbor-runtime.js';
 import { runtimeTenantRoutes } from './routes/runtime-tenant.js';
 import type { TenantRuntimeProvider } from './runtime-tenant.js';
@@ -75,6 +76,7 @@ export function createConsoleApp({
   tenantRuntime,
   identityProvisioning,
   harborRuntime,
+  runtimeInspection,
   writer,
   ingressMaximum = 600,
   hosting,
@@ -111,6 +113,7 @@ export function createConsoleApp({
   tenantRuntime?: TenantRuntimeProvider;
   identityProvisioning?: IdentityProvisioning;
   harborRuntime?: HarborRuntimeProvider;
+  runtimeInspection?: ReturnType<typeof import('./runtime-inspection.js').runtimeInspectionHost>;
   applicationDriver?: ApplicationDriver;
   applicationTargets?: readonly import('@saplings/infra').DeploymentTarget[];
 }) {
@@ -327,6 +330,7 @@ export function createConsoleApp({
     runtimeTenantRoutes(store, tenantRuntime && traceTenantProvider(tenantRuntime)),
     identityProvisioningRoutes(store,identityProvisioning),
     harborRuntimeRoutes(store, harborRuntime),
+    runtimeInspectionRoutes(store,runtimeInspection),
     setupRoutes(store),
     serviceRoutes(serviceTargets),
   );

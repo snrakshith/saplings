@@ -26,6 +26,7 @@ import { ConsoleStore } from './store.js';
 import { createMockTenantRuntime } from './runtime-tenant.js';
 import { SQLiteStore } from '@saplings/adapters/database/sqlite';
 import { createHostTenantRuntime } from './runtime-tenant-host.js';
+import {runtimeInspectionHost} from './runtime-inspection.js';
 import { hostInfrastructureOperations } from './infrastructure-operations.js';
 import { hostInfrastructureGovernance } from './infrastructure-governance.js';
 import { hostAwsInventory } from './host-providers.js';
@@ -278,6 +279,7 @@ const server = createConsoleApp({
   identityProvisioning:identityService,
   applicationDriver: process.env.SAPLINGS_CONSOLE_MOCK_APPLICATIONS === '1' ? createGoldenPathMockDriver() : undefined,
   harborRuntime: process.env.SAPLINGS_CONSOLE_MOCK_HARBOR === '1' ? store.harborRuntime : undefined,
+  runtimeInspection: process.env.SAPLINGS_CONSOLE_RUNTIME_INSPECTION_TARGETS ? runtimeInspectionHost(JSON.parse(process.env.SAPLINGS_CONSOLE_RUNTIME_INSPECTION_TARGETS),name=>process.env[name]) : undefined,
   writer,
   hosting,
   health,

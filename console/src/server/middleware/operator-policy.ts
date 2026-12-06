@@ -186,6 +186,8 @@ export function operatorMayAccess(
   if (parts[0] !== 'projects' || !grant.projects.includes(parts[1]) || parts[2] !== 'tenants')
     return false;
   if (parts[4] === 'environments' && !environmentAllowed(grant, parts[5])) return false;
+  if(parts[4]==='environments'&&parts[6]==='runtime-inspection')return read&&parts.length===8&&['kingsman','harbor'].includes(parts[7])&&!grant.id.startsWith('emergency:');
+  if(parts[4]==='environments'&&parts[6]==='kingsman-redirect-validation')return method==='POST'&&parts.length===7&&!grant.id.startsWith('emergency:');
   if (parts[4] === 'environments' && parts[6] === 'harbor-runtime') {
     if(read)return parts.length===7;
     return method==='POST'&&parts.length===8&&((['editor','operator'].includes(grant.role)&&parts[7]==='preview')||(grant.role==='editor'&&['propose','rollback'].includes(parts[7]))||(grant.role==='operator'&&parts[7]==='approve'));
