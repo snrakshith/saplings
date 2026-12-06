@@ -1093,7 +1093,8 @@ export function operationRoutes(
   // Refund review is persisted before any provider operation. The canonical payment service
   // owns reservations, amount bounds, idempotency and ambiguous-outcome recovery.
   router.post(prefix + '/refund-review', async (req,res) => {
-    const ctx = await actor(req,'payments:refund'), input = body(req);
+    const input = body(req);
+    const ctx = await actor(req,input.action==='propose'?'console:refunds:propose':input.action==='inspect'?'console:refunds:read':'payments:refund');
     const service = await sdk(), store = service.store;
     if (!store.transaction) throw new RequestError('Transactional store required.',503);
     if (input.action === 'propose') {
@@ -1168,7 +1169,7 @@ export function operationRoutes(
       res.json({id:row.id,status:row.status}); return;
     }
     const old = await service.store.get<Row>(ctx.tenantId,'subscriptions',input.id);
-    if (!old || old.status !== 'cancelled' || input.expected !== 'cancelled')
+    if (!old || old.providerSubscriptionReference || old.status !== 'cancelled' || input.expected !== 'cancelled')
       throw new RequestError('Only cancelled subscriptions may be replaced.',409);
     // Cancelled is terminal in the canonical state machine. Create a new pending subscription instead.
     const row = await service.commerce.subscribe(ctx,{planId:old.planId,customerId:old.customerId,trialDays:0,idempotencyKey:'resubscribe:'+input.id});
@@ -1232,7 +1233,7 @@ export function operationRoutes(
   });
 
   router.post(prefix + '/subscription-quote-inspect',async(req,res)=>{
-    const ctx=await actor(req,'billing:write'),input=body(req);
+    const ctx=await actor(req,'billing:read'),input=body(req);
     if(Object.keys(input).length!==1||typeof input.id!=='string'||!input.id||input.id.length>200)
       throw new RequestError('Invalid quote identifier.');
     const row=await (await sdk()).store.get<Row>(ctx.tenantId,'subscription-change-quotes',input.id);
@@ -1240,11 +1241,11 @@ export function operationRoutes(
     const expected=row.expected as Row;
     res.set('Cache-Control','private, no-store').json({id:row.id,digest:row.digest,quote:row.quote,currency:expected.currency,
       subscriptionId:expected.subscriptionId,currentPlanId:expected.currentPlanId,targetPlanId:expected.targetPlanId,
-      expiresAt:new Date(Number(row.expiresAt)).toISOString(),status:row.status,canApprove:row.status==='pending'&&row.requestedBy!==ctx.actorId&&Number(row.expiresAt)>Date.now()});
+      expiresAt:new Date(Number(row.expiresAt)).toISOString(),status:row.status,canApprove:ctx.permissions?.includes('console:approvals:decide')===true&&row.status==='pending'&&row.requestedBy!==ctx.actorId&&Number(row.expiresAt)>Date.now()});
   });
 
   router.post(prefix + '/subscription-quote-approval', async (req,res) => {
-    const ctx = await actor(req,'billing:write');
+    const ctx = await actor(req,'console:approvals:decide');
     const input = body(req);
     if (Object.keys(input).length !== 2 || typeof input.id !== 'string' || input.id.length > 200 ||
         typeof input.digest !== 'string' || !/^[a-f0-9]{64}$/.test(input.digest))

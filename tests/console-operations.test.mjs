@@ -1034,3 +1034,39 @@ test('unregistered workflow worker fails closed and registered workflow queues c
  assert.equal((await (await throughConsole('jobs',author,input)).json()).id,id);
  assert.equal((await throughConsole('jobs',author,{...input,workflow:'unregistered'})).status,400);
 });
+
+test('batch 32 operator quote review is independent, digest-bound and scope checked', async () => {
+  const tenant = starterScope.tenantId, now = Date.now();
+  await sdk.store.put(tenant,'plans',{id:'batch32-current',priceMinor:1000,currency:'USD',features:[]});
+  await sdk.store.put(tenant,'plans',{id:'batch32-target',priceMinor:2000,currency:'USD',features:[]});
+  await sdk.store.put(tenant,'subscriptions',{id:'batch32-sub',planId:'batch32-current',status:'active',updatedAt:'v1'});
+  await sdk.store.put(tenant,'billing-schedules',{id:'batch32-sub',subscriptionId:'batch32-sub',status:'active',intervalDays:30,nextDueAt:now+10*86400000,amountMinor:1000,currency:'USD'});
+  const input={id:'batch32-sub',planId:'batch32-target'};
+  assert.equal((await throughConsole('subscription-quote',reviewer,input)).status,403);
+  const response=await throughConsole('subscription-quote',author,input);
+  assert.equal(response.status,200);
+  const quote=await response.json();
+  assert.ok(quote.quote.totalMinor>0);
+  const inspect=await throughConsole('subscription-quote-inspect',reviewer,{id:quote.id});
+  assert.equal(inspect.status,200);
+  assert.equal((await inspect.json()).canApprove,true);
+  assert.equal((await throughConsole('subscription-quote-approval',author,{id:quote.id,digest:quote.digest})).status,403);
+  assert.equal((await throughConsole('subscription-quote-approval',reviewer,{id:quote.id,digest:'0'.repeat(64)})).status,409);
+  assert.equal((await throughConsole('subscription-quote-approval',reviewer,{id:quote.id,digest:quote.digest})).status,200);
+  assert.equal((await throughConsole('subscription-quote-approval',reviewer,{id:quote.id,digest:quote.digest})).status,409);
+  assert.equal((await sdk.store.get(tenant,'subscriptions','batch32-sub')).planId,'batch32-current');
+});
+test('batch 32 invoice provider check rejects unrelated order and invoice export excludes PII',async()=>{
+  const tenant=starterScope.tenantId,id='batch32-private-invoice';
+  await sdk.store.put(tenant,'invoices',{id,status:'open',totalMinor:100,currency:'USD',customerId:'private-person',lines:[{description:'private-description',quantity:1,unitMinor:100,totalMinor:100}]});
+  await sdk.store.put(tenant,'payment-orders',{id:'batch32-wrong-order',invoiceId:'different',amountMinor:100,currency:'USD'});
+  assert.equal((await throughConsole('invoice-provider-check',reviewer,{id,orderId:'batch32-wrong-order',paymentId:'pay'})).status,403);
+  assert.equal((await throughConsole('invoice-provider-check',author,{id,orderId:'batch32-wrong-order',paymentId:'pay'})).status,409);
+  const response=await throughConsole('invoice-detail',reviewer,{id});
+  assert.equal(response.status,200);
+  const data=await response.json();
+  assert.equal(JSON.stringify(data).includes('private-person'),false);
+  assert.equal(JSON.stringify(data).includes('private-description'),false);
+  assert.deepEqual(data.lines,[{quantity:1,unitMinor:100,totalMinor:100}]);
+  assert.equal((await direct('invoice-detail',reviewer,{id},'another-tenant')).status,403);
+});

@@ -55,7 +55,7 @@ test('subscription binding and signed status changes enforce identity, canonical
   await assert.rejects(recurring.schedule(ctx,{id:local,intervalDays:30,firstDueAt:new Date().toISOString()}),{code:'CONFLICT'});
   status='ON_HOLD';
   assert.equal((await call(event('ON_HOLD',at+1000))).status,'past_due');
-  assert.equal((await call(event('ACTIVE',at))).reason,'superseded');
+  assert.equal((await call(event('ACTIVE',at+500))).reason,'superseded');
   status='CUSTOMER_CANCELLED';
   assert.equal((await call(event(status,at+2000))).status,'cancelled');
   status='ACTIVE';

@@ -98,6 +98,7 @@ export class Commerce {
   async transition(ctx: ActorContext, id: unknown, state: unknown, expected?: string) {
     return atomic(this.store, ctx.tenantId, async (tx) => {
       const r = await read(tx, ctx, 'subscriptions', id);
+      if (r.providerSubscriptionReference) return fail('Provider-managed subscription requires verified provider lifecycle events','CONFLICT',409);
       if (expected !== undefined && r.status !== expected) return fail('Subscription changed', 'CONFLICT', 409);
       const to = text(state, 'status');
       const legal: Record<string, string[]> = {
