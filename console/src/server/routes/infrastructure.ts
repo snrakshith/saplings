@@ -80,7 +80,7 @@ export function infrastructureRoutes(
       const controller = createDeploymentController(store.infrastructure, provider, () => true);
       try {
         if (view === 'remediation') {
-          const { plan: _plan, ...result } = await remediationPreview(controller, grant, target, positive(revision));
+          const { plan: _plan, ...result } = await remediationPreview(controller, grant, target, positive(revision),diagnostics?.diff);
           res.json(result);
         } else {
           if (typeof expectedImage !== 'string' || expectedImage.length > 512) throw new InputError('Invalid expected image.');
