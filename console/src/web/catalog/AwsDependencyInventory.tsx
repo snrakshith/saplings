@@ -23,6 +23,7 @@ export function AwsDependencyInventory({api}:{api:ReturnType<typeof consoleApi>}
       setGraph(await api<Graph>('/aws-inventory?'+query.toString()));
     }catch(e){setError(message(e));}finally{setBusy(false);}
   }
+  const visibleIds=new Set(graph?.nodes.map(n=>n.id)??[]);
   return <section aria-label="AWS dependency inventory">
     <h3>AWS dependency inventory</h3>
     <p>Read-only graph for one host-authorized account and region. Configured workload links are host declarations, not live workload discovery.</p>
@@ -34,7 +35,7 @@ export function AwsDependencyInventory({api}:{api:ReturnType<typeof consoleApi>}
     {graph&&<><p role="status">{graph.nodes.length} resources · {graph.edges.length} relationships · checked {graph.checkedAt}</p>
       {!graph.complete&&<p role="status">Partial inventory: additional pages exist for {graph.truncatedServices.join(', ')}. Unresolved dependencies may be outside the bounded sample.</p>}
       <table><caption>Resource dependencies</caption><thead><tr><th>Resource</th><th>Kind</th><th>Depends on</th><th>Evidence</th></tr></thead><tbody>
-      {graph.nodes.map(n=><tr key={n.id}><td>{n.id}</td><td>{n.kind}</td><td>{n.dependencies.join(', ')||'—'}</td><td>{n.kind==='configured-workload'?'Host binding':n.dependencies.some(dep=>!graph.nodes.some(x=>x.id===dep))?'Unresolved relationship':'Inventory observation'}</td></tr>)}
+      {graph.nodes.map(n=><tr key={n.id}><td>{n.id}</td><td>{n.kind}</td><td>{n.dependencies.join(', ')||'—'}</td><td>{n.kind==='configured-workload'?'Host binding':n.dependencies.some(dep=>!visibleIds.has(dep))?'Unresolved relationship':'Inventory observation'}</td></tr>)}
       </tbody></table></>}
   </section>;
 }
