@@ -56,6 +56,10 @@ export type GrantRecord={id:string;role:'viewer'|'editor'|'operator';projects:st
 export type ReleaseDraft={project:string;name:string;version:string;owner:string;profile:string;digest:string;plan:unknown;actor:string};
 export interface ConsoleRepository {
   getProject(id:string):Promise<Record<string,unknown>|undefined>;
+  listProjects(projectIds:readonly string[],after?:string,limit?:number):Promise<{items:Record<string,unknown>[];next?:string}>;
+  listTenants(project:string,after?:string,limit?:number):Promise<{items:Record<string,unknown>[];next?:string}>;
+  renameTenant(project:string,id:string,expected:number,name:string):Promise<boolean>;
+  saveTenantConfig(project:string,id:string,expected:number,config:unknown):Promise<boolean>;
   createProject(value:ProjectRecord):Promise<boolean>;
   renameProject(id:string,expected:number,name:string):Promise<boolean>;
   getTenant(project:string,id:string):Promise<Record<string,unknown>|undefined>;
@@ -75,10 +79,32 @@ function checkKey(id:string){if(!key.test(id))throw Error('Invalid repository ke
 function checkRevision(n:number){if(!Number.isSafeInteger(n)||n<1)throw Error('Invalid expected revision.');}
 export function createPostgresConsoleRepository(pool:PgPool):ConsoleRepository{
   const first=async(sql:string,values:unknown[])=>(await pool.query(sql,values)).rows[0];
+  const pageLimit=(n:number)=>{if(!Number.isSafeInteger(n)||n<1||n>100)throw Error('Invalid page limit');return n;};
+  const page=(rows:Record<string,unknown>[],n:number)=>({items:rows.slice(0,n),next:rows.length>n?String(rows[n-1]!.id):undefined});
   return {
+    async listProjects(ids,after='',limit=50){
+      pageLimit(limit);if(after)checkKey(after);
+      if(!Array.isArray(ids)||ids.length>100||new Set(ids).size!==ids.length)throw Error('Invalid project scope');
+      for(const id of ids)checkKey(id);
+      if(!ids.length)return {items:[]};
+      return page((await pool.query('SELECT id,name,revision FROM console_pg_projects WHERE id=ANY($1::text[]) AND id>$2 ORDER BY id LIMIT $3',[[...ids],after,limit+1])).rows,limit);
+    },
+    async listTenants(project,after='',limit=50){
+      checkKey(project);pageLimit(limit);if(after)checkKey(after);
+      return page((await pool.query('SELECT id,project_id,name,revision FROM console_pg_tenants WHERE project_id=$1 AND id>$2 ORDER BY id LIMIT $3',[project,after,limit+1])).rows,limit);
+    },
+    async renameTenant(project,id,expected,name){
+      checkKey(project);checkKey(id);checkRevision(expected);
+      return changed(await pool.query('UPDATE console_pg_tenants SET name=$4,revision=revision+1 WHERE project_id=$1 AND id=$2 AND revision=$3 AND NOT EXISTS (SELECT 1 FROM console_pg_sample_imports WHERE project_id=$1 AND tenant_id=$2)',[project,id,expected,name]));
+    },
+    async saveTenantConfig(project,id,expected,config){
+      checkKey(project);checkKey(id);checkRevision(expected);
+      const raw=JSON.stringify(config);if(!raw)throw Error('Invalid configuration');
+      return changed(await pool.query('UPDATE console_pg_tenants SET config=$4::text::jsonb,config_source=$4::text,revision=revision+1 WHERE project_id=$1 AND id=$2 AND revision=$3',[project,id,expected,raw]));
+    },
     getProject:id=>first('SELECT id,name,revision FROM console_pg_projects WHERE id=$1',[id]),
     async createProject(v){checkKey(v.id);return changed(await pool.query('INSERT INTO console_pg_projects(id,name) VALUES($1,$2) ON CONFLICT DO NOTHING',[v.id,v.name]));},
-    async renameProject(id,expected,name){checkRevision(expected);return changed(await pool.query('UPDATE console_pg_projects SET name=$3,revision=revision+1 WHERE id=$1 AND revision=$2',[id,expected,name]));},
+    async renameProject(id,expected,name){checkRevision(expected);return changed(await pool.query('UPDATE console_pg_projects SET name=$3,revision=revision+1 WHERE id=$1 AND revision=$2 AND NOT EXISTS (SELECT 1 FROM console_pg_sample_imports WHERE project_id=$1)',[id,expected,name]));},
     getTenant:(p,id)=>first('SELECT id,project_id,name,config,revision FROM console_pg_tenants WHERE project_id=$1 AND id=$2',[p,id]),
     async createTenant(v){checkKey(v.project);checkKey(v.id);return changed(await pool.query('INSERT INTO console_pg_tenants(project_id,id,name,config,config_source) VALUES($1,$2,$3,$4::text::jsonb,$4::text) ON CONFLICT DO NOTHING',[v.project,v.id,v.name,JSON.stringify(v.config)]));},
     async updateTenant(v,expected){checkRevision(expected);return changed(await pool.query('UPDATE console_pg_tenants SET name=$4,config=$5::text::jsonb,config_source=$5::text,revision=revision+1 WHERE project_id=$1 AND id=$2 AND revision=$3',[v.project,v.id,expected,v.name,JSON.stringify(v.config)]));},
