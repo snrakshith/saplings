@@ -41,7 +41,7 @@ export function StorageUploadRequest({request}: {request: Request}) {
         action: 'upload-recover', requestId: recoveryId,
       });
       setStatus(result.status);
-      if (result.status !== 'reserved') { setAuthorization(undefined); setRecoveryId(''); }
+      if (result.status === 'complete' || result.status === 'failed') { setAuthorization(undefined); setRecoveryId(''); }
     } catch (e) { setError(message(e)); }
     finally { setBusy(false); }
   }
