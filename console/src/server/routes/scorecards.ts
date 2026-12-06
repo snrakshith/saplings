@@ -32,7 +32,7 @@ export function scorecardRoutes(store: ConsoleStore, releaseHost:ReleaseHeadHost
       case 'policy':
         res.json(service.policyStatus(actor, project, environment)); return;
       case 'report':
-        res.json(service.report(actor, project, environment, req.query.commit)); return;
+        res.json(service.report(actor, project, environment, req.query.commit,{from:req.query.from,to:req.query.to})); return;
       case 'checklist':
         res.json(service.checklist(actor, project, environment, req.query.commit)); return;
       case 'export':

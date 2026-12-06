@@ -93,8 +93,10 @@ export function operatorMayAccess(
       grant.projects.includes(parts[1]) && environmentAllowed(grant, 'shared');
   if (parts[0] === 'projects' && parts[2] === 'scorecards') {
     if (!grant.projects.includes(parts[1]) || !['development','staging','production'].includes(parts[3]) ||
-        !environmentAllowed(grant,parts[3]) || parts.length !== 5) return false;
-    if (read) return ['policy','report','export','trend','compare'].includes(parts[4]);
+        !environmentAllowed(grant,parts[3])) return false;
+    if(read&&parts.length===6&&parts[4]==='release')return /^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/.test(parts[5]);
+    if(parts.length!==5)return false;
+    if (read) return ['policy','report','export','trend','compare','checklist'].includes(parts[4]);
     return method === 'POST' && ((grant.role === 'editor' && parts[4] === 'draft') ||
       (grant.role === 'operator' && ['approve','ingest'].includes(parts[4])));
   }
@@ -179,8 +181,8 @@ export function operatorMayAccess(
   }
   if (parts[4] === 'environments' && parts[6] === 'adapters') {
     if (!['development','staging','production','test'].includes(parts[5])) return false;
-    if (read) return parts.length === 7 || parts.length === 8 || (parts.length === 9 && ['history','audit'].includes(parts[8]));
-    return method === 'POST' && parts.length === 9 && ((grant.role === 'editor' && parts[8] === 'draft') || (grant.role === 'operator' && ['approve','probe','revoke'].includes(parts[8])));
+    if (read) return parts.length === 7 || parts.length === 8 || (parts.length === 9 && ['history','audit','replacement'].includes(parts[8]));
+    return method === 'POST' && parts.length === 9 && ((grant.role === 'editor' && ['draft','rollback','preflight'].includes(parts[8])) || (grant.role === 'operator' && ['approve','probe','revoke','deactivate','preflight'].includes(parts[8])));
   }
   if (parts[4] === 'setup' && !environmentAllowed(grant, 'shared')) return false;
   if (

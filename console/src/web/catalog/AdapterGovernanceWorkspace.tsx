@@ -21,6 +21,10 @@ export function AdapterGovernanceWorkspace({ api, operator, projectId }: { api: 
   const [entries,setEntries] = useState<Entry[]>([]);
   const [detail,setDetail] = useState<Detail>();
   const [bindings,setBindings] = useState<Record<string,string>>({});
+  const [runtimeToken,setRuntimeToken]=useState('');
+  const [inventory,setInventory]=useState<{items:{id:string;name:string;provider:string|null}[];next?:string;providerBindings?:{provider:string;adapter:string;compatibleAdapters:string[];dependencies:string[]}[]}>();
+  const [impact,setImpact]=useState<unknown>();
+  const [preflight,setPreflight]=useState<unknown>();
   const [target,setTarget]=useState('');
   const [rollbackTarget,setRollbackTarget]=useState('');
   const [preview,setPreview]=useState<unknown>();
@@ -29,14 +33,15 @@ export function AdapterGovernanceWorkspace({ api, operator, projectId }: { api: 
   const [error,setError] = useState('');
   const [notice,setNotice] = useState('');
   const base = '/projects/'+encodeURIComponent(projectId)+'/tenants/'+encodeURIComponent(tenant)+'/environments/'+environment+'/adapters';
+  const runtimeBase='/projects/'+encodeURIComponent(projectId)+'/tenants/'+encodeURIComponent(tenant)+'/services/operations/';
   const endpoint = detail ? base+'/'+encodeURIComponent(detail.definition.id) : '';
   const edit = ['admin','editor'].includes(operator.role), review = ['admin','operator'].includes(operator.role);
-  function reset() {setEntries([]);setDetail(undefined);setHistory(undefined);setBindings({});setPreview(undefined);setTarget('');setRollbackTarget('');}
+  function reset() {setRuntimeToken('');setInventory(undefined);setImpact(undefined);setPreflight(undefined);setEntries([]);setDetail(undefined);setHistory(undefined);setBindings({});setPreview(undefined);setTarget('');setRollbackTarget('');}
   async function run(fn:()=>Promise<void>) {setBusy(true);setError('');setNotice('');try{await fn();}catch(cause){setError(message(cause));}finally{setBusy(false);}}
-  function applyDetail(value: Detail) {setDetail(value);setBindings({...value.draft?.config.bindings});setHistory(undefined);setPreview(undefined);setTarget('');setRollbackTarget('');}
+  function applyDetail(value: Detail) {setImpact(undefined);setPreflight(undefined);setDetail(value);setBindings({...value.draft?.config.bindings});setHistory(undefined);setPreview(undefined);setTarget('');setRollbackTarget('');}
   async function read(id:string) {applyDetail(await api<Detail>(base+'/'+encodeURIComponent(id)));}
   async function search() {
-    setDetail(undefined);setHistory(undefined);setBindings({});
+    setDetail(undefined);setHistory(undefined);setBindings({});setPreview(undefined);setImpact(undefined);setPreflight(undefined);
     const q=new URLSearchParams({query,category,verification,implementation});
     setEntries(await api<Entry[]>(base+'?'+q));
   }
@@ -56,6 +61,12 @@ export function AdapterGovernanceWorkspace({ api, operator, projectId }: { api: 
       <label className="field">Catalog verification<select value={verification} onChange={e=>setVerification(e.target.value)}><option value="all">All</option><option value="verified">Verified</option><option value="unverified">Unverified</option></select></label>
       <Button type="button" disabled={!tenant} onClick={()=>void run(search)}>Find adapters</Button>
     </fieldset>
+    {tenant&&<fieldset disabled={busy}><legend>Canonical application integration inventory</legend><p>Use a separate scoped application operator credential. It is kept in memory and cleared when scope changes.</p>
+      <label className="field">Application operator token<input type="password" autoComplete="off" value={runtimeToken} onChange={e=>{setRuntimeToken(e.target.value);setInventory(undefined);setImpact(undefined);}}/></label>
+      <Button type="button" disabled={!runtimeToken} onClick={()=>void run(async()=>{setInventory(await api(runtimeBase+'integration-inventory','GET',undefined,runtimeToken,environment));})}>Load canonical integrations</Button>
+      {inventory&&<><table><caption>SDK integration metadata and host adapter bindings</caption><thead><tr><th>Integration</th><th>Provider</th><th>Registered adapter</th><th>Setup</th></tr></thead><tbody>{inventory.items.map(item=>{const binding=inventory.providerBindings?.find(b=>b.provider===item.provider);return <tr key={item.id}><td>{item.name}</td><td>{item.provider??'Unlinked'}</td><td>{binding?.adapter??'Unmapped'}</td><td><Button type="button" disabled={!binding} onClick={()=>void run(()=>read(binding!.adapter))}>Configure adapter</Button></td></tr>;})}</tbody></table>
+      {inventory.next&&<Button type="button" onClick={()=>void run(async()=>{setInventory(await api(runtimeBase+'integration-inventory?before='+encodeURIComponent(inventory.next!),'GET',undefined,runtimeToken,environment));})}>Next integration page</Button>}</>}
+    </fieldset>}
     {entries.length>0&&<ul className="rows">{entries.map(entry=><li key={entry.id}><div><strong>{entry.id}</strong> · {entry.category} · {entry.status} · {entry.version??'not registered'} · {entry.liveVerified?'catalog verified':'live unverified'}<p>{entry.scope}</p></div><Button disabled={busy||entry.status!=='implemented'} type="button" onClick={()=>void run(()=>read(entry.id))}>Manage</Button></li>)}</ul>}
     {detail&&<fieldset disabled={busy}>
       <legend>{detail.definition.id} configuration</legend>
@@ -65,15 +76,16 @@ export function AdapterGovernanceWorkspace({ api, operator, projectId }: { api: 
       <p>Only binding references (env:VARIABLE or host:binding). Never enter credential values.</p>
       {detail.definition.requiredBindings?.map(field=><label className="field" key={field}>{field}<input maxLength={85} readOnly={!edit} value={bindings[field]??''} onChange={e=>setBindings(current=>({...current,[field]:e.target.value}))}/></label>)}
       {edit&&<Button type="button" onClick={()=>void run(async()=>{await api(endpoint+'/draft','POST',{expected:detail.latest,config:{version:detail.definition.version,runtime:'node',bindings}});await read(detail.definition.id);setNotice('Draft saved; independent approval required.');})}>Save draft</Button>}
+      {detail.draft&&(edit||review)&&<><Button type="button" onClick={()=>void run(async()=>{setPreflight(await api(endpoint+'/preflight','POST',{revision:detail.draft!.revision,digest:detail.draft!.digest}));})}>Validate host bindings</Button>{preflight!==undefined&&<pre>{JSON.stringify(preflight,null,2)}</pre>}</>}
       {detail.draft&&<><p>Stored draft author {detail.draft.author} · digest {detail.draft.digest}</p><pre>{JSON.stringify(detail.draft.config,null,2)}</pre></>}
       {review&&detail.draft&&detail.active!==detail.latest&&detail.draft.author!==operator.id&&<Button type="button" onClick={()=>void run(async()=>{applyDetail(await api<Detail>(endpoint+'/approve','POST',{revision:detail.latest,digest:detail.draft!.digest}));setNotice('Configuration approved, not deployed.');})}>Approve stored revision</Button>}
       {review&&detail.active!==null&&<>
         <Button type="button" onClick={()=>void run(async()=>{applyDetail(await api<Detail>(endpoint+'/probe','POST',{revision:detail.active}));})}>Run host probe</Button>
         <Button type="button" variant="outlined" onClick={()=>{if(window.confirm('Revoke the approved configuration?'))void run(async()=>{applyDetail(await api<Detail>(endpoint+'/deactivate','POST',{revision:detail.latest,active:detail.active}));});}}>Revoke configuration</Button>
       </>}
-      <label className="field">Replacement adapter ID<input value={target} maxLength={80} onChange={e=>{setTarget(e.target.value);setPreview(undefined);}}/></label>
-      <Button type="button" disabled={!target} onClick={()=>void run(async()=>{setPreview(await api(endpoint+'/replacement?target='+encodeURIComponent(target)));})}>Preview replacement</Button>
-      {preview!==undefined&&<><p>Integration impact is not verified; no provider is changed.</p><pre>{JSON.stringify(preview,null,2)}</pre></>}
+      <label className="field">Replacement adapter ID<input value={target} maxLength={80} onChange={e=>{setTarget(e.target.value);setPreview(undefined);setImpact(undefined);}}/></label>
+      <Button type="button" disabled={!target} onClick={()=>void run(async()=>{setImpact(undefined);setPreview(await api(endpoint+'/replacement?target='+encodeURIComponent(target)));if(runtimeToken){setImpact(await api(runtimeBase+'integration-impact?'+new URLSearchParams({adapter:detail.definition.id,replacement:target}),'GET',undefined,runtimeToken,environment));}})}>Preview replacement</Button>
+      {preview!==undefined&&<><p>Catalog preview only. Connect the scoped application operator for canonical integration impact. No provider is changed.</p><pre>{JSON.stringify(preview,null,2)}</pre></>}{impact!==undefined&&<><h4>Canonical application replacement impact</h4><pre>{JSON.stringify(impact,null,2)}</pre></>}
       {edit&&<><label className="field">Previously approved revision<input type="number" min={1} max={detail.latest-1} value={rollbackTarget} onChange={e=>setRollbackTarget(e.target.value)}/></label><Button type="button" disabled={!/^[1-9]\d*$/.test(rollbackTarget)||Number(rollbackTarget)>=detail.latest} onClick={()=>void run(async()=>{await api(endpoint+'/rollback','POST',{expected:detail.latest,target:Number(rollbackTarget)});await read(detail.definition.id);setNotice('Rollback draft saved; independent approval required.');})}>Prepare rollback draft</Button></>}
       <Button type="button" onClick={()=>void run(async()=>{setHistory(await api<History>(endpoint+'/history'));})}>Load diagnostics</Button>
       <Button type="button" onClick={()=>void run(async()=>{download('adapter-audit-page.json',await api(endpoint+'/audit'));})}>Export latest audit page</Button>

@@ -22,6 +22,7 @@ import { setup } from '../config/sapling.js';
 import type { consoleAI } from './console-ai.js';
 import { objectPrefix } from '../deployment/providers/runtime.js';
 import { providerDiagnostics } from './provider-diagnostics.js';
+import { integrationBindings } from './integration-bindings.js';
 
 type Scope = Omit<typeof starterScope, 'environment'> & { environment: string };
 type Row = Record<string, unknown>;
@@ -132,6 +133,7 @@ export function operationRoutes(
   const router = Router();
   const prefix = '/api/services/operations';
   const diagnose = providerDiagnostics(checks);
+  const adapterBindings=integrationBindings(process.env.SAPLINGS_STARTER_ADAPTER_BINDINGS?JSON.parse(process.env.SAPLINGS_STARTER_ADAPTER_BINDINGS):[]);
   async function actor(req: Request, permission: string): Promise<ActorContext> {
     // Console operations are bearer-only and must address this exact application.
     if (!req.get('authorization')) throw new RequestError('Operator token required.', 401);
@@ -197,6 +199,7 @@ export function operationRoutes(
       res.json({
         environment: scope.environment,
         ...(await managementInventory(await sdk(), ctx, name, { after: cursor(req) })),
+        ...(name==='integration-inventory'&&{providerBindings:adapterBindings.inventory()}),
         ...(name==='integration-inventory'&&ctx.permissions?.includes('console:health:read')&&{providerChecks:await diagnose()}),
         ...((name === 'notification-templates' ||
           name === 'integration-inventory' ||
@@ -207,6 +210,10 @@ export function operationRoutes(
       });
     });
   }
+  router.get(prefix+'/integration-impact',async(req,res)=>{
+    const ctx=await actor(req,'console:integration-inventory:read');
+    res.set('Cache-Control','no-store').json(await adapterBindings.preview(await sdk(),ctx,req.query.adapter,req.query.replacement));
+  });
   // Only these two explicitly registered metadata capabilities are mutable here.
   for (const [name, feature] of [
     ['notification-templates', 'SAAS-076'],

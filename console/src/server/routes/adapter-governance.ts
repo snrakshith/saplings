@@ -38,6 +38,7 @@ export function adapterGovernanceRoutes(store: ConsoleStore) {
   router.post(base + '/:adapter/:action', async (req, res) => trackRequest(req, async () => {
     const s = scope(req.params), id = adapter(req.params.adapter), actor = currentOperator(res);
     switch (req.params.action) {
+      case 'preflight': res.json(await store.adapters.preflight(actor,s,id,req.body)); return;
       case 'draft': res.status(201).json(store.adapters.draft(actor, s, id, req.body)); return;
       case 'approve': res.json(store.adapters.approve(actor, s, id, req.body)); return;
       case 'rollback': res.status(201).json(store.adapters.rollback(actor,s,id,req.body)); return;

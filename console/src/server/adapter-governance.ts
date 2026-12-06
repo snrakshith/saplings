@@ -115,6 +115,16 @@ CREATE TRIGGER IF NOT EXISTS adapter_revision_delete BEFORE DELETE ON adapter_re
       this.db.prepare('UPDATE adapter_heads SET latest=? WHERE project=? AND tenant=? AND environment=? AND adapter=?').run(revision,...this.keys(s,id));
       this.event(s,id,revision,'rollback-draft',actor.id);return this.revision(s,id,revision);});
   }
+  /** Validate the exact current draft against a trusted scoped host without exposing binding values. */
+  async preflight(actor:Actor,s:Scope,id:string,input:unknown){
+    this.authorize(actor,s,['admin','editor','operator']);const v=exact(input,['revision','digest']),n=integer(v.revision,1);
+    if(!this.host)throw new InputError('No trusted adapter host is configured.',503);
+    const draft=this.revision(s,id,n);if(this.head(s,id).latest!==n||draft.digest!==v.digest)throw conflict();
+    this.validate(id,draft.config);let ready=false;
+    try{ready=await this.runtime.run(async signal=>{const result=await this.host!.resolve(s,id,Object.freeze({...draft.config.bindings}),signal);signal.throwIfAborted();return result===true;});}catch{ready=false;}
+    if(this.head(s,id).latest!==n||this.revision(s,id,n).digest!==draft.digest)throw conflict();
+    return {scope:s,adapter:id,revision:n,digest:draft.digest,mode:this.host.mode,status:ready?'bindings-resolved':'unavailable',liveConnectivityVerified:false};
+  }
   replacementPreview(actor:Actor,s:Scope,id:string,target:unknown){
     this.authorize(actor,s,['admin','viewer','editor','operator']);
     if(typeof target!=='string'||id===target)throw new InputError('Select a different registered adapter.');

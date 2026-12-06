@@ -78,6 +78,9 @@ export function serviceRoutes(targets: ServiceTarget[] = []) {
     if (payload && Buffer.byteLength(payload) > 96 * 1024)
       throw new InputError('Service request is too large.', 413);
     const url = new URL('/api/services/' + route, origin);
+    if(route==='operations/integration-impact'){
+      for(const key of ['adapter','replacement']){const value=req.query[key];if(typeof value!=='string'||! /^[a-z0-9][a-z0-9-]{0,79}$/.test(value))throw new InputError('Invalid integration replacement query.');url.searchParams.set(key,value);}
+    }
     if (typeof req.query.before === 'string') url.searchParams.set('before', req.query.before);
     if (['operations/storage-inventory','operations/storage-usage'].includes(route) && typeof req.query.domain === 'string')
       url.searchParams.set('domain', req.query.domain);
@@ -130,6 +133,7 @@ export function serviceRoutes(targets: ServiceTarget[] = []) {
   router.post(`${base}/miner`, (req, res) => forward(req, res, 'miner'));
   router.get(base+'/operations/machine-credentials',(req,res)=>forward(req,res,'operations/machine-credentials'));
   router.post(base+'/operations/machine-credentials',(req,res)=>{if(!['admin','operator'].includes(currentOperator(res).role))throw new InputError('Console operator required.',403);return forward(req,res,'operations/machine-credentials');});
+  router.get(base+'/operations/integration-impact',(req,res)=>forward(req,res,'operations/integration-impact'));
   for (const [section] of consoleReadOperations) {
     router.get(base + '/operations/' + section, (req, res) =>
       forward(req, res, 'operations/' + section),
