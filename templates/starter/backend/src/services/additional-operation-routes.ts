@@ -902,7 +902,7 @@ export function registerAdditionalOperationRoutes(
     )
       throw new RequestError('Invalid refund review request.');
     const id = input.id;
-    const review = await store.transaction(ctx.tenantId, async (tx) => {
+    const review = await store.transaction<Row>(ctx.tenantId, async (tx) => {
       const row = await tx.get<Row>(ctx.tenantId, 'console-refund-reviews', id);
       if (!row) throw new RequestError('Refund review not found.', 404);
       if (input.action === 'inspect') return row;

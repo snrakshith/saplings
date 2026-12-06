@@ -91,8 +91,8 @@ export function registerStarterReports(
     return result;
   };
   sdk.automation.register('starter.report', report);
-  sdk.automation.register('workflow.execute', async (actor, job) => {
+  sdk.automation.register('workflow.execute', async (actor, job, context) => {
     if (job.workflow !== 'starter.report') throw new Error('Unsupported Starter workflow.');
-    return report(actor, job);
+    return report(actor, job, context);
   });
 }

@@ -70,7 +70,8 @@ export function integrationBindings(input: unknown = []) {
         limit: 100,
         after,
       });
-      for (const row of rows.items) {
+      for (const item of rows.items) {
+        const row: Record<string, unknown> = item;
         if (typeof row.id !== 'string' || seen.has(row.id))
           throw new RequestError('Integration inventory changed; retry preview.', 409);
         seen.add(row.id);

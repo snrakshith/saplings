@@ -126,8 +126,9 @@ export function configRoutes(
       if (!runtimeKeys) throw new ConfigError('Cross-runtime config not configured.', 503);
       if (!req.get('authorization'))
         throw new RequestError('Application operator token required.', 401);
-      const key = req.params.key,
-        principal = await actor(req, key),
+      const key = req.params.key;
+      if (typeof key !== 'string') throw new RequestError('Invalid config key.');
+      const principal = await actor(req, key),
         value = body(req);
       if (
         Object.keys(value).some(
@@ -185,8 +186,9 @@ export function configRoutes(
       if (!runtimeKeys) throw new ConfigError('Cross-runtime config not configured.', 503);
       if (!req.get('authorization'))
         throw new RequestError('Application operator token required.', 401);
-      const key = req.params.key,
-        principal = await actor(req, key),
+      const key = req.params.key;
+      if (typeof key !== 'string') throw new RequestError('Invalid config key.');
+      const principal = await actor(req, key),
         ticket = verifyRuntimeTicket(runtimeKeys, principal, key, body(req));
       res.json(
         await services.config.applyRuntimeSnapshot(

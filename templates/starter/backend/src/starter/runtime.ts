@@ -1,4 +1,4 @@
-import { createSapling, type Store } from '@saplings/sdk';
+import { createSapling, type SaplingConfig, type Store } from '@saplings/sdk';
 
 import { project, starterConfig, setup, tenant } from '../config/sapling.js';
 import {
@@ -11,18 +11,19 @@ import { localNotifications, localOperation, localPayments } from './local-adapt
 
 export function starterRuntimeConfig(port: number, store?: Store) {
   const config = starterConfig(port);
+  const services: NonNullable<SaplingConfig['services']> = config.services;
   return {
     ...config,
     providers: { store, notifications: localNotifications, payments: localPayments },
     services: {
       ...config.services,
       worker: {
-        ...config.services?.worker,
+        ...services.worker,
         webhookRegistry: configuredWebhookRegistry(),
         ...(store && {
           notificationRetry: localNotificationRetry(store),
           eventHandlers: {
-            ...config.services?.worker?.eventHandlers,
+            ...services.worker?.eventHandlers,
             'config.published': configPublicationHandler(store),
           },
         }),
@@ -32,7 +33,7 @@ export function starterRuntimeConfig(port: number, store?: Store) {
   };
 }
 
-export async function startStarterSdk(port: number, store: Store) {
+export async function startStarterSdk(port: number, store: Store & Parameters<typeof registerStarterReports>[1]) {
   const config = starterRuntimeConfig(port, store);
   const sdk = createSapling(config);
   registerStarterReports(sdk, store, 'development');

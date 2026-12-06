@@ -44,7 +44,8 @@ export function createCatalogRepositoryHost(
       !slug.test(b.component) ||
       !/^[1-9]\d{0,19}$/.test(b.id) ||
       !/^[A-Za-z0-9_.-]{1,100}\/[A-Za-z0-9_.-]{1,100}$/.test(b.name) ||
-      b.name.split('/').some((s) => s === '.' || s === '..')
+      typeof b.name !== 'string' ||
+      b.name.split('/').some((s: string) => s === '.' || s === '..')
     )
       throw Error('Invalid repository binding.');
     const key = JSON.stringify([b.project, b.component]);

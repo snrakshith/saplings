@@ -74,7 +74,7 @@ export function tenantRoutes(store: DraftRepository) {
       if (!isEnvironment(environment)) throw new InputError('Unknown environment.', 404);
       const draft = await store.environmentPlatform(projectId, tenantId, environment);
       const promotion = await store.platformPromotion(projectId, tenantId, environment);
-      res.json({ draft, ...(promotion && { promotion }) });
+      res.json({ draft, ...(promotion ? { promotion } : {}) });
     }),
   );
   router.put(platform, async (req, res) =>

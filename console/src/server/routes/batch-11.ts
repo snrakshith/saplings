@@ -13,6 +13,10 @@ export function batch11Routes(store: ConsoleStore, targets: readonly DeploymentT
     if (typeof p !== 'string') throw new InputError('Invalid project.');
     return store.project(p).id;
   };
+  const application = (value: unknown) => {
+    if (typeof value !== 'string') throw new InputError('Invalid application.');
+    return value;
+  };
   router.get(base, (req, res) =>
     res.json(store.batch11.preview(scope(req.params.projectId), currentOperator(res))),
   );
@@ -30,7 +34,7 @@ export function batch11Routes(store: ConsoleStore, targets: readonly DeploymentT
   );
   router.get(wizard, (req, res) =>
     res.json(
-      store.batch11.wizard(scope(req.params.projectId), req.params.appId, currentOperator(res)),
+      store.batch11.wizard(scope(req.params.projectId), application(req.params.appId), currentOperator(res)),
     ),
   );
   router.get(wizard + '/candidates', (req, res) => {
@@ -39,7 +43,7 @@ export function batch11Routes(store: ConsoleStore, targets: readonly DeploymentT
     res.json(
       store.batch11.reviewedCandidates(
         scope(req.params.projectId),
-        req.params.appId,
+        application(req.params.appId),
         currentOperator(res),
         req.query.release,
       ),
@@ -52,7 +56,7 @@ export function batch11Routes(store: ConsoleStore, targets: readonly DeploymentT
     res.json(
       store.batch11.review(
         scope(req.params.projectId),
-        req.params.appId,
+        application(req.params.appId),
         currentOperator(res),
         req.body,
         loadSnapshot().packages,
@@ -63,7 +67,7 @@ export function batch11Routes(store: ConsoleStore, targets: readonly DeploymentT
     res.json(
       store.batch11.save(
         scope(req.params.projectId),
-        req.params.appId,
+        application(req.params.appId),
         currentOperator(res),
         req.body,
         loadSnapshot().packages,

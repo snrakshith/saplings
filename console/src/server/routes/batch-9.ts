@@ -409,6 +409,8 @@ export function batch9Routes(
     const actor = currentOperator(res);
     admin(actor);
     const input = object(req.body);
+    const { id, version } = req.params;
+    if (typeof id !== 'string' || typeof version !== 'string') throw invalid();
     keys(input, ['action', 'revision', 'details']);
     if (
       typeof input.action !== 'string' ||
@@ -420,8 +422,8 @@ export function batch9Routes(
       metadata(
         wrap(() =>
           registry.transition(
-            req.params.id,
-            req.params.version,
+            id,
+            version,
             input.action as string,
             actor,
             input.revision as number,

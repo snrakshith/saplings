@@ -250,6 +250,7 @@ CREATE TRIGGER IF NOT EXISTS harbor_fixture_revision_delete BEFORE DELETE ON har
       return;
     if (!this.validate(s, JSON.parse(current.config)).routes.some((r) => r.route === event.route))
       return;
+    const { route, status, latencyMs } = event;
     const bucket = Math.floor(this.now() / 60000);
     this.tx(() => {
       this.db
@@ -262,10 +263,10 @@ CREATE TRIGGER IF NOT EXISTS harbor_fixture_revision_delete BEFORE DELETE ON har
         .run(
           k,
           current.revision,
-          event.route,
+          route,
           bucket,
-          event.status >= 400 ? 1 : 0,
-          event.latencyMs,
+          status >= 400 ? 1 : 0,
+          latencyMs,
         );
     });
   }

@@ -222,6 +222,9 @@ export function serviceRoutes(targets: ServiceTarget[] = []) {
         to = scoped?.get(target);
       if (!from || !to || from.href === to.href)
         throw new InputError('Distinct configured runtime origins required.', 409);
+      const runtimeKey = key;
+      const runtimeProject = projectId;
+      const runtimeTenant = tenantId;
       const cancel = new AbortController(),
         closed = () => {
           if (!res.writableEnded) cancel.abort();
@@ -240,7 +243,7 @@ export function serviceRoutes(targets: ServiceTarget[] = []) {
         const response = await traceServiceRequest(() =>
           fetch(
             new URL(
-              '/api/services/config/' + encodeURIComponent(key) + '/runtime-' + action,
+              '/api/services/config/' + encodeURIComponent(runtimeKey) + '/runtime-' + action,
               origin,
             ),
             {
@@ -249,8 +252,8 @@ export function serviceRoutes(targets: ServiceTarget[] = []) {
               signal: AbortSignal.any([cancel.signal, AbortSignal.timeout(5000)]),
               headers: {
                 Authorization: 'Bearer ' + credential,
-                'x-saplings-project': projectId,
-                'x-saplings-tenant': tenantId,
+                'x-saplings-project': runtimeProject,
+                'x-saplings-tenant': runtimeTenant,
                 'x-saplings-environment': environment,
                 'content-type': 'application/json',
               },
