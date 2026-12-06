@@ -1,6 +1,7 @@
 import { createSapling, type Store } from '@saplings/sdk';
 
 import { project, starterConfig, setup, tenant } from '../config/sapling.js';
+import { configuredWebhookRegistry, localNotificationRetry } from '../services/notification-provider-config.js';
 import { configPublicationHandler } from '../services/config-release-events.js';
 import { localNotifications, localOperation, localPayments } from './local-adapters.js';
 
@@ -11,7 +12,7 @@ export function starterRuntimeConfig(port: number, store?: Store) {
     providers: { store, notifications: localNotifications, payments: localPayments },
     services: {
       ...config.services,
-      ...(store && { worker: { ...config.services?.worker, eventHandlers: { ...config.services?.worker?.eventHandlers, 'config.published': configPublicationHandler(store) } } }),
+      worker: { ...config.services?.worker, webhookRegistry: configuredWebhookRegistry(), ...(store && { notificationRetry: localNotificationRetry(store), eventHandlers: { ...config.services?.worker?.eventHandlers, 'config.published': configPublicationHandler(store) } }) },
       providerOperations: { [setup.operations.operation]: localOperation },
     },
   };
