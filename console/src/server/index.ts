@@ -1,3 +1,4 @@
+import { createKubernetesDiagnostics, readinessRunner } from './infrastructure-batch8.js';
 import { NodeSDK } from '@opentelemetry/sdk-node';
 import { DatabaseSync } from 'node:sqlite';
 import { auditDelivery, httpsAuditSink } from './audit-delivery.js';
@@ -160,15 +161,22 @@ const infrastructureConfig = process.env.SAPLINGS_CONSOLE_INFRASTRUCTURE
   : undefined;
 const writer =
   infrastructureConfig && process.platform === 'linux' ? acquireWriterLock(database) : undefined;
-const infrastructureProvider = infrastructureConfig
+const infrastructureRunner = infrastructureConfig
+  ? createKubectlRunner({
+      binary: infrastructureConfig.binary,
+      writerLockFd: writer?.fd,
+      kubeconfig: infrastructureConfig.kubeconfig,
+    })
+  : undefined;
+const infrastructureProvider = infrastructureRunner
   ? createKubernetesDeploymentProvider(
-      createKubectlRunner({
-        binary: infrastructureConfig.binary,
-        writerLockFd: writer?.fd,
-        kubeconfig: infrastructureConfig.kubeconfig,
-      }),
+      infrastructureConfig.readinessTimeoutSeconds === undefined ? infrastructureRunner :
+        readinessRunner(infrastructureRunner, infrastructureConfig.readinessTimeoutSeconds),
       infrastructureConfig.bindings,
     )
+  : undefined;
+const infrastructureDiagnostics = infrastructureRunner
+  ? createKubernetesDiagnostics(infrastructureRunner, infrastructureConfig.bindings)
   : undefined;
 const syncConfig = process.env.SAPLINGS_CONSOLE_INFISICAL_STATUS
   ? JSON.parse(process.env.SAPLINGS_CONSOLE_INFISICAL_STATUS)
@@ -252,6 +260,7 @@ const server = createConsoleApp({
   authenticateCustomer,
   customerRuntime,
   infrastructureProvider,
+  infrastructureDiagnostics,
   infrastructureOperations,
   infrastructureGovernanceHost,
   awsInventory,
