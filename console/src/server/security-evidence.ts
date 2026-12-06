@@ -132,7 +132,11 @@ CREATE TABLE IF NOT EXISTS security_release_evidence(project TEXT NOT NULL,envir
           const scan=this.db.prepare('SELECT kind,commit_sha,created,digest FROM security_scan_inventory WHERE project=? AND environment=? AND id=?').get(project,env,scanId);
           const original=this.db.prepare('SELECT created,digest FROM security_scan_inventory WHERE project=? AND environment=? AND id=?').get(project,env,f.scanId);
           if(!scan||!original||scan.kind!==f.kind||scan.commit_sha===f.commit||Number(scan.created)<=Number(original.created))return fail('Proof must reference a later same-category scan at another commit.',409);
-          f.proof={scanId,commit:String(scan.commit_sha),verified:false};break;
+          const binding=['fixed',f.id,f.proofEpoch??1,f.kind,f.scanId,f.commit,String(original.digest),scanId,String(scan.commit_sha),String(scan.digest)];
+          const stamp=body.attestation===undefined?undefined:this.attestations.verify('security-remediation',project,env,binding,body.attestation,now);
+          if(stamp&&stamp.observedAt<Number(scan.created))fail('Proof predates the remediation scan.',409);
+          if(f.proof?.stamp&&(!stamp||stamp.observedAt<f.proof.stamp.observedAt))fail('Cannot downgrade signed remediation evidence.',409);
+          f.proof={scanId,commit:String(scan.commit_sha),verified:!!stamp,binding,stamp};break;
         }
         case 'request-exception':{
           if(f.exception&&f.exception.expiresAt>now)fail('An active exception request already exists.',409);
