@@ -47,3 +47,21 @@ test('reverse compensation removes only owned resources after independent review
  assert.equal(await s.store.get(scope,'native-identity-resources','identity'),undefined);
  assert.equal(await s.store.get(scope,'native-identity-resources','configuration'),undefined);
 });
+
+test('failed configuration creation is reversed through the real workflow API',async()=>{
+ const {identityProvisioning}=await import('../console/src/server/identity-provisioning.ts');
+ const store=new InMemoryStore(),draft={revision:1,config:validatePair({kingsman,harbor:{...harbor,metadata:{...harbor.metadata,environment:'test'}}})};
+ const digest=hash([target.projectId,target.tenantId,target.environment,draft]);
+ const service=identityProvisioning(store,[{target,provider:'native'}],()=>undefined);
+ await service.start(target,actor,{name:'Tenant',digest,revision:1,artifact:{draft,requestedBy:'author',approvedBy:'reviewer'}});
+ assert.equal((await service.advance(target,actor)).step,1);
+ assert.equal((await service.advance(target,actor)).state,'failed');
+ const request=await service.requestCompensation(target,actor,'Gateway target mismatch');
+ await assert.rejects(service.compensate(target,actor),/approval/);
+ await service.approveCompensation(target,'reviewer',request.id);
+ assert.equal((await service.compensate(target,actor)).compensation.state,'running');
+ const restarted=identityProvisioning(store,[{target,provider:'native'}],()=>undefined);
+ assert.equal((await restarted.compensate(target,actor)).compensation.state,'succeeded');
+ assert.equal((await restarted.status(target,actor)).state.compensation.state,'succeeded');
+ await assert.rejects(restarted.pinNativeRuntime(target,actor,digest,1),/Successful/);
+});

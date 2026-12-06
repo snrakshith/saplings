@@ -7,6 +7,12 @@ privateShared:
   host: console.internal.example.invalid
   existingTlsSecret: console-private-tls
   allowedPeerCidrs: [] # actual private pod CIDRs; no default broad access
+  gateway:
+    enabled: false # optional existing, private Gateway API HTTPS listener
+    name: ""
+    namespace: ""
+    httpsListener: ""
+    existingBackendCaConfigMap: ""
 publicIngress:
   enabled: false
 availability:

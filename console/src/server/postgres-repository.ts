@@ -55,6 +55,9 @@ CREATE TABLE IF NOT EXISTS console_pg_release_operations(project_id text NOT NUL
 CREATE INDEX IF NOT EXISTS console_pg_release_apps_pin ON console_pg_release_apps(project_id,release_id);
 CREATE INDEX IF NOT EXISTS console_pg_release_operations_app ON console_pg_release_operations(project_id,app_id,state);
 CREATE INDEX IF NOT EXISTS console_pg_release_dependencies_target ON console_pg_release_dependencies(project_id,target_id);
+`},{version:6,sql:`
+CREATE TABLE IF NOT EXISTS console_pg_worker_leases(scope text PRIMARY KEY,owner text NOT NULL,fence bigint NOT NULL CHECK(fence>0),expires_at timestamptz NOT NULL);
+CREATE TABLE IF NOT EXISTS console_pg_ingress_budget(scope text PRIMARY KEY,window bigint NOT NULL,hits bigint NOT NULL CHECK(hits>=0));
 `}];
 export async function migratePostgres(pool:PgPool,migrations=postgresMigrations){
   await pgTransaction(pool,async c=>{

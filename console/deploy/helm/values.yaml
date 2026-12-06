@@ -9,6 +9,12 @@ privateShared:
   host: ""
   existingTlsSecret: ""
   allowedPeerCidrs: []
+  gateway:
+    enabled: false
+    name: ""
+    namespace: ""
+    httpsListener: ""
+    existingBackendCaConfigMap: ""
 publicIngress:
   enabled: false
   host: ""
