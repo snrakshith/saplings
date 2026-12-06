@@ -270,23 +270,29 @@ export class BillingService {
     feature: string,
     expected: boolean | null,
     enabled: boolean,
+    expiresAt?: string,
   ) {
     await this.access.requireService(ctx, 'billing:write');
+    if (expiresAt !== undefined && (typeof expiresAt !== 'string' || !Number.isFinite(Date.parse(expiresAt)) || new Date(expiresAt).toISOString() !== expiresAt || Date.parse(expiresAt) <= Date.now()))
+      throw new SaplingError('INVALID_INPUT', 'Expiry must be a future UTC timestamp');
     text(feature, 'feature', 200);
     if ((expected !== null && typeof expected !== 'boolean') || typeof enabled !== 'boolean')
       throw new SaplingError('INVALID_INPUT', 'Invalid entitlement state');
     return atomic(this.store, ctx.tenantId, async (tx) => {
       await requireActiveTenant(tx, ctx.tenantId);
-      const current = await tx.get<{ id: string; enabled: boolean }>(
+      const current = await tx.get<{ id: string; enabled: boolean; expiresAt?: string }>(
         ctx.tenantId,
         'entitlements',
         feature,
       );
-      if ((current?.enabled ?? null) !== expected)
+      const active = current && (!current.expiresAt || Date.parse(current.expiresAt) > Date.now());
+      if ((active ? current.enabled : null) !== expected)
         throw new SaplingError('CONFLICT', 'Entitlement changed; reload before editing', 409);
-      const row = { id: feature, enabled };
+      if (expiresAt !== undefined && Date.parse(expiresAt) <= Date.now())
+        throw new SaplingError('INVALID_INPUT', 'Expiry has elapsed');
+      const row = { id: feature, enabled, ...(expiresAt !== undefined && { expiresAt }) };
       await tx.put(ctx.tenantId, 'entitlements', row);
-      await this.audit.record(ctx, 'entitlement.changed', 'entitlements', feature, { enabled }, tx);
+      await this.audit.record(ctx, 'entitlement.changed', 'entitlements', feature, { enabled, ...(expiresAt !== undefined && { expiresAt }) }, tx);
       return row;
     });
   }
@@ -294,12 +300,12 @@ export class BillingService {
   async hasEntitlement(ctx: ActorContext, feature: string) {
     scope(ctx);
     text(feature, 'feature', 200);
-    const ent = await this.store.get<{ id: string; enabled: boolean }>(
+    const ent = await this.store.get<{ id: string; enabled: boolean; expiresAt?: string }>(
       ctx.tenantId,
       'entitlements',
       feature,
     );
-    return ent?.enabled ?? false;
+    return ent?.enabled === true && (ent.expiresAt === undefined || Date.parse(ent.expiresAt) > Date.now());
   }
   async setEntitlement(ctx: ActorContext, feature: string, enabled: boolean) {
     await this.access.requireService(ctx, 'billing:write');

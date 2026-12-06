@@ -35,7 +35,7 @@ const scalar = (value: unknown) =>
 const views = {
   usage: { collection: 'usage', fields: ['id', 'quantity', 'period', 'updatedAt'] },
   quotas: { collection: 'quotas', fields: ['id', 'limit', 'period', 'updatedAt'] },
-  entitlements: { collection: 'entitlements', fields: ['id', 'enabled'] },
+  entitlements: { collection: 'entitlements', fields: ['id', 'enabled', 'expiresAt'] },
   'ai-reservations': {
     collection: 'console-ai-requests',
     fields: [
@@ -1023,6 +1023,51 @@ export function operationRoutes(
     res.json({ currency: oldPlan.currency, quote, applied: false });
   });
 
+  // Batch 32: invoice details are strictly projected; provider identifiers and customer PII stay server-side.
+  router.post(prefix + '/invoice-detail', async (req, res) => {
+    const ctx = await actor(req, 'console:invoices:read');
+    const input = body(req);
+    if (Object.keys(input).length !== 1 || typeof input.id !== 'string' || !input.id || input.id.length > 200)
+      throw new RequestError('Invalid invoice identifier.');
+    const service = await sdk();
+    const invoice = await service.store.get<Row>(ctx.tenantId, 'invoices', input.id);
+    if (!invoice) throw new RequestError('Invoice not found.', 404);
+    const fields = ['id','status','currency','subtotalMinor','discountMinor','taxMinor','totalMinor','createdAt','paidAt'];
+    const detail = Object.fromEntries(fields.map(key => [key, scalar(invoice[key])]));
+    // Descriptions can contain arbitrary customer input; export only numeric line totals.
+    const lines = Array.isArray(invoice.lines) ? invoice.lines.slice(0,500).map((line: unknown) => {
+      const row = line && typeof line === 'object' ? line as Row : {};
+      return { quantity: scalar(row.quantity), unitMinor: scalar(row.unitMinor), totalMinor: scalar(row.totalMinor) };
+    }) : [];
+    res.set('Cache-Control','private, no-store').json({ ...detail, lines });
+  });
+
+  router.post(prefix + '/invoice-reconciliation', async (req, res) => {
+    const ctx = await actor(req, 'console:invoices:read');
+    const input = body(req);
+    if (Object.keys(input).length !== 1 || typeof input.id !== 'string' || !input.id || input.id.length > 200)
+      throw new RequestError('Invalid invoice identifier.');
+    const service = await sdk();
+    if (!service.store.transaction) throw new RequestError('Transactional store required.', 503);
+    const result = await service.store.transaction(ctx.tenantId, async tx => {
+      const invoice = await tx.get<Row>(ctx.tenantId, 'invoices', input.id as string);
+      if (!invoice) throw new RequestError('Invoice not found.', 404);
+      if (typeof invoice.paymentId !== 'string')
+        return { invoiceId: invoice.id, invoiceStatus: invoice.status, state: invoice.status === 'paid' && invoice.totalMinor !== 0 ? 'unverified' : 'no-linked-payment' };
+      const payment = await tx.get<Row>(ctx.tenantId, 'verified-payments', invoice.paymentId);
+      const order = payment && typeof payment.orderId === 'string' ? await tx.get<Row>(ctx.tenantId,'payment-orders',payment.orderId) : undefined;
+      const matched = payment?.status === 'captured' && payment.amountMinor === invoice.totalMinor &&
+        payment.currency === invoice.currency && order?.invoiceId === invoice.id &&
+        order?.paymentId === invoice.paymentId && order?.status === 'captured' &&
+        order?.amountMinor === invoice.totalMinor && order?.currency === invoice.currency &&
+        order?.provider === payment?.provider;
+      return { invoiceId: invoice.id, invoiceStatus: invoice.status,
+        state: matched && invoice.status === 'paid' ? 'matched' : 'mismatch',
+        basis: 'locally verified provider capture; no live provider polling' };
+    });
+    res.set('Cache-Control','private, no-store').json(result);
+  });
+
   router.get(prefix + '/billing', async (req, res) => {
     const ctx = await actor(req, 'billing:read');
     const service = await sdk();
@@ -1036,7 +1081,8 @@ export function operationRoutes(
     const ctx = await actor(req, 'billing:write');
     const input = body(req);
     if (
-      Object.keys(input).length !== 3 ||
+      Object.keys(input).some(key => !['feature','expected','enabled','expiresAt'].includes(key)) ||
+      (input.expiresAt !== undefined && typeof input.expiresAt !== 'string') ||
       typeof input.feature !== 'string' ||
       !/^[A-Za-z0-9][A-Za-z0-9_.:-]{0,199}$/.test(input.feature) ||
       (input.expected !== null && typeof input.expected !== 'boolean') ||
@@ -1045,7 +1091,7 @@ export function operationRoutes(
       throw new RequestError('Invalid entitlement update.');
     const result = await (
       await sdk()
-    ).billing.updateEntitlement(ctx, input.feature, input.expected, input.enabled);
+    ).billing.updateEntitlement(ctx, input.feature, input.expected, input.enabled, input.expiresAt as string | undefined);
     res.json(result);
   });
 

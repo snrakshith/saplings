@@ -13,6 +13,7 @@ export function EntitlementEditor({
   const [feature, setFeature] = useState('');
   const [expected, setExpected] = useState('absent');
   const [enabled, setEnabled] = useState('true');
+  const [expiry, setExpiry] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   return (
@@ -27,6 +28,7 @@ export function EntitlementEditor({
             feature: feature.trim(),
             expected: expected === 'absent' ? null : expected === 'true',
             enabled: enabled === 'true',
+            ...(expiry && { expiresAt: new Date(expiry).toISOString() }),
           });
           onSaved();
         } catch (cause) {
@@ -61,6 +63,9 @@ export function EntitlementEditor({
             <option value="true">Enabled</option>
             <option value="false">Disabled</option>
           </select>
+        </label>
+        <label className="field">Optional expiry (local time; after expiry the explicit grant is absent)
+          <input type="datetime-local" value={expiry} onChange={event => setExpiry(event.target.value)} />
         </label>
         <Button type="submit">Save entitlement</Button>
       </fieldset>
