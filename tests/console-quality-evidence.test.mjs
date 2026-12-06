@@ -121,3 +121,31 @@ test('benchmark scorecard retains denial failures and rejects invalid metrics', 
   );
   assert.throws(() => parseQualityEvidence(JSON.stringify({ ...input, p95Ms: -1 })));
 });
+
+test('acceptance scorecard rejects coerced names/statuses and enforces UTF-8 byte limit', () => {
+  const report = {
+    schema: 'saplings-console-acceptance-v1',
+    commit: 'a'.repeat(40),
+    results: [{ name: 'browser-identity', status: 'passed', durationMs: 10 }],
+  };
+  for (const invalid of [
+    { name: ['browser-identity'], status: 'passed' },
+    { name: 'browser-identity', status: ['passed'] },
+  ]) {
+    assert.throws(
+      () =>
+        parseQualityEvidence(
+          JSON.stringify({ ...report, results: [{ ...report.results[0], ...invalid }] }),
+        ),
+      /Invalid acceptance suite record/,
+    );
+  }
+  const oversized = JSON.stringify({ ...report, padding: '€'.repeat(750000) });
+  assert.ok(oversized.length < 2 * 1024 * 1024);
+  assert.throws(() => parseQualityEvidence(oversized), /Evidence exceeds 2 MiB/);
+  assert.equal(
+    parseQualityEvidence(JSON.stringify(report)).rows.find((row) => row.name === 'browser-identity')
+      .value,
+    'passed',
+  );
+});

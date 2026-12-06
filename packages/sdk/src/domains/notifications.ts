@@ -25,3 +25,5 @@ export async function sendInAppNotification(
     return insert(tx, ctx, 'inapp-notifications', { to, body, read: false }, id);
   });
 }
+
+export { NotificationGovernance } from './notification-governance.js';
