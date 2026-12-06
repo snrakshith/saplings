@@ -147,6 +147,7 @@ export function serviceRoutes(targets: ServiceTarget[] = []) {
     'webhook-endpoints',
     'notification-preferences',
     'notification-delivery-fixtures',
+    'notification-delivery-management',
     'integration-inventory',
     'billing-quote',
     'plans',
