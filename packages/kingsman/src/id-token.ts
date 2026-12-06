@@ -1,4 +1,4 @@
-import { createHash, createPublicKey, timingSafeEqual, verify, type JsonWebKey } from 'node:crypto';
+import { createHash, createPublicKey, timingSafeEqual, verify } from 'node:crypto';
 
 export type IdTokenSettings = { issuer: string; jwksUrl: string };
 const b64 = /^[A-Za-z0-9_-]+$/;
@@ -66,7 +66,7 @@ export function idTokenVerifier(settings: IdTokenSettings, audience: string, sen
         (k.key_ops !== undefined && (!Array.isArray(k.key_ops) || !k.key_ops.includes('verify'))) ||
         typeof k.n !== 'string' || !b64.test(k.n) || k.n.length > 1400 || typeof k.e !== 'string' || !b64.test(k.e) ||
         k.e.length > 8 || Object.hasOwn(k,'d')) throw Error('Invalid signing key');
-    const key = createPublicKey({key:{kty:'RSA',n:k.n,e:k.e} as JsonWebKey,format:'jwk'});
+    const key = createPublicKey({key:{kty:'RSA',n:k.n,e:k.e},format:'jwk'});
     if ((key.asymmetricKeyDetails?.modulusLength ?? 0) < 2048 ||
         !verify('RSA-SHA256',Buffer.from(h+'.'+p),key,Buffer.from(s,'base64url'))) throw Error('Invalid ID token signature');
     return { subject: claims.sub, expiresAt: claims.exp * 1000 };
