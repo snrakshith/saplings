@@ -147,7 +147,7 @@ CREATE TRIGGER IF NOT EXISTS adapter_revision_delete BEFORE DELETE ON adapter_re
     const v=exact(input,['revision','expected','retries','backoffMs','failureThreshold','cooldownMs','secondary']);
     const revision=integer(v.revision,1),expected=integer(v.expected);
     return this.tx(()=>{
-      if(this.activeConfiguration(s,id).revision!==revision||this.head(s,id).lease)throw conflict();
+      const head=this.head(s,id);if(this.activeConfiguration(s,id).revision!==revision||(head.lease&&head.leaseUntil>this.now()))throw conflict();
       const current=this.policy(s,id,revision);if(current.version!==expected)throw conflict();
       const next:Policy={version:expected+1,retries:bounded(v.retries,0,2),backoffMs:bounded(v.backoffMs,50,1000),failureThreshold:bounded(v.failureThreshold,1,10),cooldownMs:bounded(v.cooldownMs,1000,300000),secondary:null,secondaryRevision:null};
       if(v.secondary!==null){
@@ -198,7 +198,7 @@ CREATE TRIGGER IF NOT EXISTS adapter_revision_delete BEFORE DELETE ON adapter_re
   }
   private async probeOnce(actor:Actor,s:Scope,id:string,input:unknown,policyVersion:number) {
     s=Object.freeze({...s});this.authorize(actor,s,['admin','operator']);const v=exact(input,['revision']),n=integer(v.revision,1);if(!this.host)throw new InputError('No trusted adapter probe is configured.',503);
-    const requestId=randomUUID(),started=this.now();const r=this.tx(()=>{const h=this.head(s,id),r=this.activeConfiguration(s,id);if(r.revision!==n||(h.lease&&h.leaseUntil>started)||this.policy(s,id,n).version!==policyVersion)throw conflict();if(this.circuit(s,id,n,this.policy(s,id,n),started)==='open')throw new InputError('Provider circuit is open.',503);this.db.prepare('UPDATE adapter_heads SET lease=?,leaseUntil=? WHERE project=? AND tenant=? AND environment=? AND adapter=?').run(requestId,started+this.timeoutMs+1000,...this.keys(s,id));return r;});
+    const requestId=randomUUID(),started=this.now();const r=this.tx(()=>{const h=this.head(s,id),r=this.activeConfiguration(s,id);if(r.revision!==n||(h.lease&&h.leaseUntil>started)||this.policy(s,id,n).version!==policyVersion)throw conflict();if(this.circuit(s,id,n,this.policy(s,id,n),started)==='open')throw new InputError('Provider circuit is open.',503);const quota=this.resilience(actor,s,id).quota;if(quota&&quota.retryAfterMs>0)throw new InputError('Provider retry-after window is active.',429);this.db.prepare('UPDATE adapter_heads SET lease=?,leaseUntil=? WHERE project=? AND tenant=? AND environment=? AND adapter=?').run(requestId,started+this.timeoutMs+1000,...this.keys(s,id));return r;});
     let quota:Quota|null=null;let status:Status='unavailable';try {status=await this.runtime.run(async signal=>{if(!await this.host!.resolve(s,id,Object.freeze({...r.config.bindings}),signal))return 'unauthorized';signal.throwIfAborted();if(this.head(s,id).lease!==requestId||this.activeConfiguration(s,id).revision!==n)return 'unavailable';const result=await this.host!.probe(s,id,Object.freeze({...r.config.bindings}),signal);if(typeof result==='object'&&result!==null&&result.status==='rate-limited'){
       const q=result.quota;
       if(q&&Number.isSafeInteger(q.limit)&&q.limit>=0&&Number.isSafeInteger(q.remaining)&&q.remaining>=0&&q.remaining<=q.limit&&Number.isSafeInteger(q.retryAfterMs)&&q.retryAfterMs>=0&&q.retryAfterMs<=86400000)quota={limit:q.limit,remaining:q.remaining,retryAfterMs:q.retryAfterMs};

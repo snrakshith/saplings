@@ -7,7 +7,7 @@ import { download, message, type consoleApi } from '../api.js';
 type Entry = { id: string; category: string; status: string; liveVerified: boolean; scope: string; version?: string; requiredBindings?: string[]; capabilityIds?: string[] };
 type Draft = { revision: number; digest: string; author: string; config: { version: string; runtime: string; bindings: Record<string,string> } };
 type Observation = { sequence: number; revision: number; status: string; mode: 'fixture'|'live'; at: number; durationMs: number; requestId: string };
-type Detail = { definition: Entry; latest: number; active: number|null; state: string; health: string; observation: Observation|null; draft: Draft|null };
+type Detail = { definition: Entry; latest: number; active: number|null; state: string; health: string; observation: Observation|null; draft: Draft|null; routing?:{correlationId:string;attempts:number;secondary:string|null;secondaryObservation:Observation|null} };
 type Resilience = {active:number|null;policy:{version:number;retries:number;backoffMs:number;failureThreshold:number;cooldownMs:number;secondary:string|null;secondaryRevision:number|null};circuit:string;metrics:{samples:number;failures:number;errorRate:number;averageMs:number|null};quota:{limit:number;remaining:number;retryAfterMs:number}|null};
 type History = { items: Observation[]; next: number|null };
 
@@ -60,6 +60,7 @@ export function AdapterGovernanceWorkspace({ api, operator, projectId }: { api: 
     {detail&&<fieldset disabled={busy}>
       <legend>{detail.definition.id} configuration</legend>
       <p role="status">{detail.state} · health {detail.health} · {detail.observation?.mode??'no probe evidence'}</p>
+      {detail.routing&&<p>Correlation <code>{detail.routing.correlationId}</code> · {detail.routing.attempts} primary attempts{detail.routing.secondary&&(' · secondary '+detail.routing.secondary+' · '+detail.routing.secondaryObservation?.status)}</p>}
       <p>Latest revision {detail.latest} · approved revision {detail.active??'none'}</p>
       <p>Installed version {detail.definition.version} · {detail.definition.capabilityIds?.join(', ')}</p>
       <p>Only binding references (env:VARIABLE or host:binding). Never enter credential values.</p>

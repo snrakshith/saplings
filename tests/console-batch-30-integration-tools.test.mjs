@@ -45,3 +45,15 @@ test('033–036: scoped index, bounded progress, failure and retry, tenant and l
  await assert.rejects(s.query(viewer,other,{id,text:'fixture',limit:5}));await assert.rejects(s.query(viewer,scope,{id,text:'fixture',limit:51}));await assert.rejects(s.query(viewer,scope,{id,text:'fixture',limit:5,tenant:'other'}));
  }finally{db.close();}
 });
+
+test('integration ingress policy permits scoped reads and operator actions but denies escalation',async()=>{
+ const {operatorMayAccess}=await import('../console/src/server/middleware/operator-policy.ts');
+ const base='/projects/alpha/tenants/acme/environments/development';
+ assert.equal(operatorMayAccess(viewer,'GET',base+'/adapters/primary/resilience'),true);
+ assert.equal(operatorMayAccess(viewer,'POST',base+'/adapters/primary/resilience'),false);
+ assert.equal(operatorMayAccess(operator,'POST',base+'/adapters/primary/resilience'),true);
+ assert.equal(operatorMayAccess(viewer,'POST',base+'/integration-tools/query-index'),true);
+ assert.equal(operatorMayAccess(viewer,'POST',base+'/integration-tools/rebuild-index'),false);
+ assert.equal(operatorMayAccess(operator,'POST',base+'/integration-tools/rebuild-index'),true);
+ assert.equal(operatorMayAccess({...operator,environments:['production']},'GET',base+'/integration-tools'),false);
+});
