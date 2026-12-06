@@ -232,14 +232,12 @@ export function operationRoutes(
       app = await sdk();
     const accounts = await app.identity.listServiceAccounts(ctx),
       keys = await app.identity.listKeys(ctx);
-    res
-      .set('Cache-Control', 'no-store')
-      .json({
-        accounts: accounts.slice(0, 200),
-        keys: keys.slice(0, 200),
-        truncated: accounts.length > 200 || keys.length > 200,
-        scopes: machineScopes,
-      });
+    res.set('Cache-Control', 'no-store').json({
+      accounts: accounts.slice(0, 200),
+      keys: keys.slice(0, 200),
+      truncated: accounts.length > 200 || keys.length > 200,
+      scopes: machineScopes,
+    });
   });
   router.post(prefix + '/machine-credentials', async (req, res) => {
     const ctx = await machineActor(req),
@@ -283,15 +281,13 @@ export function operationRoutes(
       validScopes &&
       typeof ttlDays === 'number'
     ) {
-      res
-        .set('Cache-Control', 'no-store')
-        .json(
-          await app.identity.rotateServiceAccount(ctx, id, {
-            revision,
-            scopes: scopes as string[],
-            ttlDays,
-          }),
-        );
+      res.set('Cache-Control', 'no-store').json(
+        await app.identity.rotateServiceAccount(ctx, id, {
+          revision,
+          scopes: scopes as string[],
+          ttlDays,
+        }),
+      );
       return;
     }
     if (
@@ -517,18 +513,16 @@ export function operationRoutes(
     }
     if (input.action === 'version') {
       if (Object.keys(input).length !== 7) throw new RequestError('Invalid plan revision.');
-      res
-        .status(201)
-        .json(
-          await managementPlanVersion(await sdk(), ctx, {
-            id: input.id,
-            expectedVersion: input.expectedVersion,
-            name: input.name,
-            priceMinor: input.priceMinor,
-            currency: input.currency,
-            features: input.features,
-          }),
-        );
+      res.status(201).json(
+        await managementPlanVersion(await sdk(), ctx, {
+          id: input.id,
+          expectedVersion: input.expectedVersion,
+          name: input.name,
+          priceMinor: input.priceMinor,
+          currency: input.currency,
+          features: input.features,
+        }),
+      );
       return;
     }
     if (input.action === 'archive-preflight' || input.action === 'archive') {
@@ -2042,16 +2036,14 @@ export function operationRoutes(
       return next;
     });
     if (input.action === 'inspect' || input.action === 'approve') {
-      res
-        .set('Cache-Control', 'private, no-store')
-        .json({
-          id,
-          paymentId: review.paymentId,
-          amountMinor: review.amountMinor,
-          currency: review.currency,
-          status: review.status,
-          expiresAt: new Date(Number(review.expiresAt)).toISOString(),
-        });
+      res.set('Cache-Control', 'private, no-store').json({
+        id,
+        paymentId: review.paymentId,
+        amountMinor: review.amountMinor,
+        currency: review.currency,
+        status: review.status,
+        expiresAt: new Date(Number(review.expiresAt)).toISOString(),
+      });
       return;
     }
     const request = {
@@ -2064,14 +2056,12 @@ export function operationRoutes(
         ? await service.payments.reconcileRefund(ctx, request)
         : await service.payments.refund(ctx, request);
     // The SDK ledger is the source of truth, including whether a provider response is terminal.
-    res
-      .set('Cache-Control', 'private, no-store')
-      .json({
-        id,
-        providerStatus: result.status,
-        reviewStatus: 'executing',
-        note: 'Consult refund inventory for verified settlement; a submitted request is not proof of settlement.',
-      });
+    res.set('Cache-Control', 'private, no-store').json({
+      id,
+      providerStatus: result.status,
+      reviewStatus: 'executing',
+      note: 'Consult refund inventory for verified settlement; a submitted request is not proof of settlement.',
+    });
   });
 
   router.post(prefix + '/subscription-lifecycle', async (req, res) => {
@@ -2139,16 +2129,14 @@ export function operationRoutes(
       }),
     );
     const rolling = await service.billing.getUsage(ctx, setup.billing.metric, 'monthly');
-    res
-      .set('Cache-Control', 'private, no-store')
-      .json({
-        window: { from: periods[0], to: periods[periods.length - 1] },
-        metric: setup.billing.metric,
-        unit: 'metric units',
-        items,
-        unallocatedMonthlyCounter: rolling.quantity,
-        note: 'Only explicitly calendar-keyed counters contribute to calendar trends; the generic monthly counter is reported separately. Quotas reflect stored values, not historical policy revisions.',
-      });
+    res.set('Cache-Control', 'private, no-store').json({
+      window: { from: periods[0], to: periods[periods.length - 1] },
+      metric: setup.billing.metric,
+      unit: 'metric units',
+      items,
+      unallocatedMonthlyCounter: rolling.quantity,
+      note: 'Only explicitly calendar-keyed counters contribute to calendar trends; the generic monthly counter is reported separately. Quotas reflect stored values, not historical policy revisions.',
+    });
   });
 
   // Quote uses the actual recurring schedule, never client-supplied price or time.
@@ -2269,24 +2257,22 @@ export function operationRoutes(
     ).store.get<Row>(ctx.tenantId, 'subscription-change-quotes', input.id);
     if (!row) throw new RequestError('Quote not found.', 404);
     const expected = row.expected as Row;
-    res
-      .set('Cache-Control', 'private, no-store')
-      .json({
-        id: row.id,
-        digest: row.digest,
-        quote: row.quote,
-        currency: expected.currency,
-        subscriptionId: expected.subscriptionId,
-        currentPlanId: expected.currentPlanId,
-        targetPlanId: expected.targetPlanId,
-        expiresAt: new Date(Number(row.expiresAt)).toISOString(),
-        status: row.status,
-        canApprove:
-          ctx.permissions?.includes('console:approvals:decide') === true &&
-          row.status === 'pending' &&
-          row.requestedBy !== ctx.actorId &&
-          Number(row.expiresAt) > Date.now(),
-      });
+    res.set('Cache-Control', 'private, no-store').json({
+      id: row.id,
+      digest: row.digest,
+      quote: row.quote,
+      currency: expected.currency,
+      subscriptionId: expected.subscriptionId,
+      currentPlanId: expected.currentPlanId,
+      targetPlanId: expected.targetPlanId,
+      expiresAt: new Date(Number(row.expiresAt)).toISOString(),
+      status: row.status,
+      canApprove:
+        ctx.permissions?.includes('console:approvals:decide') === true &&
+        row.status === 'pending' &&
+        row.requestedBy !== ctx.actorId &&
+        Number(row.expiresAt) > Date.now(),
+    });
   });
 
   router.post(prefix + '/subscription-quote-approval', async (req, res) => {
@@ -2446,29 +2432,25 @@ export function operationRoutes(
     } catch (cause) {
       const code = (cause as { code?: string }).code;
       if (code === 'PAYMENT_MISMATCH' || code === 'CONFLICT' || code === 'PAYMENT_NOT_FOUND') {
-        res
-          .set('Cache-Control', 'private, no-store')
-          .json({
-            invoiceId: invoice.id,
-            state: 'mismatch',
-            basis: 'authenticated provider check rejected',
-          });
+        res.set('Cache-Control', 'private, no-store').json({
+          invoiceId: invoice.id,
+          state: 'mismatch',
+          basis: 'authenticated provider check rejected',
+        });
         return;
       }
       throw cause;
     }
     const updated = await service.store.get<Row>(ctx.tenantId, 'invoices', input.id);
-    res
-      .set('Cache-Control', 'private, no-store')
-      .json({
-        invoiceId: invoice.id,
-        state:
-          updated?.status === 'paid' && updated.paymentId === input.paymentId
-            ? 'matched'
-            : 'mismatch',
-        invoiceStatus: updated?.status,
-        basis: 'authenticated provider reconciliation',
-      });
+    res.set('Cache-Control', 'private, no-store').json({
+      invoiceId: invoice.id,
+      state:
+        updated?.status === 'paid' && updated.paymentId === input.paymentId
+          ? 'matched'
+          : 'mismatch',
+      invoiceStatus: updated?.status,
+      basis: 'authenticated provider reconciliation',
+    });
   });
 
   router.post(prefix + '/invoice-reconciliation', async (req, res) => {

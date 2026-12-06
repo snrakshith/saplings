@@ -369,17 +369,15 @@ export function deploymentHistory(
       throw Error('Invalid history row');
     after = row.revision;
   }
-  const items = rows
-    .slice(0, limit)
-    .map((row) => ({
-      revision: row.revision,
-      status: row.status,
-      operationId: row.operationId ?? null,
-      requestedBy: row.requestedBy,
-      approvedBy: row.approvedBy ?? null,
-      executedBy: row.executedBy ?? null,
-      recoveredBy: row.recoveredBy ?? null,
-    }));
+  const items = rows.slice(0, limit).map((row) => ({
+    revision: row.revision,
+    status: row.status,
+    operationId: row.operationId ?? null,
+    requestedBy: row.requestedBy,
+    approvedBy: row.approvedBy ?? null,
+    executedBy: row.executedBy ?? null,
+    recoveredBy: row.recoveredBy ?? null,
+  }));
   return {
     items,
     next: rows.length > limit ? JSON.stringify([key, items[items.length - 1].revision]) : null,

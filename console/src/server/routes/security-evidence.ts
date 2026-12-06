@@ -48,19 +48,17 @@ export function securityEvidenceRoutes(
         );
         if (!artifact || typeof artifact.id !== 'number' || !artifact.digest)
           throw new InputError('Current artifact digest unavailable.', 409);
-        res
-          .status(201)
-          .json(
-            service.releaseAssociation(actor, project, environment, {
-              releaseId: body.releaseId,
-              repository: result.repository,
-              run: result.run,
-              commit: result.commit,
-              artifactId: artifact.id,
-              artifactDigest: artifact.digest.slice(7),
-              attestation: body.attestation,
-            }),
-          );
+        res.status(201).json(
+          service.releaseAssociation(actor, project, environment, {
+            releaseId: body.releaseId,
+            repository: result.repository,
+            run: result.run,
+            commit: result.commit,
+            artifactId: artifact.id,
+            artifactDigest: artifact.digest.slice(7),
+            attestation: body.attestation,
+          }),
+        );
         return;
       }
       res.json(service.change(actor, project, environment, action, req.body));

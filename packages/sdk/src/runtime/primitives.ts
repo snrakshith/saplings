@@ -86,7 +86,7 @@ export async function insert(
   ctx: ActorContext,
   collection: string,
   data: JsonRecord,
-  id = randomUUID(),
+  id: string = randomUUID(),
 ): Promise<Row> {
   scope(ctx);
   const row = { ...data, id, createdAt: now(), updatedAt: now() };

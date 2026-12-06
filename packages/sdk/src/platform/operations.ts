@@ -29,9 +29,7 @@ export interface OperationsSettings {
   /** Explicit host-approved webhook destination names for bounded report snapshots. */
   reportDeliveryDestinations?: readonly string[];
   /** Trusted host binds its collaboration service; receives only verified tenant scope. */
-  collaborationDiagnostics?: (
-    tenantId: string,
-  ) =>
+  collaborationDiagnostics?: (tenantId: string) =>
     | { conflicts: number; windowMs: number; lastConflictAt: string | null; capturedAt: string }
     | Promise<{
         conflicts: number;
