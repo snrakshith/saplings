@@ -65,10 +65,12 @@ export function batch9Registry(db: DatabaseSync) {
   return {list,get,add,transition,usage,counts:()=>db.prepare('SELECT id,version,action,count FROM batch9_template_usage ORDER BY id,version,action').all()};
 }
 
-export function batch9Routes(registry: ReturnType<typeof batch9Registry>, snapshot = loadSnapshot()) {
+export function batch9Routes(registry: ReturnType<typeof batch9Registry>, snapshot?: ReturnType<typeof loadSnapshot>) {
   const router=Router();
-  const run=createConsoleToolRunner(snapshot);
-  const packages:Package[]=snapshot.packages;
+  let runner: ReturnType<typeof createConsoleToolRunner> | undefined;
+  const source=()=>snapshot??=loadSnapshot();
+  const run=(name:string,args:unknown)=>(runner??=createConsoleToolRunner(source()))(name,args);
+  const packages=():Package[]=>source().packages;
   const base='/batch-9';
   const admin=(actor:Actor)=>{if(actor.role!=='admin')throw new InputError('Console admin required.',403);};
   type Scaffold={id:string;description:string;references:string[]};
@@ -85,7 +87,7 @@ export function batch9Routes(registry: ReturnType<typeof batch9Registry>, snapsh
     cached=result;return result;
   }
   const find=async(id:unknown)=>{const t=(await catalog()).find(t=>t.id===id);if(!t)throw new InputError('Template not found.',404);return t;};
-  const view=(plan:Plan)=>({plan:untrustedPreview(plan),digest:digest(plan),docs:documentation(plan),compatibility:compatibility(plan,packages),graph:dependencyGraph(plan,packages)});
+  const view=(plan:Plan)=>({plan:untrustedPreview(plan),digest:digest(plan),docs:documentation(plan),compatibility:compatibility(plan,packages()),graph:dependencyGraph(plan,packages())});
   const metadata=({plan:_plan,...v}:Version)=>v;
   const archive=(plan:Plan)=>{
     const result=createSourceArchive(plan);
