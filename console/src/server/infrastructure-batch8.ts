@@ -10,7 +10,7 @@ export type HistoryReader = (key: string, after: number, limit: number) => Deplo
 type Controller = Pick<ReturnType<typeof createDeploymentController>, 'inspect' | 'preview'>;
 type GraphNode = { id: string; kind: string; dependencies: string[] };
 type KubeDeployment = { kind?: string; metadata?: { name?: string; namespace?: string; generation?: number };
-  spec?: { replicas?: number }; status?: { observedGeneration?: number; readyReplicas?: number;
+  spec?: { replicas?: number; template?: {spec?: {containers?: {name?:string;image?:string}[]}} }; status?: { observedGeneration?: number; readyReplicas?: number;
   updatedReplicas?: number; conditions?: { type: string; status: string; reason?: string }[] } };
 
 const services = ['vpc', 'subnet', 'ec2', 'eks', 'rds'];
@@ -88,13 +88,16 @@ export function workloadHealth(raw : KubeDeployment, target : DeploymentTarget) 
   const generation = raw.metadata.generation, observed = raw.status?.observedGeneration;
   const desired = raw.spec?.replicas, ready = raw.status?.readyReplicas ?? 0, updated = raw.status?.updatedReplicas ?? 0;
   const valid = (n : unknown) => typeof n === 'number' && Number.isSafeInteger(n) && n >= 0;
-  const current = valid(generation) && generation === observed;
+  const current = valid(generation) && generation!>0 && generation === observed;
   const failed = current && (raw.status?.conditions ?? []).some(c =>
     (c.type === 'ReplicaFailure' && c.status === 'True') ||
     (c.type === 'Progressing' && c.status === 'False' && c.reason === 'ProgressDeadlineExceeded'));
   const status = !current || !valid(desired) || !valid(ready) || !valid(updated) ? 'unknown' :
     failed ? 'failed' : ready === desired && updated === desired ? 'healthy' : 'progressing';
-  return { name: target.name, namespace: target.namespace, generation: generation ?? null,
+  const containers=raw.spec?.template?.spec?.containers;
+  const candidates=Array.isArray(containers)?containers.filter(c=>c.name===target.name):[];
+  const observedImage=candidates.length===1&&typeof candidates[0]?.image==='string'&&candidates[0].image.length<=512&&/@sha256:[a-f0-9]{64}$/.test(candidates[0].image)?candidates[0].image:null;
+  return { name: target.name, namespace: target.namespace, observedImage, generation: generation ?? null,
     observedGeneration: observed ?? null, desired: desired ?? null, ready, updated, status };
 }
 /** Exact trusted bindings only; never query every namespace. */
@@ -160,11 +163,17 @@ export async function remediationPreview(controller : Controller, actor : Deploy
     diff:desired.map((r : {kind:string;metadata:{name:string}})=>({kind:r.kind,name:r.metadata.name,action:'verify-and-reapply'})),
     detail:'Exact changed fields are unknown because the provider exposes only a boolean match.',plan};
 }
-export async function rollbackVerification(controller : Controller, actor : DeploymentActor, target : DeploymentTarget, expectedImage : string) {
+export async function rollbackVerification(controller : Controller, actor : DeploymentActor, target : DeploymentTarget, expectedImage : string, health?: (target:DeploymentTarget)=>Promise<ReturnType<typeof workloadHealth>>) {
   if(!/@sha256:[a-f0-9]{64}$/.test(expectedImage)) throw Error('Invalid expected image digest');
   const {record,drifted}=await controller.inspect(actor,target);
-  return {revision:record.revision,expectedImage,observedMatch:drifted===false,
-    verified:record.status==='deployed' && drifted===false && record.lastDeployed?.image===expectedImage};
+  const observed=health?await health(target):undefined;
+  const providerMatch=record.status==='deployed'&&drifted===false&&record.lastDeployed?.image===expectedImage;
+  const healthVerified=observed?.status==='healthy'&&observed.observedImage===expectedImage;
+  // The lower-level legacy helper can report a provider-contract match without a health
+  // reader; HTTP must not advertise independent health verification in that case.
+  const latest=health?await controller.inspect(actor,target):undefined;
+  return {revision:record.revision,expectedImage,observedMatch:drifted===false,healthVerified,
+    verified:providerMatch&&(!health||(healthVerified&&latest?.record.revision===record.revision&&latest.drifted===false))};
 }
 /** Bound the existing kubectl rollout wait; process timeout and writer lock remain host-owned. */
 export function readinessRunner(runner : KubernetesRunner, seconds : number) : KubernetesRunner {
