@@ -36,3 +36,53 @@ test('040 regression compares like source/context and policy direction only',()=
 test('043 export includes exact scope, policy and digest but not raw artifact or signature',()=>setup(s=>{policy(s);const e=envelope();ingest(s,e);const out=s.export(viewer,'alpha','staging',commit);assert.equal(out.digest,createHash('sha256').update(JSON.stringify(out.report)).digest('hex'));assert.equal(out.report.policy.revision,1);assert.equal(out.report.rows[0].evidence.artifactDigest,e.statement.artifactDigest);assert.ok(!JSON.stringify(out).includes(e.signature));}));
 test('045 forged, expired and future claims rejected',()=>setup(s=>{assert.throws(()=>ingest(s,envelope(coverage(),{},rotated)),/integrity/);assert.throws(()=>ingest(s,envelope(coverage(),{expiresAt:now-1})),/expired/);assert.throws(()=>ingest(s,envelope(coverage(),{observedAt:now+1})),/future/);assert.throws(()=>ingest(s,envelope(coverage(),{observedAt:now-day-1})),/Untrusted/);assert.equal(report(s).status,'unknown');}));
 test('047 viewer read only and foreign project/environment denied',()=>setup(s=>{policy(s);ingest(s);assert.equal(report(s).status,'passed');for(const a of [actor('viewer','foreign',['beta']),actor('viewer','dev',['alpha'],['development'])]){assert.throws(()=>s.report(a,'alpha','staging',commit),/denied/);assert.throws(()=>s.trend(a,'alpha','staging',query),/denied/);assert.throws(()=>s.export(a,'alpha','staging',commit),/denied/);}assert.throws(()=>s.ingest(viewer,'alpha','staging',envelope()),/denied/);assert.throws(()=>s.draft(viewer,'alpha','staging',{expected:1,rules:[rule]}),/denied/);}));
+
+const measurement=(kind,data)=>JSON.stringify({schema:'saplings-scorecard-measurements-v1',kind,data});
+test('batch29: independently approved exception expires even with otherwise passing evidence',()=>setup((s,db,path,time)=>{
+  policy(s,[{...rule,control:'CTRL-1',exception:{ticket:'SEC-42',expiresAt:now+1000}}]);
+  ingest(s,envelope(coverage(70)));assert.equal(report(s).rows[0].status,'excepted');
+  assert.equal(report(s).status,'unknown');assert.equal(report(s).controls[0].artifactDigest,envelope(coverage(70)).statement.artifactDigest);
+  time(now+1000);assert.equal(report(s).status,'failed');
+}));
+test('batch29: test trend separates skipped and failed and zero execution is unknown',()=>setup(s=>{
+  const r={...rule,metric:'tests.passRate'};policy(s,[r]);
+  ingest(s,envelope(measurement('tests',{passed:8,failed:2,skipped:5})));
+  assert.equal(report(s).rows[0].evidence.value,80);
+  assert.deepEqual(report(s).rows[0].evidence.details,{passed:8,failed:2,skipped:5});
+  assert.equal(s.trend(viewer,'alpha','staging',{...query,metric:r.metric,from:'2027-01-01',to:'2027-12-31'}).items.length,1);
+  ingest(s,envelope(measurement('tests',{passed:0,failed:0,skipped:5}),{observedAt:now-1}));
+  assert.equal(report(s).status,'unknown');
+}));
+test('batch29: manual accessibility evidence and unknown dependency versions are conservative',()=>setup(s=>{
+  policy(s,[{...rule,metric:'accessibility.automated'},{...rule,metric:'accessibility.manual'},{...rule,metric:'dependencies.freshness'}]);
+  ingest(s,envelope(measurement('accessibility',{automatedPassed:10,automatedFailed:0,manualPassed:1,manualFailed:0,manualEvidenceDigest:null})));
+  ingest(s,envelope(measurement('dependencies',{entries:[{name:'react',installed:'19.0.0',latest:null}]})));
+  assert.deepEqual(report(s).rows.map(r=>r.status),['passed','unknown','unknown']);
+  assert.equal(report(s).rows[2].evidence.details.entries[0].latest,null);
+}));
+test('batch29: a signed scanner outage supersedes a success, never certifies a historical commit',()=>setup(s=>{
+  policy(s);ingest(s);
+  ingest(s,envelope(measurement('outage',{metrics:['coverage.lines']}),{observedAt:now-1}));
+  assert.equal(report(s).status,'unknown');assert.equal(report(s).rows[0].status,'unknown');
+  assert.equal(s.checklist(viewer,'alpha','staging',commit).certification,'not-established');
+  assert.equal(s.checklist(viewer,'alpha','staging',next).gates[0].status,'missing');
+}));
+
+test('batch29 release checklist includes all canonical gates; only exact release head evidence is reported',()=>setup((s,db,path,time)=>{
+  const head={repository:'owner/repo',repositoryId:'123',ref:'refs/heads/main',commit,observedAt:now,release:'11111111-1111-4111-8111-111111111111',revision:1,digest:'d'.repeat(64)};
+  const r={...rule,metric:'release.gates',threshold:0};policy(s,[r]);
+  const empty=s.checklist(viewer,'alpha','staging',commit,head);
+  assert.equal(empty.requiredGates.length,45);assert.equal(empty.requiredGateStatus,'unknown');
+  const data={release:head.release,revision:head.revision,digest:head.digest,repositoryId:head.repositoryId,ref:head.ref,gates:[{id:empty.requiredGates[0].id,status:'passed',evidenceDigest:'e'.repeat(64)}]};
+  ingest(s,envelope(measurement('release-gates',data)));
+  const partial=s.checklist(viewer,'alpha','staging',commit,head);
+  assert.equal(partial.requiredGates[0].status,'reported-passed');assert.equal(partial.requiredGateStatus,'unknown');assert.equal(partial.status,'unknown');
+  assert.equal(s.checklist(viewer,'alpha','staging',commit,{...head,revision:2}).requiredGates[0].status,'unknown');
+  assert.equal(s.checklist(viewer,'alpha','staging',commit).requiredGates[0].status,'unknown');
+  assert.throws(()=>s.checklist(viewer,'alpha','staging',next,head),/does not match/);
+  const all=empty.requiredGates.map(g=>({id:g.id,status:'passed',evidenceDigest:'e'.repeat(64)}));
+  ingest(s,envelope(measurement('release-gates',{...data,gates:all}),{observedAt:now-500}));
+  assert.equal(s.checklist(viewer,'alpha','staging',commit,head).requiredGateStatus,'reported-complete');
+  assert.equal(s.checklist(viewer,'alpha','staging',commit,head).certification,'not-established');
+  time(now+60001);assert.equal(s.checklist(viewer,'alpha','staging',commit,head).requiredGateStatus,'unknown');
+}));

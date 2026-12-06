@@ -40,6 +40,12 @@ test('managed adapter HTTP routes use installed catalog and enforce project, env
     assert.equal((await (await req(viewer,base.replace('/acme/','/other/')+'/resend')).json()).latest,0);
     assert.equal((await req(operator,base+'/resend/revoke',{revision:1,active:1})).status,200);
     assert.equal((await req(operator,base+'/resend/probe',{revision:1})).status,409);
+    for(const foreignScope of [base.replace('/alpha/','/beta/'),base.replace('/acme/','/missing/')]){
+      assert.ok([403,404].includes((await req(viewer,foreignScope+'/resend')).status));
+      assert.ok([403,404].includes((await req(editor,foreignScope+'/resend/draft',draft)).status));
+    }
+    assert.equal((await req(operator,base.replace('/acme/','/other/')+'/resend/approve',{revision:1,digest:r.digest})).status,404);
+    assert.equal((await req(operator,base+'/resend/approve',{revision:1,digest:r.digest})).status,409);
     const audit=await (await req(viewer,base+'/resend/audit')).json();
     assert.deepEqual(audit.items.map(x=>x.action),['revoke','approve','draft']);
   } finally {await new Promise(resolve=>server.close(resolve));store.close();}

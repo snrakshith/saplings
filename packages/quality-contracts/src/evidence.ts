@@ -23,7 +23,9 @@ const allowedStatuses = ['blocked', 'ready', 'executed-pass', 'failed', 'operato
 
 /** Summarize explicit CI artifact formats. Never render raw report messages, URLs or logs. */
 export function parseQualityEvidence(text: string): QualityEvidence {
-  if (text.length > 2 * 1024 * 1024) throw new Error('Evidence exceeds 2 MiB.');
+  const maxBytes = 2 * 1024 * 1024;
+  if (text.length > maxBytes || new TextEncoder().encode(text).byteLength > maxBytes)
+    throw new Error('Evidence exceeds 2 MiB.');
   const input = record(JSON.parse(text));
   if (input.schema === 'saplings-console-acceptance-v1') {
     const names = [
@@ -45,7 +47,10 @@ export function parseQualityEvidence(text: string): QualityEvidence {
       new Set(results.map((row) => row.name)).size !== results.length ||
       results.some(
         (row) =>
-          !names.includes(String(row.name)) || !['passed', 'failed'].includes(String(row.status)),
+          typeof row.name !== 'string' ||
+          !names.includes(row.name) ||
+          typeof row.status !== 'string' ||
+          !['passed', 'failed'].includes(row.status),
       )
     )
       throw Error('Invalid acceptance suite record.');

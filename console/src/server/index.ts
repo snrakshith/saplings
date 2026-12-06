@@ -24,6 +24,8 @@ import { ConsoleStore } from './store.js';
 import { createMockTenantRuntime } from './runtime-tenant.js';
 import { SQLiteStore } from '@saplings/adapters/database/sqlite';
 import { createHostTenantRuntime } from './runtime-tenant-host.js';
+import { hostInfrastructureOperations } from './infrastructure-operations.js';
+import { hostInfrastructureGovernance } from './infrastructure-governance.js';
 import { hostAwsInventory } from './host-providers.js';
 import { browserAuthentication } from './browser-auth.js';
 import { memoryBrowserState } from './browser-state.js';
@@ -209,16 +211,33 @@ const driftMonitor =
     : undefined;
 const scaffoldRoot = process.env.SAPLINGS_CONSOLE_SCAFFOLD_ROOT;
 const scaffoldInstaller = scaffoldRoot ? createReviewedScaffoldInstaller(scaffoldRoot) : undefined;
+const governanceConfig = process.env.SAPLINGS_CONSOLE_INFRASTRUCTURE_GOVERNANCE;
+const governanceToken = process.env.SAPLINGS_CONSOLE_INFRASTRUCTURE_GOVERNANCE_TOKEN;
+if (Boolean(governanceConfig)!==Boolean(governanceToken)) throw Error('Configure governance settings and token together.');
+const infrastructureGovernanceHost = governanceConfig && governanceToken ? hostInfrastructureGovernance(JSON.parse(governanceConfig),governanceToken) : undefined;
 const awsConfig = process.env.SAPLINGS_CONSOLE_AWS_INVENTORY;
 const awsToken = process.env.SAPLINGS_CONSOLE_AWS_INVENTORY_TOKEN;
 if (Boolean(awsConfig)!==Boolean(awsToken)) throw Error('Configure AWS inventory settings and token together.');
 const awsInventory = awsConfig && awsToken ? hostAwsInventory(JSON.parse(awsConfig),awsToken) : undefined;
+const opsConfig = process.env.SAPLINGS_CONSOLE_INFRASTRUCTURE_OPERATIONS;
+const opsToken = process.env.SAPLINGS_CONSOLE_INFRASTRUCTURE_OPERATIONS_TOKEN;
+if (Boolean(opsConfig) !== Boolean(opsToken)) throw Error('Configure infrastructure operations settings and token together.');
+const infrastructureOperations = opsConfig && opsToken ? hostInfrastructureOperations(JSON.parse(opsConfig),opsToken) : undefined;
 const liveRuntimeConfig = process.env.SAPLINGS_CONSOLE_TENANT_RUNTIME_TARGETS;
 const mockRuntime = process.env.SAPLINGS_CONSOLE_MOCK_TENANTS === '1';
 if (liveRuntimeConfig && mockRuntime) throw Error('Select either live or mock tenant runtime.');
 const tenantFixtureStore = mockRuntime ? new SQLiteStore(database + '.tenant-fixture.sqlite') : undefined;
 const tenantFixture = tenantFixtureStore ? createMockTenantRuntime(tenantFixtureStore) : undefined;
 const liveRuntime = liveRuntimeConfig ? createHostTenantRuntime(JSON.parse(liveRuntimeConfig), name => process.env[name]) : undefined;
+// Deployment-owned, trusted local module, never a path supplied through HTTP.
+const customerRuntimeModule = process.env.SAPLINGS_CUSTOMER_RUNTIME_MODULE;
+let customerRuntime: import('./customer-runtime.js').CustomerRuntimeResolver | undefined;
+if (customerRuntimeModule) {
+  if (!customerRuntimeModule.startsWith('file:///')) throw new Error('SAPLINGS_CUSTOMER_RUNTIME_MODULE must be an absolute file URL.');
+  const module = await import(customerRuntimeModule);
+  if (typeof module.resolveCustomerRuntime !== 'function') throw new Error('Customer runtime module must export resolveCustomerRuntime.');
+  customerRuntime = module.resolveCustomerRuntime;
+}
 const server = createConsoleApp({
   store,
   token,
@@ -231,7 +250,10 @@ const server = createConsoleApp({
   emergencyApprovers: process.env.SAPLINGS_CONSOLE_EMERGENCY_APPROVERS ? JSON.parse(process.env.SAPLINGS_CONSOLE_EMERGENCY_APPROVERS) : undefined,
   evidence,
   authenticateCustomer,
+  customerRuntime,
   infrastructureProvider,
+  infrastructureOperations,
+  infrastructureGovernanceHost,
   awsInventory,
   applicationTargets: infrastructureConfig ? (infrastructureConfig.bindings as KubernetesBinding[]).map(({ target }) => target) : [],
   infisicalStatus,

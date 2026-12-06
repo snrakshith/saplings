@@ -7,6 +7,8 @@ import { chromium } from 'playwright';
 
 import { createConsoleApp } from '../dist/server/app.js';
 import { ConsoleStore } from '../dist/server/store.js';
+import { createSdkCustomerAccounts } from '../dist/server/customer-accounts.js';
+import { createSapling, addSupportComment } from '@saplings/sdk';
 import { createMockDeploymentProvider } from '@saplings/infra';
 import { domains } from '../dist/onboarding.js';
 
@@ -19,12 +21,23 @@ const customers = new Map([
   [customerNorth, { tenantId: 'north', actorId: 'north-admin' }],
   [customerSouth, { tenantId: 'south', actorId: 'south-admin' }],
 ]);
+const sdk=createSapling({app:{id:'batch36-browser',environment:'test'}});
+for(const [tenant,owner,tag] of [['north','north-admin','North'],['south','south-admin','South']]){
+  await sdk.store.put(tenant,'memberships',{id:tenant+'-member',userId:tag+' membership user',status:'active',role:'member'});
+  await sdk.store.put(tenant,'plans',{id:tenant+'-plan',name:tag+' subscription plan'});
+  await sdk.store.put(tenant,'subscriptions',{id:tenant+'-sub',customerId:owner,planId:tenant+'-plan',status:'active'});
+  await sdk.store.put(tenant,'tickets',{id:tenant+'-ticket',requester:owner,subject:tag+' application ticket',status:'open',createdAt:new Date().toISOString()});
+}
+const support={tenantId:'north',actorId:'support',permissions:['console:support-tickets:read','tickets:manage']};
+await addSupportComment(sdk,support,{id:'north-ticket',body:'North public reply',internal:false,key:'browser-public-0001'},true);
+await addSupportComment(sdk,support,{id:'north-ticket',body:'North private internal note',internal:true,key:'browser-internal-001'},true);
 const server = createConsoleApp({
   store,
   token,
   webRoot,
   infrastructureProvider: createMockDeploymentProvider().provider,
   authenticateCustomer: async (credential) => customers.get(credential),
+  customerAccounts:createSdkCustomerAccounts(session=>({sdk,context:{...session,permissions:['memberships:read','capabilities:SAAS-035:list','capabilities:SAAS-178:list']},billingCustomerId:session.actorId})),
 }).listen(0, '127.0.0.1');
 let browser;
 try {
@@ -276,12 +289,73 @@ try {
   await page.getByText('Private North request — submitted').waitFor();
   await button('Withdraw').click();
   await page.getByText('Private North request — withdrawn').waitFor();
+  const northSession={tenantId:'north',actorId:'north-admin'};
+  const replayKeys=[];
+  await page.route('**/customer-api/preferences',async route=>{
+    replayKeys.push(route.request().headers()['idempotency-key']);
+    const response=await route.fetch();
+    assert.equal(response.status(),200);
+    await route.abort('failed');
+  },{times:1});
+  await fill('Offline organization name','North offline accepted');
+  await button('Queue offline preference').click();
+  await button('Replay pending preference').click();
+  await page.getByRole('alert').filter({hasText:'Replay stopped'}).waitFor();
+  assert.equal(store.customer.overview(northSession).preferences.revision,2);
+  await page.route('**/customer-api/preferences',async route=>{
+    replayKeys.push(route.request().headers()['idempotency-key']);
+    await route.continue();
+  },{times:1});
+  await button('Replay pending preference').click();
+  await page.getByRole('status').filter({hasText:'Pending preference acknowledged.'}).waitFor();
+  assert.equal(replayKeys.length,2);assert.equal(replayKeys[0],replayKeys[1]);
+  assert.equal(store.customer.overview(northSession).preferences.revision,2);
+  await fill('Offline organization name','North reviewed local');
+  await button('Queue offline preference').click();
+  store.customer.savePreferences(northSession,'browser-conflict-0001','Server competitor',2);
+  await button('Replay pending preference').click();
+  const preview=page.getByRole('region',{name:'Offline conflict preview'});
+  await preview.getByText('Server competitor',{exact:true}).waitFor();
+  await preview.getByText('North reviewed local',{exact:true}).waitFor();
+  assert.equal(store.customer.overview(northSession).preferences.name,'Server competitor');
+  page.once('dialog',dialog=>dialog.accept());
+  await button('Apply reviewed local value').click();
+  await page.getByRole('status').filter({hasText:'Pending preference acknowledged.'}).waitFor();
+  assert.deepEqual(store.customer.overview(northSession).preferences,{name:'North reviewed local',revision:4});
+
+  await button('View team').click();
+  await page.getByText(/North membership user/).waitFor();
+  assert.equal(await page.getByText(/South membership user/).count(),0);
+  page.once('dialog',dialog=>dialog.accept());
+  await button('Request membership review').click();
+  await page.getByRole('status').filter({hasText:'Account review requested.'}).waitFor();
+  await button('View billing').click();
+  await page.getByText(/North subscription plan/).waitFor();
+  page.once('dialog',dialog=>dialog.accept());
+  await button('Request billing review').click();
+  await page.getByRole('status').filter({hasText:'Account review requested.'}).waitFor();
+  await button('View application tickets').click();
+  await button('View ticket status').click();
+  await page.getByText(/North public reply/).waitFor();
+  assert.equal(await page.getByText(/North private internal note/).count(),0);
+  await fill('Ticket comment','Customer browser reply');
+  await button('Send ticket comment').click();
+  await page.getByText(/Customer browser reply/).waitFor();
   await button('Sign out').click();
   await fill('Customer access token', customerSouth);
   await button('Sign in').click();
   await page.getByText('No support requests.').waitFor();
   assert.equal(await page.getByText(/Private North request/).count(), 0);
   assert.equal(await page.getByLabel('Organization name').inputValue(), '');
+  await button('View team').click();
+  await page.getByText(/South membership user/).waitFor();
+  assert.equal(await page.getByText(/North membership user/).count(),0);
+  await button('View billing').click();
+  await page.getByText(/South subscription plan/).waitFor();
+  assert.equal(await page.getByText(/North subscription plan/).count(),0);
+  await button('View application tickets').click();
+  await page.getByText(/South application ticket/).waitFor();
+  assert.equal(await page.getByText(/North application ticket|Customer browser reply/).count(),0);
   customers.delete(customerSouth);
   await button('Refresh overview').click();
   await page
@@ -296,4 +370,5 @@ try {
   await browser?.close();
   await new Promise((resolve) => server.close(resolve));
   store.close();
+  await sdk.lifecycle.close();
 }

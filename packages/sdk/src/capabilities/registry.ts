@@ -44,6 +44,7 @@ import {
   update,
 } from '../runtime/primitives.js';
 import { randomUUID } from 'node:crypto';
+import { NotificationRetry, retryJobKey } from '../domains/notification-retry.js';
 import { sendInAppNotification } from '../domains/notifications.js';
 export type Operation = (ctx: ActorContext, input: JsonRecord) => unknown | Promise<unknown>;
 export type FeatureOperations = Record<string, Operation>;
@@ -725,12 +726,13 @@ export class SaasServicesRegistry {
     bind(
       79,
       {
-        enqueue: (c, i) =>
-          w.enqueue(c, {
-            type: 'notification.retry',
-            payload: i,
-            idempotencyKey: i.idempotencyKey,
-          }),
+        enqueue: async (c, i) => {
+          if (!w.registered('notification.retry') || !sdk.config.services?.worker?.notificationRetry)
+            return fail('Idempotent retry driver required', 'CONFIG_REQUIRED', 503);
+          const deliveryId = text(i.deliveryId, 'delivery ID', 200);
+          await new NotificationRetry(s).eligible(c, deliveryId);
+          return w.enqueue(c, { type:'notification.retry', payload:{deliveryId}, idempotencyKey:retryJobKey(deliveryId) });
+        },
       },
       'hybrid',
       'Register delivery handler.',

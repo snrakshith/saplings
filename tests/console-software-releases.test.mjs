@@ -69,6 +69,14 @@ test('software releases bind canonical generation, project scope and independent
       (await call(viewer, base.replace('alpha', 'beta') + '/' + release.id + '/source')).status,
       403,
     );
+    // Admin bypasses the project grant middleware, but release IDs remain project-local.
+    const wrongProject = await call(admin, base.replace('alpha', 'beta') + '/' + release.id + '/source');
+    assert.equal(wrongProject.status, 404);
+    const missing = await wrongProject.json();
+    assert.equal(Object.hasOwn(missing, 'base64'), false);
+    assert.equal(Object.hasOwn(missing, 'manifest'), false);
+    const repeated = await (await call(viewer, base + '/' + release.id + '/source')).json();
+    assert.deepEqual(repeated, artifact);
     assert.equal((await call(editor, base, input)).status, 409);
     assert.equal((await call(viewer, base)).status, 200);
     assert.equal((await call(viewer, base.replace('alpha', 'beta'))).status, 403);

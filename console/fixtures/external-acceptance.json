@@ -16,13 +16,34 @@
       "taskId": "IDP-02-049",
       "fixture": "GitHub exact run/commit/artifact metadata transport",
       "status": "implemented",
-      "remaining": "Live repository and artifact bytes/provenance not verified"
+      "remaining": "Live repository and artifact bytes/provenance not verified",
+      "liveAcceptance": {
+        "verifier": "console/batch-37/verify.mjs",
+        "policy": "console/batch-37/policy.mjs",
+        "requiredSources": [
+          "github",
+          "artifact"
+        ],
+        "state": "external-blocked",
+        "verification": "live evidence not supplied"
+      }
     },
     {
       "taskId": "IDP-03-051",
       "fixture": "Existing SDK logical tenant runtime and local harness",
       "status": "implemented",
-      "remaining": "Physical identity/gateway/database provisioning not implemented by fixture"
+      "remaining": "Physical identity/gateway/database provisioning not implemented by fixture",
+      "liveAcceptance": {
+        "verifier": "console/batch-37/verify.mjs",
+        "policy": "console/batch-37/policy.mjs",
+        "requiredSources": [
+          "identity",
+          "gateway",
+          "database"
+        ],
+        "state": "external-blocked",
+        "verification": "live evidence not supplied"
+      }
     },
     {
       "taskId": "IDP-03-052",
@@ -30,7 +51,18 @@
       "status": "implemented",
       "remaining": "Enforce suspension on every real protected service; no live ingress qualification",
       "tests": "operations.test.mjs; protocols.test.mjs",
-      "verification": "pending current-head CI"
+      "verification": "pending current-head CI",
+      "liveAcceptance": {
+        "verifier": "console/batch-37/verify.mjs",
+        "policy": "console/batch-37/policy.mjs",
+        "requiredSources": [
+          "identity",
+          "gateway",
+          "application"
+        ],
+        "state": "external-blocked",
+        "verification": "live evidence not supplied"
+      }
     },
     {
       "taskId": "IDP-04-051",
@@ -38,7 +70,17 @@
       "status": "implemented",
       "remaining": "Full OIDC ID token, JWKS, refresh and provider logout remain engineering tasks",
       "tests": "protocols.test.mjs",
-      "verification": "pending current-head CI"
+      "verification": "pending current-head CI",
+      "liveAcceptance": {
+        "verifier": "console/batch-37/verify.mjs",
+        "policy": "console/batch-37/policy.mjs",
+        "requiredSources": [
+          "oidc",
+          "browser"
+        ],
+        "state": "external-blocked",
+        "verification": "live evidence not supplied"
+      }
     },
     {
       "taskId": "IDP-05-053",
@@ -46,7 +88,17 @@
       "status": "implemented",
       "remaining": "Production ingress, secure cookies, CSRF and proxy trust implementation remain",
       "tests": "tls.test.mjs; tests/console-browser-auth.test.mjs",
-      "verification": "pending current-head CI"
+      "verification": "pending current-head CI",
+      "liveAcceptance": {
+        "verifier": "console/batch-37/verify.mjs",
+        "policy": "console/batch-37/policy.mjs",
+        "requiredSources": [
+          "tls",
+          "ingress"
+        ],
+        "state": "external-blocked",
+        "verification": "live evidence not supplied"
+      }
     },
     {
       "taskId": "IDP-05-054",
@@ -54,31 +106,82 @@
       "status": "implemented",
       "remaining": "PostgreSQL replica/failover and real multi-writer infrastructure remain; epoch simulation is not replication",
       "tests": "operations.test.mjs; database.test.mjs",
-      "verification": "pending current-head CI"
+      "verification": "pending current-head CI",
+      "liveAcceptance": {
+        "verifier": "console/batch-37/verify.mjs",
+        "policy": "console/batch-37/policy.mjs",
+        "requiredSources": [
+          "database",
+          "application"
+        ],
+        "state": "external-blocked",
+        "verification": "live evidence not supplied"
+      }
     },
     {
       "taskId": "IDP-05-055",
       "fixture": "Real local SQLite backup, integrity check and restored session/project fixture",
       "status": "implemented",
-      "remaining": "External encrypted backup destination and independent recovery remain"
+      "remaining": "External encrypted backup destination and independent recovery remain",
+      "liveAcceptance": {
+        "verifier": "console/batch-37/verify.mjs",
+        "policy": "console/batch-37/policy.mjs",
+        "requiredSources": [
+          "destination",
+          "recovery"
+        ],
+        "state": "external-blocked",
+        "verification": "live evidence not supplied"
+      }
     },
     {
       "taskId": "IDP-07-050",
       "fixture": "Canonical SDK analytics event seed and funnel assertions",
       "status": "implemented",
-      "remaining": "Generated app ingestion and dashboard path remain"
+      "remaining": "Generated app ingestion and dashboard path remain",
+      "liveAcceptance": {
+        "verifier": "console/batch-37/verify.mjs",
+        "policy": "console/batch-37/policy.mjs",
+        "requiredSources": [
+          "application",
+          "analytics"
+        ],
+        "state": "external-blocked",
+        "verification": "live evidence not supplied"
+      }
     },
     {
       "taskId": "IDP-08-049",
       "fixture": "Canonical Remote Config draft/submit/approve/read fixture",
       "status": "implemented",
-      "remaining": "Generated-client rollout schedule and kill switch remain"
+      "remaining": "Generated-client rollout schedule and kill switch remain",
+      "liveAcceptance": {
+        "verifier": "console/batch-37/verify.mjs",
+        "policy": "console/batch-37/policy.mjs",
+        "requiredSources": [
+          "config",
+          "client"
+        ],
+        "state": "external-blocked",
+        "verification": "live evidence not supplied"
+      }
     },
     {
       "taskId": "IDP-09-049",
       "fixture": "Canonical mock deployment provider and ambiguity/drift test",
       "status": "implemented",
-      "remaining": "AWS inventory adapter and staging deploy remain"
+      "remaining": "AWS inventory adapter and staging deploy remain",
+      "liveAcceptance": {
+        "verifier": "console/batch-37/verify.mjs",
+        "policy": "console/batch-37/policy.mjs",
+        "requiredSources": [
+          "aws",
+          "kubernetes",
+          "application"
+        ],
+        "state": "external-blocked",
+        "verification": "live evidence not supplied"
+      }
     },
     {
       "taskId": "IDP-09-050",
@@ -86,7 +189,18 @@
       "status": "implemented",
       "remaining": "Actual rotation command, provider version proof and application reconciliation remain",
       "tests": "operations.test.mjs",
-      "verification": "pending current-head CI"
+      "verification": "pending current-head CI",
+      "liveAcceptance": {
+        "verifier": "console/batch-37/verify.mjs",
+        "policy": "console/batch-37/policy.mjs",
+        "requiredSources": [
+          "infisical",
+          "kubernetes",
+          "application"
+        ],
+        "state": "external-blocked",
+        "verification": "live evidence not supplied"
+      }
     },
     {
       "taskId": "IDP-09-051",
@@ -94,7 +208,18 @@
       "status": "implemented",
       "remaining": "Canonical production observability query adapters and instrumentation remain",
       "tests": "operations.test.mjs; fixtures.test.mjs",
-      "verification": "pending current-head CI"
+      "verification": "pending current-head CI",
+      "liveAcceptance": {
+        "verifier": "console/batch-37/verify.mjs",
+        "policy": "console/batch-37/policy.mjs",
+        "requiredSources": [
+          "metrics",
+          "logs",
+          "traces"
+        ],
+        "state": "external-blocked",
+        "verification": "live evidence not supplied"
+      }
     },
     {
       "taskId": "IDP-10-053",
@@ -102,7 +227,17 @@
       "status": "implemented",
       "remaining": "Production attestation format, issuer trust, signature policy and live provenance remain",
       "tests": "protocols.test.mjs",
-      "verification": "pending current-head CI"
+      "verification": "pending current-head CI",
+      "liveAcceptance": {
+        "verifier": "console/batch-37/verify.mjs",
+        "policy": "console/batch-37/policy.mjs",
+        "requiredSources": [
+          "attestation",
+          "artifact"
+        ],
+        "state": "external-blocked",
+        "verification": "live evidence not supplied"
+      }
     },
     {
       "taskId": "IDP-10-054",
@@ -110,7 +245,17 @@
       "status": "implemented",
       "remaining": "Production-shaped sustained load, security testing and latency thresholds remain",
       "tests": "operations.test.mjs",
-      "verification": "pending current-head CI"
+      "verification": "pending current-head CI",
+      "liveAcceptance": {
+        "verifier": "console/batch-37/verify.mjs",
+        "policy": "console/batch-37/policy.mjs",
+        "requiredSources": [
+          "load",
+          "security"
+        ],
+        "state": "external-blocked",
+        "verification": "live evidence not supplied"
+      }
     },
     {
       "taskId": "IDP-11-049",
@@ -118,7 +263,17 @@
       "status": "implemented",
       "remaining": "Additional adapter-specific protocols and live acceptance remain",
       "tests": "protocols.test.mjs",
-      "verification": "pending current-head CI"
+      "verification": "pending current-head CI",
+      "liveAcceptance": {
+        "verifier": "console/batch-37/verify.mjs",
+        "policy": "console/batch-37/policy.mjs",
+        "requiredSources": [
+          "adapter",
+          "provider"
+        ],
+        "state": "external-blocked",
+        "verification": "live evidence not supplied"
+      }
     },
     {
       "taskId": "IDP-12-024",

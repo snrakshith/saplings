@@ -27,13 +27,16 @@ import { DeveloperTeams } from './developer-teams.js';
 import { HarborRuntimeFixture } from './harbor-runtime.js';
 import { ApplicationLifecycle } from './application-lifecycle.js';
 import { Batch11 } from './batch-11.js';
+import { SecurityEvidence } from './security-evidence.js';
 import { Scorecards } from './scorecards.js';
+import { IntegrationTools } from './integration-tools.js';
 import { AdapterGovernance, type AdapterProbe } from './adapter-governance.js';
 import { installedAdapterCatalog } from './adapter-catalog.js';
 import { CustomerService } from './customer-service.js';
 import { sharedIngress } from './shared-ingress.js';
 import { guideFeedback } from './guide-feedback.js';
 import { ManagedGrants } from './managed-grants.js';
+import { InfrastructureGovernanceStore } from './infrastructure-governance.js';
 import { consoleDriftStore, consoleInfrastructureStore } from './infrastructure-store.js';
 import type { DeploymentStore } from '@saplings/infra';
 
@@ -51,8 +54,11 @@ export class ConsoleStore {
   readonly harborRuntime: HarborRuntimeFixture;
   readonly batch11: Batch11;
   readonly scorecards: Scorecards;
+  readonly securityEvidence: SecurityEvidence;
   readonly adapters: AdapterGovernance;
+  readonly integrationTools: IntegrationTools;
   readonly managedGrants: ManagedGrants;
+  readonly infrastructureGovernance: InfrastructureGovernanceStore;
   readonly infrastructure: DeploymentStore;
   readonly drift: ReturnType<typeof consoleDriftStore>;
 
@@ -69,9 +75,12 @@ export class ConsoleStore {
     this.applications = new ApplicationLifecycle(this.db);
     this.harborRuntime = new HarborRuntimeFixture(this.db);
     this.scorecards = new Scorecards(this.db, evidenceKeys);
+    this.securityEvidence = new SecurityEvidence(this.db,Date.now,evidenceKeys);
     const { catalog, version } = installedAdapterCatalog();
     this.adapters = new AdapterGovernance(this.db, catalog, version, adapterHost);
+    this.integrationTools = new IntegrationTools(this.db, this.adapters);
     this.managedGrants = new ManagedGrants(this.db);
+    this.infrastructureGovernance = new InfrastructureGovernanceStore(this.db);
     this.infrastructure = consoleInfrastructureStore(this.db);
     this.drift = consoleDriftStore(this.db);
     this.batch11 = new Batch11(this.db);

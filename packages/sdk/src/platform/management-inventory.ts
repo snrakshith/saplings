@@ -1,8 +1,30 @@
-import { randomBytes } from 'node:crypto';
-import { EnvelopeCrypto } from '../data/data.js';
+import { randomUUID } from 'node:crypto';
 import type { SaplingSDK } from '../index.js';
 import type { ActorContext, JsonRecord } from '../types.js';
-import { atomic, fail, integer, now, requireActiveTenant, text } from '../runtime/primitives.js';
+import { atomic, fail, hash, integer, now, requireActiveTenant, text } from '../runtime/primitives.js';
+
+import { timeout } from '../runtime/reliability.js';
+
+/** Trusted deployment policy. External inspectors must cover all accounts bound to the
+ * tenant and coordinate external mapping writes with this registry. No browser input can
+ * declare an external inventory complete. Local mode is for SDK-owned plans only. */
+export type PlanReferencePolicy =
+  | { mode: 'local' }
+  | { mode: 'external'; inspect: (scope: {tenantId:string;planId:string;version:number}, signal:AbortSignal) => Promise<{tenantId:string;planId:string;version:number;complete:boolean;references:number}> };
+
+async function providerPlanReferences(sdk:SaplingSDK,ctx:ActorContext,id:string,version:number) {
+  const policy=sdk.config.services?.planReferences;
+  if(policy?.mode==='local'||(!policy&&sdk.config.app.environment!=='production'))
+    return {providerReferenceStatus:'local' as const,externalReferences:0};
+  if(policy?.mode!=='external')return {providerReferenceStatus:'unverified' as const,externalReferences:null};
+  try {
+    const scope={tenantId:ctx.tenantId,planId:id,version};
+    const result=await timeout(signal=>policy.inspect(scope,signal),1000);
+    if(result.tenantId!==scope.tenantId||result.planId!==id||result.version!==version||result.complete!==true||!Number.isSafeInteger(result.references)||result.references<0)
+      return {providerReferenceStatus:'unverified' as const,externalReferences:null};
+    return {providerReferenceStatus:'verified' as const,externalReferences:result.references};
+  }catch{return {providerReferenceStatus:'unverified' as const,externalReferences:null};}
+}
 
 /** Fixed metadata projections for trusted management hosts. Never accept a collection from a caller. */
 const inventories = {
@@ -81,7 +103,7 @@ export async function managementInventory(
     : await sdk.store.page!<JsonRecord>(ctx.tenantId, view.collection, limit, after);
   return {
     columns: view.fields,
-    items: page.items.map((row) => project(name==='coupons'?{...row,availability:row.availability??'active'}:name==='notification-templates'||name==='integration-inventory'?{...row,revision:row.revision??0}:row, view.fields)),
+    items: await Promise.all(page.items.map(async (row) => ({ ...project(name==='coupons'?{...row,availability:row.availability??'active'}:name==='notification-templates'||name==='integration-inventory'?{...row,revision:row.revision??0}:row, view.fields), ...(name === 'webhook-receipts' && typeof row.id === 'string' && await sdk.operations.webhookDeliveryMetadata(ctx, row.id)) }))),
     next: page.next,
   };
 }
@@ -105,8 +127,8 @@ export async function managementSupportTickets(sdk: SaplingSDK, ctx: ActorContex
     limit: 50,
     ...(after === undefined ? {} : { after: text(after, 'cursor', 512) }),
   })) as { items: JsonRecord[]; next?: string };
-  const columns = ['id', 'subject', 'status', 'createdAt', 'updatedAt'];
-  return { columns, items: result.items.map((row) => project(row, columns)), next: result.next };
+  const columns = ['id', 'subject', 'status', 'assigneeId', 'revision', 'createdAt', 'updatedAt'];
+  return { columns, items: result.items.map((row) => project({...row, revision: row.revision ?? 0}, columns)), next: result.next };
 }
 
 /** Record remediation state, not proof that a vulnerability has been fixed. */
@@ -169,7 +191,8 @@ export const managementExportDomains = [
   'projects',
   'teams',
 ] as const;
-const domainCursorCrypto = new WeakMap<SaplingSDK, EnvelopeCrypto>();
+type ExportCheckpoint = { id: string; actorId: string; collection: string; after?: string; exportId: string; sequence: number; previousDigest: string | null; expiresAt: number; receipt?: {digest:string; next?:string; rawNext?:string} };
+const checkpointCollection = 'console-domain-export-checkpoints';
 
 /** One independently downloadable, authorized metadata batch. No total record ceiling. */
 export async function managementDomainExport(
@@ -177,6 +200,7 @@ export async function managementDomainExport(
   ctx: ActorContext,
   collection: string,
   cursor?: string,
+  startId?: string,
 ) {
   if (!managementExportDomains.some((name) => name === collection))
     return fail('Invalid domain export collection');
@@ -187,21 +211,39 @@ export async function managementDomainExport(
   const policy = sdk.domains.hasPolicy(collection);
   if (sdk.config.app.environment === 'production' && !policy)
     return fail('Explicit domain export policy required', 'FORBIDDEN', 403);
-  let crypto = domainCursorCrypto.get(sdk);
-  if (!crypto) {
-    crypto = new EnvelopeCrypto(randomBytes(32), 'management-export-v1');
-    domainCursorCrypto.set(sdk, crypto);
+  if (startId !== undefined && (cursor !== undefined || !/^[a-f0-9-]{36}$/.test(startId)))
+    return fail('Invalid export start identifier');
+  const checkpointId = cursor ?? (startId ? hash(JSON.stringify(['start',ctx.actorId,collection,startId])) : undefined);
+  let checkpoint: ExportCheckpoint | undefined;
+  if (startId && checkpointId) {
+    checkpoint = await atomic(sdk.store,ctx.tenantId,async tx=>{
+      await requireActiveTenant(tx,ctx.tenantId);
+      await sdk.access.require(ctx,'console:domain-export',undefined,tx);
+      await sdk.access.require(ctx,'data:export',undefined,tx);
+      await sdk.access.require(ctx,collection+':read',undefined,tx);
+      const old = await tx.get<ExportCheckpoint>(ctx.tenantId,checkpointCollection,checkpointId);
+      if (old) {
+        if (old.actorId!==ctx.actorId || old.collection!==collection || old.expiresAt<=Date.now())
+          return fail('Invalid or expired export start');
+        return old;
+      }
+      const created: ExportCheckpoint = {id:checkpointId,actorId:ctx.actorId,collection,exportId:randomUUID(),sequence:1,previousDigest:null,expiresAt:Date.now()+86400000};
+      await tx.put(ctx.tenantId,checkpointCollection,created);
+      return created;
+    });
   }
-  const scope = { ...ctx, tenantId: JSON.stringify([ctx.tenantId, ctx.actorId, collection]) };
-  let after: string | undefined;
   if (cursor !== undefined) {
-    try {
-      if (typeof cursor !== 'string' || cursor.length > 4096) throw Error('Invalid cursor');
-      after = text(crypto.decrypt(scope, JSON.parse(cursor)), 'cursor', 200);
-    } catch {
+    if (typeof cursor !== 'string' || !/^[a-f0-9-]{36}$/.test(cursor))
       return fail('Invalid or expired domain export cursor');
-    }
+    checkpoint = await sdk.store.get<ExportCheckpoint>(ctx.tenantId, checkpointCollection, cursor);
+    if (!checkpoint || checkpoint.actorId !== ctx.actorId || checkpoint.collection !== collection ||
+        checkpoint.expiresAt <= Date.now())
+      return fail('Invalid or expired domain export cursor');
   }
+  const after = checkpoint?.after;
+  const exportId = checkpoint?.exportId ?? randomUUID();
+  const sequence = checkpoint?.sequence ?? 1;
+  const previousDigest = checkpoint?.previousDigest ?? null;
   const limit = 100;
   const result = policy
     ? await sdk.domains.list(ctx, collection, { limit, after })
@@ -213,14 +255,50 @@ export async function managementDomainExport(
     if (policy || (await sdk.access.has(ctx, collection + ':read', row)))
       items.push(project(row, ['id', 'name', 'status', 'createdAt', 'updatedAt']));
   }
-  await sdk.audit.record(ctx, 'tenant.export.page', 'data', undefined, {
-    collection,
-    rowCount: items.length,
+  const digest = hash(JSON.stringify([exportId, sequence, previousDigest, collection, items]));
+  const next = await atomic(sdk.store,ctx.tenantId,async tx=>{
+    await requireActiveTenant(tx,ctx.tenantId);
+    await sdk.access.require(ctx,'console:domain-export',undefined,tx);
+    await sdk.access.require(ctx,'data:export',undefined,tx);
+    await sdk.access.require(ctx,collection+':read',undefined,tx);
+    const current = checkpointId ? await tx.get<ExportCheckpoint>(ctx.tenantId,checkpointCollection,checkpointId) : undefined;
+    if (checkpointId && (!current || current.actorId!==ctx.actorId || current.collection!==collection || current.expiresAt<=Date.now()))
+      return fail('Invalid or expired domain export cursor');
+    if (current?.receipt) {
+      if (current.receipt.digest!==digest || current.receipt.rawNext!==result.next)
+        return fail('Export page changed; restart export', 'CONFLICT',409);
+      return current.receipt.next;
+    }
+    let next: string | undefined;
+    if (result.next) {
+      next=randomUUID();
+      await tx.put(ctx.tenantId,checkpointCollection,{
+        id:next,actorId:ctx.actorId,collection,after:result.next,exportId,
+        sequence:sequence+1,previousDigest:digest,expiresAt:checkpoint?.expiresAt??Date.now()+86400000,
+      } satisfies ExportCheckpoint);
+    }
+    if (current) await tx.put(ctx.tenantId,checkpointCollection,{
+      ...current,receipt:{digest,...(next&&{next}),...(result.next&&{rawNext:result.next})},
+    });
+    await sdk.audit.record(ctx,'tenant.export.page','data',undefined,{collection,rowCount:items.length},tx);
+    return next;
   });
-  return {
-    items,
-    next: result.next ? JSON.stringify(crypto.encrypt(scope, result.next)) : undefined,
-  };
+  return { items, next, manifest: { exportId, sequence, previousDigest, digest, complete: !next } };
+}
+
+/** Explicit bounded cleanup; scheduler/host can advance the returned cursor. Legal holds prevent deletion. */
+export async function cleanupManagementExportCheckpoints(sdk:SaplingSDK,ctx:ActorContext,after?:string) {
+  await sdk.access.require(ctx,'console:domain-export:cleanup');
+  return atomic(sdk.store,ctx.tenantId,async tx=>{
+    await requireActiveTenant(tx,ctx.tenantId);
+    if (!tx.page) return fail('Cursor pagination unavailable','CONFIG_REQUIRED',503);
+    if ((await tx.get<{active:boolean}>(ctx.tenantId,'legal-holds','current'))?.active)
+      return fail('Legal hold active','LEGAL_HOLD',409);
+    const page=await tx.page<ExportCheckpoint>(ctx.tenantId,checkpointCollection,100,after);
+    let deleted=0;
+    for(const row of page.items) if(row.expiresAt<=Date.now() && await tx.delete(ctx.tenantId,checkpointCollection,row.id))deleted++;
+    return {deleted,next:page.next};
+  });
 }
 
 /** Availability only: existing purchases and redemptions remain immutable. */
@@ -235,6 +313,8 @@ export async function managementCommerceAvailability(sdk:SaplingSDK,ctx:ActorCon
     const row=await tx.get<JsonRecord>(ctx.tenantId,kind,id);
     if(!row)return fail('Commerce record not found','NOT_FOUND',404);
     if((row.availability??'active')!==input.expected)return fail('Commerce record changed','CONFLICT',409);
+    if(kind==='plans'&&row.supersededBy&&input.availability==='active')return fail('Superseded plan cannot be reactivated','CONFLICT',409);
+    if(kind==='coupons'&&input.availability==='active'&&(Number(row.uses)>=Number(row.maxUses)||(row.expiresAt&&(!Number.isFinite(Date.parse(String(row.expiresAt)))||Date.parse(String(row.expiresAt))<=Date.now()))))return fail('Expired or exhausted coupon cannot be reactivated','CONFLICT',409);
     await tx.put(ctx.tenantId,kind,{...row,id,availability:input.availability,updatedAt:now()});
     await sdk.audit.record(ctx,kind+'.availability.changed',kind,id,{from:input.expected,to:input.availability},tx);
     return {id,availability:input.availability};
@@ -271,4 +351,87 @@ export async function managementFindingHistory(sdk:SaplingSDK,ctx:ActorContext,i
   else if(sdk.config.app.environment==='production')return fail('Explicit domain policy required','FORBIDDEN',403);
   const history=await sdk.store.get<{id:string;events:{from:string;to:string;actor:string;at:string}[];total:number}>(ctx.tenantId,'finding-transition-history',id);
   return {id,events:history?.events??[],truncated:(history?.total??0)>50};
+}
+
+/** New commercial terms always receive a new plan ID; existing subscription references stay immutable. */
+async function requirePlanManagement(sdk:SaplingSDK,ctx:ActorContext) {
+  await sdk.access.requireService(ctx,'console:plans:write');
+  await sdk.access.requireService(ctx,'capabilities:SAAS-034:create');
+  await sdk.access.requireService(ctx,'plans:write');
+}
+export async function managementPlanVersion(sdk:SaplingSDK,ctx:ActorContext,input:{id:unknown;expectedVersion:unknown;name:unknown;priceMinor:unknown;currency:unknown;features:unknown}) {
+  await requirePlanManagement(sdk,ctx);
+  const id=text(input.id,'plan id',200),expected=integer(input.expectedVersion,'version',1),name=text(input.name,'plan name',200),priceMinor=integer(input.priceMinor,'price'),currency=text(input.currency,'currency',3);
+  if(!/^[A-Z]{3}$/.test(currency)||!Array.isArray(input.features)||input.features.length>100)return fail('Invalid plan terms');
+  const features=[...new Set(input.features.map(value=>text(value,'feature',200)))];
+  return atomic(sdk.store,ctx.tenantId,async tx=>{
+    await requireActiveTenant(tx,ctx.tenantId);
+    const old=await tx.get<JsonRecord>(ctx.tenantId,'plans',id);
+    if(!old)return fail('Plan not found','NOT_FOUND',404);
+    if((old.version??1)!==expected||(old.availability??'active')!=='active'||old.supersededBy)return fail('Plan changed or not active','CONFLICT',409);
+    const version=integer(expected+1,'new version',2),nextId=randomUUID(),at=now();
+    const next={id:nextId,name,priceMinor,currency,features,version,previousPlanId:id,rootPlanId:old.rootPlanId??id,availability:'active',createdAt:at};
+    await tx.put(ctx.tenantId,'plans',next);
+    await tx.put(ctx.tenantId,'plans',{...old,id,version:expected,availability:'inactive',supersededBy:nextId,updatedAt:at});
+    await sdk.audit.record(ctx,'plans.version.created','plans',nextId,{previousPlanId:id,version},tx);
+    return {id:nextId,previousPlanId:id,version,availability:'active'};
+  });
+}
+/** Canonical tenant-local dependency registry. SDK callers, not browser-supplied provider
+ * evidence, own provider mappings. Binding an entitlement records a dependency, not a grant. */
+export async function managementPlanMapping(sdk:SaplingSDK,ctx:ActorContext,input:{
+  planId:unknown;kind:'entitlement'|'provider';reference:unknown;expectedRevision:unknown;active:boolean;
+}) {
+  await requirePlanManagement(sdk,ctx);
+  if(input.kind!=='entitlement'&&input.kind!=='provider')return fail('Invalid mapping kind');
+  await sdk.access.requireService(ctx,input.kind==='entitlement'?'billing:write':'plans:provider-mappings:write');
+  const planId=text(input.planId,'plan id',200),reference=text(input.reference,'mapping reference',200),expected=integer(input.expectedRevision,'mapping revision');
+  if(typeof input.active!=='boolean'||! /^[a-zA-Z0-9_.:-]{1,200}$/.test(reference))return fail('Invalid mapping reference or state');
+  const collection=input.kind==='entitlement'?'plan-entitlement-mappings':'provider-plan-mappings';
+  const id=hash(JSON.stringify([planId,reference]));
+  return atomic(sdk.store,ctx.tenantId,async tx=>{
+    await requireActiveTenant(tx,ctx.tenantId);
+    const plan=await tx.get<JsonRecord>(ctx.tenantId,'plans',planId);
+    if(!plan)return fail('Plan not found','NOT_FOUND',404);
+    if(input.active&&(plan.availability??'active')!=='active')return fail('Plan is not active','CONFLICT',409);
+    if(input.kind==='entitlement'&&input.active&&(!Array.isArray(plan.features)||!plan.features.includes(reference)))return fail('Feature not in immutable plan terms');
+    const old=await tx.get<JsonRecord>(ctx.tenantId,collection,id);
+    if((old?.revision??0)!==expected||(!old&&!input.active)||(old?.status==='active')===input.active)
+      return fail('Mapping changed or invalid transition','CONFLICT',409);
+    const revision=integer(expected+1,'mapping revision',1);
+    const record={id,planId,reference,revision,status:input.active?'active':'archived',updatedAt:now()};
+    await tx.put(ctx.tenantId,collection,record);
+    await sdk.audit.record(ctx,'plans.mapping.changed','plans',planId,{kind:input.kind,mappingId:id,revision,status:record.status},tx);
+    return record;
+  });
+}
+
+/** Local dependency snapshot and trusted external reference check; never delete old terms. */
+export async function managementPlanArchive(sdk:SaplingSDK,ctx:ActorContext,input:{id:unknown;expectedVersion:unknown;apply:boolean}) {
+  await requirePlanManagement(sdk,ctx);
+  const id=text(input.id,'plan id',200),expected=integer(input.expectedVersion,'version',1);
+  if(typeof input.apply!=='boolean')return fail('Invalid archive action');
+  return atomic(sdk.store,ctx.tenantId,async tx=>{
+    await requireActiveTenant(tx,ctx.tenantId);
+    const row=await tx.get<JsonRecord>(ctx.tenantId,'plans',id);
+    if(!row)return fail('Plan not found','NOT_FOUND',404);
+    if((row.version??1)!==expected)return fail('Plan changed','CONFLICT',409);
+    const subscriptions=(await tx.list<JsonRecord>(ctx.tenantId,'subscriptions')).filter(x=>x.planId===id);
+    const activeSubscriptions=subscriptions.filter(x=>!['cancelled','expired'].includes(String(x.status))).length;
+    const subscriptionIds=new Set(subscriptions.map(x=>x.id));
+    const activeSchedules=(await tx.list<JsonRecord>(ctx.tenantId,'billing-schedules')).filter(x=>subscriptionIds.has(x.subscriptionId)&&x.status!=='cancelled').length;
+    const mappings=await Promise.all(['plan-entitlement-mappings','provider-plan-mappings'].map(collection=>tx.list<JsonRecord>(ctx.tenantId,collection)));
+    const entitlementMappings=mappings[0].filter(x=>x.planId===id&&x.status!=='archived').length;
+    const providerMappings=mappings[1].filter(x=>x.planId===id&&x.status!=='archived').length;
+    const mappingCount=entitlementMappings+providerMappings;
+    const provider=await providerPlanReferences(sdk,ctx,id,expected);
+    const availability=String(row.availability??'active');
+    const canArchive=availability==='inactive'&&activeSubscriptions===0&&activeSchedules===0&&mappingCount===0&&provider.externalReferences===0;
+    const result={id,version:expected,availability,activeSubscriptions,activeSchedules,mappingCount,entitlementMappings,providerMappings,...provider,canArchive};
+    if(!input.apply)return result;
+    if(!canArchive)return fail('Plan archive preflight blocked','CONFLICT',409);
+    await tx.put(ctx.tenantId,'plans',{...row,id,availability:'archived',updatedAt:now()});
+    await sdk.audit.record(ctx,'plans.archived','plans',id,{version:expected},tx);
+    return {...result,availability:'archived',canArchive:false};
+  });
 }

@@ -91,10 +91,17 @@ export function operatorMayAccess(
   if (parts[0] === 'projects' && parts[2] === 'guide-feedback')
     return method === 'POST' && parts.length === 3 &&
       grant.projects.includes(parts[1]) && environmentAllowed(grant, 'shared');
+  if (parts[0] === 'projects' && parts[2] === 'security-evidence') {
+    if (!grant.projects.includes(parts[1]) || !['development','staging','production'].includes(parts[3]) || !environmentAllowed(grant,parts[3]) || parts.length !== 5) return false;
+    if(read)return ['findings','scans','releases'].includes(parts[4]);
+    return method==='POST' && ((grant.role==='editor'&&['assign','transition','request-exception'].includes(parts[4]))||(grant.role==='operator'&&['ingest','assign','transition','request-exception','approve-exception','proof'].includes(parts[4])));
+  }
   if (parts[0] === 'projects' && parts[2] === 'scorecards') {
     if (!grant.projects.includes(parts[1]) || !['development','staging','production'].includes(parts[3]) ||
-        !environmentAllowed(grant,parts[3]) || parts.length !== 5) return false;
-    if (read) return ['policy','report','export','trend','compare'].includes(parts[4]);
+        !environmentAllowed(grant,parts[3])) return false;
+    if(read&&parts.length===6&&parts[4]==='release')return /^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/.test(parts[5]);
+    if(parts.length!==5)return false;
+    if (read) return ['policy','report','export','trend','compare','checklist'].includes(parts[4]);
     return method === 'POST' && ((grant.role === 'editor' && parts[4] === 'draft') ||
       (grant.role === 'operator' && ['approve','ingest'].includes(parts[4])));
   }
@@ -158,8 +165,10 @@ export function operatorMayAccess(
       !environmentAllowed(grant, parts[3])
     )
       return false;
-    if (read) return parts.length === 6;
+    if (read) return parts.length === 6 || (parts.length === 7 && ['secret-evidence','secret-policy','logs','trace','metrics','slo','incidents','cost','governance'].includes(parts[6]));
     if (method !== 'POST' || parts.length !== 7) return false;
+    if (['rotate-secret','configure-slo'].includes(parts[6])) return grant.role === 'operator' && !grant.id.startsWith('emergency:');
+    if (parts[6]==='governance') return ['editor','operator'].includes(grant.role);
     return grant.role === 'editor'
       ? ['propose', 'cancel', 'rollback', 'remediate'].includes(parts[6])
       : grant.role === 'operator' &&
@@ -177,10 +186,18 @@ export function operatorMayAccess(
   if (parts[4] === 'environments' && parts[6] === 'runtime-tenant' && parts[7] === 'offboarding') {
     return parts.length===8 && (read || (method==='POST' && grant.role==='operator'));
   }
+  if (parts[4] === 'environments' && parts[6] === 'integration-tools') {
+    if (grant.id.startsWith('emergency:')||!['development','staging','production','test'].includes(parts[5])) return false;
+    if (read) return parts.length===7;
+    return method==='POST'&&parts.length===8&&(
+      (grant.role==='editor'&&parts[7]==='review-plugin')||
+      (grant.role==='operator'&&['activate-plugin','revoke-plugin','rebuild-index','advance-index','invoke-plugin'].includes(parts[7]))||
+      (['viewer','editor','operator'].includes(grant.role)&&parts[7]==='query-index'));
+  }
   if (parts[4] === 'environments' && parts[6] === 'adapters') {
     if (!['development','staging','production','test'].includes(parts[5])) return false;
-    if (read) return parts.length === 7 || parts.length === 8 || (parts.length === 9 && ['history','audit'].includes(parts[8]));
-    return method === 'POST' && parts.length === 9 && ((grant.role === 'editor' && parts[8] === 'draft') || (grant.role === 'operator' && ['approve','probe','revoke'].includes(parts[8])));
+    if (read) return parts.length === 7 || parts.length === 8 || (parts.length === 9 && ['history','audit','resilience','replacement'].includes(parts[8]));
+    return method === 'POST' && parts.length === 9 && ((grant.role === 'editor' && ['draft','rollback','preflight'].includes(parts[8])) || (grant.role === 'operator' && ['approve','probe','revoke','deactivate','preflight','resilience'].includes(parts[8])));
   }
   if (parts[4] === 'setup' && !environmentAllowed(grant, 'shared')) return false;
   if (

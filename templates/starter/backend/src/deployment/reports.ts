@@ -1,4 +1,6 @@
+import { createHash } from 'node:crypto';
 import type { SaplingSDK } from '@saplings/sdk';
+import { approvedWorkflow, assertReportDestination } from '../services/workflow-report-governance.js';
 import type { StarterTelemetry } from './telemetry.js';
 import { createServices, starterScope } from '../services/runtime.js';
 
@@ -9,7 +11,7 @@ const day = 86400000;
 export function registerStarterReports(
   sdk: SaplingSDK,
   store: Parameters<typeof createServices>[0],
-  environment: 'staging' | 'production',
+  environment: 'development' | 'staging' | 'production',
   telemetry?: StarterTelemetry,
 ) {
   const { miner } = createServices(store);
@@ -38,12 +40,27 @@ export function registerStarterReports(
         return report;
       });
     }
-    return telemetry
-      ? telemetry.report(
+    let destinationRef: unknown = job.destinationRef ?? 'snapshot';
+    if (job.workflow === 'starter.report') {
+      const approved = await approvedWorkflow(sdk, actor, scope, job.workflowVersion ?? 1, job.workflowDigest);
+      if (job.workflowVersion !== undefined && (typeof job.workflowDigest !== 'string' || job.destinationRef !== approved.definition.steps[0].destinationRef)) throw Error('Invalid pinned workflow definition');
+      destinationRef = approved.definition.steps[0].destinationRef;
+    }
+    assertReportDestination(sdk, destinationRef);
+    if (destinationRef !== 'snapshot' && !sdk.automation.registered('webhook.deliver')) throw Error('Report delivery worker unavailable');
+    const result = telemetry
+      ? await telemetry.report(
           typeof job.traceparent === 'string' ? job.traceparent : undefined,
           generate,
         )
-      : generate();
+      : await generate();
+    if (destinationRef !== 'snapshot') {
+      const snapshot = { schema: 'saplings-starter-report-delivery-v1', ...scope, report: { id: result.id, completedAt: result.completedAt, visits: result.visits } };
+      const sha256 = createHash('sha256').update(JSON.stringify(snapshot)).digest('hex');
+      const key = createHash('sha256').update(JSON.stringify(['report-delivery', scope, result.id, destinationRef])).digest('hex');
+      await sdk.automation.enqueue(actor, { type: 'webhook.deliver', idempotencyKey: key, payload: { destination: destinationRef.slice('webhook:'.length), payload: { ...snapshot, sha256 } } });
+    }
+    return result;
   };
   sdk.automation.register('starter.report', report);
   sdk.automation.register('workflow.execute', async (actor, job) => {

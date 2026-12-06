@@ -66,7 +66,7 @@ export function serviceRoutes(targets: ServiceTarget[] = []) {
     const { projectId, tenantId } = req.params;
     if (typeof projectId !== 'string' || typeof tenantId !== 'string')
       throw new InputError('Invalid service scope.', 400);
-    if (route === 'miner' || route === 'operations/revenue-metric')
+    if (route === 'miner' || ['operations/revenue-metric','operations/invoice-detail','operations/invoice-reconciliation','operations/invoice-provider-check','operations/subscription-quote','operations/subscription-quote-approval','operations/refund-review','operations/plan-entitlement-mapping','operations/subscription-quote-inspect','operations/usage-trends'].includes(route))
       res.set('Cache-Control', 'private, no-store');
     const selected = req.get('x-saplings-environment') ?? 'default';
     const origin = origins.get(targetKey(projectId, tenantId))?.get(selected);
@@ -78,7 +78,11 @@ export function serviceRoutes(targets: ServiceTarget[] = []) {
     if (payload && Buffer.byteLength(payload) > 96 * 1024)
       throw new InputError('Service request is too large.', 413);
     const url = new URL('/api/services/' + route, origin);
+    if(route==='operations/integration-impact'){
+      for(const key of ['adapter','replacement']){const value=req.query[key];if(typeof value!=='string'||! /^[a-z0-9][a-z0-9-]{0,79}$/.test(value))throw new InputError('Invalid integration replacement query.');url.searchParams.set(key,value);}
+    }
     if (typeof req.query.before === 'string') url.searchParams.set('before', req.query.before);
+    if(route==='operations/support-ticket-detail') for(const key of ['ticket','internal']) if(typeof req.query[key]==='string') url.searchParams.set(key,req.query[key]);
     if (['operations/storage-inventory','operations/storage-usage'].includes(route) && typeof req.query.domain === 'string')
       url.searchParams.set('domain', req.query.domain);
     const cancellation = new AbortController();
@@ -130,6 +134,8 @@ export function serviceRoutes(targets: ServiceTarget[] = []) {
   router.post(`${base}/miner`, (req, res) => forward(req, res, 'miner'));
   router.get(base+'/operations/machine-credentials',(req,res)=>forward(req,res,'operations/machine-credentials'));
   router.post(base+'/operations/machine-credentials',(req,res)=>{if(!['admin','operator'].includes(currentOperator(res).role))throw new InputError('Console operator required.',403);return forward(req,res,'operations/machine-credentials');});
+  router.get(base+'/operations/integration-impact',(req,res)=>forward(req,res,'operations/integration-impact'));
+  router.get(base+'/operations/support-ticket-detail',(req,res)=>forward(req,res,'operations/support-ticket-detail'));
   for (const [section] of consoleReadOperations) {
     router.get(base + '/operations/' + section, (req, res) =>
       forward(req, res, 'operations/' + section),
@@ -142,13 +148,30 @@ export function serviceRoutes(targets: ServiceTarget[] = []) {
     'quotas',
     'support-tickets',
     'notification-templates',
+    'webhook-receipts',
     'notification-preview',
+    'notification-governance',
+    'webhook-endpoints',
+    'notification-preferences',
+    'notification-delivery-fixtures',
+    'notification-delivery-management',
     'integration-inventory',
     'billing-quote',
+    'plan-entitlement-mapping',
+    'subscription-quote-inspect',
+    'refund-review',
+    'subscription-lifecycle',
+    'usage-trends',
+    'subscription-quote',
+    'subscription-quote-approval',
+    'invoice-detail',
+    'invoice-reconciliation',
+    'invoice-provider-check',
     'plans',
     'coupons',
     'security-findings',
     'security-finding-history',
+    'reports',
     'reports-export',
     'domain-export',
     'billing-schedules',

@@ -1,7 +1,9 @@
+import { InfrastructureOperations } from './InfrastructureOperations.js';
 import { useState } from 'react';
 import { Button } from '@saplings/murphi-ui';
 import { environmentProfile, type DeploymentRecord } from '@saplings/infra';
 import { type consoleApi, message } from '../api.js';
+import { InfrastructureGovernance } from './InfrastructureGovernance.js';
 import { FormError } from '../forms/FormError.js';
 
 import type { ConsoleSession } from '../../contracts.js';
@@ -18,6 +20,8 @@ export function InfrastructureLifecycle({
   const [name, setName] = useState('');
   const [environment, setEnvironment] = useState('staging');
   const [image, setImage] = useState('');
+  const [releaseId,setReleaseId]=useState('');
+  const [sourceDigest,setSourceDigest]=useState('');
   const [secret, setSecret] = useState('');
   const [record, setRecord] = useState<DeploymentRecord>();
   const [status, setStatus] = useState('');
@@ -33,6 +37,7 @@ export function InfrastructureLifecycle({
   const path =
     '/projects/' + project + '/infrastructure/' + environment + '/' + namespace + '/' + name;
   function reset() {
+    setReleaseId('');setSourceDigest('');
     setConfigured(false);
     setCanFence(false);
     setRecord(undefined);
@@ -76,6 +81,7 @@ export function InfrastructureLifecycle({
           'POST',
           action === 'propose'
             ? {
+                ...(releaseId && sourceDigest && {artifact:{releaseId,sourceDigest,image}}),
                 workload: {
                   name,
                   namespace,
@@ -164,6 +170,9 @@ export function InfrastructureLifecycle({
         Infisical-managed Kubernetes Secret name (optional)
         <input disabled={busy} value={secret} onChange={(event) => setSecret(event.target.value)} />
       </label>
+      <label className="field">Published software release ID<input disabled={busy} value={releaseId} onChange={e=>setReleaseId(e.target.value)} /></label>
+      <label className="field">Release source digest<input disabled={busy} value={sourceDigest} onChange={e=>setSourceDigest(e.target.value)} /></label>
+      {valid&&<InfrastructureGovernance key={path} api={api} path={path} canPropose={canPropose} canOperate={canOperate} />}
       <FormError error={error} />
       <p role="status">{status}</p>
       {lastDrift && <p>Latest scheduled observation: {lastDrift}</p>}
@@ -178,6 +187,7 @@ export function InfrastructureLifecycle({
           {secretSync.available && <><p>Desired generation {secretSync.generation ?? 'unknown'} · observed {secretSync.observedGeneration ?? 'unknown'}</p><table><caption>Controller conditions (not secret values)</caption><thead><tr><th>Type</th><th>State</th><th>Last transition</th></tr></thead><tbody>{secretSync.conditions?.map((c,i)=><tr key={c.type+':'+i}><td>{c.type}</td><td>{c.status}</td><td>{c.lastTransitionAt??'Unknown'}</td></tr>)}</tbody></table></>}
         </details>
       )}
+      {valid && <InfrastructureOperations key={path+':'+operator.id} api={api} path={path} canOperate={canOperate} />}
       {record && (
         <>
           <p>

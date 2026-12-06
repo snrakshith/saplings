@@ -49,8 +49,9 @@ export class AccessService {
     resource?: Record<string, unknown>,
     store: Store = this.store,
   ): Promise<boolean> {
-    if (!this.options.enabled) return true;
     if (!ctx.tenantId || !ctx.actorId) return false;
+    if (await store.get(ctx.tenantId,'tenant-membership-revocations',ctx.actorId)) return false;
+    if (!this.options.enabled) return true;
     const perms = new Set(ctx.permissions ?? []);
     for (const name of ctx.roles ?? []) {
       const role = await store.get<Role>(ctx.tenantId, 'roles', name);
@@ -79,6 +80,8 @@ export class AccessService {
     store?: Store,
   ) {
     if (!(await tenantActive(store ?? this.store, ctx.tenantId))) throw new SaplingError('TENANT_FROZEN', 'Tenant is not active', 403);
+    if (await (store ?? this.store).get(ctx.tenantId,'tenant-membership-revocations',ctx.actorId))
+      throw new SaplingError('FORBIDDEN','Tenant membership revoked',403);
     if (this.options.enforceOnServices) await this.require(ctx, permission, resource, store);
   }
   async requireGrant(ctx: ActorContext, permissions: string[]) {

@@ -188,18 +188,31 @@ test('commerce inventory projects real tenant records and enforces billing read 
 });
 
 test('entitlement mutations enforce current state, billing permission and tenant scope', async () => {
-  const input = { feature: 'console-cas-feature', expected: null, enabled: true };
+  const input = { feature: 'console-cas-feature', expectedRevision: null, enabled: true };
   assert.equal((await throughConsole('entitlements', reviewer, input)).status, 403);
   assert.equal((await direct('entitlements', author, input, 'other-tenant')).status, 403);
   assert.equal((await throughConsole('entitlements', author, input)).status, 200);
   assert.equal((await throughConsole('entitlements', author, input)).status, 409);
   const updates = await Promise.all([
-    throughConsole('entitlements', author, { ...input, expected: true, enabled: false }),
-    throughConsole('entitlements', author, { ...input, expected: true, enabled: false }),
+    throughConsole('entitlements', author, { ...input, expectedRevision: 1, enabled: false }),
+    throughConsole('entitlements', author, { ...input, expectedRevision: 1, enabled: false }),
   ]);
   assert.deepEqual(updates.map((response) => response.status).sort(), [200, 409]);
   const result = await (await throughConsole('entitlements', reviewer)).json();
   assert.equal(result.items.find((row) => row.id === input.feature).enabled, false);
+  assert.equal(result.items.find((row) => row.id === input.feature).revision, 2);
+  assert.equal(
+    (await throughConsole('entitlements', author, { ...input, expectedRevision: 2 })).status,
+    200,
+  );
+  assert.equal(
+    (await throughConsole('entitlements', author, { ...input, expectedRevision: 1, enabled: false })).status,
+    409,
+  );
+  assert.equal(
+    (await throughConsole('entitlements', author, { ...input, expectedRevision: true })).status,
+    400,
+  );
 });
 
 test('legal hold uses SDK revision and independent release', async () => {
@@ -718,22 +731,33 @@ test('quota compare-and-set and usage summary use canonical billing state', asyn
     actorId: 'author',
     permissions: ['billing:meter'],
   };
-  const input = { metric: 'management-quota', period: 'monthly', expected: null, limit: 10 };
+  const input = { metric: 'management-quota', period: 'monthly', expected: null, expectedRevision: null, limit: 10 };
   assert.equal((await throughConsole('quotas', reviewer, input)).status, 403);
-  assert.equal((await throughConsole('quotas', author, input)).status, 200);
+  const created = await throughConsole('quotas', author, input);
+  assert.equal(created.status, 200);
+  assert.equal((await created.json()).revision, 1);
   await sdk.billing.meter(ctx, input.metric, 8, 'monthly', 'management-quota-event');
   assert.equal(
-    (await throughConsole('quotas', author, { ...input, expected: 10, limit: 5 })).status,
+    (await throughConsole('quotas', author, { ...input, expected: 10, expectedRevision: 1, limit: 5 })).status,
     200,
   );
   assert.equal(
-    (await throughConsole('quotas', author, { ...input, expected: 10, limit: 9 })).status,
+    (await throughConsole('quotas', author, { ...input, expected: 10, expectedRevision: 1, limit: 9 })).status,
     409,
   );
   const summary = await (await throughConsole('usage-summary', reviewer)).json();
   const row = summary.items.find((item) => item.id === 'monthly:management-quota');
   assert.equal(row.overage, 3);
   assert.equal(row.remaining, 0);
+  // ABA: the limit returns to 10, but the original revision must still be stale.
+  assert.equal((await throughConsole('quotas', author, { ...input, expected: 5, expectedRevision: 2 })).status, 200);
+  assert.equal((await throughConsole('quotas', author, { ...input, expected: 10, expectedRevision: 1, limit: 9 })).status, 409);
+  const inventory = await (await throughConsole('quotas', author)).json();
+  const latest = inventory.items.find((item) => item.id === 'monthly:management-quota');
+  assert.equal(latest.limit, 10);
+  assert.equal(latest.revision, 3);
+  const { expectedRevision: omitted, ...legacy } = input;
+  assert.equal((await throughConsole('quotas', author, legacy)).status, 400);
 });
 
 test('ticket management follows canonical transition and rejects stale state', async () => {
@@ -1033,4 +1057,81 @@ test('unregistered workflow worker fails closed and registered workflow queues c
  assert.equal((await sdk.store.get(starterScope.tenantId,'durable-jobs',id)).type,'workflow.execute');
  assert.equal((await (await throughConsole('jobs',author,input)).json()).id,id);
  assert.equal((await throughConsole('jobs',author,{...input,workflow:'unregistered'})).status,400);
+});
+
+test('batch 32 operator quote review is independent, digest-bound and scope checked', async () => {
+  const tenant = starterScope.tenantId, now = Date.now();
+  await sdk.store.put(tenant,'plans',{id:'batch32-current',priceMinor:1000,currency:'USD',features:[]});
+  await sdk.store.put(tenant,'plans',{id:'batch32-target',priceMinor:2000,currency:'USD',features:[]});
+  await sdk.store.put(tenant,'subscriptions',{id:'batch32-sub',planId:'batch32-current',status:'active',updatedAt:'v1'});
+  await sdk.store.put(tenant,'billing-schedules',{id:'batch32-sub',subscriptionId:'batch32-sub',status:'active',intervalDays:30,nextDueAt:now+10*86400000,amountMinor:1000,currency:'USD'});
+  const input={id:'batch32-sub',planId:'batch32-target'};
+  assert.equal((await throughConsole('subscription-quote',reviewer,input)).status,403);
+  const response=await throughConsole('subscription-quote',author,input);
+  assert.equal(response.status,200);
+  const quote=await response.json();
+  assert.ok(quote.quote.totalMinor>0);
+  const inspect=await throughConsole('subscription-quote-inspect',reviewer,{id:quote.id});
+  assert.equal(inspect.status,200);
+  assert.equal((await inspect.json()).canApprove,true);
+  assert.equal((await throughConsole('subscription-quote-approval',author,{id:quote.id,digest:quote.digest})).status,403);
+  assert.equal((await throughConsole('subscription-quote-approval',reviewer,{id:quote.id,digest:'0'.repeat(64)})).status,409);
+  assert.equal((await throughConsole('subscription-quote-approval',reviewer,{id:quote.id,digest:quote.digest})).status,200);
+  assert.equal((await throughConsole('subscription-quote-approval',reviewer,{id:quote.id,digest:quote.digest})).status,409);
+  assert.equal((await sdk.store.get(tenant,'subscriptions','batch32-sub')).planId,'batch32-current');
+});
+test('batch 32 invoice provider check rejects unrelated order and invoice export excludes PII',async()=>{
+  const tenant=starterScope.tenantId,id='batch32-private-invoice';
+  await sdk.store.put(tenant,'invoices',{id,status:'open',totalMinor:100,currency:'USD',customerId:'private-person',lines:[{description:'private-description',quantity:1,unitMinor:100,totalMinor:100}]});
+  await sdk.store.put(tenant,'payment-orders',{id:'batch32-wrong-order',invoiceId:'different',amountMinor:100,currency:'USD'});
+  assert.equal((await throughConsole('invoice-provider-check',reviewer,{id,orderId:'batch32-wrong-order',paymentId:'pay'})).status,403);
+  assert.equal((await throughConsole('invoice-provider-check',author,{id,orderId:'batch32-wrong-order',paymentId:'pay'})).status,409);
+  const response=await throughConsole('invoice-detail',reviewer,{id});
+  assert.equal(response.status,200);
+  const data=await response.json();
+  assert.equal(JSON.stringify(data).includes('private-person'),false);
+  assert.equal(JSON.stringify(data).includes('private-description'),false);
+  assert.deepEqual(data.lines,[{quantity:1,unitMinor:100,totalMinor:100}]);
+  assert.equal((await direct('invoice-detail',reviewer,{id},'another-tenant')).status,403);
+});
+
+test('usage summary includes quota-only and usage-only rows with bounded union pagination', async () => {
+  const ctx = { tenantId: starterScope.tenantId, actorId: 'author',
+    permissions: ['billing:write', 'billing:meter', 'billing:read'] };
+  await sdk.billing.setQuota(ctx, 'batch44-zero', 9);
+  await sdk.billing.meter(ctx, 'batch44-unlimited', 2, 'monthly', 'batch44-event');
+  for (let i = 0; i < 180; i++) {
+    const metric = 'batch44-page-' + String(i).padStart(3, '0');
+    if (i % 3 !== 1) await sdk.billing.setQuota(ctx, metric, 5);
+    if (i % 3 !== 0) await sdk.billing.meter(ctx, metric, 1, 'monthly', metric);
+  }
+  const rows = [];
+  let after;
+  do {
+    const page = await sdk.billing.usageSummary(ctx, after);
+    assert.ok(page.items.length <= 50);
+    rows.push(...page.items);
+    if (page.next) assert.ok(!after || page.next > after);
+    after = page.next;
+  } while (after);
+  assert.equal(new Set(rows.map((row) => row.id)).size, rows.length);
+  assert.equal(rows.filter((row) => row.id.startsWith('monthly:batch44-page-')).length, 180);
+  assert.deepEqual(rows.find((row) => row.id === 'monthly:batch44-zero'), {
+    id: 'monthly:batch44-zero', period: 'monthly', quantity: 0, limit: 9, remaining: 9, overage: 0,
+  });
+  assert.equal(rows.find((row) => row.id === 'monthly:batch44-unlimited').limit, null);
+});
+
+test('legacy entitlement revision is migrated and every billing setter invalidates stale revisions', async () => {
+  const ctx = { tenantId: starterScope.tenantId, actorId: 'author',
+    permissions: ['billing:write', 'billing:read'] };
+  const feature = 'batch44-legacy-entitlement';
+  await sdk.store.put(ctx.tenantId, 'entitlements', { id: feature, enabled: true });
+  const first = await sdk.billing.updateEntitlement(ctx, feature, 0, false);
+  assert.equal(first.revision, 1);
+  await sdk.billing.setEntitlement(ctx, feature, true);
+  const current = await sdk.store.get(ctx.tenantId, 'entitlements', feature);
+  assert.equal(current.revision, 2);
+  await assert.rejects(() => sdk.billing.updateEntitlement(ctx, feature, 1, true),
+    (error) => error.status === 409);
 });

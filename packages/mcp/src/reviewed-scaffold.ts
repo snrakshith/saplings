@@ -1,7 +1,7 @@
 import { createHash } from 'node:crypto';
 import { promises as fs } from 'node:fs';
 import { isAbsolute, join, resolve } from 'node:path';
-import { applyGenerationPlan } from './apply.js';
+import { applyGenerationPlan, parseGenerationFiles } from './apply.js';
 import { createConsoleToolRunner } from './console-tools.js';
 import { identifier, object } from './validation/index.js';
 import type { GenerationPlan } from './types.js';
@@ -20,6 +20,8 @@ export function createReviewedScaffoldInstaller(
     const args = object(input);
     const name = identifier(args);
     const plan = (await run(tool, args)) as GenerationPlan;
+    // Never offer a digest for a plan that cannot safely be installed.
+    parseGenerationFiles(plan);
     const digest = createHash('sha256').update(JSON.stringify(plan)).digest('hex');
     return { name, digest, plan };
   }

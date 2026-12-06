@@ -10,6 +10,9 @@ type Evidence = {
   status: string;
   conclusion: string | null;
   attempt: number | null;
+  retryEligibility?: { eligible: boolean; reason: string };
+  artifactAttemptVerified: false;
+  artifactContentsVerified: false;
   jobs: {
     name: string;
     status: string;
@@ -17,6 +20,7 @@ type Evidence = {
     durationMs: number | null;
     failedSteps: string[];
   }[];
+  artifactInventoryStatus?: 'available'|'unavailable';
   artifacts: {
     name: string;
     id: number | null;
@@ -30,14 +34,36 @@ export function GitHubEvidence({ api }: { api: ReturnType<typeof consoleApi> }) 
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
   const [verification, setVerification] = useState('');
+  const [history, setHistory] = useState<{items:{run:string;commit:string;status:string;conclusion:string}[];next:number|null}>();
+  const [branch, setBranch] = useState('main');
+  const [protection, setProtection] = useState<unknown>();
+  async function loadHistory(page=1) {
+    setBusy(true);setError('');
+    try { setHistory(await api('/ci-evidence-history?page='+page)); }
+    catch(error){setHistory(undefined);setError(message(error));} finally {setBusy(false);}
+  }
+  async function loadProtection() {
+    setBusy(true);setError('');setProtection(undefined);
+    try { setProtection(await api('/ci-branch-protection?branch='+encodeURIComponent(branch))); }
+    catch(error){setError(message(error));} finally {setBusy(false);}
+  }
   return (
     <section className="panel">
       <h2>Authenticated CI artifact inventory</h2>
       <p>
         Queries the host-configured GitHub repository using server-held credentials. A run must
-        match the supplied commit. Artifact digests verify downloaded archives, not extracted files
+        match the supplied commit. Artifact inventory is run-scoped; the originating attempt is
+        unverified. Archive digests do not establish attempt provenance, extracted-file integrity,
         or release signatures.
       </p>
+      <fieldset disabled={busy}>
+        <legend>Read-only repository evidence</legend>
+        <Button type="button" onClick={()=>void loadHistory()}>Load run history</Button>
+        {history && <><table><caption>Run history (20 per page)</caption><thead><tr><th>Run</th><th>Commit</th><th>State</th></tr></thead><tbody>{history.items.map(row=><tr key={row.run}><td>{row.run}</td><td>{row.commit}</td><td>{row.status} / {row.conclusion}</td></tr>)}</tbody></table>{history.next!==null&&<Button type="button" onClick={()=>void loadHistory(history.next!)}>Next page</Button>}</>}
+        <label className="field">Branch<input value={branch} onChange={e=>{setBranch(e.target.value);setProtection(undefined);}}/></label>
+        <Button type="button" onClick={()=>void loadProtection()}>Inspect required checks</Button>
+        {protection!==undefined&&<pre>{JSON.stringify(protection,null,2)}</pre>}
+      </fieldset>
       <form
         onSubmit={async (event) => {
           event.preventDefault();
@@ -53,6 +79,7 @@ export function GitHubEvidence({ api }: { api: ReturnType<typeof consoleApi> }) 
                   new URLSearchParams({
                     run: String(data.get('run')),
                     commit: String(data.get('commit')),
+                    attempt: String(data.get('attempt')),
                   }),
               ),
             );
@@ -72,6 +99,10 @@ export function GitHubEvidence({ api }: { api: ReturnType<typeof consoleApi> }) 
             Exact commit SHA
             <input name="commit" required pattern="[a-f0-9]{40}" />
           </label>
+          <label className="field">
+            Exact run attempt
+            <input name="attempt" required pattern="[1-9][0-9]{0,7}" inputMode="numeric" />
+          </label>
           <Button type="submit">Fetch authenticated inventory</Button>
         </fieldset>
       </form>
@@ -79,10 +110,13 @@ export function GitHubEvidence({ api }: { api: ReturnType<typeof consoleApi> }) 
       {result && (
         <>
           <p role="status">
-            {result.repository} · run {result.run} · {result.status} ·{' '}
+            {result.repository} · run {result.run} · attempt {result.attempt ?? 'unknown'} ·{' '}
+            {result.status} ·{' '}
             {result.conclusion ?? 'No conclusion'}
           </p>
+          {result.artifactInventoryStatus==='unavailable'&&<><p role="alert">Artifact inventory unavailable. Existing job conclusions are preserved; artifact acceptance remains unknown.</p><Button type="button" disabled={busy} onClick={async()=>{setBusy(true);setError('');try{const next=await api<Evidence>('/ci-evidence?'+new URLSearchParams({run:result.run,commit:result.commit,attempt:String(result.attempt)}));if(next.attempt!==result.attempt)throw Error('Run attempt changed; fetch a new inventory explicitly.');setResult(next);}catch(cause){setError(message(cause));}finally{setBusy(false);}}}>Retry artifact inventory</Button></>}
           <h3>Exact-attempt job scorecard</h3>
+          {result.retryEligibility&&<p>Retry candidate: {result.retryEligibility.eligible?'Yes':'No'} · {result.retryEligibility.reason} No execution is available here.</p>}
           <table>
             <thead>
               <tr>
@@ -135,7 +169,7 @@ export function GitHubEvidence({ api }: { api: ReturnType<typeof consoleApi> }) 
                   );
                   setVerification(
                     matches.length
-                      ? 'Archive digest matches: ' +
+                      ? 'Archive digest matches run inventory (attempt unverified): ' +
                           matches.map((artifact) => artifact.name).join(', ')
                       : 'No current artifact digest matches.',
                   );

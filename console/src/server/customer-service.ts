@@ -31,6 +31,18 @@ export class CustomerService {
     };
   }
 
+  auditHistory(ctx: CustomerSession, after?: number) {
+    if (after !== undefined && !this.db.prepare(
+      'SELECT id FROM customer_audit WHERE tenant_id = ? AND actor_id = ? AND id = ?',
+    ).get(ctx.tenantId, ctx.actorId, after)) throw new InputError('Unknown audit cursor.');
+    const rows = this.db.prepare(
+      'SELECT id, action, at FROM customer_audit WHERE tenant_id = ? AND actor_id = ? ' +
+      (after === undefined ? '' : 'AND id < ? ') + 'ORDER BY id DESC LIMIT 51',
+    ).all(ctx.tenantId, ctx.actorId, ...(after === undefined ? [] : [after]));
+    return { items: rows.slice(0, 50).map(({id, action, at}) => ({id: String(id), action, at})),
+      ...(rows.length > 50 && { nextCursor: String(rows[49].id) }) };
+  }
+
   private mutate(
     ctx: CustomerSession,
     operation: string,

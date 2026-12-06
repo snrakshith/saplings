@@ -16,11 +16,14 @@ export function adapterPlan(
 ) {
   if (!['development', 'staging', 'production', 'test'].includes(environment))
     throw new Error('Select a valid environment.');
+  if (!bindings || typeof bindings !== 'object' || Array.isArray(bindings))
+    throw new Error('Expected an object of binding references.');
   if (Object.keys(bindings).some((key) => !setup.requiredBindings.includes(key)))
     throw new Error('Unknown binding.');
   for (const key of setup.requiredBindings) {
     if (
       !Object.hasOwn(bindings, key) ||
+      typeof bindings[key] !== 'string' ||
       !/^(?:env:[A-Z_][A-Z0-9_]{0,79}|host:[a-zA-Z_][a-zA-Z0-9_.-]{0,79})$/.test(bindings[key])
     )
       throw new Error('Use an env:VARIABLE or host:binding reference for ' + key + '.');

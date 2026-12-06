@@ -116,7 +116,9 @@ export function enterpriseAuthenticator(settings: Settings, send: typeof fetch =
         (claims.nbf !== undefined && (!Number.isSafeInteger(claims.nbf) || claims.nbf > now)) ||
         !(
           claims.aud === settings.audience ||
-          (Array.isArray(claims.aud) && claims.aud.includes(settings.audience))
+          (Array.isArray(claims.aud) &&
+            claims.aud.every((audience: unknown) => typeof audience === 'string' && audience.length > 0) &&
+            claims.aud.length === 1 && claims.aud[0] === settings.audience)
         ) ||
         (claims.token_type !== undefined && String(claims.token_type).toLowerCase() !== 'bearer')
       )

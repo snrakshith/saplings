@@ -33,6 +33,7 @@ export interface PaymentConfig {
   stripe?: { secret: string };
 }
 export type ServiceConfig = {
+  supportSla?: import('./platform/support-operations.js').SupportPolicy;
   accountPasswordPolicy?: import('./identity/accounts.js').AccountPasswordPolicy;
   providerWorkflows?: Record<
     string,
@@ -42,6 +43,7 @@ export type ServiceConfig = {
   retentionPolicies?: Record<string, { days: number; terminalStatuses?: readonly string[] }>;
   providerOperations?: Record<string, import('./platform/provider-operations.js').OperationDriver>;
   recurring?: import('./billing/recurring.js').RecurringSettings;
+  planReferences?: import('./platform/management-inventory.js').PlanReferencePolicy;
   offboarding?: import('./tenancy/offboarding.js').OffboardingSettings;
   dataCollections?: string[];
   encryptionKey?: Uint8Array;

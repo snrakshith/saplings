@@ -1,6 +1,6 @@
 import { timingSafeEqual } from 'node:crypto';
 import type { FeatureAdapter, Store } from '../types.js';
-import { atomic, fail, hash, object, sign, text } from '../runtime/primitives.js';
+import { atomic, fail, hash, integer, object, sign, text } from '../runtime/primitives.js';
 import type { Row } from '../runtime/primitives.js';
 /** Invoke with original raw body and a server-resolved tenant. Never trust tenant IDs from callback input. */
 export class RazorpayWebhookAdapter implements FeatureAdapter {
@@ -92,29 +92,39 @@ export class RazorpayWebhookAdapter implements FeatureAdapter {
         )
           return fail('Refund not matched', 'PAYMENT_MISMATCH', 409);
         const state = type === 'refund.processed' ? 'processed' : 'failed';
+        const req = await tx.get<Row>(tenant, 'refund-requests', String(r.requestId));
+        if (!req || req.paymentId !== paymentId || req.amountMinor !== r.amountMinor ||
+            (req.provider ?? 'razorpay') !== 'razorpay' || req.providerRefundId !== refundId ||
+            payment.status !== 'captured' || refund.status !== state ||
+            (refund.currency !== undefined && refund.currency !== payment.currency))
+          return fail('Refund request correlation mismatch', 'PAYMENT_MISMATCH', 409);
         if (r.reconciled === true) {
           if (r.status !== state) return fail('Conflicting terminal refund state', 'CONFLICT', 409);
           return { processed: false, duplicate: true };
         }
+        const amount = integer(r.amountMinor, 'refund amount', 1);
+        const captured = integer(payment.amountMinor, 'captured amount', 1);
+        const reserved = integer(payment.refundReservedMinor ?? 0, 'reserved amount');
+        const refunded = integer(payment.refundedMinor ?? 0, 'refunded amount');
+        if (reserved > captured || refunded > reserved || amount > reserved - refunded || req.reconciled === true)
+          return fail('Refund reservation mismatch', 'PAYMENT_MISMATCH', 409);
         await tx.put(tenant, 'provider-refunds', { ...r, status: state, reconciled: true });
-        const req = await tx.get<Row>(tenant, 'refund-requests', String(r.requestId));
-        if (req)
-          await tx.put(tenant, 'refund-requests', {
+        await tx.put(tenant, 'refund-requests', {
             ...req,
             status: state,
-            result: { id: refundId, status: state },
+            result: { id: refundId, status: state, provider: 'razorpay' },
             reconciled: true,
           });
         await tx.put(tenant, 'verified-payments', {
           ...payment,
           refundReservedMinor:
             state === 'failed'
-              ? Math.max(0, Number(payment.refundReservedMinor ?? 0) - Number(r.amountMinor))
+              ? reserved - amount
               : payment.refundReservedMinor,
           refundedMinor:
             state === 'processed'
-              ? Number(payment.refundedMinor ?? 0) + Number(r.amountMinor)
-              : Number(payment.refundedMinor ?? 0),
+              ? refunded + amount
+              : refunded,
         });
         await tx.put(tenant, 'payment-webhook-inbox', { id: eventId, event: type });
         return { processed: true, refundId, status: state };
