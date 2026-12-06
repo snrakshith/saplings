@@ -1,104 +1,160 @@
 # Console / IDP — batch-wise remaining engineering and acceptance
 
-**Snapshot:** 2026-12-06 · [PR #99](https://github.com/snrakshith/saplings/pull/99) · `fix/console-systematic-integration` · implementation evidence checkpoint `be9ddf1b7a1edd2ac4654421ce498ce24138d12d` (before this report).
+**Post-merge planning snapshot:** 2026-12-06 · [PR #99](https://github.com/snrakshith/saplings/pull/99) · `fix/console-systematic-integration` · reviewed implementation/docs head `393e81e3f9fe8420022d959303983aa5caab036c` (173 commits, 84 changed files before this documentation-only update). Baseline main `dbbfcaef644e0a8c77ca187624eb28c1fac04633`. Assumes the entire reviewed PR merges without code loss. PR remains open at review time; no merge or deployment is represented as completed.
 
-**Canonical source:** [Engineering checklist](./CONSOLE_IDP_ENGINEERING_CHECKLIST.md), blob `7d928c7441569fff77c62e83f6a60ab88e94d24e`; immutable [batch assignments](./CONSOLE_IDP_ENGINEERING_BATCHES.md), blob `8218926882fdae4199de179baeaafb7677c28bd2`. All 45 batches, 668 unique IDs, priorities, estimates, titles and acceptance conditions reconciled with zero mismatch. The screenshots' total is 668, not 468. This report is a derived backlog; it does not supersede the canonical register.
+**Canonical source:** [Engineering checklist](./CONSOLE_IDP_ENGINEERING_CHECKLIST.md), blob `7d928c7441569fff77c62e83f6a60ab88e94d24e` (identical on main and PR #99); immutable [batch assignments](./CONSOLE_IDP_ENGINEERING_BATCHES.md), blob `8218926882fdae4199de179baeaafb7677c28bd2`. All 45 batches, 668 unique IDs, priorities, estimates, titles and acceptance conditions reconciled with zero mismatch. This is a derived execution backlog, not a substitute canonical register.
 
 ## 1. Metrics and interpretation
 
-| Metric | Count |
-|---|---:|
-| Total tasks | 668 |
-| Historically closed | 232 |
-| Verification pending | 106 |
-| Open / partial / needs enhancement | 309 |
-| Internal outstanding | 415 |
-| External blocked | 21 |
-| Total outstanding | 436 |
-| Internal P0 outstanding | 161 |
-| Documented closure | 34.73% |
-| Internal original estimates (hours) | 1784 |
+### Formal status vs post-merge planning view
 
-The 309 open/partial/enhancement rows are a **triage and potential development queue**, not 309 proven missing implementations. 106 verification rows have documented implementation/evidence awaiting acceptance. Some open rows already contain substantial historical or PR #99 code. Do not count any row as complete until its acceptance is reproduced and canonical evidence/status updated. Original effort is not remaining hours. No new canonical closure claimed in this pass.
+| Metric | Main baseline | Projected after PR #99 merge |
+|---|---:|---:|
+| Total tasks | 668 | 668 |
+| Historically closed | 232 | 232 |
+| Canonical verification pending | 106 | 106 |
+| Canonical open / partial / needs enhancement | 309 | 309 |
+| Internal outstanding | 415 | 415 |
+| External blocked | 21 | 21 |
+| Total outstanding | 436 | 436 |
+| Internal P0 outstanding | 161 | 161 |
+| Documented closure | 34.73% | 34.73% |
+| Internal original estimates (hours) | 1784 | 1784 |
 
-- Fully historically closed: 13 batches (01, 02, 03, 04, 05, 06, 39, 40, 41, 42, 43, 44, 45).
-- Verification-only internal queue: 5 batches (11, 19, 21, 23, 25); 54 verification tasks. Prioritize these for evidence-first closure.
-- External-only outstanding: 2 batches (37, 38); 20 external tasks. Batch 36 includes the other external task.
-- Open/partial/enhancement triage: 25 batches; 309 rows plus 52 verification rows in these batches.
-- 75% target = 501 closed, additional 269 accepted closures; 95% target = 635 closed, additional 403. These are arithmetic goals, not readiness certifications.
+The PR adds meaningful implementation, integration and isolated test evidence but does not change canonical statuses. Merging alone is not acceptance. Original estimates are not remaining hours.
+
+### Engineering-adjusted next-action backlog (post-merge projection)
+
+The following planning overlay reclassifies the **next action**, not task status. It uses the task-level evidence in the Batch 08/09/10 acceptance reports and two individually tracked partial tasks (IDP-03-021 and IDP-09-010). Other cross-cutting integration improvements are recorded in section 3 but not converted to additional task counts without individual reconciliation.
+
+| Working queue (mutually exclusive) | Main canonical queue | Post-merge planning queue | Change |
+|---|---:|---:|---:|
+| Historically closed | 232 | 232 | 0 |
+| Verification-first (existing 106 + 31 reviewed candidates) | 106 | 137 | +31 |
+| Development / further engineering triage | 309 | 278 | -31 |
+| External acceptance blocked | 21 | 21 | 0 |
+| Total | 668 | 668 | 0 |
+
+Of the 309 original development/triage rows, **47** (15.21%) receive explicit focused task-level disposition in this projection: 31 verification-first candidates (12 P0) and 16 known further engineering items (6 P0). The remaining 262 rows retain their prior triage classification; some have existing or PR #99 implementation and require task-level review. Therefore 278 is a development/triage queue, not a proven count of missing implementations. The 137 verification-first tasks may still reveal code defects when tested. The 31 candidates are neither formally promoted to Verification pending nor closed. No task is counted twice.
+
+| Focused batch / task | Reviewed outstanding IDs | Verification-first | Further engineering | Latest focused isolated passes |
+|---|---:|---:|---:|---:|
+| 07 — IDP-03-021 | 1 | 0 | 1 | Not run in this PR |
+| 08 | 15 | 12 | 3 | 11 |
+| 09 | 15 | 11 | 4 | 26 |
+| 10 | 15 | 8 | 7 | 5 |
+| 26 — IDP-09-010 | 1 | 0 | 1 | 4 earlier isolated SQLite cases |
+| **Total** | **47** | **31** | **16** | **42 latest Batch 08–10 cases + 4 earlier scoped cases** |
+
+The 42 cases (11 + 26 + 5) are recorded at their individual source checkpoints; the four SQLite cases predate subsequent infrastructure changes. They are not 46 task closures or a fresh exact-head full-suite result. Earlier MCP guard evidence overlaps later reruns and is not added again. No full workspace build/typecheck, integrated browser/HTTP or live-provider acceptance has been demonstrated at the reviewed head.
+
+- 13 batches fully historically closed (01–06, 39–45).
+- Five canonical verification-only batches (11, 19, 21, 23, 25): 54 tasks.
+- Two external-only outstanding batches (37, 38): 20 tasks; Batch 36 contains the remaining external task.
+- 25 batches retain a canonical development/triage queue; the adjusted plan still has 25 batches with further engineering/triage. No batch is newly closed.
+- Conditional milestone: if the 31 newly identified candidates all pass task-level acceptance, closure would become 263/668 (39.37%); if all 137 verification-first tasks pass, 369/668 (55.24%), leaving 278 internal and 21 external. These are targets, not achievements.
+- 75% target = 501 closed: 269 additional accepted closures now, or 132 after all 137 candidates pass. 95% target = 635 closed: 403 additional now, or 266 after the verification-first queue passes.
 
 ## 2. All 45 batches — reconciliation matrix
 
-Dev = Open + Partial + Needs enhancement; Verify = Verification pending; internal = Dev + Verify; P0 = internal priority-zero count. External excluded from internal counts.
+Closed, Verify, Dev, External, Internal and P0 are canonical values projected unchanged after merge. Dev = Open + Partial + Needs enhancement; Internal = Dev + Verify; P0 = internal P0. **PR focus** counts the 47 explicitly reviewed outstanding IDs (subset of Dev), not total PR impact. **Next verify / Next dev** are the noncanonical post-merge planning split. Next verify + Next dev = Internal in every row.
 
-| Batch | Scope | Total | Closed | Verify | Dev | External | Internal | P0 |
-|---|---|---:|---:|---:|---:|---:|---:|---:|
-| [01](#batch-01) | Developer teams and roles | 15 | 15 | 0 | 0 | 0 | 0 | 0 |
-| [02](#batch-02) | Application lifecycle | 15 | 15 | 0 | 0 | 0 | 0 | 0 |
-| [03](#batch-03) | Analytics foundations | 15 | 15 | 0 | 0 | 0 | 0 | 0 |
-| [04](#batch-04) | Remote configuration foundations | 15 | 15 | 0 | 0 | 0 | 0 | 0 |
-| [05](#batch-05) | Quality scorecards | 15 | 15 | 0 | 0 | 0 | 0 | 0 |
-| [06](#batch-06) | Adapter governance | 15 | 15 | 0 | 0 | 0 | 0 | 0 |
-| [07](#batch-07) | Tenant setup and lifecycle | 15 | 11 | 3 | 1 | 0 | 4 | 4 |
-| [08](#batch-08) | AWS/Kubernetes diagnostics | 15 | 0 | 0 | 15 | 0 | 15 | 1 |
-| [09](#batch-09) | Template registry and MCP | 15 | 0 | 0 | 15 | 0 | 15 | 12 |
-| [10](#batch-10) | Storage governance | 15 | 0 | 0 | 15 | 0 | 15 | 4 |
-| [11](#batch-11) | Project and application wizard | 15 | 11 | 4 | 0 | 0 | 4 | 4 |
-| [12](#batch-12) | Application handoff and release workflow | 15 | 0 | 1 | 14 | 0 | 15 | 12 |
-| [13](#batch-13) | Release provenance and repository association | 15 | 0 | 4 | 11 | 0 | 15 | 13 |
-| [14](#batch-14) | Catalog dependencies and release history | 15 | 0 | 7 | 8 | 0 | 15 | 9 |
-| [15](#batch-15) | Tenant runtime and Kingsman integration | 15 | 0 | 9 | 6 | 0 | 15 | 14 |
-| [16](#batch-16) | Harbor and offboarding | 15 | 1 | 2 | 12 | 0 | 14 | 13 |
-| [17](#batch-17) | OIDC and machine identity | 15 | 0 | 0 | 15 | 0 | 15 | 15 |
-| [18](#batch-18) | Teams and durable persistence | 15 | 1 | 0 | 14 | 0 | 14 | 13 |
-| [19](#batch-19) | Hosting security and sessions | 15 | 7 | 8 | 0 | 0 | 8 | 8 |
-| [20](#batch-20) | Shared hosting, audit and DR | 15 | 0 | 0 | 15 | 0 | 15 | 15 |
-| [21](#batch-21) | Hosting and template acceptance | 15 | 3 | 12 | 0 | 0 | 12 | 10 |
-| [22](#batch-22) | Developer toolkit and analytics | 15 | 0 | 5 | 10 | 0 | 15 | 2 |
-| [23](#batch-23) | Analytics reports and scheduling | 15 | 0 | 15 | 0 | 0 | 15 | 0 |
-| [24](#batch-24) | Analytics privacy and configuration | 15 | 0 | 1 | 14 | 0 | 15 | 0 |
-| [25](#batch-25) | Configuration rollout and rollback | 15 | 0 | 15 | 0 | 0 | 15 | 2 |
-| [26](#batch-26) | Infrastructure governance and release | 15 | 0 | 12 | 3 | 0 | 15 | 1 |
-| [27](#batch-27) | Secrets and observability operations | 15 | 0 | 0 | 15 | 0 | 15 | 1 |
-| [28](#batch-28) | CI/security evidence | 15 | 0 | 1 | 14 | 0 | 15 | 1 |
-| [29](#batch-29) | Scorecards and provider configuration | 15 | 0 | 0 | 15 | 0 | 15 | 1 |
-| [30](#batch-30) | Adapter resilience, plugins and search | 15 | 0 | 0 | 15 | 0 | 15 | 0 |
-| [31](#batch-31) | AI and SaaS operational integration | 15 | 0 | 2 | 13 | 0 | 15 | 0 |
-| [32](#batch-32) | Subscriptions, invoices and refunds | 15 | 0 | 0 | 15 | 0 | 15 | 2 |
-| [33](#batch-33) | Notifications and webhook integration | 15 | 0 | 2 | 13 | 0 | 15 | 0 |
-| [34](#batch-34) | Webhooks and workflows | 15 | 0 | 2 | 13 | 0 | 15 | 2 |
-| [35](#batch-35) | Storage retention and customer administration | 15 | 0 | 1 | 14 | 0 | 15 | 1 |
-| [36](#batch-36) | Support, realtime and offline | 15 | 0 | 0 | 14 | 1 | 14 | 1 |
-| [37](#batch-37) | External acceptance | 15 | 0 | 0 | 0 | 15 | 0 | 0 |
-| [38](#batch-38) | External and historical reference | 15 | 10 | 0 | 0 | 5 | 0 | 0 |
-| [39](#batch-39) | Release and tenant baseline | 15 | 15 | 0 | 0 | 0 | 0 | 0 |
-| [40](#batch-40) | Tenant and identity baseline | 15 | 15 | 0 | 0 | 0 | 0 | 0 |
-| [41](#batch-41) | Identity, hosting and templates baseline | 15 | 15 | 0 | 0 | 0 | 0 | 0 |
-| [42](#batch-42) | Templates, analytics and config baseline | 15 | 15 | 0 | 0 | 0 | 0 | 0 |
-| [43](#batch-43) | Config, infrastructure and quality baseline | 15 | 15 | 0 | 0 | 0 | 0 | 0 |
-| [44](#batch-44) | Quality, adapters and SaaS baseline | 15 | 15 | 0 | 0 | 0 | 0 | 0 |
-| [45](#batch-45) | SaaS baseline | 8 | 8 | 0 | 0 | 0 | 0 | 0 |
-| **Total** | | 668 | 232 | 106 | 309 | 21 | 415 | 161 |
+| Batch | Scope | Total | Closed | Verify | Dev | External | Internal | P0 | PR focus | Next verify | Next dev |
+|---|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| [01](#batch-01) | Developer teams and roles | 15 | 15 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
+| [02](#batch-02) | Application lifecycle | 15 | 15 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
+| [03](#batch-03) | Analytics foundations | 15 | 15 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
+| [04](#batch-04) | Remote configuration foundations | 15 | 15 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
+| [05](#batch-05) | Quality scorecards | 15 | 15 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
+| [06](#batch-06) | Adapter governance | 15 | 15 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
+| [07](#batch-07) | Tenant setup and lifecycle | 15 | 11 | 3 | 1 | 0 | 4 | 4 | 1 | 3 | 1 |
+| [08](#batch-08) | AWS/Kubernetes diagnostics | 15 | 0 | 0 | 15 | 0 | 15 | 1 | 15 | 12 | 3 |
+| [09](#batch-09) | Template registry and MCP | 15 | 0 | 0 | 15 | 0 | 15 | 12 | 15 | 11 | 4 |
+| [10](#batch-10) | Storage governance | 15 | 0 | 0 | 15 | 0 | 15 | 4 | 15 | 8 | 7 |
+| [11](#batch-11) | Project and application wizard | 15 | 11 | 4 | 0 | 0 | 4 | 4 | 0 | 4 | 0 |
+| [12](#batch-12) | Application handoff and release workflow | 15 | 0 | 1 | 14 | 0 | 15 | 12 | 0 | 1 | 14 |
+| [13](#batch-13) | Release provenance and repository association | 15 | 0 | 4 | 11 | 0 | 15 | 13 | 0 | 4 | 11 |
+| [14](#batch-14) | Catalog dependencies and release history | 15 | 0 | 7 | 8 | 0 | 15 | 9 | 0 | 7 | 8 |
+| [15](#batch-15) | Tenant runtime and Kingsman integration | 15 | 0 | 9 | 6 | 0 | 15 | 14 | 0 | 9 | 6 |
+| [16](#batch-16) | Harbor and offboarding | 15 | 1 | 2 | 12 | 0 | 14 | 13 | 0 | 2 | 12 |
+| [17](#batch-17) | OIDC and machine identity | 15 | 0 | 0 | 15 | 0 | 15 | 15 | 0 | 0 | 15 |
+| [18](#batch-18) | Teams and durable persistence | 15 | 1 | 0 | 14 | 0 | 14 | 13 | 0 | 0 | 14 |
+| [19](#batch-19) | Hosting security and sessions | 15 | 7 | 8 | 0 | 0 | 8 | 8 | 0 | 8 | 0 |
+| [20](#batch-20) | Shared hosting, audit and DR | 15 | 0 | 0 | 15 | 0 | 15 | 15 | 0 | 0 | 15 |
+| [21](#batch-21) | Hosting and template acceptance | 15 | 3 | 12 | 0 | 0 | 12 | 10 | 0 | 12 | 0 |
+| [22](#batch-22) | Developer toolkit and analytics | 15 | 0 | 5 | 10 | 0 | 15 | 2 | 0 | 5 | 10 |
+| [23](#batch-23) | Analytics reports and scheduling | 15 | 0 | 15 | 0 | 0 | 15 | 0 | 0 | 15 | 0 |
+| [24](#batch-24) | Analytics privacy and configuration | 15 | 0 | 1 | 14 | 0 | 15 | 0 | 0 | 1 | 14 |
+| [25](#batch-25) | Configuration rollout and rollback | 15 | 0 | 15 | 0 | 0 | 15 | 2 | 0 | 15 | 0 |
+| [26](#batch-26) | Infrastructure governance and release | 15 | 0 | 12 | 3 | 0 | 15 | 1 | 1 | 12 | 3 |
+| [27](#batch-27) | Secrets and observability operations | 15 | 0 | 0 | 15 | 0 | 15 | 1 | 0 | 0 | 15 |
+| [28](#batch-28) | CI/security evidence | 15 | 0 | 1 | 14 | 0 | 15 | 1 | 0 | 1 | 14 |
+| [29](#batch-29) | Scorecards and provider configuration | 15 | 0 | 0 | 15 | 0 | 15 | 1 | 0 | 0 | 15 |
+| [30](#batch-30) | Adapter resilience, plugins and search | 15 | 0 | 0 | 15 | 0 | 15 | 0 | 0 | 0 | 15 |
+| [31](#batch-31) | AI and SaaS operational integration | 15 | 0 | 2 | 13 | 0 | 15 | 0 | 0 | 2 | 13 |
+| [32](#batch-32) | Subscriptions, invoices and refunds | 15 | 0 | 0 | 15 | 0 | 15 | 2 | 0 | 0 | 15 |
+| [33](#batch-33) | Notifications and webhook integration | 15 | 0 | 2 | 13 | 0 | 15 | 0 | 0 | 2 | 13 |
+| [34](#batch-34) | Webhooks and workflows | 15 | 0 | 2 | 13 | 0 | 15 | 2 | 0 | 2 | 13 |
+| [35](#batch-35) | Storage retention and customer administration | 15 | 0 | 1 | 14 | 0 | 15 | 1 | 0 | 1 | 14 |
+| [36](#batch-36) | Support, realtime and offline | 15 | 0 | 0 | 14 | 1 | 14 | 1 | 0 | 0 | 14 |
+| [37](#batch-37) | External acceptance | 15 | 0 | 0 | 0 | 15 | 0 | 0 | 0 | 0 | 0 |
+| [38](#batch-38) | External and historical reference | 15 | 10 | 0 | 0 | 5 | 0 | 0 | 0 | 0 | 0 |
+| [39](#batch-39) | Release and tenant baseline | 15 | 15 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
+| [40](#batch-40) | Tenant and identity baseline | 15 | 15 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
+| [41](#batch-41) | Identity, hosting and templates baseline | 15 | 15 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
+| [42](#batch-42) | Templates, analytics and config baseline | 15 | 15 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
+| [43](#batch-43) | Config, infrastructure and quality baseline | 15 | 15 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
+| [44](#batch-44) | Quality, adapters and SaaS baseline | 15 | 15 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
+| [45](#batch-45) | SaaS baseline | 8 | 8 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
+| **Total** | | 668 | 232 | 106 | 309 | 21 | 415 | 161 | 47 | 137 | 278 |
+
+### Exact planning overlay for focused tasks
+
+For each batch below, the first column of IDs should receive verification first because its narrow task has implementation evidence. The second column has an explicit outstanding engineering requirement. A verification failure moves a candidate back to development planning; canonical status changes only with documented acceptance.
+
+| Batch | Verification-first candidates (full IDs) | Further engineering (full IDs) |
+|---|---|---|
+| 07 | — | IDP-03-021 |
+| 08 | IDP-09-017, IDP-09-018, IDP-09-019, IDP-09-020, IDP-09-021, IDP-09-022, IDP-09-023, IDP-09-025, IDP-09-026, IDP-09-029, IDP-09-044, IDP-09-046 | IDP-09-024, IDP-09-027, IDP-09-028 |
+| 09 | IDP-06-018, IDP-06-019, IDP-06-021, IDP-06-024, IDP-06-025, IDP-06-031, IDP-06-032, IDP-06-033, IDP-06-035, IDP-06-037, IDP-06-038 | IDP-06-020, IDP-06-022, IDP-06-023, IDP-06-036 |
+| 10 | IDP-12-061, IDP-12-062, IDP-12-065, IDP-12-070, IDP-12-071, IDP-12-079, IDP-12-080, IDP-12-081 | IDP-12-063, IDP-12-064, IDP-12-066, IDP-12-067, IDP-12-068, IDP-12-072, IDP-12-073 |
+| 26 | — | IDP-09-010 |
 
 ## 3. Engineering iteration closure priorities
 
-| Gap | Batches primarily affected | Implemented evidence / remaining work |
-|---|---|---|
-| GAP-01 | 08 | AWS dependency graph, signed cursors, independent rollback health, declared-field diff and durable dispatch journal wired; 11 isolated tests passed; integrated provider/browser acceptance pending. |
-| GAP-02 | 09, 21–22 | Registry/archive, pinned review evidence, reviewed-only candidate filter and MCP cancellation enhanced; 26 isolated cases passed; integrated golden-path consumption, archive/HTTP/browser/transport and compatibility acceptance pending. |
-| GAP-03 | 10, 35 | Storage governance and broker contract; implement native broker, historical backfill, quota parity for all writers, browser transfer and recovery. |
-| GAP-04 | 18–21 | PG session and config migration foundation; complete actual repository cutover, remaining tables, audit and coordinated restore, production driver, worker scheduling and shared hosting. |
-| GAP-05 | 07, 15–18 | Identity/config compensation orchestration; implement actual inverse broker, immutable artifact resolver, ownership protection, handoff, outcome audit, UI and live IdP verification. |
-| GAP-06 | 26–30 | This pass fixes atomic initial deployment artifact link persistence; rollback/remediation links, provenance, actual preflight, plan recovery and provider integrations remain. |
-| GAP-07/08 | All | Exact-head evidence-first acceptance reconciliation; no blanket status updates. |
+### Post-merge integration gap scorecard
 
-These are overlapping scope mappings, not additive task counts. Priorities are proposed sequencing. Prefer verification-only batches 11, 19, 21, 23, 25 (all 54 tasks), then P0-heavy batches 07, 09, 12–18, 20, 26 and independent high-priority items elsewhere. The user previously requested no CI troubleshooting; focus on local independent acceptance, then implement failed/missing behavior. External acceptance must not be represented as mock success.
+| Gap | Batches primarily affected | Implementation inherited from PR #99 | Remaining engineering and acceptance | Post-merge disposition |
+|---|---|---|---|---|
+| GAP-01 — Infrastructure | 08 | AWS dependency graph/API/UI, signed cursors, bounded diagnostics, observed-image rollback checks, redacted drift and durable single-host dispatch journal; 11 isolated cases | Rollback lineage, partial-resource fault fixtures, multi-host dispatch fencing, exact-head HTTP/browser and real AWS/Kubernetes evidence | 12 verify-first / 3 further engineering in Batch 08 |
+| GAP-02 — Templates and MCP | 09, 21–22 | Version provenance/review digests, registry lifecycle, archive integrity, required packages, dependency graph and bounded MCP cancellation; 26 isolated cases | Actual reviewed-template binding in golden-path wizard, supported runtime/package compatibility, category capability selection and noncooperative host isolation; archive/browser/transport acceptance | 11 verify-first / 4 further engineering in Batch 09 |
+| GAP-03 — Storage | 10, 35 | Governed API/UI, opt-in broker and recovery worker, stable cursor secret, quota fingerprint, signed header restrictions, digest-bound deletion review and pre-dispatch recovery; 5 isolated policy cases | Native provider, existing inventory and quota migration, all-writer enforcement, scalable recovery, conditional delete and authoritative receipts; durable DB concurrency and browser/provider acceptance | 8 verify-first / 7 further engineering in Batch 10 |
+| GAP-04 — Distributed persistence | 18–21 | Async session authority foundation, PG v3 schema, eight-table offline migration, scoped project/tenant adapter operations, session key rotation and health | Active domain repository cutover, remaining tables and audit, production driver, coordinated restore and multi-replica/ingress acceptance; public hosting stays disabled | Implementation partial; no numerical promotion for these batches |
+| GAP-05 — Identity and compensation | 07, 15–18 | Durable identity/configuration forward and inverse broker adapters, scoped approval, reconcile-only recovery and trace capability preservation | Actual inverse provider, immutable artifact resolver, ownership/hold/dependency protection, case handoff, outcome audit and live identity/browser acceptance | IDP-03-021 remains Partial; no blanket batch promotion |
+| GAP-06 — Deployment and provider governance | 26–30 | Atomic initial proposal CAS, immutable release link and revision history, four earlier isolated SQLite transaction cases | Rollback/remediation artifact lineage, real preflight and AWS/provider discovery, release provenance and plan recovery | IDP-09-010 remains Partial; no blanket batch promotion |
+| GAP-07 — Acceptance reconciliation | All | 668 unique IDs retained; focused review on 47 outstanding rows; this planning overlay | Reconcile remaining 262 nonfocused dev/triage rows, confirm individual evidence and update canonical history/HTML only when acceptance passes | Open |
+| GAP-08 — Integrated testing | All | Focused native/regression suites and prior isolated evidence; 42 latest Batch 08–10 cases passed | Build and typecheck reviewed merge head, run all relevant SDK/HTTP/browser/transport/DB suites, preserve evidence and explain every skip; live acceptance separate | Partial |
 
-### New implementation in this pass
+These mappings overlap and are not additive. Do not count other cross-cutting work twice. See [integration closure](./CONSOLE_IDP_INTEGRATION_CLOSURE.md), [operational metrics](./CONSOLE_IDP_PENDING_METRICS.md), [Batch 08](../console/batches/batch-8/acceptance.md), [Batch 09](../console/batch-9/acceptance.md) and [Batch 10](../console/batch-10/ACCEPTANCE.md) for source checkpoints and commands.
 
-- `console/src/server/infrastructure-store.ts` and `console/src/server/routes/infrastructure.ts`: atomic initial proposal CAS, immutable release link and append-only history; synchronous transaction and release recheck at commit. No async provider call within transaction.
-- `tests/console-infrastructure-atomic-link.test.mjs`: fault injection after link insertion, rollback of proposal/history/link, stale CAS, wrong scope and proposal-only boundary. Added, not executed as a full workspace test. Four isolated Node 22.16.0 SQLite tests passed (4/4, zero failures) on exact infrastructure-store.ts Git blob ee925a7f7f474cb8c26cb9c0d94e5213decd5249, reconstructed locally and verified by git hash-object. ESM shim uses the deploymentKey implementation; link callback uses the real governance table schema and direct SQL, not the full governance class. Tests cover rollback after link insertion, commit and stale CAS, nonproposal/foreign scope rejection, failed update preserving prior revision and history. Full workspace/HTTP test and live provider remain unexecuted (pnpm absent, git checkout DNS failure).
-- IDP-09-010 (batch 26) remains Partial pending full rollback/remediation lineage and acceptance. No status promotion. Pre-existing non-governed proposal mode retained. No public hosting guard or CI workflow changed.
+### Recommended execution sequence after merge
+
+| Order | Work package | Tasks / gate | Action |
+|---:|---|---|---|
+| 1 | Merge-head acceptance baseline | Workspace build/typecheck and scoped independent suites | Validate exact merge commit, not prior test checkpoints. No CI workflow changes or troubleshooting requested. |
+| 2 | Verification-only batches 11, 19, 21, 23, 25 | 54 canonical verification tasks | Start with Batch 11 in sequential batch plan; run applicable tests, repair defects and close individually. |
+| 3 | Focused Batches 08–10 | 31 new verification-first candidates | Reproduce narrow acceptance and promote only with evidence. In parallel, address the 14 explicit further-engineering items across these batches. |
+| 4 | Other canonical verification backlog | 52 remaining verification tasks | Run independent acceptance by scope and priority. Together with steps 2–3, this is the 137-task verification-first queue. |
+| 5 | Critical provider/identity and persistence gaps | IDP-03-021, IDP-09-010 plus remaining P0 tasks | Finish true provider inverse/rollback, atomic lineage, PostgreSQL and shared-hosting gates; avoid using mock success as production certification. These two tasks plus the 14 above form the focused 16. |
+| 6 | Remaining dev/triage backlog | 262 other rows | Inspect each task and implement only missing behavior; use packages before adding parallel abstractions. Re-estimate effort after review. |
+| 7 | External acceptance | 21 dependency-gated tasks | Validate real providers and staging/production readiness separately; no status promotion from mock-only evidence. |
+
+### Merge and rollout safeguards
+
+- Batch 09: new registration/approval and archive request fields require coordinated client/server deployment; use clean checkout provenance, preserve legacy versions, and do not represent reviewed candidates as bound to the application wizard yet.
+- Batch 10: durable storage cursor secret must be provisioned consistently across replicas; legacy quota bindings require a reviewed quiesced migration; deletion approval clients must send the review digest. Keep live governed storage disabled until native provider contract and migration gates are satisfied.
+- GAP-04/05/06: do not enable public/multi-replica hosting or unverified provider mutations merely because the PR is merged. Preserve database state, provider operation journals and audit evidence; confirm rollback and restore paths.
+- Existing full-workspace execution limitations (pnpm unavailable and GitHub checkout DNS failure in earlier editing sessions) mean that the projection is based on committed source/evidence records, not a new integrated execution result. No CI workflow changes or task status edits in this documentation update.
 
 ## 4. Exact outstanding items by batch
 
