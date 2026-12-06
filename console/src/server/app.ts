@@ -154,7 +154,7 @@ export function createConsoleApp({
   api.get('/ci-evidence', async (req, res) => trackRequest(req, async () => {
     if (currentOperator(res).role !== 'admin') throw new InputError('Console admin required.', 403);
     if (!evidence) throw new InputError('GitHub evidence is not configured.', 503);
-    res.json(await evidence(req.query.run, req.query.commit));
+    res.json(await evidence(req.query.run, req.query.commit, req.query.attempt));
   }));
   api.get('/aws-inventory', async (req,res) => trackRequest(req,async()=>{
     if(currentOperator(res).role!=='admin') throw new InputError('Console admin required.',403);

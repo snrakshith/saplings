@@ -18,6 +18,7 @@ test('authenticated GitHub inventory binds exact run and commit, and projects on
               {
                 run_id: 123,
                 run_attempt: 1,
+                head_sha: commit,
                 name: 'build',
                 status: 'completed',
                 conclusion: 'failure',
@@ -53,16 +54,18 @@ test('authenticated GitHub inventory binds exact run and commit, and projects on
     );
   };
   const read = githubEvidence(repository, 'fixture-credential', fetch);
-  const result = await read('123', commit);
+  const result = await read('123', commit, '1');
   assert.equal(result.artifacts.length, 1);
   assert.equal(result.jobs[0].durationMs, 2000);
   assert.deepEqual(result.jobs[0].failedSteps, ['test']);
   assert.equal(result.artifactAttemptVerified, false);
   assert.equal(result.artifactContentsVerified, false);
   assert.equal(JSON.stringify(result).includes('secret-fixture'), false);
-  await assert.rejects(() => read('123', 'c'.repeat(40)), /does not match/);
-  await assert.rejects(() => read('../bad', commit), /exact run/);
-  assert.equal(calls, 4);
+  await assert.rejects(() => read('123', 'c'.repeat(40), '1'), /does not match/);
+  await assert.rejects(() => read('../bad', commit, '1'), /exact run/);
+  await assert.rejects(() => read('123', commit, '2'), /does not match/);
+  await assert.rejects(() => read('123', commit, '0'), /exact run/);
+  assert.equal(calls, 5);
 });
 
 test('artifact inventory fails closed on incomplete or invalid counts and mismatched attempts', async () => {
@@ -74,7 +77,7 @@ test('artifact inventory fails closed on incomplete or invalid counts and mismat
         url.includes('/jobs')
           ? {
               total_count: 1,
-              jobs: [{ run_id: 123, run_attempt: jobAttempt, name: 'build', steps: [] }],
+              jobs: [{ run_id: 123, run_attempt: jobAttempt, head_sha: commit, name: 'build', steps: [] }],
             }
           : url.includes('/artifacts')
             ? artifacts
@@ -91,21 +94,42 @@ test('artifact inventory fails closed on incomplete or invalid counts and mismat
       'fixture-credential',
       fixture({ total_count, artifacts: [{ name: 'vitest-coverage' }] }),
     );
-    await assert.rejects(() => read('123', commit), /evidence is unavailable/);
+    await assert.rejects(() => read('123', commit, '2'), /evidence is unavailable/);
   }
   const wrongAttempt = githubEvidence(
     repository,
     'fixture-credential',
     fixture({ total_count: 0, artifacts: [] }, 1),
   );
-  await assert.rejects(() => wrongAttempt('123', commit), /evidence is unavailable/);
+  await assert.rejects(() => wrongAttempt('123', commit, '2'), /evidence is unavailable/);
   const empty = githubEvidence(
     repository,
     'fixture-credential',
     fixture({ total_count: 0, artifacts: [] }),
   );
-  const result = await empty('123', commit);
+  const result = await empty('123', commit, '2');
   assert.deepEqual(result.artifacts, []);
   assert.equal(result.attempt, 2);
   assert.equal(result.artifactAttemptVerified, false);
+});
+
+test('evidence rejects a foreign artifact origin even with matching run and job details', async () => {
+  const commit = 'a'.repeat(40);
+  const read = githubEvidence('owner/repo', 'fixture-credential', async (url) => {
+    if (url.includes('/jobs')) {
+      assert.ok(url.includes('/attempts/3/jobs'));
+      return Response.json({ total_count: 1, jobs: [
+        { run_id: 123, run_attempt: 3, head_sha: commit, name: 'build', steps: [] },
+      ] });
+    }
+    if (url.includes('/artifacts')) return Response.json({
+      total_count: 1,
+      artifacts: [{ name: 'vitest-coverage', workflow_run: { id: 456, head_sha: commit } }],
+    });
+    assert.ok(url.endsWith('/attempts/3'));
+    return Response.json({
+      id: 123, head_sha: commit, repository: { full_name: 'owner/repo' }, run_attempt: 3,
+    });
+  });
+  await assert.rejects(() => read('123', commit, '3'), /evidence is unavailable/);
 });

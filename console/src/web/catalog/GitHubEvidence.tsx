@@ -56,6 +56,7 @@ export function GitHubEvidence({ api }: { api: ReturnType<typeof consoleApi> }) 
                   new URLSearchParams({
                     run: String(data.get('run')),
                     commit: String(data.get('commit')),
+                    attempt: String(data.get('attempt')),
                   }),
               ),
             );
@@ -74,6 +75,10 @@ export function GitHubEvidence({ api }: { api: ReturnType<typeof consoleApi> }) 
           <label className="field">
             Exact commit SHA
             <input name="commit" required pattern="[a-f0-9]{40}" />
+          </label>
+          <label className="field">
+            Exact run attempt
+            <input name="attempt" required pattern="[1-9][0-9]{0,7}" inputMode="numeric" />
           </label>
           <Button type="submit">Fetch authenticated inventory</Button>
         </fieldset>

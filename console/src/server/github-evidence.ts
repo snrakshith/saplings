@@ -60,26 +60,27 @@ export function githubEvidence(repository: string, token: string, send: typeof f
       reader.releaseLock();
     }
   }
-  return async (run: unknown, commit: unknown) => {
+  return async (run: unknown, commit: unknown, requestedAttempt: unknown) => {
     if (
       typeof run !== 'string' ||
       !/^[1-9][0-9]{0,15}$/.test(run) ||
       !Number.isSafeInteger(Number(run)) ||
       typeof commit !== 'string' ||
-      !/^[a-f0-9]{40}$/.test(commit)
+      !/^[a-f0-9]{40}$/.test(commit) ||
+      typeof requestedAttempt !== 'string' ||
+      !/^[1-9][0-9]{0,7}$/.test(requestedAttempt)
     )
-      throw new InputError('Provide an exact run ID and commit SHA.');
+      throw new InputError('Provide an exact run ID, commit SHA and attempt.');
     try {
-      const details = await get(run);
+      const attempt = Number(requestedAttempt);
+      const details = await get(run + '/attempts/' + attempt);
       if (
         String(details.id) !== run ||
         details.head_sha !== commit ||
+        details.run_attempt !== attempt ||
         record(details.repository).full_name !== repository
       )
-        throw new InputError('Run does not match the configured repository and commit.', 409);
-      if (!Number.isSafeInteger(details.run_attempt) || Number(details.run_attempt) < 1)
-        throw Error('Missing run attempt');
-      const attempt = Number(details.run_attempt);
+        throw new InputError('Run does not match the configured repository, commit and attempt.', 409);
       const jobsResponse = await get(run + '/attempts/' + attempt + '/jobs?per_page=100');
       if (
         !Array.isArray(jobsResponse.jobs) ||
@@ -91,6 +92,7 @@ export function githubEvidence(repository: string, token: string, send: typeof f
         if (
           String(job.run_id) !== run ||
           job.run_attempt !== attempt ||
+          job.head_sha !== commit ||
           typeof job.name !== 'string' ||
           !Array.isArray(job.steps) ||
           job.steps.length > 100
@@ -120,6 +122,14 @@ export function githubEvidence(repository: string, token: string, send: typeof f
       const artifacts = response.artifacts
         .map(record)
         .filter((item) => typeof item.name === 'string' && names.has(item.name))
+        .map((item) => {
+          if (item.workflow_run !== undefined && item.workflow_run !== null) {
+            const origin = record(item.workflow_run);
+            if (String(origin.id) !== run || origin.head_sha !== commit)
+              throw Error('Invalid artifact run provenance');
+          }
+          return item;
+        })
         .map((item) => ({
           name: item.name,
           id: Number.isSafeInteger(item.id) ? item.id : null,
