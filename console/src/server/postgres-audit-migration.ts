@@ -62,8 +62,8 @@ async function verify(c:PgQuery,s:ReturnType<typeof snapshot>){
   if(!rows.length)break;
   for(const row of rows){const e=event(row);events.push(e);bytes+=Buffer.byteLength(JSON.stringify(e));if(events.length>maxRows||bytes>maxBytes)throw Error('Audit target budget exceeded');after=e.id;}
  }
- for(let after='';;){
-  const rows=(await c.query('SELECT destination,cursor FROM console_pg_audit_delivery WHERE destination COLLATE "C">$1 ORDER BY destination COLLATE "C" LIMIT 500',[after])).rows;
+ for(let after:string|null=null;;){
+  const rows=(await c.query('SELECT destination,cursor FROM console_pg_audit_delivery WHERE ($1::text IS NULL OR destination COLLATE "C">$1) ORDER BY destination COLLATE "C" LIMIT 500',[after])).rows;
   if(!rows.length)break;
   for(const row of rows){const d=checkpoint(row);checkpoints.push(d);bytes+=Buffer.byteLength(JSON.stringify(d));if(checkpoints.length>maxRows||bytes>maxBytes)throw Error('Audit target budget exceeded');after=d.destination;}
  }
