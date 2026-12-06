@@ -1,6 +1,6 @@
 import {createHash} from 'node:crypto';
 import {DatabaseSync} from 'node:sqlite';
-import {inspectConsoleConfigMigration} from './postgres-config-migration.js';
+import {inspectConsoleConfigMigration,verifyConsoleConfigTarget} from './postgres-config-migration.js';
 import {pgTransaction,type PgPool,type PgQuery} from './postgres-repository.js';
 type Scalar=string|number|null;
 type Row=Record<string,Scalar>;
@@ -81,7 +81,7 @@ export async function importConsoleControlSnapshot(pool:PgPool,file:string,expec
  return pgTransaction(pool,async c=>{
   await c.query('SELECT pg_advisory_xact_lock(1800513)');
   await c.query('LOCK TABLE '+[...targets,'console_pg_migration_imports'].join(',')+' IN SHARE ROW EXCLUSIVE MODE');
-  const base=(await c.query("SELECT source_digest FROM console_pg_migration_imports WHERE id='config-v1'")).rows[0];if(base?.source_digest!==s.configDigest)throw Error('Matching configuration import required');
+  await verifyConsoleConfigTarget(c,s.configDigest);
   const previous=(await c.query("SELECT source_digest FROM console_pg_migration_imports WHERE id='control-v1'")).rows[0];
   if(previous){if(previous.source_digest!==s.digest||hash([s.configDigest,await targetManifest(c)])!==s.digest)throw Error('Existing control import differs');return {digest:s.digest,manifest:s.manifest,replayed:true,cutoverReady:false};}
   for(const table of targets)if((await c.query('SELECT 1 FROM '+table+' LIMIT 1')).rows.length)throw Error('Control target must be empty');

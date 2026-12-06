@@ -18,10 +18,10 @@ export function projectRoutes(store: DraftRepository, discoverSample?: () => Pro
         .filter((project) => operator.role === 'admin' || operator.projects.includes(project.id)),
     );
   }));
-  router.post('/projects', async (req, res) => {
+  router.post('/projects', async (req, res) => trackRequest(req, async () => {
     res.status(201).json(await store.addProject(record(object(req.body))));
-  });
-  router.put('/projects/:projectId/name', async (req, res) => {
+  }));
+  router.put('/projects/:projectId/name', async (req, res) => trackRequest(req, async () => {
     if (currentOperator(res).role !== 'admin') throw new InputError('Console admin required.', 403);
     const input = object(req.body);
     if (
@@ -33,6 +33,6 @@ export function projectRoutes(store: DraftRepository, discoverSample?: () => Pro
       throw new InputError('Provide the current project name.');
     const project = record({ id: req.params.projectId, name: input.name });
     res.json(await store.renameProject(project.id, input.expectedName, project.name));
-  });
+  }));
   return router;
 }

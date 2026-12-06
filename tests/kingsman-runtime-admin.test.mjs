@@ -28,3 +28,25 @@ test('ordinary membership mutation is revision fenced and atomically revokes ses
  await p.runtimeAdmin.mutate('operator','remove',{action:'member-remove',organizationId:'org',userId:'user',revision:1});
  assert.deepEqual((await store.get(realm,'organizations','org')).members,{owner:'org-owner'});
 });
+
+test('client revision invalidates already issued authorization codes, access and refresh tokens',async()=>{
+ const {createHash}=await import('node:crypto');
+ const store=new MemoryIdentityStore(),p=new IdentityPlatform(config,{store,now:()=>now}),realm=p.realm;
+ const session='session-token',sid=createHash('sha256').update(session).digest('hex'),verifier='v'.repeat(43),challenge=createHash('sha256').update(verifier).digest('base64url'),redirectUri='https://app.example.invalid/callback';
+ await store.put(realm,'users',{id:'user',username:'user',email:'u@example.invalid',emailVerified:true,enabled:true,roles:[],groups:[],createdAt:now});
+ await store.put(realm,'sessions',{id:sid,userId:'user',createdAt:now,idleUntil:now+60000,expiresAt:now+600000});
+ await p.runtimeAdmin.mutate('operator','create-client',{action:'client-create',clientId:'portal',revision:0,redirectUris:[redirectUri]});
+ const authorize=()=>p.authorizeCode({sessionId:session,clientId:'portal',redirectUri,codeChallenge:challenge,state:'fixture-state'});
+ const exchange=code=>p.exchangeCode({clientId:'portal',redirectUri,codeVerifier:verifier,code});
+ const issued=await exchange((await authorize()).code);
+ assert.equal((await p.verifyAccessToken(issued.access_token)).client_id,'portal');
+ const stale=(await authorize()).code;
+ await p.runtimeAdmin.mutate('operator','update-client',{action:'client-update',clientId:'portal',revision:1,redirectUris:[redirectUri]});
+ await assert.rejects(exchange(stale),/authorization code/);
+ await assert.rejects(p.verifyAccessToken(issued.access_token),/disabled|revision/);
+ await assert.rejects(p.refresh({clientId:'portal',refreshToken:issued.refresh_token}),/refresh denied/i);
+ const next=await exchange((await authorize()).code);
+ await p.runtimeAdmin.mutate('operator','revoke-client',{action:'client-revoke',clientId:'portal',revision:2});
+ await assert.rejects(p.verifyAccessToken(next.access_token),/disabled/);
+ await assert.rejects(authorize(),/disabled/);
+});

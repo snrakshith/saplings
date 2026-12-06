@@ -29,7 +29,8 @@ export class KingsmanRuntimeAdmin {
   if(!c)throw new IdentityError('INVALID_CLIENT','Unknown or disabled client',401);
   return c;
  }
- async snapshot(tx=this.store){
+ async snapshot(){return this.store.transaction(this.realm,tx=>this.snapshotInTransaction(tx));}
+ private async snapshotInTransaction(tx:IdentityStore){
   const clients=(await this.clients(tx)).map(c=>({clientId:c.clientId,enabled:c.enabled!==false,accessType:c.accessType,revision:c.runtimeRevision,managed:c.runtimeRevision>0,redirectUris:c.runtimeRevision>0?c.redirectUris??[]:[]}));
   const organizations=this.config.spec.organizations?.enabled?await tx.list<Org>(this.realm,'organizations'):[];
   if(organizations.length>200||organizations.some(o=>Object.keys(o.members).length>500))fail('Organization inventory exceeds bound',503);

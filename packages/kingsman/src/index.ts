@@ -1147,6 +1147,8 @@ export class IdentityPlatform {
     const { user } = await this.sessionUser(session),
       id = digest(code);
     return this.store.transaction(this.realm, async (tx) => {
+      const current=await tx.get<Session>(this.realm,'sessions',digest(session));
+      if(!current||current.userId!==user.id||current.revoked||current.expiresAt<=this.now()||current.idleUntil<=this.now())throw new IdentityError('SESSION_EXPIRED','Session invalid',401);
       const invite = await tx.get<{ id: string; orgId: string; email: string; expiresAt: number }>(
         this.realm,
         'org-invitations',
