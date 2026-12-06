@@ -1,3 +1,5 @@
+import { storageCursorKey } from './providers/storage-policy.js';
+import { openGovernedStorage } from './providers/governed-storage.js';
 import { createPrivateKey, createPublicKey } from 'node:crypto';
 import { DrizzleStore } from '@saplings/adapters/database/drizzle';
 import { createSapling, defineSaplingConfig, EnvelopeCrypto } from '@saplings/sdk';
@@ -30,6 +32,8 @@ export async function openDurableRuntime(settings: DurableSettings, telemetry?: 
     await store.health();
     const external = await openStarterProviders(settings, store);
     providers = external;
+    const governedStorage = await openGovernedStorage(store,{...starterScope,environment:settings.environment});
+    if(governedStorage){external.readiness['governed-storage']=governedStorage.readiness;external.diagnostics['governed-storage']=governedStorage.readiness;}
     const totpCrypto =
       external.encryptionKey && new EnvelopeCrypto(external.encryptionKey, 'starter-totp-v1');
     const totpCipher = totpCrypto && {
@@ -69,6 +73,7 @@ export async function openDurableRuntime(settings: DurableSettings, telemetry?: 
           enabled: Boolean(external.storage),
           provider: 'custom',
           maxUploadBytes: 32768,
+          cursorKey: external.storage ? storageCursorKey(process.env.SAPLINGS_STORAGE_CURSOR_KEY) : undefined,
           authorizeObject: (ctx, _action, key) => objectAllowed(ctx.actorId, key),
         },
         payments: { enabled: Boolean(external.cashfree), provider: 'cashfree' },
@@ -104,6 +109,7 @@ export async function openDurableRuntime(settings: DurableSettings, telemetry?: 
       login,
       workerActor,
       providers: external,
+      governedStorage,
       async close() {
         await sdk.lifecycle.close();
         await Promise.allSettled([external.close(), pool.end()]);

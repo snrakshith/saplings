@@ -1,3 +1,5 @@
+import { identityProvisioning } from './identity-provisioning.js';
+import { createKubernetesDiagnostics, readinessRunner } from './infrastructure-batch8.js';
 import { NodeSDK } from '@opentelemetry/sdk-node';
 import { DatabaseSync } from 'node:sqlite';
 import { auditDelivery, httpsAuditSink } from './audit-delivery.js';
@@ -130,6 +132,7 @@ const browser =
         browserState,
         hosting?.origin,
         (event,actor,status)=>store.appendConsoleAudit({actor:actor??'anonymous',action:'auth.'+event,method:'POST',project:null,tenant:null,environment:null,requestId:randomBytes(16).toString('hex'),status}),
+        store.rateLimit('console-auth'),
       )
     : undefined;
 const customerSettings = process.env.SAPLINGS_CUSTOMER_AUTH
@@ -160,15 +163,22 @@ const infrastructureConfig = process.env.SAPLINGS_CONSOLE_INFRASTRUCTURE
   : undefined;
 const writer =
   infrastructureConfig && process.platform === 'linux' ? acquireWriterLock(database) : undefined;
-const infrastructureProvider = infrastructureConfig
-  ? createKubernetesDeploymentProvider(
-      createKubectlRunner({
-        binary: infrastructureConfig.binary,
-        writerLockFd: writer?.fd,
-        kubeconfig: infrastructureConfig.kubeconfig,
-      }),
+const infrastructureRunner = infrastructureConfig
+  ? createKubectlRunner({
+      binary: infrastructureConfig.binary,
+      writerLockFd: writer?.fd,
+      kubeconfig: infrastructureConfig.kubeconfig,
+    })
+  : undefined;
+const infrastructureProvider = infrastructureRunner
+  ? store.infrastructure.withDispatchJournal(createKubernetesDeploymentProvider(
+      infrastructureConfig.readinessTimeoutSeconds === undefined ? infrastructureRunner :
+        readinessRunner(infrastructureRunner, infrastructureConfig.readinessTimeoutSeconds),
       infrastructureConfig.bindings,
-    )
+    ))
+  : undefined;
+const infrastructureDiagnostics = infrastructureRunner
+  ? createKubernetesDiagnostics(createKubectlRunner({binary:infrastructureConfig.binary,kubeconfig:infrastructureConfig.kubeconfig,timeoutMs:5000}), infrastructureConfig.bindings)
   : undefined;
 const syncConfig = process.env.SAPLINGS_CONSOLE_INFISICAL_STATUS
   ? JSON.parse(process.env.SAPLINGS_CONSOLE_INFISICAL_STATUS)
@@ -229,6 +239,11 @@ if (liveRuntimeConfig && mockRuntime) throw Error('Select either live or mock te
 const tenantFixtureStore = mockRuntime ? new SQLiteStore(database + '.tenant-fixture.sqlite') : undefined;
 const tenantFixture = tenantFixtureStore ? createMockTenantRuntime(tenantFixtureStore) : undefined;
 const liveRuntime = liveRuntimeConfig ? createHostTenantRuntime(JSON.parse(liveRuntimeConfig), name => process.env[name]) : undefined;
+const identityProvisioningConfig=process.env.SAPLINGS_CONSOLE_IDENTITY_PROVISIONING;
+// No concurrent legacy provisioning path: host must use only one lifecycle authority.
+if(identityProvisioningConfig&&(liveRuntimeConfig||mockRuntime))throw Error('Select either identity provisioning or legacy tenant runtime.');
+const identityStore=identityProvisioningConfig?new SQLiteStore(database+'.identity-provisioning.sqlite'):undefined;
+const identityService=identityStore?identityProvisioning(identityStore,JSON.parse(identityProvisioningConfig!),name=>process.env[name]):undefined;
 // Deployment-owned, trusted local module, never a path supplied through HTTP.
 const customerRuntimeModule = process.env.SAPLINGS_CUSTOMER_RUNTIME_MODULE;
 let customerRuntime: import('./customer-runtime.js').CustomerRuntimeResolver | undefined;
@@ -252,6 +267,7 @@ const server = createConsoleApp({
   authenticateCustomer,
   customerRuntime,
   infrastructureProvider,
+  infrastructureDiagnostics,
   infrastructureOperations,
   infrastructureGovernanceHost,
   awsInventory,
@@ -259,6 +275,7 @@ const server = createConsoleApp({
   infisicalStatus,
   scaffoldInstaller,
   tenantRuntime: tenantFixture?.provider ?? liveRuntime,
+  identityProvisioning:identityService,
   applicationDriver: process.env.SAPLINGS_CONSOLE_MOCK_APPLICATIONS === '1' ? createGoldenPathMockDriver() : undefined,
   harborRuntime: process.env.SAPLINGS_CONSOLE_MOCK_HARBOR === '1' ? store.harborRuntime : undefined,
   writer,
@@ -296,6 +313,7 @@ server.once('close', () => {
     auditDb?.close();
     await telemetrySdk?.shutdown().catch(() => console.error('Console telemetry shutdown failed.'));
     await tenantFixtureStore?.close();
+    await identityStore?.close();
     store.close();
     // Keep the writer descriptor until process exit.
     clearTimeout(shutdownDeadline);

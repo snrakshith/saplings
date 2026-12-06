@@ -1,3 +1,7 @@
+import { identityProvisioningRoutes } from './routes/identity-provisioning.js';
+import type { IdentityProvisioning } from './identity-provisioning.js';
+import { batch9Routes } from './routes/batch-9.js';
+import type { createKubernetesDiagnostics } from './infrastructure-batch8.js';
 import { RateLimiterMemory } from 'rate-limiter-flexible';
 import { trackRequest } from './hosting-security.js';
 import { consoleTracing, traceTenantProvider } from './telemetry.js';
@@ -60,6 +64,7 @@ export function createConsoleApp({
   customerRuntime,
   customerAccounts,
   infrastructureProvider,
+  infrastructureDiagnostics,
   infrastructureOperations,
   infrastructureGovernanceHost,
   awsInventory,
@@ -68,6 +73,7 @@ export function createConsoleApp({
   applicationDriver,
   applicationTargets,
   tenantRuntime,
+  identityProvisioning,
   harborRuntime,
   writer,
   ingressMaximum = 600,
@@ -95,6 +101,7 @@ export function createConsoleApp({
   customerRuntime?: import('./customer-runtime.js').CustomerRuntimeResolver;
   customerAccounts?: CustomerAccountProvider;
   infrastructureProvider?: DeploymentProvider;
+  infrastructureDiagnostics?: ReturnType<typeof createKubernetesDiagnostics>;
   infrastructureOperations?: InfrastructureOperations;
   infrastructureGovernanceHost?: GovernanceHost;
   awsInventory?: ReturnType<typeof import('./host-providers.js').hostAwsInventory>;
@@ -102,6 +109,7 @@ export function createConsoleApp({
   scaffoldInstaller?: ReturnType<typeof createReviewedScaffoldInstaller>;
   writer?: InfrastructureWriter;
   tenantRuntime?: TenantRuntimeProvider;
+  identityProvisioning?: IdentityProvisioning;
   harborRuntime?: HarborRuntimeProvider;
   applicationDriver?: ApplicationDriver;
   applicationTargets?: readonly import('@saplings/infra').DeploymentTarget[];
@@ -189,7 +197,14 @@ export function createConsoleApp({
     if(currentOperator(res).role!=='admin') throw new InputError('Console admin required.',403);
     if(!awsInventory) {res.json({configured:false,scopes:[],items:[],next:null});return;}
     if(!Object.keys(req.query).length){res.json({configured:true,scopes:awsInventory.scopes()});return;}
-    const {account,region,service,after}=req.query;
+    const {account,region,service,after,view}=req.query;
+    if(view==='graph'){
+      if(typeof account!=='string'||typeof region!=='string'||Object.keys(req.query).some(k=>!['account','region','view'].includes(k)))throw new InputError('Invalid AWS graph query.');
+      if(!awsInventory.scopes().some(s=>s.account===account&&s.region===region))throw new InputError('AWS scope not configured.',404);
+      try{res.json({configured:true,checkedAt:new Date().toISOString(),...await awsInventory.graph({account,region})});}
+      catch{throw new InputError('AWS dependency graph unavailable.',502);}
+      return;
+    }
     if(typeof account!=='string'||typeof region!=='string'||typeof service!=='string'||!['vpc','subnet','ec2','eks','rds'].includes(service)||
        (after!==undefined&&typeof after!=='string')||Object.keys(req.query).some(k=>!['account','region','service','after'].includes(k)))throw new InputError('Invalid AWS inventory query.');
     if(!awsInventory.scopes().some(s=>s.account===account&&s.region===region))throw new InputError('AWS scope not configured.',404);
@@ -299,6 +314,7 @@ export function createConsoleApp({
       ...(Array.isArray(operators)?operators.map((g:{id:string;role:string;projects:string[];environments?:string[]})=>({id:g.id,role:g.role,projects:g.projects,environments:g.environments})):[]),
       ...(enterprise?.reviewGrants?.()??[]),
     ]),
+    batch9Routes(store.batch9Templates),
     batch11Routes(store, applicationTargets),
     applicationLifecycleRoutes(store, applicationDriver, applicationTargets),
     scorecardRoutes(store),
@@ -306,9 +322,10 @@ export function createConsoleApp({
     adapterGovernanceRoutes(store),
     infrastructureOperationsRoutes(store, infrastructureOperations),
     infrastructureGovernanceRoutes(store, infrastructureGovernanceHost),
-    infrastructureRoutes(store, infrastructureProvider, writer, infisicalStatus, infrastructureGovernanceHost),
+    infrastructureRoutes(store, infrastructureProvider, writer, infisicalStatus, infrastructureGovernanceHost, infrastructureDiagnostics),
     tenantRoutes(store),
     runtimeTenantRoutes(store, tenantRuntime && traceTenantProvider(tenantRuntime)),
+    identityProvisioningRoutes(store,identityProvisioning),
     harborRuntimeRoutes(store, harborRuntime),
     setupRoutes(store),
     serviceRoutes(serviceTargets),

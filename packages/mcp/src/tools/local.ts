@@ -2,12 +2,12 @@ import type { GenerationPlan, ToolDefinition } from '../types.js';
 import { schema, string, text } from '../validation/index.js';
 
 export interface LocalOptions {
-  scanWorkspace?: () => Promise<unknown>;
-  runQualityChecks?: () => Promise<unknown>;
+  scanWorkspace?: (signal?: AbortSignal) => Promise<unknown>;
+  runQualityChecks?: (signal?: AbortSignal) => Promise<unknown>;
   /** Trusted host-selected templates; never loaded from agent-supplied paths. */
   organizationTemplates?: Readonly<Record<string, GenerationPlan>>;
   /** Trusted application-installed plugins, e.g. wrappers around the Saplings plugin registry. */
-  plugins?: Readonly<Record<string, (input: unknown) => Promise<unknown>>>;
+  plugins?: Readonly<Record<string, (input: unknown, signal?: AbortSignal) => Promise<unknown>>>;
 }
 
 export function createLocalTools(options: LocalOptions): ToolDefinition[] {
@@ -15,7 +15,7 @@ export function createLocalTools(options: LocalOptions): ToolDefinition[] {
   function register(
     name: string,
     description: string,
-    operation: (() => Promise<unknown>) | undefined,
+    operation: ((signal?: AbortSignal) => Promise<unknown>) | undefined,
   ) {
     if (!operation) return;
     let running = false;
@@ -23,11 +23,11 @@ export function createLocalTools(options: LocalOptions): ToolDefinition[] {
       name,
       description,
       inputSchema: schema(),
-      async run() {
+      async run(_args, signal) {
         if (running) throw new Error('Operation already running');
         running = true;
         try {
-          return await operation!();
+          return await operation!(signal);
         } finally {
           running = false;
         }
@@ -64,12 +64,12 @@ export function createLocalTools(options: LocalOptions): ToolDefinition[] {
       name: 'invoke_host_plugin',
       description: 'Invoke a trusted, host-authorized plugin; no dynamic loading.',
       inputSchema: schema({ name: text(128), input: text(24000) }, ['name', 'input']),
-      async run(args) {
+      async run(args, signal) {
         const plugin = plugins.get(string(args, 'name', 128));
         if (!plugin || active) throw new Error('Plugin unavailable');
         active = true;
         try {
-          return await plugin(JSON.parse(string(args, 'input', 24000)));
+          return await plugin(JSON.parse(string(args, 'input', 24000)), signal);
         } finally {
           active = false;
         }

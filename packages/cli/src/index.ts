@@ -29,7 +29,9 @@ async function main() {
     if (args[0] === '--quality-bundle' && args.length === 3) {
       const { createBundleQualityCheck } = await import('./mcp-quality.js');
       const runQualityChecks = await createBundleQualityCheck(args[1], Number(args[2]));
-      await runMcp([], { runQualityChecks });
+      // Explicit CLI host opt-in authorizes only the fixed, argument-free check.
+      await runMcp([], { runQualityChecks, confirmMutation: review =>
+        review.tool === 'run_quality_checks' && JSON.stringify(review.arguments) === '{}' });
       return;
     }
     if (args[0] === '--scan-root' && args.length === 2) {
@@ -38,6 +40,7 @@ async function main() {
         throw new Error('Choose a specific project directory');
       await fs.access(resolve(root, 'package.json'));
       await runMcp([], {
+        confirmMutation: review => review.tool === 'scan_security' && JSON.stringify(review.arguments) === '{}',
         scanWorkspace: async () => {
           const report = await runScan({
             root,

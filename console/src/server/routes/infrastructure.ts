@@ -1,3 +1,4 @@
+import { deploymentHistory, remediationPreview, rollbackVerification, type createKubernetesDiagnostics } from '../infrastructure-batch8.js';
 import { artifactInput, workloadDigest, type GovernanceHost } from '../infrastructure-governance.js';
 import { trackRequest } from '../hosting-security.js';
 import { Router } from 'express';
@@ -24,6 +25,7 @@ export function infrastructureRoutes(
   writer?: InfrastructureWriter,
   infisicalStatus?: ReturnType<typeof createInfisicalStatusReader>,
   governance?: GovernanceHost,
+  diagnostics?: ReturnType<typeof createKubernetesDiagnostics>,
 ) {
   const router = Router();
   const base = '/projects/:project/infrastructure/:environment/:namespace/:name';
@@ -48,6 +50,49 @@ export function infrastructureRoutes(
     const target = targetFrom(req.params);
     const grant = currentOperator(res);
     if (!environmentAllowed(grant, target.environment)) throw new InputError('Forbidden.', 403);
+    if (grant.role !== 'admin' && !grant.projects.includes(target.project)) throw new InputError('Forbidden.', 403);
+    if (req.query.view !== undefined) {
+      const { view, cursor, limit, revision, expectedImage } = req.query;
+      const allowed = view === 'history' ? ['view','cursor','limit'] : view === 'remediation' ? ['view','revision'] :
+        view === 'rollback' ? ['view','expectedImage'] : ['view'];
+      if (Object.keys(req.query).some(key => !allowed.includes(key))) throw new InputError('Invalid diagnostics query.');
+      const positive = (value: unknown) => {
+        if (typeof value !== 'string' || !/^[1-9][0-9]{0,15}$/.test(value) || !Number.isSafeInteger(Number(value)))
+          throw new InputError('Invalid diagnostics number.');
+        return Number(value);
+      };
+      if (view === 'history') {
+        if (cursor !== undefined && typeof cursor !== 'string') throw new InputError('Invalid cursor.');
+        const size = limit === undefined ? 50 : positive(limit);
+        if (size > 100) throw new InputError('Invalid page size.');
+        try { res.json(deploymentHistory(store.infrastructure.history, target, size, cursor)); }
+        catch { throw new InputError('Invalid history cursor or unavailable history.', 409); }
+        return;
+      }
+      if (view === 'health' || view === 'namespaces') {
+        if (!diagnostics) throw new InputError('Diagnostics not configured.', 503);
+        try { res.json(await diagnostics[view](target)); }
+        catch { throw new InputError('Diagnostics unavailable.', 409); }
+        return;
+      }
+      if (view !== 'remediation' && view !== 'rollback') throw new InputError('Unknown diagnostics view.', 404);
+      if (!provider) throw new InputError('Infrastructure provider not configured.', 503);
+      const controller = createDeploymentController(store.infrastructure, provider, () => true);
+      try {
+        if (view === 'remediation') {
+          const { plan: _plan, ...result } = await remediationPreview(controller, grant, target, positive(revision),diagnostics?.diff);
+          res.json(result);
+        } else {
+          if (typeof expectedImage !== 'string' || expectedImage.length > 512) throw new InputError('Invalid expected image.');
+          const result=await rollbackVerification(controller,grant,target,expectedImage,diagnostics?.health);
+          res.json({...result,verified:result.verified&&result.healthVerified});
+        }
+      } catch (error) {
+        if (error instanceof InputError) throw error;
+        throw new InputError('Diagnostics unavailable or stale.', 409);
+      }
+      return;
+    }
     const record = await store.infrastructure.get(deploymentKey(target));
     const secretSync = infisicalStatus ? await infisicalStatus(target) : { configured: false };
     const canFence = Boolean(
@@ -95,8 +140,8 @@ export function infrastructureRoutes(
     const action = req.params.action;
     if (typeof action !== 'string') throw new InputError('Invalid infrastructure action.');
     const body = object(req.body);
-    const controller = createDeploymentController(
-      store.infrastructure,
+    const controllerFor = (repository: typeof store.infrastructure | import('@saplings/infra').DeploymentStore) => createDeploymentController(
+      repository,
       provider,
       (actor, intent) => {
         if (actor.id !== grant.id) return false;
@@ -109,6 +154,7 @@ export function infrastructureRoutes(
       },
       writer?.fence,
     );
+    const controller=controllerFor(store.infrastructure);
     if (action === 'propose') {
       try {
         const workload = validateWorkload(body.workload);
@@ -120,8 +166,14 @@ export function infrastructureRoutes(
           if(source.status!=='published'||source.digest!==artifact.sourceDigest||workload.image!==artifact.image) throw Error('Release artifact mismatch');
           await governance.preflight(target,workload,artifact);
         }
-        const proposed=await controller.propose(grant, target, workload);
-        if(governance && artifact) store.infrastructureGovernance.link(target,proposed.revision,{artifact,workloadDigest:workloadDigest(workload),actor:grant.id,workspace:governance.binding(target).workspace});
+        const proposalController=governance&&artifact?controllerFor(store.infrastructure.withProposalLink((key,next)=>{
+          // Same SQLite transaction as CAS and append-only history. No provider await inside it.
+          if(key!==deploymentKey(target)||next.requestedBy!==grant.id||workloadDigest(next.workload)!==workloadDigest(workload))throw Error('Proposal linkage mismatch');
+          const source=store.softwareReleases.source(target.project,artifact.releaseId).release;
+          if(source.status!=='published'||source.digest!==artifact.sourceDigest||next.workload.image!==artifact.image)throw Error('Release artifact changed');
+          store.infrastructureGovernance.link(target,next.revision,{artifact,workloadDigest:workloadDigest(next.workload),actor:grant.id,workspace:governance.binding(target).workspace});
+        })):controller;
+        const proposed=await proposalController.propose(grant, target, workload);
         res.status(201).json(proposed);
       } catch {
         throw new InputError('Invalid or conflicting infrastructure proposal.', 409);

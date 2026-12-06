@@ -1,3 +1,4 @@
+import { batch9Registry } from './routes/batch-9.js';
 import { createHash } from 'node:crypto';
 import { DatabaseSync } from 'node:sqlite';
 
@@ -38,7 +39,6 @@ import { guideFeedback } from './guide-feedback.js';
 import { ManagedGrants } from './managed-grants.js';
 import { InfrastructureGovernanceStore } from './infrastructure-governance.js';
 import { consoleDriftStore, consoleInfrastructureStore } from './infrastructure-store.js';
-import type { DeploymentStore } from '@saplings/infra';
 
 type TenantRow = TenantSummary & { revision: number; config: string };
 
@@ -53,13 +53,14 @@ export class ConsoleStore {
   readonly applications: ApplicationLifecycle;
   readonly harborRuntime: HarborRuntimeFixture;
   readonly batch11: Batch11;
+  readonly batch9Templates: ReturnType<typeof batch9Registry>;
   readonly scorecards: Scorecards;
   readonly securityEvidence: SecurityEvidence;
   readonly adapters: AdapterGovernance;
   readonly integrationTools: IntegrationTools;
   readonly managedGrants: ManagedGrants;
   readonly infrastructureGovernance: InfrastructureGovernanceStore;
-  readonly infrastructure: DeploymentStore;
+  readonly infrastructure: ReturnType<typeof consoleInfrastructureStore>;
   readonly drift: ReturnType<typeof consoleDriftStore>;
 
   constructor(file: string, evidenceKeys?: ConstructorParameters<typeof Scorecards>[1], adapterHost?: AdapterProbe) {
@@ -84,6 +85,7 @@ export class ConsoleStore {
     this.infrastructure = consoleInfrastructureStore(this.db);
     this.drift = consoleDriftStore(this.db);
     this.batch11 = new Batch11(this.db);
+    this.batch9Templates = batch9Registry(this.db);
     installReleaseSafety(this.db);
   }
 

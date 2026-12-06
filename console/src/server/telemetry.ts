@@ -21,6 +21,8 @@ export function traceTenantProvider(provider: TenantRuntimeProvider): TenantRunt
   return {
     mode: provider.mode,
     regions: provider.regions,
+    ...(provider.configured && {configured:provider.configured.bind(provider)}),
+    ...(provider.offboarding && {offboarding:provider.offboarding.bind(provider)}),
     status: (...args) => run('status', () => provider.status(...args)),
     provision: (...args) => run('provision', () => provider.provision(...args)),
     transition: (...args) => run('transition', () => provider.transition(...args)),

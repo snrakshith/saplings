@@ -1,3 +1,4 @@
+import { createBatch9McpGuard, type Batch9Confirmation } from './batch-9-guard.js';
 import { McpServer } from '@modelcontextprotocol/server';
 import { createCatalog, loadSnapshot } from './catalog.js';
 import { createTools } from './tools/index.js';
@@ -12,6 +13,8 @@ import { serverInfo } from './server-info.js';
 
 export interface McpOptions extends LocalOptions {
   onToolEvent?: (event: ToolEvent) => void;
+  confirmMutation?: Batch9Confirmation;
+  operationBudget?: { maxOperations?: number; maxConcurrent?: number; timeoutMs?: number };
 }
 
 export function createMcpServer(
@@ -20,6 +23,7 @@ export function createMcpServer(
 ) {
   const catalog = createCatalog(snapshot);
   const server = new McpServer(serverInfo);
+  const guard = createBatch9McpGuard({ ...options.operationBudget, confirm: options.confirmMutation });
   for (const tool of [...createTools(catalog), ...createLocalTools(options)]) {
     server.registerTool(
       tool.name,
@@ -28,10 +32,12 @@ export function createMcpServer(
         inputSchema: schemaFor(tool.inputSchema),
         annotations: toolAnnotations(tool.name),
       },
-      async (input) => {
+      async (input, context) => {
         const started = performance.now();
         try {
-          const value = await tool.run(validateArguments(input, tool.inputSchema));
+          const args = validateArguments(input, tool.inputSchema);
+          const signal = (context as { signal?: AbortSignal } | undefined)?.signal;
+          const value = await guard.run(tool.name, args, operationSignal => tool.run(args, operationSignal), signal);
           const output = JSON.stringify(value);
           if (!output || Buffer.byteLength(output) > 1024 * 1024) throw new Error('Output limit');
           emitToolEvent(options.onToolEvent, {

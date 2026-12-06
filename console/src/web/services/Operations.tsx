@@ -1,3 +1,5 @@
+import { GovernedStorageActions, type StorageActions } from './GovernedStorageActions.js';
+import { StorageUploadRequest } from './StorageUploadRequest.js';
 import { useState } from 'react';
 import { Button } from '@saplings/murphi-ui';
 import { download, message } from '../api.js';
@@ -52,6 +54,8 @@ type Snapshot = {
   complete?:boolean;
   startedAt?:string;
   canWrite?: boolean;
+  canRequestStorageUpload?: boolean;
+  governedStorage?: StorageActions;
   canExport?: boolean;
   canRetry?: boolean;
   canApproveChannels?: boolean;
@@ -623,6 +627,8 @@ export function Operations({
               <p>Each row is independently observed. Totals may change while the provider is being traversed.</p>
             </section>
           )}
+          {section === 'storage-inventory' && snapshot.canRequestStorageUpload && <StorageUploadRequest request={request} />}
+          {section === 'storage-inventory' && snapshot.governedStorage && Object.values(snapshot.governedStorage).some(Boolean) && <GovernedStorageActions request={request} capabilities={snapshot.governedStorage} />}
           {(section === 'storage-inventory'||section==='storage-usage') && (
             <label className="field">
               Storage domain

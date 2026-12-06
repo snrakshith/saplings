@@ -1,9 +1,10 @@
+import type {ReviewEvidence} from './review-evidence.mjs';
 export interface Plan { files: {path:string;content:string}[]; commands:string[]; notes:string[] }
-export interface Template { id:string; category:boolean; description:string; tags:string[]; references:string[]; foundations:string[] }
+export interface Template { id:string; category:boolean; description:string; tags:string[]; references:string[]; foundations:string[]; requiredPackages?:{name:string;version:string}[] }
 export interface Package {name:string;version:string;dependencies:Record<string,string>}
 export interface Actor {id:string;role:string}
-export interface VersionInput {id:string;version:string;digest:string;plan:Plan}
-export interface Version extends VersionInput {state:'draft'|'approved'|'deprecated'|'retired';revision:number;createdBy:string;createdAt:number;approvedBy?:string;approvedAt?:number;guidance?:string;successor?:string|null;deprecatedAt?:number;retiredAt?:number}
+export interface VersionInput {id:string;version:string;digest:string;plan:Plan;evidence?:ReviewEvidence}
+export interface Version extends VersionInput {state:'draft'|'approved'|'deprecated'|'retired';revision:number;createdBy:string;createdAt:number;approvedBy?:string;approvedAt?:number;approvedReviewSha256?:string;guidance?:string;successor?:string|null;deprecatedAt?:number;retiredAt?:number}
 export function schemaForTemplate(template:Template):Record<string,{type:string;required?:boolean;pattern?:string;maxLength?:number;options?:string[]}>;
 export function generationRequest(template:Template,input:unknown):{tool:string;arguments:Record<string,unknown>};
 export function searchTemplates(templates:Template[],query?:string,tags?:string[]):Template[];

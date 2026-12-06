@@ -1,4 +1,6 @@
-import { deploymentKey, type DeploymentTarget, type DeploymentActor, type DeploymentRecord,
+import { declaredResourceDiff } from './deployment-diff.js';
+import { createHmac, randomBytes, timingSafeEqual } from 'node:crypto';
+import { deploymentKey, createWorkloadPlan, type WorkloadInput, type DeploymentTarget, type DeploymentActor, type DeploymentRecord,
   type KubernetesRunner, type KubernetesBinding, type createDeploymentController } from '@saplings/infra';
 
 export type AwsService = 'vpc' | 'subnet' | 'ec2' | 'eks' | 'rds';
@@ -10,7 +12,7 @@ export type HistoryReader = (key: string, after: number, limit: number) => Deplo
 type Controller = Pick<ReturnType<typeof createDeploymentController>, 'inspect' | 'preview'>;
 type GraphNode = { id: string; kind: string; dependencies: string[] };
 type KubeDeployment = { kind?: string; metadata?: { name?: string; namespace?: string; generation?: number };
-  spec?: { replicas?: number }; status?: { observedGeneration?: number; readyReplicas?: number;
+  spec?: { replicas?: number; template?: {spec?: {containers?: {name?:string;image?:string}[]}} }; status?: { observedGeneration?: number; readyReplicas?: number;
   updatedReplicas?: number; conditions?: { type: string; status: string; reason?: string }[] } };
 
 const services = ['vpc', 'subnet', 'ec2', 'eks', 'rds'];
@@ -30,8 +32,11 @@ function cursorParts(cursor : string, max : number) {
   return value;
 }
 /** Read through a trusted, configured provider; scope and service bind the continuation token. */
-export function createAwsInventoryReader(allowed : readonly AwsScope[], read : AwsReader) {
+export function createAwsInventoryReader(allowed : readonly AwsScope[], read : AwsReader, cursorKey:Uint8Array=randomBytes(32)) {
+  if(cursorKey.byteLength<32)throw Error('Invalid inventory cursor key');
+  const secret=Buffer.from(cursorKey),sign=(payload:string)=>createHmac('sha256',secret).update(payload).digest('hex');
   const scopes = new Set(allowed.map(scopeKey));
+  if(scopes.size!==allowed.length||!scopes.size||scopes.size>100)throw Error('Invalid inventory scope registry');
   return async (scope : AwsScope, service : AwsService, limit = 50, cursor ?: string) => {
     const key = scopeKey(scope);
     if (!scopes.has(key)) throw Error('Unconfigured AWS account or region');
@@ -39,7 +44,9 @@ export function createAwsInventoryReader(allowed : readonly AwsScope[], read : A
     pageLimit(limit);
     let token : string | undefined;
     if (cursor !== undefined) {
-      const v = cursorParts(cursor, 4096);
+      const envelope=cursorParts(cursor,8192);
+      if(envelope.length!==2||typeof envelope[0]!=='string'||typeof envelope[1]!=='string'||!/^[a-f0-9]{64}$/.test(envelope[1])||!timingSafeEqual(Buffer.from(sign(envelope[0]),'hex'),Buffer.from(envelope[1],'hex')))throw Error('Invalid inventory cursor signature');
+      const v = cursorParts(envelope[0], 4096);
       if (v.length !== 3 || v[0] !== key || v[1] !== service || typeof v[2] !== 'string' || !v[2] || v[2].length > 2048)
         throw Error('Invalid inventory cursor scope');
       token = v[2];
@@ -55,7 +62,11 @@ export function createAwsInventoryReader(allowed : readonly AwsScope[], read : A
       seen.add(row.id);
       return { account: row.account, region: row.region, service: row.service, id: row.id, dependencies: [...new Set(row.dependencies)].sort() };
     });
-    return { items, next: page.next === null ? null : JSON.stringify([key, service, page.next]) };
+    const payload=JSON.stringify([key,service,page.next]);
+    if(page.next!==null&&payload.length>4096)throw Error('Inventory cursor exceeds budget');
+    const next=page.next===null?null:JSON.stringify([payload,sign(payload)]);
+    if(next!==null&&next.length>8192)throw Error('Inventory cursor exceeds budget');
+    return {items,next};
   };
 }
 export function resourceDependencyGraph(rows : readonly GraphNode[]) {
@@ -88,13 +99,16 @@ export function workloadHealth(raw : KubeDeployment, target : DeploymentTarget) 
   const generation = raw.metadata.generation, observed = raw.status?.observedGeneration;
   const desired = raw.spec?.replicas, ready = raw.status?.readyReplicas ?? 0, updated = raw.status?.updatedReplicas ?? 0;
   const valid = (n : unknown) => typeof n === 'number' && Number.isSafeInteger(n) && n >= 0;
-  const current = valid(generation) && generation === observed;
+  const current = valid(generation) && generation!>0 && generation === observed;
   const failed = current && (raw.status?.conditions ?? []).some(c =>
     (c.type === 'ReplicaFailure' && c.status === 'True') ||
     (c.type === 'Progressing' && c.status === 'False' && c.reason === 'ProgressDeadlineExceeded'));
   const status = !current || !valid(desired) || !valid(ready) || !valid(updated) ? 'unknown' :
     failed ? 'failed' : ready === desired && updated === desired ? 'healthy' : 'progressing';
-  return { name: target.name, namespace: target.namespace, generation: generation ?? null,
+  const containers=raw.spec?.template?.spec?.containers;
+  const candidates=Array.isArray(containers)?containers.filter(c=>c.name===target.name):[];
+  const observedImage=candidates.length===1&&typeof candidates[0]?.image==='string'&&candidates[0].image.length<=512&&/@sha256:[a-f0-9]{64}$/.test(candidates[0].image)?candidates[0].image:null;
+  return { name: target.name, namespace: target.namespace, observedImage, generation: generation ?? null,
     observedGeneration: observed ?? null, desired: desired ?? null, ready, updated, status };
 }
 /** Exact trusted bindings only; never query every namespace. */
@@ -111,6 +125,18 @@ export function createKubernetesDiagnostics(runner : KubernetesRunner, bindings 
     return b;
   }
   return {
+    async diff(target:DeploymentTarget,workload:WorkloadInput){
+      const {context}=bound(target);
+      if(workload.name!==target.name||workload.namespace!==target.namespace||workload.environment!==target.environment)throw Error('Workload scope mismatch');
+      const desired=JSON.parse(createWorkloadPlan(workload).files[0].content).items as Parameters<typeof declaredResourceDiff>[0][];
+      if(!Array.isArray(desired)||desired.length>4)throw Error('Invalid desired plan');
+      const result=await Promise.all(desired.map(async resource=>{
+        if(!['Deployment','Service','PodDisruptionBudget','NetworkPolicy'].includes(resource.kind))throw Error('Unsupported diagnostic kind');
+        const response=await runner(['--context',context,'--namespace',target.namespace,'get','--ignore-not-found',resource.kind.toLowerCase(),target.name,'-o','json']);
+        return declaredResourceDiff(resource,response.stdout.trim()?JSON.parse(response.stdout):null);
+      }));
+      return result;
+    },
     async health(target : DeploymentTarget) {
       const { context } = bound(target);
       const response = await runner(['--context',context,'--namespace',target.namespace,'get','deployment',target.name,'-o','json']);
@@ -150,25 +176,42 @@ export function deploymentHistory(read : HistoryReader, target : DeploymentTarge
     requestedBy:row.requestedBy,approvedBy:row.approvedBy??null,executedBy:row.executedBy??null,recoveredBy:row.recoveredBy??null}));
   return {items,next:rows.length>limit?JSON.stringify([key,items[items.length-1].revision]):null};
 }
-/** Read-only, revision-bound; the existing provider exposes boolean comparison, not raw state. */
-export async function remediationPreview(controller : Controller, actor : DeploymentActor, target : DeploymentTarget, revision : number) {
+/** Read-only, revision-bound; optional diagnostics compare declared fields without returning values. */
+export async function remediationPreview(controller : Controller, actor : DeploymentActor, target : DeploymentTarget, revision : number, diffReader?: (target:DeploymentTarget,workload:WorkloadInput)=>Promise<ReturnType<typeof declaredResourceDiff>[]>) {
   const {record,drifted}=await controller.inspect(actor,target);
   if(record.status!=='deployed' || record.revision!==revision || drifted!==true) throw Error('Current drifted deployment required');
   const plan=controller.preview(target,record.workload);
   const desired=JSON.parse(plan.files[0].content).items;
-  return {revision,reason:'Provider observation differs from approved desired state',requiresApproval:true,
-    diff:desired.map((r : {kind:string;metadata:{name:string}})=>({kind:r.kind,name:r.metadata.name,action:'verify-and-reapply'})),
-    detail:'Exact changed fields are unknown because the provider exposes only a boolean match.',plan};
+  const diff=diffReader?await diffReader(target,record.workload):
+    desired.map((r : {kind:string;metadata:{name:string}})=>({kind:r.kind,name:r.metadata.name,action:'verify-and-reapply'}));
+  if(diffReader){
+    const latest=await controller.inspect(actor,target);
+    if(latest.record.revision!==revision||latest.record.status!=='deployed'||latest.drifted!==true)throw Error('Remediation observation changed');
+  }
+  return {revision,reason:'Provider observation differs from approved desired state',requiresApproval:true,diff,
+    detail:diffReader?'Declared-field differences only; values are redacted. Unchanged declared fields do not rule out readiness or other runtime drift.':'Exact changed fields are unknown because the provider exposes only a boolean match.',plan};
 }
-export async function rollbackVerification(controller : Controller, actor : DeploymentActor, target : DeploymentTarget, expectedImage : string) {
+export async function rollbackVerification(controller : Controller, actor : DeploymentActor, target : DeploymentTarget, expectedImage : string, health?: (target:DeploymentTarget)=>Promise<ReturnType<typeof workloadHealth>>) {
   if(!/@sha256:[a-f0-9]{64}$/.test(expectedImage)) throw Error('Invalid expected image digest');
   const {record,drifted}=await controller.inspect(actor,target);
-  return {revision:record.revision,expectedImage,observedMatch:drifted===false,
-    verified:record.status==='deployed' && drifted===false && record.lastDeployed?.image===expectedImage};
+  const observed=health?await health(target):undefined;
+  const providerMatch=record.status==='deployed'&&drifted===false&&record.lastDeployed?.image===expectedImage;
+  const healthVerified=observed?.status==='healthy'&&observed.observedImage===expectedImage;
+  // The lower-level legacy helper can report a provider-contract match without a health
+  // reader; HTTP must not advertise independent health verification in that case.
+  const latest=health?await controller.inspect(actor,target):undefined;
+  return {revision:record.revision,expectedImage,observedMatch:drifted===false,healthVerified,
+    verified:providerMatch&&(!health||(healthVerified&&latest?.record.revision===record.revision&&latest.drifted===false))};
 }
 /** Bound the existing kubectl rollout wait; process timeout and writer lock remain host-owned. */
 export function readinessRunner(runner : KubernetesRunner, seconds : number) : KubernetesRunner {
   if(!Number.isSafeInteger(seconds)||seconds<1||seconds>300) throw Error('Invalid readiness timeout');
-  return (args,stdin)=>runner(args.includes('rollout')&&args.includes('status')?
-    args.map(v=>v.startsWith('--timeout=')?'--timeout='+seconds+'s':v):args,stdin);
+  return (args,stdin)=>{
+    if(!args.includes('rollout')||!args.includes('status'))return runner(args,stdin);
+    // Canonical provider uses --timeout=300s. Reject unexpected duplicate forms
+    // instead of silently allowing a longer deadline.
+    const timeouts=args.filter(v=>v==='--timeout'||v.startsWith('--timeout='));
+    if(timeouts.length>1||timeouts.includes('--timeout'))throw Error('Invalid rollout timeout arguments');
+    return runner(timeouts.length?args.map(v=>v.startsWith('--timeout=')?'--timeout='+seconds+'s':v):[...args,'--timeout='+seconds+'s'],stdin);
+  };
 }

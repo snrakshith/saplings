@@ -34,6 +34,8 @@ export interface AdapterEntry {
 }
 
 export interface PackageSnapshot {
+  /** Clean build checkout revision, or null when unavailable; not a signed attestation. */
+  sourceCommit?: string | null;
   packages: PackageEntry[];
   templates?: Record<string, GeneratedFile[]>;
   scaffolds?: ScaffoldProfile[];
@@ -58,7 +60,7 @@ export interface ToolDefinition {
   name: string;
   description: string;
   inputSchema: Schema;
-  run(args: Arguments): unknown | Promise<unknown>;
+  run(args: Arguments, signal?: AbortSignal): unknown | Promise<unknown>;
 }
 
 export interface McpDiscoveryOptions {
