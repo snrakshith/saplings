@@ -6,7 +6,7 @@ Baseline: dbbfcaef644e0a8c77ca187624eb28c1fac04633 (merged PR #98). Do not apply
 |---|---|---|
 | 1 | Batch 8 infrastructure | History, scoped diagnostic reads, startup, UI and HTTP test wiring submitted; full runtime and live acceptance pending |
 | 2 | Batch 9 template/MCP | Registry, authorization, active routes, catalog and source archive UI wired; HTTP tests submitted; central execution guard wired, fixed CLI host opt-ins retained; 4 isolated guard tests passed; transport acceptance pending |
-| 3 | Batch 10 governed storage | Starter router, Console proxy, permission-gated upload/download/metadata/usage/delete UI and signed-fixture HTTP regression submitted; production startup provider binding, all mutation paths, ledger backfill and recovery scheduling pending |
+| 3 | Batch 10 governed storage | Starter router, Console proxy, permission-gated upload/download/metadata/usage/delete UI and signed-fixture HTTP regression submitted; opt-in durable startup broker and bounded recovery worker wired; live broker, historical ledger migration, all-writer coverage and acceptance pending |
 | 4 | Batches 18–20 distributed persistence | Pending: canonical domain migration, replica consistency, production ingress and restore |
 | 5 | Batches 7,16–17 | Pending: provider compensation and identity/authorization integration |
 | 6 | Batches 26–30 | Pending: atomic deployment artifact persistence, rollback linkage, provider preflight, discovery, plan recovery |
@@ -25,7 +25,7 @@ Baseline: dbbfcaef644e0a8c77ca187624eb28c1fac04633 (merged PR #98). Do not apply
 pnpm install --frozen-lockfile
 pnpm run build:all
 pnpm --filter @saplings/console run typecheck
-pnpm exec vitest run tests/console-infrastructure.test.mjs tests/console-infrastructure-batch8.test.mjs tests/console-batch-9-integration.test.mjs tests/console-governed-storage-integration.test.mjs packages/mcp/tests/regression.test.mjs
+pnpm exec vitest run tests/console-infrastructure.test.mjs tests/console-infrastructure-batch8.test.mjs tests/console-batch-9-integration.test.mjs tests/console-governed-storage-integration.test.mjs tests/starter-governed-storage-composition.test.mjs packages/mcp/tests/regression.test.mjs
 pnpm --filter @saplings/console run test:engineering:node
 pnpm --filter @saplings/console run test:engineering:integration-fixtures
 ```
@@ -39,3 +39,16 @@ Run existing browser and focused concurrency suites separately; extend browser c
 - The Console proxy accepts the fixed storage-governance route only for admin/operator roles excluding emergency grants. Application actor permissions and exact project/tenant/environment checks remain mandatory. Action field allowlists prevent scope fields being injected. Signed URLs use no-store and are not displayed in the generic result viewer. No actual browser file transfer or provider mutation is attempted by this submission.
 - UI exposes exact object key/version, metadata revision, independent deletion request IDs, explicit review, and ledger usage. Upload recovery clears the operation only on known terminal state. New signed fixture HTTP regression exercises reservation, quota, metadata CAS, versioned download and legal hold/approval/reconciliation. It is not executed here.
 - Remaining gates: production provider composition and immutable create-only signing, conditional deletion with native protection, durable provider evidence, ledger migration and all-writer enforcement, recovery scheduler, native browser/HTTP and persistent store concurrency acceptance. Do not close Batch 10 tasks solely on mounted route presence.
+
+## Third integration pass — durable governed storage composition
+
+- Durable Starter server and worker share the new provider factory. Local startup remains disabled; the production configuration must be explicitly opted in. Missing/partial configuration or a broker that does not attest the full contract prevents enrollment. Never point this at the legacy S3 bucket or expose its namespace to legacy writers.
+- First enrollment requires an empty exclusive namespace and empty governed ledger, and stores an immutable binding in the tenant transaction. Subsequent startup requires the same project, tenant, environment, broker endpoint, namespace and signed URL origins. No historical object or quota data is silently imported. Existing data migration remains outstanding; the ledger covers only the exclusive governed namespace, not the legacy storage inventory or all application writers.
+- Provider transport binds every request and response to a unique request ID, scope, namespace and operation. HTTPS only, no redirects, bounded response, exact response schemas and fixed signed URL origins. Broker attestation is a declared contract, not proof of live conformance.
+- Author roles gain governed usage/proposal permissions; reviewer roles gain usage/approval/execution permissions. SDK independent-actor approval and native legal hold checks remain mandatory. No broad legacy delete permission is used for governed actions.
+- Recovery worker scans up to three upload and three deletion ledger rows per tick, on a minimum 60-second cadence. Tenant transactions fence settlement; durable cursor revisions prevent lost cursor updates between workers. Errors retain reservations/claims; the cursor wraps to retry. It performs only evidence inspection/reconciliation, never upload signing or new delete dispatch. Broker must explicitly authorize the internal starter-storage-recovery principal for evidence and head calls across this bound tenant, never for issuing grants or deleting objects.
+- Added three focused tests for empty-namespace enrollment, configuration and response-scope rejection, signed URL origin restrictions, and bounded cursor restart/wrap and tenant isolation. Repository checkout DNS and missing pnpm prevent execution here. No live provider, build, HTTP, browser or multi-replica acceptance claimed.
+
+### Remaining P0 gates
+
+Implement and verify the actual storage broker service (including conditional deletion and terminal evidence semantics), prove exclusive namespace IAM, migrate existing objects through a separately reviewed reconciliation/backfill workflow, validate quota and legal-hold consistency across all writers, test database restore and multi-replica races, and complete HTTP/browser acceptance. PostgreSQL migration of the separate ConsoleStore remains pending; the Starter already uses Drizzle/PostgreSQL and this does not replace the Console domain repository.
