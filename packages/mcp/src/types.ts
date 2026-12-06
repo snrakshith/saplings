@@ -58,7 +58,7 @@ export interface ToolDefinition {
   name: string;
   description: string;
   inputSchema: Schema;
-  run(args: Arguments): unknown | Promise<unknown>;
+  run(args: Arguments, signal?: AbortSignal): unknown | Promise<unknown>;
 }
 
 export interface McpDiscoveryOptions {
