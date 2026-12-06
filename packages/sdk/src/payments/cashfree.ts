@@ -337,6 +337,7 @@ export class CashfreeWebhookAdapter implements FeatureAdapter {
         return fail('Unbound subscription callback','PAYMENT_MISMATCH',409);
       const time=Date.parse(text(e.event_time,'event time',100));
       if(!Number.isFinite(time)||time>Date.now()+300000)return fail('Invalid subscription event time');
+      if(await this.store.get(tenant,'payment-webhook-inbox',hash(raw)))return {processed:false,duplicate:true};
       const remote=await this.gateway.fetchSubscription(reference);
       if(remote.subscription_id!==reference||String(remote.cf_subscription_id)!==providerId)
         return fail('Subscription provider read mismatch','PAYMENT_MISMATCH',409);
@@ -382,8 +383,9 @@ export class CashfreeWebhookAdapter implements FeatureAdapter {
       if (!ledger || ledger.provider !== 'cashfree' || ledger.paymentId !== paymentId ||
           !payment || payment.provider !== 'cashfree' || payment.orderId !== orderId ||
           payment.status !== 'captured' || ledger.amountMinor !== minor(refund.refund_amount) ||
-          refund.refund_currency !== payment.currency)
+          (refund.refund_currency !== undefined && refund.refund_currency !== payment.currency))
         return fail('Refund callback correlation mismatch','PAYMENT_MISMATCH',409);
+      if(await this.store.get(tenant,'payment-webhook-inbox',hash(raw)))return {processed:false,duplicate:true};
       const remote = await this.gateway.fetchRefund(orderId,refundId);
       if (remote.refund_id !== refundId || remote.order_id !== orderId ||
           String(remote.cf_payment_id) !== paymentId || minor(remote.refund_amount) !== ledger.amountMinor ||

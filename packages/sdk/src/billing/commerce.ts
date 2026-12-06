@@ -7,6 +7,7 @@ import {
   integer,
   now,
   read,
+  requireActiveTenant,
   text,
   update,
 } from '../runtime/primitives.js';
@@ -20,6 +21,7 @@ export async function activateDuePlanMapping(tx: Store,ctx: ActorContext,plan: R
       JSON.stringify([...plan.features].sort())!==JSON.stringify(proposal.expectedFeatures)||
       (plan.updatedAt??null)!==proposal.expectedRevision||(plan.availability??'active')!=='active')
     return plan; // stale proposals remain visible for explicit discard; never silently overwrite.
+  await requireActiveTenant(tx,ctx.tenantId);
   const next={...plan,features:proposal.features,updatedAt:new Date(at).toISOString(),entitlementEffectiveAt:proposal.effectiveAt};
   await tx.put(ctx.tenantId,'plans',next);
   await tx.put(ctx.tenantId,'plan-entitlement-mappings',{...proposal,status:'applied'});
