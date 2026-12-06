@@ -190,6 +190,7 @@ export function createLocalLogin(tenantId: string) {
         'projects:read',
         'teams:read',
         'console:reports:read',
+        'console:reports:delivery:write',
         'console:reports:export',
         'console:retention-evidence:read',
         'console:retention-requests:read',

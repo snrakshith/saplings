@@ -26,6 +26,8 @@ export interface OperationsSettings {
   webhookSecrets?: Record<string, string>;
   /** Explicit opt-in: the configured durable handler MUST deduplicate the stable correlation ID transactionally. */
   webhookReplaySources?: readonly string[];
+  /** Explicit host-approved webhook destination names for bounded report snapshots. */
+  reportDeliveryDestinations?: readonly string[];
   notificationWebhookSecrets?: Record<string, string>;
   domainSuffixes?: string[];
   resolveDomain?: (hostname: string) => Promise<string[][]>;

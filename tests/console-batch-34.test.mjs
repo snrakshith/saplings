@@ -5,6 +5,7 @@ import { createSapling, InMemoryStore, RazorpayWebhookAdapter } from '../package
 import { verifyReportSnapshot } from '../console/src/web/services/report-snapshot.ts';
 import { registerStarterReports } from '../templates/starter/backend/src/deployment/reports.ts';
 import { starterScope } from '../templates/starter/backend/src/services/runtime.ts';
+import { approvedWorkflow, changeReportDelivery, changeWorkflowRegistry, reportDeliveryState, workflowRegistry } from '../templates/starter/backend/src/services/workflow-report-governance.ts';
 
 test('report snapshot checks exact digest, target and fixed projection before download', async () => {
   const scope = { projectId: 'project', tenantId: 'tenant', environment: 'staging' };
@@ -130,5 +131,50 @@ test('verified webhook replay uses the original durable job and independent appr
     assert.equal((await sdk.operations.webhookDeliveryMetadata(author, receipt.id)).canRequestReplay, false);
     assert.deepEqual(await sdk.operations.webhookReplay(reviewer, approve), accepted);
     assert.equal(await sdk.automation.work(author), undefined);
+  } finally { await sdk.lifecycle.close(); }
+});
+
+test('workflow exact definition review and report destination configuration are scoped, versioned and allowlisted', async () => {
+  const store = new InMemoryStore();
+  const sdk = createSapling({ app: { id: 'batch34-governance', environment: 'test' }, providers: { store },
+    services: { operations: { reportDeliveryDestinations: ['approved'] },
+      worker: { webhooks: { approved: { url: 'https://example.invalid/report', secret: 'fixture-secret-not-live' },
+        unapproved: { url: 'https://example.invalid/other', secret: 'fixture-secret-not-live' } } } } });
+  const scope = { ...starterScope, environment: 'staging' };
+  const author = { tenantId: scope.tenantId, actorId: 'author', permissions: ['console:jobs:read','console:jobs:submit','workflows:execute:starter.report','console:reports:delivery:write','console:approvals:decide'] };
+  const reviewer = { ...author, actorId: 'reviewer' };
+  try {
+    const baseline = await workflowRegistry(sdk, author, scope);
+    assert.equal(baseline.active.definition.version, 1);
+    assert.deepEqual(baseline.destinations.map(x=>x.id), ['snapshot','webhook:approved']);
+    assert.ok(!JSON.stringify(baseline).includes('example.invalid'));
+    assert.ok(!JSON.stringify(baseline).includes('fixture-secret'));
+    const draftInput = { action:'draft-workflow', expectedRevision:0, label:'Approved report', destinationRef:'webhook:approved' };
+    await assert.rejects(changeWorkflowRegistry(sdk, author, scope, { ...draftInput, destinationRef:'webhook:unapproved' }), { status:403 });
+    const draft = await changeWorkflowRegistry(sdk, author, scope, draftInput);
+    await assert.rejects(approvedWorkflow(sdk, author, scope, 2, draft.digest), { status:409 });
+    const decision = { action:'approve-workflow', expectedRevision:1, version:2, digest:draft.digest };
+    await assert.rejects(changeWorkflowRegistry(sdk, author, scope, decision), { status:403 });
+    await assert.rejects(changeWorkflowRegistry(sdk, reviewer, scope, { ...decision, digest:'0'.repeat(64) }), { status:409 });
+    await assert.rejects(changeWorkflowRegistry(sdk, reviewer, { ...scope, environment:'production' }, decision), { status:409 });
+    await changeWorkflowRegistry(sdk, reviewer, scope, decision);
+    assert.equal((await approvedWorkflow(sdk, author, scope, 2, draft.digest)).definition.steps[0].destinationRef, 'webhook:approved');
+    await assert.rejects(changeWorkflowRegistry(sdk, reviewer, scope, decision), { status:409 });
+    await assert.rejects(changeReportDelivery(sdk, author, scope, { expectedRevision:0, destinationRef:'https://example.invalid' }), { status:403 });
+    await changeReportDelivery(sdk, author, scope, { expectedRevision:0, destinationRef:'webhook:approved' });
+    await assert.rejects(changeReportDelivery(sdk, author, scope, { expectedRevision:0, destinationRef:'snapshot' }), { status:409 });
+    assert.equal((await reportDeliveryState(sdk, author, scope)).destinationRef,'webhook:approved');
+    assert.equal((await reportDeliveryState(sdk, author, { ...scope, environment:'production' })).destinationRef,'snapshot');
+    // Simulate a report step that persisted before its acknowledgement; no live HTTP is performed.
+    registerStarterReports(sdk, store, 'staging');
+    const job = await sdk.automation.enqueue(author, { type:'workflow.execute', idempotencyKey:'batch34-delivery', payload:{ workflow:'starter.report',workflowVersion:2,workflowDigest:draft.digest,destinationRef:'webhook:approved' } });
+    await store.put(scope.tenantId,'starter-reports',{id:job.id,completedAt:'2026-12-06T00:00:00.000Z',visits:3});
+    assert.equal((await sdk.automation.work(author)).status,'completed');
+    const delivery = (await store.list(scope.tenantId,'durable-jobs')).find(row=>row.type==='webhook.deliver');
+    assert.equal(delivery.payload.destination,'approved');
+    assert.equal(delivery.payload.payload.report.id,job.id);
+    const {sha256,...snapshot}=delivery.payload.payload;
+    assert.equal(sha256,createHash('sha256').update(JSON.stringify(snapshot)).digest('hex'));
+    assert.ok(!JSON.stringify(delivery.payload).includes('fixture-secret'));
   } finally { await sdk.lifecycle.close(); }
 });

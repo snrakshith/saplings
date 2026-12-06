@@ -15,6 +15,7 @@ import { FindingHistory } from './FindingHistory.js';
 import { TicketTransitions } from './TicketTransitions.js';
 import { operationGroups, operationLabel } from './operation-navigation.js';
 import { verifyReportSnapshot, type ReportScope } from './report-snapshot.js';
+import { ReportDeliveryConfiguration, WorkflowVersionReview, type DeliveryConfig, type Registry } from './WorkflowReportGovernance.js';
 
 type Request = <T>(endpoint: string, body?: unknown) => Promise<T>;
 type Snapshot = {
@@ -28,6 +29,8 @@ type Snapshot = {
   policies?: { collection: string; days: number }[];
   reportSubmissionAvailable?: boolean;
   workflowSubmissionAvailable?: boolean;
+  workflowRegistry?: Registry;
+  reportDelivery?: DeliveryConfig;
   workflowTemplates?: { id: string; version: number; inputSchema: { type: string; additionalProperties: boolean }; available: boolean }[];
   providerChecks?:{at:number;items:{name:string;status:string}[]};
   domain?:string;
@@ -204,7 +207,9 @@ export function Operations({
           {section==='notification-templates' && <NotificationPreview request={request} rows={snapshot.items??[]} />}
           {section==='security-findings'&&<FindingHistory request={request} rows={snapshot.items??[]} />}
           {section==='integration-inventory'&&snapshot.providerChecks&&<section><h4>Host provider observations</h4><p>Checked {new Date(snapshot.providerChecks.at).toISOString()}. Metadata links are not credential configuration or proof of delivery.</p><ul>{snapshot.providerChecks.items.map(item=><li key={item.name}>{item.name}: {item.status}</li>)}</ul></section>}
-          {section==='jobs' && <section><h4>Registered workflow execution</h4><p>Only the host-registered starter report workflow is allowed.</p><ul aria-label="Registered workflow templates">{snapshot.workflowTemplates?.map(template => <li key={template.id}>{template.id} · v{template.version} · {template.available ? 'Registered' : 'Unavailable'} · no additional input fields</li>)}</ul><Button disabled={busy||!snapshot.workflowSubmissionAvailable} onClick={()=>{if(window.confirm('Request the registered starter report workflow?'))void mutate({action:'execute-workflow',workflow:'starter.report',key:workflowKey},'jobs',true,()=>setWorkflowKey(crypto.randomUUID()))}}>Request workflow execution</Button></section>}
+          {['jobs','approvals'].includes(section) && snapshot.workflowRegistry && <WorkflowVersionReview key={snapshot.workflowRegistry.revision} registry={snapshot.workflowRegistry} draftEditor={section==='jobs'} busy={busy} submit={input=>void mutate(input,'jobs')} />}
+          {section==='jobs' && <section><h4>Registered workflow execution</h4><p>Only approved versions of the host-registered starter report workflow are allowed.</p><Button disabled={busy||!snapshot.workflowSubmissionAvailable||!snapshot.workflowRegistry} onClick={()=>{const active=snapshot.workflowRegistry?.active;if(active&&window.confirm('Request this exact approved workflow version?'))void mutate({action:'execute-workflow',workflow:'starter.report',key:workflowKey,version:active.definition.version,digest:active.digest},'jobs',true,()=>setWorkflowKey(crypto.randomUUID()))}}>Request workflow execution</Button></section>}
+          {section==='reports' && snapshot.reportDelivery && <ReportDeliveryConfiguration key={snapshot.reportDelivery.revision} config={snapshot.reportDelivery} busy={busy} submit={input=>void mutate(input,'reports')} />}
           {(section === 'notification-templates' || section === 'integration-inventory') &&
             snapshot.canWrite && (
               <MetadataEditor
@@ -253,8 +258,8 @@ export function Operations({
                               <p>Delivery: {String(row.deliveryStatus ?? 'not-observed')}</p>
                               {Array.isArray(row.attempts) && <ol>{row.attempts.map((attempt, i) => <li key={i}>Attempt {String(attempt.sequence)} · {String(attempt.status)} · {typeof attempt.startedAt === 'number' ? new Date(attempt.startedAt).toLocaleString() : 'Unknown start'} · {typeof attempt.durationMs === 'number' ? String(attempt.durationMs) + ' ms' : 'Duration pending'}</li>)}</ol>}
                               {row.canRequestReplay === true && <Button type="button" disabled={busy} onClick={() => { if (window.confirm('Request replay of this verified failed event?')) void mutate({ action: 'request', id: row.id }); }}>Request webhook replay</Button>}
-                              {row.replay && typeof row.replay === 'object' && <p>Replay: {String((row.replay as Record<string, unknown>).status)} · digest {String((row.replay as Record<string, unknown>).digest)}</p>}
-                              {row.canReviewReplay === true && row.replay && typeof row.replay === 'object' && ['approve','reject'].map(action => <Button key={action} type="button" disabled={busy} onClick={() => { if (window.confirm('Decide this exact replay review?')) void mutate({ action, id: row.id, digest: (row.replay as Record<string, unknown>).digest }); }}>{action === 'approve' ? 'Approve webhook replay' : 'Reject webhook replay'}</Button>)}
+                              {typeof row.replay === 'object' && row.replay !== null && <p>Replay: {String((row.replay as Record<string, unknown>).status)} · digest {String((row.replay as Record<string, unknown>).digest)}</p>}
+                              {row.canReviewReplay === true && typeof row.replay === 'object' && row.replay !== null && ['approve','reject'].map(action => <Button key={action} type="button" disabled={busy} onClick={() => { if (window.confirm('Decide this exact replay review?')) void mutate({ action, id: row.id, digest: (row.replay as Record<string, unknown>).digest }); }}>{action === 'approve' ? 'Approve webhook replay' : 'Reject webhook replay'}</Button>)}
                             </details>}
                             {section === 'jobs' &&
                               snapshot.canRetry &&

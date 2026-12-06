@@ -22,6 +22,7 @@ import { setup } from '../config/sapling.js';
 import type { consoleAI } from './console-ai.js';
 import { objectPrefix } from '../deployment/providers/runtime.js';
 import { providerDiagnostics } from './provider-diagnostics.js';
+import { approvedWorkflow, assertReportDestination, changeReportDelivery, changeWorkflowRegistry, reportDeliveryState, workflowRegistry } from './workflow-report-governance.js';
 
 type Scope = Omit<typeof starterScope, 'environment'> & { environment: string };
 type Row = Record<string, unknown>;
@@ -451,7 +452,9 @@ export function operationRoutes(
         throw new RequestError('Invalid page cursor.');
       if (!store.page) throw new RequestError('Cursor pagination unavailable.', 503);
       const page = await store.page<Row>(ctx.tenantId, view.collection, 50, after);
+      const registry = ['jobs','approvals'].includes(name) ? await workflowRegistry(service, ctx, scope) : undefined;
       res.json({
+        ...(registry && { workflowRegistry: registry }),
         environment: scope.environment,
         columns: view.fields,
         items: page.items.map((row) => ({
@@ -509,13 +512,14 @@ export function operationRoutes(
         }),
         ...(name === 'reports' && {
           canExport: ctx.permissions?.includes('console:reports:export') === true,
+          reportDelivery: await reportDeliveryState(service, ctx, scope),
         }),
         ...(name === 'outbox' && {
           canReconcile: ctx.permissions?.includes('governance:outbox') === true,
         }),
         ...(name === 'jobs' && {
           canRetry: ctx.permissions?.includes('console:jobs:retry') === true,
-          workflowTemplates: [{ id: 'starter.report', version: 1, inputSchema: { type: 'object', properties: {}, additionalProperties: false }, available: service.automation.registered('workflow.execute') }],
+          workflowTemplates: [{ id: 'starter.report', version: registry?.active.definition.version ?? 1, inputSchema: { type: 'object', properties: {}, additionalProperties: false }, available: service.automation.registered('workflow.execute') }],
           workflowSubmissionAvailable: ctx.permissions?.includes('console:jobs:submit') === true && ctx.permissions?.includes('capabilities:SAAS-117:start') === true && ctx.permissions?.includes('workflows:execute:starter.report') === true && service.automation.registered('workflow.execute'),
           reportSubmissionAvailable:
             ctx.permissions?.includes('console:jobs:submit') === true &&
@@ -552,6 +556,10 @@ export function operationRoutes(
     if (Buffer.byteLength(json) > 1500000)
       throw new RequestError('Domain export exceeds console response limit.', 413);
     res.json({ ...snapshot, sha256: createHash('sha256').update(json).digest('hex') });
+  });
+  router.post(prefix + '/reports', async (req, res) => {
+    const ctx = await actor(req, 'console:reports:delivery:write');
+    res.json(await changeReportDelivery(await sdk(), ctx, scope, body(req)));
   });
   router.post(prefix + '/reports-export', async (req, res) => {
     const ctx = await actor(req, 'console:reports:export');
@@ -767,6 +775,11 @@ export function operationRoutes(
 
   router.post(prefix + '/jobs', async (req, res) => {
     const input = body(req);
+    if (['draft-workflow','approve-workflow','reject-workflow'].includes(String(input.action))) {
+      const ctx = await actor(req, input.action === 'draft-workflow' ? 'console:jobs:submit' : 'console:approvals:decide');
+      res.json(await changeWorkflowRegistry(await sdk(), ctx, scope, input));
+      return;
+    }
     if (input.action === 'cancel-workflow' || input.action === 'recover-workflow') {
       const cancel = input.action === 'cancel-workflow';
       const ctx = await actor(req, cancel ? 'console:jobs:submit' : 'console:jobs:retry');
@@ -781,10 +794,12 @@ export function operationRoutes(
     }
     if(input.action==='execute-workflow'){
       const ctx=await actor(req,'console:jobs:submit');
-      if(Object.keys(input).length!==3||typeof input.workflow!=='string'||!/^starter\.report$/.test(input.workflow)||typeof input.key!=='string'||!/^[A-Za-z0-9_-]{16,128}$/.test(input.key))throw new RequestError('Invalid workflow execution request.');
+      const explicit = Object.keys(input).length === 5;
+      if((!explicit && Object.keys(input).length!==3)||typeof input.workflow!=='string'||!/^starter\.report$/.test(input.workflow)||typeof input.key!=='string'||!/^[A-Za-z0-9_-]{16,128}$/.test(input.key)||(explicit&&(typeof input.version!=='number'||typeof input.digest!=='string')))throw new RequestError('Invalid workflow execution request.');
       const service=await sdk();
       if(!service.automation.registered('workflow.execute'))throw new RequestError('Workflow worker is not configured.',503);
-      const result=await service.invokeCapability(ctx,'SAAS-117','start',{workflow:input.workflow,idempotencyKey:createHash('sha256').update(JSON.stringify(['console-workflow',ctx.actorId,input.workflow,input.key])).digest('hex')}) as Row;
+      const approved = await approvedWorkflow(service, ctx, scope, explicit ? input.version : 1, explicit ? input.digest : undefined);
+      const result=await service.invokeCapability(ctx,'SAAS-117','start',{workflow:input.workflow,idempotencyKey:createHash('sha256').update(JSON.stringify(['console-workflow',ctx.actorId,input.workflow,input.key])).digest('hex'), ...(explicit && { workflowVersion: approved.definition.version, workflowDigest: approved.digest, destinationRef: approved.definition.steps[0].destinationRef })}) as Row;
       res.status(202).json({id:scalar(result.id),status:scalar(result.status)});return;
     }
     if (input.action === 'enqueue-report' || input.action === 'schedule-report') {
@@ -806,10 +821,15 @@ export function operationRoutes(
       const idempotencyKey = createHash('sha256')
         .update(JSON.stringify(['console-report', ctx.actorId, input.key]))
         .digest('hex');
+      const existing = await service.store.get<Row>(ctx.tenantId, 'durable-jobs', idempotencyKey);
+      const delivery = await reportDeliveryState(service, ctx, scope);
+      if (!existing) assertReportDestination(service, delivery.destinationRef);
+      const payload = existing?.type === 'starter.report' && existing.actorId === ctx.actorId
+        ? existing.payload : { destinationRef: delivery.destinationRef, deliveryRevision: delivery.revision };
       const row = await service.automation.enqueue(ctx, {
         type: 'starter.report',
         idempotencyKey,
-        payload: {},
+        payload,
         maxAttempts: setup.workflows.attempts,
         ...(input.action === 'schedule-report' && { dueAt: input.dueAt }),
       });
