@@ -5,6 +5,14 @@
 {{- fail "Public Console ingress is blocked: shared runtime and all P0 acceptance controls are not yet verified" }}
 {{- end }}
 {{- if .Values.enabled }}
+{{- if .Values.privateShared.enabled }}
+{{- if not (regexMatch "^[a-z0-9]([a-z0-9.-]*[a-z0-9])?$" .Values.privateShared.host) }}
+{{- fail "Private shared hosting requires an exact DNS hostname" }}
+{{- end }}
+{{- if or (empty .Values.privateShared.allowedPeerCidrs) (gt (len .Values.privateShared.allowedPeerCidrs) 32) }}
+{{- fail "Private shared hosting requires explicit bounded private peer CIDRs" }}
+{{- end }}
+{{- end }}
 {{- if or (empty .Values.network.ingressPodLabels) (empty .Values.network.databasePodLabels) }}
 {{- fail "Explicit network peer labels are required; empty selectors would authorize an entire namespace" }}
 {{- end }}
@@ -44,7 +52,11 @@ spec:
       containers:
         - name: console
           image: {{ .Values.image | quote }}
-          ports: [{ name: http, containerPort: 4178 }]
+          ports:
+            - { name: http, containerPort: 4178 }
+            {{- if .Values.privateShared.enabled }}
+            - { name: https, containerPort: 8443 }
+            {{- end }}
           envFrom:
             - secretRef:
                 name: {{ required "existingRuntimeSecret required" .Values.existingRuntimeSecret | quote }}
@@ -52,6 +64,16 @@ spec:
             - { name: SAPLINGS_CONSOLE_DB, value: /data/console.sqlite }
             - { name: SAPLINGS_CONSOLE_BIND, value: "127.0.0.1" }
             - { name: SAPLINGS_CONSOLE_PORT, value: "4178" }
+            - { name: SAPLINGS_CONSOLE_BACKEND, value: "sqlite" }
+            - { name: SAPLINGS_CONSOLE_PRIVATE_TLS_EDGE, value: {{ ternary "1" "0" .Values.privateShared.enabled | quote }} }
+            {{- if .Values.privateShared.enabled }}
+            - { name: SAPLINGS_CONSOLE_EXTERNAL_ORIGIN, value: {{ printf "https://%s" .Values.privateShared.host | quote }} }
+            - { name: SAPLINGS_CONSOLE_TRUSTED_PROXIES, value: '["127.0.0.1"]' }
+            - { name: SAPLINGS_CONSOLE_PRIVATE_TLS_PORT, value: "8443" }
+            - { name: SAPLINGS_CONSOLE_PRIVATE_TLS_PEERS, value: {{ toJson .Values.privateShared.allowedPeerCidrs | quote }} }
+            - { name: SAPLINGS_CONSOLE_TLS_CERT, value: /console-tls/tls.crt }
+            - { name: SAPLINGS_CONSOLE_TLS_KEY, value: /console-tls/tls.key }
+            {{- end }}
           securityContext:
             allowPrivilegeEscalation: false
             readOnlyRootFilesystem: true
@@ -60,27 +82,36 @@ spec:
             {{- toYaml .Values.resources | nindent 12 }}
           readinessProbe:
             exec:
-              command: ["node","-e","fetch('http://127.0.0.1:4178/health/ready').then(r=>{if(!r.ok)process.exit(1)}).catch(()=>process.exit(1))"]
+              command: ["node","-e","fetch('http://127.0.0.1:4178/health/ready',{headers:process.env.SAPLINGS_CONSOLE_EXTERNAL_ORIGIN?{'x-forwarded-proto':'https','x-forwarded-host':new URL(process.env.SAPLINGS_CONSOLE_EXTERNAL_ORIGIN).host,'x-forwarded-for':'127.0.0.1'}:{}}).then(r=>{if(!r.ok)process.exit(1)}).catch(()=>process.exit(1))"]
             periodSeconds: 10
             timeoutSeconds: 5
           livenessProbe:
             exec:
-              command: ["node","-e","fetch('http://127.0.0.1:4178/health/live').then(r=>{if(!r.ok)process.exit(1)}).catch(()=>process.exit(1))"]
+              command: ["node","-e","fetch('http://127.0.0.1:4178/health/live',{headers:process.env.SAPLINGS_CONSOLE_EXTERNAL_ORIGIN?{'x-forwarded-proto':'https','x-forwarded-host':new URL(process.env.SAPLINGS_CONSOLE_EXTERNAL_ORIGIN).host,'x-forwarded-for':'127.0.0.1'}:{}}).then(r=>{if(!r.ok)process.exit(1)}).catch(()=>process.exit(1))"]
             periodSeconds: 20
             timeoutSeconds: 5
           startupProbe:
             exec:
-              command: ["node","-e","fetch('http://127.0.0.1:4178/health/live').then(r=>{if(!r.ok)process.exit(1)}).catch(()=>process.exit(1))"]
+              command: ["node","-e","fetch('http://127.0.0.1:4178/health/live',{headers:process.env.SAPLINGS_CONSOLE_EXTERNAL_ORIGIN?{'x-forwarded-proto':'https','x-forwarded-host':new URL(process.env.SAPLINGS_CONSOLE_EXTERNAL_ORIGIN).host,'x-forwarded-for':'127.0.0.1'}:{}}).then(r=>{if(!r.ok)process.exit(1)}).catch(()=>process.exit(1))"]
             periodSeconds: 5
             failureThreshold: 24
           volumeMounts:
             - { name: data, mountPath: /data }
             - { name: tmp, mountPath: /tmp }
+            {{- if .Values.privateShared.enabled }}
+            - { name: tls, mountPath: /console-tls, readOnly: true }
+            {{- end }}
       volumes:
         - name: data
           persistentVolumeClaim:
             claimName: {{ required "existingDataClaim required" .Values.existingDataClaim | quote }}
         - { name: tmp, emptyDir: { sizeLimit: 64Mi } }
+        {{- if .Values.privateShared.enabled }}
+        - name: tls
+          secret:
+            secretName: {{ required "existing private TLS secret required" .Values.privateShared.existingTlsSecret | quote }}
+            defaultMode: 0440
+        {{- end }}
 ---
 apiVersion: networking.k8s.io/v1
 kind: NetworkPolicy
@@ -98,7 +129,7 @@ spec:
           podSelector:
             matchLabels:
               {{- toYaml .Values.network.ingressPodLabels | nindent 14 }}
-      ports: [{ protocol: TCP, port: 4178 }]
+      ports: [{ protocol: TCP, port: {{ ternary 8443 4178 .Values.privateShared.enabled }} }]
   egress:
     - to:
         - namespaceSelector:

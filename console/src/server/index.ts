@@ -1,4 +1,5 @@
 import { identityProvisioning } from './identity-provisioning.js';
+import {createPrivateTlsEdge,privateTlsEdgeSettings} from './private-tls-edge.js';
 import { createKubernetesDiagnostics, readinessRunner } from './infrastructure-batch8.js';
 import { NodeSDK } from '@opentelemetry/sdk-node';
 import { DatabaseSync } from 'node:sqlite';
@@ -39,6 +40,7 @@ import { browserKeyring } from './browser-keyring.js';
 import { createGoldenPathMockDriver } from './application-golden-path-mock.js';
 
 process.umask(0o077);
+if((process.env.SAPLINGS_CONSOLE_BACKEND??'sqlite')!=='sqlite')throw Error('PostgreSQL runtime cutover is not enabled; refusing mixed persistence.');
 const bindConfig=sharedHostingConfig(process.env);
 if(bindConfig.mode==='shared')throw Error('Direct remote binding is not enabled; use trusted loopback ingress.');
 const { hosting, sessionKey, previousKeys: predecessors } = hostingStartup(process.env);
@@ -61,6 +63,8 @@ if (token.length < 32) throw new Error('SAPLINGS_CONSOLE_TOKEN must be at least 
 const port = Number(process.env.SAPLINGS_CONSOLE_PORT ?? '4178');
 if (!Number.isInteger(port) || port < 1 || port > 65535)
   throw new Error('Invalid SAPLINGS_CONSOLE_PORT.');
+const edgeSettings=privateTlsEdgeSettings(process.env,hosting,port);
+const edge=edgeSettings?createPrivateTlsEdge(edgeSettings,port):undefined;
 const starterPort = Number(
   process.env.SAPLINGS_STARTER_PORT ?? process.env.SAPLINGS_SAMPLE_PORT ?? '3000',
 );
@@ -283,9 +287,13 @@ const server = createConsoleApp({
   writer,
   hosting,
   health,
-  dependenciesReady: () => maintenanceHealthy && (browserState.ready?.() ?? false),
+  dependenciesReady: () => maintenanceHealthy && (browserState.ready?.() ?? false) && (!edge||edge.listening),
   log: line => console.log(line),
 }).listen(port, '127.0.0.1', () => {
+  if(edge&&edgeSettings){
+    edge.once('error',()=>{console.error('Private TLS edge startup or listener failed.');process.exit(1);});
+    edge.listen(edgeSettings.port,'0.0.0.0',()=>console.log('Saplings private HTTPS edge ready.'));
+  }
   console.log(`Saplings Developer Console http://127.0.0.1:${port}`);
   if (!process.env.SAPLINGS_CONSOLE_TOKEN) console.log(`Console access token ${token}`);
 });
@@ -297,6 +305,7 @@ driftMonitor?.start();
 let shutdownDeadline: ReturnType<typeof setTimeout> | undefined;
 function beginShutdown() {
   health.beginDrain();
+  if(edge?.listening){edge.close();edge.closeIdleConnections();}
   if (auditTimer) clearInterval(auditTimer);
   clearInterval(maintenanceTimer);
   shutdownDeadline ??= setTimeout(() => {
@@ -316,6 +325,7 @@ server.once('close', () => {
     await telemetrySdk?.shutdown().catch(() => console.error('Console telemetry shutdown failed.'));
     await tenantFixtureStore?.close();
     await identityStore?.close();
+    edge?.closeAllConnections();
     store.close();
     // Keep the writer descriptor until process exit.
     clearTimeout(shutdownDeadline);

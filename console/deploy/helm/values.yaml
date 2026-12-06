@@ -4,6 +4,11 @@ image: ""
 replicas: 1
 existingRuntimeSecret: ""
 existingDataClaim: ""
+privateShared:
+  enabled: false
+  host: ""
+  existingTlsSecret: ""
+  allowedPeerCidrs: []
 publicIngress:
   enabled: false
   host: ""
