@@ -87,6 +87,13 @@ export class ProviderWorkflow {
       ...(row.compensation&&{compensation:{step:row.compensation.step,state:row.compensation.state,operationId:row.compensation.operationId}}),
     };
   }
+  async get(ctx:ActorContext,id:string) {
+    scope(ctx);text(id,'workflow id',200);
+    const row=await this.store.get<State>(ctx.tenantId,'provider-workflows',id);
+    if(!row||row.actorId!==ctx.actorId)return fail('Workflow not found','NOT_FOUND',404);
+    await this.authorize(ctx,row.name);
+    return this.view(row);
+  }
   async advance(ctx: ActorContext, id: string) {
     scope(ctx);
     const original = await this.store.get<State>(ctx.tenantId, 'provider-workflows', id);
