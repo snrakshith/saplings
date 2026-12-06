@@ -205,7 +205,31 @@ GAP-02 Batch 09 follow-up: exact plan and review digests, clean-build provenance
 
 **Storage governance** — 0/15 historically closed; 0 verification; 15 dev triage; 0 external; 15 internal (4 P0), 60 original internal hours.
 
-GAP-03: governed storage SDK routes, UI, host broker contract and recovery worker implemented; actual provider, historical inventory migration, all-writer ledger coverage, browser transfer and concurrency/legal-hold acceptance pending.
+GAP-03 Batch 10 follow-up: durable Starter cursor key configuration, persisted quota policy digest and transaction fence, strict signed grant headers, digest-bound deletion review, safe pre-dispatch failure settlement and append-only audit added. 5/5 fresh isolated policy tests passed. See [Batch 10 acceptance](../console/batch-10/ACCEPTANCE.md). All 15 canonical Open retained pending integrated and live acceptance.
+
+| Task ID | Current source evidence / implementation | Remaining engineering and acceptance |
+|---|---|---|
+| IDP-12-061 | Durable Starter injects explicit 32-byte cursor key into existing SDK; isolated config test passed | Deploy same dedicated secret to replicas, full SDK cursor restart test and host secret rotation rehearsal |
+| IDP-12-062 | Capability-gated upload request UI shows exact key/file/type/bytes and locks inputs during recovery | Browser regression and reviewed CSP/CORS transfer integration; no direct file transfer added |
+| IDP-12-063 | Scoped, expiring broker authorization, exact content type and optional length/condition checks; credential-bearing headers refused | Actual create-only native signer, exact byte/type enforcement, expired/replayed grant and browser tests |
+| IDP-12-064 | Exact version/head and short-lived link, HTTPS/no userinfo/no fragment, headerless download grant | Actual native object-level authorization and signed download acceptance |
+| IDP-12-065 | Validated allowlisted control-plane metadata, safe integer CAS revision and overflow denial | HTTP/browser CAS and provider-native metadata synchronization only if required |
+| IDP-12-066 | Committed/reserved bytes and count, safe-integer aggregate validation, quota visible in UI | Complete historical inventory migration, all writers ledger enrollment, reconciliation |
+| IDP-12-067 | Persisted canonical quota digest, transaction-scoped policy fence, malformed/overflow ledger denial | Real multi-replica database concurrency and rollback, approved policy migration, native write enforcement |
+| IDP-12-068 | Existing scheduled recovery and terminal evidence settlement; stale policy fails closed | Indexed recovery queue or bounded revisit acceptance at scale, native terminal evidence, restart and tenant lifecycle recovery |
+| IDP-12-070 | Exact key/version/reason proposal, collision-checked operation ID, scoped review projection | HTTP/browser proposal and invalid request cases |
+| IDP-12-071 | Reviewer sees exact key/version/reason/requester/expiry; HTTP requires digest; independent actor and hold/retention checks preserved | Persistent-store race and HTTP/browser acceptance; host/native protection proof |
+| IDP-12-072 | Reauthorize and verify exact durable claim, approval and expiry immediately before dispatch; known pre-dispatch block settles failed without quota release | Real conditional provider deletion, version drift and crash/restart tests |
+| IDP-12-073 | Unknown provider outcome remains executing/reconciling; only authoritative receipt and head settle usage; no redispatch | Live receipts, interrupted claims and worker reconciliation under faults |
+| IDP-12-079 | Existing timeout/missing/version/denial fixtures retained; new policy, corrupted ledger, digest and expiry tests added | Execute expanded SDK and native provider fault matrix |
+| IDP-12-080 | Existing transaction fixture and aggregate/domain rollback, policy fingerprint enforced | Execute new and historical tests with actual PostgreSQL store across independent replicas |
+| IDP-12-081 | Legal hold at proposal/approval/execute and immediate dispatch recheck; known blocked claim restored without deleting | Persistent hold race, provider-native hold proof and actual dispatch count acceptance |
+
+Fresh exact-source Node v22.16.0 isolated test: **5/5 passed**, 0 failed, 0 skipped. Both files reconstructed locally and checked with git hash-object before execution:
+- `templates/starter/backend/src/deployment/providers/storage-policy.ts` blob `d95e961b1eeffa9f2d95a135def3b1f6adccd2d9`.
+- `console/test/batch-10-storage-policy.test.mjs` blob `86d0277e52775cf48ccc26a94d703bc03176510e`.
+
+Command: `node --experimental-strip-types --test console/test/batch-10-storage-policy.test.mjs`. The five cases cover cursor key configuration, deterministic quota fingerprint, stale policy rejection, reservation-bound signed headers, and headerless download grants. Historical 15 isolated cases are not fresh results. Expanded governance, composition and HTTP tests are committed but unexecuted; Node 22.16.0 is available, pnpm is unavailable and GitHub checkout DNS fails. No workspace build, persistent DB concurrency, browser transfer or live broker/native provider result is claimed.
 
 | Task ID | Priority | h | Status | Pending engineering / acceptance | Definition of done | Next action |
 |---|---|---:|---|---|---|---|
