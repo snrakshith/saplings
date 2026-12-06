@@ -21,10 +21,15 @@ import { catalogComponentRoutes } from './routes/catalog-components.js';
 import { developerTeamRoutes } from './routes/developer-teams.js';
 import { applicationLifecycleRoutes } from './routes/application-lifecycle.js';
 import { batch11Routes } from './routes/batch-11.js';
+import { securityEvidenceRoutes } from './routes/security-evidence.js';
 import { scorecardRoutes } from './routes/scorecards.js';
 import { adapterGovernanceRoutes } from './routes/adapter-governance.js';
 import type { ApplicationDriver } from './application-lifecycle.js';
 import { projectRoutes } from './routes/projects.js';
+import { infrastructureOperationsRoutes } from './routes/infrastructure-operations.js';
+import type { InfrastructureOperations } from './infrastructure-operations.js';
+import { infrastructureGovernanceRoutes } from './routes/infrastructure-governance.js';
+import type { GovernanceHost } from './infrastructure-governance.js';
 import { infrastructureRoutes, type InfrastructureWriter } from './routes/infrastructure.js';
 import { serviceRoutes, type ServiceTarget } from './routes/services.js';
 import { setupRoutes } from './routes/setup.js';
@@ -34,6 +39,7 @@ import { runtimeTenantRoutes } from './routes/runtime-tenant.js';
 import type { TenantRuntimeProvider } from './runtime-tenant.js';
 import { tenantRoutes } from './routes/tenants.js';
 import { customerRoutes, type CustomerAuthenticator } from './routes/customer.js';
+import type { CustomerAccountProvider } from './customer-accounts.js';
 import type { ConsoleStore } from './store.js';
 import { emergencyAccessRoutes } from './routes/emergency-access.js';
 import { operatorGrantRoutes } from './routes/operator-grants.js';
@@ -51,7 +57,11 @@ export function createConsoleApp({
   emergencyApprovers,
   evidence,
   authenticateCustomer,
+  customerRuntime,
+  customerAccounts,
   infrastructureProvider,
+  infrastructureOperations,
+  infrastructureGovernanceHost,
   awsInventory,
   infisicalStatus,
   scaffoldInstaller,
@@ -82,7 +92,11 @@ export function createConsoleApp({
   emergencyApprovers?: readonly string[];
   evidence?: ReturnType<typeof githubEvidence>;
   authenticateCustomer?: CustomerAuthenticator;
+  customerRuntime?: import('./customer-runtime.js').CustomerRuntimeResolver;
+  customerAccounts?: CustomerAccountProvider;
   infrastructureProvider?: DeploymentProvider;
+  infrastructureOperations?: InfrastructureOperations;
+  infrastructureGovernanceHost?: GovernanceHost;
   awsInventory?: ReturnType<typeof import('./host-providers.js').hostAwsInventory>;
   infisicalStatus?: ReturnType<typeof createInfisicalStatusReader>;
   scaffoldInstaller?: ReturnType<typeof createReviewedScaffoldInstaller>;
@@ -95,6 +109,11 @@ export function createConsoleApp({
   const app = express();
   app.disable('x-powered-by');
   app.set('etag', false);
+  // Protect sensitive responses even when ingress, rate limiting or auth rejects early.
+  app.use(['/api', '/auth', '/customer-api'], (_req, res, next) => {
+    res.set('Cache-Control', 'no-store');
+    next();
+  });
   app.use(consoleTracing);
   if (log) app.use(requestLogs(log));
   if (hosting) {
@@ -138,7 +157,7 @@ export function createConsoleApp({
 
   if (browser) app.use(browser.router);
   else app.get('/auth/status', (_req, res) => res.json({ enabled: false, session: false }));
-  app.use('/customer-api', customerRoutes(authenticateCustomer, store.customer));
+  app.use('/customer-api', customerRoutes(authenticateCustomer, store.customer, customerRuntime, customerAccounts));
 
   const api = express.Router();
   api.use(
@@ -154,7 +173,17 @@ export function createConsoleApp({
   api.get('/ci-evidence', async (req, res) => trackRequest(req, async () => {
     if (currentOperator(res).role !== 'admin') throw new InputError('Console admin required.', 403);
     if (!evidence) throw new InputError('GitHub evidence is not configured.', 503);
-    res.json(await evidence(req.query.run, req.query.commit));
+    res.json(await evidence(req.query.run, req.query.commit, req.query.attempt));
+  }));
+  api.get('/ci-evidence-history', async (req,res) => trackRequest(req,async()=>{
+    if (currentOperator(res).role !== 'admin') throw new InputError('Console admin required.', 403);
+    if (!evidence) throw new InputError('GitHub evidence is not configured.', 503);
+    res.json(await evidence.history(req.query.page));
+  }));
+  api.get('/ci-branch-protection', async (req,res) => trackRequest(req,async()=>{
+    if (currentOperator(res).role !== 'admin') throw new InputError('Console admin required.', 403);
+    if (!evidence) throw new InputError('GitHub evidence is not configured.', 503);
+    res.json(await evidence.protection(req.query.branch));
   }));
   api.get('/aws-inventory', async (req,res) => trackRequest(req,async()=>{
     if(currentOperator(res).role!=='admin') throw new InputError('Console admin required.',403);
@@ -273,8 +302,11 @@ export function createConsoleApp({
     batch11Routes(store, applicationTargets),
     applicationLifecycleRoutes(store, applicationDriver, applicationTargets),
     scorecardRoutes(store),
+    securityEvidenceRoutes(store,evidence),
     adapterGovernanceRoutes(store),
-    infrastructureRoutes(store, infrastructureProvider, writer, infisicalStatus),
+    infrastructureOperationsRoutes(store, infrastructureOperations),
+    infrastructureGovernanceRoutes(store, infrastructureGovernanceHost),
+    infrastructureRoutes(store, infrastructureProvider, writer, infisicalStatus, infrastructureGovernanceHost),
     tenantRoutes(store),
     runtimeTenantRoutes(store, tenantRuntime && traceTenantProvider(tenantRuntime)),
     harborRuntimeRoutes(store, harborRuntime),
