@@ -34,6 +34,7 @@ export async function artifactDigest(root,value){
     const sha=createHash('sha256');let size=0;
     for await(const chunk of h.createReadStream({autoClose:false})){size+=chunk.length;if(size>256*1024*1024)reject('INVALID_FILE');sha.update(chunk);}
     if(size!==info.size||'sha256:'+sha.digest('hex')!==value)reject('ARTIFACT_HASH_MISMATCH');
+    return size;
   }finally{await h.close();}
 }
 function policyFor(config,task){
@@ -68,9 +69,10 @@ export async function verifyBatch(config,bundle,artifactRoot,{now=Date.now()}={}
         if(!Object.hasOwn(keys,s)||bySource.has(s))reject('DUPLICATE_OR_UNKNOWN_SOURCE');
         validateObservation(task,s,p,policy.scope,policy.expected,now,config.maxAgeMs);signature(p,entry.signature,keys[s].key);
         if(usedArtifacts.has(p.artifactSha256))reject('NONINDEPENDENT_EVIDENCE');
-        usedArtifacts.add(p.artifactSha256);await artifactDigest(artifactRoot,p.artifactSha256);
+        usedArtifacts.add(p.artifactSha256);const size=await artifactDigest(artifactRoot,p.artifactSha256);
         // The independently acquired binary must itself match the selected artifact digest.
-        if(s==='artifact'&&p.artifactSha256!==policy.expected.artifactDigest)reject('ARTIFACT_HASH_MISMATCH');
+        if(s==='artifact'&&(p.artifactSha256!==policy.expected.artifactDigest||p.measurement.bytes!==size))reject('ARTIFACT_HASH_MISMATCH');
+        if(task==='IDP-05-055'&&s==='destination'&&p.artifactSha256!==policy.expected.backupDigest)reject('ARTIFACT_HASH_MISMATCH');
         bySource.set(s,{hash:hash(bytes(p)),at:Date.parse(p.observedAt)});
       }
       const review=exact(item.review,['payload','signature']),p=exact(review.payload,['schema','taskId','scope','reviewedAt','observations','decision']);
