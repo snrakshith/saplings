@@ -273,19 +273,33 @@ export function createGovernedStorage(deps: GovernedStorageDependencies) {
       });
       // Recheck under the same tenant transaction as the hold ledger; provider must also
       // atomically enforce exact version, retention and provider-native legal hold.
-      return tx(ctx, async (s) => {
+      const result=await tx(ctx, async (s) => {
         const row = await s.get<StorageDelete>(ctx.tenantId, deletes, operation);
         if (!row || row.status !== 'executing') return deny('Execution claim unavailable');
-        await authorize(ctx,'storage:delete:execute',row.key);
         const object=await s.get<StorageObject>(ctx.tenantId,objects,row.key);
-        if(!row.approvedBy||row.approvedBy===row.requestedBy||row.expiresAt<=clock()||!object||object.status!=='deleting'||object.deletion!==operation||object.version!==row.version)return deny('Execution claim changed or expired');
-        await checkHold(s, ctx);
-        await exact(ctx, row.key, row.version, true);
+        if(!object||object.status!=='deleting'||object.deletion!==operation||object.version!==row.version)return deny('Execution claim changed');
+        try{
+          await authorize(ctx,'storage:delete:execute',row.key);
+          if(!row.approvedBy||row.approvedBy===row.requestedBy||row.expiresAt<=clock())return deny('Execution claim changed or expired');
+          await checkHold(s, ctx);
+          await exact(ctx, row.key, row.version, true);
+        }catch(error){
+          // The exact claim is still ours and no destructive provider method was called.
+          // Keep committed usage unchanged. Reads and future proposals still require exact
+          // provider version; a drifted/missing object needs inventory reconciliation.
+          await s.put(ctx.tenantId,objects,{...object,status:'ready',deletion:null});
+          await s.put(ctx.tenantId,deletes,{...row,status:'failed'});
+          await audit(ctx,'storage.delete.blocked-before-dispatch',operation,s);
+          return {blocked:true as const,error};
+        }
+        // From this point any exception is ambiguous. Do not release or redispatch.
         await provider.deleteIfVersion(ctx, row.key, row.version, operation);
         await s.put(ctx.tenantId, deletes, { ...row, status: 'reconciling' });
         await audit(ctx, 'storage.delete.dispatched', operation, s);
-        return { status: 'reconciling' };
+        return {status:'reconciling' as const};
       });
+      if('blocked' in result)throw result.error;
+      return result;
     },
     async reconcileDelete(ctx: ActorContext, requestId: string) {
       const operation = validId(requestId);
