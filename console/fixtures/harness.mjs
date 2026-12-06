@@ -2,6 +2,7 @@ import { createHash, randomBytes } from 'node:crypto';
 import { once } from 'node:events';
 import { ConsoleStore } from '../src/server/store.ts';
 import { createConsoleApp } from '../src/server/app.ts';
+import { createSdkCustomerAccounts } from '../src/server/customer-accounts.ts';
 import { createSdkFixture } from './sdk-providers.mjs';
 import { createPlatformFixture } from './platform.mjs';
 
@@ -42,6 +43,7 @@ export async function startConsoleFixture() {
       artifactContentsVerified: false,
     }),
     authenticateCustomer: async (value) => customers.get(value),
+    customerAccounts:createSdkCustomerAccounts(session=>({sdk:runtime.sdk,context:runtime.context(session.tenantId,session.actorId,['memberships:read','capabilities:SAAS-035:list','capabilities:SAAS-178:list']),billingCustomerId:session.actorId})),
     serviceTargets: [],
   }).listen(0, '127.0.0.1');
   await once(server, 'listening');

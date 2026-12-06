@@ -5,6 +5,7 @@ import { ConsoleError, message } from '../api.js';
 import { customerApi, type CustomerOverview } from '../customer-api.js';
 import { Brand } from './Brand.js';
 import { OfflinePreferences } from './OfflinePreferences.js';
+import { CustomerAccounts } from './CustomerAccounts.js';
 
 export function CustomerPortal({ close }: { close: () => void }) {
   const [token, setToken] = useState('');
@@ -15,7 +16,7 @@ export function CustomerPortal({ close }: { close: () => void }) {
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
   const [busy, setBusy] = useState(false);
-  const [offlineBusy,setOfflineBusy]=useState(false),[offlinePending,setOfflinePending]=useState(false);
+  const [offlineBusy,setOfflineBusy]=useState(false),[offlinePending,setOfflinePending]=useState(false),[accountBusy,setAccountBusy]=useState(false);
   const client = useRef<ReturnType<typeof customerApi> | undefined>(undefined);
   const running = useRef(false);
 
@@ -27,11 +28,11 @@ export function CustomerPortal({ close }: { close: () => void }) {
     setName('');
     setSubject('');
     setNotice('');
-    setError('');setOfflineBusy(false);setOfflinePending(false);
+    setError('');setOfflineBusy(false);setOfflinePending(false);setAccountBusy(false);
   }
 
   async function run(action: () => Promise<void>) {
-    if (running.current || offlineBusy) return;
+    if (running.current || offlineBusy || accountBusy) return;
     running.current = true;
     setBusy(true);
     setError('');
@@ -82,7 +83,7 @@ export function CustomerPortal({ close }: { close: () => void }) {
             </dl>
             <Button
               type="button"
-              disabled={busy||offlineBusy}
+              disabled={busy||offlineBusy||accountBusy}
               onClick={() => {
                 const api = client.current;
                 if (api) void run(() => refresh(api));
@@ -108,15 +109,15 @@ export function CustomerPortal({ close }: { close: () => void }) {
                       required
                       maxLength={100}
                       value={name}
-                      disabled={busy||offlineBusy}
+                      disabled={busy||offlineBusy||accountBusy}
                       onChange={(event) => setName(event.target.value)}
                     />
                   </label>
-                  <Button type="submit" disabled={busy || offlineBusy || offlinePending || !name.trim()}>
+                  <Button type="submit" disabled={busy || offlineBusy || accountBusy || offlinePending || !name.trim()}>
                     Save preferences
                   </Button>
                 </form>
-                {client.current&&<OfflinePreferences key={session.actorId+':'+session.tenantId} api={client.current} preference={overview.preferences} onSaved={async()=>{const api=client.current;if(api)await refresh(api);}} onBusy={setOfflineBusy} onPending={setOfflinePending}/>}
+                {client.current&&<OfflinePreferences key={session.actorId+':'+session.tenantId} api={client.current} preference={overview.preferences} onSaved={async()=>{const api=client.current;if(api)await refresh(api);}} onBusy={setOfflineBusy} onPending={setOfflinePending} disabled={busy||accountBusy} onUnauthorized={signOut}/>}
                 <h2>Support requests</h2>
                 <form
                   onSubmit={(event) => {
@@ -130,11 +131,11 @@ export function CustomerPortal({ close }: { close: () => void }) {
                       required
                       maxLength={200}
                       value={subject}
-                      disabled={busy||offlineBusy}
+                      disabled={busy||offlineBusy||accountBusy}
                       onChange={(event) => setSubject(event.target.value)}
                     />
                   </label>
-                  <Button type="submit" disabled={busy || !subject.trim()}>
+                  <Button type="submit" disabled={busy || offlineBusy || accountBusy || !subject.trim()}>
                     Submit request
                   </Button>
                 </form>
@@ -146,7 +147,7 @@ export function CustomerPortal({ close }: { close: () => void }) {
                       {request.status === 'submitted' && (
                         <Button
                           type="button"
-                          disabled={busy||offlineBusy}
+                          disabled={busy||offlineBusy||accountBusy}
                           onClick={() =>
                             mutate('/requests/withdraw', { id: request.id }, 'Request withdrawn.')
                           }
@@ -160,7 +161,7 @@ export function CustomerPortal({ close }: { close: () => void }) {
                 {overview.nextCursor && (
                   <Button
                     type="button"
-                    disabled={busy||offlineBusy}
+                    disabled={busy||offlineBusy||accountBusy}
                     onClick={() => {
                       const api = client.current;
                       if (api)
@@ -181,8 +182,8 @@ export function CustomerPortal({ close }: { close: () => void }) {
                 )}
               </>
             )}
-            <p>Team, billing and integration management require application-specific routes.</p>
-            <Button type="button" disabled={busy||offlineBusy} onClick={()=>{if(!offlinePending||window.confirm('Discard the session-only offline queue and sign out?'))signOut();}}>
+            {client.current&&<CustomerAccounts key={session.actorId+':'+session.tenantId} api={client.current} disabled={busy||offlineBusy||accountBusy} onBusy={setAccountBusy} onUnauthorized={signOut} onRequest={async()=>{const api=client.current;if(api)await refresh(api);}}/>}
+            <Button type="button" disabled={busy||offlineBusy||accountBusy} onClick={()=>{if(!offlinePending||window.confirm('Discard the session-only offline queue and sign out?'))signOut();}}>
               Sign out
             </Button>
           </>
@@ -210,18 +211,18 @@ export function CustomerPortal({ close }: { close: () => void }) {
                 required
                 autoComplete="off"
                 value={token}
-                disabled={busy||offlineBusy}
+                disabled={busy||offlineBusy||accountBusy}
                 onChange={(event) => setToken(event.target.value)}
               />
             </label>
-            <Button type="submit" disabled={busy||offlineBusy}>
+            <Button type="submit" disabled={busy||offlineBusy||accountBusy}>
               Sign in
             </Button>
           </form>
         )}
         {error && <p role="alert">{error}</p>}
         {notice && <p role="status">{notice}</p>}
-        <Button type="button" variant="text" disabled={busy||offlineBusy} onClick={()=>{if(!offlinePending||window.confirm('Discard the session-only offline queue and leave?'))close();}}>
+        <Button type="button" variant="text" disabled={busy||offlineBusy||accountBusy} onClick={()=>{if(!offlinePending||window.confirm('Discard the session-only offline queue and leave?'))close();}}>
           Back to console sign-in
         </Button>
       </section>

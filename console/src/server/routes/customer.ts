@@ -4,6 +4,7 @@ import type { CustomerSession } from '../../contracts.js';
 import { InputError, object } from '../input.js';
 import { requestOrigin } from '../hosting-security.js';
 import type { CustomerService } from '../customer-service.js';
+import type { CustomerAccountProvider, AccountSection } from '../customer-accounts.js';
 
 /** Host verifies customer token audience, tenant membership, permission and revocation. */
 export type CustomerAuthenticator = (token: string) => Promise<CustomerSession | undefined>;
@@ -11,6 +12,7 @@ export type CustomerAuthenticator = (token: string) => Promise<CustomerSession |
 export function customerRoutes(
   authenticate?: CustomerAuthenticator,
   service?: CustomerService,
+  accounts?: CustomerAccountProvider,
 ): Router {
   const router = Router();
   router.use((_req, res, next) => {
@@ -59,7 +61,36 @@ export function customerRoutes(
       throw new InputError('Invalid request cursor.');
     res.json(operations().overview(ctx, after));
   }));
+  function accountProvider(){if(!accounts)throw new InputError('Customer application account provider is not configured.',503);return accounts;}
+  function accountId(value:unknown){if(typeof value!=='string'||!(/^[A-Za-z0-9_.:-]{1,128}$/).test(value))throw new InputError('Invalid customer resource ID.');return value;}
+  function pageCursor(value:unknown){if(value!==undefined&&(typeof value!=='string'||!value||value.length>512))throw new InputError('Invalid page cursor.');return value as string|undefined;}
+  for(const section of ['team','billing','tickets'] as AccountSection[]){
+    router.get('/'+section,async(req,res)=>trackRequest(req,async()=>{
+      const ctx=await identity(req);
+      if(Object.keys(req.query).some(k=>k!=='after'))throw new InputError('Unexpected customer scope or query.');
+      res.json(await accountProvider().list(ctx,section,pageCursor(req.query.after)));
+    }));
+  }
+  router.get('/ticket',async(req,res)=>trackRequest(req,async()=>{
+    const ctx=await identity(req);
+    if(Object.keys(req.query).some(k=>!['id','after'].includes(k)))throw new InputError('Unexpected customer ticket query.');
+    res.json(await accountProvider().ticket(ctx,accountId(req.query.id),pageCursor(req.query.after)));
+  }));
   router.use(json({ limit: '16kb', inflate: false }));
+  for(const section of ['team','billing'] as const){
+    router.post('/'+section+'/review',async(req,res)=>trackRequest(req,async()=>{
+      const ctx=await identity(req),operation=key(req),input=object(req.body);
+      if(Object.keys(input).length!==1)throw new InputError('Invalid customer review request.');
+      const subject=await accountProvider().reviewTarget(ctx,section,accountId(input.id));
+      res.status(201).json(operations().createRequest(ctx,operation,subject));
+    }));
+  }
+  router.post('/ticket/comment',async(req,res)=>trackRequest(req,async()=>{
+    const ctx=await identity(req),operation=key(req),input=object(req.body);
+    if(Object.keys(input).length!==2||typeof input.body!=='string'||!input.body.trim()||input.body.length>2000)
+      throw new InputError('Invalid customer-visible comment.');
+    res.status(201).json(await accountProvider().comment(ctx,accountId(input.id),input.body,operation));
+  }));
   router.post('/preferences', async (req, res) => trackRequest(req, async () => {
     const ctx = await identity(req);
     const operation = key(req);

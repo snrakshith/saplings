@@ -34,6 +34,7 @@ import { runtimeTenantRoutes } from './routes/runtime-tenant.js';
 import type { TenantRuntimeProvider } from './runtime-tenant.js';
 import { tenantRoutes } from './routes/tenants.js';
 import { customerRoutes, type CustomerAuthenticator } from './routes/customer.js';
+import type { CustomerAccountProvider } from './customer-accounts.js';
 import type { ConsoleStore } from './store.js';
 import { emergencyAccessRoutes } from './routes/emergency-access.js';
 import { operatorGrantRoutes } from './routes/operator-grants.js';
@@ -51,6 +52,7 @@ export function createConsoleApp({
   emergencyApprovers,
   evidence,
   authenticateCustomer,
+  customerAccounts,
   infrastructureProvider,
   awsInventory,
   infisicalStatus,
@@ -82,6 +84,7 @@ export function createConsoleApp({
   emergencyApprovers?: readonly string[];
   evidence?: ReturnType<typeof githubEvidence>;
   authenticateCustomer?: CustomerAuthenticator;
+  customerAccounts?: CustomerAccountProvider;
   infrastructureProvider?: DeploymentProvider;
   awsInventory?: ReturnType<typeof import('./host-providers.js').hostAwsInventory>;
   infisicalStatus?: ReturnType<typeof createInfisicalStatusReader>;
@@ -138,7 +141,7 @@ export function createConsoleApp({
 
   if (browser) app.use(browser.router);
   else app.get('/auth/status', (_req, res) => res.json({ enabled: false, session: false }));
-  app.use('/customer-api', customerRoutes(authenticateCustomer, store.customer));
+  app.use('/customer-api', customerRoutes(authenticateCustomer, store.customer, customerAccounts));
 
   const api = express.Router();
   api.use(
