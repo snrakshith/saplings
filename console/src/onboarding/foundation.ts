@@ -1,4 +1,10 @@
+import type { SaplingConfig } from '@saplings/sdk';
 import type { SetupDomain } from './types.js';
+
+const storageProviders = [
+  'memory',
+  'custom',
+] as const satisfies readonly NonNullable<NonNullable<SaplingConfig['storage']>['provider']>[];
 
 export const foundation = {
   flags: {
@@ -51,7 +57,7 @@ const result = await sdk.analytics.count(ctx, { name: ${JSON.stringify(v.event)}
         label: 'Storage backend',
         type: 'choice',
         initial: 'memory',
-        options: ['memory', 'custom'],
+        options: storageProviders,
       },
       { key: 'object', label: 'Test object key', type: 'key', initial: 'onboarding-test.txt' },
     ],

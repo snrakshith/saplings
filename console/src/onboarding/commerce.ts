@@ -1,4 +1,12 @@
+import type { SaplingConfig } from '@saplings/sdk';
 import type { SetupDomain } from './types.js';
+
+const paymentProviders = [
+  'stripe',
+  'cashfree',
+  'razorpay',
+  'custom',
+] as const satisfies readonly NonNullable<NonNullable<SaplingConfig['payments']>['provider']>[];
 
 export const commerce = {
   payments: {
@@ -10,7 +18,7 @@ export const commerce = {
         label: 'Payment provider',
         type: 'choice',
         initial: 'stripe',
-        options: ['stripe', 'cashfree', 'razorpay', 'custom'],
+        options: paymentProviders,
       },
       { key: 'endpoint', label: 'HTTPS payment callback', type: 'url', initial: '' },
       {

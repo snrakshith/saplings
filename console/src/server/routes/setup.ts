@@ -4,6 +4,7 @@ import { isEnvironment } from '../../environments.js';
 import { InputError } from '../input.js';
 import { previewSetupDraft, updateSetupDraft } from '../setup/drafts.js';
 import type { DraftRepository } from '../draft-repository.js';
+import { onboardingManifest } from '../setup/manifest.js';
 
 const setupPath = '/projects/:projectId/tenants/:tenantId/setup';
 
@@ -27,6 +28,14 @@ export function setupRoutes(store: DraftRepository) {
     }),
   );
   const scopedPath = '/projects/:projectId/tenants/:tenantId/environments/:environment/setup';
+  router.get(scopedPath + '/manifest', async (req, res) =>
+    trackRequest(req, async () => {
+      const { projectId, tenantId, environment } = req.params;
+      if (!isEnvironment(environment)) throw new InputError('Unknown environment.', 404);
+      res.set('Cache-Control', 'private, no-store');
+      res.json(await onboardingManifest(store, projectId, tenantId, environment));
+    }),
+  );
   router.get(scopedPath, async (req, res) =>
     trackRequest(req, async () => {
       const { projectId, tenantId, environment } = req.params;

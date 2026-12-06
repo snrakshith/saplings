@@ -7,6 +7,8 @@ import { FormError } from '../forms/FormError.js';
 import { areas } from './sections.js';
 import { SetupChecklist } from './SetupChecklist.js';
 import { SetupEditor } from './SetupEditor.js';
+import { OnboardingReadiness } from './OnboardingReadiness.js';
+import type { Dashboard } from '../../onboarding/readiness.js';
 
 export function TenantOnboarding({
   api,
@@ -15,6 +17,7 @@ export function TenantOnboarding({
   tenantId,
   platforms,
   environment,
+  navigate,
 }: {
   api: ReturnType<typeof consoleApi>;
   path: string;
@@ -22,6 +25,7 @@ export function TenantOnboarding({
   tenantId: string;
   platforms: ReactNode;
   environment?: Environment;
+  navigate: (tab: Dashboard) => void;
 }) {
   const [drafts, setDrafts] = useState<TenantSetup>();
   const [selected, select] = useState<DomainId>();
@@ -75,14 +79,25 @@ export function TenantOnboarding({
     );
 
   return (
-    <SetupChecklist
-      drafts={drafts}
-      next={next}
-      select={select}
-      projectId={projectId}
-      tenantId={tenantId}
-      platforms={platforms}
-      environment={environment}
-    />
+    <>
+      <SetupChecklist
+        drafts={drafts}
+        next={next}
+        select={select}
+        projectId={projectId}
+        tenantId={tenantId}
+        platforms={platforms}
+        environment={environment}
+      />
+      <OnboardingReadiness
+        api={api}
+        path={path}
+        projectId={projectId}
+        tenantId={tenantId}
+        environment={environment}
+        drafts={drafts}
+        navigate={navigate}
+      />
+    </>
   );
 }

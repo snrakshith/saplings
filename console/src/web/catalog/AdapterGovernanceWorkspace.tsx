@@ -65,17 +65,25 @@ export function AdapterGovernanceWorkspace({
   api,
   operator,
   projectId,
+  initialTenant,
+  initialEnvironment,
 }: {
   api: ReturnType<typeof consoleApi>;
   operator: ConsoleSession;
   projectId: string;
+  initialTenant?: ProjectSummary['tenants'][number];
+  initialEnvironment?: string;
 }) {
   const allowed = ['development', 'staging', 'production', 'test'].filter(
     (e) => operator.role === 'admin' || !operator.environments || operator.environments.includes(e),
   );
-  const [tenants, setTenants] = useState<ProjectSummary['tenants']>([]);
-  const [tenant, setTenant] = useState('');
-  const [environment, setEnvironment] = useState(allowed[0] ?? '');
+  const [tenants, setTenants] = useState<ProjectSummary['tenants']>(
+    initialTenant ? [initialTenant] : [],
+  );
+  const [tenant, setTenant] = useState(initialTenant?.id ?? '');
+  const [environment, setEnvironment] = useState(
+    initialEnvironment && allowed.includes(initialEnvironment) ? initialEnvironment : (allowed[0] ?? ''),
+  );
   const [query, setQuery] = useState('');
   const [category, setCategory] = useState('');
   const [verification, setVerification] = useState('all');
@@ -197,7 +205,7 @@ export function AdapterGovernanceWorkspace({
               const projects = await api<ProjectSummary[]>('/projects');
               const next = projects.find((p) => p.id === projectId)?.tenants ?? [];
               setTenants(next);
-              setTenant(next[0]?.id ?? '');
+              setTenant(next.some((item) => item.id === tenant) ? tenant : (next[0]?.id ?? ''));
               reset();
             })
           }

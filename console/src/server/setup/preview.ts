@@ -11,16 +11,20 @@ export async function previewSetup(
     throw new InputError('This setup is verified in your staging app.');
   const sdk = createSapling({ app: { id: 'console-onboarding', environment: 'test' } });
   const ctx = { tenantId, actorId: 'console-preview', permissions: ['flags:write'] };
-  if (id === 'flags') {
-    const { flag, enabled, rollout, subject } = values;
-    await sdk.flags.set(ctx, {
-      key: String(flag),
-      enabled: enabled === true,
-      rollout: Number(rollout),
-    });
-    return sdk.flags.evaluate(ctx, String(flag), String(subject));
+  try {
+    if (id === 'flags') {
+      const { flag, enabled, rollout, subject } = values;
+      await sdk.flags.set(ctx, {
+        key: String(flag),
+        enabled: enabled === true,
+        rollout: Number(rollout),
+      });
+      return await sdk.flags.evaluate(ctx, String(flag), String(subject));
+    }
+    await sdk.analytics.track(ctx, { name: values.event, subjectId: values.subject });
+    const { total } = await sdk.analytics.count(ctx, { name: values.event });
+    return { count: total };
+  } finally {
+    await sdk.lifecycle.close();
   }
-  await sdk.analytics.track(ctx, { name: values.event, subjectId: values.subject });
-  const { total } = await sdk.analytics.count(ctx, { name: values.event });
-  return { count: total };
 }

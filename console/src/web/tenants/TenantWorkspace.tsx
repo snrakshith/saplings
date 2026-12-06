@@ -18,6 +18,7 @@ import { PlatformSummary } from './PlatformSummary.js';
 import { KingsmanRedirectValidation } from './KingsmanRedirectValidation.js';
 import { RuntimeInspection } from './RuntimeInspection.js';
 import { KingsmanRuntimeAdmin } from './KingsmanRuntimeAdmin.js';
+import { AdapterGovernanceWorkspace } from '../catalog/AdapterGovernanceWorkspace.js';
 
 const tabs = [
   'Onboarding',
@@ -25,6 +26,7 @@ const tabs = [
   'Harbor',
   'Configuration',
   'Environment platform',
+  'Adapters',
   'Remote Config',
   'Miner',
   'Operations',
@@ -161,6 +163,7 @@ export function TenantWorkspace({
               projectId={project.id}
               tenantId={tenant.id}
               environment={draftEnvironment || undefined}
+              navigate={setTab}
               platforms={
                 !draftEnvironment && (
                   <PlatformSummary
@@ -257,6 +260,16 @@ export function TenantWorkspace({
           canEdit={operator.role === 'admin' || operator.role === 'editor'}
           preferredEnvironment={preferredEnvironment}
           onEnvironmentChange={onEnvironmentChange}
+        />
+      )}
+      {tab === 'Adapters' && (
+        <AdapterGovernanceWorkspace
+          key={tenant.id + '/' + draftEnvironment}
+          api={api}
+          operator={operator}
+          projectId={project.id}
+          initialTenant={{ id: tenant.id, name: tenant.name }}
+          initialEnvironment={draftEnvironment || undefined}
         />
       )}
       {tab === 'Configuration' && (

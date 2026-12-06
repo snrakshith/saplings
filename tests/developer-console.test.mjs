@@ -8,6 +8,7 @@ import { afterEach, beforeEach, test } from 'vitest';
 
 import { capabilities } from '../templates/starter/backend/src/starter/checks.ts';
 import { domains } from '../console/src/onboarding.ts';
+import { adapterStage, readiness } from '../console/src/onboarding/readiness.ts';
 import { startStarterSdk } from '../templates/starter/backend/src/starter/runtime.ts';
 import { createSapling } from '../packages/sdk/dist/index.js';
 import { createConsoleApp } from '../console/src/server/app.ts';
@@ -453,4 +454,74 @@ test('native platform drafts have independent environment revisions and metadata
   assert.equal(result.draft.revision, 1);
   assert.equal(result.draft.config.kingsman.metadata.environment, 'development');
   assert.equal((await (await request(tenantPath)).json()).revision, 1);
+});
+
+test('onboarding evidence never equates a draft or fixture with live operation', () => {
+  const drafts = {
+    flags: { revision: 1, values: { flag: 'checkout', enabled: true, rollout: 25 } },
+    analytics: { revision: 1, values: { event: 'checkout.started' } },
+  };
+  assert.equal(readiness('flags', drafts).stage, 'Draft saved');
+  assert.equal(readiness('storage', drafts).stage, 'Setup needed');
+  const inventory = { flags: [{ id: 'checkout', enabled: true, rollout: 25 }], events: [] };
+  assert.equal(readiness('flags', drafts, inventory).stage, 'Verified');
+  assert.equal(readiness('analytics', drafts, inventory).stage, 'Draft saved');
+  assert.equal(readiness('flags', drafts, { ...inventory, flags: [] }).drift, true);
+  assert.equal(
+    readiness('flags', drafts, { ...inventory, flags: [{ ...inventory.flags[0], rollout: 50 }] }).stage,
+    'Configured',
+  );
+  assert.equal(
+    readiness('analytics', drafts, { ...inventory, events: ['checkout.started'] }).stage,
+    'Configured',
+  );
+  const adapter = { latest: 2, active: 2, health: 'healthy', observation: { mode: 'fixture', revision: 2, status: 'healthy' } };
+  assert.equal(adapterStage(adapter), 'Configured');
+  assert.equal(adapterStage({ ...adapter, observation: { ...adapter.observation, mode: 'live' } }), 'Verified');
+  assert.equal(adapterStage({ ...adapter, health: 'unknown' }), 'Configured');
+});
+
+test('onboarding manifest fails closed without environment approval and complete drafts', async () => {
+  await createProject();
+  await newTenant();
+  assert.equal((await request(tenantPath + '/environments/staging/setup/manifest')).status, 409);
+  assert.equal((await request(tenantPath + '/environments/unknown/setup/manifest')).status, 404);
+  assert.equal((await request(tenantPath + '/setup/manifest')).status, 404);
+});
+
+test('approved environment export contains validated scoped setup without applying it', async () => {
+  await createProject();
+  const { kingsman, harbor } = await newTenant();
+  const environment = 'development';
+  const config = {
+    kingsman: { ...kingsman, metadata: { ...kingsman.metadata, environment } },
+    harbor: { ...harbor, metadata: { ...harbor.metadata, environment } },
+  };
+  const base = tenantPath + '/environments/' + environment;
+  const endpoint = base + '/setup/manifest';
+  assert.equal((await request(base + '/platform', { revision: 0, config }, 'PUT')).status, 200);
+  const review = store.platformReview('portal', 'north', environment);
+  store.reviewPlatform('portal', 'north', environment, 'author', review.digest, 'request');
+  store.reviewPlatform('portal', 'north', environment, 'reviewer', review.digest, 'approve');
+  assert.equal((await request(endpoint)).status, 409);
+  for (const [id, domain] of Object.entries(domains)) {
+    const values = Object.fromEntries(
+      domain.fields.map((field) => [
+        field.key,
+        field.initial || (field.type === 'url' ? 'https://example.invalid/hook' : 'Example'),
+      ]),
+    );
+    const saved = await request(base + '/setup/' + id, { revision: 0, values }, 'PUT');
+    assert.equal(saved.status, 200, id);
+  }
+  const response = await request(endpoint);
+  assert.equal(response.status, 200);
+  const manifest = await response.json();
+  assert.equal(manifest.kind, 'saplings.starter');
+  assert.equal(manifest.environment, environment);
+  assert.equal(manifest.applied, false);
+  assert.equal(manifest.platformDigest, review.digest);
+  assert.equal(Object.keys(manifest.setup).length, Object.keys(domains).length);
+  assert.equal((await request(tenantPath + '/environments/staging/setup/manifest')).status, 409);
+  assert.deepEqual(await (await request(tenantPath + '/setup')).json(), {});
 });
