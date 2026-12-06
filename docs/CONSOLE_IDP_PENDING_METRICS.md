@@ -1,23 +1,23 @@
 # Console IDP — pending metrics and acceptance register
 
-Reconciled 2026-12-06 on merged main `fa6ec3d8acede68d810e7fc4866900e5780cea3c`. Canonical [master checklist](./CONSOLE_IDP_ENGINEERING_CHECKLIST.md), blob `38827b23a2da0a6e1c0228a38645614cb5be92ad`, and [batch backlog](./CONSOLE_IDP_BATCH_PENDING_BACKLOG.md) define current status. Earlier implementation checkpoints below remain historical evidence.
+Reconciled 2026-12-06 on merged main `fa6ec3d8acede68d810e7fc4866900e5780cea3c`. Canonical [master checklist](./CONSOLE_IDP_ENGINEERING_CHECKLIST.md), current PR #100 projection, and [batch backlog](./CONSOLE_IDP_BATCH_PENDING_BACKLOG.md) define current status. Earlier implementation checkpoints below remain historical evidence.
 
 ## 1. Canonical metrics
 
 | Status | Tasks | Original estimate (hours) |
 |---|---:|---:|
-| Closed | 232 | 766 |
-| Verification pending | 400 | 1712 |
+| Closed | 234 | 774 |
+| Verification pending | 398 | 1704 |
 | Partial | 3 | 24 |
 | Needs enhancement | 1 | 4 |
 | Open | 11 | 44 |
 | External blocked | 21 | 108 |
 | Total | 668 | 2658 |
 
-- Documented closure: 232/668 (34.73%). 415 internal, 21 external outstanding.
-- Current next actions: 400 verification, 4 documented further engineering, 11 assessment, 21 external; old 309 dev/triage label superseded.
-- Internal original effort 1784 hours; external 108; not remaining time. Internal P0 161, P1 234, P2 20.
-- Reconciled merged source PRs #61, #77, #98, #99. PR #100 follow-ups move thirty-one task gaps to Verification pending, including native storage, MCP v2 cancellation, legacy storage cutover and six identity/Harbor tasks. Seven historical native broker tests, two adapted migration tests and four new isolated cutover tests passed. Eight additional isolated lineage assertions passed with history/digest doubles; four native identity compensation cases passed with real SQLite and validator/store harness, and two TLS-edge cases passed with real HTTPS. Full PostgreSQL, Helm, workspace and live acceptance unexecuted. No integrated runtime acceptance or new Closed claims. Subsequent numbered historical iteration sections retain their original checkpoint metrics.
+- Documented closure: 234/668 (35.03%). 413 internal, 21 external outstanding.
+- Current next actions: 398 verification, 4 documented further engineering, 11 assessment, 21 external; old 309 dev/triage label superseded.
+- Internal original effort 1776 hours; external 108; not remaining time. Internal P0 160, P1 233, P2 20.
+- Reconciled merged source PRs #61, #77, #98, #99. PR #100 follow-ups move thirty-one task gaps to Verification pending, including native storage, MCP v2 cancellation, legacy storage cutover and six identity/Harbor tasks. Seven historical native broker tests, two adapted migration tests and four new isolated cutover tests passed. Eight additional isolated lineage assertions passed with history/digest doubles; four native identity compensation cases passed with real SQLite and validator/store harness, and two TLS-edge cases passed with real HTTPS. Full PostgreSQL, Helm, workspace and live acceptance unexecuted. No integrated runtime acceptance at that checkpoint. Two scoped Batch 29 tasks subsequently closed. Subsequent numbered historical iteration sections retain their original checkpoint metrics.
 
 ## 2. Internal pending metrics by workstream
 
@@ -32,10 +32,10 @@ Reconciled 2026-12-06 on merged main `fa6ec3d8acede68d810e7fc4866900e5780cea3c`.
 | IDP-07 | 29 | 0 | 128 |
 | IDP-08 | 24 | 3 | 108 |
 | IDP-09 | 42 | 2 | 180 |
-| IDP-10 | 26 | 2 | 108 |
+| IDP-10 | 24 | 1 | 100 |
 | IDP-11 | 30 | 0 | 132 |
 | IDP-12 | 93 | 10 | 384 |
-| Total | 415 | 161 | 1784 |
+| Total | 413 | 160 | 1776 |
 
 ## 3. Integration gap scorecard
 
@@ -181,3 +181,8 @@ At the preceding Batches 18/20/22/24 checkpoint: 668 tasks, 232 historical Close
 Implementation checkpoints `7b74045`, `ed36f3d`, `ffab7d3`, `c90eef0`, `c934668`. Isolated Node 22.16.0 test of exact notification-provider-config.ts Git blob `6e0a4adf1b186d26bd400a716f645f7cfe46229b`: 2/2 tests passed against actual SQLite files reopened between attempts, with a minimal transaction harness and simulated idempotent fetch endpoint; no actual external sends. Eight quota assertions passed on exact function bodies with TypeScript annotations removed; no Kubernetes calls. New AWS CLI, native preflight, lineage, live adapter and coordination regression sources are submitted but not executed in the full workspace. Checkout DNS resolution failed again; pnpm, PostgreSQL and Helm tooling unavailable. No CI changes, deployment or merge.
 
 Current 668 tasks: 232 historical Closed, 400 Verification pending, 4 development (3 P0, 1 P1), 11 assessment, 21 external. 632/668 (94.61%) historically closed or verification candidates. Four P1 rows moved to verification for bounded Batch 26 discovery/lineage/preflight and Batch 33 contract-backed retry integration. Batches 18/20 retain three P0 and Batch 29 retains one P1. No new formal Closed claims.
+
+
+## Latest PR #100 — Batch 29 scoped closure
+
+IDP-10-050: five exact-source Node 22.16.0 tests passed on real temporary files with simulated artifact client. IDP-10-052: evidence SOP reviewed against active scorecard/release/recovery code. Both tasks Closed for their narrow acceptance. Commit fd3e8d6 fixes strict UTC date parsing and stale scorecard UI projection invalidation; workspace/browser tests submitted, not run. Current 668 tasks: 234 Closed, 398 Verification pending, 4 development, 11 assessment, 21 external. Batch 29: 2 Closed, 12 Verification pending, 1 Needs enhancement. No CI or production changes.

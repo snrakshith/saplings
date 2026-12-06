@@ -1,39 +1,39 @@
 # Console / IDP — batch-wise remaining engineering and acceptance
 
-**Reconciled merged main:** 2026-12-06 · [`fa6ec3d`](https://github.com/snrakshith/saplings/commit/fa6ec3d8acede68d810e7fc4866900e5780cea3c) · merged [#61](https://github.com/snrakshith/saplings/pull/61), [#77](https://github.com/snrakshith/saplings/pull/77), [#98](https://github.com/snrakshith/saplings/pull/98), [#99](https://github.com/snrakshith/saplings/pull/99). This is the current execution backlog derived from the corrected [canonical master](./CONSOLE_IDP_ENGINEERING_CHECKLIST.md), blob `38827b23a2da0a6e1c0228a38645614cb5be92ad`, with [HTML projection](./CONSOLE_IDP_ENGINEERING_CHECKLIST.html). [Frozen batch assignments](./CONSOLE_IDP_ENGINEERING_BATCHES.md) remain byte-identical (`8218926882fdae4199de179baeaafb7677c28bd2`). Prior planning overlay and detailed historical evidence: [previous backlog at merged main](https://github.com/snrakshith/saplings/blob/fa6ec3d8acede68d810e7fc4866900e5780cea3c/docs/CONSOLE_IDP_BATCH_PENDING_BACKLOG.md). Initial reconciliation was documentation-only; PR #100 now includes the implementation follow-ups described below. No CI changes.
+**Reconciled merged main:** 2026-12-06 · [`fa6ec3d`](https://github.com/snrakshith/saplings/commit/fa6ec3d8acede68d810e7fc4866900e5780cea3c) · merged [#61](https://github.com/snrakshith/saplings/pull/61), [#77](https://github.com/snrakshith/saplings/pull/77), [#98](https://github.com/snrakshith/saplings/pull/98), [#99](https://github.com/snrakshith/saplings/pull/99). This is the current execution backlog derived from the corrected [canonical master](./CONSOLE_IDP_ENGINEERING_CHECKLIST.md), current PR #100 projection, with [HTML projection](./CONSOLE_IDP_ENGINEERING_CHECKLIST.html). [Frozen batch assignments](./CONSOLE_IDP_ENGINEERING_BATCHES.md) remain byte-identical (`8218926882fdae4199de179baeaafb7677c28bd2`). Prior planning overlay and detailed historical evidence: [previous backlog at merged main](https://github.com/snrakshith/saplings/blob/fa6ec3d8acede68d810e7fc4866900e5780cea3c/docs/CONSOLE_IDP_BATCH_PENDING_BACKLOG.md). Initial reconciliation was documentation-only; PR #100 now includes the implementation follow-ups described below. No CI changes.
 
 ## 1. Metrics and interpretation
 
 | Status / execution queue | Before reconciliation | Reconciled |
 |---|---:|---:|
 | Total | 668 | 668 |
-| Historically closed | 232 | 232 |
-| Verification pending (merged and PR #100 implementation evidence) | 106 | 400 |
+| Closed (historical and newly accepted) | 232 | 234 |
+| Verification pending (merged and PR #100 implementation evidence) | 106 | 398 |
 | Partial | 3 | 3 |
 | Needs enhancement | 2 | 1 |
 | Open | 304 | 11 |
 | External blocked | 21 | 21 |
-| Internal outstanding | 415 | 415 |
-| Documented closure | 34.73% | 34.73% |
+| Internal outstanding | 415 | 413 |
+| Documented closure | 34.73% | 35.03% |
 
 ### Current engineering queues (mutually exclusive)
 
 | Queue | Tasks |
 |---|---:|
-| Historically closed | 232 |
-| Verification pending | 400 |
+| Closed (historical and newly accepted) | 234 |
+| Verification pending | 398 |
 | Further engineering (Partial + Needs enhancement + explicitly pending Open) | 4 |
 | Assessment pending (Open, implementation not established in inspected active path) | 11 |
 | External blocked | 21 |
 | Total | 668 |
 
-**294 additional verification-pending tasks**; **294 fewer rows in the old development/assessment queue**, from 309 to 15. 632/668 (94.61%) have historical closure or merged implementation evidence sufficient to prioritize verification; this is not a measured runtime implementation or readiness percentage. 4 have documented specific gaps, 11 need targeted assessment. Verification may reveal additional defects. No new Closed claims.
+**292 additional verification-pending tasks**; **294 fewer rows in the old development/assessment queue**, from 309 to 15. 632/668 (94.61%) have historical closure or merged implementation evidence sufficient to prioritize verification; this is not a measured runtime implementation or readiness percentage. 4 have documented specific gaps, 11 need targeted assessment. Verification may reveal additional defects. Two Batch 29 tasks now have scoped closure evidence.
 
 - 13 fully historically closed batches: 01, 02, 03, 04, 05, 06, 39, 40, 41, 42, 43, 44, 45.
 - 26 batches with verification-only internal work: 07, 08, 09, 10, 11, 12, 14, 15, 16, 17, 19, 21, 22, 23, 24, 25, 26, 27, 28, 30, 31, 32, 33, 34, 35, 36 (some also have external acceptance).
 - 3 batches with documented further engineering; 1 batch with assessment pending.
-- Internal P0 outstanding: 161. Total internal original estimate 1784 hours; external 108 hours; not hours remaining.
-- If all 400 verification tasks pass narrow acceptance, 632/668 (94.61%) could close, leaving 4 development, 11 assessment and 21 external. Conditional target only.
+- Internal P0 outstanding: 160. Total internal original estimate 1776 hours; external 108 hours; not hours remaining.
+- If all 398 verification tasks pass narrow acceptance, 632/668 (94.61%) could close, leaving 4 development, 11 assessment and 21 external. Conditional target only.
 
 ## 2. All 45 batches — reconciliation matrix
 
@@ -69,7 +69,7 @@
 | [26](#batch-26) | Infrastructure governance and release | 15 | 0 | 15 | 0 | 0 | 0 | 15 | 1 | 3 |
 | [27](#batch-27) | Secrets and observability operations | 15 | 0 | 15 | 0 | 0 | 0 | 15 | 1 | 15 |
 | [28](#batch-28) | CI/security evidence | 15 | 0 | 15 | 0 | 0 | 0 | 15 | 1 | 14 |
-| [29](#batch-29) | Scorecards and provider configuration | 15 | 0 | 14 | 1 | 0 | 0 | 15 | 1 | 15 |
+| [29](#batch-29) | Scorecards and provider configuration | 15 | 2 | 12 | 1 | 0 | 0 | 13 | 0 | 15 |
 | [30](#batch-30) | Adapter resilience, plugins and search | 15 | 0 | 15 | 0 | 0 | 0 | 15 | 0 | 15 |
 | [31](#batch-31) | AI and SaaS operational integration | 15 | 0 | 15 | 0 | 0 | 0 | 15 | 0 | 13 |
 | [32](#batch-32) | Subscriptions, invoices and refunds | 15 | 0 | 15 | 0 | 0 | 0 | 15 | 2 | 15 |
@@ -86,7 +86,7 @@
 | [43](#batch-43) | Config, infrastructure and quality baseline | 15 | 15 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 | [44](#batch-44) | Quality, adapters and SaaS baseline | 15 | 15 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 | [45](#batch-45) | SaaS baseline | 8 | 8 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
-| **Total** | | 668 | 232 | 400 | 4 | 11 | 21 | 415 | 161 | 309 |
+| **Total** | | 668 | 234 | 398 | 4 | 11 | 21 | 413 | 160 | 309 |
 
 ## 3. Engineering iteration closure priorities
 
@@ -138,7 +138,7 @@ Scopes overlap, not additive. PR #100 implements reviewed-template eligibility i
 
 ## 4. Exact outstanding items by batch
 
-Each outstanding row appears exactly once in the detailed batch sections. The canonical master retains the complete task-level evidence, old status and transition history; earlier batch records are still authoritative for historical test evidence. No fresh runtime acceptance was performed for this documentation correction.
+Each outstanding row appears exactly once in the detailed batch sections. The canonical master retains the complete task-level evidence, old status and transition history; earlier batch records are still authoritative for historical test evidence. Batch 29 narrow local acceptance and documentation review are recorded in the canonical tracker; full integrated runtime acceptance remains pending.
 
 ### Batch 01
 
@@ -628,25 +628,25 @@ No outstanding canonical tasks. Preserve historical evidence and rerun regressio
 
 ### Batch 29
 
-**Scorecards and provider configuration** — 0/15 closed; 14 verification; 1 development; 0 assessment; 0 external.
+**Scorecards and provider configuration** — 2/15 closed; 12 verification; 1 development; 0 assessment; 0 external.
 
 | Task ID | Priority | h | Current status | Engineering task | Definition of done | Next action |
 |---|---|---:|---|---|---|---|
 | IDP-10-035 | P1 | 4 | Verification pending | Add exception expiry enforcement | Expired exception fails policy | Execute and record scoped acceptance; inspect failures before further development |
 | IDP-10-036 | P1 | 4 | Verification pending | Add compliance control mapping | Evidence-linked control coverage | Execute and record scoped acceptance; inspect failures before further development |
-| IDP-10-038 | P1 | 4 | Verification pending | Add test pass-rate trend chart | Failed and skipped tests separate | Execute and record scoped acceptance; inspect failures before further development |
+| IDP-10-038 | P1 | 4 | Verification pending | Add test pass-rate trend chart | Failed and skipped tests separate | PR #100 fd3e8d6: strict UTC calendar date validation shared semantically with reports; impossible dates rejected rather than normalized; final-day inclusion regression submitted, not executed in workspace. Execute focused acceptance. |
 | IDP-10-041 | P1 | 4 | Verification pending | Add accessibility scorecard | Automated checks and manual review evidence | Execute and record scoped acceptance; inspect failures before further development |
 | IDP-10-042 | P2 | 4 | Verification pending | Add dependency freshness score | Known versions and unknown status | Execute and record scoped acceptance; inspect failures before further development |
-| IDP-10-044 | P1 | 4 | Verification pending | Add project-level scorecard dashboard | Filter project, release, environment and date | Execute and record scoped acceptance; inspect failures before further development |
+| IDP-10-044 | P1 | 4 | Verification pending | Add project-level scorecard dashboard | Filter project, release, environment and date | PR #100 fd3e8d6: release, UTC date, policy and evidence changes invalidate previous report, trend and comparison projections; browser regressions submitted, not executed. Execute focused acceptance. |
 | IDP-10-046 | P1 | 4 | Verification pending | Test scanner provider outage | Unknown not successful | Execute and record scoped acceptance; inspect failures before further development |
-| IDP-10-048 | P1 | 8 | Verification pending | Add scorecard browser acceptance | Green, failed, missing and stale scenarios | Execute and record scoped acceptance; inspect failures before further development |
+| IDP-10-048 | P1 | 8 | Verification pending | Add scorecard browser acceptance | Green, failed, missing and stale scenarios | PR #100 fd3e8d6: extended existing browser journey to assert prior trend disappears on release and date changes; Playwright/build unavailable; Verification pending. Execute focused acceptance. |
 | IDP-10-049 | P1 | 4 | Verification pending | Add release acceptance checklist generator | All required current-head gates listed | Execute and record scoped acceptance; inspect failures before further development |
-| IDP-10-050 | P0 | 4 | Verification pending | Add CI artifact upload failure recovery | Preserve gate and retry supported artifact path | Execute and record scoped acceptance; inspect failures before further development |
-| IDP-10-052 | P1 | 4 | Verification pending | Document evidence and score recalculation SOP | No historical run used as current certification | Execute and record scoped acceptance; inspect failures before further development |
 | IDP-11-001 | P1 | 4 | Needs enhancement | Display integration metadata inventory | Canonical SAAS-146 CRUD delivered; full provider setup missing | PR #100 ffab7d3, c90eef0, c934668: opt-in live scoped native adapter host for existing SQLite schema (read-only identity-fenced probe) and Resend sender-domain verification (fixed GET, no dispatch), exact host-controlled reference registry; fixture/live modes mutually exclusive. Other catalog providers and binding actual application consumers to active approved revisions remain unestablished. Native probe tests submitted, not executed. Needs enhancement. Latest follow-up: PR #100 418962e: native scoped probes extend SQLite/Resend to Auth0, Keycloak and WorkOS, validating exact HTTPS discovery, same-origin JWKS and usable RSA signing public keys. This is connectivity evidence only; token/membership, other providers and actual application consumption of active approved revisions remain unestablished. Tests submitted, not executed. Needs enhancement. |
 | IDP-11-017 | P1 | 4 | Verification pending | Add adapter deactivation workflow | New requests blocked after revoke | Execute and record scoped acceptance; inspect failures before further development |
 | IDP-11-018 | P1 | 4 | Verification pending | Add adapter replacement preview | Affected integrations and dependencies listed | Execute and record scoped acceptance; inspect failures before further development |
 | IDP-11-019 | P1 | 4 | Verification pending | Add adapter configuration rollback | Restore prior validated revision | Execute and record scoped acceptance; inspect failures before further development |
+
+Newly closed: IDP-10-050 (5/5 exact-source recovery utility tests), IDP-10-052 (documented evidence/SOP review). See canonical master and SOP. No live release certification.
 
 ### Batch 30
 
@@ -947,3 +947,14 @@ Current development: 17 tasks (5 P0, 12 P1). Batch 15: 15 Verification pending, 
 - IDP-11-001: PR #100 418962e: native scoped probes extend SQLite/Resend to Auth0, Keycloak and WorkOS, validating exact HTTPS discovery, same-origin JWKS and usable RSA signing public keys. This is connectivity evidence only; token/membership, other providers and actual application consumption of active approved revisions remain unestablished. Tests submitted, not executed. Needs enhancement.
 
 No status transition: 4 development tasks remain (3 P0, 1 P1). No CI changes, live acceptance or formal closures.
+
+
+### Batch 29 verification follow-up
+
+- IDP-10-050: PR #100 exact-head review 85cb2f0: Node v22.16.0, node --test console/test/batch-29-artifact-recovery.test.mjs, 5/5 passed, 0 failures/skips. Source blob 6738d9b83dc1c2dccc0ebf8b101d06fb06cba3b6; test blob 8d80b967daf4e51a6d1597a62c238dd0e92202b7. Actual temporary files and simulated artifact service exercised transient retry, ambiguous receipt, inventory outage, missing and complete evidence, preserving original gate exit. Closed for host-invoked recovery utility contract only; live Actions artifact service not executed.
+- IDP-10-052: PR #100 85cb2f0/fd3e8d6: documentation acceptance by direct review of docs/CONSOLE_BATCH_29_EVIDENCE_SOP.md against scorecards.ts, routes/scorecards.ts, release-quality.ts and recovery utility. SOP covers exact project/environment/commit, independent policy review, signed evidence, freshness/revocation/expiry, unknown/outage, historical date filters, current-head release identity and independent certification, and gate-preserving recovery. Closed for documentation deliverable; runtime/browser/live acceptance remains separate.
+- IDP-10-038: PR #100 fd3e8d6: strict UTC calendar date validation shared semantically with reports; impossible dates rejected rather than normalized; final-day inclusion regression submitted, not executed in workspace.
+- IDP-10-044: PR #100 fd3e8d6: release, UTC date, policy and evidence changes invalidate previous report, trend and comparison projections; browser regressions submitted, not executed.
+- IDP-10-048: PR #100 fd3e8d6: extended existing browser journey to assert prior trend disappears on release and date changes; Playwright/build unavailable; Verification pending.
+
+Current: 234 Closed, 398 Verification pending, 4 development, 11 assessment, 21 external. Full checkout DNS failure; pnpm unavailable. No CI changes or live provider calls.
