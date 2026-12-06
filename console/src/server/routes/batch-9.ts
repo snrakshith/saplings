@@ -61,7 +61,8 @@ export function batch9Registry(db: DatabaseSync) {
     }
     const next = transitionVersion(old,action,actor,revision,Date.now(),details);
     if(action==='approve')next.approvedReviewSha256=old.evidence!.reviewSha256;
-    if (next.successor && get(id,next.successor).state !== 'approved') throw invalid();
+    if (action==='deprecate'&&next.successor&&!eligibleReviewedVersion(get(id,next.successor))) throw new InputError('Replacement must be a reviewed approved version.',409);
+    if(action==='deprecate'&&list().some(v=>v.id===id&&v.state==='deprecated'&&v.successor===version))throw new InputError('Retire or migrate dependent deprecated versions first.',409);
     const result = db.prepare('UPDATE batch9_template_versions SET revision=?,data=? WHERE id=? AND version=? AND revision=?')
       .run(next.revision,JSON.stringify(next),id,version,revision);
     if (!result.changes) throw new InputError('Version changed. Reload.',409);
