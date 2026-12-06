@@ -26,6 +26,9 @@ test('independently approved quota migration is atomic, preserves usage and reje
   const forged={...proposal,requestedBy:'invented-principal'};
   const forgedDigest=createHash('sha256').update(JSON.stringify(forged)).digest('hex');
   await assert.rejects(applyStorageQuotaMigration(store,approver,{...forged,reviewDigest:forgedDigest},forgedDigest,next,now),/Persisted pending/);
+  const stored=await store.get(tenant,'storage-governed-quota-reviews',review.reviewDigest);
+  const reorder=o=>Object.fromEntries(Object.entries(o).reverse());
+  await store.put(tenant,'storage-governed-quota-reviews',{...stored,review:reorder({...stored.review,usage:stored.review.usage.map(reorder)})});
   const result=await applyStorageQuotaMigration(store,approver,review,review.reviewDigest,next,now);
   assert.equal(result.quotaDigest,storageQuotaDigest(next));
   assert.equal((await store.get(tenant,'storage-governed-binding','binding')).quotaDigest,result.quotaDigest);

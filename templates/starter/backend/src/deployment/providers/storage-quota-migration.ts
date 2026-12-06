@@ -11,7 +11,7 @@ type Proposal={tenantId:string;identity:string;fromDigest:string;toDigest:string
 type Review=Proposal & {reviewDigest:string};
 const reviewCollection='storage-governed-quota-reviews';
 type StoredReview={id:string;review:Review;status:'pending'|'applied';approvedBy?:string;appliedAt?:number};
-const digest=(value:Proposal)=>createHash('sha256').update(JSON.stringify(value)).digest('hex');
+const digest=(value:Proposal)=>createHash('sha256').update(JSON.stringify({tenantId:value.tenantId,identity:value.identity,fromDigest:value.fromDigest,toDigest:value.toDigest,usage:value.usage.map(r=>({id:r.id,bytes:r.bytes,count:r.count,reservedBytes:r.reservedBytes,reservedCount:r.reservedCount})),requestedBy:value.requestedBy,expiresAt:value.expiresAt})).digest('hex');
 const fail=(message:string):never=>{throw Error(message);};
 const natural=(value:unknown):value is number=>typeof value==='number'&&Number.isSafeInteger(value)&&value>=0;
 function authority(ctx:ActorContext,permission:string){
@@ -97,9 +97,9 @@ export async function applyStorageQuotaMigration(store:Store,ctx:ActorContext,re
   const reviewed=JSON.parse(JSON.stringify(proposal)) as Proposal;
   return store.transaction(ctx.tenantId,async tx=>{
     const stored=await tx.get<StoredReview>(ctx.tenantId,reviewCollection,reviewDigest);
-    if(!stored||stored.id!==reviewDigest||stored.status!=='pending'||JSON.stringify(stored.review)!==JSON.stringify({...reviewed,reviewDigest}))return fail('Persisted pending quota review required');
+    if(!stored||stored.id!==reviewDigest||stored.status!=='pending'||stored.review.reviewDigest!==reviewDigest||digest(stored.review)!==reviewDigest)return fail('Persisted pending quota review required');
     const {binding,usage}=await snapshot(tx,ctx,reviewed.identity,reviewed.fromDigest,nextPolicy);
-    if(JSON.stringify(usage)!==JSON.stringify(reviewed.usage))return fail('Usage changed; new quota review required');
+    if(digest({...reviewed,usage})!==reviewDigest)return fail('Usage changed; new quota review required');
     await tx.put(ctx.tenantId,'storage-governed-binding',{...binding,quotaDigest:toDigest});
     await tx.put(ctx.tenantId,reviewCollection,{...stored,status:'applied',approvedBy:ctx.actorId,appliedAt:now});
     await tx.put(ctx.tenantId,'audit',{id:randomUUID(),tenantId:ctx.tenantId,actorId:ctx.actorId,
