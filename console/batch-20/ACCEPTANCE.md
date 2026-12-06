@@ -49,3 +49,10 @@ Private single-writer chart and public/HA gates remain intact. The shared ingres
 PR #100 ffab7d3: reusable PostgreSQL database-only fenced worker tick and disposable coordination contract submitted. Existing async ingress, audit drain and single-writer private profile retained. Full all-domain PostgreSQL startup/cutover, external side-effect fencing, multi-replica deployment and failover remain Partial; no HA activation or acceptance.
 
 Run the disposable PostgreSQL coordination contract after build. Do not use the fenced callback to perform external side effects. Batch 20 remains 14 Verification pending, 1 Partial until the full active repository cutover and replica/failover acceptance.
+
+
+## PR #100 catalog/team route drain follow-up
+
+PR #100 bd464d1: async team and catalog route work, including ownership audit, now participates in request drain. Existing single-replica guard retained. Full PostgreSQL cutover, provider fencing, HA and failover remain Partial.
+
+No multi-replica activation or verification. Current Batch 20 remains 14 Verification pending and 1 Partial.

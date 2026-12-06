@@ -57,8 +57,8 @@ async function verify(c:PgQuery,s:ReturnType<typeof snapshot>){
  // The caller holds the sequence and table locks. Compare in bounded pages
  // rather than transferring an unbounded audit history from PostgreSQL.
  const events:Event[]=[],checkpoints:Checkpoint[]=[];let bytes=0;
- for(let after=0;;){
-  const rows=(await c.query('SELECT '+columns+' FROM console_pg_audit WHERE id>$1 ORDER BY id LIMIT 500',[after])).rows;
+ for(let after:number|null=null;;){
+  const rows=(await c.query('SELECT '+columns+' FROM console_pg_audit WHERE ($1::bigint IS NULL OR id>$1) ORDER BY id LIMIT 500',[after])).rows;
   if(!rows.length)break;
   for(const row of rows){const e=event(row);events.push(e);bytes+=Buffer.byteLength(JSON.stringify(e));if(events.length>maxRows||bytes>maxBytes)throw Error('Audit target budget exceeded');after=e.id;}
  }

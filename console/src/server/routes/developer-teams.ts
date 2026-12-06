@@ -38,7 +38,7 @@ export function developerTeamRoutes(store: TeamRouteRepositories,configured:()=>
   router.post(base + '/:teamId/:action', async (req, res) => trackRequest(req, async () => {
     const { projectId, teamId, action } = req.params;
     if (typeof projectId !== 'string' || typeof teamId !== 'string') throw new InputError('Invalid team scope.');
-    const project = await (await store.project(projectId)).id, actor = currentOperator(res), teams = store.developerTeams;
+    const project = (await store.project(projectId)).id, actor = currentOperator(res), teams = store.developerTeams;
     const data = object(req.body);
     const exact = (...fields: string[]) => {
       if (Object.keys(data).length !== fields.length || fields.some((field) => !Object.hasOwn(data, field)))

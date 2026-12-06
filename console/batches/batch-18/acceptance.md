@@ -55,3 +55,11 @@ After config and control imports from the same independently reviewed frozen SQL
 - IDP-05-011: PR #100 f49943a: additive PostgreSQL schema v8 (prior v1-v7 unchanged), transaction-ordered append-only audit repository, filtered audit reads and CAS delivery checkpoint, sink replay contract; two-pool disposable acceptance runner submitted, not executed. Historical audit migration, remaining domain parity, production driver and startup selection remain Partial.
 
 Schema v8 adds a transactional sequence counter (avoids out-of-order commit gaps), immutable audit rows and CAS delivery cursors. Run disposable `console-postgres.mjs audit` after workspace build. No actual PostgreSQL execution or migration/cutover; historical audit rows/checkpoints and all remaining domains must migrate before runtime selection. Batch 18 remains 1 historical Closed, 12 Verification pending, 2 Partial.
+
+
+## PR #100 audit migration and asynchronous team/catalog contracts
+
+- PR #100 bd464d1: team and catalog routes now await typed repository contracts and use tracked request work; catalog ownership audit uses the injected authoritative audit repository. PostgreSQL team/catalog implementations, application and other domain parity and unified runtime composition remain Partial.
+- PR #100 675a42a, 418962e: reviewed offline audit snapshot import preserves contiguous historical IDs, delivery checkpoints, sequence and sink retry identity; empty-target and replay reconciliation, bounded snapshots and disposable acceptance contract submitted. No PostgreSQL execution. Other domain migration, production driver and single-source runtime selection remain Partial.
+
+Use the same frozen SQLite backup as the other reviewed migration stages. From the Starter backend, run `node test/console-audit-migrate.mjs inspect SNAPSHOT` and independently review the digest; use `rehearse SNAPSHOT REVIEWED_DIGEST` only against an empty dedicated disposable PostgreSQL database with the existing opt-in. Run `node test/console-postgres.mjs audit-migration` in a fresh disposable database after building Console. Audit delivery resumes at the imported cursor; a changed target rejects replay. No source mutation, production activation or workspace acceptance.
