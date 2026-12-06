@@ -145,6 +145,8 @@ export function serviceRoutes(targets: ServiceTarget[] = []) {
     'notification-preview',
     'integration-inventory',
     'billing-quote',
+    'subscription-lifecycle',
+    'usage-trends',
     'subscription-quote',
     'subscription-quote-approval',
     'invoice-detail',

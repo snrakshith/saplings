@@ -66,9 +66,10 @@ export class Commerce {
       return sub;
     });
   }
-  async transition(ctx: ActorContext, id: unknown, state: unknown) {
+  async transition(ctx: ActorContext, id: unknown, state: unknown, expected?: string) {
     return atomic(this.store, ctx.tenantId, async (tx) => {
       const r = await read(tx, ctx, 'subscriptions', id);
+      if (expected !== undefined && r.status !== expected) return fail('Subscription changed', 'CONFLICT', 409);
       const to = text(state, 'status');
       const legal: Record<string, string[]> = {
         pending: ['active', 'cancelled'],

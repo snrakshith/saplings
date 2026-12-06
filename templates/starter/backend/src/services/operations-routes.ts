@@ -25,6 +25,12 @@ import { providerDiagnostics } from './provider-diagnostics.js';
 
 type Scope = Omit<typeof starterScope, 'environment'> & { environment: string };
 type Row = Record<string, unknown>;
+// Stable across JSONB/object key reordering by persistence adapters.
+function canonicalQuote(value: unknown): unknown {
+  if (Array.isArray(value)) return value.map(canonicalQuote);
+  if (value && typeof value === 'object') return Object.fromEntries(Object.entries(value).sort(([a],[b]) => a < b ? -1 : a > b ? 1 : 0).map(([key,item]) => [key,canonicalQuote(item)]));
+  return value;
+}
 const scalar = (value: unknown) =>
   typeof value === 'string'
     ? value.slice(0, 512)
@@ -1023,6 +1029,42 @@ export function operationRoutes(
     res.json({ currency: oldPlan.currency, quote, applied: false });
   });
 
+  router.post(prefix + '/subscription-lifecycle', async (req,res) => {
+    const ctx = await actor(req,'billing:write'), input = body(req);
+    if (Object.keys(input).length !== 3 || typeof input.id !== 'string' || !input.id || input.id.length > 200 ||
+        typeof input.expected !== 'string' || !['cancel','resubscribe'].includes(String(input.action)))
+      throw new RequestError('Invalid subscription lifecycle request.');
+    const service = await sdk();
+    if (input.action === 'cancel') {
+      const row = await service.commerce.transition(ctx,input.id,'cancelled',input.expected);
+      res.json({id:row.id,status:row.status}); return;
+    }
+    const old = await service.store.get<Row>(ctx.tenantId,'subscriptions',input.id);
+    if (!old || old.status !== 'cancelled' || input.expected !== 'cancelled')
+      throw new RequestError('Only cancelled subscriptions may be replaced.',409);
+    // Cancelled is terminal in the canonical state machine. Create a new pending subscription instead.
+    const row = await service.commerce.subscribe(ctx,{planId:old.planId,customerId:old.customerId,trialDays:0,idempotencyKey:'resubscribe:'+input.id});
+    res.json({id:row.id,status:row.status,replaces:old.id});
+  });
+
+  router.post(prefix + '/usage-trends', async (req,res) => {
+    const ctx = await actor(req,'billing:read'), input = body(req);
+    if (Object.keys(input).length !== 1 || typeof input.months !== 'number' || !Number.isInteger(input.months) ||
+        input.months < 1 || input.months > 12)
+      throw new RequestError('Select one to twelve calendar months.');
+    const service = await sdk();
+    const months = input.months, at = new Date();
+    const periods = Array.from({length:months},(_,index) =>
+      new Date(Date.UTC(at.getUTCFullYear(),at.getUTCMonth()-months+1+index,1)).toISOString().slice(0,7));
+    const items = await Promise.all(periods.map(async period => {
+      const result = await service.billing.getUsage(ctx,setup.billing.metric,period);
+      return {...result,overage:result.limit===null?null:Math.max(0,result.quantity-result.limit)};
+    }));
+    const rolling = await service.billing.getUsage(ctx,setup.billing.metric,'monthly');
+    res.set('Cache-Control','private, no-store').json({window:{from:periods[0],to:periods[periods.length-1]},metric:setup.billing.metric,unit:'metric units',items,
+      unallocatedMonthlyCounter:rolling.quantity, note:'Only explicitly calendar-keyed counters contribute to calendar trends; the generic monthly counter is reported separately. Quotas reflect stored values, not historical policy revisions.'});
+  });
+
   // Quote uses the actual recurring schedule, never client-supplied price or time.
   router.post(prefix + '/subscription-quote', async (req, res) => {
     const ctx = await actor(req, 'billing:write');
@@ -1052,7 +1094,7 @@ export function operationRoutes(
         oldMinor:schedule.amountMinor, newMinor:plan.priceMinor, currency:schedule.currency, targetPlanId:plan.id,
         targetUpdatedAt:plan.updatedAt ?? null };
       const id = randomUUID(), expiresAt = Math.min(end,at+5*60000);
-      const digest = createHash('sha256').update(JSON.stringify([id,expected,quote,at,expiresAt])).digest('hex');
+      const digest = createHash('sha256').update(JSON.stringify(canonicalQuote([id,expected,quote,at,expiresAt]))).digest('hex');
       const row = {id,expected,quote,digest,createdAt:at,expiresAt,requestedBy:ctx.actorId,status:'pending'};
       await tx.put(ctx.tenantId,'subscription-change-quotes',row);
       await service.audit.record(ctx,'subscription.quote.created','subscription-change-quotes',id,undefined,tx);
@@ -1073,7 +1115,7 @@ export function operationRoutes(
       const row = await tx.get<Row>(ctx.tenantId,'subscription-change-quotes',input.id as string);
       if (!row) throw new RequestError('Quote not found.',404);
       const expected = row.expected as Row;
-      const digest = createHash('sha256').update(JSON.stringify([row.id,expected,row.quote,row.createdAt,row.expiresAt])).digest('hex');
+      const digest = createHash('sha256').update(JSON.stringify(canonicalQuote([row.id,expected,row.quote,row.createdAt,row.expiresAt]))).digest('hex');
       if (row.digest !== input.digest || digest !== input.digest || row.status !== 'pending' ||
           Number(row.expiresAt) <= Date.now() || row.requestedBy === ctx.actorId)
         throw new RequestError('Quote expired, changed, already decided or requires another operator.',409);

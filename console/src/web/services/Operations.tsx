@@ -7,6 +7,7 @@ import { LiveAI } from './LiveAI.js';
 import { BillingQuote } from './BillingQuote.js';
 import { InvoiceDetail } from './InvoiceDetail.js';
 import { SubscriptionQuote } from './SubscriptionQuote.js';
+import { BillingLifecycle } from './BillingLifecycle.js';
 import { FormError } from '../forms/FormError.js';
 import { EntitlementEditor } from './EntitlementEditor.js';
 import { QuotaEditor } from './QuotaEditor.js';
@@ -700,7 +701,8 @@ export function Operations({
           )}
           {section === 'plans' && <BillingQuote request={request} />}
           {section === 'invoices' && <InvoiceDetail request={request} />}
-          {section === 'subscriptions' && <SubscriptionQuote request={request} />}
+          {section === 'subscriptions' && <><SubscriptionQuote request={request} /><BillingLifecycle request={request} rows={snapshot.items ?? []} onSaved={() => void load()} /></>}
+          {['usage','usage-summary','billing'].includes(section) && <BillingLifecycle request={request} trends />}
           {section === 'quotas' && snapshot.canWrite && (
             <QuotaEditor request={request} onSaved={() => void load()} />
           )}
