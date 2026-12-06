@@ -1,3 +1,4 @@
+import { storageCursorKey } from './providers/storage-policy.js';
 import { openGovernedStorage } from './providers/governed-storage.js';
 import { createPrivateKey, createPublicKey } from 'node:crypto';
 import { DrizzleStore } from '@saplings/adapters/database/drizzle';
@@ -72,6 +73,7 @@ export async function openDurableRuntime(settings: DurableSettings, telemetry?: 
           enabled: Boolean(external.storage),
           provider: 'custom',
           maxUploadBytes: 32768,
+          cursorKey: external.storage ? storageCursorKey(process.env.SAPLINGS_STORAGE_CURSOR_KEY) : undefined,
           authorizeObject: (ctx, _action, key) => objectAllowed(ctx.actorId, key),
         },
         payments: { enabled: Boolean(external.cashfree), provider: 'cashfree' },
