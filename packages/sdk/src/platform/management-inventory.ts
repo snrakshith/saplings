@@ -104,8 +104,8 @@ export async function managementSupportTickets(sdk: SaplingSDK, ctx: ActorContex
     limit: 50,
     ...(after === undefined ? {} : { after: text(after, 'cursor', 512) }),
   })) as { items: JsonRecord[]; next?: string };
-  const columns = ['id', 'subject', 'status', 'createdAt', 'updatedAt'];
-  return { columns, items: result.items.map((row) => project(row, columns)), next: result.next };
+  const columns = ['id', 'subject', 'status', 'assigneeId', 'revision', 'createdAt', 'updatedAt'];
+  return { columns, items: result.items.map((row) => project({...row, revision: row.revision ?? 0}, columns)), next: result.next };
 }
 
 /** Record remediation state, not proof that a vulnerability has been fixed. */

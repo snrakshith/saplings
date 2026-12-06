@@ -51,6 +51,7 @@ export function createConsoleApp({
   emergencyApprovers,
   evidence,
   authenticateCustomer,
+  customerRuntime,
   infrastructureProvider,
   awsInventory,
   infisicalStatus,
@@ -82,6 +83,7 @@ export function createConsoleApp({
   emergencyApprovers?: readonly string[];
   evidence?: ReturnType<typeof githubEvidence>;
   authenticateCustomer?: CustomerAuthenticator;
+  customerRuntime?: import('./customer-runtime.js').CustomerRuntimeResolver;
   infrastructureProvider?: DeploymentProvider;
   awsInventory?: ReturnType<typeof import('./host-providers.js').hostAwsInventory>;
   infisicalStatus?: ReturnType<typeof createInfisicalStatusReader>;
@@ -138,7 +140,7 @@ export function createConsoleApp({
 
   if (browser) app.use(browser.router);
   else app.get('/auth/status', (_req, res) => res.json({ enabled: false, session: false }));
-  app.use('/customer-api', customerRoutes(authenticateCustomer, store.customer));
+  app.use('/customer-api', customerRoutes(authenticateCustomer, store.customer, customerRuntime));
 
   const api = express.Router();
   api.use(

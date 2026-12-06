@@ -4,6 +4,7 @@ import type { CustomerSession } from '../../contracts.js';
 import { ConsoleError, message } from '../api.js';
 import { customerApi, type CustomerOverview } from '../customer-api.js';
 import { Brand } from './Brand.js';
+import { CustomerRuntimePanel } from './CustomerRuntimePanel.js';
 
 export function CustomerPortal({ close }: { close: () => void }) {
   const [token, setToken] = useState('');
@@ -196,7 +197,7 @@ export function CustomerPortal({ close }: { close: () => void }) {
                   '/audit?after=' + encodeURIComponent(audit.nextCursor!))));
               }}>Older activity</Button>}
             </>}
-            <p>Team, billing and integration management require application-specific routes.</p>
+            {client.current && <CustomerRuntimePanel api={client.current} busy={busy} run={run} />}
             <Button type="button" disabled={busy} onClick={signOut}>
               Sign out
             </Button>

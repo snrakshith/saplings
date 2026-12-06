@@ -42,6 +42,15 @@ export async function startConsoleFixture() {
       artifactContentsVerified: false,
     }),
     authenticateCustomer: async (value) => customers.get(value),
+    customerRuntime: async (session, value) => {
+      const verified = customers.get(value);
+      if (!verified || verified.tenantId !== session.tenantId || verified.actorId !== session.actorId) return;
+      return {sdk:runtime.sdk,context:runtime.context(session.tenantId,session.actorId,[
+        'customer:admin','memberships:read','memberships:write','roles:assign',
+        'customer:billing:read','customer:billing:change','storage:read',
+        'integration-settings:read','integration-settings:update',
+      ])};
+    },
     serviceTargets: [],
   }).listen(0, '127.0.0.1');
   await once(server, 'listening');

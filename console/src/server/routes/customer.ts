@@ -4,6 +4,7 @@ import type { CustomerSession } from '../../contracts.js';
 import { InputError, object } from '../input.js';
 import { requestOrigin } from '../hosting-security.js';
 import type { CustomerService } from '../customer-service.js';
+import { CustomerRuntime, type CustomerRuntimeResolver } from '../customer-runtime.js';
 
 /** Host verifies customer token audience, tenant membership, permission and revocation. */
 export type CustomerAuthenticator = (token: string) => Promise<CustomerSession | undefined>;
@@ -11,6 +12,7 @@ export type CustomerAuthenticator = (token: string) => Promise<CustomerSession |
 export function customerRoutes(
   authenticate?: CustomerAuthenticator,
   service?: CustomerService,
+  resolveRuntime?: CustomerRuntimeResolver,
 ): Router {
   const router = Router();
   router.use((_req, res, next) => {
@@ -67,6 +69,33 @@ export function customerRoutes(
     res.json(operations().auditHistory(ctx, after === undefined ? undefined : Number(after)));
   }));
   router.use(json({ limit: '16kb', inflate: false }));
+  async function runtime(req: import('express').Request) {
+    const session = await identity(req);
+    if (!resolveRuntime) throw new InputError('Customer application runtime is not configured.',503);
+    const binding = await resolveRuntime(session, req.get('authorization')!.slice(7));
+    if (!binding || binding.context.tenantId !== session.tenantId) throw new InputError('Customer application identity denied.',403);
+    return new CustomerRuntime(binding.sdk,binding.context);
+  }
+  async function runtimeResponse(work: () => Promise<unknown>) {
+    try { return await work(); }
+    catch (error) {
+      if (error instanceof InputError) throw error;
+      if (error instanceof Error && 'statusCode' in error && typeof error.statusCode === 'number' &&
+          [400,403,404,409,413,429,503].includes(error.statusCode))
+        throw new InputError(error.statusCode === 503 ? 'Customer runtime unavailable.' : 'Customer operation denied or changed.',error.statusCode);
+      throw error;
+    }
+  }
+  router.get('/runtime/:view', async (req,res) => trackRequest(req,async()=>{
+    const {after} = req.query;
+    if (after !== undefined && (typeof after !== 'string' || after.length > 64)) throw new InputError('Invalid cursor.');
+    res.json(await runtimeResponse(async()=> (await runtime(req)).list(req.params.view, after)));
+  }));
+  router.post('/runtime/:action', async (req,res) => trackRequest(req,async()=>{
+    const operation = key(req);
+    const input = object(req.body);
+    res.json(await runtimeResponse(async()=> (await runtime(req)).action(req.params.action,input,operation)));
+  }));
   router.post('/preferences', async (req, res) => trackRequest(req, async () => {
     const ctx = await identity(req);
     const operation = key(req);

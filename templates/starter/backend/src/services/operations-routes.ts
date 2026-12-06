@@ -420,6 +420,14 @@ export function operationRoutes(
   router.post(prefix + '/support-tickets', async (req, res) => {
     const ctx = await actor(req, 'tickets:manage');
     const input = body(req);
+    if (input.action === 'assign') {
+      if (Object.keys(input).length !== 4 || typeof input.id !== 'string' || !input.id || input.id.length > 200 ||
+          typeof input.assigneeId !== 'string' || !input.assigneeId || input.assigneeId.length > 200 ||
+          typeof input.expectedRevision !== 'number' || !Number.isSafeInteger(input.expectedRevision) || input.expectedRevision < 0)
+        throw new RequestError('Invalid ticket assignment.');
+      const result = await (await sdk()).invokeCapability(ctx, 'SAAS-178', 'update', input) as Row;
+      return res.json({id: scalar(result.id), assigneeId: scalar(result.assigneeId), revision: scalar(result.revision)});
+    }
     const states = ['open', 'pending', 'resolved', 'closed'];
     if (
       Object.keys(input).length !== 3 ||
