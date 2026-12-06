@@ -158,8 +158,9 @@ export function operatorMayAccess(
       !environmentAllowed(grant, parts[3])
     )
       return false;
-    if (read) return parts.length === 6;
+    if (read) return parts.length === 6 || (parts.length===7 && parts[6]==='governance');
     if (method !== 'POST' || parts.length !== 7) return false;
+    if (parts[6]==='governance') return ['editor','operator'].includes(grant.role);
     return grant.role === 'editor'
       ? ['propose', 'cancel', 'rollback', 'remediate'].includes(parts[6])
       : grant.role === 'operator' &&

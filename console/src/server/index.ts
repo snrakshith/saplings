@@ -24,6 +24,7 @@ import { ConsoleStore } from './store.js';
 import { createMockTenantRuntime } from './runtime-tenant.js';
 import { SQLiteStore } from '@saplings/adapters/database/sqlite';
 import { createHostTenantRuntime } from './runtime-tenant-host.js';
+import { hostInfrastructureGovernance } from './infrastructure-governance.js';
 import { hostAwsInventory } from './host-providers.js';
 import { browserAuthentication } from './browser-auth.js';
 import { memoryBrowserState } from './browser-state.js';
@@ -209,6 +210,10 @@ const driftMonitor =
     : undefined;
 const scaffoldRoot = process.env.SAPLINGS_CONSOLE_SCAFFOLD_ROOT;
 const scaffoldInstaller = scaffoldRoot ? createReviewedScaffoldInstaller(scaffoldRoot) : undefined;
+const governanceConfig = process.env.SAPLINGS_CONSOLE_INFRASTRUCTURE_GOVERNANCE;
+const governanceToken = process.env.SAPLINGS_CONSOLE_INFRASTRUCTURE_GOVERNANCE_TOKEN;
+if (Boolean(governanceConfig)!==Boolean(governanceToken)) throw Error('Configure governance settings and token together.');
+const infrastructureGovernanceHost = governanceConfig && governanceToken ? hostInfrastructureGovernance(JSON.parse(governanceConfig),governanceToken) : undefined;
 const awsConfig = process.env.SAPLINGS_CONSOLE_AWS_INVENTORY;
 const awsToken = process.env.SAPLINGS_CONSOLE_AWS_INVENTORY_TOKEN;
 if (Boolean(awsConfig)!==Boolean(awsToken)) throw Error('Configure AWS inventory settings and token together.');
@@ -232,6 +237,7 @@ const server = createConsoleApp({
   evidence,
   authenticateCustomer,
   infrastructureProvider,
+  infrastructureGovernanceHost,
   awsInventory,
   applicationTargets: infrastructureConfig ? (infrastructureConfig.bindings as KubernetesBinding[]).map(({ target }) => target) : [],
   infisicalStatus,

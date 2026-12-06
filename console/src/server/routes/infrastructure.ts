@@ -1,3 +1,4 @@
+import { artifactInput, workloadDigest, type GovernanceHost } from '../infrastructure-governance.js';
 import { trackRequest } from '../hosting-security.js';
 import { Router } from 'express';
 import {
@@ -22,6 +23,7 @@ export function infrastructureRoutes(
   provider?: DeploymentProvider,
   writer?: InfrastructureWriter,
   infisicalStatus?: ReturnType<typeof createInfisicalStatusReader>,
+  governance?: GovernanceHost,
 ) {
   const router = Router();
   const base = '/projects/:project/infrastructure/:environment/:namespace/:name';
@@ -112,7 +114,15 @@ export function infrastructureRoutes(
         const workload = validateWorkload(body.workload);
         controller.preview(target, workload);
         await provider.validate(target, workload);
-        res.status(201).json(await controller.propose(grant, target, workload));
+        const artifact = governance ? artifactInput(body.artifact) : undefined;
+        if (governance && artifact) {
+          const source=store.softwareReleases.source(target.project,artifact.releaseId).release;
+          if(source.status!=='published'||source.digest!==artifact.sourceDigest||workload.image!==artifact.image) throw Error('Release artifact mismatch');
+          await governance.preflight(target,workload,artifact);
+        }
+        const proposed=await controller.propose(grant, target, workload);
+        if(governance && artifact) store.infrastructureGovernance.link(target,proposed.revision,{artifact,workloadDigest:workloadDigest(workload),actor:grant.id,workspace:governance.binding(target).workspace});
+        res.status(201).json(proposed);
       } catch {
         throw new InputError('Invalid or conflicting infrastructure proposal.', 409);
       }
@@ -135,6 +145,16 @@ export function infrastructureRoutes(
     if (!Object.hasOwn(handlers, action))
       throw new InputError('Unknown infrastructure action.', 404);
     try {
+      if(governance && ['approve','execute'].includes(action)) {
+        const current=await store.infrastructure.get(deploymentKey(target));
+        if(!current||current.revision!==revision) throw Error('Stale deployment');
+        const proposalRevision=action==='approve'?revision:revision-1;
+        const link=store.infrastructureGovernance.linked(target,proposalRevision);
+        if(!link||link.actor!==current.requestedBy||link.workloadDigest!==workloadDigest(current.workload)||link.workspace!==governance.binding(target).workspace) throw Error('Missing immutable release linkage');
+        const source=store.softwareReleases.source(target.project,link.artifact.releaseId).release;
+        if(source.status!=='published'||source.digest!==link.artifact.sourceDigest) throw Error('Release changed');
+        await governance.preflight(target,current.workload,link.artifact);
+      }
       res.json(await handlers[action as keyof typeof handlers](grant, target, revision));
     } catch {
       throw new InputError('Infrastructure action denied, stale or unavailable.', 409);

@@ -34,6 +34,7 @@ import { CustomerService } from './customer-service.js';
 import { sharedIngress } from './shared-ingress.js';
 import { guideFeedback } from './guide-feedback.js';
 import { ManagedGrants } from './managed-grants.js';
+import { InfrastructureGovernanceStore } from './infrastructure-governance.js';
 import { consoleDriftStore, consoleInfrastructureStore } from './infrastructure-store.js';
 import type { DeploymentStore } from '@saplings/infra';
 
@@ -53,6 +54,7 @@ export class ConsoleStore {
   readonly scorecards: Scorecards;
   readonly adapters: AdapterGovernance;
   readonly managedGrants: ManagedGrants;
+  readonly infrastructureGovernance: InfrastructureGovernanceStore;
   readonly infrastructure: DeploymentStore;
   readonly drift: ReturnType<typeof consoleDriftStore>;
 
@@ -72,6 +74,7 @@ export class ConsoleStore {
     const { catalog, version } = installedAdapterCatalog();
     this.adapters = new AdapterGovernance(this.db, catalog, version, adapterHost);
     this.managedGrants = new ManagedGrants(this.db);
+    this.infrastructureGovernance = new InfrastructureGovernanceStore(this.db);
     this.infrastructure = consoleInfrastructureStore(this.db);
     this.drift = consoleDriftStore(this.db);
     this.batch11 = new Batch11(this.db);
