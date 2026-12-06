@@ -122,8 +122,12 @@ export function batch9Routes(registry: ReturnType<typeof batch9Registry>, snapsh
       throw new InputError(['Invalid application name','Invalid foundation','Invalid capabilities','Unknown template parameter'].includes(reason)?reason:'Invalid template parameters.');
     }
     const budget=createOperationBudget({maxOperations:1,maxConcurrent:1,durationMs:15000});
-    const plan=await budget.run(()=>run(req.tool,req.arguments),signal) as Plan;
-    createSourceArchive(plan); // validate archive paths and bound payload before persistence
+    const raw=await budget.run(()=>run(req.tool,req.arguments),signal) as Plan;
+    createSourceArchive(raw); // validate archive paths and bound payload before persistence
+    // Pin the exact representation returned to the browser; generator object key order
+    // and harmless extra file properties must not invalidate the reviewed archive digest.
+    const {kind:_kind,...plan}=untrustedPreview(raw);
+    createSourceArchive(plan);
     return plan;
   }
   function wrap<T>(fn:()=>T):T {try{return fn();}catch(e){if(e instanceof InputError)throw e;throw invalid();}}
@@ -161,7 +165,7 @@ export function batch9Routes(registry: ReturnType<typeof batch9Registry>, snapsh
   // Download the exact displayed plan as data, never execute its commands or write host files.
   router.post(base+'/source',(req,res)=>{
     const input=object(req.body);keys(input,['plan','expectedDigest']);
-    if(typeof input.expectedDigest!=='string'||digest(input.plan as Plan)!==input.expectedDigest)throw new InputError('Preview digest mismatch.',409);
+    if(typeof input.expectedDigest!=='string'||!input.plan||typeof input.plan!=='object'||Array.isArray(input.plan)||digest(input.plan as Plan)!==input.expectedDigest)throw new InputError('Preview digest mismatch.',409);
     res.json(wrap(()=>archive(input.plan as Plan)));
   });
   router.post(base+'/versions',async(req,res)=> trackRequest(req, async () => {
