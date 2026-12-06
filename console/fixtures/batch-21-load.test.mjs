@@ -28,8 +28,15 @@ test('shared ingress exhaustion keeps one bounded row and reports latency and me
     samples.sort((x, y) => x - y);
     assert.equal(admitted, 600);
     assert.equal(a.prepare('SELECT count(*) AS n FROM console_ingress_budget').get().n, 1);
-    const result = { requests: 10000, admitted, denied: 10000 - admitted,
-      p95Ms: samples[9499], p99Ms: samples[9899], rssGrowthBytes: peak - start, rows: 1 };
+    const result = {
+      requests: 10000,
+      admitted,
+      denied: 10000 - admitted,
+      p95Ms: samples[9499],
+      p99Ms: samples[9899],
+      rssGrowthBytes: peak - start,
+      rows: 1,
+    };
     console.log('batch21 shared-ingress benchmark', JSON.stringify(result));
     // Generous local guardrails, not a production throughput SLA.
     assert.ok(result.p99Ms < 500);
