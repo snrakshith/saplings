@@ -68,21 +68,21 @@ export function withPostgresDeploymentDispatch(sql:DeploymentSql,provider:Deploy
     const key=deploymentKey(target),validated=validateWorkload(workload);
     if(!operationId||operationId.length>768||validated.name!==target.name||validated.namespace!==target.namespace||validated.environment!==target.environment)throw Error('Invalid dispatch identity');
     const fingerprint=JSON.stringify([validated,bindingIdentity??null]),payload=JSON.stringify(validated);
-    const args=[key,operationId,fingerprint,payload,bindingIdentity??null];
-    const claim=await sql.query(`WITH current AS MATERIALIZED (
+    const args=[key,operationId,fingerprint,payload,bindingIdentity??null,JSON.stringify(target)];
+    const claim=await sql.query(`WITH claimed_target AS MATERIALIZED (
       SELECT target_key FROM saplings_infra_deployments
       WHERE target_key=$1 AND record->>'status'='applying' AND record->>'operationId'=$2
-        AND record->'workload'=$4::jsonb AND (record->>'bindingIdentity') IS NOT DISTINCT FROM $5::text
+        AND record->'workload'=$4::jsonb AND (record->>'bindingIdentity') IS NOT DISTINCT FROM $5::text AND record->'target'=$6::jsonb
       FOR UPDATE
     ) INSERT INTO saplings_infra_dispatches(target_key,operation_id,fingerprint,state)
-      SELECT target_key,$2,$3::jsonb,'claimed' FROM current
+      SELECT target_key,$2,$3::jsonb,'claimed' FROM claimed_target
       ON CONFLICT DO NOTHING RETURNING state AS record`,args);
     if(claim.rowCount!==1){
       const existing=await sql.query(`SELECT d.state AS record FROM saplings_infra_dispatches d
         JOIN saplings_infra_deployments s USING(target_key)
         WHERE d.target_key=$1 AND d.operation_id=$2 AND d.fingerprint=$3::jsonb
           AND s.record->>'status'='applying' AND s.record->>'operationId'=$2
-          AND s.record->'workload'=$4::jsonb AND (s.record->>'bindingIdentity') IS NOT DISTINCT FROM $5::text`,args);
+          AND s.record->'workload'=$4::jsonb AND (s.record->>'bindingIdentity') IS NOT DISTINCT FROM $5::text AND s.record->'target'=$6::jsonb`,args);
       if(existing.rows[0]?.record==='completed')return;
       throw Error('Deployment dispatch denied, conflicting or uncertain; reconcile without retry');
     }

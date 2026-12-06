@@ -1,6 +1,6 @@
 import { deploymentHistory, remediationPreview, rollbackVerification, type createKubernetesDiagnostics } from '../infrastructure-batch8.js';
 import { artifactInput, workloadDigest, type GovernanceHost } from '../infrastructure-governance.js';
-import { deployedArtifact, recoveryArtifact } from '../infrastructure-lineage.js';
+import { deployedArtifact, recoveryArtifact, verifiedRollbackLineage } from '../infrastructure-lineage.js';
 import { trackRequest } from '../hosting-security.js';
 import { Router } from 'express';
 import {
@@ -90,9 +90,8 @@ export function infrastructureRoutes(
           const resolved=current&&current.revision===result.revision?deployedArtifact(store.infrastructure,store.infrastructureGovernance,target,current):undefined;
           const lineage=resolved?.link.lineage;
           // For governed deployments a successful health check is not proof of a rollback.
-          const lineageVerified=Boolean(lineage?.action==='rollback'&&resolved&&current&&
-            resolved.link.workspace===governance?.binding(target).workspace&&
-            current.workload.image===expectedImage&&lineage.parentRevision===resolved.sourceProposalRevision-1);
+          const lineageVerified=Boolean(governance&&current&&current.revision===result.revision&&
+            current.workload.image===expectedImage&&verifiedRollbackLineage(store.infrastructure,store.infrastructureGovernance,target,current,governance.binding(target).workspace));
           res.json({...result,lineage:lineage??null,lineageVerified,verified:result.verified&&result.healthVerified&&(!governance||lineageVerified)});
         }
       } catch (error) {

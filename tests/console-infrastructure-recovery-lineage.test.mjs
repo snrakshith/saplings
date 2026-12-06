@@ -3,7 +3,7 @@ import {test} from 'vitest';
 import {DatabaseSync} from 'node:sqlite';
 import {consoleInfrastructureStore} from '../console/src/server/infrastructure-store.ts';
 import {InfrastructureGovernanceStore,workloadDigest} from '../console/src/server/infrastructure-governance.ts';
-import {deployedArtifact,recoveryArtifact} from '../console/src/server/infrastructure-lineage.ts';
+import {deployedArtifact,recoveryArtifact,verifiedRollbackLineage} from '../console/src/server/infrastructure-lineage.ts';
 import {createDeploymentController,createMockDeploymentProvider,deploymentKey} from '../packages/infra/dist/index.js';
 test('rollback inherits exact historical published artifact, rejects missing or mismatched history',async()=>{
  const db=new DatabaseSync(':memory:');
@@ -26,6 +26,9 @@ test('rollback inherits exact historical published artifact, rejects missing or 
   const p=await rollback.proposeRollback(author,target,second.revision),a=await ctl.approve(reviewer,target,p.revision),done=await ctl.execute(reviewer,target,a.revision);
   assert.equal(deployedArtifact(store,links,target,done).link.lineage.action,'rollback');
   assert.equal(done.workload.image,base.image);
+  assert.equal(verifiedRollbackLineage(store,links,target,done,'staging'),true);
+  assert.equal(verifiedRollbackLineage(store,links,target,second,'staging'),false);
+  assert.equal(verifiedRollbackLineage(store,links,target,done,'foreign'),false);
   assert.throws(()=>recoveryArtifact(store,{linked:()=>undefined},target,second,'rollback'),/historical artifact/);
   assert.equal(deployedArtifact(store,links,target,{...done,target:{...target,name:'other'}}),undefined);
   assert.equal(store.history(deploymentKey(target),0,100).length,done.revision);

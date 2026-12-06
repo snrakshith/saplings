@@ -18,6 +18,7 @@ export function deployedArtifact(history:History,links:Links,target:DeploymentTa
   const link=links.linked(target,applyingRevision-2),digest=workloadDigest(record.workload);
   if(!proposed||!approved||!applying||!link||proposed.status!=='proposed'||approved.status!=='approved'||applying.status!=='applying'||
     applying.operationId!==record.operationId||!approved.approvedBy||approved.approvedBy===proposed.requestedBy||
+    applying.approvedBy!==approved.approvedBy||record.approvedBy!==approved.approvedBy||!record.lastDeployed||workloadDigest(record.lastDeployed)!==digest||
     [proposed,approved,applying].some(r=>deploymentKey(r.target)!==key||r.bindingIdentity!==record.bindingIdentity||
       r.requestedBy!==proposed.requestedBy||workloadDigest(r.workload)!==digest)||
     link.actor!==proposed.requestedBy||link.workloadDigest!==digest||link.artifact.image!==record.workload.image)return undefined;
@@ -38,4 +39,20 @@ export function recoveryArtifact(history:History,links:Links,target:DeploymentTa
       lineage:{action,sourceDeploymentRevision:resolved.sourceDeploymentRevision,sourceProposalRevision:resolved.sourceProposalRevision,parentRevision:current.revision}};
   }
   throw Error('No matching historical artifact');
+}
+
+/** A health match alone does not establish that the deployed release was rolled back. */
+export function verifiedRollbackLineage(history:History,links:Links,target:DeploymentTarget,current:DeploymentRecord,workspace:string){
+  const applied=deployedArtifact(history,links,target,current),lineage=applied?.link.lineage,key=deploymentKey(target);
+  if(!applied||!lineage||lineage.action!=='rollback'||applied.link.workspace!==workspace||
+    lineage.parentRevision!==applied.sourceProposalRevision-1||!Number.isSafeInteger(lineage.sourceDeploymentRevision)||
+    lineage.sourceDeploymentRevision<1||lineage.sourceDeploymentRevision>=lineage.parentRevision)return false;
+  const parent=history.historyRevision(key,lineage.parentRevision),source=history.historyRevision(key,lineage.sourceDeploymentRevision);
+  if(!parent||!source||parent.status!=='deployed'||!parent.previousDeployed||deploymentKey(parent.target)!==key||
+    parent.bindingIdentity!==current.bindingIdentity||source.bindingIdentity!==current.bindingIdentity||
+    workloadDigest(parent.previousDeployed)!==workloadDigest(current.workload))return false;
+  const original=deployedArtifact(history,links,target,source);
+  return Boolean(original&&original.sourceProposalRevision===lineage.sourceProposalRevision&&original.link.workspace===workspace&&
+    original.link.workloadDigest===applied.link.workloadDigest&&original.link.artifact.releaseId===applied.link.artifact.releaseId&&
+    original.link.artifact.sourceDigest===applied.link.artifact.sourceDigest&&original.link.artifact.image===applied.link.artifact.image);
 }
