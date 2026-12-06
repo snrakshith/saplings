@@ -12,6 +12,8 @@ const rolePermissions: Readonly<Record<string, readonly string[]>> = {
     'category-records:write',
   ],
   author: [
+    'storage:usage',
+    'storage:delete:propose',
     'category-records:read',
     'machine-api:admin',
     'category-records:write',
@@ -110,6 +112,9 @@ const rolePermissions: Readonly<Record<string, readonly string[]>> = {
     'miner:privacy',
   ],
   reviewer: [
+    'storage:usage',
+    'storage:delete:approve',
+    'storage:delete:execute',
     'console:notification-channels:approve',
     'category-records:review',
     'category-records:read',
