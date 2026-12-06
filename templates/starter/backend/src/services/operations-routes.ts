@@ -1,6 +1,9 @@
 import { createHash } from 'node:crypto';
 import { Router, type Request } from 'express';
 import {
+  NotificationGovernance,
+  WebhookEndpointRegistry,
+  MockNotificationDelivery,
   quotePlanChange,
   isManagementInventory,
   managementInventory,
@@ -353,6 +356,76 @@ export function operationRoutes(
     const root=service.config.app.environment==='production'?objectPrefix(ctx.actorId):'';
     const result=await managementStorageUsage(service,ctx,root+(domain==='all'?'':domain+'/'));
     res.set('Cache-Control','no-store').json({environment:scope.environment,domain,...result});
+  });
+  // Host allowlists are deployment-owned; never accept them from the browser.
+  const hostList = (name: string) => (process.env[name] ?? '').split(',').map(v => v.trim()).filter(Boolean);
+  router.post(prefix + '/notification-governance', async (req, res) => {
+    const input = body(req), action = input.action;
+    const reading = action === 'channels' || action === 'versions';
+    const ctx = await actor(req, 'console:notification-templates:' + (reading ? 'read' : 'write'));
+    const app = await sdk();
+    const service = new NotificationGovernance(app.store, hostList('SAPLINGS_NOTIFICATION_HOST_REFERENCES'));
+    let result: unknown;
+    if (action === 'channels' || action === 'versions') {
+      result = await service.inventory(ctx, action === 'channels' ? 'notification-channels' : 'notification-template-versions', typeof input.after === 'string' ? input.after : undefined);
+    } else if (typeof input.id === 'string' && typeof input.revision === 'number') {
+      if (action === 'publish') {
+        if (app.domains.hasPolicy('notification-templates')) {
+          const row = await app.store.get<Row>(ctx.tenantId, 'notification-templates', input.id);
+          if (!row) throw new RequestError('Template not found.', 404);
+          await app.domains.authorizeRecord(ctx, 'notification-templates', 'read', row);
+        } else if (app.config.app.environment === 'production') throw new RequestError('Template domain policy required.', 403);
+        result = await service.publish(ctx, input.id, input.revision);
+      } else if (action === 'approve') result = await service.approve(ctx, input.id, input.revision);
+      else if (action === 'configure' && typeof input.channel === 'string' && ['email','sms','push','inapp'].includes(input.channel) && typeof input.hostReference === 'string')
+        result = await service.configure(ctx, input.id, input.channel as 'email'|'sms'|'push'|'inapp', input.hostReference, input.revision);
+      else throw new RequestError('Invalid governance action.');
+    } else throw new RequestError('Invalid governance request.');
+    res.set('Cache-Control', 'no-store').json(result);
+  });
+  router.post(prefix + '/webhook-endpoints', async (req, res) => {
+    const input = body(req), action = input.action;
+    const ctx = await actor(req, 'console:integration-inventory:' + (action === 'list' ? 'read' : 'write'));
+    const app = await sdk();
+    const service = new WebhookEndpointRegistry(app.store, hostList('SAPLINGS_WEBHOOK_ENDPOINTS'), hostList('SAPLINGS_WEBHOOK_SECRET_REFERENCES'), hostList('SAPLINGS_WEBHOOK_EVENTS'));
+    let result: unknown;
+    if (action === 'list') result = await service.inventory(ctx, typeof input.after === 'string' ? input.after : undefined);
+    else if (typeof input.id === 'string') {
+      if (action === 'register' && typeof input.endpoint === 'string' && typeof input.secretReference === 'string' && Array.isArray(input.events))
+        result = await service.register(ctx, input.id, input.endpoint, input.secretReference, input.events as string[]);
+      else if ((action === 'rotate' || action === 'subscribe' || action === 'disable') && typeof input.revision === 'number')
+        result = await service.change(ctx, input.id, input.revision, action, action === 'rotate' ? input.secretReference : input.events);
+      else throw new RequestError('Invalid endpoint action.');
+    } else throw new RequestError('Invalid endpoint request.');
+    res.set('Cache-Control', 'no-store').json(result);
+  });
+  router.post(prefix + '/notification-preferences', async (req, res) => {
+    const input = body(req);
+    const ctx = await actor(req, 'console:notification-templates:read');
+    if (typeof input.channel !== 'string' || !['email','sms','push','inapp'].includes(input.channel))
+      throw new RequestError('Invalid preference channel.');
+    const app = await sdk();
+    if (input.action === 'get') {
+      const record = await app.store.get<Row>(ctx.tenantId, 'notification-preferences', createHash('sha256').update(ctx.actorId + ':' + input.channel).digest('hex'));
+      res.set('Cache-Control', 'no-store').json({channel:input.channel, enabled:record?.enabled !== false});
+    } else if (input.action === 'set' && typeof input.enabled === 'boolean') {
+      const result = await app.invokeCapability(ctx, 'SAAS-077', 'set', {channel:input.channel,enabled:input.enabled});
+      res.set('Cache-Control', 'no-store').json(result);
+    } else throw new RequestError('Invalid preference action.');
+  });
+  router.post(prefix + '/notification-delivery-fixtures', async (req,res) => {
+    const input = body(req);
+    const reading = input.action === 'list' || input.action === 'dead' || input.action === 'detail';
+    const ctx = await actor(req, reading ? 'console:notification-deliveries:read' : 'console:notification-templates:write');
+    const app = await sdk();
+    if (app.config.app.environment === 'production') throw new RequestError('Fixture operations unavailable in production.',403);
+    const service = new MockNotificationDelivery(app.store);
+    let result: unknown;
+    if (input.action === 'list' || input.action === 'dead') result = await service.inventory(ctx,input.action === 'dead',typeof input.after === 'string' ? input.after : undefined);
+    else if (input.action === 'detail' && typeof input.id === 'string') result = await service.detail(ctx,input.id);
+    else if (input.action === 'simulate' && typeof input.id === 'string' && (input.outcome === 'success' || input.outcome === 'bounce' || input.outcome === 'timeout')) result = await service.deliver(ctx,input.id,input.outcome);
+    else throw new RequestError('Invalid fixture action.');
+    res.set('Cache-Control','no-store').json(result);
   });
   router.post(prefix+'/notification-preview',async(req,res)=>{
     const ctx=await actor(req,'console:notification-templates:read');
