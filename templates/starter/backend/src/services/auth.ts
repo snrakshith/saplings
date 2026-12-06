@@ -124,6 +124,7 @@ export function createLocalLogin(tenantId: string) {
         'console:storage-inventory:read',
         'console:notification-templates:read',
         'capabilities:SAAS-082:render',
+        'capabilities:SAAS-077:set',
         'console:notification-templates:write',
         'notification-templates:create',
         'notification-templates:update',
@@ -210,12 +211,14 @@ export function createLocalLogin(tenantId: string) {
     {
       label: 'reviewer',
       permissions: [
+        'console:notification-channels:approve',
         'category-records:review',
         'category-records:read',
         'console:jobs:read',
         'console:storage-inventory:read',
         'console:notification-templates:read',
         'capabilities:SAAS-082:render',
+        'capabilities:SAAS-077:set',
         'console:notification-deliveries:read',
         'console:webhook-receipts:read',
         'console:support-tickets:read',
