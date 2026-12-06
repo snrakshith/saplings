@@ -58,7 +58,7 @@ export function projectScanner(kind:Kind, input:unknown):Projection[] {
   }
   return out;
 }
-type Finding=Projection & {id:string;scanId:string;commit:string;status:'open'|'in-progress'|'resolved';revision:number;owner:string|null;dueAt:number|null;proof:{scanId:string;commit:string;verified:boolean;binding?:unknown[];stamp?:SecurityStamp}|null;exception:{reason:string;expiresAt:number;requestedBy:string;approvedBy:string|null}|null;history:{action:string;actor:string;at:number}[]};
+type Finding=Projection & {id:string;scanId:string;commit:string;status:'open'|'in-progress'|'resolved';revision:number;proofEpoch?:number;owner:string|null;dueAt:number|null;proof:{scanId:string;commit:string;verified:boolean;binding?:unknown[];stamp?:SecurityStamp}|null;exception:{reason:string;expiresAt:number;requestedBy:string;approvedBy:string|null}|null;history:{action:string;actor:string;at:number}[]};
 function scope(actor:ConsoleGrant,project:string,environment:string,roles:string[]){
   if(!['development','staging','production'].includes(environment))fail('Invalid security environment.');
   if(!roles.includes(actor.role)||(actor.role!=='admin'&&(!actor.projects.includes(project)||(actor.environments&&!actor.environments.includes(environment)))))fail('Security evidence permission denied.',403);
@@ -78,11 +78,15 @@ CREATE TABLE IF NOT EXISTS security_release_evidence(project TEXT NOT NULL,envir
     if(!result)return fail('Finding not found.',404);
     return JSON.parse(String(result.record)) as Finding;
   }
+  private projectFinding(project:string,env:string,f:Finding){
+    const proof=f.proof?{scanId:f.proof.scanId,commit:f.proof.commit,verified:this.attestations.current('security-remediation',project,env,f.proof.binding??[],f.proof.stamp,this.now())}:null;
+    return {...f,proof,proofEpoch:f.proofEpoch??1,exceptionActive:!!f.exception?.approvedBy&&f.exception.expiresAt>this.now()};
+  }
   list(actor:ConsoleGrant,project:string,env:string,after:unknown){
     scope(actor,project,env,readRoles);
     const cursor=after===undefined?'':token(after,/^[a-f0-9-]{36}$/);
     const rows=this.db.prepare('SELECT id,record FROM security_finding_inventory WHERE project=? AND environment=? AND id>? ORDER BY id LIMIT 51').all(project,env,cursor);
-    const items=rows.slice(0,50).map(row=>{const f=JSON.parse(String(row.record)) as Finding;const proof=f.proof?{scanId:f.proof.scanId,commit:f.proof.commit,verified:this.attestations.current('security-remediation',project,env,f.proof.binding??[],f.proof.stamp,this.now())}:null;return {...f,proof,exceptionActive:!!f.exception?.approvedBy&&f.exception.expiresAt>this.now()};});
+    const items=rows.slice(0,50).map(row=>this.projectFinding(project,env,JSON.parse(String(row.record)) as Finding));
     return {items,next:rows.length>50?items[49].id:null,trust:'unverified-import'};
   }
   scans(actor:ConsoleGrant,project:string,env:string){
@@ -100,7 +104,7 @@ CREATE TABLE IF NOT EXISTS security_release_evidence(project TEXT NOT NULL,envir
     return this.transaction(()=>{
       this.db.prepare('INSERT INTO security_scan_inventory VALUES(?,?,?,?,?,?,?,?)').run(project,env,scanId,kind,commit,artifactDigest,created,actor.id);
       const insert=this.db.prepare('INSERT INTO security_finding_inventory VALUES(?,?,?,?)');
-      for(const projection of findings){const finding:Finding={...projection,id:randomUUID(),scanId,commit,status:'open',revision:1,owner:null,dueAt:null,proof:null,exception:null,history:[{action:'import',actor:actor.id,at:created}]};insert.run(project,env,finding.id,JSON.stringify(finding));}
+      for(const projection of findings){const finding:Finding={...projection,id:randomUUID(),scanId,commit,status:'open',revision:1,proofEpoch:1,owner:null,dueAt:null,proof:null,exception:null,history:[{action:'import',actor:actor.id,at:created}]};insert.run(project,env,finding.id,JSON.stringify(finding));}
       return {scanId,count:findings.length,trust:'unverified-import'};
     });
   }
@@ -121,7 +125,7 @@ CREATE TABLE IF NOT EXISTS security_release_evidence(project TEXT NOT NULL,envir
           const next=body.status;
           if(next!=='open'&&next!=='in-progress'&&next!=='resolved')return fail('Invalid remediation status.');
           if(next===f.status|| (f.status==='open'&&next==='resolved')||(f.status==='resolved'&&next!=='open'))fail('Invalid remediation transition.',409);
-          f.status=next;if(next==='open')f.proof=null;break;
+          f.status=next;if(next==='open'){f.proof=null;f.proofEpoch=f.revision+1;}break;
         }
         case 'proof':{
           const scanId=token(body.scanId,/^[a-f0-9-]{36}$/);
@@ -145,7 +149,7 @@ CREATE TABLE IF NOT EXISTS security_release_evidence(project TEXT NOT NULL,envir
       }
       f.revision++;f.history=[...f.history,{action,actor:actor.id,at:now}].slice(-100);
       this.db.prepare('UPDATE security_finding_inventory SET record=? WHERE project=? AND environment=? AND id=?').run(JSON.stringify(f),project,env,id);
-      return f;
+      return this.projectFinding(project,env,f);
     });
   }
   releaseAssociation(actor:ConsoleGrant,project:string,env:string,input:{releaseId:unknown;repository:string;run:string;commit:string;artifactId:number;artifactDigest:string;attestation?:unknown}){

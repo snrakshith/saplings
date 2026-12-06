@@ -24,7 +24,7 @@ test('remediation requires a signed finding-specific assertion, expires and is i
   now++;
   const later=service.ingest(operator,project,env,{kind:'sast',commit:fixedCommit,artifact:JSON.stringify({runs:[{results:[]}]})});
   const scans=service.scans(operator,project,env);
-  const binding=['fixed',finding.id,'sast',original.scanId,originalCommit,scans.find(x=>x.id===original.scanId).digest,later.scanId,fixedCommit,scans.find(x=>x.id===later.scanId).digest];
+  const binding=['fixed',finding.id,finding.proofEpoch,'sast',original.scanId,originalCommit,scans.find(x=>x.id===original.scanId).digest,later.scanId,fixedCommit,scans.find(x=>x.id===later.scanId).digest];
   const change=(action,params)=>{finding=service.change(operator,project,env,action,{id:finding.id,revision:finding.revision,...params});};
   assert.throws(()=>change('proof',{scanId:later.scanId,attestation:attest('security-remediation',binding,now,keys.privateKey,'security','wrong-project')}));
   assert.throws(()=>change('proof',{scanId:later.scanId,attestation:attest('security-remediation',binding,now,releaseKeys.privateKey,'release')}));
@@ -40,6 +40,7 @@ test('remediation requires a signed finding-specific assertion, expires and is i
   change('transition',{status:'resolved'});
   change('transition',{status:'open'});
   assert.equal(service.list(operator,project,env,undefined).items[0].proof,null);
+  assert.throws(()=>change('proof',{scanId:later.scanId,attestation:attest('security-remediation',binding,now)}));
   db.close();
 });
 test('release provenance binds exact release revision, source digest, repository, run, commit and artifact',()=>{

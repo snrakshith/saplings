@@ -4,7 +4,7 @@ import type { ConsoleSession } from '../../contracts.js';
 import { RuntimeSecurityWorkspace } from './RuntimeSecurityWorkspace.js';
 import { message, type consoleApi } from '../api.js';
 
-type Finding={id:string;scanId:string;commit:string;kind:string;severity:string;rule:string;revision:number;status:string;owner:string|null;dueAt:number|null;package?:string;version?:string;remediation?:string;advisory?:string;imageDigest?:string;resource?:string;endpoint?:string;proof:unknown;exception:unknown;exceptionActive:boolean;history:unknown[]};
+type Finding={id:string;scanId:string;commit:string;kind:string;severity:string;rule:string;revision:number;proofEpoch:number;status:string;owner:string|null;dueAt:number|null;package?:string;version?:string;remediation?:string;advisory?:string;imageDigest?:string;resource?:string;endpoint?:string;proof:unknown;exception:unknown;exceptionActive:boolean;history:unknown[]};
 type Page={items:Finding[];next:string|null};
 type Scan={id:string;kind:string;commit:string;digest:string;created:number};
 type Action='assign'|'transition'|'proof'|'request-exception'|'approve-exception';
@@ -55,7 +55,7 @@ function ScopedSecurity({api,operator,base}:{api:ReturnType<typeof consoleApi>;o
     </form>}
     {page&&<><table><caption>Findings (50 per page)</caption><thead><tr><th>Scanner / rule</th><th>Severity</th><th>Status</th><th>Owner</th><th>Evidence</th><th>Actions</th></tr></thead><tbody>{page.items.map(f=><tr key={f.id}><td>{f.kind} / {f.rule}</td><td>{f.severity}</td><td>{f.status}{f.exceptionActive?' / exception active':''}</td><td>{f.owner??'Unassigned'}{f.dueAt?' / '+new Date(f.dueAt).toISOString():''}</td><td>{[f.package,f.advisory,f.version,f.remediation,f.imageDigest,f.resource,f.endpoint].filter(Boolean).join(' · ')||'—'}<p>{f.commit}</p></td><td><Button type="button" onClick={()=>setSelected(f)}>Details</Button></td></tr>)}</tbody></table>
     {page.next&&<Button disabled={busy} type="button" onClick={()=>void run(()=>load(page.next!))}>Next findings</Button>}</>}
-    {selected&&<fieldset disabled={busy}><legend>Finding details</legend><p>{selected.id} · {selected.status} · revision {selected.revision}</p><pre>{JSON.stringify({proof:selected.proof,exception:selected.exception,history:selected.history},null,2)}</pre>
+    {selected&&<fieldset disabled={busy}><legend>Finding details</legend><p>{selected.id} · {selected.status} · revision {selected.revision} · proof epoch {selected.proofEpoch}</p><pre>{JSON.stringify({proof:selected.proof,exception:selected.exception,history:selected.history},null,2)}</pre>
       {canChange&&<form key={selected.id+':'+action} onSubmit={e=>{e.preventDefault();const data=new FormData(e.currentTarget);void run(async()=>{
         const input:Record<string,unknown>={id:selected.id,revision:selected.revision};
         if(action==='assign'){input.owner=data.get('owner');input.dueAt=Date.parse(String(data.get('dueAt')));}
@@ -72,7 +72,7 @@ function ScopedSecurity({api,operator,base}:{api:ReturnType<typeof consoleApi>;o
         <Button type="submit">Apply reviewed change</Button>
       </form>}
     </fieldset>}
-    {page&&<table><caption>Recent scan observations</caption><thead><tr><th>ID</th><th>Kind</th><th>Commit</th></tr></thead><tbody>{scans.map(s=><tr key={s.id}><td>{s.id}</td><td>{s.kind}</td><td>{s.commit}</td></tr>)}</tbody></table>}
+    {page&&<table><caption>Recent scan observations</caption><thead><tr><th>ID</th><th>Kind</th><th>Commit</th><th>Digest or opaque receipt</th></tr></thead><tbody>{scans.map(s=><tr key={s.id}><td>{s.id}</td><td>{s.kind}</td><td>{s.commit}</td><td>{s.digest}</td></tr>)}</tbody></table>}
     {operator.role==='admin'&&<form onSubmit={e=>{e.preventDefault();const data=new FormData(e.currentTarget);void run(async()=>{await api(base+'associate-release','POST',{releaseId:data.get('releaseId'),run:data.get('run'),commit:data.get('commit'),artifactId:Number(data.get('artifactId')),...(String(data.get('attestation')??'').trim()?{attestation:JSON.parse(String(data.get('attestation')))}:{})});await load();setNotice('Release evidence association recorded; contents not verified.');});}}><fieldset disabled={busy}><legend>Associate authenticated CI artifact with release</legend><label className="field">Release ID<input required name="releaseId"/></label><label className="field">Run ID<input required name="run" pattern="[1-9][0-9]{0,15}"/></label><label className="field">Commit<input required name="commit" pattern="[a-f0-9]{40}"/></label><label className="field">Artifact ID<input required name="artifactId" pattern="[1-9][0-9]{0,15}"/></label><label className="field">Signed source provenance JSON (optional)<textarea name="attestation" rows={5}/></label><Button type="submit">Associate evidence</Button></fieldset></form>}
     {releases!==undefined&&<><h3>Release evidence associations</h3><pre>{JSON.stringify(releases,null,2)}</pre></>}
   </>;
