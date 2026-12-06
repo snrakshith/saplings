@@ -81,7 +81,7 @@ export async function managementInventory(
     : await sdk.store.page!<JsonRecord>(ctx.tenantId, view.collection, limit, after);
   return {
     columns: view.fields,
-    items: page.items.map((row) => project(name==='coupons'?{...row,availability:row.availability??'active'}:name==='notification-templates'||name==='integration-inventory'?{...row,revision:row.revision??0}:row, view.fields)),
+    items: await Promise.all(page.items.map(async (row) => ({ ...project(name==='coupons'?{...row,availability:row.availability??'active'}:name==='notification-templates'||name==='integration-inventory'?{...row,revision:row.revision??0}:row, view.fields), ...(name === 'webhook-receipts' && typeof row.id === 'string' && await sdk.operations.webhookDeliveryMetadata(ctx, row.id)) }))),
     next: page.next,
   };
 }

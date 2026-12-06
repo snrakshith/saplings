@@ -225,6 +225,7 @@ export function Operations({
                         <th key={column}>{column}</th>
                       ))}
                       {(section === 'jobs' ||
+                        section === 'webhook-receipts' ||
                         section === 'inbox' ||
                         section === 'approvals' ||
                         section === 'retention-requests' ||
@@ -240,6 +241,7 @@ export function Operations({
                           <td key={column}>{String(row[column] ?? '—')}</td>
                         ))}
                         {(section === 'jobs' ||
+                        section === 'webhook-receipts' ||
                           section === 'inbox' ||
                           section === 'approvals' ||
                           section === 'retention-requests' ||
@@ -247,6 +249,13 @@ export function Operations({
                           section === 'ai-reservations' ||
                           section === 'plugins') && (
                           <td>
+                            {section === 'webhook-receipts' && <details><summary>Delivery attempts and replay</summary>
+                              <p>Delivery: {String(row.deliveryStatus ?? 'not-observed')}</p>
+                              {Array.isArray(row.attempts) && <ol>{row.attempts.map((attempt, i) => <li key={i}>Attempt {String(attempt.sequence)} · {String(attempt.status)} · {typeof attempt.startedAt === 'number' ? new Date(attempt.startedAt).toLocaleString() : 'Unknown start'} · {typeof attempt.durationMs === 'number' ? String(attempt.durationMs) + ' ms' : 'Duration pending'}</li>)}</ol>}
+                              {row.canRequestReplay === true && <Button type="button" disabled={busy} onClick={() => { if (window.confirm('Request replay of this verified failed event?')) void mutate({ action: 'request', id: row.id }); }}>Request webhook replay</Button>}
+                              {row.replay && typeof row.replay === 'object' && <p>Replay: {String((row.replay as Record<string, unknown>).status)} · digest {String((row.replay as Record<string, unknown>).digest)}</p>}
+                              {row.canReviewReplay === true && row.replay && typeof row.replay === 'object' && ['approve','reject'].map(action => <Button key={action} type="button" disabled={busy} onClick={() => { if (window.confirm('Decide this exact replay review?')) void mutate({ action, id: row.id, digest: (row.replay as Record<string, unknown>).digest }); }}>{action === 'approve' ? 'Approve webhook replay' : 'Reject webhook replay'}</Button>)}
+                            </details>}
                             {section === 'jobs' &&
                               snapshot.canRetry &&
                               row.type === 'starter.report' &&

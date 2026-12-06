@@ -207,6 +207,11 @@ export function operationRoutes(
       });
     });
   }
+  router.post(prefix + '/webhook-receipts', async (req, res) => {
+    const input = body(req);
+    const ctx = await actor(req, input.action === 'request' ? 'console:webhook-receipts:replay-request' : 'console:webhook-receipts:replay-review');
+    res.json(await (await sdk()).operations.webhookReplay(ctx, input));
+  });
   // Only these two explicitly registered metadata capabilities are mutable here.
   for (const [name, feature] of [
     ['notification-templates', 'SAAS-076'],

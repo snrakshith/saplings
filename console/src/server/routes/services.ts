@@ -142,6 +142,7 @@ export function serviceRoutes(targets: ServiceTarget[] = []) {
     'quotas',
     'support-tickets',
     'notification-templates',
+    'webhook-receipts',
     'notification-preview',
     'integration-inventory',
     'billing-quote',

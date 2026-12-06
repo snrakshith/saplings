@@ -82,3 +82,53 @@ test('workflow cancellation requires the owner, exact schedule and an unclaimed 
     assert.equal(await sdk.automation.work(ctx), undefined);
   } finally { await sdk.lifecycle.close(); }
 });
+
+test('verified webhook replay uses the original durable job and independent approval; handler effect is idempotent', async () => {
+  const store = new InMemoryStore();
+  const secret = 'batch34-fixture-webhook-secret';
+  const permissions = ['console:webhook-receipts:read','console:webhook-receipts:replay-request','console:webhook-receipts:replay-review'];
+  const author = { tenantId: 'tenant', actorId: 'author', permissions };
+  const reviewer = { ...author, actorId: 'reviewer' };
+  const handler = async ctx => store.transaction(ctx.tenantId, async tx => {
+    if (await tx.get(ctx.tenantId, 'fixture-effects', ctx.correlationId)) return;
+    await tx.put(ctx.tenantId, 'fixture-effects', { id: ctx.correlationId, count: 1 });
+  });
+  const sdk = createSapling({ app: { id: 'batch34-webhook', environment: 'test' }, providers: { store },
+    services: { operations: { webhookSecrets: { fixture: secret }, webhookReplaySources: ['fixture'] },
+      worker: { eventHandlers: { 'webhook.fixture': handler } } } });
+  try {
+    const rawBody = JSON.stringify({ id: 'event-1', tenantId: author.tenantId, private: 'must-not-project' });
+    const proof = sdk.webhooks.sign(rawBody, secret);
+    const input = { source: 'fixture', rawBody, ...proof };
+    await assert.rejects(sdk.operations.webhook(author, 'dispatch', { ...input, signature: '0'.repeat(64) }), { status: 401 });
+    assert.equal((await store.list(author.tenantId, 'outbox')).length, 0);
+    assert.equal((await sdk.operations.webhook(author, 'dispatch', input)).processed, true);
+    assert.equal((await sdk.operations.webhook(author, 'dispatch', input)).duplicate, true);
+    const receipt = (await store.list(author.tenantId, 'webhook-inbox'))[0];
+    await sdk.worker.relay(author);
+    const id = 'outbox:' + receipt.outboxId;
+    const queued = await store.get(author.tenantId, 'durable-jobs', id);
+    await store.put(author.tenantId, 'durable-jobs', { ...queued, maxAttempts: 1 });
+    const first = await sdk.automation.claim(author);
+    await handler({ ...author, correlationId: id });
+    await sdk.automation.finish(author, first, false);
+    const view = await sdk.operations.webhookDeliveryMetadata(author, receipt.id);
+    assert.equal(view.canRequestReplay, true);
+    assert.equal(view.attempts[0].status, 'failed');
+    assert.ok(!JSON.stringify(view).includes('must-not-project'));
+    const review = await sdk.operations.webhookReplay(author, { action: 'request', id: receipt.id });
+    const approve = { action: 'approve', id: receipt.id, digest: review.digest };
+    await assert.rejects(sdk.operations.webhookReplay(author, approve), { status: 403 });
+    await assert.rejects(sdk.operations.webhookReplay(reviewer, { ...approve, digest: 'wrong' }), { status: 409 });
+    await assert.rejects(sdk.operations.webhookReplay({ ...reviewer, tenantId: 'foreign' }, approve), { status: 409 });
+    const accepted = await sdk.operations.webhookReplay(reviewer, approve);
+    assert.deepEqual(await sdk.operations.webhookReplay(reviewer, approve), accepted);
+    assert.equal((await sdk.automation.work(author)).status, 'completed');
+    assert.equal((await store.list(author.tenantId, 'fixture-effects')).length, 1);
+    assert.equal((await store.list(author.tenantId, 'outbox')).length, 1);
+    assert.equal((await store.list(author.tenantId, 'durable-jobs')).length, 1);
+    assert.equal((await sdk.operations.webhookDeliveryMetadata(author, receipt.id)).canRequestReplay, false);
+    assert.deepEqual(await sdk.operations.webhookReplay(reviewer, approve), accepted);
+    assert.equal(await sdk.automation.work(author), undefined);
+  } finally { await sdk.lifecycle.close(); }
+});

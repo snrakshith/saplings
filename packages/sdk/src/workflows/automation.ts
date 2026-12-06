@@ -23,8 +23,17 @@ type WorkflowAttempt = {
   endedAt?: number;
   durationMs?: number;
 };
+function historyField(job: Row) {
+  return job.type === 'workflow.execute' ? 'workflowAttempts' : 'webhookAttempts';
+}
+function trackedJob(job: Row) {
+  return job.type === 'workflow.execute' || job.type === 'webhook.deliver' ||
+    (job.type === 'event.dispatch' && typeof (job.payload as JsonRecord | undefined)?.type === 'string' &&
+      String((job.payload as JsonRecord).type).startsWith('webhook.'));
+}
 function history(job: Row): WorkflowAttempt[] {
-  return Array.isArray(job.workflowAttempts) ? job.workflowAttempts.slice(-20) as WorkflowAttempt[] : [];
+  const value = job[historyField(job)];
+  return Array.isArray(value) ? value.slice(-20) as WorkflowAttempt[] : [];
 }
 function endAttempt(job: Row, status: Exclude<WorkflowAttempt['status'], 'running'>, at: number) {
   const rows = history(job);
@@ -132,7 +141,7 @@ export class Automation {
           await tx.put(ctx.tenantId, 'durable-jobs', {
             ...job,
             status: 'dead',
-            ...(job.type === 'workflow.execute' && { workflowAttempts: endAttempt(job, 'lease-expired', t) }),
+            ...(trackedJob(job) && { [historyField(job)]: endAttempt(job, 'lease-expired', t) }),
             leaseId: null,
             leaseUntil: null,
           });
@@ -143,7 +152,7 @@ export class Automation {
           ...job,
           status: 'running',
           attempts: Number(job.attempts) + 1,
-          ...(job.type === 'workflow.execute' && { workflowAttempts: startAttempt(job, t) }),
+          ...(trackedJob(job) && { [historyField(job)]: startAttempt(job, t) }),
           leaseId: randomUUID(),
           leaseUntil: t + leaseMs,
         };
@@ -170,7 +179,7 @@ export class Automation {
       const next = {
         ...current,
         status,
-        ...(current.type === 'workflow.execute' && { workflowAttempts: endAttempt(current, ok ? 'completed' : 'failed', Date.now()) }),
+        ...(trackedJob(current) && { [historyField(current)]: endAttempt(current, ok ? 'completed' : 'failed', Date.now()) }),
         leaseId: null,
         leaseUntil: null,
         dueAt: new Date(
