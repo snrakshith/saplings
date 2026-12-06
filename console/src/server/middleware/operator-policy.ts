@@ -86,6 +86,13 @@ export function operatorMayAccess(
   if(path==='/emergency-access')return grant.id.startsWith('sso:')&&(read||method==='POST');
   if (read && ['/projects', '/session', '/access-preview'].includes(path)) return true;
   if (method === 'POST' && path === '/developer-tools') return true;
+  // Global, read-only template previews and archives; registry mutation stays admin-only.
+  if (path.startsWith('/batch-9/')) {
+    if (read) return ['/batch-9/templates','/batch-9/versions'].includes(path) ||
+      /^\/batch-9\/versions\/[a-z][a-z0-9-]{0,63}\/[0-9]{1,6}\.[0-9]{1,6}\.[0-9]{1,6}(?:\/migration\/[0-9]{1,6}\.[0-9]{1,6}\.[0-9]{1,6})?$/.test(path);
+    return method === 'POST' && (['/batch-9/preview','/batch-9/source'].includes(path) ||
+      /^\/batch-9\/versions\/[a-z][a-z0-9-]{0,63}\/[0-9]{1,6}\.[0-9]{1,6}\.[0-9]{1,6}\/source$/.test(path));
+  }
   const parts = path.split('/').slice(1);
   if (parts.some((part) => !/^[a-zA-Z0-9_.:-]{1,128}$/.test(part))) return false;
   if (parts[0] === 'projects' && parts[2] === 'guide-feedback')
