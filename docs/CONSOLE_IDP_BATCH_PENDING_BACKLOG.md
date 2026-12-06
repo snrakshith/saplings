@@ -1,6 +1,6 @@
 # Console / IDP — batch-wise remaining engineering and acceptance
 
-**Reconciled merged main:** 2026-12-06 · [`fa6ec3d`](https://github.com/snrakshith/saplings/commit/fa6ec3d8acede68d810e7fc4866900e5780cea3c) · merged [#61](https://github.com/snrakshith/saplings/pull/61), [#77](https://github.com/snrakshith/saplings/pull/77), [#98](https://github.com/snrakshith/saplings/pull/98), [#99](https://github.com/snrakshith/saplings/pull/99). This is the current execution backlog derived from the corrected [canonical master](./CONSOLE_IDP_ENGINEERING_CHECKLIST.md), blob `bc7c03aefd837c78009b84d43e48b78bcf7e9200`, with [HTML projection](./CONSOLE_IDP_ENGINEERING_CHECKLIST.html). [Frozen batch assignments](./CONSOLE_IDP_ENGINEERING_BATCHES.md) remain byte-identical (`8218926882fdae4199de179baeaafb7677c28bd2`). Prior planning overlay and detailed historical evidence: [previous backlog at merged main](https://github.com/snrakshith/saplings/blob/fa6ec3d8acede68d810e7fc4866900e5780cea3c/docs/CONSOLE_IDP_BATCH_PENDING_BACKLOG.md). No runtime code or CI changes in this reconciliation.
+**Reconciled merged main:** 2026-12-06 · [`fa6ec3d`](https://github.com/snrakshith/saplings/commit/fa6ec3d8acede68d810e7fc4866900e5780cea3c) · merged [#61](https://github.com/snrakshith/saplings/pull/61), [#77](https://github.com/snrakshith/saplings/pull/77), [#98](https://github.com/snrakshith/saplings/pull/98), [#99](https://github.com/snrakshith/saplings/pull/99). This is the current execution backlog derived from the corrected [canonical master](./CONSOLE_IDP_ENGINEERING_CHECKLIST.md), blob `6062300f28f2095f782c765b7a9dc98477f0c688`, with [HTML projection](./CONSOLE_IDP_ENGINEERING_CHECKLIST.html). [Frozen batch assignments](./CONSOLE_IDP_ENGINEERING_BATCHES.md) remain byte-identical (`8218926882fdae4199de179baeaafb7677c28bd2`). Prior planning overlay and detailed historical evidence: [previous backlog at merged main](https://github.com/snrakshith/saplings/blob/fa6ec3d8acede68d810e7fc4866900e5780cea3c/docs/CONSOLE_IDP_BATCH_PENDING_BACKLOG.md). Initial reconciliation was documentation-only; PR #100 now includes the two implementation follow-ups described below. No CI changes.
 
 ## 1. Metrics and interpretation
 
@@ -8,8 +8,8 @@
 |---|---:|---:|
 | Total | 668 | 668 |
 | Historically closed | 232 | 232 |
-| Verification pending (merged implementation evidence) | 106 | 369 |
-| Partial | 3 | 29 |
+| Verification pending (merged and PR #100 implementation evidence) | 106 | 371 |
+| Partial | 3 | 27 |
 | Needs enhancement | 2 | 2 |
 | Open | 304 | 15 |
 | External blocked | 21 | 21 |
@@ -21,19 +21,19 @@
 | Queue | Tasks |
 |---|---:|
 | Historically closed | 232 |
-| Verification pending | 369 |
-| Further engineering (Partial + Needs enhancement + explicitly pending Open) | 35 |
+| Verification pending | 371 |
+| Further engineering (Partial + Needs enhancement + explicitly pending Open) | 33 |
 | Assessment pending (Open, implementation not established in inspected active path) | 11 |
 | External blocked | 21 |
 | Total | 668 |
 
-**263 additional verification-pending tasks**; **263 fewer rows in the old development/assessment queue**, from 309 to 46. 601/668 (89.97%) have historical closure or merged implementation evidence sufficient to prioritize verification; this is not a measured runtime implementation or readiness percentage. 35 have documented specific gaps, 11 need targeted assessment. Verification may reveal additional defects. No new Closed claims.
+**265 additional verification-pending tasks**; **265 fewer rows in the old development/assessment queue**, from 309 to 44. 603/668 (90.27%) have historical closure or merged implementation evidence sufficient to prioritize verification; this is not a measured runtime implementation or readiness percentage. 33 have documented specific gaps, 11 need targeted assessment. Verification may reveal additional defects. No new Closed claims.
 
 - 13 fully historically closed batches: 01, 02, 03, 04, 05, 06, 39, 40, 41, 42, 43, 44, 45.
-- 14 batches with verification-only internal work: 11, 12, 14, 19, 21, 23, 25, 27, 30, 31, 32, 34, 35, 36 (some also have external acceptance).
-- 15 batches with documented further engineering; 1 batch with assessment pending.
+- 15 batches with verification-only internal work: 11, 12, 14, 19, 21, 23, 25, 27, 28, 30, 31, 32, 34, 35, 36 (some also have external acceptance).
+- 14 batches with documented further engineering; 1 batch with assessment pending.
 - Internal P0 outstanding: 161. Total internal original estimate 1784 hours; external 108 hours; not hours remaining.
-- If all 369 verification tasks pass narrow acceptance, 601/668 (89.97%) could close, leaving 35 development, 11 assessment and 21 external. Conditional target only.
+- If all 371 verification tasks pass narrow acceptance, 603/668 (90.27%) could close, leaving 33 development, 11 assessment and 21 external. Conditional target only.
 
 ## 2. All 45 batches — reconciliation matrix
 
@@ -49,7 +49,7 @@
 | [06](#batch-06) | Adapter governance | 15 | 15 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 | [07](#batch-07) | Tenant setup and lifecycle | 15 | 11 | 3 | 1 | 0 | 0 | 4 | 4 | 1 |
 | [08](#batch-08) | AWS/Kubernetes diagnostics | 15 | 0 | 12 | 3 | 0 | 0 | 15 | 1 | 15 |
-| [09](#batch-09) | Template registry and MCP | 15 | 0 | 11 | 4 | 0 | 0 | 15 | 12 | 15 |
+| [09](#batch-09) | Template registry and MCP | 15 | 0 | 12 | 3 | 0 | 0 | 15 | 12 | 15 |
 | [10](#batch-10) | Storage governance | 15 | 0 | 8 | 7 | 0 | 0 | 15 | 4 | 15 |
 | [11](#batch-11) | Project and application wizard | 15 | 11 | 4 | 0 | 0 | 0 | 4 | 4 | 0 |
 | [12](#batch-12) | Application handoff and release workflow | 15 | 0 | 15 | 0 | 0 | 0 | 15 | 12 | 14 |
@@ -68,7 +68,7 @@
 | [25](#batch-25) | Configuration rollout and rollback | 15 | 0 | 15 | 0 | 0 | 0 | 15 | 2 | 0 |
 | [26](#batch-26) | Infrastructure governance and release | 15 | 0 | 12 | 3 | 0 | 0 | 15 | 1 | 3 |
 | [27](#batch-27) | Secrets and observability operations | 15 | 0 | 15 | 0 | 0 | 0 | 15 | 1 | 15 |
-| [28](#batch-28) | CI/security evidence | 15 | 0 | 14 | 1 | 0 | 0 | 15 | 1 | 14 |
+| [28](#batch-28) | CI/security evidence | 15 | 0 | 15 | 0 | 0 | 0 | 15 | 1 | 14 |
 | [29](#batch-29) | Scorecards and provider configuration | 15 | 0 | 14 | 1 | 0 | 0 | 15 | 1 | 15 |
 | [30](#batch-30) | Adapter resilience, plugins and search | 15 | 0 | 15 | 0 | 0 | 0 | 15 | 0 | 15 |
 | [31](#batch-31) | AI and SaaS operational integration | 15 | 0 | 15 | 0 | 0 | 0 | 15 | 0 | 13 |
@@ -86,27 +86,27 @@
 | [43](#batch-43) | Config, infrastructure and quality baseline | 15 | 15 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 | [44](#batch-44) | Quality, adapters and SaaS baseline | 15 | 15 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 | [45](#batch-45) | SaaS baseline | 8 | 8 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
-| **Total** | | 668 | 232 | 369 | 35 | 11 | 21 | 415 | 161 | 309 |
+| **Total** | | 668 | 232 | 371 | 33 | 11 | 21 | 415 | 161 | 309 |
 
 ## 3. Engineering iteration closure priorities
 
 | Gap | Primary scope | Remaining actions |
 |---|---|---|
 | GAP-01 | Batch 08 | Rollback lineage, partial-resource fault injection and multi-host dispatch contract; verify graph/diagnostics and HTTP/browser. |
-| GAP-02 | Batches 09, 11, 21–22 | Enforce new review eligibility in existing Batch 11 approved-version wizard; compatibility, category capabilities and MCP isolation; execute archive/build/browser/transport. |
+| GAP-02 | Batches 09, 11, 21–22 | Reviewed wizard eligibility implemented; verify integrated approval and migration; compatibility, category capabilities and MCP isolation; execute archive/build/browser/transport. |
 | GAP-03 | Batches 10, 35 | Native storage broker, inventory/approved quota migration, all-writer parity, scalable recovery and authoritative deletion evidence; verify concurrency and holds. |
 | GAP-04 | Batches 18–21 | Active PG domain cutover, remaining migration, public ingress/HA, real restore; keep public hosting disabled. |
 | GAP-05 | Batches 07, 15–17 | Actual inverse drivers and immutable config resolver, Kingsman runtime controls, live Harbor diagnostics and refresh-family reuse protection. |
-| GAP-06 | Batches 26–30 | Actual AWS/provider setup/preflight, rollback/remediation lineage; restore missing signed remediation proof write path (IDP-10-033). |
+| GAP-06 | Batches 26–30 | Actual AWS/provider setup/preflight, rollback/remediation lineage; verify restored signed remediation proof write path (IDP-10-033). |
 | GAP-07 | Batch 13 and all | Assess release/provenance lifecycle against active and adjacent routes; maintain canonical evidence. |
 | GAP-08 | All | Run exact-main build/typecheck and targeted regression/browser/transport/DB suites; live acceptance separately. |
 
-Scopes overlap, not additive. Actual main inspection corrected an earlier assumption: Batch 11 already pins approved template version and published release digest; the wizard does not enforce the new review-evidence eligibility. Batch 28 signed proof write path lacks stamp/binding despite the verification read path. Other documented gaps remain, including Batch 22 ingestion examples, Batch 24 cross-runtime promotion and bounded query fallback, and Batch 33 durable retry integration.
+Scopes overlap, not additive. PR #100 implements reviewed-template eligibility in the existing Batch 11 wizard and restores signed proof binding in Batch 28. Integrated acceptance remains pending. Other documented gaps remain, including Batch 22 ingestion examples, Batch 24 cross-runtime promotion and bounded query fallback, and Batch 33 durable retry integration.
 
 ### Execution order
 
 1. Establish exact-head build/typecheck and independent acceptance; prioritize the P0 verification tasks. No CI workflow changes.
-2. Resolve 35 documented further-engineering items below, prioritized by P0/P1/P2, dependencies and actual acceptance scope.
+2. Resolve 33 documented further-engineering items below, prioritized by P0/P1/P2, dependencies and actual acceptance scope.
 3. Assess 11 Batch 13 open rows against active release store, routes and adjacent catalog/quality code before duplicating functionality.
 4. Close verified rows individually in canonical Markdown, regenerate HTML and refresh matrix. Record exact implementation/test scope and results.
 5. Complete 21 external tasks with actual providers and staging; mock evidence cannot certify them.
@@ -119,7 +119,6 @@ Scopes overlap, not additive. Actual main inspection corrected an earlier assump
 | 08 | IDP-09-024 | P1 | Partial | Independent health and immutable-image checks exist; rollback artifact lineage and actual rollback acceptance remain. |
 | 08 | IDP-09-027 | P1 | Partial | Existing timeout/drift fixtures; actual partial-resource failure injection remains. |
 | 08 | IDP-09-028 | P1 | Partial | Single-host SQLite dispatch journal; durable multi-host provider dispatch contract remains. |
-| 09 | IDP-06-020 | P0 | Partial | Batch 11 already pins approved registry version and published release; active wizard does not enforce new review-evidence eligibility. Wire exact reviewed approval into wizard. |
 | 09 | IDP-06-022 | P0 | Partial | Declared runtime and package evidence exists; supported runtime/package matrix still needs concrete validated compatibility rules. |
 | 09 | IDP-06-023 | P0 | Partial | Profile package list and optional reference controls exist; category capability selection/required-package projection incomplete. |
 | 09 | IDP-06-036 | P0 | Partial | Async timeout and slot fencing exist; noncooperative host/process isolation and real transport cancellation remain. |
@@ -147,7 +146,6 @@ Scopes overlap, not additive. Actual main inspection corrected an earlier assump
 | 26 | IDP-09-007 | P1 | Needs enhancement | Bounded AWS inventory/graph and host broker client exist; actual AWS discovery broker/credentials remain. |
 | 26 | IDP-09-010 | P1 | Partial | Initial proposal, artifact link and history atomic in PR #99; rollback/remediation artifact lineage remains. |
 | 26 | IDP-09-012 | P1 | Partial | Fail-closed preflight contract exists; concrete provider checks remain. |
-| 28 | IDP-10-033 | P1 | Partial | Main security-evidence.ts proof write path saves verified:false without binding/stamp; signed verification read path exists. Restore signed proof association and run regression. |
 | 29 | IDP-11-001 | P1 | Needs enhancement | Canonical inventory and revision-scoped setup/preflight metadata exist; actual provider setup remains unestablished. |
 | 33 | IDP-12-032 | P1 | Partial | Registered worker and idempotency key exist; durable production NotificationRetryDriver integration remains. |
 
@@ -242,13 +240,13 @@ No outstanding canonical tasks. Preserve historical evidence and rerun regressio
 
 ### Batch 09
 
-**Template registry and MCP** — 0/15 closed; 11 verification; 4 development; 0 assessment; 0 external.
+**Template registry and MCP** — 0/15 closed; 12 verification; 3 development; 0 assessment; 0 external.
 
 | Task ID | Priority | h | Current status | Engineering task | Definition of done | Next action |
 |---|---|---:|---|---|---|---|
 | IDP-06-018 | P0 | 4 | Verification pending | Add source download to scaffold preview | Unregistered reviewed template downloadable | Execute and record scoped acceptance; inspect failures before further development |
 | IDP-06-019 | P0 | 4 | Verification pending | Add template version registry | Version and source commit bound to profile | Execute and record scoped acceptance; inspect failures before further development |
-| IDP-06-020 | P0 | 4 | Partial | Add template approval state | Only reviewed versions listed for golden path | Batch 11 already pins approved registry version and published release; active wizard does not enforce new review-evidence eligibility. Wire exact reviewed approval into wizard. |
+| IDP-06-020 | P0 | 4 | Verification pending | Add template approval state | Only reviewed versions listed for golden path | PR #100 implementation 6878044, 895829f, 7c2275b; scoped approved release-matching candidates, immutable template/review hash on save and current eligibility checks before start/advance. Existing unpinned application lifecycle retained; previously saved legacy pins must be reviewed and saved in draft. Three isolated Node 22.16.0 cases passed using exact wizard-binding and review-evidence blobs 84a07c191e553361abffca06a271fb39edc57a54 and d88604be86604382c5ba5fd768439fba4e8bc906 with exact untrustedPreview function copied into a minimal module. Integrated SQLite/HTTP/browser and migration acceptance pending. |
 | IDP-06-021 | P0 | 4 | Verification pending | Add template deprecation lifecycle | Deprecated template warns and replacement shown | Execute and record scoped acceptance; inspect failures before further development |
 | IDP-06-022 | P0 | 4 | Partial | Add template package compatibility matrix | Supported Node/pnpm and package versions recorded | Declared runtime and package evidence exists; supported runtime/package matrix still needs concrete validated compatibility rules. |
 | IDP-06-023 | P0 | 4 | Partial | Add template capability selection UI | Required and optional capabilities shown | Profile package list and optional reference controls exist; category capability selection/required-package projection incomplete. |
@@ -637,7 +635,7 @@ No outstanding canonical tasks. Preserve historical evidence and rerun regressio
 
 ### Batch 28
 
-**CI/security evidence** — 0/15 closed; 14 verification; 1 development; 0 assessment; 0 external.
+**CI/security evidence** — 0/15 closed; 15 verification; 0 development; 0 assessment; 0 external.
 
 | Task ID | Priority | h | Current status | Engineering task | Definition of done | Next action |
 |---|---|---:|---|---|---|---|
@@ -654,7 +652,7 @@ No outstanding canonical tasks. Preserve historical evidence and rerun regressio
 | IDP-10-030 | P1 | 4 | Verification pending | Add IaC scan result projection | Resource, rule and severity | Execute and record scoped acceptance; inspect failures before further development |
 | IDP-10-031 | P1 | 4 | Verification pending | Add DAST result projection | Redacted endpoint and finding category | Execute and record scoped acceptance; inspect failures before further development |
 | IDP-10-032 | P1 | 4 | Verification pending | Add vulnerability assignment | Scoped owner and due date | Execute and record scoped acceptance; inspect failures before further development |
-| IDP-10-033 | P1 | 4 | Partial | Add remediation proof association | Finding status separate from verified fix | Main security-evidence.ts proof write path saves verified:false without binding/stamp; signed verification read path exists. Restore signed proof association and run regression. |
+| IDP-10-033 | P1 | 4 | Verification pending | Add remediation proof association | Finding status separate from verified fix | PR #100 implementation d250ecb and test 15b1f07; signed finding-specific remediation proof restored, binds scan digests and proof epoch, rejects pre-scan assertion and downgrade, preserves unsigned unverified evidence and independent finding status. Native attestation regression expanded but not executed; integrated acceptance pending. |
 | IDP-10-034 | P1 | 4 | Verification pending | Add security exception workflow | Time-limited approval and reason | Execute and record scoped acceptance; inspect failures before further development |
 
 ### Batch 29
@@ -911,4 +909,11 @@ No outstanding canonical tasks. Preserve historical evidence and rerun regressio
 
 ## 5. Acceptance and updates
 
-All 668 immutable assignments and metadata reconciled; 289 status transitions recorded (263 Open to Verification pending, 26 Open to Partial). 232 historical closures and 21 external blockers retained. The HTML is generated from the same canonical source. The prior backlog is linked at its immutable main commit. No fresh integrated runtime tests or live acceptance claimed. Update the master first, regenerate HTML and refresh this projection after each accepted change.
+All 668 immutable assignments and metadata reconciled; 291 status transitions recorded (263 Open to Verification pending, 26 Open to Partial, 2 Partial to Verification pending). 232 historical closures and 21 external blockers retained. The HTML is generated from the same canonical source. The prior backlog is linked at its immutable main commit. Three isolated wizard-binding tests passed; no fresh integrated runtime or live acceptance claimed. Update the master first, regenerate HTML and refresh this projection after each accepted change.
+
+## 6. PR #100 development follow-up
+
+- IDP-06-020: PR #100 implementation 6878044, 895829f, 7c2275b; scoped approved release-matching candidates, immutable template/review hash on save and current eligibility checks before start/advance. Existing unpinned application lifecycle retained; previously saved legacy pins must be reviewed and saved in draft. Three isolated Node 22.16.0 cases passed using exact wizard-binding and review-evidence blobs 84a07c191e553361abffca06a271fb39edc57a54 and d88604be86604382c5ba5fd768439fba4e8bc906 with exact untrustedPreview function copied into a minimal module. Integrated SQLite/HTTP/browser and migration acceptance pending.
+- IDP-10-033: PR #100 implementation d250ecb and test 15b1f07; signed finding-specific remediation proof restored, binds scan digests and proof epoch, rejects pre-scan assertion and downgrade, preserves unsigned unverified evidence and independent finding status. Native attestation regression expanded but not executed; integrated acceptance pending.
+
+Remaining documented development: 33 tasks (14 P0, 19 P1). No task moved to Closed. Provider-backed implementation and all other remaining development are not claimed complete. Full checkout remains unavailable (GitHub DNS resolution failure, pnpm not installed). The 3 isolated checks use a minimal local module for the canonical preview function, not the full workspace.
