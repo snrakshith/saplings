@@ -1,3 +1,5 @@
+import { identityProvisioningRoutes } from './routes/identity-provisioning.js';
+import type { IdentityProvisioning } from './identity-provisioning.js';
 import { batch9Routes } from './routes/batch-9.js';
 import type { createKubernetesDiagnostics } from './infrastructure-batch8.js';
 import { RateLimiterMemory } from 'rate-limiter-flexible';
@@ -71,6 +73,7 @@ export function createConsoleApp({
   applicationDriver,
   applicationTargets,
   tenantRuntime,
+  identityProvisioning,
   harborRuntime,
   writer,
   ingressMaximum = 600,
@@ -106,6 +109,7 @@ export function createConsoleApp({
   scaffoldInstaller?: ReturnType<typeof createReviewedScaffoldInstaller>;
   writer?: InfrastructureWriter;
   tenantRuntime?: TenantRuntimeProvider;
+  identityProvisioning?: IdentityProvisioning;
   harborRuntime?: HarborRuntimeProvider;
   applicationDriver?: ApplicationDriver;
   applicationTargets?: readonly import('@saplings/infra').DeploymentTarget[];
@@ -314,6 +318,7 @@ export function createConsoleApp({
     infrastructureRoutes(store, infrastructureProvider, writer, infisicalStatus, infrastructureGovernanceHost, infrastructureDiagnostics),
     tenantRoutes(store),
     runtimeTenantRoutes(store, tenantRuntime && traceTenantProvider(tenantRuntime)),
+    identityProvisioningRoutes(store,identityProvisioning),
     harborRuntimeRoutes(store, harborRuntime),
     setupRoutes(store),
     serviceRoutes(serviceTargets),
