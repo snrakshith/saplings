@@ -17,7 +17,7 @@ export function nativeAdapterProbe(input:unknown,env:Readonly<Record<string,stri
  const entries=new Map<string,RegistryEntry>();
  for(const b of input){
   if(!b||typeof b!=='object'||Array.isArray(b)||Object.keys(b).sort().join(',')!=='adapter,bindings,environment,project,tenant'||
-    !key.test(b.project)||!key.test(b.tenant)||!['development','staging','production','test'].includes(b.environment)||
+    typeof b.project!=='string'||typeof b.tenant!=='string'||!key.test(b.project)||!key.test(b.tenant)||!['development','staging','production','test'].includes(b.environment)||
     !['sqlite','resend'].includes(b.adapter)||!b.bindings||typeof b.bindings!=='object'||Array.isArray(b.bindings)||
     Object.values(b.bindings).some(v=>typeof v!=='string'||!ref.test(v)))throw Error('Invalid live adapter binding');
   const id=identity(b,b.adapter);if(entries.has(id))throw Error('Duplicate live adapter binding');

@@ -13,7 +13,7 @@ export function quotaQuantity(v:unknown):bigint{
  if(raw%den!==0n)throw Error('Sub-nanounit quantity unsupported');return raw/den;
 }
 export function conservativeQuota(observation:unknown,replicas:number,objects:readonly {kind:string}[]){
- const list=obj(observation);if(list.kind!=='ResourceQuotaList'||list.metadata?.continue||!Array.isArray(list.items)||list.items.length>100)throw Error('Incomplete quota inventory');
+ const list=obj(observation);if(!['ResourceQuotaList','List'].includes(list.kind)||list.metadata?.continue||!Array.isArray(list.items)||list.items.length>100)throw Error('Incomplete quota inventory');
  if(!Number.isSafeInteger(replicas)||replicas<1||replicas>20)throw Error('Invalid replica count');
  const pods=BigInt(replicas+1),count=(kind:string)=>BigInt(objects.filter(o=>o.kind===kind).length);
  const demand:Record<string,bigint>={pods:pods*quotaQuantity('1'),'count/pods':pods*quotaQuantity('1'),

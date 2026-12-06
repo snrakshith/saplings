@@ -42,6 +42,7 @@ export function configuredNotificationRetry(store:Store,tenantId:string,env:Read
  const endpoint=env.SAPLINGS_NOTIFICATION_RETRY_ENDPOINT,token=env.SAPLINGS_NOTIFICATION_RETRY_TOKEN;
  if(!endpoint&&!token)return undefined;
  if(!endpoint||!token||!/^\S{32,4096}$/.test(token))throw Error('Configure notification retry endpoint and token together');
+ if(!store.transaction)throw Error('Durable notification retry requires transactional storage');
  const url=new URL(endpoint);
  if(url.protocol!=='https:'||url.username||url.password||url.search||url.hash)throw Error('Notification retry requires trusted HTTPS');
  const binding=createHash('sha256').update(url.href).digest('hex');
@@ -53,7 +54,7 @@ export function configuredNotificationRetry(store:Store,tenantId:string,env:Read
   if(input.tenantId!==tenantId||!['email','sms','push','inapp'].includes(input.channel)||!(/^[a-f0-9]{64}$/.test(input.idempotencyKey))||
     typeof input.originalProviderId!=='string'||!input.originalProviderId||input.originalProviderId.length>200||/[\x00-\x1f\x7f]/.test(input.originalProviderId))throw Error('Invalid notification retry scope');
   const id=input.idempotencyKey,fingerprint=createHash('sha256').update(JSON.stringify([binding,tenantId,input.channel,input.originalProviderId,id])).digest('hex');
-  const existing=await store.transaction(tenantId,async tx=>{
+  const existing=await store.transaction!(tenantId,async tx=>{
    const row=await tx.get<Ledger>(tenantId,collection,id);
    if(row){if(row.fingerprint!==fingerprint)throw Error('Retry binding conflict');return row.receipt;}
    await tx.put(tenantId,collection,{id,fingerprint});return undefined;
@@ -69,7 +70,7 @@ export function configuredNotificationRetry(store:Store,tenantId:string,env:Read
   const data=JSON.parse(Buffer.concat(parts).toString('utf8'));
   if(!data||data.idempotencyKey!==id||data.tenantId!==tenantId||typeof data.id!=='string'||!data.id||data.id.length>200||/[\x00-\x1f\x7f]/.test(data.id)||!['queued','sent'].includes(data.status))throw Error('Invalid retry receipt');
   const receipt:Receipt={id:data.id,status:data.status};
-  return store.transaction(tenantId,async tx=>{
+  return store.transaction!(tenantId,async tx=>{
    const row=await tx.get<Ledger>(tenantId,collection,id);
    if(!row||row.fingerprint!==fingerprint)throw Error('Retry reservation changed');
    if(row.receipt){if(row.receipt.id!==receipt.id)throw Error('Conflicting provider receipt');return row.receipt;}

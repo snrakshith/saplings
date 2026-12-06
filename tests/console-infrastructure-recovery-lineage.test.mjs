@@ -3,7 +3,7 @@ import {test} from 'vitest';
 import {DatabaseSync} from 'node:sqlite';
 import {consoleInfrastructureStore} from '../console/src/server/infrastructure-store.ts';
 import {InfrastructureGovernanceStore,workloadDigest} from '../console/src/server/infrastructure-governance.ts';
-import {deployedArtifact,recoveryArtifact,verifiedRollbackLineage} from '../console/src/server/infrastructure-lineage.ts';
+import {deployedArtifact,recoveryArtifact,verifiedRollbackLineage,assertRecoveryLineage} from '../console/src/server/infrastructure-lineage.ts';
 import {createDeploymentController,createMockDeploymentProvider,deploymentKey} from '../packages/infra/dist/index.js';
 test('rollback inherits exact historical published artifact, rejects missing or mismatched history',async()=>{
  const db=new DatabaseSync(':memory:');
@@ -23,7 +23,10 @@ test('rollback inherits exact historical published artifact, rejects missing or 
   assert.equal(r.artifact.releaseId,'first');assert.equal(r.lineage.sourceDeploymentRevision,first.revision);
   assert.equal(recoveryArtifact(store,links,target,second,'remediate').artifact.releaseId,'second');
   const rollback=createDeploymentController(store.withProposalLink((_,next)=>links.link(target,next.revision,{...r,actor:author.id})),provider,()=>true);
-  const p=await rollback.proposeRollback(author,target,second.revision),a=await ctl.approve(reviewer,target,p.revision),done=await ctl.execute(reviewer,target,a.revision);
+  const p=await rollback.proposeRollback(author,target,second.revision);
+  assert.doesNotThrow(()=>assertRecoveryLineage(store,links,target,p.revision));
+  assert.throws(()=>assertRecoveryLineage(store,{linked:(t,n)=>{const link=links.linked(t,n);return n===p.revision?{...link,artifact:{...link.artifact,releaseId:'tampered'}}:link;}},target,p.revision),/lineage changed/);
+  const a=await ctl.approve(reviewer,target,p.revision),done=await ctl.execute(reviewer,target,a.revision);
   assert.equal(deployedArtifact(store,links,target,done).link.lineage.action,'rollback');
   assert.equal(done.workload.image,base.image);
   assert.equal(verifiedRollbackLineage(store,links,target,done,'staging'),true);
