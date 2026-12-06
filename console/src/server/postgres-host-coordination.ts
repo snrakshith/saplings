@@ -55,3 +55,12 @@ export function postgresIngressBudget(pool:PgPool,scope:string,maximum=600){
   return {allowed:Number(row.hits)<=maximum,retryAfter:Number(row.retry_after)};
  };
 }
+
+/** Single bounded database-only worker tick. Holds the fence through the write
+ * transaction; a losing host performs no work. Do not use for external dispatch. */
+export async function runFencedDatabaseTick<T>(pool:PgPool,scope:string,owner:string,durationMs:number,write:(connection:PgQuery)=>Promise<T>){
+ const leases=postgresWorkerLeases(pool),lease=await leases.acquire(scope,owner,durationMs);
+ if(!lease)return {ran:false as const};
+ try{return {ran:true as const,result:await leases.fencedTransaction(lease,write),fence:lease.fence};}
+ finally{await leases.release(lease);}
+}

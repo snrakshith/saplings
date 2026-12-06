@@ -37,6 +37,7 @@ import { browserAuthentication } from './browser-auth.js';
 import { memoryBrowserState } from './browser-state.js';
 import { configureTimeouts, hostingStartup, lifecycle } from './hosting-security.js';
 import { createAdapterProbeFixture } from './adapter-probe-fixture.js';
+import {nativeAdapterProbe} from './adapter-probe-native.js';
 import { sharedHostingConfig } from './shared-hosting.js';
 import { browserKeyring } from './browser-keyring.js';
 import { createGoldenPathMockDriver } from './application-golden-path-mock.js';
@@ -76,8 +77,10 @@ const database = resolve(process.env.SAPLINGS_CONSOLE_DB ?? '.data/console.sqlit
 mkdirSync(dirname(database), { recursive: true, mode: 0o700 });
 const evidenceKeys = process.env.SAPLINGS_CONSOLE_SCORECARD_KEYS;
 const adapterFixtures = process.env.SAPLINGS_CONSOLE_ADAPTER_FIXTURES;
+const nativeAdapterBindings=process.env.SAPLINGS_CONSOLE_ADAPTER_NATIVE_BINDINGS;
+if(adapterFixtures&&nativeAdapterBindings)throw Error('Choose live or fixture adapter bindings, not both');
 const store = new ConsoleStore(database, evidenceKeys ? JSON.parse(evidenceKeys) : undefined,
-  adapterFixtures ? createAdapterProbeFixture(JSON.parse(adapterFixtures)) : undefined);
+  nativeAdapterBindings?nativeAdapterProbe(JSON.parse(nativeAdapterBindings)):adapterFixtures ? createAdapterProbeFixture(JSON.parse(adapterFixtures)) : undefined);
 const auditEndpoint = process.env.SAPLINGS_CONSOLE_AUDIT_ENDPOINT;
 const auditToken = process.env.SAPLINGS_CONSOLE_AUDIT_TOKEN;
 const auditDestination = process.env.SAPLINGS_CONSOLE_AUDIT_DESTINATION;
