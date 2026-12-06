@@ -123,3 +123,10 @@ Durable runtime cursor secret, persisted quota identity and transaction fence, s
 ## Post-merge master reconciliation — 2026-12-06
 
 Merged main fa6ec3d8acede68d810e7fc4866900e5780cea3c; canonical statuses corrected: 232 Closed, 369 Verification pending, 29 Partial, 2 Needs enhancement, 15 Open, 21 External blocked. 35 documented further engineering, 11 assessment. 289 transitions, no new Closed claims. Original iteration counts above are historical. [Current batch backlog](./CONSOLE_IDP_BATCH_PENDING_BACKLOG.md). No runtime or CI changes.
+
+## PR #100 development follow-up
+
+- IDP-06-020: PR #100 implementation 6878044, 895829f, 7c2275b; scoped approved release-matching candidates, immutable template/review hash on save and current eligibility checks before start/advance. Existing unpinned application lifecycle retained; previously saved legacy pins must be reviewed and saved in draft. Three isolated Node 22.16.0 cases passed using exact wizard-binding and review-evidence blobs 84a07c191e553361abffca06a271fb39edc57a54 and d88604be86604382c5ba5fd768439fba4e8bc906 with exact untrustedPreview function copied into a minimal module. Integrated SQLite/HTTP/browser and migration acceptance pending.
+- IDP-10-033: PR #100 implementation d250ecb and test 15b1f07; signed finding-specific remediation proof restored, binds scan digests and proof epoch, rejects pre-scan assertion and downgrade, preserves unsigned unverified evidence and independent finding status. Native attestation regression expanded but not executed; integrated acceptance pending.
+
+Current canonical queues: 232 Closed, 371 Verification pending, 27 Partial, 2 Needs enhancement, 15 Open (11 assessment), 21 External blocked. Development queue 33 (14 P0, 19 P1). No full workspace execution; no CI changes. Remaining provider and integration work stays open.
