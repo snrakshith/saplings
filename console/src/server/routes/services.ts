@@ -79,6 +79,7 @@ export function serviceRoutes(targets: ServiceTarget[] = []) {
       throw new InputError('Service request is too large.', 413);
     const url = new URL('/api/services/' + route, origin);
     if (typeof req.query.before === 'string') url.searchParams.set('before', req.query.before);
+    if(route==='operations/support-ticket-detail') for(const key of ['ticket','internal']) if(typeof req.query[key]==='string') url.searchParams.set(key,req.query[key]);
     if (['operations/storage-inventory','operations/storage-usage'].includes(route) && typeof req.query.domain === 'string')
       url.searchParams.set('domain', req.query.domain);
     const cancellation = new AbortController();
@@ -130,6 +131,7 @@ export function serviceRoutes(targets: ServiceTarget[] = []) {
   router.post(`${base}/miner`, (req, res) => forward(req, res, 'miner'));
   router.get(base+'/operations/machine-credentials',(req,res)=>forward(req,res,'operations/machine-credentials'));
   router.post(base+'/operations/machine-credentials',(req,res)=>{if(!['admin','operator'].includes(currentOperator(res).role))throw new InputError('Console operator required.',403);return forward(req,res,'operations/machine-credentials');});
+  router.get(base+'/operations/support-ticket-detail',(req,res)=>forward(req,res,'operations/support-ticket-detail'));
   for (const [section] of consoleReadOperations) {
     router.get(base + '/operations/' + section, (req, res) =>
       forward(req, res, 'operations/' + section),

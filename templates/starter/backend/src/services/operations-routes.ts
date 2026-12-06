@@ -13,6 +13,9 @@ import {
   managementCommerceAvailability,
   managementStorageDomains,
   managementSupportTickets,
+  supportTicketDetail,
+  addSupportComment,
+  requestSupportEscalation,
   type ActorContext,
   type SaplingSDK,
 } from '@saplings/sdk';
@@ -411,9 +414,23 @@ export function operationRoutes(
       ).billing.updateQuota(ctx, input.metric, input.period, input.expected, input.limit),
     );
   });
+  router.get(prefix + '/support-ticket-detail', async (req,res) => {
+    const ctx=await actor(req,'console:support-tickets:read');
+    const { ticket, internal }=req.query;
+    if (typeof ticket!=='string'||!ticket||ticket.length>200||(internal!==undefined&&internal!=='1')) throw new RequestError('Invalid ticket detail request.');
+    res.json(await supportTicketDetail(await sdk(),ctx,{id:ticket,after:cursor(req),internal:internal==='1'},true));
+  });
   router.post(prefix + '/support-tickets', async (req, res) => {
     const ctx = await actor(req, 'tickets:manage');
     const input = body(req);
+    if (input.action === 'comment') {
+      const {action,...comment}=input;
+      res.status(201).json(await addSupportComment(await sdk(),ctx,comment,true));return;
+    }
+    if (input.action === 'escalate') {
+      if(Object.keys(input).length!==2) throw new RequestError('Invalid escalation request.');
+      res.status(202).json(await requestSupportEscalation(await sdk(),ctx,input.id));return;
+    }
     const states = ['open', 'pending', 'resolved', 'closed'];
     if (
       Object.keys(input).length !== 3 ||

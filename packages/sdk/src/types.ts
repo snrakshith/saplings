@@ -33,6 +33,7 @@ export interface PaymentConfig {
   stripe?: { secret: string };
 }
 export type ServiceConfig = {
+  supportSla?: import('./platform/support-operations.js').SupportPolicy;
   accountPasswordPolicy?: import('./identity/accounts.js').AccountPasswordPolicy;
   providerWorkflows?: Record<
     string,

@@ -49,6 +49,7 @@ export function starterConfig(apiPort: number) {
     payments: { enabled: true, provider: 'custom' },
     workflows: { enabled: true, maxAttempts: setup.workflows.attempts },
     services: {
+      supportSla: { targetMs: 24 * 60 * 60 * 1000 },
       dataCollections: [setup.governance.collection],
       retentionPolicies: { [setup.governance.collection]: { days: setup.governance.days } },
     },

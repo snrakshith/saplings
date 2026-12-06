@@ -13,6 +13,7 @@ import { MetadataEditor } from './MetadataEditor.js';
 import { NotificationPreview } from './NotificationPreview.js';
 import { FindingHistory } from './FindingHistory.js';
 import { TicketTransitions } from './TicketTransitions.js';
+import { SupportTicketDetails } from './SupportTicketDetails.js';
 import { operationGroups, operationLabel } from './operation-navigation.js';
 
 type Request = <T>(endpoint: string, body?: unknown) => Promise<T>;
@@ -700,6 +701,7 @@ export function Operations({
           {section === 'quotas' && snapshot.canWrite && (
             <QuotaEditor request={request} onSaved={() => void load()} />
           )}
+          {section==='support-tickets' && <SupportTicketDetails rows={snapshot.items??[]} request={request}/>}
           {(section === 'support-tickets' || section === 'security-findings') &&
             snapshot.canWrite && (
               <TicketTransitions

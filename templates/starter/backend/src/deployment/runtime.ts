@@ -76,6 +76,7 @@ export async function openDurableRuntime(settings: DurableSettings, telemetry?: 
         workflows: { enabled: true },
         audit: { enabled: true },
         services: {
+          supportSla: { targetMs: 24 * 60 * 60 * 1000 },
           worker: { maxPerTenant: 10, eventHandlers: { 'config.published': configPublicationHandler(store, { ...starterScope, environment: settings.environment }) } },
           domainPolicies: consoleDomainPolicies,
           retentionPolicies: { [setup.governance.collection]: { days: setup.governance.days } },

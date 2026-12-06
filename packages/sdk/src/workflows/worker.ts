@@ -1,4 +1,5 @@
 import type { SaplingSDK } from '../index.js';
+import { executeSupportEscalation } from '../platform/support-operations.js';
 import type { ActorContext, JsonRecord } from '../types.js';
 import {
   atomic,
@@ -113,6 +114,7 @@ export class WorkerRuntime {
       if (this.settings.dunning) return this.settings.dunning(c, i, signal);
       return sdk.recurring.chargeDue(c, i.invoiceId, signal);
     });
+    if (sdk.config.services?.supportSla) w.register('support.escalate', (ctx,input) => executeSupportEscalation(sdk,ctx,input));
     w.register('maintenance.cleanup', async (c) => sdk.accounts.cleanup(c.tenantId));
   }
   async relay(ctx: ActorContext, limit = 100) {
