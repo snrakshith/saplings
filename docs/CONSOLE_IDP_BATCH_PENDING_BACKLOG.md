@@ -115,41 +115,41 @@ Scopes overlap, not additive. Actual main inspection corrected an earlier assump
 
 | Batch | Task | Priority | Status | Remaining action |
 |---|---|---|---|---|
-| 07 | IDP-03-021 | P0 | Partial | PR #99 client orchestration exists. |
-| 08 | IDP-09-024 | P1 | Partial | rollback artifact lineage and actual rollback acceptance remain. |
-| 08 | IDP-09-027 | P1 | Partial | actual partial-resource failure injection remains. |
-| 08 | IDP-09-028 | P1 | Partial | durable multi-host provider dispatch contract remains. |
-| 09 | IDP-06-020 | P0 | Partial | active wizard does not enforce new review-evidence eligibility. Wire exact reviewed approval into wizard. |
-| 09 | IDP-06-022 | P0 | Partial | supported runtime/package matrix still needs concrete validated compatibility rules. |
-| 09 | IDP-06-023 | P0 | Partial | category capability selection/required-package projection incomplete. |
-| 09 | IDP-06-036 | P0 | Partial | noncooperative host/process isolation and real transport cancellation remain. |
-| 10 | IDP-12-063 | P1 | Partial | native create-only signer and exact byte/type enforcement remain. |
-| 10 | IDP-12-064 | P1 | Partial | actual native signed download authorization remains. |
-| 10 | IDP-12-066 | P1 | Partial | historical backfill and all-writer parity remain. |
-| 10 | IDP-12-067 | P0 | Partial | approved policy migration and all-writer/native enforcement remain. |
-| 10 | IDP-12-068 | P1 | Partial | indexed/bounded large-backlog recovery and native terminal evidence remain. |
-| 10 | IDP-12-072 | P1 | Partial | actual conditional provider deletion/fencing remains. |
-| 10 | IDP-12-073 | P1 | Partial | authoritative native terminal receipts and fault recovery remain. |
-| 15 | IDP-03-034 | P0 | Open | active runtime route inspection does not establish delivery. |
+| 07 | IDP-03-021 | P0 | Partial | Actual inverse identity/config provider, immutable artifact resolver, ownership and compensation recovery remain; PR #99 client orchestration exists. |
+| 08 | IDP-09-024 | P1 | Partial | Independent health and immutable-image checks exist; rollback artifact lineage and actual rollback acceptance remain. |
+| 08 | IDP-09-027 | P1 | Partial | Existing timeout/drift fixtures; actual partial-resource failure injection remains. |
+| 08 | IDP-09-028 | P1 | Partial | Single-host SQLite dispatch journal; durable multi-host provider dispatch contract remains. |
+| 09 | IDP-06-020 | P0 | Partial | Batch 11 already pins approved registry version and published release; active wizard does not enforce new review-evidence eligibility. Wire exact reviewed approval into wizard. |
+| 09 | IDP-06-022 | P0 | Partial | Declared runtime and package evidence exists; supported runtime/package matrix still needs concrete validated compatibility rules. |
+| 09 | IDP-06-023 | P0 | Partial | Profile package list and optional reference controls exist; category capability selection/required-package projection incomplete. |
+| 09 | IDP-06-036 | P0 | Partial | Async timeout and slot fencing exist; noncooperative host/process isolation and real transport cancellation remain. |
+| 10 | IDP-12-063 | P1 | Partial | Signed grant validation exists; native create-only signer and exact byte/type enforcement remain. |
+| 10 | IDP-12-064 | P1 | Partial | Scoped exact-version broker contract exists; actual native signed download authorization remains. |
+| 10 | IDP-12-066 | P1 | Partial | Usage ledger and counters exist; historical backfill and all-writer parity remain. |
+| 10 | IDP-12-067 | P0 | Partial | Quota transaction fence exists; approved policy migration and all-writer/native enforcement remain. |
+| 10 | IDP-12-068 | P1 | Partial | Recovery worker and terminal settlement exist; indexed/bounded large-backlog recovery and native terminal evidence remain. |
+| 10 | IDP-12-072 | P1 | Partial | Exact pre-dispatch claim checks exist; actual conditional provider deletion/fencing remains. |
+| 10 | IDP-12-073 | P1 | Partial | Ambiguous operation reconciliation exists; authoritative native terminal receipts and fault recovery remain. |
+| 15 | IDP-03-034 | P0 | Open | Batch 15 explicitly records canonical Kingsman realm status service as pending; active runtime route inspection does not establish delivery. |
 | 15 | IDP-03-035 | P0 | Open | Batch 15 explicitly records canonical Kingsman client lifecycle mutation/audit as pending. |
 | 15 | IDP-03-036 | P0 | Open | Batch 15 explicitly records runtime redirect URI validation form as pending. |
 | 15 | IDP-03-037 | P0 | Open | Batch 15 explicitly records canonical runtime membership administration as pending. |
-| 16 | IDP-03-042 | P1 | Partial | live event ingestion not wired. |
-| 17 | IDP-04-019 | P0 | Partial | provider family reuse detection not implemented/established. |
-| 18 | IDP-05-010 | P0 | Partial | active Console domain services still use SQLite. |
-| 18 | IDP-05-011 | P0 | Partial | full domain migration, runtime driver and production transaction parity remain. |
-| 20 | IDP-05-040 | P0 | Partial | public TLS ingress is deliberately hard-blocked pending shared-host acceptance. |
-| 20 | IDP-05-044 | P0 | Partial | multi-pod durable deployment remains hard-blocked. |
-| 22 | IDP-07-009 | P1 | Partial | signup and activation lifecycle examples explicitly pending. |
-| 24 | IDP-07-046 | P1 | Partial | bounded query path needed. |
-| 24 | IDP-08-016 | P1 | Partial | cross-runtime authorized endpoint missing. |
-| 24 | IDP-08-017 | P1 | Partial | cross-runtime orchestration remains. |
-| 26 | IDP-09-007 | P1 | Needs enhancement | actual AWS discovery broker/credentials remain. |
-| 26 | IDP-09-010 | P1 | Partial | rollback/remediation artifact lineage remains. |
-| 26 | IDP-09-012 | P1 | Partial | concrete provider checks remain. |
-| 28 | IDP-10-033 | P1 | Partial | signed verification read path exists. Restore signed proof association and run regression. |
-| 29 | IDP-11-001 | P1 | Needs enhancement | actual provider setup remains unestablished. |
-| 33 | IDP-12-032 | P1 | Partial | durable production NotificationRetryDriver integration remains. |
+| 16 | IDP-03-042 | P1 | Partial | Revision-scoped redacted diagnostic aggregates exist; live event ingestion not wired. |
+| 17 | IDP-04-019 | P0 | Partial | Encrypted refresh rotation and one-time claim exist; provider family reuse detection not implemented/established. |
+| 18 | IDP-05-010 | P0 | Partial | Separate repository contract exists; active Console domain services still use SQLite. |
+| 18 | IDP-05-011 | P0 | Partial | PG repository and eight-table offline migration exist; full domain migration, runtime driver and production transaction parity remain. |
+| 20 | IDP-05-040 | P0 | Partial | Private chart and staged shared values exist; public TLS ingress is deliberately hard-blocked pending shared-host acceptance. |
+| 20 | IDP-05-044 | P0 | Partial | Replica/PDB settings exist; multi-pod durable deployment remains hard-blocked. |
+| 22 | IDP-07-009 | P1 | Partial | Consent-gated product.active.v1 example exists; signup and activation lifecycle examples explicitly pending. |
+| 24 | IDP-07-046 | P1 | Partial | Large-result cap exists; unindexed fallback reads all records before rejecting; bounded query path needed. |
+| 24 | IDP-08-016 | P1 | Partial | Package-scoped comparison exists; cross-runtime authorized endpoint missing. |
+| 24 | IDP-08-017 | P1 | Partial | Transactional target draft/provenance exists; cross-runtime orchestration remains. |
+| 26 | IDP-09-007 | P1 | Needs enhancement | Bounded AWS inventory/graph and host broker client exist; actual AWS discovery broker/credentials remain. |
+| 26 | IDP-09-010 | P1 | Partial | Initial proposal, artifact link and history atomic in PR #99; rollback/remediation artifact lineage remains. |
+| 26 | IDP-09-012 | P1 | Partial | Fail-closed preflight contract exists; concrete provider checks remain. |
+| 28 | IDP-10-033 | P1 | Partial | Main security-evidence.ts proof write path saves verified:false without binding/stamp; signed verification read path exists. Restore signed proof association and run regression. |
+| 29 | IDP-11-001 | P1 | Needs enhancement | Canonical inventory and revision-scoped setup/preflight metadata exist; actual provider setup remains unestablished. |
+| 33 | IDP-12-032 | P1 | Partial | Registered worker and idempotency key exist; durable production NotificationRetryDriver integration remains. |
 
 ### Assessment queue (not established as new development)
 
@@ -214,7 +214,7 @@ No outstanding canonical tasks. Preserve historical evidence and rerun regressio
 | Task ID | Priority | h | Current status | Engineering task | Definition of done | Next action |
 |---|---|---:|---|---|---|---|
 | IDP-03-014 | P0 | 4 | Verification pending | Add fixture seed tenant scenarios | Empty, active, suspended and failure cases deterministic | Execute and record scoped acceptance; inspect failures before further development |
-| IDP-03-021 | P0 | 4 | Partial | Add failure compensation contract | Partial identity or config creation recoverable | PR #99 client orchestration exists. |
+| IDP-03-021 | P0 | 4 | Partial | Add failure compensation contract | Partial identity or config creation recoverable | Actual inverse identity/config provider, immutable artifact resolver, ownership and compensation recovery remain; PR #99 client orchestration exists. |
 | IDP-03-023 | P0 | 4 | Verification pending | Wire runtime suspension to SDK middleware | Suspended tenant denied on all protected writes | Execute and record scoped acceptance; inspect failures before further development |
 | IDP-03-024 | P0 | 4 | Verification pending | Fence sessions for suspended tenant | Existing tokens cannot bypass status | Execute and record scoped acceptance; inspect failures before further development |
 
@@ -231,11 +231,11 @@ No outstanding canonical tasks. Preserve historical evidence and rerun regressio
 | IDP-09-021 | P1 | 4 | Verification pending | Add Kubernetes workload health summary | Observed generation and status mapped | Execute and record scoped acceptance; inspect failures before further development |
 | IDP-09-022 | P1 | 4 | Verification pending | Add Kubernetes namespace inventory | Only configured namespaces visible | Execute and record scoped acceptance; inspect failures before further development |
 | IDP-09-023 | P1 | 4 | Verification pending | Add deployment readiness timeout | Failed readiness recorded, not marked deployed | Execute and record scoped acceptance; inspect failures before further development |
-| IDP-09-024 | P1 | 4 | Partial | Add rollback verification | Restored workload digest and health observed | rollback artifact lineage and actual rollback acceptance remain. |
+| IDP-09-024 | P1 | 4 | Partial | Add rollback verification | Restored workload digest and health observed | Independent health and immutable-image checks exist; rollback artifact lineage and actual rollback acceptance remain. |
 | IDP-09-025 | P1 | 4 | Verification pending | Add drift remediation preview | Diff and remediation reason reviewed | Execute and record scoped acceptance; inspect failures before further development |
 | IDP-09-026 | P1 | 4 | Verification pending | Add deployment history cursor | Bounded audit and operation history | Execute and record scoped acceptance; inspect failures before further development |
-| IDP-09-027 | P1 | 4 | Partial | Add deployment failure simulation | Partial apply, timeout and drift fixtures | actual partial-resource failure injection remains. |
-| IDP-09-028 | P1 | 4 | Partial | Add provider operation idempotency | Retry cannot duplicate deployment | durable multi-host provider dispatch contract remains. |
+| IDP-09-027 | P1 | 4 | Partial | Add deployment failure simulation | Partial apply, timeout and drift fixtures | Existing timeout/drift fixtures; actual partial-resource failure injection remains. |
+| IDP-09-028 | P1 | 4 | Partial | Add provider operation idempotency | Retry cannot duplicate deployment | Single-host SQLite dispatch journal; durable multi-host provider dispatch contract remains. |
 | IDP-09-029 | P1 | 4 | Verification pending | Add interrupted deployment reconcile test | Recovery uses observed state | Execute and record scoped acceptance; inspect failures before further development |
 | IDP-09-044 | P1 | 4 | Verification pending | Test cross-environment deployment denial | Production inaccessible to dev-only grant | Execute and record scoped acceptance; inspect failures before further development |
 | IDP-09-046 | P0 | 4 | Verification pending | Test deployment concurrent worker fencing | Duplicate execution prevented | Execute and record scoped acceptance; inspect failures before further development |
@@ -248,17 +248,17 @@ No outstanding canonical tasks. Preserve historical evidence and rerun regressio
 |---|---|---:|---|---|---|---|
 | IDP-06-018 | P0 | 4 | Verification pending | Add source download to scaffold preview | Unregistered reviewed template downloadable | Execute and record scoped acceptance; inspect failures before further development |
 | IDP-06-019 | P0 | 4 | Verification pending | Add template version registry | Version and source commit bound to profile | Execute and record scoped acceptance; inspect failures before further development |
-| IDP-06-020 | P0 | 4 | Partial | Add template approval state | Only reviewed versions listed for golden path | active wizard does not enforce new review-evidence eligibility. Wire exact reviewed approval into wizard. |
+| IDP-06-020 | P0 | 4 | Partial | Add template approval state | Only reviewed versions listed for golden path | Batch 11 already pins approved registry version and published release; active wizard does not enforce new review-evidence eligibility. Wire exact reviewed approval into wizard. |
 | IDP-06-021 | P0 | 4 | Verification pending | Add template deprecation lifecycle | Deprecated template warns and replacement shown | Execute and record scoped acceptance; inspect failures before further development |
-| IDP-06-022 | P0 | 4 | Partial | Add template package compatibility matrix | Supported Node/pnpm and package versions recorded | supported runtime/package matrix still needs concrete validated compatibility rules. |
-| IDP-06-023 | P0 | 4 | Partial | Add template capability selection UI | Required and optional capabilities shown | category capability selection/required-package projection incomplete. |
+| IDP-06-022 | P0 | 4 | Partial | Add template package compatibility matrix | Supported Node/pnpm and package versions recorded | Declared runtime and package evidence exists; supported runtime/package matrix still needs concrete validated compatibility rules. |
+| IDP-06-023 | P0 | 4 | Partial | Add template capability selection UI | Required and optional capabilities shown | Profile package list and optional reference controls exist; category capability selection/required-package projection incomplete. |
 | IDP-06-024 | P0 | 4 | Verification pending | Add template parameter schema form | Canonical validation errors surfaced | Execute and record scoped acceptance; inspect failures before further development |
 | IDP-06-025 | P0 | 4 | Verification pending | Add template documentation preview | README and setup instructions available | Execute and record scoped acceptance; inspect failures before further development |
 | IDP-06-031 | P0 | 4 | Verification pending | Add template migration guidance | Old template update steps documented | Execute and record scoped acceptance; inspect failures before further development |
 | IDP-06-032 | P2 | 4 | Verification pending | Add template search and tags | Profile and capability filtering | Execute and record scoped acceptance; inspect failures before further development |
 | IDP-06-033 | P2 | 4 | Verification pending | Add template usage telemetry | No source contents or developer secrets recorded | Execute and record scoped acceptance; inspect failures before further development |
 | IDP-06-035 | P0 | 4 | Verification pending | Add MCP tool confirmation for mutations | Explicit reviewed action; no autonomous execution | Execute and record scoped acceptance; inspect failures before further development |
-| IDP-06-036 | P0 | 4 | Partial | Add MCP operation budget and cancellation | Per-request tool cap and timeout | noncooperative host/process isolation and real transport cancellation remain. |
+| IDP-06-036 | P0 | 4 | Partial | Add MCP operation budget and cancellation | Per-request tool cap and timeout | Async timeout and slot fencing exist; noncooperative host/process isolation and real transport cancellation remain. |
 | IDP-06-037 | P0 | 4 | Verification pending | Add MCP prompt injection regression | Retrieved documentation cannot grant tools | Execute and record scoped acceptance; inspect failures before further development |
 | IDP-06-038 | P2 | 4 | Verification pending | Add package dependency graph preview | Actual manifest dependencies only | Execute and record scoped acceptance; inspect failures before further development |
 
@@ -270,16 +270,16 @@ No outstanding canonical tasks. Preserve historical evidence and rerun regressio
 |---|---|---:|---|---|---|---|
 | IDP-12-061 | P0 | 4 | Verification pending | Add stable storage cursor key configuration | Restart/replica continuation supported | Execute and record scoped acceptance; inspect failures before further development |
 | IDP-12-062 | P1 | 4 | Verification pending | Add storage upload request UI | Approved key, content type and size limits | Execute and record scoped acceptance; inspect failures before further development |
-| IDP-12-063 | P1 | 4 | Partial | Add signed upload authorization | Scoped expiring URL and provider policy | native create-only signer and exact byte/type enforcement remain. |
-| IDP-12-064 | P1 | 4 | Partial | Add download authorization flow | Object-level read and short-lived link | actual native signed download authorization remains. |
+| IDP-12-063 | P1 | 4 | Partial | Add signed upload authorization | Scoped expiring URL and provider policy | Signed grant validation exists; native create-only signer and exact byte/type enforcement remain. |
+| IDP-12-064 | P1 | 4 | Partial | Add download authorization flow | Object-level read and short-lived link | Scoped exact-version broker contract exists; actual native signed download authorization remains. |
 | IDP-12-065 | P1 | 4 | Verification pending | Add storage metadata editing | Validated fields and expected version | Execute and record scoped acceptance; inspect failures before further development |
-| IDP-12-066 | P1 | 4 | Partial | Add storage usage accounting | Tenant/domain bytes and object count tracked | historical backfill and all-writer parity remain. |
-| IDP-12-067 | P0 | 4 | Partial | Add storage quota enforcement | Concurrent uploads cannot exceed reservation | approved policy migration and all-writer/native enforcement remain. |
-| IDP-12-068 | P1 | 4 | Partial | Add storage quota reservation recovery | Failed upload releases reserved capacity | indexed/bounded large-backlog recovery and native terminal evidence remain. |
+| IDP-12-066 | P1 | 4 | Partial | Add storage usage accounting | Tenant/domain bytes and object count tracked | Usage ledger and counters exist; historical backfill and all-writer parity remain. |
+| IDP-12-067 | P0 | 4 | Partial | Add storage quota enforcement | Concurrent uploads cannot exceed reservation | Quota transaction fence exists; approved policy migration and all-writer/native enforcement remain. |
+| IDP-12-068 | P1 | 4 | Partial | Add storage quota reservation recovery | Failed upload releases reserved capacity | Recovery worker and terminal settlement exist; indexed/bounded large-backlog recovery and native terminal evidence remain. |
 | IDP-12-070 | P1 | 4 | Verification pending | Add object delete proposal | Exact key and version with reason | Execute and record scoped acceptance; inspect failures before further development |
 | IDP-12-071 | P0 | 4 | Verification pending | Add independent object delete approval | Legal hold and retention rechecked | Execute and record scoped acceptance; inspect failures before further development |
-| IDP-12-072 | P1 | 4 | Partial | Add delete execution fencing | Version drift aborts destructive action | actual conditional provider deletion/fencing remains. |
-| IDP-12-073 | P1 | 4 | Partial | Add deletion reconciliation | Provider response and object absence verified | authoritative native terminal receipts and fault recovery remain. |
+| IDP-12-072 | P1 | 4 | Partial | Add delete execution fencing | Version drift aborts destructive action | Exact pre-dispatch claim checks exist; actual conditional provider deletion/fencing remains. |
+| IDP-12-073 | P1 | 4 | Partial | Add deletion reconciliation | Provider response and object absence verified | Ambiguous operation reconciliation exists; authoritative native terminal receipts and fault recovery remain. |
 | IDP-12-079 | P1 | 4 | Verification pending | Add storage failure fixtures | Timeout, missing object, changed version and denial | Execute and record scoped acceptance; inspect failures before further development |
 | IDP-12-080 | P1 | 4 | Verification pending | Test concurrent storage quota writes | Atomic reservations and rollback | Execute and record scoped acceptance; inspect failures before further development |
 | IDP-12-081 | P0 | 4 | Verification pending | Test object deletion under legal hold | Provider delete not called | Execute and record scoped acceptance; inspect failures before further development |
@@ -378,7 +378,7 @@ No outstanding canonical tasks. Preserve historical evidence and rerun regressio
 | IDP-03-019 | P0 | 4 | Verification pending | Add provider timeout handling | Timeout returns recoverable unknown state | Execute and record scoped acceptance; inspect failures before further development |
 | IDP-03-020 | P0 | 4 | Verification pending | Add provisioning reconciliation | Inspect actual state before retry | Execute and record scoped acceptance; inspect failures before further development |
 | IDP-03-029 | P1 | 4 | Verification pending | Add runtime tenant directory summary | Draft and runtime status separate | Execute and record scoped acceptance; inspect failures before further development |
-| IDP-03-034 | P0 | 4 | Open | Add Kingsman runtime realm status | Host-bound realm read and scope validation | active runtime route inspection does not establish delivery. |
+| IDP-03-034 | P0 | 4 | Open | Add Kingsman runtime realm status | Host-bound realm read and scope validation | Batch 15 explicitly records canonical Kingsman realm status service as pending; active runtime route inspection does not establish delivery. |
 | IDP-03-035 | P0 | 4 | Open | Add Kingsman client lifecycle controls | Authorized create/update/revoke with audit | Batch 15 explicitly records canonical Kingsman client lifecycle mutation/audit as pending. |
 | IDP-03-036 | P0 | 4 | Open | Add Kingsman redirect URI validation UI | Existing validation prevents unsafe redirects | Batch 15 explicitly records runtime redirect URI validation form as pending. |
 | IDP-03-037 | P0 | 4 | Open | Add Kingsman membership administration | Runtime memberships managed through canonical service | Batch 15 explicitly records canonical runtime membership administration as pending. |
@@ -393,7 +393,7 @@ No outstanding canonical tasks. Preserve historical evidence and rerun regressio
 | IDP-03-039 | P0 | 4 | Verification pending | Add Harbor policy dry run | No live traffic mutation during preview | Execute and record scoped acceptance; inspect failures before further development |
 | IDP-03-040 | P0 | 4 | Verification pending | Add Harbor policy apply approval | Exact reviewed revision before activation | Execute and record scoped acceptance; inspect failures before further development |
 | IDP-03-041 | P0 | 4 | Verification pending | Add Harbor rollback action | Prior accepted revision restored with audit | Execute and record scoped acceptance; inspect failures before further development |
-| IDP-03-042 | P1 | 4 | Partial | Add Harbor traffic diagnostics | Redacted bounded route metrics | live event ingestion not wired. |
+| IDP-03-042 | P1 | 4 | Partial | Add Harbor traffic diagnostics | Redacted bounded route metrics | Revision-scoped redacted diagnostic aggregates exist; live event ingestion not wired. |
 | IDP-03-043 | P0 | 4 | Verification pending | Add tenant offboarding status workspace | Existing offboarding workflow visible | Execute and record scoped acceptance; inspect failures before further development |
 | IDP-03-044 | P0 | 4 | Verification pending | Add offboarding approval controls | Independent approver and legal hold enforced | Execute and record scoped acceptance; inspect failures before further development |
 | IDP-03-045 | P0 | 4 | Verification pending | Test logical provisioning retry | Same request does not duplicate profile | Execute and record scoped acceptance; inspect failures before further development |
@@ -414,7 +414,7 @@ No outstanding canonical tasks. Preserve historical evidence and rerun regressio
 | IDP-04-016 | P0 | 4 | Verification pending | Add JWKS retrieval and caching | Bounded cache and key rotation | Execute and record scoped acceptance; inspect failures before further development |
 | IDP-04-017 | P0 | 4 | Verification pending | Reject algorithm and key confusion | Unsupported algorithm/key rejected | Execute and record scoped acceptance; inspect failures before further development |
 | IDP-04-018 | P0 | 4 | Verification pending | Bind access and ID token subject | Mismatch rejects login | Execute and record scoped acceptance; inspect failures before further development |
-| IDP-04-019 | P0 | 4 | Partial | Implement refresh-token rotation | Reuse detection and encrypted storage | provider family reuse detection not implemented/established. |
+| IDP-04-019 | P0 | 4 | Partial | Implement refresh-token rotation | Reuse detection and encrypted storage | Encrypted refresh rotation and one-time claim exist; provider family reuse detection not implemented/established. |
 | IDP-04-020 | P0 | 4 | Verification pending | Add session renewal and absolute lifetime | Idle renewal cannot extend absolute limit | Execute and record scoped acceptance; inspect failures before further development |
 | IDP-04-021 | P0 | 4 | Verification pending | Add provider logout integration | Local revoke and trusted end-session endpoint | Execute and record scoped acceptance; inspect failures before further development |
 | IDP-04-022 | P0 | 4 | Verification pending | Add global logout for principal | All matching sessions revoked | Execute and record scoped acceptance; inspect failures before further development |
@@ -438,8 +438,8 @@ No outstanding canonical tasks. Preserve historical evidence and rerun regressio
 | IDP-04-048 | P0 | 4 | Verification pending | Test session refresh races | Rotated session cannot be replayed | Execute and record scoped acceptance; inspect failures before further development |
 | IDP-04-049 | P0 | 4 | Verification pending | Test identity provider outages | Fail closed and show recoverable error | Execute and record scoped acceptance; inspect failures before further development |
 | IDP-04-050 | P0 | 16 | Verification pending | Add developer/team browser acceptance | Owner invites, member scopes and revoke tested | Execute and record scoped acceptance; inspect failures before further development |
-| IDP-05-010 | P0 | 4 | Partial | Introduce storage repository interfaces | Console services depend on durable contracts | active Console domain services still use SQLite. |
-| IDP-05-011 | P0 | 16 | Partial | Implement PostgreSQL repository adapter | Project, tenant, grant and release transactions supported | full domain migration, runtime driver and production transaction parity remain. |
+| IDP-05-010 | P0 | 4 | Partial | Introduce storage repository interfaces | Console services depend on durable contracts | Separate repository contract exists; active Console domain services still use SQLite. |
+| IDP-05-011 | P0 | 16 | Partial | Implement PostgreSQL repository adapter | Project, tenant, grant and release transactions supported | PG repository and eight-table offline migration exist; full domain migration, runtime driver and production transaction parity remain. |
 | IDP-05-012 | P0 | 4 | Verification pending | Add DB migration version table | Applied migrations tracked atomically | Execute and record scoped acceptance; inspect failures before further development |
 | IDP-05-013 | P0 | 4 | Verification pending | Add migration upgrade/downgrade tests | Existing local data preserved or documented | Execute and record scoped acceptance; inspect failures before further development |
 | IDP-05-014 | P0 | 4 | Verification pending | Implement multi-writer CAS tests | No lost update under independent connections | Execute and record scoped acceptance; inspect failures before further development |
@@ -475,11 +475,11 @@ No outstanding canonical tasks. Preserve historical evidence and rerun regressio
 | IDP-05-037 | P0 | 4 | Verification pending | Add restore validation command | Snapshot integrity and migration compatibility checked | Execute and record scoped acceptance; inspect failures before further development |
 | IDP-05-038 | P0 | 4 | Verification pending | Add backup retention configuration | Bounded policy and encrypted destination | Execute and record scoped acceptance; inspect failures before further development |
 | IDP-05-039 | P0 | 4 | Verification pending | Add disaster recovery runbook | Recovery and verification steps documented | Execute and record scoped acceptance; inspect failures before further development |
-| IDP-05-040 | P0 | 4 | Partial | Add shared-hosting Helm values | TLS ingress, secret refs and health probes | public TLS ingress is deliberately hard-blocked pending shared-host acceptance. |
+| IDP-05-040 | P0 | 4 | Partial | Add shared-hosting Helm values | TLS ingress, secret refs and health probes | Private chart and staged shared values exist; public TLS ingress is deliberately hard-blocked pending shared-host acceptance. |
 | IDP-05-041 | P0 | 4 | Verification pending | Add NetworkPolicy template | Only approved ingress and database egress | Execute and record scoped acceptance; inspect failures before further development |
 | IDP-05-042 | P0 | 4 | Verification pending | Add non-root container defaults | Read-only filesystem and restricted capabilities | Execute and record scoped acceptance; inspect failures before further development |
 | IDP-05-043 | P0 | 4 | Verification pending | Add resource requests/limits | CPU and memory budgets configured | Execute and record scoped acceptance; inspect failures before further development |
-| IDP-05-044 | P0 | 4 | Partial | Add replica and pod-disruption settings | Explicit availability baseline | multi-pod durable deployment remains hard-blocked. |
+| IDP-05-044 | P0 | 4 | Partial | Add replica and pod-disruption settings | Explicit availability baseline | Replica/PDB settings exist; multi-pod durable deployment remains hard-blocked. |
 | IDP-05-045 | P0 | 4 | Verification pending | Add deployment readiness checklist | No public bind before all P0 controls pass | Execute and record scoped acceptance; inspect failures before further development |
 | IDP-05-046 | P0 | 4 | Verification pending | Test two-instance session continuity | Login on one instance, access on another | Execute and record scoped acceptance; inspect failures before further development |
 | IDP-05-047 | P0 | 4 | Verification pending | Test cross-instance logout | All replicas deny revoked session | Execute and record scoped acceptance; inspect failures before further development |
@@ -520,7 +520,7 @@ No outstanding canonical tasks. Preserve historical evidence and rerun regressio
 | IDP-06-048 | P0 | 4 | Verification pending | Add template download browser test | Browser receives archive with expected digest | Execute and record scoped acceptance; inspect failures before further development |
 | IDP-06-049 | P0 | 4 | Verification pending | Add template authoring SOP | Review, version, validate and publish steps | Execute and record scoped acceptance; inspect failures before further development |
 | IDP-07-006 | P1 | 4 | Verification pending | Provide product KPI dashboard | Saved dashboards and broader trends missing | Execute and record scoped acceptance; inspect failures before further development |
-| IDP-07-009 | P1 | 4 | Partial | Add product event ingestion examples | Generated application sends canonical events | signup and activation lifecycle examples explicitly pending. |
+| IDP-07-009 | P1 | 4 | Partial | Add product event ingestion examples | Generated application sends canonical events | Consent-gated product.active.v1 example exists; signup and activation lifecycle examples explicitly pending. |
 | IDP-07-015 | P1 | 4 | Verification pending | Add event stream health panel | Freshness and last accepted event shown | Execute and record scoped acceptance; inspect failures before further development |
 | IDP-07-019 | P1 | 4 | Verification pending | Add time-window picker | UTC boundaries and max range enforced | Execute and record scoped acceptance; inspect failures before further development |
 | IDP-07-023 | P1 | 4 | Verification pending | Add retention curve widget | Cohort window and missing periods explained | Execute and record scoped acceptance; inspect failures before further development |
@@ -559,13 +559,13 @@ No outstanding canonical tasks. Preserve historical evidence and rerun regressio
 | IDP-07-043 | P2 | 4 | Verification pending | Add campaign conversion fixture | Known event sequence yields expected attribution | Execute and record scoped acceptance; inspect failures before further development |
 | IDP-07-044 | P1 | 4 | Verification pending | Add analytics permissions matrix | Viewer read, operator action, foreign tenant denial | Execute and record scoped acceptance; inspect failures before further development |
 | IDP-07-045 | P1 | 4 | Verification pending | Test analytics timezone and empty windows | Deterministic bucket boundaries | Execute and record scoped acceptance; inspect failures before further development |
-| IDP-07-046 | P1 | 4 | Partial | Test large-event query limits | Bounded results and safe degradation | bounded query path needed. |
+| IDP-07-046 | P1 | 4 | Partial | Test large-event query limits | Bounded results and safe degradation | Large-result cap exists; unindexed fallback reads all records before rejecting; bounded query path needed. |
 | IDP-07-048 | P1 | 16 | Verification pending | Add analytics browser golden path | Seed events, save dashboard, run funnel and experiment | Execute and record scoped acceptance; inspect failures before further development |
 | IDP-07-049 | P1 | 4 | Verification pending | Add analytics privacy SOP | Consent, deletion, retention and reporting caveats | Execute and record scoped acceptance; inspect failures before further development |
 | IDP-08-010 | P1 | 4 | Verification pending | Add configuration schema validation workflow | Explicit per-document schema and compatibility checks | Execute and record scoped acceptance; inspect failures before further development |
 | IDP-08-014 | P1 | 4 | Verification pending | Add typed config editor | Invalid field type shows precise validation error | Execute and record scoped acceptance; inspect failures before further development |
-| IDP-08-016 | P1 | 4 | Partial | Add per-environment config comparison | Scoped diffs and no secret exposure | cross-runtime authorized endpoint missing. |
-| IDP-08-017 | P1 | 4 | Partial | Add environment config promotion | Separate target revision and approval | cross-runtime orchestration remains. |
+| IDP-08-016 | P1 | 4 | Partial | Add per-environment config comparison | Scoped diffs and no secret exposure | Package-scoped comparison exists; cross-runtime authorized endpoint missing. |
+| IDP-08-017 | P1 | 4 | Partial | Add environment config promotion | Separate target revision and approval | Transactional target draft/provenance exists; cross-runtime orchestration remains. |
 | IDP-08-018 | P1 | 4 | Verification pending | Add promotion conflict handling | Stale source/target returns conflict | Execute and record scoped acceptance; inspect failures before further development |
 | IDP-08-019 | P1 | 4 | Verification pending | Add scheduled publish request | UTC time and exact approved digest | Execute and record scoped acceptance; inspect failures before further development |
 
@@ -600,12 +600,12 @@ No outstanding canonical tasks. Preserve historical evidence and rerun regressio
 | IDP-08-046 | P0 | 4 | Verification pending | Test kill switch under provider failure | Safe state and explicit failure | Execute and record scoped acceptance; inspect failures before further development |
 | IDP-08-047 | P1 | 16 | Verification pending | Add staged rollout browser scenario | Draft, approve, schedule, halt and restore | Execute and record scoped acceptance; inspect failures before further development |
 | IDP-08-048 | P1 | 4 | Verification pending | Document configuration release SOP | Approval, rollout and emergency steps | Execute and record scoped acceptance; inspect failures before further development |
-| IDP-09-007 | P1 | 4 | Needs enhancement | Expand AWS inventory workspace | Bounded cloud discovery and real credentials missing | actual AWS discovery broker/credentials remain. |
+| IDP-09-007 | P1 | 4 | Needs enhancement | Expand AWS inventory workspace | Bounded cloud discovery and real credentials missing | Bounded AWS inventory/graph and host broker client exist; actual AWS discovery broker/credentials remain. |
 | IDP-09-008 | P1 | 4 | Verification pending | Add Infisical sync status projection | Host-bound redacted observation exists | Execute and record scoped acceptance; inspect failures before further development |
 | IDP-09-009 | P1 | 4 | Verification pending | Add environment deployment binding registry | Project/environment/workload exact match | Execute and record scoped acceptance; inspect failures before further development |
-| IDP-09-010 | P1 | 4 | Partial | Link release artifact digest to deployment proposal | Immutable source and image refs | rollback/remediation artifact lineage remains. |
+| IDP-09-010 | P1 | 4 | Partial | Link release artifact digest to deployment proposal | Immutable source and image refs | Initial proposal, artifact link and history atomic in PR #99; rollback/remediation artifact lineage remains. |
 | IDP-09-011 | P1 | 4 | Verification pending | Validate container image digest policy | Mutable tags rejected for production | Execute and record scoped acceptance; inspect failures before further development |
-| IDP-09-012 | P1 | 4 | Partial | Add deployment preflight validation | Resource, config, quota and dependency checks | concrete provider checks remain. |
+| IDP-09-012 | P1 | 4 | Partial | Add deployment preflight validation | Resource, config, quota and dependency checks | Fail-closed preflight contract exists; concrete provider checks remain. |
 | IDP-09-013 | P1 | 4 | Verification pending | Add infrastructure change preview | OpenTofu plan summary without secrets | Execute and record scoped acceptance; inspect failures before further development |
 | IDP-09-014 | P1 | 4 | Verification pending | Add plan approval record | Plan digest and independent reviewer recorded | Execute and record scoped acceptance; inspect failures before further development |
 | IDP-09-015 | P1 | 4 | Verification pending | Add controlled OpenTofu execution adapter | Explicit host command allowlist and timeout | Execute and record scoped acceptance; inspect failures before further development |
@@ -654,7 +654,7 @@ No outstanding canonical tasks. Preserve historical evidence and rerun regressio
 | IDP-10-030 | P1 | 4 | Verification pending | Add IaC scan result projection | Resource, rule and severity | Execute and record scoped acceptance; inspect failures before further development |
 | IDP-10-031 | P1 | 4 | Verification pending | Add DAST result projection | Redacted endpoint and finding category | Execute and record scoped acceptance; inspect failures before further development |
 | IDP-10-032 | P1 | 4 | Verification pending | Add vulnerability assignment | Scoped owner and due date | Execute and record scoped acceptance; inspect failures before further development |
-| IDP-10-033 | P1 | 4 | Partial | Add remediation proof association | Finding status separate from verified fix | signed verification read path exists. Restore signed proof association and run regression. |
+| IDP-10-033 | P1 | 4 | Partial | Add remediation proof association | Finding status separate from verified fix | Main security-evidence.ts proof write path saves verified:false without binding/stamp; signed verification read path exists. Restore signed proof association and run regression. |
 | IDP-10-034 | P1 | 4 | Verification pending | Add security exception workflow | Time-limited approval and reason | Execute and record scoped acceptance; inspect failures before further development |
 
 ### Batch 29
@@ -674,7 +674,7 @@ No outstanding canonical tasks. Preserve historical evidence and rerun regressio
 | IDP-10-049 | P1 | 4 | Verification pending | Add release acceptance checklist generator | All required current-head gates listed | Execute and record scoped acceptance; inspect failures before further development |
 | IDP-10-050 | P0 | 4 | Verification pending | Add CI artifact upload failure recovery | Preserve gate and retry supported artifact path | Execute and record scoped acceptance; inspect failures before further development |
 | IDP-10-052 | P1 | 4 | Verification pending | Document evidence and score recalculation SOP | No historical run used as current certification | Execute and record scoped acceptance; inspect failures before further development |
-| IDP-11-001 | P1 | 4 | Needs enhancement | Display integration metadata inventory | Canonical SAAS-146 CRUD delivered; full provider setup missing | actual provider setup remains unestablished. |
+| IDP-11-001 | P1 | 4 | Needs enhancement | Display integration metadata inventory | Canonical SAAS-146 CRUD delivered; full provider setup missing | Canonical inventory and revision-scoped setup/preflight metadata exist; actual provider setup remains unestablished. |
 | IDP-11-017 | P1 | 4 | Verification pending | Add adapter deactivation workflow | New requests blocked after revoke | Execute and record scoped acceptance; inspect failures before further development |
 | IDP-11-018 | P1 | 4 | Verification pending | Add adapter replacement preview | Affected integrations and dependencies listed | Execute and record scoped acceptance; inspect failures before further development |
 | IDP-11-019 | P1 | 4 | Verification pending | Add adapter configuration rollback | Restore prior validated revision | Execute and record scoped acceptance; inspect failures before further development |
@@ -758,7 +758,7 @@ No outstanding canonical tasks. Preserve historical evidence and rerun regressio
 | IDP-12-029 | P1 | 4 | Verification pending | Add channel activation approval | Exact revision and independent review | Execute and record scoped acceptance; inspect failures before further development |
 | IDP-12-030 | P1 | 4 | Verification pending | Add recipient preferences UI | Existing preferences capability scoped | Execute and record scoped acceptance; inspect failures before further development |
 | IDP-12-031 | P1 | 4 | Verification pending | Add delivery attempt details | Redacted receipt and retry status | Execute and record scoped acceptance; inspect failures before further development |
-| IDP-12-032 | P1 | 4 | Partial | Add notification retry action | Registered handler and idempotency enforced | durable production NotificationRetryDriver integration remains. |
+| IDP-12-032 | P1 | 4 | Partial | Add notification retry action | Registered handler and idempotency enforced | Registered worker and idempotency key exist; durable production NotificationRetryDriver integration remains. |
 | IDP-12-033 | P1 | 4 | Verification pending | Add dead-letter queue workspace | Bounded failed delivery inventory | Execute and record scoped acceptance; inspect failures before further development |
 | IDP-12-034 | P1 | 4 | Verification pending | Add notification mock delivery provider | Success, bounce and timeout scenarios | Execute and record scoped acceptance; inspect failures before further development |
 | IDP-12-035 | P1 | 4 | Verification pending | Add notification retry regression | No duplicate recipient delivery | Execute and record scoped acceptance; inspect failures before further development |
