@@ -1053,8 +1053,10 @@ test('usage summary includes quota-only and usage-only rows with bounded union p
     permissions: ['billing:write', 'billing:meter', 'billing:read'] };
   await sdk.billing.setQuota(ctx, 'batch44-zero', 9);
   await sdk.billing.meter(ctx, 'batch44-unlimited', 2, 'monthly', 'batch44-event');
-  for (let i = 0; i < 55; i++) {
-    await sdk.billing.setQuota(ctx, 'batch44-page-' + String(i).padStart(2, '0'), 5);
+  for (let i = 0; i < 180; i++) {
+    const metric = 'batch44-page-' + String(i).padStart(3, '0');
+    if (i % 3 !== 1) await sdk.billing.setQuota(ctx, metric, 5);
+    if (i % 3 !== 0) await sdk.billing.meter(ctx, metric, 1, 'monthly', metric);
   }
   const rows = [];
   let after;
@@ -1066,9 +1068,23 @@ test('usage summary includes quota-only and usage-only rows with bounded union p
     after = page.next;
   } while (after);
   assert.equal(new Set(rows.map((row) => row.id)).size, rows.length);
-  assert.equal(rows.filter((row) => row.id.startsWith('monthly:batch44-page-')).length, 55);
+  assert.equal(rows.filter((row) => row.id.startsWith('monthly:batch44-page-')).length, 180);
   assert.deepEqual(rows.find((row) => row.id === 'monthly:batch44-zero'), {
     id: 'monthly:batch44-zero', period: 'monthly', quantity: 0, limit: 9, remaining: 9, overage: 0,
   });
   assert.equal(rows.find((row) => row.id === 'monthly:batch44-unlimited').limit, null);
+});
+
+test('legacy entitlement revision is migrated and every billing setter invalidates stale revisions', async () => {
+  const ctx = { tenantId: starterScope.tenantId, actorId: 'author',
+    permissions: ['billing:write', 'billing:read'] };
+  const feature = 'batch44-legacy-entitlement';
+  await sdk.store.put(ctx.tenantId, 'entitlements', { id: feature, enabled: true });
+  const first = await sdk.billing.updateEntitlement(ctx, feature, 0, false);
+  assert.equal(first.revision, 1);
+  await sdk.billing.setEntitlement(ctx, feature, true);
+  const current = await sdk.store.get(ctx.tenantId, 'entitlements', feature);
+  assert.equal(current.revision, 2);
+  await assert.rejects(() => sdk.billing.updateEntitlement(ctx, feature, 1, true),
+    (error) => error.status === 409);
 });
