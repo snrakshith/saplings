@@ -1,5 +1,6 @@
 // Disposable database only. Resolve pg from the existing Starter workspace, no new dependency.
 import pg from 'pg';
+import { runConfigMigrationContract } from '../../../../console/test/postgres-config-migration-contract.mjs';
 import { runBatch18PostgresContract } from '../../../../console/test/postgres-batch18-contract.mjs';
 const raw=process.env.SAPLINGS_CONSOLE_TEST_DATABASE_URL;
 if(process.env.SAPLINGS_CONSOLE_POSTGRES_TEST!=='1'||!raw)throw Error('Explicit disposable PostgreSQL acceptance opt-in required.');
@@ -8,6 +9,11 @@ if(!['postgres:','postgresql:'].includes(url.protocol)||!['localhost','127.0.0.1
 const settings={connectionString:raw,connectionTimeoutMillis:3000,statement_timeout:10000,max:4};
 const a=new pg.Pool(settings),b=new pg.Pool(settings);
 try{
-  await runBatch18PostgresContract(a,b);
-  console.log('Console PostgreSQL acceptance contract passed (two independent pools).');
+  const mode=process.argv[2]??'session';
+  if(mode==='session')await runBatch18PostgresContract(a,b);
+  else if(mode==='config'){
+    // Never modify a nonempty configuration target, including during negative tests.
+    await runConfigMigrationContract(a);
+  }else throw Error('Choose session or config acceptance.');
+  console.log('Console PostgreSQL acceptance contract passed: '+mode);
 }finally{await Promise.allSettled([a.end(),b.end()]);}
