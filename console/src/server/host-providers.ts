@@ -23,7 +23,7 @@ export function hostAwsInventory(value:unknown, token:string, send=fetch) {
     const data=await request({scope,service,limit,cursor});
     if(!data || typeof data!=='object' || Array.isArray(data)) throw Error('Invalid AWS response');
     return data as Awaited<ReturnType<AwsReader>>;
-  },createHash('sha256').update('aws-inventory-cursor-v1\0'+token).digest());
+  },createHash('sha256').update(JSON.stringify(['aws-inventory-cursor-v1',new URL(config.endpoint).href,token])).digest());
   const workloads: {scope:AwsScope;target:DeploymentTarget;clusterId:string}[]=[];
   if(raw.workloads!==undefined){
     if(!Array.isArray(raw.workloads)||raw.workloads.length>100)throw Error('Invalid workload graph bindings');
