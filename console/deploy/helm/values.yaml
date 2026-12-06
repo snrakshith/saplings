@@ -10,6 +10,8 @@ publicIngress:
   existingTlsSecret: ""
 availability:
   minAvailable: 1
+  # Must exceed the Console's internal 45-second shutdown deadline.
+  terminationGracePeriodSeconds: 60
 resources:
   requests: { cpu: 100m, memory: 256Mi }
   limits: { cpu: "1", memory: 768Mi }

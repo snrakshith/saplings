@@ -5,6 +5,12 @@
 {{- if ne (int .Values.replicas) 1 }}
 {{- fail "SQLite Console supports a single pod only; do not share a SQLite volume across pods" }}
 {{- end }}
+{{- if ne (int .Values.availability.minAvailable) 1 }}
+{{- fail "Single-writer private Console requires minAvailable=1; HA remains blocked" }}
+{{- end }}
+{{- if lt (int .Values.availability.terminationGracePeriodSeconds) 60 }}
+{{- fail "Allow at least 60 seconds for the Console's 45-second shutdown deadline" }}
+{{- end }}
 {{- if not (regexMatch "@sha256:[a-f0-9]{64}$" .Values.image) }}
 {{- fail "Use an immutable image digest" }}
 {{- end }}
@@ -21,6 +27,7 @@ spec:
     metadata:
       labels: { app.kubernetes.io/instance: {{ .Release.Name | quote }}, app.kubernetes.io/component: console }
     spec:
+      terminationGracePeriodSeconds: {{ int .Values.availability.terminationGracePeriodSeconds }}
       automountServiceAccountToken: false
       securityContext:
         runAsNonRoot: true
