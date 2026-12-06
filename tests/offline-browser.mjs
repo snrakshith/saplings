@@ -107,6 +107,29 @@ try {
     coordinated.results.map((result) => result.stopped),
     ['empty', 'empty'],
   );
+  const recovery=await page.evaluate(async()=>{
+    const {createIndexedDbOfflineStore,createOfflineQueue}=await import('/index.js');
+    const store=await createIndexedDbOfflineStore('batch36-recovery');
+    const effects=new Set(),calls=[];
+    let lost=true;
+    const queue=createOfflineQueue(store,async op=>{
+      calls.push(op.id);effects.add(op.id);
+      if(op.id==='second'&&lost){lost=false;throw Error('lost acknowledgement');}
+    });
+    for(const id of ['first','second','third'])await queue.enqueue({id,payload:id});
+    const first=await queue.flush(),pending=(await store.list()).map(op=>op.id);
+    const firstHealth=await queue.diagnostics();
+    const second=await queue.flush(),finalHealth=await queue.diagnostics();
+    store.close();
+    return {first:first.stopped,second:second.stopped,pending,calls,effects:[...effects],firstHealth,finalHealth};
+  });
+  assert.equal(recovery.first,'failed');assert.equal(recovery.second,'empty');
+  assert.deepEqual(recovery.pending,['second','third']);
+  assert.deepEqual(recovery.calls,['first','second','second','third']);
+  assert.deepEqual(recovery.effects,['first','second','third']);
+  assert.equal(recovery.firstHealth.pending,2);assert.equal(recovery.firstHealth.failures,1);
+  assert.equal(recovery.finalHealth.pending,0);assert.equal(recovery.finalHealth.acknowledged,3);
+  assert.deepEqual(recovery.finalHealth.events.filter(e=>e.outcome==='attempt').map(e=>e.sequence),[1,2,2,3]);
   console.log('IndexedDB offline storage browser checks passed');
 } finally {
   await browser?.close();
