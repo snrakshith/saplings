@@ -1,3 +1,4 @@
+import { assertStoragePolicy, storageQuotaDigest, signedStorageHeaders } from './storage-policy.js';
 import { randomUUID } from 'node:crypto';
 import type { ActorContext, Store } from '@saplings/sdk';
 import { createGovernedStorage, type GovernedStorageProvider, type StorageAuthorization } from '@saplings/sdk/storage';
@@ -51,20 +52,15 @@ export function governedStorageBroker(binding:Binding,token:string,scope:Scope,s
     if(envelope.requestId!==requestId||envelope.schema!=='saplings-governed-storage-v1'||envelope.namespace!==binding.namespace||envelope.action!==action||returned.projectId!==scope.projectId||returned.tenantId!==scope.tenantId||returned.environment!==scope.environment)throw Error('Storage broker response scope mismatch');
     return envelope.result;
   };
-  function authorization(raw:unknown,expiresAt:number,origin:string):StorageAuthorization{
+  function authorization(raw:unknown,expiresAt:number,origin:string,upload?:{bytes:number;contentType:string}):StorageAuthorization{
     const v=object(raw);exact(v,['url','expiresAt','headers']);
     const url=https(v.url);if(url.origin!==origin||v.expiresAt!==expiresAt||expiresAt<=Date.now())throw Error('Invalid signed storage grant');
-    const h=object(v.headers);if(Object.keys(h).length>16)throw Error('Too many storage headers');
-    const headers:Record<string,string>={};
-    for(const [k,value] of Object.entries(h)){
-      if(!/^(content-type|content-length|if-none-match|x-amz-[a-z0-9-]{1,80})$/.test(k)||typeof value!=='string'||value.length>2048||/[\x00-\x1f\x7f]/.test(value))throw Error('Invalid signed storage header');
-      headers[k]=value;
-    }
+    const headers=signedStorageHeaders(v.headers,upload);
     return {url:url.href,expiresAt,headers};
   }
   const provider:GovernedStorageProvider={
     async head(ctx,key){const raw=await call('head',ctx,{key});if(raw===null)return undefined;const v=object(raw);exact(v,['version','bytes','legalHold','retainedUntil']);if(typeof v.legalHold!=='boolean')throw Error('Missing legal hold evidence');return {version:version(v.version),bytes:integer(v.bytes),legalHold:v.legalHold,retainedUntil:integer(v.retainedUntil)};},
-    async issueUpload(ctx,row){return authorization(await call('issue-upload',ctx,row),row.expiresAt,binding.uploadOrigin);},
+    async issueUpload(ctx,row){return authorization(await call('issue-upload',ctx,row),row.expiresAt,binding.uploadOrigin,row);},
     async inspectUpload(ctx,row){const v=object(await call('inspect-upload',ctx,row));if(v.status==='pending'||v.status==='failed'){exact(v,['status']);return {status:v.status};}exact(v,['status','version','bytes','contentType']);if(v.status!=='complete'||typeof v.contentType!=='string'||v.contentType!==row.contentType)throw Error('Invalid upload evidence');return {status:'complete',version:version(v.version),bytes:integer(v.bytes),contentType:v.contentType};},
     async issueDownload(ctx,key,version,expiresAt){return authorization(await call('issue-download',ctx,{key,version,expiresAt}),expiresAt,binding.downloadOrigin);},
     async deleteIfVersion(ctx,key,version,operation){const v=object(await call('delete-if-version',ctx,{key,version,operation}));exact(v,['accepted']);if(v.accepted!==true)throw Error('Conditional deletion not acknowledged');},
@@ -80,23 +76,25 @@ export async function openGovernedStorage(store:Store,scope:Scope,env:NodeJS.Pro
   if(!raw||!token||!store.transaction||!store.page)throw Error('Governed storage requires complete broker settings and durable paged transactions');
   const binding=governedStorageBinding(JSON.parse(raw)),broker=governedStorageBroker(binding,token,scope,send);
   const attestation=await broker.attest();
+  const quotaDigest=storageQuotaDigest(binding.limits);
   const identity=JSON.stringify([scope.projectId,scope.tenantId,scope.environment,binding.endpoint,binding.namespace,binding.uploadOrigin,binding.downloadOrigin]);
   await store.transaction(scope.tenantId,async tx=>{
-    const old=await tx.get<{id:string;identity:string}>(scope.tenantId,'storage-governed-binding','binding');
-    if(old){if(old.identity!==identity)throw Error('Governed storage namespace cannot be rebound');return;}
+    const old=await tx.get<{id:string;identity:string;quotaDigest?:string}>(scope.tenantId,'storage-governed-binding','binding');
+    if(old){if(old.identity!==identity)throw Error('Governed storage namespace cannot be rebound');assertStoragePolicy(old,identity,quotaDigest);return;}
     if(!attestation.empty||!tx.page)throw Error('New governed namespace must be empty');
     for(const collection of ['storage-governed-objects','storage-governed-uploads','storage-governed-deletes','storage-governed-usage']){
       if((await tx.page(scope.tenantId,collection,1)).items.length)throw Error('Existing governed ledger requires explicit migration');
     }
-    await tx.put(scope.tenantId,'storage-governed-binding',{id:'binding',identity,createdAt:Date.now()});
+    await tx.put(scope.tenantId,'storage-governed-binding',{id:'binding',identity,quotaDigest,createdAt:Date.now()});
   });
   const service=createGovernedStorage({
     store,provider:broker.provider,clock:Date.now,id:randomUUID,
     authorize:async(ctx,permission)=>{
       if(ctx.tenantId!==scope.tenantId||!ctx.permissions?.includes(permission))throw Object.assign(Error('Storage permission denied'),{statusCode:403});
     },
+    assertPolicy:async(ctx,tx)=>assertStoragePolicy(await tx.get<{identity:string;quotaDigest?:string}>(ctx.tenantId,'storage-governed-binding','binding'),identity,quotaDigest),
     quota:async(_ctx,domain)=>{if(!domains.includes(domain as Domain))throw Error('Invalid quota domain');return binding.limits[domain as Domain];},
-    audit:async(ctx,action,resource,tx)=>tx.put(ctx.tenantId,'storage-governed-audit',{id:randomUUID(),actor:ctx.actorId,action,resource,at:Date.now()}),
+    audit:async(ctx,action,resource,tx)=>tx.put(ctx.tenantId,'audit',{id:randomUUID(),tenantId:ctx.tenantId,actorId:ctx.actorId,action,resourceType:'governed-storage',resourceId:resource,at:new Date().toISOString()}),
   });
-  return {service,readiness:async()=>{await broker.attest();}};
+  return {service,readiness:async()=>{assertStoragePolicy(await store.get<{identity:string;quotaDigest?:string}>(scope.tenantId,'storage-governed-binding','binding'),identity,quotaDigest);await broker.attest();}};
 }
