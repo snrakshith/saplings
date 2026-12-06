@@ -14,9 +14,9 @@ export function infrastructureGovernanceRoutes(store:ConsoleStore, host?:Governa
     try { deploymentKey(target); store.project(target.project); } catch { throw new InputError('Invalid target.',404); }
     const actor=currentOperator(res);
     if (!environmentAllowed(actor,target.environment) || (actor.role!=='admin'&&!actor.projects.includes(target.project))) throw new InputError('Forbidden.',403);
-    let binding=null;
+    let binding: ReturnType<GovernanceHost['binding']>|null=null;
     try { binding=host?.binding(target)??null; } catch { /* target not configured */ }
-    res.json({binding,references:store.infrastructureGovernance.references(target)});
+    res.json({binding,plans:store.infrastructureGovernance.plans(target),references:store.infrastructureGovernance.references(target)});
   });
   router.post(base, async(req,res)=>trackRequest(req,async()=>{
     const target=req.params as unknown as DeploymentTarget, actor=currentOperator(res), body=object(req.body);
@@ -31,7 +31,7 @@ export function infrastructureGovernanceRoutes(store:ConsoleStore, host?:Governa
       const {workspace}=host.binding(target);
       if (action==='reference-propose') {res.status(201).json(state.proposeReference(target,actor.id,input));return;}
       if (action==='reference-approve') {res.json(state.approveReference(target,actor.id,input));return;}
-      if (action==='plan' && !Object.keys(input).length) {res.status(201).json(state.createPlan(target,actor.id,workspace,await host.plan(target)));return;}
+      if (action==='plan' && !Object.keys(input).length) {state.assertCanPlan(target);res.status(201).json(state.createPlan(target,actor.id,workspace,await host.plan(target)));return;}
       const {id,revision,digest}=input;
       if (typeof id!=='string'||typeof revision!=='number'||!Number.isSafeInteger(revision)||typeof digest!=='string'||Object.keys(input).length!==3) throw Error('Invalid plan request');
       if (action==='plan-approve') {res.json(state.transitionPlan(target,id,revision,digest,actor.id,workspace,'approve'));return;}

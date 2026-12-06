@@ -1,6 +1,7 @@
 import { createHash, randomUUID } from 'node:crypto';
 import type { DatabaseSync } from 'node:sqlite';
 import { deploymentKey, validateWorkload, type DeploymentTarget } from '@saplings/infra';
+import { localOpenTofu } from './opentofu-host.js';
 import { hostJson } from './host-json.js';
 
 const hex = /^[a-f0-9]{64}$/;
@@ -56,9 +57,13 @@ export function deploymentBindings(input: unknown) {
   };
 }
 export function hostInfrastructureGovernance(input: unknown, token: string, send = fetch) {
-  const config = record(input); exact(config,['endpoint','bindings']);
+  const config = record(input); exact(config,config.tofu===undefined?['endpoint','bindings']:['endpoint','bindings','tofu']);
   if (typeof config.endpoint !== 'string') throw Error('Invalid governance endpoint');
   const binding = deploymentBindings(config.bindings), request = hostJson(config.endpoint, token, send);
+  const local = new Map<string,ReturnType<typeof localOpenTofu>>();
+  if(config.tofu!==undefined) for(const [workspace,settings] of Object.entries(record(config.tofu))) {
+    text(workspace,identifier); local.set(workspace,localOpenTofu(settings as Parameters<typeof localOpenTofu>[0]));
+  }
   // Only these fixed operations cross the trusted host boundary. Never forward user CLI arguments.
   async function call(target: DeploymentTarget, command: 'preflight'|'tofu-plan'|'tofu-apply', payload: object, timeout: number) {
     return record(await request({binding:binding(target),command,payload},AbortSignal.timeout(timeout)));
@@ -74,10 +79,14 @@ export function hostInfrastructureGovernance(input: unknown, token: string, send
       return result;
     },
     async plan(target: DeploymentTarget) {
+      const executor=local.get(binding(target).workspace);
+      if(executor)return executor.plan();
       const response = await call(target,'tofu-plan',{},30000);
       return { digest:text(response.digest,hex), summary:planSummary(response.summary) };
     },
     async apply(target: DeploymentTarget, digest: string, operationId: string) {
+      const executor=local.get(binding(target).workspace);
+      if(executor){await executor.apply(digest);return;}
       const response = await call(target,'tofu-apply',{digest:text(digest,hex),operationId:text(operationId,identifier)},30000);
       if (response.applied !== true || response.digest !== digest) throw Error('Apply outcome uncertain');
     },
@@ -110,9 +119,18 @@ export class InfrastructureGovernanceStore {
   }
   linked(target:DeploymentTarget, revision:number) { return this.get<Link>(deploymentKey(target),'artifact',String(revision)); }
   plan(target:DeploymentTarget,id:string) { return this.get<Plan>(deploymentKey(target),'plan',text(id,identifier)); }
+  plans(target:DeploymentTarget) {
+    return this.db.prepare("SELECT data FROM infrastructure_governance WHERE scope=? AND kind='plan' ORDER BY json_extract(data,'$.expiresAt') DESC LIMIT 50").all(deploymentKey(target)).map(row=>JSON.parse(String(row.data)) as Plan);
+  }
+  assertCanPlan(target:DeploymentTarget) {
+    const blocked=this.db.prepare("SELECT 1 FROM infrastructure_governance WHERE scope=? AND kind='plan' AND (json_extract(data,'$.state') IN ('applying','uncertain') OR (json_extract(data,'$.state') IN ('proposed','approved') AND json_extract(data,'$.expiresAt')>?)) LIMIT 1").get(deploymentKey(target),this.now());
+    if(blocked)throw Error('Existing active or uncertain plan');
+  }
   createPlan(target:DeploymentTarget,actor:string,workspace:string,preview:{digest:string;summary:ReturnType<typeof planSummary>}) {
     const value:Plan={id:randomUUID(),digest:text(preview.digest,hex),summary:planSummary(preview.summary),workspace:text(workspace,identifier),author:actor,revision:1,expiresAt:this.now()+15*60_000,state:'proposed'};
-    this.write(deploymentKey(target),'plan',value.id,0,value); return value;
+    this.db.exec('BEGIN IMMEDIATE');
+    try{this.assertCanPlan(target);this.write(deploymentKey(target),'plan',value.id,0,value);this.db.exec('COMMIT');return value;}
+    catch(error){this.db.exec('ROLLBACK');throw error;}
   }
   transitionPlan(target:DeploymentTarget,id:string,revision:number,digest:string,actor:string,workspace:string,action:'approve'|'claim'|'applied'|'uncertain') {
     const current=this.plan(target,id);

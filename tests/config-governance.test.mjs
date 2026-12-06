@@ -361,3 +361,16 @@ test('draft validation checks current schema and compatibility without writing r
   await assert.rejects(service(store,schema(2,{enabled:{type:'string',required:true}})).validateDraft(author,'feature',{enabled:'yes'},1),/Breaking field/);
   assert.equal((await c.history(author,'feature')).latest,1);
 }));
+
+test('IDP-08-046 kill switch reader returns disabled fallback on provider failure and retries safely',async()=>{
+  let mode='ok',calls=0;
+  const reader=createConfigReader('https://example.invalid/config',{enabled:false,percentage:0},{failClosed:true,refreshMs:0,fetch:async()=>{
+    calls++;if(mode==='throw')throw Error('provider unavailable');
+    if(mode==='503')return new Response('{}',{status:503});
+    return Response.json({value:{enabled:true,percentage:100}});
+  }});
+  assert.equal((await reader.read()).enabled,true);
+  mode='throw';assert.deepEqual(await reader.read(Date.now(),{force:true}),{enabled:false,percentage:0});
+  mode='503';assert.deepEqual(await reader.read(Date.now(),{force:true}),{enabled:false,percentage:0});
+  mode='ok';assert.equal((await reader.read(Date.now(),{force:true})).enabled,true);assert.equal(calls,4);
+});
