@@ -80,8 +80,8 @@ export function createPostgresConsoleRepository(pool:PgPool):ConsoleRepository{
     async createProject(v){checkKey(v.id);return changed(await pool.query('INSERT INTO console_pg_projects(id,name) VALUES($1,$2) ON CONFLICT DO NOTHING',[v.id,v.name]));},
     async renameProject(id,expected,name){checkRevision(expected);return changed(await pool.query('UPDATE console_pg_projects SET name=$3,revision=revision+1 WHERE id=$1 AND revision=$2',[id,expected,name]));},
     getTenant:(p,id)=>first('SELECT id,project_id,name,config,revision FROM console_pg_tenants WHERE project_id=$1 AND id=$2',[p,id]),
-    async createTenant(v){checkKey(v.project);checkKey(v.id);return changed(await pool.query('INSERT INTO console_pg_tenants(project_id,id,name,config,config_source) VALUES($1,$2,$3,$4::jsonb,$4) ON CONFLICT DO NOTHING',[v.project,v.id,v.name,JSON.stringify(v.config)]));},
-    async updateTenant(v,expected){checkRevision(expected);return changed(await pool.query('UPDATE console_pg_tenants SET name=$4,config=$5::jsonb,config_source=$5,revision=revision+1 WHERE project_id=$1 AND id=$2 AND revision=$3',[v.project,v.id,expected,v.name,JSON.stringify(v.config)]));},
+    async createTenant(v){checkKey(v.project);checkKey(v.id);return changed(await pool.query('INSERT INTO console_pg_tenants(project_id,id,name,config,config_source) VALUES($1,$2,$3,$4::text::jsonb,$4::text) ON CONFLICT DO NOTHING',[v.project,v.id,v.name,JSON.stringify(v.config)]));},
+    async updateTenant(v,expected){checkRevision(expected);return changed(await pool.query('UPDATE console_pg_tenants SET name=$4,config=$5::text::jsonb,config_source=$5::text,revision=revision+1 WHERE project_id=$1 AND id=$2 AND revision=$3',[v.project,v.id,expected,v.name,JSON.stringify(v.config)]));},
     async issueGrant(v){
       if(!/^[a-f0-9]{64}$/.test(v.digest)||!['viewer','editor','operator'].includes(v.role)||!v.projects.length||v.projects.length>100||!v.environments.length||!Number.isSafeInteger(v.expires))throw Error('Invalid grant.');
       return pgTransaction(pool,async c=>{
