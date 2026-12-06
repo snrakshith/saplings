@@ -10,6 +10,7 @@ import { StateResourcePlayground } from './StateResourcePlayground.js';
 import { AdapterSetup } from './AdapterSetup.js';
 import { AdapterGovernanceWorkspace } from './AdapterGovernanceWorkspace.js';
 import { QualityEvidence } from './QualityEvidence.js';
+import { SecurityEvidenceWorkspace } from './SecurityEvidenceWorkspace.js';
 import { ScorecardWorkspace } from './ScorecardWorkspace.js';
 import { ValidationPlayground } from './ValidationPlayground.js';
 import { SoftwareReleases } from './SoftwareReleases.js';
@@ -126,6 +127,7 @@ export function CatalogWorkspace({
       {group.id === 'scaffolds' && operator.role === 'admin' && <AwsInventoryWorkspace api={api} />}
       {group.id === 'readiness' && projectId && <ScorecardWorkspace key={projectId} api={api} operator={operator} projectId={projectId} />}
       {group.id === 'adapters' && projectId && <AdapterGovernanceWorkspace key={projectId} api={api} operator={operator} projectId={projectId} />}
+      {group.id === 'readiness' && projectId && <SecurityEvidenceWorkspace key={projectId} api={api} operator={operator} projectId={projectId} />}
       {group.id === 'readiness' && <QualityEvidence />}
       {group.id === 'readiness' && operator.role === 'admin' && <GitHubEvidence api={api} />}
       {group.id === 'packages' && <DeveloperPlayground />}
