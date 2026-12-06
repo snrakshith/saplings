@@ -36,6 +36,14 @@ CREATE TABLE IF NOT EXISTS console_pg_environment_platform(project_id text NOT N
 CREATE TABLE IF NOT EXISTS console_pg_platform_reviews(project_id text NOT NULL,tenant_id text NOT NULL,environment text NOT NULL,digest text NOT NULL,revision bigint NOT NULL,requested_by text NOT NULL,requested_at text NOT NULL,status text NOT NULL CHECK(status IN ('pending','approved','rejected')),decided_by text,decided_at text,PRIMARY KEY(project_id,tenant_id,environment,digest),FOREIGN KEY(project_id,tenant_id,environment) REFERENCES console_pg_environment_platform(project_id,tenant_id,environment));
 CREATE TABLE IF NOT EXISTS console_pg_platform_promotions(project_id text NOT NULL,tenant_id text NOT NULL,environment text NOT NULL,target_revision bigint NOT NULL,source_environment text NOT NULL,source_revision bigint NOT NULL,source_digest text NOT NULL,actor text NOT NULL,created_at text NOT NULL,PRIMARY KEY(project_id,tenant_id,environment,target_revision),FOREIGN KEY(project_id,tenant_id,environment) REFERENCES console_pg_environment_platform(project_id,tenant_id,environment));
 CREATE TABLE IF NOT EXISTS console_pg_migration_imports(id text PRIMARY KEY,source_digest text NOT NULL,manifest jsonb NOT NULL,imported_at timestamptz NOT NULL DEFAULT now());
+`},{version:4,sql:`
+ALTER TABLE console_pg_releases ALTER COLUMN plan DROP NOT NULL;
+ALTER TABLE console_pg_releases ADD COLUMN IF NOT EXISTS file_count bigint;
+ALTER TABLE console_pg_releases ADD COLUMN IF NOT EXISTS created_at_source text;
+ALTER TABLE console_pg_releases ADD COLUMN IF NOT EXISTS decided_by text;
+ALTER TABLE console_pg_releases ADD COLUMN IF NOT EXISTS decided_at_source text;
+ALTER TABLE console_pg_release_events ADD COLUMN IF NOT EXISTS at_source text;
+CREATE TABLE IF NOT EXISTS console_pg_emergency_requests(id text PRIMARY KEY,project text NOT NULL,environment text NOT NULL,requester text NOT NULL,reason text NOT NULL,expires bigint NOT NULL,approver text,grant_id text REFERENCES console_pg_grants(id),revoked bigint);
 `}];
 export async function migratePostgres(pool:PgPool,migrations=postgresMigrations){
   await pgTransaction(pool,async c=>{
@@ -116,7 +124,7 @@ export function createPostgresConsoleRepository(pool:PgPool):ConsoleRepository{
         return changed(await c.query('INSERT INTO console_pg_grants(id,metadata,digest,expires) VALUES($1,$2::jsonb,$3,$4) ON CONFLICT DO NOTHING',[v.id,JSON.stringify(metadata),digest,expires]));
       });
     },
-    findGrant:(digest,now)=>first('SELECT id,metadata,expires,revision FROM console_pg_grants WHERE digest=$1 AND revoked IS NULL AND expires>$2',[digest,now]),
+    findGrant:(digest,now)=>first('SELECT id,metadata,expires,revision FROM console_pg_grants WHERE digest=$1 AND revoked IS NULL AND expires>$2 AND NOT EXISTS(SELECT 1 FROM console_pg_emergency_requests WHERE grant_id=console_pg_grants.id)',[digest,now]),
     async revokeGrant(id,expected,now){checkRevision(expected);return changed(await pool.query('UPDATE console_pg_grants SET revoked=$3,revision=revision+1 WHERE id=$1 AND revision=$2 AND revoked IS NULL',[id,expected,now]));},
     async createRelease(v){
       checkKey(v.project);checkKey(v.name);checkKey(v.owner);
@@ -129,7 +137,7 @@ export function createPostgresConsoleRepository(pool:PgPool):ConsoleRepository{
     },
     async getRelease(p,id){
       const row=await first('SELECT * FROM console_pg_releases WHERE project_id=$1 AND id=$2',[p,id]);
-      if(row&&hash(String(row.plan))!==row.digest)throw Error('Release source integrity mismatch.');
+      if(row&&row.plan!==null&&hash(String(row.plan))!==row.digest)throw Error('Release source integrity mismatch.');
       return row;
     },
     async transitionRelease(p,id,expected,actor,action){
