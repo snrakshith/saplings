@@ -16,6 +16,38 @@ import {
   tenantIsActive,
 } from '../runtime/primitives.js';
 import type { Row } from '../runtime/primitives.js';
+type WorkflowAttempt = {
+  sequence: number;
+  status: 'running' | 'completed' | 'failed' | 'lease-expired';
+  startedAt: number;
+  endedAt?: number;
+  durationMs?: number;
+};
+function historyField(job: Row) {
+  return job.type === 'workflow.execute' ? 'workflowAttempts' : 'webhookAttempts';
+}
+function trackedJob(job: Row) {
+  return job.type === 'workflow.execute' || job.type === 'webhook.deliver' ||
+    (job.type === 'event.dispatch' && typeof (job.payload as JsonRecord | undefined)?.type === 'string' &&
+      String((job.payload as JsonRecord).type).startsWith('webhook.'));
+}
+function history(job: Row): WorkflowAttempt[] {
+  const value = job[historyField(job)];
+  return Array.isArray(value) ? value.slice(-20) as WorkflowAttempt[] : [];
+}
+function endAttempt(job: Row, status: Exclude<WorkflowAttempt['status'], 'running'>, at: number) {
+  const rows = history(job);
+  const last = rows[rows.length - 1];
+  if (last?.status === 'running') rows[rows.length - 1] = {
+    ...last, status, endedAt: at, durationMs: Math.max(0, at - last.startedAt),
+  };
+  return rows;
+}
+function startAttempt(job: Row, at: number) {
+  const rows = endAttempt(job, 'lease-expired', at);
+  rows.push({ sequence: (rows[rows.length - 1]?.sequence ?? 0) + 1, status: 'running', startedAt: at });
+  return rows.slice(-20);
+}
 export class Automation {
   private handlers = new Map<
     string,
@@ -109,6 +141,7 @@ export class Automation {
           await tx.put(ctx.tenantId, 'durable-jobs', {
             ...job,
             status: 'dead',
+            ...(trackedJob(job) && { [historyField(job)]: endAttempt(job, 'lease-expired', t) }),
             leaseId: null,
             leaseUntil: null,
           });
@@ -119,6 +152,7 @@ export class Automation {
           ...job,
           status: 'running',
           attempts: Number(job.attempts) + 1,
+          ...(trackedJob(job) && { [historyField(job)]: startAttempt(job, t) }),
           leaseId: randomUUID(),
           leaseUntil: t + leaseMs,
         };
@@ -145,6 +179,7 @@ export class Automation {
       const next = {
         ...current,
         status,
+        ...(trackedJob(current) && { [historyField(current)]: endAttempt(current, ok ? 'completed' : 'failed', Date.now()) }),
         leaseId: null,
         leaseUntil: null,
         dueAt: new Date(
@@ -176,11 +211,13 @@ export class Automation {
     }
     return this.finish(ctx, job, ok);
   }
-  async requeue(ctx: ActorContext, id: unknown, allowedTypes?: readonly string[]) {
+  async requeue(ctx: ActorContext, id: unknown, allowedTypes?: readonly string[], ownerOnly = false) {
     return atomic(this.store, ctx.tenantId, async (tx) => {
       await requireActiveTenant(tx, ctx.tenantId);
       const job = await read(tx, ctx, 'durable-jobs', id);
       if (job.status !== 'dead') return fail('Job is not dead', 'CONFLICT', 409);
+      if (ownerOnly && job.actorId !== ctx.actorId) return fail('Job is owned by another operator', 'FORBIDDEN', 403);
+      if (ownerOnly && (job.leaseId != null || job.leaseUntil != null)) return fail('Job lease has not been cleared', 'CONFLICT', 409);
       if (
         allowedTypes &&
         (!allowedTypes.includes(String(job.type)) ||

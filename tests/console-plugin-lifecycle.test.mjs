@@ -31,4 +31,6 @@ test('trusted plugin lifecycle disables invocation and fences in-flight authoriz
   assert.equal(calls, 1);
   assert.equal(registry.revoke('example'), true);
   assert.deepEqual(registry.list(), []);
+  await assert.rejects(() => registry.invoke(ctx, 'example', {}));
+  assert.equal(calls, 1);
 });

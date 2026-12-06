@@ -118,6 +118,7 @@ CREATE TABLE IF NOT EXISTS customer_operations (
 CREATE TABLE IF NOT EXISTS customer_audit (
   id INTEGER PRIMARY KEY, tenant_id TEXT NOT NULL, actor_id TEXT NOT NULL, action TEXT NOT NULL, at TEXT NOT NULL
 ) STRICT;
+CREATE INDEX IF NOT EXISTS customer_actor_audit ON customer_audit(tenant_id, actor_id, id DESC);
 CREATE TRIGGER IF NOT EXISTS customer_audit_no_update BEFORE UPDATE ON customer_audit
 BEGIN SELECT RAISE(ABORT, 'customer audit is append-only'); END;
 CREATE TRIGGER IF NOT EXISTS customer_audit_no_delete BEFORE DELETE ON customer_audit

@@ -1,4 +1,6 @@
 import assert from 'node:assert/strict';
+import { createHash } from 'node:crypto';
+import { readFile } from 'node:fs/promises';
 
 export async function verifyProductServices({ browser, page, webUrl, apiUrl, credentials }) {
   await page.setViewportSize({ width: 1280, height: 900 });
@@ -19,6 +21,56 @@ export async function verifyProductServices({ browser, page, webUrl, apiUrl, cre
   await operator(credentials.author, 'Connect service');
   await button('Refresh live data').click();
   await page.getByText('Target environment:', { exact: false }).waitFor();
+  await button('Durable jobs').click();
+  const schedule = page.getByLabel('Schedule time (local)');
+  const localTime = offset => {
+    const date = new Date(Date.now() + offset);
+    return new Date(date.getTime() - date.getTimezoneOffset() * 60000).toISOString().slice(0, 16);
+  };
+  const jobsResponse = () => page.waitForResponse(response =>
+    response.url().endsWith('/operations/jobs') && response.request().method() === 'POST' && response.ok());
+  await schedule.fill(localTime(3600000));
+  const scheduled = jobsResponse();
+  await button('Schedule report').click();
+  const { id: scheduledId } = await (await scheduled).json();
+  const scheduledRow = page.getByRole('row').filter({ hasText: scheduledId });
+  await scheduledRow.getByRole('button', { name: 'Reschedule report' }).waitFor();
+  await schedule.fill(localTime(7200000));
+  page.once('dialog', dialog => dialog.accept());
+  const rescheduled = jobsResponse();
+  await scheduledRow.getByRole('button', { name: 'Reschedule report' }).click();
+  const changed = await (await rescheduled).json();
+  assert.equal(changed.id, scheduledId);
+  assert.equal(changed.status, 'queued');
+  await scheduledRow.getByRole('button', { name: 'Cancel report' }).waitFor();
+  page.once('dialog', dialog => dialog.accept());
+  const cancelled = jobsResponse();
+  await scheduledRow.getByRole('button', { name: 'Cancel report' }).click();
+  assert.equal((await (await cancelled).json()).status, 'cancelled');
+  await scheduledRow.getByRole('cell', { name: 'cancelled', exact: true }).waitFor();
+  const queued = jobsResponse();
+  await button('Queue starter report').click();
+  const { id: reportId } = await (await queued).json();
+  const reportRow = page.getByRole('row').filter({ hasText: reportId });
+  for (let n = 0; n < 20; n++) {
+    await reportRow.waitFor();
+    if (await reportRow.getByRole('cell', { name: 'completed', exact: true }).count()) break;
+    await page.waitForTimeout(500);
+    await button('Refresh live data').click();
+  }
+  await reportRow.getByRole('cell', { name: 'completed', exact: true }).waitFor();
+  await button('Generated reports').click();
+  await page.getByRole('row').filter({ hasText: reportId }).waitFor();
+  page.once('dialog', dialog => dialog.accept());
+  const downloadEvent = page.waitForEvent('download');
+  await button('Export report snapshot').click();
+  const downloaded = await downloadEvent;
+  assert.equal(downloaded.suggestedFilename(), 'starter-report-snapshot.json');
+  const { sha256, ...snapshot } = JSON.parse(await readFile(await downloaded.path(), 'utf8'));
+  assert.equal(sha256, createHash('sha256').update(JSON.stringify(snapshot)).digest('hex'));
+  assert.equal(snapshot.environment, 'development');
+  assert.ok(snapshot.items.some(item => item.id === reportId));
+  assert.ok(!snapshot.items.some(item => item.id === scheduledId));
   await button('Disconnect service').click();
   await page
     .getByRole('navigation', { name: 'Tenants' })

@@ -93,3 +93,28 @@ test('history is tenant-scoped and only open requests consume quota', () => {
     store.close();
   }
 });
+
+test('customer audit pages expose only own actions and reject foreign cursors', () => {
+  const store = new ConsoleStore(':memory:');
+  const own = { actorId: 'owner', tenantId: 'one' };
+  const peer = { actorId: 'peer', tenantId: 'one' };
+  const foreign = { actorId: 'owner', tenantId: 'two' };
+  try {
+    for (let i = 0; i < 51; i++) store.customer.createRequest(own, 'own-' + i, 'private subject');
+    store.customer.createRequest(peer, 'peer', 'peer secret');
+    store.customer.createRequest(foreign, 'foreign', 'foreign secret');
+    const first = store.customer.auditHistory(own);
+    assert.equal(first.items.length, 50);
+    assert.ok(first.nextCursor);
+    assert.ok(first.items.every(row => Object.keys(row).sort().join(',') === 'action,at,id'));
+    assert.ok(!JSON.stringify(first).includes('private subject'));
+    assert.throws(() => store.customer.auditHistory(peer, Number(first.nextCursor)), /Unknown audit cursor/);
+    assert.throws(() => store.customer.auditHistory(foreign, Number(first.nextCursor)), /Unknown audit cursor/);
+    const last = store.customer.auditHistory(own, Number(first.nextCursor));
+    assert.equal(last.items.length, 1);
+    assert.equal(last.nextCursor, undefined);
+    assert.ok(!first.items.some(row => row.id === last.items[0].id));
+  } finally {
+    store.close();
+  }
+});

@@ -37,6 +37,7 @@ export function MetadataEditor({
           ? 'Enter plain text. Saving a template does not send a notification.'
           : 'Manage display names and a host diagnostic reference. Provider credentials and endpoints are configured by the host.'}
       </p>
+      {!templates&&<table><caption>Integration metadata inventory (loaded records)</caption><thead><tr><th>Integration</th><th>Provider reference</th><th>Revision</th></tr></thead><tbody>{rows.map(row=><tr key={String(row.id)}><td>{String(row.name??row.id)}</td><td>{String(row.provider??'Unlinked')}</td><td>{String(row.revision??'Unknown')}</td></tr>)}</tbody></table>}
       <label className="field">
         Record
         <select

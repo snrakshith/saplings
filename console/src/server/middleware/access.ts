@@ -49,7 +49,7 @@ export function authorizeConsole(
       return;
     }
     // Enterprise sensitive mutations require a verified, recent browser MFA assertion; raw SSO bearer tokens cannot bypass step-up.
-    const sensitive = req.method === 'POST' && /\/(?:runtime-tenant\/offboarding|harbor-runtime\/approve|services\/operations\/machine-credentials|emergency-access)$/.test(req.path);
+    const sensitive = req.method === 'POST' && /\/(?:runtime-tenant\/offboarding|harbor-runtime\/approve|services\/operations\/machine-credentials|emergency-access|rotate-secret|configure-slo)$/.test(req.path);
     if(sensitive && (grant.id.startsWith('emergency:') || (grant.id.startsWith('sso:') && (header || !browser?.freshMfa(req))))) {res.status(403).json({error:'Fresh MFA browser authentication required. Sign in again with MFA.'});return;}
     if (['POST', 'PUT'].includes(req.method) && !req.is('application/json')) {
       res.status(415).json({ error: 'Send JSON with Content-Type application/json.' });
