@@ -34,6 +34,16 @@ export async function runBatch18PostgresContract(pool,secondPool=pool){
     assert.equal(await s.put('session','stale',principal,now),false);
     assert.equal(await s.put('session','fresh',{...principal,principalEpoch:1},now),true);
     assert.equal(await peer.ready(),true);
+    const rotated=postgresBrowserState(secondPool,{active:'new',legacy:'old',keys:{old:Buffer.alloc(32,7),legacy:Buffer.alloc(32,7),new:Buffer.alloc(32,9)}},scope);
+    assert.ok((await rotated.keyHealth(now)).predecessor>=1);
+    assert.equal(await wrong.ready(),false);
+    await assert.rejects(wrong.rotateKeys(now,10),/key mismatch/);
+    assert.ok(await rotated.rotateKeys(now,1)>=1);
+    await rotated.rotateKeys(now,400);
+    assert.equal((await rotated.keyHealth(now)).predecessor,0);
+    const onlyNew=postgresBrowserState(pool,{active:'new',keys:{new:Buffer.alloc(32,9)}},scope);
+    assert.deepEqual(await onlyNew.get('session','fresh',now),{...principal,principalEpoch:1});
+    assert.equal(await onlyNew.ready(),true);
     assert.ok(await s.cleanup(now+180000,400)>=1);
     const limiter=postgresRateLimit(pool,scope,()=>now),remote=postgresRateLimit(secondPool,scope,()=>now);
     const attempts=await Promise.all(Array.from({length:12},(_,i)=>(i%2?limiter:remote).check('subject',5,60000)));
