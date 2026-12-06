@@ -9,6 +9,8 @@ type Usage={id:string;bytes:number;count:number;reservedBytes:number;reservedCou
 type Binding={id:string;identity:string;quotaDigest?:string;createdAt:number};
 type Proposal={tenantId:string;identity:string;fromDigest:string;toDigest:string;usage:Usage[];requestedBy:string;expiresAt:number};
 type Review=Proposal & {reviewDigest:string};
+const reviewCollection='storage-governed-quota-reviews';
+type StoredReview={id:string;review:Review;status:'pending'|'applied';approvedBy?:string;appliedAt?:number};
 const digest=(value:Proposal)=>createHash('sha256').update(JSON.stringify(value)).digest('hex');
 const fail=(message:string):never=>{throw Error(message);};
 const natural=(value:unknown):value is number=>typeof value==='number'&&Number.isSafeInteger(value)&&value>=0;
@@ -72,7 +74,11 @@ export async function reviewStorageQuotaMigration(store:Store,ctx:ActorContext,i
   return store.transaction(ctx.tenantId,async tx=>{
     const {usage}=await snapshot(tx,ctx,identity,fromDigest,nextPolicy);
     const proposal:Proposal={tenantId:ctx.tenantId,identity,fromDigest,toDigest,usage,requestedBy:ctx.actorId,expiresAt:now+300000};
-    return {...proposal,reviewDigest:digest(proposal)};
+    const review={...proposal,reviewDigest:digest(proposal)};
+    const existing=await tx.get<StoredReview>(ctx.tenantId,reviewCollection,review.reviewDigest);
+    if(existing)return fail('Quota review already exists; use the original review');
+    await tx.put(ctx.tenantId,reviewCollection,{id:review.reviewDigest,review,status:'pending'});
+    return review;
   });
 }
 /** Independent approval and compare-and-swap in the same tenant transaction. Old
@@ -90,9 +96,12 @@ export async function applyStorageQuotaMigration(store:Store,ctx:ActorContext,re
   // Copy the reviewed input before the asynchronous transaction.
   const reviewed=JSON.parse(JSON.stringify(proposal)) as Proposal;
   return store.transaction(ctx.tenantId,async tx=>{
+    const stored=await tx.get<StoredReview>(ctx.tenantId,reviewCollection,reviewDigest);
+    if(!stored||stored.id!==reviewDigest||stored.status!=='pending'||JSON.stringify(stored.review)!==JSON.stringify({...reviewed,reviewDigest}))return fail('Persisted pending quota review required');
     const {binding,usage}=await snapshot(tx,ctx,reviewed.identity,reviewed.fromDigest,nextPolicy);
     if(JSON.stringify(usage)!==JSON.stringify(reviewed.usage))return fail('Usage changed; new quota review required');
     await tx.put(ctx.tenantId,'storage-governed-binding',{...binding,quotaDigest:toDigest});
+    await tx.put(ctx.tenantId,reviewCollection,{...stored,status:'applied',approvedBy:ctx.actorId,appliedAt:now});
     await tx.put(ctx.tenantId,'audit',{id:randomUUID(),tenantId:ctx.tenantId,actorId:ctx.actorId,
       action:'storage.quota.migrated',resourceType:'governed-storage',resourceId:'binding',
       at:new Date(now).toISOString(),reviewDigest,fromDigest:reviewed.fromDigest,toDigest,requestedBy:reviewed.requestedBy});

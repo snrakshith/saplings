@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import {createHash} from 'node:crypto';
 import {test} from 'vitest';
 import {InMemoryStore} from '../packages/sdk/dist/index.js';
 import {storageQuotaDigest} from '../templates/starter/backend/src/deployment/providers/storage-policy.ts';
@@ -21,11 +22,15 @@ test('independently approved quota migration is atomic, preserves usage and reje
   await assert.rejects(applyStorageQuotaMigration(store,approver,review,'wrong',next,now),/independent/);
   await assert.rejects(applyStorageQuotaMigration(store,approver,review,review.reviewDigest,limits(90),now),/independent/);
   await assert.rejects(applyStorageQuotaMigration(store,approver,review,review.reviewDigest,next,now+300000),/independent/);
+  const {reviewDigest:_digest,...proposal}=review;
+  const forged={...proposal,requestedBy:'invented-principal'};
+  const forgedDigest=createHash('sha256').update(JSON.stringify(forged)).digest('hex');
+  await assert.rejects(applyStorageQuotaMigration(store,approver,{...forged,reviewDigest:forgedDigest},forgedDigest,next,now),/Persisted pending/);
   const result=await applyStorageQuotaMigration(store,approver,review,review.reviewDigest,next,now);
   assert.equal(result.quotaDigest,storageQuotaDigest(next));
   assert.equal((await store.get(tenant,'storage-governed-binding','binding')).quotaDigest,result.quotaDigest);
   assert.deepEqual(await store.get(tenant,'storage-governed-usage','all'),usage('all',20,1));
-  await assert.rejects(applyStorageQuotaMigration(store,approver,review,review.reviewDigest,next,now),/migration required/);
+  await assert.rejects(applyStorageQuotaMigration(store,approver,review,review.reviewDigest,next,now),/Persisted pending/);
   assert.equal((await store.list(tenant,'audit')).length,1);
 });
 test('rejects quota below usage, corrupted aggregates, pending reservations and uncertain deletes',async()=>{
