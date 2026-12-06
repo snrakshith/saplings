@@ -42,9 +42,9 @@ BEGIN SELECT RAISE(ABORT, 'infrastructure history is append-only'); END;
 `;
 
 /** Local console only; multi-host deployments use the SDK PostgreSQL adapter. */
-export function consoleInfrastructureStore(db: DatabaseSync): DeploymentStore & { history(key: string, after: number, limit: number): DeploymentRecord[] } {
+export function consoleInfrastructureStore(db: DatabaseSync) {
   db.exec(infrastructureSchema);
-  return {
+  const store: DeploymentStore & {history(key:string,after:number,limit:number):DeploymentRecord[]} = {
     history(key, after, limit) {
       if (!Number.isSafeInteger(after) || after < 0 || !Number.isSafeInteger(limit) || limit < 1 || limit > 101)
         throw Error('Invalid history bounds');
@@ -58,6 +58,11 @@ export function consoleInfrastructureStore(db: DatabaseSync): DeploymentStore & 
       return row ? (JSON.parse(String(row.record)) as DeploymentRecord) : undefined;
     },
     async compareAndSwap(key, expected, next) {
+      return compareAndSwap(key,expected,next);
+    },
+  };
+  function compareAndSwap(key:string,expected:number|undefined,next:DeploymentRecord,beforeCommit?:()=>void) {
+      if (deploymentKey(next.target)!==key) throw Error('Deployment scope mismatch');
       if (next.revision !== (expected ?? 0) + 1) throw Error('Invalid deployment revision');
       const record = JSON.stringify(next);
       const result =
@@ -72,9 +77,20 @@ export function consoleInfrastructureStore(db: DatabaseSync): DeploymentStore & 
                 'UPDATE infrastructure_deployments SET revision = ?, record = ? WHERE target_key = ? AND revision = ?',
               )
               .run(next.revision, record, key, expected);
-      return Number(result.changes) === 1;
-    },
-  };
+      if(Number(result.changes)!==1)return false;
+      beforeCommit?.();
+      return true;
+  }
+  return {...store, withProposalLink(link:(key:string,next:DeploymentRecord)=>void):DeploymentStore {
+    return {get:store.get,async compareAndSwap(key,expected,next){
+      if(next.status!=='proposed')throw Error('Proposal-only persistence boundary');
+      db.exec('BEGIN IMMEDIATE');
+      try{
+        const saved=compareAndSwap(key,expected,next,()=>link(key,next));
+        db.exec('COMMIT');return saved;
+      }catch(error){db.exec('ROLLBACK');throw error;}
+    }};
+  }};
 }
 
 /** Bounded latest observation per configured target; no Secret or raw cluster object is stored. */
