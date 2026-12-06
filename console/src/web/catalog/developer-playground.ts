@@ -51,7 +51,7 @@ export async function simulateGeneration(prompt: string, budget: number, maxOutp
   };
 }
 
-export async function searchFixture(query: string, includeRestricted: boolean) {
+export async function searchFixture(query: string, includeRestricted: boolean): Promise<{ items: { title: string }[]; nextCursor?: string; facets: Record<string, Record<string, number>> }> {
   const index = createMemorySearchProvider<{ title: string }, { tenant: string; admin: boolean }>({
     tenant: (context) => context.tenant,
     authorize: (context, document) => document.id !== 'restricted' || context.admin,

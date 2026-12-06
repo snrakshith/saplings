@@ -416,7 +416,7 @@ export function serviceRoutes(targets: ServiceTarget[] = [], drafts?: DraftRepos
     const mutation = input.action === 'apply' || input.action === 'rollback' || input.action === 'provision';
     if (mutation && (!['admin', 'operator'].includes(grant.role) || environment === 'production'))
       throw new InputError('Onboarding mutation denied.', 403);
-    if (!mutation && !['verify', 'evidence', 'recover'].includes(String(input.action)))
+    if (!mutation && !['verify', 'evidence', 'recover', 'fixture'].includes(String(input.action)))
       throw new InputError('Unknown onboarding action.');
     const saved = (await drafts.environmentSetup(projectId, tenantId, environment))[input.domain];
     if (!saved || saved.revision !== input.revision)

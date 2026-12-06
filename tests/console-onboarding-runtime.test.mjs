@@ -79,3 +79,25 @@ test('workspace and billing provisioning reuse existing resources and reject con
     assert.equal((await app.store.list('north', 'plans')).length, 1);
   } finally { await app.lifecycle.close(); }
 });
+
+import { onboardingFixture } from '../templates/starter/backend/src/services/onboarding-fixtures.ts';
+import { parsePending } from '../console/src/web/onboarding/execution-journal.ts';
+
+test('isolated onboarding fixtures execute SDK adapters without live credentials or destinations', async () => {
+  for (const domain of ['storage', 'payments', 'notifications', 'workflows', 'operations']) {
+    const values = Object.fromEntries(onboardingFields[domain].map((field) => [field.key, field.initial === '' ? 'https://example.invalid/hook' : field.initial]));
+    const result = await onboardingFixture(domain, values);
+    assert.equal(result.mode, 'fixture');
+    assert.equal(result.passed, true, domain + ': ' + JSON.stringify(result.checks));
+  }
+});
+
+test('execution journal restores only valid operation metadata', () => {
+  const value = { domain: 'flags', revision: 2, action: 'apply', operationKey: randomUUID(), expected: null, token: 'not-retained' };
+  const restored = parsePending(JSON.stringify(value));
+  assert.equal(restored.operationKey, value.operationKey);
+  assert.equal(restored.expected, null);
+  assert.equal(Object.hasOwn(restored, 'token'), false);
+  assert.equal(parsePending(JSON.stringify({ ...value, revision: 0 })), undefined);
+  assert.equal(parsePending(JSON.stringify({ ...value, domain: 'billing' })), undefined);
+});

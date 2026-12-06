@@ -1,3 +1,4 @@
+import { preflightOnboardingManifest } from '../templates/starter/backend/src/deployment/onboarding-manifest.ts';
 import assert from 'node:assert/strict';
 import { mkdtemp, readFile, rm } from 'node:fs/promises';
 import { once } from 'node:events';
@@ -528,6 +529,10 @@ test('approved environment export contains validated scoped setup without applyi
   assert.equal(manifest.platformDigest, review.digest);
   assert.equal(Object.keys(manifest.setup).length, Object.keys(domains).length);
   assert.equal(manifest.setupDigest, setupReview.digest);
+  const target = { projectId: 'portal', tenantId: 'north', environment, approvedDigest: setupReview.digest };
+  assert.equal(preflightOnboardingManifest(manifest, target).applied, false);
+  assert.throws(() => preflightOnboardingManifest(manifest, { ...target, tenantId: 'other' }));
+  assert.throws(() => preflightOnboardingManifest({ ...manifest, setup: { ...manifest.setup, flags: { ...manifest.setup.flags, rollout: 20 } } }, target));
   await stop();
   await start();
   assert.equal((await request(endpoint)).status, 200);

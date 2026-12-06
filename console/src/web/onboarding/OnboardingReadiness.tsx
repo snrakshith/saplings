@@ -3,6 +3,7 @@ import { Button } from '@saplings/murphi-ui';
 import type { Environment } from '../../environments.js';
 import { domains, type TenantSetup } from '../../onboarding.js';
 import { RuntimeDomainVerification } from './RuntimeDomainVerification.js';
+import { DriftReconciliation } from './DriftReconciliation.js';
 import { SetupReview } from './SetupReview.js';
 import { OnboardingAdapterBinding } from './OnboardingAdapterBinding.js';
 import { readiness, dashboard, adapterStage, type Dashboard, type MinerEvidence } from '../../onboarding/readiness.js';
@@ -113,7 +114,10 @@ export function OnboardingReadiness({
             </form>
           )}
           {targets.includes(environment) && (
-            <RuntimeDomainVerification api={api} path={path} environment={environment} drafts={drafts} />
+            <>
+              <RuntimeDomainVerification api={api} path={path} environment={environment} drafts={drafts} />
+              <DriftReconciliation api={api} path={path} environment={environment} drafts={drafts} />
+            </>
           )}
           {adapters.length > 0 && (
             <>

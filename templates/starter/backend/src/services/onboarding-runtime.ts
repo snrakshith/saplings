@@ -3,6 +3,7 @@ import { onboardingFields, validateOnboardingValues, type OnboardingDomain, type
 import type { ActorContext, SaplingSDK } from '@saplings/sdk';
 import { RequestError } from './auth.js';
 import { provisionOnboarding, recoverOnboarding } from './onboarding-provision.js';
+import { fixtureDomains, onboardingFixture } from './onboarding-fixtures.js';
 
 type Scope = { projectId: string; tenantId: string; environment: string };
 type Snapshot = Omit<OnboardingEvidence, 'revision' | 'observedAt'>;
@@ -97,6 +98,10 @@ export async function runtimeOnboarding(app: SaplingSDK, ctx: ActorContext, scop
     if (!saved || saved.fingerprint !== fingerprint || Date.now() < saved.evidence.observedAt || Date.now() - saved.evidence.observedAt >= 60000)
       return { evidence: null };
     return { evidence: saved.evidence };
+  }
+  if (input.action === 'fixture') {
+    if (!(fixtureDomains as readonly string[]).includes(id)) throw new RequestError('Unsupported onboarding fixture.');
+    return { fixture: await onboardingFixture(id, values), evidence: null };
   }
   const operationScope = scope.projectId + '/' + scope.environment;
   if (input.action === 'recover') {

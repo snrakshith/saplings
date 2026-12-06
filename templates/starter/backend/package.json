@@ -9,7 +9,8 @@
     "build": "tsc -p .",
     "worker": "node dist/worker.js",
     "migrate": "node dist/deployment/migrate.js",
-    "bootstrap": "node dist/deployment/bootstrap.js"
+    "bootstrap": "node dist/deployment/bootstrap.js",
+    "onboarding:preflight": "node dist/deployment/onboarding-preflight.js"
   },
   "dependencies": {
     "@saplings/types": "workspace:*",
