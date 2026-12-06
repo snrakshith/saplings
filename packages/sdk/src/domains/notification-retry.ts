@@ -13,6 +13,7 @@ export class NotificationRetry {
   constructor(private store: Store, private driver?: NotificationRetryDriver) {}
   async eligible(ctx: ActorContext, id: string) {
     scope(ctx);
+    if (ctx.impersonatorId) return fail('Impersonated retry denied','FORBIDDEN',403);
     await requireActiveTenant(this.store, ctx.tenantId);
     const row = await read(this.store, ctx, 'notification-deliveries', id);
     if (row.status !== 'failed' && row.retryStatus !== 'accepted')
@@ -23,7 +24,7 @@ export class NotificationRetry {
     scope(ctx);
     if (!this.driver) return fail('Idempotent retry driver required', 'CONFIG_REQUIRED', 503);
     const key = retryJobKey(id);
-    const row = await atomic(this.store, ctx.tenantId, async tx => {
+    const row = await atomic<Row>(this.store, ctx.tenantId, async tx => {
       await requireActiveTenant(tx, ctx.tenantId);
       const old = await read(tx, ctx, 'notification-deliveries', id);
       if (old.retryStatus === 'accepted' || old.status === 'delivered') return old;
@@ -33,7 +34,7 @@ export class NotificationRetry {
       const pref = await tx.get<Row>(ctx.tenantId, 'notification-preferences', hash(subjectId + ':' + channel));
       if (pref?.enabled === false) return fail('Recipient opted out', 'FORBIDDEN', 403);
       const attempts = Number(old.retryAttempts ?? 0) + 1;
-      const next = {...old, retryStatus:'pending', retryAttempts:attempts, retryUpdatedAt:now()};
+      const next: Row = {...old, retryStatus:'pending', retryAttempts:attempts, retryUpdatedAt:now()};
       await tx.put(ctx.tenantId, 'notification-deliveries', next);
       return next;
     });
