@@ -1,3 +1,4 @@
+import { createHmac, randomBytes, timingSafeEqual } from 'node:crypto';
 import { deploymentKey, type DeploymentTarget, type DeploymentActor, type DeploymentRecord,
   type KubernetesRunner, type KubernetesBinding, type createDeploymentController } from '@saplings/infra';
 
@@ -30,8 +31,11 @@ function cursorParts(cursor : string, max : number) {
   return value;
 }
 /** Read through a trusted, configured provider; scope and service bind the continuation token. */
-export function createAwsInventoryReader(allowed : readonly AwsScope[], read : AwsReader) {
+export function createAwsInventoryReader(allowed : readonly AwsScope[], read : AwsReader, cursorKey:Uint8Array=randomBytes(32)) {
+  if(cursorKey.byteLength<32)throw Error('Invalid inventory cursor key');
+  const secret=Buffer.from(cursorKey),sign=(payload:string)=>createHmac('sha256',secret).update(payload).digest('hex');
   const scopes = new Set(allowed.map(scopeKey));
+  if(scopes.size!==allowed.length||!scopes.size||scopes.size>100)throw Error('Invalid inventory scope registry');
   return async (scope : AwsScope, service : AwsService, limit = 50, cursor ?: string) => {
     const key = scopeKey(scope);
     if (!scopes.has(key)) throw Error('Unconfigured AWS account or region');
@@ -39,7 +43,9 @@ export function createAwsInventoryReader(allowed : readonly AwsScope[], read : A
     pageLimit(limit);
     let token : string | undefined;
     if (cursor !== undefined) {
-      const v = cursorParts(cursor, 4096);
+      const envelope=cursorParts(cursor,8192);
+      if(envelope.length!==2||typeof envelope[0]!=='string'||typeof envelope[1]!=='string'||!/^[a-f0-9]{64}$/.test(envelope[1])||!timingSafeEqual(Buffer.from(sign(envelope[0]),'hex'),Buffer.from(envelope[1],'hex')))throw Error('Invalid inventory cursor signature');
+      const v = cursorParts(envelope[0], 4096);
       if (v.length !== 3 || v[0] !== key || v[1] !== service || typeof v[2] !== 'string' || !v[2] || v[2].length > 2048)
         throw Error('Invalid inventory cursor scope');
       token = v[2];
@@ -55,7 +61,9 @@ export function createAwsInventoryReader(allowed : readonly AwsScope[], read : A
       seen.add(row.id);
       return { account: row.account, region: row.region, service: row.service, id: row.id, dependencies: [...new Set(row.dependencies)].sort() };
     });
-    return { items, next: page.next === null ? null : JSON.stringify([key, service, page.next]) };
+    const payload=JSON.stringify([key,service,page.next]);
+    if(page.next!==null&&payload.length>4096)throw Error('Inventory cursor exceeds budget');
+    return { items, next: page.next === null ? null : JSON.stringify([payload,sign(payload)]) };
   };
 }
 export function resourceDependencyGraph(rows : readonly GraphNode[]) {
@@ -178,6 +186,12 @@ export async function rollbackVerification(controller : Controller, actor : Depl
 /** Bound the existing kubectl rollout wait; process timeout and writer lock remain host-owned. */
 export function readinessRunner(runner : KubernetesRunner, seconds : number) : KubernetesRunner {
   if(!Number.isSafeInteger(seconds)||seconds<1||seconds>300) throw Error('Invalid readiness timeout');
-  return (args,stdin)=>runner(args.includes('rollout')&&args.includes('status')?
-    args.map(v=>v.startsWith('--timeout=')?'--timeout='+seconds+'s':v):args,stdin);
+  return (args,stdin)=>{
+    if(!args.includes('rollout')||!args.includes('status'))return runner(args,stdin);
+    // Canonical provider uses --timeout=300s. Reject unexpected duplicate forms
+    // instead of silently allowing a longer deadline.
+    const timeouts=args.filter(v=>v==='--timeout'||v.startsWith('--timeout='));
+    if(timeouts.length>1||timeouts.includes('--timeout'))throw Error('Invalid rollout timeout arguments');
+    return runner(timeouts.length?args.map(v=>v.startsWith('--timeout=')?'--timeout='+seconds+'s':v):[...args,'--timeout='+seconds+'s'],stdin);
+  };
 }
