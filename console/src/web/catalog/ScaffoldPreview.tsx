@@ -1,3 +1,4 @@
+import { Batch9SourceDownload } from './Batch9Workspace.js';
 import { useEffect, useState } from 'react';
 import { Button } from '@saplings/murphi-ui';
 import { type consoleApi, download, message } from '../api.js';
@@ -274,6 +275,7 @@ export function ScaffoldPreview({
           <Button type="button" onClick={() => download(profile + '.generation-plan.json', plan)}>
             Download generation plan
           </Button>
+          <Batch9SourceDownload api={api} plan={plan} />
         </>
       )}
     </section>
