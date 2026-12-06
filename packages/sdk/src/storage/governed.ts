@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto';
 import type { ActorContext, Store } from '../types.js';
 
 export type StorageUsage = { id: string; bytes: number; count: number; reservedBytes: number; reservedCount: number };
@@ -53,6 +54,7 @@ export function createGovernedStorage(deps: GovernedStorageDependencies) {
     if (typeof value !== 'string' || !value || value.length > 512 || /[\x00-\x1f]/.test(value)) return deny('Invalid version', 400);
     return value;
   };
+  const deleteReviewDigest=(ctx:ActorContext,row:StorageDelete)=>createHash('sha256').update(JSON.stringify([ctx.tenantId,row.id,row.key,row.version,row.reason,row.requestedBy,row.expiresAt])).digest('hex');
   const metadata = (value: unknown) => {
     if (!value || typeof value !== 'object' || Array.isArray(value)) return deny('Invalid metadata', 400);
     const fields = Object.entries(value);
@@ -227,12 +229,22 @@ export function createGovernedStorage(deps: GovernedStorageDependencies) {
         return row;
       });
     },
-    async approveDelete(ctx: ActorContext, requestId: string) {
+    async reviewDelete(ctx:ActorContext,requestId:string){
+      const operation=validId(requestId);
+      return tx(ctx,async s=>{
+        const row=await s.get<StorageDelete>(ctx.tenantId,deletes,operation);
+        if(!row)return deny('Delete request not found',404);
+        await authorize(ctx,'storage:delete:approve',row.key);
+        return {...row,reviewDigest:deleteReviewDigest(ctx,row)};
+      });
+    },
+    async approveDelete(ctx: ActorContext, requestId: string, expectedReviewDigest?:string) {
       const operation = validId(requestId);
       return tx(ctx, async (s) => {
         const row = await s.get<StorageDelete>(ctx.tenantId, deletes, operation);
         if (!row) return deny('Delete request not found', 404);
         await authorize(ctx, 'storage:delete:approve', row.key);
+        if(expectedReviewDigest!==undefined&&(!/^[a-f0-9]{64}$/.test(expectedReviewDigest)||expectedReviewDigest!==deleteReviewDigest(ctx,row)))return deny('Delete review changed');
         if (row.requestedBy === ctx.actorId || row.status !== 'pending' || row.expiresAt <= clock())
           return deny('Independent approval and current request required', 403);
         await checkHold(s, ctx);
