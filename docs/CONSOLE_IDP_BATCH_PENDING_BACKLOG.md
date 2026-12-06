@@ -85,7 +85,7 @@ Dev = Open + Partial + Needs enhancement; Verify = Verification pending; interna
 | Gap | Batches primarily affected | Implemented evidence / remaining work |
 |---|---|---|
 | GAP-01 | 08 | AWS dependency graph, signed cursors, independent rollback health, declared-field diff and durable dispatch journal wired; 11 isolated tests passed; integrated provider/browser acceptance pending. |
-| GAP-02 | 09, 21–22 | Registry/archive and MCP guards wired; verify templates/transport/compatibility and finish independent tests. |
+| GAP-02 | 09, 21–22 | Registry/archive, pinned review evidence, reviewed-only candidate filter and MCP cancellation enhanced; 26 isolated cases passed; integrated golden-path consumption, archive/HTTP/browser/transport and compatibility acceptance pending. |
 | GAP-03 | 10, 35 | Storage governance and broker contract; implement native broker, historical backfill, quota parity for all writers, browser transfer and recovery. |
 | GAP-04 | 18–21 | PG session and config migration foundation; complete actual repository cutover, remaining tables, audit and coordinated restore, production driver, worker scheduling and shared hosting. |
 | GAP-05 | 07, 15–18 | Identity/config compensation orchestration; implement actual inverse broker, immutable artifact resolver, ownership protection, handoff, outcome audit, UI and live IdP verification. |
@@ -181,7 +181,7 @@ GAP-01 Batch 08 follow-up: bounded AWS dependency API/UI, authenticated cursors,
 
 **Template registry and MCP** — 0/15 historically closed; 0 verification; 15 dev triage; 0 external; 15 internal (12 P0), 60 original internal hours.
 
-GAP-02: template registry/source archive UI, MCP confirmation, operation budget and cancellation wired; four isolated guard tests historically passed. Validate active transport, all registry/preview/telemetry/graph behavior and archive workflows.
+GAP-02 Batch 09 follow-up: exact plan and review digests, clean-build provenance, immutable manifest/runtime/compatibility/graph evidence, reviewed-only candidate filter, transactional replacement validation and bounded noncooperative MCP cancellation. 26/26 fresh isolated cases passed; no canonical closure. See [Batch 09 evidence](../console/batch-9/acceptance.md) for every task and remaining gate.
 
 | Task ID | Priority | h | Status | Pending engineering / acceptance | Definition of done | Next action |
 |---|---|---:|---|---|---|---|
@@ -902,6 +902,38 @@ Fresh exact-source isolated Node 22.16.0 results: 11/11 passed, 0 failed, 0 skip
 - Dispatch journal: `a4bcd124ae5d8a6af0adbb64ff91599933d2a041`; native test: `4c4339321e4a67aeb1e83ed4f9f59e2425b8d938` (3/3).
 Command: `node --experimental-strip-types --test console/test/batch-8-inventory-graph.test.mjs console/test/batch-8-deployment-diff.test.mjs console/test/batch-8-dispatch.test.mjs`.
 The historical 15 isolated fixture cases remain historical, not rerun. Updated Vitest cases, HTTP/browser integration, full workspace build/typecheck, real AWS/Kubernetes and host worker fencing are not executed. Node available, pnpm absent, git ls-remote failed DNS. No CI or canonical task statuses changed.
+
+### Batch 09 implementation evidence (latest iteration)
+
+| Task | Current implementation / isolated evidence | Remaining acceptance |
+|---|---|---|
+| IDP-06-018 | Exact displayed plan canonicalized; source digest required, browser validates archive hash and manifest plan hash; registered and unregistered downloads retained | Built archive tests and HTTP/browser download, extraction, tampered manifest handling |
+| IDP-06-019 | New registry snapshots pin profile, clean-checkout source commit when known, actual catalog digest, plan digest and review evidence; legacy snapshots retained | Live SQLite restart/migration/immutable snapshot checks; trusted build provenance validation |
+| IDP-06-020 | Explicit digest-bound admin approval; current revision CAS, reviewed-only candidate query; rejects unknown checkout provenance and legacy evidence | Full HTTP tests and actual golden-path wizard consumption of candidate versions; independent reviewer policy if required by deployment |
+| IDP-06-021 | Deprecation guidance and successor visible; successor must be reviewed-approved; transactional lineage and no deprecation of a version still referenced by deprecated versions | SQLite concurrent transition and browser warnings; migration path acceptance |
+| IDP-06-022 | Actual manifest Node/pnpm/packageManager declarations and saved exact/workspace/missing/review-required matrix | Build generated profiles on supported runtime matrix; semver resolution and dependency locks |
+| IDP-06-023 | Required scaffold packages exposed alongside optional reference bundles; category foundation choice preserved | Category required packages shown after preview; browser capability and compatibility acceptance |
+| IDP-06-024 | Strict canonical names, known foundation/reference values and safe allowlisted validation errors | HTTP and accessibility form tests |
+| IDP-06-025 | Existing bounded plain-text README/migration/docs previews retained; injection inert | Browser and setup instructions check across all profiles |
+| IDP-06-031 | Existing file/package migration diff and explicit successor guidance; invalid/unreviewed replacement blocked for new deprecation | HTTP and real generated old-to-new upgrade rehearsal |
+| IDP-06-032 | Existing search/tags plus required package capability tags; malformed query rejected | Browser search/filter scenarios and catalog scale |
+| IDP-06-033 | Existing aggregate template/version/action counters only; preview counted after successful view construction | Persistence/restart and no source/secret audit check |
+| IDP-06-035 | Host-only confirmation for executing tools, exact tool/argument digest, reject argument changes and late confirmation | Actual MCP stdio/CLI transport acceptance and host callback integration |
+| IDP-06-036 | Prompt deadline/cancel response even for noncooperative async work, concurrency retained until actual settlement, bounded budgets | Real transport cancellation; process isolation for blocking or noncooperative hosts |
+| IDP-06-037 | Existing hostile docs inert, default-deny host gate, late confirmation cannot dispatch | Actual MCP transport/prompt injection regression |
+| IDP-06-038 | Existing manifest-only transitive Saplings graph; pinned graph in saved review evidence | Actual generated profile manifests, large graph and browser evidence; external dependency graph out of current scope |
+
+Fresh exact-source tests on Node v22.16.0: **26/26 passed**, zero failed or skipped (14 existing domain, 4 existing MCP guard and 8 new review/cancellation cases). Reconstructed the following six files locally and verified each against the exact Git blob before running; no workspace mocks or dependency substitution in these suites:
+- `console/batch-9/core.mjs`: `e9a1c369e71529d91ef725bfbfb6a7c6da4c8f8a`.
+- `console/fixtures/batch-9.test.mjs`: `a65cac5c737e7afb7fd9fbea37dec3eca84e91b0`.
+- `packages/mcp/src/batch-9-guard.ts`: `2b5f9c1c083ba96df6adb4a0c6847ec503b57ad0`.
+- `console/fixtures/batch-9-mcp.test.mjs`: `995452baa3f932d180a4b240f4507f3a126b8645`.
+- `console/batch-9/review-evidence.mjs`: `d88604be86604382c5ba5fd768439fba4e8bc906`.
+- `console/test/batch-9-reviewed-evidence.test.mjs`: `6055ad92595d708046615f67916191b423ec8d41`.
+
+Command from repository root: `node --experimental-strip-types --test console/fixtures/batch-9.test.mjs console/fixtures/batch-9-mcp.test.mjs console/test/batch-9-reviewed-evidence.test.mjs`.
+
+The six exact-source files are the tested boundary. Node 22.16.0 is available locally, but the repository declares a newer Node version, pnpm is unavailable, and git ls-remote fails GitHub DNS resolution. Workspace compilation, archive test against built MCP, SQLite route/lifecycle integration, HTTP, browser, and actual MCP transport cancellation remain unexecuted. No new canonical task closure or CI change claimed.
 
 ## 5. Acceptance and updates
 
