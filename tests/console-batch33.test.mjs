@@ -7,7 +7,7 @@ const author = {tenantId:'batch33-tenant',actorId:'author',permissions:[
   'console:notification-templates:read','console:notification-templates:write',
   'console:notification-deliveries:read','console:integration-inventory:read','console:integration-inventory:write'
 ]};
-const reviewer = {...author,actorId:'reviewer'};
+const reviewer = {...author,actorId:'reviewer',permissions:['console:notification-channels:approve']};
 const other = {...author,tenantId:'another-tenant'};
 
 test('published template revisions are immutable and channel approval is independent and fenced',async()=>{
@@ -23,6 +23,7 @@ test('published template revisions are immutable and channel approval is indepen
   await assert.rejects(service.configure(author,'channel','email','host:unknown',0));
   await service.configure(author,'channel','email','host:mail',0);
   await assert.rejects(service.approve(author,'channel',1));
+  await assert.rejects(service.approve({...author,permissions:['console:notification-channels:approve']},'channel',1));
   await service.configure(author,'channel','email','host:mail',1);
   await assert.rejects(service.approve(reviewer,'channel',1));
   assert.equal((await service.approve(reviewer,'channel',2)).status,'active');
