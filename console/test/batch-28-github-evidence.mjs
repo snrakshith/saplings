@@ -25,12 +25,12 @@ test('retry is advisory and only unsuccessful completed runs qualify',()=>{
 });
 test('exact attempt drops job names and step names, never fetches logs',async()=>{
   const reader=githubEvidence(repo,'test-token',async url=>{
-    if(url.endsWith('/actions/runs/1'))return json({id:1,head_sha:commit,repository:{full_name:repo},run_attempt:1,status:'completed',conclusion:'failure'});
-    if(url.endsWith('/attempts/1/jobs?per_page=100'))return json({total_count:1,jobs:[{run_id:1,run_attempt:1,name:'secret-value',status:'completed',conclusion:'failure',steps:[{name:'secret-value',conclusion:'failure'}]}]});
+    if(url.endsWith('/actions/runs/1/attempts/1'))return json({id:1,head_sha:commit,repository:{full_name:repo},run_attempt:1,status:'completed',conclusion:'failure'});
+    if(url.endsWith('/attempts/1/jobs?per_page=100'))return json({total_count:1,jobs:[{run_id:1,run_attempt:1,head_sha:commit,name:'secret-value',status:'completed',conclusion:'failure',steps:[{name:'secret-value',conclusion:'failure'}]}]});
     if(url.endsWith('/artifacts?per_page=100'))return json({total_count:0,artifacts:[]});
     throw Error('Unexpected path');
   });
-  const result=await reader('1',commit);
+  const result=await reader('1',commit,'1');
   assert.deepEqual(result.jobs[0].failedSteps,['Step 1']);
   assert.ok(!JSON.stringify(result).includes('secret-value'));
 });

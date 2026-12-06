@@ -138,10 +138,10 @@ test('batch29: artifact inventory failure preserves exact-attempt job status and
  const commit='a'.repeat(40);let unavailable=true;
  const send=async url=>{
   if(url.includes('/artifacts'))return unavailable?new Response(null,{status:503}):Response.json({total_count:0,artifacts:[]});
-  if(url.includes('/jobs'))return Response.json({total_count:1,jobs:[{run_id:123,run_attempt:1,name:'gate',status:'completed',conclusion:'failure',steps:[]}]});
+  if(url.includes('/jobs'))return Response.json({total_count:1,jobs:[{run_id:123,run_attempt:1,head_sha:commit,name:'gate',status:'completed',conclusion:'failure',steps:[]}]});
   return Response.json({id:123,head_sha:commit,repository:{full_name:'owner/repo'},status:'completed',conclusion:'failure',run_attempt:1});
  };
  const read=githubEvidence('owner/repo','fixture-credential',send);
- const initial=await read('123',commit);assert.equal(initial.artifactInventoryStatus,'unavailable');assert.equal(initial.jobs[0].conclusion,'failure');assert.equal(initial.conclusion,'failure');
- unavailable=false;const recovered=await read('123',commit);assert.equal(recovered.artifactInventoryStatus,'available');assert.equal(recovered.conclusion,'failure');
+ const initial=await read('123',commit,'1');assert.equal(initial.artifactInventoryStatus,'unavailable');assert.equal(initial.jobs[0].conclusion,'failure');assert.equal(initial.conclusion,'failure');
+ unavailable=false;const recovered=await read('123',commit,'1');assert.equal(recovered.artifactInventoryStatus,'available');assert.equal(recovered.conclusion,'failure');
 });

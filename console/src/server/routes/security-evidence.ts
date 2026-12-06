@@ -24,7 +24,7 @@ export function securityEvidenceRoutes(store:ConsoleStore,evidence?:ReturnType<t
       if(actor.role!=='admin')throw new InputError('Console admin required.',403);
       if(!evidence)throw new InputError('GitHub evidence is not configured.',503);
       const body=object(req.body);
-      const result=await evidence(body.run,body.commit);
+      const result=await evidence(body.run,body.commit,body.attempt);
       const artifact=result.artifacts.find(row=>row.id===body.artifactId&&row.id!==null&&row.digest&&!row.expired);
       if(!artifact||typeof artifact.id!=='number'||!artifact.digest)throw new InputError('Current artifact digest unavailable.',409);
       res.status(201).json(service.releaseAssociation(actor,project,environment,{releaseId:body.releaseId,repository:result.repository,run:result.run,commit:result.commit,artifactId:artifact.id,artifactDigest:artifact.digest.slice(7),attestation:body.attestation}));return;
