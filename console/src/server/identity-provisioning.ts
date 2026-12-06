@@ -15,7 +15,7 @@ const kinds=['identity-create','configuration-create','configuration-undo','iden
 type Kind=typeof kinds[number];
 type Target=TenantRuntimeTarget;
 type Binding={target:Target;endpoint:string;credentialEnv:string};
-type Case={id:'current';owner:string;digest:string;revision:number;name:string;workflowId?:string;
+type Case={id:'current';owner:string;bindingDigest:string;digest:string;revision:number;name:string;workflowId?:string;
   approval?:{id:string;requestedBy:string;reason:string;expires:number;approvedBy?:string}};
 const collection='identity-provisioning-cases';
 const targetKey=(t:Target)=>JSON.stringify([t.projectId,t.tenantId,t.environment]);
@@ -28,13 +28,13 @@ const fields=(v:Record<string,unknown>,keys:string[])=>Object.keys(v).length===k
 export function identityProvisioning(store:Store,config:unknown,secret:(name:string)=>string|undefined,send=fetch,clock=Date.now){
   if(!store.transaction)throw Error('Identity provisioning requires transactional storage.');
   if(!Array.isArray(config)||!config.length||config.length>100)throw Error('Invalid identity provisioning bindings.');
-  const registry=new Map<string,{target:Target;call:ReturnType<typeof hostJson>}>();
+  const registry=new Map<string,{target:Target;bindingDigest:string;call:ReturnType<typeof hostJson>}>();
   for(const value of config){
     const item=record(value);if(!fields(item,['target','endpoint','credentialEnv']))throw Error('Invalid identity provisioning binding.');
     const b=item as Binding,t=checkedTarget(b.target);
     if(typeof b.endpoint!=='string'||typeof b.credentialEnv!=='string'||!/^SAPLINGS_IDENTITY_[A-Z0-9_]{1,80}$/.test(b.credentialEnv))throw Error('Invalid identity provisioning binding.');
     const token=secret(b.credentialEnv);if(!token||registry.has(tenantKey(t)))throw Error('Invalid or duplicate identity provisioning binding.');
-    registry.set(tenantKey(t),{target:t,call:hostJson(b.endpoint,token,send)});
+    registry.set(tenantKey(t),{target:t,bindingDigest:digest([targetKey(t),new URL(b.endpoint).href,b.credentialEnv]),call:hostJson(b.endpoint,token,send)});
   }
   const binding=(ctx:ActorContext)=>{const b=registry.get(ctx.tenantId);if(!b)throw new InputError('Identity provisioning not configured.',503);return b;};
   const context=(t:Target,actor:string):ActorContext=>{
@@ -62,7 +62,11 @@ export function identityProvisioning(store:Store,config:unknown,secret:(name:str
     inspect:(ctx:ActorContext,id:string,reference:string|undefined,signal:AbortSignal)=>observe(ctx,kind,id,'inspect',undefined,reference,signal),
   }]));
   const tx=<T>(ctx:ActorContext,work:(s:Store)=>Promise<T>)=>store.transaction!(ctx.tenantId,work);
-  const read=(ctx:ActorContext,s:Store=store)=>s.get<Case>(ctx.tenantId,collection,'current');
+  const read=async(ctx:ActorContext,s:Store=store)=>{
+    const row=await s.get<Case>(ctx.tenantId,collection,'current');
+    if(row&&row.bindingDigest!==binding(ctx).bindingDigest)throw new InputError('Provisioning broker binding changed; manual reconciliation required.',409);
+    return row;
+  };
   const owned=async(ctx:ActorContext)=>{const row=await read(ctx);if(!row||row.owner!==ctx.actorId)throw new InputError('Provisioning case not found.',404);return row;};
   const permitUndo=async(ctx:ActorContext)=>{
     const row=await owned(ctx);
@@ -95,7 +99,7 @@ export function identityProvisioning(store:Store,config:unknown,secret:(name:str
       const row=await tx(ctx,async s=>{
         const old=await read(ctx,s);
         if(old){if(old.owner!==actor||old.digest!==input.digest||old.revision!==input.revision||old.name!==input.name)throw new InputError('Existing provisioning case must be reconciled.',409);return old;}
-        const next:Case={id:'current',owner:actor,...input};
+        const next:Case={id:'current',owner:actor,bindingDigest:binding(ctx).bindingDigest,name:input.name,digest:input.digest,revision:input.revision};
         await s.put(ctx.tenantId,collection,next);await audit(s,ctx,'identity.provisioning.claimed',input.digest);return next;
       });
       // Stable key permits recovery if process exits between claim and workflow attachment.
@@ -111,6 +115,11 @@ export function identityProvisioning(store:Store,config:unknown,secret:(name:str
       const ctx=context(t,actor),row=await owned(ctx);
       if(!row.workflowId)throw new InputError('Resume the same start request first.',409);
       return workflow.advance(ctx,row.workflowId);
+    },
+    async reconcile(t:Target,actor:string){
+      const ctx=context(t,actor),row=await owned(ctx);
+      if(!row.workflowId)throw new InputError('Resume the same start request first.',409);
+      return workflow.advance(ctx,row.workflowId,true);
     },
     async requestCompensation(t:Target,actor:string,reason:string){
       const ctx=context(t,actor),row=await owned(ctx);
