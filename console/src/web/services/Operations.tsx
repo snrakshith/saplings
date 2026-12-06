@@ -1,3 +1,4 @@
+import { StorageUploadRequest } from './StorageUploadRequest.js';
 import { useState } from 'react';
 import { Button } from '@saplings/murphi-ui';
 import { download, message } from '../api.js';
@@ -52,6 +53,7 @@ type Snapshot = {
   complete?:boolean;
   startedAt?:string;
   canWrite?: boolean;
+  canRequestStorageUpload?: boolean;
   canExport?: boolean;
   canRetry?: boolean;
   canApproveChannels?: boolean;
@@ -623,6 +625,7 @@ export function Operations({
               <p>Each row is independently observed. Totals may change while the provider is being traversed.</p>
             </section>
           )}
+          {section === 'storage-inventory' && snapshot.canRequestStorageUpload && <StorageUploadRequest request={request} />}
           {(section === 'storage-inventory'||section==='storage-usage') && (
             <label className="field">
               Storage domain
