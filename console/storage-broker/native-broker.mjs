@@ -282,7 +282,8 @@ export function openNativeStorageBroker(options){
         !contentTypes.has(entry.contentType)||typeof entry.legalHold!=='boolean'||!natural(entry.retainedUntil)||
         !natural(entry.bytes)||entry.bytes<1||entry.bytes>maxBytes||entry.bytes!==entry.data.byteLength||
         !/^[a-f0-9]{64}$/.test(entry.sha256)||digest(entry.data)!==entry.sha256)fail('Historical object evidence mismatch',400);
-      const domain=domainOf(entry.key);legacyOwner(entry.key);
+      const domain=domainOf(entry.key),owner=legacyOwner(entry.key);
+      if(owner){const rule=actorRules.get(owner);if(!rule||!rule.domains.includes(domain)||!rule.actions.includes('head')||!rule.actions.includes('issue-download'))fail('Legacy owner needs explicit native read policy',403);}
       total+=entry.bytes;
       if(total>64*1024*1024)fail('Historical import exceeds 64 MiB bound',413);
       return {key:entry.key,domain,version:entry.version,bytes:entry.bytes,contentType:entry.contentType,sha256:entry.sha256,legalHold:entry.legalHold,retainedUntil:entry.retainedUntil,data:Buffer.from(entry.data)};

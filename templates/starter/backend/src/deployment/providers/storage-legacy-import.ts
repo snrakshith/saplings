@@ -1,4 +1,4 @@
-import {createHash} from 'node:crypto';
+import {createHash,randomUUID} from 'node:crypto';
 import type {ActorContext,Store} from '@saplings/sdk';
 import {extractLegacyStarterInventory} from './storage-legacy-s3.js';
 
@@ -6,11 +6,11 @@ type Extracted=Awaited<ReturnType<typeof extractLegacyStarterInventory>>;
 type Extract=()=>Promise<Extracted>;
 type NativeInventory={schema:string;scope:{projectId:string;tenantId:string;environment:string};namespace:string;freezeId:string;quotaDigest:string;objects:Extracted['manifest'];digest:string};
 type NativeBroker={frozenInventory():NativeInventory;importInventory(digest:string,entries:Extracted['entries'],importDigest:string):NativeInventory};
-type Review={tenantId:string;namespace:string;projectId:string;environment:string;freezeId:string;beforeDigest:string;sourceDigest:string;importDigest:string;requestedBy:string;expiresAt:number;reviewDigest:string};
-type RecordRow={id:string;review:Review;status:'pending'|'applied';nativeDigest?:string;approvedBy?:string};
+type Review={tenantId:string;namespace:string;projectId:string;environment:string;freezeId:string;quotaDigest:string;beforeDigest:string;sourceDigest:string;importDigest:string;requestedBy:string;expiresAt:number;reviewDigest:string};
+type RecordRow={id:string;review:Review;sourceManifest:Extracted['sourceManifest'];manifest:Extracted['manifest'];status:'pending'|'applied';nativeDigest?:string;approvedBy?:string};
 const collection='storage-legacy-s3-reviews';
 const sha=(value:unknown)=>createHash('sha256').update(JSON.stringify(value)).digest('hex');
-const hash=(r:Omit<Review,'reviewDigest'>)=>sha([r.tenantId,r.namespace,r.projectId,r.environment,r.freezeId,r.beforeDigest,r.sourceDigest,r.importDigest,r.requestedBy,r.expiresAt]);
+const hash=(r:Omit<Review,'reviewDigest'>)=>sha([r.tenantId,r.namespace,r.projectId,r.environment,r.freezeId,r.quotaDigest,r.beforeDigest,r.sourceDigest,r.importDigest,r.requestedBy,r.expiresAt]);
 function authority(ctx:ActorContext,permission:string){
   if(!ctx.tenantId||ctx.tenantId.startsWith('__sapling_')||!ctx.actorId||ctx.impersonatorId||!ctx.permissions?.includes(permission))throw Error('Legacy inventory migration authority required');
 }
@@ -25,30 +25,33 @@ function matches(native:NativeInventory,source:Extracted){
 /** Both extract and broker are trusted host capabilities, never supplied by HTTP clients.
  * Source IAM must already deny all unmanaged writes and the target must remain frozen.
  * This stages only native objects. Independently reviewed SDK ledger adoption is next. */
-export async function reviewLegacyS3Import(store:Store,ctx:ActorContext,broker:NativeBroker,extract:Extract,now=Date.now()):Promise<Review>{
+export async function reviewLegacyS3Import(store:Store,ctx:ActorContext,broker:NativeBroker,extract:Extract,clock:()=>number=Date.now):Promise<{review:Review;sourceManifest:Extracted['sourceManifest'];manifest:Extracted['manifest']}>{
   authority(ctx,'storage:inventory:propose');
-  if(!store.transaction||!Number.isSafeInteger(now)||now<0||!Number.isSafeInteger(now+300000))throw Error('Transactional legacy review required');
-  const source=await extract(),native=broker.frozenInventory();
+  if(!store.transaction)throw Error('Transactional legacy review required');
+  const source=await extract(),native=broker.frozenInventory(),now=clock();
+  if(!Number.isSafeInteger(now)||now<0||!Number.isSafeInteger(now+300000))throw Error('Invalid migration clock');
   assertScope(ctx,native,source);
   if(native.objects.length)throw Error('Legacy import requires unused frozen target');
-  const proposal={tenantId:ctx.tenantId,namespace:native.namespace,projectId:native.scope.projectId,environment:native.scope.environment,freezeId:native.freezeId,beforeDigest:native.digest,sourceDigest:source.sourceDigest,importDigest:source.importDigest,requestedBy:ctx.actorId,expiresAt:now+300000};
+  const proposal={tenantId:ctx.tenantId,namespace:native.namespace,projectId:native.scope.projectId,environment:native.scope.environment,freezeId:native.freezeId,quotaDigest:native.quotaDigest,beforeDigest:native.digest,sourceDigest:source.sourceDigest,importDigest:source.importDigest,requestedBy:ctx.actorId,expiresAt:now+300000};
   const review={...proposal,reviewDigest:hash(proposal)};
   return store.transaction(ctx.tenantId,async tx=>{
     if(await tx.get(ctx.tenantId,collection,review.reviewDigest))throw Error('Legacy review already exists');
-    await tx.put(ctx.tenantId,collection,{id:review.reviewDigest,review,status:'pending'});
-    return review;
+    await tx.put(ctx.tenantId,collection,{id:review.reviewDigest,review,sourceManifest:source.sourceManifest,manifest:source.manifest,status:'pending'});
+    return {review,sourceManifest:source.sourceManifest,manifest:source.manifest};
   });
 }
-export async function applyLegacyS3Import(store:Store,ctx:ActorContext,broker:NativeBroker,extract:Extract,review:Review,expectedDigest:string,now=Date.now()){
+export async function applyLegacyS3Import(store:Store,ctx:ActorContext,broker:NativeBroker,extract:Extract,review:Review,expectedDigest:string,clock:()=>number=Date.now){
   authority(ctx,'storage:inventory:approve');
+  const now=clock();
   if(!store.transaction||!Number.isSafeInteger(now)||now<0||!review||review.tenantId!==ctx.tenantId||review.requestedBy===ctx.actorId||!Number.isSafeInteger(review.expiresAt)||review.expiresAt<=now||review.expiresAt>now+300000||review.reviewDigest!==expectedDigest||hash(review)!==expectedDigest)throw Error('Exact independent legacy review required');
   const approved=structuredClone(review),source=await extract();
   if(source.sourceDigest!==approved.sourceDigest||source.importDigest!==approved.importDigest)throw Error('Legacy source changed; review again');
   return store.transaction(ctx.tenantId,async tx=>{
     const saved=await tx.get<RecordRow>(ctx.tenantId,collection,expectedDigest);
-    if(!saved||saved.status!=='pending'||saved.review.reviewDigest!==expectedDigest||hash(saved.review)!==expectedDigest)throw Error('Persisted pending legacy review required');
+    if(!saved||saved.status!=='pending'||saved.review.reviewDigest!==expectedDigest||hash(saved.review)!==expectedDigest||sha(saved.sourceManifest)!==approved.sourceDigest||sha(saved.manifest)!==approved.importDigest)throw Error('Persisted pending legacy review required');
+    const appliedAt=clock();if(!Number.isSafeInteger(appliedAt)||appliedAt<now||appliedAt>=approved.expiresAt)throw Error('Legacy review expired during extraction');
     let native=broker.frozenInventory();assertScope(ctx,native,source);
-    if(native.freezeId!==approved.freezeId||native.namespace!==approved.namespace||native.scope.projectId!==approved.projectId||native.scope.environment!==approved.environment)throw Error('Frozen native target changed');
+    if(native.freezeId!==approved.freezeId||native.namespace!==approved.namespace||native.scope.projectId!==approved.projectId||native.scope.environment!==approved.environment||native.quotaDigest!==approved.quotaDigest)throw Error('Frozen native target changed');
     if(native.digest===approved.beforeDigest){
       native=broker.importInventory(approved.beforeDigest,source.entries,approved.importDigest);
     }else if(!matches(native,source)){
@@ -57,6 +60,7 @@ export async function applyLegacyS3Import(store:Store,ctx:ActorContext,broker:Na
     // Crash/retry can acknowledge identical already-imported bytes without a second native write.
     if(!matches(native,source))throw Error('Native import parity failed; keep frozen');
     await tx.put(ctx.tenantId,collection,{...saved,status:'applied',nativeDigest:native.digest,approvedBy:ctx.actorId});
+    await tx.put(ctx.tenantId,'audit',{id:randomUUID(),tenantId:ctx.tenantId,actorId:ctx.actorId,action:'storage.legacy-s3.imported',resourceType:'governed-storage',resourceId:'binding',at:new Date(appliedAt).toISOString(),reviewDigest:expectedDigest,sourceDigest:approved.sourceDigest,nativeDigest:native.digest,requestedBy:approved.requestedBy});
     return {nativeDigest:native.digest,sourceDigest:approved.sourceDigest,importDigest:approved.importDigest};
   });
 }
