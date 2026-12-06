@@ -38,6 +38,9 @@ export function identityProvisioningRoutes(store:ConsoleStore,service?:IdentityP
           if(!current||approved.review?.status!=='approved'||approved.digest!==current.digest)throw new InputError('Approved configuration changed; reconcile the existing case before continuing.',409);
           res.json(await service.advance(target,grant.id));return;
         }
+        if(body.action==='reconcile'&&exact(['action'])){
+          res.json(await service.reconcile(target,grant.id));return;
+        }
         if(body.action==='request-compensation'&&exact(['action','reason'])&&typeof body.reason==='string'){
           res.json(await service.requestCompensation(target,grant.id,body.reason));return;
         }
