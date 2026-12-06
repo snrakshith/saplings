@@ -56,7 +56,7 @@ test('authenticated GitHub inventory binds exact run and commit, and projects on
   const result = await read('123', commit);
   assert.equal(result.artifacts.length, 1);
   assert.equal(result.jobs[0].durationMs, 2000);
-  assert.deepEqual(result.jobs[0].failedSteps, ['test']);
+  assert.deepEqual(result.jobs[0].failedSteps, ['Step 1']);
   assert.equal(result.artifactContentsVerified, false);
   assert.equal(JSON.stringify(result).includes('secret-fixture'), false);
   await assert.rejects(() => read('123', 'c'.repeat(40)), /does not match/);

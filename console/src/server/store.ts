@@ -71,7 +71,7 @@ export class ConsoleStore {
     this.applications = new ApplicationLifecycle(this.db);
     this.harborRuntime = new HarborRuntimeFixture(this.db);
     this.scorecards = new Scorecards(this.db, evidenceKeys);
-    this.securityEvidence = new SecurityEvidence(this.db);
+    this.securityEvidence = new SecurityEvidence(this.db,Date.now,evidenceKeys);
     const { catalog, version } = installedAdapterCatalog();
     this.adapters = new AdapterGovernance(this.db, catalog, version, adapterHost);
     this.managedGrants = new ManagedGrants(this.db);

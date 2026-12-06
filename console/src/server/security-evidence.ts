@@ -1,6 +1,7 @@
 import { createHash, randomUUID } from 'node:crypto';
 import type { DatabaseSync } from 'node:sqlite';
 import { InputError, object } from './input.js';
+import { SecurityAttestations, type EvidenceKey, type SecurityStamp } from './security-attestation.js';
 import type { ConsoleGrant } from './middleware/operator-policy.js';
 
 const fail = (message:string,status=400):never => { throw new InputError(message,status); };
@@ -57,14 +58,16 @@ export function projectScanner(kind:Kind, input:unknown):Projection[] {
   }
   return out;
 }
-type Finding=Projection & {id:string;scanId:string;commit:string;status:'open'|'in-progress'|'resolved';revision:number;owner:string|null;dueAt:number|null;proof:{scanId:string;commit:string;verified:false}|null;exception:{reason:string;expiresAt:number;requestedBy:string;approvedBy:string|null}|null;history:{action:string;actor:string;at:number}[]};
+type Finding=Projection & {id:string;scanId:string;commit:string;status:'open'|'in-progress'|'resolved';revision:number;owner:string|null;dueAt:number|null;proof:{scanId:string;commit:string;verified:boolean;binding?:unknown[];stamp?:SecurityStamp}|null;exception:{reason:string;expiresAt:number;requestedBy:string;approvedBy:string|null}|null;history:{action:string;actor:string;at:number}[]};
 function scope(actor:ConsoleGrant,project:string,environment:string,roles:string[]){
   if(!['development','staging','production'].includes(environment))fail('Invalid security environment.');
   if(!roles.includes(actor.role)||(actor.role!=='admin'&&(!actor.projects.includes(project)||(actor.environments&&!actor.environments.includes(environment)))))fail('Security evidence permission denied.',403);
 }
 const readRoles=['admin','editor','operator','viewer'];
 export class SecurityEvidence {
-  constructor(private readonly db:DatabaseSync,private readonly now=Date.now){
+  private readonly attestations:SecurityAttestations;
+  constructor(private readonly db:DatabaseSync,private readonly now=Date.now,keys:readonly EvidenceKey[]=[]){
+    this.attestations=new SecurityAttestations(keys);
     db.exec(`CREATE TABLE IF NOT EXISTS security_scan_inventory(project TEXT NOT NULL,environment TEXT NOT NULL,id TEXT NOT NULL,kind TEXT NOT NULL,commit_sha TEXT NOT NULL,digest TEXT NOT NULL,created INTEGER NOT NULL,actor TEXT NOT NULL,PRIMARY KEY(project,environment,id)) STRICT;
 CREATE TABLE IF NOT EXISTS security_finding_inventory(project TEXT NOT NULL,environment TEXT NOT NULL,id TEXT NOT NULL,record TEXT NOT NULL,PRIMARY KEY(project,environment,id)) STRICT;
 CREATE TABLE IF NOT EXISTS security_release_evidence(project TEXT NOT NULL,environment TEXT NOT NULL,id TEXT NOT NULL,record TEXT NOT NULL,PRIMARY KEY(project,environment,id)) STRICT;`);
@@ -79,7 +82,7 @@ CREATE TABLE IF NOT EXISTS security_release_evidence(project TEXT NOT NULL,envir
     scope(actor,project,env,readRoles);
     const cursor=after===undefined?'':token(after,/^[a-f0-9-]{36}$/);
     const rows=this.db.prepare('SELECT id,record FROM security_finding_inventory WHERE project=? AND environment=? AND id>? ORDER BY id LIMIT 51').all(project,env,cursor);
-    const items=rows.slice(0,50).map(row=>{const f=JSON.parse(String(row.record)) as Finding;return {...f,exceptionActive:!!f.exception?.approvedBy&&f.exception.expiresAt>this.now()};});
+    const items=rows.slice(0,50).map(row=>{const f=JSON.parse(String(row.record)) as Finding;const proof=f.proof?{scanId:f.proof.scanId,commit:f.proof.commit,verified:this.attestations.current('security-remediation',project,env,f.proof.binding??[],f.proof.stamp,this.now())}:null;return {...f,proof,exceptionActive:!!f.exception?.approvedBy&&f.exception.expiresAt>this.now()};});
     return {items,next:rows.length>50?items[49].id:null,trust:'unverified-import'};
   }
   scans(actor:ConsoleGrant,project:string,env:string){
@@ -117,13 +120,13 @@ CREATE TABLE IF NOT EXISTS security_release_evidence(project TEXT NOT NULL,envir
         case 'transition':{
           const next=body.status;
           if(next!=='open'&&next!=='in-progress'&&next!=='resolved')return fail('Invalid remediation status.');
-          if(next===f.status|| (f.status==='open'&&next==='resolved'))fail('Invalid remediation transition.',409);
-          f.status=next;break;
+          if(next===f.status|| (f.status==='open'&&next==='resolved')||(f.status==='resolved'&&next!=='open'))fail('Invalid remediation transition.',409);
+          f.status=next;if(next==='open')f.proof=null;break;
         }
         case 'proof':{
           const scanId=token(body.scanId,/^[a-f0-9-]{36}$/);
-          const scan=this.db.prepare('SELECT kind,commit_sha,created FROM security_scan_inventory WHERE project=? AND environment=? AND id=?').get(project,env,scanId);
-          const original=this.db.prepare('SELECT created FROM security_scan_inventory WHERE project=? AND environment=? AND id=?').get(project,env,f.scanId);
+          const scan=this.db.prepare('SELECT kind,commit_sha,created,digest FROM security_scan_inventory WHERE project=? AND environment=? AND id=?').get(project,env,scanId);
+          const original=this.db.prepare('SELECT created,digest FROM security_scan_inventory WHERE project=? AND environment=? AND id=?').get(project,env,f.scanId);
           if(!scan||!original||scan.kind!==f.kind||scan.commit_sha===f.commit||Number(scan.created)<=Number(original.created))return fail('Proof must reference a later same-category scan at another commit.',409);
           f.proof={scanId,commit:String(scan.commit_sha),verified:false};break;
         }
@@ -145,21 +148,33 @@ CREATE TABLE IF NOT EXISTS security_release_evidence(project TEXT NOT NULL,envir
       return f;
     });
   }
-  releaseAssociation(actor:ConsoleGrant,project:string,env:string,input:{releaseId:unknown;repository:string;run:string;commit:string;artifactId:number;artifactDigest:string}){
+  releaseAssociation(actor:ConsoleGrant,project:string,env:string,input:{releaseId:unknown;repository:string;run:string;commit:string;artifactId:number;artifactDigest:string;attestation?:unknown}){
     scope(actor,project,env,['admin']);
     const releaseId=token(input.releaseId,/^[a-f0-9-]{36}$/),commit=commitSha(input.commit),artifactDigest=digest(input.artifactDigest);
     return this.transaction(()=>{
       const release=this.db.prepare('SELECT revision,digest,status FROM software_releases WHERE project_id=? AND id=?').get(project,releaseId);
       if(!release||release.status==='archived')return fail('Active release not found.',404);
       const binding={releaseId,releaseRevision:release.revision,releaseSourceDigest:release.digest,repository:input.repository,run:input.run,commit,artifactId:input.artifactId,artifactDigest};
+      const signedBinding=['release-source',releaseId,release.revision,release.digest,input.repository,input.run,commit,input.artifactId,artifactDigest];
+      const stamp=input.attestation===undefined?undefined:this.attestations.verify('release-provenance',project,env,signedBinding,input.attestation,this.now());
       const id=hash(JSON.stringify(binding));
-      const record={...binding,id,actor:actor.id,associatedAt:this.now(),artifactContentsVerified:false,releaseSourceCommitVerified:false};
-      this.db.prepare('INSERT INTO security_release_evidence VALUES(?,?,?,?) ON CONFLICT DO NOTHING').run(project,env,id,JSON.stringify(record));
-      return JSON.parse(String(this.db.prepare('SELECT record FROM security_release_evidence WHERE project=? AND environment=? AND id=?').get(project,env,id)!.record)) as unknown;
+      const previous=this.db.prepare('SELECT record FROM security_release_evidence WHERE project=? AND environment=? AND id=?').get(project,env,id);
+      if(previous){
+        const old=JSON.parse(String(previous.record)) as {stamp?:SecurityStamp};
+        if(old.stamp&&(!stamp||stamp.observedAt<old.stamp.observedAt))fail('Cannot downgrade verified release evidence.',409);
+      }
+      const record={...binding,id,actor:actor.id,associatedAt:this.now(),artifactContentsVerified:false,releaseSourceCommitVerified:!!stamp,signedBinding,stamp};
+      this.db.prepare('INSERT INTO security_release_evidence VALUES(?,?,?,?) ON CONFLICT(project,environment,id) DO UPDATE SET record=excluded.record').run(project,env,id,JSON.stringify(record));
+      return {...record,stamp:undefined,signedBinding:undefined};
     });
   }
   releases(actor:ConsoleGrant,project:string,env:string){
     scope(actor,project,env,readRoles);
-    return this.db.prepare('SELECT record FROM security_release_evidence WHERE project=? AND environment=? ORDER BY id LIMIT 50').all(project,env).map(row=>JSON.parse(String(row.record)) as unknown);
+    return this.db.prepare('SELECT record FROM security_release_evidence WHERE project=? AND environment=? ORDER BY id LIMIT 50').all(project,env).map(row=>{
+      const record=JSON.parse(String(row.record)) as {releaseId:string;releaseRevision:number;releaseSourceDigest:string;stamp?:SecurityStamp;signedBinding?:unknown[]};
+      const release=this.db.prepare('SELECT revision,digest,status FROM software_releases WHERE project_id=? AND id=?').get(project,record.releaseId);
+      const current=!!release&&release.revision===record.releaseRevision&&release.digest===record.releaseSourceDigest&&release.status!=='archived';
+      return {...record,stamp:undefined,signedBinding:undefined,current,releaseSourceCommitVerified:current&&this.attestations.current('release-provenance',project,env,record.signedBinding??[],record.stamp,this.now())};
+    });
   }
 }

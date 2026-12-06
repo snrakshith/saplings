@@ -27,7 +27,7 @@ export function securityEvidenceRoutes(store:ConsoleStore,evidence?:ReturnType<t
       const result=await evidence(body.run,body.commit);
       const artifact=result.artifacts.find(row=>row.id===body.artifactId&&row.id!==null&&row.digest&&!row.expired);
       if(!artifact||typeof artifact.id!=='number'||!artifact.digest)throw new InputError('Current artifact digest unavailable.',409);
-      res.status(201).json(service.releaseAssociation(actor,project,environment,{releaseId:body.releaseId,repository:result.repository,run:result.run,commit:result.commit,artifactId:artifact.id,artifactDigest:artifact.digest.slice(7)}));return;
+      res.status(201).json(service.releaseAssociation(actor,project,environment,{releaseId:body.releaseId,repository:result.repository,run:result.run,commit:result.commit,artifactId:artifact.id,artifactDigest:artifact.digest.slice(7),attestation:body.attestation}));return;
     }
     res.json(service.change(actor,project,environment,action,req.body));
   }));
