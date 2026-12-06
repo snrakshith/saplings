@@ -16,6 +16,29 @@ import {
   tenantIsActive,
 } from '../runtime/primitives.js';
 import type { Row } from '../runtime/primitives.js';
+type WorkflowAttempt = {
+  sequence: number;
+  status: 'running' | 'completed' | 'failed' | 'lease-expired';
+  startedAt: number;
+  endedAt?: number;
+  durationMs?: number;
+};
+function history(job: Row): WorkflowAttempt[] {
+  return Array.isArray(job.workflowAttempts) ? job.workflowAttempts.slice(-20) as WorkflowAttempt[] : [];
+}
+function endAttempt(job: Row, status: Exclude<WorkflowAttempt['status'], 'running'>, at: number) {
+  const rows = history(job);
+  const last = rows[rows.length - 1];
+  if (last?.status === 'running') rows[rows.length - 1] = {
+    ...last, status, endedAt: at, durationMs: Math.max(0, at - last.startedAt),
+  };
+  return rows;
+}
+function startAttempt(job: Row, at: number) {
+  const rows = endAttempt(job, 'lease-expired', at);
+  rows.push({ sequence: (rows[rows.length - 1]?.sequence ?? 0) + 1, status: 'running', startedAt: at });
+  return rows.slice(-20);
+}
 export class Automation {
   private handlers = new Map<
     string,
@@ -109,6 +132,7 @@ export class Automation {
           await tx.put(ctx.tenantId, 'durable-jobs', {
             ...job,
             status: 'dead',
+            ...(job.type === 'workflow.execute' && { workflowAttempts: endAttempt(job, 'lease-expired', t) }),
             leaseId: null,
             leaseUntil: null,
           });
@@ -119,6 +143,7 @@ export class Automation {
           ...job,
           status: 'running',
           attempts: Number(job.attempts) + 1,
+          ...(job.type === 'workflow.execute' && { workflowAttempts: startAttempt(job, t) }),
           leaseId: randomUUID(),
           leaseUntil: t + leaseMs,
         };
@@ -145,6 +170,7 @@ export class Automation {
       const next = {
         ...current,
         status,
+        ...(current.type === 'workflow.execute' && { workflowAttempts: endAttempt(current, ok ? 'completed' : 'failed', Date.now()) }),
         leaseId: null,
         leaseUntil: null,
         dueAt: new Date(

@@ -259,6 +259,7 @@ export function Operations({
                                   Retry report
                                 </Button>
                               )}
+                            {section === 'jobs' && Array.isArray(row.workflowTimeline) && <details><summary>Workflow run timeline</summary>{row.workflowTimeline.length === 0 ? <p>No execution attempts recorded.</p> : <ol>{row.workflowTimeline.map((attempt, i) => <li key={i}>{String(attempt.step)} · attempt {String(attempt.sequence)} · {String(attempt.status)} · {typeof attempt.startedAt === 'number' ? new Date(attempt.startedAt).toLocaleString() : 'Unknown start'} · {typeof attempt.durationMs === 'number' ? String(attempt.durationMs) + ' ms' : 'Duration pending'}</li>)}</ol>}</details>}
                             {section === 'jobs' && row.canCancelWorkflow === true && <Button type="button" disabled={busy} onClick={() => { if (window.confirm('Cancel this queued workflow?')) void mutate({ action: 'cancel-workflow', id: row.id, expectedDueAt: row.dueAt }); }}>Cancel workflow</Button>}
                             {section === 'jobs' && row.canRecoverWorkflow === true && <Button type="button" disabled={busy} onClick={() => { if (window.confirm('Recover this failed workflow?')) void mutate({ action: 'recover-workflow', id: row.id }); }}>Recover workflow</Button>}
                             {section === 'jobs' && row.canSchedule === true && (

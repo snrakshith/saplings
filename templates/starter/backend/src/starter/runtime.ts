@@ -2,6 +2,7 @@ import { createSapling, type Store } from '@saplings/sdk';
 
 import { project, starterConfig, setup, tenant } from '../config/sapling.js';
 import { configPublicationHandler } from '../services/config-release-events.js';
+import { registerStarterReports } from '../deployment/reports.js';
 import { localNotifications, localOperation, localPayments } from './local-adapters.js';
 
 export function starterRuntimeConfig(port: number, store?: Store) {
@@ -20,6 +21,7 @@ export function starterRuntimeConfig(port: number, store?: Store) {
 export async function startStarterSdk(port: number, store: Store) {
   const config = starterRuntimeConfig(port, store);
   const sdk = createSapling(config);
+  registerStarterReports(sdk, store, 'development');
   const context = {
     tenantId: tenant.id,
     actorId: 'starter-app',

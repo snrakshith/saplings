@@ -60,6 +60,25 @@ test('workflow recovery retains the completed report snapshot and rejects stale 
     assert.equal((await sdk.automation.work(ctx)).status, 'completed');
     assert.deepEqual(await store.get(ctx.tenantId, 'starter-reports', job.id), completed);
     assert.equal((await store.list(ctx.tenantId, 'starter-reports')).length, 1);
+    const timeline = (await store.get(ctx.tenantId, 'durable-jobs', job.id)).workflowAttempts;
+    assert.deepEqual(timeline.map(x => [x.sequence, x.status]), [[1, 'failed'], [2, 'completed']]);
+    assert.ok(timeline.every(x => Number.isFinite(x.durationMs) && x.durationMs >= 0));
+    assert.equal(await sdk.automation.work(ctx), undefined);
+  } finally { await sdk.lifecycle.close(); }
+});
+
+test('workflow cancellation requires the owner, exact schedule and an unclaimed job', async () => {
+  const store = new InMemoryStore();
+  const sdk = createSapling({ app: { id: 'batch-34-cancel', environment: 'test' }, providers: { store } });
+  const ctx = { tenantId: 'tenant', actorId: 'owner', permissions: ['*'] };
+  try {
+    sdk.automation.register('workflow.execute', async () => { throw Error('Cancelled job must not execute'); });
+    const dueAt = new Date(Date.now() + 3600000).toISOString();
+    const job = await sdk.automation.enqueue(ctx, { type: 'workflow.execute', idempotencyKey: 'cancel-workflow', dueAt, payload: { workflow: 'starter.report' } });
+    const input = { action: 'cancel', id: job.id, expectedDueAt: dueAt };
+    await assert.rejects(sdk.automation.changeSchedule({ ...ctx, actorId: 'other' }, input, ['workflow.execute'], true), { status: 403 });
+    await assert.rejects(sdk.automation.changeSchedule(ctx, { ...input, expectedDueAt: new Date().toISOString() }, ['workflow.execute'], true), { status: 409 });
+    assert.equal((await sdk.automation.changeSchedule(ctx, input, ['workflow.execute'], true)).status, 'cancelled');
     assert.equal(await sdk.automation.work(ctx), undefined);
   } finally { await sdk.lifecycle.close(); }
 });

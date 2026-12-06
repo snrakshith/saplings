@@ -452,6 +452,9 @@ export function operationRoutes(
         items: page.items.map((row) => ({
           ...Object.fromEntries(view.fields.map((key) => [key, scalar(name==='plans'&&key==='availability'?row[key]??'active':row[key])])),
           ...(name === 'jobs' && {
+            ...(row.type === 'workflow.execute' && (row.payload as Row | undefined)?.workflow === 'starter.report' && {
+              workflowTimeline: (Array.isArray(row.workflowAttempts) ? row.workflowAttempts.slice(-20) : []).filter((attempt: Row) => attempt && Number.isSafeInteger(attempt.sequence) && ['running','completed','failed','lease-expired'].includes(String(attempt.status)) && typeof attempt.startedAt === 'number').map((attempt: Row) => ({ step: 'starter.report', sequence: scalar(attempt.sequence), status: scalar(attempt.status), startedAt: scalar(attempt.startedAt), endedAt: scalar(attempt.endedAt), durationMs: scalar(attempt.durationMs) })),
+            }),
             canCancelWorkflow: ctx.permissions?.includes('console:jobs:submit') === true && ctx.permissions?.includes('workflows:execute:starter.report') === true && row.type === 'workflow.execute' && row.actorId === ctx.actorId && row.status === 'queued' && row.attempts === 0 && row.outboxId === undefined && service.automation.registered('workflow.execute') && (row.payload as Row | undefined)?.workflow === 'starter.report',
             canRecoverWorkflow: ctx.permissions?.includes('console:jobs:retry') === true && ctx.permissions?.includes('workflows:execute:starter.report') === true && row.type === 'workflow.execute' && row.actorId === ctx.actorId && row.status === 'dead' && row.leaseId == null && row.leaseUntil == null && row.outboxId === undefined && service.automation.registered('workflow.execute') && (row.payload as Row | undefined)?.workflow === 'starter.report',
             canSchedule:

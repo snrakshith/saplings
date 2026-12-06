@@ -9,7 +9,7 @@ const day = 86400000;
 export function registerStarterReports(
   sdk: SaplingSDK,
   store: Parameters<typeof createServices>[0],
-  environment: 'staging' | 'production',
+  environment: 'development' | 'staging' | 'production',
   telemetry?: StarterTelemetry,
 ) {
   const { miner } = createServices(store);
