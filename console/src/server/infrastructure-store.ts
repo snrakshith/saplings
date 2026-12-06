@@ -42,9 +42,15 @@ BEGIN SELECT RAISE(ABORT, 'infrastructure history is append-only'); END;
 `;
 
 /** Local console only; multi-host deployments use the SDK PostgreSQL adapter. */
-export function consoleInfrastructureStore(db: DatabaseSync): DeploymentStore {
+export function consoleInfrastructureStore(db: DatabaseSync): DeploymentStore & { history(key: string, after: number, limit: number): DeploymentRecord[] } {
   db.exec(infrastructureSchema);
   return {
+    history(key, after, limit) {
+      if (!Number.isSafeInteger(after) || after < 0 || !Number.isSafeInteger(limit) || limit < 1 || limit > 101)
+        throw Error('Invalid history bounds');
+      return db.prepare('SELECT record FROM infrastructure_history WHERE target_key = ? AND revision > ? ORDER BY revision ASC LIMIT ?')
+        .all(key, after, limit).map(row => JSON.parse(String(row.record)) as DeploymentRecord);
+    },
     async get(key) {
       const row = db
         .prepare('SELECT record FROM infrastructure_deployments WHERE target_key = ?')
