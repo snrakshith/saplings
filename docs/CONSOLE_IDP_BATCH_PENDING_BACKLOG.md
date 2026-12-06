@@ -1,6 +1,6 @@
 # Console / IDP — batch-wise remaining engineering and acceptance
 
-**Reconciled merged main:** 2026-12-06 · [`fa6ec3d`](https://github.com/snrakshith/saplings/commit/fa6ec3d8acede68d810e7fc4866900e5780cea3c) · merged [#61](https://github.com/snrakshith/saplings/pull/61), [#77](https://github.com/snrakshith/saplings/pull/77), [#98](https://github.com/snrakshith/saplings/pull/98), [#99](https://github.com/snrakshith/saplings/pull/99). This is the current execution backlog derived from the corrected [canonical master](./CONSOLE_IDP_ENGINEERING_CHECKLIST.md), blob `93ada132557cdf35e2df344c5b0e83a5b204ae0a`, with [HTML projection](./CONSOLE_IDP_ENGINEERING_CHECKLIST.html). [Frozen batch assignments](./CONSOLE_IDP_ENGINEERING_BATCHES.md) remain byte-identical (`8218926882fdae4199de179baeaafb7677c28bd2`). Prior planning overlay and detailed historical evidence: [previous backlog at merged main](https://github.com/snrakshith/saplings/blob/fa6ec3d8acede68d810e7fc4866900e5780cea3c/docs/CONSOLE_IDP_BATCH_PENDING_BACKLOG.md). Initial reconciliation was documentation-only; PR #100 now includes the implementation follow-ups described below. No CI changes.
+**Reconciled merged main:** 2026-12-06 · [`fa6ec3d`](https://github.com/snrakshith/saplings/commit/fa6ec3d8acede68d810e7fc4866900e5780cea3c) · merged [#61](https://github.com/snrakshith/saplings/pull/61), [#77](https://github.com/snrakshith/saplings/pull/77), [#98](https://github.com/snrakshith/saplings/pull/98), [#99](https://github.com/snrakshith/saplings/pull/99). This is the current execution backlog derived from the corrected [canonical master](./CONSOLE_IDP_ENGINEERING_CHECKLIST.md), blob `c694f9b9e78915617bc5e87a2730401bcc797323`, with [HTML projection](./CONSOLE_IDP_ENGINEERING_CHECKLIST.html). [Frozen batch assignments](./CONSOLE_IDP_ENGINEERING_BATCHES.md) remain byte-identical (`8218926882fdae4199de179baeaafb7677c28bd2`). Prior planning overlay and detailed historical evidence: [previous backlog at merged main](https://github.com/snrakshith/saplings/blob/fa6ec3d8acede68d810e7fc4866900e5780cea3c/docs/CONSOLE_IDP_BATCH_PENDING_BACKLOG.md). Initial reconciliation was documentation-only; PR #100 now includes the implementation follow-ups described below. No CI changes.
 
 ## 1. Metrics and interpretation
 
@@ -8,8 +8,8 @@
 |---|---:|---:|
 | Total | 668 | 668 |
 | Historically closed | 232 | 232 |
-| Verification pending (merged and PR #100 implementation evidence) | 106 | 392 |
-| Partial | 3 | 10 |
+| Verification pending (merged and PR #100 implementation evidence) | 106 | 396 |
+| Partial | 3 | 6 |
 | Needs enhancement | 2 | 2 |
 | Open | 304 | 11 |
 | External blocked | 21 | 21 |
@@ -21,19 +21,19 @@
 | Queue | Tasks |
 |---|---:|
 | Historically closed | 232 |
-| Verification pending | 392 |
-| Further engineering (Partial + Needs enhancement + explicitly pending Open) | 12 |
+| Verification pending | 396 |
+| Further engineering (Partial + Needs enhancement + explicitly pending Open) | 8 |
 | Assessment pending (Open, implementation not established in inspected active path) | 11 |
 | External blocked | 21 |
 | Total | 668 |
 
-**286 additional verification-pending tasks**; **286 fewer rows in the old development/assessment queue**, from 309 to 23. 624/668 (93.41%) have historical closure or merged implementation evidence sufficient to prioritize verification; this is not a measured runtime implementation or readiness percentage. 12 have documented specific gaps, 11 need targeted assessment. Verification may reveal additional defects. No new Closed claims.
+**290 additional verification-pending tasks**; **290 fewer rows in the old development/assessment queue**, from 309 to 19. 628/668 (94.01%) have historical closure or merged implementation evidence sufficient to prioritize verification; this is not a measured runtime implementation or readiness percentage. 8 have documented specific gaps, 11 need targeted assessment. Verification may reveal additional defects. No new Closed claims.
 
 - 13 fully historically closed batches: 01, 02, 03, 04, 05, 06, 39, 40, 41, 42, 43, 44, 45.
-- 22 batches with verification-only internal work: 07, 08, 09, 10, 11, 12, 14, 15, 16, 17, 19, 21, 23, 25, 27, 28, 30, 31, 32, 34, 35, 36 (some also have external acceptance).
-- 7 batches with documented further engineering; 1 batch with assessment pending.
+- 24 batches with verification-only internal work: 07, 08, 09, 10, 11, 12, 14, 15, 16, 17, 19, 21, 22, 23, 24, 25, 27, 28, 30, 31, 32, 34, 35, 36 (some also have external acceptance).
+- 5 batches with documented further engineering; 1 batch with assessment pending.
 - Internal P0 outstanding: 161. Total internal original estimate 1784 hours; external 108 hours; not hours remaining.
-- If all 392 verification tasks pass narrow acceptance, 624/668 (93.41%) could close, leaving 12 development, 11 assessment and 21 external. Conditional target only.
+- If all 396 verification tasks pass narrow acceptance, 628/668 (94.01%) could close, leaving 8 development, 11 assessment and 21 external. Conditional target only.
 
 ## 2. All 45 batches — reconciliation matrix
 
@@ -62,9 +62,9 @@
 | [19](#batch-19) | Hosting security and sessions | 15 | 7 | 8 | 0 | 0 | 0 | 8 | 8 | 0 |
 | [20](#batch-20) | Shared hosting, audit and DR | 15 | 0 | 14 | 1 | 0 | 0 | 15 | 15 | 15 |
 | [21](#batch-21) | Hosting and template acceptance | 15 | 3 | 12 | 0 | 0 | 0 | 12 | 10 | 0 |
-| [22](#batch-22) | Developer toolkit and analytics | 15 | 0 | 14 | 1 | 0 | 0 | 15 | 2 | 10 |
+| [22](#batch-22) | Developer toolkit and analytics | 15 | 0 | 15 | 0 | 0 | 0 | 15 | 2 | 10 |
 | [23](#batch-23) | Analytics reports and scheduling | 15 | 0 | 15 | 0 | 0 | 0 | 15 | 0 | 0 |
-| [24](#batch-24) | Analytics privacy and configuration | 15 | 0 | 12 | 3 | 0 | 0 | 15 | 0 | 14 |
+| [24](#batch-24) | Analytics privacy and configuration | 15 | 0 | 15 | 0 | 0 | 0 | 15 | 0 | 14 |
 | [25](#batch-25) | Configuration rollout and rollback | 15 | 0 | 15 | 0 | 0 | 0 | 15 | 2 | 0 |
 | [26](#batch-26) | Infrastructure governance and release | 15 | 0 | 12 | 3 | 0 | 0 | 15 | 1 | 3 |
 | [27](#batch-27) | Secrets and observability operations | 15 | 0 | 15 | 0 | 0 | 0 | 15 | 1 | 15 |
@@ -86,7 +86,7 @@
 | [43](#batch-43) | Config, infrastructure and quality baseline | 15 | 15 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 | [44](#batch-44) | Quality, adapters and SaaS baseline | 15 | 15 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 | [45](#batch-45) | SaaS baseline | 8 | 8 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
-| **Total** | | 668 | 232 | 392 | 12 | 11 | 21 | 415 | 161 | 309 |
+| **Total** | | 668 | 232 | 396 | 8 | 11 | 21 | 415 | 161 | 309 |
 
 ## 3. Engineering iteration closure priorities
 
@@ -95,18 +95,18 @@
 | GAP-01 | Batch 08 | Exact rollback/remediation lineage, partial-resource fault simulation and PostgreSQL dispatch contract submitted; verify SQLite/HTTP/browser, two-pool dispatch, runtime cutover and real provider. |
 | GAP-02 | Batches 09, 11, 21–22 | Reviewed wizard eligibility implemented; verify integrated approval and migration; compatibility and manifest capability projection implemented; opt-in MCP process isolation and SDK v2 transport signal propagation implemented; verify archive/build/browser/actual transport; remote provider-specific side-effect fencing remains an acceptance boundary. |
 | GAP-03 | Batches 10, 35 | Bounded native SQLite broker, reviewed legacy S3 extraction/import, ledger adoption, exclusive writer cutover, native quota and deletion evidence submitted; verify IAM freeze, source inventory parity, Starter, durable DB, browser and provider acceptance. |
-| GAP-04 | Batches 18–21 | Active draft/grant/release boundaries, PostgreSQL release/reference migration and host coordination submitted; actual authoritative writer cutover, remaining domain migration, driver selection, audit/other domains, public ingress/HA and real restore remain. Private HTTPS/Gateway profile submitted; keep public hosting disabled. |
+| GAP-04 | Batches 18–21 | Active draft/grant/release/audit boundaries, PostgreSQL release/reference migration, transactional audit and host coordination/async ingress submitted; authoritative writer cutover, remaining domain/audit migration, driver selection, public ingress/HA and real restore remain. Private HTTPS/Gateway profile submitted; keep public hosting disabled. |
 | GAP-05 | Batches 07, 15–17 | Native exclusive configuration-resource provider and host-only materialization submitted, including ownership-aware inverse operations and recovery; verify full workflow, real runtime and external provider separately. Managed Kingsman client lifecycle and ordinary membership, realm inspection, redirect validation, Harbor live diagnostics and refresh issuance fence submitted; verify integrated runtime and IdP. |
 | GAP-06 | Batches 26–30 | Actual AWS/provider setup/preflight; rollback/remediation lineage submitted, verify integrated lineage and restored signed remediation proof write path (IDP-10-033). |
 | GAP-07 | Batch 13 and all | Assess release/provenance lifecycle against active and adjacent routes; maintain canonical evidence. |
 | GAP-08 | All | Run exact-main build/typecheck and targeted regression/browser/transport/DB suites; live acceptance separately. |
 
-Scopes overlap, not additive. PR #100 implements reviewed-template eligibility in the existing Batch 11 wizard and restores signed proof binding in Batch 28. Integrated acceptance remains pending. Other documented gaps remain, including Batch 22 ingestion examples, Batch 24 cross-runtime promotion and bounded query fallback, and Batch 33 durable retry integration.
+Scopes overlap, not additive. PR #100 implements reviewed-template eligibility in the existing Batch 11 wizard and restores signed proof binding in Batch 28. Integrated acceptance remains pending. Batch 22 lifecycle examples and Batch 24 bounded queries and signed runtime promotion are submitted; verify the actual independent runtime HTTP/browser flows. Other documented gaps include Batch 33 durable retry integration.
 
 ### Execution order
 
 1. Establish exact-head build/typecheck and independent acceptance; prioritize the P0 verification tasks. No CI workflow changes.
-2. Resolve 12 documented further-engineering items below, prioritized by P0/P1/P2, dependencies and actual acceptance scope.
+2. Resolve 8 documented further-engineering items below, prioritized by P0/P1/P2, dependencies and actual acceptance scope.
 3. Assess 11 Batch 13 open rows against active release store, routes and adjacent catalog/quality code before duplicating functionality.
 4. Close verified rows individually in canonical Markdown, regenerate HTML and refresh matrix. Record exact implementation/test scope and results.
 5. Complete 21 external tasks with actual providers and staging; mock evidence cannot certify them.
@@ -115,13 +115,9 @@ Scopes overlap, not additive. PR #100 implements reviewed-template eligibility i
 
 | Batch | Task | Priority | Status | Remaining action |
 |---|---|---|---|---|
-| 18 | IDP-05-010 | P0 | Partial | PR #100 7defff6, 5f63d0f: backend-neutral async ReleaseRepository adopted by release API routes; PostgreSQL adapter covers create/source/list/history/publication/archive preflight and transitions. Existing SQLite selection remains. Team/catalog/application, audit, infrastructure and other active services still need equivalent durable boundaries and runtime wiring. Partial. |
-| 18 | IDP-05-011 | P0 | Partial | PR #100 7defff6, 5f63d0f, aeca876, 2a71c25: PostgreSQL release repository with project-serialized ownership/reference checks, independent publisher, source integrity, immutable event trigger, staged release reference projection import bound to unchanged config/control snapshots; database-clock coordination contracts. Corrected unquoted reserved WINDOW in schema v1/v2 and new v6, preserving v3-v5 SQL; legacy digest mismatch fails closed. Schema v7. Actual PostgreSQL tests, all-writer authoritative reference cutover, remaining domain migration, production driver and startup selection remain Partial. |
-| 20 | IDP-05-044 | P0 | Partial | PR #100 aeca876, 2a71c25: PostgreSQL DB-clock leases, monotonic fencing tokens for internal writes, durable shared ingress cap with policy binding, two-pool contract runner submitted. Current runtime rejects PostgreSQL selection, chart still enforces a single SQLite writer and PDB. Full multi-replica durable runtime, external worker fencing and failover remain Partial. |
-| 22 | IDP-07-009 | P1 | Partial | Consent-gated product.active.v1 example exists; signup and activation lifecycle examples explicitly pending. |
-| 24 | IDP-07-046 | P1 | Partial | Large-result cap exists; unindexed fallback reads all records before rejecting; bounded query path needed. |
-| 24 | IDP-08-016 | P1 | Partial | Package-scoped comparison exists; cross-runtime authorized endpoint missing. |
-| 24 | IDP-08-017 | P1 | Partial | Transactional target draft/provenance exists; cross-runtime orchestration remains. |
+| 18 | IDP-05-010 | P0 | Partial | PR #100 f49943a: active Console audit middleware and audit query now use async AuditRepository; shared ingress budget is injectable, tracked request drain covers asynchronous audit outcomes; durable audit delivery uses an independent repository contract. Existing SQLite backend remains default. Team/catalog/application, infrastructure and other domain contracts plus unified runtime composition remain Partial. |
+| 18 | IDP-05-011 | P0 | Partial | PR #100 f49943a: additive PostgreSQL schema v8 (prior v1-v7 unchanged), transaction-ordered append-only audit repository, filtered audit reads and CAS delivery checkpoint, sink replay contract; two-pool disposable acceptance runner submitted, not executed. Historical audit migration, remaining domain parity, production driver and startup selection remain Partial. |
+| 20 | IDP-05-044 | P0 | Partial | PR #100 f49943a: shared ingress budget boundary now accepts async durable implementations, and audit outcome promises participate in request drain; PostgreSQL audit delivery coordinates checkpoint CAS across hosts. PostgreSQL runtime is not selected; all-writer distributed integration, external worker fencing and multi-pod failover remain Partial. |
 | 26 | IDP-09-007 | P1 | Needs enhancement | Bounded AWS inventory/graph and host broker client exist; actual AWS discovery broker/credentials remain. |
 | 26 | IDP-09-010 | P1 | Partial | Initial proposal, artifact link and history atomic in PR #99; rollback/remediation artifact lineage remains. |
 | 26 | IDP-09-012 | P1 | Partial | Fail-closed preflight contract exists; concrete provider checks remain. |
@@ -415,8 +411,8 @@ No outstanding canonical tasks. Preserve historical evidence and rerun regressio
 | IDP-04-048 | P0 | 4 | Verification pending | Test session refresh races | Rotated session cannot be replayed | Execute and record scoped acceptance; inspect failures before further development |
 | IDP-04-049 | P0 | 4 | Verification pending | Test identity provider outages | Fail closed and show recoverable error | Execute and record scoped acceptance; inspect failures before further development |
 | IDP-04-050 | P0 | 16 | Verification pending | Add developer/team browser acceptance | Owner invites, member scopes and revoke tested | Execute and record scoped acceptance; inspect failures before further development |
-| IDP-05-010 | P0 | 4 | Partial | Introduce storage repository interfaces | Console services depend on durable contracts | PR #100 7defff6, 5f63d0f: backend-neutral async ReleaseRepository adopted by release API routes; PostgreSQL adapter covers create/source/list/history/publication/archive preflight and transitions. Existing SQLite selection remains. Team/catalog/application, audit, infrastructure and other active services still need equivalent durable boundaries and runtime wiring. Partial. |
-| IDP-05-011 | P0 | 16 | Partial | Implement PostgreSQL repository adapter | Project, tenant, grant and release transactions supported | PR #100 7defff6, 5f63d0f, aeca876, 2a71c25: PostgreSQL release repository with project-serialized ownership/reference checks, independent publisher, source integrity, immutable event trigger, staged release reference projection import bound to unchanged config/control snapshots; database-clock coordination contracts. Corrected unquoted reserved WINDOW in schema v1/v2 and new v6, preserving v3-v5 SQL; legacy digest mismatch fails closed. Schema v7. Actual PostgreSQL tests, all-writer authoritative reference cutover, remaining domain migration, production driver and startup selection remain Partial. |
+| IDP-05-010 | P0 | 4 | Partial | Introduce storage repository interfaces | Console services depend on durable contracts | PR #100 f49943a: active Console audit middleware and audit query now use async AuditRepository; shared ingress budget is injectable, tracked request drain covers asynchronous audit outcomes; durable audit delivery uses an independent repository contract. Existing SQLite backend remains default. Team/catalog/application, infrastructure and other domain contracts plus unified runtime composition remain Partial. |
+| IDP-05-011 | P0 | 16 | Partial | Implement PostgreSQL repository adapter | Project, tenant, grant and release transactions supported | PR #100 f49943a: additive PostgreSQL schema v8 (prior v1-v7 unchanged), transaction-ordered append-only audit repository, filtered audit reads and CAS delivery checkpoint, sink replay contract; two-pool disposable acceptance runner submitted, not executed. Historical audit migration, remaining domain parity, production driver and startup selection remain Partial. |
 | IDP-05-012 | P0 | 4 | Verification pending | Add DB migration version table | Applied migrations tracked atomically | Execute and record scoped acceptance; inspect failures before further development |
 | IDP-05-013 | P0 | 4 | Verification pending | Add migration upgrade/downgrade tests | Existing local data preserved or documented | Execute and record scoped acceptance; inspect failures before further development |
 | IDP-05-014 | P0 | 4 | Verification pending | Implement multi-writer CAS tests | No lost update under independent connections | Execute and record scoped acceptance; inspect failures before further development |
@@ -456,7 +452,7 @@ No outstanding canonical tasks. Preserve historical evidence and rerun regressio
 | IDP-05-041 | P0 | 4 | Verification pending | Add NetworkPolicy template | Only approved ingress and database egress | Execute and record scoped acceptance; inspect failures before further development |
 | IDP-05-042 | P0 | 4 | Verification pending | Add non-root container defaults | Read-only filesystem and restricted capabilities | Execute and record scoped acceptance; inspect failures before further development |
 | IDP-05-043 | P0 | 4 | Verification pending | Add resource requests/limits | CPU and memory budgets configured | Execute and record scoped acceptance; inspect failures before further development |
-| IDP-05-044 | P0 | 4 | Partial | Add replica and pod-disruption settings | Explicit availability baseline | PR #100 aeca876, 2a71c25: PostgreSQL DB-clock leases, monotonic fencing tokens for internal writes, durable shared ingress cap with policy binding, two-pool contract runner submitted. Current runtime rejects PostgreSQL selection, chart still enforces a single SQLite writer and PDB. Full multi-replica durable runtime, external worker fencing and failover remain Partial. |
+| IDP-05-044 | P0 | 4 | Partial | Add replica and pod-disruption settings | Explicit availability baseline | PR #100 f49943a: shared ingress budget boundary now accepts async durable implementations, and audit outcome promises participate in request drain; PostgreSQL audit delivery coordinates checkpoint CAS across hosts. PostgreSQL runtime is not selected; all-writer distributed integration, external worker fencing and multi-pod failover remain Partial. |
 | IDP-05-045 | P0 | 4 | Verification pending | Add deployment readiness checklist | No public bind before all P0 controls pass | Execute and record scoped acceptance; inspect failures before further development |
 | IDP-05-046 | P0 | 4 | Verification pending | Test two-instance session continuity | Login on one instance, access on another | Execute and record scoped acceptance; inspect failures before further development |
 | IDP-05-047 | P0 | 4 | Verification pending | Test cross-instance logout | All replicas deny revoked session | Execute and record scoped acceptance; inspect failures before further development |
@@ -482,7 +478,7 @@ No outstanding canonical tasks. Preserve historical evidence and rerun regressio
 
 ### Batch 22
 
-**Developer toolkit and analytics** — 0/15 closed; 14 verification; 1 development; 0 assessment; 0 external.
+**Developer toolkit and analytics** — 0/15 closed; 15 verification; 0 development; 0 assessment; 0 external.
 
 | Task ID | Priority | h | Current status | Engineering task | Definition of done | Next action |
 |---|---|---:|---|---|---|---|
@@ -497,7 +493,7 @@ No outstanding canonical tasks. Preserve historical evidence and rerun regressio
 | IDP-06-048 | P0 | 4 | Verification pending | Add template download browser test | Browser receives archive with expected digest | Execute and record scoped acceptance; inspect failures before further development |
 | IDP-06-049 | P0 | 4 | Verification pending | Add template authoring SOP | Review, version, validate and publish steps | Execute and record scoped acceptance; inspect failures before further development |
 | IDP-07-006 | P1 | 4 | Verification pending | Provide product KPI dashboard | Saved dashboards and broader trends missing | Execute and record scoped acceptance; inspect failures before further development |
-| IDP-07-009 | P1 | 4 | Partial | Add product event ingestion examples | Generated application sends canonical events | Consent-gated product.active.v1 example exists; signup and activation lifecycle examples explicitly pending. |
+| IDP-07-009 | P1 | 4 | Verification pending | Add product event ingestion examples | Generated application sends canonical events | PR #100 b6f0869: Starter Services adds explicit consent-gated, signed-in signup and activation examples with canonical product taxonomy, UTC timestamps and stable request IDs across retries. Browser helper exact Git blob 5c83920e274a02fb6e0cfe272a5b5c9ec2db95b9; two isolated Node 22 browser-client cases passed with fetch doubles, including 403 no retry. Actual signup and activation milestones must be hooked to the host application; full Starter HTTP/browser acceptance unexecuted. Verification pending for the examples. |
 | IDP-07-015 | P1 | 4 | Verification pending | Add event stream health panel | Freshness and last accepted event shown | Execute and record scoped acceptance; inspect failures before further development |
 | IDP-07-019 | P1 | 4 | Verification pending | Add time-window picker | UTC boundaries and max range enforced | Execute and record scoped acceptance; inspect failures before further development |
 | IDP-07-023 | P1 | 4 | Verification pending | Add retention curve widget | Cohort window and missing periods explained | Execute and record scoped acceptance; inspect failures before further development |
@@ -526,7 +522,7 @@ No outstanding canonical tasks. Preserve historical evidence and rerun regressio
 
 ### Batch 24
 
-**Analytics privacy and configuration** — 0/15 closed; 12 verification; 3 development; 0 assessment; 0 external.
+**Analytics privacy and configuration** — 0/15 closed; 15 verification; 0 development; 0 assessment; 0 external.
 
 | Task ID | Priority | h | Current status | Engineering task | Definition of done | Next action |
 |---|---|---:|---|---|---|---|
@@ -536,13 +532,13 @@ No outstanding canonical tasks. Preserve historical evidence and rerun regressio
 | IDP-07-043 | P2 | 4 | Verification pending | Add campaign conversion fixture | Known event sequence yields expected attribution | Execute and record scoped acceptance; inspect failures before further development |
 | IDP-07-044 | P1 | 4 | Verification pending | Add analytics permissions matrix | Viewer read, operator action, foreign tenant denial | Execute and record scoped acceptance; inspect failures before further development |
 | IDP-07-045 | P1 | 4 | Verification pending | Test analytics timezone and empty windows | Deterministic bucket boundaries | Execute and record scoped acceptance; inspect failures before further development |
-| IDP-07-046 | P1 | 4 | Partial | Test large-event query limits | Bounded results and safe degradation | Large-result cap exists; unindexed fallback reads all records before rejecting; bounded query path needed. |
+| IDP-07-046 | P1 | 4 | Verification pending | Test large-event query limits | Bounded results and safe degradation | PR #100 b6f0869, 858c3fa: report event fallback and secondary report inputs require bounded pagination or indexed query; list-only stores fail 503 without list calls, 50,000 scanned-row cap refuses before fetching another page, invalid/repeated cursors and cancellation rejected. Six isolated exact executable reportRows checks passed with error/cancellation/storage doubles (zero list calls, 100 pages on overflow). SQLite-backed fixture regressions added, not executed; real indexed SQL query plan and HTTP/browser acceptance pending. |
 | IDP-07-048 | P1 | 16 | Verification pending | Add analytics browser golden path | Seed events, save dashboard, run funnel and experiment | Execute and record scoped acceptance; inspect failures before further development |
 | IDP-07-049 | P1 | 4 | Verification pending | Add analytics privacy SOP | Consent, deletion, retention and reporting caveats | Execute and record scoped acceptance; inspect failures before further development |
 | IDP-08-010 | P1 | 4 | Verification pending | Add configuration schema validation workflow | Explicit per-document schema and compatibility checks | Execute and record scoped acceptance; inspect failures before further development |
 | IDP-08-014 | P1 | 4 | Verification pending | Add typed config editor | Invalid field type shows precise validation error | Execute and record scoped acceptance; inspect failures before further development |
-| IDP-08-016 | P1 | 4 | Partial | Add per-environment config comparison | Scoped diffs and no secret exposure | Package-scoped comparison exists; cross-runtime authorized endpoint missing. |
-| IDP-08-017 | P1 | 4 | Partial | Add environment config promotion | Separate target revision and approval | Transactional target draft/provenance exists; cross-runtime orchestration remains. |
+| IDP-08-016 | P1 | 4 | Verification pending | Add per-environment config comparison | Scoped diffs and no secret exposure | PR #100 9ecd9bd, 858c3fa: Console cross-runtime comparison resolves two registered environment origins, independently authenticates both application operators and checks Console project/environment scope; Ed25519 source snapshot binds actor, project, tenant, document, destination and 30-second expiry. Target returns only field names/states and revision metadata, no raw values or signed snapshot. Five isolated actual Ed25519 signature cases passed with ConfigError stub; separate-runtime HTTP and Console routing regression added, unexecuted. Verification pending for the submitted trusted-runtime protocol. |
+| IDP-08-017 | P1 | 4 | Verification pending | Add environment config promotion | Separate target revision and approval | PR #100 9ecd9bd, 858c3fa: signed current-at-observation immutable source snapshot, digest and target latest/published CAS, upward-only promotion, schema/cohort checks, atomic target draft/provenance/idempotency receipt and independent target review; no automatic publication. Cross-database source-current observation is not atomic with target commit; source snapshot is intentionally pinned and short-lived. Signature tests passed, separate-runtime CAS/replay/approval integration tests submitted but not executed. Verification pending. |
 | IDP-08-018 | P1 | 4 | Verification pending | Add promotion conflict handling | Stale source/target returns conflict | Execute and record scoped acceptance; inspect failures before further development |
 | IDP-08-019 | P1 | 4 | Verification pending | Add scheduled publish request | UTC time and exact approved digest | Execute and record scoped acceptance; inspect failures before further development |
 

@@ -35,3 +35,10 @@ Public ingress and multi-replica mode remain disabled. Render/test with Helm aft
 - IDP-05-044: PR #100 aeca876, 2a71c25: PostgreSQL DB-clock leases, monotonic fencing tokens for internal writes, durable shared ingress cap with policy binding, two-pool contract runner submitted. Current runtime rejects PostgreSQL selection, chart still enforces a single SQLite writer and PDB. Full multi-replica durable runtime, external worker fencing and failover remain Partial.
 
 Current Batch 20: 14 Verification pending and 1 Partial. Render the private profile and optional private Gateway configuration using Helm with actual existing secrets/PVC/private peer CIDRs. Check controller Accepted/ResolvedRefs, backend CA verification, enterprise browser flow, cookie/CSRF and graceful drain in isolated staging. `node --test console/test/private-tls-edge-contract.mjs` after build uses OpenSSL and real loopback HTTPS; isolated source-equivalent contract passed locally. Public Ingress and multi-replica SQLite remain forbidden. Worker lease expiry is not proof of external worker termination; provider-native fencing still required. No HA claim.
+
+
+## PR #100 async shared ingress and audit drain follow-up
+
+PR #100 f49943a: shared ingress budget boundary now accepts async durable implementations, and audit outcome promises participate in request drain; PostgreSQL audit delivery coordinates checkpoint CAS across hosts. PostgreSQL runtime is not selected; all-writer distributed integration, external worker fencing and multi-pod failover remain Partial.
+
+Private single-writer chart and public/HA gates remain intact. The shared ingress boundary can consume a PostgreSQL-backed async budget after all domains share the durable runtime. Audit outcomes are tracked through drain and sink delivery uses CAS cursor. Do not enable mixed runtime or multi-replica SQLite. Batch 20: 14 Verification pending, 1 Partial.
