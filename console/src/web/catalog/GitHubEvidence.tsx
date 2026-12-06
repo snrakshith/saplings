@@ -10,6 +10,7 @@ type Evidence = {
   status: string;
   conclusion: string | null;
   attempt: number | null;
+  retryEligibility?: { eligible: boolean; reason: string };
   jobs: {
     name: string;
     status: string;
@@ -30,6 +31,19 @@ export function GitHubEvidence({ api }: { api: ReturnType<typeof consoleApi> }) 
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
   const [verification, setVerification] = useState('');
+  const [history, setHistory] = useState<{items:{run:string;commit:string;status:string;conclusion:string}[];next:number|null}>();
+  const [branch, setBranch] = useState('main');
+  const [protection, setProtection] = useState<unknown>();
+  async function loadHistory(page=1) {
+    setBusy(true);setError('');
+    try { setHistory(await api('/ci-evidence-history?page='+page)); }
+    catch(error){setHistory(undefined);setError(message(error));} finally {setBusy(false);}
+  }
+  async function loadProtection() {
+    setBusy(true);setError('');setProtection(undefined);
+    try { setProtection(await api('/ci-branch-protection?branch='+encodeURIComponent(branch))); }
+    catch(error){setError(message(error));} finally {setBusy(false);}
+  }
   return (
     <section className="panel">
       <h2>Authenticated CI artifact inventory</h2>
@@ -38,6 +52,14 @@ export function GitHubEvidence({ api }: { api: ReturnType<typeof consoleApi> }) 
         match the supplied commit. Artifact digests verify downloaded archives, not extracted files
         or release signatures.
       </p>
+      <fieldset disabled={busy}>
+        <legend>Read-only repository evidence</legend>
+        <Button type="button" onClick={()=>void loadHistory()}>Load run history</Button>
+        {history && <><table><caption>Run history (20 per page)</caption><thead><tr><th>Run</th><th>Commit</th><th>State</th></tr></thead><tbody>{history.items.map(row=><tr key={row.run}><td>{row.run}</td><td>{row.commit}</td><td>{row.status} / {row.conclusion}</td></tr>)}</tbody></table>{history.next!==null&&<Button type="button" onClick={()=>void loadHistory(history.next!)}>Next page</Button>}</>}
+        <label className="field">Branch<input value={branch} onChange={e=>{setBranch(e.target.value);setProtection(undefined);}}/></label>
+        <Button type="button" onClick={()=>void loadProtection()}>Inspect required checks</Button>
+        {protection!==undefined&&<pre>{JSON.stringify(protection,null,2)}</pre>}
+      </fieldset>
       <form
         onSubmit={async (event) => {
           event.preventDefault();
@@ -83,6 +105,7 @@ export function GitHubEvidence({ api }: { api: ReturnType<typeof consoleApi> }) 
             {result.conclusion ?? 'No conclusion'}
           </p>
           <h3>Exact-attempt job scorecard</h3>
+          {result.retryEligibility&&<p>Retry candidate: {result.retryEligibility.eligible?'Yes':'No'} · {result.retryEligibility.reason} No execution is available here.</p>}
           <table>
             <thead>
               <tr>

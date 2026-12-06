@@ -156,6 +156,16 @@ export function createConsoleApp({
     if (!evidence) throw new InputError('GitHub evidence is not configured.', 503);
     res.json(await evidence(req.query.run, req.query.commit));
   }));
+  api.get('/ci-evidence-history', async (req,res) => trackRequest(req,async()=>{
+    if (currentOperator(res).role !== 'admin') throw new InputError('Console admin required.', 403);
+    if (!evidence) throw new InputError('GitHub evidence is not configured.', 503);
+    res.json(await evidence.history(req.query.page));
+  }));
+  api.get('/ci-branch-protection', async (req,res) => trackRequest(req,async()=>{
+    if (currentOperator(res).role !== 'admin') throw new InputError('Console admin required.', 403);
+    if (!evidence) throw new InputError('GitHub evidence is not configured.', 503);
+    res.json(await evidence.protection(req.query.branch));
+  }));
   api.get('/aws-inventory', async (req,res) => trackRequest(req,async()=>{
     if(currentOperator(res).role!=='admin') throw new InputError('Console admin required.',403);
     if(!awsInventory) {res.json({configured:false,scopes:[],items:[],next:null});return;}
