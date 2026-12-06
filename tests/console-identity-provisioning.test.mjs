@@ -58,8 +58,12 @@ test('mismatched provider evidence stays unknown and is reconciled without new s
   assert.equal((await service.advance(target,'author')).step,0);
   await assert.rejects(service.requestCompensation(target,'author','Unknown'),/failed/);
   wrong=false;
-  assert.equal((await service.advance(target,'author')).step,1);
+  assert.equal((await service.reconcile(target,'author')).step,1);
   assert.deepEqual(calls,['submit','inspect']);
+  await assert.rejects(service.reconcile(target,'author'),/not found/i);
+  assert.deepEqual(calls,['submit','inspect']);
+  const rebound=identityProvisioning(store,[{...config[0],endpoint:'https://other.invalid/identity'}],secret,send);
+  await assert.rejects(rebound.status(target,'author'),/binding changed/);
 });
 test('expired independent approval blocks compensation and allows a new request',async()=>{
   const store=new InMemoryStore();let now=Date.now();
