@@ -51,7 +51,9 @@ export class NotificationGovernance {
     });
   }
   async approve(ctx: ActorContext, id: string, revision: number) {
-    authorize(ctx, true);
+    scope(ctx);
+    if (ctx.impersonatorId || !ctx.permissions?.includes('console:notification-channels:approve'))
+      return fail('Channel reviewer permission required','FORBIDDEN',403);
     return atomic(this.store, ctx.tenantId, async tx => {
       await requireActiveTenant(tx, ctx.tenantId);
       const row = await read(tx, ctx, 'notification-channels', id);
@@ -66,6 +68,8 @@ export class NotificationGovernance {
   async inventory(ctx: ActorContext, collection: 'notification-channels' | 'notification-template-versions', after?: string) {
     authorize(ctx, false);
     if (!['notification-channels', 'notification-template-versions'].includes(collection)) return fail('Unknown inventory');
-    return page(this.store, ctx, collection, { limit: 50, after });
+    const result = await page(this.store, ctx, collection, { limit: 50, after });
+    if (collection === 'notification-template-versions') return {...result,items:result.items.map(({body: _body,...metadata})=>metadata)};
+    return result;
   }
 }
