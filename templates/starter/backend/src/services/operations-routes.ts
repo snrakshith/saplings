@@ -36,10 +36,7 @@ import type { consoleAI } from './console-ai.js';
 import { objectPrefix } from '../deployment/providers/runtime.js';
 import { providerDiagnostics } from './provider-diagnostics.js';
 import { integrationBindings } from './integration-bindings.js';
-import {
-  reportDeliveryState,
-  workflowRegistry,
-} from './workflow-report-governance.js';
+import { reportDeliveryState, workflowRegistry } from './workflow-report-governance.js';
 
 import { registerAdditionalOperationRoutes } from './additional-operation-routes.js';
 
