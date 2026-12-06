@@ -100,7 +100,7 @@ export class DomainPolicyService {
     action: 'create' | 'update' | 'delete',
     input: JsonRecord = {},
     providedTx?: Store,
-    metadataVersion?: {expected?:number},
+    metadataVersion?: { expected?: number },
   ) {
     scope(ctx);
     text(id, 'id', 200);
@@ -129,7 +129,14 @@ export class DomainPolicyService {
       if (action !== 'create' && !previous) return fail('Not found', 'NOT_FOUND', 404);
       if (previous) await this.check(p, ctx, action, previous);
       const previousRevision = previous?.revision ?? 0;
-      if (metadataVersion && (!Number.isSafeInteger(previousRevision) || Number(previousRevision)<0 || Number(previousRevision)>=Number.MAX_SAFE_INTEGER || (metadataVersion.expected!==undefined && metadataVersion.expected!==previousRevision))) return fail('Metadata revision changed','CONFLICT',409);
+      if (
+        metadataVersion &&
+        (!Number.isSafeInteger(previousRevision) ||
+          Number(previousRevision) < 0 ||
+          Number(previousRevision) >= Number.MAX_SAFE_INTEGER ||
+          (metadataVersion.expected !== undefined && metadataVersion.expected !== previousRevision))
+      )
+        return fail('Metadata revision changed', 'CONFLICT', 409);
       if (action === 'delete') {
         if (
           (await tx.get<{ active: boolean }>(ctx.tenantId, 'legal-holds', 'current'))?.active ===
@@ -140,7 +147,14 @@ export class DomainPolicyService {
         return { id, deleted: true };
       }
       const at = new Date().toISOString(),
-        next = { ...previous, ...data, id, createdAt: previous?.createdAt ?? at, updatedAt: at, ...(metadataVersion&&{revision:Number(previousRevision)+1}) };
+        next = {
+          ...previous,
+          ...data,
+          id,
+          createdAt: previous?.createdAt ?? at,
+          updatedAt: at,
+          ...(metadataVersion && { revision: Number(previousRevision) + 1 }),
+        };
       for (const key of p.required ?? [])
         if (!Object.hasOwn(next, key) || next[key as keyof typeof next] == null)
           return fail('Required field missing');

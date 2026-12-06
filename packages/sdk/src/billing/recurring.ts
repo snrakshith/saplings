@@ -47,7 +47,12 @@ export class RecurringBilling {
   async schedule(ctx: ActorContext, input: JsonRecord) {
     return atomic(this.store, ctx.tenantId, async (tx) => {
       const sub = await read(tx, ctx, 'subscriptions', input.id);
-      if (sub.providerSubscriptionReference) return fail('Provider-managed subscription cannot use a local charge schedule','CONFLICT',409);
+      if (sub.providerSubscriptionReference)
+        return fail(
+          'Provider-managed subscription cannot use a local charge schedule',
+          'CONFLICT',
+          409,
+        );
       if (!['active', 'trialing'].includes(String(sub.status)))
         return fail('Subscription is not billable', 'CONFLICT', 409);
       const plan = await read(tx, ctx, 'plans', sub.planId);

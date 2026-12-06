@@ -24,9 +24,20 @@ export function SoftwareReleases({
   const [name, setName] = useState('');
   const [owner, setOwner] = useState('');
   const [version, setVersion] = useState('0.1.0');
-  const [profile, setProfile] = useState(plans.some(p=>p.id==='category/internal-enterprise-tools')?'category/internal-enterprise-tools':plans[0]?.id??'');
+  const [profile, setProfile] = useState(
+    plans.some((p) => p.id === 'category/internal-enterprise-tools')
+      ? 'category/internal-enterprise-tools'
+      : (plans[0]?.id ?? ''),
+  );
   const [busy, setBusy] = useState(false);
-  const [archiveCheck,setArchiveCheck]=useState<{id:string;revision:number;allowed:boolean;applications:{id:string;state:string}[];components:{id:string;name:string}[];truncated:boolean}>();
+  const [archiveCheck, setArchiveCheck] = useState<{
+    id: string;
+    revision: number;
+    allowed: boolean;
+    applications: { id: string; state: string }[];
+    components: { id: string; name: string }[];
+    truncated: boolean;
+  }>();
   const [error, setError] = useState('');
   const [history, setHistory] = useState<{
     id: string;
@@ -67,7 +78,10 @@ export function SoftwareReleases({
   return (
     <section className="panel">
       <h2>Project software release catalog</h2>
-      <p>Register reviewed generated releases for {projectId}. Publishing is not deployment. The owner must be a registered project team.</p>
+      <p>
+        Register reviewed generated releases for {projectId}. Publishing is not deployment. The
+        owner must be a registered project team.
+      </p>
       {error && <p role="alert">{error}</p>}
       {canEdit && (
         <form
@@ -129,11 +143,24 @@ export function SoftwareReleases({
             </label>
             <label className="field">
               Release scaffold profile
-              <select required value={profile} onChange={event=>{setProfile(event.target.value);setReview(undefined);}}>
-                {plans.map(p=><option key={p.id} value={p.id}>{p.id}</option>)}
+              <select
+                required
+                value={profile}
+                onChange={(event) => {
+                  setProfile(event.target.value);
+                  setReview(undefined);
+                }}
+              >
+                {plans.map((p) => (
+                  <option key={p.id} value={p.id}>
+                    {p.id}
+                  </option>
+                ))}
               </select>
             </label>
-            <Button type="submit" disabled={!profile}>Review release generation</Button>
+            <Button type="submit" disabled={!profile}>
+              Review release generation
+            </Button>
             {review && (
               <>
                 <p style={{ overflowWrap: 'anywhere' }}>Plan SHA-256: {review.digest}</p>
@@ -267,19 +294,46 @@ export function SoftwareReleases({
                   Publish release
                 </Button>
               )}
-              <Button type="button" disabled={busy} onClick={()=>void run(async()=>{
-                const result=await api<Omit<NonNullable<typeof archiveCheck>,'id'>>(base+'/'+release.id+'/archive-preflight');
-                setArchiveCheck({id:release.id,...result});
-              })}>Archive dependency preflight</Button>
-              {archiveCheck?.id===release.id&&<section aria-label="Archive dependencies">
-                <p>{archiveCheck.allowed?'No active release references.':'Archive blocked by active release references.'}</p>
-                {archiveCheck.applications.map(a=><p key={a.id}>Application: {a.id} · {a.state}</p>)}
-                {archiveCheck.components.map(c=><p key={c.id}>Consumer: {c.name}</p>)}
-                {archiveCheck.truncated&&<p>Additional references exist.</p>}
-              </section>}
               <Button
                 type="button"
-                disabled={busy || archiveCheck?.id!==release.id || archiveCheck.revision!==release.revision || !archiveCheck.allowed}
+                disabled={busy}
+                onClick={() =>
+                  void run(async () => {
+                    const result = await api<Omit<NonNullable<typeof archiveCheck>, 'id'>>(
+                      base + '/' + release.id + '/archive-preflight',
+                    );
+                    setArchiveCheck({ id: release.id, ...result });
+                  })
+                }
+              >
+                Archive dependency preflight
+              </Button>
+              {archiveCheck?.id === release.id && (
+                <section aria-label="Archive dependencies">
+                  <p>
+                    {archiveCheck.allowed
+                      ? 'No active release references.'
+                      : 'Archive blocked by active release references.'}
+                  </p>
+                  {archiveCheck.applications.map((a) => (
+                    <p key={a.id}>
+                      Application: {a.id} · {a.state}
+                    </p>
+                  ))}
+                  {archiveCheck.components.map((c) => (
+                    <p key={c.id}>Consumer: {c.name}</p>
+                  ))}
+                  {archiveCheck.truncated && <p>Additional references exist.</p>}
+                </section>
+              )}
+              <Button
+                type="button"
+                disabled={
+                  busy ||
+                  archiveCheck?.id !== release.id ||
+                  archiveCheck.revision !== release.revision ||
+                  !archiveCheck.allowed
+                }
                 onClick={() => {
                   if (!window.confirm('Archive this catalog release?')) return;
                   void run(async () => {

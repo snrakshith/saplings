@@ -7,10 +7,22 @@ import { test } from 'vitest';
 import { memoryBrowserState, sqliteBrowserState } from '../console/src/server/browser-state.ts';
 
 const now = 1000;
-const pending = { state: 'private-state', verifier: 'private-verifier', nonce: 'private-nonce', expires: now + 5000 };
-const session = { token: 'private-token', refreshToken: 'private-refresh', expires: now + 5000,
-  subject: 'operator', principalEpoch: 0, oidcVerified: true, absoluteExpires: now + 10000,
-  accessExpires: now + 5000 };
+const pending = {
+  state: 'private-state',
+  verifier: 'private-verifier',
+  nonce: 'private-nonce',
+  expires: now + 5000,
+};
+const session = {
+  token: 'private-token',
+  refreshToken: 'private-refresh',
+  expires: now + 5000,
+  subject: 'operator',
+  principalEpoch: 0,
+  oidcVerified: true,
+  absoluteExpires: now + 10000,
+  accessExpires: now + 5000,
+};
 function checkRotation(a, b) {
   assert.equal(a.put('session', 'old', session, now), true);
   assert.equal(a.put('session', 'occupied', session, now), true);
@@ -42,7 +54,9 @@ test('encrypted SQLite state is consumed and rotated across connections', () => 
   const db1 = new DatabaseSync(path);
   const db2 = new DatabaseSync(path);
   try {
-    db1.exec("CREATE TABLE console_browser_state(scope TEXT NOT NULL, kind TEXT NOT NULL CHECK(kind IN ('pending','session')), id TEXT NOT NULL, expires INTEGER NOT NULL, payload TEXT NOT NULL, PRIMARY KEY(scope,kind,id)) STRICT");
+    db1.exec(
+      "CREATE TABLE console_browser_state(scope TEXT NOT NULL, kind TEXT NOT NULL CHECK(kind IN ('pending','session')), id TEXT NOT NULL, expires INTEGER NOT NULL, payload TEXT NOT NULL, PRIMARY KEY(scope,kind,id)) STRICT",
+    );
     const key = Buffer.alloc(32, 42);
     const a = sqliteBrowserState(db1, key, 'console');
     const b = sqliteBrowserState(db2, key, 'console');
@@ -61,7 +75,8 @@ test('encrypted SQLite state is consumed and rotated across connections', () => 
     assert.equal(b.take('pending', 'expired', pending.expires), undefined);
     checkRotation(a, b);
     const persisted = JSON.stringify(db1.prepare('SELECT * FROM console_browser_state').all());
-    for (const secret of [session.token, session.refreshToken]) assert.equal(persisted.includes(secret), false);
+    for (const secret of [session.token, session.refreshToken])
+      assert.equal(persisted.includes(secret), false);
     assert.equal(wrongKey.get('session', 'new', now), undefined);
     assert.equal(wrongScope.get('session', 'new', now), undefined);
   } finally {

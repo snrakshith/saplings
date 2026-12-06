@@ -42,7 +42,12 @@ export class SoftwareReleaseStore {
   }
 
   private assertOwner(project: string, owner: string) {
-    if (!/^[a-z0-9][a-z0-9-]{0,63}$/.test(owner) || !this.db.prepare('SELECT 1 FROM developer_teams WHERE project_id=? AND id=?').get(project, owner))
+    if (
+      !/^[a-z0-9][a-z0-9-]{0,63}$/.test(owner) ||
+      !this.db
+        .prepare('SELECT 1 FROM developer_teams WHERE project_id=? AND id=?')
+        .get(project, owner)
+    )
       throw new InputError('Release owner must be a registered team in this project.', 409);
   }
 
@@ -54,12 +59,17 @@ export class SoftwareReleaseStore {
     return row;
   }
 
-  getForQuality(project:string,id:string) { return this.get(project,id); }
+  getForQuality(project: string, id: string) {
+    return this.get(project, id);
+  }
 
-  archivePreflight(project:string,id:string){return releaseArchivePreflight(this.db,project,id);}
+  archivePreflight(project: string, id: string) {
+    return releaseArchivePreflight(this.db, project, id);
+  }
 
   history(project: string, id: string, after = 0) {
-    if(!Number.isSafeInteger(after)||after<0)throw new InputError('Invalid release history cursor.');
+    if (!Number.isSafeInteger(after) || after < 0)
+      throw new InputError('Invalid release history cursor.');
     this.get(project, id);
     const rows = this.db
       .prepare(
@@ -162,7 +172,7 @@ export class SoftwareReleaseStore {
         this.assertOwner(project, current.owner);
         this.source(project, id);
       }
-      if (action === 'archive') assertReleaseArchiveAllowed(this.db,project,id);
+      if (action === 'archive') assertReleaseArchiveAllowed(this.db, project, id);
       const status = action === 'publish' ? 'published' : 'archived';
       const result = this.db
         .prepare(

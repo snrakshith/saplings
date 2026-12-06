@@ -108,13 +108,24 @@ export function machineRoutes(
     if (!verified) throw new RequestError('Invalid machine credential.', 401);
     if (!verified.scopes.includes(permission)) throw new RequestError('Scope denied.', 403);
     if (
-      (await rate.increment(hash([options.tenantId, verified.serviceAccountId ?? verified.id, 'machine-usage']), 60000)).count >
-      60
+      (
+        await rate.increment(
+          // Only public principal identifiers enter this bucket, never bearer credentials.
+          JSON.stringify([
+            options.tenantId,
+            verified.serviceAccountId ?? verified.id,
+            'machine-usage',
+          ]),
+          60000,
+        )
+      ).count > 60
     )
       throw new RequestError('Machine API rate exceeded.', 429);
     const ctx = {
       tenantId: options.tenantId,
-      actorId: verified.serviceAccountId ? 'service-account:' + verified.serviceAccountId : 'key:' + verified.id,
+      actorId: verified.serviceAccountId
+        ? 'service-account:' + verified.serviceAccountId
+        : 'key:' + verified.id,
       permissions: verified.scopes,
     };
     return { app, ctx };

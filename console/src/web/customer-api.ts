@@ -12,7 +12,11 @@ export function customerApi(token: string, transport: typeof fetch = fetch) {
   return async function request<T>(path: string, body?: unknown, replayKey?: string): Promise<T> {
     const payload = body === undefined ? undefined : JSON.stringify(body);
     const signature = path + ':' + payload;
-    if(replayKey!==undefined&&(payload===undefined||!(/^[A-Za-z0-9_-]{16,128}$/).test(replayKey))) throw new Error('Invalid replay key.');
+    if (
+      replayKey !== undefined &&
+      (payload === undefined || !/^[A-Za-z0-9_-]{16,128}$/.test(replayKey))
+    )
+      throw new Error('Invalid replay key.');
     let key = replayKey ?? pending.get(signature);
     if (payload !== undefined && !key) {
       if (pending.size >= 100)
@@ -40,7 +44,7 @@ export function customerApi(token: string, transport: typeof fetch = fetch) {
       );
     }
     const result = (await response.json()) as T;
-    if(!replayKey)pending.delete(signature);
+    if (!replayKey) pending.delete(signature);
     return result;
   };
 }

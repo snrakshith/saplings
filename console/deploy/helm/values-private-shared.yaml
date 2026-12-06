@@ -9,10 +9,10 @@ privateShared:
   allowedPeerCidrs: [] # actual private pod CIDRs; no default broad access
   gateway:
     enabled: false # optional existing, private Gateway API HTTPS listener
-    name: ""
-    namespace: ""
-    httpsListener: ""
-    existingBackendCaConfigMap: ""
+    name: ''
+    namespace: ''
+    httpsListener: ''
+    existingBackendCaConfigMap: ''
 publicIngress:
   enabled: false
 availability:

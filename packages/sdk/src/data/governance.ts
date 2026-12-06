@@ -28,7 +28,9 @@ export class GovernanceService {
         revision: integer(Number(old?.revision ?? 0) + 1, 'revision'),
       };
       await tx.put(ctx.tenantId, 'legal-holds', row);
-      await new AuditService(tx, true).record(ctx, 'governance.hold.set', 'legal-holds', id, { revision: row.revision });
+      await new AuditService(tx, true).record(ctx, 'governance.hold.set', 'legal-holds', id, {
+        revision: row.revision,
+      });
       return row;
     });
   }
@@ -41,7 +43,13 @@ export class GovernanceService {
         return fail('Independent hold release and current revision required', 'CONFLICT', 409);
       const row = { ...old, active: false, releasedBy: ctx.actorId, releasedAt: now() };
       await tx.put(ctx.tenantId, 'legal-holds', row);
-      await new AuditService(tx, true).record(ctx, 'governance.hold.released', 'legal-holds', 'current', { revision });
+      await new AuditService(tx, true).record(
+        ctx,
+        'governance.hold.released',
+        'legal-holds',
+        'current',
+        { revision },
+      );
       return row;
     });
   }
@@ -66,16 +74,31 @@ export class GovernanceService {
     );
   }
 
-  private async retentionSnapshot(ctx: ActorContext, tx: Store, collection: string, after?: string) {
+  private async retentionSnapshot(
+    ctx: ActorContext,
+    tx: Store,
+    collection: string,
+    after?: string,
+  ) {
     const rule = this.retentionRule(collection);
     if ((await tx.get<Row>(ctx.tenantId, 'legal-holds', 'current'))?.active === true)
       return fail('Legal hold active', 'LEGAL_HOLD', 409);
     if (!tx.page) return fail('Cursor pagination required', 'CONFIG_REQUIRED', 503);
     const page = await tx.page<Row>(ctx.tenantId, collection, 50, after);
-    const records = page.items.filter((row) => this.eligible(row, rule))
+    const records = page.items
+      .filter((row) => this.eligible(row, rule))
       .map((row) => ({ id: row.id, fingerprint: hash(JSON.stringify(row)) }));
-    const snapshotHash = hash(JSON.stringify([ctx.tenantId, ctx.actorId, collection, after ?? null,
-      hash(JSON.stringify(rule)), records, page.next ?? null]));
+    const snapshotHash = hash(
+      JSON.stringify([
+        ctx.tenantId,
+        ctx.actorId,
+        collection,
+        after ?? null,
+        hash(JSON.stringify(rule)),
+        records,
+        page.next ?? null,
+      ]),
+    );
     return { records, snapshotHash, next: page.next };
   }
 
@@ -85,19 +108,35 @@ export class GovernanceService {
     await this.authorize(ctx, 'governance:retention');
     return atomic(this.store, ctx.tenantId, async (tx) => {
       const snapshot = await this.retentionSnapshot(ctx, tx, collection, after);
-      return { collection, after: after ?? null, next: snapshot.next ?? null,
-        eligible: snapshot.records.length, deleted: 0,
-        recordIds: snapshot.records.map((record) => record.id), snapshotHash: snapshot.snapshotHash };
+      return {
+        collection,
+        after: after ?? null,
+        next: snapshot.next ?? null,
+        eligible: snapshot.records.length,
+        deleted: 0,
+        recordIds: snapshot.records.map((record) => record.id),
+        snapshotHash: snapshot.snapshotHash,
+      };
     });
   }
 
   /** Freeze an exact bounded record set, never a mutable query, for independent approval. */
-  async requestRetention(ctx: ActorContext, collection: string, after?: string, expectedSnapshot?: string) {
+  async requestRetention(
+    ctx: ActorContext,
+    collection: string,
+    after?: string,
+    expectedSnapshot?: string,
+  ) {
     scope(ctx);
     await this.authorize(ctx, 'governance:retention');
     const rule = this.retentionRule(collection);
     return atomic(this.store, ctx.tenantId, async (tx) => {
-      const { records, snapshotHash, next } = await this.retentionSnapshot(ctx, tx, collection, after);
+      const { records, snapshotHash, next } = await this.retentionSnapshot(
+        ctx,
+        tx,
+        collection,
+        after,
+      );
       if (expectedSnapshot !== undefined && expectedSnapshot !== snapshotHash)
         return fail('Retention preview changed; preview again', 'CONFLICT', 409);
       if (!records.length) return fail('No eligible records on this page');

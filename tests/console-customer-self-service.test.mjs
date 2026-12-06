@@ -106,14 +106,20 @@ test('customer audit pages expose only own actions and reject foreign cursors', 
     const first = store.customer.auditHistory(own);
     assert.equal(first.items.length, 50);
     assert.ok(first.nextCursor);
-    assert.ok(first.items.every(row => Object.keys(row).sort().join(',') === 'action,at,id'));
+    assert.ok(first.items.every((row) => Object.keys(row).sort().join(',') === 'action,at,id'));
     assert.ok(!JSON.stringify(first).includes('private subject'));
-    assert.throws(() => store.customer.auditHistory(peer, Number(first.nextCursor)), /Unknown audit cursor/);
-    assert.throws(() => store.customer.auditHistory(foreign, Number(first.nextCursor)), /Unknown audit cursor/);
+    assert.throws(
+      () => store.customer.auditHistory(peer, Number(first.nextCursor)),
+      /Unknown audit cursor/,
+    );
+    assert.throws(
+      () => store.customer.auditHistory(foreign, Number(first.nextCursor)),
+      /Unknown audit cursor/,
+    );
     const last = store.customer.auditHistory(own, Number(first.nextCursor));
     assert.equal(last.items.length, 1);
     assert.equal(last.nextCursor, undefined);
-    assert.ok(!first.items.some(row => row.id === last.items[0].id));
+    assert.ok(!first.items.some((row) => row.id === last.items[0].id));
   } finally {
     store.close();
   }

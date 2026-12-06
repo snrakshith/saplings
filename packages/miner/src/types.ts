@@ -37,7 +37,12 @@ export interface MinerStore extends Records {
     limit: number,
     signal?: AbortSignal,
   ): Promise<Event[]>;
-  page?<T>(tenant: string, collection: string, limit: number, after?: string): Promise<{ items: T[]; next?: string }>;
+  page?<T>(
+    tenant: string,
+    collection: string,
+    limit: number,
+    after?: string,
+  ): Promise<{ items: T[]; next?: string }>;
 }
 export type Window = { from: number; to: number; cohort?: string };
 export type Cohort = {

@@ -172,6 +172,23 @@ test('registration verifies email, enforces policy, rejects duplicate and reused
   const login = await identity.authenticatePassword({ login: email, password });
   assert.equal(login.user.emailVerified, true);
 });
+test('session IDs are keyed, stable across replicas and revoked across shared stores', async () => {
+  actions.length = 0;
+  const store = new MemoryIdentityStore();
+  const signingKey = generateKeyPairSync('rsa', { modulusLength: 2048 });
+  const identity = new IdentityPlatform(rc(), { ...deps(), store, signingKey });
+  const replica = new IdentityPlatform(rc(), { ...deps(), store, signingKey });
+  await register(identity);
+  const login = await identity.authenticatePassword({ login: email, password });
+  const { session } = await replica.sessionUser(login.sessionId);
+  assert.match(session.id, /^v2-[a-f0-9]{16}-[a-f0-9]{64}$/);
+  assert.notEqual(session.id, login.sessionId);
+  const rotated = new IdentityPlatform(rc(), { ...deps(), store });
+  await assert.rejects(rotated.sessionUser(login.sessionId), { code: 'SESSION_EXPIRED' });
+  await replica.revokeSession(login.sessionId);
+  await assert.rejects(identity.sessionUser(login.sessionId), { code: 'SESSION_EXPIRED' });
+});
+
 test('authorization code S256 one-time, RS256 JWKS, audience, refresh family replay and session revoke', async () => {
   actions.length = 0;
   const idp = new IdentityPlatform(rc(), deps());

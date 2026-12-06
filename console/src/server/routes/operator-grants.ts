@@ -40,19 +40,25 @@ function grantInput(value: unknown): ManagedConsoleGrantInput {
 
 export function operatorGrantRoutes(grants: ManagedGrantRepository) {
   const router = Router();
-  router.get('/operator-grants', async (req, res) => trackRequest(req,async()=>{
-    admin(res);
-    res.json(await grants.list());
-  }));
-  router.post('/operator-grants', async (req, res) => trackRequest(req,async()=>{
-    admin(res);
-    res.status(201).json(await grants.issue(grantInput(req.body)));
-  }));
-  router.post('/operator-grants/:id/revoke', async (req, res) => trackRequest(req,async()=>{
-    admin(res);
-    if (!/^[a-f0-9-]{36}$/.test(req.params.id) || Object.keys(object(req.body)).length)
-      throw new InputError('Invalid grant revocation.');
-    res.json(await grants.revoke(req.params.id));
-  }));
+  router.get('/operator-grants', async (req, res) =>
+    trackRequest(req, async () => {
+      admin(res);
+      res.json(await grants.list());
+    }),
+  );
+  router.post('/operator-grants', async (req, res) =>
+    trackRequest(req, async () => {
+      admin(res);
+      res.status(201).json(await grants.issue(grantInput(req.body)));
+    }),
+  );
+  router.post('/operator-grants/:id/revoke', async (req, res) =>
+    trackRequest(req, async () => {
+      admin(res);
+      if (!/^[a-f0-9-]{36}$/.test(req.params.id) || Object.keys(object(req.body)).length)
+        throw new InputError('Invalid grant revocation.');
+      res.json(await grants.revoke(req.params.id));
+    }),
+  );
   return router;
 }

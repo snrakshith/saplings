@@ -1,7 +1,17 @@
 import type { ActorContext, JsonRecord, Store } from '../types.js';
 import type { AccessService } from '../identity/access.js';
 import type { AuditService } from '../audit/audit.js';
-import { atomic, fail, insert, integer, now, read, requireActiveTenant, scope, text } from '../runtime/primitives.js';
+import {
+  atomic,
+  fail,
+  insert,
+  integer,
+  now,
+  read,
+  requireActiveTenant,
+  scope,
+  text,
+} from '../runtime/primitives.js';
 import type { Row } from '../runtime/primitives.js';
 /** Explicit domain state machines for high-risk catalog mutations; not a substitute for application policy. */
 export class BusinessWorkflows {
@@ -86,12 +96,34 @@ export class BusinessWorkflows {
         if (!['open', 'pending'].includes(String(row.status)))
           return fail('Ticket cannot be assigned', 'CONFLICT', 409);
         const target = await this.activeUser(tx, ctx, input.assigneeId);
-        const roles = Array.isArray(target.roles) ? target.roles.filter((role): role is string => typeof role === 'string') : [];
-        if (!(await this.access.has({tenantId: ctx.tenantId, actorId: target.id, roles}, 'tickets:manage', row, tx)))
+        const roles = Array.isArray(target.roles)
+          ? target.roles.filter((role): role is string => typeof role === 'string')
+          : [];
+        if (
+          !(await this.access.has(
+            { tenantId: ctx.tenantId, actorId: target.id, roles },
+            'tickets:manage',
+            row,
+            tx,
+          ))
+        )
           return fail('Assignee is not an authorized support agent', 'FORBIDDEN', 403);
-        const next = { ...row, assigneeId: target.id, revision: revision + 1, updatedBy: ctx.actorId, updatedAt: now() };
+        const next = {
+          ...row,
+          assigneeId: target.id,
+          revision: revision + 1,
+          updatedBy: ctx.actorId,
+          updatedAt: now(),
+        };
         await tx.put(ctx.tenantId, 'tickets', next);
-        await this.audit.record(ctx, 'ticket.assigned', 'tickets', row.id, { assigneeId: target.id, revision: next.revision }, tx);
+        await this.audit.record(
+          ctx,
+          'ticket.assigned',
+          'tickets',
+          row.id,
+          { assigneeId: target.id, revision: next.revision },
+          tx,
+        );
         return next;
       }
       const nextState = text(input.status, 'status', 30),
@@ -105,7 +137,13 @@ export class BusinessWorkflows {
         return fail('Ticket changed; reload before editing', 'CONFLICT', 409);
       if (!transitions[String(row.status)]?.includes(nextState))
         return fail('Invalid ticket transition', 'CONFLICT', 409);
-      const next = { ...row, status: nextState, revision: revision + 1, updatedBy: ctx.actorId, updatedAt: now() };
+      const next = {
+        ...row,
+        status: nextState,
+        revision: revision + 1,
+        updatedBy: ctx.actorId,
+        updatedAt: now(),
+      };
       await tx.put(ctx.tenantId, 'tickets', next);
       await this.audit.record(
         ctx,

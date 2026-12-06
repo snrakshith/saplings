@@ -74,3 +74,27 @@ Define flags and experiment drafts with `miner:admin`. Set an experiment’s `fl
 ## Hands-on tutorials
 
 - [Remote Config and experiments tutorial](https://snrakshith.github.io/saplings/guides/config-experiments/)
+
+
+### Opt-in product analytics and saved dashboards
+
+Set `productAnalytics: true` when creating Miner to register the immutable `product.signup.v1`, `product.active.v1`, and `product.activated.v1` schemas. Existing installations remain unchanged unless opted in. Product ingestion uses the existing Miner event engine, consent, retention, canonical subject aliases, tenant/project/environment collections and transactional event-ID deduplication.
+
+```ts
+const miner = createMiner({ store, schemas: {}, productAnalytics: true });
+await miner.track(actor, {
+  id: stableEventId,
+  name: 'product.active.v1',
+  at: new Date().toISOString(),
+  properties: { channel: 'web' },
+});
+const metrics = await miner.product!.metrics(operator, { from, to });
+```
+
+Product inputs require a stable event ID and canonical UTC timestamp. The only persisted property is the channel enum (`web`, `mobile`, `api`, `unknown`). Unknown fields in properties are discarded; free-text channels are rejected. Subject identifiers should be pseudonymous. The package-level `product.ingest(actor, events)` method limits each batch to 100 events and 64 KiB and reports accepted, duplicate and sanitized indexed rejections. Each event commits independently through the canonical Miner engine. A conflicting reuse of an event ID is rejected; callers must preserve the original timestamp and ID for retries. Do not treat analytics ingestion as business-transaction evidence.
+
+Metrics use a half-open UTC window, enforce configured retention, and return aggregate counts only. DAU/WAU/MAU count distinct subjects with product active events in the final 1/7/30 days of the selected window; completeness flags indicate truncated periods. Activation counts distinct signups and those with an activation on or after signup within the window. No signups yields a null rate. Event volume includes explicit zero-event UTC dates.
+
+Saved dashboard definitions use private owner identity plus tenant/project/environment scope, a 50-item page limit, approved widgets (`dau`, `wau`, `mau`, `activation`, `volume`), and transactional expected revisions for updates/deletion. Writes require `miner:admin` and reads require `miner:read`. The Starter enables the product schema and exposes metrics and dashboard management via its existing authenticated `/api/services/miner` action endpoint. The Console Miner panel uses that existing host-bound transport. The existing single-event HTTP ingestion route uses canonical product validation; the batch ingestion method is a package API, not a new unauthenticated HTTP route.
+
+Isolated acceptance uses the actual Miner engine and a transactional SQLite test store. Full Starter HTTP/Console browser acceptance and generated application instrumentation are separate follow-up tasks.

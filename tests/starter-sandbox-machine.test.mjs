@@ -159,6 +159,18 @@ test('machine API scopes, quota, revocation and replay are enforced through SDK'
       429,
     );
     assert.equal((await sdk.billing.getUsage(ctx, 'api.requests', period)).limit, 5);
+    // Five authenticated usage requests have already consumed this principal's bucket.
+    for (let i = 0; i < 55; i++)
+      assert.equal((await call('/api/v1/usage', undefined, machine)).status, 200);
+    assert.equal((await call('/api/v1/usage', undefined, machine)).status, 429);
+    const second = await call('/api/starter/machine/keys', { name: 'Independent' }, admin);
+    assert.equal(second.status, 201);
+    const secondKey = await second.json();
+    assert.equal(
+      (await call('/api/v1/usage', undefined, { authorization: 'Bearer ' + secondKey.secret }))
+        .status,
+      200,
+    );
     assert.equal((await call('/api/starter/machine/revoke', { id: key.id }, admin)).status, 200);
     assert.equal((await call('/api/v1/usage', undefined, machine)).status, 401);
   } finally {

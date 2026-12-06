@@ -20,10 +20,7 @@
       "liveAcceptance": {
         "verifier": "console/batch-37/verify.mjs",
         "policy": "console/batch-37/policy.mjs",
-        "requiredSources": [
-          "github",
-          "artifact"
-        ],
+        "requiredSources": ["github", "artifact"],
         "state": "external-blocked",
         "verification": "live evidence not supplied"
       }
@@ -36,11 +33,7 @@
       "liveAcceptance": {
         "verifier": "console/batch-37/verify.mjs",
         "policy": "console/batch-37/policy.mjs",
-        "requiredSources": [
-          "identity",
-          "gateway",
-          "database"
-        ],
+        "requiredSources": ["identity", "gateway", "database"],
         "state": "external-blocked",
         "verification": "live evidence not supplied"
       }
@@ -55,11 +48,7 @@
       "liveAcceptance": {
         "verifier": "console/batch-37/verify.mjs",
         "policy": "console/batch-37/policy.mjs",
-        "requiredSources": [
-          "identity",
-          "gateway",
-          "application"
-        ],
+        "requiredSources": ["identity", "gateway", "application"],
         "state": "external-blocked",
         "verification": "live evidence not supplied"
       }
@@ -74,10 +63,7 @@
       "liveAcceptance": {
         "verifier": "console/batch-37/verify.mjs",
         "policy": "console/batch-37/policy.mjs",
-        "requiredSources": [
-          "oidc",
-          "browser"
-        ],
+        "requiredSources": ["oidc", "browser"],
         "state": "external-blocked",
         "verification": "live evidence not supplied"
       }
@@ -92,10 +78,7 @@
       "liveAcceptance": {
         "verifier": "console/batch-37/verify.mjs",
         "policy": "console/batch-37/policy.mjs",
-        "requiredSources": [
-          "tls",
-          "ingress"
-        ],
+        "requiredSources": ["tls", "ingress"],
         "state": "external-blocked",
         "verification": "live evidence not supplied"
       }
@@ -110,10 +93,7 @@
       "liveAcceptance": {
         "verifier": "console/batch-37/verify.mjs",
         "policy": "console/batch-37/policy.mjs",
-        "requiredSources": [
-          "database",
-          "application"
-        ],
+        "requiredSources": ["database", "application"],
         "state": "external-blocked",
         "verification": "live evidence not supplied"
       }
@@ -126,10 +106,7 @@
       "liveAcceptance": {
         "verifier": "console/batch-37/verify.mjs",
         "policy": "console/batch-37/policy.mjs",
-        "requiredSources": [
-          "destination",
-          "recovery"
-        ],
+        "requiredSources": ["destination", "recovery"],
         "state": "external-blocked",
         "verification": "live evidence not supplied"
       }
@@ -142,10 +119,7 @@
       "liveAcceptance": {
         "verifier": "console/batch-37/verify.mjs",
         "policy": "console/batch-37/policy.mjs",
-        "requiredSources": [
-          "application",
-          "analytics"
-        ],
+        "requiredSources": ["application", "analytics"],
         "state": "external-blocked",
         "verification": "live evidence not supplied"
       }
@@ -158,10 +132,7 @@
       "liveAcceptance": {
         "verifier": "console/batch-37/verify.mjs",
         "policy": "console/batch-37/policy.mjs",
-        "requiredSources": [
-          "config",
-          "client"
-        ],
+        "requiredSources": ["config", "client"],
         "state": "external-blocked",
         "verification": "live evidence not supplied"
       }
@@ -174,11 +145,7 @@
       "liveAcceptance": {
         "verifier": "console/batch-37/verify.mjs",
         "policy": "console/batch-37/policy.mjs",
-        "requiredSources": [
-          "aws",
-          "kubernetes",
-          "application"
-        ],
+        "requiredSources": ["aws", "kubernetes", "application"],
         "state": "external-blocked",
         "verification": "live evidence not supplied"
       }
@@ -193,11 +160,7 @@
       "liveAcceptance": {
         "verifier": "console/batch-37/verify.mjs",
         "policy": "console/batch-37/policy.mjs",
-        "requiredSources": [
-          "infisical",
-          "kubernetes",
-          "application"
-        ],
+        "requiredSources": ["infisical", "kubernetes", "application"],
         "state": "external-blocked",
         "verification": "live evidence not supplied"
       }
@@ -212,11 +175,7 @@
       "liveAcceptance": {
         "verifier": "console/batch-37/verify.mjs",
         "policy": "console/batch-37/policy.mjs",
-        "requiredSources": [
-          "metrics",
-          "logs",
-          "traces"
-        ],
+        "requiredSources": ["metrics", "logs", "traces"],
         "state": "external-blocked",
         "verification": "live evidence not supplied"
       }
@@ -231,10 +190,7 @@
       "liveAcceptance": {
         "verifier": "console/batch-37/verify.mjs",
         "policy": "console/batch-37/policy.mjs",
-        "requiredSources": [
-          "attestation",
-          "artifact"
-        ],
+        "requiredSources": ["attestation", "artifact"],
         "state": "external-blocked",
         "verification": "live evidence not supplied"
       }
@@ -249,10 +205,7 @@
       "liveAcceptance": {
         "verifier": "console/batch-37/verify.mjs",
         "policy": "console/batch-37/policy.mjs",
-        "requiredSources": [
-          "load",
-          "security"
-        ],
+        "requiredSources": ["load", "security"],
         "state": "external-blocked",
         "verification": "live evidence not supplied"
       }
@@ -267,10 +220,7 @@
       "liveAcceptance": {
         "verifier": "console/batch-37/verify.mjs",
         "policy": "console/batch-37/policy.mjs",
-        "requiredSources": [
-          "adapter",
-          "provider"
-        ],
+        "requiredSources": ["adapter", "provider"],
         "state": "external-blocked",
         "verification": "live evidence not supplied"
       }

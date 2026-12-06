@@ -33,11 +33,31 @@ export default defineConfig({
       },
       async load(id) {
         if (id === '\0virtual:saplings-console-icons') {
-          const source = JSON.parse(readFileSync(new URL('../packages/icons-core/src/icons.json', import.meta.url), 'utf8'));
-          const manifest = JSON.parse(readFileSync(new URL('../packages/icons-core/package.json', import.meta.url), 'utf8'));
-          const names = ['check', 'info', 'triangle-exclamation-point', 'activity', 'alarm-clock', 'settings', 'shield', 'search'];
-          if (names.some(name => !Object.hasOwn(source, name))) throw Error('Missing shared icon');
-          return 'export default ' + JSON.stringify({ version: manifest.version, icons: Object.fromEntries(names.map(name => [name, source[name]])) });
+          const source = JSON.parse(
+            readFileSync(new URL('../packages/icons-core/src/icons.json', import.meta.url), 'utf8'),
+          );
+          const manifest = JSON.parse(
+            readFileSync(new URL('../packages/icons-core/package.json', import.meta.url), 'utf8'),
+          );
+          const names = [
+            'check',
+            'info',
+            'triangle-exclamation-point',
+            'activity',
+            'alarm-clock',
+            'settings',
+            'shield',
+            'search',
+          ];
+          if (names.some((name) => !Object.hasOwn(source, name)))
+            throw Error('Missing shared icon');
+          return (
+            'export default ' +
+            JSON.stringify({
+              version: manifest.version,
+              icons: Object.fromEntries(names.map((name) => [name, source[name]])),
+            })
+          );
         }
         if (id === '\0virtual:saplings-console-infrastructure') {
           const tools = infrastructureTools(createCatalog(consoleScaffoldSnapshot(root)));

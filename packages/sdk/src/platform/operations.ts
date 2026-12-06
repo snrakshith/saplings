@@ -29,7 +29,14 @@ export interface OperationsSettings {
   /** Explicit host-approved webhook destination names for bounded report snapshots. */
   reportDeliveryDestinations?: readonly string[];
   /** Trusted host binds its collaboration service; receives only verified tenant scope. */
-  collaborationDiagnostics?: (tenantId:string) => { conflicts:number; windowMs:number; lastConflictAt:string|null; capturedAt:string } | Promise<{ conflicts:number; windowMs:number; lastConflictAt:string|null; capturedAt:string }>;
+  collaborationDiagnostics?: (tenantId: string) =>
+    | { conflicts: number; windowMs: number; lastConflictAt: string | null; capturedAt: string }
+    | Promise<{
+        conflicts: number;
+        windowMs: number;
+        lastConflictAt: string | null;
+        capturedAt: string;
+      }>;
   notificationWebhookSecrets?: Record<string, string>;
   domainSuffixes?: string[];
   resolveDomain?: (hostname: string) => Promise<string[][]>;
@@ -337,55 +344,122 @@ export class Operations {
           return fail('Terminal delivery status', 'CONFLICT', 409);
         await tx.put(c.tenantId, 'notification-deliveries', { ...delivery, status });
       } else {
-        const outbox = await insert(tx, c, 'outbox', { type: `webhook.${source}`, payload, status: 'pending' });
+        const outbox = await insert(tx, c, 'outbox', {
+          type: `webhook.${source}`,
+          payload,
+          status: 'pending',
+        });
         outboxId = outbox.id;
       }
-      await tx.put(c.tenantId, collection, { id, source, receivedAt: new Date().toISOString(), ...(outboxId && { outboxId }) });
+      await tx.put(c.tenantId, collection, {
+        id,
+        source,
+        receivedAt: new Date().toISOString(),
+        ...(outboxId && { outboxId }),
+      });
       return { processed: true };
     });
   }
   private async verifiedWebhookJob(tx: Store, c: ActorContext, id: string) {
     const receipt = await tx.get<Row>(c.tenantId, 'webhook-inbox', id);
-    if (!receipt || typeof receipt.source !== 'string' || typeof receipt.outboxId !== 'string') return;
+    if (!receipt || typeof receipt.source !== 'string' || typeof receipt.outboxId !== 'string')
+      return;
     const outbox = await tx.get<Row>(c.tenantId, 'outbox', receipt.outboxId);
     const payload = outbox?.payload as JsonRecord | undefined;
     const type = 'webhook.' + receipt.source;
-    if (!outbox || outbox.type !== type || !payload || payload.tenantId !== c.tenantId ||
-        typeof payload.id !== 'string' || hash(receipt.source + ':' + payload.id) !== id) return;
+    if (
+      !outbox ||
+      outbox.type !== type ||
+      !payload ||
+      payload.tenantId !== c.tenantId ||
+      typeof payload.id !== 'string' ||
+      hash(receipt.source + ':' + payload.id) !== id
+    )
+      return;
     const jobId = 'outbox:' + outbox.id;
     const job = await tx.get<Row>(c.tenantId, 'durable-jobs', jobId);
-    if (!job || job.type !== 'event.dispatch' || job.outboxId !== outbox.id ||
-        outbox.jobId !== jobId || (job.payload as JsonRecord | undefined)?.type !== type ||
-        JSON.stringify((job.payload as JsonRecord).payload) !== JSON.stringify(payload)) return;
+    if (
+      !job ||
+      job.type !== 'event.dispatch' ||
+      job.outboxId !== outbox.id ||
+      outbox.jobId !== jobId ||
+      (job.payload as JsonRecord | undefined)?.type !== type ||
+      JSON.stringify((job.payload as JsonRecord).payload) !== JSON.stringify(payload)
+    )
+      return;
     const handler = this.sdk.config.services?.worker?.eventHandlers;
-    const allowReplay = this.settings.webhookReplaySources?.includes(receipt.source) === true &&
-      !!handler && Object.hasOwn(handler, type) && typeof handler[type] === 'function';
-    const eligible = allowReplay && job.status === 'dead' && outbox.status === 'dead' &&
-      job.leaseId == null && job.leaseUntil == null;
-    const digest = hash(JSON.stringify([id, job.id, job.status, job.attempts, job.updatedAt ?? null,
-      job.workflowAttempts ?? null, job.webhookAttempts ?? null, hash(JSON.stringify(payload))]));
+    const allowReplay =
+      this.settings.webhookReplaySources?.includes(receipt.source) === true &&
+      !!handler &&
+      Object.hasOwn(handler, type) &&
+      typeof handler[type] === 'function';
+    const eligible =
+      allowReplay &&
+      job.status === 'dead' &&
+      outbox.status === 'dead' &&
+      job.leaseId == null &&
+      job.leaseUntil == null;
+    const digest = hash(
+      JSON.stringify([
+        id,
+        job.id,
+        job.status,
+        job.attempts,
+        job.updatedAt ?? null,
+        job.workflowAttempts ?? null,
+        job.webhookAttempts ?? null,
+        hash(JSON.stringify(payload)),
+      ]),
+    );
     return { job, outbox, eligible, digest };
   }
   private replayProjection(row: Row) {
-    return { id: row.id, digest: row.digest, status: row.status, requestedBy: row.requestedBy,
-      requestedAt: row.requestedAt, decidedBy: row.decidedBy ?? null, decidedAt: row.decidedAt ?? null };
+    return {
+      id: row.id,
+      digest: row.digest,
+      status: row.status,
+      requestedBy: row.requestedBy,
+      requestedAt: row.requestedAt,
+      decidedBy: row.decidedBy ?? null,
+      decidedAt: row.decidedAt ?? null,
+    };
   }
   async webhookDeliveryMetadata(c: ActorContext, id: string) {
     await this.sdk.access.requireService(c, 'console:webhook-receipts:read');
     const target = await this.verifiedWebhookJob(this.sdk.store, c, id);
     const replay = await this.sdk.store.get<Row>(c.tenantId, 'webhook-replay-approvals', id);
-    const attempts = target && Array.isArray(target.job.webhookAttempts) ? target.job.webhookAttempts.slice(-20) : [];
+    const attempts =
+      target && Array.isArray(target.job.webhookAttempts)
+        ? target.job.webhookAttempts.slice(-20)
+        : [];
     return {
       deliveryStatus: target?.job.status ?? 'not-observed',
-      attempts: attempts.filter((a: Row) => a && Number.isSafeInteger(a.sequence) &&
-        ['running','completed','failed','lease-expired'].includes(String(a.status)) &&
-        typeof a.startedAt === 'number' && Number.isFinite(a.startedAt)).map((a: Row) => ({
-          sequence: a.sequence, status: a.status, startedAt: a.startedAt,
-          durationMs: typeof a.durationMs === 'number' && Number.isFinite(a.durationMs) && a.durationMs >= 0 ? a.durationMs : null,
+      attempts: attempts
+        .filter(
+          (a: Row) =>
+            a &&
+            Number.isSafeInteger(a.sequence) &&
+            ['running', 'completed', 'failed', 'lease-expired'].includes(String(a.status)) &&
+            typeof a.startedAt === 'number' &&
+            Number.isFinite(a.startedAt),
+        )
+        .map((a: Row) => ({
+          sequence: a.sequence,
+          status: a.status,
+          startedAt: a.startedAt,
+          durationMs:
+            typeof a.durationMs === 'number' && Number.isFinite(a.durationMs) && a.durationMs >= 0
+              ? a.durationMs
+              : null,
         })),
       replay: replay ? this.replayProjection(replay) : null,
-      canRequestReplay: target?.eligible === true && !replay && c.permissions?.includes('console:webhook-receipts:replay-request') === true,
-      canReviewReplay: replay?.status === 'pending' && replay.requestedBy !== c.actorId &&
+      canRequestReplay:
+        target?.eligible === true &&
+        !replay &&
+        c.permissions?.includes('console:webhook-receipts:replay-request') === true,
+      canReviewReplay:
+        replay?.status === 'pending' &&
+        replay.requestedBy !== c.actorId &&
         c.permissions?.includes('console:webhook-receipts:replay-review') === true,
     };
   }
@@ -394,42 +468,82 @@ export class Operations {
    */
   async webhookReplay(c: ActorContext, input: JsonRecord) {
     const action = text(input.action, 'replay action', 20);
-    if (!['request','approve','reject'].includes(action)) return fail('Invalid replay action');
-    await this.sdk.access.requireService(c, action === 'request' ? 'console:webhook-receipts:replay-request' : 'console:webhook-receipts:replay-review');
+    if (!['request', 'approve', 'reject'].includes(action)) return fail('Invalid replay action');
+    await this.sdk.access.requireService(
+      c,
+      action === 'request'
+        ? 'console:webhook-receipts:replay-request'
+        : 'console:webhook-receipts:replay-review',
+    );
     const id = text(input.id, 'verified receipt ID', 64);
     if (!/^[a-f0-9]{64}$/.test(id) || Object.keys(input).length !== (action === 'request' ? 2 : 3))
       return fail('Invalid verified receipt request');
-    return atomic(this.sdk.store, c.tenantId, async tx => {
+    return atomic(this.sdk.store, c.tenantId, async (tx) => {
       await requireActiveTenant(tx, c.tenantId);
       const existing = await tx.get<Row>(c.tenantId, 'webhook-replay-approvals', id);
       if (action === 'request') {
         if (existing) {
-          if (existing.requestedBy !== c.actorId) return fail('Replay already requested', 'CONFLICT', 409);
+          if (existing.requestedBy !== c.actorId)
+            return fail('Replay already requested', 'CONFLICT', 409);
           return this.replayProjection(existing);
         }
         const target = await this.verifiedWebhookJob(tx, c, id);
         if (!target?.eligible) return fail('No approved replay-safe failed event', 'CONFLICT', 409);
-        const review = { id, digest: target.digest, status: 'pending', requestedBy: c.actorId, requestedAt: now() };
+        const review = {
+          id,
+          digest: target.digest,
+          status: 'pending',
+          requestedBy: c.actorId,
+          requestedAt: now(),
+        };
         await tx.put(c.tenantId, 'webhook-replay-approvals', review);
-        await this.sdk.audit.record(c, 'webhook.replay.requested', 'webhook-inbox', id, { digest: review.digest }, tx);
+        await this.sdk.audit.record(
+          c,
+          'webhook.replay.requested',
+          'webhook-inbox',
+          id,
+          { digest: review.digest },
+          tx,
+        );
         return this.replayProjection(review);
       }
-      if (!existing || existing.digest !== input.digest) return fail('Exact replay review required', 'CONFLICT', 409);
-      if (existing.requestedBy === c.actorId) return fail('Independent reviewer required', 'FORBIDDEN', 403);
+      if (!existing || existing.digest !== input.digest)
+        return fail('Exact replay review required', 'CONFLICT', 409);
+      if (existing.requestedBy === c.actorId)
+        return fail('Independent reviewer required', 'FORBIDDEN', 403);
       const decision = action === 'approve' ? 'approved' : 'rejected';
       if (existing.status !== 'pending') {
-        if (existing.status === decision && existing.decidedBy === c.actorId) return this.replayProjection(existing);
+        if (existing.status === decision && existing.decidedBy === c.actorId)
+          return this.replayProjection(existing);
         return fail('Replay review already decided', 'CONFLICT', 409);
       }
       if (action === 'approve') {
         const target = await this.verifiedWebhookJob(tx, c, id);
-        if (!target?.eligible || target.digest !== existing.digest) return fail('Replay target changed', 'CONFLICT', 409);
-        await tx.put(c.tenantId, 'durable-jobs', { ...target.job, status: 'queued', attempts: 0, dueAt: now(), updatedAt: now() });
-        await tx.put(c.tenantId, 'outbox', { ...target.outbox, status: 'relayed', updatedAt: now() });
+        if (!target?.eligible || target.digest !== existing.digest)
+          return fail('Replay target changed', 'CONFLICT', 409);
+        await tx.put(c.tenantId, 'durable-jobs', {
+          ...target.job,
+          status: 'queued',
+          attempts: 0,
+          dueAt: now(),
+          updatedAt: now(),
+        });
+        await tx.put(c.tenantId, 'outbox', {
+          ...target.outbox,
+          status: 'relayed',
+          updatedAt: now(),
+        });
       }
       const decided = { ...existing, status: decision, decidedBy: c.actorId, decidedAt: now() };
       await tx.put(c.tenantId, 'webhook-replay-approvals', decided);
-      await this.sdk.audit.record(c, 'webhook.replay.' + decision, 'webhook-inbox', id, { digest: existing.digest }, tx);
+      await this.sdk.audit.record(
+        c,
+        'webhook.replay.' + decision,
+        'webhook-inbox',
+        id,
+        { digest: existing.digest },
+        tx,
+      );
       return this.replayProjection(decided);
     });
   }

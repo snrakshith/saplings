@@ -5,10 +5,13 @@ export type Result =
       data: { total: number; unique: number; groups: { key: string; count: number }[] };
     }
   | { kind: 'funnel'; data: { name: string; users: number }[] }
-  | { kind: 'comparison'; data: {
-      baseline: { name: string; users: number }[];
-      cohorts: { id: string; steps: { name: string; users: number }[] }[];
-    } }
+  | {
+      kind: 'comparison';
+      data: {
+        baseline: { name: string; users: number }[];
+        cohorts: { id: string; steps: { name: string; users: number }[] }[];
+      };
+    }
   | {
       kind: 'retention';
       data: { cohort: number; days: { day: number; users: number; rate: number | null }[] };
@@ -51,7 +54,13 @@ function Table({ columns, rows }: { columns: string[]; rows: Cell[][] }) {
   );
 }
 
-function FunnelChart({ label, steps }: { label: string; steps: { name: string; users: number }[] }) {
+function FunnelChart({
+  label,
+  steps,
+}: {
+  label: string;
+  steps: { name: string; users: number }[];
+}) {
   const initial = steps[0]?.users ?? 0;
   return (
     <section aria-label={label}>
@@ -60,9 +69,17 @@ function FunnelChart({ label, steps }: { label: string; steps: { name: string; u
         const previous = index ? steps[index - 1].users : initial;
         return (
           <div key={index}>
-            <p>{step.name}: {step.users} reached · {percent(initial ? step.users / initial : null)} overall ·
-              {' '}{percent(previous ? (previous - step.users) / previous : null)} step drop-off</p>
-            <meter min={0} max={initial || 1} value={step.users} aria-label={step.name + ' reached'} />
+            <p>
+              {step.name}: {step.users} reached · {percent(initial ? step.users / initial : null)}{' '}
+              overall · {percent(previous ? (previous - step.users) / previous : null)} step
+              drop-off
+            </p>
+            <meter
+              min={0}
+              max={initial || 1}
+              value={step.users}
+              aria-label={step.name + ' reached'}
+            />
           </div>
         );
       })}
@@ -91,7 +108,7 @@ function ResultTable({ result }: { result: Result }) {
       return (
         <>
           <FunnelChart label="All subjects" steps={result.data.baseline} />
-          {result.data.cohorts.map(cohort => (
+          {result.data.cohorts.map((cohort) => (
             <FunnelChart key={cohort.id} label={cohort.id} steps={cohort.steps} />
           ))}
           <p>Cohorts may overlap; do not add their counts.</p>
@@ -116,8 +133,10 @@ function ResultTable({ result }: { result: Result }) {
               : 'Absolute lift ' + (result.data.lift * 100).toFixed(1) + ' percentage points'}
           </p>
           {result.data.confidence && (
-            <p>Sample size: {result.data.confidence.sampleSize} · {result.data.confidence.method}.
-              {' '}{result.data.confidence.limitation}</p>
+            <p>
+              Sample size: {result.data.confidence.sampleSize} · {result.data.confidence.method}.{' '}
+              {result.data.confidence.limitation}
+            </p>
           )}
           <Table
             columns={['Variant', 'Exposed', 'Converted', 'Conversion rate']}

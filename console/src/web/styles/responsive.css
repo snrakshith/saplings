@@ -27,9 +27,30 @@
 }
 
 @media (max-width: 720px) {
-  .workspace, .panel, .fields, fieldset { min-width: 0; max-width: 100%; }
-  .panel { overflow-wrap: anywhere; }
-  .panel input:not([type="checkbox"]):not([type="radio"]), .panel select, .panel textarea { max-width: 100%; min-width: 0; box-sizing: border-box; }
-  .panel pre { max-width: 100%; overflow-x: auto; }
-  .panel table { display: block; max-width: 100%; overflow-x: auto; }
+  .workspace,
+  .panel,
+  .fields,
+  fieldset {
+    min-width: 0;
+    max-width: 100%;
+  }
+  .panel {
+    overflow-wrap: anywhere;
+  }
+  .panel input:not([type='checkbox']):not([type='radio']),
+  .panel select,
+  .panel textarea {
+    max-width: 100%;
+    min-width: 0;
+    box-sizing: border-box;
+  }
+  .panel pre {
+    max-width: 100%;
+    overflow-x: auto;
+  }
+  .panel table {
+    display: block;
+    max-width: 100%;
+    overflow-x: auto;
+  }
 }

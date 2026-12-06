@@ -109,120 +109,151 @@ export function minerRoutes(
       throw new RequestError('Product analytics is not enabled.', 503);
     res.set('Cache-Control', 'private, no-store');
     const cancellation = new AbortController();
-    const cancel = () => { if (!res.writableEnded) cancellation.abort(); };
+    const cancel = () => {
+      if (!res.writableEnded) cancellation.abort();
+    };
     res.once('close', cancel);
     try {
-    switch (input.action) {
-      case 'product-health':
-        res.json(await product!.health(principal));
-        break;
-      case 'product-retention':
-        res.json(await product!.retention(principal, range));
-        break;
-      case 'growth-list':
-        res.json(await services.growth.list(principal));
-        break;
-      case 'growth-create':
-        res.status(201).json(await services.growth.create(principal, input.id, input.name));
-        break;
-      case 'growth-transition':
-        res.json(await services.growth.transition(principal, input.id, input.revision, input.state));
-        break;
-      case 'growth-referral-policy':
-        res.json(await services.growth.setReferralPolicy(principal, input.id, input.revision, input.policy));
-        break;
-      case 'compare-funnel':
-        res.json(await services.miner.compareFunnel(
-          principal, range, input.steps as string[], input.segments as string[], cancellation.signal,
-        ));
-        break;
-      case 'product-dashboard-export':
-        res.json(await product!.exportDashboard(principal, input.id as string, range, cancellation.signal));
-        break;
-      case 'experiment-export': {
-        const id = input.id as string;
-        const result = await services.miner.results(principal, id, range, cancellation.signal);
-        res.json({
-          experiment: id,
-          window: { from: range.from, to: range.to, cohort: range.cohort ?? null },
-          capturedAt: new Date().toISOString(),
-          result,
-        });
-        break;
+      switch (input.action) {
+        case 'product-health':
+          res.json(await product!.health(principal));
+          break;
+        case 'product-retention':
+          res.json(await product!.retention(principal, range));
+          break;
+        case 'growth-list':
+          res.json(await services.growth.list(principal));
+          break;
+        case 'growth-create':
+          res.status(201).json(await services.growth.create(principal, input.id, input.name));
+          break;
+        case 'growth-transition':
+          res.json(
+            await services.growth.transition(principal, input.id, input.revision, input.state),
+          );
+          break;
+        case 'growth-referral-policy':
+          res.json(
+            await services.growth.setReferralPolicy(
+              principal,
+              input.id,
+              input.revision,
+              input.policy,
+            ),
+          );
+          break;
+        case 'compare-funnel':
+          res.json(
+            await services.miner.compareFunnel(
+              principal,
+              range,
+              input.steps as string[],
+              input.segments as string[],
+              cancellation.signal,
+            ),
+          );
+          break;
+        case 'product-dashboard-export':
+          res.json(
+            await product!.exportDashboard(
+              principal,
+              input.id as string,
+              range,
+              cancellation.signal,
+            ),
+          );
+          break;
+        case 'experiment-export': {
+          const id = input.id as string;
+          const result = await services.miner.results(principal, id, range, cancellation.signal);
+          res.json({
+            experiment: id,
+            window: { from: range.from, to: range.to, cohort: range.cohort ?? null },
+            capturedAt: new Date().toISOString(),
+            result,
+          });
+          break;
+        }
+        case 'product-metrics':
+          res.json(await product!.metrics(principal, range, cancellation.signal));
+          break;
+        case 'product-campaigns':
+          res.json(await product!.campaigns(principal, range, input.attributionDays));
+          break;
+        case 'product-dashboard-list':
+          res.json(await product!.listDashboards(principal, input.after as string | undefined));
+          break;
+        case 'product-dashboard-get':
+          res.json(await product!.getDashboard(principal, input.id as string));
+          break;
+        case 'product-dashboard-create':
+          res.status(201).json(await product!.createDashboard(principal, input.dashboard));
+          break;
+        case 'product-dashboard-update':
+          res.json(await product!.updateDashboard(principal, input.dashboard, input.revision));
+          break;
+        case 'product-dashboard-delete':
+          res.json(await product!.deleteDashboard(principal, input.id as string, input.revision));
+          break;
+        case 'report':
+          res.json(
+            await services.miner.report(
+              principal,
+              range,
+              document<SavedReport>(input.report, 'report'),
+              cancellation.signal,
+            ),
+          );
+          break;
+        case 'save-report':
+          res.json(
+            await services.miner.saveReport(
+              principal,
+              document<SavedReport>(input.report, 'report'),
+            ),
+          );
+          break;
+        case 'save-cohort':
+          res.json(
+            await services.miner.saveCohort(principal, document<Cohort>(input.cohort, 'cohort')),
+          );
+          break;
+        case 'save-flag':
+          res.json(await services.miner.setFlag(principal, document<Flag>(input.flag, 'flag')));
+          break;
+        case 'save-experiment':
+          res.json(
+            await services.miner.saveExperiment(
+              principal,
+              document<Experiment>(input.experiment, 'experiment'),
+            ),
+          );
+          break;
+        case 'launch':
+          res.json(await services.miner.launch(principal, input.id as string));
+          break;
+        case 'stop':
+          res.json(await services.miner.stop(principal, input.id as string));
+          break;
+        case 'results':
+          res.json(
+            await services.miner.results(principal, input.id as string, range, cancellation.signal),
+          );
+          break;
+        case 'delete-subject':
+          await services.miner.deleteSubject(principal, input.subject as string);
+          res.json({ deleted: true });
+          break;
+        case 'purge':
+          await services.miner.purge(principal);
+          res.json({ purged: true });
+          break;
+        default:
+          throw new RequestError('Unknown Miner action.');
       }
-      case 'product-metrics':
-        res.json(await product!.metrics(principal, range, cancellation.signal));
-        break;
-      case 'product-campaigns':
-        res.json(await product!.campaigns(principal, range, input.attributionDays));
-        break;
-      case 'product-dashboard-list':
-        res.json(await product!.listDashboards(principal, input.after as string | undefined));
-        break;
-      case 'product-dashboard-get':
-        res.json(await product!.getDashboard(principal, input.id as string));
-        break;
-      case 'product-dashboard-create':
-        res.status(201).json(await product!.createDashboard(principal, input.dashboard));
-        break;
-      case 'product-dashboard-update':
-        res.json(await product!.updateDashboard(principal, input.dashboard, input.revision));
-        break;
-      case 'product-dashboard-delete':
-        res.json(await product!.deleteDashboard(principal, input.id as string, input.revision));
-        break;
-      case 'report':
-        res.json(
-          await services.miner.report(
-            principal,
-            range,
-            document<SavedReport>(input.report, 'report'),
-            cancellation.signal,
-          ),
-        );
-        break;
-      case 'save-report':
-        res.json(
-          await services.miner.saveReport(principal, document<SavedReport>(input.report, 'report')),
-        );
-        break;
-      case 'save-cohort':
-        res.json(
-          await services.miner.saveCohort(principal, document<Cohort>(input.cohort, 'cohort')),
-        );
-        break;
-      case 'save-flag':
-        res.json(await services.miner.setFlag(principal, document<Flag>(input.flag, 'flag')));
-        break;
-      case 'save-experiment':
-        res.json(
-          await services.miner.saveExperiment(
-            principal,
-            document<Experiment>(input.experiment, 'experiment'),
-          ),
-        );
-        break;
-      case 'launch':
-        res.json(await services.miner.launch(principal, input.id as string));
-        break;
-      case 'stop':
-        res.json(await services.miner.stop(principal, input.id as string));
-        break;
-      case 'results':
-        res.json(await services.miner.results(principal, input.id as string, range, cancellation.signal));
-        break;
-      case 'delete-subject':
-        await services.miner.deleteSubject(principal, input.subject as string);
-        res.json({ deleted: true });
-        break;
-      case 'purge':
-        await services.miner.purge(principal);
-        res.json({ purged: true });
-        break;
-      default:
-        throw new RequestError('Unknown Miner action.');
+    } finally {
+      res.off('close', cancel);
     }
-    } finally { res.off('close', cancel); }
   });
   return router;
 }

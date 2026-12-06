@@ -3,7 +3,7 @@ export * from './assertions.js';
 import { createServer, type IncomingMessage, type ServerResponse, type Server } from 'node:http';
 import { createServer as createHttpsServer, type Server as HttpsServer } from 'node:https';
 import { createSecureContext } from 'node:tls';
-import { randomUUID, createHash, timingSafeEqual } from 'node:crypto';
+import { randomUUID, randomBytes, createHmac, timingSafeEqual } from 'node:crypto';
 import { BlockList, isIP } from 'node:net';
 import type { AddressInfo } from 'node:net';
 import {
@@ -29,12 +29,14 @@ import type {
 export type * from './types.js';
 export { GatewayError, loadGatewayConfig, validateGatewayConfig, duration, bytes };
 const safe = (s: string) => s.toLowerCase();
-const hash = (s: string) => createHash('sha256').update(s).digest('hex');
-const equal = (a: string, b: string) => {
-  const x = Buffer.from(hash(a), 'hex'),
-    y = Buffer.from(hash(b), 'hex');
-  return timingSafeEqual(x, y);
-};
+// These keys protect only process-local comparisons and cache entries, never persisted data.
+const comparisonKey = randomBytes(32);
+const cacheKeySecret = randomBytes(32);
+const equal = (a: string, b: string) =>
+  timingSafeEqual(
+    createHmac('sha256', comparisonKey).update(a).digest(),
+    createHmac('sha256', comparisonKey).update(b).digest(),
+  );
 const conf = (p: PluginConfig) => p.config ?? {};
 const list = (x: unknown) => (Array.isArray(x) ? x.map(String) : []);
 const methodSafe = (m: string) => ['GET', 'HEAD', 'OPTIONS'].includes(m);
@@ -781,9 +783,9 @@ export class Gateway {
           !!cachePlugin &&
           !!req.headers.authorization &&
           list(cacheConfig.varyHeaders).includes('Authorization');
-      const cacheKey = hash(
-        JSON.stringify([service.name, route.name, url.href, req.headers.authorization]),
-      );
+      const cacheKey = createHmac('sha256', cacheKeySecret)
+        .update(JSON.stringify([service.name, route.name, url.href, req.headers.authorization]))
+        .digest('hex');
       const cached = canCache ? this.cache.get(cacheKey) : undefined;
       if (cached && cached.until > Date.now()) {
         this.response(res, cached.status, cached.body, cached.headers);

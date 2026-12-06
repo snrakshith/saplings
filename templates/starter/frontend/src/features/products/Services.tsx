@@ -149,19 +149,48 @@ export function Services() {
           >
             Record browser event
           </Button>
-          <Button disabled={busy || !session.consent} onClick={() => void run(async () => {
-            await miner.productEvent('active', crypto.randomUUID(), new Date().toISOString());
-            return 'Canonical product activity recorded.';
-          })}>Record product activity</Button>
-          <Button disabled={busy || !session.consent || !session.signedIn} onClick={() => void run(async () => {
-            await miner.productEvent('signup', crypto.randomUUID(), new Date().toISOString());
-            return 'Example product signup recorded.';
-          })}>Record example signup</Button>
-          <Button disabled={busy || !session.consent || !session.signedIn} onClick={() => void run(async () => {
-            await miner.productEvent('activated', crypto.randomUUID(), new Date().toISOString());
-            return 'Example product activation recorded.';
-          })}>Record example activation</Button>
-          <p>Example lifecycle events are explicit demonstrations, not automatic account registration or onboarding completion. Only send them after the corresponding action in a real application.</p>
+          <Button
+            disabled={busy || !session.consent}
+            onClick={() =>
+              void run(async () => {
+                await miner.productEvent('active', crypto.randomUUID(), new Date().toISOString());
+                return 'Canonical product activity recorded.';
+              })
+            }
+          >
+            Record product activity
+          </Button>
+          <Button
+            disabled={busy || !session.consent || !session.signedIn}
+            onClick={() =>
+              void run(async () => {
+                await miner.productEvent('signup', crypto.randomUUID(), new Date().toISOString());
+                return 'Example product signup recorded.';
+              })
+            }
+          >
+            Record example signup
+          </Button>
+          <Button
+            disabled={busy || !session.consent || !session.signedIn}
+            onClick={() =>
+              void run(async () => {
+                await miner.productEvent(
+                  'activated',
+                  crypto.randomUUID(),
+                  new Date().toISOString(),
+                );
+                return 'Example product activation recorded.';
+              })
+            }
+          >
+            Record example activation
+          </Button>
+          <p>
+            Example lifecycle events are explicit demonstrations, not automatic account registration
+            or onboarding completion. Only send them after the corresponding action in a real
+            application.
+          </p>
           <Button
             disabled={busy || !session.signedIn || !session.consent}
             onClick={() =>

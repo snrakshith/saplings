@@ -107,8 +107,10 @@ export class Accounts {
       if (s.userId === userId) await tx.delete(tenant, 'sessions', s.id);
   }
   private async issueAfterPrimary(tx: Store, tenant: string, userId: string) {
-    if (!(await tenantActive(tx, tenant))) return fail('Tenant is not active', 'TENANT_FROZEN', 403);
-    if (await tx.get(tenant,'tenant-membership-revocations',userId)) return fail('Tenant membership revoked','FORBIDDEN',403);
+    if (!(await tenantActive(tx, tenant)))
+      return fail('Tenant is not active', 'TENANT_FROZEN', 403);
+    if (await tx.get(tenant, 'tenant-membership-revocations', userId))
+      return fail('Tenant membership revoked', 'FORBIDDEN', 403);
     const factor = await this.factor(tx, tenant, userId);
     if (!factor?.enabled) return this.session(tx, tenant, userId);
     const secret = token();
@@ -144,7 +146,8 @@ export class Accounts {
     });
   }
   private async session(tx: Store, tenant: string, userId: string, mfa = false) {
-    if (!(await tenantActive(tx, tenant))) return fail('Tenant is not active', 'TENANT_FROZEN', 403);
+    if (!(await tenantActive(tx, tenant)))
+      return fail('Tenant is not active', 'TENANT_FROZEN', 403);
     const secret = token();
     await tx.put<Session>(tenant, 'sessions', {
       id: hash(secret),
@@ -230,7 +233,7 @@ export class Accounts {
     if (!s || s.revoked || s.expires < Date.now()) return;
     const u = await this.store.get<User>(tenant, 'users', s.userId);
     if (!u || u.disabled || !u.verified) return;
-    if (await this.store.get(tenant,'tenant-membership-revocations',u.id)) return;
+    if (await this.store.get(tenant, 'tenant-membership-revocations', u.id)) return;
     if ((await this.factor(this.store, tenant, u.id))?.enabled && !s.mfa) return;
     if (!(await tenantActive(this.store, tenant))) return;
     return { tenantId: tenant, actorId: u.id, roles: u.roles };
@@ -373,7 +376,11 @@ export class Accounts {
   }
   async activeUser(tenant: string, id: string) {
     const user = await this.store.get<User>(tenant, 'users', id);
-    return !!(user?.verified && !user.disabled && !(await this.store.get(tenant,'tenant-membership-revocations',id)));
+    return !!(
+      user?.verified &&
+      !user.disabled &&
+      !(await this.store.get(tenant, 'tenant-membership-revocations', id))
+    );
   }
   async cleanup(tenant: string, limit = 500) {
     return atomic(this.store, tenant, async (tx) => {
@@ -415,30 +422,57 @@ export class Accounts {
   }
   async invite(ctx: ActorContext, address: unknown, roles: unknown) {
     const secret = token();
-    await atomic(this.store, ctx.tenantId, async tx => {
-      if (!(await tenantActive(tx, ctx.tenantId))) return fail('Tenant is not active', 'TENANT_FROZEN', 403);
+    await atomic(this.store, ctx.tenantId, async (tx) => {
+      if (!(await tenantActive(tx, ctx.tenantId)))
+        return fail('Tenant is not active', 'TENANT_FROZEN', 403);
       await writeInvitation(tx, ctx, address, roles, secret, Date.now() + 86400000);
     });
     return { secret, expiresIn: 86400 };
   }
   async acceptInvite(ctx: ActorContext, secret: unknown) {
     return atomic(this.store, ctx.tenantId, async (tx) => {
-      if (!(await tenantActive(tx, ctx.tenantId))) return fail('Tenant is not active', 'TENANT_FROZEN', 403);
+      if (!(await tenantActive(tx, ctx.tenantId)))
+        return fail('Tenant is not active', 'TENANT_FROZEN', 403);
       const id = hash(text(secret, 'invitation', 200));
       const inv = await tx.get<Row>(ctx.tenantId, 'invitations', id),
         u = await tx.get<User>(ctx.tenantId, 'users', ctx.actorId);
-      if (await tx.get(ctx.tenantId,'tenant-membership-revocations',ctx.actorId)) return fail('Operator-approved membership restoration required','FORBIDDEN',403);
-      if (!inv || !u?.verified || u.disabled || u.email !== inv.email || Number(inv.expires) < Date.now())
+      if (await tx.get(ctx.tenantId, 'tenant-membership-revocations', ctx.actorId))
+        return fail('Operator-approved membership restoration required', 'FORBIDDEN', 403);
+      if (
+        !inv ||
+        !u?.verified ||
+        u.disabled ||
+        u.email !== inv.email ||
+        Number(inv.expires) < Date.now()
+      )
         return fail('Invalid invitation', 'FORBIDDEN', 403);
-      if(inv.customerMembership===true){
-        const roles=strings(inv.roles);
-        const role=await tx.get<{permissions:string[]}>(ctx.tenantId,'roles','member');
-        if(roles.length!==1||roles[0]!=='member'||!role||!Array.isArray(role.permissions)||hash(JSON.stringify([...role.permissions].sort()))!==inv.roleDigest)
-          return fail('Invitation role changed; request a new invitation','CONFLICT',409);
-        const memberships=await tx.list<Row>(ctx.tenantId,'memberships');
-        if(!memberships.some(m=>m.userId===ctx.actorId&&m.role==='member'&&m.status==='active')){
-          const at=now();
-          await tx.put(ctx.tenantId,'memberships',{id:hash(JSON.stringify(['customer-invitation',id])),userId:ctx.actorId,role:'member',status:'active',revision:1,createdAt:at,updatedAt:at});
+      if (inv.customerMembership === true) {
+        const roles = strings(inv.roles);
+        const role = await tx.get<{ permissions: string[] }>(ctx.tenantId, 'roles', 'member');
+        if (
+          roles.length !== 1 ||
+          roles[0] !== 'member' ||
+          !role ||
+          !Array.isArray(role.permissions) ||
+          hash(JSON.stringify([...role.permissions].sort())) !== inv.roleDigest
+        )
+          return fail('Invitation role changed; request a new invitation', 'CONFLICT', 409);
+        const memberships = await tx.list<Row>(ctx.tenantId, 'memberships');
+        if (
+          !memberships.some(
+            (m) => m.userId === ctx.actorId && m.role === 'member' && m.status === 'active',
+          )
+        ) {
+          const at = now();
+          await tx.put(ctx.tenantId, 'memberships', {
+            id: hash(JSON.stringify(['customer-invitation', id])),
+            userId: ctx.actorId,
+            role: 'member',
+            status: 'active',
+            revision: 1,
+            createdAt: at,
+            updatedAt: at,
+          });
         }
       }
       await tx.put(ctx.tenantId, 'users', {

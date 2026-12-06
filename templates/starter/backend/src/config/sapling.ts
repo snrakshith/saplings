@@ -51,8 +51,8 @@ export function starterConfig(apiPort: number) {
     payments: { enabled: true, provider: 'custom' },
     workflows: { enabled: true, maxAttempts: setup.workflows.attempts },
     services: {
-          // Starter uses SDK-owned plans and order payments, not external subscription/price objects.
-          planReferences: { mode: 'local' },
+      // Starter uses SDK-owned plans and order payments, not external subscription/price objects.
+      planReferences: { mode: 'local' },
       supportSla: { targetMs: 24 * 60 * 60 * 1000 },
       dataCollections: [setup.governance.collection],
       retentionPolicies: { [setup.governance.collection]: { days: setup.governance.days } },

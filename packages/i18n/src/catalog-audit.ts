@@ -12,9 +12,11 @@ export function parseMessageCatalog(source: string): Messages {
   const entries = Object.entries(value);
   if (entries.length > 1000) throw Error('Too many messages');
   const validKey = (key: string) =>
-    keyPattern.test(key) && !key.split(/[.-]/).some((part) => ['__proto__', 'prototype', 'constructor'].includes(part));
+    keyPattern.test(key) &&
+    !key.split(/[.-]/).some((part) => ['__proto__', 'prototype', 'constructor'].includes(part));
   const validText = (text: unknown): text is string =>
-    typeof text === 'string' && text.length <= 4000 &&
+    typeof text === 'string' &&
+    text.length <= 4000 &&
     !/[{}]/.test(text.replace(/\{[A-Za-z0-9_]+\}/g, ''));
   for (const [key, message] of entries) {
     if (!validKey(key)) throw Error('Invalid message key');
@@ -52,7 +54,8 @@ function compatible(base: Messages[string], target: Messages[string]) {
   if (typeof base === 'string') return typeof target === 'string' && same(base, target);
   if (typeof target === 'string') return false;
   return Object.entries(target).every(([variant, value]) =>
-    same(base[variant as keyof typeof base] ?? base.other, value));
+    same(base[variant as keyof typeof base] ?? base.other, value),
+  );
 }
 
 /** Deterministic translation coverage and placeholder compatibility for flat catalogs. */
@@ -63,9 +66,7 @@ export function auditMessageCatalog(base: Messages, translated: Messages) {
     .filter((key) => !Object.hasOwn(base, key))
     .sort();
   const incompatible = keys.filter(
-    (key) =>
-      Object.hasOwn(translated, key) &&
-      !compatible(base[key], translated[key]),
+    (key) => Object.hasOwn(translated, key) && !compatible(base[key], translated[key]),
   );
   const empty = keys.filter((key) => {
     if (!Object.hasOwn(translated, key)) return false;

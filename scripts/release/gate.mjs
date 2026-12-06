@@ -4,7 +4,9 @@ import { readFileSync, statSync, realpathSync, readdirSync, existsSync } from 'n
 import { createHash } from 'node:crypto';
 import { resolve, relative, sep } from 'node:path';
 const version = JSON.parse(readFileSync('package.json', 'utf8')).version;
-const required = JSON.parse(readFileSync(new URL('./required-gates.json', import.meta.url), 'utf8'));
+const required = JSON.parse(
+  readFileSync(new URL('./required-gates.json', import.meta.url), 'utf8'),
+);
 const root = realpathSync(process.cwd()),
   sha = (x) => createHash('sha256').update(x).digest('hex');
 function files(dir) {

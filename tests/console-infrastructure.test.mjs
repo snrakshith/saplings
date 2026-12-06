@@ -34,8 +34,18 @@ test('console infrastructure lifecycle is scoped, approved independently and per
     operators: [grant('editor', editor), grant('operator', operator)],
     infrastructureProvider: mock.provider,
     infrastructureDiagnostics: {
-      health: async target => ({name:target.name,namespace:target.namespace,observedImage:'registry.example.invalid/api@sha256:'+'a'.repeat(64),generation:1,observedGeneration:1,desired:1,ready:1,updated:1,status:'healthy'}),
-      namespaces: async target => [{namespace:target.namespace,phase:'Active'}],
+      health: async (target) => ({
+        name: target.name,
+        namespace: target.namespace,
+        observedImage: 'registry.example.invalid/api@sha256:' + 'a'.repeat(64),
+        generation: 1,
+        observedGeneration: 1,
+        desired: 1,
+        ready: 1,
+        updated: 1,
+        status: 'healthy',
+      }),
+      namespaces: async (target) => [{ namespace: target.namespace, phase: 'Active' }],
     },
     writer: { id: 'current', fence: async (_target, _op, id) => id === 'previous' },
   }).listen(0, '127.0.0.1');
@@ -81,16 +91,46 @@ test('console infrastructure lifecycle is scoped, approved independently and per
     assert.equal(first.items.length, 1);
     assert.equal(first.items[0].revision, proposed.revision);
     assert.ok(first.next);
-    const second = await (await call(editor, base + '?view=history&limit=100&cursor=' + encodeURIComponent(first.next))).json();
+    const second = await (
+      await call(editor, base + '?view=history&limit=100&cursor=' + encodeURIComponent(first.next))
+    ).json();
     assert.equal(second.items.at(-1).revision, deployed.revision);
     assert.equal(second.next, null);
     assert.equal((await call(editor, base + '?view=history&limit=101')).status, 400);
-    assert.equal((await call(editor, base.replace('portal-app','foreign-app') + '?view=history&cursor=' + encodeURIComponent(first.next))).status, 409);
-    assert.equal((await call(editor, base.replace('staging','production') + '?view=history')).status, 403);
+    assert.equal(
+      (
+        await call(
+          editor,
+          base.replace('portal-app', 'foreign-app') +
+            '?view=history&cursor=' +
+            encodeURIComponent(first.next),
+        )
+      ).status,
+      409,
+    );
+    assert.equal(
+      (await call(editor, base.replace('staging', 'production') + '?view=history')).status,
+      403,
+    );
     assert.equal((await (await call(editor, base + '?view=health')).json()).status, 'healthy');
-    assert.deepEqual(await (await call(editor, base + '?view=namespaces')).json(), [{namespace:'portal-app',phase:'Active'}]);
-    assert.equal((await (await call(editor, base + '?view=rollback&expectedImage=' + encodeURIComponent(workload.image))).json()).verified, true);
-    assert.equal((await call(editor, base + '?view=remediation&revision=' + deployed.revision)).status, 409);
+    assert.deepEqual(await (await call(editor, base + '?view=namespaces')).json(), [
+      { namespace: 'portal-app', phase: 'Active' },
+    ]);
+    assert.equal(
+      (
+        await (
+          await call(
+            editor,
+            base + '?view=rollback&expectedImage=' + encodeURIComponent(workload.image),
+          )
+        ).json()
+      ).verified,
+      true,
+    );
+    assert.equal(
+      (await call(editor, base + '?view=remediation&revision=' + deployed.revision)).status,
+      409,
+    );
     assert.equal(mock.applyCount, 1);
     const key = JSON.stringify(['portal', 'staging', 'portal-app', 'api']);
     const stranded = {

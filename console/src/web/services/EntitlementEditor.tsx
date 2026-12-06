@@ -23,7 +23,9 @@ export function EntitlementEditor({
         if (busy) return;
         const revision = expected === '' ? null : Number(expected);
         if (revision !== null && (!/^\d+$/.test(expected) || !Number.isSafeInteger(revision))) {
-          setError('Enter the revision shown in the inventory, or leave blank for a new entitlement.');
+          setError(
+            'Enter the revision shown in the inventory, or leave blank for a new entitlement.',
+          );
           return;
         }
         if (!window.confirm('Update this explicit tenant entitlement?')) return;
@@ -73,8 +75,13 @@ export function EntitlementEditor({
             <option value="false">Disabled</option>
           </select>
         </label>
-        <label className="field">Optional expiry (local time; after expiry the explicit grant is absent)
-          <input type="datetime-local" value={expiry} onChange={event => setExpiry(event.target.value)} />
+        <label className="field">
+          Optional expiry (local time; after expiry the explicit grant is absent)
+          <input
+            type="datetime-local"
+            value={expiry}
+            onChange={(event) => setExpiry(event.target.value)}
+          />
         </label>
         <Button type="submit">Save entitlement</Button>
       </fieldset>

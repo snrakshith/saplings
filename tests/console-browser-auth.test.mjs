@@ -39,13 +39,38 @@ test('browser session is state-bound, replay-resistant, revocable and requires s
   const bearer = 'provider-fixture-access-token-123456';
   let active = true;
   let nonce;
-  const keys=generateKeyPairSync('rsa',{modulusLength:2048});
-  const issuer='https://identity.example/realms/console',jwksUri='https://identity.example/jwks';
-  const fixtureMetadata={issuer,authorization_endpoint:settings.authorizationEndpoint,token_endpoint:settings.tokenEndpoint,jwks_uri:jwksUri,id_token_signing_alg_values_supported:['RS256'],response_types_supported:['code'],code_challenge_methods_supported:['S256']};
-  const b64=value=>Buffer.from(JSON.stringify(value)).toString('base64url');
-  const signed=()=>{const now=Math.floor(Date.now()/1000),msg=b64({alg:'RS256',kid:'fixture'})+'.'+b64({iss:issuer,aud:'console',sub:'fixture-operator',nonce,iat:now,exp:now+300});return msg+'.'+sign('RSA-SHA256',Buffer.from(msg),keys.privateKey).toString('base64url');};
+  const keys = generateKeyPairSync('rsa', { modulusLength: 2048 });
+  const issuer = 'https://identity.example/realms/console',
+    jwksUri = 'https://identity.example/jwks';
+  const fixtureMetadata = {
+    issuer,
+    authorization_endpoint: settings.authorizationEndpoint,
+    token_endpoint: settings.tokenEndpoint,
+    jwks_uri: jwksUri,
+    id_token_signing_alg_values_supported: ['RS256'],
+    response_types_supported: ['code'],
+    code_challenge_methods_supported: ['S256'],
+  };
+  const b64 = (value) => Buffer.from(JSON.stringify(value)).toString('base64url');
+  const signed = () => {
+    const now = Math.floor(Date.now() / 1000),
+      msg =
+        b64({ alg: 'RS256', kid: 'fixture' }) +
+        '.' +
+        b64({
+          iss: issuer,
+          aud: 'console',
+          sub: 'fixture-operator',
+          nonce,
+          iat: now,
+          exp: now + 300,
+        });
+    return msg + '.' + sign('RSA-SHA256', Buffer.from(msg), keys.privateKey).toString('base64url');
+  };
   const verify = async (header, expectedSubject) =>
-    active && header === 'Bearer ' + bearer && (expectedSubject===undefined||expectedSubject==='fixture-operator')
+    active &&
+    header === 'Bearer ' + bearer &&
+    (expectedSubject === undefined || expectedSubject === 'fixture-operator')
       ? { id: 'sso:operator', role: 'viewer', projects: ['portal'] }
       : undefined;
   // Allocate the ephemeral port before configuring the exact callback.
@@ -57,7 +82,21 @@ test('browser session is state-bound, replay-resistant, revocable and requires s
   browser = browserAuthentication(
     { ...settings, issuer, jwksUri, redirectUri: origin + '/auth/callback' },
     verify,
-    async (url) => {if(String(url)===issuer+'/.well-known/openid-configuration')return Response.json(fixtureMetadata);if(String(url)===jwksUri)return Response.json({keys:[{...keys.publicKey.export({format:'jwk'}),kid:'fixture',alg:'RS256'}]});assert.equal(String(url),settings.tokenEndpoint);return Response.json({ access_token: bearer, token_type: 'Bearer', expires_in: 300, id_token:signed() });},
+    async (url) => {
+      if (String(url) === issuer + '/.well-known/openid-configuration')
+        return Response.json(fixtureMetadata);
+      if (String(url) === jwksUri)
+        return Response.json({
+          keys: [{ ...keys.publicKey.export({ format: 'jwk' }), kid: 'fixture', alg: 'RS256' }],
+        });
+      assert.equal(String(url), settings.tokenEndpoint);
+      return Response.json({
+        access_token: bearer,
+        token_type: 'Bearer',
+        expires_in: 300,
+        id_token: signed(),
+      });
+    },
   );
   const handler = createConsoleApp({
     store,
@@ -76,7 +115,7 @@ test('browser session is state-bound, replay-resistant, revocable and requires s
     assert.equal(login.status, 303);
     const state = new URL(login.headers.get('location')).searchParams.get('state');
     nonce = new URL(login.headers.get('location')).searchParams.get('nonce');
-    assert.match(nonce,/^[A-Za-z0-9_-]{43}$/);
+    assert.match(nonce, /^[A-Za-z0-9_-]{43}$/);
     const pending = login.headers.getSetCookie()[0].split(';')[0];
     const callback = '/auth/callback?code=fixture&state=' + state;
     assert.equal((await request(callback)).status, 403);
@@ -107,8 +146,24 @@ test('browser session is state-bound, replay-resistant, revocable and requires s
     const csrf = await request('/auth/csrf', { headers });
     assert.equal(csrf.status, 200);
     const { token: csrfToken } = await csrf.json();
-    assert.equal((await request('/auth/logout', { method: 'POST', headers: { ...headers, 'x-saplings-csrf': 'x'.repeat(43) } })).status, 403);
-    assert.equal((await request('/auth/logout', { method: 'POST', headers: { ...headers, 'x-saplings-csrf': csrfToken } })).status, 200);
+    assert.equal(
+      (
+        await request('/auth/logout', {
+          method: 'POST',
+          headers: { ...headers, 'x-saplings-csrf': 'x'.repeat(43) },
+        })
+      ).status,
+      403,
+    );
+    assert.equal(
+      (
+        await request('/auth/logout', {
+          method: 'POST',
+          headers: { ...headers, 'x-saplings-csrf': csrfToken },
+        })
+      ).status,
+      200,
+    );
     assert.equal((await request('/api/session', { headers })).status, 401);
   } finally {
     await new Promise((resolve) => server.close(resolve));
