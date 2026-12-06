@@ -38,16 +38,17 @@ export function governedStorageBroker(binding:Binding,token:string,scope:Scope,s
   if(!/^\S{32,4096}$/.test(token))throw Error('Invalid governed storage broker token');
   const call=async(action:string,ctx:ActorContext|undefined,input:unknown)=>{
     if(ctx&&ctx.tenantId!==scope.tenantId)throw Error('Storage tenant mismatch');
-    const body=JSON.stringify({schema:'saplings-governed-storage-v1',scope,namespace:binding.namespace,action,...(ctx&&{actor:identifier(ctx.actorId)}),input});
+    const requestId=randomUUID();
+    const body=JSON.stringify({requestId,schema:'saplings-governed-storage-v1',scope,namespace:binding.namespace,action,...(ctx&&{actor:identifier(ctx.actorId)}),input});
     if(Buffer.byteLength(body)>16384)throw Error('Storage broker request too large');
     const response=await send(binding.endpoint,{method:'POST',redirect:'error',signal:AbortSignal.timeout(4000),headers:{authorization:'Bearer '+token,'content-type':'application/json',accept:'application/json'},body});
     if(!response.ok||!response.body||!response.headers.get('content-type')?.startsWith('application/json')){await response.body?.cancel();throw Error('Storage broker unavailable');}
     const reader=response.body.getReader(),chunks:Uint8Array[]=[];let length=0;
     try{for(;;){const part=await reader.read();if(part.done)break;length+=part.value.length;if(length>32768){await reader.cancel();throw Error('Storage broker response too large');}chunks.push(part.value);}}finally{reader.releaseLock();}
     const envelope=object(JSON.parse(Buffer.concat(chunks).toString('utf8')));
-    exact(envelope,['schema','scope','namespace','action','result']);
+    exact(envelope,['requestId','schema','scope','namespace','action','result']);
     const returned=object(envelope.scope);exact(returned,['projectId','tenantId','environment']);
-    if(envelope.schema!=='saplings-governed-storage-v1'||envelope.namespace!==binding.namespace||envelope.action!==action||returned.projectId!==scope.projectId||returned.tenantId!==scope.tenantId||returned.environment!==scope.environment)throw Error('Storage broker response scope mismatch');
+    if(envelope.requestId!==requestId||envelope.schema!=='saplings-governed-storage-v1'||envelope.namespace!==binding.namespace||envelope.action!==action||returned.projectId!==scope.projectId||returned.tenantId!==scope.tenantId||returned.environment!==scope.environment)throw Error('Storage broker response scope mismatch');
     return envelope.result;
   };
   function authorization(raw:unknown,expiresAt:number,origin:string):StorageAuthorization{
