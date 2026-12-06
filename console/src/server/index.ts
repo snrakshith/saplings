@@ -1,6 +1,6 @@
 import { identityProvisioning } from './identity-provisioning.js';
 import { createPrivateTlsEdge, privateTlsEdgeSettings } from './private-tls-edge.js';
-import { createKubernetesDiagnostics, readinessRunner } from './infrastructure-batch8.js';
+import { createKubernetesDiagnostics, readinessRunner } from './infrastructure/infrastructure-batch8.js';
 import { NodeSDK } from '@opentelemetry/sdk-node';
 import { DatabaseSync } from 'node:sqlite';
 import { auditDelivery, httpsAuditSink } from './audit-delivery.js';
@@ -28,19 +28,19 @@ import { createMockTenantRuntime } from './runtime-tenant.js';
 import { SQLiteStore } from '@saplings/adapters/database/sqlite';
 import { createHostTenantRuntime } from './runtime-tenant-host.js';
 import { runtimeInspectionHost } from './runtime-inspection.js';
-import { hostInfrastructureOperations } from './infrastructure-operations.js';
-import { hostInfrastructureGovernance } from './infrastructure-governance.js';
-import { nativeDeploymentPreflight } from './native-deployment-preflight.js';
-import { hostAwsInventory } from './host-providers.js';
-import { nativeAwsInventory } from './native-aws-inventory.js';
+import { hostInfrastructureOperations } from './infrastructure/infrastructure-operations.js';
+import { hostInfrastructureGovernance } from './infrastructure/infrastructure-governance.js';
+import { nativeDeploymentPreflight } from './infrastructure/native-deployment-preflight.js';
+import { hostAwsInventory } from './infrastructure/host-providers.js';
+import { nativeAwsInventory } from './infrastructure/native-aws-inventory.js';
 import { browserAuthentication } from './browser-auth.js';
 import { memoryBrowserState } from './browser-state.js';
 import { configureTimeouts, hostingStartup, lifecycle } from './hosting-security.js';
-import { createAdapterProbeFixture } from './adapter-probe-fixture.js';
-import { nativeAdapterProbe } from './adapter-probe-native.js';
+import { createAdapterProbeFixture } from './adapters/adapter-probe-fixture.js';
+import { nativeAdapterProbe } from './adapters/adapter-probe-native.js';
 import { sharedHostingConfig } from './shared-hosting.js';
 import { browserKeyring } from './browser-keyring.js';
-import { createGoldenPathMockDriver } from './application-golden-path-mock.js';
+import { createGoldenPathMockDriver } from './applications/application-golden-path-mock.js';
 
 process.umask(0o077);
 if ((process.env.SAPLINGS_CONSOLE_BACKEND ?? 'sqlite') !== 'sqlite')
@@ -386,7 +386,7 @@ const identityService = identityStore
   : undefined;
 // Deployment-owned, trusted local module, never a path supplied through HTTP.
 const customerRuntimeModule = process.env.SAPLINGS_CUSTOMER_RUNTIME_MODULE;
-let customerRuntime: import('./customer-runtime.js').CustomerRuntimeResolver | undefined;
+let customerRuntime: import('./customers/customer-runtime.js').CustomerRuntimeResolver | undefined;
 if (customerRuntimeModule) {
   if (!customerRuntimeModule.startsWith('file:///'))
     throw new Error('SAPLINGS_CUSTOMER_RUNTIME_MODULE must be an absolute file URL.');
