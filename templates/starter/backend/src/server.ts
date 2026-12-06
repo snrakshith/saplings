@@ -85,7 +85,7 @@ async function main(telemetry: StarterTelemetry) {
     });
     app.use(cashfreeRoutes(runtime, settings.origin));
     app.use(express.json({ limit: '1mb', inflate: false }));
-    app.use(runtimeInspectionRoutes({...starterScope,environment:settings.environment},runtime.identity,async()=> (await catalogGateway)?.traffic(),process.env.SAPLINGS_RUNTIME_INSPECTION_TOKEN));
+    app.use(runtimeInspectionRoutes({...starterScope,environment:settings.environment},runtime.identity,async()=> (await catalogGateway)?.traffic(),process.env.SAPLINGS_RUNTIME_INSPECTION_TOKEN,process.env.SAPLINGS_RUNTIME_ADMIN_TOKEN));
     app.use(
       routes.router,
       operationRoutes(
