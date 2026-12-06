@@ -82,7 +82,7 @@ export async function openGovernedStorage(store:Store,scope:Scope,env:NodeJS.Pro
     const old=await tx.get<{id:string;identity:string;quotaDigest?:string}>(scope.tenantId,'storage-governed-binding','binding');
     if(old){if(old.identity!==identity)throw Error('Governed storage namespace cannot be rebound');assertStoragePolicy(old,identity,quotaDigest);return;}
     if(!attestation.empty||!tx.page)throw Error('New governed namespace must be empty');
-    for(const collection of ['storage-governed-objects','storage-governed-uploads','storage-governed-deletes','storage-governed-usage','storage-governed-pending-uploads','storage-governed-pending-deletes','storage-governed-quota-reviews']){
+    for(const collection of ['storage-governed-objects','storage-governed-uploads','storage-governed-deletes','storage-governed-usage','storage-governed-pending-uploads','storage-governed-pending-deletes','storage-governed-quota-reviews','storage-governed-inventory-reviews']){
       if((await tx.page(scope.tenantId,collection,1)).items.length)throw Error('Existing governed ledger requires explicit migration');
     }
     await tx.put(scope.tenantId,'storage-governed-binding',{id:'binding',identity,quotaDigest,createdAt:Date.now()});

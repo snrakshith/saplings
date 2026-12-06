@@ -43,9 +43,10 @@ const recovery='starter-storage-recovery';
 /** Real bounded object provider. Bytes, grants, quota and receipts share SQLite transactions.
  * One exclusive scope per local database. Not S3, HA storage, or privileged-admin WORM. */
 export function openNativeStorageBroker(options){
-  const {database,namespace,scope,clock=Date.now}=options;
+  const {database,namespace,clock=Date.now}=options;
+  const scope=Object.freeze({...options.scope});
   if(typeof database!=='string'||!database||!principal(namespace)||!object(scope)||
-    !sameScope(scope,scope)||!Object.values(scope).every(principal))fail('Invalid broker configuration',400);
+    !sameScope(scope,scope)||![scope.projectId,scope.tenantId,scope.environment].every(principal))fail('Invalid broker configuration',400);
   const limits=policy(options.limits),policyHash=quotaDigest(limits);
   const uploadOrigin=origin(options.uploadOrigin),downloadOrigin=origin(options.downloadOrigin);
   const key=Buffer.from(options.signingKey??[]);
@@ -231,6 +232,35 @@ export function openNativeStorageBroker(options){
     });
   }
   function frozenInventory(){return tx(inventory);}
+  /** Offline import of actual historical bytes into a frozen, unused namespace.
+   * Manifest digest must be reviewed out of band. Preserve source version and protection;
+   * never infer them from a filename or overwrite an existing record. */
+  function importInventory(expectedFrozenDigest,entries,expectedImportDigest){
+    if(!Array.isArray(entries)||entries.length<1||entries.length>1000)fail('Invalid historical import size',400);
+    let total=0;
+    const prepared=entries.map(entry=>{
+      if(!object(entry)||!(entry.data instanceof Uint8Array)||!version(entry.version)||
+        !contentTypes.has(entry.contentType)||typeof entry.legalHold!=='boolean'||!natural(entry.retainedUntil)||
+        !natural(entry.bytes)||entry.bytes<1||entry.bytes>maxBytes||entry.bytes!==entry.data.byteLength||
+        !/^[a-f0-9]{64}$/.test(entry.sha256)||digest(entry.data)!==entry.sha256)fail('Historical object evidence mismatch',400);
+      const domain=domainOf(entry.key);
+      total+=entry.bytes;
+      if(total>64*1024*1024)fail('Historical import exceeds 64 MiB bound',413);
+      return {key:entry.key,domain,version:entry.version,bytes:entry.bytes,contentType:entry.contentType,sha256:entry.sha256,legalHold:entry.legalHold,retainedUntil:entry.retainedUntil,data:Buffer.from(entry.data)};
+    }).sort((a,b)=>a.key<b.key?-1:a.key>b.key?1:0);
+    const manifest=prepared.map(({data,...r})=>r);
+    if(new Set(manifest.map(r=>r.key)).size!==manifest.length||new Set(manifest.map(r=>r.version)).size!==manifest.length||
+      digest(json(manifest))!==expectedImportDigest)fail('Exact reviewed import manifest required');
+    return tx(()=>{
+      const before=inventory();
+      if(before.digest!==expectedFrozenDigest||before.objects.length||get('SELECT 1 FROM broker_uploads LIMIT 1')||get('SELECT 1 FROM broker_deletes LIMIT 1'))fail('Historical import requires an unused frozen namespace');
+      for(const row of prepared){
+        fits(row.domain,row.bytes,1);
+        run('INSERT INTO broker_objects(key,domain,version,bytes,content_type,sha256,data,legal_hold,retained_until) VALUES(?,?,?,?,?,?,?,?,?)',row.key,row.domain,row.version,row.bytes,row.contentType,row.sha256,row.data,Number(row.legalHold),row.retainedUntil);
+      }
+      return inventory();
+    });
+  }
   function resumeInventory(expectedDigest){
     return tx(()=>{if(inventory().digest!==expectedDigest)fail('Native inventory review changed');run('UPDATE broker_binding SET frozen=NULL WHERE id=1');});
   }
@@ -245,5 +275,5 @@ export function openNativeStorageBroker(options){
       return nextHash;
     });
   }
-  return {control,upload,download,setProtection,freezeInventory,frozenInventory,resumeInventory,migrateQuota,close:()=>db.close()};
+  return {control,upload,download,setProtection,freezeInventory,frozenInventory,importInventory,resumeInventory,migrateQuota,close:()=>db.close()};
 }
