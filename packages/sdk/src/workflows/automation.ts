@@ -176,11 +176,13 @@ export class Automation {
     }
     return this.finish(ctx, job, ok);
   }
-  async requeue(ctx: ActorContext, id: unknown, allowedTypes?: readonly string[]) {
+  async requeue(ctx: ActorContext, id: unknown, allowedTypes?: readonly string[], ownerOnly = false) {
     return atomic(this.store, ctx.tenantId, async (tx) => {
       await requireActiveTenant(tx, ctx.tenantId);
       const job = await read(tx, ctx, 'durable-jobs', id);
       if (job.status !== 'dead') return fail('Job is not dead', 'CONFLICT', 409);
+      if (ownerOnly && job.actorId !== ctx.actorId) return fail('Job is owned by another operator', 'FORBIDDEN', 403);
+      if (ownerOnly && (job.leaseId != null || job.leaseUntil != null)) return fail('Job lease has not been cleared', 'CONFLICT', 409);
       if (
         allowedTypes &&
         (!allowedTypes.includes(String(job.type)) ||

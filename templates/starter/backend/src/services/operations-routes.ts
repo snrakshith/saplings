@@ -452,6 +452,8 @@ export function operationRoutes(
         items: page.items.map((row) => ({
           ...Object.fromEntries(view.fields.map((key) => [key, scalar(name==='plans'&&key==='availability'?row[key]??'active':row[key])])),
           ...(name === 'jobs' && {
+            canCancelWorkflow: ctx.permissions?.includes('console:jobs:submit') === true && ctx.permissions?.includes('workflows:execute:starter.report') === true && row.type === 'workflow.execute' && row.actorId === ctx.actorId && row.status === 'queued' && row.attempts === 0 && row.outboxId === undefined && service.automation.registered('workflow.execute') && (row.payload as Row | undefined)?.workflow === 'starter.report',
+            canRecoverWorkflow: ctx.permissions?.includes('console:jobs:retry') === true && ctx.permissions?.includes('workflows:execute:starter.report') === true && row.type === 'workflow.execute' && row.actorId === ctx.actorId && row.status === 'dead' && row.leaseId == null && row.leaseUntil == null && row.outboxId === undefined && service.automation.registered('workflow.execute') && (row.payload as Row | undefined)?.workflow === 'starter.report',
             canSchedule:
               ctx.permissions?.includes('console:jobs:submit') === true &&
               row.type === 'starter.report' &&
@@ -505,6 +507,7 @@ export function operationRoutes(
         }),
         ...(name === 'jobs' && {
           canRetry: ctx.permissions?.includes('console:jobs:retry') === true,
+          workflowTemplates: [{ id: 'starter.report', version: 1, inputSchema: { type: 'object', properties: {}, additionalProperties: false }, available: service.automation.registered('workflow.execute') }],
           workflowSubmissionAvailable: ctx.permissions?.includes('console:jobs:submit') === true && ctx.permissions?.includes('capabilities:SAAS-117:start') === true && ctx.permissions?.includes('workflows:execute:starter.report') === true && service.automation.registered('workflow.execute'),
           reportSubmissionAvailable:
             ctx.permissions?.includes('console:jobs:submit') === true &&
@@ -756,6 +759,18 @@ export function operationRoutes(
 
   router.post(prefix + '/jobs', async (req, res) => {
     const input = body(req);
+    if (input.action === 'cancel-workflow' || input.action === 'recover-workflow') {
+      const cancel = input.action === 'cancel-workflow';
+      const ctx = await actor(req, cancel ? 'console:jobs:submit' : 'console:jobs:retry');
+      if (!ctx.permissions?.includes('workflows:execute:starter.report')) throw new RequestError('Workflow permission required.',403);
+      if (Object.keys(input).length !== (cancel ? 3 : 2) || typeof input.id !== 'string' || !input.id || input.id.length > 200 || (cancel && typeof input.expectedDueAt !== 'string')) throw new RequestError('Invalid workflow recovery request.');
+      const service = await sdk();
+      const job = await service.store.get<Row>(ctx.tenantId, 'durable-jobs', input.id);
+      if (!job || job.type !== 'workflow.execute' || (job.payload as Row | undefined)?.workflow !== 'starter.report' || job.actorId !== ctx.actorId) throw new RequestError('Workflow not found.',404);
+      const row = cancel ? await service.automation.changeSchedule(ctx, { action: 'cancel', id: input.id, expectedDueAt: input.expectedDueAt }, ['workflow.execute'], true) : await service.automation.requeue(ctx, input.id, ['workflow.execute'], true);
+      res.json({ id: row.id, status: row.status, dueAt: row.dueAt });
+      return;
+    }
     if(input.action==='execute-workflow'){
       const ctx=await actor(req,'console:jobs:submit');
       if(Object.keys(input).length!==3||typeof input.workflow!=='string'||!/^starter\.report$/.test(input.workflow)||typeof input.key!=='string'||!/^[A-Za-z0-9_-]{16,128}$/.test(input.key))throw new RequestError('Invalid workflow execution request.');

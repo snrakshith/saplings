@@ -14,6 +14,7 @@ import { NotificationPreview } from './NotificationPreview.js';
 import { FindingHistory } from './FindingHistory.js';
 import { TicketTransitions } from './TicketTransitions.js';
 import { operationGroups, operationLabel } from './operation-navigation.js';
+import { verifyReportSnapshot, type ReportScope } from './report-snapshot.js';
 
 type Request = <T>(endpoint: string, body?: unknown) => Promise<T>;
 type Snapshot = {
@@ -27,6 +28,7 @@ type Snapshot = {
   policies?: { collection: string; days: number }[];
   reportSubmissionAvailable?: boolean;
   workflowSubmissionAvailable?: boolean;
+  workflowTemplates?: { id: string; version: number; inputSchema: { type: string; additionalProperties: boolean }; available: boolean }[];
   providerChecks?:{at:number;items:{name:string;status:string}[]};
   domain?:string;
   count?:number;
@@ -52,7 +54,9 @@ type Snapshot = {
 export function Operations({
   request,
   api,
+  reportScope,
 }: {
+  reportScope?: ReportScope;
   request: Request;
   api?: ReturnType<typeof consoleApi>;
 }) {
@@ -200,7 +204,7 @@ export function Operations({
           {section==='notification-templates' && <NotificationPreview request={request} rows={snapshot.items??[]} />}
           {section==='security-findings'&&<FindingHistory request={request} rows={snapshot.items??[]} />}
           {section==='integration-inventory'&&snapshot.providerChecks&&<section><h4>Host provider observations</h4><p>Checked {new Date(snapshot.providerChecks.at).toISOString()}. Metadata links are not credential configuration or proof of delivery.</p><ul>{snapshot.providerChecks.items.map(item=><li key={item.name}>{item.name}: {item.status}</li>)}</ul></section>}
-          {section==='jobs' && <section><h4>Registered workflow execution</h4><p>Only the host-registered starter report workflow is allowed.</p><Button disabled={busy||!snapshot.workflowSubmissionAvailable} onClick={()=>{if(window.confirm('Request the registered starter report workflow?'))void mutate({action:'execute-workflow',workflow:'starter.report',key:workflowKey},'jobs',true,()=>setWorkflowKey(crypto.randomUUID()))}}>Request workflow execution</Button></section>}
+          {section==='jobs' && <section><h4>Registered workflow execution</h4><p>Only the host-registered starter report workflow is allowed.</p><ul aria-label="Registered workflow templates">{snapshot.workflowTemplates?.map(template => <li key={template.id}>{template.id} · v{template.version} · {template.available ? 'Registered' : 'Unavailable'} · no additional input fields</li>)}</ul><Button disabled={busy||!snapshot.workflowSubmissionAvailable} onClick={()=>{if(window.confirm('Request the registered starter report workflow?'))void mutate({action:'execute-workflow',workflow:'starter.report',key:workflowKey},'jobs',true,()=>setWorkflowKey(crypto.randomUUID()))}}>Request workflow execution</Button></section>}
           {(section === 'notification-templates' || section === 'integration-inventory') &&
             snapshot.canWrite && (
               <MetadataEditor
@@ -255,6 +259,8 @@ export function Operations({
                                   Retry report
                                 </Button>
                               )}
+                            {section === 'jobs' && row.canCancelWorkflow === true && <Button type="button" disabled={busy} onClick={() => { if (window.confirm('Cancel this queued workflow?')) void mutate({ action: 'cancel-workflow', id: row.id, expectedDueAt: row.dueAt }); }}>Cancel workflow</Button>}
+                            {section === 'jobs' && row.canRecoverWorkflow === true && <Button type="button" disabled={busy} onClick={() => { if (window.confirm('Recover this failed workflow?')) void mutate({ action: 'recover-workflow', id: row.id }); }}>Recover workflow</Button>}
                             {section === 'jobs' && row.canSchedule === true && (
                               <>
                                 <Button
@@ -433,10 +439,11 @@ export function Operations({
                     setBusy(true);
                     setError('');
                     try {
-                      download(
-                        'starter-report-snapshot.json',
-                        await request('/operations/reports-export', {}),
-                      );
+                      if (!reportScope) throw new Error('Report target scope is unavailable.');
+                      const environment = reportScope.environment === 'default' ? snapshot.environment : reportScope.environment;
+                      if (!environment) throw new Error('Report target environment is unavailable.');
+                      const verified = await verifyReportSnapshot(await request('/operations/reports-export', {}), { ...reportScope, environment });
+                      download('starter-report-snapshot.json', verified);
                     } catch (error) {
                       setError(message(error));
                     } finally {
