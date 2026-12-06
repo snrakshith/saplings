@@ -10,6 +10,8 @@ type Evidence = {
   status: string;
   conclusion: string | null;
   attempt: number | null;
+  artifactAttemptVerified: false;
+  artifactContentsVerified: false;
   jobs: {
     name: string;
     status: string;
@@ -35,7 +37,8 @@ export function GitHubEvidence({ api }: { api: ReturnType<typeof consoleApi> }) 
       <h2>Authenticated CI artifact inventory</h2>
       <p>
         Queries the host-configured GitHub repository using server-held credentials. A run must
-        match the supplied commit. Artifact digests verify downloaded archives, not extracted files
+        match the supplied commit. Artifact inventory is run-scoped; the originating attempt is
+        unverified. Archive digests do not establish attempt provenance, extracted-file integrity,
         or release signatures.
       </p>
       <form
@@ -79,7 +82,8 @@ export function GitHubEvidence({ api }: { api: ReturnType<typeof consoleApi> }) 
       {result && (
         <>
           <p role="status">
-            {result.repository} · run {result.run} · {result.status} ·{' '}
+            {result.repository} · run {result.run} · attempt {result.attempt ?? 'unknown'} ·{' '}
+            {result.status} ·{' '}
             {result.conclusion ?? 'No conclusion'}
           </p>
           <h3>Exact-attempt job scorecard</h3>
@@ -135,7 +139,7 @@ export function GitHubEvidence({ api }: { api: ReturnType<typeof consoleApi> }) 
                   );
                   setVerification(
                     matches.length
-                      ? 'Archive digest matches: ' +
+                      ? 'Archive digest matches run inventory (attempt unverified): ' +
                           matches.map((artifact) => artifact.name).join(', ')
                       : 'No current artifact digest matches.',
                   );

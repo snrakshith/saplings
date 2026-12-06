@@ -57,9 +57,55 @@ test('authenticated GitHub inventory binds exact run and commit, and projects on
   assert.equal(result.artifacts.length, 1);
   assert.equal(result.jobs[0].durationMs, 2000);
   assert.deepEqual(result.jobs[0].failedSteps, ['test']);
+  assert.equal(result.artifactAttemptVerified, false);
   assert.equal(result.artifactContentsVerified, false);
   assert.equal(JSON.stringify(result).includes('secret-fixture'), false);
   await assert.rejects(() => read('123', 'c'.repeat(40)), /does not match/);
   await assert.rejects(() => read('../bad', commit), /exact run/);
   assert.equal(calls, 4);
+});
+
+test('artifact inventory fails closed on incomplete or invalid counts and mismatched attempts', async () => {
+  const commit = 'a'.repeat(40);
+  const repository = 'owner/repo';
+  const fixture = (artifacts, jobAttempt = 2) =>
+    async (url) =>
+      Response.json(
+        url.includes('/jobs')
+          ? {
+              total_count: 1,
+              jobs: [{ run_id: 123, run_attempt: jobAttempt, name: 'build', steps: [] }],
+            }
+          : url.includes('/artifacts')
+            ? artifacts
+            : {
+                id: 123,
+                head_sha: commit,
+                repository: { full_name: repository },
+                run_attempt: 2,
+              },
+      );
+  for (const total_count of [0, 2, -1, 1.5, '1', null]) {
+    const read = githubEvidence(
+      repository,
+      'fixture-credential',
+      fixture({ total_count, artifacts: [{ name: 'vitest-coverage' }] }),
+    );
+    await assert.rejects(() => read('123', commit), /evidence is unavailable/);
+  }
+  const wrongAttempt = githubEvidence(
+    repository,
+    'fixture-credential',
+    fixture({ total_count: 0, artifacts: [] }, 1),
+  );
+  await assert.rejects(() => wrongAttempt('123', commit), /evidence is unavailable/);
+  const empty = githubEvidence(
+    repository,
+    'fixture-credential',
+    fixture({ total_count: 0, artifacts: [] }),
+  );
+  const result = await empty('123', commit);
+  assert.deepEqual(result.artifacts, []);
+  assert.equal(result.attempt, 2);
+  assert.equal(result.artifactAttemptVerified, false);
 });

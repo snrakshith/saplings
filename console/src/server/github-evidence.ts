@@ -114,8 +114,7 @@ export function githubEvidence(repository: string, token: string, send: typeof f
       if (
         !Array.isArray(response.artifacts) ||
         response.artifacts.length > 100 ||
-        typeof response.total_count !== 'number' ||
-        response.total_count > 100
+        response.total_count !== response.artifacts.length
       )
         throw Error('Unbounded artifact inventory');
       const artifacts = response.artifacts
@@ -144,6 +143,8 @@ export function githubEvidence(repository: string, token: string, send: typeof f
         artifacts,
         jobs,
         verifiedSource: 'github-api',
+        // GitHub's artifact listing is run-scoped, not attempt-scoped.
+        artifactAttemptVerified: false,
         artifactContentsVerified: false,
       };
     } catch (error) {
