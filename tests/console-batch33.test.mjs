@@ -106,3 +106,20 @@ test('registered worker denies disabled webhook without network access',async()=
     assert.equal((await sdk.store.get(author.tenantId,'durable-jobs','disabled-webhook')).status,'dead');
   }finally{await sdk.lifecycle.close();}
 });
+
+test('registered retry worker processes one durable delivery and duplicate enqueue is harmless',async()=>{
+  const keys = new Set();
+  const sdk = createSapling({app:{id:'batch33-retry',environment:'test'},services:{worker:{
+    notificationRetry:async input=>{keys.add(input.idempotencyKey);return {id:'provider-retry',status:'sent'};}
+  }}});
+  try{
+    await sdk.store.put(author.tenantId,'notification-deliveries',{id:'retry-original',channel:'email',subjectId:'recipient',providerId:'original',status:'failed'});
+    const input = {type:'notification.retry',payload:{deliveryId:'retry-original'},idempotencyKey:retryJobKey('retry-original')};
+    await Promise.all([sdk.automation.enqueue(author,input),sdk.automation.enqueue(author,input)]);
+    await sdk.automation.work(author);
+    await sdk.automation.work(author);
+    assert.equal(keys.size,1);
+    assert.equal((await sdk.store.get(author.tenantId,'durable-jobs',input.idempotencyKey)).status,'completed');
+    assert.equal((await sdk.store.get(author.tenantId,'notification-deliveries','retry-original')).retryStatus,'accepted');
+  }finally{await sdk.lifecycle.close();}
+});
