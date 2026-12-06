@@ -27,6 +27,15 @@ CREATE TABLE IF NOT EXISTS console_pg_principal_epochs(scope text NOT NULL,subje
 CREATE TABLE IF NOT EXISTS console_pg_revoked_sessions(scope text NOT NULL,id text NOT NULL,expires bigint NOT NULL,PRIMARY KEY(scope,id));
 CREATE INDEX IF NOT EXISTS console_pg_revoked_expiry ON console_pg_revoked_sessions(scope,expires);
 CREATE INDEX IF NOT EXISTS console_pg_rate_expiry ON console_pg_rate_windows(scope,window);
+`},{version:3,sql:`
+ALTER TABLE console_pg_tenants ADD COLUMN IF NOT EXISTS config_source text;
+CREATE TABLE IF NOT EXISTS console_pg_sample_imports(project_id text NOT NULL,tenant_id text NOT NULL,revisions text NOT NULL CHECK(jsonb_typeof(revisions::jsonb)='object'),PRIMARY KEY(project_id,tenant_id),FOREIGN KEY(project_id,tenant_id) REFERENCES console_pg_tenants(project_id,id));
+CREATE TABLE IF NOT EXISTS console_pg_tenant_setup(project_id text NOT NULL,tenant_id text NOT NULL,domain text NOT NULL,revision bigint NOT NULL,settings text NOT NULL CHECK(jsonb_typeof(settings::jsonb)='object'),PRIMARY KEY(project_id,tenant_id,domain),FOREIGN KEY(project_id,tenant_id) REFERENCES console_pg_tenants(project_id,id));
+CREATE TABLE IF NOT EXISTS console_pg_environment_setup(project_id text NOT NULL,tenant_id text NOT NULL,environment text NOT NULL CHECK(environment IN ('development','staging','production','test')),domain text NOT NULL,revision bigint NOT NULL,settings text NOT NULL CHECK(jsonb_typeof(settings::jsonb)='object'),PRIMARY KEY(project_id,tenant_id,environment,domain),FOREIGN KEY(project_id,tenant_id) REFERENCES console_pg_tenants(project_id,id));
+CREATE TABLE IF NOT EXISTS console_pg_environment_platform(project_id text NOT NULL,tenant_id text NOT NULL,environment text NOT NULL CHECK(environment IN ('development','staging','production','test')),revision bigint NOT NULL,config text NOT NULL CHECK(jsonb_typeof(config::jsonb)='object'),PRIMARY KEY(project_id,tenant_id,environment),FOREIGN KEY(project_id,tenant_id) REFERENCES console_pg_tenants(project_id,id));
+CREATE TABLE IF NOT EXISTS console_pg_platform_reviews(project_id text NOT NULL,tenant_id text NOT NULL,environment text NOT NULL,digest text NOT NULL,revision bigint NOT NULL,requested_by text NOT NULL,requested_at text NOT NULL,status text NOT NULL CHECK(status IN ('pending','approved','rejected')),decided_by text,decided_at text,PRIMARY KEY(project_id,tenant_id,environment,digest),FOREIGN KEY(project_id,tenant_id,environment) REFERENCES console_pg_environment_platform(project_id,tenant_id,environment));
+CREATE TABLE IF NOT EXISTS console_pg_platform_promotions(project_id text NOT NULL,tenant_id text NOT NULL,environment text NOT NULL,target_revision bigint NOT NULL,source_environment text NOT NULL,source_revision bigint NOT NULL,source_digest text NOT NULL,actor text NOT NULL,created_at text NOT NULL,PRIMARY KEY(project_id,tenant_id,environment,target_revision),FOREIGN KEY(project_id,tenant_id,environment) REFERENCES console_pg_environment_platform(project_id,tenant_id,environment));
+CREATE TABLE IF NOT EXISTS console_pg_migration_imports(id text PRIMARY KEY,source_digest text NOT NULL,manifest jsonb NOT NULL,imported_at timestamptz NOT NULL DEFAULT now());
 `}];
 export async function migratePostgres(pool:PgPool,migrations=postgresMigrations){
   await pgTransaction(pool,async c=>{
@@ -71,8 +80,8 @@ export function createPostgresConsoleRepository(pool:PgPool):ConsoleRepository{
     async createProject(v){checkKey(v.id);return changed(await pool.query('INSERT INTO console_pg_projects(id,name) VALUES($1,$2) ON CONFLICT DO NOTHING',[v.id,v.name]));},
     async renameProject(id,expected,name){checkRevision(expected);return changed(await pool.query('UPDATE console_pg_projects SET name=$3,revision=revision+1 WHERE id=$1 AND revision=$2',[id,expected,name]));},
     getTenant:(p,id)=>first('SELECT id,project_id,name,config,revision FROM console_pg_tenants WHERE project_id=$1 AND id=$2',[p,id]),
-    async createTenant(v){checkKey(v.project);checkKey(v.id);return changed(await pool.query('INSERT INTO console_pg_tenants(project_id,id,name,config) VALUES($1,$2,$3,$4::jsonb) ON CONFLICT DO NOTHING',[v.project,v.id,v.name,JSON.stringify(v.config)]));},
-    async updateTenant(v,expected){checkRevision(expected);return changed(await pool.query('UPDATE console_pg_tenants SET name=$4,config=$5::jsonb,revision=revision+1 WHERE project_id=$1 AND id=$2 AND revision=$3',[v.project,v.id,expected,v.name,JSON.stringify(v.config)]));},
+    async createTenant(v){checkKey(v.project);checkKey(v.id);return changed(await pool.query('INSERT INTO console_pg_tenants(project_id,id,name,config,config_source) VALUES($1,$2,$3,$4::jsonb,$4) ON CONFLICT DO NOTHING',[v.project,v.id,v.name,JSON.stringify(v.config)]));},
+    async updateTenant(v,expected){checkRevision(expected);return changed(await pool.query('UPDATE console_pg_tenants SET name=$4,config=$5::jsonb,config_source=$5,revision=revision+1 WHERE project_id=$1 AND id=$2 AND revision=$3',[v.project,v.id,expected,v.name,JSON.stringify(v.config)]));},
     async issueGrant(v){
       if(!/^[a-f0-9]{64}$/.test(v.digest)||!['viewer','editor','operator'].includes(v.role)||!v.projects.length||v.projects.length>100||!v.environments.length||!Number.isSafeInteger(v.expires))throw Error('Invalid grant.');
       return pgTransaction(pool,async c=>{
