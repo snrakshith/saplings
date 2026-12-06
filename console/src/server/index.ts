@@ -219,6 +219,15 @@ if (liveRuntimeConfig && mockRuntime) throw Error('Select either live or mock te
 const tenantFixtureStore = mockRuntime ? new SQLiteStore(database + '.tenant-fixture.sqlite') : undefined;
 const tenantFixture = tenantFixtureStore ? createMockTenantRuntime(tenantFixtureStore) : undefined;
 const liveRuntime = liveRuntimeConfig ? createHostTenantRuntime(JSON.parse(liveRuntimeConfig), name => process.env[name]) : undefined;
+// Deployment-owned, trusted local module, never a path supplied through HTTP.
+const customerRuntimeModule = process.env.SAPLINGS_CUSTOMER_RUNTIME_MODULE;
+let customerRuntime: import('./customer-runtime.js').CustomerRuntimeResolver | undefined;
+if (customerRuntimeModule) {
+  if (!customerRuntimeModule.startsWith('file:///')) throw new Error('SAPLINGS_CUSTOMER_RUNTIME_MODULE must be an absolute file URL.');
+  const module = await import(customerRuntimeModule);
+  if (typeof module.resolveCustomerRuntime !== 'function') throw new Error('Customer runtime module must export resolveCustomerRuntime.');
+  customerRuntime = module.resolveCustomerRuntime;
+}
 const server = createConsoleApp({
   store,
   token,
@@ -231,6 +240,7 @@ const server = createConsoleApp({
   emergencyApprovers: process.env.SAPLINGS_CONSOLE_EMERGENCY_APPROVERS ? JSON.parse(process.env.SAPLINGS_CONSOLE_EMERGENCY_APPROVERS) : undefined,
   evidence,
   authenticateCustomer,
+  customerRuntime,
   infrastructureProvider,
   awsInventory,
   applicationTargets: infrastructureConfig ? (infrastructureConfig.bindings as KubernetesBinding[]).map(({ target }) => target) : [],

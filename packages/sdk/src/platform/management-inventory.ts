@@ -168,7 +168,7 @@ export const managementExportDomains = [
   'projects',
   'teams',
 ] as const;
-type ExportCheckpoint = { id: string; actorId: string; collection: string; after: string; exportId: string; sequence: number; previousDigest: string; expiresAt: number };
+type ExportCheckpoint = { id: string; actorId: string; collection: string; after: string; exportId: string; sequence: number; previousDigest: string; expiresAt: number; receipt?: {digest:string; next?:string; rawNext?:string} };
 const checkpointCollection = 'console-domain-export-checkpoints';
 
 /** One independently downloadable, authorized metadata batch. No total record ceiling. */
@@ -211,21 +211,50 @@ export async function managementDomainExport(
     if (policy || (await sdk.access.has(ctx, collection + ':read', row)))
       items.push(project(row, ['id', 'name', 'status', 'createdAt', 'updatedAt']));
   }
-  await sdk.audit.record(ctx, 'tenant.export.page', 'data', undefined, {
-    collection,
-    rowCount: items.length,
-  });
   const digest = hash(JSON.stringify([exportId, sequence, previousDigest, collection, items]));
-  let next: string | undefined;
-  if (result.next) {
-    next = randomUUID();
-    await sdk.store.put(ctx.tenantId, checkpointCollection, {
-      id: next, actorId: ctx.actorId, collection, after: result.next, exportId,
-      sequence: sequence + 1, previousDigest: digest,
-      expiresAt: checkpoint?.expiresAt ?? Date.now() + 86400000,
-    } satisfies ExportCheckpoint);
-  }
+  const next = await atomic(sdk.store,ctx.tenantId,async tx=>{
+    await requireActiveTenant(tx,ctx.tenantId);
+    await sdk.access.require(ctx,'console:domain-export',undefined,tx);
+    await sdk.access.require(ctx,'data:export',undefined,tx);
+    await sdk.access.require(ctx,collection+':read',undefined,tx);
+    const current = cursor ? await tx.get<ExportCheckpoint>(ctx.tenantId,checkpointCollection,cursor) : undefined;
+    if (cursor && (!current || current.actorId!==ctx.actorId || current.collection!==collection || current.expiresAt<=Date.now()))
+      return fail('Invalid or expired domain export cursor');
+    if (current?.receipt) {
+      if (current.receipt.digest!==digest || current.receipt.rawNext!==result.next)
+        return fail('Export page changed; restart export', 'CONFLICT',409);
+      return current.receipt.next;
+    }
+    let next: string | undefined;
+    if (result.next) {
+      next=randomUUID();
+      await tx.put(ctx.tenantId,checkpointCollection,{
+        id:next,actorId:ctx.actorId,collection,after:result.next,exportId,
+        sequence:sequence+1,previousDigest:digest,expiresAt:checkpoint?.expiresAt??Date.now()+86400000,
+      } satisfies ExportCheckpoint);
+    }
+    if (current) await tx.put(ctx.tenantId,checkpointCollection,{
+      ...current,receipt:{digest,...(next&&{next}),...(result.next&&{rawNext:result.next})},
+    });
+    await sdk.audit.record(ctx,'tenant.export.page','data',undefined,{collection,rowCount:items.length},tx);
+    return next;
+  });
   return { items, next, manifest: { exportId, sequence, previousDigest, digest, complete: !next } };
+}
+
+/** Explicit bounded cleanup; scheduler/host can advance the returned cursor. Legal holds prevent deletion. */
+export async function cleanupManagementExportCheckpoints(sdk:SaplingSDK,ctx:ActorContext,after?:string) {
+  await sdk.access.require(ctx,'console:domain-export:cleanup');
+  return atomic(sdk.store,ctx.tenantId,async tx=>{
+    await requireActiveTenant(tx,ctx.tenantId);
+    if (!tx.page) return fail('Cursor pagination unavailable','CONFIG_REQUIRED',503);
+    if ((await tx.get<{active:boolean}>(ctx.tenantId,'legal-holds','current'))?.active)
+      return fail('Legal hold active','LEGAL_HOLD',409);
+    const page=await tx.page<ExportCheckpoint>(ctx.tenantId,checkpointCollection,100,after);
+    let deleted=0;
+    for(const row of page.items) if(row.expiresAt<=Date.now() && await tx.delete(ctx.tenantId,checkpointCollection,row.id))deleted++;
+    return {deleted,next:page.next};
+  });
 }
 
 /** Availability only: existing purchases and redemptions remain immutable. */

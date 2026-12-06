@@ -1,5 +1,6 @@
 import { createHash, randomBytes } from 'node:crypto';
 import { quotePlanChange, transactionalHttpOperation, tenantIsActive, type ActorContext, type SaplingSDK, type Store } from '@saplings/sdk';
+import { writeInvitation } from '@saplings/kingsman';
 import type { CustomerSession } from '../contracts.js';
 import { InputError } from './input.js';
 
@@ -36,6 +37,7 @@ const isView = (value: string): value is View => Object.hasOwn(views,value);
 export class CustomerRuntime {
   constructor(private sdk: SaplingSDK, private ctx: ActorContext) {}
   private async require(permission: string, row?: Row, tx?: Store) {
+    if (this.ctx.impersonatorId) throw new InputError('Impersonation is not allowed.',403);
     await this.sdk.access.require(this.ctx, 'customer:admin', undefined, tx);
     await this.sdk.access.require(this.ctx, permission, row, tx);
     if (!(await tenantIsActive(tx ?? this.sdk.store, this.ctx.tenantId))) throw new InputError('Tenant is not active.',403);
@@ -67,11 +69,17 @@ export class CustomerRuntime {
     for (const row of page.items) {
       if ((view === 'subscriptions' || view === 'invoices') && row.customerId !== this.ctx.actorId) continue;
       if (!(await this.sdk.access.has(this.ctx,v.permission,row))) continue;
+      let visible = row;
       if (view === 'integrations') {
-        if (this.sdk.domains.hasPolicy(v.collection)) await this.sdk.domains.authorizeRecord(this.ctx,v.collection,'read',row);
-        else if (this.sdk.config.app.environment === 'production') throw new InputError('Explicit integration policy required.',403);
+        if (this.sdk.domains.hasPolicy(v.collection)) {
+          try { visible = await this.sdk.domains.authorizeRecord(this.ctx,v.collection,'read',row) as Row; }
+          catch (error) {
+            if (error instanceof Error && 'statusCode' in error && error.statusCode === 403) continue;
+            throw error;
+          }
+        } else if (this.sdk.config.app.environment === 'production') throw new InputError('Explicit integration policy required.',403);
       }
-      const item = pick(row,[...v.fields]);
+      const item = pick({...visible, ...(view==='members' && {revision:visible.revision??0})},[...v.fields]);
       if (view === 'subscriptions' && typeof row.planId === 'string') {
         const plan = await store.get<Row>(this.ctx.tenantId,'plans',row.planId);
         if (plan) Object.assign(item,{plan:pick(plan,['id','name','priceMinor','currency'])});
@@ -89,6 +97,7 @@ export class CustomerRuntime {
     await this.require('customer:billing:change',undefined,tx);
     const sub = this.own(await this.get('subscriptions',input.subscriptionId,tx));
     if (sub.status !== 'active') throw new InputError('Active subscription required.',409);
+    await this.require('customer:billing:change',sub,tx);
     const schedule = this.own(await this.get('billing-schedules',sub.id,tx));
     const plan = await this.get('plans',input.planId,tx);
     if (plan.id === sub.planId || (plan.availability ?? 'active') !== 'active' || schedule.status !== 'active' ||
@@ -110,7 +119,7 @@ export class CustomerRuntime {
       await this.require('customer:billing:read',invoice);
       const fileKey = field(invoice.fileKey,'invoice file key',1024), version = field(invoice.fileVersion,'invoice file version',512);
       const file = await sdk.storage.download(ctx,fileKey,version);
-      if (!file || file.version !== version) throw new InputError('Invoice file not found.',404);
+      if (!file || file.version !== version || Buffer.from(file.data.subarray(0,5)).toString('ascii') !== '%PDF-') throw new InputError('Invoice file not found.',404);
       if (file.data.byteLength > 1024*1024) throw new InputError('Invoice file exceeds download limit.',413);
       await sdk.audit.record(ctx,'customer.invoice.downloaded','invoices',invoice.id);
       return {filename:'invoice-'+invoice.id.replace(/[^a-zA-Z0-9_-]/g,'_')+'.pdf',base64:Buffer.from(file.data).toString('base64')};
@@ -128,11 +137,9 @@ export class CustomerRuntime {
       if (role !== 'member') throw new InputError('Only member invitations are supported.',403);
       await sdk.access.requireRoleGrant(ctx,[role]);
       const secret = randomBytes(32).toString('base64url');
-      // Use Kingsman canonical invitation schema, with deterministic idempotency fence; secret is returned once.
+      // Canonical Kingsman invitation, with idempotency fence; secret is returned once.
       const result = await transactionalHttpOperation(sdk.store,ctx,{operation:'customer.invite',key,method:'POST',input:{email,role}},async tx=>{
-        if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) throw new InputError('Invalid email.');
-        const id = createHash('sha256').update(secret).digest('hex');
-        await tx.put(ctx.tenantId,'invitations',{id,email,roles:[role],expires:Date.now()+86400000,invitedBy:ctx.actorId});
+        const id = await writeInvitation(tx,ctx,email,[role],secret,Date.now()+86400000);
         await sdk.audit.record(ctx,'customer.invited','invitations',id,undefined,tx);
         return {status:201,body:{id,expiresIn:86400}};
       },tx=>this.require(permission,undefined,tx));
@@ -167,7 +174,7 @@ export class CustomerRuntime {
       await this.require(permission,row,tx);
       if (revision(input.revision) !== revision(row.revision ?? 0)) throw new InputError('Integration changed.',409);
       const next = {...row,enabled:input.enabled,revision:revision(row.revision ?? 0)+1,updatedAt:new Date().toISOString()};
-      if (sdk.domains.hasPolicy('integration-settings')) await sdk.domains.mutate(ctx,'integration-settings',row.id,'update',{enabled:input.enabled},tx,{expectedRevision:revision(input.revision)});
+      if (sdk.domains.hasPolicy('integration-settings')) await sdk.domains.mutate(ctx,'integration-settings',row.id,'update',{enabled:input.enabled},tx,{expected:revision(input.revision)});
       else {
         if (sdk.config.app.environment === 'production') throw new InputError('Explicit integration policy required.',403);
         await tx.put(ctx.tenantId,'integration-settings',next);

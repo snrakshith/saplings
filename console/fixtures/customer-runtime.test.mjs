@@ -67,3 +67,50 @@ test('customer fixture provides isolated SDK membership, billing and integration
     await fixture.close();
   }
 });
+
+test('customer application runtime projects own records, fences mutations and denies foreign tenant access', async () => {
+  const fixture = await startConsoleFixture();
+  try {
+    const [a,b] = fixture.credentials.customers;
+    const sdk=fixture.runtime.sdk, tenant='fixture-alpha', actor='fixture-customer-alpha';
+    const put=(collection,row)=>sdk.store.put(tenant,collection,row);
+    await put('memberships',{id:'member-a',userId:'member-user',role:'member',status:'active',revision:1});
+    await put('roles',{id:'member',permissions:[],createdAt:'',updatedAt:''});
+    await put('plans',{id:'basic',name:'Basic',priceMinor:1000,currency:'INR'});
+    await put('plans',{id:'pro',name:'Pro',priceMinor:2000,currency:'INR'});
+    await put('subscriptions',{id:'sub-a',customerId:actor,planId:'basic',status:'active'});
+    await put('subscriptions',{id:'sub-other',customerId:'another-user',planId:'basic',status:'active'});
+    await put('billing-schedules',{id:'sub-a',customerId:actor,status:'active',currency:'INR',amountMinor:1000,intervalDays:30,nextDueAt:Date.now()+86400000});
+    await put('integration-settings',{id:'integration-a',name:'Mail',enabled:false,revision:1,secret:'hidden'});
+    const req=(token,path,body,key='customer-operation-001')=>fixture.request('/customer-api/runtime/'+path,token,body,{'idempotency-key':key});
+    assert.equal((await (await req(a,'members')).json()).items.length,1);
+    assert.equal((await (await req(b,'members')).json()).items.length,0);
+    const subs=await (await req(a,'subscriptions')).json();
+    assert.deepEqual(subs.items.map(row=>row.id),['sub-a']);
+    assert.equal(subs.items[0].plan.name,'Basic');
+    const integrations=await (await req(a,'integrations')).json();
+    assert.equal(integrations.items[0].secret,undefined);
+    assert.equal((await req(b,'integration-update',{id:'integration-a',revision:1,enabled:true})).status,404);
+    assert.equal((await req(a,'integration-update',{id:'integration-a',revision:1,enabled:true})).status,200);
+    assert.equal((await req(a,'integration-update',{id:'integration-a',revision:1,enabled:false},'customer-operation-002')).status,409);
+    const quote=await (await req(a,'quote',{subscriptionId:'sub-a',planId:'pro'})).json();
+    assert.equal(quote.planId,'pro');
+    const change={subscriptionId:'sub-a',planId:'pro',effectiveAt:quote.effectiveAt,fingerprint:quote.fingerprint};
+    const submitted=await req(a,'subscription-change',change);
+    assert.equal(submitted.status,200);
+    assert.equal((await submitted.json()).status,'pending_review');
+    assert.equal((await sdk.store.get(tenant,'subscriptions','sub-a')).planId,'basic');
+    assert.equal((await req(a,'subscription-change',change)).status,200);
+    assert.equal((await req(b,'quote',{subscriptionId:'sub-a',planId:'pro'})).status,404);
+    const file=await fixture.runtime.providers.storage.put(tenant,'invoices/a.pdf',Buffer.from('%PDF-1.7\nfixture'));
+    await put('invoices',{id:'invoice-a',customerId:actor,status:'paid',currency:'INR',totalMinor:1000,fileKey:'invoices/a.pdf',fileVersion:file.version});
+    assert.equal((await req(a,'invoice-download',{id:'invoice-a'})).status,200);
+    assert.equal((await req(b,'invoice-download',{id:'invoice-a'})).status,404);
+    const invited=await req(a,'invite',{email:'member@example.test',role:'member'});
+    assert.equal(invited.status,200);
+    assert.equal(typeof (await invited.json()).secret,'string');
+    assert.equal((await req(a,'invite',{email:'member@example.test',role:'member'})).status,200);
+    assert.equal((await req(a,'revoke',{id:'member-a',revision:1})).status,200);
+    assert.equal((await sdk.store.get(tenant,'memberships','member-a')).status,'revoked');
+  } finally { await fixture.close(); }
+});

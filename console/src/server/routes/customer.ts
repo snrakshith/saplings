@@ -73,7 +73,7 @@ export function customerRoutes(
     const session = await identity(req);
     if (!resolveRuntime) throw new InputError('Customer application runtime is not configured.',503);
     const binding = await resolveRuntime(session, req.get('authorization')!.slice(7));
-    if (!binding || binding.context.tenantId !== session.tenantId) throw new InputError('Customer application identity denied.',403);
+    if (!binding || binding.context.tenantId !== session.tenantId || !binding.context.actorId || binding.context.impersonatorId) throw new InputError('Customer application identity denied.',403);
     return new CustomerRuntime(binding.sdk,binding.context);
   }
   async function runtimeResponse(work: () => Promise<unknown>) {
