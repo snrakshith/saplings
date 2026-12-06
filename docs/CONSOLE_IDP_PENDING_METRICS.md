@@ -1,23 +1,23 @@
 # Console IDP — pending metrics and acceptance register
 
-Reconciled 2026-12-06 on merged main `fa6ec3d8acede68d810e7fc4866900e5780cea3c`. Canonical [master checklist](./CONSOLE_IDP_ENGINEERING_CHECKLIST.md), blob `bc7c03aefd837c78009b84d43e48b78bcf7e9200`, and [batch backlog](./CONSOLE_IDP_BATCH_PENDING_BACKLOG.md) define current status. Earlier implementation checkpoints below remain historical evidence.
+Reconciled 2026-12-06 on merged main `fa6ec3d8acede68d810e7fc4866900e5780cea3c`. Canonical [master checklist](./CONSOLE_IDP_ENGINEERING_CHECKLIST.md), blob `6062300f28f2095f782c765b7a9dc98477f0c688`, and [batch backlog](./CONSOLE_IDP_BATCH_PENDING_BACKLOG.md) define current status. Earlier implementation checkpoints below remain historical evidence.
 
 ## 1. Canonical metrics
 
 | Status | Tasks | Original estimate (hours) |
 |---|---:|---:|
 | Closed | 232 | 766 |
-| Verification pending | 369 | 1588 |
-| Partial | 29 | 128 |
+| Verification pending | 371 | 1596 |
+| Partial | 27 | 120 |
 | Needs enhancement | 2 | 8 |
 | Open | 15 | 60 |
 | External blocked | 21 | 108 |
 | Total | 668 | 2658 |
 
 - Documented closure: 232/668 (34.73%). 415 internal, 21 external outstanding.
-- Current next actions: 369 verification, 35 documented further engineering, 11 assessment, 21 external; old 309 dev/triage label superseded.
+- Current next actions: 371 verification, 33 documented further engineering, 11 assessment, 21 external; old 309 dev/triage label superseded.
 - Internal original effort 1784 hours; external 108; not remaining time. Internal P0 161, P1 234, P2 20.
-- Reconciled merged source PRs #61, #77, #98, #99. No new runtime acceptance or Closed claims. Subsequent numbered historical iteration sections retain their original checkpoint metrics.
+- Reconciled merged source PRs #61, #77, #98, #99. PR #100 implements two additional task gaps; three isolated wizard-binding checks passed. No integrated runtime acceptance or new Closed claims. Subsequent numbered historical iteration sections retain their original checkpoint metrics.
 
 ## 2. Internal pending metrics by workstream
 
