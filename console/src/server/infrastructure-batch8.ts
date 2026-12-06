@@ -1,5 +1,6 @@
+import { declaredResourceDiff } from './deployment-diff.js';
 import { createHmac, randomBytes, timingSafeEqual } from 'node:crypto';
-import { deploymentKey, type DeploymentTarget, type DeploymentActor, type DeploymentRecord,
+import { deploymentKey, createWorkloadPlan, type WorkloadInput, type DeploymentTarget, type DeploymentActor, type DeploymentRecord,
   type KubernetesRunner, type KubernetesBinding, type createDeploymentController } from '@saplings/infra';
 
 export type AwsService = 'vpc' | 'subnet' | 'ec2' | 'eks' | 'rds';
@@ -63,7 +64,9 @@ export function createAwsInventoryReader(allowed : readonly AwsScope[], read : A
     });
     const payload=JSON.stringify([key,service,page.next]);
     if(page.next!==null&&payload.length>4096)throw Error('Inventory cursor exceeds budget');
-    return { items, next: page.next === null ? null : JSON.stringify([payload,sign(payload)]) };
+    const next=page.next===null?null:JSON.stringify([payload,sign(payload)]);
+    if(next!==null&&next.length>8192)throw Error('Inventory cursor exceeds budget');
+    return {items,next};
   };
 }
 export function resourceDependencyGraph(rows : readonly GraphNode[]) {
@@ -122,6 +125,18 @@ export function createKubernetesDiagnostics(runner : KubernetesRunner, bindings 
     return b;
   }
   return {
+    async diff(target:DeploymentTarget,workload:WorkloadInput){
+      const {context}=bound(target);
+      if(workload.name!==target.name||workload.namespace!==target.namespace||workload.environment!==target.environment)throw Error('Workload scope mismatch');
+      const desired=JSON.parse(createWorkloadPlan(workload).files[0].content).items as Parameters<typeof declaredResourceDiff>[0][];
+      if(!Array.isArray(desired)||desired.length>4)throw Error('Invalid desired plan');
+      const result=await Promise.all(desired.map(async resource=>{
+        if(!['Deployment','Service','PodDisruptionBudget','NetworkPolicy'].includes(resource.kind))throw Error('Unsupported diagnostic kind');
+        const response=await runner(['--context',context,'--namespace',target.namespace,'get','--ignore-not-found',resource.kind.toLowerCase(),target.name,'-o','json']);
+        return declaredResourceDiff(resource,response.stdout.trim()?JSON.parse(response.stdout):null);
+      }));
+      return result;
+    },
     async health(target : DeploymentTarget) {
       const { context } = bound(target);
       const response = await runner(['--context',context,'--namespace',target.namespace,'get','deployment',target.name,'-o','json']);
@@ -161,15 +176,20 @@ export function deploymentHistory(read : HistoryReader, target : DeploymentTarge
     requestedBy:row.requestedBy,approvedBy:row.approvedBy??null,executedBy:row.executedBy??null,recoveredBy:row.recoveredBy??null}));
   return {items,next:rows.length>limit?JSON.stringify([key,items[items.length-1].revision]):null};
 }
-/** Read-only, revision-bound; the existing provider exposes boolean comparison, not raw state. */
-export async function remediationPreview(controller : Controller, actor : DeploymentActor, target : DeploymentTarget, revision : number) {
+/** Read-only, revision-bound; optional diagnostics compare declared fields without returning values. */
+export async function remediationPreview(controller : Controller, actor : DeploymentActor, target : DeploymentTarget, revision : number, diffReader?: (target:DeploymentTarget,workload:WorkloadInput)=>Promise<ReturnType<typeof declaredResourceDiff>[]>) {
   const {record,drifted}=await controller.inspect(actor,target);
   if(record.status!=='deployed' || record.revision!==revision || drifted!==true) throw Error('Current drifted deployment required');
   const plan=controller.preview(target,record.workload);
   const desired=JSON.parse(plan.files[0].content).items;
-  return {revision,reason:'Provider observation differs from approved desired state',requiresApproval:true,
-    diff:desired.map((r : {kind:string;metadata:{name:string}})=>({kind:r.kind,name:r.metadata.name,action:'verify-and-reapply'})),
-    detail:'Exact changed fields are unknown because the provider exposes only a boolean match.',plan};
+  const diff=diffReader?await diffReader(target,record.workload):
+    desired.map((r : {kind:string;metadata:{name:string}})=>({kind:r.kind,name:r.metadata.name,action:'verify-and-reapply'}));
+  if(diffReader){
+    const latest=await controller.inspect(actor,target);
+    if(latest.record.revision!==revision||latest.record.status!=='deployed'||latest.drifted!==true)throw Error('Remediation observation changed');
+  }
+  return {revision,reason:'Provider observation differs from approved desired state',requiresApproval:true,diff,
+    detail:diffReader?'Declared-field differences only; values are redacted. Unchanged declared fields do not rule out readiness or other runtime drift.':'Exact changed fields are unknown because the provider exposes only a boolean match.',plan};
 }
 export async function rollbackVerification(controller : Controller, actor : DeploymentActor, target : DeploymentTarget, expectedImage : string, health?: (target:DeploymentTarget)=>Promise<ReturnType<typeof workloadHealth>>) {
   if(!/@sha256:[a-f0-9]{64}$/.test(expectedImage)) throw Error('Invalid expected image digest');
