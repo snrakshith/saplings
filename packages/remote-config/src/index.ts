@@ -8,6 +8,7 @@ import type {
   Scope,
   Records,
   Document,
+  RuntimeSnapshot,
 } from './types.js';
 import { ConfigError, document, scopedKey } from './validation.js';
 import { normalizeSchema, schemaChanges, validateTyped, rejectSecretLike, searchConfigKeys, exportConfig, inspectImport, previewTargeting } from './governance.js';
@@ -98,7 +99,6 @@ export function createRemoteConfig(options: {
   cohortReference?: CohortReference;
   cohortMembership?: CohortMembership;
   flagReferences?: FlagReferences;
-  now?: () => number;
   /** Host uses the canonical SDK durable outbox with a registered event handler. */
   canonicalOutbox?: boolean;
 }) {
@@ -489,7 +489,7 @@ export function createRemoteConfig(options: {
     if (write) authorize(target, key, 'config:edit');
     return { from, to };
   }
-  function digest(actor: Actor, key: string, revision: Revision) {
+  function promotionDigest(actor: Actor, key: string, revision: Revision) {
     return exportConfig(actor, key, revision.number, revision.value, revision.schema?.version ?? null).digest;
   }
   const upward = (a: Scope['environment'], b: Scope['environment']) =>
@@ -599,17 +599,68 @@ export function createRemoteConfig(options: {
       emergency(actor, key, expected, expectedPublished),
     emergencyRollback: (actor: Actor, key: string, expected: number, expectedPublished: number, from: number) =>
       emergency(actor, key, expected, expectedPublished, from),
-    async validateDraft(actor: Actor, key: string, input: unknown, expected: number) {
-      const id = authorize(actor, key, 'config:edit');
-      const value = document(input);
-      validateValue(key, value);
-      const schema = schemas.get(key);
-      return store.transaction(actor.tenantId, async tx => {
-        const head = (await tx.get<Head>(actor.tenantId, heads, id)) ?? initial(id);
-        if (head.latest !== expected || head.archived) throw new ConfigError('Config changed or archived. Reload the revision.', 409);
-        await checkCohort(tx, actor, key, value);
-        await checkSchema(tx, actor, key, head, schema);
-        return { valid: true as const, schemaVersion: schema?.version ?? null };
+    /** Host transport signs this point-in-time snapshot; no remote caller can
+     * assert a source revision using only a digest or a target credential. */
+    async runtimeSnapshot(actor: Actor, key: string, expected: number|null): Promise<RuntimeSnapshot> {
+      const id=authorize(actor,key,'config:read');
+      return store.transaction(actor.tenantId,async tx=>{
+        const head=(await tx.get<Head>(actor.tenantId,heads,id))??initial(id);
+        if(head.archived||!head.published||(expected!==null&&expected!==head.published))throw new ConfigError('Source published revision changed or unavailable.',409);
+        const row=await load(tx,actor.tenantId,id,head.published);
+        if(row.state!=='published')throw new ConfigError('Source is not published.',409);
+        const snapshot=exportConfig(actor,key,row.number,row.value,row.schema?.version??null);
+        return {...snapshot,schema:row.schema??null,audience:definition(key).audience};
+      });
+    },
+    /** TRUSTED HOST ONLY: caller must verify issuer signature, recipient, actor,
+     * operation and expiry before invoking this method. No cross-database atomicity:
+     * the imported immutable revision was current at the source observation. */
+    async applyRuntimeSnapshot(actor:Actor,key:string,snapshot:RuntimeSnapshot,operation:'compare'|'promote',requestId:string,expectedTarget:number,expectedPublished:number|null){
+      const id=authorize(actor,key,'config:read');
+      if(operation==='promote')authorize(actor,key,'config:edit');
+      if(!['compare','promote'].includes(operation)||!snapshot||snapshot.key!==key||snapshot.scope.tenantId!==actor.tenantId||snapshot.scope.projectId!==actor.projectId||
+        snapshot.scope.environment===actor.environment||snapshot.audience!==definition(key).audience||
+        !/^[a-zA-Z0-9][a-zA-Z0-9_.-]{0,99}$/.test(requestId))throw new ConfigError('Cross-runtime scope mismatch.',403);
+      scopedKey(snapshot.scope,key);
+      const value=document(snapshot.value);
+      const verified=exportConfig(snapshot.scope,key,snapshot.revision,value,snapshot.schemaVersion);
+      if(verified.digest!==snapshot.digest||!Number.isSafeInteger(snapshot.revision)||snapshot.revision<1)throw new ConfigError('Source digest mismatch.',409);
+      if(operation==='promote'&&!upward(snapshot.scope.environment,actor.environment))throw new ConfigError('Promotion must target a higher environment.');
+      if(operation==='promote'&&(!Number.isSafeInteger(expectedTarget)||expectedTarget<0||(expectedPublished!==null&&(!Number.isSafeInteger(expectedPublished)||expectedPublished<1))))throw new ConfigError('Invalid target revision.');
+      const receiptId=JSON.stringify([id,requestId]),receiptCollection='remote-config-runtime-promotions';
+      return store.transaction(actor.tenantId,async tx=>{
+        const head=(await tx.get<Head>(actor.tenantId,heads,id))??initial(id);
+        if(operation==='compare'){
+          const target=head.published?await load(tx,actor.tenantId,id,head.published):undefined;
+          if(target)rejectSecretLike(target.value);
+          const keys=[...new Set([...Object.keys(value),...Object.keys(target?.value??{})])].sort();
+          if(keys.length>256)throw new ConfigError('Configuration comparison exceeds key budget.',413);
+          return {source:{environment:snapshot.scope.environment,published:snapshot.revision,digest:snapshot.digest},
+            target:{environment:actor.environment,latest:head.latest,published:head.published,archived:head.archived===true},
+            fields:keys.map(key=>({key,state:!Object.hasOwn(value,key)?'target-only':!Object.hasOwn(target?.value??{},key)?'source-only':JSON.stringify(value[key])===JSON.stringify(target!.value[key])?'same':'changed'}))};
+        }
+        const fingerprint=digest([actor.actorId,snapshot.scope,snapshot.digest,expectedTarget,expectedPublished]);
+        const prior=await tx.get<{id:string;fingerprint:string;revision:number}>(actor.tenantId,receiptCollection,receiptId);
+        if(prior){
+          if(prior.fingerprint!==fingerprint)throw new ConfigError('Promotion request conflict.',409);
+          const row=await load(tx,actor.tenantId,id,prior.revision);
+          return {revision:row.number,state:row.state,promotion:row.promotion,replayed:true};
+        }
+        if(head.archived||head.latest!==expectedTarget||head.published!==expectedPublished)throw new ConfigError('Target revision changed or archived.',409);
+        if(activeJob(await tx.get<Job>(actor.tenantId,releaseJobs,id)))throw new ConfigError('A target release is already scheduled.',409);
+        if(head.latest&&(await load(tx,actor.tenantId,id,head.latest)).state==='submitted')throw new ConfigError('Resolve the submitted target revision first.',409);
+        const schema=schemas.get(key);
+        if(JSON.stringify(snapshot.schema??null)!==JSON.stringify(schema??null)||snapshot.schemaVersion!==(schema?.version??null))throw new ConfigError('Source and target registered schemas differ.',409);
+        validateValue(key,value);await checkCohort(tx,actor,key,value);await checkSchema(tx,actor,key,head,schema);
+        const number=head.latest+1;
+        const row:Revision={id:revisionId(id,number),number,base:head.published,state:'draft',value,
+          ...(schema&&{schema:structuredClone(schema)}),author:actor.actorId,at:new Date(clock()).toISOString(),
+          promotion:{environment:snapshot.scope.environment,revision:snapshot.revision,digest:snapshot.digest}};
+        await tx.put(actor.tenantId,revisions,row);
+        await tx.put(actor.tenantId,heads,{...head,latest:number});
+        await tx.put(actor.tenantId,receiptCollection,{id:receiptId,fingerprint,revision:number});
+        await audit(tx,actor,'promotion-drafted',key,number);
+        return {revision:number,state:row.state,promotion:row.promotion,replayed:false};
       });
     },
     /** Host supplies independently authorized actor contexts, never caller-supplied permissions. Values are not returned. */
@@ -651,7 +702,7 @@ export function createRemoteConfig(options: {
         const number = b.latest+1;
         const promoted: Revision = { id:revisionId(to,number),number,base:b.published,state:'draft',value,
           ...(schema && {schema:structuredClone(schema)}),author:target.actorId,at:new Date(clock()).toISOString(),
-          promotion:{environment:source.environment,revision:old.number,digest:digest(source,key,old)} };
+          promotion:{environment:source.environment,revision:old.number,digest:promotionDigest(source,key,old)} };
         await tx.put(target.tenantId,revisions,promoted);
         await tx.put(target.tenantId,heads,{...b,latest:number});
         await audit(tx,target,'promotion-drafted',key,number);
@@ -670,7 +721,7 @@ export function createRemoteConfig(options: {
         const head = await tx.get<Head>(actor.tenantId,heads,id);
         if (!head || head.archived || head.latest !== number) throw new ConfigError('Config changed or archived. Reload the revision.',409);
         const current = await load(tx,actor.tenantId,id,number);
-        if (current.state !== 'submitted' || current.base !== head.published || digest(actor,key,current) !== approvedDigest)
+        if (current.state !== 'submitted' || current.base !== head.published || promotionDigest(actor,key,current) !== approvedDigest)
           throw new ConfigError('Submitted revision or digest changed.',409);
         if (current.author === actor.actorId) throw new ConfigError('A distinct reviewer is required.',403);
         await checkSchema(tx,actor,key,head,current.schema);

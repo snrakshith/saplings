@@ -123,6 +123,53 @@ export function serviceRoutes(targets: ServiceTarget[] = []) {
     } finally { res.off('close', cancel); }
     });
   }
+  // Two separately authenticated, host-registered runtime requests. The signed
+  // snapshot is forwarded server-to-server and is never returned to the browser.
+  router.post(base+'/config/:key/cross-runtime',async(req,res)=>trackRequest(req,async()=>{
+    res.set('Cache-Control','private, no-store');
+    const {projectId,tenantId,key}=req.params,grant=currentOperator(res),input=req.body;
+    const source=req.get('x-saplings-environment'),target=input?.target;
+    const token=req.get('x-saplings-operator'),targetToken=req.get('x-saplings-target-operator');
+    const validEnvs=['development','staging','production'];
+    if(typeof projectId!=='string'||typeof tenantId!=='string'||typeof key!=='string'||!/^[a-zA-Z0-9][a-zA-Z0-9_.-]{0,99}$/.test(key)||
+      !source||!validEnvs.includes(source)||typeof target!=='string'||!validEnvs.includes(target)||source===target||
+      !environmentAllowed(grant,source)||!environmentAllowed(grant,target)||grant.id.startsWith('emergency:')||
+      (grant.role!=='admin'&&!grant.projects.includes(projectId)))throw new InputError('Cross-runtime scope denied.',403);
+    if(!input||typeof input!=='object'||Array.isArray(input)||Object.keys(input).some(k=>!['operation','target','requestId','expectedSource','expectedDigest','expectedTarget','expectedPublished'].includes(k))||
+      !['compare','promote'].includes(input.operation)||typeof input.requestId!=='string'||!/^[a-zA-Z0-9][a-zA-Z0-9_.-]{0,99}$/.test(input.requestId)||
+      (input.operation==='promote'&&(!['admin','operator'].includes(grant.role)||validEnvs.indexOf(source)>=validEnvs.indexOf(target))))throw new InputError('Invalid cross-runtime operation.',403);
+    if(!token||!targetToken||!/^\S{16,8192}$/.test(token)||!/^\S{16,8192}$/.test(targetToken))throw new InputError('Both application operator tokens required.',401);
+    const scoped=origins.get(targetKey(projectId,tenantId)),from=scoped?.get(source),to=scoped?.get(target);
+    if(!from||!to||from.href===to.href)throw new InputError('Distinct configured runtime origins required.',409);
+    const cancel=new AbortController(),closed=()=>{if(!res.writableEnded)cancel.abort();};
+    res.once('close',closed);
+    async function call(origin:URL,environment:string,credential:string,action:string,body:unknown){
+      const raw=JSON.stringify(body);
+      if(Buffer.byteLength(raw)>96*1024)throw new InputError('Runtime request exceeds budget.',413);
+      const response=await traceServiceRequest(()=>fetch(new URL('/api/services/config/'+encodeURIComponent(key)+'/runtime-'+action,origin),{
+        method:'POST',redirect:'error',signal:AbortSignal.any([cancel.signal,AbortSignal.timeout(5000)]),
+        headers:{Authorization:'Bearer '+credential,'x-saplings-project':projectId,'x-saplings-tenant':tenantId,'x-saplings-environment':environment,'content-type':'application/json'},body:raw
+      }));
+      if(!response.ok){await response.body?.cancel();throw new InputError('Runtime '+action+' rejected request.',[400,401,403,404,409,413,429,503].includes(response.status)?response.status:502);}
+      if(!response.headers.get('content-type')?.startsWith('application/json')||!response.body)throw new InputError('Invalid runtime response.',502);
+      const reader=response.body.getReader(),parts:Uint8Array[]=[];let size=0;
+      for(;;){const chunk=await reader.read();if(chunk.done)break;size+=chunk.value.length;if(size>96*1024){await reader.cancel();throw new InputError('Runtime response exceeds budget.',502);}parts.push(chunk.value);}
+      return JSON.parse(Buffer.concat(parts).toString('utf8'));
+    }
+    try{
+      const ticket=await call(from,source,token,'source',input);
+      const result=await call(to,target,targetToken,'target',ticket);
+      // Redact to the exact response shape; no signed snapshot, config value or credential.
+      if(input.operation==='compare'){
+        if(!result?.source||!result?.target||!Array.isArray(result.fields)||result.fields.length>256||result.fields.some((x:unknown)=>!x||typeof x!=='object'||typeof (x as {key?:unknown}).key!=='string'||!['same','changed','source-only','target-only'].includes(String((x as {state?:unknown}).state))))throw new InputError('Invalid comparison response.',502);
+        res.json({source:{environment:source,published:result.source.published,digest:result.source.digest},target:{environment:target,latest:result.target.latest,published:result.target.published,archived:result.target.archived===true},fields:result.fields.map((x:{key:string;state:string})=>({key:x.key,state:x.state}))});
+      }else{
+        if(!Number.isSafeInteger(result?.revision)||!['draft','submitted','published','rejected'].includes(result.state)||!result.promotion||result.promotion.environment!==source||result.promotion.digest!==input.expectedDigest)throw new InputError('Invalid promotion receipt; reconcile target history.',502);
+        res.json({revision:result.revision,state:result.state,promotion:{environment:source,revision:result.promotion.revision,digest:result.promotion.digest},replayed:result.replayed===true});
+      }
+    }catch(error){if(!cancel.signal.aborted)throw error instanceof InputError?error:new InputError('Runtime comparison or promotion unavailable; reconcile target history before retry.',502);}
+    finally{res.off('close',closed);}
+  }));
   router.get(`${base}/config`, (req, res) => forward(req, res, 'config'));
   router.get(`${base}/config/:key`, (req, res) =>
     forward(req, res, 'config/' + encodeURIComponent(req.params.key)),
