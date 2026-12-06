@@ -31,7 +31,7 @@ export function identityProvisioning(store:Store,config:unknown,secret:(name:str
   const registry=new Map<string,{target:Target;bindingDigest:string;call:ReturnType<typeof hostJson>}>();
   for(const value of config){
     const item=record(value);if(!fields(item,['target','endpoint','credentialEnv']))throw Error('Invalid identity provisioning binding.');
-    const b=item as Binding,t=checkedTarget(b.target);
+    const b=item as unknown as Binding,t=checkedTarget(b.target);
     if(typeof b.endpoint!=='string'||typeof b.credentialEnv!=='string'||!/^SAPLINGS_IDENTITY_[A-Z0-9_]{1,80}$/.test(b.credentialEnv))throw Error('Invalid identity provisioning binding.');
     const token=secret(b.credentialEnv);if(!token||registry.has(tenantKey(t)))throw Error('Invalid or duplicate identity provisioning binding.');
     registry.set(tenantKey(t),{target:t,bindingDigest:digest([targetKey(t),new URL(b.endpoint).href,b.credentialEnv]),call:hostJson(b.endpoint,token,send)});
