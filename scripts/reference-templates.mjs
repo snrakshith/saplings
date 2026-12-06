@@ -23,7 +23,7 @@ export function referenceTemplates(root) {
     }),
   );
   const starter = JSON.parse(readFileSync(join(root, 'templates/starter-assets.json'), 'utf8'));
-  if (starter.schemaVersion !== 1 || !Array.isArray(starter.files) || starter.files.length > 120)
+  if (starter.schemaVersion !== 1 || !Array.isArray(starter.files) || starter.files.length > 160)
     throw Error('Invalid starter asset manifest');
   const starterFiles = starter.files.map((path) => {
     if (!['.env.example', '.node-version'].includes(path)) safePath(path);
