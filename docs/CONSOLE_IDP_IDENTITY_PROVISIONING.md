@@ -41,3 +41,10 @@ Use authenticated GET/POST /api/projects/:projectId/tenants/:tenantId/environmen
 - Fixture regressions in tests/console-identity-provisioning.test.mjs: stable operation IDs, reverse order, independent review, scope mismatch and expiry, recovery-only no-dispatch, broker rebinding and role restrictions.
 - Required follow-up: actual broker create/inspect/inverse implementation, immutable config resolver, provider ownership verification, live HTTP/UI workflow, multi-worker and restart/fault testing, case handoff and coordinated backup/restore. No automatic activation, deletion, or production provider is enabled by default.
 - Existing OIDC/JWKS/refresh/MFA acceptance, service account and emergency access tests remain pending exact-head execution. Global logout is Console-local, provider refresh family replay semantics need real IdP acceptance.
+
+
+## PR #100 approved artifact resolver
+
+PR #100 e52c7aa: approved config snapshot is durably bound to exact target, revision, digest and independent reviewer; host-only owner-scoped resolver with integrity checks, not exposed in status. Snapshot regression added, not executed. Concrete provider-side create/inspect/inverse drivers, original-operation ownership and actual partial-effect recovery remain Partial.
+
+The API start path now captures the exact approved draft and independent reviewer in the same durable case claim; direct legacy case calls without an artifact cannot resolve one. `resolveArtifact` is host-only, checks owner, binding, digest and revision and returns a fresh parsed snapshot. The external broker protocol is unchanged; do not advertise provider-side resolution or compensation until that broker has implemented and verified the ownership/inverse contract. Include the separate identity database in protected backups; no snapshot contents in status/logs.

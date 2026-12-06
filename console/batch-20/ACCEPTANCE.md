@@ -19,3 +19,11 @@ Narrow local acceptance demonstrated for IDP-05-034–038; IDP-05-039 and 045 ha
 PR #100 1515799: private chart enforces single-replica minAvailable=1 and at least 60 seconds termination grace for existing 45-second shutdown deadline. Multi-replica durable runtime and failover acceptance still blocked; no public ingress or HA claim.
 
 IDP-05-040 remains Partial: public ingress render gate deliberately retained. Current batch 13 Verification pending, 2 Partial. Helm and deployment acceptance not executed.
+
+
+## PR #100 backend and network guard follow-up
+
+- IDP-05-040: PR #100 e52c7aa: explicit SQLite backend and loopback bind, nonempty peer selector checks. Existing TLS ingress, secret and probe shape preserved, public ingress remains hard-blocked; trusted shared ingress/runtime cutover not implemented. Partial.
+- IDP-05-044: PR #100 e52c7aa: explicit backend gate prevents falsely advertising PostgreSQL or multi-replica readiness; existing single-pod drain/PDB preserved. Multi-replica runtime, worker fencing and failover acceptance remain Partial.
+
+Public ingress and multi-replica mode remain disabled. Render/test with Helm after checkout; no cluster or Helm execution performed.
