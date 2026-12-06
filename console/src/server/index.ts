@@ -131,6 +131,7 @@ const browser =
         browserState,
         hosting?.origin,
         (event,actor,status)=>store.appendConsoleAudit({actor:actor??'anonymous',action:'auth.'+event,method:'POST',project:null,tenant:null,environment:null,requestId:randomBytes(16).toString('hex'),status}),
+        store.rateLimit('console-auth'),
       )
     : undefined;
 const customerSettings = process.env.SAPLINGS_CUSTOMER_AUTH
