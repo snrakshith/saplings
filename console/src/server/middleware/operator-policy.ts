@@ -119,7 +119,7 @@ export function operatorMayAccess(
   }
   if (parts[0] === 'projects' && parts[2] === 'applications' && parts[4] === 'wizard') {
     if (!grant.projects.includes(parts[1]) || !environmentAllowed(grant, 'shared')) return false;
-    if (read) return parts.length === 5 || (parts.length === 6 && parts[5] === 'targets');
+    if (read) return parts.length === 5 || (parts.length === 6 && ['targets','candidates'].includes(parts[5]));
     return method === 'POST' && (parts.length === 6 && parts[5] === 'review' || (parts.length === 5 && grant.role === 'editor'));
   }
   if (parts[0] === 'projects' && parts[2] === 'applications') {
