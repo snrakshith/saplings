@@ -12,6 +12,11 @@ export function SubscriptionQuote({ request }: { request: Request }) {
   const [result,setResult] = useState<Record<string,unknown>>();
   const [error,setError] = useState('');
   const [busy,setBusy] = useState(false);
+  async function inspect() {
+    setBusy(true);setError('');setResult(undefined);
+    try {const row=await request<Record<string,unknown>>('/operations/subscription-quote-inspect',{id});setResult(row);setDigest(String(row.digest));}
+    catch(cause){setError(message(cause));}finally{setBusy(false);}
+  }
   async function run(approve:boolean) {
     setBusy(true); setError(''); setResult(undefined);
     try {
@@ -36,6 +41,7 @@ export function SubscriptionQuote({ request }: { request: Request }) {
       <fieldset disabled={busy}>
         <label className="field">Reviewed quote ID<input required maxLength={200} value={id} onChange={event=>setId(event.target.value)}/></label>
         <label className="field">Reviewed quote digest<input required pattern="[a-f0-9]{64}" value={digest} onChange={event=>setDigest(event.target.value)}/></label>
+        <Button type="button" disabled={!id} onClick={()=>void inspect()}>Inspect persisted quote</Button>
         <Button type="submit">Approve quote</Button>
       </fieldset>
     </form>

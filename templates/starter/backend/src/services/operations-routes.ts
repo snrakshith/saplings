@@ -1029,6 +1029,65 @@ export function operationRoutes(
     res.json({ currency: oldPlan.currency, quote, applied: false });
   });
 
+  // Only the application-owned feature catalog is accepted. Existing unrelated feature
+  // mappings are preserved. A dated proposal can be explicitly applied once due.
+  router.post(prefix + '/plan-entitlement-mapping', async (req,res) => {
+    const ctx = await actor(req,'console:plans:write'), input = body(req);
+    const service = await sdk(), store = service.store;
+    if (!store.transaction) throw new RequestError('Transactional store required.',503);
+    const canonicalFeatures=[setup.billing.feature];
+    if (typeof input.planId!=='string' || !input.planId || input.planId.length>200)
+      throw new RequestError('Invalid plan identifier.');
+    const planId=input.planId;
+    const result=await store.transaction(ctx.tenantId,async tx=>{
+      const plan=await tx.get<Row>(ctx.tenantId,'plans',planId);
+      if(!plan)throw new RequestError('Plan not found.',404);
+      if(!Array.isArray(plan.features)||plan.features.some(item=>typeof item!=='string'))
+        throw new RequestError('Invalid existing plan feature mapping.',409);
+      const current=plan.features as string[];
+      const pending=await tx.get<Row>(ctx.tenantId,'plan-entitlement-mappings',planId);
+      if(input.action==='inspect'&&Object.keys(input).length===2)
+        return {planId,canonicalFeatures,features:current,revision:plan.updatedAt??null,pending:pending?.status==='pending'?{
+          id:pending.proposalId,features:pending.features,effectiveAt:pending.effectiveAt}:null};
+      if(input.action==='schedule'&&Object.keys(input).length===5) {
+        if(!Array.isArray(input.features)||input.features.length>canonicalFeatures.length||
+            new Set(input.features).size!==input.features.length||
+            input.features.some(item=>typeof item!=='string'||!canonicalFeatures.includes(item))||
+            typeof input.effectiveAt!=='string'||!Number.isFinite(Date.parse(input.effectiveAt))||
+            new Date(input.effectiveAt).toISOString()!==input.effectiveAt||
+            Date.parse(input.effectiveAt)<Date.now()-60000||Date.parse(input.effectiveAt)>Date.now()+366*86400000)
+          throw new RequestError('Select canonical features and an effective date within one year.');
+        if((plan.updatedAt??null)!==input.expectedRevision||pending?.status==='pending')
+          throw new RequestError('Plan changed or an unapplied mapping already exists.',409);
+        const proposed=[...current.filter(item=>!canonicalFeatures.includes(item)),...input.features as string[]].sort();
+        const proposalId=randomUUID(), effectiveAt=input.effectiveAt;
+        await tx.put(ctx.tenantId,'plan-entitlement-mappings',{id:planId,proposalId,features:proposed,
+          expectedFeatures:[...current].sort(),expectedRevision:plan.updatedAt??null,effectiveAt,status:'pending'});
+        await service.audit.record(ctx,'plan.entitlements.scheduled','plans',planId,{proposalId,effectiveAt},tx);
+        return {planId,proposalId,features:proposed,effectiveAt,status:'pending'};
+      }
+      if((input.action==='apply'||input.action==='discard')&&Object.keys(input).length===3&&typeof input.proposalId==='string'){
+        if(!pending||pending.status!=='pending'||pending.proposalId!==input.proposalId)
+          throw new RequestError('Mapping proposal changed.',409);
+        if(input.action==='discard'){
+          await tx.put(ctx.tenantId,'plan-entitlement-mappings',{...pending,id:planId,status:'discarded'});
+          await service.audit.record(ctx,'plan.entitlements.discarded','plans',planId,undefined,tx);
+          return {planId,status:'discarded'};
+        }
+        if(Date.parse(String(pending.effectiveAt))>Date.now()||(plan.updatedAt??null)!==pending.expectedRevision||
+            JSON.stringify([...current].sort())!==JSON.stringify(pending.expectedFeatures)||
+            (plan.availability??'active')!=='active')
+          throw new RequestError('Mapping not yet effective or plan changed.',409);
+        await tx.put(ctx.tenantId,'plans',{...plan,id:planId,features:pending.features,updatedAt:new Date().toISOString(),entitlementEffectiveAt:pending.effectiveAt});
+        await tx.put(ctx.tenantId,'plan-entitlement-mappings',{...pending,id:planId,status:'applied'});
+        await service.audit.record(ctx,'plan.entitlements.applied','plans',planId,{effectiveAt:pending.effectiveAt},tx);
+        return {planId,features:pending.features,status:'applied'};
+      }
+      throw new RequestError('Invalid mapping action.');
+    });
+    res.set('Cache-Control','private, no-store').json(result);
+  });
+
   // Refund review is persisted before any provider operation. The canonical payment service
   // owns reservations, amount bounds, idempotency and ambiguous-outcome recovery.
   router.post(prefix + '/refund-review', async (req,res) => {
@@ -1168,6 +1227,18 @@ export function operationRoutes(
       return {id,digest,quote,currency:schedule.currency,expiresAt:new Date(expiresAt).toISOString(),status:'pending',applied:false};
     });
     res.set('Cache-Control','private, no-store').json(result);
+  });
+
+  router.post(prefix + '/subscription-quote-inspect',async(req,res)=>{
+    const ctx=await actor(req,'billing:write'),input=body(req);
+    if(Object.keys(input).length!==1||typeof input.id!=='string'||!input.id||input.id.length>200)
+      throw new RequestError('Invalid quote identifier.');
+    const row=await (await sdk()).store.get<Row>(ctx.tenantId,'subscription-change-quotes',input.id);
+    if(!row)throw new RequestError('Quote not found.',404);
+    const expected=row.expected as Row;
+    res.set('Cache-Control','private, no-store').json({id:row.id,digest:row.digest,quote:row.quote,currency:expected.currency,
+      subscriptionId:expected.subscriptionId,currentPlanId:expected.currentPlanId,targetPlanId:expected.targetPlanId,
+      expiresAt:new Date(Number(row.expiresAt)).toISOString(),status:row.status,canApprove:row.status==='pending'&&row.requestedBy!==ctx.actorId&&Number(row.expiresAt)>Date.now()});
   });
 
   router.post(prefix + '/subscription-quote-approval', async (req,res) => {

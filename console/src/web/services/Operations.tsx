@@ -9,6 +9,7 @@ import { InvoiceDetail } from './InvoiceDetail.js';
 import { SubscriptionQuote } from './SubscriptionQuote.js';
 import { BillingLifecycle } from './BillingLifecycle.js';
 import { RefundReview } from './RefundReview.js';
+import { PlanEntitlementMapping } from './PlanEntitlementMapping.js';
 import { FormError } from '../forms/FormError.js';
 import { EntitlementEditor } from './EntitlementEditor.js';
 import { QuotaEditor } from './QuotaEditor.js';
@@ -701,6 +702,7 @@ export function Operations({
             </>
           )}
           {section === 'plans' && <BillingQuote request={request} />}
+          {section === 'plans' && snapshot.canWrite && <PlanEntitlementMapping request={request} />}
           {section === 'invoices' && <InvoiceDetail request={request} />}
           {section === 'refunds' && <RefundReview request={request} />}
           {section === 'subscriptions' && <><SubscriptionQuote request={request} /><BillingLifecycle request={request} rows={snapshot.items ?? []} onSaved={() => void load()} /></>}
