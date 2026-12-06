@@ -10,6 +10,7 @@ import { FormError } from '../forms/FormError.js';
 import { EntitlementEditor } from './EntitlementEditor.js';
 import { QuotaEditor } from './QuotaEditor.js';
 import { CommerceCreate } from './CommerceCreate.js';
+import { PlanLifecycle } from './PlanLifecycle.js';
 import { MetadataEditor } from './MetadataEditor.js';
 import { NotificationPreview } from './NotificationPreview.js';
 import { FindingHistory } from './FindingHistory.js';
@@ -202,7 +203,8 @@ export function Operations({
               submit={(input) => void mutate(input)}
             />
           )}
-          {(section === 'plans' || section === 'coupons') && snapshot.canWrite && <section><h4>Record availability</h4><p>Existing subscriptions and redemptions are retained. Inactive records cannot be used for new purchases.</p>{snapshot.items?.map(row=>typeof row.id==='string'&&['active','inactive'].includes(String(row.availability))?<p key={row.id}>{String(row.name??row.id)} · {String(row.availability)} <Button disabled={busy} onClick={()=>{if(window.confirm('Change availability for future purchases?'))void mutate({action:'availability',id:row.id,expected:row.availability,availability:row.availability==='active'?'inactive':'active'})}}>{row.availability==='active'?'Deactivate':'Reactivate'}</Button></p>:null)}</section>}
+          {(section === 'plans' || section === 'coupons') && snapshot.canWrite && <section><h4>Record availability</h4><p>Existing subscriptions and redemptions are retained. Inactive records cannot be used for new purchases.</p>{snapshot.items?.map(row=>typeof row.id==='string'&&['active','inactive'].includes(String(row.availability))&&!row.supersededBy?<p key={row.id}>{String(row.name??row.id)} · {String(row.availability)} <Button disabled={busy} onClick={()=>{if(window.confirm('Change availability for future purchases?'))void mutate({action:'availability',id:row.id,expected:row.availability,availability:row.availability==='active'?'inactive':'active'})}}>{row.availability==='active'?'Deactivate':'Reactivate'}</Button></p>:null)}</section>}
+          {section==='plans'&&snapshot.canWrite&&<PlanLifecycle rows={snapshot.items??[]} busy={busy} request={request} onSaved={()=>void load()} />}
           {section==='notification-templates' && <NotificationPreview request={request} rows={snapshot.items??[]} />}
           {section==='security-findings'&&<FindingHistory request={request} rows={snapshot.items??[]} />}
           {section==='integration-inventory'&&snapshot.providerChecks&&<section><h4>Host provider observations</h4><p>Checked {new Date(snapshot.providerChecks.at).toISOString()}. Metadata links are not credential configuration or proof of delivery.</p><ul>{snapshot.providerChecks.items.map(item=><li key={item.name}>{item.name}: {item.status}</li>)}</ul></section>}

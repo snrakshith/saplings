@@ -1,4 +1,4 @@
-import { randomBytes } from 'node:crypto';
+import { randomBytes, randomUUID } from 'node:crypto';
 import { EnvelopeCrypto } from '../data/data.js';
 import type { SaplingSDK } from '../index.js';
 import type { ActorContext, JsonRecord } from '../types.js';
@@ -235,6 +235,8 @@ export async function managementCommerceAvailability(sdk:SaplingSDK,ctx:ActorCon
     const row=await tx.get<JsonRecord>(ctx.tenantId,kind,id);
     if(!row)return fail('Commerce record not found','NOT_FOUND',404);
     if((row.availability??'active')!==input.expected)return fail('Commerce record changed','CONFLICT',409);
+    if(kind==='plans'&&row.supersededBy&&input.availability==='active')return fail('Superseded plan cannot be reactivated','CONFLICT',409);
+    if(kind==='coupons'&&input.availability==='active'&&(Number(row.uses)>=Number(row.maxUses)||(row.expiresAt&&(!Number.isFinite(Date.parse(String(row.expiresAt)))||Date.parse(String(row.expiresAt))<=Date.now()))))return fail('Expired or exhausted coupon cannot be reactivated','CONFLICT',409);
     await tx.put(ctx.tenantId,kind,{...row,id,availability:input.availability,updatedAt:now()});
     await sdk.audit.record(ctx,kind+'.availability.changed',kind,id,{from:input.expected,to:input.availability},tx);
     return {id,availability:input.availability};
@@ -271,4 +273,55 @@ export async function managementFindingHistory(sdk:SaplingSDK,ctx:ActorContext,i
   else if(sdk.config.app.environment==='production')return fail('Explicit domain policy required','FORBIDDEN',403);
   const history=await sdk.store.get<{id:string;events:{from:string;to:string;actor:string;at:string}[];total:number}>(ctx.tenantId,'finding-transition-history',id);
   return {id,events:history?.events??[],truncated:(history?.total??0)>50};
+}
+
+/** New commercial terms always receive a new plan ID; existing subscription references stay immutable. */
+async function requirePlanManagement(sdk:SaplingSDK,ctx:ActorContext) {
+  await sdk.access.requireService(ctx,'console:plans:write');
+  await sdk.access.requireService(ctx,'capabilities:SAAS-034:create');
+  await sdk.access.requireService(ctx,'plans:write');
+}
+export async function managementPlanVersion(sdk:SaplingSDK,ctx:ActorContext,input:{id:unknown;expectedVersion:unknown;name:unknown;priceMinor:unknown;currency:unknown;features:unknown}) {
+  await requirePlanManagement(sdk,ctx);
+  const id=text(input.id,'plan id',200),expected=integer(input.expectedVersion,'version',1),name=text(input.name,'plan name',200),priceMinor=integer(input.priceMinor,'price'),currency=text(input.currency,'currency',3);
+  if(!/^[A-Z]{3}$/.test(currency)||!Array.isArray(input.features)||input.features.length>100)return fail('Invalid plan terms');
+  const features=[...new Set(input.features.map(value=>text(value,'feature',200)))];
+  return atomic(sdk.store,ctx.tenantId,async tx=>{
+    await requireActiveTenant(tx,ctx.tenantId);
+    const old=await tx.get<JsonRecord>(ctx.tenantId,'plans',id);
+    if(!old)return fail('Plan not found','NOT_FOUND',404);
+    if((old.version??1)!==expected||(old.availability??'active')!=='active'||old.supersededBy)return fail('Plan changed or not active','CONFLICT',409);
+    const version=integer(expected+1,'new version',2),nextId=randomUUID(),at=now();
+    const next={id:nextId,name,priceMinor,currency,features,version,previousPlanId:id,rootPlanId:old.rootPlanId??id,availability:'active',createdAt:at};
+    await tx.put(ctx.tenantId,'plans',next);
+    await tx.put(ctx.tenantId,'plans',{...old,id,version:expected,availability:'inactive',supersededBy:nextId,updatedAt:at});
+    await sdk.audit.record(ctx,'plans.version.created','plans',nextId,{previousPlanId:id,version},tx);
+    return {id:nextId,previousPlanId:id,version,availability:'active'};
+  });
+}
+/** Local dependency snapshot; archive is a soft, irreversible transition, never deletes old terms. */
+export async function managementPlanArchive(sdk:SaplingSDK,ctx:ActorContext,input:{id:unknown;expectedVersion:unknown;apply:boolean}) {
+  await requirePlanManagement(sdk,ctx);
+  const id=text(input.id,'plan id',200),expected=integer(input.expectedVersion,'version',1);
+  if(typeof input.apply!=='boolean')return fail('Invalid archive action');
+  return atomic(sdk.store,ctx.tenantId,async tx=>{
+    await requireActiveTenant(tx,ctx.tenantId);
+    const row=await tx.get<JsonRecord>(ctx.tenantId,'plans',id);
+    if(!row)return fail('Plan not found','NOT_FOUND',404);
+    if((row.version??1)!==expected)return fail('Plan changed','CONFLICT',409);
+    const subscriptions=(await tx.list<JsonRecord>(ctx.tenantId,'subscriptions')).filter(x=>x.planId===id);
+    const activeSubscriptions=subscriptions.filter(x=>!['cancelled','expired'].includes(String(x.status))).length;
+    const subscriptionIds=new Set(subscriptions.map(x=>x.id));
+    const activeSchedules=(await tx.list<JsonRecord>(ctx.tenantId,'billing-schedules')).filter(x=>subscriptionIds.has(x.subscriptionId)&&x.status!=='cancelled').length;
+    const mappings=await Promise.all(['plan-entitlement-mappings','provider-plan-mappings'].map(collection=>tx.list<JsonRecord>(ctx.tenantId,collection)));
+    const mappingCount=mappings.flat().filter(x=>x.planId===id&&x.status!=='archived').length;
+    const availability=String(row.availability??'active');
+    const canArchive=availability==='inactive'&&activeSubscriptions===0&&activeSchedules===0&&mappingCount===0;
+    const result={id,version:expected,availability,activeSubscriptions,activeSchedules,mappingCount,canArchive};
+    if(!input.apply)return result;
+    if(!canArchive)return fail('Plan archive preflight blocked','CONFLICT',409);
+    await tx.put(ctx.tenantId,'plans',{...row,id,availability:'archived',updatedAt:now()});
+    await sdk.audit.record(ctx,'plans.archived','plans',id,{version:expected},tx);
+    return {...result,availability:'archived',canArchive:false};
+  });
 }

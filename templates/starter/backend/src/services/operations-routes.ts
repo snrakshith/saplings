@@ -11,6 +11,8 @@ import {
   managementStorageInventory,
   managementStorageUsage,
   managementCommerceAvailability,
+  managementPlanVersion,
+  managementPlanArchive,
   managementStorageDomains,
   managementSupportTickets,
   type ActorContext,
@@ -69,7 +71,7 @@ const views = {
     fields: ['id', 'status', 'provider', 'amountMinor', 'currency'],
   },
   audit: { collection: 'audit', fields: ['id', 'at', 'action', 'resourceType'] },
-  plans: { collection: 'plans', fields: ['id', 'name', 'priceMinor', 'currency', 'createdAt', 'availability'] },
+  plans: { collection: 'plans', fields: ['id', 'name', 'priceMinor', 'currency', 'createdAt', 'availability', 'version', 'previousPlanId', 'supersededBy'] },
   'billing-schedules': {
     collection: 'billing-schedules',
     fields: [
@@ -310,6 +312,14 @@ export function operationRoutes(
       if(Object.keys(input).length!==4||typeof input.id!=='string'||typeof input.expected!=='string'||typeof input.availability!=='string')throw new RequestError('Invalid availability change.');
       res.json(await managementCommerceAvailability(await sdk(),ctx,'plans',{id:input.id,expected:input.expected,availability:input.availability}));return;
     }
+    if(input.action==='version'){
+      if(Object.keys(input).length!==7)throw new RequestError('Invalid plan revision.');
+      res.status(201).json(await managementPlanVersion(await sdk(),ctx,{id:input.id,expectedVersion:input.expectedVersion,name:input.name,priceMinor:input.priceMinor,currency:input.currency,features:input.features}));return;
+    }
+    if(input.action==='archive-preflight'||input.action==='archive'){
+      if(Object.keys(input).length!==3)throw new RequestError('Invalid plan archive request.');
+      res.json(await managementPlanArchive(await sdk(),ctx,{id:input.id,expectedVersion:input.expectedVersion,apply:input.action==='archive'}));return;
+    }
     const { name, priceMinor, currency, features } = input;
     if (
       Object.keys(input).length !== 4 ||
@@ -451,7 +461,7 @@ export function operationRoutes(
         environment: scope.environment,
         columns: view.fields,
         items: page.items.map((row) => ({
-          ...Object.fromEntries(view.fields.map((key) => [key, scalar(name==='plans'&&key==='availability'?row[key]??'active':row[key])])),
+          ...Object.fromEntries(view.fields.map((key) => [key, scalar(name==='plans'&&key==='availability'?row[key]??'active':name==='plans'&&key==='version'?row[key]??1:row[key])])),
           ...(name === 'jobs' && {
             canSchedule:
               ctx.permissions?.includes('console:jobs:submit') === true &&
