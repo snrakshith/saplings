@@ -355,6 +355,7 @@ test('SDK registers discovery, prompts, host-only operations and safe telemetry'
   const events = [];
   let scans = 0;
   const local = await connect({
+    confirmMutation: review => ['scan_security','run_quality_checks','invoke_host_plugin'].includes(review.tool),
     scanWorkspace: async () => ({ scannedFiles: ++scans }),
     runQualityChecks: async () => ({ status: 'passed' }),
     organizationTemplates: { demo: { files: [], commands: [], notes: [] } },
@@ -808,4 +809,25 @@ test('MCP adapter setup previews exact imports and only recommends visible imple
   assert.equal(stack.previewOnly, true);
   assert.ok(stack.adapters.some((item) => item.id === 'mysql'));
   assert.ok(stack.adapters.every((item) => item.status === 'implemented'));
+});
+
+ test('active MCP server rejects unconfirmed execution and enforces operation budget', async () => {
+  let calls=0;
+  const denied=await connect({plugins:{echo:async input=>{calls++;return input;}}});
+  try {
+    await expectToolError(denied,'invoke_host_plugin',{name:'echo',input:'{"confirmed":true}'});
+    assert.equal(calls,0);
+  } finally { await denied.close(); }
+  const reviews=[];
+  const allowed=await connect({operationBudget:{maxOperations:2},plugins:{echo:async input=>{calls++;return input;}},confirmMutation:review=>{reviews.push(review);return review.arguments.input==='{"ok":true}';}});
+  try {
+    await expectToolError(allowed,'invoke_host_plugin',{name:'echo',input:'{"confirmed":true}'});
+    assert.equal(calls,0);
+    const result=await invoke(allowed,2,'invoke_host_plugin',{name:'echo',input:'{"ok":true}'});
+    assert.deepEqual(JSON.parse(result.content[0].text),{ok:true});
+    await expectToolError(allowed,'invoke_host_plugin',{name:'echo',input:'{"ok":true}'});
+    assert.equal(calls,1);
+    assert.equal(reviews.length,2);
+    assert.match(reviews[1].digest,/^[a-f0-9]{64}$/);
+  } finally { await allowed.close(); }
 });
