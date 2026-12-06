@@ -22,9 +22,9 @@ async function saveArchive(api:Api,path:string,body:unknown,expectedDigest:strin
   try{const link=document.createElement('a');link.href=url;link.download=result.filename;link.click();}
   finally{setTimeout(()=>URL.revokeObjectURL(url),1000);}
 }
-export function Batch9SourceDownload({api,plan}:{api:Api;plan:Plan}){
+export function Batch9SourceDownload({api,plan,reviewedDigest}:{api:Api;plan:Plan;reviewedDigest?:string}){
   const [error,setError]=useState(''),[busy,setBusy]=useState(false);
-  return <><Button type="button" disabled={busy} onClick={async()=>{setBusy(true);setError('');try{const expectedDigest=await planDigest(plan);await saveArchive(api,'/batch-9/source',{plan,expectedDigest},expectedDigest);}catch(e){setError(message(e));}finally{setBusy(false);}}}>Download exact preview source (.tar)</Button><FormError error={error}/></>;
+  return <><Button type="button" disabled={busy} onClick={async()=>{setBusy(true);setError('');try{const expectedDigest=await planDigest(plan);if(reviewedDigest&&expectedDigest!==reviewedDigest)throw Error('Displayed plan does not match reviewed digest.');await saveArchive(api,'/batch-9/source',{plan,expectedDigest},expectedDigest);}catch(e){setError(message(e));}finally{setBusy(false);}}}>Download exact preview source (.tar)</Button><FormError error={error}/></>;
 }
 
 export function Batch9Workspace({api,admin}:{api:Api;admin:boolean}){
@@ -50,7 +50,7 @@ export function Batch9Workspace({api,admin}:{api:Api;admin:boolean}){
     <label className="field">Tag<select value={tag} onChange={e=>setTag(e.target.value)}><option value="">All</option>{tags.map(t=><option key={t}>{t}</option>)}</select></label>
     <p role="status">{matches.length} matching templates</p>
     <label className="field">Template<select disabled={busy} value={id} onChange={e=>{setId(e.target.value);setRefs([]);setFoundation('');clear();}}><option value="">Select</option>{matches.map(t=><option key={t.id} value={t.id}>{t.id}</option>)}</select></label>
-    {template&&<><p>{template.description}</p>
+    {template&&<><p>{template.description}</p>{template.requiredPackages&&<><h3>Required profile packages</h3><ul>{template.requiredPackages.map(p=><li key={p.name}>{p.name} · {p.version}</li>)}</ul></>}{template.category&&<p>Foundation determines the required packages; review the generated manifest compatibility table before registration.</p>}
       <label className="field">Application name<input disabled={busy} required pattern={template.schema.name?.pattern} maxLength={template.schema.name?.maxLength} value={name} onChange={e=>{setName(e.target.value);clear();}}/></label>
       {template.schema.foundation&&<label className="field">Foundation<select disabled={busy} value={foundation} onChange={e=>{setFoundation(e.target.value);clear();}}><option value="">Default</option>{template.schema.foundation.options?.map(f=><option key={f}>{f}</option>)}</select></label>}
       {template.schema.references&&<fieldset disabled={busy}><legend>Optional reference capabilities</legend>{template.schema.references.options?.map(r=><label key={r}><input type="checkbox" checked={refs.includes(r)} onChange={e=>{setRefs(old=>e.target.checked?[...old,r]:old.filter(x=>x!==r));clear();}}/>{r} </label>)}</fieldset>}
@@ -60,7 +60,7 @@ export function Batch9Workspace({api,admin}:{api:Api;admin:boolean}){
       <p>Source checkout: <code>{preview.evidence.sourceCommit??'Unknown'}</code> · review SHA-256: <code>{preview.evidence.reviewSha256}</code>{preview.legacyEvidence?' · Legacy snapshot: compatibility is current-catalog evidence, not original review.':''}</p>
       <h3>Declared Node / pnpm requirements</h3><table><thead><tr><th>Manifest</th><th>Node</th><th>pnpm</th><th>Package manager</th></tr></thead><tbody>{preview.evidence.runtime.map(r=><tr key={r.path}><td>{r.path}</td><td>{r.node??'Not declared'}</td><td>{r.pnpm??'Not declared'}</td><td>{r.packageManager??'Not declared'}</td></tr>)}</tbody></table>
       <p>{preview.plan.files.length} files. Generated content is untrusted data; commands are not executed.</p>
-      {selectedVersion?<Button type="button" disabled={busy} onClick={()=>void action(async()=>{await saveArchive(api,path(selectedVersion)+'/source',{},selectedVersion.digest);await reload();})}>Download registered version source</Button>:<Batch9SourceDownload api={api} plan={ {files:preview.plan.files,commands:preview.plan.commands,notes:preview.plan.notes} }/>}
+      {selectedVersion?<Button type="button" disabled={busy} onClick={()=>void action(async()=>{await saveArchive(api,path(selectedVersion)+'/source',{},selectedVersion.digest);await reload();})}>Download registered version source</Button>:<Batch9SourceDownload api={api} reviewedDigest={preview.digest} plan={ {files:preview.plan.files,commands:preview.plan.commands,notes:preview.plan.notes} }/>}
       <h3>Documentation preview</h3>{preview.docs.map(d=><details key={d.path}><summary>{d.path}{d.truncated?' (truncated)':''}</summary><pre style={{whiteSpace:'pre-wrap',overflowWrap:'anywhere'}}>{d.content}</pre></details>)}
       <h3>Package compatibility (exact versions / review required)</h3><table><thead><tr><th>Package</th><th>Required</th><th>Installed</th><th>Status</th></tr></thead><tbody>{preview.compatibility.map(p=><tr key={p.name}><td>{p.name}</td><td>{p.ranges.join(', ')}</td><td>{p.installed??'Missing'}</td><td>{p.status}</td></tr>)}</tbody></table>
       <h3>Package dependency graph</h3><p>{preview.graph.nodes.length} nodes / {preview.graph.edges.length} edges</p><ul>{preview.graph.nodes.map(n=><li key={n.name}>{n.name} ({n.version??'missing'})</li>)}</ul><ul>{preview.graph.edges.map(e=><li key={e.from+'→'+e.to}>{e.from} → {e.to} ({e.range})</li>)}</ul>
