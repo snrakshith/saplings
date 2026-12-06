@@ -44,7 +44,7 @@ Snapshot: 2026-12-06, PR [#99](https://github.com/snrakshith/saplings/pull/99), 
 | GAP-01 infrastructure | Routes, history, diagnostics and UI wired; full acceptance not executed | All scoped HTTP and browser cases pass; zero authorization leaks; real provider health/rollback evidence; verify immutable artifact link |
 | GAP-02 templates/MCP | Registry, archive, guard, CLI opt-in wired; prior 4 isolated guard tests passed | Integrated MCP and CLI regression suite passes; zero unconfirmed execution; budget and cancellation verified through actual transport; archive hashes match |
 | GAP-03 storage | Broker contract, namespace enrollment, recovery and UI wired; actual broker/backfill outstanding | 100% governed namespace writers use ledger; exact object/count/byte parity after migration; zero duplicate deletes or over-quota writes; signed upload/download and fault recovery verified |
-| GAP-04 distributed persistence | PostgreSQL schema v2/session parity, async browser auth, rate policy isolation and two-pool contract added; no production startup selection | 100% active Console domain repositories migrated or explicitly retired with evidence; two independent replicas pass auth, CAS, rate limit, failover and restoration; no public bind until approved |
+| GAP-04 distributed persistence | PostgreSQL schema v3; eight-table offline config migration, scoped project/tenant adapter operations, bounded session key rotation and acceptance runners added; no production startup selection | 100% active Console domain repositories migrated or explicitly retired with evidence; two independent replicas pass auth, CAS, rate limit, failover and restoration; no public bind until approved |
 | GAP-05 identity/compensation | Partial provider and identity integrations | Every external action has durable idempotency and compensation evidence or explicit irreversible/manual handling; zero cross-tenant access or stale-grant reuse |
 | GAP-06 deployment/provider | Governance host and scoped inventory present; atomic linkage/preflight pending | 100% proposals, rollback and remediation bind exact immutable artifacts in same transaction; zero unfenced writes; real provider preflight evidence |
 | GAP-07 acceptance reconciliation | 668 canonical task records retained | 668/668 task IDs reconciled against exact-head evidence; zero unsupported Closed claims; external blockers separately recorded |
@@ -56,13 +56,13 @@ These are engineering targets proposed for review, not observed measurements or 
 
 | Metric | Target / gate | Current evidence | Priority |
 |---|---|---|---|
-| Console PostgreSQL domain parity | 100% active operations mapped to shared durable repositories, including transactions/audit/authorization | Partial schema and adapter; full migration pending | P0 |
-| Migration continuity | 100% prior records and versions reconciled; 0 silent loss; rollback/restore tested | Additive v2 implemented; live upgrade not run | P0 |
+| Console PostgreSQL domain parity | 100% active operations mapped to shared durable repositories, including transactions/audit/authorization | Project/tenant adapter expanded; eight tables eligible for rehearsal; active routes still SQLite | P0 |
+| Migration continuity | 100% prior records and versions reconciled; 0 silent loss; rollback/restore tested | Additive v3, snapshot manifest and replay reconciliation added; live migration not run | P0 |
 | Concurrent mutation correctness | 1 successful winner for same-revision CAS; 0 lost updates | Two-pool contract added, not executed | P0 |
 | Session continuity | Login on replica A, callback/access on B succeeds; 100% one-time callback consumption | Async HTTP fixture added, not executed | P0 |
 | Session revocation | 0 accepted requests with revoked/stale session after revocation commits | Tombstones and epochs added; two-pool acceptance pending | P0 |
 | Rate limiting | Exactly configured accepted request count across independent pools; 0 policy aliasing | Shared adapter and retention method added; live acceptance pending | P0 |
-| Key rotation | 100% active records decrypt with approved keyring; 0 consumption on wrong key; safe removal of old keys | Versioned encryption and wrong-key guard; PostgreSQL re-encryption/rotation maintenance still pending | P0 |
+| Key rotation | 100% active records decrypt with approved keyring; 0 consumption on wrong key; safe removal of old keys | Bounded PostgreSQL key rotation and key-health counts added; scheduling, multi-replica rollout and live acceptance pending | P0 |
 | Public hosting | 0 direct public binds before every P0 gate is accepted | Hard startup and chart guards retained | P0 |
 | Storage inventory reconciliation | 0 unexplained object/byte discrepancies; 100% governed object/version mappings | Migration and real broker pending | P0 |
 | Storage safety | 0 overwrite, unauthorized delete, quota overshoot, or duplicate dispatch in fault/race matrix | Mock/provider contract only | P0 |
@@ -90,3 +90,30 @@ The PostgreSQL runner uses two independent pools via the Starter's existing pg d
 ## 6. Update procedure
 
 At each integration iteration, recompute counts from the canonical checklist; record exact source blob and PR head; attach measured acceptance results; update gap disposition only when the relevant functional evidence exists. Synchronize canonical Markdown and HTML statuses only after independent acceptance. Preserve blocked external tasks and original estimates; do not infer remaining hours or production readiness from the checklist closure percentage.
+
+## 7. Fifth integration pass — pending migration and key-rotation metrics
+
+Evidence checkpoint: `75ca7d756aa91f956e58e3ecc656c5078a8535e5` (implementation and test changes before documentation). Canonical checklist blob reverified unchanged; 668 unique tasks, 232 closed, 415 internal pending, 21 externally blocked. No task promotions.
+
+| Metric | Implemented scope / current evidence | Pending acceptance |
+|---|---|---|
+| Configuration migration table coverage | 8 fixed source tables: projects, tenants, sample_imports, tenant_setup, environment_setup, environment_platform, platform_reviews, platform_promotions | Run against verified frozen snapshot and dedicated PostgreSQL target; reconcile actual row counts and digests; migrate all other domains |
+| Data reconciliation | Source and target manifests with per-table count and SHA-256; exact original JSON text for digest fidelity; replay rejects differences | 0 discrepancies after live rehearsal; restore drill and cutover revalidation |
+| Active repository cutover | Scoped PG project/tenant listing, rename and config CAS methods; discovery-managed rename restrictions | 0 active routes switched in this iteration; route parity, remaining domain transactions and atomic audit required |
+| Migration safety | Empty destination, one transaction, advisory and table locks, immutable import record; rehearsal cap 5000 rows / 32 MiB | Rollback on injected faults and concurrent import; scalable migration plan for larger snapshots |
+| Key rotation | Bounded maintenance API, hashed-cookie AAD, active/predecessor/unreadable counts, wrong-key rejection | Measure live key-health counts; all replicas have compatible keyrings; zero unreadable/live predecessor records before retiring keys |
+| Key rotation execution | Explicit host-callable operation, max 400 live rows / max 400 rewrites per call | Production scheduling and coordinated deployment still pending; no key material or ciphertext in metrics |
+| PostgreSQL acceptance | Expanded two-pool session/key contract and new configuration rehearsal contract | Both suites unexecuted; exact-head build and real PG acceptance remain pending |
+
+Additional disposable DB commands (after the existing workspace build):
+
+```sh
+# Offline inspection: counts, per-table digests, and remaining table counts only.
+node templates/starter/backend/test/console-config-migrate.mjs inspect /secure/frozen.sqlite
+# Dedicated empty disposable local PostgreSQL database only; supply the reviewed digest.
+SAPLINGS_CONSOLE_POSTGRES_TEST=1 SAPLINGS_CONSOLE_TEST_DATABASE_URL='postgresql://localhost/saplings_console_test_config' node templates/starter/backend/test/console-config-migrate.mjs rehearse /secure/frozen.sqlite REVIEWED_SHA256
+# Independent fixture acceptance; use a fresh disposable database (test data remains).
+SAPLINGS_CONSOLE_POSTGRES_TEST=1 SAPLINGS_CONSOLE_TEST_DATABASE_URL='postgresql://localhost/saplings_console_test_acceptance' node templates/starter/backend/test/console-postgres.mjs config
+```
+
+The configuration importer always returns cutoverReady=false. Other domains (including grants, audit, releases, teams, infrastructure, customer records, adapters, application lifecycle, browser state and later batch-specific tables) remain outside this migration. Table names and counts in the pending inventory are determined from the actual snapshot; never infer that empty tables imply an implemented runtime repository. No live database or full workspace execution was possible in this iteration: git ls-remote failed DNS; pnpm and psql unavailable; Node 22.16.0 available. No CI changes.
