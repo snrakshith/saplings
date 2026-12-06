@@ -514,6 +514,11 @@ test('approved environment export contains validated scoped setup without applyi
     const saved = await request(base + '/setup/' + id, { revision: 0, values }, 'PUT');
     assert.equal(saved.status, 200, id);
   }
+  assert.equal((await request(endpoint)).status, 409);
+  const setupReview = store.onboardingReview('portal', 'north', environment);
+  store.decideOnboarding('portal', 'north', environment, 'author', setupReview.digest, 'request');
+  assert.throws(() => store.decideOnboarding('portal', 'north', environment, 'author', setupReview.digest, 'approve'));
+  store.decideOnboarding('portal', 'north', environment, 'reviewer', setupReview.digest, 'approve');
   const response = await request(endpoint);
   assert.equal(response.status, 200);
   const manifest = await response.json();
@@ -522,6 +527,12 @@ test('approved environment export contains validated scoped setup without applyi
   assert.equal(manifest.applied, false);
   assert.equal(manifest.platformDigest, review.digest);
   assert.equal(Object.keys(manifest.setup).length, Object.keys(domains).length);
+  assert.equal(manifest.setupDigest, setupReview.digest);
+  await stop();
+  await start();
+  assert.equal((await request(endpoint)).status, 200);
+  assert.equal((await request(base + '/setup/flags', { revision: 1, values: { ...manifest.setup.flags, rollout: 20 } }, 'PUT')).status, 200);
+  assert.equal((await request(endpoint)).status, 409);
   assert.equal((await request(tenantPath + '/environments/staging/setup/manifest')).status, 409);
   assert.deepEqual(await (await request(tenantPath + '/setup')).json(), {});
 });

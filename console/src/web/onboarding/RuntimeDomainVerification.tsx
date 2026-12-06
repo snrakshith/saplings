@@ -17,7 +17,8 @@ export function RuntimeDomainVerification({ api, path, environment, drafts }: {
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
   const [busy, setBusy] = useState(false);
-  const [pending, setPending] = useState<'apply' | 'rollback'>();
+  const [pending, setPending] = useState<'apply' | 'rollback' | 'provision'>();
+  const [recoveryKey, setRecoveryKey] = useState('');
   const draft = drafts[domain];
   const [now, setNow] = useState(Date.now);
   useEffect(() => {
@@ -27,27 +28,34 @@ export function RuntimeDomainVerification({ api, path, environment, drafts }: {
     return () => window.clearTimeout(timer);
   }, [evidence]);
   const fresh = Boolean(evidence && evidence.revision === draft?.revision && now >= evidence.observedAt && now - evidence.observedAt < 60000);
-  async function run(action: 'verify' | 'evidence' | 'apply' | 'rollback') {
+  async function run(action: 'verify' | 'evidence' | 'apply' | 'rollback' | 'provision' | 'recover') {
     if (!draft || busy || !token.trim()) return;
     setBusy(true);
     setError('');
     setNotice('');
     const credential = token;
     setToken('');
-    if (action === 'apply' || action === 'rollback') setPending(action);
+    if (action === 'apply' || action === 'rollback' || action === 'provision') setPending(action);
     else setEvidence(null);
     try {
-      const response = await api<{ evidence: OnboardingEvidence | null; change?: { operationKey: string; version: string | null; replayed: boolean } }>(
+      const response = await api<{ evidence: OnboardingEvidence | null; change?: { operationKey: string; version?: string | null; replayed: boolean }; recovery?: { state: string; change: unknown } }>(
         path + '/services/operations/onboarding', 'POST',
         { domain, revision: draft.revision, action,
-          ...((action === 'apply' || action === 'rollback') && { operationKey, expected,
+          ...(action === 'recover' && { operationKey: recoveryKey }),
+          ...((action === 'apply' || action === 'rollback' || action === 'provision') && { operationKey, expected,
             ...(action === 'rollback' && { priorOperationKey: prior }) }) },
         credential, environment,
       );
       setNow(Date.now());
       setEvidence(response.evidence);
       if (response.evidence) setExpected(response.evidence.flagVersion);
-      if (response.change) {
+      if (response.recovery) {
+        if (response.recovery.state === 'recorded' && recoveryKey === operationKey) {
+          setPending(undefined);
+          setOperationKey(crypto.randomUUID());
+        }
+        setNotice(response.recovery.state === 'recorded' ? 'Committed receipt found: ' + recoveryKey : 'No committed receipt found; outcome remains unknown.');
+      } else if (response.change) {
         if (action === 'apply') setPrior(response.change.operationKey);
         else setPrior('');
         setExpected(response.change.version);
@@ -57,7 +65,7 @@ export function RuntimeDomainVerification({ api, path, environment, drafts }: {
       } else if (!response.evidence) setNotice('No current revision-bound evidence.');
     } catch (cause) {
       setError(message(cause));
-      if (action === 'apply' || action === 'rollback')
+      if (action === 'apply' || action === 'rollback' || action === 'provision')
         setNotice('Outcome may be uncertain. Retry the same operation key; do not create another change.');
     } finally { setBusy(false); }
   }
@@ -89,6 +97,19 @@ export function RuntimeDomainVerification({ api, path, environment, drafts }: {
             if (pending || window.confirm('Roll back the previous SDK flag change?')) void run('rollback');
           }}>{pending === 'rollback' ? 'Retry same rollback' : 'Roll back last apply'}</Button>}
           {pending && <p>Operation key: {operationKey}. Keep this screen open for a same-key retry.</p>}
+        </>
+      )}
+      {['workspace', 'billing'].includes(domain) && environment !== 'production' && (
+        <Button type="button" disabled={busy || !draft || !token.trim() || (Boolean(pending) && pending !== 'provision')} onClick={() => {
+          if (pending || window.confirm('Provision missing resources only; existing differing resources are not overwritten. Continue?')) void run('provision');
+        }}>{pending === 'provision' ? 'Retry same provisioning' : 'Provision saved configuration'}</Button>
+      )}
+      {['flags', 'workspace', 'billing'].includes(domain) && (
+        <>
+          <p>Copy the operation key before executing. To recover after reopening, enter the same key and authenticate as the original application operator.</p>
+          <p>Current operation key: {operationKey}</p>
+          <label className="field">Recovery operation key<input value={recoveryKey} onChange={(event) => setRecoveryKey(event.target.value)} maxLength={36} /></label>
+          <Button type="button" disabled={busy || !draft || !token.trim() || !/^[a-f0-9-]{36}$/.test(recoveryKey)} onClick={() => void run('recover')}>Look up committed receipt</Button>
         </>
       )}
       {error && <p role="alert">{error}</p>}

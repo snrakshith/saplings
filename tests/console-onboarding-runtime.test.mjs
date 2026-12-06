@@ -59,3 +59,23 @@ test('SDK flag apply and rollback are atomic, replay-safe and revision-fenced; e
     await app.lifecycle.close();
   }
 });
+
+test('workspace and billing provisioning reuse existing resources and reject conflicting plans or quotas', async () => {
+  const app = createSapling({ app: { id: 'portal', environment: 'test' }, billing: { currency: 'USD' } });
+  const actor = { ...ctx, permissions: [...ctx.permissions, 'workspaces:read', 'workspaces:write', 'projects:read', 'projects:write', 'billing:read', 'billing:write', 'plans:write', 'console:plans:read'] };
+  try {
+    const workspace = { domain: 'workspace', revision: 1, values: { workspace: 'North', project: 'Portal' }, action: 'provision', operationKey: randomUUID() };
+    const initial = await runtimeOnboarding(app, actor, scope, workspace);
+    const replay = await runtimeOnboarding(app, actor, scope, workspace);
+    assert.equal(replay.change.replayed, true);
+    assert.equal(initial.change.workspaceId, replay.change.workspaceId);
+    assert.equal((await runtimeOnboarding(app, actor, scope, { ...workspace, action: 'recover' })).recovery.state, 'recorded');
+    assert.equal((await runtimeOnboarding(app, actor, scope, { ...workspace, action: 'verify' })).evidence.stage, 'Verified');
+    const billing = { domain: 'billing', revision: 1, values: { plan: 'Starter', currency: 'USD', price: 1000, feature: 'reports', metric: 'reports.created', quota: 100 }, action: 'provision', operationKey: randomUUID() };
+    const plan = await runtimeOnboarding(app, actor, scope, billing);
+    assert.equal((await runtimeOnboarding(app, actor, scope, { ...billing, operationKey: randomUUID() })).change.planId, plan.change.planId);
+    assert.equal((await runtimeOnboarding(app, actor, scope, { ...billing, action: 'verify' })).evidence.stage, 'Verified');
+    await assert.rejects(runtimeOnboarding(app, actor, scope, { ...billing, operationKey: randomUUID(), values: { ...billing.values, price: 2000 } }), { code: 'CONFLICT' });
+    assert.equal((await app.store.list('north', 'plans')).length, 1);
+  } finally { await app.lifecycle.close(); }
+});

@@ -13,7 +13,7 @@ export function runtimeInspectionRoutes(
   traffic: () => Promise<Traffic | undefined>,
   secret: string | undefined,
   adminSecret?: string,
-) {
+): Router {
   const router = Router();
   if (adminSecret !== undefined) {
     if (!/^[A-Za-z0-9._~-]{32,256}$/.test(adminSecret) || adminSecret === secret)

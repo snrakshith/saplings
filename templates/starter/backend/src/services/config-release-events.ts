@@ -3,7 +3,7 @@ import { sendInAppNotification } from '@saplings/sdk/notifications';
 import { publicTenantId, starterScope } from './runtime.js';
 import type { Scope } from '@saplings/remote-config';
 
-export function configPublicationHandler(store: Store, scope: Scope = starterScope) {
+export function configPublicationHandler(store: Store, scope: Scope = starterScope): (ctx: ActorContext, payload: JsonRecord) => Promise<JsonRecord & { id: string; createdAt?: string; updatedAt?: string }> {
   return async (ctx: ActorContext, payload: JsonRecord) => {
     const target = payload.scope as Record<string, unknown> | undefined;
     const publicEvent = target?.tenantId === publicTenantId && payload.key === 'welcome';

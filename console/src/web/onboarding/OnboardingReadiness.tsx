@@ -3,6 +3,8 @@ import { Button } from '@saplings/murphi-ui';
 import type { Environment } from '../../environments.js';
 import { domains, type TenantSetup } from '../../onboarding.js';
 import { RuntimeDomainVerification } from './RuntimeDomainVerification.js';
+import { SetupReview } from './SetupReview.js';
+import { OnboardingAdapterBinding } from './OnboardingAdapterBinding.js';
 import { readiness, dashboard, adapterStage, type Dashboard, type MinerEvidence } from '../../onboarding/readiness.js';
 import { download, message, type consoleApi } from '../api.js';
 import { areas } from './sections.js';
@@ -131,11 +133,13 @@ export function OnboardingReadiness({
               <Button type="button" variant="outlined" onClick={() => navigate('Adapters')}>Manage bindings and run approved adapter probe</Button>
             </>
           )}
+          <OnboardingAdapterBinding api={api} path={scoped} />
+          <SetupReview api={api} path={scoped + '/setup/review'} />
           <Button type="button" variant="outlined" disabled={busy} onClick={() => void run(async (signal) => {
             const manifest = await api<unknown>(scoped + '/setup/manifest', 'GET', undefined, undefined, undefined, signal);
             if (!signal.aborted) download(projectId + '-' + tenantId + '-' + environment + '.starter.json', manifest);
           })}>Export approved platform and SDK setup manifest</Button>
-          <p>Export requires all SDK drafts and approved native configuration. It does not deploy or approve SDK values.</p>
+          <p>Export requires separate approval of the current SDK setup and native platform. It does not deploy values.</p>
         </>
       )}
       {error && <p role="alert">{error}</p>}

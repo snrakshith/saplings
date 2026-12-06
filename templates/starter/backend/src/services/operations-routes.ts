@@ -205,7 +205,7 @@ export function operationRoutes(
       throw new RequestError('Explicit onboarding environment required.', 403);
     const input = body(req);
     const ctx = await actor(req, 'console:onboarding:read');
-    if (input.action === 'apply' || input.action === 'rollback')
+    if (input.action === 'apply' || input.action === 'rollback' || input.action === 'provision')
       await actor(req, 'console:onboarding:write');
     res.set('Cache-Control', 'private, no-store').json(await runtimeOnboarding(await sdk(), ctx, scope, input));
   });

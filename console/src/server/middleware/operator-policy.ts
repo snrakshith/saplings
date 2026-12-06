@@ -389,6 +389,10 @@ export function operatorMayAccess(
     return ['viewer', 'editor', 'operator'].includes(grant.role);
   if (method === 'POST' && parts.length === 7 && parts[4] === 'services' && parts[5] === 'operations' && parts[6] === 'onboarding')
     return !grant.id.startsWith('emergency:') && ['viewer', 'editor', 'operator'].includes(grant.role);
+  if (method === 'POST' && parts.length === 8 && parts[4] === 'environments' && parts[6] === 'setup' && parts[7] === 'review')
+    return !grant.id.startsWith('emergency:') && ['editor', 'operator'].includes(grant.role);
+  if (method === 'PUT' && parts.length === 9 && parts[4] === 'environments' && parts[6] === 'setup' && parts[7] === 'bindings')
+    return !grant.id.startsWith('emergency:') && grant.role === 'editor';
   if (read) return parts.length >= 4;
   if (parts.length <= 4 && !environmentAllowed(grant, 'shared')) return false;
   if (grant.role === 'viewer') return false;

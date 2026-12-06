@@ -2,6 +2,7 @@ import { createHash } from 'node:crypto';
 import { onboardingFields, validateOnboardingValues, type OnboardingDomain, type OnboardingEvidence, type SetupValues } from '@saplings/types/console';
 import type { ActorContext, SaplingSDK } from '@saplings/sdk';
 import { RequestError } from './auth.js';
+import { provisionOnboarding, recoverOnboarding } from './onboarding-provision.js';
 
 type Scope = { projectId: string; tenantId: string; environment: string };
 type Snapshot = Omit<OnboardingEvidence, 'revision' | 'observedAt'>;
@@ -40,8 +41,13 @@ export async function observeOnboarding(app: SaplingSDK, ctx: ActorContext, id: 
       return result(cfg.payments.enabled && cfg.payments.provider === v.provider ? 'Configured' : 'Draft saved', 'Payment provider configuration compared; callback and payment execution require provider evidence.', !cfg.payments.enabled || cfg.payments.provider !== v.provider);
     case 'billing': {
       const usage = await app.billing.getUsage(ctx, String(v.metric));
-      const same = cfg.billing.enabled && cfg.billing.currency === v.currency && usage.limit === v.quota;
-      return result(same ? 'Configured' : 'Draft saved', 'Currency and monthly quota compared; plan and invoice not verified.', !same);
+      await app.access.requireService(ctx, 'console:plans:read');
+      const plans = (await app.store.list<{ name: string; priceMinor: number; currency: string; features?: string[]; availability?: string }>(ctx.tenantId, 'plans')).filter((p) => p.name === v.plan);
+      const plan = plans.length === 1 && plans[0].priceMinor === v.price && plans[0].currency === v.currency &&
+        plans[0].features?.length === 1 && plans[0].features[0] === v.feature &&
+        (plans[0].availability === undefined || plans[0].availability === 'active');
+      const same = cfg.billing.enabled && cfg.billing.currency === v.currency && usage.limit === v.quota && plan;
+      return result(same ? 'Verified' : 'Configured', 'Plan, currency, feature and monthly quota compared; invoice execution not verified.', !same);
     }
     case 'notifications':
       return result(cfg.notifications.enabled ? 'Configured' : 'Draft saved', 'Notifications enablement checked; channel and webhook delivery not verified.', cfg.notifications.enabled ? null : true);
@@ -74,7 +80,7 @@ export async function runtimeOnboarding(app: SaplingSDK, ctx: ActorContext, scop
   await app.access.requireService(ctx, 'console:onboarding:read');
   const permissions: Partial<Record<OnboardingDomain, string[]>> = {
     flags: ['flags:read'], workspace: ['workspaces:read', 'projects:read'],
-    storage: ['storage:read'], billing: ['billing:read'], audit: ['console:audit:read'],
+    storage: ['storage:read'], billing: ['billing:read', 'console:plans:read'], audit: ['console:audit:read'],
     payments: ['console:payments:read'], notifications: ['console:notifications:read'],
     workflows: ['console:jobs:read'], governance: ['console:governance:read'],
     operations: ['console:integration-inventory:read'],
@@ -91,6 +97,20 @@ export async function runtimeOnboarding(app: SaplingSDK, ctx: ActorContext, scop
     if (!saved || saved.fingerprint !== fingerprint || Date.now() < saved.evidence.observedAt || Date.now() - saved.evidence.observedAt >= 60000)
       return { evidence: null };
     return { evidence: saved.evidence };
+  }
+  const operationScope = scope.projectId + '/' + scope.environment;
+  if (input.action === 'recover') {
+    if (!['flags', 'workspace', 'billing'].includes(id) || typeof input.operationKey !== 'string' || !/^[a-f0-9-]{36}$/.test(input.operationKey))
+      throw new RequestError('Invalid recovery request.');
+    return { recovery: await recoverOnboarding(app, ctx, operationScope, id as 'flags' | 'workspace' | 'billing', input.operationKey), evidence: null };
+  }
+  if (input.action === 'provision') {
+    if ((id !== 'workspace' && id !== 'billing') || !['development', 'test', 'staging'].includes(scope.environment) ||
+      typeof input.operationKey !== 'string' || !/^[a-f0-9-]{36}$/.test(input.operationKey))
+      throw new RequestError('Non-production workspace or billing provisioning required.', 403);
+    const change = await provisionOnboarding(app, ctx, operationScope, id, revision, values, input.operationKey);
+    await app.store.delete(ctx.tenantId, collection, key);
+    return { change, evidence: null };
   }
   if (input.action === 'apply' || input.action === 'rollback') {
     if (id !== 'flags' || !['development', 'test', 'staging'].includes(scope.environment) || !cfgEnabled(app) ||
