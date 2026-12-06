@@ -74,6 +74,14 @@ async function targetManifest(c:PgQuery){
  if((await c.query('SELECT 1 FROM console_pg_release_events WHERE at_source IS NULL OR at<>at_source::timestamptz LIMIT 1')).rows.length)throw Error('Release event timestamp mismatch');
  return manifest(data);
 }
+/** Reconcile a previously imported control snapshot while holding the migration
+ * advisory lock in the caller's transaction. Never use an import marker alone. */
+export async function verifyConsoleControlTarget(c:PgQuery,configDigest:string,controlDigest:string){
+ await c.query('LOCK TABLE '+[...targets,'console_pg_migration_imports'].join(',')+' IN SHARE ROW EXCLUSIVE MODE');
+ await verifyConsoleConfigTarget(c,configDigest);
+ const marker=(await c.query("SELECT source_digest FROM console_pg_migration_imports WHERE id='control-v1'")).rows[0];
+ if(marker?.source_digest!==controlDigest||hash([configDigest,await targetManifest(c)])!==controlDigest)throw Error('Matching unchanged control import required');
+}
 /** Offline stage only. No emergency credential is activated and no release publication is enabled.
  * Requires the configuration import from the same frozen backup and an empty operational target. */
 export async function importConsoleControlSnapshot(pool:PgPool,file:string,expectedDigest:string){

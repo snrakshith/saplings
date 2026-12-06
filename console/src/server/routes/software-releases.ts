@@ -10,7 +10,7 @@ import { validReleaseVersion } from '../software-releases.js';
 
 const uuid = /^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/;
 
-export function softwareReleaseRoutes(store: Pick<ConsoleStore,'project'>, releases: ReleaseRepository) {
+export function softwareReleaseRoutes(store: Pick<ConsoleStore,'project'|'softwareReleases'>, releases: ReleaseRepository=store.softwareReleases) {
   const router = Router();
   const base = '/projects/:projectId/software-releases';
   let generate: ReturnType<typeof createConsoleToolRunner> | undefined;

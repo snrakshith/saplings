@@ -56,7 +56,7 @@ export function postgresReleaseRepository(pool:PgPool,clock=()=>new Date().toISO
    if(!validReleaseVersion(draft.version)||!Number.isSafeInteger(draft.fileCount)||draft.fileCount<0||!/^[a-f0-9]{64}$/.test(draft.digest)||!actor||actor.length>200||
     !/^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$/.test(draft.name)||draft.name.length>64||!/^(?:category\/)?[a-z0-9][a-z0-9-]{0,63}$/.test(draft.profile))fail('Invalid release metadata.',400);
    const raw=plan===undefined?null:JSON.stringify(plan);
-   if(raw!==null&&(typeof raw!=='string'||hash(raw)!==draft.digest||Buffer.byteLength(raw)>32*1024*1024))fail('Release source integrity mismatch.');
+   if(raw!==null&&(typeof raw!=='string'||hash(raw)!==draft.digest||Buffer.byteLength(raw)>32*1024*1024||!Array.isArray((plan as {files?:unknown[]})?.files)||(plan as {files:unknown[]}).files.length!==draft.fileCount))fail('Release source integrity mismatch.');
    return pgTransaction(pool,async c=>{
     await lockReleaseAuthority(c,p);await owner(c,p,draft.owner);
     const id=randomUUID(),at=clock();
