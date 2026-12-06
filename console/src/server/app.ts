@@ -95,6 +95,11 @@ export function createConsoleApp({
   const app = express();
   app.disable('x-powered-by');
   app.set('etag', false);
+  // Protect sensitive responses even when ingress, rate limiting or auth rejects early.
+  app.use(['/api', '/auth', '/customer-api'], (_req, res, next) => {
+    res.set('Cache-Control', 'no-store');
+    next();
+  });
   app.use(consoleTracing);
   if (log) app.use(requestLogs(log));
   if (hosting) {
