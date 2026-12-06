@@ -168,7 +168,7 @@ export const managementExportDomains = [
   'projects',
   'teams',
 ] as const;
-type ExportCheckpoint = { id: string; actorId: string; collection: string; after: string; exportId: string; sequence: number; previousDigest: string; expiresAt: number; receipt?: {digest:string; next?:string; rawNext?:string} };
+type ExportCheckpoint = { id: string; actorId: string; collection: string; after?: string; exportId: string; sequence: number; previousDigest: string | null; expiresAt: number; receipt?: {digest:string; next?:string; rawNext?:string} };
 const checkpointCollection = 'console-domain-export-checkpoints';
 
 /** One independently downloadable, authorized metadata batch. No total record ceiling. */
@@ -177,6 +177,7 @@ export async function managementDomainExport(
   ctx: ActorContext,
   collection: string,
   cursor?: string,
+  startId?: string,
 ) {
   if (!managementExportDomains.some((name) => name === collection))
     return fail('Invalid domain export collection');
@@ -187,7 +188,27 @@ export async function managementDomainExport(
   const policy = sdk.domains.hasPolicy(collection);
   if (sdk.config.app.environment === 'production' && !policy)
     return fail('Explicit domain export policy required', 'FORBIDDEN', 403);
+  if (startId !== undefined && (cursor !== undefined || !/^[a-f0-9-]{36}$/.test(startId)))
+    return fail('Invalid export start identifier');
+  const checkpointId = cursor ?? (startId ? hash(JSON.stringify(['start',ctx.actorId,collection,startId])) : undefined);
   let checkpoint: ExportCheckpoint | undefined;
+  if (startId && checkpointId) {
+    checkpoint = await atomic(sdk.store,ctx.tenantId,async tx=>{
+      await requireActiveTenant(tx,ctx.tenantId);
+      await sdk.access.require(ctx,'console:domain-export',undefined,tx);
+      await sdk.access.require(ctx,'data:export',undefined,tx);
+      await sdk.access.require(ctx,collection+':read',undefined,tx);
+      const old = await tx.get<ExportCheckpoint>(ctx.tenantId,checkpointCollection,checkpointId);
+      if (old) {
+        if (old.actorId!==ctx.actorId || old.collection!==collection || old.expiresAt<=Date.now())
+          return fail('Invalid or expired export start');
+        return old;
+      }
+      const created: ExportCheckpoint = {id:checkpointId,actorId:ctx.actorId,collection,exportId:randomUUID(),sequence:1,previousDigest:null,expiresAt:Date.now()+86400000};
+      await tx.put(ctx.tenantId,checkpointCollection,created);
+      return created;
+    });
+  }
   if (cursor !== undefined) {
     if (typeof cursor !== 'string' || !/^[a-f0-9-]{36}$/.test(cursor))
       return fail('Invalid or expired domain export cursor');
@@ -217,8 +238,8 @@ export async function managementDomainExport(
     await sdk.access.require(ctx,'console:domain-export',undefined,tx);
     await sdk.access.require(ctx,'data:export',undefined,tx);
     await sdk.access.require(ctx,collection+':read',undefined,tx);
-    const current = cursor ? await tx.get<ExportCheckpoint>(ctx.tenantId,checkpointCollection,cursor) : undefined;
-    if (cursor && (!current || current.actorId!==ctx.actorId || current.collection!==collection || current.expiresAt<=Date.now()))
+    const current = checkpointId ? await tx.get<ExportCheckpoint>(ctx.tenantId,checkpointCollection,checkpointId) : undefined;
+    if (checkpointId && (!current || current.actorId!==ctx.actorId || current.collection!==collection || current.expiresAt<=Date.now()))
       return fail('Invalid or expired domain export cursor');
     if (current?.receipt) {
       if (current.receipt.digest!==digest || current.receipt.rawNext!==result.next)

@@ -72,6 +72,7 @@ export function Operations({
   >({});
   const [storageDomain, setStorageDomain] = useState('all');
   const [resumeCursor, setResumeCursor] = useState<Record<string, string>>({});
+  const [exportStarts, setExportStarts] = useState<Record<string, string>>({});
   const [reportDueAt, setReportDueAt] = useState('');
   const [reportKey, setReportKey] = useState(() => crypto.randomUUID());
   const [workflowKey,setWorkflowKey]=useState(()=>crypto.randomUUID());
@@ -619,13 +620,16 @@ export function Operations({
                     try {
                       const state = exportPages[name];
                       const cursor = resumeCursor[name] || state?.next;
+                      const startId = cursor ? undefined : (exportStarts[name] || crypto.randomUUID());
+                      if (startId) setExportStarts(previous => ({ ...previous, [name]: startId }));
                       const result = await request<{ next: string | null; manifest: { exportId: string; sequence: number } }>(
                         '/operations/domain-export',
-                        { collection: name, ...(cursor && { cursor }) },
+                        { collection: name, ...(cursor ? { cursor } : { startId }) },
                       );
                       const page = result.manifest.sequence;
                       download(name + '.metadata.' + result.manifest.exportId + '.' + page + '.json', result);
                       setResumeCursor((previous) => ({ ...previous, [name]: '' }));
+                      if (!result.next) setExportStarts(previous => ({ ...previous, [name]: '' }));
                       setExportPages((previous) => ({
                         ...previous,
                         [name]: { page, next: result.next },

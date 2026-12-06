@@ -532,15 +532,16 @@ export function operationRoutes(
   router.post(prefix + '/domain-export', async (req, res) => {
     const ctx = await actor(req, 'console:domain-export');
     const input = body(req);
-    const { collection, cursor } = input;
+    const { collection, cursor, startId } = input;
     if (
-      Object.keys(input).some((key) => !['collection', 'cursor'].includes(key)) ||
+      Object.keys(input).some((key) => !['collection', 'cursor', 'startId'].includes(key)) ||
       typeof collection !== 'string' ||
       !exportCollections.some((name) => name === collection) ||
-      (cursor !== undefined && (typeof cursor !== 'string' || cursor.length > 4096))
+      (cursor !== undefined && (typeof cursor !== 'string' || cursor.length > 4096)) ||
+      (startId !== undefined && (typeof startId !== 'string' || !/^[a-f0-9-]{36}$/.test(startId) || cursor !== undefined))
     )
       throw new RequestError('Invalid domain export collection or cursor.');
-    const { items, next, manifest } = await managementDomainExport(await sdk(), ctx, collection, cursor);
+    const { items, next, manifest } = await managementDomainExport(await sdk(), ctx, collection, cursor, startId);
     const snapshot = {
       schema: 'saplings-console-domain-export-page-v2',
       manifest,

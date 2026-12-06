@@ -9,7 +9,9 @@ test('domain export retry has stable sequence and cursor, denies foreign scope a
     const {sdk}=fixture;
     const ctx=fixture.context('fixture-alpha','author',['console:domain-export','data:export','projects:read']);
     for(let i=0;i<205;i++)await sdk.store.put(ctx.tenantId,'projects',{id:String(i).padStart(4,'0'),name:'Project '+i});
-    const first=await managementDomainExport(sdk,ctx,'projects');
+    const start='98b0c75c-529a-4c74-aace-ec8f61adb945';
+    const first=await managementDomainExport(sdk,ctx,'projects',undefined,start);
+    assert.deepEqual(first,await managementDomainExport(sdk,ctx,'projects',undefined,start));
     assert.equal(first.items.length,100);
     assert.ok(first.next);
     const second=await managementDomainExport(sdk,ctx,'projects',first.next);
