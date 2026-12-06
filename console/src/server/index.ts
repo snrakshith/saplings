@@ -171,11 +171,11 @@ const infrastructureRunner = infrastructureConfig
     })
   : undefined;
 const infrastructureProvider = infrastructureRunner
-  ? createKubernetesDeploymentProvider(
+  ? store.infrastructure.withDispatchJournal(createKubernetesDeploymentProvider(
       infrastructureConfig.readinessTimeoutSeconds === undefined ? infrastructureRunner :
         readinessRunner(infrastructureRunner, infrastructureConfig.readinessTimeoutSeconds),
       infrastructureConfig.bindings,
-    )
+    ))
   : undefined;
 const infrastructureDiagnostics = infrastructureRunner
   ? createKubernetesDiagnostics(createKubectlRunner({binary:infrastructureConfig.binary,kubeconfig:infrastructureConfig.kubeconfig,timeoutMs:5000}), infrastructureConfig.bindings)
