@@ -99,3 +99,11 @@ test('batch29 rejects impossible UTC trend and report dates and includes the fin
  assert.equal(s.report(viewer,'alpha','staging',commit,{from:date,to:date}).status,'passed');
  assert.throws(()=>s.trend(viewer,'alpha','staging',{...filter,from:'2027-12-31',to:'2027-01-01'}),/Invalid trend window/);
 }));
+
+test('batch29: distinct signed observations at the same timestamp cannot certify a report or release checklist',()=>setup(s=>{
+ policy(s,[{...rule,control:'CTRL-1'}]);ingest(s,envelope(coverage(85)));
+ ingest(s,envelope(measurement('outage',{metrics:['coverage.lines']})));
+ const result=report(s);assert.equal(result.status,'unknown');assert.equal(result.rows[0].evidence,null);
+ assert.deepEqual(result.controls,[{control:'CTRL-1',status:'unknown',evidenceId:null,artifactDigest:null}]);
+ assert.equal(s.compare(viewer,'alpha','staging',{...query,baseline:commit,current:commit}).status,'unknown');
+}));
