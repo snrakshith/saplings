@@ -19,6 +19,7 @@ export function NotificationManagement({ request, mode, canWrite }: {request: Re
   const [busy, setBusy] = useState(false);
   const [next, setNext] = useState<string>();
   const [lastList, setLastList] = useState('');
+  const [lastRoute, setLastRoute] = useState('');
   const [enabled, setEnabled] = useState(true);
   const path = mode === 'templates' ? 'notification-governance' : mode === 'webhooks' ? 'webhook-endpoints' : 'notification-delivery-fixtures';
   async function run(input: Row, route = path) {
@@ -28,6 +29,7 @@ export function NotificationManagement({ request, mode, canWrite }: {request: Re
       setResult(data);
       if (typeof data.next === 'string') setNext(data.next);
       if (typeof input.action === 'string') setLastList(input.action);
+      setLastRoute(route);
       if (typeof data.enabled === 'boolean') setEnabled(data.enabled);
     } catch (e) { setError(message(e)); } finally { setBusy(false); }
   }
@@ -63,13 +65,17 @@ export function NotificationManagement({ request, mode, canWrite }: {request: Re
       <Button disabled={busy||!canWrite||!valid} onClick={()=>{if(window.confirm('Disable this endpoint?'))void run({action:'disable',id,revision:rev})}}>Disable endpoint</Button>
     </>}
     {mode === 'delivery' && <>
+      <Button disabled={busy||!id} onClick={()=>void run({action:'detail',id},'notification-delivery-management')}>Runtime delivery details</Button>
+      <Button disabled={busy} onClick={()=>void run({action:'dead'},'notification-delivery-management')}>Runtime dead-letter queue</Button>
+      <Button disabled={busy||!id||!canWrite} onClick={()=>{if(window.confirm('Request an idempotent retry of this failed delivery?'))void run({action:'retry',id},'notification-delivery-management')}}>Request delivery retry</Button>
+      <h5>Development fixtures</h5>
       <Button disabled={busy} onClick={()=>void run({action:'list'})}>Delivery fixtures</Button>
       <Button disabled={busy} onClick={()=>void run({action:'dead'})}>Dead letters</Button>
       <Button disabled={busy||!id} onClick={()=>void run({action:'detail',id})}>Delivery detail</Button>
       <label className="field">Mock outcome<select value={outcome} onChange={e=>setOutcome(e.target.value)} disabled={busy}>{['success','bounce','timeout'].map(v=><option key={v}>{v}</option>)}</select></label>
       <Button disabled={busy||!id} onClick={()=>void run({action:'simulate',id,outcome})}>Simulate attempt / retry</Button>
     </>}
-    {next && <Button disabled={busy} onClick={()=>void run({action:lastList,after:next})}>Next page</Button>}
+    {next && <Button disabled={busy} onClick={()=>void run({action:lastList,after:next},lastRoute)}>Next page</Button>}
     {error && <p role="alert">{error}</p>}
     {result !== undefined && <pre style={{whiteSpace:'pre-wrap',overflowWrap:'anywhere'}}>{JSON.stringify(result,null,2)}</pre>}
   </section>;
