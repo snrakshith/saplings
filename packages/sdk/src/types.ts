@@ -42,6 +42,7 @@ export type ServiceConfig = {
   retentionPolicies?: Record<string, { days: number; terminalStatuses?: readonly string[] }>;
   providerOperations?: Record<string, import('./platform/provider-operations.js').OperationDriver>;
   recurring?: import('./billing/recurring.js').RecurringSettings;
+  planReferences?: import('./platform/management-inventory.js').PlanReferencePolicy;
   offboarding?: import('./tenancy/offboarding.js').OffboardingSettings;
   dataCollections?: string[];
   encryptionKey?: Uint8Array;

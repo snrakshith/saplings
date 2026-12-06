@@ -2,7 +2,30 @@ import { randomBytes, randomUUID } from 'node:crypto';
 import { EnvelopeCrypto } from '../data/data.js';
 import type { SaplingSDK } from '../index.js';
 import type { ActorContext, JsonRecord } from '../types.js';
-import { atomic, fail, integer, now, requireActiveTenant, text } from '../runtime/primitives.js';
+import { atomic, fail, hash, integer, now, requireActiveTenant, text } from '../runtime/primitives.js';
+
+import { timeout } from '../runtime/reliability.js';
+
+/** Trusted deployment policy. External inspectors must cover all accounts bound to the
+ * tenant and coordinate external mapping writes with this registry. No browser input can
+ * declare an external inventory complete. Local mode is for SDK-owned plans only. */
+export type PlanReferencePolicy =
+  | { mode: 'local' }
+  | { mode: 'external'; inspect: (scope: {tenantId:string;planId:string;version:number}, signal:AbortSignal) => Promise<{tenantId:string;planId:string;version:number;complete:boolean;references:number}> };
+
+async function providerPlanReferences(sdk:SaplingSDK,ctx:ActorContext,id:string,version:number) {
+  const policy=sdk.config.services?.planReferences;
+  if(policy?.mode==='local'||(!policy&&sdk.config.app.environment!=='production'))
+    return {providerReferenceStatus:'local' as const,externalReferences:0};
+  if(policy?.mode!=='external')return {providerReferenceStatus:'unverified' as const,externalReferences:null};
+  try {
+    const scope={tenantId:ctx.tenantId,planId:id,version};
+    const result=await timeout(signal=>policy.inspect(scope,signal),1000);
+    if(result.tenantId!==scope.tenantId||result.planId!==id||result.version!==version||result.complete!==true||!Number.isSafeInteger(result.references)||result.references<0)
+      return {providerReferenceStatus:'unverified' as const,externalReferences:null};
+    return {providerReferenceStatus:'verified' as const,externalReferences:result.references};
+  }catch{return {providerReferenceStatus:'unverified' as const,externalReferences:null};}
+}
 
 /** Fixed metadata projections for trusted management hosts. Never accept a collection from a caller. */
 const inventories = {
@@ -299,7 +322,36 @@ export async function managementPlanVersion(sdk:SaplingSDK,ctx:ActorContext,inpu
     return {id:nextId,previousPlanId:id,version,availability:'active'};
   });
 }
-/** Local dependency snapshot; archive is a soft, irreversible transition, never deletes old terms. */
+/** Canonical tenant-local dependency registry. SDK callers, not browser-supplied provider
+ * evidence, own provider mappings. Binding an entitlement records a dependency, not a grant. */
+export async function managementPlanMapping(sdk:SaplingSDK,ctx:ActorContext,input:{
+  planId:unknown;kind:'entitlement'|'provider';reference:unknown;expectedRevision:unknown;active:boolean;
+}) {
+  await requirePlanManagement(sdk,ctx);
+  if(input.kind!=='entitlement'&&input.kind!=='provider')return fail('Invalid mapping kind');
+  await sdk.access.requireService(ctx,input.kind==='entitlement'?'billing:write':'plans:provider-mappings:write');
+  const planId=text(input.planId,'plan id',200),reference=text(input.reference,'mapping reference',200),expected=integer(input.expectedRevision,'mapping revision');
+  if(typeof input.active!=='boolean'||! /^[a-zA-Z0-9_.:-]{1,200}$/.test(reference))return fail('Invalid mapping reference or state');
+  const collection=input.kind==='entitlement'?'plan-entitlement-mappings':'provider-plan-mappings';
+  const id=hash(JSON.stringify([planId,reference]));
+  return atomic(sdk.store,ctx.tenantId,async tx=>{
+    await requireActiveTenant(tx,ctx.tenantId);
+    const plan=await tx.get<JsonRecord>(ctx.tenantId,'plans',planId);
+    if(!plan)return fail('Plan not found','NOT_FOUND',404);
+    if(input.active&&(plan.availability??'active')!=='active')return fail('Plan is not active','CONFLICT',409);
+    if(input.kind==='entitlement'&&input.active&&(!Array.isArray(plan.features)||!plan.features.includes(reference)))return fail('Feature not in immutable plan terms');
+    const old=await tx.get<JsonRecord>(ctx.tenantId,collection,id);
+    if((old?.revision??0)!==expected||(!old&&!input.active)||(old?.status==='active')===input.active)
+      return fail('Mapping changed or invalid transition','CONFLICT',409);
+    const revision=integer(expected+1,'mapping revision',1);
+    const record={id,planId,reference,revision,status:input.active?'active':'archived',updatedAt:now()};
+    await tx.put(ctx.tenantId,collection,record);
+    await sdk.audit.record(ctx,'plans.mapping.changed','plans',planId,{kind:input.kind,mappingId:id,revision,status:record.status},tx);
+    return record;
+  });
+}
+
+/** Local dependency snapshot and trusted external reference check; never delete old terms. */
 export async function managementPlanArchive(sdk:SaplingSDK,ctx:ActorContext,input:{id:unknown;expectedVersion:unknown;apply:boolean}) {
   await requirePlanManagement(sdk,ctx);
   const id=text(input.id,'plan id',200),expected=integer(input.expectedVersion,'version',1);
@@ -314,10 +366,13 @@ export async function managementPlanArchive(sdk:SaplingSDK,ctx:ActorContext,inpu
     const subscriptionIds=new Set(subscriptions.map(x=>x.id));
     const activeSchedules=(await tx.list<JsonRecord>(ctx.tenantId,'billing-schedules')).filter(x=>subscriptionIds.has(x.subscriptionId)&&x.status!=='cancelled').length;
     const mappings=await Promise.all(['plan-entitlement-mappings','provider-plan-mappings'].map(collection=>tx.list<JsonRecord>(ctx.tenantId,collection)));
-    const mappingCount=mappings.flat().filter(x=>x.planId===id&&x.status!=='archived').length;
+    const entitlementMappings=mappings[0].filter(x=>x.planId===id&&x.status!=='archived').length;
+    const providerMappings=mappings[1].filter(x=>x.planId===id&&x.status!=='archived').length;
+    const mappingCount=entitlementMappings+providerMappings;
+    const provider=await providerPlanReferences(sdk,ctx,id,expected);
     const availability=String(row.availability??'active');
-    const canArchive=availability==='inactive'&&activeSubscriptions===0&&activeSchedules===0&&mappingCount===0;
-    const result={id,version:expected,availability,activeSubscriptions,activeSchedules,mappingCount,canArchive};
+    const canArchive=availability==='inactive'&&activeSubscriptions===0&&activeSchedules===0&&mappingCount===0&&provider.externalReferences===0;
+    const result={id,version:expected,availability,activeSubscriptions,activeSchedules,mappingCount,entitlementMappings,providerMappings,...provider,canArchive};
     if(!input.apply)return result;
     if(!canArchive)return fail('Plan archive preflight blocked','CONFLICT',409);
     await tx.put(ctx.tenantId,'plans',{...row,id,availability:'archived',updatedAt:now()});

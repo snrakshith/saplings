@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { Button } from '@saplings/murphi-ui';
 import { message } from '../api.js';
 type Row=Record<string,unknown>;
-type Preview={id:string;version:number;availability:string;activeSubscriptions:number;activeSchedules:number;mappingCount:number;canArchive:boolean};
+type Preview={id:string;version:number;availability:string;activeSubscriptions:number;activeSchedules:number;mappingCount:number;entitlementMappings:number;providerMappings:number;providerReferenceStatus:'local'|'verified'|'unverified';externalReferences:number|null;canArchive:boolean};
 export function PlanLifecycle({rows,busy,request,onSaved}:{rows:Row[];busy:boolean;request:<T>(endpoint:string,body?:unknown)=>Promise<T>;onSaved:()=>void}){
  const [selected,setSelected]=useState('');
  const [name,setName]=useState(''),[price,setPrice]=useState(''),[currency,setCurrency]=useState('USD'),[features,setFeatures]=useState('');
@@ -19,6 +19,6 @@ export function PlanLifecycle({rows,busy,request,onSaved}:{rows:Row[];busy:boole
  <label className="field">Complete new feature list (comma separated)<input value={features} onChange={e=>setFeatures(e.target.value)} maxLength={2000}/></label>
  <Button type="submit">Create plan version</Button></form>}
  {row&&row.availability!=='archived'&&<Button type="button" onClick={()=>void run(async()=>{setPreview(await request<Preview>('/operations/plans',{action:'archive-preflight',id:selected,expectedVersion:version}));})}>Check archival dependencies</Button>}
- {preview&&preview.id===selected&&preview.version===version&&<section><p>Active subscriptions: {preview.activeSubscriptions} · active schedules: {preview.activeSchedules} · registered mappings: {preview.mappingCount}</p><p>Local registered dependency check only; verify any external provider mappings separately.</p><p>{preview.canArchive?'Eligible for local soft archive':'Archive blocked; deactivate and clear dependencies first.'}</p><Button type="button" disabled={!preview.canArchive} onClick={()=>{if(window.confirm('Permanently archive this inactive plan revision?'))void run(async()=>{await request('/operations/plans',{action:'archive',id:selected,expectedVersion:version});setPreview(undefined);onSaved();});}}>Archive plan revision</Button></section>}
+ {preview&&preview.id===selected&&preview.version===version&&<section><p>Active subscriptions: {preview.activeSubscriptions} · active schedules: {preview.activeSchedules} · registered mappings: {preview.mappingCount}</p><p>Entitlement mappings: {preview.entitlementMappings} · registered provider mappings: {preview.providerMappings}</p><p>External reference check: {preview.providerReferenceStatus==='local'?'SDK-owned plans (local authority)':preview.providerReferenceStatus==='verified'?String(preview.externalReferences)+' references verified':'Unverified — archival blocked'}</p><p>{preview.canArchive?'Eligible for local soft archive':'Archive blocked; deactivate and clear dependencies first.'}</p><Button type="button" disabled={!preview.canArchive} onClick={()=>{if(window.confirm('Permanently archive this inactive plan revision?'))void run(async()=>{await request('/operations/plans',{action:'archive',id:selected,expectedVersion:version});setPreview(undefined);onSaved();});}}>Archive plan revision</Button></section>}
  </fieldset>{error&&<p role="alert">{error}</p>}</section>;
 }
