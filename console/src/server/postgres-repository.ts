@@ -63,6 +63,17 @@ CREATE FUNCTION console_pg_immutable_release_event() RETURNS trigger LANGUAGE pl
 BEGIN RAISE EXCEPTION 'Release events are append-only'; END;
 $;
 CREATE TRIGGER console_pg_release_events_immutable BEFORE UPDATE OR DELETE ON console_pg_release_events FOR EACH ROW EXECUTE FUNCTION console_pg_immutable_release_event();
+`},{version:8,sql:`
+CREATE TABLE console_pg_audit_sequence(singleton boolean PRIMARY KEY CHECK(singleton),last_id bigint NOT NULL CHECK(last_id>=0));
+INSERT INTO console_pg_audit_sequence VALUES(true,0);
+CREATE TABLE console_pg_audit(id bigint PRIMARY KEY,at text NOT NULL,actor text NOT NULL,method text NOT NULL,action text NOT NULL,project text,tenant text,environment text,status integer,request_id text NOT NULL,CHECK(status IS NULL OR status BETWEEN 100 AND 599));
+CREATE INDEX console_pg_audit_actor ON console_pg_audit(actor,id DESC);
+CREATE INDEX console_pg_audit_project ON console_pg_audit(project,id DESC);
+CREATE TABLE console_pg_audit_delivery(destination text PRIMARY KEY,cursor bigint NOT NULL DEFAULT 0 CHECK(cursor>=0));
+CREATE FUNCTION console_pg_immutable_audit() RETURNS trigger LANGUAGE plpgsql AS $
+BEGIN RAISE EXCEPTION 'Console audit is append-only'; END;
+$;
+CREATE TRIGGER console_pg_audit_immutable BEFORE UPDATE OR DELETE ON console_pg_audit FOR EACH ROW EXECUTE FUNCTION console_pg_immutable_audit();
 `}];
 export async function migratePostgres(pool:PgPool,migrations=postgresMigrations){
   await pgTransaction(pool,async c=>{

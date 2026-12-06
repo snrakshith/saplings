@@ -6,6 +6,7 @@ import {runInfrastructureDispatchContract} from '../../../../console/test/postgr
 import {runManagedGrantContract} from '../../../../console/test/postgres-managed-grants-contract.mjs';
 import {runReleaseRepositoryContract} from '../../../../console/test/postgres-release-repository-contract.mjs';
 import {runHostCoordinationContract} from '../../../../console/test/postgres-host-coordination-contract.mjs';
+import {runAuditRepositoryContract} from '../../../../console/test/postgres-audit-repository-contract.mjs';
 const raw=process.env.SAPLINGS_CONSOLE_TEST_DATABASE_URL;
 if(process.env.SAPLINGS_CONSOLE_POSTGRES_TEST!=='1'||!raw)throw Error('Explicit disposable PostgreSQL acceptance opt-in required.');
 const url=new URL(raw);
@@ -22,6 +23,7 @@ try{
   else if(mode==='grants')await runManagedGrantContract(a,b);
   else if(mode==='releases')await runReleaseRepositoryContract(a,b);
   else if(mode==='coordination')await runHostCoordinationContract(a,b);
-  else throw Error('Choose session, config, dispatch, grants, releases or coordination acceptance.');
+  else if(mode==='audit')await runAuditRepositoryContract(a,b);
+  else throw Error('Choose session, config, dispatch, grants, releases, coordination or audit acceptance.');
   console.log('Console PostgreSQL acceptance contract passed: '+mode);
 }finally{await Promise.allSettled([a.end(),b.end()]);}

@@ -1,14 +1,15 @@
 import { randomUUID } from 'node:crypto';
 import type { RequestHandler } from 'express';
-import type { ConsoleStore } from '../store.js';
+import type { AuditRepository } from '../audit-repository.js';
+import { trackRequest } from '../hosting-security.js';
 import { currentOperator } from './access.js';
 
 const safeKey = (value: string | undefined) =>
   value && /^[a-zA-Z0-9_.:-]{1,128}$/.test(value) ? value : null;
 
 /** Append intent before mutation and outcome after response; never persist bodies, tokens or query strings. */
-export function auditRequests(store: ConsoleStore): RequestHandler {
-  return (req, res, next) => {
+export function auditRequests(store: AuditRepository): RequestHandler {
+  return async (req, res, next) => trackRequest(req,async()=>{
     if (!['POST', 'PUT', 'PATCH', 'DELETE'].includes(req.method)) return next();
     const parts = req.path.split('/').slice(1);
     const project = parts[0] === 'projects' ? safeKey(parts[1]) : null;
@@ -70,14 +71,18 @@ export function auditRequests(store: ConsoleStore): RequestHandler {
       environment,
       requestId: randomUUID(),
     };
-    store.appendConsoleAudit({ ...event, status: null });
-    res.once('finish', () => {
-      try {
-        store.appendConsoleAudit({ ...event, status: res.statusCode });
-      } catch {
-        console.error('Console audit outcome could not be persisted.');
-      }
+    await store.appendConsoleAudit({ ...event, status: null });
+    if(res.destroyed)return;
+    const outcome=new Promise<number>(resolve=>{
+      res.once('finish',()=>resolve(res.statusCode));
+      res.once('close',()=>resolve(res.writableFinished?res.statusCode:499));
     });
+    // Start before next so disconnect/drain cannot close the repository while
+    // an asynchronous outcome append is still in flight.
+    void trackRequest(req,async()=>{
+      try { await store.appendConsoleAudit({...event,status:await outcome}); }
+      catch { console.error('Console audit outcome could not be persisted.'); }
+    }).catch(()=>console.error('Console audit outcome could not be tracked.'));
     next();
-  };
+  });
 }

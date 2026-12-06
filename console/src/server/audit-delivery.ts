@@ -75,3 +75,23 @@ export function mockAuditSink() {
   };
   return { sink, events, failNext(mode: 'before' | 'after') { fail = mode; } };
 }
+
+/** Backend-neutral ordered audit delivery. A lost acknowledgement or concurrent
+ * dispatcher is reconciled by retrying the same sink idempotency key. */
+export function durableAuditDelivery(repository:import('./audit-repository.js').AuditDeliveryRepository,sink:AuditSink,destination:string){
+ if(!/^[a-zA-Z0-9_.-]{1,64}$/.test(destination))throw Error('Invalid audit destination');
+ let running=false;
+ return {async flush(){
+  if(running)return 0;running=true;
+  try{
+   let position=await repository.checkpoint(destination),delivered=0;
+   for(const event of await repository.batch(position,50)){
+    if(event.id!==position+1)throw Error('Audit sequence gap; reconciliation required');
+    await sink.append(event.requestId+':'+(event.status===null?'intent':'outcome'),Object.freeze(event));
+    if(!(await repository.advance(destination,position,event.id)))break;
+    position=event.id;delivered++;
+   }
+   return delivered;
+  }finally{running=false;}
+ }};
+}
