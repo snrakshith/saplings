@@ -2,27 +2,29 @@ import { useEffect, useState } from 'react';
 import { Button } from '@saplings/murphi-ui';
 import { type consoleApi, message } from '../api.js';
 import { FormError } from '../forms/FormError.js';
+import type { ReviewEvidence } from '../../../batch-9/review-evidence.mjs';
 import type { Template, Plan, Version } from '../../../batch-9/core.mjs';
 import type { schemaForTemplate, documentation, compatibility, dependencyGraph, migrationGuidance } from '../../../batch-9/core.mjs';
 
 type Api=ReturnType<typeof consoleApi>;
 type Item=Template & {schema:ReturnType<typeof schemaForTemplate>};
 type Meta=Omit<Version,'plan'>;
-type Preview={plan:Plan;digest:string;docs:ReturnType<typeof documentation>;compatibility:ReturnType<typeof compatibility>;graph:ReturnType<typeof dependencyGraph>};
-type Archive={filename:string;base64:string;sha256:string};
-async function saveArchive(api:Api,path:string,body:unknown){
+type Preview={plan:Plan;digest:string;docs:ReturnType<typeof documentation>;compatibility:ReturnType<typeof compatibility>;graph:ReturnType<typeof dependencyGraph>;evidence:ReviewEvidence;legacyEvidence?:boolean};
+type Archive={filename:string;base64:string;sha256:string;manifest:{planSha256:string}};
+async function planDigest(plan:Plan){const sum=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(JSON.stringify(plan)));return Array.from(new Uint8Array(sum),b=>b.toString(16).padStart(2,'0')).join('');}
+async function saveArchive(api:Api,path:string,body:unknown,expectedDigest:string){
   const result=await api<Archive>(path,'POST',body);
   const bytes=Uint8Array.from(atob(result.base64),c=>c.charCodeAt(0));
   const sum=await crypto.subtle.digest('SHA-256',bytes);
   const hex=Array.from(new Uint8Array(sum),b=>b.toString(16).padStart(2,'0')).join('');
-  if(hex!==result.sha256)throw new Error('Archive integrity check failed.');
+  if(hex!==result.sha256||result.manifest.planSha256!==expectedDigest)throw new Error('Archive integrity check failed.');
   const url=URL.createObjectURL(new Blob([bytes],{type:'application/x-tar'}));
   try{const link=document.createElement('a');link.href=url;link.download=result.filename;link.click();}
   finally{setTimeout(()=>URL.revokeObjectURL(url),1000);}
 }
 export function Batch9SourceDownload({api,plan}:{api:Api;plan:Plan}){
   const [error,setError]=useState(''),[busy,setBusy]=useState(false);
-  return <><Button type="button" disabled={busy} onClick={async()=>{setBusy(true);setError('');try{await saveArchive(api,'/batch-9/source',{plan});}catch(e){setError(message(e));}finally{setBusy(false);}}}>Download exact preview source (.tar)</Button><FormError error={error}/></>;
+  return <><Button type="button" disabled={busy} onClick={async()=>{setBusy(true);setError('');try{const expectedDigest=await planDigest(plan);await saveArchive(api,'/batch-9/source',{plan,expectedDigest},expectedDigest);}catch(e){setError(message(e));}finally{setBusy(false);}}}>Download exact preview source (.tar)</Button><FormError error={error}/></>;
 }
 
 export function Batch9Workspace({api,admin}:{api:Api;admin:boolean}){
@@ -32,11 +34,12 @@ export function Batch9Workspace({api,admin}:{api:Api;admin:boolean}){
   const [preview,setPreview]=useState<Preview>(),[selectedVersion,setSelectedVersion]=useState<Meta>();
   const [release,setRelease]=useState('1.0.0'),[guidance,setGuidance]=useState(''),[target,setTarget]=useState('');
   const [migration,setMigration]=useState<ReturnType<typeof migrationGuidance>>(),[counts,setCounts]=useState<unknown>();
+  const [goldenOnly,setGoldenOnly]=useState(false);
   const [busy,setBusy]=useState(false),[error,setError]=useState('');
   const template=templates.find(t=>t.id===id);
   const path=(v:Meta)=>'/batch-9/versions/'+encodeURIComponent(v.id)+'/'+encodeURIComponent(v.version);
   const clear=()=>{setPreview(undefined);setSelectedVersion(undefined);setMigration(undefined);};
-  const reload=async()=>{setVersions(await api<Meta[]>('/batch-9/versions'));if(admin)setCounts(await api('/batch-9/usage'));};
+  const reload=async()=>{setVersions(await api<Meta[]>('/batch-9/versions'+(goldenOnly?'?purpose=golden-path':'')));if(admin)setCounts(await api('/batch-9/usage'));};
   useEffect(()=>{let active=true;void Promise.all([api<Item[]>('/batch-9/templates'),api<Meta[]>('/batch-9/versions')]).then(([t,v])=>{if(active){setTemplates(t);setVersions(v);}},e=>{if(active)setError(message(e));});return()=>{active=false;};},[api]);
   const action=async(fn:()=>Promise<void>)=>{setBusy(true);setError('');try{await fn();}catch(e){setError(message(e));}finally{setBusy(false);}};
   const parameters=()=>({name,...(template?.category?(foundation?{foundation}:{}):{references:refs})});
@@ -54,18 +57,21 @@ export function Batch9Workspace({api,admin}:{api:Api;admin:boolean}){
       <Button type="button" disabled={busy||!name} onClick={()=>void action(async()=>{clear();setPreview(await api<Preview>('/batch-9/preview','POST',{id,parameters:parameters()}));})}>Generate template preview</Button>
     </>}
     {preview&&<><p>Source digest: <code>{preview.digest}</code></p>
+      <p>Source checkout: <code>{preview.evidence.sourceCommit??'Unknown'}</code> · review SHA-256: <code>{preview.evidence.reviewSha256}</code>{preview.legacyEvidence?' · Legacy snapshot: compatibility is current-catalog evidence, not original review.':''}</p>
+      <h3>Declared Node / pnpm requirements</h3><table><thead><tr><th>Manifest</th><th>Node</th><th>pnpm</th><th>Package manager</th></tr></thead><tbody>{preview.evidence.runtime.map(r=><tr key={r.path}><td>{r.path}</td><td>{r.node??'Not declared'}</td><td>{r.pnpm??'Not declared'}</td><td>{r.packageManager??'Not declared'}</td></tr>)}</tbody></table>
       <p>{preview.plan.files.length} files. Generated content is untrusted data; commands are not executed.</p>
-      {selectedVersion?<Button type="button" disabled={busy} onClick={()=>void action(async()=>{await saveArchive(api,path(selectedVersion)+'/source',{});await reload();})}>Download registered version source</Button>:<Batch9SourceDownload api={api} plan={ {files:preview.plan.files,commands:preview.plan.commands,notes:preview.plan.notes} }/>}
+      {selectedVersion?<Button type="button" disabled={busy} onClick={()=>void action(async()=>{await saveArchive(api,path(selectedVersion)+'/source',{},selectedVersion.digest);await reload();})}>Download registered version source</Button>:<Batch9SourceDownload api={api} plan={ {files:preview.plan.files,commands:preview.plan.commands,notes:preview.plan.notes} }/>}
       <h3>Documentation preview</h3>{preview.docs.map(d=><details key={d.path}><summary>{d.path}{d.truncated?' (truncated)':''}</summary><pre style={{whiteSpace:'pre-wrap',overflowWrap:'anywhere'}}>{d.content}</pre></details>)}
       <h3>Package compatibility (exact versions / review required)</h3><table><thead><tr><th>Package</th><th>Required</th><th>Installed</th><th>Status</th></tr></thead><tbody>{preview.compatibility.map(p=><tr key={p.name}><td>{p.name}</td><td>{p.ranges.join(', ')}</td><td>{p.installed??'Missing'}</td><td>{p.status}</td></tr>)}</tbody></table>
       <h3>Package dependency graph</h3><p>{preview.graph.nodes.length} nodes / {preview.graph.edges.length} edges</p><ul>{preview.graph.nodes.map(n=><li key={n.name}>{n.name} ({n.version??'missing'})</li>)}</ul><ul>{preview.graph.edges.map(e=><li key={e.from+'→'+e.to}>{e.from} → {e.to} ({e.range})</li>)}</ul>
-      {admin&&!selectedVersion&&<><label className="field">Register reviewed version<input value={release} onChange={e=>setRelease(e.target.value)}/></label><Button type="button" disabled={busy} onClick={()=>void action(async()=>{await api('/batch-9/versions','POST',{id,version:release,parameters:parameters(),expectedDigest:preview.digest});await reload();})}>Register draft</Button></>}
+      {admin&&!selectedVersion&&<><label className="field">Register reviewed version<input value={release} onChange={e=>setRelease(e.target.value)}/></label><Button type="button" disabled={busy} onClick={()=>void action(async()=>{await api('/batch-9/versions','POST',{id,version:release,parameters:parameters(),expectedDigest:preview.digest,expectedReviewSha256:preview.evidence.reviewSha256});await reload();})}>Register draft</Button></>}
     </>}
-    <h3>Registered template versions</h3><Button type="button" disabled={busy} onClick={()=>void action(reload)}>Refresh versions and usage</Button>
+    <h3>Registered template versions</h3><label><input type="checkbox" disabled={busy} checked={goldenOnly} onChange={e=>{const checked=e.target.checked;setGoldenOnly(checked);clear();void action(async()=>setVersions(await api<Meta[]>('/batch-9/versions'+(checked?'?purpose=golden-path':''))));}}/>Show only reviewed golden-path candidates</label><Button type="button" disabled={busy} onClick={()=>void action(reload)}>Refresh versions and usage</Button>
     {versions.map(v=><div className="panel" key={v.id+'/'+v.version}><strong>{v.id} {v.version}</strong> · {v.state}
       <Button type="button" disabled={busy} onClick={()=>void action(async()=>{clear();setPreview(await api<Preview>(path(v)));setSelectedVersion(v);})}>Preview snapshot</Button>
-      {v.guidance&&<p>{v.guidance}</p>}
-      {admin&&v.state==='draft'&&<Button type="button" disabled={busy} onClick={()=>void action(async()=>{await api(path(v)+'/lifecycle','POST',{action:'approve',revision:v.revision});await reload();})}>Approve</Button>}
+      {v.guidance&&<p role="status">Deprecated guidance: {v.guidance}{v.successor&&' · replacement '+v.successor}</p>}
+      {!v.evidence?.sourceCommit&&<p>Original source commit unavailable; excluded from reviewed golden-path candidates.</p>}
+      {admin&&v.state==='draft'&&<Button type="button" disabled={busy||!v.evidence?.sourceCommit||selectedVersion?.id!==v.id||selectedVersion?.version!==v.version||selectedVersion.revision!==v.revision} onClick={()=>void action(async()=>{await api(path(v)+'/lifecycle','POST',{action:'approve',revision:v.revision,details:{reviewSha256:v.evidence?.reviewSha256}});await reload();})}>Approve</Button>}
       {admin&&v.state==='approved'&&<><label className="field">Deprecation guidance<input value={guidance} onChange={e=>setGuidance(e.target.value)}/></label><label className="field">Successor version (optional)<input value={target} onChange={e=>setTarget(e.target.value)}/></label><Button type="button" disabled={busy||!guidance.trim()} onClick={()=>void action(async()=>{await api(path(v)+'/lifecycle','POST',{action:'deprecate',revision:v.revision,details:{guidance,...(target?{successor:target}:{})}});await reload();})}>Deprecate</Button></>}
       {admin&&v.state==='deprecated'&&<Button type="button" disabled={busy} onClick={()=>void action(async()=>{await api(path(v)+'/lifecycle','POST',{action:'retire',revision:v.revision});await reload();})}>Retire</Button>}
       {v.successor&&<Button type="button" disabled={busy} onClick={()=>void action(async()=>{setMigration(await api<ReturnType<typeof migrationGuidance>>(path(v)+'/migration/'+encodeURIComponent(v.successor!)));})}>Compare migration</Button>}
