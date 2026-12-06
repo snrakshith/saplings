@@ -9,10 +9,11 @@ export interface CustomerOverview {
 /** One client per sign-in. Credentials and retry keys are never persisted. */
 export function customerApi(token: string, transport: typeof fetch = fetch) {
   const pending = new Map<string, string>();
-  return async function request<T>(path: string, body?: unknown): Promise<T> {
+  return async function request<T>(path: string, body?: unknown, replayKey?: string): Promise<T> {
     const payload = body === undefined ? undefined : JSON.stringify(body);
     const signature = path + ':' + payload;
-    let key = pending.get(signature);
+    if(replayKey!==undefined&&(payload===undefined||!(/^[A-Za-z0-9_-]{16,128}$/).test(replayKey))) throw new Error('Invalid replay key.');
+    let key = replayKey ?? pending.get(signature);
     if (payload !== undefined && !key) {
       if (pending.size >= 100)
         throw new Error('Too many unresolved operations. Contact support before retrying.');
@@ -32,14 +33,14 @@ export function customerApi(token: string, transport: typeof fetch = fetch) {
     });
     if (!response.ok) {
       const detail = await response.json().catch(() => ({}));
-      if (response.status >= 400 && response.status < 500) pending.delete(signature);
+      if (!replayKey && response.status >= 400 && response.status < 500) pending.delete(signature);
       throw new ConsoleError(
         typeof detail.error === 'string' ? detail.error : 'Customer request failed.',
         response.status,
       );
     }
     const result = (await response.json()) as T;
-    pending.delete(signature);
+    if(!replayKey)pending.delete(signature);
     return result;
   };
 }

@@ -223,6 +223,9 @@ importers:
       '@saplings/observability':
         specifier: workspace:*
         version: link:../packages/observability
+      '@saplings/offline':
+        specifier: workspace:*
+        version: link:../packages/offline
       '@saplings/quality-contracts':
         specifier: workspace:*
         version: link:../packages/quality-contracts

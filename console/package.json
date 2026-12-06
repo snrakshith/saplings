@@ -21,6 +21,7 @@
     "@saplings/kingsman": "workspace:*",
     "@saplings/mcp": "workspace:*",
     "@saplings/murphi-ui": "workspace:*",
+    "@saplings/offline": "workspace:*",
     "@saplings/quality-contracts": "workspace:*",
     "@saplings/sdk": "workspace:*",
     "@saplings/ui-core": "workspace:*",
