@@ -4,7 +4,7 @@ Baseline: dbbfcaef644e0a8c77ca187624eb28c1fac04633 (merged PR #98). Do not apply
 
 | Sequence | Scope | Current disposition |
 |---|---|---|
-| 1 | Batch 8 infrastructure | History, scoped diagnostic reads, startup, UI and HTTP test wiring submitted; full runtime and live acceptance pending |
+| 1 | Batch 8 infrastructure | AWS graph/UI, authenticated cursors, rollback health, declared-field drift and durable dispatch journal implemented; 11/11 isolated tests passed; runtime, browser and live acceptance pending |
 | 2 | Batch 9 template/MCP | Registry, authorization, active routes, catalog and source archive UI wired; HTTP tests submitted; central execution guard wired, fixed CLI host opt-ins retained; 4 isolated guard tests passed; transport acceptance pending |
 | 3 | Batch 10 governed storage | Starter router, Console proxy, permission-gated upload/download/metadata/usage/delete UI and signed-fixture HTTP regression submitted; opt-in durable startup broker and bounded recovery worker wired; live broker, historical ledger migration, all-writer coverage and acceptance pending |
 | 4 | Batches 18–20 distributed persistence | PostgreSQL v3 offline eight-table config rehearsal, scoped project/tenant adapter operations, session key rotation and health; active domain cutover, remaining migration, production driver selection, replica acceptance, ingress and restore pending |
@@ -82,3 +82,14 @@ Four isolated Node 22.16.0 SQLite tests passed (4/4, zero failures) on exact inf
 Initial governed deployment proposal now uses a proposal-specific CAS repository that writes history and the immutable release link in the same SQLite transaction; rechecks published source and exact workload before commit. No network calls inside the DB transaction. Existing non-governed mode retained. IDP-09-010 remains Partial because rollback/remediation lineage and exact-head HTTP acceptance are not yet complete. No CI or canonical task changes.
 
 [Batch-wise pending backlog](./CONSOLE_IDP_BATCH_PENDING_BACKLOG.md) derives every outstanding task from the frozen assignments and current canonical checklist, verifies all 668 unique tasks, and distinguishes 309 triage/development rows, 106 verification rows and 21 external acceptance blockers. 13 batches fully historically closed and five verification-only batches offer 54 evidence-first closure candidates.
+
+## Batch 08 follow-up — infrastructure diagnostics and dispatch
+
+Fresh exact-source isolated Node 22.16.0 results: 11/11 passed, 0 failed, 0 skipped, including real SQLite two-connection dispatch tests. Reconstructed source and tests locally and verified all six Git blob hashes before executing:
+- AWS graph collector: `192ca1c4ca60327468c80c7e955201d635ef692b`; native test: `65f65ce018dfc71b53ddd3ed510940de58aac454` (4/4).
+- Declared field diff: `18c4e682375a62f883fbadbef800d0b42029939f`; native test: `d3353c1a57961cb9ed9e443e2f9b58c1661271c9` (4/4).
+- Dispatch journal: `a4bcd124ae5d8a6af0adbb64ff91599933d2a041`; native test: `4c4339321e4a67aeb1e83ed4f9f59e2425b8d938` (3/3).
+Command: `node --experimental-strip-types --test console/test/batch-8-inventory-graph.test.mjs console/test/batch-8-deployment-diff.test.mjs console/test/batch-8-dispatch.test.mjs`.
+The historical 15 isolated fixture cases remain historical, not rerun. Updated Vitest cases, HTTP/browser integration, full workspace build/typecheck, real AWS/Kubernetes and host worker fencing are not executed. Node available, pnpm absent, git ls-remote failed DNS. No CI or canonical task statuses changed.
+
+Actual implementation: bounded graph API and UI with explicit workload bindings, authenticated cursors, read-only command deadlines, fail-closed readiness and rollback observation, redacted field-level drift projection, and durable single-host dispatch claim journal. [Detailed Batch 08 task-by-task evidence](../console/batches/batch-8/acceptance.md). Canonical Batch 08 remains 15 Open; full acceptance and GAP-06 rollback/remediation artifact lineage remain pending.
