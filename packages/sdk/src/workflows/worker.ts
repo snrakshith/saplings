@@ -13,6 +13,9 @@ import {
   tenantIsActive,
 } from '../runtime/primitives.js';
 import type { Row } from '../runtime/primitives.js';
+import { NotificationRetry, type NotificationRetryDriver } from '../domains/notification-retry.js';
+import { WebhookEndpointRegistry } from '../domains/webhook-endpoints.js';
+import { pinnedWebhookPost } from '../domains/webhook-transport.js';
 import { sleep } from '../runtime/reliability.js';
 export type JobHandler = (
   ctx: ActorContext,
@@ -21,6 +24,8 @@ export type JobHandler = (
 ) => Promise<unknown>;
 export interface WorkerSettings {
   webhooks?: Record<string, { url: string; secret: string }>;
+  notificationRetry?: NotificationRetryDriver;
+  webhookRegistry?: { endpoints: readonly string[]; secrets: Readonly<Record<string,string>>; events: readonly string[] };
   workflows?: Record<string, JobHandler>;
   eventHandlers?: Record<string, JobHandler>;
   dunning?: JobHandler;
@@ -55,7 +60,7 @@ export class WorkerRuntime {
         await sdk.store.put(c.tenantId, 'worker-deliveries', { id, at: new Date().toISOString() });
       }
     });
-    w.register('notification.retry', async (c, i) => notify(c, i));
+    w.register('notification.retry', async (c, i, signal) => new NotificationRetry(sdk.store, this.settings.notificationRetry).execute(c, text(i.deliveryId,'delivery ID',200), signal));
     w.register('report.generate', async (c, i) => {
       const report = await sdk.analytics.count(c, i);
       const id = hash(`report:${c.correlationId}`);
@@ -76,30 +81,31 @@ export class WorkerRuntime {
       return sdk.events.emit(c, type, object(i.payload ?? {}));
     });
     w.register('webhook.deliver', async (c, i, signal) => {
-      const name = text(i.destination),
-        dest = this.settings.webhooks?.[name];
-      if (!dest || !Object.hasOwn(this.settings.webhooks!, name))
-        return fail('Webhook destination not allowlisted', 'FORBIDDEN', 403);
-      const url = new URL(dest.url);
-      if (url.protocol !== 'https:' || url.username || url.password || url.hash)
-        throw Error('Invalid webhook destination');
+      const name = text(i.destination, 'destination', 200);
+      const registered = await sdk.store.get<Row>(c.tenantId, 'webhook-endpoints', name);
+      let dest: {url:string;secret:string};
+      if (registered || this.settings.webhookRegistry) {
+        const config = this.settings.webhookRegistry;
+        if (!config) return fail('Webhook registry not configured','CONFIG_REQUIRED',503);
+        const registry = new WebhookEndpointRegistry(sdk.store,config.endpoints,Object.keys(config.secrets),config.events);
+        const endpoint = await registry.resolveForDelivery(c,name,text(i.event,'event type',200));
+        const secret = config.secrets[String(endpoint.secretReference)];
+        if (!secret || !Object.hasOwn(config.secrets,String(endpoint.secretReference))) return fail('Webhook secret unavailable','CONFIG_REQUIRED',503);
+        dest = {url:endpoint.endpoint,secret};
+      } else {
+        const legacy = this.settings.webhooks?.[name];
+        if (!legacy || !Object.hasOwn(this.settings.webhooks!,name)) return fail('Webhook destination not allowlisted','FORBIDDEN',403);
+        dest = legacy;
+      }
       const payload = JSON.stringify(i.payload ?? {});
       if (Buffer.byteLength(payload) > 1000000) throw Error('Webhook payload too large');
-      const proof = sdk.webhooks.sign(payload, dest.secret);
-      const r = await fetch(url, {
-        method: 'POST',
-        redirect: 'error',
-        signal: AbortSignal.any([signal, AbortSignal.timeout(10000)]),
-        headers: {
-          'content-type': 'application/json',
-          'x-sapling-timestamp': String(proof.timestamp),
-          'x-sapling-signature': proof.signature,
-          'idempotency-key': c.correlationId ?? '',
-        },
-        body: payload,
-      });
-      await r.body?.cancel();
-      if (!r.ok) throw Error(`Webhook status ${r.status}`);
+      const proof = sdk.webhooks.sign(payload,dest.secret);
+      await pinnedWebhookPost(new URL(dest.url),payload,{
+        'content-type':'application/json',
+        'x-sapling-timestamp':String(proof.timestamp),
+        'x-sapling-signature':proof.signature,
+        'idempotency-key':c.correlationId ?? '',
+      },AbortSignal.any([signal,AbortSignal.timeout(10000)]));
       return { delivered: true };
     });
     w.register('workflow.execute', async (c, i, signal) => {
