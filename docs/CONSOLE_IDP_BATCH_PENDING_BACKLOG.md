@@ -97,7 +97,7 @@ These are overlapping scope mappings, not additive task counts. Priorities are p
 ### New implementation in this pass
 
 - `console/src/server/infrastructure-store.ts` and `console/src/server/routes/infrastructure.ts`: atomic initial proposal CAS, immutable release link and append-only history; synchronous transaction and release recheck at commit. No async provider call within transaction.
-- `tests/console-infrastructure-atomic-link.test.mjs`: fault injection after link insertion, rollback of proposal/history/link, stale CAS, wrong scope and proposal-only boundary. Added, not executed as a full workspace test.
+- `tests/console-infrastructure-atomic-link.test.mjs`: fault injection after link insertion, rollback of proposal/history/link, stale CAS, wrong scope and proposal-only boundary. Added, not executed as a full workspace test. Four isolated Node 22.16.0 SQLite tests passed (4/4, zero failures) on exact infrastructure-store.ts Git blob ee925a7f7f474cb8c26cb9c0d94e5213decd5249, reconstructed locally and verified by git hash-object. ESM shim uses the deploymentKey implementation; link callback uses the real governance table schema and direct SQL, not the full governance class. Tests cover rollback after link insertion, commit and stale CAS, nonproposal/foreign scope rejection, failed update preserving prior revision and history. Full workspace/HTTP test and live provider remain unexecuted (pnpm absent, git checkout DNS failure).
 - IDP-09-010 (batch 26) remains Partial pending full rollback/remediation lineage and acceptance. No status promotion. Pre-existing non-governed proposal mode retained. No public hosting guard or CI workflow changed.
 
 ## 4. Exact outstanding items by batch
@@ -878,4 +878,4 @@ No outstanding canonical task. Retain historical evidence; regression test if af
 
 ## 5. Acceptance and updates
 
-Update this derived report after canonical changes; independently validate all counts and regenerate the canonical HTML projection when statuses actually change. Record exact implementation commit, test commands/results, scope, environment and reviewer. No full workspace build, live provider or native regression run is claimed for this pass. Actual closed count stays 232. See [pending operational metrics](./CONSOLE_IDP_PENDING_METRICS.md) and [integration closure tracker](./CONSOLE_IDP_INTEGRATION_CLOSURE.md).
+Update this derived report after canonical changes; independently validate all counts and regenerate the canonical HTML projection when statuses actually change. Record exact implementation commit, test commands/results, scope, environment and reviewer. No full workspace build, live provider or repository-native regression run is claimed for this pass; the isolated four-case test is scoped to the persistence boundary. Actual closed count stays 232. See [pending operational metrics](./CONSOLE_IDP_PENDING_METRICS.md) and [integration closure tracker](./CONSOLE_IDP_INTEGRATION_CLOSURE.md).
