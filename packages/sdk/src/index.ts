@@ -674,3 +674,7 @@ export * from './runtime/worker-leases.js';
 export * from './platform/management-inventory.js';
 
 export { tenantIsActive } from './runtime/primitives.js';
+
+export { NotificationGovernance } from './domains/notification-governance.js';
+export { WebhookEndpointRegistry } from './domains/webhook-endpoints.js';
+export { MockNotificationDelivery } from './domains/notification-mock-delivery.js';
