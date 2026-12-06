@@ -124,18 +124,16 @@ export function createEngine(
         const page = await store.page<Event>(actor.tenantId, events, 500, after);
         checkReportBudget(signal);
         scanned += page.items.length;
-        if (scanned > 50_000 || page.items.length > 500) return reject('Choose a shorter time range.', 413);
+        if (!Array.isArray(page.items) || page.items.length > 500 || scanned > 50_000 || (scanned === 50_000 && page.next !== undefined)) return reject('Choose a shorter time range.', 413);
         rows.push(...page.items.filter(row => row.time >= from && row.time < range.to));
-        if (page.next) {
-          if (!page.items.length || cursors.has(page.next) || cursors.size >= 100) return reject('Invalid report storage cursor.', 503);
+        if (page.next !== undefined) {
+          if (typeof page.next !== 'string' || !page.next || !page.items.length || cursors.has(page.next) || cursors.size >= 100) return reject('Invalid report storage cursor.', 503);
           cursors.add(page.next);
         }
         after = page.next;
       } while (after);
     } else {
-      const all = await store.list<Event>(actor.tenantId, events);
-      if (all.length > 50_000) return reject('Choose a shorter time range.', 413);
-      rows = all.filter(row => row.time >= from && row.time < range.to);
+      return reject('Bounded analytics query or storage pagination is required.', 503);
     }
     checkReportBudget(signal);
     if (rows.length > 50_000) return reject('Choose a shorter time range.', 413);

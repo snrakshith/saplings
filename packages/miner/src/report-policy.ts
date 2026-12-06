@@ -70,12 +70,7 @@ export function createReportCache(store: MinerStore, retentionDays: number, cloc
 export async function reportRows<T>(store: MinerStore, actor: Actor, name: string, signal: AbortSignal): Promise<T[]> {
   const limit = 50000;
   checkReportBudget(signal);
-  if (!store.page) {
-    const result = await store.list<T>(actor.tenantId, name);
-    checkReportBudget(signal);
-    if (result.length > limit) return reject('Report exceeds row budget.', 413);
-    return result;
-  }
+  if (!store.page) return reject('Bounded report storage pagination is required.', 503);
   const rows: T[] = [];
   const seen = new Set<string>();
   let after: string | undefined;
@@ -83,10 +78,10 @@ export async function reportRows<T>(store: MinerStore, actor: Actor, name: strin
     checkReportBudget(signal);
     const page = await store.page<T>(actor.tenantId, name, 500, after);
     checkReportBudget(signal);
+    if (!Array.isArray(page.items) || page.items.length > 500 || rows.length + page.items.length > limit || (rows.length + page.items.length === limit && page.next !== undefined)) return reject('Report exceeds row budget.', 413);
     rows.push(...page.items);
-    if (page.items.length > 500 || rows.length > limit) return reject('Report exceeds row budget.', 413);
-    if (page.next) {
-      if (!page.items.length || seen.has(page.next) || seen.size >= 100) return reject('Invalid report storage cursor.', 503);
+    if (page.next !== undefined) {
+      if (typeof page.next !== 'string' || !page.next || !page.items.length || seen.has(page.next) || seen.size >= 100) return reject('Invalid report storage cursor.', 503);
       seen.add(page.next);
     }
     after = page.next;

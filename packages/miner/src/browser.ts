@@ -30,6 +30,12 @@ export function createMinerClient(options: { base?: string; fetch?: typeof fetch
         true,
       );
     },
+    /** Explicit consent-gated product examples. The host must call only after
+     * its actual lifecycle event and must retain the ID when retrying. */
+    productEvent(kind: 'signup' | 'activated' | 'active', id: string, at: string, channel: 'web' | 'mobile' | 'api' = 'web') {
+      if (!['signup','activated','active'].includes(kind) || !['web','mobile','api'].includes(channel)) throw new Error('Invalid product lifecycle event');
+      return send<{ duplicate: boolean }>('/events', { id, name: 'product.'+kind+'.v1', at, properties:{channel} }, true);
+    },
     identify: () => send('/identify', {}),
     flag: (id: string) => send<{ enabled: boolean }>('/flags/' + encodeURIComponent(id), {}),
     assign: (id: string) =>

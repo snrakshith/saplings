@@ -23,7 +23,7 @@ function sqlite() {
     async delete(t,c,id){return Boolean(db.prepare('DELETE FROM records WHERE tenant=? AND collection=? AND id=?').run(t,c,id).changes);},
   };
   let queue=Promise.resolve();
-  return {db,store:{...records,transaction(_t,run){const next=queue.then(async()=>{db.exec('BEGIN IMMEDIATE');try{const result=await run(records);db.exec('COMMIT');return result;}catch(e){db.exec('ROLLBACK');throw e;}});queue=next.catch(()=>{});return next;}}};
+  return {db,store:{...records,async page(t,c,limit,after=''){const rows=db.prepare('SELECT id,value FROM records WHERE tenant=? AND collection=? AND id>? ORDER BY id LIMIT ?').all(t,c,after,limit+1);return {items:rows.slice(0,limit).map(r=>JSON.parse(r.value)),next:rows.length>limit?rows[limit-1].id:undefined};},transaction(_t,run){const next=queue.then(async()=>{db.exec('BEGIN IMMEDIATE');try{const result=await run(records);db.exec('COMMIT');return result;}catch(e){db.exec('ROLLBACK');throw e;}});queue=next.catch(()=>{});return next;}}};
 }
 async function fixture(run){const {db,store}=sqlite();try{await run(store);}finally{db.close();}}
 function miner(store){return createMiner({store,schemas:{},productAnalytics:true,now:()=>now});}
@@ -117,4 +117,13 @@ test('IDP-08-019 scheduled request fences exact digest, time, reviewer and revis
   assert.deepEqual(await c.requestScheduledPublish(reviewer,'flag',1,due,snapshot.digest),result);
   assert.equal(await c.read(author,'flag','signed-in'),undefined);
   assert.equal((await c.history(author,'flag')).versions[0].state,'submitted');
+}));
+
+test('list-only report adapters refuse without calling unbounded list; bounded fallback stops before decoding more pages',()=>fixture(async store=>{
+ let lists=0,pages=0;const unbounded={...store,page:undefined,list:async()=>{lists++;throw Error('unbounded list must not be used');}};
+ await assert.rejects(miner(unbounded).product.metrics(actor,range),e=>e.status===503);
+ assert.equal(lists,0);
+ const full={...store,page:async()=>{pages++;return {items:Array.from({length:500},()=>({time:0})),next:String(pages)};}};
+ await assert.rejects(miner(full).product.metrics(actor,range),e=>e.status===413);
+ assert.equal(pages,100);
 }));
