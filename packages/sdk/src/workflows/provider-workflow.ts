@@ -94,7 +94,7 @@ export class ProviderWorkflow {
     await this.authorize(ctx,row.name);
     return this.view(row);
   }
-  async advance(ctx: ActorContext, id: string) {
+  async advance(ctx: ActorContext, id: string, reconcileOnly = false) {
     scope(ctx);
     const original = await this.store.get<State>(ctx.tenantId, 'provider-workflows', id);
     if (!original || original.actorId !== ctx.actorId)
@@ -115,7 +115,23 @@ export class ProviderWorkflow {
     if (!claim.claimed) return this.view(claim.row);
     const step = d.steps[claim.row.step];
     if (!step) return fail('Invalid workflow step');
-    const op = claim.row.operationId
+    // The operation claim is persisted before dispatch. Even if the workflow crashed
+    // before storing operationId, its deterministic provider operation ID is recoverable.
+    const operationId=claim.row.operationId??(reconcileOnly?hash(JSON.stringify([ctx.tenantId,ctx.actorId,step.kind,`${id}:${claim.row.step}`])):undefined);
+    let op:Awaited<ReturnType<ProviderOperations['submit']>>;
+    if(reconcileOnly&&operationId){
+      try{await this.operations.get(ctx,operationId);}
+      catch(error){
+        // A missing claim means no dispatch occurred for this step. Release only
+        // our own lease; never create a new operation during recovery.
+        await atomic(this.store,ctx.tenantId,async tx=>{
+          const row=await tx.get<State>(ctx.tenantId,'provider-workflows',id);
+          if(row?.lease===lease)await tx.put(ctx.tenantId,'provider-workflows',{...row,lease:undefined,leaseUntil:0,updatedAt:now()});
+        });
+        throw error;
+      }
+      op=await this.operations.reconcile(ctx,operationId);
+    }else op=claim.row.operationId
       ? await this.operations.reconcile(ctx, claim.row.operationId)
       : await this.operations.submit(
           ctx,
