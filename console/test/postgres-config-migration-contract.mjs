@@ -5,7 +5,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { consoleSchema } from '../dist/server/schema.js';
 import { inspectConsoleConfigMigration,importConsoleConfigSnapshot } from '../dist/server/postgres-config-migration.js';
-import { migratePostgres } from '../dist/server/postgres-repository.js';
+import { migratePostgres,createPostgresConsoleRepository } from '../dist/server/postgres-repository.js';
 
 /** Requires a fresh, dedicated disposable PostgreSQL database. No production credentials. */
 export async function runConfigMigrationContract(pool){
@@ -41,6 +41,18 @@ export async function runConfigMigrationContract(pool){
     await pool.query("UPDATE console_pg_tenants SET config='{}'::jsonb WHERE project_id='p' AND id='t'");
     await assert.rejects(importConsoleConfigSnapshot(pool,file,plan.digest),/projection mismatch/);
     await pool.query("UPDATE console_pg_tenants SET config=config_source::jsonb WHERE project_id='p' AND id='t'");
+    const repo=createPostgresConsoleRepository(pool);
+    assert.equal((await repo.listProjects(['other'])).items.length,0);
+    assert.equal((await repo.listProjects(['p'])).items[0].id,'p');
+    assert.equal((await repo.listTenants('other')).items.length,0);
+    assert.equal((await repo.listTenants('p')).items[0].id,'t');
+    assert.equal(await repo.renameProject('p',1,'Blocked discovery rename'),false);
+    assert.equal(await repo.renameTenant('p','t',7,'Blocked discovery rename'),false);
+    assert.equal(await repo.updateTenant({project:'p',id:'t',name:'Blocked discovery rename',config:{}},7),false);
+    const saves=await Promise.all([repo.saveTenantConfig('p','t',7,{a:1}),repo.saveTenantConfig('p','t',7,{a:2})]);
+    assert.equal(saves.filter(Boolean).length,1);
+    assert.equal(Number((await repo.getTenant('p','t')).revision),8);
+    await assert.rejects(importConsoleConfigSnapshot(pool,file,plan.digest),/differs/);
     await pool.query("UPDATE console_pg_projects SET name='Changed' WHERE id='p'");
     await assert.rejects(importConsoleConfigSnapshot(pool,file,plan.digest),/differs/);
   }finally{rmSync(dir,{recursive:true,force:true});}
