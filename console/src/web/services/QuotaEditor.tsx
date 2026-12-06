@@ -13,6 +13,7 @@ export function QuotaEditor({
   const [metric, setMetric] = useState('');
   const [period, setPeriod] = useState('monthly');
   const [expected, setExpected] = useState('');
+  const [expectedRevision, setExpectedRevision] = useState('');
   const [limit, setLimit] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
@@ -20,7 +21,13 @@ export function QuotaEditor({
     <form
       onSubmit={async (event) => {
         event.preventDefault();
-        if (busy || !/^\d+$/.test(limit) || (expected && !/^\d+$/.test(expected))) return;
+        if (busy) return;
+        if (!/^\d+$/.test(limit) || (expected && !/^\d+$/.test(expected)) ||
+            (expectedRevision && !/^\d+$/.test(expectedRevision)) ||
+            Boolean(expected) !== Boolean(expectedRevision)) {
+          setError('Enter both the current limit and revision, or leave both blank to create a quota.');
+          return;
+        }
         setBusy(true);
         setError('');
         try {
@@ -28,6 +35,7 @@ export function QuotaEditor({
             metric,
             period,
             expected: expected === '' ? null : Number(expected),
+            expectedRevision: expectedRevision === '' ? null : Number(expectedRevision),
             limit: Number(limit),
           });
           onSaved();
@@ -40,8 +48,8 @@ export function QuotaEditor({
     >
       <h3>Update an explicit usage quota</h3>
       <p>
-        Blank expected limit means the quota must not already exist. Lowering a quota does not erase
-        usage.
+        Copy the current limit and revision from the quota inventory. Leave both blank only to create
+        a quota. Lowering a quota does not erase usage.
       </p>
       <fieldset disabled={busy}>
         <label className="field">
@@ -70,6 +78,16 @@ export function QuotaEditor({
             step={1}
             value={expected}
             onChange={(event) => setExpected(event.target.value)}
+          />
+        </label>
+        <label className="field">
+          Expected current revision
+          <input
+            type="number"
+            min={0}
+            step={1}
+            value={expectedRevision}
+            onChange={(event) => setExpectedRevision(event.target.value)}
           />
         </label>
         <label className="field">

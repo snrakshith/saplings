@@ -718,22 +718,33 @@ test('quota compare-and-set and usage summary use canonical billing state', asyn
     actorId: 'author',
     permissions: ['billing:meter'],
   };
-  const input = { metric: 'management-quota', period: 'monthly', expected: null, limit: 10 };
+  const input = { metric: 'management-quota', period: 'monthly', expected: null, expectedRevision: null, limit: 10 };
   assert.equal((await throughConsole('quotas', reviewer, input)).status, 403);
-  assert.equal((await throughConsole('quotas', author, input)).status, 200);
+  const created = await throughConsole('quotas', author, input);
+  assert.equal(created.status, 200);
+  assert.equal((await created.json()).revision, 1);
   await sdk.billing.meter(ctx, input.metric, 8, 'monthly', 'management-quota-event');
   assert.equal(
-    (await throughConsole('quotas', author, { ...input, expected: 10, limit: 5 })).status,
+    (await throughConsole('quotas', author, { ...input, expected: 10, expectedRevision: 1, limit: 5 })).status,
     200,
   );
   assert.equal(
-    (await throughConsole('quotas', author, { ...input, expected: 10, limit: 9 })).status,
+    (await throughConsole('quotas', author, { ...input, expected: 10, expectedRevision: 1, limit: 9 })).status,
     409,
   );
   const summary = await (await throughConsole('usage-summary', reviewer)).json();
   const row = summary.items.find((item) => item.id === 'monthly:management-quota');
   assert.equal(row.overage, 3);
   assert.equal(row.remaining, 0);
+  // ABA: the limit returns to 10, but the original revision must still be stale.
+  assert.equal((await throughConsole('quotas', author, { ...input, expected: 5, expectedRevision: 2 })).status, 200);
+  assert.equal((await throughConsole('quotas', author, { ...input, expected: 10, expectedRevision: 1, limit: 9 })).status, 409);
+  const inventory = await (await throughConsole('quotas', author)).json();
+  const latest = inventory.items.find((item) => item.id === 'monthly:management-quota');
+  assert.equal(latest.limit, 10);
+  assert.equal(latest.revision, 3);
+  const { expectedRevision: omitted, ...legacy } = input;
+  assert.equal((await throughConsole('quotas', author, legacy)).status, 400);
 });
 
 test('ticket management follows canonical transition and rejects stale state', async () => {

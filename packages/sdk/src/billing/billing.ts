@@ -15,6 +15,18 @@ interface Quota {
   limit: number;
   period: string;
   updatedAt: string;
+  revision?: number;
+}
+
+/** Existing stored quotas without a revision start at revision zero. */
+function quotaRevision(row: Quota | undefined): number | null {
+  return row ? row.revision ?? 0 : null;
+}
+function nextQuotaRevision(row: Quota | undefined): number {
+  const revision = (quotaRevision(row) ?? 0) + 1;
+  if (!Number.isSafeInteger(revision) || revision < 1)
+    throw new SaplingError('CONFLICT', 'Invalid quota revision', 409);
+  return revision;
 }
 function usageKey(period: string, metric: string): string {
   text(period, 'period', 100);
@@ -32,42 +44,43 @@ export class BillingService {
     await this.access.requireService(ctx, 'billing:write');
     if (!Number.isSafeInteger(limit) || limit < 0)
       throw new SaplingError('BAD_QUOTA', 'Quota must be a nonnegative safe integer');
-    const row: Quota = {
-      id: usageKey(period, metric),
-      limit,
-      period,
-      updatedAt: new Date().toISOString(),
-    };
-    await atomic(this.store, ctx.tenantId, async (tx) => {
+    const id = usageKey(period, metric);
+    return atomic(this.store, ctx.tenantId, async (tx) => {
+      const current = await tx.get<Quota>(ctx.tenantId, 'quotas', id);
+      const row = { id, limit, period, updatedAt: now(), revision: nextQuotaRevision(current) };
       await tx.put(ctx.tenantId, 'quotas', row);
-      await this.audit.record(ctx, 'quota.updated', 'quotas', row.id, { limit }, tx);
+      await this.audit.record(ctx, 'quota.updated', 'quotas', row.id, { limit, revision: row.revision }, tx);
+      return row;
     });
-    return row;
   }
-  /** Compare-and-set a quota against its explicit limit, preserving tenant audit and transaction scope. */
+  /** Compare-and-set the limit and, when supplied, the monotonic revision in one transaction. */
   async updateQuota(
     ctx: ActorContext,
     metric: string,
     period: string,
     expected: number | null,
     limit: number,
+    expectedRevision?: number | null,
   ) {
     await this.access.requireService(ctx, 'billing:write');
     if (
       !Number.isSafeInteger(limit) ||
       limit < 0 ||
-      (expected !== null && (!Number.isSafeInteger(expected) || expected < 0))
+      (expected !== null && (!Number.isSafeInteger(expected) || expected < 0)) ||
+      (expectedRevision !== undefined && expectedRevision !== null &&
+        (!Number.isSafeInteger(expectedRevision) || expectedRevision < 0))
     )
       throw new SaplingError('BAD_QUOTA', 'Invalid quota limit');
     const id = usageKey(period, metric);
     return atomic(this.store, ctx.tenantId, async (tx) => {
       await requireActiveTenant(tx, ctx.tenantId);
       const current = await tx.get<Quota>(ctx.tenantId, 'quotas', id);
-      if ((current?.limit ?? null) !== expected)
+      if ((current?.limit ?? null) !== expected ||
+          (expectedRevision !== undefined && quotaRevision(current) !== expectedRevision))
         throw new SaplingError('CONFLICT', 'Quota changed; reload before editing', 409);
-      const row = { id, limit, period, updatedAt: now() };
+      const row = { id, limit, period, updatedAt: now(), revision: nextQuotaRevision(current) };
       await tx.put(ctx.tenantId, 'quotas', row);
-      await this.audit.record(ctx, 'quota.updated', 'quotas', id, { limit }, tx);
+      await this.audit.record(ctx, 'quota.updated', 'quotas', id, { limit, revision: row.revision }, tx);
       return row;
     });
   }
@@ -106,9 +119,9 @@ export class BillingService {
       await requireActiveTenant(tx, ctx.tenantId);
       const existing = await tx.get<Quota>(ctx.tenantId, 'quotas', id);
       if (existing) return existing;
-      const row = { id, limit, period, updatedAt: new Date().toISOString() };
+      const row = { id, limit, period, updatedAt: now(), revision: 1 };
       await tx.put(ctx.tenantId, 'quotas', row);
-      await this.audit.record(ctx, 'quota.updated', 'quotas', id, { limit }, tx);
+      await this.audit.record(ctx, 'quota.updated', 'quotas', id, { limit, revision: row.revision }, tx);
       return row;
     });
   }

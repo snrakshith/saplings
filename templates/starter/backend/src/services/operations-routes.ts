@@ -34,7 +34,7 @@ const scalar = (value: unknown) =>
 
 const views = {
   usage: { collection: 'usage', fields: ['id', 'quantity', 'period', 'updatedAt'] },
-  quotas: { collection: 'quotas', fields: ['id', 'limit', 'period', 'updatedAt'] },
+  quotas: { collection: 'quotas', fields: ['id', 'limit', 'period', 'updatedAt', 'revision'] },
   entitlements: { collection: 'entitlements', fields: ['id', 'enabled'] },
   'ai-reservations': {
     collection: 'console-ai-requests',
@@ -398,17 +398,21 @@ export function operationRoutes(
     const ctx = await actor(req, 'billing:write');
     const input = body(req);
     if (
-      Object.keys(input).length !== 4 ||
+      Object.keys(input).length !== 5 ||
+      Object.keys(input).some((key) => !['metric', 'period', 'limit', 'expected', 'expectedRevision'].includes(key)) ||
       typeof input.metric !== 'string' ||
       typeof input.period !== 'string' ||
       typeof input.limit !== 'number' ||
-      (input.expected !== null && typeof input.expected !== 'number')
+      (input.expected !== null && typeof input.expected !== 'number') ||
+      (input.expectedRevision !== null &&
+        (typeof input.expectedRevision !== 'number' || !Number.isSafeInteger(input.expectedRevision) || input.expectedRevision < 0)) ||
+      (input.expected === null) !== (input.expectedRevision === null)
     )
       throw new RequestError('Invalid quota update.');
     res.json(
       await (
         await sdk()
-      ).billing.updateQuota(ctx, input.metric, input.period, input.expected, input.limit),
+      ).billing.updateQuota(ctx, input.metric, input.period, input.expected, input.limit, input.expectedRevision),
     );
   });
   router.post(prefix + '/support-tickets', async (req, res) => {
@@ -450,7 +454,7 @@ export function operationRoutes(
         environment: scope.environment,
         columns: view.fields,
         items: page.items.map((row) => ({
-          ...Object.fromEntries(view.fields.map((key) => [key, scalar(name==='plans'&&key==='availability'?row[key]??'active':row[key])])),
+          ...Object.fromEntries(view.fields.map((key) => [key, scalar(name==='plans'&&key==='availability'?row[key]??'active':name==='quotas'&&key==='revision'?row[key]??0:row[key])])),
           ...(name === 'jobs' && {
             canSchedule:
               ctx.permissions?.includes('console:jobs:submit') === true &&
