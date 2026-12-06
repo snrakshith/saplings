@@ -29,6 +29,7 @@ function shape(e:Envelope){
 }
 export function issueRuntimeTicket(keys:Keys,actor:Actor,source:RuntimeSnapshot,input:{target:Environment;operation:Operation;requestId:string;expectedTarget:number;expectedPublished:number|null;expectedDigest?:string},now=Date.now()):RuntimeTicket{
  if(!keys.privateKey)throw new ConfigError('Runtime source signing is not configured.',503);
+ if(source.scope.tenantId!==actor.tenantId||source.scope.projectId!==actor.projectId||source.scope.environment!==actor.environment||!actor.permissions.includes('config:read'))return invalid();
  if(input.operation==='promote'&&(!input.expectedDigest||source.digest!==input.expectedDigest))throw new ConfigError('Source digest changed.',409);
  const envelope:Envelope={version:1,actor:actor.actorId,source,target:input.target,operation:input.operation,requestId:input.requestId,issuedAt:now,expiresAt:now+30000,expectedTarget:input.expectedTarget,expectedPublished:input.expectedPublished};
  if(!shape(envelope))return invalid();

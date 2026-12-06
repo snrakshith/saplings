@@ -161,10 +161,12 @@ export function serviceRoutes(targets: ServiceTarget[] = []) {
       const result=await call(to,target,targetToken,'target',ticket);
       // Redact to the exact response shape; no signed snapshot, config value or credential.
       if(input.operation==='compare'){
-        if(!result?.source||!result?.target||!Array.isArray(result.fields)||result.fields.length>256||result.fields.some((x:unknown)=>!x||typeof x!=='object'||typeof (x as {key?:unknown}).key!=='string'||!['same','changed','source-only','target-only'].includes(String((x as {state?:unknown}).state))))throw new InputError('Invalid comparison response.',502);
+        if(!result?.source||!result?.target||result.source.environment!==source||result.target.environment!==target||
+          !Number.isSafeInteger(result.source.published)||result.source.published<1||typeof result.source.digest!=='string'||!/^[a-f0-9]{64}$/.test(result.source.digest)||
+          !Number.isSafeInteger(result.target.latest)||result.target.latest<0||(result.target.published!==null&&(!Number.isSafeInteger(result.target.published)||result.target.published<1||result.target.published>result.target.latest))||!Array.isArray(result.fields)||result.fields.length>256||result.fields.some((x:unknown)=>!x||typeof x!=='object'||typeof (x as {key?:unknown}).key!=='string'||!['same','changed','source-only','target-only'].includes(String((x as {state?:unknown}).state))))throw new InputError('Invalid comparison response.',502);
         res.json({source:{environment:source,published:result.source.published,digest:result.source.digest},target:{environment:target,latest:result.target.latest,published:result.target.published,archived:result.target.archived===true},fields:result.fields.map((x:{key:string;state:string})=>({key:x.key,state:x.state}))});
       }else{
-        if(!Number.isSafeInteger(result?.revision)||!['draft','submitted','published','rejected'].includes(result.state)||!result.promotion||result.promotion.environment!==source||result.promotion.digest!==input.expectedDigest)throw new InputError('Invalid promotion receipt; reconcile target history.',502);
+        if(!Number.isSafeInteger(result?.revision)||result.revision<1||!['draft','submitted','published','rejected'].includes(result.state)||!result.promotion||result.promotion.environment!==source||result.promotion.digest!==input.expectedDigest)throw new InputError('Invalid promotion receipt; reconcile target history.',502);
         res.json({revision:result.revision,state:result.state,promotion:{environment:source,revision:result.promotion.revision,digest:result.promotion.digest},replayed:result.replayed===true});
       }
     }catch(error){if(!cancel.signal.aborted)throw error instanceof InputError?error:new InputError('Runtime comparison or promotion unavailable; reconcile target history before retry.',502);}

@@ -60,6 +60,7 @@ export function auditRequests(store: AuditRepository): RequestHandler {
     if (parts[2] === 'software-releases')
       action = parts.length === 3 ? 'software.release.create' : 'software.release.transition';
     if (parts[0] === 'emergency-access') action = 'auth.emergency.request';
+    if(parts[4]==='services'&&parts[5]==='config'&&parts[7]==='cross-runtime') action='config.cross-runtime';
     if (parts[0] === 'operator-grants')
       action = parts[2] === 'revoke' ? 'operator.grant.revoke' : 'operator.grant.issue';
     const event = {

@@ -10,9 +10,9 @@ export function configRoutes(
   auth: ReturnType<typeof createServiceAuth>,
   scope: Scope,
   publicTenantId: string,
+  runtimeKeys=runtimeTicketConfig(process.env),
 ): Router {
   const router = Router();
-  const runtimeKeys=runtimeTicketConfig(process.env);
   async function actor(req: Request, key: string): Promise<Actor> {
     const principal = await auth.identity(req, true);
     if (!principal || principal.tenantId !== scope.tenantId)
@@ -90,6 +90,7 @@ export function configRoutes(
   router.post('/api/services/config/:key/runtime-source', async(req,res)=>{
     res.set('Cache-Control','private, no-store');
     if(!runtimeKeys)throw new ConfigError('Cross-runtime config not configured.',503);
+    if(!req.get('authorization'))throw new RequestError('Application operator token required.',401);
     const key=req.params.key,principal=await actor(req,key),value=body(req);
     if(Object.keys(value).some(k=>!['target','operation','requestId','expectedSource','expectedDigest','expectedTarget','expectedPublished'].includes(k))||
       !['development','staging','production'].includes(String(value.target))||value.target===scope.environment||
@@ -104,6 +105,7 @@ export function configRoutes(
   router.post('/api/services/config/:key/runtime-target',async(req,res)=>{
     res.set('Cache-Control','private, no-store');
     if(!runtimeKeys)throw new ConfigError('Cross-runtime config not configured.',503);
+    if(!req.get('authorization'))throw new RequestError('Application operator token required.',401);
     const key=req.params.key,principal=await actor(req,key),ticket=verifyRuntimeTicket(runtimeKeys,principal,key,body(req));
     res.json(await services.config.applyRuntimeSnapshot(principal,key,ticket.source,ticket.operation,ticket.requestId,ticket.expectedTarget,ticket.expectedPublished));
   });

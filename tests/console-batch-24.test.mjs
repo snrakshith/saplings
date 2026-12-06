@@ -82,7 +82,7 @@ test('IDP-07-046 bounded storage query and explicit refusal instead of partial r
   assert.deepEqual(seen,[50001]);
 }));
 test('IDP-08-010 schema validation does not mutate and checks compatibility',()=>fixture(async store=>{
-  const c=config(store);assert.deepEqual(await c.validateDraft(author,'flag',{enabled:true},0),{valid:true,schemaVersion:1});
+  const c=config(store);assert.deepEqual(await c.validateDraft(author,'flag',{enabled:true},0),{valid:true,revision:0,schemaVersion:1,requiresReview:true});
   await assert.rejects(c.validateDraft(author,'flag',{enabled:'true'},0),/Expected boolean for field: enabled/);
   assert.equal((await c.history(author,'flag')).latest,0);
   await publish(c,author,{enabled:true});

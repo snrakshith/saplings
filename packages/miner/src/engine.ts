@@ -123,6 +123,7 @@ export function createEngine(
         checkReportBudget(signal);
         const page = await store.page<Event>(actor.tenantId, events, 500, after);
         checkReportBudget(signal);
+        if (!Array.isArray(page.items)) return reject('Invalid report storage page.', 503);
         scanned += page.items.length;
         if (!Array.isArray(page.items) || page.items.length > 500 || scanned > 50_000 || (scanned === 50_000 && page.next !== undefined)) return reject('Choose a shorter time range.', 413);
         rows.push(...page.items.filter(row => row.time >= from && row.time < range.to));

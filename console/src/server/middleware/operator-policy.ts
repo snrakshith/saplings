@@ -218,6 +218,10 @@ export function operatorMayAccess(
     !environmentAllowed(grant, targetEnvironment)
   )
     return false;
+  // Cross-runtime comparison uses POST to avoid exposing tokens or snapshot data
+  // in query strings. The route enforces operation-specific mutation privileges.
+  if(method==='POST'&&parts.length===8&&parts[4]==='services'&&parts[5]==='config'&&parts[7]==='cross-runtime')
+    return ['viewer','editor','operator'].includes(grant.role);
   if (read) return parts.length >= 4;
   if (parts.length <= 4 && !environmentAllowed(grant, 'shared')) return false;
   if (grant.role === 'viewer') return false;
