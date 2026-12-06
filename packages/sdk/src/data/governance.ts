@@ -50,7 +50,7 @@ export class GovernanceService {
   }
   private retentionRule(collection: string) {
     const reserved =
-      /^(audit|legal-holds|tenant-|billing-|invoices|subscriptions|wallet|payment|provider-|stripe-|outbox|durable-jobs|worker-|transactional-http|http-idempotency|idempotency(?:$|[-:])|realtime-consumer|retention-|console-ai-|subscription-requests)/;
+      /^(audit|legal-holds|tenant-|billing-|invoices|subscriptions|wallet|payment|provider-|stripe-|outbox|durable-jobs|worker-|transactional-http|http-idempotency|idempotency(?:$|[-:])|realtime-consumer|retention-|console-domain-export-checkpoints|console-ai-|subscription-requests)/;
     if (reserved.test(collection) || !Object.hasOwn(this.policies, collection))
       return fail('Retention collection not permitted', 'FORBIDDEN', 403);
     return this.policies[collection];
@@ -182,7 +182,7 @@ export class GovernanceService {
     scope(ctx);
     await this.authorize(ctx, 'governance:retention');
     const reserved =
-      /^(audit|legal-holds|tenant-|billing-|invoices|subscriptions|wallet|payment|provider-|stripe-|outbox|durable-jobs|worker-|transactional-http|http-idempotency|idempotency(?:$|[-:])|realtime-consumer|retention-|console-ai-|subscription-requests)/;
+      /^(audit|legal-holds|tenant-|billing-|invoices|subscriptions|wallet|payment|provider-|stripe-|outbox|durable-jobs|worker-|transactional-http|http-idempotency|idempotency(?:$|[-:])|realtime-consumer|retention-|console-domain-export-checkpoints|console-ai-|subscription-requests)/;
     if (reserved.test(collection) || !Object.hasOwn(this.policies, collection))
       return fail('Retention collection not permitted', 'FORBIDDEN', 403);
     const rule = this.policies[collection],

@@ -352,7 +352,13 @@ export function operationRoutes(
     if(typeof domain!=='string'||!managementStorageDomains.some(v=>v===domain))throw new RequestError('Invalid storage domain.');
     const root=service.config.app.environment==='production'?objectPrefix(ctx.actorId):'';
     const result=await managementStorageUsage(service,ctx,root+(domain==='all'?'':domain+'/'));
-    res.set('Cache-Control','no-store').json({environment:scope.environment,domain,...result});
+    // Each domain is an independent bounded observation, never a sum presented as billing-grade usage.
+    const aggregates = domain === 'all' ? await Promise.all(
+      managementStorageDomains.filter((name) => name !== 'all').map(async (name) => ({
+        domain: name, ...(await managementStorageUsage(service, ctx, root + name + '/')),
+      })),
+    ) : [];
+    res.set('Cache-Control','no-store').json({environment:scope.environment,domain,...result,aggregates});
   });
   router.post(prefix+'/notification-preview',async(req,res)=>{
     const ctx=await actor(req,'console:notification-templates:read');

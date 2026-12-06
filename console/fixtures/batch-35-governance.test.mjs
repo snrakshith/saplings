@@ -50,3 +50,15 @@ test('storage traverses more than 10,000 objects in a domain without gaps or cro
   } while (cursor);
   assert.equal(count, 10001);
 });
+
+test('retention preview scope cannot be reused by another actor', async () => {
+  const store = new InMemoryStore();
+  const service = new GovernanceService(store, async () => {}, {notes: {days: 1}});
+  await store.put('alpha', 'notes', {id:'a', createdAt:'2000-01-01T00:00:00Z'});
+  const preview = await service.previewRetention(author, 'notes');
+  await assert.rejects(service.requestRetention(reviewer, 'notes', undefined, preview.snapshotHash), /preview changed/);
+  const request = await service.requestRetention(author, 'notes', undefined, preview.snapshotHash);
+  const result = await service.decideRetention(reviewer, request.id, 'approved');
+  assert.equal(result.deleted, 1);
+  assert.equal(await store.get('alpha', 'notes', 'a'), undefined);
+});

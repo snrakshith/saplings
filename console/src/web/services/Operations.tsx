@@ -42,6 +42,7 @@ type Snapshot = {
   canPreviewRetention?: boolean;
   domainExports?: string[];
   domains?: string[];
+  aggregates?: { domain: string; count: number; bytes: number; complete: boolean; startedAt: string; checkedAt: string }[];
   checkedAt?: string;
   capturedAt?: string;
   configured?: Record<string, boolean> | boolean;
@@ -69,6 +70,7 @@ export function Operations({
     Record<string, { next: string | null; page: number }>
   >({});
   const [storageDomain, setStorageDomain] = useState('all');
+  const [resumeCursor, setResumeCursor] = useState<Record<string, string>>({});
   const [reportDueAt, setReportDueAt] = useState('');
   const [reportKey, setReportKey] = useState(() => crypto.randomUUID());
   const [workflowKey,setWorkflowKey]=useState(()=>crypto.randomUUID());
@@ -562,6 +564,18 @@ export function Operations({
             </>
           )}
           {section==='storage-usage' && <section><h4>Observed authorized storage</h4><p>{snapshot.count??'—'} objects · {snapshot.bytes??'—'} bytes · {snapshot.complete?'Completed bounded traversal':'Partial observation (lower bound)'}</p><p>Started {snapshot.startedAt??'—'} · checked {snapshot.checkedAt??'—'}. Not a billing-grade total or a consistent point-in-time snapshot.</p></section>}
+          {section === 'storage-usage' && Boolean(snapshot.aggregates?.length) && (
+            <section>
+              <h4>Domain observations</h4>
+              <table><thead><tr><th>Domain</th><th>Objects</th><th>Bytes</th><th>Coverage</th><th>Checked at</th></tr></thead>
+                <tbody>{snapshot.aggregates?.map((row) => <tr key={row.domain}>
+                  <td>{row.domain}</td><td>{row.count}</td><td>{row.bytes}</td>
+                  <td>{row.complete ? 'Complete traversal' : 'Partial (lower bound)'}</td><td>{row.checkedAt}</td>
+                </tr>)}</tbody>
+              </table>
+              <p>Each row is independently observed. Totals may change while the provider is being traversed.</p>
+            </section>
+          )}
           {(section === 'storage-inventory'||section==='storage-usage') && (
             <label className="field">
               Storage domain
@@ -585,8 +599,14 @@ export function Operations({
           {section === 'governance' && Boolean(snapshot.domainExports?.length) && (
             <section>
               <h4>Authorized domain metadata exports</h4>
-              <p>Download separate domain batches of up to 100 metadata records.</p>
+              <p>Download bounded metadata batches. To resume after a refresh, paste the next checkpoint from the last downloaded page for the same domain. Checkpoints expire after 24 hours.</p>
               {snapshot.domainExports?.map((name) => (
+                <div key={name}>
+                <label className="field">
+                  {name} checkpoint (optional)
+                  <input value={resumeCursor[name] ?? ''} maxLength={36} disabled={busy}
+                    onChange={(event) => setResumeCursor((previous) => ({ ...previous, [name]: event.target.value.trim() }))} />
+                </label>
                 <Button
                   key={name}
                   type="button"
@@ -597,12 +617,14 @@ export function Operations({
                     setError('');
                     try {
                       const state = exportPages[name];
-                      const page = state?.next ? state.page + 1 : 1;
-                      const result = await request<{ next: string | null }>(
+                      const cursor = resumeCursor[name] || state?.next;
+                      const result = await request<{ next: string | null; manifest: { exportId: string; sequence: number } }>(
                         '/operations/domain-export',
-                        { collection: name, ...(state?.next && { cursor: state.next }) },
+                        { collection: name, ...(cursor && { cursor }) },
                       );
-                      download(name + '.metadata.' + page + '.json', result);
+                      const page = result.manifest.sequence;
+                      download(name + '.metadata.' + result.manifest.exportId + '.' + page + '.json', result);
+                      setResumeCursor((previous) => ({ ...previous, [name]: '' }));
                       setExportPages((previous) => ({
                         ...previous,
                         [name]: { page, next: result.next },
@@ -614,9 +636,10 @@ export function Operations({
                     }
                   }}
                 >
-                  {exportPages[name]?.next ? 'Next batch of ' : 'Start export of '}
+                  {resumeCursor[name] || exportPages[name]?.next ? 'Continue export of ' : 'Start export of '}
                   {name}
                 </Button>
+                </div>
               ))}
             </section>
           )}
