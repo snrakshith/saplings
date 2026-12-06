@@ -312,7 +312,7 @@ export function createConsoleApp({
     operatorGrantRoutes(store.managedGrants),
     emergencyAccessRoutes(store.managedGrants,browser,emergencyApprovers),
     projectRoutes(drafts, discover),
-    softwareReleaseRoutes(store),
+    softwareReleaseRoutes(store,store.softwareReleases),
     catalogComponentRoutes(store),
     developerTeamRoutes(store,()=>[
       {id:'local-admin',role:'admin',projects:[]},

@@ -3,6 +3,7 @@ import type {SharedRateLimit} from './shared-rate-limit.js';
 import type {BrowserEntries,BrowserStateStore} from './browser-state.js';
 import {browserKeyring,openState,sealState,stateDigest,openStateDigest,sealStateDigest,type Keyring} from './browser-keyring.js';
 import type {Migration} from './storage-migrations.js';
+import {postgresReleaseRepository} from './postgres-release-repository.js';
 
 export interface PgQuery {
   query(sql:string,values?:unknown[]):Promise<{rows:Record<string,unknown>[];rowCount:number|null}>;
@@ -44,6 +45,16 @@ ALTER TABLE console_pg_releases ADD COLUMN IF NOT EXISTS decided_by text;
 ALTER TABLE console_pg_releases ADD COLUMN IF NOT EXISTS decided_at_source text;
 ALTER TABLE console_pg_release_events ADD COLUMN IF NOT EXISTS at_source text;
 CREATE TABLE IF NOT EXISTS console_pg_emergency_requests(id text PRIMARY KEY,project text NOT NULL,environment text NOT NULL,requester text NOT NULL,reason text NOT NULL,expires bigint NOT NULL,approver text,grant_id text REFERENCES console_pg_grants(id),revoked bigint);
+`},{version:5,sql:`
+CREATE TABLE IF NOT EXISTS console_pg_release_authorities(project_id text PRIMARY KEY REFERENCES console_pg_projects(id),state text NOT NULL CHECK(state IN ('staged','authoritative')));
+CREATE TABLE IF NOT EXISTS console_pg_release_teams(project_id text NOT NULL REFERENCES console_pg_projects(id),id text NOT NULL,PRIMARY KEY(project_id,id));
+CREATE TABLE IF NOT EXISTS console_pg_release_components(project_id text NOT NULL REFERENCES console_pg_projects(id),id text NOT NULL,name text NOT NULL,owner text NOT NULL,status text NOT NULL CHECK(status IN ('active','archived')),PRIMARY KEY(project_id,id),UNIQUE(project_id,name));
+CREATE TABLE IF NOT EXISTS console_pg_release_dependencies(project_id text NOT NULL,source_id text NOT NULL,target_id text NOT NULL,CHECK(source_id<>target_id),PRIMARY KEY(project_id,source_id,target_id),FOREIGN KEY(project_id,source_id) REFERENCES console_pg_release_components(project_id,id),FOREIGN KEY(project_id,target_id) REFERENCES console_pg_release_components(project_id,id));
+CREATE TABLE IF NOT EXISTS console_pg_release_apps(project_id text NOT NULL REFERENCES console_pg_projects(id),id text NOT NULL,release_id text,state text NOT NULL CHECK(state IN ('draft','ready','archived')),PRIMARY KEY(project_id,id),FOREIGN KEY(project_id,release_id) REFERENCES console_pg_releases(project_id,id));
+CREATE TABLE IF NOT EXISTS console_pg_release_operations(project_id text NOT NULL,id text NOT NULL,app_id text NOT NULL,state text NOT NULL CHECK(state IN ('active','complete','cancelled')),PRIMARY KEY(project_id,id),FOREIGN KEY(project_id,app_id) REFERENCES console_pg_release_apps(project_id,id));
+CREATE INDEX IF NOT EXISTS console_pg_release_apps_pin ON console_pg_release_apps(project_id,release_id);
+CREATE INDEX IF NOT EXISTS console_pg_release_operations_app ON console_pg_release_operations(project_id,app_id,state);
+CREATE INDEX IF NOT EXISTS console_pg_release_dependencies_target ON console_pg_release_dependencies(project_id,target_id);
 `}];
 export async function migratePostgres(pool:PgPool,migrations=postgresMigrations){
   await pgTransaction(pool,async c=>{
@@ -127,13 +138,9 @@ export function createPostgresConsoleRepository(pool:PgPool):ConsoleRepository{
     findGrant:(digest,now)=>first('SELECT id,metadata,expires,revision FROM console_pg_grants WHERE digest=$1 AND revoked IS NULL AND expires>$2 AND NOT EXISTS(SELECT 1 FROM console_pg_emergency_requests WHERE grant_id=console_pg_grants.id)',[digest,now]),
     async revokeGrant(id,expected,now){checkRevision(expected);return changed(await pool.query('UPDATE console_pg_grants SET revoked=$3,revision=revision+1 WHERE id=$1 AND revision=$2 AND revoked IS NULL',[id,expected,now]));},
     async createRelease(v){
-      checkKey(v.project);checkKey(v.name);checkKey(v.owner);
-      const plan=JSON.stringify(v.plan);if(!plan||hash(plan)!==v.digest)throw Error('Release source integrity mismatch.');
-      return pgTransaction(pool,async c=>{
-        const id=randomUUID();
-        await c.query("INSERT INTO console_pg_releases(project_id,id,name,version,owner,profile,digest,plan,created_by,status) VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,'draft')",[v.project,id,v.name,v.version,v.owner,v.profile,v.digest,plan,v.actor]);
-        await c.query("INSERT INTO console_pg_release_events(project_id,release_id,revision,action,actor) VALUES($1,$2,1,'create',$3)",[v.project,id,v.actor]);return id;
-      });
+      const plan=v.plan as {files?:unknown[]}|undefined;
+      if(!plan||!Array.isArray(plan.files))throw Error('Canonical release files required.');
+      return (await postgresReleaseRepository(pool).create(v.project,v.actor,{name:v.name,version:v.version,owner:v.owner,profile:v.profile,digest:v.digest,fileCount:plan.files.length},v.plan)).id;
     },
     async getRelease(p,id){
       const row=await first('SELECT * FROM console_pg_releases WHERE project_id=$1 AND id=$2',[p,id]);
@@ -141,14 +148,9 @@ export function createPostgresConsoleRepository(pool:PgPool):ConsoleRepository{
       return row;
     },
     async transitionRelease(p,id,expected,actor,action){
-      checkRevision(expected);if(action!=='publish'&&action!=='archive')throw Error('Invalid release action.');
-      return pgTransaction(pool,async c=>{
-        const row=(await c.query('SELECT revision,status,created_by,digest,plan FROM console_pg_releases WHERE project_id=$1 AND id=$2 FOR UPDATE',[p,id])).rows[0];
-        if(!row||Number(row.revision)!==expected||row.status==='archived')return false;
-        if(action==='publish'&&(row.status!=='draft'||row.created_by===actor||hash(String(row.plan))!==row.digest))return false;
-        const ok=changed(await c.query('UPDATE console_pg_releases SET status=$4,revision=revision+1 WHERE project_id=$1 AND id=$2 AND revision=$3',[p,id,expected,action==='publish'?'published':'archived']));
-        if(ok)await c.query('INSERT INTO console_pg_release_events(project_id,release_id,revision,action,actor) VALUES($1,$2,$3,$4,$5)',[p,id,expected+1,action,actor]);return ok;
-      });
+      checkRevision(expected);
+      try{await postgresReleaseRepository(pool).transition(p,id,actor,expected,action);return true;}
+      catch(error){if((error as {status?:number}).status===409||(error as {status?:number}).status===404||(error as {status?:number}).status===403)return false;throw error;}
     },
   };
 }

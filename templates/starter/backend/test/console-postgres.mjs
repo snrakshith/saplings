@@ -4,6 +4,7 @@ import { runConfigMigrationContract } from '../../../../console/test/postgres-co
 import { runBatch18PostgresContract } from '../../../../console/test/postgres-batch18-contract.mjs';
 import {runInfrastructureDispatchContract} from '../../../../console/test/postgres-infrastructure-dispatch-contract.mjs';
 import {runManagedGrantContract} from '../../../../console/test/postgres-managed-grants-contract.mjs';
+import {runReleaseRepositoryContract} from '../../../../console/test/postgres-release-repository-contract.mjs';
 const raw=process.env.SAPLINGS_CONSOLE_TEST_DATABASE_URL;
 if(process.env.SAPLINGS_CONSOLE_POSTGRES_TEST!=='1'||!raw)throw Error('Explicit disposable PostgreSQL acceptance opt-in required.');
 const url=new URL(raw);
@@ -18,6 +19,7 @@ try{
     await runConfigMigrationContract(a);
   }else if(mode==='dispatch')await runInfrastructureDispatchContract(a,b);
   else if(mode==='grants')await runManagedGrantContract(a,b);
-  else throw Error('Choose session, config, dispatch or grants acceptance.');
+  else if(mode==='releases')await runReleaseRepositoryContract(a,b);
+  else throw Error('Choose session, config, dispatch, grants or releases acceptance.');
   console.log('Console PostgreSQL acceptance contract passed: '+mode);
 }finally{await Promise.allSettled([a.end(),b.end()]);}
