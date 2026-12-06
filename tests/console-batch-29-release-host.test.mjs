@@ -22,7 +22,15 @@ test('release host binds immutable release identity and resolves a direct curren
 });
 test('delegates get scoped release reads and adapter preflight/impact only within grants',()=>{
  const viewer={id:'v',role:'viewer',projects:['alpha'],environments:['staging']};
- // See operator policy route tests for HTTP authorization; this checks no global head access.
- assert.equal(typeof operatorMayAccess,'function');
- assert.equal(viewer.projects.includes(binding.project),true);
+ const path='/projects/alpha/scorecards/staging/release/'+release.id;
+ assert.equal(operatorMayAccess(viewer,'GET',path),true);
+ assert.equal(operatorMayAccess(viewer,'GET',path.replace('/alpha/','/beta/')),false);
+ assert.equal(operatorMayAccess(viewer,'GET',path.replace('/staging/','/production/')),false);
+ assert.equal(operatorMayAccess(viewer,'POST',path),false);
+ const adapter='/projects/alpha/tenants/acme/environments/staging/adapters/resend';
+ assert.equal(operatorMayAccess(viewer,'GET',adapter+'/replacement'),true);
+ assert.equal(operatorMayAccess(viewer,'POST',adapter+'/preflight'),false);
+ assert.equal(operatorMayAccess({...viewer,role:'editor'},'POST',adapter+'/preflight'),true);
+ assert.equal(operatorMayAccess({...viewer,role:'operator'},'POST',adapter+'/deactivate'),true);
+ assert.equal(operatorMayAccess({...viewer,role:'editor'},'POST',adapter+'/deactivate'),false);
 });

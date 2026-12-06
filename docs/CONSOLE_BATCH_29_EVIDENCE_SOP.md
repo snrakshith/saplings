@@ -2,33 +2,47 @@
 
 ## Evidence SOP (IDP-10-052)
 
-1. Select the authorized project and environment and the exact 40-character candidate commit. Do not substitute a previous run or a nearby commit. Generated software release records do not currently establish a repository-head binding.
+1. Select the authorized project and environment. For a release use the verified repository head, rather than manually substituting another commit. For advisory commit reports enter the exact 40-character commit.
 2. Load the active independently approved policy. Optional rule control identifiers map controls to evidence; exceptions require a ticket and expiry. Expired exceptions fail the policy. An unexpired exception does not certify a failed observation.
 3. Obtain signed evidence from a trusted host producer. The Ed25519 statement binds project, environment, commit, source, context, times and the SHA-256 artifact digest. Submit via the existing ingestion route. Never upload signing private keys.
 4. For measurement schema `saplings-scorecard-measurements-v1`, supply kind and data. Tests: passed/failed/skipped nonnegative counts; pass rate excludes skipped, zero executed is unknown. Accessibility: automatedPassed, automatedFailed, manualPassed, manualFailed and manualEvidenceDigest (64 hex or null). A manual digest is a producer assertion, not independent verification of the underlying review. Dependencies: entries with name, installed and latest (null when unknown); unknown latest versions keep the score unknown. Outage: metrics array; the signed outage supersedes the older observation, never becomes a passing value.
-5. Re-evaluate on every policy approval, evidence submission, key revocation, exception expiry or candidate change. Freshness and trust are checked at read time. Date-filtered trends are historical only; do not certify from a trend. Export the report and advisory checklist with scope and evidence digests.
-6. For GitHub artifact inventory errors retry the same run and commit. Reject a changed attempt during retry; explicitly load a new run if required. Preserve job conclusions and mark unavailable artifact evidence unknown. This does not retry actual CI artifact uploads or modify CI workflows.
-7. Independently verify the authoritative release head, all required gates, exact attempt and artifacts before release. The generated checklist only enumerates configured advisory scorecard rules, not a complete release certification.
+5. Re-evaluate on policy approval, evidence submission, key revocation, exception expiry or candidate change. Freshness and trust are checked at read time. Date-filtered trends are historical only. Export the advisory report and checklist with scope and evidence digests.
+6. For artifact inventory failures retry the same run and commit. Reject a changed attempt during retry; explicitly load a new run if required. Preserve job conclusions and mark unavailable evidence unknown. Use the runner-side recovery utility below for actual uploads.
+7. Verify current release identity, authoritative head, all required gates, exact attempt and artifacts independently before releasing. Reported signed gate evidence is not independent release certification.
 
-## Adapter governance
+## Current release dashboard and canonical acceptance gates (IDP-10-044, IDP-10-049)
 
-Deactivation uses the existing revision-fenced revoke operation and denies subsequent active configuration resolution. Existing consumers must resolve every new invocation through the canonical fence. A rollback copies a previously approved compatible configuration into a new immutable draft, requiring independent approval. Replacement preview lists catalog capability IDs and required binding differences; full canonical integration dependency impact remains unverified. Never infer that a provider is installed, connected or live-verified from configuration metadata.
+Configure host-only `SAPLINGS_CONSOLE_RELEASE_HEAD_BINDINGS` as JSON array entries containing project, release (UUID), revision, digest (64 hex), repositoryId (decimal string), repository (owner/name), ref (refs/heads/... or refs/tags/... resolving directly to a commit). Configure `SAPLINGS_CONSOLE_RELEASE_GITHUB_TOKEN` securely on the host with read access to the repository. Do not expose it to browser clients. Missing bindings or inaccessible/mismatched repositories fail closed. Update a binding only after reviewing the new release revision and digest.
 
-## Implementation evidence and outstanding verification
+The Console resolves the exact configured repository ID and ref, confirms the returned commit, and checks that the release record has not changed during lookup. The user can select project, environment, release and UTC dates; a scoped operator without shared inventory access can enter the known release UUID. Date filtering is advisory; the required-gate checklist always evaluates fresh exact-head evidence, not historical date selections.
 
-Regression tests added to existing scorecard, adapter and GitHub evidence suites; not executed in this connector-only session. No CI workflow edits or troubleshooting.
+The release-gate list is shared with the release policy generator at `scripts/release/required-gates.json` (45 gates at implementation). To submit reported gate outcomes, approve a `release.gates` rule for the trusted source and context. Use measurement kind `release-gates` with data fields release, revision, digest, repositoryId, ref and gates (entries with id, status passed/failed/unknown, evidenceDigest 64 hex or null for unknown). Sign the envelope for the exact current commit. Missing gates are unknown, failed gates remain failed, and expired/mismatched evidence is excluded. A reported-complete result still requires independent gate and artifact verification.
 
-| Tasks | Scope |
+## Runner-side artifact recovery (IDP-10-050)
+
+The reusable `scripts/recover-console-artifact-upload.mjs` utility stages only the fixed evidence paths, hashes them, and uploads a recovery manifest and available files under a run/attempt/commit-specific name. It uses the supported GitHub Actions artifact client (`@actions/artifact`, provisioned in the trusted runner environment). With the original gate exit code in `SAPLINGS_GATE_EXIT_CODE` and standard GitHub run environment variables, invoke `node scripts/recover-console-artifact-upload.mjs` from the exact runner checkout. This is a host-invoked recovery entry point; workflow invocation and artifact-client installation are not modified in this batch. It retries transient failures at most three attempts after inventory reconciliation, never overwrites existing artifacts, marks ambiguous outcomes unknown and preserves nonzero gate exit codes. Missing expected files cannot produce a successful overall exit. Console evidence inventory accepts the scoped recovery name. Independently verify the archive and manifest before relying on it.
+
+## Integration inventory and adapter governance (IDP-11-001, IDP-11-017–019)
+
+Configure `SAPLINGS_STARTER_ADAPTER_BINDINGS` on the starter backend as a JSON array of objects with provider (one of storage/mail/ses/sns/valkey/database), adapter (catalog ID), compatibleAdapters (catalog ID array), and dependencies (registered host dependency identifier array). This host-declared mapping is metadata, not proof of installation or connectivity.
+
+The authenticated integration inventory is projected from canonical SDK integration-settings records with tenant-scoped pagination. Connect an application operator in the adapter workspace for that tenant and environment. Select a provider's managed adapter, prepare a revision, validate the exact draft bindings against the host, obtain independent approval and probe the active configuration. Credentials and binding values must remain host-controlled. Fixture results explicitly remain fixture evidence. A real provider requires its trusted host implementation and configuration.
+
+Deactivation uses the revision-fenced revoke operation and denies subsequent active configuration resolution. Existing consumers must resolve every new invocation through the canonical fence. Rollback copies a previously approved compatible configuration into a new immutable draft, requiring independent approval. Replacement preview shows catalog capability IDs and binding differences plus canonical affected integration records and host-declared dependencies, with unresolved mappings and bounded traversal explicitly marked incomplete. It never applies a replacement and is an observed-page projection, not a transactional dependency snapshot.
+
+## Implementation and acceptance record
+
+| Tasks | Implementation / verification |
 | --- | --- |
-| IDP-10-035, 036, 038, 041, 042, 046, 052 | Signed measurement projection, control mapping, expiry, trend presentation, outage regression and SOP; local verification pending. |
-| IDP-10-044 | Project/environment/commit and trend date filters; authoritative release binding remains missing. |
-| IDP-10-048 | Dedicated Playwright journey added for passed, failed, missing and stale states; execution outstanding. |
-| IDP-10-049 | Advisory checklist only; required current-head release gate inventory still outstanding. |
-| IDP-10-050 | Artifact inventory recovery preserves job results; actual upload recovery still outstanding. |
-| IDP-11-001 | Integration inventory displayed; full provider setup still missing. |
-| IDP-11-017, 019 | Revision-fenced deactivation and rollback draft; local verification pending. |
-| IDP-11-018 | Catalog replacement preview; actual integration and dependency mapping still outstanding. |
+| IDP-10-035, 036, 038, 041, 042, 046, 052 | Signed projection, control mapping, expiry, trend, outage tests and SOP; full Console verification pending. |
+| IDP-10-044 | Project/environment/release/UTC date dashboard and authoritative host binding; fixture tests added, execution pending. |
+| IDP-10-048 | Dedicated Playwright journey for passed, failed, missing and stale states; execution pending. |
+| IDP-10-049 | Canonical 45-gate registry, exact-head signed outcomes and conservative checklist; fixture tests added, execution pending. |
+| IDP-10-050 | Recovery utility and exact attempt inventory; five isolated Node tests passed against files matching GitHub blob hashes. Live runner invocation not exercised. |
+| IDP-11-001 | Canonical inventory, host mapping and revision-scoped setup/preflight; integration verification pending. |
+| IDP-11-017, 019 | Revision-fenced deactivation and rollback draft; full Console verification pending. |
+| IDP-11-018 | Scoped canonical inventory traversal and host-declared dependency impact; fixture tests added, execution pending. |
 
-The canonical tracker is intentionally not marked closed on unexecuted or incomplete acceptance.
+No CI workflow files edited, no CI troubleshooting. Local GitHub checkout was unavailable due to DNS resolution; full TypeScript, Vitest and Playwright suites were not executed. The batch tracker remains a historical queue snapshot, not proof of closure. Do not mark tasks acceptance-closed solely from these code changes.
 
-Browser command after building the console: `node console/test/batch-29-browser.mjs`. Requires installed Playwright Chromium. No workflow changes.
+Isolated verification command: `node --test console/test/batch-29-artifact-recovery.test.mjs` (5 passed). After building the Console, browser acceptance: `node console/test/batch-29-browser.mjs` (requires Playwright Chromium).

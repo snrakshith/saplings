@@ -691,6 +691,8 @@
 
 **Engineering queue** · 15 tasks · IDP-10, IDP-11 · 15 actionable / 0 closed / 0 external blocked.
 
+Implementation follow-up: [Batch 29 evidence and acceptance record](CONSOLE_BATCH_29_EVIDENCE_SOP.md). The queue snapshot below remains unchanged until full acceptance is verified.
+
 | Task ID | Priority | Effort (h) | Snapshot status | Engineering task | Acceptance / definition of done |
 | --- | --- | ---: | --- | --- | --- |
 | IDP-10-035 | P1 | 4 | Open | Add exception expiry enforcement | Expired exception fails policy |
