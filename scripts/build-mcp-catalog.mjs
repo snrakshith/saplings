@@ -1,3 +1,4 @@
+import {execFileSync} from 'node:child_process';
 import { readdirSync, readFileSync, existsSync, writeFileSync } from 'node:fs';
 import { join, relative, sep } from 'node:path';
 import { referenceTemplates } from './reference-templates.mjs';
@@ -31,6 +32,13 @@ function declarationSnapshot(directory) {
   return { files, incomplete: incomplete || paths.length === 0 };
 }
 
+// Only record a checkout commit for a clean source tree. Exported/dirty sources remain unknown.
+let sourceCommit=null;
+try {
+  const head=execFileSync('git',['rev-parse','HEAD'],{encoding:'utf8',timeout:3000}).trim();
+  const status=execFileSync('git',['status','--porcelain','--untracked-files=normal'],{encoding:'utf8',timeout:3000});
+  if(!status.trim()&&/^(?:[a-f0-9]{40}|[a-f0-9]{64})$/.test(head))sourceCommit=head;
+} catch { /* no Git checkout: never invent a source commit */ }
 const packages = [];
 for (const name of readdirSync('packages').sort()) {
   const directory = join('packages', name);
@@ -109,5 +117,5 @@ for (const item of adapters) {
 }
 writeFileSync(
   'packages/mcp/dist/catalog.json',
-  JSON.stringify({ packages, templates, scaffolds: scaffoldManifest.profiles, adapters }) + '\n',
+  JSON.stringify({ packages, templates, scaffolds: scaffoldManifest.profiles, adapters, sourceCommit }) + '\n',
 );
