@@ -678,3 +678,6 @@ export { tenantIsActive } from './runtime/primitives.js';
 export { NotificationGovernance } from './domains/notification-governance.js';
 export { WebhookEndpointRegistry } from './domains/webhook-endpoints.js';
 export { MockNotificationDelivery } from './domains/notification-mock-delivery.js';
+
+export { NotificationRetry, retryJobKey } from './domains/notification-retry.js';
+export type { NotificationRetryDriver } from './domains/notification-retry.js';
