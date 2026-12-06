@@ -44,7 +44,10 @@ export async function openStarterProviders(settings: DurableSettings, store: Sto
     s3 && config.s3 && fenceLegacyStorage(store,new S3StorageAdapter(s3, config.s3.bucket, config.s3.encryptionKeyId, 32768));
   const presign =
     s3 && config.s3 && !config.s3.endpoint
-      ? new S3PresignAdapter(s3, config.s3.bucket, (ctx, key) => objectAllowed(ctx.actorId, key))
+      ? new S3PresignAdapter(s3, config.s3.bucket, async (ctx, key) => {
+          await assertLegacyStorageAvailable(store,ctx.tenantId);
+          return objectAllowed(ctx.actorId,key);
+        })
       : undefined;
   if (s3 && config.s3) {
     const bucket = config.s3.bucket;

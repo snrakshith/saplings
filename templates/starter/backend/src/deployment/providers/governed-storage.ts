@@ -93,8 +93,9 @@ export async function openGovernedStorage(store:Store,scope:Scope,env:NodeJS.Pro
   });
   const service=createGovernedStorage({
     store,provider:broker.provider,clock:Date.now,id:randomUUID,
-    authorize:async(ctx,permission)=>{
+    authorize:async(ctx,permission,key)=>{
       if(ctx.tenantId!==scope.tenantId||!ctx.permissions?.includes(permission))throw Object.assign(Error('Storage permission denied'),{statusCode:403});
+      if(key.startsWith('documents/legacy/')&&ctx.actorId!=='starter-storage-recovery'&&['storage:read','storage:write','storage:delete:propose'].includes(permission)&&!key.startsWith('documents/legacy/'+Buffer.from(ctx.actorId).toString('base64url')+'/'))throw Object.assign(Error('Legacy object access denied'),{statusCode:403});
     },
     assertPolicy:async(ctx,tx)=>assertStoragePolicy(await tx.get<{identity:string;quotaDigest?:string}>(ctx.tenantId,'storage-governed-binding','binding'),identity,quotaDigest),
     quota:async(_ctx,domain)=>{if(!domains.includes(domain as Domain))throw Error('Invalid quota domain');return binding.limits[domain as Domain];},

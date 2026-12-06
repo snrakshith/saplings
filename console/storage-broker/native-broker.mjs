@@ -39,16 +39,26 @@ function grantRow(row,actor){
 }
 function sameGrant(row,g){return row&&row.id===g.id&&row.key===g.key&&row.domain===g.domain&&row.actor===g.actor&&row.bytes===g.bytes&&row.content_type===g.contentType&&row.expires_at===g.expiresAt;}
 const recovery='starter-storage-recovery';
+// Legacy objects used to be private to their Starter actor. Do not broaden read access on import.
+function legacyOwner(key){
+  if(typeof key!=='string'||!key.startsWith('documents/legacy/'))return undefined;
+  const match=/^documents\/legacy\/([A-Za-z0-9_-]{1,172})\/[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}\.txt$/.exec(key);
+  if(!match)fail('Invalid legacy object key',400);
+  const owner=Buffer.from(match[1],'base64url').toString('utf8');
+  if(!principal(owner)||owner===recovery||Buffer.from(owner).toString('base64url')!==match[1])fail('Invalid legacy object owner',400);
+  return owner;
+}
 const actions=['head','issue-upload','inspect-upload','issue-download','delete-if-version','inspect-deletion'];
 function actorPolicy(raw){
   if(!object(raw)||Object.keys(raw).length<1||Object.keys(raw).length>1000)fail('Explicit broker actor policy required',400);
   const rules=new Map();
   for(const actor of Object.keys(raw).sort()){
     const row=raw[actor];
-    if(!principal(actor)||actor===recovery||!object(row)||Object.keys(row).length!==2||
+    if(!principal(actor)||actor===recovery||!object(row)||Object.keys(row).some(k=>!['domains','actions','legacyOwners'].includes(k))||
       !Array.isArray(row.domains)||!row.domains.length||row.domains.some(d=>!domains.slice(1).includes(d))||
-      !Array.isArray(row.actions)||!row.actions.length||row.actions.some(a=>!actions.includes(a)))fail('Invalid broker actor policy',400);
-    rules.set(actor,{domains:[...new Set(row.domains)].sort(),actions:[...new Set(row.actions)].sort()});
+      !Array.isArray(row.actions)||!row.actions.length||row.actions.some(a=>!actions.includes(a))||
+      (row.legacyOwners!==undefined&&(!Array.isArray(row.legacyOwners)||row.legacyOwners.length>1000||row.legacyOwners.some(o=>!principal(o)||o===recovery))))fail('Invalid broker actor policy',400);
+    rules.set(actor,{domains:[...new Set(row.domains)].sort(),actions:[...new Set(row.actions)].sort(),...(row.legacyOwners!==undefined&&{legacyOwners:[...new Set(row.legacyOwners)].sort()})});
   }
   return rules;
 }
@@ -130,6 +140,8 @@ export function openNativeStorageBroker(options){
     if(action!=='attest'&&actor!==recovery){
       const rule=actorRules.get(actor);
       if(!rule||!rule.actions.includes(action)||!rule.domains.includes(domainOf(input.key)))fail('Native object access denied',403);
+      const owner=legacyOwner(input.key);
+      if(owner&&owner!==actor&&(!['head','delete-if-version','inspect-deletion'].includes(action)||!rule.legacyOwners?.includes(owner)))fail('Legacy object access denied',403);
     }
     let denied=false;
     const result=tx(()=>{
@@ -270,7 +282,7 @@ export function openNativeStorageBroker(options){
         !contentTypes.has(entry.contentType)||typeof entry.legalHold!=='boolean'||!natural(entry.retainedUntil)||
         !natural(entry.bytes)||entry.bytes<1||entry.bytes>maxBytes||entry.bytes!==entry.data.byteLength||
         !/^[a-f0-9]{64}$/.test(entry.sha256)||digest(entry.data)!==entry.sha256)fail('Historical object evidence mismatch',400);
-      const domain=domainOf(entry.key);
+      const domain=domainOf(entry.key);legacyOwner(entry.key);
       total+=entry.bytes;
       if(total>64*1024*1024)fail('Historical import exceeds 64 MiB bound',413);
       return {key:entry.key,domain,version:entry.version,bytes:entry.bytes,contentType:entry.contentType,sha256:entry.sha256,legalHold:entry.legalHold,retainedUntil:entry.retainedUntil,data:Buffer.from(entry.data)};
