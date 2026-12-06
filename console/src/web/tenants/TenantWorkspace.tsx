@@ -15,6 +15,7 @@ import { RuntimeTenant } from './RuntimeTenant.js';
 import { HarborRuntimeWorkspace } from './HarborRuntimeWorkspace.js';
 import { OffboardingWorkspace } from './OffboardingWorkspace.js';
 import { PlatformSummary } from './PlatformSummary.js';
+import { KingsmanRedirectValidation } from './KingsmanRedirectValidation.js';
 
 const tabs = [
   'Onboarding',
@@ -164,9 +165,11 @@ export function TenantWorkspace({
           )}
         </>
       )}
-      {tab === 'Kingsman' && (
+      {tab === 'Kingsman' && (<>
         <Identity config={kingsman} save={(config) => save({ kingsman: config, harbor })} />
-      )}
+        <label className="field">Kingsman runtime environment<select value={draftEnvironment} onChange={e=>setDraftEnvironment(allowed.find(a=>a===e.target.value)??'')}><option value="">Select environment</option>{allowed.map(a=><option key={a}>{a}</option>)}</select></label>
+        {draftEnvironment&&<KingsmanRedirectValidation key={draftEnvironment} api={api} path={path+'/environments/'+draftEnvironment+'/kingsman-redirect-validation'}/>}
+      </>)}
       {tab === 'Harbor' && (<>
         <Gateway config={harbor} save={(config) => save({ kingsman, harbor: config })} />
         <label className="field">Harbor runtime environment<select value={draftEnvironment} onChange={e=>setDraftEnvironment(allowed.find(a=>a===e.target.value)??'')}><option value="">Select environment</option>{allowed.map(a=><option key={a}>{a}</option>)}</select></label>

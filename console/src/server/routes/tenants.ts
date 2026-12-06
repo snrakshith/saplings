@@ -1,4 +1,5 @@
 import { Router } from 'express';
+import { validateRedirectUris } from '@saplings/kingsman';
 import { isEnvironment } from '../../environments.js';
 import { currentOperator } from '../middleware/access.js';
 import { environmentAllowed } from '../middleware/operator-policy.js';
@@ -33,6 +34,16 @@ export function tenantRoutes(store: ConsoleStore) {
     res.json(store.renameTenant(projectId, tenantId, input.revision, tenant.name));
   });
   const platform = '/projects/:projectId/tenants/:tenantId/environments/:environment/platform';
+  router.post('/projects/:projectId/tenants/:tenantId/environments/:environment/kingsman-redirect-validation', (req,res) => {
+    const {projectId,tenantId,environment}=req.params;
+    if(!isEnvironment(environment))throw new InputError('Unknown environment.',404);
+    store.tenant(projectId,tenantId);
+    if(!environmentAllowed(currentOperator(res),environment))throw new InputError('Forbidden.',403);
+    const input=object(req.body);
+    if(Object.keys(input).length!==1||!Object.hasOwn(input,'redirectUris'))throw new InputError('Provide redirect URIs only.');
+    try {res.json({valid:true,redirectUris:validateRedirectUris(input.redirectUris),applied:false});}
+    catch {throw new InputError('Unsafe, duplicate or malformed redirect URI. Use exact HTTPS or loopback HTTP URLs.');}
+  });
   router.get(platform, (req, res) => {
     const { projectId, tenantId, environment } = req.params;
     if (!isEnvironment(environment)) throw new InputError('Unknown environment.', 404);

@@ -29,6 +29,7 @@ import type {
 } from './types.js';
 export type * from './types.js';
 export { IdentityError, validateRealmConfig, loadRealmConfig, MemoryIdentityStore };
+export { validateRedirectUris } from './config.js';
 const digest = (v: string) => createHash('sha256').update(v).digest('hex');
 const opaque = () => randomBytes(32).toString('base64url');
 const safeEqual = (a: string, b: string) => {
@@ -883,7 +884,14 @@ export class IdentityPlatform {
     if (client.grants?.refreshToken && sessionId) {
       const refresh = opaque(),
         family = refreshFamily ?? randomUUID();
-      await this.store.put(this.realm, 'refresh-tokens', {
+      await this.store.transaction(this.realm, async tx => {
+        const current = await tx.get<Session>(this.realm, 'sessions', sessionId);
+        const account = await tx.get<RealmUser>(this.realm, 'users', user.id);
+        const at = this.now();
+        const revoked = await tx.get<{revoked:boolean}>(this.realm,'refresh-families',family);
+        if (!current || current.userId !== user.id || current.revoked || current.idleUntil <= at || current.expiresAt <= at || !account?.enabled || revoked?.revoked || (refreshFamilyExpiresAt !== undefined && refreshFamilyExpiresAt <= at))
+          throw new IdentityError('INVALID_GRANT', 'Refresh denied or token family revoked', 401);
+        await tx.put(this.realm, 'refresh-tokens', {
         id: digest(refresh),
         family,
         userId: user.id,
@@ -897,6 +905,7 @@ export class IdentityPlatform {
         familyExpiresAt:
           refreshFamilyExpiresAt ??
           this.now() + period(this.config.spec.tokens.refreshToken.ttl, 2592000000),
+      });
       });
       out.refresh_token = refresh;
     }
@@ -953,6 +962,7 @@ export class IdentityPlatform {
     this.checkActive();
     const client = clientById(this.config, input.clientId);
     await this.checkClient(client, input.clientSecret);
+    if (!client.grants?.refreshToken) throw new IdentityError('UNAUTHORIZED_CLIENT', 'Refresh grant disabled', 403);
     const id = digest(input.refreshToken),
       now = this.now();
     const claim = await this.store.transaction(this.realm, async (tx) => {
