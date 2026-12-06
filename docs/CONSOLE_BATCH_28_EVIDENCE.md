@@ -1,13 +1,30 @@
 # Console batch 28 — implementation evidence
 
-Scope: IDP-10-011, IDP-10-021 through IDP-10-034. No changes to CI workflows.
+Scope: IDP-10-011, IDP-10-021 through IDP-10-034. No CI workflow changes.
 
-- CI evidence: host-configured authenticated repository, bounded history (20 rows, at most 10 pages), exact-run/attempt binding, sanitized ordinal job/step diagnostics, advisory retry eligibility (no execution endpoint), branch required-context observation. Branch rulesets, app-specific check requirements and provider retention/permission decisions are not certified.
-- Scanner inventory: SARIF/CodeQL and Semgrep JSON, Trivy dependency/container JSON, Gitleaks array (count-only), Checkov JSON, ZAP JSON. The UI never sends secret scanner contents; server secret projection ignores all supplied fields. Other scanner fields are bounded metadata, not authenticated evidence.
-- Security workspace: environment/project scope, registered team assignment, revision fencing, status transitions and actor history, independently approved expiring exceptions. Later scan association is explicitly unverified; it does not assert a fix.
-- Release evidence: admin associates an authenticated run/commit and current artifact digest with a stored release revision and source digest. Source-to-commit relationship and downloaded artifact contents are explicitly unverified.
-- Existing tenant-runtime security remediation remains unchanged; scanner inventory is project/environment scoped. Integration of these two lifecycles and verification against the existing runtime controls remain outstanding.
+## Implementation
 
-## Verification
+- CI evidence: host-configured authenticated repository, bounded history (20 rows, at most 10 pages), exact-run/attempt binding, ordinal diagnostics, advisory retry eligibility without execution. Classic required checks and effective ruleset required status checks are merged by context and app identity; commit statuses cannot satisfy an app-pinned requirement. Unknown visibility, duplicate observations, unmodeled required workflows and head changes fail closed. This is an advisory view, not GitHub's own merge decision.
+- Scanner inventory: SARIF/CodeQL and Semgrep JSON, Trivy dependency/container JSON, Gitleaks array (count-only), Checkov JSON, ZAP JSON. Secret scanner contents are not sent by the browser; server projection ignores all provider fields. Other scanner metadata is bounded and unverified.
+- Security workspace: project/environment scope, registered team assignment, revision fencing, status transitions and actor history, independently approved time-limited exceptions. Existing tenant-runtime findings are accessible via the same readiness workspace using the canonical scoped service endpoints and existing transition/history components. A separate runtime operator token is required; runtime and project scanner records are not silently synchronized.
+- Remediation proof: an optional independently signed finding-specific assertion binds original and later scan receipts and exact commits. Unsigned associations stay unverified. Revocation, expiry, signature failure and reopening invalidate verification. Recorded status is separate from verified proof.
+- Release provenance: authenticated GitHub run/commit/artifact association plus optional independently signed assertion of exact release revision, source digest, repository, run, commit and artifact digest. Changed revision, archive, expiry and revoked keys invalidate current provenance. Downloaded artifact contents are still not independently verified by the console.
 
-Added focused Node tests in console/test/batch-28-github-evidence.mjs and console/test/batch-28-security-evidence.mjs. Run after building console: `node --test console/test/batch-28-*.mjs`. Tests and full typecheck/browser acceptance were not executed in the connector-only environment. No task is claimed closed. The pinned batch assignment file is intentionally unchanged.
+## Host trust and signing contract
+
+Use existing SAPLINGS_CONSOLE_SCORECARD_KEYS host registry with distinct Ed25519 keys whose source is security-remediation or release-provenance. The host provisions public keys, validity intervals and revocation; private keys remain outside the console. Only sign after independent inspection by the trusted producer. Do not sign unverified imports simply because they were uploaded.
+
+The canonical UTF-8 JSON payload is:
+`JSON.stringify(['saplings-security-attestation-v1', purpose, project, environment, binding, keyId, observedAt, expiresAt])`
+
+For security-remediation, binding is:
+`['fixed', findingId, kind, originalScanId, originalCommit, originalScanDigest, laterScanId, laterCommit, laterScanDigest]`
+
+For release-provenance, binding is:
+`['release-source', releaseId, releaseRevision, releaseSourceDigest, repository, run, commit, artifactId, artifactDigest]`
+
+Submit {keyId, observedAt, expiresAt, signature} as the optional attestation JSON, where timestamps are epoch milliseconds, and signature is unpadded base64url Ed25519. Secret scan digests are opaque receipts, never hashes of secret bytes. The signed assertion must attest the specific fix; absence of findings alone is insufficient.
+
+## Verification boundary
+
+Focused regression suites: console/test/batch-28-github-evidence.mjs, console/test/batch-28-security-evidence.mjs, console/test/batch-28-attestation.test.mjs. Run after building console: `node --test console/test/batch-28-*.mjs`. Existing GitHub evidence fixture expectations updated for ordinal diagnostics. No full repository build/typecheck/browser or integration acceptance was executed in the connector-only environment. No task is claimed closed; canonical checklist remains verification pending until reproducible acceptance exists. Pinned batch assignment is unchanged.
