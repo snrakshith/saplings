@@ -1,23 +1,23 @@
 # Console IDP — pending metrics and acceptance register
 
-Snapshot: 2026-12-06, PR [#99](https://github.com/snrakshith/saplings/pull/99), branch `fix/console-systematic-integration`, baseline main `dbbfcaef644e0a8c77ca187624eb28c1fac04633`. Canonical source: [CONSOLE_IDP_ENGINEERING_CHECKLIST.md](./CONSOLE_IDP_ENGINEERING_CHECKLIST.md), blob `7d928c7441569fff77c62e83f6a60ab88e94d24e`. This is a computed status snapshot, not a new checklist or a production-readiness certification. All estimates are original task effort, not hours still required or a delivery forecast.
+Reconciled 2026-12-06 on merged main `fa6ec3d8acede68d810e7fc4866900e5780cea3c`. Canonical [master checklist](./CONSOLE_IDP_ENGINEERING_CHECKLIST.md), blob `bc7c03aefd837c78009b84d43e48b78bcf7e9200`, and [batch backlog](./CONSOLE_IDP_BATCH_PENDING_BACKLOG.md) define current status. Earlier implementation checkpoints below remain historical evidence.
 
 ## 1. Canonical metrics
 
 | Status | Tasks | Original estimate (hours) |
 |---|---:|---:|
 | Closed | 232 | 766 |
-| Verification pending | 106 | 444 |
-| Open | 304 | 1320 |
-| External blocked | 21 | 108 |
-| Partial | 3 | 12 |
+| Verification pending | 369 | 1588 |
+| Partial | 29 | 128 |
 | Needs enhancement | 2 | 8 |
+| Open | 15 | 60 |
+| External blocked | 21 | 108 |
 | Total | 668 | 2658 |
 
-- Documented closure: 232/668 (34.73%). Outstanding including external dependencies: 436. Internally actionable: 415.
-- Internal original effort: 1784 hours. External blocked estimate: 108 hours.
-- Internal priority backlog: P0 161, P1 234, P2 20. All 21 external-blocked tasks are P0.
-- Open/partial/enhancement is not equivalent to missing implementation; verification pending requires evidence. No status promotion is made by this register.
+- Documented closure: 232/668 (34.73%). 415 internal, 21 external outstanding.
+- Current next actions: 369 verification, 35 documented further engineering, 11 assessment, 21 external; old 309 dev/triage label superseded.
+- Internal original effort 1784 hours; external 108; not remaining time. Internal P0 161, P1 234, P2 20.
+- Reconciled merged source PRs #61, #77, #98, #99. No new runtime acceptance or Closed claims. Subsequent numbered historical iteration sections retain their original checkpoint metrics.
 
 ## 2. Internal pending metrics by workstream
 
