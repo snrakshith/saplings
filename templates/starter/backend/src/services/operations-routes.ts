@@ -526,9 +526,10 @@ export function operationRoutes(
       (cursor !== undefined && (typeof cursor !== 'string' || cursor.length > 4096))
     )
       throw new RequestError('Invalid domain export collection or cursor.');
-    const { items, next } = await managementDomainExport(await sdk(), ctx, collection, cursor);
+    const { items, next, manifest } = await managementDomainExport(await sdk(), ctx, collection, cursor);
     const snapshot = {
       schema: 'saplings-console-domain-export-page-v2',
+      manifest,
       tenantId: ctx.tenantId,
       environment: scope.environment,
       collection,
@@ -856,15 +857,16 @@ export function operationRoutes(
     if (input.action === 'request') {
       const ctx = await actor(req, 'governance:retention');
       if (
-        Object.keys(input).some((key) => !['action', 'collection', 'after'].includes(key)) ||
+        Object.keys(input).some((key) => !['action', 'collection', 'after', 'snapshotHash'].includes(key)) ||
         typeof input.collection !== 'string' ||
+        (input.snapshotHash !== undefined && (typeof input.snapshotHash !== 'string' || !/^[a-f0-9]{64}$/.test(input.snapshotHash))) ||
         (input.after !== undefined &&
           (typeof input.after !== 'string' || !input.after || input.after.length > 512))
       )
         throw new RequestError('Invalid retention request.');
       res
         .status(201)
-        .json(await service.governance.requestRetention(ctx, input.collection, input.after));
+        .json(await service.governance.requestRetention(ctx, input.collection, input.after, input.snapshotHash));
     } else {
       const ctx = await actor(req, 'governance:retention:review');
       if (
@@ -889,11 +891,7 @@ export function operationRoutes(
       throw new RequestError('Invalid retention preview.');
     const result = await (
       await sdk()
-    ).governance.sweep(ctx, input.collection, {
-      after: input.after,
-      limit: 50,
-      confirm: false,
-    });
+    ).governance.previewRetention(ctx, input.collection, input.after);
     res.json(result);
   });
 

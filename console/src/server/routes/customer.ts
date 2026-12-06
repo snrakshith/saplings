@@ -59,6 +59,13 @@ export function customerRoutes(
       throw new InputError('Invalid request cursor.');
     res.json(operations().overview(ctx, after));
   }));
+  router.get('/audit', async (req, res) => trackRequest(req, async () => {
+    const ctx = await identity(req);
+    const { after } = req.query;
+    if (after !== undefined && (typeof after !== 'string' || !/^[1-9][0-9]{0,15}$/.test(after) ||
+      !Number.isSafeInteger(Number(after)))) throw new InputError('Invalid audit cursor.');
+    res.json(operations().auditHistory(ctx, after === undefined ? undefined : Number(after)));
+  }));
   router.use(json({ limit: '16kb', inflate: false }));
   router.post('/preferences', async (req, res) => trackRequest(req, async () => {
     const ctx = await identity(req);

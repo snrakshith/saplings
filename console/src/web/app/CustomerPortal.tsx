@@ -9,6 +9,7 @@ export function CustomerPortal({ close }: { close: () => void }) {
   const [token, setToken] = useState('');
   const [session, setSession] = useState<CustomerSession>();
   const [overview, setOverview] = useState<CustomerOverview>();
+  const [audit, setAudit] = useState<{items: {id: string; action: string; at: string}[]; nextCursor?: string}>();
   const [name, setName] = useState('');
   const [subject, setSubject] = useState('');
   const [error, setError] = useState('');
@@ -22,6 +23,7 @@ export function CustomerPortal({ close }: { close: () => void }) {
     setToken('');
     setSession(undefined);
     setOverview(undefined);
+    setAudit(undefined);
     setName('');
     setSubject('');
     setNotice('');
@@ -179,6 +181,21 @@ export function CustomerPortal({ close }: { close: () => void }) {
                 )}
               </>
             )}
+            <h2>My activity</h2>
+            <p>Only actions taken with your signed-in identity are shown; request payloads are not included.</p>
+            <Button type="button" disabled={busy} onClick={() => {
+              const api = client.current;
+              if (api) void run(async () => setAudit(await api<NonNullable<typeof audit>>('/audit')));
+            }}>Load activity</Button>
+            {audit && <>
+              {audit.items.length === 0 && <p>No recorded actions.</p>}
+              <ul>{audit.items.map((event) => <li key={event.id}>{event.at} — {event.action}</li>)}</ul>
+              {audit.nextCursor && <Button type="button" disabled={busy} onClick={() => {
+                const api = client.current;
+                if (api) void run(async () => setAudit(await api<NonNullable<typeof audit>>(
+                  '/audit?after=' + encodeURIComponent(audit.nextCursor!))));
+              }}>Older activity</Button>}
+            </>}
             <p>Team, billing and integration management require application-specific routes.</p>
             <Button type="button" disabled={busy} onClick={signOut}>
               Sign out

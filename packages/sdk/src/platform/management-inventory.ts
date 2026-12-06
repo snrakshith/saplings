@@ -1,8 +1,7 @@
-import { randomBytes } from 'node:crypto';
-import { EnvelopeCrypto } from '../data/data.js';
+import { randomUUID } from 'node:crypto';
 import type { SaplingSDK } from '../index.js';
 import type { ActorContext, JsonRecord } from '../types.js';
-import { atomic, fail, integer, now, requireActiveTenant, text } from '../runtime/primitives.js';
+import { atomic, fail, hash, integer, now, requireActiveTenant, text } from '../runtime/primitives.js';
 
 /** Fixed metadata projections for trusted management hosts. Never accept a collection from a caller. */
 const inventories = {
@@ -169,7 +168,8 @@ export const managementExportDomains = [
   'projects',
   'teams',
 ] as const;
-const domainCursorCrypto = new WeakMap<SaplingSDK, EnvelopeCrypto>();
+type ExportCheckpoint = { id: string; actorId: string; collection: string; after: string; exportId: string; sequence: number; previousDigest: string; expiresAt: number };
+const checkpointCollection = 'console-domain-export-checkpoints';
 
 /** One independently downloadable, authorized metadata batch. No total record ceiling. */
 export async function managementDomainExport(
@@ -187,21 +187,19 @@ export async function managementDomainExport(
   const policy = sdk.domains.hasPolicy(collection);
   if (sdk.config.app.environment === 'production' && !policy)
     return fail('Explicit domain export policy required', 'FORBIDDEN', 403);
-  let crypto = domainCursorCrypto.get(sdk);
-  if (!crypto) {
-    crypto = new EnvelopeCrypto(randomBytes(32), 'management-export-v1');
-    domainCursorCrypto.set(sdk, crypto);
-  }
-  const scope = { ...ctx, tenantId: JSON.stringify([ctx.tenantId, ctx.actorId, collection]) };
-  let after: string | undefined;
+  let checkpoint: ExportCheckpoint | undefined;
   if (cursor !== undefined) {
-    try {
-      if (typeof cursor !== 'string' || cursor.length > 4096) throw Error('Invalid cursor');
-      after = text(crypto.decrypt(scope, JSON.parse(cursor)), 'cursor', 200);
-    } catch {
+    if (typeof cursor !== 'string' || !/^[a-f0-9-]{36}$/.test(cursor))
       return fail('Invalid or expired domain export cursor');
-    }
+    checkpoint = await sdk.store.get<ExportCheckpoint>(ctx.tenantId, checkpointCollection, cursor);
+    if (!checkpoint || checkpoint.actorId !== ctx.actorId || checkpoint.collection !== collection ||
+        checkpoint.expiresAt <= Date.now())
+      return fail('Invalid or expired domain export cursor');
   }
+  const after = checkpoint?.after;
+  const exportId = checkpoint?.exportId ?? randomUUID();
+  const sequence = checkpoint?.sequence ?? 1;
+  const previousDigest = checkpoint?.previousDigest ?? null;
   const limit = 100;
   const result = policy
     ? await sdk.domains.list(ctx, collection, { limit, after })
@@ -217,10 +215,17 @@ export async function managementDomainExport(
     collection,
     rowCount: items.length,
   });
-  return {
-    items,
-    next: result.next ? JSON.stringify(crypto.encrypt(scope, result.next)) : undefined,
-  };
+  const digest = hash(JSON.stringify([exportId, sequence, previousDigest, collection, items]));
+  let next: string | undefined;
+  if (result.next) {
+    next = randomUUID();
+    await sdk.store.put(ctx.tenantId, checkpointCollection, {
+      id: next, actorId: ctx.actorId, collection, after: result.next, exportId,
+      sequence: sequence + 1, previousDigest: digest,
+      expiresAt: checkpoint?.expiresAt ?? Date.now() + 86400000,
+    } satisfies ExportCheckpoint);
+  }
+  return { items, next, manifest: { exportId, sequence, previousDigest, digest, complete: !next } };
 }
 
 /** Availability only: existing purchases and redemptions remain immutable. */

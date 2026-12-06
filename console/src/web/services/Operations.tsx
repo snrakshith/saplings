@@ -664,17 +664,21 @@ export function Operations({
                 <Button
                   type="button"
                   variant="outlined"
-                  disabled={busy || !collection}
+                  disabled={busy || operationResult?.collection !== collection ||
+                    typeof operationResult?.snapshotHash !== 'string' || !operationResult?.eligible}
                   onClick={() => {
                     if (
-                      window.confirm(
-                        'Submit the first eligible page as an exact snapshot for independent review?',
-                      )
+                      operationResult?.collection === collection &&
+                      typeof operationResult.snapshotHash === 'string' &&
+                      window.confirm('Submit the exact previewed records for independent review?')
                     )
-                      void mutate({ action: 'request', collection }, 'retention-requests', false);
+                      void mutate({
+                        action: 'request', collection, snapshotHash: operationResult.snapshotHash,
+                        ...(typeof operationResult.after === 'string' && { after: operationResult.after }),
+                      }, 'retention-requests', false);
                   }}
                 >
-                  Request retention approval for first page
+                  Request approval for previewed page
                 </Button>
               </form>
             )}
