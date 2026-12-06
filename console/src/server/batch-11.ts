@@ -167,11 +167,11 @@ export class Batch11 {
     return {template,version,release,digest:String(row.digest),...evidence,...summary};
   }
   save(p:string,id:string,a:Actor,input:unknown,catalog:readonly Package[],targets:readonly Target[]) {
-    const x=object(input);exact(x,['revision','release','version','digest','packages','target']);const expected=revision(x.revision);
+    const x=object(input);exact(x,['revision','release','version','digest','reviewSha256','packages','target']);const expected=revision(x.revision);
     return this.tx(()=>{this.assertActive(p);const app=this.app(p,id,a,true);
       if(app.revision!==expected||app.state!=='draft'||this.db.prepare("SELECT 1 FROM idp_operations WHERE project_id=? AND app=? AND state='active'").get(p,id))throw conflict('Draft changed or operation active.');
       const review=this.review(p,id,a,{release:x.release,version:x.version},catalog);
-      if(x.digest!==review.digest)throw conflict('Review digest changed.');
+      if(x.digest!==review.digest||x.reviewSha256!==review.reviewSha256)throw conflict('Review digest changed.');
       const required=review.packages.map(v=>v.name);
       if(review.packages.some(v=>v.reason))throw conflict('Package compatibility requires review: '+review.packages.filter(v=>v.reason).map(v=>v.name).join(', '));
       if(!Array.isArray(x.packages)||x.packages.some(v=>typeof v!=='string')||new Set(x.packages).size!==x.packages.length||JSON.stringify([...x.packages].sort())!==JSON.stringify(required))throw new InputError('Selected packages must match the reviewed artifact.');
