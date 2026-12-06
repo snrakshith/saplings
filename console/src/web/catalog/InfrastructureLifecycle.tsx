@@ -1,3 +1,4 @@
+import { InfrastructureDiagnostics } from './InfrastructureDiagnostics.js';
 import { InfrastructureOperations } from './InfrastructureOperations.js';
 import { useState } from 'react';
 import { Button } from '@saplings/murphi-ui';
@@ -188,6 +189,7 @@ export function InfrastructureLifecycle({
         </details>
       )}
       {valid && <InfrastructureOperations key={path+':'+operator.id} api={api} path={path} canOperate={canOperate} />}
+      {valid && <InfrastructureDiagnostics key={path+':'+operator.id+':'+(record?.revision??0)} api={api} path={path} revision={record?.revision} expectedImage={record?.lastDeployed?.image} />}
       {record && (
         <>
           <p>
