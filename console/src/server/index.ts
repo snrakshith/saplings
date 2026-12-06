@@ -31,6 +31,7 @@ import {runtimeInspectionHost} from './runtime-inspection.js';
 import { hostInfrastructureOperations } from './infrastructure-operations.js';
 import { hostInfrastructureGovernance } from './infrastructure-governance.js';
 import { hostAwsInventory } from './host-providers.js';
+import { nativeAwsInventory } from './native-aws-inventory.js';
 import { browserAuthentication } from './browser-auth.js';
 import { memoryBrowserState } from './browser-state.js';
 import { configureTimeouts, hostingStartup, lifecycle } from './hosting-security.js';
@@ -233,7 +234,9 @@ const infrastructureGovernanceHost = governanceConfig && governanceToken ? hostI
 const awsConfig = process.env.SAPLINGS_CONSOLE_AWS_INVENTORY;
 const awsToken = process.env.SAPLINGS_CONSOLE_AWS_INVENTORY_TOKEN;
 if (Boolean(awsConfig)!==Boolean(awsToken)) throw Error('Configure AWS inventory settings and token together.');
-const awsInventory = awsConfig && awsToken ? hostAwsInventory(JSON.parse(awsConfig),awsToken) : undefined;
+const nativeAwsConfig=process.env.SAPLINGS_CONSOLE_AWS_NATIVE_INVENTORY;
+if(nativeAwsConfig&&awsConfig)throw Error('Choose one AWS inventory provider');
+const awsInventory = nativeAwsConfig?nativeAwsInventory(JSON.parse(nativeAwsConfig)):awsConfig && awsToken ? hostAwsInventory(JSON.parse(awsConfig),awsToken) : undefined;
 const opsConfig = process.env.SAPLINGS_CONSOLE_INFRASTRUCTURE_OPERATIONS;
 const opsToken = process.env.SAPLINGS_CONSOLE_INFRASTRUCTURE_OPERATIONS_TOKEN;
 if (Boolean(opsConfig) !== Boolean(opsToken)) throw Error('Configure infrastructure operations settings and token together.');
