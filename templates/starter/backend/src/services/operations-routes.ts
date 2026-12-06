@@ -1,3 +1,4 @@
+import { storageGovernanceRoutes, type GovernedStorageFactory } from './storage-governance-routes.js';
 import { createHash, randomUUID } from 'node:crypto';
 import { Router, type Request } from 'express';
 import {
@@ -147,6 +148,7 @@ export function operationRoutes(
   checks?: Readonly<Record<string, () => Promise<void>>>,
   processMetrics?: () => Record<string, number>,
   ai?: ReturnType<typeof consoleAI>,
+  governedStorage?: GovernedStorageFactory,
 ): Router {
   const router = Router();
   const prefix = '/api/services/operations';
@@ -169,6 +171,8 @@ export function operationRoutes(
       throw new RequestError('Operation permission required.', 403);
     return { tenantId: user.tenantId, actorId: user.userId, permissions: user.permissions };
   }
+
+  router.use(storageGovernanceRoutes(actor, governedStorage ?? (async () => undefined)));
 
   const machineScopes = ['billing:read','billing:meter'];
   async function machineActor(req: Request) {
@@ -383,6 +387,7 @@ export function operationRoutes(
       environment: scope.environment,
       domain,
       domains: managementStorageDomains,
+      canRequestStorageUpload: Boolean(ctx.permissions?.includes('storage:write') && governedStorage && await governedStorage()),
       ...(await managementStorageInventory(service, ctx, after, objectScope)),
     });
   });
