@@ -317,8 +317,8 @@ export function createConsoleApp({
     emergencyAccessRoutes(store.managedGrants,browser,emergencyApprovers),
     projectRoutes(drafts, discover),
     softwareReleaseRoutes(store,store.softwareReleases),
-    catalogComponentRoutes(store),
-    developerTeamRoutes(store,()=>[
+    catalogComponentRoutes({project:drafts.project,catalogComponents:store.catalogComponents,developerTeams:store.developerTeams,appendConsoleAudit:event=>auditRepository.appendConsoleAudit(event)}),
+    developerTeamRoutes({project:drafts.project,developerTeams:store.developerTeams,managedGrants:store.managedGrants},()=>[
       {id:'local-admin',role:'admin',projects:[]},
       ...(Array.isArray(operators)?operators.map((g:{id:string;role:string;projects:string[];environments?:string[]})=>({id:g.id,role:g.role,projects:g.projects,environments:g.environments})):[]),
       ...(enterprise?.reviewGrants?.()??[]),

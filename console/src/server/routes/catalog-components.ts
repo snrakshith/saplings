@@ -2,69 +2,70 @@ import { Router } from 'express';
 import { randomUUID } from 'node:crypto';
 import { InputError } from '../input.js';
 import { currentOperator } from '../middleware/access.js';
-import type { ConsoleStore } from '../store.js';
+import type {CatalogRouteRepositories} from '../catalog-team-repositories.js';
+import {trackRequest} from '../hosting-security.js';
 
-export function catalogComponentRoutes(store: ConsoleStore) {
+export function catalogComponentRoutes(store: CatalogRouteRepositories) {
   const router = Router();
   const base = '/projects/:projectId/catalog-components';
-  router.get(base, (req, res) => {
-    const project = store.project(req.params.projectId);
-    res.json(store.catalogComponents.list(project.id, req.query));
-  });
-  router.post(base, (req, res) => {
-    const project = store.project(req.params.projectId);
+  router.get(base, async (req, res) => trackRequest(req, async () => {
+    const project = await store.project(req.params.projectId);
+    res.json(await store.catalogComponents.list(project.id, req.query));
+  }));
+  router.post(base, async (req, res) => trackRequest(req, async () => {
+    const project = await store.project(req.params.projectId);
     if (!['admin', 'editor'].includes(currentOperator(res).role))
       throw new InputError('Catalog editor required.', 403);
-    res.status(201).json(store.catalogComponents.create(project.id, req.body));
-  });
-  router.get(base + '/:componentId', (req, res) => {
+    res.status(201).json(await store.catalogComponents.create(project.id, req.body));
+  }));
+  router.get(base + '/:componentId', async (req, res) => trackRequest(req, async () => {
     const { projectId, componentId } = req.params;
     if (typeof projectId !== 'string' || typeof componentId !== 'string')
       throw new InputError('Invalid catalog scope.');
-    res.json(store.catalogComponents.get(store.project(projectId).id, componentId));
-  });
-  router.get(base + '/:componentId/:direction', (req, res) => {
+    res.json(await store.catalogComponents.get((await store.project(projectId)).id, componentId));
+  }));
+  router.get(base + '/:componentId/:direction', async (req, res) => trackRequest(req, async () => {
     const { projectId, componentId, direction } = req.params;
     if (typeof projectId !== 'string' || typeof componentId !== 'string')
       throw new InputError('Invalid catalog scope or direction.');
-    const project=store.project(projectId),actor=currentOperator(res);
-    if(direction==='repository-evidence'){res.json({evidence:store.catalogComponents.repositoryEvidence(project.id,componentId)});return;}
+    const project=await store.project(projectId),actor=currentOperator(res);
+    if(direction==='repository-evidence'){res.json({evidence:await store.catalogComponents.repositoryEvidence(project.id,componentId)});return;}
     if(direction==='ownership'){
-      const component=store.catalogComponents.get(project.id,componentId);
+      const component=await store.catalogComponents.get(project.id,componentId);
       const event={actor:actor.id,method:'GET',action:'catalog.component.ownership',project:project.id,tenant:null,environment:null,requestId:randomUUID()};
-      store.appendConsoleAudit({...event,status:null});
+      await store.appendConsoleAudit({...event,status:null});
       try{
-        const detail=store.developerTeams.detail(project.id,component.owner,actor);
-        store.appendConsoleAudit({...event,status:200});
+        const detail=await store.developerTeams.detail(project.id,component.owner,actor);
+        await store.appendConsoleAudit({...event,status:200});
         res.json({state:'verified',team:detail.team,members:detail.members.map(m=>({principal:m.principal,roleId:m.roleId}))});
       }catch(error){
         if(!(error instanceof InputError)||![403,404].includes(error.status))throw error;
-        store.appendConsoleAudit({...event,status:error.status});
+        await store.appendConsoleAudit({...event,status:error.status});
         res.json({state:'unavailable',team:null,members:[]});
       }
       return;
     }
     if(direction!=='incoming'&&direction!=='outgoing')throw new InputError('Invalid dependency direction.');
-    res.json(store.catalogComponents.dependencies(project.id, componentId, direction, req.query.after));
-  });
-  router.post(base + '/:componentId/:action', async (req, res) => {
+    res.json(await store.catalogComponents.dependencies(project.id, componentId, direction, req.query.after));
+  }));
+  router.post(base + '/:componentId/:action', async (req, res) => trackRequest(req, async () => {
     const { projectId, componentId, action } = req.params;
     if (typeof projectId !== 'string' || typeof componentId !== 'string')
       throw new InputError('Invalid catalog scope.');
-    const project = store.project(projectId);
+    const project = await store.project(projectId);
     const role = currentOperator(res).role;
     if (action === 'dependencies') {
       if (!['admin', 'editor'].includes(role)) throw new InputError('Catalog editor required.', 403);
-      res.json(store.catalogComponents.setDependencies(project.id, componentId, req.body));
+      res.json(await store.catalogComponents.setDependencies(project.id, componentId, req.body));
     } else if(action==='repository-refresh'){
       if(!['admin','editor'].includes(role))throw new InputError('Catalog editor required.',403);
       res.json(await store.catalogComponents.refreshRepositoryEvidence(project.id,componentId,currentOperator(res).id,req.body));
     } else if (action === 'archive') {
       if (!['admin', 'operator'].includes(role)) throw new InputError('Catalog operator required.', 403);
-      res.json(store.catalogComponents.archive(project.id, componentId, req.body));
+      res.json(await store.catalogComponents.archive(project.id, componentId, req.body));
     } else {
       throw new InputError('Unknown catalog operation.', 404);
     }
-  });
+  }));
   return router;
 }
