@@ -223,12 +223,21 @@ importers:
       '@saplings/observability':
         specifier: workspace:*
         version: link:../packages/observability
+      '@saplings/offline':
+        specifier: workspace:*
+        version: link:../packages/offline
+      '@saplings/plugins':
+        specifier: workspace:*
+        version: link:../packages/plugins
       '@saplings/quality-contracts':
         specifier: workspace:*
         version: link:../packages/quality-contracts
       '@saplings/sdk':
         specifier: workspace:*
         version: link:../packages/sdk
+      '@saplings/search':
+        specifier: workspace:*
+        version: link:../packages/search
       '@saplings/types':
         specifier: workspace:*
         version: link:../packages/types
