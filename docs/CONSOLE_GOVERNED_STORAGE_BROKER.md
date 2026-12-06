@@ -1,6 +1,6 @@
 # Governed storage broker deployment contract
 
-This opt-in Starter integration is distinct from the existing S3 storage adapter. Do not activate it until the broker implements and independently demonstrates the full contract below. No live broker is bundled by this change.
+This opt-in Starter integration is distinct from the existing S3 storage adapter. Do not activate it until the broker implements and independently demonstrates the full contract below. A bounded native SQLite broker is now bundled at `console/storage-broker/`; it is not an S3 adapter or production deployment certification.
 
 ## Trusted settings
 
@@ -47,7 +47,7 @@ The internal recovery actor starter-storage-recovery requires broker-side eviden
 - Verify namespace IAM denies all legacy and direct writers and that the broker cannot cross project, environment or tenant boundaries.
 - Use a disposable namespace to validate wrong byte/type uploads, expired and replayed grants, conflicting object versions, legal hold, concurrent delete requests, timeout after side effect, worker restart, database restore and multi-replica quota accounting.
 - Keep configuration disabled if any acceptance fails. Removing configuration disables the API and recovery; preserve the durable binding and ledger, resolve pending reservations and claims before planned disablement, and never recreate them from zero.
-- Do not use this workflow to import existing objects. A separate migration must establish a complete inventory and reconcile versions and totals without allowing concurrent unmanaged writes.
+- Do not use ordinary upload requests to import existing objects. The separate frozen-inventory migration below establishes a complete reviewed snapshot and reconciles versions and totals before allowing writes.
 
 ## Batch 10 policy fencing and upgrade requirements
 
@@ -56,7 +56,7 @@ The internal recovery actor starter-storage-recovery requires broker-side eviden
 - Upload response headers must include exact content-type; optional content-length must equal reserved bytes, optional if-none-match must be '*'. Only explicit checksum headers plus these three fields are accepted. No bearer/security-token/customer-key or arbitrary x-amz headers. Download grants require an empty header map. The broker must still enforce actual byte count/type, create-only and expiry atomically. Console displays signed grants and does not directly transfer bytes. Do not relax CSP or forward Console credentials to the object provider without a separate reviewed transfer design.
 - New storage audit records use the standard append-only audit collection. Existing storage-governed-audit records are retained separately; export/reconciliation remains pending. No signed URLs, headers or file contents in these events.
 - Deletion review API: POST storage-governance with action 'delete-review' and requestId, then action 'delete-approve', requestId and returned reviewDigest. Digest binds tenant, operation ID, key, version, reason, requester and expiry. SDK direct trusted callers can still use the original approval method; HTTP requires digest. Approval/hold/version/current claim are checked before destructive dispatch. If checks fail before provider call and claim ownership remains exact, restore object ledger readiness and fail the request without releasing quota; drift or missing version requires reconciliation. If a provider method was called, retain ambiguous claim until authoritative terminal evidence; never redispatch blindly.
-- Follow-up: actual native broker, historical inventory migration, all-writer quota enforcement, large-scale recovery scheduling, persistent DB fault/hold race and browser/provider acceptance. No production readiness claim.
+- Follow-up: verify Starter integration, persistent application DB fault/hold races, deployment ingress and browser/provider acceptance. Native SQLite broker and bounded inventory migration are provided below; S3 and HA remain separate provider-specific work. No production readiness claim.
 
 ## Reviewed quota policy migration (host-only)
 
@@ -65,3 +65,44 @@ The internal recovery actor starter-storage-recovery requires broker-side eviden
 ## Pending recovery indexes
 
 New governed uploads and executing/reconciling delete claims maintain pending-work collections transactionally. Terminal settlement removes the projection, not authoritative history. The worker prioritizes pending indexes and retains independent bounded historical lanes, deduplicating observations in one tick. Each lane reads at most the configured limit; total work per tick is bounded by four times that limit. Provider evidence is mandatory and unknown outcomes remain pending. Verify persistent restart, replica contention and native receipts before activation.
+
+
+## Bundled native reference broker
+
+The executable broker is a separate, real object service (not the old signed simulation). It stores object bytes, immutable versions, SHA-256, native hold/retention state, upload grants and deletion receipts in a private SQLite database. A single SQLite transaction serializes grant reservations, actual creates, quota checks and conditional deletion. The ordinary S3 adapter cannot write into this database. The Starter application continues to call the existing HTTPS protocol and also enforces its independent ledger.
+
+This is a bounded single-node provider choice for this iteration, not a claim of AWS S3 support, distributed HA, privileged-admin-resistant WORM, malware detection, content sniffing, or global parity across unrelated legacy storage namespaces. The declared MIME type and exact byte count are enforced, not an assertion that arbitrary bytes are safe. Capabilities are short-lived bearer URLs: the service-to-service token must never reach browser users, signed paths must not appear in access logs, and download URLs are read-only and version scoped. Application object-level permission checks remain mandatory; native actor rules independently restrict actions and domains. Each database is bound to one exact project/tenant/environment/namespace and immutable actor policy. Unknown actors and unauthorized domains fail closed. Actor policy changes require a separate reviewed migration; do not edit the database or reset binding to bypass it.
+
+### Run locally / deploy to an isolated durable host
+
+Provision a dedicated private directory and mode-0600 database file owned by the broker process, on a local durable filesystem with reliable locking (not NFS). Use separate random secrets, private control-plane network access and a trusted TLS reverse proxy. Example native configuration (replace placeholders with actual operator-approved values):
+
+- database: /var/lib/saplings-storage/data.sqlite
+- namespace: portal-v1
+- scope: projectId portal, tenantId tenant-a, environment staging
+- uploadOrigin / downloadOrigin: dedicated HTTPS object origin(s)
+- limits: same exact five-domain limits as Starter
+- actorRules: map of trusted actor IDs to nonempty domains and actions. Example: {"developer-1":{"domains":["documents"],"actions":["head","issue-upload","inspect-upload","issue-download"]},"reviewer-1":{"domains":["documents"],"actions":["head","delete-if-version","inspect-deletion"]}}. The reserved starter-storage-recovery actor is built in, read/reconcile only.
+
+Serialize these as SAPLINGS_NATIVE_BROKER_CONFIG. Inject SAPLINGS_NATIVE_BROKER_SIGNING_KEY (32 random bytes as lowercase hex) and SAPLINGS_GOVERNED_STORAGE_TOKEN (independent random token, 32–256 URL-safe characters) from a secret manager. Run:
+
+```sh
+node console/storage-broker/server.mjs
+node --test console/storage-broker/native-broker.test.mjs
+```
+
+The broker listens on 127.0.0.1:8791 (SAPLINGS_NATIVE_BROKER_PORT overrides the port). Configure TLS proxy forwarding /governed only from the authorized Starter service and /storage/* for signed data requests, strip application cookies/authorization from data requests, do not log signed URLs, enforce request limits and authentication/network policy. Do not expose the raw loopback server publicly. No automatic CORS allowance is provided. Configure Starter SAPLINGS_GOVERNED_STORAGE endpoint as the HTTPS /governed route; the two origin fields must match native config. New enrollment rejects nonempty namespaces until an explicit adoption. Keep the database, WAL and receipts durable; plan backup/restore and signed capability revocation during disaster recovery before any production activation.
+
+The control token authenticates the trusted application service; actor labels are supplied by that service, not end users. Upload transfer is PUT with exactly the returned content-type and if-none-match: * and the reserved byte count. Download is GET with no application credentials. Direct native service tests exercise the data endpoints over loopback HTTP; actual ingress/TLS, CORS and browser integration remain acceptance gates.
+
+### Historical inventory and coordinated quota migration
+
+Host-only maintenance functions are intentionally not exposed as HTTP mutation routes. Take a backup, stop all Starter writers and recovery workers, revoke unmanaged legacy write access, verify source versions, sizes, media types and hold/retention evidence, and keep the broker frozen throughout migration. Do not use caller-supplied snapshots as authority.
+
+1. Open the native broker against the exact private database and trusted configuration. freezeInventory() expires terminal grants, rejects active grants, freezes mutations and produces a deterministic evidence digest after rehashing actual bytes. The migration boundary is at most 1,000 objects and 64 MiB verified bytes; larger datasets need a separately designed offline migration.
+2. For an unused frozen namespace, importInventory(frozenDigest, entries, reviewedManifestDigest) imports the reviewed actual byte arrays, never overwrites, preserves version and protection, checks exact hash and native quota, and returns a new frozen inventory. The reviewed digest is SHA-256 over the JSON array sorted by key, each row in exact field order key, domain, version, bytes, contentType, sha256, legalHold, retainedUntil. Source versions must be unique in this provider; incompatible legacy inventories fail closed. No automatic S3 extraction is claimed.
+3. In the trusted Starter maintenance host, call reviewNativeInventoryMigration with an authenticated storage:inventory:propose principal, exact binding target and callback that reads the same live frozen broker (frozenInventory). A different storage:inventory:approve principal calls applyNativeInventoryMigration with the persisted review and exact digest. It verifies native/ledger snapshot, rejects outstanding operations and conflicting objects, preserves existing metadata/history, creates only missing rows, recomputes five usage counters and records an audit event. The SDK historical collection scan is capped at 4,000 records per collection. Do not treat an arbitrary file as native evidence.
+4. For quota changes to an enrolled namespace: keep both application and native broker quiesced, review and apply the existing independent SDK quota migration and the host-only native migrateQuota against the frozen native digest. Both use the same quota digest algorithm and reject limits below usage. Close old broker handles and reopen with the exact new limits; old handles fail policy checks. There is no distributed transaction across the two databases: never unfreeze until both policies, ledger and actual inventory match. On interruption, leave the broker frozen and resolve the reviewed state before retrying.
+5. Verify exact parity, then call resumeInventory with the current frozen digest and restart the application/recovery workers. Preserve receipt history and the source backup. Never unfreeze merely because one side of migration succeeded.
+
+Native terminal upload evidence is a durable completed grant or an expired, permanently fenced grant; native deletion evidence is an exact operation/key/version receipt written atomically with the delete. A recovery observation may atomically fence a not-yet-dispatched operation while the exact object is still present; a later dispatch cannot delete it. Missing object without a receipt remains unknown. Direct database writers, root-level tampering, clock drift, rollback to older backups, large-scale retention, AWS S3 native Object Lock, distributed service identity and HA acceptance remain outside this reference implementation. Keep production disabled until verified.
