@@ -5,6 +5,7 @@ import { checkedTarget } from './runtime-tenant-bound.js';
 import type { TenantRuntimeTarget } from './runtime-tenant.js';
 import { hostJson } from './host-json.js';
 import { InputError } from './input.js';
+import { nativeIdentityProvider } from './native-identity-provider.js';
 
 const workflowName='managed-identity-config';
 const revision='identity-config-v1';
@@ -29,9 +30,17 @@ const fields=(v:Record<string,unknown>,keys:string[])=>Object.keys(v).length===k
 export function identityProvisioning(store:Store,config:unknown,secret:(name:string)=>string|undefined,send=fetch,clock=Date.now){
   if(!store.transaction)throw Error('Identity provisioning requires transactional storage.');
   if(!Array.isArray(config)||!config.length||config.length>100)throw Error('Invalid identity provisioning bindings.');
-  const registry=new Map<string,{target:Target;bindingDigest:string;call:ReturnType<typeof hostJson>}>();
+  const registry=new Map<string,{target:Target;bindingDigest:string;call?:ReturnType<typeof hostJson>;native?:ReturnType<typeof nativeIdentityProvider>}>();
   for(const value of config){
-    const item=record(value);if(!fields(item,['target','endpoint','credentialEnv']))throw Error('Invalid identity provisioning binding.');
+    const item=record(value);
+    if(item.provider==='native'&&fields(item,['target','provider'])){
+      const t=checkedTarget(item.target as Target),scope=tenantKey(t);
+      if(registry.has(scope))throw Error('Duplicate native identity binding.');
+      const bindingDigest=digest([targetKey(t),'native-config-provider-v1']);
+      registry.set(scope,{target:t,bindingDigest,native:nativeIdentityProvider(store,t,scope,bindingDigest,clock)});
+      continue;
+    }
+    if(!fields(item,['target','endpoint','credentialEnv']))throw Error('Invalid identity provisioning binding.');
     const b=item as unknown as Binding,t=checkedTarget(b.target);
     if(typeof b.endpoint!=='string'||typeof b.credentialEnv!=='string'||!/^SAPLINGS_IDENTITY_[A-Z0-9_]{1,80}$/.test(b.credentialEnv))throw Error('Invalid identity provisioning binding.');
     const token=secret(b.credentialEnv);if(!token||registry.has(tenantKey(t)))throw Error('Invalid or duplicate identity provisioning binding.');
@@ -51,6 +60,8 @@ export function identityProvisioning(store:Store,config:unknown,secret:(name:str
     const b=binding(ctx),requestId=randomUUID();
     if(!hex.test(operationId))throw Error('Invalid provider operation.');
     const payload={schema:'saplings-identity-provisioning-v1',requestId,target:b.target,actor:ctx.actorId,kind,operationId,action,...(input&&{input}),...(reference&&{reference})};
+    if(b.native)return b.native.dispatch(ctx.actorId,{kind,operationId,action,input,reference},signal);
+    if(!b.call)throw Error('Provider unavailable');
     const value=record(await b.call(payload,signal));
     if(!fields(value,['schema','requestId','target','kind','operationId','action','result'])||value.schema!==payload.schema||value.requestId!==requestId||targetKey(checkedTarget(value.target as Target))!==targetKey(b.target)||value.kind!==kind||value.operationId!==operationId||value.action!==action)throw Error('Provider observation binding mismatch.');
     const result=record(value.result);
@@ -93,6 +104,13 @@ export function identityProvisioning(store:Store,config:unknown,secret:(name:str
       // Reviewers can see state but cannot execute on behalf of the owner. Internal read uses persisted owner only.
       const state=row.workflowId?await workflow.get({...ctx,actorId:row.owner},row.workflowId):null;
       return {...publicCase(row),state};
+    },
+    async pinNativeRuntime(t:Target,actor:string,expectedDigest:string,expectedRevision:number){
+      const ctx=context(t,actor),row=await owned(ctx),native=binding(ctx).native;
+      if(!native||!row.workflowId)throw new InputError('Native workflow unavailable.',409);
+      const state=await workflow.get(ctx,row.workflowId);
+      if(state.state!=='succeeded')throw new InputError('Successful native workflow required.',409);
+      return native.pinForRuntime(actor,expectedDigest,expectedRevision);
     },
     /** Host-only resolver. Never expose the snapshot via status or an unauthenticated API. */
     async resolveArtifact(t:Target,actor:string,expectedDigest:string,expectedRevision:number){
