@@ -3,6 +3,7 @@ import type { DatabaseSync } from 'node:sqlite';
 import { parseQualityEvidence } from '@saplings/quality-contracts';
 import { InputError } from './input.js';
 import { requiredReleaseGates, type ReleaseHead } from './release-quality.js';
+import {projectScorecardMeasurements} from './scorecard-measurements.js';
 import {assessScorecardEvidence,selectScorecardObservation,scorecardStatus,scorecardControls} from './scorecard-assessment.js';
 
 const metrics = {
@@ -78,28 +79,9 @@ function projectMetrics(artifact: string): Projected[] {
     const doc=exact(input,['schema','kind','data']);
     const result: Projected[]=[];
     const add=(id:Metric,value:number,details?:Record<string,unknown>,unavailable=false)=>result.push({metric:id,value:number(value,0,metrics[id].max),unit:metrics[id].unit,...(details?{details}:{}),...(unavailable?{unavailable:true}:{})});
-    const count=(v:unknown)=>number(v,0,1000000,true);
-    if(doc.kind==='tests'){
-      const d=exact(doc.data,['passed','failed','skipped']);
-      const passed=count(d.passed),failed=count(d.failed),skipped=count(d.skipped);
-      const details={passed,failed,skipped};
-      add('tests.passRate',passed+failed?100*passed/(passed+failed):0,details,passed+failed===0);
-      add('tests.failed',failed,details);add('tests.skipped',skipped,details);
-    } else if(doc.kind==='accessibility'){
-      const d=exact(doc.data,['automatedPassed','automatedFailed','manualPassed','manualFailed','manualEvidenceDigest']);
-      const ap=count(d.automatedPassed),af=count(d.automatedFailed),mp=count(d.manualPassed),mf=count(d.manualFailed);
-      const manualEvidenceDigest=d.manualEvidenceDigest===null?null:hex(d.manualEvidenceDigest,64);
-      add('accessibility.automated',ap+af?100*ap/(ap+af):0,{passed:ap,failed:af},ap+af===0);
-      add('accessibility.manual',mp+mf?100*mp/(mp+mf):0,{passed:mp,failed:mf,manualEvidenceDigest},mp+mf===0||!manualEvidenceDigest);
-    } else if(doc.kind==='dependencies'){
-      const d=exact(doc.data,['entries']);
-      if(!Array.isArray(d.entries)||d.entries.length>500) return invalid('Invalid dependency inventory.');
-      const version=(v:unknown)=>typeof v==='string'&&/^[0-9][0-9A-Za-z.+-]{0,63}$/.test(v)?v:invalid('Invalid dependency version.');
-      const entries=d.entries.map(raw=>{const e=exact(raw,['name','installed','latest']);const name=typeof e.name==='string'&&/^(?:@[a-z0-9_.-]+\/)?[a-z0-9_.-]{1,100}$/.test(e.name)?e.name:invalid('Invalid dependency name.');return {name,installed:version(e.installed),latest:e.latest===null?null:version(e.latest)};});
-      if(new Set(entries.map(e=>e.name)).size!==entries.length) return invalid('Duplicate dependency.');
-      const unknown=entries.filter(e=>e.latest===null).length,fresh=entries.filter(e=>e.installed===e.latest).length;
-      add('dependencies.freshness',entries.length?100*fresh/entries.length:0,{fresh,unknown,entries},!entries.length||unknown>0);
-    } else if(doc.kind==='release-gates'){
+    const measurements=projectScorecardMeasurements(doc.kind,doc.data);
+    if(measurements)return measurements;
+    if(doc.kind==='release-gates'){
       const d=exact(doc.data,['release','revision','digest','repositoryId','ref','gates']);
       const release=key(d.release),revision=number(d.revision,1,Number.MAX_SAFE_INTEGER,true),digest=hex(d.digest,64);
       if(typeof d.repositoryId!=='string'||! /^[1-9]\d{0,19}$/.test(d.repositoryId)||typeof d.ref!=='string'||! /^refs\/(heads|tags)\/[a-zA-Z0-9][a-zA-Z0-9_./-]{0,159}$/.test(d.ref))return invalid('Invalid release gate identity.');
