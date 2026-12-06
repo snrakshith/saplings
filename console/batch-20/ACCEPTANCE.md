@@ -27,3 +27,11 @@ IDP-05-040 remains Partial: public ingress render gate deliberately retained. Cu
 - IDP-05-044: PR #100 e52c7aa: explicit backend gate prevents falsely advertising PostgreSQL or multi-replica readiness; existing single-pod drain/PDB preserved. Multi-replica runtime, worker fencing and failover acceptance remain Partial.
 
 Public ingress and multi-replica mode remain disabled. Render/test with Helm after checkout; no cluster or Helm execution performed.
+
+
+## PR #100 private shared HTTPS and host coordination follow-up
+
+- IDP-05-040: PR #100 1f3aaee, aeca876: opt-in private single-replica HTTPS edge, ClusterIP Service, mounted TLS secret, exact origin/peer validation, probes and private Gateway API HTTPRoute/BackendTLSPolicy. Two isolated exact-source Node 22 cases passed including actual certificate-verified HTTPS to loopback HTTP; focused strict typecheck passed with HostingConfig type stub. Helm render/controller/browser acceptance pending. Verification pending for bounded private shared-hosting profile; public ingress remains hard-blocked.
+- IDP-05-044: PR #100 aeca876, 2a71c25: PostgreSQL DB-clock leases, monotonic fencing tokens for internal writes, durable shared ingress cap with policy binding, two-pool contract runner submitted. Current runtime rejects PostgreSQL selection, chart still enforces a single SQLite writer and PDB. Full multi-replica durable runtime, external worker fencing and failover remain Partial.
+
+Current Batch 20: 14 Verification pending and 1 Partial. Render the private profile and optional private Gateway configuration using Helm with actual existing secrets/PVC/private peer CIDRs. Check controller Accepted/ResolvedRefs, backend CA verification, enterprise browser flow, cookie/CSRF and graceful drain in isolated staging. `node --test console/test/private-tls-edge-contract.mjs` after build uses OpenSSL and real loopback HTTPS; isolated source-equivalent contract passed locally. Public Ingress and multi-replica SQLite remain forbidden. Worker lease expiry is not proof of external worker termination; provider-native fencing still required. No HA claim.
