@@ -50,7 +50,7 @@ export function createSdkCustomerAccounts(resolve:(session:CustomerSession)=>Cus
     return {id:row.id,label:label(plan?.name,'Subscription'),status:label(row.status,'unknown')};
   }
   async function translate<T>(fn:()=>Promise<T>):Promise<T>{
-    try{return await fn();}catch(e){if(e instanceof SaplingError&&[400,401,403,404,409,429,503].includes(e.status))throw new InputError('Customer application request denied or unavailable.',e.status);throw e;}
+    try{return await fn();}catch(e){if(e instanceof SaplingError&&[400,401,403,404,409,429,503].includes(e.statusCode))throw new InputError('Customer application request denied or unavailable.',e.statusCode);throw e;}
   }
   return {
     list:(session,section,after)=>translate(async()=>{

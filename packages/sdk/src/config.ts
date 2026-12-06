@@ -144,6 +144,8 @@ export function resolveSaplingConfig(config: SaplingConfig): ResolvedConfig {
   if (resolved.storage.cursorKey !== undefined &&
       (!(resolved.storage.cursorKey instanceof Uint8Array) || resolved.storage.cursorKey.byteLength !== 32))
     throw new SaplingError('CONFIG_INVALID', 'Storage cursor key must be 32 bytes');
+  if (resolved.services?.supportSla && (!Number.isSafeInteger(resolved.services.supportSla.targetMs) || resolved.services.supportSla.targetMs < 60000 || resolved.services.supportSla.targetMs > 30 * 86400000))
+    throw new SaplingError('CONFIG_INVALID', 'Support SLA must be between one minute and 30 days');
   if (resolved.services?.encryptionKey && resolved.services.encryptionKey.byteLength !== 32)
     throw new SaplingError('CONFIG_INVALID', 'Encryption key must be 32 bytes');
   if (

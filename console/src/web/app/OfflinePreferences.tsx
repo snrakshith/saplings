@@ -18,21 +18,22 @@ export function OfflinePreferences({api,preference,onSaved,onBusy,onPending,disa
   });
   const [draft,setDraft]=useState(preference.name),[pending,setPending]=useState<Pending>(),[health,setHealth]=useState<Health>(),
     [preview,setPreview]=useState<{current:Preference;proposed:Preference;operationId:string}>(),[error,setError]=useState(''),[notice,setNotice]=useState(''),[busy,setBusy]=useState(false);
-  const running=useRef(false);
+  const running=useRef(false),revoked=useRef(false);
+  function unauthorized(){revoked.current=true;onPending(false);onUnauthorized();}
   async function sync(){
     const rows=await state.store.list(),next=rows[0];
     setPending(next);onPending(Boolean(next));setHealth(await state.queue.diagnostics());
   }
   async function run(fn:()=>Promise<void>){
     if(running.current||disabled)return;running.current=true;setBusy(true);onBusy(true);setError('');setNotice('');
-    try{await fn();}catch(e){if(e instanceof ConsoleError&&e.status===401)onUnauthorized();else setError(message(e));}
-    finally{try{await sync();}finally{running.current=false;setBusy(false);onBusy(false);}}
+    try{await fn();}catch(e){if(e instanceof ConsoleError&&e.status===401)unauthorized();else setError(message(e));}
+    finally{try{if(!revoked.current)await sync();}finally{running.current=false;setBusy(false);onBusy(false);}}
   }
   async function replay(){
     setPreview(undefined);
     const result=await state.queue.flush();
     if(result.stopped==='empty'){setNotice('Pending preference acknowledged.');await onSaved();return;}
-    if(result.error instanceof ConsoleError&&result.error.status===401){onUnauthorized();return;}
+    if(result.error instanceof ConsoleError&&result.error.status===401){unauthorized();return;}
     if(result.error instanceof ConsoleError&&result.error.status===409){
       const op=(await state.store.list())[0];
       const current=(await api<CustomerOverview>('/overview')).preferences;

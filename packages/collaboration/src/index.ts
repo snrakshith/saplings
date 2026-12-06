@@ -86,7 +86,7 @@ export function createCollaborationService<T, Actor>(options: {
       const next = { version: expected + 1, value: options.parse(value) };
       if (!(await options.store.compareAndSet(target, expected, next))) {
         const at=Date.now();recordConflict(target.tenantId,at);
-        try { await options.onConflict?.({tenantId:target.tenantId,expectedVersion:expected,at}); } catch { /* telemetry cannot change conflict semantics */ }
+        try { void Promise.resolve(options.onConflict?.({tenantId:target.tenantId,expectedVersion:expected,at})).catch(()=>{}); } catch { /* telemetry cannot change conflict semantics */ }
         throw new RevisionConflict();
       }
       return next;

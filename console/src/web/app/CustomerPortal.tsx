@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Button } from '@saplings/murphi-ui';
 import type { CustomerSession } from '../../contracts.js';
 import { ConsoleError, message } from '../api.js';
@@ -19,6 +19,13 @@ export function CustomerPortal({ close }: { close: () => void }) {
   const [offlineBusy,setOfflineBusy]=useState(false),[offlinePending,setOfflinePending]=useState(false),[accountBusy,setAccountBusy]=useState(false);
   const client = useRef<ReturnType<typeof customerApi> | undefined>(undefined);
   const running = useRef(false);
+
+  useEffect(()=>{
+    if(!offlinePending)return;
+    const warn=(event:BeforeUnloadEvent)=>{event.preventDefault();event.returnValue='';};
+    window.addEventListener('beforeunload',warn);
+    return ()=>window.removeEventListener('beforeunload',warn);
+  },[offlinePending]);
 
   function signOut() {
     client.current = undefined;
@@ -96,6 +103,7 @@ export function CustomerPortal({ close }: { close: () => void }) {
                 <form
                   onSubmit={(event) => {
                     event.preventDefault();
+                    if(offlinePending)return;
                     mutate(
                       '/preferences',
                       { name: name.trim(), revision: overview.preferences.revision },
