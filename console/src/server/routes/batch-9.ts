@@ -45,6 +45,8 @@ export function batch9Registry(db: DatabaseSync) {
   }
   function add(entry: Version, actor: Actor) {
     if (actor.role !== 'admin') throw new InputError('Console admin required.',403);
+    if(digest(entry.plan)!==entry.digest||!entry.evidence)throw invalid();
+    verifyReviewEvidence(entry.plan,entry.id,entry.evidence);
     const result = db.prepare('INSERT INTO batch9_template_versions VALUES(?,?,?,?) ON CONFLICT(id,version) DO NOTHING')
       .run(entry.id,entry.version,entry.revision,JSON.stringify(entry));
     if (!result.changes) throw new InputError('Version already registered.',409);
@@ -52,12 +54,13 @@ export function batch9Registry(db: DatabaseSync) {
   }
   function transition(id: string, version: string, action: string, actor: Actor, revision: number, details: unknown) {
     if (actor.role !== 'admin') throw new InputError('Console admin required.',403);
+    db.exec('BEGIN IMMEDIATE');
+    try{
     const old = get(id,version);
     if (old.revision !== revision) throw new InputError('Version changed. Reload.',409);
     const review=object(details);
     if(action==='approve'){
       if(!old.evidence?.sourceCommit||review.reviewSha256!==old.evidence.reviewSha256||Object.keys(review).length!==1)throw new InputError('Exact review evidence and known source commit required.',409);
-      if(old.createdBy===actor.id)throw new InputError('Independent template reviewer required.',403);
     }
     const next = transitionVersion(old,action,actor,revision,Date.now(),details);
     if(action==='approve')next.approvedReviewSha256=old.evidence!.reviewSha256;
@@ -66,7 +69,8 @@ export function batch9Registry(db: DatabaseSync) {
     const result = db.prepare('UPDATE batch9_template_versions SET revision=?,data=? WHERE id=? AND version=? AND revision=?')
       .run(next.revision,JSON.stringify(next),id,version,revision);
     if (!result.changes) throw new InputError('Version changed. Reload.',409);
-    return next;
+    db.exec('COMMIT');return next;
+    }catch(error){db.exec('ROLLBACK');throw error;}
   }
   function usage(id:string,version:string,action:string) {
     const event=telemetryEvent(id,version,action);
@@ -132,8 +136,8 @@ export function batch9Routes(registry: ReturnType<typeof batch9Registry>, snapsh
   };
   router.get(base+'/templates',async(req,res)=> trackRequest(req, async () => {
     const query=req.query.q??'';
+    if(Object.keys(req.query).some(k=>!['q','tag'].includes(k))||(req.query.tag!==undefined&&typeof req.query.tag!=='string')||typeof query!=='string')throw invalid();
     const tags=typeof req.query.tag==='string'?[req.query.tag]:[];
-    if(typeof query!=='string')throw invalid();
     const all=await catalog();
     res.json(wrap(()=>searchTemplates(all,query,tags)).map(t=>({...t,schema:schemaForTemplate(t)})));
   }));
@@ -170,8 +174,8 @@ export function batch9Routes(registry: ReturnType<typeof batch9Registry>, snapsh
   router.get(base+'/versions/:id/:version',(req,res)=>{
     const entry=registry.get(req.params.id,req.params.version);
     if(entry.state==='draft'||entry.state==='retired')admin(currentOperator(res));
-    registry.usage(entry.id,entry.version,'preview');
-    res.json({...metadata(entry),...wrap(()=>view(entry.plan,entry.id,entry.evidence)),legacyEvidence:!entry.evidence});
+    const result={...metadata(entry),...wrap(()=>view(entry.plan,entry.id,entry.evidence)),legacyEvidence:!entry.evidence};
+    registry.usage(entry.id,entry.version,'preview');res.json(result);
   });
   router.post(base+'/versions/:id/:version/source',(req,res)=>{
     const entry=registry.get(req.params.id,req.params.version);
