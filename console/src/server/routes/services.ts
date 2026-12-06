@@ -135,6 +135,13 @@ export function serviceRoutes(targets: ServiceTarget[] = []) {
   router.get(base+'/operations/machine-credentials',(req,res)=>forward(req,res,'operations/machine-credentials'));
   router.post(base+'/operations/machine-credentials',(req,res)=>{if(!['admin','operator'].includes(currentOperator(res).role))throw new InputError('Console operator required.',403);return forward(req,res,'operations/machine-credentials');});
   router.get(base+'/operations/integration-impact',(req,res)=>forward(req,res,'operations/integration-impact'));
+  router.post(base+'/operations/storage-governance',(req,res)=>{
+    const grant=currentOperator(res);
+    if (!['admin','operator'].includes(grant.role) || grant.id.startsWith('emergency:'))
+      throw new InputError('Console operator required.',403);
+    res.set('Cache-Control','private, no-store');
+    return forward(req,res,'operations/storage-governance');
+  });
   router.get(base+'/operations/support-ticket-detail',(req,res)=>forward(req,res,'operations/support-ticket-detail'));
   for (const [section] of consoleReadOperations) {
     router.get(base + '/operations/' + section, (req, res) =>
