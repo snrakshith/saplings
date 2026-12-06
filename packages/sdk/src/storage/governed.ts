@@ -23,6 +23,8 @@ export interface GovernedStorageDependencies {
   provider: GovernedStorageProvider;
   authorize(ctx: ActorContext, permission: string, key: string): Promise<void>;
   quota(ctx: ActorContext, domain: string, tx: Store): Promise<{bytes: number; count: number}>;
+  /** Optional durable host policy fence, checked under every tenant transaction. */
+  assertPolicy?(ctx: ActorContext, tx: Store): Promise<void>;
   clock(): number;
   id(): string;
   audit(ctx: ActorContext, action: string, resource: string, tx: Store): Promise<void>;
@@ -59,9 +61,10 @@ export function createGovernedStorage(deps: GovernedStorageDependencies) {
     return Object.fromEntries(fields);
   };
   const tx = async <T>(ctx: ActorContext, work: (s: Store) => Promise<T>): Promise<T> => {
-    if (!ctx.tenantId || !ctx.actorId || ctx.tenantId.startsWith('__sapling_')) return deny('Invalid actor', 403);
+    if (!ctx.tenantId || !ctx.actorId || ctx.impersonatorId || ctx.tenantId.startsWith('__sapling_')) return deny('Invalid actor', 403);
     if (!store.transaction) return deny('Transactional store required', 503);
     return store.transaction(ctx.tenantId, async (s) => {
+      await deps.assertPolicy?.(ctx,s);
       const profile = await s.get<{status: string}>(ctx.tenantId, 'tenant-profile', 'profile');
       if (profile && profile.status !== 'active') return deny('Tenant inactive', 403);
       return work(s);
@@ -72,18 +75,24 @@ export function createGovernedStorage(deps: GovernedStorageDependencies) {
     if (hold?.active === true) return deny('Legal hold active');
   };
   const readUsage = async (s: Store, ctx: ActorContext, domain: string): Promise<StorageUsage> =>
-    (await s.get<StorageUsage>(ctx.tenantId, usage, domain)) ?? { id: domain, bytes: 0, count: 0, reservedBytes: 0, reservedCount: 0 };
+    validateUsage((await s.get<StorageUsage>(ctx.tenantId, usage, domain)) ?? { id: domain, bytes: 0, count: 0, reservedBytes: 0, reservedCount: 0 },domain);
+  function validateUsage(row:StorageUsage,scope:string){
+    if(row.id!==scope||[row.bytes,row.count,row.reservedBytes,row.reservedCount,row.bytes+row.reservedBytes,row.count+row.reservedCount].some(n=>!Number.isSafeInteger(n)||n<0))return deny('Invalid usage ledger',503);
+    return row;
+  }
+  const readLimit=async(s:Store,ctx:ActorContext,domain:string)=>{
+    const limit=await quota(ctx,domain,s);
+    if(!limit||!Number.isSafeInteger(limit.bytes)||limit.bytes<0||!Number.isSafeInteger(limit.count)||limit.count<0)return deny('Storage quota not configured',503);
+    return limit;
+  };
   const changeUsage = async (s: Store, ctx: ActorContext, domain: string, bytes: number, count: number, reservedBytes: number, reservedCount: number, enforce = false) => {
     for (const scope of ['all', domain]) {
       const old = await readUsage(s, ctx, scope);
       const next = { id: scope, bytes: old.bytes + bytes, count: old.count + count,
         reservedBytes: old.reservedBytes + reservedBytes, reservedCount: old.reservedCount + reservedCount };
-      if ([next.bytes, next.count, next.reservedBytes, next.reservedCount].some(n => !Number.isSafeInteger(n) || n < 0))
-        return deny('Invalid usage ledger', 503);
+      validateUsage(next,scope);
       if (enforce) {
-        const limit = await quota(ctx, scope, s);
-        if (!Number.isSafeInteger(limit.bytes) || limit.bytes < 0 || !Number.isSafeInteger(limit.count) || limit.count < 0)
-          return deny('Storage quota not configured', 503);
+        const limit = await readLimit(s,ctx,scope);
         if (next.bytes + next.reservedBytes > limit.bytes || next.count + next.reservedCount > limit.count)
           return deny('Storage quota exceeded', 413);
       }
@@ -100,7 +109,8 @@ export function createGovernedStorage(deps: GovernedStorageDependencies) {
   };
   const link = (value: StorageAuthorization, expiresAt: number) => {
     if (!value || typeof value.url !== 'string' || !/^https:\/\/[^/\s]+(?:\/|$)/.test(value.url) ||
-      value.expiresAt !== expiresAt) return deny('Invalid provider authorization', 502);
+      value.expiresAt !== expiresAt || expiresAt <= clock()) return deny('Invalid provider authorization', 502);
+    try {const url=new URL(value.url);if(url.protocol!=='https:'||url.username||url.password||url.hash||value.url.length>8192)return deny('Invalid provider authorization',502);}catch{return deny('Invalid provider authorization',502);}
     return value;
   };
   return {
@@ -178,6 +188,7 @@ export function createGovernedStorage(deps: GovernedStorageDependencies) {
     async editMetadata(ctx: ActorContext, input: {key: string; version: string; revision: number; metadata: unknown}) {
       keyDomain(input.key);
       validVersion(input.version);
+      if(!Number.isSafeInteger(input.revision)||input.revision<1||input.revision===Number.MAX_SAFE_INTEGER)return deny('Invalid metadata revision',400);
       const fields = metadata(input.metadata);
       await authorize(ctx, 'storage:write', input.key);
       return tx(ctx, async (s) => {
@@ -194,7 +205,7 @@ export function createGovernedStorage(deps: GovernedStorageDependencies) {
     async usage(ctx: ActorContext, domain = 'all') {
       if (domain !== 'all' && !domains.includes(domain)) return deny('Invalid domain', 400);
       await authorize(ctx, 'storage:usage', domain);
-      return tx(ctx, async (s) => ({ ...(await readUsage(s, ctx, domain)), limit: await quota(ctx, domain, s) }));
+      return tx(ctx, async (s) => ({ ...(await readUsage(s, ctx, domain)), limit: await readLimit(s,ctx,domain) }));
     },
     async proposeDelete(ctx: ActorContext, input: {key: string; version: string; reason: string}) {
       keyDomain(input.key);
@@ -207,7 +218,9 @@ export function createGovernedStorage(deps: GovernedStorageDependencies) {
         const object = await s.get<StorageObject>(ctx.tenantId, objects, input.key);
         if (!object || object.status !== 'ready' || object.version !== input.version) return deny('Object changed');
         await exact(ctx, input.key, input.version, true);
-        const row = { id: id(), key: input.key, version: input.version, reason: input.reason.trim(),
+        const operation=validId(id());
+        if(await s.get<StorageDelete>(ctx.tenantId,deletes,operation))return deny('Deletion operation already exists');
+        const row = { id: operation, key: input.key, version: input.version, reason: input.reason.trim(),
           requestedBy: ctx.actorId, status: 'pending', expiresAt: clock() + 86400000 };
         await s.put(ctx.tenantId, deletes, row);
         await audit(ctx, 'storage.delete.proposed', row.id, s);
@@ -237,7 +250,7 @@ export function createGovernedStorage(deps: GovernedStorageDependencies) {
         const row = await s.get<StorageDelete>(ctx.tenantId, deletes, operation);
         if (!row) return deny('Delete request not found', 404);
         await authorize(ctx, 'storage:delete:execute', row.key);
-        if (row.status !== 'approved' || row.expiresAt <= clock()) return deny('Approved request required');
+        if (row.status !== 'approved' || !row.approvedBy || row.approvedBy===row.requestedBy || row.expiresAt <= clock()) return deny('Approved request required');
         await checkHold(s, ctx);
         await exact(ctx, row.key, row.version, true);
         const object = await s.get<StorageObject>(ctx.tenantId, objects, row.key);
@@ -251,6 +264,9 @@ export function createGovernedStorage(deps: GovernedStorageDependencies) {
       return tx(ctx, async (s) => {
         const row = await s.get<StorageDelete>(ctx.tenantId, deletes, operation);
         if (!row || row.status !== 'executing') return deny('Execution claim unavailable');
+        await authorize(ctx,'storage:delete:execute',row.key);
+        const object=await s.get<StorageObject>(ctx.tenantId,objects,row.key);
+        if(!row.approvedBy||row.approvedBy===row.requestedBy||row.expiresAt<=clock()||!object||object.status!=='deleting'||object.deletion!==operation||object.version!==row.version)return deny('Execution claim changed or expired');
         await checkHold(s, ctx);
         await exact(ctx, row.key, row.version, true);
         await provider.deleteIfVersion(ctx, row.key, row.version, operation);
