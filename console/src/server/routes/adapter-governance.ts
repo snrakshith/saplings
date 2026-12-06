@@ -31,12 +31,14 @@ export function adapterGovernanceRoutes(store: ConsoleStore) {
       throw new InputError('Invalid adapter cursor.');
     const before = raw === undefined ? undefined : Number(raw);
     if (req.params.action === 'history') res.json(store.adapters.history(actor, s, id, before));
+    else if (req.params.action === 'resilience') res.json(store.adapters.resilience(actor, s, id));
     else if (req.params.action === 'audit') res.json(store.adapters.audit(actor, s, id, before));
     else throw new InputError('Unknown adapter action.', 404);
   });
   router.post(base + '/:adapter/:action', async (req, res) => trackRequest(req, async () => {
     const s = scope(req.params), id = adapter(req.params.adapter), actor = currentOperator(res);
     switch (req.params.action) {
+      case 'resilience': res.json(store.adapters.configureResilience(actor,s,id,req.body)); return;
       case 'draft': res.status(201).json(store.adapters.draft(actor, s, id, req.body)); return;
       case 'approve': res.json(store.adapters.approve(actor, s, id, req.body)); return;
       case 'revoke': res.json(store.adapters.revoke(actor, s, id, req.body)); return;
