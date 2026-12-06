@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import {test} from 'vitest';
 import {InMemoryStore} from '../packages/sdk/dist/index.js';
-import {consoleAI} from '../templates/starter/backend/src/services/console-ai.ts';
+import {consoleAI,configuredConsoleAI} from '../templates/starter/backend/src/services/console-ai.ts';
 import {searchDiagnostics, searchObservationFresh} from '../templates/starter/backend/src/services/search-diagnostics.ts';
 const ctx={tenantId:'alpha',actorId:'reviewer',permissions:['console:ai:reconcile']};
 const input={model:'m',prompt:'hello',maxOutputTokens:8,key:'batch31-request-00001'};
@@ -30,4 +30,31 @@ test('IDP-11-041/042: timeout retains reservation; compatible pre-dispatch fallb
  await assert.rejects(ai.generate(ctx,input),/ambiguous/);assert.equal(fallback,0);assert.equal((await ai.status(ctx)).reserved,13);assert.equal((await ai.status(ctx)).used,0);
  const next=consoleAI(store,{provider,models:['m'],monthlyTokens:100,ready:async()=>false,fallback:alt});
  await next.generate(ctx,{...input,key:'batch31-request-00002'});assert.equal(fallback,1);
+});
+
+test('IDP-11-042: configured host failover maps reviewed models, never duplicates dispatch, and obeys budget',async()=>{
+ const env={SAPLINGS_CONSOLE_AI_API_KEY:'fixture-primary',SAPLINGS_CONSOLE_AI_MODELS:'m,n',SAPLINGS_CONSOLE_AI_MONTHLY_TOKENS:'40',SAPLINGS_CONSOLE_AI_FALLBACK_PROVIDER:'anthropic',SAPLINGS_CONSOLE_AI_FALLBACK_API_KEY:'fixture-alt',SAPLINGS_CONSOLE_AI_FALLBACK_MODEL_MAP:JSON.stringify({m:'fixture-claude'})};
+ const store=new InMemoryStore(), posts=[];
+ let primaryReady=false, fail=false, alternateReady=true;
+ const send=async(url,init)=>{
+   if(init.method==='GET')return new Response(null,{status:String(url).includes('api.openai.com')?(primaryReady?200:503):(alternateReady?200:503)});
+   const body=JSON.parse(init.body);posts.push({url:String(url),model:body.model});
+   if(fail)return new Response(null,{status:503});
+   return String(url).includes('anthropic')?Response.json({content:[{type:'text',text:'ok'}],usage:{input_tokens:2,output_tokens:1}}):Response.json({output:[{type:'message',content:[{type:'output_text',text:'ok'}]}],usage:{input_tokens:2,output_tokens:1}});
+ };
+ const ai=configuredConsoleAI(store,env,send);
+ assert.throws(()=>configuredConsoleAI(store,{...env,SAPLINGS_CONSOLE_AI_FALLBACK_MODEL_MAP:'{"bad":"model"}'},send),/Invalid AI fallback/);
+ await assert.rejects(ai.generate(ctx,{...input,model:'n'}),/No compatible/);
+ assert.equal((await ai.status(ctx)).reserved,0);
+ await ai.generate(ctx,input);
+ assert.deepEqual(posts,[{url:'https://api.anthropic.com/v1/messages',model:'fixture-claude'}]);
+ primaryReady=true;fail=true;
+ await assert.rejects(ai.generate(ctx,{...input,key:'batch31-failover-00002'}),/ambiguous/);
+ assert.equal(posts.length,2);assert.equal(posts[1].model,'m');assert.ok(posts[1].url.includes('openai'));
+ assert.equal((await ai.status(ctx)).reserved,13);
+ await assert.rejects(ai.generate(ctx,{...input,key:'batch31-failover-00003',maxOutputTokens:30}),/budget exceeded/);
+ assert.equal(posts.length,2);
+ primaryReady=false;alternateReady=false;
+ await assert.rejects(ai.generate(ctx,{...input,key:'batch31-failover-00004'}),/No compatible/);
+ assert.equal((await ai.status(ctx)).reserved,13);
 });

@@ -2,6 +2,8 @@ import { createHash } from 'node:crypto';
 import {
   createGenerationClient,
   createOpenAIProvider,
+  createAnthropicProvider,
+  createGeminiProvider,
   type GenerationProvider,
   type GenerationRate,
   estimateGenerationCost,
@@ -18,6 +20,7 @@ type Reservation = {
   status: 'reserved' | 'settled';
   actual?: number;
   requestedBy?: string;
+  provider?: string;
   createdAt?: string;
   settledAt?: string;
   reconciledBy?: string;
@@ -57,14 +60,14 @@ export function consoleAI(
     finally { clearTimeout(timer); }
   };
   // A shared rate card is valid only when every configured model/provider uses those rates.
-  const selectedProvider: GenerationProvider = {
-    async generate(request, signal) {
-      if (await readiness(options.ready) !== 'unavailable') { signal.throwIfAborted(); return provider.generate(request, signal); }
-      if (!options.fallback?.models.includes(request.model) || await readiness(options.fallback.ready) !== 'available') throw Error('No compatible ready provider');
-      signal.throwIfAborted();
-      return options.fallback.provider.generate(request, signal);
-    },
-  };
+  async function selectProvider(model: string) {
+    if (await readiness(options.ready) !== 'unavailable')
+      return { provider, id: options.providerId ?? 'configured' };
+    const fallback = options.fallback;
+    if (!fallback?.models.includes(model) || await readiness(fallback.ready) !== 'available')
+      throw new RequestError('No compatible ready AI provider.', 503);
+    return { provider: fallback.provider, id: fallback.id ?? 'fallback' };
+  }
   const effectiveLimit = (row: Budget) => Math.min(monthlyTokens, row.limit ?? monthlyTokens);
   if (
     !models.length ||
@@ -195,8 +198,10 @@ export function consoleAI(
         .update(JSON.stringify([ctx.actorId, input.key]))
         .digest('hex');
       const started = Date.now();
+      // Readiness is non-billable. If no route is available do not reserve or charge any tokens.
+      const selected = await selectProvider(input.model);
       const client = createGenerationClient({
-        provider: selectedProvider,
+        provider: selected.provider,
         models,
         maxPromptBytes: policy.maxPromptBytes,
         maxOutputTokens: policy.maxOutputTokens,
@@ -220,6 +225,7 @@ export function consoleAI(
                 tokens,
                 status: 'reserved',
                 requestedBy: ctx.actorId,
+                provider: selected.id,
                 createdAt: new Date().toISOString(),
               });
               return id;
@@ -290,11 +296,24 @@ export function consoleAI(
   };
 }
 
-export function configuredConsoleAI(store: Store, env = process.env) {
+/** Fixed-origin non-billable model-list checks. Never send prompts or try a second provider after dispatch. */
+function modelReadiness(url: string, headers: Record<string,string>, send: typeof fetch) {
+  return async () => {
+    const response = await send(url, { method: 'GET', headers, redirect: 'error', signal: AbortSignal.timeout(800) });
+    void response.body?.cancel().catch(()=>undefined);
+    return response.ok;
+  };
+}
+
+export function configuredConsoleAI(store: Store, env = process.env, send: typeof fetch = fetch) {
   const key = env.SAPLINGS_CONSOLE_AI_API_KEY;
   const models = env.SAPLINGS_CONSOLE_AI_MODELS;
   const limit = env.SAPLINGS_CONSOLE_AI_MONTHLY_TOKENS;
-  if (!key && !models && !limit) return undefined;
+  const alternate = env.SAPLINGS_CONSOLE_AI_FALLBACK_PROVIDER;
+  const alternateKey = env.SAPLINGS_CONSOLE_AI_FALLBACK_API_KEY;
+  const alternateMap = env.SAPLINGS_CONSOLE_AI_FALLBACK_MODEL_MAP;
+  const hasFallback = alternate !== undefined && alternate !== '' || alternateKey !== undefined && alternateKey !== '' || alternateMap !== undefined && alternateMap !== '';
+  if (!key && !models && !limit && !hasFallback) return undefined;
   if (!key || !models || !limit) throw Error('All console AI settings are required.');
   const rateCurrency=env.SAPLINGS_CONSOLE_AI_RATE_CURRENCY;
   const inputRate=env.SAPLINGS_CONSOLE_AI_INPUT_MICROS_PER_MILLION;
@@ -302,11 +321,42 @@ export function configuredConsoleAI(store: Store, env = process.env) {
   const hasRate=rateCurrency!==undefined||inputRate!==undefined||outputRate!==undefined;
   if(hasRate&&(!rateCurrency||!inputRate||!outputRate||!/^\d+$/.test(inputRate)||!/^\d+$/.test(outputRate)))throw Error('Incomplete AI rate card');
   const rate=hasRate?{currency:rateCurrency!,inputMicrosPerMillion:Number(inputRate),outputMicrosPerMillion:Number(outputRate)}:undefined;
+  const allowed = models.split(',').map(model=>model.trim());
+  let fallback: {provider:GenerationProvider;id:string;models:string[];ready:()=>Promise<boolean>} | undefined;
+  if (hasFallback) {
+    if ((alternate !== 'anthropic' && alternate !== 'gemini') || !alternateKey?.trim() || /[\r\n]/.test(alternateKey) || !alternateMap || alternateMap.length > 8192)
+      throw Error('Incomplete AI fallback configuration');
+    const raw: unknown = JSON.parse(alternateMap);
+    if (!raw || typeof raw !== 'object' || Array.isArray(raw)) throw Error('Invalid AI fallback model map');
+    const entries = Object.entries(raw);
+    if (!entries.length || entries.length > 20 || entries.some(([logical, target])=>!allowed.includes(logical)||typeof target!=='string'||! /^[a-zA-Z0-9_.-]{1,128}$/.test(target)))
+      throw Error('Invalid AI fallback model map');
+    const map = new Map(entries as [string,string][]);
+    const driver = alternate === 'anthropic'
+      ? createAnthropicProvider({apiKey:()=>alternateKey,fetch:send,maxResponseBytes:131072})
+      : createGeminiProvider({apiKey:()=>alternateKey,fetch:send,maxResponseBytes:131072});
+    fallback = {
+      id: alternate,
+      models: [...map.keys()],
+      ready: alternate === 'anthropic'
+        ? modelReadiness('https://api.anthropic.com/v1/models', {'x-api-key':alternateKey,'anthropic-version':'2023-06-01'},send)
+        : modelReadiness('https://generativelanguage.googleapis.com/v1beta/models', {'x-goog-api-key':alternateKey},send),
+      provider: {
+        generate(request, signal) {
+          const target = map.get(request.model);
+          if (!target) throw Error('Unmapped fallback model');
+          signal.throwIfAborted();
+          return driver.generate({...request,model:target},signal);
+        },
+      },
+    };
+  }
   return consoleAI(store, {
     ...(rate&&{rate}),
-    provider: createOpenAIProvider({ apiKey: () => key, maxResponseBytes: 131072 }),
+    provider: createOpenAIProvider({ apiKey: () => key, fetch:send, maxResponseBytes: 131072 }),
     providerId: 'openai',
-    models: models.split(',').map((model) => model.trim()),
+    ...(fallback&&{fallback,ready:modelReadiness('https://api.openai.com/v1/models',{Authorization:'Bearer '+key},send)}),
+    models: allowed,
     monthlyTokens: Number(limit),
   });
 }
