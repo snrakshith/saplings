@@ -50,7 +50,10 @@ export function scope(ctx: ActorContext) {
   text(ctx.actorId, 'actorId', 200);
   if (ctx.tenantId.startsWith('__sapling_')) fail('Reserved tenant namespace', 'FORBIDDEN', 403);
 }
-export async function tenantIsActive(store: Pick<Store, 'get'>, tenantId: string): Promise<boolean> {
+export async function tenantIsActive(
+  store: Pick<Store, 'get'>,
+  tenantId: string,
+): Promise<boolean> {
   const profile = await store.get<{ status: string }>(tenantId, 'tenant-profile', 'profile');
   return !profile || profile.status === 'active';
 }

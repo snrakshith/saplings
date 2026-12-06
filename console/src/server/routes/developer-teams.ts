@@ -27,14 +27,12 @@ export function developerTeamRoutes(
       const project = await store.project(req.params.projectId);
       const data = object(req.body);
       if (Object.keys(data).length !== 2) throw new InputError('Invalid team request.');
-      res
-        .status(201)
-        .json(
-          await store.developerTeams.create(project.id, currentOperator(res), {
-            id: data.id,
-            name: data.name,
-          }),
-        );
+      res.status(201).json(
+        await store.developerTeams.create(project.id, currentOperator(res), {
+          id: data.id,
+          name: data.name,
+        }),
+      );
     }),
   );
   router.get(base + '/:teamId', async (req, res) =>

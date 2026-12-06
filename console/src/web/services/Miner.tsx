@@ -37,40 +37,53 @@ export function Miner({ request }: { request: Request }) {
   async function apply(input: Record<string, unknown>, refresh = false) {
     setError('');
     setNotice('');
-    const expensive = ['report', 'compare-funnel', 'results', 'experiment-export'].includes(String(input.action));
+    const expensive = ['report', 'compare-funnel', 'results', 'experiment-export'].includes(
+      String(input.action),
+    );
     if (expensive && activeReport.current) return;
     const controller = expensive ? new AbortController() : undefined;
-    if (controller) { activeReport.current = controller; setReportRunning(true); }
-    try {
-    const data = await request('/miner', {
-      from: Date.parse(from),
-      to: Date.parse(through) + day,
-      cohort: cohort || undefined,
-      ...input,
-    }, controller?.signal);
-    if (controller?.signal.aborted) return;
-    if (input.action === 'compare-funnel') {
-      setExperimentId(undefined);
-      setResult({ kind: 'comparison', data } as Result);
-    } else if (input.action === 'experiment-export') {
-      downloadAnalytics('experiment-results.json', data);
-    } else if (input.action === 'report') {
-      setExperimentId(undefined);
-      const type = (input.report as { type: string }).type;
-      setResult({ kind: type === 'trend' ? 'trends' : type, data } as Result);
-    } else if (input.action === 'results') {
-      setExperimentId(String(input.id));
-      setResult({ kind: 'experiment', data } as Result);
-    } else {
-      setNotice('Changes saved.');
+    if (controller) {
+      activeReport.current = controller;
+      setReportRunning(true);
     }
-    if (refresh) await load();
+    try {
+      const data = await request(
+        '/miner',
+        {
+          from: Date.parse(from),
+          to: Date.parse(through) + day,
+          cohort: cohort || undefined,
+          ...input,
+        },
+        controller?.signal,
+      );
+      if (controller?.signal.aborted) return;
+      if (input.action === 'compare-funnel') {
+        setExperimentId(undefined);
+        setResult({ kind: 'comparison', data } as Result);
+      } else if (input.action === 'experiment-export') {
+        downloadAnalytics('experiment-results.json', data);
+      } else if (input.action === 'report') {
+        setExperimentId(undefined);
+        const type = (input.report as { type: string }).type;
+        setResult({ kind: type === 'trend' ? 'trends' : type, data } as Result);
+      } else if (input.action === 'results') {
+        setExperimentId(String(input.id));
+        setResult({ kind: 'experiment', data } as Result);
+      } else {
+        setNotice('Changes saved.');
+      }
+      if (refresh) await load();
     } catch (cause) {
-      if (controller?.signal.aborted) { setNotice('Report cancelled.'); return; }
+      if (controller?.signal.aborted) {
+        setNotice('Report cancelled.');
+        return;
+      }
       throw cause;
     } finally {
       if (controller && activeReport.current === controller) {
-        activeReport.current = null; setReportRunning(false);
+        activeReport.current = null;
+        setReportRunning(false);
       }
     }
   }
@@ -132,8 +145,11 @@ export function Miner({ request }: { request: Request }) {
                 };
                 await apply({ action: 'save-report', report }, true);
                 if (report.type === 'funnel') {
-                  await apply({ action: 'compare-funnel', steps: report.steps,
-                    segments: segments.length ? segments : cohort ? [cohort] : [] });
+                  await apply({
+                    action: 'compare-funnel',
+                    steps: report.steps,
+                    segments: segments.length ? segments : cohort ? [cohort] : [],
+                  });
                 } else {
                   await apply({ action: 'report', report });
                 }
@@ -176,10 +192,18 @@ export function Miner({ request }: { request: Request }) {
                         <legend>Compare up to four cohorts (all subjects is the baseline)</legend>
                         {inventory.cohorts.map(({ id }) => (
                           <label key={id}>
-                            <input type="checkbox" checked={segments.includes(id)}
+                            <input
+                              type="checkbox"
+                              checked={segments.includes(id)}
                               disabled={!segments.includes(id) && segments.length >= 4}
-                              onChange={(event) => setSegments(current => event.target.checked
-                                ? [...current, id] : current.filter(value => value !== id))} />
+                              onChange={(event) =>
+                                setSegments((current) =>
+                                  event.target.checked
+                                    ? [...current, id]
+                                    : current.filter((value) => value !== id),
+                                )
+                              }
+                            />
                             {id}
                           </label>
                         ))}
@@ -220,7 +244,11 @@ export function Miner({ request }: { request: Request }) {
                   <span>
                     {String(report.id)} · {String(report.type)}
                   </span>
-                  <Button disabled={reportRunning} variant="outlined" onClick={() => run({ action: 'report', report })}>
+                  <Button
+                    disabled={reportRunning}
+                    variant="outlined"
+                    onClick={() => run({ action: 'report', report })}
+                  >
                     Run report
                   </Button>
                 </li>
@@ -228,7 +256,9 @@ export function Miner({ request }: { request: Request }) {
             </ul>
           </>
         )}
-        {reportRunning && <Button onClick={() => activeReport.current?.abort()}>Cancel running report</Button>}
+        {reportRunning && (
+          <Button onClick={() => activeReport.current?.abort()}>Cancel running report</Button>
+        )}
         {result && <MinerResults result={result} />}
         {result?.kind === 'experiment' && experimentId && (
           <Button onClick={() => run({ action: 'experiment-export', id: experimentId })}>

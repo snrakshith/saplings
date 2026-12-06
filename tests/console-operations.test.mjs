@@ -206,7 +206,13 @@ test('entitlement mutations enforce current state, billing permission and tenant
     200,
   );
   assert.equal(
-    (await throughConsole('entitlements', author, { ...input, expectedRevision: 1, enabled: false })).status,
+    (
+      await throughConsole('entitlements', author, {
+        ...input,
+        expectedRevision: 1,
+        enabled: false,
+      })
+    ).status,
     409,
   );
   assert.equal(
@@ -731,18 +737,38 @@ test('quota compare-and-set and usage summary use canonical billing state', asyn
     actorId: 'author',
     permissions: ['billing:meter'],
   };
-  const input = { metric: 'management-quota', period: 'monthly', expected: null, expectedRevision: null, limit: 10 };
+  const input = {
+    metric: 'management-quota',
+    period: 'monthly',
+    expected: null,
+    expectedRevision: null,
+    limit: 10,
+  };
   assert.equal((await throughConsole('quotas', reviewer, input)).status, 403);
   const created = await throughConsole('quotas', author, input);
   assert.equal(created.status, 200);
   assert.equal((await created.json()).revision, 1);
   await sdk.billing.meter(ctx, input.metric, 8, 'monthly', 'management-quota-event');
   assert.equal(
-    (await throughConsole('quotas', author, { ...input, expected: 10, expectedRevision: 1, limit: 5 })).status,
+    (
+      await throughConsole('quotas', author, {
+        ...input,
+        expected: 10,
+        expectedRevision: 1,
+        limit: 5,
+      })
+    ).status,
     200,
   );
   assert.equal(
-    (await throughConsole('quotas', author, { ...input, expected: 10, expectedRevision: 1, limit: 9 })).status,
+    (
+      await throughConsole('quotas', author, {
+        ...input,
+        expected: 10,
+        expectedRevision: 1,
+        limit: 9,
+      })
+    ).status,
     409,
   );
   const summary = await (await throughConsole('usage-summary', reviewer)).json();
@@ -750,8 +776,21 @@ test('quota compare-and-set and usage summary use canonical billing state', asyn
   assert.equal(row.overage, 3);
   assert.equal(row.remaining, 0);
   // ABA: the limit returns to 10, but the original revision must still be stale.
-  assert.equal((await throughConsole('quotas', author, { ...input, expected: 5, expectedRevision: 2 })).status, 200);
-  assert.equal((await throughConsole('quotas', author, { ...input, expected: 10, expectedRevision: 1, limit: 9 })).status, 409);
+  assert.equal(
+    (await throughConsole('quotas', author, { ...input, expected: 5, expectedRevision: 2 })).status,
+    200,
+  );
+  assert.equal(
+    (
+      await throughConsole('quotas', author, {
+        ...input,
+        expected: 10,
+        expectedRevision: 1,
+        limit: 9,
+      })
+    ).status,
+    409,
+  );
   const inventory = await (await throughConsole('quotas', author)).json();
   const latest = inventory.items.find((item) => item.id === 'monthly:management-quota');
   assert.equal(latest.limit, 10);
@@ -840,17 +879,34 @@ test('notification template and integration metadata use canonical capability au
     const update = await throughConsole(section, author, {
       action: 'update',
       id,
-      expectedRevision:1,
+      expectedRevision: 1,
       ...values,
       name: 'Updated',
     });
     assert.equal(update.status, 200);
-    assert.equal((await throughConsole(section,author,{action:'update',id,expectedRevision:1,...values})).status,409);
+    assert.equal(
+      (
+        await throughConsole(section, author, {
+          action: 'update',
+          id,
+          expectedRevision: 1,
+          ...values,
+        })
+      ).status,
+      409,
+    );
     const inventory = await (await throughConsole(section)).json();
     assert.equal(inventory.items.find((row) => row.id === id).name, 'Updated');
     assert.equal(JSON.stringify(inventory).includes('"body"'), false);
-    assert.equal((await throughConsole(section, reviewer, { action: 'delete', id,expectedRevision:2 })).status, 403);
-    assert.equal((await throughConsole(section, author, { action: 'delete', id,expectedRevision:2 })).status, 200);
+    assert.equal(
+      (await throughConsole(section, reviewer, { action: 'delete', id, expectedRevision: 2 }))
+        .status,
+      403,
+    );
+    assert.equal(
+      (await throughConsole(section, author, { action: 'delete', id, expectedRevision: 2 })).status,
+      200,
+    );
     assert.equal(await sdk.store.get(starterScope.tenantId, collection, id), undefined);
   }
 });
@@ -901,8 +957,16 @@ test('security remediation state is tenant scoped, authorized and conflict fence
   const record = await sdk.store.get(starterScope.tenantId, 'vulnerabilities', id);
   assert.equal(record.status, 'in_progress');
   assert.equal(record.severity, 'high');
-  const history=await throughConsole('security-finding-history',author,{id});assert.equal(history.status,200);assert.deepEqual((await history.json()).events.map(e=>[e.from,e.to]),[['open','in_progress']]);
-  assert.equal((await direct('security-finding-history',author,{id},'foreign-tenant')).status,403);
+  const history = await throughConsole('security-finding-history', author, { id });
+  assert.equal(history.status, 200);
+  assert.deepEqual(
+    (await history.json()).events.map((e) => [e.from, e.to]),
+    [['open', 'in_progress']],
+  );
+  assert.equal(
+    (await direct('security-finding-history', author, { id }, 'foreign-tenant')).status,
+    403,
+  );
   assert.equal((await sdk.store.get('foreign-tenant', 'vulnerabilities', id)).status, 'open');
 });
 
@@ -1024,80 +1088,220 @@ test('domain exports traverse 10050 records per domain without exposing private 
   );
 });
 
-test('notification preview uses canonical rendering without delivery or foreign access',async()=>{
- const created=await throughConsole('notification-templates',author,{action:'create',name:'Preview fixture',body:'Hello {{name}} at {{company}}'});
- assert.equal(created.status,200);const {id}=await created.json();
- const before=await sdk.store.get(starterScope.tenantId,'notification-templates',id);
- const result=await throughConsole('notification-preview',author,{id,locale:'en'});
- assert.equal(result.status,200);assert.deepEqual(await result.json(),{body:'Hello Demo user at Example company',fixture:true});
- assert.equal((await direct('notification-preview',author,{id,locale:'en'},'foreign-tenant')).status,403);
- assert.equal((await throughConsole('notification-preview',author,{id,locale:'en',variables:{name:'custom'}})).status,400);
- assert.deepEqual(await sdk.store.get(starterScope.tenantId,'notification-templates',id),before);
+test('notification preview uses canonical rendering without delivery or foreign access', async () => {
+  const created = await throughConsole('notification-templates', author, {
+    action: 'create',
+    name: 'Preview fixture',
+    body: 'Hello {{name}} at {{company}}',
+  });
+  assert.equal(created.status, 200);
+  const { id } = await created.json();
+  const before = await sdk.store.get(starterScope.tenantId, 'notification-templates', id);
+  const result = await throughConsole('notification-preview', author, { id, locale: 'en' });
+  assert.equal(result.status, 200);
+  assert.deepEqual(await result.json(), {
+    body: 'Hello Demo user at Example company',
+    fixture: true,
+  });
+  assert.equal(
+    (await direct('notification-preview', author, { id, locale: 'en' }, 'foreign-tenant')).status,
+    403,
+  );
+  assert.equal(
+    (
+      await throughConsole('notification-preview', author, {
+        id,
+        locale: 'en',
+        variables: { name: 'custom' },
+      })
+    ).status,
+    400,
+  );
+  assert.deepEqual(
+    await sdk.store.get(starterScope.tenantId, 'notification-templates', id),
+    before,
+  );
 });
-test('commerce availability is tenant scoped, audited and compare-and-set',async()=>{
- const tenant=starterScope.tenantId;
- for(const [section,id] of [['plans','availability-plan'],['coupons','AVAILABILITY']]){
-  await sdk.store.put(tenant,section,{id,availability:'active'});
-  const input={action:'availability',id,expected:'active',availability:'inactive'};
-  assert.equal((await throughConsole(section,reviewer,input)).status,403);
-  assert.equal((await direct(section,author,input,'foreign-tenant')).status,403);
-  assert.equal((await throughConsole(section,author,input)).status,200);
-  assert.equal((await throughConsole(section,author,input)).status,409);
-  assert.equal((await sdk.store.get(tenant,section,id)).availability,'inactive');
-  assert.equal((await throughConsole(section,author,{...input,expected:'inactive',availability:'active'})).status,200);
- }
+test('commerce availability is tenant scoped, audited and compare-and-set', async () => {
+  const tenant = starterScope.tenantId;
+  for (const [section, id] of [
+    ['plans', 'availability-plan'],
+    ['coupons', 'AVAILABILITY'],
+  ]) {
+    await sdk.store.put(tenant, section, { id, availability: 'active' });
+    const input = { action: 'availability', id, expected: 'active', availability: 'inactive' };
+    assert.equal((await throughConsole(section, reviewer, input)).status, 403);
+    assert.equal((await direct(section, author, input, 'foreign-tenant')).status, 403);
+    assert.equal((await throughConsole(section, author, input)).status, 200);
+    assert.equal((await throughConsole(section, author, input)).status, 409);
+    assert.equal((await sdk.store.get(tenant, section, id)).availability, 'inactive');
+    assert.equal(
+      (
+        await throughConsole(section, author, {
+          ...input,
+          expected: 'inactive',
+          availability: 'active',
+        })
+      ).status,
+      200,
+    );
+  }
 });
-test('unregistered workflow worker fails closed and registered workflow queues canonical job',async()=>{
- const input={action:'execute-workflow',workflow:'starter.report',key:'workflow-fixture-1234'};
- assert.equal((await throughConsole('jobs',author,input)).status,503);
- assert.equal((await throughConsole('jobs',reviewer,input)).status,403);
- sdk.automation.register('workflow.execute',async()=>{});
- const result=await throughConsole('jobs',author,input);assert.equal(result.status,202);
- const {id}=await result.json();
- assert.equal((await sdk.store.get(starterScope.tenantId,'durable-jobs',id)).type,'workflow.execute');
- assert.equal((await (await throughConsole('jobs',author,input)).json()).id,id);
- assert.equal((await throughConsole('jobs',author,{...input,workflow:'unregistered'})).status,400);
+test('unregistered workflow worker fails closed and registered workflow queues canonical job', async () => {
+  const input = {
+    action: 'execute-workflow',
+    workflow: 'starter.report',
+    key: 'workflow-fixture-1234',
+  };
+  assert.equal((await throughConsole('jobs', author, input)).status, 503);
+  assert.equal((await throughConsole('jobs', reviewer, input)).status, 403);
+  sdk.automation.register('workflow.execute', async () => {});
+  const result = await throughConsole('jobs', author, input);
+  assert.equal(result.status, 202);
+  const { id } = await result.json();
+  assert.equal(
+    (await sdk.store.get(starterScope.tenantId, 'durable-jobs', id)).type,
+    'workflow.execute',
+  );
+  assert.equal((await (await throughConsole('jobs', author, input)).json()).id, id);
+  assert.equal(
+    (await throughConsole('jobs', author, { ...input, workflow: 'unregistered' })).status,
+    400,
+  );
 });
 
 test('batch 32 operator quote review is independent, digest-bound and scope checked', async () => {
-  const tenant = starterScope.tenantId, now = Date.now();
-  await sdk.store.put(tenant,'plans',{id:'batch32-current',priceMinor:1000,currency:'USD',features:[]});
-  await sdk.store.put(tenant,'plans',{id:'batch32-target',priceMinor:2000,currency:'USD',features:[]});
-  await sdk.store.put(tenant,'subscriptions',{id:'batch32-sub',planId:'batch32-current',status:'active',updatedAt:'v1'});
-  await sdk.store.put(tenant,'billing-schedules',{id:'batch32-sub',subscriptionId:'batch32-sub',status:'active',intervalDays:30,nextDueAt:now+10*86400000,amountMinor:1000,currency:'USD'});
-  const input={id:'batch32-sub',planId:'batch32-target'};
-  assert.equal((await throughConsole('subscription-quote',reviewer,input)).status,403);
-  const response=await throughConsole('subscription-quote',author,input);
-  assert.equal(response.status,200);
-  const quote=await response.json();
-  assert.ok(quote.quote.totalMinor>0);
-  const inspect=await throughConsole('subscription-quote-inspect',reviewer,{id:quote.id});
-  assert.equal(inspect.status,200);
-  assert.equal((await inspect.json()).canApprove,true);
-  assert.equal((await throughConsole('subscription-quote-approval',author,{id:quote.id,digest:quote.digest})).status,403);
-  assert.equal((await throughConsole('subscription-quote-approval',reviewer,{id:quote.id,digest:'0'.repeat(64)})).status,409);
-  assert.equal((await throughConsole('subscription-quote-approval',reviewer,{id:quote.id,digest:quote.digest})).status,200);
-  assert.equal((await throughConsole('subscription-quote-approval',reviewer,{id:quote.id,digest:quote.digest})).status,409);
-  assert.equal((await sdk.store.get(tenant,'subscriptions','batch32-sub')).planId,'batch32-current');
+  const tenant = starterScope.tenantId,
+    now = Date.now();
+  await sdk.store.put(tenant, 'plans', {
+    id: 'batch32-current',
+    priceMinor: 1000,
+    currency: 'USD',
+    features: [],
+  });
+  await sdk.store.put(tenant, 'plans', {
+    id: 'batch32-target',
+    priceMinor: 2000,
+    currency: 'USD',
+    features: [],
+  });
+  await sdk.store.put(tenant, 'subscriptions', {
+    id: 'batch32-sub',
+    planId: 'batch32-current',
+    status: 'active',
+    updatedAt: 'v1',
+  });
+  await sdk.store.put(tenant, 'billing-schedules', {
+    id: 'batch32-sub',
+    subscriptionId: 'batch32-sub',
+    status: 'active',
+    intervalDays: 30,
+    nextDueAt: now + 10 * 86400000,
+    amountMinor: 1000,
+    currency: 'USD',
+  });
+  const input = { id: 'batch32-sub', planId: 'batch32-target' };
+  assert.equal((await throughConsole('subscription-quote', reviewer, input)).status, 403);
+  const response = await throughConsole('subscription-quote', author, input);
+  assert.equal(response.status, 200);
+  const quote = await response.json();
+  assert.ok(quote.quote.totalMinor > 0);
+  const inspect = await throughConsole('subscription-quote-inspect', reviewer, { id: quote.id });
+  assert.equal(inspect.status, 200);
+  assert.equal((await inspect.json()).canApprove, true);
+  assert.equal(
+    (
+      await throughConsole('subscription-quote-approval', author, {
+        id: quote.id,
+        digest: quote.digest,
+      })
+    ).status,
+    403,
+  );
+  assert.equal(
+    (
+      await throughConsole('subscription-quote-approval', reviewer, {
+        id: quote.id,
+        digest: '0'.repeat(64),
+      })
+    ).status,
+    409,
+  );
+  assert.equal(
+    (
+      await throughConsole('subscription-quote-approval', reviewer, {
+        id: quote.id,
+        digest: quote.digest,
+      })
+    ).status,
+    200,
+  );
+  assert.equal(
+    (
+      await throughConsole('subscription-quote-approval', reviewer, {
+        id: quote.id,
+        digest: quote.digest,
+      })
+    ).status,
+    409,
+  );
+  assert.equal(
+    (await sdk.store.get(tenant, 'subscriptions', 'batch32-sub')).planId,
+    'batch32-current',
+  );
 });
-test('batch 32 invoice provider check rejects unrelated order and invoice export excludes PII',async()=>{
-  const tenant=starterScope.tenantId,id='batch32-private-invoice';
-  await sdk.store.put(tenant,'invoices',{id,status:'open',totalMinor:100,currency:'USD',customerId:'private-person',lines:[{description:'private-description',quantity:1,unitMinor:100,totalMinor:100}]});
-  await sdk.store.put(tenant,'payment-orders',{id:'batch32-wrong-order',invoiceId:'different',amountMinor:100,currency:'USD'});
-  assert.equal((await throughConsole('invoice-provider-check',reviewer,{id,orderId:'batch32-wrong-order',paymentId:'pay'})).status,403);
-  assert.equal((await throughConsole('invoice-provider-check',author,{id,orderId:'batch32-wrong-order',paymentId:'pay'})).status,409);
-  const response=await throughConsole('invoice-detail',reviewer,{id});
-  assert.equal(response.status,200);
-  const data=await response.json();
-  assert.equal(JSON.stringify(data).includes('private-person'),false);
-  assert.equal(JSON.stringify(data).includes('private-description'),false);
-  assert.deepEqual(data.lines,[{quantity:1,unitMinor:100,totalMinor:100}]);
-  assert.equal((await direct('invoice-detail',reviewer,{id},'another-tenant')).status,403);
+test('batch 32 invoice provider check rejects unrelated order and invoice export excludes PII', async () => {
+  const tenant = starterScope.tenantId,
+    id = 'batch32-private-invoice';
+  await sdk.store.put(tenant, 'invoices', {
+    id,
+    status: 'open',
+    totalMinor: 100,
+    currency: 'USD',
+    customerId: 'private-person',
+    lines: [{ description: 'private-description', quantity: 1, unitMinor: 100, totalMinor: 100 }],
+  });
+  await sdk.store.put(tenant, 'payment-orders', {
+    id: 'batch32-wrong-order',
+    invoiceId: 'different',
+    amountMinor: 100,
+    currency: 'USD',
+  });
+  assert.equal(
+    (
+      await throughConsole('invoice-provider-check', reviewer, {
+        id,
+        orderId: 'batch32-wrong-order',
+        paymentId: 'pay',
+      })
+    ).status,
+    403,
+  );
+  assert.equal(
+    (
+      await throughConsole('invoice-provider-check', author, {
+        id,
+        orderId: 'batch32-wrong-order',
+        paymentId: 'pay',
+      })
+    ).status,
+    409,
+  );
+  const response = await throughConsole('invoice-detail', reviewer, { id });
+  assert.equal(response.status, 200);
+  const data = await response.json();
+  assert.equal(JSON.stringify(data).includes('private-person'), false);
+  assert.equal(JSON.stringify(data).includes('private-description'), false);
+  assert.deepEqual(data.lines, [{ quantity: 1, unitMinor: 100, totalMinor: 100 }]);
+  assert.equal((await direct('invoice-detail', reviewer, { id }, 'another-tenant')).status, 403);
 });
 
 test('usage summary includes quota-only and usage-only rows with bounded union pagination', async () => {
-  const ctx = { tenantId: starterScope.tenantId, actorId: 'author',
-    permissions: ['billing:write', 'billing:meter', 'billing:read'] };
+  const ctx = {
+    tenantId: starterScope.tenantId,
+    actorId: 'author',
+    permissions: ['billing:write', 'billing:meter', 'billing:read'],
+  };
   await sdk.billing.setQuota(ctx, 'batch44-zero', 9);
   await sdk.billing.meter(ctx, 'batch44-unlimited', 2, 'monthly', 'batch44-event');
   for (let i = 0; i < 180; i++) {
@@ -1116,15 +1320,26 @@ test('usage summary includes quota-only and usage-only rows with bounded union p
   } while (after);
   assert.equal(new Set(rows.map((row) => row.id)).size, rows.length);
   assert.equal(rows.filter((row) => row.id.startsWith('monthly:batch44-page-')).length, 180);
-  assert.deepEqual(rows.find((row) => row.id === 'monthly:batch44-zero'), {
-    id: 'monthly:batch44-zero', period: 'monthly', quantity: 0, limit: 9, remaining: 9, overage: 0,
-  });
+  assert.deepEqual(
+    rows.find((row) => row.id === 'monthly:batch44-zero'),
+    {
+      id: 'monthly:batch44-zero',
+      period: 'monthly',
+      quantity: 0,
+      limit: 9,
+      remaining: 9,
+      overage: 0,
+    },
+  );
   assert.equal(rows.find((row) => row.id === 'monthly:batch44-unlimited').limit, null);
 });
 
 test('legacy entitlement revision is migrated and every billing setter invalidates stale revisions', async () => {
-  const ctx = { tenantId: starterScope.tenantId, actorId: 'author',
-    permissions: ['billing:write', 'billing:read'] };
+  const ctx = {
+    tenantId: starterScope.tenantId,
+    actorId: 'author',
+    permissions: ['billing:write', 'billing:read'],
+  };
   const feature = 'batch44-legacy-entitlement';
   await sdk.store.put(ctx.tenantId, 'entitlements', { id: feature, enabled: true });
   const first = await sdk.billing.updateEntitlement(ctx, feature, 0, false);
@@ -1132,6 +1347,8 @@ test('legacy entitlement revision is migrated and every billing setter invalidat
   await sdk.billing.setEntitlement(ctx, feature, true);
   const current = await sdk.store.get(ctx.tenantId, 'entitlements', feature);
   assert.equal(current.revision, 2);
-  await assert.rejects(() => sdk.billing.updateEntitlement(ctx, feature, 1, true),
-    (error) => error.status === 409);
+  await assert.rejects(
+    () => sdk.billing.updateEntitlement(ctx, feature, 1, true),
+    (error) => error.status === 409,
+  );
 });

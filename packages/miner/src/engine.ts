@@ -1,6 +1,12 @@
 import { isDeepStrictEqual } from 'node:util';
 import { productSchemas } from './product-analytics.js';
-import { boundedReport, checkReportBudget, invalidateReports, reportBudget, reportRows } from './report-policy.js';
+import {
+  boundedReport,
+  checkReportBudget,
+  invalidateReports,
+  reportBudget,
+  reportRows,
+} from './report-policy.js';
 import { compareActivity, nextOrder } from './order.js';
 import type {
   Actor,
@@ -71,7 +77,10 @@ export function createEngine(
       if (Object.hasOwn(productSchemas, name)) {
         const stream = collection(actor, 'product-health');
         const previous = await tx.get<{ acceptedAt: number }>(actor.tenantId, stream, 'latest');
-        await tx.put(actor.tenantId, stream, { id: 'latest', acceptedAt: Math.max(now, previous?.acceptedAt ?? now) });
+        await tx.put(actor.tenantId, stream, {
+          id: 'latest',
+          acceptedAt: Math.max(now, previous?.acceptedAt ?? now),
+        });
       }
       await invalidateReports(tx, actor);
       return { duplicate: false };
@@ -104,49 +113,64 @@ export function createEngine(
   }
   async function events(actor: Actor, range: Window, signal = reportBudget()): Promise<Event[]> {
     return boundedReport(signal, async () => {
-    window(range, retentionDays);
-    const { events } = names(actor);
-    const from = Math.max(range.from, clock() - retentionDays * day);
-    let rows: Event[];
-    if (store.minerEvents) {
-      try { rows = await store.minerEvents(actor, events, from, range.to, 50_001, signal); }
-      catch (error) {
-        if ((error as { code?: string })?.code === 'MINER_QUERY_TIMEOUT') return reject('Report query deadline exceeded.', 504);
-        throw error;
-      }
-    } else if (store.page) {
-      rows = [];
-      let after: string | undefined;
-      let scanned = 0;
-      const cursors = new Set<string>();
-      do {
-        checkReportBudget(signal);
-        const page = await store.page<Event>(actor.tenantId, events, 500, after);
-        checkReportBudget(signal);
-        if (!Array.isArray(page.items)) return reject('Invalid report storage page.', 503);
-        scanned += page.items.length;
-        if (!Array.isArray(page.items) || page.items.length > 500 || scanned > 50_000 || (scanned === 50_000 && page.next !== undefined)) return reject('Choose a shorter time range.', 413);
-        rows.push(...page.items.filter(row => row.time >= from && row.time < range.to));
-        if (page.next !== undefined) {
-          if (typeof page.next !== 'string' || !page.next || !page.items.length || cursors.has(page.next) || cursors.size >= 100) return reject('Invalid report storage cursor.', 503);
-          cursors.add(page.next);
+      window(range, retentionDays);
+      const { events } = names(actor);
+      const from = Math.max(range.from, clock() - retentionDays * day);
+      let rows: Event[];
+      if (store.minerEvents) {
+        try {
+          rows = await store.minerEvents(actor, events, from, range.to, 50_001, signal);
+        } catch (error) {
+          if ((error as { code?: string })?.code === 'MINER_QUERY_TIMEOUT')
+            return reject('Report query deadline exceeded.', 504);
+          throw error;
         }
-        after = page.next;
-      } while (after);
-    } else {
-      return reject('Bounded analytics query or storage pagination is required.', 503);
-    }
-    checkReportBudget(signal);
-    if (rows.length > 50_000) return reject('Choose a shorter time range.', 413);
-    const links = await reportRows<Alias>(store, actor, names(actor).aliases, signal);
-    const aliases = new Map(links.map(row => [row.id, row.canonical]));
-    checkReportBudget(signal);
-    const canonical = rows
-      .map((event) => ({ ...event, subject: aliases.get(event.subject) ?? event.subject }))
-      .sort(compareActivity);
-    if (!range.cohort) return canonical;
-    const members = await cohortMembers(actor, range.cohort, range.to, signal);
-    return canonical.filter((row) => members.has(row.subject));
+      } else if (store.page) {
+        rows = [];
+        let after: string | undefined;
+        let scanned = 0;
+        const cursors = new Set<string>();
+        do {
+          checkReportBudget(signal);
+          const page = await store.page<Event>(actor.tenantId, events, 500, after);
+          checkReportBudget(signal);
+          if (!Array.isArray(page.items)) return reject('Invalid report storage page.', 503);
+          scanned += page.items.length;
+          if (
+            !Array.isArray(page.items) ||
+            page.items.length > 500 ||
+            scanned > 50_000 ||
+            (scanned === 50_000 && page.next !== undefined)
+          )
+            return reject('Choose a shorter time range.', 413);
+          rows.push(...page.items.filter((row) => row.time >= from && row.time < range.to));
+          if (page.next !== undefined) {
+            if (
+              typeof page.next !== 'string' ||
+              !page.next ||
+              !page.items.length ||
+              cursors.has(page.next) ||
+              cursors.size >= 100
+            )
+              return reject('Invalid report storage cursor.', 503);
+            cursors.add(page.next);
+          }
+          after = page.next;
+        } while (after);
+      } else {
+        return reject('Bounded analytics query or storage pagination is required.', 503);
+      }
+      checkReportBudget(signal);
+      if (rows.length > 50_000) return reject('Choose a shorter time range.', 413);
+      const links = await reportRows<Alias>(store, actor, names(actor).aliases, signal);
+      const aliases = new Map(links.map((row) => [row.id, row.canonical]));
+      checkReportBudget(signal);
+      const canonical = rows
+        .map((event) => ({ ...event, subject: aliases.get(event.subject) ?? event.subject }))
+        .sort(compareActivity);
+      if (!range.cohort) return canonical;
+      const members = await cohortMembers(actor, range.cohort, range.to, signal);
+      return canonical.filter((row) => members.has(row.subject));
     });
   }
   async function cohortMembers(
@@ -158,7 +182,11 @@ export function createEngine(
     checkReportBudget(signal);
     const cohort = await store.get<Cohort>(actor.tenantId, names(actor).cohorts, key(id));
     if (!cohort) return reject('Unknown cohort.', 404);
-    const rows = await events(actor, { from: Math.max(0, until - cohort.days * day), to: until }, signal);
+    const rows = await events(
+      actor,
+      { from: Math.max(0, until - cohort.days * day), to: until },
+      signal,
+    );
     const property = cohort.property;
     return new Set(
       rows
@@ -184,7 +212,7 @@ export function createEngine(
     )
       return reject('Invalid cohort.');
     if (cohort.property) props({ [cohort.property.key]: cohort.property.equals });
-    await store.transaction(actor.tenantId, async tx => {
+    await store.transaction(actor.tenantId, async (tx) => {
       await tx.put(actor.tenantId, names(actor).cohorts, cohort);
       await invalidateReports(tx, actor);
     });

@@ -23,12 +23,17 @@ export async function verifyProductServices({ browser, page, webUrl, apiUrl, cre
   await page.getByText('Target environment:', { exact: false }).waitFor();
   await button('Durable jobs').click();
   const schedule = page.getByLabel('Schedule time (local)');
-  const localTime = offset => {
+  const localTime = (offset) => {
     const date = new Date(Date.now() + offset);
     return new Date(date.getTime() - date.getTimezoneOffset() * 60000).toISOString().slice(0, 16);
   };
-  const jobsResponse = () => page.waitForResponse(response =>
-    response.url().endsWith('/operations/jobs') && response.request().method() === 'POST' && response.ok());
+  const jobsResponse = () =>
+    page.waitForResponse(
+      (response) =>
+        response.url().endsWith('/operations/jobs') &&
+        response.request().method() === 'POST' &&
+        response.ok(),
+    );
   await schedule.fill(localTime(3600000));
   const scheduled = jobsResponse();
   await button('Schedule report').click();
@@ -36,14 +41,14 @@ export async function verifyProductServices({ browser, page, webUrl, apiUrl, cre
   const scheduledRow = page.getByRole('row').filter({ hasText: scheduledId });
   await scheduledRow.getByRole('button', { name: 'Reschedule report' }).waitFor();
   await schedule.fill(localTime(7200000));
-  page.once('dialog', dialog => dialog.accept());
+  page.once('dialog', (dialog) => dialog.accept());
   const rescheduled = jobsResponse();
   await scheduledRow.getByRole('button', { name: 'Reschedule report' }).click();
   const changed = await (await rescheduled).json();
   assert.equal(changed.id, scheduledId);
   assert.equal(changed.status, 'queued');
   await scheduledRow.getByRole('button', { name: 'Cancel report' }).waitFor();
-  page.once('dialog', dialog => dialog.accept());
+  page.once('dialog', (dialog) => dialog.accept());
   const cancelled = jobsResponse();
   await scheduledRow.getByRole('button', { name: 'Cancel report' }).click();
   assert.equal((await (await cancelled).json()).status, 'cancelled');
@@ -61,7 +66,7 @@ export async function verifyProductServices({ browser, page, webUrl, apiUrl, cre
   await reportRow.getByRole('cell', { name: 'completed', exact: true }).waitFor();
   await button('Generated reports').click();
   await page.getByRole('row').filter({ hasText: reportId }).waitFor();
-  page.once('dialog', dialog => dialog.accept());
+  page.once('dialog', (dialog) => dialog.accept());
   const downloadEvent = page.waitForEvent('download');
   await button('Export report snapshot').click();
   const downloaded = await downloadEvent;
@@ -69,8 +74,8 @@ export async function verifyProductServices({ browser, page, webUrl, apiUrl, cre
   const { sha256, ...snapshot } = JSON.parse(await readFile(await downloaded.path(), 'utf8'));
   assert.equal(sha256, createHash('sha256').update(JSON.stringify(snapshot)).digest('hex'));
   assert.equal(snapshot.environment, 'development');
-  assert.ok(snapshot.items.some(item => item.id === reportId));
-  assert.ok(!snapshot.items.some(item => item.id === scheduledId));
+  assert.ok(snapshot.items.some((item) => item.id === reportId));
+  assert.ok(!snapshot.items.some((item) => item.id === scheduledId));
   await button('Disconnect service').click();
   await page
     .getByRole('navigation', { name: 'Tenants' })
@@ -172,7 +177,12 @@ export async function verifyProductServices({ browser, page, webUrl, apiUrl, cre
       [5, 'coupon.converted.v1', { code: 'FIXTURE' }],
     ]) {
       const response = await visitor.request.post(webUrl + '/api/miner/events', {
-        data: { id: 'batch24-' + anchor + '-' + i, name, at: new Date(anchor).toISOString(), properties },
+        data: {
+          id: 'batch24-' + anchor + '-' + i,
+          name,
+          at: new Date(anchor).toISOString(),
+          properties,
+        },
       });
       assert.equal(response.status(), 200, await response.text());
     }
@@ -186,10 +196,15 @@ export async function verifyProductServices({ browser, page, webUrl, apiUrl, cre
     await product.getByText('Dashboard saved.', { exact: true }).waitFor();
     await product.getByText(/Batch 24 dashboard ·/).waitFor();
     await product.getByRole('button', { name: 'Run campaign analytics' }).click();
-    await product.getByRole('table', { name: 'Coupon telemetry' }).getByRole('cell', { name: 'FIXTURE', exact: true }).waitFor();
+    await product
+      .getByRole('table', { name: 'Coupon telemetry' })
+      .getByRole('cell', { name: 'FIXTURE', exact: true })
+      .waitFor();
     await page.getByLabel('Report ID').fill('batch24-funnel');
     await page.getByLabel('Report type').selectOption('funnel');
-    await page.getByLabel('Ordered events, separated by commas').fill('product.signup.v1,product.activated.v1');
+    await page
+      .getByLabel('Ordered events, separated by commas')
+      .fill('product.signup.v1,product.activated.v1');
     await button('Save and run report').click();
     const activated = results.getByRole('row').filter({ hasText: 'product.activated.v1' });
     await activated.getByRole('cell', { name: '1', exact: true }).waitFor();

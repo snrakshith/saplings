@@ -63,115 +63,311 @@ export function serviceRoutes(targets: ServiceTarget[] = []) {
   });
   async function forward(req: Request, res: Response, route: string) {
     return trackRequest(req, async () => {
-    const { projectId, tenantId } = req.params;
-    if (typeof projectId !== 'string' || typeof tenantId !== 'string')
-      throw new InputError('Invalid service scope.', 400);
-    if (route === 'miner' || ['operations/revenue-metric','operations/invoice-detail','operations/invoice-reconciliation','operations/invoice-provider-check','operations/subscription-quote','operations/subscription-quote-approval','operations/refund-review','operations/plan-entitlement-mapping','operations/subscription-quote-inspect','operations/usage-trends'].includes(route))
-      res.set('Cache-Control', 'private, no-store');
-    const selected = req.get('x-saplings-environment') ?? 'default';
-    const origin = origins.get(targetKey(projectId, tenantId))?.get(selected);
-    if (!origin) throw new InputError('This tenant has no configured service target.', 404);
-    const operator = req.get('x-saplings-operator');
-    if (!operator || !/^\S{16,8192}$/.test(operator))
-      throw new InputError('Enter an application operator token.', 401);
-    const payload = req.method === 'POST' ? JSON.stringify(req.body) : undefined;
-    if (payload && Buffer.byteLength(payload) > 96 * 1024)
-      throw new InputError('Service request is too large.', 413);
-    const url = new URL('/api/services/' + route, origin);
-    if(route==='operations/integration-impact'){
-      for(const key of ['adapter','replacement']){const value=req.query[key];if(typeof value!=='string'||! /^[a-z0-9][a-z0-9-]{0,79}$/.test(value))throw new InputError('Invalid integration replacement query.');url.searchParams.set(key,value);}
-    }
-    if (typeof req.query.before === 'string') url.searchParams.set('before', req.query.before);
-    if(route==='operations/support-ticket-detail') for(const key of ['ticket','internal']) if(typeof req.query[key]==='string') url.searchParams.set(key,req.query[key]);
-    if (['operations/storage-inventory','operations/storage-usage'].includes(route) && typeof req.query.domain === 'string')
-      url.searchParams.set('domain', req.query.domain);
-    const cancellation = new AbortController();
-    const cancel = () => { if (!res.writableEnded) cancellation.abort(); };
-    res.once('close', cancel);
-    try {
-      const response = await traceServiceRequest(() => fetch(url, {
-        method: req.method,
-        redirect: 'error',
-        signal: AbortSignal.any([cancellation.signal, AbortSignal.timeout(route === 'operations/ai' ? 20000 : 5000)]),
-        headers: {
-          Authorization: 'Bearer ' + operator,
-          'x-saplings-project': projectId,
-          'x-saplings-tenant': tenantId,
-          ...(selected !== 'default' && { 'x-saplings-environment': selected }),
-          'content-type': 'application/json',
-        },
-        body: payload,
-      }));
-      if (!response.headers.get('content-type')?.startsWith('application/json') || !response.body)
-        throw new Error('Invalid service response');
-      const reader = response.body.getReader();
-      const parts: Uint8Array[] = [];
-      let size = 0;
-      for (;;) {
-        const chunk = await reader.read();
-        if (chunk.done) break;
-        size += chunk.value.length;
-        if (size > 2 * 1024 * 1024) {
-          await reader.cancel();
-          throw new Error('Service response too large');
+      const { projectId, tenantId } = req.params;
+      if (typeof projectId !== 'string' || typeof tenantId !== 'string')
+        throw new InputError('Invalid service scope.', 400);
+      if (
+        route === 'miner' ||
+        [
+          'operations/revenue-metric',
+          'operations/invoice-detail',
+          'operations/invoice-reconciliation',
+          'operations/invoice-provider-check',
+          'operations/subscription-quote',
+          'operations/subscription-quote-approval',
+          'operations/refund-review',
+          'operations/plan-entitlement-mapping',
+          'operations/subscription-quote-inspect',
+          'operations/usage-trends',
+        ].includes(route)
+      )
+        res.set('Cache-Control', 'private, no-store');
+      const selected = req.get('x-saplings-environment') ?? 'default';
+      const origin = origins.get(targetKey(projectId, tenantId))?.get(selected);
+      if (!origin) throw new InputError('This tenant has no configured service target.', 404);
+      const operator = req.get('x-saplings-operator');
+      if (!operator || !/^\S{16,8192}$/.test(operator))
+        throw new InputError('Enter an application operator token.', 401);
+      const payload = req.method === 'POST' ? JSON.stringify(req.body) : undefined;
+      if (payload && Buffer.byteLength(payload) > 96 * 1024)
+        throw new InputError('Service request is too large.', 413);
+      const url = new URL('/api/services/' + route, origin);
+      if (route === 'operations/integration-impact') {
+        for (const key of ['adapter', 'replacement']) {
+          const value = req.query[key];
+          if (typeof value !== 'string' || !/^[a-z0-9][a-z0-9-]{0,79}$/.test(value))
+            throw new InputError('Invalid integration replacement query.');
+          url.searchParams.set(key, value);
         }
-        parts.push(chunk.value);
       }
-      res.status(response.status).json(JSON.parse(Buffer.concat(parts).toString('utf8')));
-    } catch {
-      if (!cancellation.signal.aborted) throw new InputError('Application service is unavailable.', 502);
-    } finally { res.off('close', cancel); }
+      if (typeof req.query.before === 'string') url.searchParams.set('before', req.query.before);
+      if (route === 'operations/support-ticket-detail')
+        for (const key of ['ticket', 'internal'])
+          if (typeof req.query[key] === 'string') url.searchParams.set(key, req.query[key]);
+      if (
+        ['operations/storage-inventory', 'operations/storage-usage'].includes(route) &&
+        typeof req.query.domain === 'string'
+      )
+        url.searchParams.set('domain', req.query.domain);
+      const cancellation = new AbortController();
+      const cancel = () => {
+        if (!res.writableEnded) cancellation.abort();
+      };
+      res.once('close', cancel);
+      try {
+        const response = await traceServiceRequest(() =>
+          fetch(url, {
+            method: req.method,
+            redirect: 'error',
+            signal: AbortSignal.any([
+              cancellation.signal,
+              AbortSignal.timeout(route === 'operations/ai' ? 20000 : 5000),
+            ]),
+            headers: {
+              Authorization: 'Bearer ' + operator,
+              'x-saplings-project': projectId,
+              'x-saplings-tenant': tenantId,
+              ...(selected !== 'default' && { 'x-saplings-environment': selected }),
+              'content-type': 'application/json',
+            },
+            body: payload,
+          }),
+        );
+        if (!response.headers.get('content-type')?.startsWith('application/json') || !response.body)
+          throw new Error('Invalid service response');
+        const reader = response.body.getReader();
+        const parts: Uint8Array[] = [];
+        let size = 0;
+        for (;;) {
+          const chunk = await reader.read();
+          if (chunk.done) break;
+          size += chunk.value.length;
+          if (size > 2 * 1024 * 1024) {
+            await reader.cancel();
+            throw new Error('Service response too large');
+          }
+          parts.push(chunk.value);
+        }
+        res.status(response.status).json(JSON.parse(Buffer.concat(parts).toString('utf8')));
+      } catch {
+        if (!cancellation.signal.aborted)
+          throw new InputError('Application service is unavailable.', 502);
+      } finally {
+        res.off('close', cancel);
+      }
     });
   }
   // Two separately authenticated, host-registered runtime requests. The signed
   // snapshot is forwarded server-to-server and is never returned to the browser.
-  router.post(base+'/config/:key/cross-runtime',async(req,res)=>trackRequest(req,async()=>{
-    res.set('Cache-Control','private, no-store');
-    const {projectId,tenantId,key}=req.params,grant=currentOperator(res),input=req.body;
-    const source=req.get('x-saplings-environment'),target=input?.target;
-    const token=req.get('x-saplings-operator'),targetToken=req.get('x-saplings-target-operator');
-    const validEnvs=['development','staging','production'];
-    if(typeof projectId!=='string'||typeof tenantId!=='string'||typeof key!=='string'||!/^[a-zA-Z0-9][a-zA-Z0-9_.-]{0,99}$/.test(key)||
-      !source||!validEnvs.includes(source)||typeof target!=='string'||!validEnvs.includes(target)||source===target||
-      !environmentAllowed(grant,source)||!environmentAllowed(grant,target)||grant.id.startsWith('emergency:')||
-      (grant.role!=='admin'&&!grant.projects.includes(projectId)))throw new InputError('Cross-runtime scope denied.',403);
-    if(!input||typeof input!=='object'||Array.isArray(input)||Object.keys(input).some(k=>!['operation','target','requestId','expectedSource','expectedDigest','expectedTarget','expectedPublished'].includes(k))||
-      !['compare','promote'].includes(input.operation)||typeof input.requestId!=='string'||!/^[a-zA-Z0-9][a-zA-Z0-9_.-]{0,99}$/.test(input.requestId)||
-      (input.operation==='promote'&&(!['admin','operator'].includes(grant.role)||validEnvs.indexOf(source)>=validEnvs.indexOf(target))))throw new InputError('Invalid cross-runtime operation.',403);
-    if(!token||!targetToken||!/^\S{16,8192}$/.test(token)||!/^\S{16,8192}$/.test(targetToken))throw new InputError('Both application operator tokens required.',401);
-    const scoped=origins.get(targetKey(projectId,tenantId)),from=scoped?.get(source),to=scoped?.get(target);
-    if(!from||!to||from.href===to.href)throw new InputError('Distinct configured runtime origins required.',409);
-    const cancel=new AbortController(),closed=()=>{if(!res.writableEnded)cancel.abort();};
-    res.once('close',closed);
-    async function call(origin:URL,environment:string,credential:string,action:string,body:unknown){
-      const raw=JSON.stringify(body);
-      if(Buffer.byteLength(raw)>96*1024)throw new InputError('Runtime request exceeds budget.',413);
-      const response=await traceServiceRequest(()=>fetch(new URL('/api/services/config/'+encodeURIComponent(key)+'/runtime-'+action,origin),{
-        method:'POST',redirect:'error',signal:AbortSignal.any([cancel.signal,AbortSignal.timeout(5000)]),
-        headers:{Authorization:'Bearer '+credential,'x-saplings-project':projectId,'x-saplings-tenant':tenantId,'x-saplings-environment':environment,'content-type':'application/json'},body:raw
-      }));
-      if(!response.ok){await response.body?.cancel();throw new InputError('Runtime '+action+' rejected request.',[400,401,403,404,409,413,429,503].includes(response.status)?response.status:502);}
-      if(!response.headers.get('content-type')?.startsWith('application/json')||!response.body)throw new InputError('Invalid runtime response.',502);
-      const reader=response.body.getReader(),parts:Uint8Array[]=[];let size=0;
-      for(;;){const chunk=await reader.read();if(chunk.done)break;size+=chunk.value.length;if(size>96*1024){await reader.cancel();throw new InputError('Runtime response exceeds budget.',502);}parts.push(chunk.value);}
-      return JSON.parse(Buffer.concat(parts).toString('utf8'));
-    }
-    try{
-      const ticket=await call(from,source,token,'source',input);
-      const result=await call(to,target,targetToken,'target',ticket);
-      // Redact to the exact response shape; no signed snapshot, config value or credential.
-      if(input.operation==='compare'){
-        if(!result?.source||!result?.target||result.source.environment!==source||result.target.environment!==target||
-          !Number.isSafeInteger(result.source.published)||result.source.published<1||typeof result.source.digest!=='string'||!/^[a-f0-9]{64}$/.test(result.source.digest)||
-          !Number.isSafeInteger(result.target.latest)||result.target.latest<0||(result.target.published!==null&&(!Number.isSafeInteger(result.target.published)||result.target.published<1||result.target.published>result.target.latest))||!Array.isArray(result.fields)||result.fields.length>256||result.fields.some((x:unknown)=>!x||typeof x!=='object'||typeof (x as {key?:unknown}).key!=='string'||!['same','changed','source-only','target-only'].includes(String((x as {state?:unknown}).state))))throw new InputError('Invalid comparison response.',502);
-        res.json({source:{environment:source,published:result.source.published,digest:result.source.digest},target:{environment:target,latest:result.target.latest,published:result.target.published,archived:result.target.archived===true},fields:result.fields.map((x:{key:string;state:string})=>({key:x.key,state:x.state}))});
-      }else{
-        if(!Number.isSafeInteger(result?.revision)||result.revision<1||!['draft','submitted','published','rejected'].includes(result.state)||!result.promotion||result.promotion.environment!==source||result.promotion.digest!==input.expectedDigest)throw new InputError('Invalid promotion receipt; reconcile target history.',502);
-        res.json({revision:result.revision,state:result.state,promotion:{environment:source,revision:result.promotion.revision,digest:result.promotion.digest},replayed:result.replayed===true});
+  router.post(base + '/config/:key/cross-runtime', async (req, res) =>
+    trackRequest(req, async () => {
+      res.set('Cache-Control', 'private, no-store');
+      const { projectId, tenantId, key } = req.params,
+        grant = currentOperator(res),
+        input = req.body;
+      const source = req.get('x-saplings-environment'),
+        target = input?.target;
+      const token = req.get('x-saplings-operator'),
+        targetToken = req.get('x-saplings-target-operator');
+      const validEnvs = ['development', 'staging', 'production'];
+      if (
+        typeof projectId !== 'string' ||
+        typeof tenantId !== 'string' ||
+        typeof key !== 'string' ||
+        !/^[a-zA-Z0-9][a-zA-Z0-9_.-]{0,99}$/.test(key) ||
+        !source ||
+        !validEnvs.includes(source) ||
+        typeof target !== 'string' ||
+        !validEnvs.includes(target) ||
+        source === target ||
+        !environmentAllowed(grant, source) ||
+        !environmentAllowed(grant, target) ||
+        grant.id.startsWith('emergency:') ||
+        (grant.role !== 'admin' && !grant.projects.includes(projectId))
+      )
+        throw new InputError('Cross-runtime scope denied.', 403);
+      if (
+        !input ||
+        typeof input !== 'object' ||
+        Array.isArray(input) ||
+        Object.keys(input).some(
+          (k) =>
+            ![
+              'operation',
+              'target',
+              'requestId',
+              'expectedSource',
+              'expectedDigest',
+              'expectedTarget',
+              'expectedPublished',
+            ].includes(k),
+        ) ||
+        !['compare', 'promote'].includes(input.operation) ||
+        typeof input.requestId !== 'string' ||
+        !/^[a-zA-Z0-9][a-zA-Z0-9_.-]{0,99}$/.test(input.requestId) ||
+        (input.operation === 'promote' &&
+          (!['admin', 'operator'].includes(grant.role) ||
+            validEnvs.indexOf(source) >= validEnvs.indexOf(target)))
+      )
+        throw new InputError('Invalid cross-runtime operation.', 403);
+      if (
+        !token ||
+        !targetToken ||
+        !/^\S{16,8192}$/.test(token) ||
+        !/^\S{16,8192}$/.test(targetToken)
+      )
+        throw new InputError('Both application operator tokens required.', 401);
+      const scoped = origins.get(targetKey(projectId, tenantId)),
+        from = scoped?.get(source),
+        to = scoped?.get(target);
+      if (!from || !to || from.href === to.href)
+        throw new InputError('Distinct configured runtime origins required.', 409);
+      const cancel = new AbortController(),
+        closed = () => {
+          if (!res.writableEnded) cancel.abort();
+        };
+      res.once('close', closed);
+      async function call(
+        origin: URL,
+        environment: string,
+        credential: string,
+        action: string,
+        body: unknown,
+      ) {
+        const raw = JSON.stringify(body);
+        if (Buffer.byteLength(raw) > 96 * 1024)
+          throw new InputError('Runtime request exceeds budget.', 413);
+        const response = await traceServiceRequest(() =>
+          fetch(
+            new URL(
+              '/api/services/config/' + encodeURIComponent(key) + '/runtime-' + action,
+              origin,
+            ),
+            {
+              method: 'POST',
+              redirect: 'error',
+              signal: AbortSignal.any([cancel.signal, AbortSignal.timeout(5000)]),
+              headers: {
+                Authorization: 'Bearer ' + credential,
+                'x-saplings-project': projectId,
+                'x-saplings-tenant': tenantId,
+                'x-saplings-environment': environment,
+                'content-type': 'application/json',
+              },
+              body: raw,
+            },
+          ),
+        );
+        if (!response.ok) {
+          await response.body?.cancel();
+          throw new InputError(
+            'Runtime ' + action + ' rejected request.',
+            [400, 401, 403, 404, 409, 413, 429, 503].includes(response.status)
+              ? response.status
+              : 502,
+          );
+        }
+        if (!response.headers.get('content-type')?.startsWith('application/json') || !response.body)
+          throw new InputError('Invalid runtime response.', 502);
+        const reader = response.body.getReader(),
+          parts: Uint8Array[] = [];
+        let size = 0;
+        for (;;) {
+          const chunk = await reader.read();
+          if (chunk.done) break;
+          size += chunk.value.length;
+          if (size > 96 * 1024) {
+            await reader.cancel();
+            throw new InputError('Runtime response exceeds budget.', 502);
+          }
+          parts.push(chunk.value);
+        }
+        return JSON.parse(Buffer.concat(parts).toString('utf8'));
       }
-    }catch(error){if(!cancel.signal.aborted)throw error instanceof InputError?error:new InputError('Runtime comparison or promotion unavailable; reconcile target history before retry.',502);}
-    finally{res.off('close',closed);}
-  }));
+      try {
+        const ticket = await call(from, source, token, 'source', input);
+        const result = await call(to, target, targetToken, 'target', ticket);
+        // Redact to the exact response shape; no signed snapshot, config value or credential.
+        if (input.operation === 'compare') {
+          if (
+            !result?.source ||
+            !result?.target ||
+            result.source.environment !== source ||
+            result.target.environment !== target ||
+            !Number.isSafeInteger(result.source.published) ||
+            result.source.published < 1 ||
+            typeof result.source.digest !== 'string' ||
+            !/^[a-f0-9]{64}$/.test(result.source.digest) ||
+            !Number.isSafeInteger(result.target.latest) ||
+            result.target.latest < 0 ||
+            (result.target.published !== null &&
+              (!Number.isSafeInteger(result.target.published) ||
+                result.target.published < 1 ||
+                result.target.published > result.target.latest)) ||
+            !Array.isArray(result.fields) ||
+            result.fields.length > 256 ||
+            result.fields.some(
+              (x: unknown) =>
+                !x ||
+                typeof x !== 'object' ||
+                typeof (x as { key?: unknown }).key !== 'string' ||
+                !['same', 'changed', 'source-only', 'target-only'].includes(
+                  String((x as { state?: unknown }).state),
+                ),
+            )
+          )
+            throw new InputError('Invalid comparison response.', 502);
+          res.json({
+            source: {
+              environment: source,
+              published: result.source.published,
+              digest: result.source.digest,
+            },
+            target: {
+              environment: target,
+              latest: result.target.latest,
+              published: result.target.published,
+              archived: result.target.archived === true,
+            },
+            fields: result.fields.map((x: { key: string; state: string }) => ({
+              key: x.key,
+              state: x.state,
+            })),
+          });
+        } else {
+          if (
+            !Number.isSafeInteger(result?.revision) ||
+            result.revision < 1 ||
+            !['draft', 'submitted', 'published', 'rejected'].includes(result.state) ||
+            !result.promotion ||
+            result.promotion.environment !== source ||
+            result.promotion.digest !== input.expectedDigest
+          )
+            throw new InputError('Invalid promotion receipt; reconcile target history.', 502);
+          res.json({
+            revision: result.revision,
+            state: result.state,
+            promotion: {
+              environment: source,
+              revision: result.promotion.revision,
+              digest: result.promotion.digest,
+            },
+            replayed: result.replayed === true,
+          });
+        }
+      } catch (error) {
+        if (!cancel.signal.aborted)
+          throw error instanceof InputError
+            ? error
+            : new InputError(
+                'Runtime comparison or promotion unavailable; reconcile target history before retry.',
+                502,
+              );
+      } finally {
+        res.off('close', closed);
+      }
+    }),
+  );
   router.get(`${base}/config`, (req, res) => forward(req, res, 'config'));
   router.get(`${base}/config/:key`, (req, res) =>
     forward(req, res, 'config/' + encodeURIComponent(req.params.key)),
@@ -181,17 +377,27 @@ export function serviceRoutes(targets: ServiceTarget[] = []) {
   );
   router.get(`${base}/miner`, (req, res) => forward(req, res, 'miner'));
   router.post(`${base}/miner`, (req, res) => forward(req, res, 'miner'));
-  router.get(base+'/operations/machine-credentials',(req,res)=>forward(req,res,'operations/machine-credentials'));
-  router.post(base+'/operations/machine-credentials',(req,res)=>{if(!['admin','operator'].includes(currentOperator(res).role))throw new InputError('Console operator required.',403);return forward(req,res,'operations/machine-credentials');});
-  router.get(base+'/operations/integration-impact',(req,res)=>forward(req,res,'operations/integration-impact'));
-  router.post(base+'/operations/storage-governance',(req,res)=>{
-    const grant=currentOperator(res);
-    if (!['admin','operator'].includes(grant.role) || grant.id.startsWith('emergency:'))
-      throw new InputError('Console operator required.',403);
-    res.set('Cache-Control','private, no-store');
-    return forward(req,res,'operations/storage-governance');
+  router.get(base + '/operations/machine-credentials', (req, res) =>
+    forward(req, res, 'operations/machine-credentials'),
+  );
+  router.post(base + '/operations/machine-credentials', (req, res) => {
+    if (!['admin', 'operator'].includes(currentOperator(res).role))
+      throw new InputError('Console operator required.', 403);
+    return forward(req, res, 'operations/machine-credentials');
   });
-  router.get(base+'/operations/support-ticket-detail',(req,res)=>forward(req,res,'operations/support-ticket-detail'));
+  router.get(base + '/operations/integration-impact', (req, res) =>
+    forward(req, res, 'operations/integration-impact'),
+  );
+  router.post(base + '/operations/storage-governance', (req, res) => {
+    const grant = currentOperator(res);
+    if (!['admin', 'operator'].includes(grant.role) || grant.id.startsWith('emergency:'))
+      throw new InputError('Console operator required.', 403);
+    res.set('Cache-Control', 'private, no-store');
+    return forward(req, res, 'operations/storage-governance');
+  });
+  router.get(base + '/operations/support-ticket-detail', (req, res) =>
+    forward(req, res, 'operations/support-ticket-detail'),
+  );
   for (const [section] of consoleReadOperations) {
     router.get(base + '/operations/' + section, (req, res) =>
       forward(req, res, 'operations/' + section),

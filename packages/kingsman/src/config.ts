@@ -24,15 +24,37 @@ export const period = (v: unknown, defaultMs: number, maxMs = 365 * 86400000) =>
 };
 /** Exact registered redirect strings: no wildcard, credentials, fragment or non-loopback HTTP. */
 export function validateRedirectUris(value: unknown): string[] {
-  if (!Array.isArray(value) || value.length > 100 ||
-      value.some(v => typeof v !== 'string' || !v || v.length > 2048 || /[\x00-\x20\x7f]/.test(v) || v.includes('*') || v.includes('\\')))
+  if (
+    !Array.isArray(value) ||
+    value.length > 100 ||
+    value.some(
+      (v) =>
+        typeof v !== 'string' ||
+        !v ||
+        v.length > 2048 ||
+        /[\x00-\x20\x7f]/.test(v) ||
+        v.includes('*') ||
+        v.includes('\\'),
+    )
+  )
     throw new IdentityError('INSECURE_CLIENT', 'Invalid or unsafe redirect URI list');
   const seen = new Set<string>();
   for (const redirect of value as string[]) {
     let u: URL;
-    try { u = new URL(redirect); } catch { throw new IdentityError('INSECURE_CLIENT', 'Unsafe redirect URI'); }
-    if ((u.protocol !== 'https:' && !(u.protocol === 'http:' && ['localhost', '127.0.0.1'].includes(u.hostname))) ||
-        u.hash || redirect.includes('#') || u.username || u.password || seen.has(redirect))
+    try {
+      u = new URL(redirect);
+    } catch {
+      throw new IdentityError('INSECURE_CLIENT', 'Unsafe redirect URI');
+    }
+    if (
+      (u.protocol !== 'https:' &&
+        !(u.protocol === 'http:' && ['localhost', '127.0.0.1'].includes(u.hostname))) ||
+      u.hash ||
+      redirect.includes('#') ||
+      u.username ||
+      u.password ||
+      seen.has(redirect)
+    )
       throw new IdentityError('INSECURE_CLIENT', 'Unsafe or duplicate redirect URI');
     seen.add(redirect);
   }

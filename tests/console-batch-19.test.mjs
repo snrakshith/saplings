@@ -6,13 +6,26 @@ import { once } from 'node:events';
 import express from 'express';
 import { test } from 'vitest';
 import { sqliteBrowserState, memoryBrowserState } from '../console/src/server/browser-state.ts';
-import { externalOrigin, hostingConfig, trustedIngress, browserBoundary, validCsrf, csrfFor, configureTimeouts, lifecycle, requestLogs } from '../console/src/server/hosting-security.ts';
+import {
+  externalOrigin,
+  hostingConfig,
+  trustedIngress,
+  browserBoundary,
+  validCsrf,
+  csrfFor,
+  configureTimeouts,
+  lifecycle,
+  requestLogs,
+} from '../console/src/server/hosting-security.ts';
 
 test('rotation preserves active records, scopes and expiry and audits only aggregate counts', () => {
   const db = new DatabaseSync(':memory:');
-  db.exec('CREATE TABLE console_browser_state(scope TEXT, kind TEXT, id TEXT, expires INTEGER, payload TEXT, PRIMARY KEY(scope,kind,id))');
+  db.exec(
+    'CREATE TABLE console_browser_state(scope TEXT, kind TEXT, id TEXT, expires INTEGER, payload TEXT, PRIMARY KEY(scope,kind,id))',
+  );
   try {
-    const oldKey = randomBytes(32), newKey = randomBytes(32);
+    const oldKey = randomBytes(32),
+      newKey = randomBytes(32);
     const old = sqliteBrowserState(db, oldKey, 'scope');
     const other = sqliteBrowserState(db, oldKey, 'other');
     old.put('session', 'a', { token: 'first-secret', expires: 100 }, 1);
@@ -35,7 +48,9 @@ test('rotation preserves active records, scopes and expiry and audits only aggre
     assert.equal(sqliteBrowserState(db, randomBytes(32), 'scope').ready(), false);
     assert.throws(() => sqliteBrowserState(db, randomBytes(32), 'scope').rotate(1));
     assert.equal(only.get('session', 'b', 100).token, 'second-secret');
-  } finally { db.close(); }
+  } finally {
+    db.close();
+  }
 });
 
 test('memory expiry cleanup is bounded and keeps active sessions', () => {
@@ -49,46 +64,73 @@ test('memory expiry cleanup is bounded and keeps active sessions', () => {
 
 test('external origins and proxy peers are exact and CSRF is session-bound', () => {
   assert.equal(externalOrigin('https://console.example'), 'https://console.example');
-  for (const invalid of ['http://console.example','https://user@console.example','https://console.example/path','https://console.example?x=1','https://localhost','https://console.example/']) assert.throws(() => externalOrigin(invalid));
+  for (const invalid of [
+    'http://console.example',
+    'https://user@console.example',
+    'https://console.example/path',
+    'https://console.example?x=1',
+    'https://localhost',
+    'https://console.example/',
+  ])
+    assert.throws(() => externalOrigin(invalid));
   assert.throws(() => hostingConfig('https://console.example', ['0.0.0.0']));
-  const a = randomBytes(32).toString('base64url'), b = randomBytes(32).toString('base64url');
+  const a = randomBytes(32).toString('base64url'),
+    b = randomBytes(32).toString('base64url');
   assert.equal(validCsrf(a, csrfFor(a)), true);
   assert.equal(validCsrf(b, csrfFor(a)), false);
   assert.equal(validCsrf(a, undefined), false);
 });
 
 test('ingress denies spoofed headers and cross-site requests, logs only bounded metadata', async () => {
-  const app = express(), logs = [];
+  const app = express(),
+    logs = [];
   const config = hostingConfig('https://console.example', ['127.0.0.1']);
   app.locals.consoleOrigin = config.origin;
-  app.use(requestLogs(line => logs.push(JSON.parse(line))), trustedIngress(config), browserBoundary());
-  app.get('/api/test', (_req,res) => res.json({ok:true}));
+  app.use(
+    requestLogs((line) => logs.push(JSON.parse(line))),
+    trustedIngress(config),
+    browserBoundary(),
+  );
+  app.get('/api/test', (_req, res) => res.json({ ok: true }));
   const server = createServer(app);
   configureTimeouts(server);
   server.listen(0, '127.0.0.1');
   await once(server, 'listening');
   const url = 'http://127.0.0.1:' + server.address().port + '/api/test?secret=never-log';
-  const headers = { 'x-forwarded-proto':'https', 'x-forwarded-host':'console.example', 'x-forwarded-for':'192.0.2.1', authorization:'Bearer never-log' };
+  const headers = {
+    'x-forwarded-proto': 'https',
+    'x-forwarded-host': 'console.example',
+    'x-forwarded-for': '192.0.2.1',
+    authorization: 'Bearer never-log',
+  };
   try {
-    assert.equal((await fetch(url)).status,403);
-    assert.equal((await fetch(url,{headers:{...headers,'x-forwarded-host':'wrong.example'}})).status,403);
-    assert.equal((await fetch(url,{headers:{...headers,origin:'https://evil.example'}})).status,403);
-    const ok = await fetch(url,{headers});
-    assert.equal(ok.status,200);
+    assert.equal((await fetch(url)).status, 403);
+    assert.equal(
+      (await fetch(url, { headers: { ...headers, 'x-forwarded-host': 'wrong.example' } })).status,
+      403,
+    );
+    assert.equal(
+      (await fetch(url, { headers: { ...headers, origin: 'https://evil.example' } })).status,
+      403,
+    );
+    const ok = await fetch(url, { headers });
+    assert.equal(ok.status, 200);
     assert.ok(ok.headers.get('content-security-policy').includes("script-src 'self'"));
-    assert.equal(ok.headers.get('access-control-allow-origin'),null);
+    assert.equal(ok.headers.get('access-control-allow-origin'), null);
     assert.ok(ok.headers.get('x-request-id'));
-    assert.equal(server.headersTimeout,10000);
-    assert.equal(server.requestTimeout,30000);
+    assert.equal(server.headersTimeout, 10000);
+    assert.equal(server.requestTimeout, 30000);
     assert.ok(logs.length >= 4);
     assert.ok(!JSON.stringify(logs).includes('never-log'));
-  } finally { await new Promise(resolve => server.close(resolve)); }
+  } finally {
+    await new Promise((resolve) => server.close(resolve));
+  }
 });
 
 test('drain state transitions once and cannot become ready again', () => {
   const state = lifecycle();
-  assert.equal(state.draining(),false);
+  assert.equal(state.draining(), false);
   state.beginDrain();
   state.beginDrain();
-  assert.equal(state.draining(),true);
+  assert.equal(state.draining(), true);
 });

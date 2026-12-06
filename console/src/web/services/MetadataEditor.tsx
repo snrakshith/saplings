@@ -15,8 +15,8 @@ export function MetadataEditor({
   const [id, setId] = useState('');
   const [name, setName] = useState('');
   const [body, setBody] = useState('');
-  const [provider,setProvider]=useState('');
-  const [expectedRevision,setExpectedRevision]=useState<number>();
+  const [provider, setProvider] = useState('');
+  const [expectedRevision, setExpectedRevision] = useState<number>();
   return (
     <form
       onSubmit={(event) => {
@@ -24,8 +24,8 @@ export function MetadataEditor({
         if (id && !window.confirm('Replace the selected record with the entered values?')) return;
         submit({
           action: id ? 'update' : 'create',
-          ...(id && { id,expectedRevision }),
-          ...(!templates&&{provider:provider||null}),
+          ...(id && { id, expectedRevision }),
+          ...(!templates && { provider: provider || null }),
           name: name.trim(),
           ...(templates && { body }),
         });
@@ -37,7 +37,27 @@ export function MetadataEditor({
           ? 'Enter plain text. Saving a template does not send a notification.'
           : 'Manage display names and a host diagnostic reference. Provider credentials and endpoints are configured by the host.'}
       </p>
-      {!templates&&<table><caption>Integration metadata inventory (loaded records)</caption><thead><tr><th>Integration</th><th>Provider reference</th><th>Revision</th></tr></thead><tbody>{rows.map(row=><tr key={String(row.id)}><td>{String(row.name??row.id)}</td><td>{String(row.provider??'Unlinked')}</td><td>{String(row.revision??'Unknown')}</td></tr>)}</tbody></table>}
+      {!templates && (
+        <table>
+          <caption>Integration metadata inventory (loaded records)</caption>
+          <thead>
+            <tr>
+              <th>Integration</th>
+              <th>Provider reference</th>
+              <th>Revision</th>
+            </tr>
+          </thead>
+          <tbody>
+            {rows.map((row) => (
+              <tr key={String(row.id)}>
+                <td>{String(row.name ?? row.id)}</td>
+                <td>{String(row.provider ?? 'Unlinked')}</td>
+                <td>{String(row.revision ?? 'Unknown')}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      )}
       <label className="field">
         Record
         <select
@@ -46,8 +66,10 @@ export function MetadataEditor({
           onChange={(event) => {
             const next = event.target.value;
             setId(next);
-            const row=rows.find(row=>row.id===next);
-            setName(String(row?.name??''));setProvider(String(row?.provider??''));setExpectedRevision(typeof row?.revision==='number'?row.revision:undefined);
+            const row = rows.find((row) => row.id === next);
+            setName(String(row?.name ?? ''));
+            setProvider(String(row?.provider ?? ''));
+            setExpectedRevision(typeof row?.revision === 'number' ? row.revision : undefined);
             setBody('');
           }}
         >
@@ -69,8 +91,20 @@ export function MetadataEditor({
           onChange={(event) => setName(event.target.value)}
         />
       </label>
-      {!templates&&<label className="field">Host diagnostic reference<select value={provider} disabled={busy} onChange={e=>setProvider(e.target.value)}><option value="">Unlinked</option>{['storage','mail','ses','sns','valkey','database'].map(p=><option key={p}>{p}</option>)}</select></label>}
-      {id&&<p>Editing revision {expectedRevision??'unknown'}. Reload before retrying a conflict.</p>}
+      {!templates && (
+        <label className="field">
+          Host diagnostic reference
+          <select value={provider} disabled={busy} onChange={(e) => setProvider(e.target.value)}>
+            <option value="">Unlinked</option>
+            {['storage', 'mail', 'ses', 'sns', 'valkey', 'database'].map((p) => (
+              <option key={p}>{p}</option>
+            ))}
+          </select>
+        </label>
+      )}
+      {id && (
+        <p>Editing revision {expectedRevision ?? 'unknown'}. Reload before retrying a conflict.</p>
+      )}
       {templates && (
         <label className="field">
           Replacement template body
@@ -83,16 +117,24 @@ export function MetadataEditor({
           />
         </label>
       )}
-      <Button type="submit" disabled={busy || !name.trim() || (templates && !body.trim()) || (!!id&&expectedRevision===undefined)}>
+      <Button
+        type="submit"
+        disabled={
+          busy ||
+          !name.trim() ||
+          (templates && !body.trim()) ||
+          (!!id && expectedRevision === undefined)
+        }
+      >
         {id ? 'Update record' : 'Create record'}
       </Button>
       {id && (
         <Button
           type="button"
-          disabled={busy||expectedRevision===undefined}
+          disabled={busy || expectedRevision === undefined}
           onClick={() => {
             if (window.confirm('Delete the selected metadata record?'))
-              submit({ action: 'delete', id,expectedRevision });
+              submit({ action: 'delete', id, expectedRevision });
           }}
         >
           Delete record

@@ -17,7 +17,12 @@ export function serviceRateLimit(
     // Never persist raw client IPs or allow a caller-supplied token to select a bucket.
     const identity = createHash('sha256').update(address).digest('hex');
     const key = JSON.stringify([
-      'starter-service-v1', scope.projectId, scope.tenantId, scope.environment, operation, identity,
+      'starter-service-v1',
+      scope.projectId,
+      scope.tenantId,
+      scope.environment,
+      operation,
+      identity,
     ]);
     let count: number;
     try {

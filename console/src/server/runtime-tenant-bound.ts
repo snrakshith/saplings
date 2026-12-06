@@ -1,6 +1,10 @@
 import { isEnvironment } from '../environments.js';
 import { InputError } from './input.js';
-import type { TenantRuntimeTarget, TenantRuntimeStatus, TenantRuntimeProvider } from './runtime-tenant.js';
+import type {
+  TenantRuntimeTarget,
+  TenantRuntimeStatus,
+  TenantRuntimeProvider,
+} from './runtime-tenant.js';
 
 export type RuntimeRequest =
   | { action: 'status' }
@@ -28,7 +32,11 @@ export function checkedTarget(target: TenantRuntimeTarget) {
     !isEnvironment(target.environment)
   )
     throw new InputError('Invalid runtime target.');
-  return { projectId: target.projectId, tenantId: target.tenantId, environment: target.environment };
+  return {
+    projectId: target.projectId,
+    tenantId: target.tenantId,
+    environment: target.environment,
+  };
 }
 
 export function projectRuntimeStatus(value: unknown): TenantRuntimeStatus {
@@ -103,41 +111,51 @@ export function createBoundTenantRuntime(
     const id = key(checkedTarget(target));
     if (active.has(id)) throw new InputError('Runtime mutation already in progress.', 409);
     active.add(id);
-    try { return await work(); } finally { active.delete(id); }
+    try {
+      return await work();
+    } finally {
+      active.delete(id);
+    }
   }
   return {
     mode: 'live',
     configured: (target) => allowed.has(key(checkedTarget(target))),
     status: (target, actor) => request(target, actor, { action: 'status' }),
     async provision(target, actor, name, options) {
-      if (options) throw new InputError('Managed provisioning is not configured for this provider.', 503);
+      if (options)
+        throw new InputError('Managed provisioning is not configured for this provider.', 503);
       return mutate(target, async () => {
-      // Reconcile previously completed provisioning before sending a new mutation.
-      const current = await request(target, actor, { action: 'status' });
-      if (current) {
-        if (current.name !== name) throw new InputError('Runtime tenant settings conflict.', 409);
-        return current;
-      }
-      const result = await request(target, actor, { action: 'provision', name });
-      if (!result || result.name !== name)
-        throw new InputError('Runtime provisioning response mismatch.', 502);
-      return result;
+        // Reconcile previously completed provisioning before sending a new mutation.
+        const current = await request(target, actor, { action: 'status' });
+        if (current) {
+          if (current.name !== name) throw new InputError('Runtime tenant settings conflict.', 409);
+          return current;
+        }
+        const result = await request(target, actor, { action: 'provision', name });
+        if (!result || result.name !== name)
+          throw new InputError('Runtime provisioning response mismatch.', 502);
+        return result;
       });
     },
     async transition(target, actor, revision, action, options) {
-      if (options) throw new InputError('Managed lifecycle is not configured for this provider.', 503);
+      if (options)
+        throw new InputError('Managed lifecycle is not configured for this provider.', 503);
       return mutate(target, async () => {
-      const current = await request(target, actor, { action: 'status' });
-      if (!current || current.revision !== revision || current.status !== (action === 'suspend' ? 'active' : 'suspended'))
-        throw new InputError('Runtime state changed; refresh before retry.', 409);
-      const result = await request(target, actor, { action, revision });
-      if (
-        !result ||
-        result.revision !== revision + 1 ||
-        result.status !== (action === 'suspend' ? 'suspended' : 'active')
-      )
-        throw new InputError('Runtime transition response mismatch.', 502);
-      return result;
+        const current = await request(target, actor, { action: 'status' });
+        if (
+          !current ||
+          current.revision !== revision ||
+          current.status !== (action === 'suspend' ? 'active' : 'suspended')
+        )
+          throw new InputError('Runtime state changed; refresh before retry.', 409);
+        const result = await request(target, actor, { action, revision });
+        if (
+          !result ||
+          result.revision !== revision + 1 ||
+          result.status !== (action === 'suspend' ? 'suspended' : 'active')
+        )
+          throw new InputError('Runtime transition response mismatch.', 502);
+        return result;
       });
     },
   };

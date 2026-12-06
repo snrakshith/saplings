@@ -187,15 +187,20 @@ export class SaasServicesRegistry {
           );
       };
       const domain = this.domains;
-      const versioned=num===76||num===146;
-      const metadataExpected=(i:JsonRecord)=>i.expectedRevision===undefined?undefined:integer(i.expectedRevision,'metadata revision',0);
+      const versioned = num === 76 || num === 146;
+      const metadataExpected = (i: JsonRecord) =>
+        i.expectedRevision === undefined
+          ? undefined
+          : integer(i.expectedRevision, 'metadata revision', 0);
       bind(num, {
         create: async (c, i) => {
           await check(c, 'create');
           const data = validate(object(i));
-          if(versioned){
-            if(Object.hasOwn(data,'revision'))return fail('Revision is server managed');
-            return domain.hasPolicy(collection)?domain.mutate(c,collection,randomUUID(),'create',data,undefined,{}):insert(s,c,collection,{...data,revision:1});
+          if (versioned) {
+            if (Object.hasOwn(data, 'revision')) return fail('Revision is server managed');
+            return domain.hasPolicy(collection)
+              ? domain.mutate(c, collection, randomUUID(), 'create', data, undefined, {})
+              : insert(s, c, collection, { ...data, revision: 1 });
           }
           return domain.hasPolicy(collection)
             ? domain.mutate(c, collection, randomUUID(), 'create', data)
@@ -222,11 +227,27 @@ export class SaasServicesRegistry {
         update: async (c, i) => {
           await check(c, 'update');
           const changes = validate(object(i.changes), true);
-          if(versioned){
-            if(Object.hasOwn(changes,'revision'))return fail('Revision is server managed');
-            const expected=metadataExpected(i),id=text(i.id);
-            if(domain.hasPolicy(collection))return domain.mutate(c,collection,id,'update',changes,undefined,{expected});
-            return atomic(s,c.tenantId,async tx=>{await requireActiveTenant(tx,c.tenantId);const old=await read(tx,c,collection,id);const revision=integer(old.revision??0,'metadata revision',0,Number.MAX_SAFE_INTEGER-1);if(expected!==undefined&&expected!==revision)return fail('Metadata revision changed','CONFLICT',409);const next={...old,...changes,id,revision:revision+1,updatedAt:now()};await tx.put(c.tenantId,collection,next);return next;});
+          if (versioned) {
+            if (Object.hasOwn(changes, 'revision')) return fail('Revision is server managed');
+            const expected = metadataExpected(i),
+              id = text(i.id);
+            if (domain.hasPolicy(collection))
+              return domain.mutate(c, collection, id, 'update', changes, undefined, { expected });
+            return atomic(s, c.tenantId, async (tx) => {
+              await requireActiveTenant(tx, c.tenantId);
+              const old = await read(tx, c, collection, id);
+              const revision = integer(
+                old.revision ?? 0,
+                'metadata revision',
+                0,
+                Number.MAX_SAFE_INTEGER - 1,
+              );
+              if (expected !== undefined && expected !== revision)
+                return fail('Metadata revision changed', 'CONFLICT', 409);
+              const next = { ...old, ...changes, id, revision: revision + 1, updatedAt: now() };
+              await tx.put(c.tenantId, collection, next);
+              return next;
+            });
           }
           return domain.hasPolicy(collection)
             ? domain.mutate(c, collection, text(i.id), 'update', changes)
@@ -235,11 +256,25 @@ export class SaasServicesRegistry {
         delete: async (c, i) => {
           await check(c, 'delete');
           if (domain.hasPolicy(collection))
-            return domain.mutate(c, collection, text(i.id), 'delete',{},undefined,versioned?{expected:metadataExpected(i)}:undefined);
+            return domain.mutate(
+              c,
+              collection,
+              text(i.id),
+              'delete',
+              {},
+              undefined,
+              versioned ? { expected: metadataExpected(i) } : undefined,
+            );
           return atomic(s, c.tenantId, async (tx) => {
             if ((await tx.get<Row>(c.tenantId, 'legal-holds', 'current'))?.active === true)
               return fail('Legal hold active', 'LEGAL_HOLD', 409);
-            if(versioned){await requireActiveTenant(tx,c.tenantId);const old=await read(tx,c,collection,i.id);const expected=metadataExpected(i);if(expected!==undefined&&expected!==(old.revision??0))return fail('Metadata revision changed','CONFLICT',409);}
+            if (versioned) {
+              await requireActiveTenant(tx, c.tenantId);
+              const old = await read(tx, c, collection, i.id);
+              const expected = metadataExpected(i);
+              if (expected !== undefined && expected !== (old.revision ?? 0))
+                return fail('Metadata revision changed', 'CONFLICT', 409);
+            }
             return tx.delete(c.tenantId, collection, text(i.id));
           });
         },
@@ -704,8 +739,7 @@ export class SaasServicesRegistry {
       'Worker must register bulk delivery handler.',
     );
     bind(75, {
-      send: (c, i) =>
-        sendInAppNotification(s, c, { to: i.to, body: i.body }),
+      send: (c, i) => sendInAppNotification(s, c, { to: i.to, body: i.body }),
       list: async (c, i) => {
         const p = await page(s, c, 'inapp-notifications', i);
         return { ...p, items: p.items.filter((r) => r.to === c.actorId) };
@@ -727,11 +761,18 @@ export class SaasServicesRegistry {
       79,
       {
         enqueue: async (c, i) => {
-          if (!w.registered('notification.retry') || !sdk.config.services?.worker?.notificationRetry)
+          if (
+            !w.registered('notification.retry') ||
+            !sdk.config.services?.worker?.notificationRetry
+          )
             return fail('Idempotent retry driver required', 'CONFIG_REQUIRED', 503);
           const deliveryId = text(i.deliveryId, 'delivery ID', 200);
           await new NotificationRetry(s).eligible(c, deliveryId);
-          return w.enqueue(c, { type:'notification.retry', payload:{deliveryId}, idempotencyKey:retryJobKey(deliveryId) });
+          return w.enqueue(c, {
+            type: 'notification.retry',
+            payload: { deliveryId },
+            idempotencyKey: retryJobKey(deliveryId),
+          });
         },
       },
       'hybrid',
@@ -750,8 +791,10 @@ export class SaasServicesRegistry {
     bind(82, {
       render: async (c, i) => {
         const r = await read(s, c, 'notification-templates', i.id);
-        if (this.domains.hasPolicy('notification-templates')) await this.domains.authorizeRecord(c,'notification-templates','read',r);
-        else if (sdk.config.app.environment==='production') return fail('Notification template domain policy required','FORBIDDEN',403);
+        if (this.domains.hasPolicy('notification-templates'))
+          await this.domains.authorizeRecord(c, 'notification-templates', 'read', r);
+        else if (sdk.config.app.environment === 'production')
+          return fail('Notification template domain policy required', 'FORBIDDEN', 403);
         const translations = object(r.translations ?? {});
         const lang = text(i.locale);
         return {
@@ -1215,7 +1258,7 @@ export class SaasServicesRegistry {
   }
   private render(template: string, variables: JsonRecord) {
     return template.replace(/\{\{([A-Za-z0-9_]+)\}\}/g, (_, key: string) =>
-      String(Object.hasOwn(variables,key) ? variables[key] ?? '' : ''),
+      String(Object.hasOwn(variables, key) ? (variables[key] ?? '') : ''),
     );
   }
   private async preference(c: ActorContext, i: JsonRecord) {

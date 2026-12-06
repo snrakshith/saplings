@@ -80,9 +80,17 @@ test('PayPal sandbox checkout, verified capture and bounded refund use the SDK l
     assert.equal(capturePosts, 1);
     assert.equal((await store.get('a', 'verified-payments', 'CAPTURE123')).amountMinor, 1000);
     const refund = { paymentId: 'CAPTURE123', amountMinor: 200, idempotencyKey: 'refund-one' };
-    const concurrent = await Promise.allSettled([sdk.payments.refund(actor, refund), sdk.payments.refund(actor, refund)]);
-    assert.ok(concurrent.some(result => result.status === 'fulfilled' && result.value.status === 'processed'));
-    for (const result of concurrent) if (result.status === 'rejected') assert.equal(result.reason.code, 'PAYMENT_PENDING');
+    const concurrent = await Promise.allSettled([
+      sdk.payments.refund(actor, refund),
+      sdk.payments.refund(actor, refund),
+    ]);
+    assert.ok(
+      concurrent.some(
+        (result) => result.status === 'fulfilled' && result.value.status === 'processed',
+      ),
+    );
+    for (const result of concurrent)
+      if (result.status === 'rejected') assert.equal(result.reason.code, 'PAYMENT_PENDING');
     await sdk.payments.refund(actor, refund);
     assert.equal(refundPosts, 1);
     assert.equal((await store.get('a', 'verified-payments', 'CAPTURE123')).refundedMinor, 200);

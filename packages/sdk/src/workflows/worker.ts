@@ -26,7 +26,11 @@ export type JobHandler = (
 export interface WorkerSettings {
   webhooks?: Record<string, { url: string; secret: string }>;
   notificationRetry?: NotificationRetryDriver;
-  webhookRegistry?: { endpoints: readonly string[]; secrets: Readonly<Record<string,string>>; events: readonly string[] };
+  webhookRegistry?: {
+    endpoints: readonly string[];
+    secrets: Readonly<Record<string, string>>;
+    events: readonly string[];
+  };
   workflows?: Record<string, JobHandler>;
   eventHandlers?: Record<string, JobHandler>;
   dunning?: JobHandler;
@@ -61,7 +65,13 @@ export class WorkerRuntime {
         await sdk.store.put(c.tenantId, 'worker-deliveries', { id, at: new Date().toISOString() });
       }
     });
-    w.register('notification.retry', async (c, i, signal) => new NotificationRetry(sdk.store, this.settings.notificationRetry).execute(c, text(i.deliveryId,'delivery ID',200), signal));
+    w.register('notification.retry', async (c, i, signal) =>
+      new NotificationRetry(sdk.store, this.settings.notificationRetry).execute(
+        c,
+        text(i.deliveryId, 'delivery ID', 200),
+        signal,
+      ),
+    );
     w.register('report.generate', async (c, i) => {
       const report = await sdk.analytics.count(c, i);
       const id = hash(`report:${c.correlationId}`);
@@ -84,29 +94,45 @@ export class WorkerRuntime {
     w.register('webhook.deliver', async (c, i, signal) => {
       const name = text(i.destination, 'destination', 200);
       const registered = await sdk.store.get<Row>(c.tenantId, 'webhook-endpoints', name);
-      let dest: {url:string;secret:string};
+      let dest: { url: string; secret: string };
       if (registered || this.settings.webhookRegistry) {
         const config = this.settings.webhookRegistry;
-        if (!config) return fail('Webhook registry not configured','CONFIG_REQUIRED',503);
-        const registry = new WebhookEndpointRegistry(sdk.store,config.endpoints,Object.keys(config.secrets),config.events);
-        const endpoint = await registry.resolveForDelivery(c,name,text(i.event,'event type',200));
+        if (!config) return fail('Webhook registry not configured', 'CONFIG_REQUIRED', 503);
+        const registry = new WebhookEndpointRegistry(
+          sdk.store,
+          config.endpoints,
+          Object.keys(config.secrets),
+          config.events,
+        );
+        const endpoint = await registry.resolveForDelivery(
+          c,
+          name,
+          text(i.event, 'event type', 200),
+        );
         const secret = config.secrets[String(endpoint.secretReference)];
-        if (!secret || !Object.hasOwn(config.secrets,String(endpoint.secretReference))) return fail('Webhook secret unavailable','CONFIG_REQUIRED',503);
-        dest = {url:endpoint.endpoint,secret};
+        if (!secret || !Object.hasOwn(config.secrets, String(endpoint.secretReference)))
+          return fail('Webhook secret unavailable', 'CONFIG_REQUIRED', 503);
+        dest = { url: endpoint.endpoint, secret };
       } else {
         const legacy = this.settings.webhooks?.[name];
-        if (!legacy || !Object.hasOwn(this.settings.webhooks!,name)) return fail('Webhook destination not allowlisted','FORBIDDEN',403);
+        if (!legacy || !Object.hasOwn(this.settings.webhooks!, name))
+          return fail('Webhook destination not allowlisted', 'FORBIDDEN', 403);
         dest = legacy;
       }
       const payload = JSON.stringify(i.payload ?? {});
       if (Buffer.byteLength(payload) > 1000000) throw Error('Webhook payload too large');
-      const proof = sdk.webhooks.sign(payload,dest.secret);
-      await pinnedWebhookPost(new URL(dest.url),payload,{
-        'content-type':'application/json',
-        'x-sapling-timestamp':String(proof.timestamp),
-        'x-sapling-signature':proof.signature,
-        'idempotency-key':c.correlationId ?? '',
-      },AbortSignal.any([signal,AbortSignal.timeout(10000)]));
+      const proof = sdk.webhooks.sign(payload, dest.secret);
+      await pinnedWebhookPost(
+        new URL(dest.url),
+        payload,
+        {
+          'content-type': 'application/json',
+          'x-sapling-timestamp': String(proof.timestamp),
+          'x-sapling-signature': proof.signature,
+          'idempotency-key': c.correlationId ?? '',
+        },
+        AbortSignal.any([signal, AbortSignal.timeout(10000)]),
+      );
       return { delivered: true };
     });
     w.register('workflow.execute', async (c, i, signal) => {
@@ -120,7 +146,8 @@ export class WorkerRuntime {
       if (this.settings.dunning) return this.settings.dunning(c, i, signal);
       return sdk.recurring.chargeDue(c, i.invoiceId, signal);
     });
-    if (sdk.config.services?.supportSla) w.register('support.escalate', (ctx,input) => executeSupportEscalation(sdk,ctx,input));
+    if (sdk.config.services?.supportSla)
+      w.register('support.escalate', (ctx, input) => executeSupportEscalation(sdk, ctx, input));
     w.register('maintenance.cleanup', async (c) => sdk.accounts.cleanup(c.tenantId));
   }
   async relay(ctx: ActorContext, limit = 100) {

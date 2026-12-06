@@ -17,7 +17,14 @@ import {
 } from './auth.js';
 import { configRoutes } from './config-routes.js';
 import { minerRoutes } from './miner-routes.js';
-import { createServices, publicTenantId, starterScope, releaseAuthorizationFor, starterFlagReferences, advanceConfigReleases } from './runtime.js';
+import {
+  createServices,
+  publicTenantId,
+  starterScope,
+  releaseAuthorizationFor,
+  starterFlagReferences,
+  advanceConfigReleases,
+} from './runtime.js';
 
 const localHost = /^(?:localhost|127\.0\.0\.1)(?::\d{1,5})?$/;
 const loopback = new Set(['::1', '127.0.0.1', '::ffff:127.0.0.1']);
@@ -47,11 +54,25 @@ export function serviceRoutes(options: {
   origin?: URL;
   reviewPolicy?: ReviewPolicy;
   rateState: RateState;
-}): { router: Router; auth: ReturnType<typeof createServiceAuth>; advanceReleases: () => Promise<void> } {
+}): {
+  router: Router;
+  auth: ReturnType<typeof createServiceAuth>;
+  advanceReleases: () => Promise<void>;
+} {
   const { store, login, secret, scope, origin, reviewPolicy, rateState } = options;
   const router = Router();
-  const auth = createServiceAuth(login, secret, Boolean(origin), async tenantId => tenantId === scope.tenantId && await tenantIsActive(store, tenantId));
-  const services = createServices(store, { reviewPolicy, releaseAuthorization: releaseAuthorizationFor(store, login, scope), flagReferences: starterFlagReferences(), canonicalOutbox: true });
+  const auth = createServiceAuth(
+    login,
+    secret,
+    Boolean(origin),
+    async (tenantId) => tenantId === scope.tenantId && (await tenantIsActive(store, tenantId)),
+  );
+  const services = createServices(store, {
+    reviewPolicy,
+    releaseAuthorization: releaseAuthorizationFor(store, login, scope),
+    flagReferences: starterFlagReferences(),
+    canonicalOutbox: true,
+  });
   router.use(servicePaths, (req, res, next) => {
     const host = req.get('host') ?? '';
     if (
@@ -106,7 +127,14 @@ export function serviceRoutes(options: {
     });
   router.use(configRoutes(services, auth, scope, publicTenantId, undefined, rateState));
   router.use(minerRoutes(services, auth, scope, rateState));
-  return { router, auth, advanceReleases: () => advanceConfigReleases(services, scope, () => console.error('Starter config release tick failed.')) };
+  return {
+    router,
+    auth,
+    advanceReleases: () =>
+      advanceConfigReleases(services, scope, () =>
+        console.error('Starter config release tick failed.'),
+      ),
+  };
 }
 
 export const serviceErrors: ErrorRequestHandler = (error, _req, res, next) => {

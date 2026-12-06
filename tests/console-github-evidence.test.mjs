@@ -71,13 +71,22 @@ test('authenticated GitHub inventory binds exact run and commit, and projects on
 test('artifact inventory fails closed on incomplete or invalid counts and mismatched attempts', async () => {
   const commit = 'a'.repeat(40);
   const repository = 'owner/repo';
-  const fixture = (artifacts, jobAttempt = 2) =>
+  const fixture =
+    (artifacts, jobAttempt = 2) =>
     async (url) =>
       Response.json(
         url.includes('/jobs')
           ? {
               total_count: 1,
-              jobs: [{ run_id: 123, run_attempt: jobAttempt, head_sha: commit, name: 'build', steps: [] }],
+              jobs: [
+                {
+                  run_id: 123,
+                  run_attempt: jobAttempt,
+                  head_sha: commit,
+                  name: 'build',
+                  steps: [],
+                },
+              ],
             }
           : url.includes('/artifacts')
             ? artifacts
@@ -118,30 +127,66 @@ test('evidence rejects a foreign artifact origin even with matching run and job 
   const read = githubEvidence('owner/repo', 'fixture-credential', async (url) => {
     if (url.includes('/jobs')) {
       assert.ok(url.includes('/attempts/3/jobs'));
-      return Response.json({ total_count: 1, jobs: [
-        { run_id: 123, run_attempt: 3, head_sha: commit, name: 'build', steps: [] },
-      ] });
+      return Response.json({
+        total_count: 1,
+        jobs: [{ run_id: 123, run_attempt: 3, head_sha: commit, name: 'build', steps: [] }],
+      });
     }
-    if (url.includes('/artifacts')) return Response.json({
-      total_count: 1,
-      artifacts: [{ name: 'vitest-coverage', workflow_run: { id: 456, head_sha: commit } }],
-    });
+    if (url.includes('/artifacts'))
+      return Response.json({
+        total_count: 1,
+        artifacts: [{ name: 'vitest-coverage', workflow_run: { id: 456, head_sha: commit } }],
+      });
     assert.ok(url.endsWith('/attempts/3'));
     return Response.json({
-      id: 123, head_sha: commit, repository: { full_name: 'owner/repo' }, run_attempt: 3,
+      id: 123,
+      head_sha: commit,
+      repository: { full_name: 'owner/repo' },
+      run_attempt: 3,
     });
   });
   await assert.rejects(() => read('123', commit, '3'), /evidence is unavailable/);
 });
 
-test('batch29: artifact inventory failure preserves exact-attempt job status and explicit retry recovers inventory',async()=>{
- const commit='a'.repeat(40);let unavailable=true;
- const send=async url=>{
-  if(url.includes('/artifacts'))return unavailable?new Response(null,{status:503}):Response.json({total_count:0,artifacts:[]});
-  if(url.includes('/jobs'))return Response.json({total_count:1,jobs:[{run_id:123,run_attempt:1,head_sha:commit,name:'gate',status:'completed',conclusion:'failure',steps:[]}]});
-  return Response.json({id:123,head_sha:commit,repository:{full_name:'owner/repo'},status:'completed',conclusion:'failure',run_attempt:1});
- };
- const read=githubEvidence('owner/repo','fixture-credential',send);
- const initial=await read('123',commit,'1');assert.equal(initial.artifactInventoryStatus,'unavailable');assert.equal(initial.jobs[0].conclusion,'failure');assert.equal(initial.conclusion,'failure');
- unavailable=false;const recovered=await read('123',commit,'1');assert.equal(recovered.artifactInventoryStatus,'available');assert.equal(recovered.conclusion,'failure');
+test('batch29: artifact inventory failure preserves exact-attempt job status and explicit retry recovers inventory', async () => {
+  const commit = 'a'.repeat(40);
+  let unavailable = true;
+  const send = async (url) => {
+    if (url.includes('/artifacts'))
+      return unavailable
+        ? new Response(null, { status: 503 })
+        : Response.json({ total_count: 0, artifacts: [] });
+    if (url.includes('/jobs'))
+      return Response.json({
+        total_count: 1,
+        jobs: [
+          {
+            run_id: 123,
+            run_attempt: 1,
+            head_sha: commit,
+            name: 'gate',
+            status: 'completed',
+            conclusion: 'failure',
+            steps: [],
+          },
+        ],
+      });
+    return Response.json({
+      id: 123,
+      head_sha: commit,
+      repository: { full_name: 'owner/repo' },
+      status: 'completed',
+      conclusion: 'failure',
+      run_attempt: 1,
+    });
+  };
+  const read = githubEvidence('owner/repo', 'fixture-credential', send);
+  const initial = await read('123', commit, '1');
+  assert.equal(initial.artifactInventoryStatus, 'unavailable');
+  assert.equal(initial.jobs[0].conclusion, 'failure');
+  assert.equal(initial.conclusion, 'failure');
+  unavailable = false;
+  const recovered = await read('123', commit, '1');
+  assert.equal(recovered.artifactInventoryStatus, 'available');
+  assert.equal(recovered.conclusion, 'failure');
 });

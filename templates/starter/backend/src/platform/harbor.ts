@@ -1,12 +1,12 @@
 import { Gateway } from '@saplings/harbor';
-import {harborTraffic} from './harbor-traffic.js';
+import { harborTraffic } from './harbor-traffic.js';
 import { catalogGatewayConfig, sdkCatalogPath } from '../config/harbor.js';
 import type { StarterTelemetry } from '../deployment/telemetry.js';
 import { RequestError } from '../services/auth.js';
 
 export async function openCatalogGateway(apiPort: number, telemetry: StarterTelemetry) {
   const { config, dependencies } = await catalogGatewayConfig(apiPort);
-  const traffic=harborTraffic(config);
+  const traffic = harborTraffic(config);
   const gateway = new Gateway(config, {
     ...dependencies,
     onEvent: (event) => {
@@ -34,7 +34,7 @@ export async function openCatalogGateway(apiPort: number, telemetry: StarterTele
     }
     // The configured route must reach the catalog before the API reports readiness.
     await read();
-    return { close: () => gateway.close(), read, traffic:()=>traffic.snapshot() };
+    return { close: () => gateway.close(), read, traffic: () => traffic.snapshot() };
   } catch (error) {
     await gateway.close();
     throw error;

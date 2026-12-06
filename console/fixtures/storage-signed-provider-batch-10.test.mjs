@@ -6,8 +6,22 @@ function setup() {
   let now = 1000;
   const fixture = signedStorageFixture(() => now);
   const actor = { tenantId: 'alpha', actorId: 'author' };
-  const row = { id: 'one', key: 'documents/a', bytes: 3, contentType: 'text/plain', expiresAt: 2000 };
-  return { ...fixture, actor, row, advance: () => { now = 2001; }, data: new Uint8Array([1, 2, 3]) };
+  const row = {
+    id: 'one',
+    key: 'documents/a',
+    bytes: 3,
+    contentType: 'text/plain',
+    expiresAt: 2000,
+  };
+  return {
+    ...fixture,
+    actor,
+    row,
+    advance: () => {
+      now = 2001;
+    },
+    data: new Uint8Array([1, 2, 3]),
+  };
 }
 
 test('signed upload policy rejects tampering, scope, wrong type, wrong length, and reuse', async () => {
@@ -15,8 +29,14 @@ test('signed upload policy rejects tampering, scope, wrong type, wrong length, a
   const grant = await f.provider.issueUpload(f.actor, f.row);
   const bad = grant.url.replace(/\.[\w-]+$/, '.' + 'A'.repeat(43));
   assert.throws(() => f.upload(f.actor, bad, f.data, f.row.contentType), /Invalid authorization/);
-  assert.throws(() => f.upload({ ...f.actor, tenantId: 'beta' }, grant.url, f.data, f.row.contentType), /scope/);
-  assert.throws(() => f.upload({ ...f.actor, actorId: 'other' }, grant.url, f.data, f.row.contentType), /scope/);
+  assert.throws(
+    () => f.upload({ ...f.actor, tenantId: 'beta' }, grant.url, f.data, f.row.contentType),
+    /scope/,
+  );
+  assert.throws(
+    () => f.upload({ ...f.actor, actorId: 'other' }, grant.url, f.data, f.row.contentType),
+    /scope/,
+  );
   assert.throws(() => f.upload(f.actor, grant.url, f.data, 'image/png'), /policy/);
   assert.throws(() => f.upload(f.actor, grant.url, new Uint8Array(4), f.row.contentType), /policy/);
   f.upload(f.actor, grant.url, f.data, f.row.contentType);
@@ -44,11 +64,17 @@ test('versioned signed read and provider-native deletion fencing', async () => {
   f.setProtection(f.actor, f.row.key, { legalHold: true, retainedUntil: 0 });
   await assert.rejects(f.provider.deleteIfVersion(f.actor, f.row.key, version, 'hold'), /denied/);
   f.setProtection(f.actor, f.row.key, { legalHold: false, retainedUntil: 2000 });
-  await assert.rejects(f.provider.deleteIfVersion(f.actor, f.row.key, version, 'retention'), /denied/);
+  await assert.rejects(
+    f.provider.deleteIfVersion(f.actor, f.row.key, version, 'retention'),
+    /denied/,
+  );
   f.setProtection(f.actor, f.row.key, { legalHold: false, retainedUntil: 0 });
   await assert.rejects(f.provider.deleteIfVersion(f.actor, f.row.key, 'wrong', 'drift'), /denied/);
   f.faults.afterDelete = true;
-  await assert.rejects(f.provider.deleteIfVersion(f.actor, f.row.key, version, 'delete'), /timeout/);
+  await assert.rejects(
+    f.provider.deleteIfVersion(f.actor, f.row.key, version, 'delete'),
+    /timeout/,
+  );
   assert.equal(await f.provider.inspectDeletion(f.actor, f.row.key, version, 'delete'), 'deleted');
   assert.equal(await f.provider.head(f.actor, f.row.key), undefined);
   assert.throws(() => f.download(f.actor, read.url), /unavailable/);

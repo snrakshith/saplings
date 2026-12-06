@@ -20,7 +20,7 @@ type Evidence = {
     durationMs: number | null;
     failedSteps: string[];
   }[];
-  artifactInventoryStatus?: 'available'|'unavailable';
+  artifactInventoryStatus?: 'available' | 'unavailable';
   artifacts: {
     name: string;
     id: number | null;
@@ -34,18 +34,35 @@ export function GitHubEvidence({ api }: { api: ReturnType<typeof consoleApi> }) 
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
   const [verification, setVerification] = useState('');
-  const [history, setHistory] = useState<{items:{run:string;commit:string;status:string;conclusion:string}[];next:number|null}>();
+  const [history, setHistory] = useState<{
+    items: { run: string; commit: string; status: string; conclusion: string }[];
+    next: number | null;
+  }>();
   const [branch, setBranch] = useState('main');
   const [protection, setProtection] = useState<unknown>();
-  async function loadHistory(page=1) {
-    setBusy(true);setError('');
-    try { setHistory(await api('/ci-evidence-history?page='+page)); }
-    catch(error){setHistory(undefined);setError(message(error));} finally {setBusy(false);}
+  async function loadHistory(page = 1) {
+    setBusy(true);
+    setError('');
+    try {
+      setHistory(await api('/ci-evidence-history?page=' + page));
+    } catch (error) {
+      setHistory(undefined);
+      setError(message(error));
+    } finally {
+      setBusy(false);
+    }
   }
   async function loadProtection() {
-    setBusy(true);setError('');setProtection(undefined);
-    try { setProtection(await api('/ci-branch-protection?branch='+encodeURIComponent(branch))); }
-    catch(error){setError(message(error));} finally {setBusy(false);}
+    setBusy(true);
+    setError('');
+    setProtection(undefined);
+    try {
+      setProtection(await api('/ci-branch-protection?branch=' + encodeURIComponent(branch)));
+    } catch (error) {
+      setError(message(error));
+    } finally {
+      setBusy(false);
+    }
   }
   return (
     <section className="panel">
@@ -58,11 +75,53 @@ export function GitHubEvidence({ api }: { api: ReturnType<typeof consoleApi> }) 
       </p>
       <fieldset disabled={busy}>
         <legend>Read-only repository evidence</legend>
-        <Button type="button" onClick={()=>void loadHistory()}>Load run history</Button>
-        {history && <><table><caption>Run history (20 per page)</caption><thead><tr><th>Run</th><th>Commit</th><th>State</th></tr></thead><tbody>{history.items.map(row=><tr key={row.run}><td>{row.run}</td><td>{row.commit}</td><td>{row.status} / {row.conclusion}</td></tr>)}</tbody></table>{history.next!==null&&<Button type="button" onClick={()=>void loadHistory(history.next!)}>Next page</Button>}</>}
-        <label className="field">Branch<input value={branch} onChange={e=>{setBranch(e.target.value);setProtection(undefined);}}/></label>
-        <Button type="button" onClick={()=>void loadProtection()}>Inspect required checks</Button>
-        {protection!==undefined&&<pre>{JSON.stringify(protection,null,2)}</pre>}
+        <Button type="button" onClick={() => void loadHistory()}>
+          Load run history
+        </Button>
+        {history && (
+          <>
+            <table>
+              <caption>Run history (20 per page)</caption>
+              <thead>
+                <tr>
+                  <th>Run</th>
+                  <th>Commit</th>
+                  <th>State</th>
+                </tr>
+              </thead>
+              <tbody>
+                {history.items.map((row) => (
+                  <tr key={row.run}>
+                    <td>{row.run}</td>
+                    <td>{row.commit}</td>
+                    <td>
+                      {row.status} / {row.conclusion}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+            {history.next !== null && (
+              <Button type="button" onClick={() => void loadHistory(history.next!)}>
+                Next page
+              </Button>
+            )}
+          </>
+        )}
+        <label className="field">
+          Branch
+          <input
+            value={branch}
+            onChange={(e) => {
+              setBranch(e.target.value);
+              setProtection(undefined);
+            }}
+          />
+        </label>
+        <Button type="button" onClick={() => void loadProtection()}>
+          Inspect required checks
+        </Button>
+        {protection !== undefined && <pre>{JSON.stringify(protection, null, 2)}</pre>}
       </fieldset>
       <form
         onSubmit={async (event) => {
@@ -111,12 +170,50 @@ export function GitHubEvidence({ api }: { api: ReturnType<typeof consoleApi> }) 
         <>
           <p role="status">
             {result.repository} · run {result.run} · attempt {result.attempt ?? 'unknown'} ·{' '}
-            {result.status} ·{' '}
-            {result.conclusion ?? 'No conclusion'}
+            {result.status} · {result.conclusion ?? 'No conclusion'}
           </p>
-          {result.artifactInventoryStatus==='unavailable'&&<><p role="alert">Artifact inventory unavailable. Existing job conclusions are preserved; artifact acceptance remains unknown.</p><Button type="button" disabled={busy} onClick={async()=>{setBusy(true);setError('');try{const next=await api<Evidence>('/ci-evidence?'+new URLSearchParams({run:result.run,commit:result.commit,attempt:String(result.attempt)}));if(next.attempt!==result.attempt)throw Error('Run attempt changed; fetch a new inventory explicitly.');setResult(next);}catch(cause){setError(message(cause));}finally{setBusy(false);}}}>Retry artifact inventory</Button></>}
+          {result.artifactInventoryStatus === 'unavailable' && (
+            <>
+              <p role="alert">
+                Artifact inventory unavailable. Existing job conclusions are preserved; artifact
+                acceptance remains unknown.
+              </p>
+              <Button
+                type="button"
+                disabled={busy}
+                onClick={async () => {
+                  setBusy(true);
+                  setError('');
+                  try {
+                    const next = await api<Evidence>(
+                      '/ci-evidence?' +
+                        new URLSearchParams({
+                          run: result.run,
+                          commit: result.commit,
+                          attempt: String(result.attempt),
+                        }),
+                    );
+                    if (next.attempt !== result.attempt)
+                      throw Error('Run attempt changed; fetch a new inventory explicitly.');
+                    setResult(next);
+                  } catch (cause) {
+                    setError(message(cause));
+                  } finally {
+                    setBusy(false);
+                  }
+                }}
+              >
+                Retry artifact inventory
+              </Button>
+            </>
+          )}
           <h3>Exact-attempt job scorecard</h3>
-          {result.retryEligibility&&<p>Retry candidate: {result.retryEligibility.eligible?'Yes':'No'} · {result.retryEligibility.reason} No execution is available here.</p>}
+          {result.retryEligibility && (
+            <p>
+              Retry candidate: {result.retryEligibility.eligible ? 'Yes' : 'No'} ·{' '}
+              {result.retryEligibility.reason} No execution is available here.
+            </p>
+          )}
           <table>
             <thead>
               <tr>

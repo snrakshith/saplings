@@ -32,7 +32,7 @@ interface Quota {
 
 /** Existing stored quotas without a revision start at revision zero. */
 function quotaRevision(row: Quota | undefined): number | null {
-  return row ? row.revision ?? 0 : null;
+  return row ? (row.revision ?? 0) : null;
 }
 function nextQuotaRevision(row: Quota | undefined): number {
   const revision = (quotaRevision(row) ?? 0) + 1;
@@ -61,7 +61,14 @@ export class BillingService {
       const current = await tx.get<Quota>(ctx.tenantId, 'quotas', id);
       const row = { id, limit, period, updatedAt: now(), revision: nextQuotaRevision(current) };
       await tx.put(ctx.tenantId, 'quotas', row);
-      await this.audit.record(ctx, 'quota.updated', 'quotas', row.id, { limit, revision: row.revision }, tx);
+      await this.audit.record(
+        ctx,
+        'quota.updated',
+        'quotas',
+        row.id,
+        { limit, revision: row.revision },
+        tx,
+      );
       return row;
     });
   }
@@ -79,7 +86,8 @@ export class BillingService {
       !Number.isSafeInteger(limit) ||
       limit < 0 ||
       (expected !== null && (!Number.isSafeInteger(expected) || expected < 0)) ||
-      (expectedRevision !== undefined && expectedRevision !== null &&
+      (expectedRevision !== undefined &&
+        expectedRevision !== null &&
         (!Number.isSafeInteger(expectedRevision) || expectedRevision < 0))
     )
       throw new SaplingError('BAD_QUOTA', 'Invalid quota limit');
@@ -87,12 +95,21 @@ export class BillingService {
     return atomic(this.store, ctx.tenantId, async (tx) => {
       await requireActiveTenant(tx, ctx.tenantId);
       const current = await tx.get<Quota>(ctx.tenantId, 'quotas', id);
-      if ((current?.limit ?? null) !== expected ||
-          (expectedRevision !== undefined && quotaRevision(current) !== expectedRevision))
+      if (
+        (current?.limit ?? null) !== expected ||
+        (expectedRevision !== undefined && quotaRevision(current) !== expectedRevision)
+      )
         throw new SaplingError('CONFLICT', 'Quota changed; reload before editing', 409);
       const row = { id, limit, period, updatedAt: now(), revision: nextQuotaRevision(current) };
       await tx.put(ctx.tenantId, 'quotas', row);
-      await this.audit.record(ctx, 'quota.updated', 'quotas', id, { limit, revision: row.revision }, tx);
+      await this.audit.record(
+        ctx,
+        'quota.updated',
+        'quotas',
+        id,
+        { limit, revision: row.revision },
+        tx,
+      );
       return row;
     });
   }
@@ -107,10 +124,12 @@ export class BillingService {
         tx.page<Usage>(ctx.tenantId, 'usage', 50, after),
         tx.page<Quota>(ctx.tenantId, 'quotas', 50, after),
       ]);
-      const ids = [...new Set([
-        ...usagePage.items.map((row) => row.id),
-        ...quotaPage.items.map((row) => row.id),
-      ])].sort();
+      const ids = [
+        ...new Set([
+          ...usagePage.items.map((row) => row.id),
+          ...quotaPage.items.map((row) => row.id),
+        ]),
+      ].sort();
       const selected = ids.slice(0, 50);
       const items = await Promise.all(
         selected.map(async (id) => {
@@ -148,7 +167,14 @@ export class BillingService {
       if (existing) return existing;
       const row = { id, limit, period, updatedAt: now(), revision: 1 };
       await tx.put(ctx.tenantId, 'quotas', row);
-      await this.audit.record(ctx, 'quota.updated', 'quotas', id, { limit, revision: row.revision }, tx);
+      await this.audit.record(
+        ctx,
+        'quota.updated',
+        'quotas',
+        id,
+        { limit, revision: row.revision },
+        tx,
+      );
       return row;
     });
   }
@@ -313,7 +339,13 @@ export class BillingService {
     expiresAt?: string,
   ) {
     await this.access.requireService(ctx, 'billing:write');
-    if (expiresAt !== undefined && (typeof expiresAt !== 'string' || !Number.isFinite(Date.parse(expiresAt)) || new Date(expiresAt).toISOString() !== expiresAt || Date.parse(expiresAt) <= Date.now()))
+    if (
+      expiresAt !== undefined &&
+      (typeof expiresAt !== 'string' ||
+        !Number.isFinite(Date.parse(expiresAt)) ||
+        new Date(expiresAt).toISOString() !== expiresAt ||
+        Date.parse(expiresAt) <= Date.now())
+    )
       throw new SaplingError('INVALID_INPUT', 'Expiry must be a future UTC timestamp');
     text(feature, 'feature', 200);
     if (
@@ -325,15 +357,29 @@ export class BillingService {
     return atomic(this.store, ctx.tenantId, async (tx) => {
       await requireActiveTenant(tx, ctx.tenantId);
       const current = await tx.get<Entitlement>(ctx.tenantId, 'entitlements', feature);
-      if ((current ? current.revision ?? 0 : null) !== expectedRevision)
+      if ((current ? (current.revision ?? 0) : null) !== expectedRevision)
         throw new SaplingError('CONFLICT', 'Entitlement changed; reload before editing', 409);
       if (expiresAt !== undefined && Date.parse(expiresAt) <= Date.now())
         throw new SaplingError('INVALID_INPUT', 'Expiry has elapsed');
-      const row = { id: feature, enabled, revision: nextEntitlementRevision(current), ...(expiresAt !== undefined && { expiresAt }) };
+      const row = {
+        id: feature,
+        enabled,
+        revision: nextEntitlementRevision(current),
+        ...(expiresAt !== undefined && { expiresAt }),
+      };
       await tx.put(ctx.tenantId, 'entitlements', row);
-      await this.audit.record(ctx, 'entitlement.changed', 'entitlements', feature, {
-        enabled, revision: row.revision, ...(expiresAt !== undefined && { expiresAt }),
-      }, tx);
+      await this.audit.record(
+        ctx,
+        'entitlement.changed',
+        'entitlements',
+        feature,
+        {
+          enabled,
+          revision: row.revision,
+          ...(expiresAt !== undefined && { expiresAt }),
+        },
+        tx,
+      );
       return row;
     });
   }
@@ -346,7 +392,10 @@ export class BillingService {
       'entitlements',
       feature,
     );
-    return ent?.enabled === true && (ent.expiresAt === undefined || Date.parse(ent.expiresAt) > Date.now());
+    return (
+      ent?.enabled === true &&
+      (ent.expiresAt === undefined || Date.parse(ent.expiresAt) > Date.now())
+    );
   }
   async setEntitlement(ctx: ActorContext, feature: string, enabled: boolean) {
     await this.access.requireService(ctx, 'billing:write');
@@ -357,7 +406,14 @@ export class BillingService {
       const current = await tx.get<Entitlement>(ctx.tenantId, 'entitlements', feature);
       const revision = nextEntitlementRevision(current);
       await tx.put(ctx.tenantId, 'entitlements', { id: feature, enabled, revision });
-      await this.audit.record(ctx, 'entitlement.changed', 'entitlements', feature, { enabled, revision }, tx);
+      await this.audit.record(
+        ctx,
+        'entitlement.changed',
+        'entitlements',
+        feature,
+        { enabled, revision },
+        tx,
+      );
     });
   }
 }

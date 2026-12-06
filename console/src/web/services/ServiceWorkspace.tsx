@@ -140,11 +140,22 @@ export function ServiceWorkspace({
         ) : section === 'Operations' ? (
           <>
             <RuntimeApiExplorer key={'api-' + session} request={request} />
-            <MachineCredentials key={'machine-'+session} request={request} />
-            <Operations key={session} request={request} api={api} reportScope={(() => {
-              const match = /^\/projects\/([^/]+)\/tenants\/([^/]+)$/.exec(path);
-              return match ? { projectId: decodeURIComponent(match[1]), tenantId: decodeURIComponent(match[2]), environment } : undefined;
-            })()} />
+            <MachineCredentials key={'machine-' + session} request={request} />
+            <Operations
+              key={session}
+              request={request}
+              api={api}
+              reportScope={(() => {
+                const match = /^\/projects\/([^/]+)\/tenants\/([^/]+)$/.exec(path);
+                return match
+                  ? {
+                      projectId: decodeURIComponent(match[1]),
+                      tenantId: decodeURIComponent(match[2]),
+                      environment,
+                    }
+                  : undefined;
+              })()}
+            />
           </>
         ) : (
           <Miner key={session} request={request} />

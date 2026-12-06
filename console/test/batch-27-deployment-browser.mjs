@@ -90,14 +90,12 @@ try {
     await page.getByRole('button', { name: 'Unlock console', exact: true }).click();
     await page.getByRole('button', { name: 'Capability catalog', exact: true }).click();
     await page.getByRole('button', { name: /Starter \/ MCP profiles/ }).click();
-    const panel = page
-      .locator('section.panel')
-      .filter({
-        has: page.getByRole('heading', {
-          name: 'Infrastructure deployment lifecycle',
-          exact: true,
-        }),
-      });
+    const panel = page.locator('section.panel').filter({
+      has: page.getByRole('heading', {
+        name: 'Infrastructure deployment lifecycle',
+        exact: true,
+      }),
+    });
     await panel.getByLabel('Project key', { exact: true }).fill('alpha');
     await panel.getByLabel('Namespace', { exact: true }).fill('app');
     await panel.getByLabel('Workload name', { exact: true }).fill('api');

@@ -7,9 +7,7 @@ export function checkPackageManager(
   declaration: string | null | undefined,
   version: string,
 ): CompatibilityStatus;
-export function capabilityProjection(
-  plan: Plan,
-): {
+export function capabilityProjection(plan: Plan): {
   name: string;
   kind: 'required' | 'optional' | 'development';
   requirements: { path: string; kind: 'required' | 'optional' | 'development'; range: string }[];

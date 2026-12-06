@@ -13,24 +13,35 @@ export function guideFeedback(db: DatabaseSync) {
   return {
     submit(projectId: string, actor: string, value: unknown) {
       const input = object(value);
-      if (Object.keys(input).length !== 2 ||
-          typeof input.topic !== 'string' || !['search_capabilities','get_package_api','get_adapter_contract'].includes(input.topic) ||
-          typeof input.text !== 'string' || !input.text.trim() ||
-          Buffer.byteLength(input.text, 'utf8') > 2000 ||
-          /[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f]/.test(input.text))
+      if (
+        Object.keys(input).length !== 2 ||
+        typeof input.topic !== 'string' ||
+        !['search_capabilities', 'get_package_api', 'get_adapter_contract'].includes(input.topic) ||
+        typeof input.text !== 'string' ||
+        !input.text.trim() ||
+        Buffer.byteLength(input.text, 'utf8') > 2000 ||
+        /[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f]/.test(input.text)
+      )
         throw new InputError('Provide feedback of up to 2000 UTF-8 bytes.');
       const id = randomUUID();
-      const result = db.prepare(`INSERT INTO console_guide_feedback
+      const result = db
+        .prepare(
+          `INSERT INTO console_guide_feedback
         SELECT ?,?,?,?,?,? WHERE
-        (SELECT count(*) FROM console_guide_feedback WHERE project_id = ?) < 1000`)
+        (SELECT count(*) FROM console_guide_feedback WHERE project_id = ?) < 1000`,
+        )
         .run(id, projectId, actor, input.topic, input.text.trim(), Date.now(), projectId);
       if (!result.changes) throw new InputError('Project feedback limit reached.', 429);
       return { id };
     },
     list(projectId: string) {
-      return db.prepare(`SELECT id, actor, topic, body AS text, created_at AS createdAt
+      return db
+        .prepare(
+          `SELECT id, actor, topic, body AS text, created_at AS createdAt
         FROM console_guide_feedback WHERE project_id = ?
-        ORDER BY created_at DESC, id DESC LIMIT 100`).all(projectId);
+        ORDER BY created_at DESC, id DESC LIMIT 100`,
+        )
+        .all(projectId);
     },
   };
 }

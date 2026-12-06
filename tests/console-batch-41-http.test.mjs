@@ -19,18 +19,22 @@ test('sensitive responses remain non-cacheable on early rejection and disabled b
   }
   try {
     await check('/api/session', 403, { headers: { host: 'foreign.invalid' } });
-    const denied = await check('/api/session', 403, { headers: { origin: 'https://foreign.invalid' } });
+    const denied = await check('/api/session', 403, {
+      headers: { origin: 'https://foreign.invalid' },
+    });
     assert.equal(denied.headers.get('x-content-type-options'), 'nosniff');
     assert.equal(denied.headers.get('x-frame-options'), 'DENY');
     assert.match(denied.headers.get('content-security-policy'), /frame-ancestors 'none'/);
     await check('/auth/status', 200);
     await check('/api/session', 401);
     await check('/api/session', 200, { headers: { authorization: 'Bearer ' + token } });
-    const limited = await check('/api/session', 429, { headers: { authorization: 'Bearer ' + token } });
+    const limited = await check('/api/session', 429, {
+      headers: { authorization: 'Bearer ' + token },
+    });
     assert.ok(Number(limited.headers.get('retry-after')) > 0);
   } finally {
     server.closeAllConnections();
-    await new Promise(resolve => server.close(resolve));
+    await new Promise((resolve) => server.close(resolve));
     store.close();
   }
 });
