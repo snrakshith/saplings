@@ -84,7 +84,7 @@ Dev = Open + Partial + Needs enhancement; Verify = Verification pending; interna
 
 | Gap | Batches primarily affected | Implemented evidence / remaining work |
 |---|---|---|
-| GAP-01 | 08 | Scoped diagnostics/history wired; validate all provider and browser acceptance. |
+| GAP-01 | 08 | AWS dependency graph, signed cursors, independent rollback health, declared-field diff and durable dispatch journal wired; 11 isolated tests passed; integrated provider/browser acceptance pending. |
 | GAP-02 | 09, 21–22 | Registry/archive and MCP guards wired; verify templates/transport/compatibility and finish independent tests. |
 | GAP-03 | 10, 35 | Storage governance and broker contract; implement native broker, historical backfill, quota parity for all writers, browser transfer and recovery. |
 | GAP-04 | 18–21 | PG session and config migration foundation; complete actual repository cutover, remaining tables, audit and coordinated restore, production driver, worker scheduling and shared hosting. |
@@ -157,7 +157,7 @@ GAP-05: durable forward/reverse workflow and approval API added. IDP-03-021 stil
 
 **AWS/Kubernetes diagnostics** — 0/15 historically closed; 0 verification; 15 dev triage; 0 external; 15 internal (1 P0), 60 original internal hours.
 
-GAP-01: scoped history, K8s health, namespaces, remediation preview and rollback verification wired; AWS inventory, dependency graph, failure/idempotency and worker-fencing acceptance still need task-level checks.
+GAP-01 Batch 08 follow-up: bounded AWS dependency API/UI, authenticated cursors, independent rollback health, declared-field redacted drift preview and durable Kubernetes dispatch journal implemented. 11/11 fresh isolated tests passed. Per-task evidence and exact remaining gates: [Batch 08 acceptance](../console/batches/batch-8/acceptance.md). Canonical 15 Open retained pending integrated acceptance.
 
 | Task ID | Priority | h | Status | Pending engineering / acceptance | Definition of done | Next action |
 |---|---|---:|---|---|---|---|
@@ -875,6 +875,33 @@ No outstanding canonical task. Retain historical evidence; regression test if af
 **SaaS baseline** — 8/8 historically closed; 0 verification; 0 dev triage; 0 external; 0 internal (0 P0), 0 original internal hours.
 
 No outstanding canonical task. Retain historical evidence; regression test if affected by integration changes.
+
+### Batch 08 implementation evidence (latest iteration)
+
+| Task | Current evidence | Remaining acceptance |
+|---|---|---|
+| IDP-09-017 | Existing five-service fixture reviewed | Rerun historical fixture |
+| IDP-09-018 | Signed endpoint/credential-bound service cursors; graph collector 4/4 | Signed reader/HTTP and key rotation acceptance |
+| IDP-09-019 | Exact scope allowlist; collector rejects cross-account/region/service rows | HTTP and real provider authorization |
+| IDP-09-020 | Bounded graph API/UI; explicit host workload/EKS mapping, no inferred live discovery | Host adapter graph and browser test; live inventory |
+| IDP-09-021 | Positive current generation, observed immutable image and failed-condition checks | Actual provider health/HTTP tests |
+| IDP-09-022 | Existing exact namespace registry and five-second read-only command deadline | Multi-binding integration and real namespace acceptance |
+| IDP-09-023 | Canonical rollout deadline override, absent deadline insertion, duplicate flag rejection; provider failures remain uncertain | Actual subprocess deadline and readiness fault acceptance |
+| IDP-09-024 | Provider match plus independent healthy immutable image observation and revision recheck; no diagnostics means not verified in HTTP | Actual rollback lineage (GAP-06), Kubernetes and HTTP acceptance |
+| IDP-09-025 | Declared-field redacted diff wired; 4/4 isolated tests passed; stale observation rejected | Integrated diagnostics and reviewed remediation; actual reapply remains separately governed |
+| IDP-09-026 | Existing bounded scoped history and append-only revision storage; atomic artifact link already present | Exact-head HTTP/history regression |
+| IDP-09-027 | Existing ambiguous-after-apply, timeout, before-apply and drift fixture | Real partial-resource failure injection and exact-head regression |
+| IDP-09-028 | Durable SQLite at-most-once journal wired into configured Kubernetes provider; 3/3 isolated tests | Startup/controller integration, backup/restore and multi-host durable provider contract |
+| IDP-09-029 | Existing recovery-only observed-state reconciliation and interrupted fixture; journal prevents redispatch | Exact-head HTTP and crash/restart worker fencing |
+| IDP-09-044 | Existing scoped authorization and historical denial test | Exact-head full route denial matrix |
+| IDP-09-046 | Existing CAS/host writer fencing, real two-connection journal test | Integrated concurrent worker and actual writer process tests |
+
+Fresh exact-source isolated Node 22.16.0 results: 11/11 passed, 0 failed, 0 skipped, including real SQLite two-connection dispatch tests. Reconstructed source and tests locally and verified all six Git blob hashes before executing:
+- AWS graph collector: `192ca1c4ca60327468c80c7e955201d635ef692b`; native test: `65f65ce018dfc71b53ddd3ed510940de58aac454` (4/4).
+- Declared field diff: `18c4e682375a62f883fbadbef800d0b42029939f`; native test: `d3353c1a57961cb9ed9e443e2f9b58c1661271c9` (4/4).
+- Dispatch journal: `a4bcd124ae5d8a6af0adbb64ff91599933d2a041`; native test: `4c4339321e4a67aeb1e83ed4f9f59e2425b8d938` (3/3).
+Command: `node --experimental-strip-types --test console/test/batch-8-inventory-graph.test.mjs console/test/batch-8-deployment-diff.test.mjs console/test/batch-8-dispatch.test.mjs`.
+The historical 15 isolated fixture cases remain historical, not rerun. Updated Vitest cases, HTTP/browser integration, full workspace build/typecheck, real AWS/Kubernetes and host worker fencing are not executed. Node available, pnpm absent, git ls-remote failed DNS. No CI or canonical task statuses changed.
 
 ## 5. Acceptance and updates
 
