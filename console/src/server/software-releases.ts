@@ -54,6 +54,8 @@ export class SoftwareReleaseStore {
     return row;
   }
 
+  getForQuality(project:string,id:string) { return this.get(project,id); }
+
   archivePreflight(project:string,id:string){return releaseArchivePreflight(this.db,project,id);}
 
   history(project: string, id: string, after = 0) {

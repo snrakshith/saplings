@@ -13,6 +13,9 @@ const sample = [{metric:'coverage.lines',source:'runner',context:'unit',threshol
 export function ScorecardWorkspace({api,operator,projectId}:{api:ReturnType<typeof consoleApi>;operator:ConsoleSession;projectId:string}) {
   const allowed = ['development','staging','production'].filter(env=>operator.role==='admin'||!operator.environments||operator.environments.includes(env));
   const [environment,setEnvironment] = useState(allowed[0]??'');
+  const [releases,setReleases]=useState<{id:string;name:string;version:string}[]>([]);
+  const [release,setRelease]=useState('');
+  const [releaseResult,setReleaseResult]=useState<{head:{commit:string;repository:string;ref:string};report:Report;checklist:{requiredGates:{id:string;status:string}[];requiredGateStatus:string}}>();
   const [commit,setCommit] = useState('');
   const [from,setFrom]=useState('');
   const [to,setTo]=useState('');
@@ -31,7 +34,9 @@ export function ScorecardWorkspace({api,operator,projectId}:{api:ReturnType<type
   const canReview = ['admin','operator'].includes(operator.role);
   async function run(task:()=>Promise<void>){setBusy(true);setError('');setNotice('');try{await task();}catch(cause){setError(message(cause));}finally{setBusy(false);}}
   async function loadPolicy(){const result=await api<PolicyState>(base+'/policy');setPolicy(result);setRules(JSON.stringify(result.latestPolicy?.rules??sample,null,2));}
-  async function loadReport(){setReport(undefined);setTrend(undefined);setComparison(undefined);setReport(await api<Report>(base+'/report?commit='+encodeURIComponent(commit)));}
+  async function loadReleases(){const result=await api<{items:{id:string;name:string;version:string}[];next:string|null}>('/projects/'+encodeURIComponent(projectId)+'/software-releases');setReleases(result.items);setRelease('');setReleaseResult(undefined);if(result.next)setNotice('First 50 releases listed; enter another release ID directly.');}
+  async function loadRelease(){setReport(undefined);setReleaseResult(undefined);setTrend(undefined);setComparison(undefined);const q=new URLSearchParams({...from?{from}:{},...to?{to}:{}});const value=await api<NonNullable<typeof releaseResult>>(base+'/release/'+encodeURIComponent(release)+'?'+q);setReleaseResult(value);setReport(value.report);setCommit(value.head.commit);}
+  async function loadReport(){setReleaseResult(undefined);setReport(undefined);setTrend(undefined);setComparison(undefined);setReport(await api<Report>(base+'/report?commit='+encodeURIComponent(commit)));}
   if(!allowed.length)return <section className="panel"><h2>Quality scorecards</h2><p>No authorized scorecard environment.</p></section>;
   return <section className="panel" aria-label="Project quality scorecards">
     <h2>Quality scorecards</h2>
@@ -39,8 +44,14 @@ export function ScorecardWorkspace({api,operator,projectId}:{api:ReturnType<type
     {error&&<p role="alert">{error}</p>}{notice&&<p role="status">{notice}</p>}
     <fieldset disabled={busy}>
       <legend>Scope</legend>
-      <label className="field">Environment<select value={environment} onChange={e=>{setEnvironment(e.target.value);setPolicy(undefined);setReport(undefined);setTrend(undefined);setComparison(undefined);setEnvelope('');setRules(JSON.stringify(sample,null,2));}}>{allowed.map(env=><option key={env}>{env}</option>)}</select></label>
-      <label className="field">Exact commit SHA<input value={commit} maxLength={40} onChange={e=>{setCommit(e.target.value);setReport(undefined);setTrend(undefined);setComparison(undefined);}}/></label>
+      <label className="field">Environment<select value={environment} onChange={e=>{setEnvironment(e.target.value);setReleaseResult(undefined);setPolicy(undefined);setReport(undefined);setTrend(undefined);setComparison(undefined);setEnvelope('');setRules(JSON.stringify(sample,null,2));}}>{allowed.map(env=><option key={env}>{env}</option>)}</select></label>
+      <Button type="button" onClick={()=>void run(loadReleases)}>Load software releases</Button>
+      <label className="field">Software release<select value={releases.some(r=>r.id===release)?release:''} onChange={e=>{setRelease(e.target.value);setReleaseResult(undefined);setReport(undefined);}}><option value="">Select a release</option>{releases.map(r=><option key={r.id} value={r.id}>{r.name} {r.version}</option>)}</select></label>
+      <label className="field">Release ID<input value={release} maxLength={36} onChange={e=>{setRelease(e.target.value);setReleaseResult(undefined);setReport(undefined);}}/></label>
+      <label className="field">Report from (UTC)<input type="date" value={from} onChange={e=>{setFrom(e.target.value);setReleaseResult(undefined);setReport(undefined);setTrend(undefined);}}/></label>
+      <label className="field">Report through (UTC)<input type="date" value={to} onChange={e=>{setTo(e.target.value);setReleaseResult(undefined);setReport(undefined);setTrend(undefined);}}/></label>
+      <Button type="button" disabled={!release} onClick={()=>void run(loadRelease)}>Evaluate verified release head</Button>
+      <label className="field">Exact commit SHA<input value={commit} maxLength={40} onChange={e=>{setCommit(e.target.value);setReleaseResult(undefined);setReport(undefined);setTrend(undefined);setComparison(undefined);}}/></label>
       <Button type="button" onClick={()=>void run(loadPolicy)}>Load policy</Button>
       <Button type="button" disabled={!/^[a-f0-9]{40}$/.test(commit)} onClick={()=>void run(loadReport)}>Evaluate commit</Button>
     </fieldset>
@@ -58,6 +69,7 @@ export function ScorecardWorkspace({api,operator,projectId}:{api:ReturnType<type
       <label className="field">Signed envelope JSON<textarea rows={6} value={envelope} onChange={e=>setEnvelope(e.target.value)}/></label>
       <Button type="button" disabled={!envelope.trim()} onClick={()=>void run(async()=>{const result=await api<{added:number;duplicate:boolean}>(base+'/ingest','POST',parseJson(envelope,'Evidence'));setEnvelope('');setReport(undefined);setNotice(result.duplicate?'Evidence already recorded.':result.added+' verified metrics recorded.');})}>Verify and record</Button>
     </fieldset>}
+    {releaseResult&&<section><h3>Verified repository head</h3><p>{releaseResult.head.repository} · {releaseResult.head.ref} · {releaseResult.head.commit}</p><h4>Required release gates: {releaseResult.checklist.requiredGateStatus}</h4><p>Reported gate evidence is not an independent release certification.</p><table><caption>Canonical current-head gate checklist</caption><thead><tr><th>Gate</th><th>State</th></tr></thead><tbody>{releaseResult.checklist.requiredGates.map(g=><tr key={g.id}><td>{g.id}</td><td>{g.status}</td></tr>)}</tbody></table><Button type="button" disabled={busy} onClick={()=>download('current-head-checklist.json',releaseResult.checklist)}>Download current-head checklist</Button></section>}
     {report&&<>
       <h3>Advisory result: {report.status}</h3>
       <p>Project {projectId} · policy revision {report.policy?.revision??'none'} · commit {report.commit}</p>
