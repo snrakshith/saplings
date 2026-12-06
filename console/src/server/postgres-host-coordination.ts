@@ -46,10 +46,11 @@ export function postgresIngressBudget(pool:PgPool,scope:string,maximum=600){
  return async()=>{
   // Bound the count even on denial; calculate the retry window using database time.
   const result=await pool.query(`WITH t AS MATERIALIZED (SELECT floor(extract(epoch FROM clock_timestamp())/60)::bigint AS w)
-    INSERT INTO console_pg_ingress_budget(scope,window,hits) SELECT $1,w,1 FROM t
-    ON CONFLICT(scope) DO UPDATE SET window=greatest(console_pg_ingress_budget.window,excluded.window),
-      hits=CASE WHEN excluded.window>console_pg_ingress_budget.window THEN 1 ELSE least(console_pg_ingress_budget.hits+1,$2::bigint+1) END
-    RETURNING hits, greatest(1,ceil((window+1)*60-extract(epoch FROM clock_timestamp()))) AS retry_after`,[scope,maximum]);
+    INSERT INTO console_pg_ingress_budget(scope,"window",hits,maximum) SELECT $1,w,1,$2 FROM t
+    ON CONFLICT(scope) DO UPDATE SET "window"=greatest(console_pg_ingress_budget."window",excluded."window"),
+      hits=CASE WHEN excluded."window">console_pg_ingress_budget."window" THEN 1 ELSE least(console_pg_ingress_budget.hits+1,$2::bigint+1) END
+    WHERE console_pg_ingress_budget.maximum=excluded.maximum
+    RETURNING hits, greatest(1,ceil(("window"+1)*60-extract(epoch FROM clock_timestamp()))) AS retry_after`,[scope,maximum]);
   const row=result.rows[0];if(!row)throw Error('Shared ingress budget unavailable');
   return {allowed:Number(row.hits)<=maximum,retryAfter:Number(row.retry_after)};
  };

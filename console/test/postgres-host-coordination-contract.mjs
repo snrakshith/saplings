@@ -23,6 +23,7 @@ export async function runHostCoordinationContract(pool,secondPool){
   const before=await window(),responses=await Promise.all([budgetA(),budgetB(),budgetA(),budgetB(),budgetA()]);
   assert.equal(await window(),before,'Acceptance crossed the budget window; rerun disposable contract');
   assert.equal(responses.filter(r=>r.allowed).length,3);assert.ok(responses.every(r=>r.retryAfter>0));
+  await assert.rejects(postgresIngressBudget(secondPool,scope,4)(),/unavailable/);
  }finally{
   await pool.query('DELETE FROM console_pg_ingress_budget WHERE scope=$1',[scope]);await pool.query('DELETE FROM console_pg_worker_leases WHERE scope=$1',[scope]);
  }

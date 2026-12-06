@@ -9,7 +9,7 @@ export async function runReleaseRepositoryContract(pool,secondPool){
  const p='release-'+randomUUID(),a=postgresReleaseRepository(pool),b=postgresReleaseRepository(secondPool),plan={files:[{path:'src/index.ts',content:'export const x=1;'}]};
  const draft={name:'app',version:'1.0.0',owner:'team',profile:'node',fileCount:1,digest:createHash('sha256').update(JSON.stringify(plan)).digest('hex')};
  await pool.query('INSERT INTO console_pg_projects(id,name) VALUES($1,$2)',[p,'Fixture']);
- try{
+ {
   await pool.query("INSERT INTO console_pg_release_authorities VALUES($1,'staged')",[p]);
   await assert.rejects(a.create(p,'author',draft,plan),/Authoritative/);
   await pool.query("UPDATE console_pg_release_authorities SET state='authoritative' WHERE project_id=$1",[p]);
@@ -32,9 +32,9 @@ export async function runReleaseRepositoryContract(pool,secondPool){
   assert.equal((await b.archivePreflight(p,first.id)).allowed,true);
   assert.equal((await b.transition(p,first.id,'reviewer',2,'archive')).status,'archived');
   assert.deepEqual((await a.history(p,first.id)).items.map(x=>x.action),['create','publish','archive']);
- }finally{
-  for(const table of ['console_pg_release_operations','console_pg_release_apps','console_pg_release_dependencies','console_pg_release_components','console_pg_release_teams','console_pg_release_authorities','console_pg_release_events','console_pg_releases','console_pg_projects']){
-   await pool.query('DELETE FROM '+table+' WHERE '+(table==='console_pg_projects'?'id':'project_id')+'=$1',[p]);
-  }
+  await assert.rejects(pool.query('UPDATE console_pg_release_events SET actor=$3 WHERE project_id=$1 AND release_id=$2',[p,first.id,'tampered']),/append-only/);
+  await assert.rejects(pool.query('DELETE FROM console_pg_release_events WHERE project_id=$1 AND release_id=$2',[p,first.id]),/append-only/);
+  // Intentionally retain fixture history in the dedicated disposable database.
+  // Do not disable append-only protection for test cleanup.
  }
 }
