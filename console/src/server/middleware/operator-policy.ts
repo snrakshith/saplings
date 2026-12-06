@@ -190,6 +190,8 @@ export function operatorMayAccess(
     if(read)return parts.length===7;
     return method==='POST'&&parts.length===8&&((['editor','operator'].includes(grant.role)&&parts[7]==='preview')||(grant.role==='editor'&&['propose','rollback'].includes(parts[7]))||(grant.role==='operator'&&parts[7]==='approve'));
   }
+  if(parts[4]==='environments'&&parts[6]==='identity-provisioning')
+    return parts.length===7&&!grant.id.startsWith('emergency:')&&grant.role==='operator'&&(read||method==='POST');
   if (parts[4] === 'environments' && parts[6] === 'runtime-tenant' && parts[7] === 'offboarding') {
     return parts.length===8 && (read || (method==='POST' && grant.role==='operator'));
   }
