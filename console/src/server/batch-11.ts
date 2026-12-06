@@ -1,4 +1,4 @@
-import { reviewedWizardBinding } from '../../batch-9/wizard-binding.mjs';
+import { canonicalWizardDigest, reviewedWizardBinding } from '../../batch-9/wizard-binding.mjs';
 import { createHash, randomUUID } from 'node:crypto';
 import type { DatabaseSync } from 'node:sqlite';
 import { InputError, object } from './input.js';
@@ -140,6 +140,19 @@ export class Batch11 {
     if(write&&a.role!=='admin'&&!this.db.prepare('SELECT 1 FROM developer_teams WHERE project_id=? AND id=? AND owner=?').get(p,String(app.team),a.id))throw new InputError('Team owner required.',403);return app;
   }
   wizard(p:string,id:string,a:Actor) { const app=this.app(p,id,a);const row=this.db.prepare('SELECT pin FROM idp_application_wizards WHERE project_id=? AND app_id=?').get(p,id);return {revision:Number(app.revision),pin:row?JSON.parse(String(row.pin)) as Pin:null}; }
+  reviewedCandidates(p:string,id:string,a:Actor,releaseId:unknown) {
+    const app=this.app(p,id,a),release=ref(releaseId);
+    const row=this.db.prepare("SELECT r.profile,r.digest,s.plan FROM software_releases r JOIN software_release_sources s ON s.project_id=r.project_id AND s.release_id=r.id WHERE r.project_id=? AND r.id=? AND r.name=? AND r.owner=? AND r.status='published'").get(p,release,String(app.name),String(app.team));
+    if(!row||sha(String(row.plan))!==row.digest)throw conflict('Published reviewed source unavailable or changed.');
+    const plan=JSON.parse(String(row.plan)),template=String(row.profile).replace(/^category\//,'');
+    const digest=canonicalWizardDigest(plan);
+    const versions=this.db.prepare("SELECT version,data FROM batch9_template_versions WHERE id=? AND json_valid(data) AND json_extract(data,'$.state')='approved' AND json_extract(data,'$.digest')=? ORDER BY version LIMIT 101").all(template,digest);
+    if(versions.length>100)throw conflict('Too many matching template versions; retire obsolete candidates.');
+    return versions.flatMap(v=>{
+      try{return [{template,version:String(v.version),...reviewedWizardBinding(JSON.parse(String(v.data)),template,String(v.version),plan)}];}
+      catch{return [];}
+    });
+  }
   review(p:string,id:string,a:Actor,input:unknown,catalog:readonly Package[]) {
     const app=this.app(p,id,a);const x=object(input);exact(x,['release','version']);const release=ref(x.release),version=ref(x.version);
     const row=this.db.prepare("SELECT r.profile,r.digest,r.file_count,s.plan FROM software_releases r JOIN software_release_sources s ON s.project_id=r.project_id AND s.release_id=r.id WHERE r.project_id=? AND r.id=? AND r.name=? AND r.owner=? AND r.status='published'").get(p,release,String(app.name),String(app.team));
