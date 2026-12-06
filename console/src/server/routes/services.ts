@@ -66,7 +66,7 @@ export function serviceRoutes(targets: ServiceTarget[] = []) {
     const { projectId, tenantId } = req.params;
     if (typeof projectId !== 'string' || typeof tenantId !== 'string')
       throw new InputError('Invalid service scope.', 400);
-    if (route === 'miner' || ['operations/revenue-metric','operations/invoice-detail','operations/invoice-reconciliation','operations/subscription-quote','operations/subscription-quote-approval','operations/refund-review','operations/plan-entitlement-mapping','operations/subscription-quote-inspect','operations/usage-trends'].includes(route))
+    if (route === 'miner' || ['operations/revenue-metric','operations/invoice-detail','operations/invoice-reconciliation','operations/invoice-provider-check','operations/subscription-quote','operations/subscription-quote-approval','operations/refund-review','operations/plan-entitlement-mapping','operations/subscription-quote-inspect','operations/usage-trends'].includes(route))
       res.set('Cache-Control', 'private, no-store');
     const selected = req.get('x-saplings-environment') ?? 'default';
     const origin = origins.get(targetKey(projectId, tenantId))?.get(selected);
@@ -154,6 +154,7 @@ export function serviceRoutes(targets: ServiceTarget[] = []) {
     'subscription-quote-approval',
     'invoice-detail',
     'invoice-reconciliation',
+    'invoice-provider-check',
     'plans',
     'coupons',
     'security-findings',

@@ -9,6 +9,8 @@ export function InvoiceDetail({ request }: { request: Request }) {
   const [detail, setDetail] = useState<Record<string, unknown>>();
   const [reconciliation, setReconciliation] = useState<Record<string, unknown>>();
   const [busy, setBusy] = useState(false);
+  const [orderId,setOrderId]=useState('');
+  const [paymentId,setPaymentId]=useState('');
   const [error, setError] = useState('');
   async function inspect() {
     setBusy(true); setError(''); setDetail(undefined); setReconciliation(undefined);
@@ -18,6 +20,13 @@ export function InvoiceDetail({ request }: { request: Request }) {
       setReconciliation(await request<Record<string, unknown>>('/operations/invoice-reconciliation', { id }));
     } catch (cause) { setError(message(cause)); }
     finally { setBusy(false); }
+  }
+  async function providerCheck() {
+    setBusy(true);setError('');setReconciliation(undefined);
+    try {
+      setReconciliation(await request<Record<string,unknown>>('/operations/invoice-provider-check',{id,orderId,paymentId}));
+      setDetail(await request<Record<string,unknown>>('/operations/invoice-detail',{id}));
+    }catch(cause){setError(message(cause));}finally{setBusy(false);}
   }
   function save() {
     if (!detail) return;
@@ -37,6 +46,13 @@ export function InvoiceDetail({ request }: { request: Request }) {
     </form>
     <FormError error={error} />
     {detail && <><pre role="status" style={{whiteSpace:'pre-wrap'}}>{JSON.stringify(detail,null,2)}</pre><Button type="button" onClick={save}>Download redacted invoice</Button></>}
+    {detail && <form onSubmit={event=>{event.preventDefault();if(!busy&&window.confirm('Verify this payment with the configured provider and reconcile the invoice?'))void providerCheck();}}>
+      <fieldset disabled={busy}>
+        <label className="field">Provider order reference<input required maxLength={200} value={orderId} onChange={event=>setOrderId(event.target.value)}/></label>
+        <label className="field">Provider payment reference<input required maxLength={200} value={paymentId} onChange={event=>setPaymentId(event.target.value)}/></label>
+        <Button type="submit">Check live provider</Button>
+      </fieldset>
+    </form>}
     {reconciliation && <pre role="status" style={{whiteSpace:'pre-wrap'}}>{JSON.stringify(reconciliation,null,2)}</pre>}
   </section>;
 }

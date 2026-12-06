@@ -193,6 +193,11 @@ export class CashfreeAdapter implements PaymentAdapter {
       await this.request(`/orders/${identifier(i.orderId)}/refunds/${refundId(i)}`),
     );
   }
+  /** Fetch the actual refund using the persisted merchant refund ID; no refund POST. */
+  async fetchRefund(order: string, refund: string) {
+    const result = await this.request(`/orders/${identifier(order)}/refunds/${identifier(refund)}`);
+    return object(Array.isArray(result) && result.length === 1 ? result[0] : result);
+  }
   async fetchPayment(order: string, payment: string) {
     return object(
       await this.request(`/orders/${identifier(order)}/payments/${identifier(payment)}`),
@@ -290,6 +295,61 @@ export class CashfreeWebhookAdapter implements FeatureAdapter {
       return fail('Invalid Cashfree signature', 'UNAUTHENTICATED', 401);
     if (r.action === 'verify') return { valid: true };
     const e = object(JSON.parse(raw));
+    if (e.type === 'REFUND_STATUS_WEBHOOK') {
+      const refund = object(object(e.data).refund);
+      const refundId = identifier(refund.refund_id), orderId = identifier(refund.order_id);
+      if (typeof refund.cf_payment_id !== 'string' && !Number.isSafeInteger(refund.cf_payment_id))
+        return fail('Unsafe refund payment identifier');
+      const paymentId = identifier(String(refund.cf_payment_id)), tenant = r.ctx.tenantId;
+      const ledger = await this.store.get<Row>(tenant,'provider-refunds',refundId);
+      const payment = await this.store.get<Row>(tenant,'verified-payments',paymentId);
+      if (!ledger || ledger.provider !== 'cashfree' || ledger.paymentId !== paymentId ||
+          !payment || payment.provider !== 'cashfree' || payment.orderId !== orderId ||
+          payment.status !== 'captured' || ledger.amountMinor !== minor(refund.refund_amount) ||
+          refund.refund_currency !== payment.currency)
+        return fail('Refund callback correlation mismatch','PAYMENT_MISMATCH',409);
+      const remote = await this.gateway.fetchRefund(orderId,refundId);
+      if (remote.refund_id !== refundId || remote.order_id !== orderId ||
+          String(remote.cf_payment_id) !== paymentId || minor(remote.refund_amount) !== ledger.amountMinor ||
+          remote.refund_currency !== payment.currency)
+        return fail('Refund provider read mismatch','PAYMENT_MISMATCH',409);
+      const state = remote.refund_status === 'SUCCESS' ? 'processed' :
+        ['CANCELLED','REJECTED'].includes(String(remote.refund_status)) ? 'failed' : null;
+      if (!state) {
+        if (!['PENDING','PENDING_APPROVAL','ONHOLD'].includes(String(remote.refund_status)))
+          return fail('Unknown refund provider status','PAYMENT_MISMATCH',409);
+        return {processed:false,status:'pending'};
+      }
+      return atomic(this.store,tenant,async tx => {
+        const row = await tx.get<Row>(tenant,'provider-refunds',refundId);
+        const current = await tx.get<Row>(tenant,'verified-payments',paymentId);
+        const request = row && await tx.get<Row>(tenant,'refund-requests',String(row.requestId));
+        if (!row || !current || !request || row.provider !== 'cashfree' || current.provider !== 'cashfree' ||
+            current.status !== 'captured' || current.orderId !== orderId || current.currency !== payment.currency ||
+            current.amountMinor !== payment.amountMinor || row.paymentId !== paymentId ||
+            row.amountMinor !== ledger.amountMinor || request.paymentId !== paymentId ||
+            request.provider !== 'cashfree' || request.providerRefundId !== refundId ||
+            request.amountMinor !== row.amountMinor)
+          return fail('Refund reservation changed','PAYMENT_MISMATCH',409);
+        if (row.reconciled === true || request.reconciled === true) {
+          if (row.reconciled !== true || request.reconciled !== true || row.status !== state || request.status !== state)
+            return fail('Refund terminal conflict','CONFLICT',409);
+          return {processed:false,duplicate:true};
+        }
+        const amount=integer(row.amountMinor,'refund amount',1), captured=integer(current.amountMinor,'captured amount',1),
+          reserved=integer(current.refundReservedMinor??0,'reserved'), refunded=integer(current.refundedMinor??0,'refunded');
+        if (reserved>captured || refunded>reserved || amount>reserved-refunded)
+          return fail('Refund exceeds reserved amount','PAYMENT_MISMATCH',409);
+        await tx.put(tenant,'provider-refunds',{...row,status:state,reconciled:true});
+        await tx.put(tenant,'refund-requests',{...request,status:state,reconciled:true,
+          result:{id:refundId,provider:'cashfree',status:state}});
+        await tx.put(tenant,'verified-payments',{...current,
+          refundReservedMinor:state==='failed'?reserved-amount:reserved,
+          refundedMinor:state==='processed'?refunded+amount:refunded});
+        await tx.put(tenant,'payment-webhook-inbox',{id:hash(raw),event:e.type});
+        return {processed:true,refundId,status:state};
+      });
+    }
     if (e.type !== 'PAYMENT_SUCCESS_WEBHOOK')
       return {
         processed: false,

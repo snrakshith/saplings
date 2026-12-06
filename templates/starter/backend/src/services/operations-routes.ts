@@ -1294,6 +1294,35 @@ export function operationRoutes(
     res.set('Cache-Control','private, no-store').json({ ...detail, lines });
   });
 
+  router.post(prefix + '/invoice-provider-check', async (req,res) => {
+    const ctx=await actor(req,'payments:reconcile'), input=body(req);
+    if(!ctx.permissions?.includes('console:invoices:read')) throw new RequestError('Invoice read permission required.',403);
+    if(Object.keys(input).length!==3||typeof input.id!=='string'||typeof input.orderId!=='string'||typeof input.paymentId!=='string'||
+        [input.id,input.orderId,input.paymentId].some(value=>!value||value.length>200))
+      throw new RequestError('Invalid invoice provider check.');
+    const service=await sdk();
+    const invoice=await service.store.get<Row>(ctx.tenantId,'invoices',input.id);
+    const order=await service.store.get<Row>(ctx.tenantId,'payment-orders',input.orderId);
+    if(!invoice||!order||order.invoiceId!==invoice.id||order.amountMinor!==invoice.totalMinor||
+        order.currency!==invoice.currency||(order.paymentId&&order.paymentId!==input.paymentId)||
+        (invoice.paymentId&&invoice.paymentId!==input.paymentId))
+      throw new RequestError('Invoice and payment order do not match.',409);
+    try {
+      await service.payments.reconcilePayment(ctx,{orderId:input.orderId,paymentId:input.paymentId});
+    } catch(cause) {
+      const code=(cause as {code?:string}).code;
+      if(code==='PAYMENT_MISMATCH'||code==='CONFLICT'||code==='PAYMENT_NOT_FOUND') {
+        res.set('Cache-Control','private, no-store').json({invoiceId:invoice.id,state:'mismatch',basis:'authenticated provider check rejected'});
+        return;
+      }
+      throw cause;
+    }
+    const updated=await service.store.get<Row>(ctx.tenantId,'invoices',input.id);
+    res.set('Cache-Control','private, no-store').json({invoiceId:invoice.id,
+      state:updated?.status==='paid'&&updated.paymentId===input.paymentId?'matched':'mismatch',
+      invoiceStatus:updated?.status,basis:'authenticated provider reconciliation'});
+  });
+
   router.post(prefix + '/invoice-reconciliation', async (req, res) => {
     const ctx = await actor(req, 'console:invoices:read');
     const input = body(req);
