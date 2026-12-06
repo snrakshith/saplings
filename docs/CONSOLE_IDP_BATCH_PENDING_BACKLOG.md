@@ -1,6 +1,6 @@
 # Console / IDP — batch-wise remaining engineering and acceptance
 
-**Reconciled merged main:** 2026-12-06 · [`fa6ec3d`](https://github.com/snrakshith/saplings/commit/fa6ec3d8acede68d810e7fc4866900e5780cea3c) · merged [#61](https://github.com/snrakshith/saplings/pull/61), [#77](https://github.com/snrakshith/saplings/pull/77), [#98](https://github.com/snrakshith/saplings/pull/98), [#99](https://github.com/snrakshith/saplings/pull/99). This is the current execution backlog derived from the corrected [canonical master](./CONSOLE_IDP_ENGINEERING_CHECKLIST.md), blob `ef69cd8eb4fac447472fac53cc78f52c21300938`, with [HTML projection](./CONSOLE_IDP_ENGINEERING_CHECKLIST.html). [Frozen batch assignments](./CONSOLE_IDP_ENGINEERING_BATCHES.md) remain byte-identical (`8218926882fdae4199de179baeaafb7677c28bd2`). Prior planning overlay and detailed historical evidence: [previous backlog at merged main](https://github.com/snrakshith/saplings/blob/fa6ec3d8acede68d810e7fc4866900e5780cea3c/docs/CONSOLE_IDP_BATCH_PENDING_BACKLOG.md). Initial reconciliation was documentation-only; PR #100 now includes the implementation follow-ups described below. No CI changes.
+**Reconciled merged main:** 2026-12-06 · [`fa6ec3d`](https://github.com/snrakshith/saplings/commit/fa6ec3d8acede68d810e7fc4866900e5780cea3c) · merged [#61](https://github.com/snrakshith/saplings/pull/61), [#77](https://github.com/snrakshith/saplings/pull/77), [#98](https://github.com/snrakshith/saplings/pull/98), [#99](https://github.com/snrakshith/saplings/pull/99). This is the current execution backlog derived from the corrected [canonical master](./CONSOLE_IDP_ENGINEERING_CHECKLIST.md), blob `47361d4abf7f60128b8cce046838d6e39100a450`, with [HTML projection](./CONSOLE_IDP_ENGINEERING_CHECKLIST.html). [Frozen batch assignments](./CONSOLE_IDP_ENGINEERING_BATCHES.md) remain byte-identical (`8218926882fdae4199de179baeaafb7677c28bd2`). Prior planning overlay and detailed historical evidence: [previous backlog at merged main](https://github.com/snrakshith/saplings/blob/fa6ec3d8acede68d810e7fc4866900e5780cea3c/docs/CONSOLE_IDP_BATCH_PENDING_BACKLOG.md). Initial reconciliation was documentation-only; PR #100 now includes the implementation follow-ups described below. No CI changes.
 
 ## 1. Metrics and interpretation
 
@@ -8,8 +8,8 @@
 |---|---:|---:|
 | Total | 668 | 668 |
 | Historically closed | 232 | 232 |
-| Verification pending (merged and PR #100 implementation evidence) | 106 | 373 |
-| Partial | 3 | 25 |
+| Verification pending (merged and PR #100 implementation evidence) | 106 | 379 |
+| Partial | 3 | 19 |
 | Needs enhancement | 2 | 2 |
 | Open | 304 | 15 |
 | External blocked | 21 | 21 |
@@ -21,19 +21,19 @@
 | Queue | Tasks |
 |---|---:|
 | Historically closed | 232 |
-| Verification pending | 373 |
-| Further engineering (Partial + Needs enhancement + explicitly pending Open) | 31 |
+| Verification pending | 379 |
+| Further engineering (Partial + Needs enhancement + explicitly pending Open) | 25 |
 | Assessment pending (Open, implementation not established in inspected active path) | 11 |
 | External blocked | 21 |
 | Total | 668 |
 
-**267 additional verification-pending tasks**; **267 fewer rows in the old development/assessment queue**, from 309 to 42. 605/668 (90.57%) have historical closure or merged implementation evidence sufficient to prioritize verification; this is not a measured runtime implementation or readiness percentage. 31 have documented specific gaps, 11 need targeted assessment. Verification may reveal additional defects. No new Closed claims.
+**273 additional verification-pending tasks**; **273 fewer rows in the old development/assessment queue**, from 309 to 36. 611/668 (91.47%) have historical closure or merged implementation evidence sufficient to prioritize verification; this is not a measured runtime implementation or readiness percentage. 25 have documented specific gaps, 11 need targeted assessment. Verification may reveal additional defects. No new Closed claims.
 
 - 13 fully historically closed batches: 01, 02, 03, 04, 05, 06, 39, 40, 41, 42, 43, 44, 45.
-- 15 batches with verification-only internal work: 11, 12, 14, 19, 21, 23, 25, 27, 28, 30, 31, 32, 34, 35, 36 (some also have external acceptance).
-- 14 batches with documented further engineering; 1 batch with assessment pending.
+- 16 batches with verification-only internal work: 09, 11, 12, 14, 19, 21, 23, 25, 27, 28, 30, 31, 32, 34, 35, 36 (some also have external acceptance).
+- 13 batches with documented further engineering; 1 batch with assessment pending.
 - Internal P0 outstanding: 161. Total internal original estimate 1784 hours; external 108 hours; not hours remaining.
-- If all 373 verification tasks pass narrow acceptance, 605/668 (90.57%) could close, leaving 31 development, 11 assessment and 21 external. Conditional target only.
+- If all 379 verification tasks pass narrow acceptance, 611/668 (91.47%) could close, leaving 25 development, 11 assessment and 21 external. Conditional target only.
 
 ## 2. All 45 batches — reconciliation matrix
 
@@ -49,8 +49,8 @@
 | [06](#batch-06) | Adapter governance | 15 | 15 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 | [07](#batch-07) | Tenant setup and lifecycle | 15 | 11 | 3 | 1 | 0 | 0 | 4 | 4 | 1 |
 | [08](#batch-08) | AWS/Kubernetes diagnostics | 15 | 0 | 12 | 3 | 0 | 0 | 15 | 1 | 15 |
-| [09](#batch-09) | Template registry and MCP | 15 | 0 | 14 | 1 | 0 | 0 | 15 | 12 | 15 |
-| [10](#batch-10) | Storage governance | 15 | 0 | 8 | 7 | 0 | 0 | 15 | 4 | 15 |
+| [09](#batch-09) | Template registry and MCP | 15 | 0 | 15 | 0 | 0 | 0 | 15 | 12 | 15 |
+| [10](#batch-10) | Storage governance | 15 | 0 | 13 | 2 | 0 | 0 | 15 | 4 | 15 |
 | [11](#batch-11) | Project and application wizard | 15 | 11 | 4 | 0 | 0 | 0 | 4 | 4 | 0 |
 | [12](#batch-12) | Application handoff and release workflow | 15 | 0 | 15 | 0 | 0 | 0 | 15 | 12 | 14 |
 | [13](#batch-13) | Release provenance and repository association | 15 | 0 | 4 | 0 | 11 | 0 | 15 | 13 | 11 |
@@ -86,15 +86,15 @@
 | [43](#batch-43) | Config, infrastructure and quality baseline | 15 | 15 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 | [44](#batch-44) | Quality, adapters and SaaS baseline | 15 | 15 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 | [45](#batch-45) | SaaS baseline | 8 | 8 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
-| **Total** | | 668 | 232 | 373 | 31 | 11 | 21 | 415 | 161 | 309 |
+| **Total** | | 668 | 232 | 379 | 25 | 11 | 21 | 415 | 161 | 309 |
 
 ## 3. Engineering iteration closure priorities
 
 | Gap | Primary scope | Remaining actions |
 |---|---|---|
 | GAP-01 | Batch 08 | Rollback lineage, partial-resource fault injection and multi-host dispatch contract; verify graph/diagnostics and HTTP/browser. |
-| GAP-02 | Batches 09, 11, 21–22 | Reviewed wizard eligibility implemented; verify integrated approval and migration; compatibility and manifest capability projection implemented; opt-in MCP process isolation implemented; verify archive/build/browser/actual transport and remote side-effect fencing. |
-| GAP-03 | Batches 10, 35 | Native storage broker, historical inventory migration, all-writer parity and authoritative deletion evidence; host-only quota migration and indexed recovery submitted; verify concurrency, hold and restart. |
+| GAP-02 | Batches 09, 11, 21–22 | Reviewed wizard eligibility implemented; verify integrated approval and migration; compatibility and manifest capability projection implemented; opt-in MCP process isolation and SDK v2 transport signal propagation implemented; verify archive/build/browser/actual transport; remote provider-specific side-effect fencing remains an acceptance boundary. |
+| GAP-03 | Batches 10, 35 | Bounded native SQLite broker, historical byte import/ledger adoption, native quota and authoritative deletion evidence implemented; legacy S3 extraction and complete all-writer cutover/parity outside the broker namespace remain; verify Starter, durable DB, browser and provider acceptance. |
 | GAP-04 | Batches 18–21 | Active PG domain cutover, remaining migration, public ingress/HA, real restore; keep public hosting disabled. |
 | GAP-05 | Batches 07, 15–17 | Actual inverse drivers and immutable config resolver, Kingsman runtime controls, live Harbor diagnostics and refresh-family reuse protection. |
 | GAP-06 | Batches 26–30 | Actual AWS/provider setup/preflight, rollback/remediation lineage; verify restored signed remediation proof write path (IDP-10-033). |
@@ -106,7 +106,7 @@ Scopes overlap, not additive. PR #100 implements reviewed-template eligibility i
 ### Execution order
 
 1. Establish exact-head build/typecheck and independent acceptance; prioritize the P0 verification tasks. No CI workflow changes.
-2. Resolve 31 documented further-engineering items below, prioritized by P0/P1/P2, dependencies and actual acceptance scope.
+2. Resolve 25 documented further-engineering items below, prioritized by P0/P1/P2, dependencies and actual acceptance scope.
 3. Assess 11 Batch 13 open rows against active release store, routes and adjacent catalog/quality code before duplicating functionality.
 4. Close verified rows individually in canonical Markdown, regenerate HTML and refresh matrix. Record exact implementation/test scope and results.
 5. Complete 21 external tasks with actual providers and staging; mock evidence cannot certify them.
@@ -119,14 +119,8 @@ Scopes overlap, not additive. PR #100 implements reviewed-template eligibility i
 | 08 | IDP-09-024 | P1 | Partial | Independent health and immutable-image checks exist; rollback artifact lineage and actual rollback acceptance remain. |
 | 08 | IDP-09-027 | P1 | Partial | Existing timeout/drift fixtures; actual partial-resource failure injection remains. |
 | 08 | IDP-09-028 | P1 | Partial | Single-host SQLite dispatch journal; durable multi-host provider dispatch contract remains. |
-| 09 | IDP-06-036 | P0 | Partial | PR #100 a79c190: opt-in trusted host child-process runner wired to scan, quality and plugin tools; cancellation/deadline kills child and retains concurrency until close. Four exact-source isolated Node 22.16.0 tests passed after transpilation. Real MCP transport cancellation, per-request/session budget semantics and remote/descendant side-effect fencing remain. |
-| 10 | IDP-12-063 | P1 | Partial | Signed grant validation exists; native create-only signer and exact byte/type enforcement remain. |
-| 10 | IDP-12-064 | P1 | Partial | Scoped exact-version broker contract exists; actual native signed download authorization remains. |
-| 10 | IDP-12-066 | P1 | Partial | Usage ledger and counters exist; historical backfill and all-writer parity remain. |
-| 10 | IDP-12-067 | P0 | Partial | PR #100 13bb284, c02c8f9, 46ae2cb: host-only quota migration for existing digest-bound ledgers; persisted independent review, ledger and pending-work checks, CAS and audit. Composition tests committed, not executed. Historical backfill, maintenance-host wiring, all-writer/native enforcement and persistent-store acceptance remain. |
-| 10 | IDP-12-068 | P1 | Partial | PR #100 7350811: transactional pending upload/delete projections, bounded prioritized recovery with deduplication and legacy revisit/backfill lanes. Composition regression committed, not executed. Native terminal evidence, persistent-store concurrency/restart and scale acceptance remain. |
-| 10 | IDP-12-072 | P1 | Partial | Exact pre-dispatch claim checks exist; actual conditional provider deletion/fencing remains. |
-| 10 | IDP-12-073 | P1 | Partial | Ambiguous operation reconciliation exists; authoritative native terminal receipts and fault recovery remain. |
+| 10 | IDP-12-066 | P1 | Partial | PR #100 9716c98, 0df26cb: native tenant/domain accounting, frozen actual-byte verified inventory, bounded historical import and independently reviewed transactional SDK ledger adoption preserving metadata/history. Native suite 7/7 and adapted isolated migration suite 2/2 passed. Remaining development: actual legacy S3 inventory extraction and complete writer cutover/parity outside the dedicated broker namespace; production durable ledger and integration acceptance pending. |
+| 10 | IDP-12-067 | P0 | Partial | PR #100 cc274fa, 9716c98, 0df26cb: native quota checks serialize reservations and actual writes, frozen native quota migration and existing independent SDK quota approval share digest; native tests 7/7 and adapted isolated migration tests 2/2 passed. Remaining development: enforce all legacy writer paths/cutover outside the exclusive broker namespace and production provider-specific policy migration wiring; durable app-store multi-replica acceptance pending. |
 | 15 | IDP-03-034 | P0 | Open | Batch 15 explicitly records canonical Kingsman realm status service as pending; active runtime route inspection does not establish delivery. |
 | 15 | IDP-03-035 | P0 | Open | Batch 15 explicitly records canonical Kingsman client lifecycle mutation/audit as pending. |
 | 15 | IDP-03-036 | P0 | Open | Batch 15 explicitly records runtime redirect URI validation form as pending. |
@@ -238,7 +232,7 @@ No outstanding canonical tasks. Preserve historical evidence and rerun regressio
 
 ### Batch 09
 
-**Template registry and MCP** — 0/15 closed; 14 verification; 1 development; 0 assessment; 0 external.
+**Template registry and MCP** — 0/15 closed; 15 verification; 0 development; 0 assessment; 0 external.
 
 | Task ID | Priority | h | Current status | Engineering task | Definition of done | Next action |
 |---|---|---:|---|---|---|---|
@@ -254,28 +248,28 @@ No outstanding canonical tasks. Preserve historical evidence and rerun regressio
 | IDP-06-032 | P2 | 4 | Verification pending | Add template search and tags | Profile and capability filtering | Execute and record scoped acceptance; inspect failures before further development |
 | IDP-06-033 | P2 | 4 | Verification pending | Add template usage telemetry | No source contents or developer secrets recorded | Execute and record scoped acceptance; inspect failures before further development |
 | IDP-06-035 | P0 | 4 | Verification pending | Add MCP tool confirmation for mutations | Explicit reviewed action; no autonomous execution | Execute and record scoped acceptance; inspect failures before further development |
-| IDP-06-036 | P0 | 4 | Partial | Add MCP operation budget and cancellation | Per-request tool cap and timeout | PR #100 a79c190: opt-in trusted host child-process runner wired to scan, quality and plugin tools; cancellation/deadline kills child and retains concurrency until close. Four exact-source isolated Node 22.16.0 tests passed after transpilation. Real MCP transport cancellation, per-request/session budget semantics and remote/descendant side-effect fencing remain. |
+| IDP-06-036 | P0 | 4 | Verification pending | Add MCP operation budget and cancellation | Per-request tool cap and timeout | PR #100 707a66c: corrected MCP SDK v2 context.mcpReq.signal propagation; per-call dispatch/deadline and server-instance operation/concurrency budget; POSIX process-group cancellation plus invocation ID/deadline for trusted isolated host adapters. In-memory transport and actual stdio regressions committed, not run. Local cancellation code submitted; remote provider side-effect idempotency/fencing and actual SDK transport acceptance remain provider/integration gates. |
 | IDP-06-037 | P0 | 4 | Verification pending | Add MCP prompt injection regression | Retrieved documentation cannot grant tools | Execute and record scoped acceptance; inspect failures before further development |
 | IDP-06-038 | P2 | 4 | Verification pending | Add package dependency graph preview | Actual manifest dependencies only | Execute and record scoped acceptance; inspect failures before further development |
 
 ### Batch 10
 
-**Storage governance** — 0/15 closed; 8 verification; 7 development; 0 assessment; 0 external.
+**Storage governance** — 0/15 closed; 13 verification; 2 development; 0 assessment; 0 external.
 
 | Task ID | Priority | h | Current status | Engineering task | Definition of done | Next action |
 |---|---|---:|---|---|---|---|
 | IDP-12-061 | P0 | 4 | Verification pending | Add stable storage cursor key configuration | Restart/replica continuation supported | Execute and record scoped acceptance; inspect failures before further development |
 | IDP-12-062 | P1 | 4 | Verification pending | Add storage upload request UI | Approved key, content type and size limits | Execute and record scoped acceptance; inspect failures before further development |
-| IDP-12-063 | P1 | 4 | Partial | Add signed upload authorization | Scoped expiring URL and provider policy | Signed grant validation exists; native create-only signer and exact byte/type enforcement remain. |
-| IDP-12-064 | P1 | 4 | Partial | Add download authorization flow | Object-level read and short-lived link | Scoped exact-version broker contract exists; actual native signed download authorization remains. |
+| IDP-12-063 | P1 | 4 | Verification pending | Add signed upload authorization | Scoped expiring URL and provider policy | PR #100 cc274fa, 0df26cb: real SQLite native broker with authenticated scoped control, signed expiring create-only PUT, exact byte and declared MIME checks, native actor/domain ACL, replay protection and durable grants; exact-source native tests 7/7 passed including real loopback HTTP. Full Starter/browser/TLS and separate AWS S3 acceptance pending. |
+| IDP-12-064 | P1 | 4 | Verification pending | Add download authorization flow | Object-level read and short-lived link | PR #100 cc274fa, 0df26cb: native version-specific short-lived GET capability, scoped actor/domain ACL, immutable version and content hash check, no application credentials on transfer. Exact-source native tests 7/7 passed. Full Starter/browser/TLS and separate AWS S3 acceptance pending. |
 | IDP-12-065 | P1 | 4 | Verification pending | Add storage metadata editing | Validated fields and expected version | Execute and record scoped acceptance; inspect failures before further development |
-| IDP-12-066 | P1 | 4 | Partial | Add storage usage accounting | Tenant/domain bytes and object count tracked | Usage ledger and counters exist; historical backfill and all-writer parity remain. |
-| IDP-12-067 | P0 | 4 | Partial | Add storage quota enforcement | Concurrent uploads cannot exceed reservation | PR #100 13bb284, c02c8f9, 46ae2cb: host-only quota migration for existing digest-bound ledgers; persisted independent review, ledger and pending-work checks, CAS and audit. Composition tests committed, not executed. Historical backfill, maintenance-host wiring, all-writer/native enforcement and persistent-store acceptance remain. |
-| IDP-12-068 | P1 | 4 | Partial | Add storage quota reservation recovery | Failed upload releases reserved capacity | PR #100 7350811: transactional pending upload/delete projections, bounded prioritized recovery with deduplication and legacy revisit/backfill lanes. Composition regression committed, not executed. Native terminal evidence, persistent-store concurrency/restart and scale acceptance remain. |
+| IDP-12-066 | P1 | 4 | Partial | Add storage usage accounting | Tenant/domain bytes and object count tracked | PR #100 9716c98, 0df26cb: native tenant/domain accounting, frozen actual-byte verified inventory, bounded historical import and independently reviewed transactional SDK ledger adoption preserving metadata/history. Native suite 7/7 and adapted isolated migration suite 2/2 passed. Remaining development: actual legacy S3 inventory extraction and complete writer cutover/parity outside the dedicated broker namespace; production durable ledger and integration acceptance pending. |
+| IDP-12-067 | P0 | 4 | Partial | Add storage quota enforcement | Concurrent uploads cannot exceed reservation | PR #100 cc274fa, 9716c98, 0df26cb: native quota checks serialize reservations and actual writes, frozen native quota migration and existing independent SDK quota approval share digest; native tests 7/7 and adapted isolated migration tests 2/2 passed. Remaining development: enforce all legacy writer paths/cutover outside the exclusive broker namespace and production provider-specific policy migration wiring; durable app-store multi-replica acceptance pending. |
+| IDP-12-068 | P1 | 4 | Verification pending | Add storage quota reservation recovery | Failed upload releases reserved capacity | PR #100 cc274fa, 0df26cb: native durable upload completion and expiry tombstones fence late grants, terminal evidence supports existing transactional pending-work recovery. Native tests 7/7 passed including reopen, expiry and independent DB handles. Starter recovery integration, DB scale and separate AWS provider acceptance pending. |
 | IDP-12-070 | P1 | 4 | Verification pending | Add object delete proposal | Exact key and version with reason | Execute and record scoped acceptance; inspect failures before further development |
 | IDP-12-071 | P0 | 4 | Verification pending | Add independent object delete approval | Legal hold and retention rechecked | Execute and record scoped acceptance; inspect failures before further development |
-| IDP-12-072 | P1 | 4 | Partial | Add delete execution fencing | Version drift aborts destructive action | Exact pre-dispatch claim checks exist; actual conditional provider deletion/fencing remains. |
-| IDP-12-073 | P1 | 4 | Partial | Add deletion reconciliation | Provider response and object absence verified | Ambiguous operation reconciliation exists; authoritative native terminal receipts and fault recovery remain. |
+| IDP-12-072 | P1 | 4 | Verification pending | Add delete execution fencing | Version drift aborts destructive action | PR #100 cc274fa, 0df26cb: native conditional delete executes exact current version, native hold and retention checks atomically with durable operation receipt; pre-dispatch receipt fence denies later execution. Native tests 7/7 passed including holds, drift and replay. Full SDK durable DB/HTTP, cloud-native hold and provider acceptance pending. |
+| IDP-12-073 | P1 | 4 | Verification pending | Add deletion reconciliation | Provider response and object absence verified | PR #100 cc274fa, 0df26cb: exact operation/key/version terminal deletion receipts persist across restart and commit atomically with deletion; unknown absence stays pending, recovery can fence an unissued operation. Native tests 7/7 passed. Full SDK recovery/fault acceptance and separate AWS S3 provider receipts pending. |
 | IDP-12-079 | P1 | 4 | Verification pending | Add storage failure fixtures | Timeout, missing object, changed version and denial | Execute and record scoped acceptance; inspect failures before further development |
 | IDP-12-080 | P1 | 4 | Verification pending | Test concurrent storage quota writes | Atomic reservations and rollback | Execute and record scoped acceptance; inspect failures before further development |
 | IDP-12-081 | P0 | 4 | Verification pending | Test object deletion under legal hold | Provider delete not called | Execute and record scoped acceptance; inspect failures before further development |
@@ -907,14 +901,14 @@ No outstanding canonical tasks. Preserve historical evidence and rerun regressio
 
 ## 5. Acceptance and updates
 
-All 668 immutable assignments and metadata reconciled; 293 reconciliation status transitions recorded (263 Open to Verification pending, 26 Open to Partial, 4 Partial to Verification pending). 232 historical closures and 21 external blockers retained. The HTML is generated from the same canonical source. The prior backlog is linked at its immutable main commit. Three isolated wizard-binding tests passed; no fresh integrated runtime or live acceptance claimed. Update the master first, regenerate HTML and refresh this projection after each accepted change.
+All 668 immutable assignments and metadata reconciled; 299 reconciliation status transitions recorded (263 Open to Verification pending, 26 Open to Partial, 10 Partial to Verification pending). 232 historical closures and 21 external blockers retained. The HTML is generated from the same canonical source. The prior backlog is linked at its immutable main commit. Three isolated wizard-binding tests passed; no fresh integrated runtime or live acceptance claimed. Update the master first, regenerate HTML and refresh this projection after each accepted change.
 
 ## 6. PR #100 development follow-up
 
 - IDP-06-020: PR #100 implementation 6878044, 895829f, 7c2275b; scoped approved release-matching candidates, immutable template/review hash on save and current eligibility checks before start/advance. Existing unpinned application lifecycle retained; previously saved legacy pins must be reviewed and saved in draft. Three isolated Node 22.16.0 cases passed using exact wizard-binding and review-evidence blobs 84a07c191e553361abffca06a271fb39edc57a54 and d88604be86604382c5ba5fd768439fba4e8bc906 with exact untrustedPreview function copied into a minimal module. Integrated SQLite/HTTP/browser and migration acceptance pending.
 - IDP-10-033: PR #100 implementation d250ecb and test 15b1f07; signed finding-specific remediation proof restored, binds scan digests and proof epoch, rejects pre-scan assertion and downgrade, preserves unsigned unverified evidence and independent finding status. Native attestation regression expanded but not executed; integrated acceptance pending.
 
-Remaining documented development: 31 tasks (12 P0, 19 P1). No task moved to Closed. Provider-backed implementation and all other remaining development are not claimed complete. Full checkout remains unavailable (GitHub DNS resolution failure, pnpm not installed). The 3 isolated checks use a minimal local module for the canonical preview function, not the full workspace.
+Prior implementation-pass checkpoint: 31 development tasks (12 P0, 19 P1). The current native-broker pass updates the queue below. No task moved to Closed. Provider-backed implementation and all other remaining development are not claimed complete. Full checkout remains unavailable (GitHub DNS resolution failure, pnpm not installed). The 3 isolated checks use a minimal local module for the canonical preview function, not the full workspace.
 
 ### Batches 09–10 implementation pass
 
@@ -923,3 +917,16 @@ Remaining documented development: 31 tasks (12 P0, 19 P1). No task moved to Clos
 - IDP-06-036: PR #100 a79c190: opt-in trusted host child-process runner wired to scan, quality and plugin tools; cancellation/deadline kills child and retains concurrency until close. Four exact-source isolated Node 22.16.0 tests passed after transpilation. Real MCP transport cancellation, per-request/session budget semantics and remote/descendant side-effect fencing remain.
 - IDP-12-067: PR #100 13bb284, c02c8f9, 46ae2cb: host-only quota migration for existing digest-bound ledgers; persisted independent review, ledger and pending-work checks, CAS and audit. Composition tests committed, not executed. Historical backfill, maintenance-host wiring, all-writer/native enforcement and persistent-store acceptance remain.
 - IDP-12-068: PR #100 7350811: transactional pending upload/delete projections, bounded prioritized recovery with deduplication and legacy revisit/backfill lanes. Composition regression committed, not executed. Native terminal evidence, persistent-store concurrency/restart and scale acceptance remain.
+
+### Native broker and MCP transport follow-up (current)
+
+- IDP-06-036: PR #100 707a66c: corrected MCP SDK v2 context.mcpReq.signal propagation; per-call dispatch/deadline and server-instance operation/concurrency budget; POSIX process-group cancellation plus invocation ID/deadline for trusted isolated host adapters. In-memory transport and actual stdio regressions committed, not run. Local cancellation code submitted; remote provider side-effect idempotency/fencing and actual SDK transport acceptance remain provider/integration gates.
+- IDP-12-063: PR #100 cc274fa, 0df26cb: real SQLite native broker with authenticated scoped control, signed expiring create-only PUT, exact byte and declared MIME checks, native actor/domain ACL, replay protection and durable grants; exact-source native tests 7/7 passed including real loopback HTTP. Full Starter/browser/TLS and separate AWS S3 acceptance pending.
+- IDP-12-064: PR #100 cc274fa, 0df26cb: native version-specific short-lived GET capability, scoped actor/domain ACL, immutable version and content hash check, no application credentials on transfer. Exact-source native tests 7/7 passed. Full Starter/browser/TLS and separate AWS S3 acceptance pending.
+- IDP-12-066: PR #100 9716c98, 0df26cb: native tenant/domain accounting, frozen actual-byte verified inventory, bounded historical import and independently reviewed transactional SDK ledger adoption preserving metadata/history. Native suite 7/7 and adapted isolated migration suite 2/2 passed. Remaining development: actual legacy S3 inventory extraction and complete writer cutover/parity outside the dedicated broker namespace; production durable ledger and integration acceptance pending.
+- IDP-12-067: PR #100 cc274fa, 9716c98, 0df26cb: native quota checks serialize reservations and actual writes, frozen native quota migration and existing independent SDK quota approval share digest; native tests 7/7 and adapted isolated migration tests 2/2 passed. Remaining development: enforce all legacy writer paths/cutover outside the exclusive broker namespace and production provider-specific policy migration wiring; durable app-store multi-replica acceptance pending.
+- IDP-12-068: PR #100 cc274fa, 0df26cb: native durable upload completion and expiry tombstones fence late grants, terminal evidence supports existing transactional pending-work recovery. Native tests 7/7 passed including reopen, expiry and independent DB handles. Starter recovery integration, DB scale and separate AWS provider acceptance pending.
+- IDP-12-072: PR #100 cc274fa, 0df26cb: native conditional delete executes exact current version, native hold and retention checks atomically with durable operation receipt; pre-dispatch receipt fence denies later execution. Native tests 7/7 passed including holds, drift and replay. Full SDK durable DB/HTTP, cloud-native hold and provider acceptance pending.
+- IDP-12-073: PR #100 cc274fa, 0df26cb: exact operation/key/version terminal deletion receipts persist across restart and commit atomically with deletion; unknown absence stays pending, recovery can fence an unissued operation. Native tests 7/7 passed. Full SDK recovery/fault acceptance and separate AWS S3 provider receipts pending.
+
+Current development: 25 tasks (11 P0, 14 P1). Batch 09: 15 verification, 0 development. Batch 10: 13 verification, 2 development (legacy S3 extraction/cutover and all-writer parity). No new Closed claims; no AWS deployment or full monorepo test claims.
