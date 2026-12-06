@@ -1,6 +1,8 @@
 import { createHash } from 'node:crypto';
 import { Router, type Request } from 'express';
 import {
+  NotificationRetry,
+  retryJobKey,
   NotificationGovernance,
   WebhookEndpointRegistry,
   MockNotificationDelivery,
@@ -412,6 +414,24 @@ export function operationRoutes(
       const result = await app.invokeCapability(ctx, 'SAAS-077', 'set', {channel:input.channel,enabled:input.enabled});
       res.set('Cache-Control', 'no-store').json(result);
     } else throw new RequestError('Invalid preference action.');
+  });
+  router.post(prefix + '/notification-delivery-management', async (req,res) => {
+    const input = body(req);
+    const ctx = await actor(req,'console:notification-deliveries:read');
+    const app = await sdk();
+    const service = new NotificationRetry(app.store);
+    let result: unknown;
+    if (input.action === 'detail' && typeof input.id === 'string') result = await service.detail(ctx,input.id);
+    else if (input.action === 'dead') result = await service.dead(ctx,typeof input.after === 'string' ? input.after : undefined);
+    else if (input.action === 'retry' && typeof input.id === 'string') {
+      if (!ctx.permissions?.includes('console:jobs:retry')) throw new RequestError('Retry permission required.',403);
+      if (!app.automation.registered('notification.retry') || !app.config.services?.worker?.notificationRetry)
+        throw new RequestError('Idempotent retry driver unavailable.',503);
+      await service.eligible(ctx,input.id);
+      const job = await app.automation.enqueue(ctx,{type:'notification.retry',payload:{deliveryId:input.id},idempotencyKey:retryJobKey(input.id)});
+      result = {id:job.id,status:job.status,attempts:job.attempts};
+    } else throw new RequestError('Invalid delivery management action.');
+    res.set('Cache-Control','no-store').json(result);
   });
   router.post(prefix + '/notification-delivery-fixtures', async (req,res) => {
     const input = body(req);
