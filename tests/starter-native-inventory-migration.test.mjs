@@ -12,7 +12,7 @@ const author={tenantId:tenant,actorId:'author',permissions:['storage:inventory:p
 const approver={tenantId:tenant,actorId:'reviewer',permissions:['storage:inventory:approve']};
 const digest=data=>createHash('sha256').update(data).digest('hex');
 function fixture(){
-  const broker=openNativeStorageBroker({...target,database:':memory:',signingKey:Buffer.alloc(32,9),clock:()=>now});
+  const broker=openNativeStorageBroker({...target,database:':memory:',actorRules:{author:{domains:['documents'],actions:['head']}},signingKey:Buffer.alloc(32,9),clock:()=>now});
   const empty=broker.freezeInventory(),data=Buffer.from('legacy');
   const manifest=[{key:'documents/legacy',domain:'documents',version:'legacy-1',bytes:data.length,contentType:'text/plain',sha256:digest(data),legalHold:true,retainedUntil:0}];
   broker.importInventory(empty.digest,manifest.map(r=>({...r,data})),digest(JSON.stringify(manifest)));

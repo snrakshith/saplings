@@ -17,7 +17,8 @@ function fixture(t,quota=limits()){
   const root=mkdtempSync(join(tmpdir(),'saplings-native-storage-'));
   const database=join(root,'data.sqlite'),handles=[];
   let now=1700000000000;
-  const config={database,namespace,scope,uploadOrigin:'https://upload.invalid',downloadOrigin:'https://download.invalid',limits:quota,signingKey:Buffer.alloc(32,19),clock:()=>now};
+  const actorRules={author:{domains:['documents','reports','attachments','exports'],actions:['head','issue-upload','inspect-upload','issue-download','delete-if-version','inspect-deletion']},reader:{domains:['documents'],actions:['head','issue-download']},other:{domains:['reports'],actions:['head']}};
+  const config={database,namespace,scope,actorRules,uploadOrigin:'https://upload.invalid',downloadOrigin:'https://download.invalid',limits:quota,signingKey:Buffer.alloc(32,19),clock:()=>now};
   const open=(overrides={})=>{const broker=openNativeStorageBroker({...config,...overrides});handles.push(broker);return broker;};
   t.after(()=>{for(const b of handles){try{b.close();}catch{}}rmSync(root,{recursive:true,force:true});});
   const envelope=(action,input={},actor='author',extra={})=>({requestId:randomUUID(),schema:'saplings-governed-storage-v1',scope,namespace,action,...(action==='attest'?{}:{actor}),input,...extra});
@@ -30,7 +31,10 @@ test('scope, actor and persistent database identity fail closed',t=>{
   assert.equal(f.call(b,'attest').empty,true);
   assert.throws(()=>f.call(b,'head',{key:'documents/a' },'author',{scope:{...scope,tenantId:'other'}}),/envelope/);
   assert.throws(()=>f.call(b,'issue-upload',f.row('a'),recovery),/Recovery actor/);
-  assert.throws(()=>f.call(b,'issue-upload',f.row('a'),'other'),/reservation/);
+  assert.throws(()=>f.call(b,'issue-upload',f.row('a'),'other'),/access denied/);
+  assert.throws(()=>f.call(b,'head',{key:'reports/a'},'reader'),/access denied/);
+  assert.throws(()=>f.call(b,'head',{key:'documents/a'},'unknown'),/access denied/);
+  assert.throws(()=>f.open({actorRules:{author:{domains:['documents'],actions:['head']}}}),/binding/);
   assert.throws(()=>f.open({namespace:'other'}),/binding/);
   assert.throws(()=>f.open({limits:limits(21)}),/policy/);
   assert.throws(()=>f.open({scope:{x:'a',y:'b',z:'c'}}),/scope|configuration/);
@@ -49,7 +53,8 @@ test('create-only exact-byte/type upload; no overwrite, replay or cross-operatio
   assert.throws(()=>b.upload(token(grant),Buffer.from('abcd'),'text/plain','*'),/unavailable/);
   assert.throws(()=>f.call(b,'issue-upload',f.row('b')),/exists/);
   assert.deepEqual(f.call(b,'inspect-upload',row,recovery),{status:'complete',version:written.version,bytes:4,contentType:'text/plain'});
-  const download=f.call(b,'issue-download',{key:row.key,version:written.version,expiresAt:f.now()+60000});
+  const download=f.call(b,'issue-download',{key:row.key,version:written.version,expiresAt:f.now()+60000},'reader');
+  assert.throws(()=>f.call(b,'issue-download',{key:row.key,version:written.version,expiresAt:f.now()+60000},'other'),/access denied/);
   assert.equal(Buffer.from(b.download(token(download)).data).toString(),'abcd');
   assert.throws(()=>b.download(token(grant)),/grant/);
   assert.throws(()=>f.call(b,'issue-download',{key:row.key,version:'wrong',expiresAt:f.now()+60000}),/version/);

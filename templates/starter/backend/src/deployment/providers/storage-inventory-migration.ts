@@ -29,7 +29,13 @@ function canonical(value:unknown):unknown{
   return value;
 }
 const ledgerHash=(v:unknown)=>sha(canonical(v));
-const targetIdentity=(target:Target)=>JSON.stringify([target.scope.projectId,target.scope.tenantId,target.scope.environment,new URL(target.endpoint).href,target.namespace,new URL(target.uploadOrigin).origin,new URL(target.downloadOrigin).origin]);
+function targetIdentity(target:Target){
+  const endpoint=new URL(target.endpoint),upload=new URL(target.uploadOrigin),download=new URL(target.downloadOrigin);
+  for(const [url,originOnly] of [[endpoint,false],[upload,true],[download,true]] as const){
+    if(url.protocol!=='https:'||url.username||url.password||url.search||url.hash||(originOnly&&url.pathname!=='/'))fail('Invalid storage migration HTTPS binding');
+  }
+  return JSON.stringify([target.scope.projectId,target.scope.tenantId,target.scope.environment,endpoint.href,target.namespace,upload.origin,download.origin]);
+}
 function checkedInventory(raw:Inventory,target:Target,tenantId:string){
   const quotaDigest=storageQuotaDigest(target.limits),scope=target.scope;
   if(!raw||raw.schema!=='saplings-native-inventory-v1'||scope.tenantId!==tenantId||

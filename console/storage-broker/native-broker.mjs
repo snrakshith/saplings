@@ -39,6 +39,19 @@ function grantRow(row,actor){
 }
 function sameGrant(row,g){return row&&row.id===g.id&&row.key===g.key&&row.domain===g.domain&&row.actor===g.actor&&row.bytes===g.bytes&&row.content_type===g.contentType&&row.expires_at===g.expiresAt;}
 const recovery='starter-storage-recovery';
+const actions=['head','issue-upload','inspect-upload','issue-download','delete-if-version','inspect-deletion'];
+function actorPolicy(raw){
+  if(!object(raw)||Object.keys(raw).length<1||Object.keys(raw).length>1000)fail('Explicit broker actor policy required',400);
+  const rules=new Map();
+  for(const actor of Object.keys(raw).sort()){
+    const row=raw[actor];
+    if(!principal(actor)||actor===recovery||!object(row)||Object.keys(row).length!==2||
+      !Array.isArray(row.domains)||!row.domains.length||row.domains.some(d=>!domains.slice(1).includes(d))||
+      !Array.isArray(row.actions)||!row.actions.length||row.actions.some(a=>!actions.includes(a)))fail('Invalid broker actor policy',400);
+    rules.set(actor,{domains:[...new Set(row.domains)].sort(),actions:[...new Set(row.actions)].sort()});
+  }
+  return rules;
+}
 
 /** Real bounded object provider. Bytes, grants, quota and receipts share SQLite transactions.
  * One exclusive scope per local database. Not S3, HA storage, or privileged-admin WORM. */
@@ -53,7 +66,8 @@ export function openNativeStorageBroker(options){
   const uploadOrigin=origin(options.uploadOrigin),downloadOrigin=origin(options.downloadOrigin);
   const key=Buffer.from(options.signingKey??[]);
   if(key.length!==32||key.every(b=>b===0))fail('Independent random signing key required',400);
-  const identity=json([scope.projectId,scope.tenantId,scope.environment,namespace,uploadOrigin,downloadOrigin]);
+  const actorRules=actorPolicy(options.actorRules);
+  const identity=json([scope.projectId,scope.tenantId,scope.environment,namespace,uploadOrigin,downloadOrigin,digest(json([...actorRules]))]);
   const db=new DatabaseSync(database);
   const tx=work=>{db.exec('BEGIN IMMEDIATE');try{const result=work();db.exec('COMMIT');return result;}catch(e){db.exec('ROLLBACK');throw e;}};
   const get=(sql,...args)=>db.prepare(sql).get(...args);
@@ -113,6 +127,10 @@ export function openNativeStorageBroker(options){
     const {requestId,schema,action,input,actor}=envelope;
     if(action==='attest'?actor!==undefined:!principal(actor))fail('Invalid broker actor',403);
     if(actor===recovery&&!['head','inspect-upload','inspect-deletion'].includes(action))fail('Recovery actor cannot dispatch writes',403);
+    if(action!=='attest'&&actor!==recovery){
+      const rule=actorRules.get(actor);
+      if(!rule||!rule.actions.includes(action)||!rule.domains.includes(domainOf(input.key)))fail('Native object access denied',403);
+    }
     let denied=false;
     const result=tx(()=>{
       binding();
@@ -221,6 +239,13 @@ export function openNativeStorageBroker(options){
     const rows=db.prepare('SELECT key,domain,version,bytes,content_type AS contentType,sha256,legal_hold AS legalHold,retained_until AS retainedUntil FROM broker_objects ORDER BY key LIMIT 1001').all();
     if(rows.length>1000)fail('Native inventory exceeds bounded migration size');
     const objects=rows.map(r=>({...r,legalHold:r.legalHold===1}));
+    let verifiedBytes=0;
+    for(const row of objects){
+      verifiedBytes+=row.bytes;
+      if(!natural(verifiedBytes)||verifiedBytes>64*1024*1024)fail('Native inventory exceeds 64 MiB verification bound');
+      const actual=get('SELECT data FROM broker_objects WHERE key=? AND version=?',row.key,row.version);
+      if(!actual||actual.data.byteLength!==row.bytes||digest(actual.data)!==row.sha256)fail('Native inventory integrity failure',503);
+    }
     const usageRows=domains.map(usage);
     const evidence={schema:'saplings-native-inventory-v1',scope:{...scope},namespace,freezeId:b.frozen,quotaDigest:policyHash,objects,usage:usageRows};
     return {...evidence,digest:digest(json(evidence))};
