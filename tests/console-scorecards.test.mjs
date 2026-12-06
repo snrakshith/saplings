@@ -86,3 +86,16 @@ test('batch29 release checklist includes all canonical gates; only exact release
   assert.equal(s.checklist(viewer,'alpha','staging',commit,head).certification,'not-established');
   time(now+60001);assert.equal(s.checklist(viewer,'alpha','staging',commit,head).requiredGateStatus,'unknown');
 }));
+
+test('batch29 rejects impossible UTC trend and report dates and includes the final day',()=>setup(s=>{
+ const r={...rule,metric:'tests.passRate'};policy(s,[r]);
+ ingest(s,envelope(measurement('tests',{passed:8,failed:2,skipped:5})));
+ const filter={...query,metric:r.metric},date=new Date(now-1000).toISOString().slice(0,10);
+ for(const bad of ['2027-02-29','2027-02-30','2027-04-31','2027-13-01','2027-1-01']){
+  assert.throws(()=>s.trend(viewer,'alpha','staging',{...filter,from:bad}),/Invalid trend date/);
+  assert.throws(()=>s.report(viewer,'alpha','staging',commit,{to:bad}),/Invalid report date/);
+ }
+ assert.equal(s.trend(viewer,'alpha','staging',{...filter,from:date,to:date}).items.length,1);
+ assert.equal(s.report(viewer,'alpha','staging',commit,{from:date,to:date}).status,'passed');
+ assert.throws(()=>s.trend(viewer,'alpha','staging',{...filter,from:'2027-12-31',to:'2027-01-01'}),/Invalid trend window/);
+}));

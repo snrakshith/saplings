@@ -46,6 +46,17 @@ try {
     await panel.getByRole('heading',{name:'Advisory result: '+result,exact:true}).waitFor();
     await panel.getByRole('row').filter({hasText:'coverage.lines'}).getByRole('cell').filter({hasText:state}).waitFor();
   }
+  // Changing release or date scope must not leave historical charts from the former report.
+  await panel.getByRole('button',{name:'Trend',exact:true}).click();
+  await panel.getByRole('table',{name:'Comparable historical observations (up to 50)'}).waitFor();
+  await panel.getByLabel('Release ID').fill('11111111-1111-4111-8111-111111111111');
+  await panel.getByRole('table',{name:'Comparable historical observations (up to 50)'}).waitFor({state:'hidden'});
+  await panel.getByRole('button',{name:'Evaluate commit'}).click();
+  await panel.getByRole('heading',{name:'Advisory result: unknown',exact:true}).waitFor();
+  await panel.getByRole('button',{name:'Trend',exact:true}).click();
+  await panel.getByRole('table',{name:'Comparable historical observations (up to 50)'}).waitFor();
+  await panel.getByLabel('Report from (UTC)').fill('2026-01-01');
+  await panel.getByRole('table',{name:'Comparable historical observations (up to 50)'}).waitFor({state:'hidden'});
   assert.deepEqual(errors,[]);
   console.log('Batch 29 scorecard browser acceptance passed');
 } finally {
