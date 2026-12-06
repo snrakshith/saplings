@@ -1,3 +1,4 @@
+import { snapshotEvidence, reviewEvidence, verifyReviewEvidence, eligibleReviewedVersion } from '../../../batch-9/review-evidence.mjs';
 import { trackRequest } from '../hosting-security.js';
 import { createHash } from 'node:crypto';
 import type { DatabaseSync } from 'node:sqlite';
@@ -37,7 +38,10 @@ export function batch9Registry(db: DatabaseSync) {
     if (typeof id !== 'string' || !idKey.test(id) || typeof version !== 'string' || !versionKey.test(version)) throw invalid();
     const row = db.prepare('SELECT data FROM batch9_template_versions WHERE id=? AND version=?').get(id,version);
     if (!row) throw new InputError('Template version not found.',404);
-    return JSON.parse(String(row.data)) as Version;
+    const entry=JSON.parse(String(row.data)) as Version;
+    if(digest(entry.plan)!==entry.digest)throw new InputError('Stored template digest mismatch.',409);
+    if(entry.evidence)verifyReviewEvidence(entry.plan,entry.id,entry.evidence);
+    return entry;
   }
   function add(entry: Version, actor: Actor) {
     if (actor.role !== 'admin') throw new InputError('Console admin required.',403);
@@ -50,7 +54,13 @@ export function batch9Registry(db: DatabaseSync) {
     if (actor.role !== 'admin') throw new InputError('Console admin required.',403);
     const old = get(id,version);
     if (old.revision !== revision) throw new InputError('Version changed. Reload.',409);
+    const review=object(details);
+    if(action==='approve'){
+      if(!old.evidence?.sourceCommit||review.reviewSha256!==old.evidence.reviewSha256||Object.keys(review).length!==1)throw new InputError('Exact review evidence and known source commit required.',409);
+      if(old.createdBy===actor.id)throw new InputError('Independent template reviewer required.',403);
+    }
     const next = transitionVersion(old,action,actor,revision,Date.now(),details);
+    if(action==='approve')next.approvedReviewSha256=old.evidence!.reviewSha256;
     if (next.successor && get(id,next.successor).state !== 'approved') throw invalid();
     const result = db.prepare('UPDATE batch9_template_versions SET revision=?,data=? WHERE id=? AND version=? AND revision=?')
       .run(next.revision,JSON.stringify(next),id,version,revision);
@@ -87,7 +97,12 @@ export function batch9Routes(registry: ReturnType<typeof batch9Registry>, snapsh
     cached=result;return result;
   }
   const find=async(id:unknown)=>{const t=(await catalog()).find(t=>t.id===id);if(!t)throw new InputError('Template not found.',404);return t;};
-  const view=(plan:Plan)=>({plan:untrustedPreview(plan),digest:digest(plan),docs:documentation(plan),compatibility:compatibility(plan,packages()),graph:dependencyGraph(plan,packages())});
+  let sourceIdentity:ReturnType<typeof snapshotEvidence>|undefined;
+  const evidenceFor=(plan:Plan,profile:string)=>reviewEvidence(plan,profile,sourceIdentity??=snapshotEvidence(source()),compatibility(plan,packages()),dependencyGraph(plan,packages()));
+  const view=(plan:Plan,profile:string,saved?:Version['evidence'])=>{
+    const evidence=saved?verifyReviewEvidence(plan,profile,saved):evidenceFor(plan,profile);
+    return {plan:untrustedPreview(plan),digest:digest(plan),docs:documentation(plan),compatibility:evidence.compatibility,graph:evidence.graph,evidence};
+  };
   const metadata=({plan:_plan,...v}:Version)=>v;
   const archive=(plan:Plan)=>{
     const result=createSourceArchive(plan);
@@ -121,34 +136,41 @@ export function batch9Routes(registry: ReturnType<typeof batch9Registry>, snapsh
     const all=await catalog();
     res.json(wrap(()=>searchTemplates(all,query,tags)).map(t=>({...t,schema:schemaForTemplate(t)})));
   }));
-  router.get(base+'/versions',(_req,res)=>res.json(registry.list().filter(v=>currentOperator(res).role==='admin'||v.state==='approved'||v.state==='deprecated').map(metadata)));
+  router.get(base+'/versions',(req,res)=>{
+    if(Object.keys(req.query).some(k=>k!=='purpose')||(req.query.purpose!==undefined&&req.query.purpose!=='golden-path'))throw invalid();
+    const rows=registry.list();
+    res.json((req.query.purpose==='golden-path'?rows.filter(eligibleReviewedVersion):rows.filter(v=>currentOperator(res).role==='admin'||v.state==='approved'||v.state==='deprecated')).map(metadata));
+  });
   router.get(base+'/usage',(_req,res)=>{admin(currentOperator(res));res.json(registry.counts());});
   router.post(base+'/preview',async(req,res)=> trackRequest(req, async () => {
     const input=object(req.body);keys(input,['id','parameters']);
     const t=await find(input.id);
     const plan=await controlled(res,signal=>generate(t,input.parameters,signal));
-    res.json(wrap(()=>view(plan)));
+    res.json(wrap(()=>view(plan,t.id)));
   }));
   // Download the exact displayed plan as data, never execute its commands or write host files.
   router.post(base+'/source',(req,res)=>{
-    const input=object(req.body);keys(input,['plan']);
+    const input=object(req.body);keys(input,['plan','expectedDigest']);
+    if(typeof input.expectedDigest!=='string'||digest(input.plan as Plan)!==input.expectedDigest)throw new InputError('Preview digest mismatch.',409);
     res.json(wrap(()=>archive(input.plan as Plan)));
   });
   router.post(base+'/versions',async(req,res)=> trackRequest(req, async () => {
     const actor=currentOperator(res);admin(actor);
-    const input=object(req.body);keys(input,['id','version','parameters','expectedDigest']);
+    const input=object(req.body);keys(input,['id','version','parameters','expectedDigest','expectedReviewSha256']);
     if(typeof input.version!=='string'||typeof input.expectedDigest!=='string')throw invalid();
     const t=await find(input.id);
     const plan=await controlled(res,signal=>generate(t,input.parameters,signal));
     if(digest(plan)!==input.expectedDigest)throw new InputError('Preview changed. Review again.',409);
-    const entry=wrap(()=>registerVersion(registry.list(),{id:t.id,version:input.version as string,digest:digest(plan),plan},actor,Date.now()));
+    const evidence=wrap(()=>evidenceFor(plan,t.id));
+    if(evidence.reviewSha256!==input.expectedReviewSha256)throw new InputError('Review evidence changed. Review again.',409);
+    const entry=wrap(()=>registerVersion(registry.list(),{id:t.id,version:input.version as string,digest:digest(plan),plan,evidence},actor,Date.now()));
     res.status(201).json(metadata(registry.add(entry,actor)));
   }));
   router.get(base+'/versions/:id/:version',(req,res)=>{
     const entry=registry.get(req.params.id,req.params.version);
     if(entry.state==='draft'||entry.state==='retired')admin(currentOperator(res));
     registry.usage(entry.id,entry.version,'preview');
-    res.json({...metadata(entry),...wrap(()=>view(entry.plan))});
+    res.json({...metadata(entry),...wrap(()=>view(entry.plan,entry.id,entry.evidence)),legacyEvidence:!entry.evidence});
   });
   router.post(base+'/versions/:id/:version/source',(req,res)=>{
     const entry=registry.get(req.params.id,req.params.version);
@@ -164,7 +186,7 @@ export function batch9Routes(registry: ReturnType<typeof batch9Registry>, snapsh
   });
   router.get(base+'/versions/:id/:version/migration/:target',(req,res)=>{
     const from=registry.get(req.params.id,req.params.version),to=registry.get(req.params.id,req.params.target);
-    if(from.state==='draft'||from.state==='retired')admin(currentOperator(res));
+    if(from.state==='draft'||from.state==='retired'||to.state==='draft'||to.state==='retired')admin(currentOperator(res));
     res.json(wrap(()=>migrationGuidance(from,to)));
   });
   return router;
