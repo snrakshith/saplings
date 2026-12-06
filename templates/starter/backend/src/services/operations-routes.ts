@@ -383,11 +383,18 @@ export function operationRoutes(
       throw new RequestError('Invalid storage domain.');
     const root = service.config.app.environment === 'production' ? objectPrefix(ctx.actorId) : '';
     const objectScope = root + (domain === 'all' ? '' : domain + '/');
+    const governed = governedStorage ? await governedStorage() : undefined;
+    const granted = (permission:string) => Boolean(governed && ctx.permissions?.includes(permission));
     res.json({
       environment: scope.environment,
       domain,
       domains: managementStorageDomains,
-      canRequestStorageUpload: Boolean(ctx.permissions?.includes('storage:write') && governedStorage && await governedStorage()),
+      canRequestStorageUpload: granted('storage:write'),
+      governedStorage: {
+        download: granted('storage:read'), metadata: granted('storage:write'), usage: granted('storage:usage'),
+        propose: granted('storage:delete:propose'), approve: granted('storage:delete:approve'),
+        execute: granted('storage:delete:execute'),
+      },
       ...(await managementStorageInventory(service, ctx, after, objectScope)),
     });
   });
