@@ -8,7 +8,7 @@ import {nativeAdapterProbe} from '../console/src/server/adapter-probe-native.ts'
 const scope={project:'project',tenant:'tenant',environment:'development'},signal=new AbortController().signal;
 test('real SQLite read-only health requires exact tenant binding and existing schema',async()=>{
  const dir=mkdtempSync(join(tmpdir(),'saplings-adapter-')),path=join(dir,'store.sqlite'),db=new DatabaseSync(path);
- try{db.exec('CREATE TABLE sapling_records(id TEXT PRIMARY KEY)');db.close();
+ try{db.exec('CREATE TABLE sapling_records(tenant_id TEXT NOT NULL,collection TEXT NOT NULL,id TEXT NOT NULL,body TEXT NOT NULL,PRIMARY KEY(tenant_id,collection,id))');db.close();
  const bindings={filename:'env:SAPLINGS_ADAPTER_DB'},probe=nativeAdapterProbe([{...scope,adapter:'sqlite',bindings}],{SAPLINGS_ADAPTER_DB:path});
  assert.equal(await probe.resolve(scope,'sqlite',bindings,signal),true);
  assert.equal(await probe.probe(scope,'sqlite',bindings,signal),'healthy');

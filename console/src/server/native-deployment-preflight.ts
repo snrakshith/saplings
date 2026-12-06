@@ -56,7 +56,19 @@ export function nativeDeploymentPreflight(runner:KubernetesRunner,bindings:reado
   const name='saplings-preflight-'+createHash('sha256').update(deploymentKey(target)).digest('hex').slice(0,20);
   // A Deployment dry-run does not simulate admission for its child Pods.
   const pod={apiVersion:'v1',kind:'Pod',metadata:{name,namespace:target.namespace,labels:deployment.spec.template.metadata.labels},spec:deployment.spec.template.spec};
-  await runner([...scope,'create','--dry-run=server','-f','-','-o','name'],JSON.stringify(pod));
+  const admitted=obj(JSON.parse((await runner([...scope,'create','--dry-run=server','-f','-','-o','json'],JSON.stringify(pod))).stdout));
+  // Admission can inject containers, overhead or alter resource requests. Do not
+  // claim aggregate rollout headroom using the original, smaller resource model.
+  const containers=admitted.spec?.containers,expected=deployment.spec.template.spec.containers;
+  if(admitted.kind!=='Pod'||admitted.metadata?.name!==name||admitted.metadata?.namespace!==target.namespace||
+    admitted.spec?.initContainers?.length||admitted.spec?.ephemeralContainers?.length||
+    (admitted.spec?.overhead&&Object.keys(admitted.spec.overhead).length)||!Array.isArray(containers)||containers.length!==1||expected.length!==1||
+    containers[0].name!==expected[0].name||containers[0].image!==expected[0].image)throw Error('Admission changed workload resource model');
+  for(const field of ['requests','limits']){
+    const actual=obj(containers[0].resources?.[field]),declared=obj(expected[0].resources?.[field]);
+    if(Object.keys(actual).sort().join(',')!=='cpu,memory'||Object.keys(declared).sort().join(',')!=='cpu,memory'||
+      ['cpu','memory'].some(resource=>quotaQuantity(actual[resource])!==quotaQuantity(declared[resource])))throw Error('Admission changed workload resource quantities');
+  }
   conservativeQuota(await get(['get','resourcequota','--chunk-size=0']),w.replicas,objects);
   for(const dep of binding.dependencies){const d=await get(['get','deployment',dep]);if(d.kind!=='Deployment'||d.metadata?.name!==dep||d.metadata?.namespace!==target.namespace||!Number.isSafeInteger(d.metadata?.generation)||d.status?.observedGeneration!==d.metadata.generation||!Number.isSafeInteger(d.spec?.replicas)||d.spec.replicas<1||d.status?.readyReplicas!==d.spec.replicas||d.status?.updatedReplicas!==d.spec.replicas)throw Error('Required deployment not ready');}
   if(await namespace()!==uid)throw Error('Namespace identity changed');

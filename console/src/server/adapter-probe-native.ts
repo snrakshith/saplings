@@ -31,7 +31,7 @@ export function nativeAdapterProbe(input:unknown,env:Readonly<Record<string,stri
    entries.set(id,{refs,check:async signal=>{
     signal.throwIfAborted();const current=statSync(real);if(current.dev!==stat.dev||current.ino!==stat.ino||realpathSync(path)!==real)return 'unavailable';
     const db=new DatabaseSync(real,{readOnly:true});
-    try{db.exec('PRAGMA query_only=ON; PRAGMA busy_timeout=250;');db.prepare('SELECT 1 FROM sapling_records LIMIT 1').get();return 'healthy';}finally{db.close();}
+    try{db.exec('PRAGMA query_only=ON; PRAGMA busy_timeout=250;');db.prepare('SELECT tenant_id, collection, id, body FROM sapling_records LIMIT 0').all();return 'healthy';}finally{db.close();}
    }});
   }else{
    if(Object.keys(refs).sort().join(',')!=='apiKey,authorize,from'||refs.authorize!=='host:tenant-notification-authorizer')throw Error('Invalid Resend adapter binding');
