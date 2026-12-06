@@ -16,7 +16,7 @@ const operationId=/^[A-Za-z0-9_-]{1,128}$/;
  * worker replicas may repeat read-only observations, but cannot double-settle usage.
  * The durable cursor is advanced by CAS and wraps to retry transient failures.
  */
-export function storageRecovery(store:Store,service:Service,tenantId:string,limit=10){
+export function storageRecovery(store:Store,service:Service,tenantId:string,limit=3){
   if(!store.page||!store.transaction||!Number.isSafeInteger(limit)||limit<1||limit>25)throw Error('Invalid storage recovery configuration');
   const actor:ActorContext={tenantId,actorId:'starter-storage-recovery',permissions:['storage:write','storage:recover','storage:delete:execute']};
   let active=false;
@@ -32,9 +32,10 @@ export function storageRecovery(store:Store,service:Service,tenantId:string,limi
         const page=await store.page!<Pending>(tenantId,lane.collection,limit,old?.after);
         if(!Array.isArray(page.items)||page.items.length>limit)throw Error('Invalid storage recovery page');
         let previous=old?.after;
+        const seen=new Set<string>(old?.after?[old.after]:[]);
         for(const row of page.items){
-          if(!row||typeof row.id!=='string'||!operationId.test(row.id)||(previous!==undefined&&row.id<=previous))throw Error('Unordered storage recovery page');
-          previous=row.id;
+          if(!row||typeof row.id!=='string'||!operationId.test(row.id)||seen.has(row.id))throw Error('Invalid or repeated storage recovery row');
+          seen.add(row.id);previous=row.id;
         }
         if(page.next!==undefined&&(page.items.length!==limit||page.next!==previous))throw Error('Invalid storage recovery continuation');
         for(const row of page.items){
