@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { fileURLToPath } from 'node:url';
-import { mkdtemp, realpath, readFile, rm } from 'node:fs/promises';
+import { mkdtemp, realpath, readFile, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { createReviewedScaffoldInstaller } from '../packages/mcp/src/reviewed-scaffold.ts';
@@ -98,7 +98,14 @@ test('reviewed scaffold installation regenerates the exact plan and never overwr
     );
     for (const file of review.plan.files)
       assert.equal(await readFile(join(directory, args.name, file.path), 'utf8'), file.content);
+    // Simulate a user edit to an existing scaffold. Rejected installation must preserve it.
+    const editedPath = join(directory, args.name, review.plan.files[0].path);
+    const editedContent = 'user-owned content; do not overwrite\n';
+    await writeFile(editedPath, editedContent, 'utf8');
     await assert.rejects(installer.apply('create_application', args, review.digest, args.name));
+    assert.equal(await readFile(editedPath, 'utf8'), editedContent);
+    for (const file of review.plan.files.slice(1))
+      assert.equal(await readFile(join(directory, args.name, file.path), 'utf8'), file.content);
   } finally {
     await rm(directory, { recursive: true, force: true });
   }
