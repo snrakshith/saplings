@@ -87,7 +87,10 @@ export class StorageService {
     >['authorizeObject'],
     cursorKey?: Uint8Array,
   ) {
-    if (cursorKey !== undefined && (!(cursorKey instanceof Uint8Array) || cursorKey.byteLength !== 32))
+    if (
+      cursorKey !== undefined &&
+      (!(cursorKey instanceof Uint8Array) || cursorKey.byteLength !== 32)
+    )
       throw new SaplingError('CONFIG_INVALID', 'Storage cursor key must be 32 bytes');
     this.cursorKey = cursorKey ? new Uint8Array(cursorKey) : randomBytes(32);
   }

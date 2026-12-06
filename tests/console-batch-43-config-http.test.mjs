@@ -6,12 +6,18 @@ import { InMemoryStore } from '../packages/sdk/dist/index.js';
 import { createConfigReader } from '../packages/remote-config/dist/browser.js';
 import { createServiceAuth } from '../templates/starter/backend/src/services/auth.ts';
 import { configRoutes } from '../templates/starter/backend/src/services/config-routes.ts';
-import { createServices, starterScope, publicTenantId } from '../templates/starter/backend/src/services/runtime.ts';
+import {
+  createServices,
+  starterScope,
+  publicTenantId,
+} from '../templates/starter/backend/src/services/runtime.ts';
 
 test('Batch 43: configuration review, restoration, public ETag and private HTTP isolation', async () => {
   const services = createServices(new InMemoryStore(), { reviewPolicy: 'distinct-reviewer' });
   const principal = (userId, tenantId = starterScope.tenantId) => ({
-    userId, tenantId, roles: [],
+    userId,
+    tenantId,
+    roles: [],
     permissions: ['config:read', 'config:edit', 'config:review', 'config:public'],
   });
   const actors = new Map([
@@ -19,11 +25,17 @@ test('Batch 43: configuration review, restoration, public ETag and private HTTP 
     ['reviewer', principal('reviewer')],
     ['foreign', principal('foreign', 'unrelated-tenant')],
   ]);
-  const auth = createServiceAuth({
-    bearer: async (token) => actors.get(token),
-    session: async () => undefined,
-    signIn: async () => { throw new Error('Not used in this fixture'); },
-  }, 'fixture-secret-not-for-production-1234567890', false);
+  const auth = createServiceAuth(
+    {
+      bearer: async (token) => actors.get(token),
+      session: async () => undefined,
+      signIn: async () => {
+        throw new Error('Not used in this fixture');
+      },
+    },
+    'fixture-secret-not-for-production-1234567890',
+    false,
+  );
   const app = express();
   app.use(express.json());
   app.use(configRoutes(services, auth, starterScope, publicTenantId));
@@ -67,14 +79,18 @@ test('Batch 43: configuration review, restoration, public ETag and private HTTP 
     assert.equal(await conditional.text(), '');
 
     const statuses = [];
-    const reader = createConfigReader(base + publicPath, { message: 'fallback' }, {
-      refreshMs: 100,
-      fetch: async (url, options) => {
-        const response = await fetch(url, options);
-        statuses.push(response.status);
-        return response;
+    const reader = createConfigReader(
+      base + publicPath,
+      { message: 'fallback' },
+      {
+        refreshMs: 100,
+        fetch: async (url, options) => {
+          const response = await fetch(url, options);
+          statuses.push(response.status);
+          return response;
+        },
       },
-    });
+    );
     assert.deepEqual(await reader.read(0), { message: 'first' });
     assert.deepEqual(await reader.read(120), { message: 'first' });
     assert.deepEqual(statuses, [200, 304]);
@@ -98,15 +114,23 @@ test('Batch 43: configuration review, restoration, public ETag and private HTTP 
     const privateRead = await read('/api/config/workspace', { authorization: 'Bearer author' });
     assert.equal(privateRead.status, 200);
     assert.equal(privateRead.headers.get('cache-control'), 'private, no-cache');
-    assert.deepEqual(await privateRead.json(), { value: { message: 'private-fixture' }, revision: 1 });
+    assert.deepEqual(await privateRead.json(), {
+      value: { message: 'private-fixture' },
+      revision: 1,
+    });
     assert.equal((await read('/api/config/workspace')).status, 401);
-    assert.equal((await read('/api/config/workspace', { authorization: 'Bearer foreign' })).status, 403);
+    assert.equal(
+      (await read('/api/config/workspace', { authorization: 'Bearer foreign' })).status,
+      403,
+    );
     for (const headers of [{}, { authorization: 'Bearer author' }]) {
       const denied = await read('/api/public/config/workspace', headers);
       assert.equal(denied.status, 404);
       assert.ok(!(await denied.text()).includes('private-fixture'));
     }
   } finally {
-    await new Promise((resolve, reject) => server.close((error) => error ? reject(error) : resolve()));
+    await new Promise((resolve, reject) =>
+      server.close((error) => (error ? reject(error) : resolve())),
+    );
   }
 });

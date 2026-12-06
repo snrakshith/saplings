@@ -22,10 +22,15 @@ export function QuotaEditor({
       onSubmit={async (event) => {
         event.preventDefault();
         if (busy) return;
-        if (!/^\d+$/.test(limit) || (expected && !/^\d+$/.test(expected)) ||
-            (expectedRevision && !/^\d+$/.test(expectedRevision)) ||
-            Boolean(expected) !== Boolean(expectedRevision)) {
-          setError('Enter both the current limit and revision, or leave both blank to create a quota.');
+        if (
+          !/^\d+$/.test(limit) ||
+          (expected && !/^\d+$/.test(expected)) ||
+          (expectedRevision && !/^\d+$/.test(expectedRevision)) ||
+          Boolean(expected) !== Boolean(expectedRevision)
+        ) {
+          setError(
+            'Enter both the current limit and revision, or leave both blank to create a quota.',
+          );
           return;
         }
         setBusy(true);
@@ -48,8 +53,8 @@ export function QuotaEditor({
     >
       <h3>Update an explicit usage quota</h3>
       <p>
-        Copy the current limit and revision from the quota inventory. Leave both blank only to create
-        a quota. Lowering a quota does not erase usage.
+        Copy the current limit and revision from the quota inventory. Leave both blank only to
+        create a quota. Lowering a quota does not erase usage.
       </p>
       <fieldset disabled={busy}>
         <label className="field">

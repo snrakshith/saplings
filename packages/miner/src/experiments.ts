@@ -178,7 +178,8 @@ export function createExperiments(
   async function expose(actor: Actor, id: string, variant: Variation) {
     if (!actor.consent) return reject('Analytics consent is required.', 403);
     key(id);
-    if (variant !== 'control' && variant !== 'treatment') return reject('Unknown experiment variant.');
+    if (variant !== 'control' && variant !== 'treatment')
+      return reject('Unknown experiment variant.');
     return store.transaction(actor.tenantId, async (tx) => {
       const config = await tx.get<ExperimentRecord>(
         actor.tenantId,
@@ -213,59 +214,65 @@ export function createExperiments(
   async function results(actor: Actor, id: string, range: Window, signal?: AbortSignal) {
     const budget = reportBudget(signal);
     return boundedReport(budget, async () => {
-    permission(actor, 'miner:read');
-    const config = await store.get<ExperimentRecord>(
-      actor.tenantId,
-      collection(actor, 'experiments'),
-      key(id),
-    );
-    if (!config || config.started === undefined) return reject('Experiment has not started.', 404);
-    const conversions = await engine.events(actor, { from: range.from, to: range.to }, budget);
-    const aliases = await engine.canonicalSubjects(actor);
-    const cohort = range.cohort
-      ? await engine.cohortMembers(actor, range.cohort, range.to, budget)
-      : undefined;
-    const exposed = new Map<string, Exposure>();
-    const rows = await reportRows<Exposure>(store, actor, collection(actor, 'exposures'), budget);
-    for (const row of rows.sort(compareActivity)) {
-      if (row.experiment !== id || row.time < range.from || row.time >= range.to) continue;
-      const subject = aliases.get(row.subject) ?? row.subject;
-      if ((!cohort || cohort.has(subject)) && !exposed.has(subject)) exposed.set(subject, row);
-    }
-    const converted = new Set<string>();
-    for (const event of conversions) {
-      const exposure = exposed.get(event.subject);
-      if (
-        event.name === config.conversionEvent &&
-        exposure &&
-        compareTime(event, exposure) > 0 &&
-        event.time < exposure.time + 14 * day
-      )
-        converted.add(event.subject);
-    }
-    const variants = (['control', 'treatment'] as const).map((variant) => {
-      const people = [...exposed].filter(([, exposure]) => exposure.variant === variant);
-      const count = people.filter(([subject]) => converted.has(subject)).length;
+      permission(actor, 'miner:read');
+      const config = await store.get<ExperimentRecord>(
+        actor.tenantId,
+        collection(actor, 'experiments'),
+        key(id),
+      );
+      if (!config || config.started === undefined)
+        return reject('Experiment has not started.', 404);
+      const conversions = await engine.events(actor, { from: range.from, to: range.to }, budget);
+      const aliases = await engine.canonicalSubjects(actor);
+      const cohort = range.cohort
+        ? await engine.cohortMembers(actor, range.cohort, range.to, budget)
+        : undefined;
+      const exposed = new Map<string, Exposure>();
+      const rows = await reportRows<Exposure>(store, actor, collection(actor, 'exposures'), budget);
+      for (const row of rows.sort(compareActivity)) {
+        if (row.experiment !== id || row.time < range.from || row.time >= range.to) continue;
+        const subject = aliases.get(row.subject) ?? row.subject;
+        if ((!cohort || cohort.has(subject)) && !exposed.has(subject)) exposed.set(subject, row);
+      }
+      const converted = new Set<string>();
+      for (const event of conversions) {
+        const exposure = exposed.get(event.subject);
+        if (
+          event.name === config.conversionEvent &&
+          exposure &&
+          compareTime(event, exposure) > 0 &&
+          event.time < exposure.time + 14 * day
+        )
+          converted.add(event.subject);
+      }
+      const variants = (['control', 'treatment'] as const).map((variant) => {
+        const people = [...exposed].filter(([, exposure]) => exposure.variant === variant);
+        const count = people.filter(([subject]) => converted.has(subject)).length;
+        return {
+          variant,
+          exposed: people.length,
+          converted: count,
+          rate: people.length ? count / people.length : null,
+        };
+      });
+      if (range.cohort)
+        enforceSmallGroups(
+          variants.flatMap((row) => [row.exposed, row.converted, row.exposed - row.converted]),
+          minimum,
+        );
+      const [baseline, treatment] = variants;
       return {
-        variant,
-        exposed: people.length,
-        converted: count,
-        rate: people.length ? count / people.length : null,
+        variants,
+        confidence: {
+          sampleSize: baseline.exposed + treatment.exposed,
+          perVariant: variants.map(({ variant, exposed }) => ({ variant, sampleSize: exposed })),
+          method: 'descriptive-only' as const,
+          limitation:
+            'No statistical significance is inferred. Exposure windows may be incomplete and linked identities may affect estimates.',
+        },
+        lift:
+          baseline.rate === null || treatment.rate === null ? null : treatment.rate - baseline.rate,
       };
-    });
-    if (range.cohort) enforceSmallGroups(variants.flatMap(row => [row.exposed, row.converted, row.exposed - row.converted]), minimum);
-    const [baseline, treatment] = variants;
-    return {
-      variants,
-      confidence: {
-        sampleSize: baseline.exposed + treatment.exposed,
-        perVariant: variants.map(({ variant, exposed }) => ({ variant, sampleSize: exposed })),
-        method: 'descriptive-only' as const,
-        limitation: 'No statistical significance is inferred. Exposure windows may be incomplete and linked identities may affect estimates.',
-      },
-      lift:
-        baseline.rate === null || treatment.rate === null ? null : treatment.rate - baseline.rate,
-    };
     });
   }
   return {

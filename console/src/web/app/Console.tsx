@@ -80,7 +80,25 @@ export function Console({
     });
   }, []);
   useProjectRefresh(api, refresh);
-  useEffect(()=>{const openJourney=()=>{const link=readJourneyLink(location.hash);if(!link)return;const p=projects.find(p=>p.id===link.project);if(!p||!p.tenants.some(t=>t.id===link.tenant)||!workspaceEnvironments(operator).includes(link.environment))return;select({projectId:link.project,tenantId:link.tenant});setEnvironment(link.environment);setScreen('catalog');};openJourney();window.addEventListener('hashchange',openJourney);return()=>window.removeEventListener('hashchange',openJourney);},[projects,operator]);
+  useEffect(() => {
+    const openJourney = () => {
+      const link = readJourneyLink(location.hash);
+      if (!link) return;
+      const p = projects.find((p) => p.id === link.project);
+      if (
+        !p ||
+        !p.tenants.some((t) => t.id === link.tenant) ||
+        !workspaceEnvironments(operator).includes(link.environment)
+      )
+        return;
+      select({ projectId: link.project, tenantId: link.tenant });
+      setEnvironment(link.environment);
+      setScreen('catalog');
+    };
+    openJourney();
+    window.addEventListener('hashchange', openJourney);
+    return () => window.removeEventListener('hashchange', openJourney);
+  }, [projects, operator]);
   const project = selection.projectId
     ? projects.find((item) => item.id === selection.projectId)
     : projects[0];

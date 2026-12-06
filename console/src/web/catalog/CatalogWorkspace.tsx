@@ -41,7 +41,9 @@ export function CatalogWorkspace({
   operator: ConsoleSession;
   projectId?: string;
 }) {
-  const [groupId, setGroupId] = useState(()=>readJourneyLink(location.hash)?'scaffolds':'packages');
+  const [groupId, setGroupId] = useState(() =>
+    readJourneyLink(location.hash) ? 'scaffolds' : 'packages',
+  );
   const [query, setQuery] = useState('');
   const [page, setPage] = useState(0);
   const group = catalog.groups.find((item) => item.id === groupId) ?? catalog.groups[0];
@@ -108,15 +110,35 @@ export function CatalogWorkspace({
         ))}
       </nav>
       {group.id === 'scaffolds' && (
-        <><ScaffoldPreview api={api} canInstall={operator.role === 'admin'} />
-        <Batch9Workspace api={api} admin={operator.role === 'admin'} /></>
-      )}
-      {group.id === 'scaffolds' && projectId && <TeamAdministration key={'teams:'+projectId} api={api} operator={operator} projectId={projectId} />}
-      {group.id === 'scaffolds' && projectId && (
-        <Batch11Workspace key={'batch11:'+projectId} api={api} projectId={projectId} canWrite={['admin','editor'].includes(operator.role)} admin={operator.role==='admin'} />
+        <>
+          <ScaffoldPreview api={api} canInstall={operator.role === 'admin'} />
+          <Batch9Workspace api={api} admin={operator.role === 'admin'} />
+        </>
       )}
       {group.id === 'scaffolds' && projectId && (
-        <GoldenPathWorkspace key={'golden-path/'+projectId} api={api} operator={operator} projectId={projectId} />
+        <TeamAdministration
+          key={'teams:' + projectId}
+          api={api}
+          operator={operator}
+          projectId={projectId}
+        />
+      )}
+      {group.id === 'scaffolds' && projectId && (
+        <Batch11Workspace
+          key={'batch11:' + projectId}
+          api={api}
+          projectId={projectId}
+          canWrite={['admin', 'editor'].includes(operator.role)}
+          admin={operator.role === 'admin'}
+        />
+      )}
+      {group.id === 'scaffolds' && projectId && (
+        <GoldenPathWorkspace
+          key={'golden-path/' + projectId}
+          api={api}
+          operator={operator}
+          projectId={projectId}
+        />
       )}
       {group.id === 'scaffolds' && projectId && (
         <SoftwareReleases key={projectId} api={api} operator={operator} projectId={projectId} />
@@ -127,9 +149,25 @@ export function CatalogWorkspace({
       {group.id === 'scaffolds' && <InfrastructurePreview />}
       {group.id === 'scaffolds' && <InfrastructureLifecycle api={api} operator={operator} />}
       {group.id === 'scaffolds' && operator.role === 'admin' && <AwsInventoryWorkspace api={api} />}
-      {group.id === 'readiness' && projectId && <ScorecardWorkspace key={projectId} api={api} operator={operator} projectId={projectId} />}
-      {group.id === 'adapters' && projectId && <AdapterGovernanceWorkspace key={projectId} api={api} operator={operator} projectId={projectId} />}
-      {group.id === 'readiness' && projectId && <SecurityEvidenceWorkspace key={projectId} api={api} operator={operator} projectId={projectId} />}
+      {group.id === 'readiness' && projectId && (
+        <ScorecardWorkspace key={projectId} api={api} operator={operator} projectId={projectId} />
+      )}
+      {group.id === 'adapters' && projectId && (
+        <AdapterGovernanceWorkspace
+          key={projectId}
+          api={api}
+          operator={operator}
+          projectId={projectId}
+        />
+      )}
+      {group.id === 'readiness' && projectId && (
+        <SecurityEvidenceWorkspace
+          key={projectId}
+          api={api}
+          operator={operator}
+          projectId={projectId}
+        />
+      )}
       {group.id === 'readiness' && <QualityEvidence />}
       {group.id === 'readiness' && operator.role === 'admin' && <GitHubEvidence api={api} />}
       {group.id === 'packages' && <DeveloperPlayground />}
@@ -138,7 +176,9 @@ export function CatalogWorkspace({
       {group.id === 'packages' && <ComponentPlayground />}
       {group.id === 'packages' && <BrandingStudio />}
       {group.id === 'packages' && <LocalizationStudio />}
-      {group.id === 'packages' && <DeveloperGuide key={projectId ?? 'no-project'} api={api} projectId={projectId} />}
+      {group.id === 'packages' && (
+        <DeveloperGuide key={projectId ?? 'no-project'} api={api} projectId={projectId} />
+      )}
       {group.id === 'packages' && query.toLowerCase().includes('validation') && (
         <ValidationPlayground />
       )}

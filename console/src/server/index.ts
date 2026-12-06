@@ -1,5 +1,5 @@
 import { identityProvisioning } from './identity-provisioning.js';
-import {createPrivateTlsEdge,privateTlsEdgeSettings} from './private-tls-edge.js';
+import { createPrivateTlsEdge, privateTlsEdgeSettings } from './private-tls-edge.js';
 import { createKubernetesDiagnostics, readinessRunner } from './infrastructure-batch8.js';
 import { NodeSDK } from '@opentelemetry/sdk-node';
 import { DatabaseSync } from 'node:sqlite';
@@ -27,34 +27,59 @@ import { ConsoleStore } from './store.js';
 import { createMockTenantRuntime } from './runtime-tenant.js';
 import { SQLiteStore } from '@saplings/adapters/database/sqlite';
 import { createHostTenantRuntime } from './runtime-tenant-host.js';
-import {runtimeInspectionHost} from './runtime-inspection.js';
+import { runtimeInspectionHost } from './runtime-inspection.js';
 import { hostInfrastructureOperations } from './infrastructure-operations.js';
 import { hostInfrastructureGovernance } from './infrastructure-governance.js';
-import {nativeDeploymentPreflight} from './native-deployment-preflight.js';
+import { nativeDeploymentPreflight } from './native-deployment-preflight.js';
 import { hostAwsInventory } from './host-providers.js';
 import { nativeAwsInventory } from './native-aws-inventory.js';
 import { browserAuthentication } from './browser-auth.js';
 import { memoryBrowserState } from './browser-state.js';
 import { configureTimeouts, hostingStartup, lifecycle } from './hosting-security.js';
 import { createAdapterProbeFixture } from './adapter-probe-fixture.js';
-import {nativeAdapterProbe} from './adapter-probe-native.js';
+import { nativeAdapterProbe } from './adapter-probe-native.js';
 import { sharedHostingConfig } from './shared-hosting.js';
 import { browserKeyring } from './browser-keyring.js';
 import { createGoldenPathMockDriver } from './application-golden-path-mock.js';
 
 process.umask(0o077);
-if((process.env.SAPLINGS_CONSOLE_BACKEND??'sqlite')!=='sqlite')throw Error('PostgreSQL runtime cutover is not enabled; refusing mixed persistence.');
-const bindConfig=sharedHostingConfig(process.env);
-if(bindConfig.mode==='shared')throw Error('Direct remote binding is not enabled; use trusted loopback ingress.');
+if ((process.env.SAPLINGS_CONSOLE_BACKEND ?? 'sqlite') !== 'sqlite')
+  throw Error('PostgreSQL runtime cutover is not enabled; refusing mixed persistence.');
+const bindConfig = sharedHostingConfig(process.env);
+if (bindConfig.mode === 'shared')
+  throw Error('Direct remote binding is not enabled; use trusted loopback ingress.');
 const { hosting, sessionKey, previousKeys: predecessors } = hostingStartup(process.env);
-const rawRing=process.env.SAPLINGS_CONSOLE_SESSION_KEYRING;
-if(rawRing&&(sessionKey||predecessors.length))throw Error('Choose session key or keyring, not both.');
-const sessionRing=rawRing?(()=>{const r=JSON.parse(rawRing);if(!r.keys||Object.values(r.keys).some(v=>typeof v!=='string'||!/^[a-fA-F0-9]{64}$/.test(v)))throw Error('Invalid session keyring.');return browserKeyring({active:r.active,legacy:r.legacy,keys:Object.fromEntries(Object.entries(r.keys).map(([id,value])=>[id,Buffer.from(String(value),'hex')]))});})():undefined;
+const rawRing = process.env.SAPLINGS_CONSOLE_SESSION_KEYRING;
+if (rawRing && (sessionKey || predecessors.length))
+  throw Error('Choose session key or keyring, not both.');
+const sessionRing = rawRing
+  ? (() => {
+      const r = JSON.parse(rawRing);
+      if (
+        !r.keys ||
+        Object.values(r.keys).some((v) => typeof v !== 'string' || !/^[a-fA-F0-9]{64}$/.test(v))
+      )
+        throw Error('Invalid session keyring.');
+      return browserKeyring({
+        active: r.active,
+        legacy: r.legacy,
+        keys: Object.fromEntries(
+          Object.entries(r.keys).map(([id, value]) => [id, Buffer.from(String(value), 'hex')]),
+        ),
+      });
+    })()
+  : undefined;
 const telemetryEndpoint = process.env.OTEL_EXPORTER_OTLP_ENDPOINT;
 let telemetrySdk: NodeSDK | undefined;
 if (telemetryEndpoint) {
   const url = new URL(telemetryEndpoint);
-  if (!['http:', 'https:'].includes(url.protocol) || url.username || url.password || url.search || url.hash)
+  if (
+    !['http:', 'https:'].includes(url.protocol) ||
+    url.username ||
+    url.password ||
+    url.search ||
+    url.hash
+  )
     throw Error('Invalid OpenTelemetry endpoint.');
   process.env.OTEL_SERVICE_NAME ??= 'saplings-console';
   process.env.OTEL_EXPORTER_OTLP_PROTOCOL ??= 'http/protobuf';
@@ -66,8 +91,8 @@ if (token.length < 32) throw new Error('SAPLINGS_CONSOLE_TOKEN must be at least 
 const port = Number(process.env.SAPLINGS_CONSOLE_PORT ?? '4178');
 if (!Number.isInteger(port) || port < 1 || port > 65535)
   throw new Error('Invalid SAPLINGS_CONSOLE_PORT.');
-const edgeSettings=privateTlsEdgeSettings(process.env,hosting,port);
-const edge=edgeSettings?createPrivateTlsEdge(edgeSettings,port):undefined;
+const edgeSettings = privateTlsEdgeSettings(process.env, hosting, port);
+const edge = edgeSettings ? createPrivateTlsEdge(edgeSettings, port) : undefined;
 const starterPort = Number(
   process.env.SAPLINGS_STARTER_PORT ?? process.env.SAPLINGS_SAMPLE_PORT ?? '3000',
 );
@@ -77,25 +102,43 @@ const database = resolve(process.env.SAPLINGS_CONSOLE_DB ?? '.data/console.sqlit
 mkdirSync(dirname(database), { recursive: true, mode: 0o700 });
 const evidenceKeys = process.env.SAPLINGS_CONSOLE_SCORECARD_KEYS;
 const adapterFixtures = process.env.SAPLINGS_CONSOLE_ADAPTER_FIXTURES;
-const nativeAdapterBindings=process.env.SAPLINGS_CONSOLE_ADAPTER_NATIVE_BINDINGS;
-if(adapterFixtures&&nativeAdapterBindings)throw Error('Choose live or fixture adapter bindings, not both');
-const store = new ConsoleStore(database, evidenceKeys ? JSON.parse(evidenceKeys) : undefined,
-  nativeAdapterBindings?nativeAdapterProbe(JSON.parse(nativeAdapterBindings)):adapterFixtures ? createAdapterProbeFixture(JSON.parse(adapterFixtures)) : undefined);
+const nativeAdapterBindings = process.env.SAPLINGS_CONSOLE_ADAPTER_NATIVE_BINDINGS;
+if (adapterFixtures && nativeAdapterBindings)
+  throw Error('Choose live or fixture adapter bindings, not both');
+const store = new ConsoleStore(
+  database,
+  evidenceKeys ? JSON.parse(evidenceKeys) : undefined,
+  nativeAdapterBindings
+    ? nativeAdapterProbe(JSON.parse(nativeAdapterBindings))
+    : adapterFixtures
+      ? createAdapterProbeFixture(JSON.parse(adapterFixtures))
+      : undefined,
+);
 const auditEndpoint = process.env.SAPLINGS_CONSOLE_AUDIT_ENDPOINT;
 const auditToken = process.env.SAPLINGS_CONSOLE_AUDIT_TOKEN;
 const auditDestination = process.env.SAPLINGS_CONSOLE_AUDIT_DESTINATION;
-if ([auditEndpoint, auditToken, auditDestination].some(Boolean) && ![auditEndpoint, auditToken, auditDestination].every(Boolean))
+if (
+  [auditEndpoint, auditToken, auditDestination].some(Boolean) &&
+  ![auditEndpoint, auditToken, auditDestination].every(Boolean)
+)
   throw Error('Configure the audit endpoint, token and stable destination together.');
 const auditDb = auditEndpoint ? new DatabaseSync(database) : undefined;
-const delivery = auditDb && auditEndpoint && auditToken && auditDestination
-  ? auditDelivery(auditDb, httpsAuditSink(auditEndpoint, auditToken), auditDestination)
-  : undefined;
+const delivery =
+  auditDb && auditEndpoint && auditToken && auditDestination
+    ? auditDelivery(auditDb, httpsAuditSink(auditEndpoint, auditToken), auditDestination)
+    : undefined;
 let auditRun: Promise<number> | undefined;
-const auditTimer = delivery ? setInterval(() => {
-  if (auditRun) return;
-  auditRun = delivery.flush();
-  void auditRun.catch(() => console.error('External audit delivery delayed; local evidence retained.')).finally(() => { auditRun = undefined; });
-}, 5000) : undefined;
+const auditTimer = delivery
+  ? setInterval(() => {
+      if (auditRun) return;
+      auditRun = delivery.flush();
+      void auditRun
+        .catch(() => console.error('External audit delivery delayed; local evidence retained.'))
+        .finally(() => {
+          auditRun = undefined;
+        });
+    }, 5000)
+  : undefined;
 const webRoot = fileURLToPath(new URL('../web/', import.meta.url));
 
 const starterTarget = {
@@ -121,13 +164,35 @@ const origin = hosting?.origin ?? 'http://127.0.0.1:' + port;
 const health = lifecycle();
 if (browserSettings && !enterprise)
   throw Error('Browser login requires enterprise token introspection.');
-if (browserSettings && JSON.parse(browserSettings).issuer !== JSON.parse(process.env.SAPLINGS_CONSOLE_ENTERPRISE!).issuer)
+if (
+  browserSettings &&
+  JSON.parse(browserSettings).issuer !== JSON.parse(process.env.SAPLINGS_CONSOLE_ENTERPRISE!).issuer
+)
   throw Error('Browser issuer must match the introspection issuer.');
-const browserState = sessionRing || sessionKey ? store.browserState(sessionRing ?? Buffer.from(sessionKey!, 'hex'), browserSettings ? origin + '|' + JSON.parse(browserSettings).issuer + '|' + JSON.parse(browserSettings).clientId : origin, predecessors.map(k => Buffer.from(k, 'hex'))) : memoryBrowserState();
+const browserState =
+  sessionRing || sessionKey
+    ? store.browserState(
+        sessionRing ?? Buffer.from(sessionKey!, 'hex'),
+        browserSettings
+          ? origin +
+              '|' +
+              JSON.parse(browserSettings).issuer +
+              '|' +
+              JSON.parse(browserSettings).clientId
+          : origin,
+        predecessors.map((k) => Buffer.from(k, 'hex')),
+      )
+    : memoryBrowserState();
 let maintenanceHealthy = true;
 const maintain = () => {
-  try { browserState.cleanup?.(Date.now(), 100); browserState.rotate?.(100); maintenanceHealthy = true; }
-  catch { maintenanceHealthy = false; console.error(JSON.stringify({ event: 'console.session-maintenance', status: 'failed' })); }
+  try {
+    browserState.cleanup?.(Date.now(), 100);
+    browserState.rotate?.(100);
+    maintenanceHealthy = true;
+  } catch {
+    maintenanceHealthy = false;
+    console.error(JSON.stringify({ event: 'console.session-maintenance', status: 'failed' }));
+  }
 };
 const browser =
   browserSettings && enterprise
@@ -141,7 +206,17 @@ const browser =
         Date.now,
         browserState,
         hosting?.origin,
-        (event,actor,status)=>store.appendConsoleAudit({actor:actor??'anonymous',action:'auth.'+event,method:'POST',project:null,tenant:null,environment:null,requestId:randomBytes(16).toString('hex'),status}),
+        (event, actor, status) =>
+          store.appendConsoleAudit({
+            actor: actor ?? 'anonymous',
+            action: 'auth.' + event,
+            method: 'POST',
+            project: null,
+            tenant: null,
+            environment: null,
+            requestId: randomBytes(16).toString('hex'),
+            status,
+          }),
         store.rateLimit('console-auth'),
       )
     : undefined;
@@ -181,14 +256,24 @@ const infrastructureRunner = infrastructureConfig
     })
   : undefined;
 const infrastructureProvider = infrastructureRunner
-  ? store.infrastructure.withDispatchJournal(createKubernetesDeploymentProvider(
-      infrastructureConfig.readinessTimeoutSeconds === undefined ? infrastructureRunner :
-        readinessRunner(infrastructureRunner, infrastructureConfig.readinessTimeoutSeconds),
-      infrastructureConfig.bindings,
-    ))
+  ? store.infrastructure.withDispatchJournal(
+      createKubernetesDeploymentProvider(
+        infrastructureConfig.readinessTimeoutSeconds === undefined
+          ? infrastructureRunner
+          : readinessRunner(infrastructureRunner, infrastructureConfig.readinessTimeoutSeconds),
+        infrastructureConfig.bindings,
+      ),
+    )
   : undefined;
 const infrastructureDiagnostics = infrastructureRunner
-  ? createKubernetesDiagnostics(createKubectlRunner({binary:infrastructureConfig.binary,kubeconfig:infrastructureConfig.kubeconfig,timeoutMs:5000}), infrastructureConfig.bindings)
+  ? createKubernetesDiagnostics(
+      createKubectlRunner({
+        binary: infrastructureConfig.binary,
+        kubeconfig: infrastructureConfig.kubeconfig,
+        timeoutMs: 5000,
+      }),
+      infrastructureConfig.bindings,
+    )
   : undefined;
 const syncConfig = process.env.SAPLINGS_CONSOLE_INFISICAL_STATUS
   ? JSON.parse(process.env.SAPLINGS_CONSOLE_INFISICAL_STATUS)
@@ -233,39 +318,81 @@ const scaffoldRoot = process.env.SAPLINGS_CONSOLE_SCAFFOLD_ROOT;
 const scaffoldInstaller = scaffoldRoot ? createReviewedScaffoldInstaller(scaffoldRoot) : undefined;
 const governanceConfig = process.env.SAPLINGS_CONSOLE_INFRASTRUCTURE_GOVERNANCE;
 const governanceToken = process.env.SAPLINGS_CONSOLE_INFRASTRUCTURE_GOVERNANCE_TOKEN;
-if (Boolean(governanceConfig)!==Boolean(governanceToken)) throw Error('Configure governance settings and token together.');
-const nativePreflightConfig=process.env.SAPLINGS_CONSOLE_NATIVE_PREFLIGHT;
-if(nativePreflightConfig&&(!infrastructureConfig||!governanceConfig))throw Error('Native preflight requires governed Kubernetes targets');
-const nativePreflight=nativePreflightConfig?nativeDeploymentPreflight(createKubectlRunner({binary:infrastructureConfig.binary,kubeconfig:infrastructureConfig.kubeconfig,timeoutMs:5000}),infrastructureConfig.bindings,JSON.parse(nativePreflightConfig)):undefined;
-const infrastructureGovernanceHost = governanceConfig && governanceToken ? hostInfrastructureGovernance(JSON.parse(governanceConfig),governanceToken,fetch,nativePreflight) : undefined;
+if (Boolean(governanceConfig) !== Boolean(governanceToken))
+  throw Error('Configure governance settings and token together.');
+const nativePreflightConfig = process.env.SAPLINGS_CONSOLE_NATIVE_PREFLIGHT;
+if (nativePreflightConfig && (!infrastructureConfig || !governanceConfig))
+  throw Error('Native preflight requires governed Kubernetes targets');
+const nativePreflight = nativePreflightConfig
+  ? nativeDeploymentPreflight(
+      createKubectlRunner({
+        binary: infrastructureConfig.binary,
+        kubeconfig: infrastructureConfig.kubeconfig,
+        timeoutMs: 5000,
+      }),
+      infrastructureConfig.bindings,
+      JSON.parse(nativePreflightConfig),
+    )
+  : undefined;
+const infrastructureGovernanceHost =
+  governanceConfig && governanceToken
+    ? hostInfrastructureGovernance(
+        JSON.parse(governanceConfig),
+        governanceToken,
+        fetch,
+        nativePreflight,
+      )
+    : undefined;
 const awsConfig = process.env.SAPLINGS_CONSOLE_AWS_INVENTORY;
 const awsToken = process.env.SAPLINGS_CONSOLE_AWS_INVENTORY_TOKEN;
-if (Boolean(awsConfig)!==Boolean(awsToken)) throw Error('Configure AWS inventory settings and token together.');
-const nativeAwsConfig=process.env.SAPLINGS_CONSOLE_AWS_NATIVE_INVENTORY;
-if(nativeAwsConfig&&awsConfig)throw Error('Choose one AWS inventory provider');
-const awsInventory = nativeAwsConfig?nativeAwsInventory(JSON.parse(nativeAwsConfig)):awsConfig && awsToken ? hostAwsInventory(JSON.parse(awsConfig),awsToken) : undefined;
+if (Boolean(awsConfig) !== Boolean(awsToken))
+  throw Error('Configure AWS inventory settings and token together.');
+const nativeAwsConfig = process.env.SAPLINGS_CONSOLE_AWS_NATIVE_INVENTORY;
+if (nativeAwsConfig && awsConfig) throw Error('Choose one AWS inventory provider');
+const awsInventory = nativeAwsConfig
+  ? nativeAwsInventory(JSON.parse(nativeAwsConfig))
+  : awsConfig && awsToken
+    ? hostAwsInventory(JSON.parse(awsConfig), awsToken)
+    : undefined;
 const opsConfig = process.env.SAPLINGS_CONSOLE_INFRASTRUCTURE_OPERATIONS;
 const opsToken = process.env.SAPLINGS_CONSOLE_INFRASTRUCTURE_OPERATIONS_TOKEN;
-if (Boolean(opsConfig) !== Boolean(opsToken)) throw Error('Configure infrastructure operations settings and token together.');
-const infrastructureOperations = opsConfig && opsToken ? hostInfrastructureOperations(JSON.parse(opsConfig),opsToken) : undefined;
+if (Boolean(opsConfig) !== Boolean(opsToken))
+  throw Error('Configure infrastructure operations settings and token together.');
+const infrastructureOperations =
+  opsConfig && opsToken ? hostInfrastructureOperations(JSON.parse(opsConfig), opsToken) : undefined;
 const liveRuntimeConfig = process.env.SAPLINGS_CONSOLE_TENANT_RUNTIME_TARGETS;
 const mockRuntime = process.env.SAPLINGS_CONSOLE_MOCK_TENANTS === '1';
 if (liveRuntimeConfig && mockRuntime) throw Error('Select either live or mock tenant runtime.');
-const tenantFixtureStore = mockRuntime ? new SQLiteStore(database + '.tenant-fixture.sqlite') : undefined;
+const tenantFixtureStore = mockRuntime
+  ? new SQLiteStore(database + '.tenant-fixture.sqlite')
+  : undefined;
 const tenantFixture = tenantFixtureStore ? createMockTenantRuntime(tenantFixtureStore) : undefined;
-const liveRuntime = liveRuntimeConfig ? createHostTenantRuntime(JSON.parse(liveRuntimeConfig), name => process.env[name]) : undefined;
-const identityProvisioningConfig=process.env.SAPLINGS_CONSOLE_IDENTITY_PROVISIONING;
+const liveRuntime = liveRuntimeConfig
+  ? createHostTenantRuntime(JSON.parse(liveRuntimeConfig), (name) => process.env[name])
+  : undefined;
+const identityProvisioningConfig = process.env.SAPLINGS_CONSOLE_IDENTITY_PROVISIONING;
 // No concurrent legacy provisioning path: host must use only one lifecycle authority.
-if(identityProvisioningConfig&&(liveRuntimeConfig||mockRuntime))throw Error('Select either identity provisioning or legacy tenant runtime.');
-const identityStore=identityProvisioningConfig?new SQLiteStore(database+'.identity-provisioning.sqlite'):undefined;
-const identityService=identityStore?identityProvisioning(identityStore,JSON.parse(identityProvisioningConfig!),name=>process.env[name]):undefined;
+if (identityProvisioningConfig && (liveRuntimeConfig || mockRuntime))
+  throw Error('Select either identity provisioning or legacy tenant runtime.');
+const identityStore = identityProvisioningConfig
+  ? new SQLiteStore(database + '.identity-provisioning.sqlite')
+  : undefined;
+const identityService = identityStore
+  ? identityProvisioning(
+      identityStore,
+      JSON.parse(identityProvisioningConfig!),
+      (name) => process.env[name],
+    )
+  : undefined;
 // Deployment-owned, trusted local module, never a path supplied through HTTP.
 const customerRuntimeModule = process.env.SAPLINGS_CUSTOMER_RUNTIME_MODULE;
 let customerRuntime: import('./customer-runtime.js').CustomerRuntimeResolver | undefined;
 if (customerRuntimeModule) {
-  if (!customerRuntimeModule.startsWith('file:///')) throw new Error('SAPLINGS_CUSTOMER_RUNTIME_MODULE must be an absolute file URL.');
+  if (!customerRuntimeModule.startsWith('file:///'))
+    throw new Error('SAPLINGS_CUSTOMER_RUNTIME_MODULE must be an absolute file URL.');
   const module = await import(customerRuntimeModule);
-  if (typeof module.resolveCustomerRuntime !== 'function') throw new Error('Customer runtime module must export resolveCustomerRuntime.');
+  if (typeof module.resolveCustomerRuntime !== 'function')
+    throw new Error('Customer runtime module must export resolveCustomerRuntime.');
   customerRuntime = module.resolveCustomerRuntime;
 }
 const server = createConsoleApp({
@@ -277,7 +404,9 @@ const server = createConsoleApp({
   operators,
   enterprise,
   browser,
-  emergencyApprovers: process.env.SAPLINGS_CONSOLE_EMERGENCY_APPROVERS ? JSON.parse(process.env.SAPLINGS_CONSOLE_EMERGENCY_APPROVERS) : undefined,
+  emergencyApprovers: process.env.SAPLINGS_CONSOLE_EMERGENCY_APPROVERS
+    ? JSON.parse(process.env.SAPLINGS_CONSOLE_EMERGENCY_APPROVERS)
+    : undefined,
   evidence,
   authenticateCustomer,
   customerRuntime,
@@ -286,23 +415,39 @@ const server = createConsoleApp({
   infrastructureOperations,
   infrastructureGovernanceHost,
   awsInventory,
-  applicationTargets: infrastructureConfig ? (infrastructureConfig.bindings as KubernetesBinding[]).map(({ target }) => target) : [],
+  applicationTargets: infrastructureConfig
+    ? (infrastructureConfig.bindings as KubernetesBinding[]).map(({ target }) => target)
+    : [],
   infisicalStatus,
   scaffoldInstaller,
   tenantRuntime: tenantFixture?.provider ?? liveRuntime,
-  identityProvisioning:identityService,
-  applicationDriver: process.env.SAPLINGS_CONSOLE_MOCK_APPLICATIONS === '1' ? createGoldenPathMockDriver() : undefined,
+  identityProvisioning: identityService,
+  applicationDriver:
+    process.env.SAPLINGS_CONSOLE_MOCK_APPLICATIONS === '1'
+      ? createGoldenPathMockDriver()
+      : undefined,
   harborRuntime: process.env.SAPLINGS_CONSOLE_MOCK_HARBOR === '1' ? store.harborRuntime : undefined,
-  runtimeInspection: process.env.SAPLINGS_CONSOLE_RUNTIME_INSPECTION_TARGETS ? runtimeInspectionHost(JSON.parse(process.env.SAPLINGS_CONSOLE_RUNTIME_INSPECTION_TARGETS),name=>process.env[name]) : undefined,
+  runtimeInspection: process.env.SAPLINGS_CONSOLE_RUNTIME_INSPECTION_TARGETS
+    ? runtimeInspectionHost(
+        JSON.parse(process.env.SAPLINGS_CONSOLE_RUNTIME_INSPECTION_TARGETS),
+        (name) => process.env[name],
+      )
+    : undefined,
   writer,
   hosting,
   health,
-  dependenciesReady: () => maintenanceHealthy && (browserState.ready?.() ?? false) && (!edge||edge.listening),
-  log: line => console.log(line),
+  dependenciesReady: () =>
+    maintenanceHealthy && (browserState.ready?.() ?? false) && (!edge || edge.listening),
+  log: (line) => console.log(line),
 }).listen(port, '127.0.0.1', () => {
-  if(edge&&edgeSettings){
-    edge.once('error',()=>{console.error('Private TLS edge startup or listener failed.');process.exit(1);});
-    edge.listen(edgeSettings.port,'0.0.0.0',()=>console.log('Saplings private HTTPS edge ready.'));
+  if (edge && edgeSettings) {
+    edge.once('error', () => {
+      console.error('Private TLS edge startup or listener failed.');
+      process.exit(1);
+    });
+    edge.listen(edgeSettings.port, '0.0.0.0', () =>
+      console.log('Saplings private HTTPS edge ready.'),
+    );
   }
   console.log(`Saplings Developer Console http://127.0.0.1:${port}`);
   if (!process.env.SAPLINGS_CONSOLE_TOKEN) console.log(`Console access token ${token}`);
@@ -315,19 +460,23 @@ driftMonitor?.start();
 let shutdownDeadline: ReturnType<typeof setTimeout> | undefined;
 function beginShutdown() {
   health.beginDrain();
-  if(edge?.listening){edge.close();edge.closeIdleConnections();}
+  if (edge?.listening) {
+    edge.close();
+    edge.closeIdleConnections();
+  }
   if (auditTimer) clearInterval(auditTimer);
   clearInterval(maintenanceTimer);
   shutdownDeadline ??= setTimeout(() => {
-    console.error('Console shutdown exceeded the deadline; process terminating without closing in-use resources.');
+    console.error(
+      'Console shutdown exceeded the deadline; process terminating without closing in-use resources.',
+    );
     process.exit(1);
   }, 45000);
 }
 server.once('close', () => {
   beginShutdown();
   void (async () => {
-    if (!(await health.waitForIdle(30000)))
-      throw Error('Console request drain timed out.');
+    if (!(await health.waitForIdle(30000))) throw Error('Console request drain timed out.');
     await driftMonitor?.stop();
     await tenantFixture?.close();
     await auditRun?.catch(() => undefined);

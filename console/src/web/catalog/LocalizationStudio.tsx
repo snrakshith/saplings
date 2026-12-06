@@ -99,8 +99,12 @@ export function LocalizationStudio() {
       <Button type="button" variant="outlined" onClick={() => inspect(true)}>
         Export target catalog
       </Button>
-      <div id="translation-feedback"><FormError error={error} />
-        {result && result.incompatible.length > 0 && <p role="alert">Resolve placeholder mismatch before export.</p>}</div>
+      <div id="translation-feedback">
+        <FormError error={error} />
+        {result && result.incompatible.length > 0 && (
+          <p role="alert">Resolve placeholder mismatch before export.</p>
+        )}
+      </div>
       {result && (
         <div role="status">
           <p>

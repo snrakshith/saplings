@@ -40,7 +40,12 @@ export type ServiceLogin = {
   operatorToken?(session: string): Promise<{ token: string; expiresIn: number }>;
 };
 
-export function createServiceAuth(login: ServiceLogin, secret: string, secure: boolean, tenantActive: (tenantId: string) => Promise<boolean> = async () => true) {
+export function createServiceAuth(
+  login: ServiceLogin,
+  secret: string,
+  secure: boolean,
+  tenantActive: (tenantId: string) => Promise<boolean> = async () => true,
+) {
   if (secret.length < 32) throw new Error('A 32-character visitor secret is required.');
   const sign = (value: string) => createHmac('sha256', secret).update(value).digest();
   const sessionCookie = secure ? '__Host-' + sessionName : sessionName;
@@ -59,7 +64,8 @@ export function createServiceAuth(login: ServiceLogin, secret: string, secure: b
       ? await login.bearer(header.slice(7))
       : token && (await login.session(token));
     if (!principal && (required || header)) throw new RequestError('Sign in to continue.', 401);
-    if (principal && !(await tenantActive(principal.tenantId))) throw new RequestError('Tenant is not active.', 403);
+    if (principal && !(await tenantActive(principal.tenantId)))
+      throw new RequestError('Tenant is not active.', 403);
     return principal || undefined;
   }
   function visitor(req: Request) {
@@ -98,7 +104,8 @@ export function createServiceAuth(login: ServiceLogin, secret: string, secure: b
     const session = cookies(req).get(sessionCookie);
     if (!session || !login.operatorToken) throw new RequestError('Operator sign-in required.', 401);
     const principal = await login.session(session);
-    if (!principal || !(await tenantActive(principal.tenantId))) throw new RequestError('Tenant session is unavailable.', 403);
+    if (!principal || !(await tenantActive(principal.tenantId)))
+      throw new RequestError('Tenant session is unavailable.', 403);
     return login.operatorToken(session);
   }
   return {
@@ -279,7 +286,7 @@ export function createLocalLogin(tenantId: string) {
   };
   const login: ServiceLogin = {
     async currentPrincipal(userId) {
-      const actor = credentials.find(entry => entry.label === userId);
+      const actor = credentials.find((entry) => entry.label === userId);
       return actor ? { tenantId, userId, roles: [], permissions: actor.permissions } : undefined;
     },
     session: authentication.verifyAccessToken,

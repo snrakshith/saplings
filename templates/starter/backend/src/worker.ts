@@ -2,7 +2,14 @@ import { storageRecovery } from './deployment/providers/storage-recovery.js';
 import { openDurableRuntime } from './deployment/runtime.js';
 import { durableSettings, starterProfile } from './deployment/settings.js';
 import { startTelemetry } from './deployment/telemetry.js';
-import { createServices, starterScope, publicTenantId, releaseAuthorizationFor, starterFlagReferences, advanceConfigReleases } from './services/runtime.js';
+import {
+  createServices,
+  starterScope,
+  publicTenantId,
+  releaseAuthorizationFor,
+  starterFlagReferences,
+  advanceConfigReleases,
+} from './services/runtime.js';
 
 const controller = new AbortController();
 process.once('SIGINT', () => controller.abort());
@@ -18,22 +25,38 @@ try {
     if ((await runtime.sdk.readiness()).status !== 'ready')
       throw new Error('Worker database is unavailable.');
     const scope = { ...starterScope, environment: settings.environment };
-    const services = createServices(runtime.store, { reviewPolicy: 'distinct-reviewer', releaseAuthorization: releaseAuthorizationFor(runtime.store, runtime.login, scope), flagReferences: starterFlagReferences(), canonicalOutbox: true });
+    const services = createServices(runtime.store, {
+      reviewPolicy: 'distinct-reviewer',
+      releaseAuthorization: releaseAuthorizationFor(runtime.store, runtime.login, scope),
+      flagReferences: starterFlagReferences(),
+      canonicalOutbox: true,
+    });
     const { miner } = services;
     let purgeAfter = 0;
     let storageRecoveryAfter = 0;
-    const recoverStorage=runtime.governedStorage&&storageRecovery(runtime.store,runtime.governedStorage.service,scope.tenantId);
+    const recoverStorage =
+      runtime.governedStorage &&
+      storageRecovery(runtime.store, runtime.governedStorage.service, scope.tenantId);
     await telemetry.log({ level: 'info', event: 'starter.worker.ready' });
     await runtime.sdk.worker.run(async () => {
       let failed = false;
-      await advanceConfigReleases(services, scope, () => { failed = true; });
-      if (failed) await telemetry!.log({ level: 'warn', event: 'starter.config.release.tick-failed' });
-      if(recoverStorage&&Date.now()>=storageRecoveryAfter&&!controller.signal.aborted){
-        storageRecoveryAfter=Date.now()+60000;
-        try{
-          const result=await recoverStorage(controller.signal);
-          if(result.failed)await telemetry!.log({level:'warn',event:'starter.storage.recovery.pending-errors'});
-        }catch{await telemetry!.log({level:'warn',event:'starter.storage.recovery.tick-failed'});}
+      await advanceConfigReleases(services, scope, () => {
+        failed = true;
+      });
+      if (failed)
+        await telemetry!.log({ level: 'warn', event: 'starter.config.release.tick-failed' });
+      if (recoverStorage && Date.now() >= storageRecoveryAfter && !controller.signal.aborted) {
+        storageRecoveryAfter = Date.now() + 60000;
+        try {
+          const result = await recoverStorage(controller.signal);
+          if (result.failed)
+            await telemetry!.log({
+              level: 'warn',
+              event: 'starter.storage.recovery.pending-errors',
+            });
+        } catch {
+          await telemetry!.log({ level: 'warn', event: 'starter.storage.recovery.tick-failed' });
+        }
       }
       if (Date.now() >= purgeAfter) {
         await miner.purge({

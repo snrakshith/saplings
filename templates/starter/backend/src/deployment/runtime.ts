@@ -1,5 +1,5 @@
 import { storageCursorKey } from './providers/storage-policy.js';
-import {disabledDirectStorage} from './providers/storage-cutover.js';
+import { disabledDirectStorage } from './providers/storage-cutover.js';
 import { openGovernedStorage } from './providers/governed-storage.js';
 import { createPrivateKey, createPublicKey } from 'node:crypto';
 import { DrizzleStore } from '@saplings/adapters/database/drizzle';
@@ -10,7 +10,10 @@ import { Pool } from 'pg';
 import { project, setup, tenant } from '../config/sapling.js';
 import { durableRealm } from '../config/kingsman.js';
 import { durableLogin } from './login.js';
-import { configuredWebhookRegistry, configuredNotificationRetry } from '../services/notification-provider-config.js';
+import {
+  configuredWebhookRegistry,
+  configuredNotificationRetry,
+} from '../services/notification-provider-config.js';
 import { configPublicationHandler } from '../services/config-release-events.js';
 import { starterScope } from '../services/runtime.js';
 import { consoleDomainPolicies } from '../services/console-domain-policies.js';
@@ -33,8 +36,14 @@ export async function openDurableRuntime(settings: DurableSettings, telemetry?: 
     await store.health();
     const external = await openStarterProviders(settings, store);
     providers = external;
-    const governedStorage = await openGovernedStorage(store,{...starterScope,environment:settings.environment});
-    if(governedStorage){external.readiness['governed-storage']=governedStorage.readiness;external.diagnostics['governed-storage']=governedStorage.readiness;}
+    const governedStorage = await openGovernedStorage(store, {
+      ...starterScope,
+      environment: settings.environment,
+    });
+    if (governedStorage) {
+      external.readiness['governed-storage'] = governedStorage.readiness;
+      external.diagnostics['governed-storage'] = governedStorage.readiness;
+    }
     const totpCrypto =
       external.encryptionKey && new EnvelopeCrypto(external.encryptionKey, 'starter-totp-v1');
     const totpCipher = totpCrypto && {
@@ -74,7 +83,9 @@ export async function openDurableRuntime(settings: DurableSettings, telemetry?: 
           enabled: Boolean(external.storage),
           provider: 'custom',
           maxUploadBytes: 32768,
-          cursorKey: external.storage ? storageCursorKey(process.env.SAPLINGS_STORAGE_CURSOR_KEY) : undefined,
+          cursorKey: external.storage
+            ? storageCursorKey(process.env.SAPLINGS_STORAGE_CURSOR_KEY)
+            : undefined,
           authorizeObject: (ctx, _action, key) => objectAllowed(ctx.actorId, key),
         },
         payments: { enabled: Boolean(external.cashfree), provider: 'cashfree' },
@@ -86,7 +97,17 @@ export async function openDurableRuntime(settings: DurableSettings, telemetry?: 
           // Starter uses SDK-owned plans and order payments, not external subscription/price objects.
           planReferences: { mode: 'local' },
           supportSla: { targetMs: 24 * 60 * 60 * 1000 },
-          worker: { maxPerTenant: 10, notificationRetry: configuredNotificationRetry(store,tenant.id), webhookRegistry: configuredWebhookRegistry(), eventHandlers: { 'config.published': configPublicationHandler(store, { ...starterScope, environment: settings.environment }) } },
+          worker: {
+            maxPerTenant: 10,
+            notificationRetry: configuredNotificationRetry(store, tenant.id),
+            webhookRegistry: configuredWebhookRegistry(),
+            eventHandlers: {
+              'config.published': configPublicationHandler(store, {
+                ...starterScope,
+                environment: settings.environment,
+              }),
+            },
+          },
           domainPolicies: consoleDomainPolicies,
           retentionPolicies: { [setup.governance.collection]: { days: setup.governance.days } },
           operations: { readiness: external.readiness, pluginCatalog: configuredPluginCatalog() },

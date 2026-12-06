@@ -148,10 +148,36 @@ const bounded = async <T>(value: Promise<T>, ms: number): Promise<T> => {
     if (timer) clearTimeout(timer);
   }
 };
-export type DisconnectReason = 'closed' | 'expired' | 'authorization' | 'delivery' | 'replay-gap' | 'heartbeat' | 'backpressure' | 'shutdown';
-const disconnectReasons: readonly DisconnectReason[] = ['closed','expired','authorization','delivery','replay-gap','heartbeat','backpressure','shutdown'];
-type DisconnectCounts = Record<DisconnectReason,number>;
-const emptyDisconnects = (): DisconnectCounts => ({closed:0,expired:0,authorization:0,delivery:0,'replay-gap':0,heartbeat:0,backpressure:0,shutdown:0});
+export type DisconnectReason =
+  | 'closed'
+  | 'expired'
+  | 'authorization'
+  | 'delivery'
+  | 'replay-gap'
+  | 'heartbeat'
+  | 'backpressure'
+  | 'shutdown';
+const disconnectReasons: readonly DisconnectReason[] = [
+  'closed',
+  'expired',
+  'authorization',
+  'delivery',
+  'replay-gap',
+  'heartbeat',
+  'backpressure',
+  'shutdown',
+];
+type DisconnectCounts = Record<DisconnectReason, number>;
+const emptyDisconnects = (): DisconnectCounts => ({
+  closed: 0,
+  expired: 0,
+  authorization: 0,
+  delivery: 0,
+  'replay-gap': 0,
+  heartbeat: 0,
+  backpressure: 0,
+  shutdown: 0,
+});
 export interface Connection {
   ack?(channel: string, id: string): string;
   subscribe(channel: string, after?: string): Promise<void>;
@@ -172,26 +198,42 @@ export class RealtimeHub {
   >;
   private broker: Broker;
   private sessions = new Set<Connection>();
-  private presence = new Map<Connection, { tenantId: string; userId: string; subscriptions: () => number }>();
-  private disconnects = new Map<string,{ since: number; counts: DisconnectCounts }>();
+  private presence = new Map<
+    Connection,
+    { tenantId: string; userId: string; subscriptions: () => number }
+  >();
+  private disconnects = new Map<string, { since: number; counts: DisconnectCounts }>();
   private recordDisconnect(tenantId: string, reason: DisconnectReason) {
-    const now=Date.now(), hour=3600000;
-    for(const [id,row] of this.disconnects) if(now-row.since>=hour) this.disconnects.delete(id);
-    if(!this.disconnects.has(tenantId)&&this.disconnects.size>=512) this.disconnects.delete(this.disconnects.keys().next().value!);
-    const row=this.disconnects.get(tenantId)??{since:now,counts:emptyDisconnects()};
-    const safe=disconnectReasons.includes(reason)?reason:'closed';
-    row.counts[safe]=Math.min(1000000,row.counts[safe]+1);
-    this.disconnects.set(tenantId,row);
+    const now = Date.now(),
+      hour = 3600000;
+    for (const [id, row] of this.disconnects)
+      if (now - row.since >= hour) this.disconnects.delete(id);
+    if (!this.disconnects.has(tenantId) && this.disconnects.size >= 512)
+      this.disconnects.delete(this.disconnects.keys().next().value!);
+    const row = this.disconnects.get(tenantId) ?? { since: now, counts: emptyDisconnects() };
+    const safe = disconnectReasons.includes(reason) ? reason : 'closed';
+    row.counts[safe] = Math.min(1000000, row.counts[safe] + 1);
+    this.disconnects.set(tenantId, row);
   }
   /** Host must supply the tenant from verified authorization, never a browser-selected tenant. */
   tenantDiagnostics(tenantId: string) {
-    if(!identifier(tenantId)) throw Error('Invalid tenant scope');
-    const active=[...this.presence.values()].filter(row=>row.tenantId===tenantId);
-    const now=Date.now(), history=this.disconnects.get(tenantId), observed=history&&now-history.since<3600000?history:undefined;
-    return {scope:'tenant-process' as const,capturedAt:new Date(now).toISOString(),activeConnections:active.length,
-      activeUsers:new Set(active.map(row=>row.userId)).size,activeSubscriptions:active.reduce((sum,row)=>sum+row.subscriptions(),0),
-      disconnectWindowStartedAt:observed?new Date(observed.since).toISOString():null,disconnectWindowMs:3600000,
-      disconnects:{...(observed?.counts??emptyDisconnects())},journalConfigured:Boolean(this.config.journal),enabled:!this.closed&&this.config.enabled!==false};
+    if (!identifier(tenantId)) throw Error('Invalid tenant scope');
+    const active = [...this.presence.values()].filter((row) => row.tenantId === tenantId);
+    const now = Date.now(),
+      history = this.disconnects.get(tenantId),
+      observed = history && now - history.since < 3600000 ? history : undefined;
+    return {
+      scope: 'tenant-process' as const,
+      capturedAt: new Date(now).toISOString(),
+      activeConnections: active.length,
+      activeUsers: new Set(active.map((row) => row.userId)).size,
+      activeSubscriptions: active.reduce((sum, row) => sum + row.subscriptions(), 0),
+      disconnectWindowStartedAt: observed ? new Date(observed.since).toISOString() : null,
+      disconnectWindowMs: 3600000,
+      disconnects: { ...(observed?.counts ?? emptyDisconnects()) },
+      journalConfigured: Boolean(this.config.journal),
+      enabled: !this.closed && this.config.enabled !== false,
+    };
   }
   private closed = false;
   constructor(readonly config: RealtimeConfig) {
@@ -408,7 +450,7 @@ export class RealtimeHub {
                 try {
                   this.config.onError?.(e);
                 } finally {
-                  void session.close(e instanceof ReplayGapError?'replay-gap':'delivery');
+                  void session.close(e instanceof ReplayGapError ? 'replay-gap' : 'delivery');
                 }
               }
             };
@@ -454,7 +496,7 @@ export class RealtimeHub {
         if (recheck) clearTimeout(recheck);
         this.sessions.delete(session);
         this.presence.delete(session);
-        this.recordDisconnect(p.tenantId,reason);
+        this.recordDisconnect(p.tenantId, reason);
         try {
           terminate();
         } finally {
@@ -488,7 +530,11 @@ export class RealtimeHub {
       }
     };
     this.sessions.add(session);
-    this.presence.set(session,{tenantId:p.tenantId,userId:p.userId,subscriptions:()=>subscriptions.size});
+    this.presence.set(session, {
+      tenantId: p.tenantId,
+      userId: p.userId,
+      subscriptions: () => subscriptions.size,
+    });
     recheck = setTimeout(() => {
       void verify();
     }, this.config.recheckMs ?? this.settings.heartbeatMs);
@@ -572,7 +618,7 @@ export class RealtimeHub {
             : 'Realtime connection denied',
         );
       }
-      await session?.close(e instanceof ReplayGapError?'replay-gap':'authorization');
+      await session?.close(e instanceof ReplayGapError ? 'replay-gap' : 'authorization');
     }
   }
   async close() {

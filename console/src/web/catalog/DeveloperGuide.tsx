@@ -3,7 +3,13 @@ import { Button } from '@saplings/murphi-ui';
 import { type consoleApi, download, message } from '../api.js';
 import { FormError } from '../forms/FormError.js';
 
-export function DeveloperGuide({ api, projectId }: { api: ReturnType<typeof consoleApi>; projectId?: string }) {
+export function DeveloperGuide({
+  api,
+  projectId,
+}: {
+  api: ReturnType<typeof consoleApi>;
+  projectId?: string;
+}) {
   const [feedback, setFeedback] = useState('');
   const [feedbackStatus, setFeedbackStatus] = useState('');
   const [sending, setSending] = useState(false);
@@ -93,26 +99,43 @@ export function DeveloperGuide({ api, projectId }: { api: ReturnType<typeof cons
         </>
       )}
       {projectId && (
-        <form onSubmit={async (event) => {
-          event.preventDefault();
-          if (sending || !feedback.trim()) return;
-          setSending(true);
-          setFeedbackStatus('');
-          try {
-            await api('/projects/' + encodeURIComponent(projectId) + '/guide-feedback', 'POST', { topic: kind, text: feedback });
-            setFeedback('');
-            setFeedbackStatus('Feedback submitted.');
-          } catch (cause) {
-            setFeedbackStatus(message(cause));
-          } finally {
-            setSending(false);
-          }
-        }}>
+        <form
+          onSubmit={async (event) => {
+            event.preventDefault();
+            if (sending || !feedback.trim()) return;
+            setSending(true);
+            setFeedbackStatus('');
+            try {
+              await api('/projects/' + encodeURIComponent(projectId) + '/guide-feedback', 'POST', {
+                topic: kind,
+                text: feedback,
+              });
+              setFeedback('');
+              setFeedbackStatus('Feedback submitted.');
+            } catch (cause) {
+              setFeedbackStatus(message(cause));
+            } finally {
+              setSending(false);
+            }
+          }}
+        >
           <label className="field">
             Developer guide feedback (do not include credentials or personal data)
-            <textarea value={feedback} maxLength={2000} disabled={sending} onChange={event => setFeedback(event.target.value)} />
+            <textarea
+              value={feedback}
+              maxLength={2000}
+              disabled={sending}
+              onChange={(event) => setFeedback(event.target.value)}
+            />
           </label>
-          <Button type="submit" disabled={sending || !feedback.trim() || new TextEncoder().encode(feedback).length > 2000}>Send feedback</Button>
+          <Button
+            type="submit"
+            disabled={
+              sending || !feedback.trim() || new TextEncoder().encode(feedback).length > 2000
+            }
+          >
+            Send feedback
+          </Button>
           <p role="status">{feedbackStatus}</p>
         </form>
       )}

@@ -28,7 +28,12 @@ import { SupportTicketDetails } from './SupportTicketDetails.js';
 import { RealtimeDiagnostics } from './RealtimeDiagnostics.js';
 import { operationGroups, operationLabel } from './operation-navigation.js';
 import { verifyReportSnapshot, type ReportScope } from './report-snapshot.js';
-import { ReportDeliveryConfiguration, WorkflowVersionReview, type DeliveryConfig, type Registry } from './WorkflowReportGovernance.js';
+import {
+  ReportDeliveryConfiguration,
+  WorkflowVersionReview,
+  type DeliveryConfig,
+  type Registry,
+} from './WorkflowReportGovernance.js';
 
 type Request = <T>(endpoint: string, body?: unknown) => Promise<T>;
 type Snapshot = {
@@ -46,13 +51,18 @@ type Snapshot = {
   workflowSubmissionAvailable?: boolean;
   workflowRegistry?: Registry;
   reportDelivery?: DeliveryConfig;
-  workflowTemplates?: { id: string; version: number; inputSchema: { type: string; additionalProperties: boolean }; available: boolean }[];
-  providerChecks?:{at:number;items:{name:string;status:string}[]};
-  domain?:string;
-  count?:number;
-  bytes?:number;
-  complete?:boolean;
-  startedAt?:string;
+  workflowTemplates?: {
+    id: string;
+    version: number;
+    inputSchema: { type: string; additionalProperties: boolean };
+    available: boolean;
+  }[];
+  providerChecks?: { at: number; items: { name: string; status: string }[] };
+  domain?: string;
+  count?: number;
+  bytes?: number;
+  complete?: boolean;
+  startedAt?: string;
   canWrite?: boolean;
   canRequestStorageUpload?: boolean;
   governedStorage?: StorageActions;
@@ -65,7 +75,14 @@ type Snapshot = {
   canPreviewRetention?: boolean;
   domainExports?: string[];
   domains?: string[];
-  aggregates?: { domain: string; count: number; bytes: number; complete: boolean; startedAt: string; checkedAt: string }[];
+  aggregates?: {
+    domain: string;
+    count: number;
+    bytes: number;
+    complete: boolean;
+    startedAt: string;
+    checkedAt: string;
+  }[];
   checkedAt?: string;
   capturedAt?: string;
   configured?: Record<string, boolean> | boolean;
@@ -73,9 +90,20 @@ type Snapshot = {
   canGenerate?: boolean;
   canReviseBudget?: boolean;
   hostLimit?: number;
-  catalog?: {model:string;provider:string;availability:string;fallbackConfigured:boolean}[];
-  usage?: {inputTokens:number;outputTokens:number;completed:number;averageLatencyMs:number|null;estimatedCost:{currency:string;micros:number}|null};
-  guardrails?: Record<string,unknown>;
+  catalog?: {
+    model: string;
+    provider: string;
+    availability: string;
+    fallbackConfigured: boolean;
+  }[];
+  usage?: {
+    inputTokens: number;
+    outputTokens: number;
+    completed: number;
+    averageLatencyMs: number | null;
+    estimatedCost: { currency: string; micros: number } | null;
+  };
+  guardrails?: Record<string, unknown>;
 };
 
 export function Operations({
@@ -104,7 +132,7 @@ export function Operations({
   const [exportStarts, setExportStarts] = useState<Record<string, string>>({});
   const [reportDueAt, setReportDueAt] = useState('');
   const [reportKey, setReportKey] = useState(() => crypto.randomUUID());
-  const [workflowKey,setWorkflowKey]=useState(()=>crypto.randomUUID());
+  const [workflowKey, setWorkflowKey] = useState(() => crypto.randomUUID());
   async function load(nextSection = section, cursor?: string, domain = storageDomain) {
     setBusy(true);
     setError('');
@@ -112,7 +140,7 @@ export function Operations({
     try {
       const query = new URLSearchParams();
       if (cursor) query.set('before', cursor);
-      if (['storage-inventory','storage-usage'].includes(nextSection)) query.set('domain', domain);
+      if (['storage-inventory', 'storage-usage'].includes(nextSection)) query.set('domain', domain);
       const suffix = query.toString();
       setSnapshot(
         await request<Snapshot>('/operations/' + nextSection + (suffix ? '?' + suffix : '')),
@@ -195,7 +223,12 @@ export function Operations({
           <p>
             Target environment: <strong>{snapshot.environment ?? 'Not reported'}</strong>
           </p>
-          {section==='realtime' && <RealtimeDiagnostics diagnostics={snapshot.diagnostics} collaboration={snapshot.collaboration}/>}
+          {section === 'realtime' && (
+            <RealtimeDiagnostics
+              diagnostics={snapshot.diagnostics}
+              collaboration={snapshot.collaboration}
+            />
+          )}
           {section === 'plugins' && (
             <p>
               Tenant activation metadata only. Plugin code is installed and invoked by the host, not
@@ -230,17 +263,141 @@ export function Operations({
               submit={(input) => void mutate(input)}
             />
           )}
-          {(section === 'plans' || section === 'coupons') && snapshot.canWrite && <section><h4>Record availability</h4><p>Existing subscriptions and redemptions are retained. Inactive records cannot be used for new purchases.</p>{snapshot.items?.map(row=>typeof row.id==='string'&&['active','inactive'].includes(String(row.availability))&&!row.supersededBy?<p key={row.id}>{String(row.name??row.id)} · {String(row.availability)} <Button disabled={busy} onClick={()=>{if(window.confirm('Change availability for future purchases?'))void mutate({action:'availability',id:row.id,expected:row.availability,availability:row.availability==='active'?'inactive':'active'})}}>{row.availability==='active'?'Deactivate':'Reactivate'}</Button></p>:null)}</section>}
-          {section==='plans'&&snapshot.canWrite&&<PlanLifecycle rows={snapshot.items??[]} busy={busy} request={request} onSaved={()=>void load()} />}
-          {section==='notification-templates' && <NotificationManagement key="notification-management" request={request} mode="templates" canWrite={snapshot.canWrite===true} canApprove={snapshot.canApproveChannels===true}/>}
-          {section==='integration-inventory' && <NotificationManagement key="webhook-management" request={request} mode="webhooks" canWrite={snapshot.canWrite===true}/>}
-          {section==='notification-deliveries' && <NotificationManagement key="delivery-management" request={request} mode="delivery" canWrite={snapshot.canRetry===true}/>}
-          {section==='notification-templates' && <NotificationPreview request={request} rows={snapshot.items??[]} />}
-          {section==='security-findings'&&<FindingHistory request={request} rows={snapshot.items??[]} />}
-          {section==='integration-inventory'&&snapshot.providerChecks&&<section><h4>Host provider observations</h4><p>Checked {new Date(snapshot.providerChecks.at).toISOString()}. Metadata links are not credential configuration or proof of delivery.</p><ul>{snapshot.providerChecks.items.map(item=><li key={item.name}>{item.name}: {item.status}</li>)}</ul></section>}
-          {['jobs','approvals'].includes(section) && snapshot.workflowRegistry && <WorkflowVersionReview key={snapshot.workflowRegistry.revision} registry={snapshot.workflowRegistry} draftEditor={section==='jobs'} busy={busy} submit={input=>void mutate(input,'jobs')} />}
-          {section==='jobs' && <section><h4>Registered workflow execution</h4><p>Only approved versions of the host-registered starter report workflow are allowed.</p><Button disabled={busy||!snapshot.workflowSubmissionAvailable||!snapshot.workflowRegistry} onClick={()=>{const active=snapshot.workflowRegistry?.active;if(active&&window.confirm('Request this exact approved workflow version?'))void mutate({action:'execute-workflow',workflow:'starter.report',key:workflowKey,version:active.definition.version,digest:active.digest},'jobs',true,()=>setWorkflowKey(crypto.randomUUID()))}}>Request workflow execution</Button></section>}
-          {section==='reports' && snapshot.reportDelivery && <ReportDeliveryConfiguration key={snapshot.reportDelivery.revision} config={snapshot.reportDelivery} busy={busy} submit={input=>void mutate(input,'reports')} />}
+          {(section === 'plans' || section === 'coupons') && snapshot.canWrite && (
+            <section>
+              <h4>Record availability</h4>
+              <p>
+                Existing subscriptions and redemptions are retained. Inactive records cannot be used
+                for new purchases.
+              </p>
+              {snapshot.items?.map((row) =>
+                typeof row.id === 'string' &&
+                ['active', 'inactive'].includes(String(row.availability)) &&
+                !row.supersededBy ? (
+                  <p key={row.id}>
+                    {String(row.name ?? row.id)} · {String(row.availability)}{' '}
+                    <Button
+                      disabled={busy}
+                      onClick={() => {
+                        if (window.confirm('Change availability for future purchases?'))
+                          void mutate({
+                            action: 'availability',
+                            id: row.id,
+                            expected: row.availability,
+                            availability: row.availability === 'active' ? 'inactive' : 'active',
+                          });
+                      }}
+                    >
+                      {row.availability === 'active' ? 'Deactivate' : 'Reactivate'}
+                    </Button>
+                  </p>
+                ) : null,
+              )}
+            </section>
+          )}
+          {section === 'plans' && snapshot.canWrite && (
+            <PlanLifecycle
+              rows={snapshot.items ?? []}
+              busy={busy}
+              request={request}
+              onSaved={() => void load()}
+            />
+          )}
+          {section === 'notification-templates' && (
+            <NotificationManagement
+              key="notification-management"
+              request={request}
+              mode="templates"
+              canWrite={snapshot.canWrite === true}
+              canApprove={snapshot.canApproveChannels === true}
+            />
+          )}
+          {section === 'integration-inventory' && (
+            <NotificationManagement
+              key="webhook-management"
+              request={request}
+              mode="webhooks"
+              canWrite={snapshot.canWrite === true}
+            />
+          )}
+          {section === 'notification-deliveries' && (
+            <NotificationManagement
+              key="delivery-management"
+              request={request}
+              mode="delivery"
+              canWrite={snapshot.canRetry === true}
+            />
+          )}
+          {section === 'notification-templates' && (
+            <NotificationPreview request={request} rows={snapshot.items ?? []} />
+          )}
+          {section === 'security-findings' && (
+            <FindingHistory request={request} rows={snapshot.items ?? []} />
+          )}
+          {section === 'integration-inventory' && snapshot.providerChecks && (
+            <section>
+              <h4>Host provider observations</h4>
+              <p>
+                Checked {new Date(snapshot.providerChecks.at).toISOString()}. Metadata links are not
+                credential configuration or proof of delivery.
+              </p>
+              <ul>
+                {snapshot.providerChecks.items.map((item) => (
+                  <li key={item.name}>
+                    {item.name}: {item.status}
+                  </li>
+                ))}
+              </ul>
+            </section>
+          )}
+          {['jobs', 'approvals'].includes(section) && snapshot.workflowRegistry && (
+            <WorkflowVersionReview
+              key={snapshot.workflowRegistry.revision}
+              registry={snapshot.workflowRegistry}
+              draftEditor={section === 'jobs'}
+              busy={busy}
+              submit={(input) => void mutate(input, 'jobs')}
+            />
+          )}
+          {section === 'jobs' && (
+            <section>
+              <h4>Registered workflow execution</h4>
+              <p>
+                Only approved versions of the host-registered starter report workflow are allowed.
+              </p>
+              <Button
+                disabled={
+                  busy || !snapshot.workflowSubmissionAvailable || !snapshot.workflowRegistry
+                }
+                onClick={() => {
+                  const active = snapshot.workflowRegistry?.active;
+                  if (active && window.confirm('Request this exact approved workflow version?'))
+                    void mutate(
+                      {
+                        action: 'execute-workflow',
+                        workflow: 'starter.report',
+                        key: workflowKey,
+                        version: active.definition.version,
+                        digest: active.digest,
+                      },
+                      'jobs',
+                      true,
+                      () => setWorkflowKey(crypto.randomUUID()),
+                    );
+                }}
+              >
+                Request workflow execution
+              </Button>
+            </section>
+          )}
+          {section === 'reports' && snapshot.reportDelivery && (
+            <ReportDeliveryConfiguration
+              key={snapshot.reportDelivery.revision}
+              config={snapshot.reportDelivery}
+              busy={busy}
+              submit={(input) => void mutate(input, 'reports')}
+            />
+          )}
           {(section === 'notification-templates' || section === 'integration-inventory') &&
             snapshot.canWrite && (
               <MetadataEditor
@@ -277,7 +434,7 @@ export function Operations({
                           <td key={column}>{String(row[column] ?? '—')}</td>
                         ))}
                         {(section === 'jobs' ||
-                        section === 'webhook-receipts' ||
+                          section === 'webhook-receipts' ||
                           section === 'inbox' ||
                           section === 'approvals' ||
                           section === 'retention-requests' ||
@@ -285,13 +442,74 @@ export function Operations({
                           section === 'ai-reservations' ||
                           section === 'plugins') && (
                           <td>
-                            {section === 'webhook-receipts' && <details><summary>Delivery attempts and replay</summary>
-                              <p>Delivery: {String(row.deliveryStatus ?? 'not-observed')}</p>
-                              {Array.isArray(row.attempts) && <ol>{row.attempts.map((attempt, i) => <li key={i}>Attempt {String(attempt.sequence)} · {String(attempt.status)} · {typeof attempt.startedAt === 'number' ? new Date(attempt.startedAt).toLocaleString() : 'Unknown start'} · {typeof attempt.durationMs === 'number' ? String(attempt.durationMs) + ' ms' : 'Duration pending'}</li>)}</ol>}
-                              {row.canRequestReplay === true && <Button type="button" disabled={busy} onClick={() => { if (window.confirm('Request replay of this verified failed event?')) void mutate({ action: 'request', id: row.id }); }}>Request webhook replay</Button>}
-                              {typeof row.replay === 'object' && row.replay !== null && <p>Replay: {String((row.replay as Record<string, unknown>).status)} · digest {String((row.replay as Record<string, unknown>).digest)}</p>}
-                              {row.canReviewReplay === true && typeof row.replay === 'object' && row.replay !== null && ['approve','reject'].map(action => <Button key={action} type="button" disabled={busy} onClick={() => { if (window.confirm('Decide this exact replay review?')) void mutate({ action, id: row.id, digest: (row.replay as Record<string, unknown>).digest }); }}>{action === 'approve' ? 'Approve webhook replay' : 'Reject webhook replay'}</Button>)}
-                            </details>}
+                            {section === 'webhook-receipts' && (
+                              <details>
+                                <summary>Delivery attempts and replay</summary>
+                                <p>Delivery: {String(row.deliveryStatus ?? 'not-observed')}</p>
+                                {Array.isArray(row.attempts) && (
+                                  <ol>
+                                    {row.attempts.map((attempt, i) => (
+                                      <li key={i}>
+                                        Attempt {String(attempt.sequence)} ·{' '}
+                                        {String(attempt.status)} ·{' '}
+                                        {typeof attempt.startedAt === 'number'
+                                          ? new Date(attempt.startedAt).toLocaleString()
+                                          : 'Unknown start'}{' '}
+                                        ·{' '}
+                                        {typeof attempt.durationMs === 'number'
+                                          ? String(attempt.durationMs) + ' ms'
+                                          : 'Duration pending'}
+                                      </li>
+                                    ))}
+                                  </ol>
+                                )}
+                                {row.canRequestReplay === true && (
+                                  <Button
+                                    type="button"
+                                    disabled={busy}
+                                    onClick={() => {
+                                      if (
+                                        window.confirm(
+                                          'Request replay of this verified failed event?',
+                                        )
+                                      )
+                                        void mutate({ action: 'request', id: row.id });
+                                    }}
+                                  >
+                                    Request webhook replay
+                                  </Button>
+                                )}
+                                {typeof row.replay === 'object' && row.replay !== null && (
+                                  <p>
+                                    Replay: {String((row.replay as Record<string, unknown>).status)}{' '}
+                                    · digest{' '}
+                                    {String((row.replay as Record<string, unknown>).digest)}
+                                  </p>
+                                )}
+                                {row.canReviewReplay === true &&
+                                  typeof row.replay === 'object' &&
+                                  row.replay !== null &&
+                                  ['approve', 'reject'].map((action) => (
+                                    <Button
+                                      key={action}
+                                      type="button"
+                                      disabled={busy}
+                                      onClick={() => {
+                                        if (window.confirm('Decide this exact replay review?'))
+                                          void mutate({
+                                            action,
+                                            id: row.id,
+                                            digest: (row.replay as Record<string, unknown>).digest,
+                                          });
+                                      }}
+                                    >
+                                      {action === 'approve'
+                                        ? 'Approve webhook replay'
+                                        : 'Reject webhook replay'}
+                                    </Button>
+                                  ))}
+                              </details>
+                            )}
                             {section === 'jobs' &&
                               snapshot.canRetry &&
                               row.type === 'starter.report' &&
@@ -304,9 +522,58 @@ export function Operations({
                                   Retry report
                                 </Button>
                               )}
-                            {section === 'jobs' && Array.isArray(row.workflowTimeline) && <details><summary>Workflow run timeline</summary>{row.workflowTimeline.length === 0 ? <p>No execution attempts recorded.</p> : <ol>{row.workflowTimeline.map((attempt, i) => <li key={i}>{String(attempt.step)} · attempt {String(attempt.sequence)} · {String(attempt.status)} · {typeof attempt.startedAt === 'number' ? new Date(attempt.startedAt).toLocaleString() : 'Unknown start'} · {typeof attempt.durationMs === 'number' ? String(attempt.durationMs) + ' ms' : 'Duration pending'}</li>)}</ol>}</details>}
-                            {section === 'jobs' && row.canCancelWorkflow === true && <Button type="button" disabled={busy} onClick={() => { if (window.confirm('Cancel this queued workflow?')) void mutate({ action: 'cancel-workflow', id: row.id, expectedDueAt: row.dueAt }); }}>Cancel workflow</Button>}
-                            {section === 'jobs' && row.canRecoverWorkflow === true && <Button type="button" disabled={busy} onClick={() => { if (window.confirm('Recover this failed workflow?')) void mutate({ action: 'recover-workflow', id: row.id }); }}>Recover workflow</Button>}
+                            {section === 'jobs' && Array.isArray(row.workflowTimeline) && (
+                              <details>
+                                <summary>Workflow run timeline</summary>
+                                {row.workflowTimeline.length === 0 ? (
+                                  <p>No execution attempts recorded.</p>
+                                ) : (
+                                  <ol>
+                                    {row.workflowTimeline.map((attempt, i) => (
+                                      <li key={i}>
+                                        {String(attempt.step)} · attempt {String(attempt.sequence)}{' '}
+                                        · {String(attempt.status)} ·{' '}
+                                        {typeof attempt.startedAt === 'number'
+                                          ? new Date(attempt.startedAt).toLocaleString()
+                                          : 'Unknown start'}{' '}
+                                        ·{' '}
+                                        {typeof attempt.durationMs === 'number'
+                                          ? String(attempt.durationMs) + ' ms'
+                                          : 'Duration pending'}
+                                      </li>
+                                    ))}
+                                  </ol>
+                                )}
+                              </details>
+                            )}
+                            {section === 'jobs' && row.canCancelWorkflow === true && (
+                              <Button
+                                type="button"
+                                disabled={busy}
+                                onClick={() => {
+                                  if (window.confirm('Cancel this queued workflow?'))
+                                    void mutate({
+                                      action: 'cancel-workflow',
+                                      id: row.id,
+                                      expectedDueAt: row.dueAt,
+                                    });
+                                }}
+                              >
+                                Cancel workflow
+                              </Button>
+                            )}
+                            {section === 'jobs' && row.canRecoverWorkflow === true && (
+                              <Button
+                                type="button"
+                                disabled={busy}
+                                onClick={() => {
+                                  if (window.confirm('Recover this failed workflow?'))
+                                    void mutate({ action: 'recover-workflow', id: row.id });
+                                }}
+                              >
+                                Recover workflow
+                              </Button>
+                            )}
                             {section === 'jobs' && row.canSchedule === true && (
                               <>
                                 <Button
@@ -486,9 +753,16 @@ export function Operations({
                     setError('');
                     try {
                       if (!reportScope) throw new Error('Report target scope is unavailable.');
-                      const environment = reportScope.environment === 'default' ? snapshot.environment : reportScope.environment;
-                      if (!environment) throw new Error('Report target environment is unavailable.');
-                      const verified = await verifyReportSnapshot(await request('/operations/reports-export', {}), { ...reportScope, environment });
+                      const environment =
+                        reportScope.environment === 'default'
+                          ? snapshot.environment
+                          : reportScope.environment;
+                      if (!environment)
+                        throw new Error('Report target environment is unavailable.');
+                      const verified = await verifyReportSnapshot(
+                        await request('/operations/reports-export', {}),
+                        { ...reportScope, environment },
+                      );
                       download('starter-report-snapshot.json', verified);
                     } catch (error) {
                       setError(message(error));
@@ -614,22 +888,61 @@ export function Operations({
               </Button>
             </>
           )}
-          {section==='storage-usage' && <section><h4>Observed authorized storage</h4><p>{snapshot.count??'—'} objects · {snapshot.bytes??'—'} bytes · {snapshot.complete?'Completed bounded traversal':'Partial observation (lower bound)'}</p><p>Started {snapshot.startedAt??'—'} · checked {snapshot.checkedAt??'—'}. Not a billing-grade total or a consistent point-in-time snapshot.</p></section>}
+          {section === 'storage-usage' && (
+            <section>
+              <h4>Observed authorized storage</h4>
+              <p>
+                {snapshot.count ?? '—'} objects · {snapshot.bytes ?? '—'} bytes ·{' '}
+                {snapshot.complete
+                  ? 'Completed bounded traversal'
+                  : 'Partial observation (lower bound)'}
+              </p>
+              <p>
+                Started {snapshot.startedAt ?? '—'} · checked {snapshot.checkedAt ?? '—'}. Not a
+                billing-grade total or a consistent point-in-time snapshot.
+              </p>
+            </section>
+          )}
           {section === 'storage-usage' && Boolean(snapshot.aggregates?.length) && (
             <section>
               <h4>Domain observations</h4>
-              <table><thead><tr><th>Domain</th><th>Objects</th><th>Bytes</th><th>Coverage</th><th>Checked at</th></tr></thead>
-                <tbody>{snapshot.aggregates?.map((row) => <tr key={row.domain}>
-                  <td>{row.domain}</td><td>{row.count}</td><td>{row.bytes}</td>
-                  <td>{row.complete ? 'Complete traversal' : 'Partial (lower bound)'}</td><td>{row.checkedAt}</td>
-                </tr>)}</tbody>
+              <table>
+                <thead>
+                  <tr>
+                    <th>Domain</th>
+                    <th>Objects</th>
+                    <th>Bytes</th>
+                    <th>Coverage</th>
+                    <th>Checked at</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {snapshot.aggregates?.map((row) => (
+                    <tr key={row.domain}>
+                      <td>{row.domain}</td>
+                      <td>{row.count}</td>
+                      <td>{row.bytes}</td>
+                      <td>{row.complete ? 'Complete traversal' : 'Partial (lower bound)'}</td>
+                      <td>{row.checkedAt}</td>
+                    </tr>
+                  ))}
+                </tbody>
               </table>
-              <p>Each row is independently observed. Totals may change while the provider is being traversed.</p>
+              <p>
+                Each row is independently observed. Totals may change while the provider is being
+                traversed.
+              </p>
             </section>
           )}
-          {section === 'storage-inventory' && snapshot.canRequestStorageUpload && <StorageUploadRequest request={request} />}
-          {section === 'storage-inventory' && snapshot.governedStorage && Object.values(snapshot.governedStorage).some(Boolean) && <GovernedStorageActions request={request} capabilities={snapshot.governedStorage} />}
-          {(section === 'storage-inventory'||section==='storage-usage') && (
+          {section === 'storage-inventory' && snapshot.canRequestStorageUpload && (
+            <StorageUploadRequest request={request} />
+          )}
+          {section === 'storage-inventory' &&
+            snapshot.governedStorage &&
+            Object.values(snapshot.governedStorage).some(Boolean) && (
+              <GovernedStorageActions request={request} capabilities={snapshot.governedStorage} />
+            )}
+          {(section === 'storage-inventory' || section === 'storage-usage') && (
             <label className="field">
               Storage domain
               <select
@@ -641,7 +954,9 @@ export function Operations({
                   void load(section, undefined, next);
                 }}
               >
-                {(snapshot.domains??['all','documents','reports','attachments','exports']).map((name) => (
+                {(
+                  snapshot.domains ?? ['all', 'documents', 'reports', 'attachments', 'exports']
+                ).map((name) => (
                   <option key={name} value={name}>
                     {name}
                   </option>
@@ -652,49 +967,74 @@ export function Operations({
           {section === 'governance' && Boolean(snapshot.domainExports?.length) && (
             <section>
               <h4>Authorized domain metadata exports</h4>
-              <p>Download bounded metadata batches. To resume after a refresh, paste the next checkpoint from the last downloaded page for the same domain. Checkpoints expire after 24 hours.</p>
+              <p>
+                Download bounded metadata batches. To resume after a refresh, paste the next
+                checkpoint from the last downloaded page for the same domain. Checkpoints expire
+                after 24 hours.
+              </p>
               {snapshot.domainExports?.map((name) => (
                 <div key={name}>
-                <label className="field">
-                  {name} checkpoint (optional)
-                  <input value={resumeCursor[name] ?? ''} maxLength={36} disabled={busy}
-                    onChange={(event) => setResumeCursor((previous) => ({ ...previous, [name]: event.target.value.trim() }))} />
-                </label>
-                <Button
-                  key={name}
-                  type="button"
-                  disabled={busy}
-                  onClick={async () => {
-                    if (!window.confirm('Export approved metadata for ' + name + '?')) return;
-                    setBusy(true);
-                    setError('');
-                    try {
-                      const state = exportPages[name];
-                      const cursor = resumeCursor[name] || state?.next;
-                      const startId = cursor ? undefined : (exportStarts[name] || crypto.randomUUID());
-                      if (startId) setExportStarts(previous => ({ ...previous, [name]: startId }));
-                      const result = await request<{ next: string | null; manifest: { exportId: string; sequence: number } }>(
-                        '/operations/domain-export',
-                        { collection: name, ...(cursor ? { cursor } : { startId }) },
-                      );
-                      const page = result.manifest.sequence;
-                      download(name + '.metadata.' + result.manifest.exportId + '.' + page + '.json', result);
-                      setResumeCursor((previous) => ({ ...previous, [name]: '' }));
-                      if (!result.next) setExportStarts(previous => ({ ...previous, [name]: '' }));
-                      setExportPages((previous) => ({
-                        ...previous,
-                        [name]: { page, next: result.next },
-                      }));
-                    } catch (error) {
-                      setError(message(error));
-                    } finally {
-                      setBusy(false);
-                    }
-                  }}
-                >
-                  {resumeCursor[name] || exportPages[name]?.next ? 'Continue export of ' : 'Start export of '}
-                  {name}
-                </Button>
+                  <label className="field">
+                    {name} checkpoint (optional)
+                    <input
+                      value={resumeCursor[name] ?? ''}
+                      maxLength={36}
+                      disabled={busy}
+                      onChange={(event) =>
+                        setResumeCursor((previous) => ({
+                          ...previous,
+                          [name]: event.target.value.trim(),
+                        }))
+                      }
+                    />
+                  </label>
+                  <Button
+                    key={name}
+                    type="button"
+                    disabled={busy}
+                    onClick={async () => {
+                      if (!window.confirm('Export approved metadata for ' + name + '?')) return;
+                      setBusy(true);
+                      setError('');
+                      try {
+                        const state = exportPages[name];
+                        const cursor = resumeCursor[name] || state?.next;
+                        const startId = cursor
+                          ? undefined
+                          : exportStarts[name] || crypto.randomUUID();
+                        if (startId)
+                          setExportStarts((previous) => ({ ...previous, [name]: startId }));
+                        const result = await request<{
+                          next: string | null;
+                          manifest: { exportId: string; sequence: number };
+                        }>('/operations/domain-export', {
+                          collection: name,
+                          ...(cursor ? { cursor } : { startId }),
+                        });
+                        const page = result.manifest.sequence;
+                        download(
+                          name + '.metadata.' + result.manifest.exportId + '.' + page + '.json',
+                          result,
+                        );
+                        setResumeCursor((previous) => ({ ...previous, [name]: '' }));
+                        if (!result.next)
+                          setExportStarts((previous) => ({ ...previous, [name]: '' }));
+                        setExportPages((previous) => ({
+                          ...previous,
+                          [name]: { page, next: result.next },
+                        }));
+                      } catch (error) {
+                        setError(message(error));
+                      } finally {
+                        setBusy(false);
+                      }
+                    }}
+                  >
+                    {resumeCursor[name] || exportPages[name]?.next
+                      ? 'Continue export of '
+                      : 'Start export of '}
+                    {name}
+                  </Button>
                 </div>
               ))}
             </section>
@@ -743,18 +1083,30 @@ export function Operations({
                 <Button
                   type="button"
                   variant="outlined"
-                  disabled={busy || operationResult?.collection !== collection ||
-                    typeof operationResult?.snapshotHash !== 'string' || !operationResult?.eligible}
+                  disabled={
+                    busy ||
+                    operationResult?.collection !== collection ||
+                    typeof operationResult?.snapshotHash !== 'string' ||
+                    !operationResult?.eligible
+                  }
                   onClick={() => {
                     if (
                       operationResult?.collection === collection &&
                       typeof operationResult.snapshotHash === 'string' &&
                       window.confirm('Submit the exact previewed records for independent review?')
                     )
-                      void mutate({
-                        action: 'request', collection, snapshotHash: operationResult.snapshotHash,
-                        ...(typeof operationResult.after === 'string' && { after: operationResult.after }),
-                      }, 'retention-requests', false);
+                      void mutate(
+                        {
+                          action: 'request',
+                          collection,
+                          snapshotHash: operationResult.snapshotHash,
+                          ...(typeof operationResult.after === 'string' && {
+                            after: operationResult.after,
+                          }),
+                        },
+                        'retention-requests',
+                        false,
+                      );
                   }}
                 >
                   Request approval for previewed page
@@ -767,7 +1119,9 @@ export function Operations({
               notifications were sent.
             </p>
           )}
-          {section === 'ai' && snapshot.catalog && <AIGovernance snapshot={snapshot} busy={busy} submit={input=>void mutate(input)} />}
+          {section === 'ai' && snapshot.catalog && (
+            <AIGovernance snapshot={snapshot} busy={busy} submit={(input) => void mutate(input)} />
+          )}
           {section === 'ai' && snapshot.canGenerate && (
             <>
               <LiveAI request={request} models={snapshot.models ?? []} />
@@ -784,15 +1138,32 @@ export function Operations({
           {section === 'plans' && snapshot.canWrite && <PlanEntitlementMapping request={request} />}
           {section === 'invoices' && <InvoiceDetail request={request} />}
           {section === 'refunds' && <RefundReview request={request} />}
-          {section === 'subscriptions' && <><SubscriptionQuote request={request} /><BillingLifecycle request={request} rows={snapshot.items ?? []} onSaved={() => void load()} /></>}
-          {['usage','usage-summary','billing'].includes(section) && <BillingLifecycle request={request} trends />}
+          {section === 'subscriptions' && (
+            <>
+              <SubscriptionQuote request={request} />
+              <BillingLifecycle
+                request={request}
+                rows={snapshot.items ?? []}
+                onSaved={() => void load()}
+              />
+            </>
+          )}
+          {['usage', 'usage-summary', 'billing'].includes(section) && (
+            <BillingLifecycle request={request} trends />
+          )}
           {section === 'quotas' && snapshot.canWrite && (
             <QuotaEditor request={request} onSaved={() => void load()} />
           )}
           {section === 'support-tickets' && snapshot.canWrite && (
-            <TicketAssignment rows={snapshot.items ?? []} busy={busy} save={(input) => void mutate(input)} />
+            <TicketAssignment
+              rows={snapshot.items ?? []}
+              busy={busy}
+              save={(input) => void mutate(input)}
+            />
           )}
-          {section==='support-tickets' && <SupportTicketDetails rows={snapshot.items??[]} request={request}/>}
+          {section === 'support-tickets' && (
+            <SupportTicketDetails rows={snapshot.items ?? []} request={request} />
+          )}
           {(section === 'support-tickets' || section === 'security-findings') &&
             snapshot.canWrite && (
               <TicketTransitions

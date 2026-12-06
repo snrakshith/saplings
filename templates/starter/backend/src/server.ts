@@ -1,6 +1,6 @@
 import express from 'express';
 import { createIdentityHttpHandler } from '@saplings/kingsman';
-import { InMemoryStore } from '@saplings/sdk';
+import { InMemoryStore, StoreRateState } from '@saplings/sdk';
 
 import { activityRoutes } from './features/activity.js';
 import { categoryRoutes } from './features/category.js';
@@ -12,7 +12,7 @@ import { tenant } from './config/project.js';
 import { workspaceProfileRoutes } from './features/workspace-profile.js';
 import { requestPolicy } from './http/request-policy.js';
 import { openCatalogGateway } from './platform/harbor.js';
-import {runtimeInspectionRoutes} from './deployment/runtime-inspection.js';
+import { runtimeInspectionRoutes } from './deployment/runtime-inspection.js';
 import { catalogResult } from './starter/catalog-page.js';
 import { internalCatalogPath, sdkCatalogPath } from './config/harbor.js';
 import { jobRoutes } from './deployment/job-routes.js';
@@ -85,7 +85,15 @@ async function main(telemetry: StarterTelemetry) {
     });
     app.use(cashfreeRoutes(runtime, settings.origin));
     app.use(express.json({ limit: '1mb', inflate: false }));
-    app.use(runtimeInspectionRoutes({...starterScope,environment:settings.environment},runtime.identity,async()=> (await catalogGateway)?.traffic(),process.env.SAPLINGS_RUNTIME_INSPECTION_TOKEN,process.env.SAPLINGS_RUNTIME_ADMIN_TOKEN));
+    app.use(
+      runtimeInspectionRoutes(
+        { ...starterScope, environment: settings.environment },
+        runtime.identity,
+        async () => (await catalogGateway)?.traffic(),
+        process.env.SAPLINGS_RUNTIME_INSPECTION_TOKEN,
+        process.env.SAPLINGS_RUNTIME_ADMIN_TOKEN,
+      ),
+    );
     app.use(
       routes.router,
       operationRoutes(
@@ -96,6 +104,7 @@ async function main(telemetry: StarterTelemetry) {
         metrics,
         configuredConsoleAI(runtime.store),
         async () => runtime.governedStorage?.service,
+        runtime.providers.rateState,
       ),
       jobRoutes(runtime, routes.auth, telemetry),
       providerRoutes(runtime, routes.auth),
@@ -133,19 +142,37 @@ async function main(telemetry: StarterTelemetry) {
     const services = localServices(store);
     localReleaseTimer = setInterval(() => {
       if (closing || localReleaseTick || !starter) return;
-      localReleaseTick = services.advanceReleases().then(async () => {
-        const local = await starter;
-        await local.sdk.worker.tick([{ tenantId: starterScope.tenantId, actorId: 'starter-worker' }, { tenantId: publicTenantId, actorId: 'starter-worker' }]);
-      }).catch(() => {
-        console.error('Local config release tick failed.');
-      }).finally(() => { localReleaseTick = undefined; });
+      localReleaseTick = services
+        .advanceReleases()
+        .then(async () => {
+          const local = await starter;
+          await local.sdk.worker.tick([
+            { tenantId: starterScope.tenantId, actorId: 'starter-worker' },
+            { tenantId: publicTenantId, actorId: 'starter-worker' },
+          ]);
+        })
+        .catch(() => {
+          console.error('Local config release tick failed.');
+        })
+        .finally(() => {
+          localReleaseTick = undefined;
+        });
     }, 1000);
     localReleaseTimer.unref();
     credentials = { store, values: services.credentials };
     app.use(express.json({ limit: '1mb' }));
     app.use(
       services.router,
-      operationRoutes(sdk, services.auth, starterScope, undefined, metrics),
+      operationRoutes(
+        sdk,
+        services.auth,
+        starterScope,
+        undefined,
+        metrics,
+        undefined,
+        undefined,
+        new StoreRateState(store),
+      ),
       workspaceProfileRoutes(store, sdk, services.auth),
       activityRoutes(sdk, services.auth),
       categoryRoutes(sdk, services.auth),

@@ -4,10 +4,19 @@ import type { Document } from './types.js';
 export function createConfigReader<T extends Document>(
   url: string,
   fallback: T,
-  settings: { refreshMs?: number; fetch?: typeof fetch; failClosed?: boolean; parse?: (value: unknown) => T } = {},
+  settings: {
+    refreshMs?: number;
+    fetch?: typeof fetch;
+    failClosed?: boolean;
+    parse?: (value: unknown) => T;
+  } = {},
 ) {
   const request = settings.fetch ?? fetch;
-  if (settings.refreshMs !== undefined && (!Number.isFinite(settings.refreshMs) || settings.refreshMs < 0)) throw new Error('Invalid config refresh interval.');
+  if (
+    settings.refreshMs !== undefined &&
+    (!Number.isFinite(settings.refreshMs) || settings.refreshMs < 0)
+  )
+    throw new Error('Invalid config refresh interval.');
   let cached: { value: T; etag: string | null } | undefined;
   let nextRead = 0;
   let generation = 0;
@@ -35,7 +44,10 @@ export function createConfigReader<T extends Document>(
           else if (response.ok) {
             const payload = (await response.json()) as { value: T };
             if (started !== generation) return fallback;
-            cached = { value: settings.parse ? settings.parse(payload.value) : payload.value, etag: response.headers.get('etag') };
+            cached = {
+              value: settings.parse ? settings.parse(payload.value) : payload.value,
+              etag: response.headers.get('etag'),
+            };
           } else if (settings.failClosed && response.status !== 304) {
             cached = undefined;
           }
@@ -46,7 +58,7 @@ export function createConfigReader<T extends Document>(
             nextRead = time + (settings.refreshMs ?? 30_000);
           }
         }
-        return started === generation ? cached?.value ?? fallback : fallback;
+        return started === generation ? (cached?.value ?? fallback) : fallback;
       })();
       inFlight = task;
       try {

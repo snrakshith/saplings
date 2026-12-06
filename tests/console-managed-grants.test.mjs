@@ -80,7 +80,13 @@ test('managed grant expiry, digest persistence, scope and read-only preview', ()
       ) STRICT;`);
     let now = 1000;
     const grants = new ManagedGrants(db, () => now);
-    const input = { label: 'Staging editor', role: 'editor', projects: ['alpha'], environments: ['staging'], ttlHours: 1 };
+    const input = {
+      label: 'Staging editor',
+      role: 'editor',
+      projects: ['alpha'],
+      environments: ['staging'],
+      ttlHours: 1,
+    };
     const { grant, token } = grants.issue(input);
     const persisted = db.prepare('SELECT * FROM console_operator_grants WHERE id=?').get(grant.id);
     assert.equal(persisted.digest, managedCredentialDigest(token));
@@ -91,11 +97,21 @@ test('managed grant expiry, digest persistence, scope and read-only preview', ()
     const authenticated = grants.authenticate(header);
     assert.ok(authenticated);
     assert.equal(operatorMayAccess(authenticated, 'PUT', path), true);
-    assert.equal(operatorMayAccess(authenticated, 'PUT', path.replace('staging', 'production')), false);
+    assert.equal(
+      operatorMayAccess(authenticated, 'PUT', path.replace('staging', 'production')),
+      false,
+    );
     assert.equal(operatorMayAccess(authenticated, 'PUT', path.replace('alpha', 'beta')), false);
     const before = JSON.stringify(db.prepare('SELECT * FROM console_operator_grants').all());
-    const preview = accessPreview(authenticated, {project:'alpha',tenant:'north',environment:'production'});
-    assert.equal(preview.checks.find(check => check.label === 'Edit environment draft').allowed, false);
+    const preview = accessPreview(authenticated, {
+      project: 'alpha',
+      tenant: 'north',
+      environment: 'production',
+    });
+    assert.equal(
+      preview.checks.find((check) => check.label === 'Edit environment draft').allowed,
+      false,
+    );
     assert.equal(JSON.stringify(db.prepare('SELECT * FROM console_operator_grants').all()), before);
     now = grant.expiresAt - 1;
     assert.ok(grants.authenticate(header));
@@ -104,5 +120,7 @@ test('managed grant expiry, digest persistence, scope and read-only preview', ()
     const second = grants.issue(input);
     grants.revoke(second.grant.id);
     assert.equal(grants.authenticate('Bearer ' + second.token), undefined);
-  } finally { db.close(); }
+  } finally {
+    db.close();
+  }
 });

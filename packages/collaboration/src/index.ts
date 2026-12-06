@@ -47,14 +47,21 @@ export function createCollaborationService<T, Actor>(options: {
   ): boolean | Promise<boolean>;
   parse(value: unknown): T;
   /** Optional trusted telemetry sink; never receives content or actor identity. */
-  onConflict?(event: {tenantId:string;expectedVersion:number;at:number}): void | Promise<void>;
+  onConflict?(event: {
+    tenantId: string;
+    expectedVersion: number;
+    at: number;
+  }): void | Promise<void>;
 }) {
-  const conflicts = new Map<string,{startedAt:number;count:number;lastAt:number}>();
-  function recordConflict(tenantId:string,at:number) {
-    for(const [id,row] of conflicts) if(at-row.startedAt>=3600000) conflicts.delete(id);
-    if(!conflicts.has(tenantId)&&conflicts.size>=512) conflicts.delete(conflicts.keys().next().value!);
-    const row=conflicts.get(tenantId)??{startedAt:at,count:0,lastAt:at};
-    row.count=Math.min(1000000,row.count+1);row.lastAt=at;conflicts.set(tenantId,row);
+  const conflicts = new Map<string, { startedAt: number; count: number; lastAt: number }>();
+  function recordConflict(tenantId: string, at: number) {
+    for (const [id, row] of conflicts) if (at - row.startedAt >= 3600000) conflicts.delete(id);
+    if (!conflicts.has(tenantId) && conflicts.size >= 512)
+      conflicts.delete(conflicts.keys().next().value!);
+    const row = conflicts.get(tenantId) ?? { startedAt: at, count: 0, lastAt: at };
+    row.count = Math.min(1000000, row.count + 1);
+    row.lastAt = at;
+    conflicts.set(tenantId, row);
   }
   async function requireAccess(actor: Actor, scope: DocumentScope, action: 'read' | 'write') {
     if (
@@ -69,9 +76,18 @@ export function createCollaborationService<T, Actor>(options: {
   return {
     /** Host-only aggregate query. The caller must authorize tenant-level management first. */
     tenantDiagnostics(tenantId: string) {
-      if(typeof tenantId!=='string'||!tenantId||tenantId.length>256) throw Error('Invalid tenant scope');
-      const at=Date.now(),row=conflicts.get(tenantId),active=row&&at-row.startedAt<3600000?row:undefined;
-      return {scope:'tenant-process' as const,capturedAt:new Date(at).toISOString(),windowMs:3600000,conflicts:active?.count??0,lastConflictAt:active?new Date(active.lastAt).toISOString():null};
+      if (typeof tenantId !== 'string' || !tenantId || tenantId.length > 256)
+        throw Error('Invalid tenant scope');
+      const at = Date.now(),
+        row = conflicts.get(tenantId),
+        active = row && at - row.startedAt < 3600000 ? row : undefined;
+      return {
+        scope: 'tenant-process' as const,
+        capturedAt: new Date(at).toISOString(),
+        windowMs: 3600000,
+        conflicts: active?.count ?? 0,
+        lastConflictAt: active ? new Date(active.lastAt).toISOString() : null,
+      };
     },
     async read(actor: Actor, scope: DocumentScope) {
       const target = { ...scope };
@@ -85,8 +101,15 @@ export function createCollaborationService<T, Actor>(options: {
         throw new Error('Invalid document revision');
       const next = { version: expected + 1, value: options.parse(value) };
       if (!(await options.store.compareAndSet(target, expected, next))) {
-        const at=Date.now();recordConflict(target.tenantId,at);
-        try { void Promise.resolve(options.onConflict?.({tenantId:target.tenantId,expectedVersion:expected,at})).catch(()=>{}); } catch { /* telemetry cannot change conflict semantics */ }
+        const at = Date.now();
+        recordConflict(target.tenantId, at);
+        try {
+          void Promise.resolve(
+            options.onConflict?.({ tenantId: target.tenantId, expectedVersion: expected, at }),
+          ).catch(() => {});
+        } catch {
+          /* telemetry cannot change conflict semantics */
+        }
         throw new RevisionConflict();
       }
       return next;

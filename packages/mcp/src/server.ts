@@ -23,7 +23,10 @@ export function createMcpServer(
 ) {
   const catalog = createCatalog(snapshot);
   const server = new McpServer(serverInfo);
-  const guard = createBatch9McpGuard({ ...options.operationBudget, confirm: options.confirmMutation });
+  const guard = createBatch9McpGuard({
+    ...options.operationBudget,
+    confirm: options.confirmMutation,
+  });
   for (const tool of [...createTools(catalog), ...createLocalTools(options)]) {
     server.registerTool(
       tool.name,
@@ -38,7 +41,12 @@ export function createMcpServer(
           const args = validateArguments(input, tool.inputSchema);
           // MCP SDK v2 puts the request cancellation/disconnect signal on mcpReq.
           const signal = context.mcpReq.signal;
-          const value = await guard.run(tool.name, args, operationSignal => tool.run(args, operationSignal), signal);
+          const value = await guard.run(
+            tool.name,
+            args,
+            (operationSignal) => tool.run(args, operationSignal),
+            signal,
+          );
           const output = JSON.stringify(value);
           if (!output || Buffer.byteLength(output) > 1024 * 1024) throw new Error('Output limit');
           emitToolEvent(options.onToolEvent, {

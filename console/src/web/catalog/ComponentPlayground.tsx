@@ -22,15 +22,48 @@ export function ComponentPlayground() {
         Interactive examples using the published component and actual SDK primitives. No host
         configuration changes.
       </p>
-      <label className="field">Component state<select value={scenario} onChange={event=>setScenario(event.target.value)}>
-        {['ready','loading','empty','error','disabled','focus'].map(state=><option key={state}>{state}</option>)}
-      </select></label>
-      <div aria-label="Component state example" aria-busy={scenario==='loading'}>
-        {scenario==='loading' ? <p role="status">Loading sample records…</p> : scenario==='empty' ? <p role="status">No records match the fixture.</p> : scenario==='error' ? <Alert severity="error">Fixture request failed. <Button type="button" onClick={()=>setScenario('ready')}>Retry</Button></Alert> : <>
-          <Input label="Focus and disabled input fixture" disabled={scenario==='disabled'} onFocus={()=>setFocused(true)} onBlur={()=>setFocused(false)} />
-          <Button type="button" disabled={scenario==='disabled'} onClick={()=>setClicks(count=>count+1)}>Sample action</Button>
-          {scenario==='focus' && <p role="status">{focused?'Input focused.':'Tab to or click the sample input.'}</p>}
-        </>}
+      <label className="field">
+        Component state
+        <select value={scenario} onChange={(event) => setScenario(event.target.value)}>
+          {['ready', 'loading', 'empty', 'error', 'disabled', 'focus'].map((state) => (
+            <option key={state}>{state}</option>
+          ))}
+        </select>
+      </label>
+      <div aria-label="Component state example" aria-busy={scenario === 'loading'}>
+        {scenario === 'loading' ? (
+          <p role="status">Loading sample records…</p>
+        ) : scenario === 'empty' ? (
+          <p role="status">No records match the fixture.</p>
+        ) : scenario === 'error' ? (
+          <Alert severity="error">
+            Fixture request failed.{' '}
+            <Button type="button" onClick={() => setScenario('ready')}>
+              Retry
+            </Button>
+          </Alert>
+        ) : (
+          <>
+            <Input
+              label="Focus and disabled input fixture"
+              disabled={scenario === 'disabled'}
+              onFocus={() => setFocused(true)}
+              onBlur={() => setFocused(false)}
+            />
+            <Button
+              type="button"
+              disabled={scenario === 'disabled'}
+              onClick={() => setClicks((count) => count + 1)}
+            >
+              Sample action
+            </Button>
+            {scenario === 'focus' && (
+              <p role="status">
+                {focused ? 'Input focused.' : 'Tab to or click the sample input.'}
+              </p>
+            )}
+          </>
+        )}
       </div>
       <label className="field">
         Button variant

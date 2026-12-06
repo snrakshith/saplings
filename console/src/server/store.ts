@@ -18,9 +18,9 @@ import { reconcileStarter } from './discovery/reconcile.js';
 import { InputError } from './input.js';
 import { consoleSchema } from './schema.js';
 import { sqliteBrowserState } from './browser-state.js';
-import type {Keyring} from './browser-keyring.js';
-import {migrateSQLite,rateMigration} from './storage-migrations.js';
-import {sqliteRateLimit} from './shared-rate-limit.js';
+import type { Keyring } from './browser-keyring.js';
+import { migrateSQLite, rateMigration } from './storage-migrations.js';
+import { sqliteRateLimit } from './shared-rate-limit.js';
 import { SoftwareReleaseStore } from './software-releases.js';
 import { installReleaseSafety } from './release-archive-safety.js';
 import { CatalogComponentStore } from './catalog-components.js';
@@ -63,12 +63,16 @@ export class ConsoleStore {
   readonly infrastructure: ReturnType<typeof consoleInfrastructureStore>;
   readonly drift: ReturnType<typeof consoleDriftStore>;
 
-  constructor(file: string, evidenceKeys?: ConstructorParameters<typeof Scorecards>[1], adapterHost?: AdapterProbe) {
+  constructor(
+    file: string,
+    evidenceKeys?: ConstructorParameters<typeof Scorecards>[1],
+    adapterHost?: AdapterProbe,
+  ) {
     this.db = new DatabaseSync(file);
     this.db.exec(consoleSchema);
     this.ingress = sharedIngress(this.db);
     this.guideFeedback = guideFeedback(this.db);
-    migrateSQLite(this.db,[{version:1,sql:rateMigration}]);
+    migrateSQLite(this.db, [{ version: 1, sql: rateMigration }]);
     this.customer = new CustomerService(this.db);
     this.softwareReleases = new SoftwareReleaseStore(this.db);
     this.catalogComponents = new CatalogComponentStore(this.db);
@@ -76,7 +80,7 @@ export class ConsoleStore {
     this.applications = new ApplicationLifecycle(this.db);
     this.harborRuntime = new HarborRuntimeFixture(this.db);
     this.scorecards = new Scorecards(this.db, evidenceKeys);
-    this.securityEvidence = new SecurityEvidence(this.db,Date.now,evidenceKeys);
+    this.securityEvidence = new SecurityEvidence(this.db, Date.now, evidenceKeys);
     const { catalog, version } = installedAdapterCatalog();
     this.adapters = new AdapterGovernance(this.db, catalog, version, adapterHost);
     this.integrationTools = new IntegrationTools(this.db, this.adapters);
@@ -89,14 +93,23 @@ export class ConsoleStore {
     installReleaseSafety(this.db);
   }
 
-  rateLimit(scope:string){return sqliteRateLimit(this.db,scope);}
+  rateLimit(scope: string) {
+    return sqliteRateLimit(this.db, scope);
+  }
 
   browserState(key: Uint8Array | Keyring, scope: string, previousKeys: readonly Uint8Array[] = []) {
     return sqliteBrowserState(this.db, key, scope, previousKeys);
   }
 
   ready() {
-    try { return Boolean(this.db.prepare('SELECT 1 AS ok FROM projects LIMIT 1').get() ?? this.db.prepare('SELECT 1 AS ok').get()); } catch { return false; }
+    try {
+      return Boolean(
+        this.db.prepare('SELECT 1 AS ok FROM projects LIMIT 1').get() ??
+        this.db.prepare('SELECT 1 AS ok').get(),
+      );
+    } catch {
+      return false;
+    }
   }
 
   projects(): ProjectSummary[] {

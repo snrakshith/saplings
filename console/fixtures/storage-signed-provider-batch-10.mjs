@@ -10,19 +10,33 @@ export function signedStorageFixture(clock, signingKey = Buffer.alloc(32, 7)) {
   const signature = (payload) => createHmac('sha256', signingKey).update(payload).digest();
   const sign = (claims) => {
     const payload = Buffer.from(JSON.stringify(claims)).toString('base64url');
-    return 'https://storage.fixture.invalid/' + payload + '.' + signature(payload).toString('base64url');
+    return (
+      'https://storage.fixture.invalid/' + payload + '.' + signature(payload).toString('base64url')
+    );
   };
   function verify(ctx, url, action) {
     const parsed = new URL(url);
     if (parsed.origin !== 'https://storage.fixture.invalid' || parsed.search || parsed.hash)
       throw Error('Invalid authorization');
     const [payload, proof, extra] = parsed.pathname.slice(1).split('.');
-    if (!payload || !proof || extra !== undefined || !/^[\w-]+$/.test(payload) || !/^[\w-]+$/.test(proof))
+    if (
+      !payload ||
+      !proof ||
+      extra !== undefined ||
+      !/^[\w-]+$/.test(payload) ||
+      !/^[\w-]+$/.test(proof)
+    )
       throw Error('Invalid authorization');
     const mac = Buffer.from(proof, 'base64url');
-    if (mac.length !== 32 || !timingSafeEqual(signature(payload), mac)) throw Error('Invalid authorization');
+    if (mac.length !== 32 || !timingSafeEqual(signature(payload), mac))
+      throw Error('Invalid authorization');
     const claims = JSON.parse(Buffer.from(payload, 'base64url').toString('utf8'));
-    if (claims.action !== action || claims.tenant !== ctx.tenantId || claims.actor !== ctx.actorId || claims.expiresAt <= clock())
+    if (
+      claims.action !== action ||
+      claims.tenant !== ctx.tenantId ||
+      claims.actor !== ctx.actorId ||
+      claims.expiresAt <= clock()
+    )
       throw Error('Authorization scope or expiry rejected');
     return claims;
   }
@@ -32,33 +46,76 @@ export function signedStorageFixture(clock, signingKey = Buffer.alloc(32, 7)) {
     async head(ctx, key) {
       if (faults.head) throw Error('head timeout');
       const row = records.get(address(ctx, key));
-      if (row) return { version: row.version, bytes: row.data.byteLength, legalHold: row.legalHold, retainedUntil: row.retainedUntil };
+      if (row)
+        return {
+          version: row.version,
+          bytes: row.data.byteLength,
+          legalHold: row.legalHold,
+          retainedUntil: row.retainedUntil,
+        };
     },
     async issueUpload(ctx, row) {
       if (faults.sign) throw Error('sign timeout');
       const token = operation(ctx, row.id);
-      if (row.expiresAt <= clock() || grants.has(token) || records.has(address(ctx, row.key))) throw Error('Upload unavailable');
-      const claims = { action: 'upload', tenant: ctx.tenantId, actor: ctx.actorId, key: row.key, id: row.id, bytes: row.bytes, contentType: row.contentType, expiresAt: row.expiresAt };
+      if (row.expiresAt <= clock() || grants.has(token) || records.has(address(ctx, row.key)))
+        throw Error('Upload unavailable');
+      const claims = {
+        action: 'upload',
+        tenant: ctx.tenantId,
+        actor: ctx.actorId,
+        key: row.key,
+        id: row.id,
+        bytes: row.bytes,
+        contentType: row.contentType,
+        expiresAt: row.expiresAt,
+      };
       grants.set(token, { ...claims, used: false });
-      return { url: sign(claims), expiresAt: row.expiresAt, headers: { 'content-type': row.contentType, 'content-length': String(row.bytes) } };
+      return {
+        url: sign(claims),
+        expiresAt: row.expiresAt,
+        headers: { 'content-type': row.contentType, 'content-length': String(row.bytes) },
+      };
     },
     async inspectUpload(ctx, row) {
       const grant = grants.get(operation(ctx, row.id));
       const stored = records.get(address(ctx, row.key));
-      if (stored?.uploadId === row.id) return { status: 'complete', version: stored.version, bytes: stored.data.byteLength, contentType: stored.contentType };
+      if (stored?.uploadId === row.id)
+        return {
+          status: 'complete',
+          version: stored.version,
+          bytes: stored.data.byteLength,
+          contentType: stored.contentType,
+        };
       if (clock() >= row.expiresAt && !stored && !grant?.used) return { status: 'failed' };
       return { status: 'pending' };
     },
     async issueDownload(ctx, key, version, expiresAt) {
-      if (records.get(address(ctx, key))?.version !== version || expiresAt <= clock()) throw Error('Object unavailable');
-      return { url: sign({ action: 'download', tenant: ctx.tenantId, actor: ctx.actorId, key, version, expiresAt }), expiresAt };
+      if (records.get(address(ctx, key))?.version !== version || expiresAt <= clock())
+        throw Error('Object unavailable');
+      return {
+        url: sign({
+          action: 'download',
+          tenant: ctx.tenantId,
+          actor: ctx.actorId,
+          key,
+          version,
+          expiresAt,
+        }),
+        expiresAt,
+      };
     },
     async deleteIfVersion(ctx, key, version, id) {
       deleteCalls++;
       const token = operation(ctx, id);
       if (receipts.has(token)) throw Error('Operation already dispatched');
       const row = records.get(address(ctx, key));
-      if (faults.beforeDelete || !row || row.version !== version || row.legalHold || row.retainedUntil > clock()) {
+      if (
+        faults.beforeDelete ||
+        !row ||
+        row.version !== version ||
+        row.legalHold ||
+        row.retainedUntil > clock()
+      ) {
         receipts.set(token, 'not-deleted');
         throw Error('Conditional deletion denied');
       }
@@ -71,15 +128,31 @@ export function signedStorageFixture(clock, signingKey = Buffer.alloc(32, 7)) {
     },
   };
   return {
-    provider, faults, deleteCalls: () => deleteCalls,
+    provider,
+    faults,
+    deleteCalls: () => deleteCalls,
     upload(ctx, url, data, contentType) {
       const c = verify(ctx, url, 'upload');
       const grant = grants.get(operation(ctx, c.id));
       const target = address(ctx, c.key);
-      if (!grant || grant.used || records.has(target) || !(data instanceof Uint8Array) || data.byteLength !== c.bytes || contentType !== c.contentType)
+      if (
+        !grant ||
+        grant.used ||
+        records.has(target) ||
+        !(data instanceof Uint8Array) ||
+        data.byteLength !== c.bytes ||
+        contentType !== c.contentType
+      )
         throw Error('Upload policy rejected');
       grant.used = true;
-      records.set(target, { uploadId: c.id, version: 'version-' + c.id, data: new Uint8Array(data), contentType, legalHold: false, retainedUntil: 0 });
+      records.set(target, {
+        uploadId: c.id,
+        version: 'version-' + c.id,
+        data: new Uint8Array(data),
+        contentType,
+        legalHold: false,
+        retainedUntil: 0,
+      });
     },
     download(ctx, url) {
       const c = verify(ctx, url, 'download');

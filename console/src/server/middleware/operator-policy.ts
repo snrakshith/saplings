@@ -76,89 +76,181 @@ export function operatorMayAccess(
   targetEnvironment = 'default',
 ) {
   if (grant.role === 'admin') return true;
-  if(grant.id.startsWith('emergency:') && path!=='/session' && path!=='/projects') {
-    const parts=path.split('/');
+  if (grant.id.startsWith('emergency:') && path !== '/session' && path !== '/projects') {
+    const parts = path.split('/');
     // Emergency access is limited to explicit environment-scoped operational routes; no shared or generic target mutations.
-    const target=parts[5]==='environments'?parts[6]:parts[3]==='infrastructure'?parts[4]:undefined;
-    if(!target||!grant.environments?.includes(target))return false;
+    const target =
+      parts[5] === 'environments' ? parts[6] : parts[3] === 'infrastructure' ? parts[4] : undefined;
+    if (!target || !grant.environments?.includes(target)) return false;
   }
   const read = method === 'GET' || method === 'HEAD';
-  if(path==='/emergency-access')return grant.id.startsWith('sso:')&&(read||method==='POST');
+  if (path === '/emergency-access')
+    return grant.id.startsWith('sso:') && (read || method === 'POST');
   if (read && ['/projects', '/session', '/access-preview'].includes(path)) return true;
   if (method === 'POST' && path === '/developer-tools') return true;
   // Global, read-only template previews and archives; registry mutation stays admin-only.
   if (path.startsWith('/batch-9/')) {
-    if (read) return ['/batch-9/templates','/batch-9/versions'].includes(path) ||
-      /^\/batch-9\/versions\/[a-z][a-z0-9-]{0,63}\/[0-9]{1,6}\.[0-9]{1,6}\.[0-9]{1,6}(?:\/migration\/[0-9]{1,6}\.[0-9]{1,6}\.[0-9]{1,6})?$/.test(path);
-    return method === 'POST' && (['/batch-9/preview','/batch-9/source'].includes(path) ||
-      /^\/batch-9\/versions\/[a-z][a-z0-9-]{0,63}\/[0-9]{1,6}\.[0-9]{1,6}\.[0-9]{1,6}\/source$/.test(path));
+    if (read)
+      return (
+        ['/batch-9/templates', '/batch-9/versions'].includes(path) ||
+        /^\/batch-9\/versions\/[a-z][a-z0-9-]{0,63}\/[0-9]{1,6}\.[0-9]{1,6}\.[0-9]{1,6}(?:\/migration\/[0-9]{1,6}\.[0-9]{1,6}\.[0-9]{1,6})?$/.test(
+          path,
+        )
+      );
+    return (
+      method === 'POST' &&
+      (['/batch-9/preview', '/batch-9/source'].includes(path) ||
+        /^\/batch-9\/versions\/[a-z][a-z0-9-]{0,63}\/[0-9]{1,6}\.[0-9]{1,6}\.[0-9]{1,6}\/source$/.test(
+          path,
+        ))
+    );
   }
   const parts = path.split('/').slice(1);
   if (parts.some((part) => !/^[a-zA-Z0-9_.:-]{1,128}$/.test(part))) return false;
   if (parts[0] === 'projects' && parts[2] === 'guide-feedback')
-    return method === 'POST' && parts.length === 3 &&
-      grant.projects.includes(parts[1]) && environmentAllowed(grant, 'shared');
+    return (
+      method === 'POST' &&
+      parts.length === 3 &&
+      grant.projects.includes(parts[1]) &&
+      environmentAllowed(grant, 'shared')
+    );
   if (parts[0] === 'projects' && parts[2] === 'security-evidence') {
-    if (!grant.projects.includes(parts[1]) || !['development','staging','production'].includes(parts[3]) || !environmentAllowed(grant,parts[3]) || parts.length !== 5) return false;
-    if(read)return ['findings','scans','releases'].includes(parts[4]);
-    return method==='POST' && ((grant.role==='editor'&&['assign','transition','request-exception'].includes(parts[4]))||(grant.role==='operator'&&['ingest','assign','transition','request-exception','approve-exception','proof'].includes(parts[4])));
+    if (
+      !grant.projects.includes(parts[1]) ||
+      !['development', 'staging', 'production'].includes(parts[3]) ||
+      !environmentAllowed(grant, parts[3]) ||
+      parts.length !== 5
+    )
+      return false;
+    if (read) return ['findings', 'scans', 'releases'].includes(parts[4]);
+    return (
+      method === 'POST' &&
+      ((grant.role === 'editor' &&
+        ['assign', 'transition', 'request-exception'].includes(parts[4])) ||
+        (grant.role === 'operator' &&
+          [
+            'ingest',
+            'assign',
+            'transition',
+            'request-exception',
+            'approve-exception',
+            'proof',
+          ].includes(parts[4])))
+    );
   }
   if (parts[0] === 'projects' && parts[2] === 'scorecards') {
-    if (!grant.projects.includes(parts[1]) || !['development','staging','production'].includes(parts[3]) ||
-        !environmentAllowed(grant,parts[3])) return false;
-    if(read&&parts.length===6&&parts[4]==='release')return /^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/.test(parts[5]);
-    if(parts.length!==5)return false;
-    if (read) return ['policy','report','export','trend','compare','checklist'].includes(parts[4]);
-    return method === 'POST' && ((grant.role === 'editor' && parts[4] === 'draft') ||
-      (grant.role === 'operator' && ['approve','ingest'].includes(parts[4])));
+    if (
+      !grant.projects.includes(parts[1]) ||
+      !['development', 'staging', 'production'].includes(parts[3]) ||
+      !environmentAllowed(grant, parts[3])
+    )
+      return false;
+    if (read && parts.length === 6 && parts[4] === 'release')
+      return /^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/.test(parts[5]);
+    if (parts.length !== 5) return false;
+    if (read)
+      return ['policy', 'report', 'export', 'trend', 'compare', 'checklist'].includes(parts[4]);
+    return (
+      method === 'POST' &&
+      ((grant.role === 'editor' && parts[4] === 'draft') ||
+        (grant.role === 'operator' && ['approve', 'ingest'].includes(parts[4])))
+    );
   }
   if (parts[0] === 'projects' && parts[2] === 'governance') {
     if (!grant.projects.includes(parts[1]) || !environmentAllowed(grant, 'shared')) return false;
     if (read) return parts.length === 3 || (parts.length === 4 && parts[3] === 'transfers');
-    return method === 'POST' && grant.role === 'editor' && parts.length === 4 && ['transition','transfer'].includes(parts[3]);
+    return (
+      method === 'POST' &&
+      grant.role === 'editor' &&
+      parts.length === 4 &&
+      ['transition', 'transfer'].includes(parts[3])
+    );
   }
   if (parts[0] === 'projects' && parts[2] === 'applications' && parts[4] === 'wizard') {
     if (!grant.projects.includes(parts[1]) || !environmentAllowed(grant, 'shared')) return false;
-    if (read) return parts.length === 5 || (parts.length === 6 && ['targets','candidates'].includes(parts[5]));
-    return method === 'POST' && (parts.length === 6 && parts[5] === 'review' || (parts.length === 5 && grant.role === 'editor'));
+    if (read)
+      return (
+        parts.length === 5 || (parts.length === 6 && ['targets', 'candidates'].includes(parts[5]))
+      );
+    return (
+      method === 'POST' &&
+      ((parts.length === 6 && parts[5] === 'review') ||
+        (parts.length === 5 && grant.role === 'editor'))
+    );
   }
   if (parts[0] === 'projects' && parts[2] === 'applications') {
     if (!grant.projects.includes(parts[1]) || !environmentAllowed(grant, 'shared')) return false;
-    if (read) return parts.length === 3 || parts.length === 4 || (parts.length === 5 && parts[4] === 'journey');
-    return method === 'POST' && grant.role === 'editor' &&
-      (parts.length === 3 || (parts.length === 5 && ['bind', 'transition', 'start'].includes(parts[4])));
+    if (read)
+      return (
+        parts.length === 3 || parts.length === 4 || (parts.length === 5 && parts[4] === 'journey')
+      );
+    return (
+      method === 'POST' &&
+      grant.role === 'editor' &&
+      (parts.length === 3 ||
+        (parts.length === 5 && ['bind', 'transition', 'start'].includes(parts[4])))
+    );
   }
   if (parts[0] === 'projects' && parts[2] === 'application-operations') {
     if (!grant.projects.includes(parts[1]) || !environmentAllowed(grant, 'shared')) return false;
     if (read) return parts.length === 4;
-    return method === 'POST' && grant.role === 'editor' && parts.length === 5 && parts[4] === 'cancel';
+    return (
+      method === 'POST' && grant.role === 'editor' && parts.length === 5 && parts[4] === 'cancel'
+    );
   }
   if (parts[0] === 'projects' && parts[2] === 'developer-teams') {
     if (!grant.projects.includes(parts[1]) || !environmentAllowed(grant, 'shared')) return false;
-    if (read) return parts.length === 3 || parts.length === 4 || (parts.length===5 && parts[4]==='access-review');
+    if (read)
+      return (
+        parts.length === 3 ||
+        parts.length === 4 ||
+        (parts.length === 5 && parts[4] === 'access-review')
+      );
     if (method !== 'POST') return false;
     if (parts.length === 3) return grant.role === 'editor';
     if (parts.length !== 5) return false;
     if (parts[4] === 'invite-decision') return true;
-    return grant.role === 'editor' && [
-      'invite', 'invite-revoke', 'member-remove', 'transfer-request', 'transfer-approve',
-      'role-create', 'role-preview', 'role-update', 'role-archive', 'role-assign',
-    ].includes(parts[4]);
+    return (
+      grant.role === 'editor' &&
+      [
+        'invite',
+        'invite-revoke',
+        'member-remove',
+        'transfer-request',
+        'transfer-approve',
+        'role-create',
+        'role-preview',
+        'role-update',
+        'role-archive',
+        'role-assign',
+      ].includes(parts[4])
+    );
   }
   if (parts[0] === 'projects' && parts[2] === 'catalog-components') {
     if (!grant.projects.includes(parts[1]) || !environmentAllowed(grant, 'shared')) return false;
     if (read)
-      return parts.length === 3 || parts.length === 4 ||
-        (parts.length === 5 && ['incoming', 'outgoing', 'ownership', 'repository-evidence'].includes(parts[4]));
-    return method === 'POST' &&
+      return (
+        parts.length === 3 ||
+        parts.length === 4 ||
+        (parts.length === 5 &&
+          ['incoming', 'outgoing', 'ownership', 'repository-evidence'].includes(parts[4]))
+      );
+    return (
+      method === 'POST' &&
       ((parts.length === 3 && grant.role === 'editor') ||
-       (parts.length === 5 && ['dependencies','repository-refresh'].includes(parts[4]) && grant.role === 'editor') ||
-       (parts.length === 5 && parts[4] === 'archive' && grant.role === 'operator'));
+        (parts.length === 5 &&
+          ['dependencies', 'repository-refresh'].includes(parts[4]) &&
+          grant.role === 'editor') ||
+        (parts.length === 5 && parts[4] === 'archive' && grant.role === 'operator'))
+    );
   }
   if (parts[0] === 'projects' && parts[2] === 'software-releases') {
     if (!grant.projects.includes(parts[1]) || !environmentAllowed(grant, 'shared')) return false;
     if (read)
-      return parts.length === 3 || (parts.length === 5 && ['source', 'history', 'archive-preflight'].includes(parts[4]));
+      return (
+        parts.length === 3 ||
+        (parts.length === 5 && ['source', 'history', 'archive-preflight'].includes(parts[4]))
+      );
     return (
       method === 'POST' &&
       ((parts.length === 3 && grant.role === 'editor') ||
@@ -172,10 +264,26 @@ export function operatorMayAccess(
       !environmentAllowed(grant, parts[3])
     )
       return false;
-    if (read) return parts.length === 6 || (parts.length === 7 && ['secret-evidence','secret-policy','logs','trace','metrics','slo','incidents','cost','governance'].includes(parts[6]));
+    if (read)
+      return (
+        parts.length === 6 ||
+        (parts.length === 7 &&
+          [
+            'secret-evidence',
+            'secret-policy',
+            'logs',
+            'trace',
+            'metrics',
+            'slo',
+            'incidents',
+            'cost',
+            'governance',
+          ].includes(parts[6]))
+      );
     if (method !== 'POST' || parts.length !== 7) return false;
-    if (['rotate-secret','configure-slo'].includes(parts[6])) return grant.role === 'operator' && !grant.id.startsWith('emergency:');
-    if (parts[6]==='governance') return ['editor','operator'].includes(grant.role);
+    if (['rotate-secret', 'configure-slo'].includes(parts[6]))
+      return grant.role === 'operator' && !grant.id.startsWith('emergency:');
+    if (parts[6] === 'governance') return ['editor', 'operator'].includes(grant.role);
     return grant.role === 'editor'
       ? ['propose', 'cancel', 'rollback', 'remediate'].includes(parts[6])
       : grant.role === 'operator' &&
@@ -186,30 +294,81 @@ export function operatorMayAccess(
   if (parts[0] !== 'projects' || !grant.projects.includes(parts[1]) || parts[2] !== 'tenants')
     return false;
   if (parts[4] === 'environments' && !environmentAllowed(grant, parts[5])) return false;
-  if(parts[4]==='environments'&&parts[6]==='kingsman-admin')return parts.length===7&&grant.role==='operator'&&!grant.id.startsWith('emergency:')&&(read||method==='POST');
-  if(parts[4]==='environments'&&parts[6]==='runtime-inspection')return read&&parts.length===8&&['kingsman','harbor'].includes(parts[7])&&!grant.id.startsWith('emergency:');
-  if(parts[4]==='environments'&&parts[6]==='kingsman-redirect-validation')return method==='POST'&&parts.length===7&&!grant.id.startsWith('emergency:');
+  if (parts[4] === 'environments' && parts[6] === 'kingsman-admin')
+    return (
+      parts.length === 7 &&
+      grant.role === 'operator' &&
+      !grant.id.startsWith('emergency:') &&
+      (read || method === 'POST')
+    );
+  if (parts[4] === 'environments' && parts[6] === 'runtime-inspection')
+    return (
+      read &&
+      parts.length === 8 &&
+      ['kingsman', 'harbor'].includes(parts[7]) &&
+      !grant.id.startsWith('emergency:')
+    );
+  if (parts[4] === 'environments' && parts[6] === 'kingsman-redirect-validation')
+    return method === 'POST' && parts.length === 7 && !grant.id.startsWith('emergency:');
   if (parts[4] === 'environments' && parts[6] === 'harbor-runtime') {
-    if(read)return parts.length===7;
-    return method==='POST'&&parts.length===8&&((['editor','operator'].includes(grant.role)&&parts[7]==='preview')||(grant.role==='editor'&&['propose','rollback'].includes(parts[7]))||(grant.role==='operator'&&parts[7]==='approve'));
+    if (read) return parts.length === 7;
+    return (
+      method === 'POST' &&
+      parts.length === 8 &&
+      ((['editor', 'operator'].includes(grant.role) && parts[7] === 'preview') ||
+        (grant.role === 'editor' && ['propose', 'rollback'].includes(parts[7])) ||
+        (grant.role === 'operator' && parts[7] === 'approve'))
+    );
   }
-  if(parts[4]==='environments'&&parts[6]==='identity-provisioning')
-    return parts.length===7&&!grant.id.startsWith('emergency:')&&grant.role==='operator'&&(read||method==='POST');
+  if (parts[4] === 'environments' && parts[6] === 'identity-provisioning')
+    return (
+      parts.length === 7 &&
+      !grant.id.startsWith('emergency:') &&
+      grant.role === 'operator' &&
+      (read || method === 'POST')
+    );
   if (parts[4] === 'environments' && parts[6] === 'runtime-tenant' && parts[7] === 'offboarding') {
-    return parts.length===8 && (read || (method==='POST' && grant.role==='operator'));
+    return parts.length === 8 && (read || (method === 'POST' && grant.role === 'operator'));
   }
   if (parts[4] === 'environments' && parts[6] === 'integration-tools') {
-    if (grant.id.startsWith('emergency:')||!['development','staging','production','test'].includes(parts[5])) return false;
-    if (read) return parts.length===7;
-    return method==='POST'&&parts.length===8&&(
-      (grant.role==='editor'&&parts[7]==='review-plugin')||
-      (grant.role==='operator'&&['activate-plugin','revoke-plugin','rebuild-index','advance-index','invoke-plugin'].includes(parts[7]))||
-      (['viewer','editor','operator'].includes(grant.role)&&parts[7]==='query-index'));
+    if (
+      grant.id.startsWith('emergency:') ||
+      !['development', 'staging', 'production', 'test'].includes(parts[5])
+    )
+      return false;
+    if (read) return parts.length === 7;
+    return (
+      method === 'POST' &&
+      parts.length === 8 &&
+      ((grant.role === 'editor' && parts[7] === 'review-plugin') ||
+        (grant.role === 'operator' &&
+          [
+            'activate-plugin',
+            'revoke-plugin',
+            'rebuild-index',
+            'advance-index',
+            'invoke-plugin',
+          ].includes(parts[7])) ||
+        (['viewer', 'editor', 'operator'].includes(grant.role) && parts[7] === 'query-index'))
+    );
   }
   if (parts[4] === 'environments' && parts[6] === 'adapters') {
-    if (!['development','staging','production','test'].includes(parts[5])) return false;
-    if (read) return parts.length === 7 || parts.length === 8 || (parts.length === 9 && ['history','audit','resilience','replacement'].includes(parts[8]));
-    return method === 'POST' && parts.length === 9 && ((grant.role === 'editor' && ['draft','rollback','preflight'].includes(parts[8])) || (grant.role === 'operator' && ['approve','probe','revoke','deactivate','preflight','resilience'].includes(parts[8])));
+    if (!['development', 'staging', 'production', 'test'].includes(parts[5])) return false;
+    if (read)
+      return (
+        parts.length === 7 ||
+        parts.length === 8 ||
+        (parts.length === 9 && ['history', 'audit', 'resilience', 'replacement'].includes(parts[8]))
+      );
+    return (
+      method === 'POST' &&
+      parts.length === 9 &&
+      ((grant.role === 'editor' && ['draft', 'rollback', 'preflight'].includes(parts[8])) ||
+        (grant.role === 'operator' &&
+          ['approve', 'probe', 'revoke', 'deactivate', 'preflight', 'resilience'].includes(
+            parts[8],
+          )))
+    );
   }
   if (parts[4] === 'setup' && !environmentAllowed(grant, 'shared')) return false;
   if (
@@ -220,8 +379,14 @@ export function operatorMayAccess(
     return false;
   // Cross-runtime comparison uses POST to avoid exposing tokens or snapshot data
   // in query strings. The route enforces operation-specific mutation privileges.
-  if(method==='POST'&&parts.length===8&&parts[4]==='services'&&parts[5]==='config'&&parts[7]==='cross-runtime')
-    return ['viewer','editor','operator'].includes(grant.role);
+  if (
+    method === 'POST' &&
+    parts.length === 8 &&
+    parts[4] === 'services' &&
+    parts[5] === 'config' &&
+    parts[7] === 'cross-runtime'
+  )
+    return ['viewer', 'editor', 'operator'].includes(grant.role);
   if (read) return parts.length >= 4;
   if (parts.length <= 4 && !environmentAllowed(grant, 'shared')) return false;
   if (grant.role === 'viewer') return false;

@@ -1,7 +1,17 @@
-import { boundedReport, createReportCache, enforceSmallGroups, reportBudget } from './report-policy.js';
+import {
+  boundedReport,
+  createReportCache,
+  enforceSmallGroups,
+  reportBudget,
+} from './report-policy.js';
 import { campaignSchemas, cleanCampaignEvent, registerCampaignSchemas } from './campaigns.js';
 import { createEngine } from './engine.js';
-import { cleanProductEvent, createProductAnalytics, productSchemas, registerProductSchemas } from './product-analytics.js';
+import {
+  cleanProductEvent,
+  createProductAnalytics,
+  productSchemas,
+  registerProductSchemas,
+} from './product-analytics.js';
 import { createExperiments } from './experiments.js';
 import { funnel, retention, trends } from './reports.js';
 import type {
@@ -36,19 +46,28 @@ export function createMiner(options: {
   minimumReportSubjects?: number;
 }) {
   const { store, retentionDays = 90, now = Date.now } = options;
-  const schemas = options.productAnalytics ? registerCampaignSchemas(registerProductSchemas(options.schemas)) : options.schemas;
+  const schemas: Readonly<Record<string, Schema>> = options.productAnalytics
+    ? registerCampaignSchemas(registerProductSchemas(options.schemas))
+    : options.schemas;
   if (!Number.isSafeInteger(retentionDays) || retentionDays < 1 || retentionDays > 90)
     return reject('Choose a retention policy from 1 to 90 days.');
   const engine = createEngine(store, schemas, retentionDays, now);
   const minimum = options.minimumReportSubjects ?? 1;
-  if (!Number.isSafeInteger(minimum) || minimum < 1 || minimum > 100) reject('Invalid report privacy threshold.');
+  if (!Number.isSafeInteger(minimum) || minimum < 1 || minimum > 100)
+    reject('Invalid report privacy threshold.');
   const cached = createReportCache(store, retentionDays, now);
   const dimensions = new Map<string, ReadonlySet<string>>();
   for (const [event, fields] of Object.entries(options.reportBreakdowns ?? {})) {
     for (const [field, values] of Object.entries(fields)) {
-      if (!Object.hasOwn(schemas, event) || !Object.hasOwn(schemas[event], field) ||
-        schemas[event][field] !== 'string' || !Array.isArray(values) || !values.length ||
-        values.length > 20 || new Set(values).size !== values.length)
+      if (
+        !Object.hasOwn(schemas, event) ||
+        !Object.hasOwn(schemas[event], field) ||
+        schemas[event][field] !== 'string' ||
+        !Array.isArray(values) ||
+        !values.length ||
+        values.length > 20 ||
+        new Set(values).size !== values.length
+      )
         reject('Invalid public report dimension.');
       values.forEach(key);
       dimensions.set(JSON.stringify([event, field]), new Set(values));
@@ -56,50 +75,83 @@ export function createMiner(options: {
   }
   if (options.productAnalytics) {
     for (const event of Object.keys(productSchemas))
-      dimensions.set(JSON.stringify([event, 'channel']), new Set(['web', 'mobile', 'api', 'unknown']));
+      dimensions.set(
+        JSON.stringify([event, 'channel']),
+        new Set(['web', 'mobile', 'api', 'unknown']),
+      );
   }
-  function query(rows: Awaited<ReturnType<typeof engine.events>>, report: SavedReport, segmented = false) {
-    if (segmented) enforceSmallGroups([new Set(rows.map(row => row.subject)).size], minimum);
+  function query(
+    rows: Awaited<ReturnType<typeof engine.events>>,
+    report: SavedReport,
+    segmented = false,
+  ) {
+    if (segmented) enforceSmallGroups([new Set(rows.map((row) => row.subject)).size], minimum);
     switch (report.type) {
       case 'trend': {
         if (report.property === undefined) {
-          const selected = rows.filter(row => row.name === report.event);
+          const selected = rows.filter((row) => row.name === report.event);
           if (segmented) {
             const days = new Map<string, Set<string>>();
             for (const row of selected) {
               const date = new Date(row.time).toISOString().slice(0, 10);
               const people = days.get(date) ?? new Set<string>();
-              people.add(row.subject); days.set(date, people);
+              people.add(row.subject);
+              days.set(date, people);
             }
-            enforceSmallGroups([...days.values()].map(people => people.size), minimum);
+            enforceSmallGroups(
+              [...days.values()].map((people) => people.size),
+              minimum,
+            );
           }
           return trends(rows, report.event);
         }
         const allowed = dimensions.get(JSON.stringify([key(report.event), key(report.property)]));
         if (!allowed) return reject('Report breakdown is not an approved public dimension.', 403);
         const property = report.property;
-        const projected = rows.filter(row => row.name === report.event).map(row => {
-          const value = row.properties[property];
-          return { ...row, properties: { [property]: typeof value === 'string' && allowed.has(value) ? value : null } };
-        });
+        const projected = rows
+          .filter((row) => row.name === report.event)
+          .map((row) => {
+            const value = row.properties[property];
+            return {
+              ...row,
+              properties: {
+                [property]: typeof value === 'string' && allowed.has(value) ? value : null,
+              },
+            };
+          });
         const groups = new Map<string, Set<string>>();
         for (const row of projected) {
           const bucket = JSON.stringify(row.properties[property]);
           const people = groups.get(bucket) ?? new Set<string>();
-          people.add(row.subject); groups.set(bucket, people);
+          people.add(row.subject);
+          groups.set(bucket, people);
         }
         // Suppress the entire breakdown, not just small cells: totals could reveal them.
-        enforceSmallGroups([...groups.values()].map(people => people.size), minimum);
+        enforceSmallGroups(
+          [...groups.values()].map((people) => people.size),
+          minimum,
+        );
         return trends(projected, report.event, property);
       }
       case 'funnel': {
         const result = funnel(rows, report.steps);
-        if (segmented) enforceSmallGroups(result.flatMap((step, n) => [step.users, n ? result[n - 1].users - step.users : 0]), minimum);
+        if (segmented)
+          enforceSmallGroups(
+            result.flatMap((step, n) => [step.users, n ? result[n - 1].users - step.users : 0]),
+            minimum,
+          );
         return result;
       }
       case 'retention': {
         const result = retention(rows, report.first, report.returning, report.days);
-        if (segmented) enforceSmallGroups([result.cohort, ...result.days.flatMap(row => [row.users, result.cohort - row.users])], minimum);
+        if (segmented)
+          enforceSmallGroups(
+            [
+              result.cohort,
+              ...result.days.flatMap((row) => [row.users, result.cohort - row.users]),
+            ],
+            minimum,
+          );
         return result;
       }
       default:
@@ -107,13 +159,25 @@ export function createMiner(options: {
     }
   }
   return {
-    track: (actor: Actor, input: EventInput) => engine.track(actor, options.productAnalytics && Object.hasOwn(productSchemas, input.name) ? cleanProductEvent(input) : options.productAnalytics && Object.hasOwn(campaignSchemas, input.name) ? cleanCampaignEvent(input) : input),
-    product: options.productAnalytics ? createProductAnalytics(store, engine, now, retentionDays, minimum) : undefined,
+    track: (actor: Actor, input: EventInput) =>
+      engine.track(
+        actor,
+        options.productAnalytics && Object.hasOwn(productSchemas, input.name)
+          ? cleanProductEvent(input)
+          : options.productAnalytics && Object.hasOwn(campaignSchemas, input.name)
+            ? cleanCampaignEvent(input)
+            : input,
+      ),
+    product: options.productAnalytics
+      ? createProductAnalytics(store, engine, now, retentionDays, minimum)
+      : undefined,
     identify: engine.identify,
     saveCohort: engine.saveCohort,
     // Trusted host lookup, usable inside a shared transaction.
     async hasCohort(scope: Scope, id: string, records: Pick<Records, 'get'> = store) {
-      return Boolean(await records.get<Cohort>(scope.tenantId, collection(scope, 'cohorts'), key(id)));
+      return Boolean(
+        await records.get<Cohort>(scope.tenantId, collection(scope, 'cohorts'), key(id)),
+      );
     },
     async isCohortMember(actor: Actor, id: string) {
       if (!actor.consent) return false;
@@ -130,31 +194,57 @@ export function createMiner(options: {
       query([], report);
       const budget = reportBudget(signal);
       // Cache only aggregate output with a validated report definition.
-      const definition = report.type === 'trend' ? [report.type, report.event, report.property ?? null] :
-        report.type === 'funnel' ? [report.type, report.steps] :
-        [report.type, report.first, report.returning, report.days];
-      return boundedReport(budget, () => cached(actor, range, definition, budget, async () =>
-        query(await engine.events(actor, range, budget), report, Boolean(range.cohort))));
+      const definition =
+        report.type === 'trend'
+          ? [report.type, report.event, report.property ?? null]
+          : report.type === 'funnel'
+            ? [report.type, report.steps]
+            : [report.type, report.first, report.returning, report.days];
+      return boundedReport(budget, () =>
+        cached(actor, range, definition, budget, async () =>
+          query(await engine.events(actor, range, budget), report, Boolean(range.cohort)),
+        ),
+      );
     },
-    async compareFunnel(actor: Actor, range: Window, steps: string[], segments: string[], signal?: AbortSignal) {
+    async compareFunnel(
+      actor: Actor,
+      range: Window,
+      steps: string[],
+      segments: string[],
+      signal?: AbortSignal,
+    ) {
       const budget = reportBudget(signal);
       return boundedReport(budget, async () => {
-      permission(actor, 'miner:read');
-      window(range, retentionDays);
-      if (!Array.isArray(segments) || segments.length > 4 || new Set(segments).size !== segments.length)
-        return reject('Select at most four distinct cohorts.');
-      segments.forEach(key);
-      funnel([], steps);
-      const all = await engine.events(actor, { from: range.from, to: range.to }, budget);
-      const baseline = funnel(all, steps);
-      const cohorts = [];
-      for (const id of segments) {
-        const members = await engine.cohortMembers(actor, id, range.to, budget);
-        const selected = funnel(all.filter(row => members.has(row.subject)), steps);
-        enforceSmallGroups(selected.flatMap((step, n) => [step.users, baseline[n].users - step.users, n ? selected[n - 1].users - step.users : 0]), minimum);
-        cohorts.push({ id, steps: selected });
-      }
-      return { baseline, cohorts };
+        permission(actor, 'miner:read');
+        window(range, retentionDays);
+        if (
+          !Array.isArray(segments) ||
+          segments.length > 4 ||
+          new Set(segments).size !== segments.length
+        )
+          return reject('Select at most four distinct cohorts.');
+        segments.forEach(key);
+        funnel([], steps);
+        const all = await engine.events(actor, { from: range.from, to: range.to }, budget);
+        const baseline = funnel(all, steps);
+        const cohorts = [];
+        for (const id of segments) {
+          const members = await engine.cohortMembers(actor, id, range.to, budget);
+          const selected = funnel(
+            all.filter((row) => members.has(row.subject)),
+            steps,
+          );
+          enforceSmallGroups(
+            selected.flatMap((step, n) => [
+              step.users,
+              baseline[n].users - step.users,
+              n ? selected[n - 1].users - step.users : 0,
+            ]),
+            minimum,
+          );
+          cohorts.push({ id, steps: selected });
+        }
+        return { baseline, cohorts };
       });
     },
     async saveReport(actor: Actor, report: SavedReport) {

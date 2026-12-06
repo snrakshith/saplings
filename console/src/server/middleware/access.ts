@@ -33,29 +33,43 @@ export function authorizeConsole(
   managed?: (header: string) => ConsoleGrant | undefined | Promise<ConsoleGrant | undefined>,
 ): RequestHandler {
   const authenticate = consoleGrants(token, operators);
-  return async (req, res, next) => trackRequest(req, async () => {
-    res.set('Cache-Control', 'no-store');
-    const header = req.get('authorization');
-    const grant = header
-      ? (authenticate(header) ??
-        (header.startsWith('Bearer scl_') ? await managed?.(header) : await enterprise?.(header)))
-      : await enterprise?.(await browser?.authorization(req));
-    if (!grant) {
-      res.status(401).json({ error: 'Enter a valid console access token.' });
-      return;
-    }
-    if (!operatorMayAccess(grant, req.method, req.path, req.get('x-saplings-environment'))) {
-      res.status(403).json({ error: 'Console operator permission required.' });
-      return;
-    }
-    // Enterprise sensitive mutations require a verified, recent browser MFA assertion; raw SSO bearer tokens cannot bypass step-up.
-    const sensitive = req.method === 'POST' && /\/(?:runtime-tenant\/offboarding|identity-provisioning|kingsman-admin|harbor-runtime\/approve|services\/operations\/machine-credentials|emergency-access|rotate-secret|configure-slo)$/.test(req.path);
-    if(sensitive && (grant.id.startsWith('emergency:') || (grant.id.startsWith('sso:') && (header || !await browser?.freshMfa(req))))) {res.status(403).json({error:'Fresh MFA browser authentication required. Sign in again with MFA.'});return;}
-    if (['POST', 'PUT'].includes(req.method) && !req.is('application/json')) {
-      res.status(415).json({ error: 'Send JSON with Content-Type application/json.' });
-      return;
-    }
-    res.locals.consoleOperator = grant;
-    if (!res.destroyed) next();
-  });
+  return async (req, res, next) =>
+    trackRequest(req, async () => {
+      res.set('Cache-Control', 'no-store');
+      const header = req.get('authorization');
+      const grant = header
+        ? (authenticate(header) ??
+          (header.startsWith('Bearer scl_') ? await managed?.(header) : await enterprise?.(header)))
+        : await enterprise?.(await browser?.authorization(req));
+      if (!grant) {
+        res.status(401).json({ error: 'Enter a valid console access token.' });
+        return;
+      }
+      if (!operatorMayAccess(grant, req.method, req.path, req.get('x-saplings-environment'))) {
+        res.status(403).json({ error: 'Console operator permission required.' });
+        return;
+      }
+      // Enterprise sensitive mutations require a verified, recent browser MFA assertion; raw SSO bearer tokens cannot bypass step-up.
+      const sensitive =
+        req.method === 'POST' &&
+        /\/(?:runtime-tenant\/offboarding|identity-provisioning|kingsman-admin|harbor-runtime\/approve|services\/operations\/machine-credentials|emergency-access|rotate-secret|configure-slo)$/.test(
+          req.path,
+        );
+      if (
+        sensitive &&
+        (grant.id.startsWith('emergency:') ||
+          (grant.id.startsWith('sso:') && (header || !(await browser?.freshMfa(req)))))
+      ) {
+        res
+          .status(403)
+          .json({ error: 'Fresh MFA browser authentication required. Sign in again with MFA.' });
+        return;
+      }
+      if (['POST', 'PUT'].includes(req.method) && !req.is('application/json')) {
+        res.status(415).json({ error: 'Send JSON with Content-Type application/json.' });
+        return;
+      }
+      res.locals.consoleOperator = grant;
+      if (!res.destroyed) next();
+    });
 }

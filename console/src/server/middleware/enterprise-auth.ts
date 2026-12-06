@@ -59,7 +59,10 @@ export function enterpriseAuthenticator(settings: Settings, send: typeof fetch =
       ...(grant.environments && { environments: [...grant.environments] }),
     });
   }
-  const authenticate = async (authorization: string | undefined, expectedSubject?: string): Promise<ConsoleGrant | undefined> => {
+  const authenticate = async (
+    authorization: string | undefined,
+    expectedSubject?: string,
+  ): Promise<ConsoleGrant | undefined> => {
     if (!authorization || !/^Bearer \S{16,8192}$/.test(authorization)) return;
     try {
       const response = await send(endpoint, {
@@ -117,8 +120,11 @@ export function enterpriseAuthenticator(settings: Settings, send: typeof fetch =
         !(
           claims.aud === settings.audience ||
           (Array.isArray(claims.aud) &&
-            claims.aud.every((audience: unknown) => typeof audience === 'string' && audience.length > 0) &&
-            claims.aud.length === 1 && claims.aud[0] === settings.audience)
+            claims.aud.every(
+              (audience: unknown) => typeof audience === 'string' && audience.length > 0,
+            ) &&
+            claims.aud.length === 1 &&
+            claims.aud[0] === settings.audience)
         ) ||
         (claims.token_type !== undefined && String(claims.token_type).toLowerCase() !== 'bearer')
       )
@@ -129,5 +135,13 @@ export function enterpriseAuthenticator(settings: Settings, send: typeof fetch =
     }
   };
   // Return public grant metadata only; subject identifiers, token and introspection credentials remain private.
-  return Object.assign(authenticate,{reviewGrants:()=>[...subjects.values()].map(g=>({id:g.id,role:g.role,projects:[...g.projects],environments:g.environments?[...g.environments]:undefined}))});
+  return Object.assign(authenticate, {
+    reviewGrants: () =>
+      [...subjects.values()].map((g) => ({
+        id: g.id,
+        role: g.role,
+        projects: [...g.projects],
+        environments: g.environments ? [...g.environments] : undefined,
+      })),
+  });
 }

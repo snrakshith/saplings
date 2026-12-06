@@ -2,7 +2,12 @@ import { useState } from 'react';
 import { Button } from '@saplings/murphi-ui';
 import { message } from '../api.js';
 import { FormError } from '../forms/FormError.js';
-import { examples, invalidExamples, validateExample, type ValidationExample } from './validation-playground.js';
+import {
+  examples,
+  invalidExamples,
+  validateExample,
+  type ValidationExample,
+} from './validation-playground.js';
 
 export function ValidationPlayground() {
   const [example, setExample] = useState<ValidationExample>('profile');
@@ -49,8 +54,28 @@ export function ValidationPlayground() {
           }}
         />
       </label>
-      <Button type="button" disabled={busy} onClick={() => { setText(invalidExamples[example]); setOutput(''); setError(''); }}>Load invalid fixture</Button>
-      <Button type="button" disabled={busy} onClick={() => { setText(examples[example]); setOutput(''); setError(''); }}>Load valid fixture</Button>
+      <Button
+        type="button"
+        disabled={busy}
+        onClick={() => {
+          setText(invalidExamples[example]);
+          setOutput('');
+          setError('');
+        }}
+      >
+        Load invalid fixture
+      </Button>
+      <Button
+        type="button"
+        disabled={busy}
+        onClick={() => {
+          setText(examples[example]);
+          setOutput('');
+          setError('');
+        }}
+      >
+        Load valid fixture
+      </Button>
       <Button
         type="button"
         disabled={busy}
@@ -62,7 +87,9 @@ export function ValidationPlayground() {
             setOutput(JSON.stringify(await validateExample(example, text), null, 2));
           } catch (error) {
             setError(message(error));
-          } finally { setBusy(false); }
+          } finally {
+            setBusy(false);
+          }
         }}
       >
         {busy ? 'Validating…' : 'Validate JSON'}

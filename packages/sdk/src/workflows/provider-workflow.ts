@@ -7,7 +7,14 @@ export interface ProviderWorkflowDefinition {
     kind: string;
     input: (ctx: ActorContext, params: Readonly<JsonRecord>) => JsonRecord;
     /** Must only undo resources owned by the original operation; safe after partial failure. */
-    compensation?: {kind:string; input:(ctx:ActorContext,params:Readonly<JsonRecord>,originalOperationId:string)=>JsonRecord};
+    compensation?: {
+      kind: string;
+      input: (
+        ctx: ActorContext,
+        params: Readonly<JsonRecord>,
+        originalOperationId: string,
+      ) => JsonRecord;
+    };
   }[];
   revision: string;
 }
@@ -25,7 +32,13 @@ type State = {
   leaseUntil: number;
   updatedAt: string;
   completedOperations?: string[];
-  compensation?: {step:number;state:'running'|'succeeded'|'failed';operationId?:string;lease?:string;leaseUntil:number};
+  compensation?: {
+    step: number;
+    state: 'running' | 'succeeded' | 'failed';
+    operationId?: string;
+    lease?: string;
+    leaseUntil: number;
+  };
 };
 /** Trusted definitions, fixed revision, one persisted provider operation per step. Unknown effects are reconciled, never blindly retried. Rollback is an explicit separately approved workflow. */
 export class ProviderWorkflow {
@@ -34,7 +47,7 @@ export class ProviderWorkflow {
     private operations: ProviderOperations,
     private definitions: Readonly<Record<string, ProviderWorkflowDefinition>>,
     private authorize: (ctx: ActorContext, name: string) => Promise<void>,
-    private authorizeCompensation?: (ctx:ActorContext,name:string)=>Promise<void>,
+    private authorizeCompensation?: (ctx: ActorContext, name: string) => Promise<void>,
   ) {}
   private definition(name: string) {
     if (!Object.hasOwn(this.definitions, name))
@@ -84,14 +97,21 @@ export class ProviderWorkflow {
       step: row.step,
       operationId: row.operationId,
       revision: row.revision,
-      ...(row.compensation&&{compensation:{step:row.compensation.step,state:row.compensation.state,operationId:row.compensation.operationId}}),
+      ...(row.compensation && {
+        compensation: {
+          step: row.compensation.step,
+          state: row.compensation.state,
+          operationId: row.compensation.operationId,
+        },
+      }),
     };
   }
-  async get(ctx:ActorContext,id:string) {
-    scope(ctx);text(id,'workflow id',200);
-    const row=await this.store.get<State>(ctx.tenantId,'provider-workflows',id);
-    if(!row||row.actorId!==ctx.actorId)return fail('Workflow not found','NOT_FOUND',404);
-    await this.authorize(ctx,row.name);
+  async get(ctx: ActorContext, id: string) {
+    scope(ctx);
+    text(id, 'workflow id', 200);
+    const row = await this.store.get<State>(ctx.tenantId, 'provider-workflows', id);
+    if (!row || row.actorId !== ctx.actorId) return fail('Workflow not found', 'NOT_FOUND', 404);
+    await this.authorize(ctx, row.name);
     return this.view(row);
   }
   async advance(ctx: ActorContext, id: string, reconcileOnly = false) {
@@ -117,28 +137,40 @@ export class ProviderWorkflow {
     if (!step) return fail('Invalid workflow step');
     // The operation claim is persisted before dispatch. Even if the workflow crashed
     // before storing operationId, its deterministic provider operation ID is recoverable.
-    const operationId=claim.row.operationId??(reconcileOnly?hash(JSON.stringify([ctx.tenantId,ctx.actorId,step.kind,`${id}:${claim.row.step}`])):undefined);
-    let op:Awaited<ReturnType<ProviderOperations['submit']>>;
-    if(reconcileOnly&&operationId){
-      try{await this.operations.get(ctx,operationId);}
-      catch(error){
+    const operationId =
+      claim.row.operationId ??
+      (reconcileOnly
+        ? hash(JSON.stringify([ctx.tenantId, ctx.actorId, step.kind, `${id}:${claim.row.step}`]))
+        : undefined);
+    let op: Awaited<ReturnType<ProviderOperations['submit']>>;
+    if (reconcileOnly && operationId) {
+      try {
+        await this.operations.get(ctx, operationId);
+      } catch (error) {
         // A missing claim means no dispatch occurred for this step. Release only
         // our own lease; never create a new operation during recovery.
-        await atomic(this.store,ctx.tenantId,async tx=>{
-          const row=await tx.get<State>(ctx.tenantId,'provider-workflows',id);
-          if(row?.lease===lease)await tx.put(ctx.tenantId,'provider-workflows',{...row,lease:undefined,leaseUntil:0,updatedAt:now()});
+        await atomic(this.store, ctx.tenantId, async (tx) => {
+          const row = await tx.get<State>(ctx.tenantId, 'provider-workflows', id);
+          if (row?.lease === lease)
+            await tx.put(ctx.tenantId, 'provider-workflows', {
+              ...row,
+              lease: undefined,
+              leaseUntil: 0,
+              updatedAt: now(),
+            });
         });
         throw error;
       }
-      op=await this.operations.reconcile(ctx,operationId);
-    }else op=claim.row.operationId
-      ? await this.operations.reconcile(ctx, claim.row.operationId)
-      : await this.operations.submit(
-          ctx,
-          step.kind,
-          `${id}:${claim.row.step}`,
-          step.input(ctx, structuredClone(claim.row.params)),
-        );
+      op = await this.operations.reconcile(ctx, operationId);
+    } else
+      op = claim.row.operationId
+        ? await this.operations.reconcile(ctx, claim.row.operationId)
+        : await this.operations.submit(
+            ctx,
+            step.kind,
+            `${id}:${claim.row.step}`,
+            step.input(ctx, structuredClone(claim.row.params)),
+          );
     return atomic(this.store, ctx.tenantId, async (tx) => {
       const row = await tx.get<State>(ctx.tenantId, 'provider-workflows', id);
       if (!row || row.lease !== lease || row.leaseUntil < Date.now())
@@ -148,7 +180,8 @@ export class ProviderWorkflow {
       const next: State = {
         ...row,
         step: nextStep,
-        ...(success && row.completedOperations && {completedOperations:[...row.completedOperations,op.id]}),
+        ...(success &&
+          row.completedOperations && { completedOperations: [...row.completedOperations, op.id] }),
         operationId: success ? undefined : op.id,
         state:
           op.state === 'failed' ? 'failed' : nextStep === d.steps.length ? 'succeeded' : 'running',
@@ -164,46 +197,81 @@ export class ProviderWorkflow {
    * A failed step is included because it may have made partial changes. Unknown forward effects
    * must first be reconciled to a terminal result. Every inverse driver must enforce ownership.
    */
-  async compensate(ctx:ActorContext,id:string) {
-    scope(ctx);text(id,'workflow id',200);
-    if(ctx.impersonatorId||!this.authorizeCompensation)return fail('Compensation is not configured','FORBIDDEN',403);
-    const original=await this.store.get<State>(ctx.tenantId,'provider-workflows',id);
-    if(!original||original.actorId!==ctx.actorId)return fail('Workflow not found','NOT_FOUND',404);
-    await this.authorize(ctx,original.name);
-    await this.authorizeCompensation(ctx,original.name);
-    const d=this.definition(original.name);
-    if(original.revision!==d.revision)return fail('Workflow revision changed','CONFLICT',409);
-    const lease=randomUUID();
-    const claim=await atomic(this.store,ctx.tenantId,async tx=>{
-      const row=await tx.get<State>(ctx.tenantId,'provider-workflows',id);
-      if(!row||row.actorId!==ctx.actorId)return fail('Workflow not found','NOT_FOUND',404);
-      if(row.state!=='failed'||row.leaseUntil>Date.now()||!row.operationId||
-        !row.completedOperations||row.completedOperations.length!==row.step||
-        !d.steps.slice(0,row.step+1).every(s=>s.compensation))return fail('Reconcile failure and configure all inverse steps before compensation','CONFLICT',409);
-      const current=row.compensation??{step:row.step,state:'running' as const,leaseUntil:0};
-      if(current.state!=='running'||current.leaseUntil>Date.now())return {row,claimed:false as const};
-      const compensation={...current,lease,leaseUntil:Date.now()+60000};
-      const next={...row,compensation,updatedAt:now()};
-      await tx.put(ctx.tenantId,'provider-workflows',next);
-      return {row:next,claimed:true as const};
+  async compensate(ctx: ActorContext, id: string) {
+    scope(ctx);
+    text(id, 'workflow id', 200);
+    if (ctx.impersonatorId || !this.authorizeCompensation)
+      return fail('Compensation is not configured', 'FORBIDDEN', 403);
+    const original = await this.store.get<State>(ctx.tenantId, 'provider-workflows', id);
+    if (!original || original.actorId !== ctx.actorId)
+      return fail('Workflow not found', 'NOT_FOUND', 404);
+    await this.authorize(ctx, original.name);
+    await this.authorizeCompensation(ctx, original.name);
+    const d = this.definition(original.name);
+    if (original.revision !== d.revision) return fail('Workflow revision changed', 'CONFLICT', 409);
+    const lease = randomUUID();
+    const claim = await atomic(this.store, ctx.tenantId, async (tx) => {
+      const row = await tx.get<State>(ctx.tenantId, 'provider-workflows', id);
+      if (!row || row.actorId !== ctx.actorId) return fail('Workflow not found', 'NOT_FOUND', 404);
+      if (
+        row.state !== 'failed' ||
+        row.leaseUntil > Date.now() ||
+        !row.operationId ||
+        !row.completedOperations ||
+        row.completedOperations.length !== row.step ||
+        !d.steps.slice(0, row.step + 1).every((s) => s.compensation)
+      )
+        return fail(
+          'Reconcile failure and configure all inverse steps before compensation',
+          'CONFLICT',
+          409,
+        );
+      const current = row.compensation ?? {
+        step: row.step,
+        state: 'running' as const,
+        leaseUntil: 0,
+      };
+      if (current.state !== 'running' || current.leaseUntil > Date.now())
+        return { row, claimed: false as const };
+      const compensation = { ...current, lease, leaseUntil: Date.now() + 60000 };
+      const next = { ...row, compensation, updatedAt: now() };
+      await tx.put(ctx.tenantId, 'provider-workflows', next);
+      return { row: next, claimed: true as const };
     });
-    if(!claim.claimed)return this.view(claim.row);
-    const current=claim.row.compensation!, step=d.steps[current.step]!.compensation!;
-    const originalOperationId=current.step===claim.row.step?claim.row.operationId!:claim.row.completedOperations![current.step]!;
-    const op=current.operationId?await this.operations.reconcile(ctx,current.operationId):
-      await this.operations.submit(ctx,step.kind,id+':compensate:'+current.step,step.input(ctx,structuredClone(claim.row.params),originalOperationId));
-    return atomic(this.store,ctx.tenantId,async tx=>{
-      const row=await tx.get<State>(ctx.tenantId,'provider-workflows',id);
-      if(!row||row.actorId!==ctx.actorId)return fail('Workflow not found','NOT_FOUND',404);
-      const old=row.compensation;
-      if(!old||old.lease!==lease||old.leaseUntil<Date.now())return this.view(row);
-      const success=op.state==='succeeded', nextStep=success?old.step-1:old.step;
-      const next:State={...row,updatedAt:now(),compensation:{step:nextStep,
-        state:op.state==='failed'?'failed':nextStep<0?'succeeded':'running',
-        operationId:success?undefined:op.id,leaseUntil:0}};
-      await tx.put(ctx.tenantId,'provider-workflows',next);
+    if (!claim.claimed) return this.view(claim.row);
+    const current = claim.row.compensation!,
+      step = d.steps[current.step]!.compensation!;
+    const originalOperationId =
+      current.step === claim.row.step
+        ? claim.row.operationId!
+        : claim.row.completedOperations![current.step]!;
+    const op = current.operationId
+      ? await this.operations.reconcile(ctx, current.operationId)
+      : await this.operations.submit(
+          ctx,
+          step.kind,
+          id + ':compensate:' + current.step,
+          step.input(ctx, structuredClone(claim.row.params), originalOperationId),
+        );
+    return atomic(this.store, ctx.tenantId, async (tx) => {
+      const row = await tx.get<State>(ctx.tenantId, 'provider-workflows', id);
+      if (!row || row.actorId !== ctx.actorId) return fail('Workflow not found', 'NOT_FOUND', 404);
+      const old = row.compensation;
+      if (!old || old.lease !== lease || old.leaseUntil < Date.now()) return this.view(row);
+      const success = op.state === 'succeeded',
+        nextStep = success ? old.step - 1 : old.step;
+      const next: State = {
+        ...row,
+        updatedAt: now(),
+        compensation: {
+          step: nextStep,
+          state: op.state === 'failed' ? 'failed' : nextStep < 0 ? 'succeeded' : 'running',
+          operationId: success ? undefined : op.id,
+          leaseUntil: 0,
+        },
+      };
+      await tx.put(ctx.tenantId, 'provider-workflows', next);
       return this.view(next);
     });
   }
-
 }

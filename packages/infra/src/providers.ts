@@ -182,10 +182,16 @@ export function createKubernetesDeploymentProvider(
           return false;
         if (
           resource.kind === 'Deployment' &&
-          (!Number.isSafeInteger(observed.metadata?.generation) || observed.metadata.generation<1 ||
+          (!Number.isSafeInteger(observed.metadata?.generation) ||
+            observed.metadata.generation < 1 ||
             observed.status?.observedGeneration !== observed.metadata?.generation ||
-            (observed.status?.conditions??[]).some((c:{type?:string;status?:string;reason?:string})=>
-              (c.type==='ReplicaFailure'&&c.status==='True')||(c.type==='Progressing'&&c.status==='False'&&c.reason==='ProgressDeadlineExceeded')) ||
+            (observed.status?.conditions ?? []).some(
+              (c: { type?: string; status?: string; reason?: string }) =>
+                (c.type === 'ReplicaFailure' && c.status === 'True') ||
+                (c.type === 'Progressing' &&
+                  c.status === 'False' &&
+                  c.reason === 'ProgressDeadlineExceeded'),
+            ) ||
             observed.status?.readyReplicas !== resource.spec.replicas ||
             observed.status?.updatedReplicas !== resource.spec.replicas)
         )

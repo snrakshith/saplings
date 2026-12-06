@@ -18,6 +18,9 @@ export function sharedIngress(db: DatabaseSync, now = Date.now) {
     const time = now();
     const window = Math.floor(time / 60000) * 60000;
     const result = consume.get(window, maximum);
-    return { allowed: Boolean(result), retryAfter: Math.max(1, Math.ceil((window + 60000 - time) / 1000)) };
+    return {
+      allowed: Boolean(result),
+      retryAfter: Math.max(1, Math.ceil((window + 60000 - time) / 1000)),
+    };
   };
 }

@@ -12,22 +12,30 @@ export function CustomerPortal({ close }: { close: () => void }) {
   const [token, setToken] = useState('');
   const [session, setSession] = useState<CustomerSession>();
   const [overview, setOverview] = useState<CustomerOverview>();
-  const [audit, setAudit] = useState<{items: {id: string; action: string; at: string}[]; nextCursor?: string}>();
+  const [audit, setAudit] = useState<{
+    items: { id: string; action: string; at: string }[];
+    nextCursor?: string;
+  }>();
   const [name, setName] = useState('');
   const [subject, setSubject] = useState('');
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
   const [busy, setBusy] = useState(false);
-  const [offlineBusy,setOfflineBusy]=useState(false),[offlinePending,setOfflinePending]=useState(false),[accountBusy,setAccountBusy]=useState(false);
+  const [offlineBusy, setOfflineBusy] = useState(false),
+    [offlinePending, setOfflinePending] = useState(false),
+    [accountBusy, setAccountBusy] = useState(false);
   const client = useRef<ReturnType<typeof customerApi> | undefined>(undefined);
   const running = useRef(false);
 
-  useEffect(()=>{
-    if(!offlinePending)return;
-    const warn=(event:BeforeUnloadEvent)=>{event.preventDefault();event.returnValue='';};
-    window.addEventListener('beforeunload',warn);
-    return ()=>window.removeEventListener('beforeunload',warn);
-  },[offlinePending]);
+  useEffect(() => {
+    if (!offlinePending) return;
+    const warn = (event: BeforeUnloadEvent) => {
+      event.preventDefault();
+      event.returnValue = '';
+    };
+    window.addEventListener('beforeunload', warn);
+    return () => window.removeEventListener('beforeunload', warn);
+  }, [offlinePending]);
 
   function signOut() {
     client.current = undefined;
@@ -38,7 +46,10 @@ export function CustomerPortal({ close }: { close: () => void }) {
     setName('');
     setSubject('');
     setNotice('');
-    setError('');setOfflineBusy(false);setOfflinePending(false);setAccountBusy(false);
+    setError('');
+    setOfflineBusy(false);
+    setOfflinePending(false);
+    setAccountBusy(false);
   }
 
   async function run(action: () => Promise<void>) {
@@ -93,7 +104,7 @@ export function CustomerPortal({ close }: { close: () => void }) {
             </dl>
             <Button
               type="button"
-              disabled={busy||offlineBusy||accountBusy}
+              disabled={busy || offlineBusy || accountBusy}
               onClick={() => {
                 const api = client.current;
                 if (api) void run(() => refresh(api));
@@ -106,7 +117,7 @@ export function CustomerPortal({ close }: { close: () => void }) {
                 <form
                   onSubmit={(event) => {
                     event.preventDefault();
-                    if(offlinePending)return;
+                    if (offlinePending) return;
                     mutate(
                       '/preferences',
                       { name: name.trim(), revision: overview.preferences.revision },
@@ -120,15 +131,32 @@ export function CustomerPortal({ close }: { close: () => void }) {
                       required
                       maxLength={100}
                       value={name}
-                      disabled={busy||offlineBusy||accountBusy}
+                      disabled={busy || offlineBusy || accountBusy}
                       onChange={(event) => setName(event.target.value)}
                     />
                   </label>
-                  <Button type="submit" disabled={busy || offlineBusy || accountBusy || offlinePending || !name.trim()}>
+                  <Button
+                    type="submit"
+                    disabled={busy || offlineBusy || accountBusy || offlinePending || !name.trim()}
+                  >
                     Save preferences
                   </Button>
                 </form>
-                {client.current&&<OfflinePreferences key={session.actorId+':'+session.tenantId} api={client.current} preference={overview.preferences} onSaved={async()=>{const api=client.current;if(api)await refresh(api);}} onBusy={setOfflineBusy} onPending={setOfflinePending} disabled={busy||accountBusy} onUnauthorized={signOut}/>}
+                {client.current && (
+                  <OfflinePreferences
+                    key={session.actorId + ':' + session.tenantId}
+                    api={client.current}
+                    preference={overview.preferences}
+                    onSaved={async () => {
+                      const api = client.current;
+                      if (api) await refresh(api);
+                    }}
+                    onBusy={setOfflineBusy}
+                    onPending={setOfflinePending}
+                    disabled={busy || accountBusy}
+                    onUnauthorized={signOut}
+                  />
+                )}
                 <h2>Support requests</h2>
                 <form
                   onSubmit={(event) => {
@@ -142,11 +170,14 @@ export function CustomerPortal({ close }: { close: () => void }) {
                       required
                       maxLength={200}
                       value={subject}
-                      disabled={busy||offlineBusy||accountBusy}
+                      disabled={busy || offlineBusy || accountBusy}
                       onChange={(event) => setSubject(event.target.value)}
                     />
                   </label>
-                  <Button type="submit" disabled={busy || offlineBusy || accountBusy || !subject.trim()}>
+                  <Button
+                    type="submit"
+                    disabled={busy || offlineBusy || accountBusy || !subject.trim()}
+                  >
                     Submit request
                   </Button>
                 </form>
@@ -158,7 +189,7 @@ export function CustomerPortal({ close }: { close: () => void }) {
                       {request.status === 'submitted' && (
                         <Button
                           type="button"
-                          disabled={busy||offlineBusy||accountBusy}
+                          disabled={busy || offlineBusy || accountBusy}
                           onClick={() =>
                             mutate('/requests/withdraw', { id: request.id }, 'Request withdrawn.')
                           }
@@ -172,7 +203,7 @@ export function CustomerPortal({ close }: { close: () => void }) {
                 {overview.nextCursor && (
                   <Button
                     type="button"
-                    disabled={busy||offlineBusy||accountBusy}
+                    disabled={busy || offlineBusy || accountBusy}
                     onClick={() => {
                       const api = client.current;
                       if (api)
@@ -194,23 +225,77 @@ export function CustomerPortal({ close }: { close: () => void }) {
               </>
             )}
             <h2>My activity</h2>
-            <p>Only actions taken with your signed-in identity are shown; request payloads are not included.</p>
-            <Button type="button" disabled={busy} onClick={() => {
-              const api = client.current;
-              if (api) void run(async () => setAudit(await api<NonNullable<typeof audit>>('/audit')));
-            }}>Load activity</Button>
-            {audit && <>
-              {audit.items.length === 0 && <p>No recorded actions.</p>}
-              <ul>{audit.items.map((event) => <li key={event.id}>{event.at} — {event.action}</li>)}</ul>
-              {audit.nextCursor && <Button type="button" disabled={busy} onClick={() => {
+            <p>
+              Only actions taken with your signed-in identity are shown; request payloads are not
+              included.
+            </p>
+            <Button
+              type="button"
+              disabled={busy}
+              onClick={() => {
                 const api = client.current;
-                if (api) void run(async () => setAudit(await api<NonNullable<typeof audit>>(
-                  '/audit?after=' + encodeURIComponent(audit.nextCursor!))));
-              }}>Older activity</Button>}
-            </>}
+                if (api)
+                  void run(async () => setAudit(await api<NonNullable<typeof audit>>('/audit')));
+              }}
+            >
+              Load activity
+            </Button>
+            {audit && (
+              <>
+                {audit.items.length === 0 && <p>No recorded actions.</p>}
+                <ul>
+                  {audit.items.map((event) => (
+                    <li key={event.id}>
+                      {event.at} — {event.action}
+                    </li>
+                  ))}
+                </ul>
+                {audit.nextCursor && (
+                  <Button
+                    type="button"
+                    disabled={busy}
+                    onClick={() => {
+                      const api = client.current;
+                      if (api)
+                        void run(async () =>
+                          setAudit(
+                            await api<NonNullable<typeof audit>>(
+                              '/audit?after=' + encodeURIComponent(audit.nextCursor!),
+                            ),
+                          ),
+                        );
+                    }}
+                  >
+                    Older activity
+                  </Button>
+                )}
+              </>
+            )}
             {client.current && <CustomerRuntimePanel api={client.current} busy={busy} run={run} />}
-            {client.current&&<CustomerAccounts key={session.actorId+':'+session.tenantId} api={client.current} disabled={busy||offlineBusy||accountBusy} onBusy={setAccountBusy} onUnauthorized={signOut} onRequest={async()=>{const api=client.current;if(api)await refresh(api);}}/>}
-            <Button type="button" disabled={busy||offlineBusy||accountBusy} onClick={()=>{if(!offlinePending||window.confirm('Discard the session-only offline queue and sign out?'))signOut();}}>
+            {client.current && (
+              <CustomerAccounts
+                key={session.actorId + ':' + session.tenantId}
+                api={client.current}
+                disabled={busy || offlineBusy || accountBusy}
+                onBusy={setAccountBusy}
+                onUnauthorized={signOut}
+                onRequest={async () => {
+                  const api = client.current;
+                  if (api) await refresh(api);
+                }}
+              />
+            )}
+            <Button
+              type="button"
+              disabled={busy || offlineBusy || accountBusy}
+              onClick={() => {
+                if (
+                  !offlinePending ||
+                  window.confirm('Discard the session-only offline queue and sign out?')
+                )
+                  signOut();
+              }}
+            >
               Sign out
             </Button>
           </>
@@ -238,18 +323,29 @@ export function CustomerPortal({ close }: { close: () => void }) {
                 required
                 autoComplete="off"
                 value={token}
-                disabled={busy||offlineBusy||accountBusy}
+                disabled={busy || offlineBusy || accountBusy}
                 onChange={(event) => setToken(event.target.value)}
               />
             </label>
-            <Button type="submit" disabled={busy||offlineBusy||accountBusy}>
+            <Button type="submit" disabled={busy || offlineBusy || accountBusy}>
               Sign in
             </Button>
           </form>
         )}
         {error && <p role="alert">{error}</p>}
         {notice && <p role="status">{notice}</p>}
-        <Button type="button" variant="text" disabled={busy||offlineBusy||accountBusy} onClick={()=>{if(!offlinePending||window.confirm('Discard the session-only offline queue and leave?'))close();}}>
+        <Button
+          type="button"
+          variant="text"
+          disabled={busy || offlineBusy || accountBusy}
+          onClick={() => {
+            if (
+              !offlinePending ||
+              window.confirm('Discard the session-only offline queue and leave?')
+            )
+              close();
+          }}
+        >
           Back to console sign-in
         </Button>
       </section>

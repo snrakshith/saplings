@@ -1,10 +1,17 @@
 import type { GenerationPlan, ToolDefinition } from '../types.js';
 import { schema, string, text } from '../validation/index.js';
-import {createIsolatedHostOperation,type IsolatedHostOptions} from '../isolated-host-operation.js';
+import {
+  createIsolatedHostOperation,
+  type IsolatedHostOptions,
+} from '../isolated-host-operation.js';
 
 export interface LocalOptions {
   /** Host-only process-isolated alternative to in-process executing callbacks. */
-  isolatedHost?: {scanWorkspace?:IsolatedHostOptions;runQualityChecks?:IsolatedHostOptions;plugins?:Readonly<Record<string,IsolatedHostOptions>>};
+  isolatedHost?: {
+    scanWorkspace?: IsolatedHostOptions;
+    runQualityChecks?: IsolatedHostOptions;
+    plugins?: Readonly<Record<string, IsolatedHostOptions>>;
+  };
   scanWorkspace?: (signal?: AbortSignal) => Promise<unknown>;
   runQualityChecks?: (signal?: AbortSignal) => Promise<unknown>;
   /** Trusted host-selected templates; never loaded from agent-supplied paths. */
@@ -15,10 +22,18 @@ export interface LocalOptions {
 
 export function createLocalTools(options: LocalOptions): ToolDefinition[] {
   const tools: ToolDefinition[] = [];
-  const isolated=options.isolatedHost;
-  if(isolated?.scanWorkspace&&options.scanWorkspace||isolated?.runQualityChecks&&options.runQualityChecks)throw Error('Duplicate host operation configuration');
-  const scan=isolated?.scanWorkspace?createIsolatedHostOperation(isolated.scanWorkspace):undefined;
-  const quality=isolated?.runQualityChecks?createIsolatedHostOperation(isolated.runQualityChecks):undefined;
+  const isolated = options.isolatedHost;
+  if (
+    (isolated?.scanWorkspace && options.scanWorkspace) ||
+    (isolated?.runQualityChecks && options.runQualityChecks)
+  )
+    throw Error('Duplicate host operation configuration');
+  const scan = isolated?.scanWorkspace
+    ? createIsolatedHostOperation(isolated.scanWorkspace)
+    : undefined;
+  const quality = isolated?.runQualityChecks
+    ? createIsolatedHostOperation(isolated.runQualityChecks)
+    : undefined;
   function register(
     name: string,
     description: string,
@@ -44,12 +59,12 @@ export function createLocalTools(options: LocalOptions): ToolDefinition[] {
   register(
     'scan_security',
     'Run a bounded source scan of the host-selected local workspace.',
-    scan?(signal)=>scan(null,signal):options.scanWorkspace,
+    scan ? (signal) => scan(null, signal) : options.scanWorkspace,
   );
   register(
     'run_quality_checks',
     'Run the quality checks explicitly selected by the local host.',
-    quality?(signal)=>quality(null,signal):options.runQualityChecks,
+    quality ? (signal) => quality(null, signal) : options.runQualityChecks,
   );
   if (options.organizationTemplates) {
     const templates = new Map(Object.entries(options.organizationTemplates));
@@ -64,11 +79,11 @@ export function createLocalTools(options: LocalOptions): ToolDefinition[] {
       },
     });
   }
-  if (options.plugins||isolated?.plugins) {
-    const plugins = new Map(Object.entries(options.plugins??{}));
-    for(const [name,config] of Object.entries(isolated?.plugins??{})){
-      if(plugins.has(name))throw Error('Duplicate host plugin configuration');
-      plugins.set(name,createIsolatedHostOperation(config));
+  if (options.plugins || isolated?.plugins) {
+    const plugins = new Map(Object.entries(options.plugins ?? {}));
+    for (const [name, config] of Object.entries(isolated?.plugins ?? {})) {
+      if (plugins.has(name)) throw Error('Duplicate host plugin configuration');
+      plugins.set(name, createIsolatedHostOperation(config));
     }
     let active = false;
     tools.push({
