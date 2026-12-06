@@ -203,6 +203,7 @@ export function operationRoutes(
         environment: scope.environment,
         ...(await managementInventory(await sdk(), ctx, name, { after: cursor(req) })),
         ...(name==='notification-deliveries'&&{canRetry:ctx.permissions?.includes('console:jobs:retry')===true}),
+        ...(name==='notification-templates'&&{canApproveChannels:ctx.permissions?.includes('console:notification-channels:approve')===true}),
         ...(name==='integration-inventory'&&ctx.permissions?.includes('console:health:read')&&{providerChecks:await diagnose()}),
         ...((name === 'notification-templates' ||
           name === 'integration-inventory' ||
@@ -365,7 +366,7 @@ export function operationRoutes(
   router.post(prefix + '/notification-governance', async (req, res) => {
     const input = body(req), action = input.action;
     const reading = action === 'channels' || action === 'versions';
-    const ctx = await actor(req, 'console:notification-templates:' + (reading ? 'read' : 'write'));
+    const ctx = await actor(req, action === 'approve' ? 'console:notification-channels:approve' : 'console:notification-templates:' + (reading ? 'read' : 'write'));
     const app = await sdk();
     const service = new NotificationGovernance(app.store, hostList('SAPLINGS_NOTIFICATION_HOST_REFERENCES'));
     let result: unknown;
