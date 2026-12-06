@@ -178,7 +178,7 @@ const infrastructureProvider = infrastructureRunner
     )
   : undefined;
 const infrastructureDiagnostics = infrastructureRunner
-  ? createKubernetesDiagnostics(infrastructureRunner, infrastructureConfig.bindings)
+  ? createKubernetesDiagnostics(createKubectlRunner({binary:infrastructureConfig.binary,kubeconfig:infrastructureConfig.kubeconfig,timeoutMs:5000}), infrastructureConfig.bindings)
   : undefined;
 const syncConfig = process.env.SAPLINGS_CONSOLE_INFISICAL_STATUS
   ? JSON.parse(process.env.SAPLINGS_CONSOLE_INFISICAL_STATUS)
