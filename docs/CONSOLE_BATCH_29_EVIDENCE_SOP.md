@@ -22,7 +22,7 @@ Regression tests added to existing scorecard, adapter and GitHub evidence suites
 | --- | --- |
 | IDP-10-035, 036, 038, 041, 042, 046, 052 | Signed measurement projection, control mapping, expiry, trend presentation, outage regression and SOP; local verification pending. |
 | IDP-10-044 | Project/environment/commit and trend date filters; authoritative release binding remains missing. |
-| IDP-10-048 | Service state regressions exist; actual browser acceptance still outstanding. |
+| IDP-10-048 | Dedicated Playwright journey added for passed, failed, missing and stale states; execution outstanding. |
 | IDP-10-049 | Advisory checklist only; required current-head release gate inventory still outstanding. |
 | IDP-10-050 | Artifact inventory recovery preserves job results; actual upload recovery still outstanding. |
 | IDP-11-001 | Integration inventory displayed; full provider setup still missing. |
@@ -30,3 +30,5 @@ Regression tests added to existing scorecard, adapter and GitHub evidence suites
 | IDP-11-018 | Catalog replacement preview; actual integration and dependency mapping still outstanding. |
 
 The canonical tracker is intentionally not marked closed on unexecuted or incomplete acceptance.
+
+Browser command after building the console: `node console/test/batch-29-browser.mjs`. Requires installed Playwright Chromium. No workflow changes.
