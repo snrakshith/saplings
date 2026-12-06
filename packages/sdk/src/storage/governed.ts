@@ -37,6 +37,9 @@ export function createGovernedStorage(deps: GovernedStorageDependencies) {
   const uploads = 'storage-governed-uploads';
   const deletes = 'storage-governed-deletes';
   const usage = 'storage-governed-usage';
+  // Transactional pending-work projections; the authoritative records remain in uploads/deletes.
+  const pendingUploads='storage-governed-pending-uploads';
+  const pendingDeletes='storage-governed-pending-deletes';
   const domains = ['documents', 'reports', 'attachments', 'exports'];
   const deny = (message: string, status = 409): never => { throw Object.assign(new Error(message), { statusCode: status }); };
   const keyDomain = (key: string) => {
@@ -135,6 +138,7 @@ export function createGovernedStorage(deps: GovernedStorageDependencies) {
         await changeUsage(s, ctx, domain, 0, 0, bytes, 1, true);
         await s.put(ctx.tenantId, objects, { id: key, key, domain, reservation: operation, status: 'reserved' });
         await s.put(ctx.tenantId, uploads, reservation);
+        await s.put(ctx.tenantId,pendingUploads,{id:operation,status:'reserved'});
         await audit(ctx, 'storage.upload.reserved', operation, s);
       });
       // A signing timeout is ambiguous: retain the reservation until authoritative recovery.
@@ -148,9 +152,12 @@ export function createGovernedStorage(deps: GovernedStorageDependencies) {
         if (!row) return deny('Upload request not found', 404);
         await authorize(ctx, 'storage:write', row.key);
         if (row.requestedBy !== ctx.actorId) await authorize(ctx, 'storage:recover', row.key);
-        if (row.status !== 'reserved') return { status: row.status };
+        if (row.status !== 'reserved') { await s.delete(ctx.tenantId,pendingUploads,operation); return { status: row.status }; }
         const result = await provider.inspectUpload(ctx, row);
-        if (result.status === 'pending') return { status: 'reserved' };
+        if (result.status === 'pending') {
+          await s.put(ctx.tenantId,pendingUploads,{id:operation,status:'reserved'});
+          return {status:'reserved'};
+        }
         const object = await s.get<StorageObject>(ctx.tenantId, objects, row.key);
         if (object?.reservation !== row.id || object.status !== 'reserved') return deny('Reservation ownership changed');
         if (result.status === 'failed') {
@@ -159,6 +166,7 @@ export function createGovernedStorage(deps: GovernedStorageDependencies) {
           await changeUsage(s, ctx, row.domain, 0, 0, -row.bytes, -1);
           await s.delete(ctx.tenantId, objects, row.key);
           await s.put(ctx.tenantId, uploads, { ...row, status: 'failed' });
+          await s.delete(ctx.tenantId,pendingUploads,operation);
           await audit(ctx, 'storage.upload.released', operation, s);
           return { status: 'failed' };
         }
@@ -169,6 +177,7 @@ export function createGovernedStorage(deps: GovernedStorageDependencies) {
         await s.put(ctx.tenantId, objects, { id: row.key, key: row.key, domain: row.domain, bytes: row.bytes,
           version: result.version, status: 'ready', metadata: {}, revision: 1 });
         await s.put(ctx.tenantId, uploads, { ...row, status: 'complete', version: result.version });
+        await s.delete(ctx.tenantId,pendingUploads,operation);
         await audit(ctx, 'storage.upload.completed', operation, s);
         return { status: 'complete' };
       });
@@ -269,6 +278,7 @@ export function createGovernedStorage(deps: GovernedStorageDependencies) {
         if (!object || object.status !== 'ready' || object.version !== row.version) return deny('Object changed');
         await s.put(ctx.tenantId, objects, { ...object, status: 'deleting', deletion: operation });
         await s.put(ctx.tenantId, deletes, { ...row, status: 'executing' });
+        await s.put(ctx.tenantId,pendingDeletes,{id:operation,status:'executing'});
         await audit(ctx, 'storage.delete.claimed', operation, s);
       });
       // Recheck under the same tenant transaction as the hold ledger; provider must also
@@ -289,12 +299,14 @@ export function createGovernedStorage(deps: GovernedStorageDependencies) {
           // provider version; a drifted/missing object needs inventory reconciliation.
           await s.put(ctx.tenantId,objects,{...object,status:'ready',deletion:null});
           await s.put(ctx.tenantId,deletes,{...row,status:'failed'});
+          await s.delete(ctx.tenantId,pendingDeletes,operation);
           await audit(ctx,'storage.delete.blocked-before-dispatch',operation,s);
           return {blocked:true as const,error};
         }
         // From this point any exception is ambiguous. Do not release or redispatch.
         await provider.deleteIfVersion(ctx, row.key, row.version, operation);
         await s.put(ctx.tenantId, deletes, { ...row, status: 'reconciling' });
+        await s.put(ctx.tenantId,pendingDeletes,{id:operation,status:'reconciling'});
         await audit(ctx, 'storage.delete.dispatched', operation, s);
         return {status:'reconciling' as const};
       });
@@ -307,7 +319,7 @@ export function createGovernedStorage(deps: GovernedStorageDependencies) {
         const row = await s.get<StorageDelete>(ctx.tenantId, deletes, operation);
         if (!row) return deny('Delete request not found', 404);
         await authorize(ctx, 'storage:delete:execute', row.key);
-        if (row.status === 'complete' || row.status === 'failed') return { status: row.status };
+        if (row.status === 'complete' || row.status === 'failed') {await s.delete(ctx.tenantId,pendingDeletes,operation);return {status:row.status};}
         if (!['executing','reconciling'].includes(row.status)) return deny('No deletion to reconcile');
         const evidence = await provider.inspectDeletion(ctx, row.key, row.version, operation);
         const head = await provider.head(ctx, row.key);
@@ -318,15 +330,18 @@ export function createGovernedStorage(deps: GovernedStorageDependencies) {
           await changeUsage(s, ctx, object.domain, -object.bytes, -1, 0, 0);
           await s.delete(ctx.tenantId, objects, row.key);
           await s.put(ctx.tenantId, deletes, { ...row, status: 'complete' });
+          await s.delete(ctx.tenantId,pendingDeletes,operation);
           await audit(ctx, 'storage.delete.completed', operation, s);
           return { status: 'complete' };
         }
         if (evidence === 'not-deleted' && head?.version === row.version) {
           await s.put(ctx.tenantId, objects, { ...object, status: 'ready', deletion: null });
           await s.put(ctx.tenantId, deletes, { ...row, status: 'failed' });
+          await s.delete(ctx.tenantId,pendingDeletes,operation);
           await audit(ctx, 'storage.delete.failed', operation, s);
           return { status: 'failed' };
         }
+        await s.put(ctx.tenantId,pendingDeletes,{id:operation,status:row.status});
         return { status: 'reconciling' };
       });
     }
