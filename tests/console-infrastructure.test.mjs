@@ -34,7 +34,7 @@ test('console infrastructure lifecycle is scoped, approved independently and per
     operators: [grant('editor', editor), grant('operator', operator)],
     infrastructureProvider: mock.provider,
     infrastructureDiagnostics: {
-      health: async target => ({name:target.name,namespace:target.namespace,generation:1,observedGeneration:1,desired:1,ready:1,updated:1,status:'healthy'}),
+      health: async target => ({name:target.name,namespace:target.namespace,observedImage:'registry.example.invalid/api@sha256:'+'a'.repeat(64),generation:1,observedGeneration:1,desired:1,ready:1,updated:1,status:'healthy'}),
       namespaces: async target => [{namespace:target.namespace,phase:'Active'}],
     },
     writer: { id: 'current', fence: async (_target, _op, id) => id === 'previous' },
