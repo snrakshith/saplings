@@ -81,3 +81,10 @@ Command: `node --experimental-strip-types --test console/test/batch-10-storage-p
 Upgrade: configure `SAPLINGS_STORAGE_CURSOR_KEY` (separate random 32-byte lowercase hex) across durable storage replicas. A prior namespace binding without quotaDigest, or changed limits, fails closed; do not invent a digest or reset ledgers. A reviewed quiesced migration/backfill and coordinated rollout are pending. HTTP delete-approve now requires reviewDigest from delete-review; existing clients must be updated together. No real provider implementation or browser file transfer added. See [broker contract](../../docs/CONSOLE_GOVERNED_STORAGE_BROKER.md).
 
 Canonical Batch 10: 15 Open, 0 Closed; 4 P0, 11 P1, 60 original estimated hours. No status promotion.
+
+## PR #100 — quota migration and pending recovery indexes
+
+- IDP-12-067: PR #100 13bb284, c02c8f9, 46ae2cb: host-only quota migration for existing digest-bound ledgers; persisted independent review, ledger and pending-work checks, CAS and audit. Composition tests committed, not executed. Historical backfill, maintenance-host wiring, all-writer/native enforcement and persistent-store acceptance remain.
+- IDP-12-068: PR #100 7350811: transactional pending upload/delete projections, bounded prioritized recovery with deduplication and legacy revisit/backfill lanes. Composition regression committed, not executed. Native terminal evidence, persistent-store concurrency/restart and scale acceptance remain.
+
+Migration is host-only, requires quiesced workers and reconciled native namespace, and cannot import historical objects or migrate missing legacy quota digests. Pending projections are maintained in authoritative tenant transactions; legacy scans continue for pre-index records. New tests are committed but not executed here. Native signer, version-specific download, historical inventory/all-writer parity, conditional deletion and terminal receipts remain outstanding. Canonical disposition: 8 Verification pending, 7 Partial, 0 Closed.

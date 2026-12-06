@@ -1,23 +1,23 @@
 # Console IDP — pending metrics and acceptance register
 
-Reconciled 2026-12-06 on merged main `fa6ec3d8acede68d810e7fc4866900e5780cea3c`. Canonical [master checklist](./CONSOLE_IDP_ENGINEERING_CHECKLIST.md), blob `6062300f28f2095f782c765b7a9dc98477f0c688`, and [batch backlog](./CONSOLE_IDP_BATCH_PENDING_BACKLOG.md) define current status. Earlier implementation checkpoints below remain historical evidence.
+Reconciled 2026-12-06 on merged main `fa6ec3d8acede68d810e7fc4866900e5780cea3c`. Canonical [master checklist](./CONSOLE_IDP_ENGINEERING_CHECKLIST.md), blob `ef69cd8eb4fac447472fac53cc78f52c21300938`, and [batch backlog](./CONSOLE_IDP_BATCH_PENDING_BACKLOG.md) define current status. Earlier implementation checkpoints below remain historical evidence.
 
 ## 1. Canonical metrics
 
 | Status | Tasks | Original estimate (hours) |
 |---|---:|---:|
 | Closed | 232 | 766 |
-| Verification pending | 371 | 1596 |
-| Partial | 27 | 120 |
+| Verification pending | 373 | 1604 |
+| Partial | 25 | 112 |
 | Needs enhancement | 2 | 8 |
 | Open | 15 | 60 |
 | External blocked | 21 | 108 |
 | Total | 668 | 2658 |
 
 - Documented closure: 232/668 (34.73%). 415 internal, 21 external outstanding.
-- Current next actions: 371 verification, 33 documented further engineering, 11 assessment, 21 external; old 309 dev/triage label superseded.
+- Current next actions: 373 verification, 31 documented further engineering, 11 assessment, 21 external; old 309 dev/triage label superseded.
 - Internal original effort 1784 hours; external 108; not remaining time. Internal P0 161, P1 234, P2 20.
-- Reconciled merged source PRs #61, #77, #98, #99. PR #100 implements two additional task gaps; three isolated wizard-binding checks passed. No integrated runtime acceptance or new Closed claims. Subsequent numbered historical iteration sections retain their original checkpoint metrics.
+- Reconciled merged source PRs #61, #77, #98, #99. PR #100 follow-ups move four task gaps to Verification pending (including two template tasks in this pass); three historical wizard checks, 15 compatibility/capability assertions and four isolated child-process tests passed. No integrated runtime acceptance or new Closed claims. Subsequent numbered historical iteration sections retain their original checkpoint metrics.
 
 ## 2. Internal pending metrics by workstream
 
@@ -42,8 +42,8 @@ Reconciled 2026-12-06 on merged main `fa6ec3d8acede68d810e7fc4866900e5780cea3c`.
 | Gap | Current implementation / evidence | Measurable closure gate |
 |---|---|---|
 | GAP-01 infrastructure | AWS graph/UI, signed cursors, rollback health, redacted drift diff and durable dispatch journal wired; 11 isolated cases passed, integrated acceptance pending | All scoped HTTP and browser cases pass; zero authorization leaks; real provider health/rollback evidence; verify immutable artifact link |
-| GAP-02 templates/MCP | Registry/archive and guard wired; immutable review evidence, clean-build source commit, reviewed candidate filter and cancellation enhancements; 26 isolated cases passed | Integrated MCP and CLI regression suite passes; zero unconfirmed execution; budget and cancellation verified through actual transport; archive hashes match |
-| GAP-03 storage | Broker contract, namespace enrollment/recovery/UI, stable cursor key, persisted quota policy fence and deletion review enhanced; 5 exact-source isolated tests passed; actual broker/backfill outstanding | 100% governed namespace writers use ledger; exact object/count/byte parity after migration; zero duplicate deletes or over-quota writes; signed upload/download and fault recovery verified |
+| GAP-02 templates/MCP | Registry/archive and guard wired; immutable review evidence, reviewed candidate filter, manifest compatibility/capability projection and opt-in child-process isolation; 26 historical isolated cases, 15 new logic assertions and 4 new isolated process tests | Integrated MCP and CLI regression suite passes; zero unconfirmed execution; budget and cancellation verified through actual transport; archive hashes match |
+| GAP-03 storage | Broker contract, namespace enrollment/recovery/UI, stable cursor key, persisted quota policy fence and deletion review enhanced; 5 exact-source isolated tests passed; host-only approved quota migration and indexed recovery submitted; actual broker/backfill outstanding | 100% governed namespace writers use ledger; exact object/count/byte parity after migration; zero duplicate deletes or over-quota writes; signed upload/download and fault recovery verified |
 | GAP-04 distributed persistence | PostgreSQL schema v3; eight-table offline config migration, scoped project/tenant adapter operations, bounded session key rotation and acceptance runners added; no production startup selection | 100% active Console domain repositories migrated or explicitly retired with evidence; two independent replicas pass auth, CAS, rate limit, failover and restoration; no public bind until approved |
 | GAP-05 identity/compensation | Opt-in durable identity/config forward and reverse orchestration, scoped HTTP routes, independent approval, reconcile-only recovery and fixture regressions added; real inverse provider and immutable artifact resolver pending | Every external action has durable idempotency and compensation evidence or explicit irreversible/manual handling; zero cross-tenant access or stale-grant reuse |
 | GAP-06 deployment/provider | Governance host and scoped inventory present; atomic initial proposal linkage implemented with 4 isolated SQLite cases passed; rollback/remediation linkage and real preflight pending | 100% proposals, rollback and remediation bind exact immutable artifacts in same transaction; zero unfenced writes; real provider preflight evidence |

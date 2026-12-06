@@ -8,7 +8,7 @@
     "start": "node dist/server/index.js",
     "typecheck": "tsc --noEmit -p tsconfig.server.json && tsc -p tsconfig.json",
     "test:engineering:node": "node --test test/batch-28-attestation.test.mjs test/batch-28-attestation-smoke.test.mjs test/batch-28-github-evidence.mjs test/batch-28-security-evidence.mjs test/batch-29-artifact-recovery.test.mjs batch-37/verify.test.mjs ops/batch-38-acceptance.test.mjs",
-    "test:engineering:integration-fixtures": "node --experimental-strip-types --test fixtures/batch-9.test.mjs fixtures/batch-9-mcp.test.mjs test/batch-9-reviewed-evidence.test.mjs fixtures/batch-9-archive.test.mjs fixtures/storage-governance-batch-10.test.mjs fixtures/storage-cursor-batch-10.test.mjs test/batch-10-storage-policy.test.mjs fixtures/storage-signed-provider-batch-10.test.mjs fixtures/batch-26-governance.test.mjs",
+    "test:engineering:integration-fixtures": "node --experimental-strip-types --test fixtures/batch-9.test.mjs fixtures/batch-9-mcp.test.mjs test/batch-9-reviewed-evidence.test.mjs test/batch-9-compatibility-matrix.test.mjs fixtures/batch-9-isolated-host.test.mjs fixtures/batch-9-archive.test.mjs fixtures/storage-governance-batch-10.test.mjs fixtures/storage-cursor-batch-10.test.mjs test/batch-10-storage-policy.test.mjs fixtures/storage-signed-provider-batch-10.test.mjs fixtures/batch-26-governance.test.mjs",
     "backup:snapshot": "node ops/backup.mjs snapshot",
     "backup:validate": "node ops/backup.mjs validate",
     "backup:recover": "node ops/backup.mjs recover"
