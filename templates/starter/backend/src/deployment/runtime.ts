@@ -1,4 +1,5 @@
 import { storageCursorKey } from './providers/storage-policy.js';
+import {disabledDirectStorage} from './providers/storage-cutover.js';
 import { openGovernedStorage } from './providers/governed-storage.js';
 import { createPrivateKey, createPublicKey } from 'node:crypto';
 import { DrizzleStore } from '@saplings/adapters/database/drizzle';
@@ -61,7 +62,7 @@ export async function openDurableRuntime(settings: DurableSettings, telemetry?: 
         providers: {
           store,
           authentication: { verifyAccessToken: (token) => login.bearer(token) },
-          storage: external.storage,
+          storage: external.storage ?? disabledDirectStorage,
           notifications: external.notifications,
           payments: external.cashfree,
           capabilities: external.presign ? { 'SAAS-085': external.presign } : undefined,

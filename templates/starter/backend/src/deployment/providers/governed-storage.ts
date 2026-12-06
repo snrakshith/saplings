@@ -72,7 +72,11 @@ export function governedStorageBroker(binding:Binding,token:string,scope:Scope,s
 /** Only enroll a new, exclusive namespace; an existing ledger or namespace needs an explicit migration. */
 export async function openGovernedStorage(store:Store,scope:Scope,env:NodeJS.ProcessEnv=process.env,send=fetch){
   const raw=env.SAPLINGS_GOVERNED_STORAGE,token=env.SAPLINGS_GOVERNED_STORAGE_TOKEN;
-  if(raw===undefined&&token===undefined)return undefined;
+  if(raw===undefined&&token===undefined){
+    if(await store.get(scope.tenantId,'storage-governed-binding','binding'))throw Error('Existing governed storage binding requires broker configuration; legacy fallback denied');
+    return undefined;
+  }
+  if(env.S3_BUCKET?.trim())throw Error('Governed storage and legacy S3 cannot be enabled together.');
   if(!raw||!token||!store.transaction||!store.page)throw Error('Governed storage requires complete broker settings and durable paged transactions');
   const binding=governedStorageBinding(JSON.parse(raw)),broker=governedStorageBroker(binding,token,scope,send);
   const attestation=await broker.attest();
