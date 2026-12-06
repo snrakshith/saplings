@@ -6,7 +6,7 @@ type Request = <T>(endpoint: string, body?: unknown) => Promise<T>;
 type Row = Record<string, unknown>;
 type Mode = 'templates' | 'webhooks' | 'delivery';
 
-export function NotificationManagement({ request, mode, canWrite }: {request: Request; mode: Mode; canWrite: boolean}) {
+export function NotificationManagement({ request, mode, canWrite, canApprove = false }: {request: Request; mode: Mode; canWrite: boolean; canApprove?: boolean}) {
   const [id, setId] = useState('');
   const [revision, setRevision] = useState('0');
   const [channel, setChannel] = useState('email');
@@ -48,7 +48,7 @@ export function NotificationManagement({ request, mode, canWrite }: {request: Re
       <label className="field">Channel<select value={channel} onChange={e=>setChannel(e.target.value)} disabled={busy}>{['email','sms','push','inapp'].map(v=><option key={v}>{v}</option>)}</select></label>
       <label className="field">Approved host reference<input value={reference} maxLength={200} onChange={e=>setReference(e.target.value)} disabled={busy}/></label>
       <Button disabled={busy||!canWrite||!valid||!reference} onClick={()=>void run({action:'configure',id,revision:rev,channel,hostReference:reference})}>Request channel activation</Button>
-      <Button disabled={busy||!canWrite||!valid} onClick={()=>{if(window.confirm('Approve this exact channel revision?'))void run({action:'approve',id,revision:rev})}}>Approve channel</Button>
+      <Button disabled={busy||!canApprove||!valid} onClick={()=>{if(window.confirm('Approve this exact channel revision?'))void run({action:'approve',id,revision:rev})}}>Approve channel</Button>
       <h5>My notification preferences</h5>
       <Button disabled={busy} onClick={()=>void run({action:'get',channel},'notification-preferences')}>Load preference</Button>
       <label><input type="checkbox" checked={enabled} disabled={busy} onChange={e=>setEnabled(e.target.checked)}/> Enabled</label>
