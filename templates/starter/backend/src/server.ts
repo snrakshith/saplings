@@ -93,6 +93,7 @@ async function main(telemetry: StarterTelemetry) {
         runtime.providers.diagnostics,
         metrics,
         configuredConsoleAI(runtime.store),
+        async () => runtime.governedStorage?.service,
       ),
       jobRoutes(runtime, routes.auth, telemetry),
       providerRoutes(runtime, routes.auth),
