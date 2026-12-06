@@ -27,6 +27,7 @@ import { DeveloperTeams } from './developer-teams.js';
 import { HarborRuntimeFixture } from './harbor-runtime.js';
 import { ApplicationLifecycle } from './application-lifecycle.js';
 import { Batch11 } from './batch-11.js';
+import { SecurityEvidence } from './security-evidence.js';
 import { Scorecards } from './scorecards.js';
 import { AdapterGovernance, type AdapterProbe } from './adapter-governance.js';
 import { installedAdapterCatalog } from './adapter-catalog.js';
@@ -51,6 +52,7 @@ export class ConsoleStore {
   readonly harborRuntime: HarborRuntimeFixture;
   readonly batch11: Batch11;
   readonly scorecards: Scorecards;
+  readonly securityEvidence: SecurityEvidence;
   readonly adapters: AdapterGovernance;
   readonly managedGrants: ManagedGrants;
   readonly infrastructure: DeploymentStore;
@@ -69,6 +71,7 @@ export class ConsoleStore {
     this.applications = new ApplicationLifecycle(this.db);
     this.harborRuntime = new HarborRuntimeFixture(this.db);
     this.scorecards = new Scorecards(this.db, evidenceKeys);
+    this.securityEvidence = new SecurityEvidence(this.db);
     const { catalog, version } = installedAdapterCatalog();
     this.adapters = new AdapterGovernance(this.db, catalog, version, adapterHost);
     this.managedGrants = new ManagedGrants(this.db);

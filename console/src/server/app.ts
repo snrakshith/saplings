@@ -21,6 +21,7 @@ import { catalogComponentRoutes } from './routes/catalog-components.js';
 import { developerTeamRoutes } from './routes/developer-teams.js';
 import { applicationLifecycleRoutes } from './routes/application-lifecycle.js';
 import { batch11Routes } from './routes/batch-11.js';
+import { securityEvidenceRoutes } from './routes/security-evidence.js';
 import { scorecardRoutes } from './routes/scorecards.js';
 import { adapterGovernanceRoutes } from './routes/adapter-governance.js';
 import type { ApplicationDriver } from './application-lifecycle.js';
@@ -283,6 +284,7 @@ export function createConsoleApp({
     batch11Routes(store, applicationTargets),
     applicationLifecycleRoutes(store, applicationDriver, applicationTargets),
     scorecardRoutes(store),
+    securityEvidenceRoutes(store,evidence),
     adapterGovernanceRoutes(store),
     infrastructureRoutes(store, infrastructureProvider, writer, infisicalStatus),
     tenantRoutes(store),

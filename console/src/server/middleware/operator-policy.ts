@@ -91,6 +91,11 @@ export function operatorMayAccess(
   if (parts[0] === 'projects' && parts[2] === 'guide-feedback')
     return method === 'POST' && parts.length === 3 &&
       grant.projects.includes(parts[1]) && environmentAllowed(grant, 'shared');
+  if (parts[0] === 'projects' && parts[2] === 'security-evidence') {
+    if (!grant.projects.includes(parts[1]) || !['development','staging','production'].includes(parts[3]) || !environmentAllowed(grant,parts[3]) || parts.length !== 5) return false;
+    if(read)return ['findings','scans','releases'].includes(parts[4]);
+    return method==='POST' && ((grant.role==='editor'&&['assign','transition','request-exception'].includes(parts[4]))||(grant.role==='operator'&&['ingest','assign','transition','request-exception','approve-exception','proof'].includes(parts[4])));
+  }
   if (parts[0] === 'projects' && parts[2] === 'scorecards') {
     if (!grant.projects.includes(parts[1]) || !['development','staging','production'].includes(parts[3]) ||
         !environmentAllowed(grant,parts[3]) || parts.length !== 5) return false;
