@@ -90,9 +90,14 @@ export async function importConsoleConfigSnapshot(pool:PgPool,file:string,expect
   return pgTransaction(pool,async c=>{
     await c.query('SELECT pg_advisory_xact_lock(1800513)');
     await c.query('LOCK TABLE '+[...tables.map(target),'console_pg_migration_imports'].join(',')+' IN SHARE ROW EXCLUSIVE MODE');
+    const assertProjection=async()=>{
+      if((await c.query('SELECT 1 FROM console_pg_tenants WHERE config_source IS NULL OR config<>config_source::jsonb LIMIT 1')).rows.length)throw Error('Target configuration projection mismatch');
+      if((await c.query('SELECT 1 FROM console_pg_projects WHERE revision<>1 LIMIT 1')).rows.length)throw Error('Target project revisions changed');
+    };
     const marker=(await c.query("SELECT source_digest FROM console_pg_migration_imports WHERE id='config-v1'")).rows[0];
     if(marker){
       if(marker.source_digest!==source.digest||hash(await readTarget(c))!==source.digest)throw Error('Existing import or target data differs');
+      await assertProjection();
       return {digest:source.digest,manifest:source.manifest,pendingTables:source.pendingTables,replayed:true,cutoverReady:false};
     }
     for(const t of tables){
@@ -106,7 +111,7 @@ export async function importConsoleConfigSnapshot(pool:PgPool,file:string,expect
     }
     if(hash(await readTarget(c))!==source.digest)throw Error('Target reconciliation mismatch');
     // Ensure JSONB and original JSON text agree, while preserving exact text for existing digests.
-    if((await c.query('SELECT 1 FROM console_pg_tenants WHERE config_source IS NULL OR config<>config_source::jsonb LIMIT 1')).rows.length)throw Error('Target configuration projection mismatch');
+    await assertProjection();
     await c.query("INSERT INTO console_pg_migration_imports(id,source_digest,manifest) VALUES('config-v1',$1,$2::jsonb)",[source.digest,JSON.stringify(source.manifest)]);
     return {digest:source.digest,manifest:source.manifest,pendingTables:source.pendingTables,replayed:false,cutoverReady:false};
   });
