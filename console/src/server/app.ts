@@ -1,3 +1,4 @@
+import type { createKubernetesDiagnostics } from './infrastructure-batch8.js';
 import { RateLimiterMemory } from 'rate-limiter-flexible';
 import { trackRequest } from './hosting-security.js';
 import { consoleTracing, traceTenantProvider } from './telemetry.js';
@@ -60,6 +61,7 @@ export function createConsoleApp({
   customerRuntime,
   customerAccounts,
   infrastructureProvider,
+  infrastructureDiagnostics,
   infrastructureOperations,
   infrastructureGovernanceHost,
   awsInventory,
@@ -95,6 +97,7 @@ export function createConsoleApp({
   customerRuntime?: import('./customer-runtime.js').CustomerRuntimeResolver;
   customerAccounts?: CustomerAccountProvider;
   infrastructureProvider?: DeploymentProvider;
+  infrastructureDiagnostics?: ReturnType<typeof createKubernetesDiagnostics>;
   infrastructureOperations?: InfrastructureOperations;
   infrastructureGovernanceHost?: GovernanceHost;
   awsInventory?: ReturnType<typeof import('./host-providers.js').hostAwsInventory>;
@@ -306,7 +309,7 @@ export function createConsoleApp({
     adapterGovernanceRoutes(store),
     infrastructureOperationsRoutes(store, infrastructureOperations),
     infrastructureGovernanceRoutes(store, infrastructureGovernanceHost),
-    infrastructureRoutes(store, infrastructureProvider, writer, infisicalStatus, infrastructureGovernanceHost),
+    infrastructureRoutes(store, infrastructureProvider, writer, infisicalStatus, infrastructureGovernanceHost, infrastructureDiagnostics),
     tenantRoutes(store),
     runtimeTenantRoutes(store, tenantRuntime && traceTenantProvider(tenantRuntime)),
     harborRuntimeRoutes(store, harborRuntime),
