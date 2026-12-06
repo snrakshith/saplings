@@ -22,6 +22,11 @@ CREATE TABLE IF NOT EXISTS console_pg_release_events(project_id text NOT NULL,re
 CREATE TABLE IF NOT EXISTS console_pg_browser_state(scope text NOT NULL,kind text NOT NULL CHECK(kind IN ('session','pending')),id text NOT NULL,expires bigint NOT NULL,payload text NOT NULL,PRIMARY KEY(scope,kind,id));
 CREATE INDEX IF NOT EXISTS console_pg_browser_expiry ON console_pg_browser_state(scope,expires);
 CREATE TABLE IF NOT EXISTS console_pg_rate_windows(scope text NOT NULL,subject text NOT NULL,window bigint NOT NULL,hits bigint NOT NULL,PRIMARY KEY(scope,subject,window));
+`},{version:2,sql:`
+CREATE TABLE IF NOT EXISTS console_pg_principal_epochs(scope text NOT NULL,subject_digest text NOT NULL,epoch bigint NOT NULL CHECK(epoch>0),PRIMARY KEY(scope,subject_digest));
+CREATE TABLE IF NOT EXISTS console_pg_revoked_sessions(scope text NOT NULL,id text NOT NULL,expires bigint NOT NULL,PRIMARY KEY(scope,id));
+CREATE INDEX IF NOT EXISTS console_pg_revoked_expiry ON console_pg_revoked_sessions(scope,expires);
+CREATE INDEX IF NOT EXISTS console_pg_rate_expiry ON console_pg_rate_windows(scope,window);
 `}];
 export async function migratePostgres(pool:PgPool,migrations=postgresMigrations){
   await pgTransaction(pool,async c=>{
@@ -120,9 +125,17 @@ export interface DurableBrowserState {
   put<K extends Kind>(kind:K,id:string,entry:BrowserEntries[K],now:number):Promise<boolean>;
   remove(kind:Kind,id:string):Promise<void>;
   rotate(id:string,nextId:string,now:number):Promise<boolean>;
+  readonly durable?: boolean;
+  principalEpoch(subject:string):Promise<number>;
+  revokePrincipal(subject:string):Promise<void>;
+  revokeSession(id:string,now:number):Promise<void>;
+  renew(id:string,now:number,expires:number):Promise<boolean>;
+  rotateSession(id:string,nextId:string,now:number):Promise<boolean>;
+  cleanup?(now:number,limit:number):Promise<number>;
+  ready?():Promise<boolean>;
 }
 export function asyncBrowserState(store:BrowserStateStore):DurableBrowserState{
-  return {async get(k,id,n){return store.get(k,id,n)},async take(k,id,n){return store.take(k,id,n)},async put(k,id,e,n){return store.put(k,id,e,n)},async remove(k,id){store.remove(k,id)},async rotate(id,next,n){return store.rotateSession(id,next,n)}};
+  return {durable:store.durable,async get(k,id,n){return store.get(k,id,n)},async take(k,id,n){return store.take(k,id,n)},async put(k,id,e,n){return store.put(k,id,e,n)},async remove(k,id){store.remove(k,id)},async rotate(id,next,n){return store.rotateSession(id,next,n)},async rotateSession(id,next,n){return store.rotateSession(id,next,n)},async principalEpoch(subject){return store.principalEpoch(subject)},async revokePrincipal(subject){store.revokePrincipal(subject)},async revokeSession(id,now){store.revokeSession(id,now)},async renew(id,now,expires){return store.renew(id,now,expires)},async cleanup(now,limit){return store.cleanup?.(now,limit)??0},async ready(){return store.ready?.()??false}};
 }
 export function postgresBrowserState(pool:PgPool,key:Keyring|Uint8Array,scope:string):DurableBrowserState{
   const ring=browserKeyring(key);if(!scope)throw Error('Missing state scope.');
@@ -131,18 +144,65 @@ export function postgresBrowserState(pool:PgPool,key:Keyring|Uint8Array,scope:st
   const remove=async(c:PgQuery,k:Kind,id:string)=>{await c.query('DELETE FROM console_pg_browser_state WHERE scope=$1 AND kind=$2 AND id=$3',[scope,k,stateDigest(id)]);};
   const insert=async(c:PgQuery,k:Kind,id:string,e:BrowserEntries[Kind])=>changed(await c.query('INSERT INTO console_pg_browser_state(scope,kind,id,expires,payload) VALUES($1,$2,$3,$4,$5) ON CONFLICT DO NOTHING',[scope,k,stateDigest(id),e.expires,sealState(ring,scope,k,id,e.expires,e)]));
   const lockScope=(c:PgQuery)=>c.query('SELECT pg_advisory_xact_lock(hashtext($1))',['browser:'+scope]);
+  const epoch=async(c:PgQuery,subject:string)=>{
+    const n=Number((await c.query('SELECT epoch FROM console_pg_principal_epochs WHERE scope=$1 AND subject_digest=$2',[scope,stateDigest(subject)])).rows[0]?.epoch??0);
+    if(!Number.isSafeInteger(n)||n<0)throw Error('Invalid principal epoch');
+    return n;
+  };
+  const revoked=async(c:PgQuery,id:string,now:number)=>(await c.query('SELECT 1 FROM console_pg_revoked_sessions WHERE scope=$1 AND id=$2 AND expires>$3',[scope,stateDigest(id),now])).rows.length>0;
+  const tombstone=async(c:PgQuery,id:string,now:number)=>{
+    if(!id)return;
+    await c.query('INSERT INTO console_pg_revoked_sessions(scope,id,expires) VALUES($1,$2,$3) ON CONFLICT(scope,id) DO UPDATE SET expires=greatest(console_pg_revoked_sessions.expires,excluded.expires)',[scope,stateDigest(id),now+3600000]);
+    await remove(c,'session',id);
+  };
+  const current=async(c:PgQuery,row:BrowserEntries['session'])=>!row.subject||row.principalEpoch===await epoch(c,row.subject);
+  const clean=async(c:PgQuery,now:number,limit:number)=>{
+    if(!Number.isSafeInteger(limit)||limit<1||limit>400)throw Error('Invalid cleanup limit');
+    const a=await c.query('DELETE FROM console_pg_browser_state WHERE (scope,kind,id) IN (SELECT scope,kind,id FROM console_pg_browser_state WHERE scope=$1 AND expires<=$2 ORDER BY expires,kind,id LIMIT $3)',[scope,now,limit]);
+    const b=await c.query('DELETE FROM console_pg_revoked_sessions WHERE (scope,id) IN (SELECT scope,id FROM console_pg_revoked_sessions WHERE scope=$1 AND expires<=$2 ORDER BY expires,id LIMIT $3)',[scope,now,Math.max(0,limit-(a.rowCount??0))]);
+    return (a.rowCount??0)+(b.rowCount??0);
+  };
+  const rotate=async(id:string,next:string,now:number)=>{
+    if(!id||!next||id===next)return false;
+    return pgTransaction(pool,async c=>{
+      await lockScope(c);
+      const entry=decode('session',id,await read(c,'session',id,true),now);
+      if(!entry||!await current(c,entry)||await revoked(c,next,now)||!(await insert(c,'session',next,entry)))return false;
+      await tombstone(c,id,now);return true;
+    });
+  };
   return {
+    durable:true,
     async get(k,id,now){return decode(k,id,await read(pool,k,id),now);},
-    async take(k,id,now){return pgTransaction(pool,async c=>{await lockScope(c);const row=await read(c,k,id,true);await remove(c,k,id);return decode(k,id,row,now);});},
+    async take(k,id,now){return pgTransaction(pool,async c=>{
+      await lockScope(c);const row=await read(c,k,id,true),entry=decode(k,id,row,now);
+      // An instance missing the key must never consume another instance's valid callback.
+      if(entry||(row&&Number(row.expires)<=now))await remove(c,k,id);
+      return entry;
+    });},
     async remove(k,id){await pgTransaction(pool,async c=>{await lockScope(c);await remove(c,k,id);});},
-    async put(k,id,e,now){if(e.expires<=now)return false;return pgTransaction(pool,async c=>{
-      await lockScope(c);await c.query('DELETE FROM console_pg_browser_state WHERE scope=$1 AND expires<=$2',[scope,now]);
+    async put(k,id,e,now){if(!id||e.expires<=now)return false;return pgTransaction(pool,async c=>{
+      await lockScope(c);await clean(c,now,400);
+      if(k==='session'&&(await revoked(c,id,now)||!await current(c,e as BrowserEntries['session'])))return false;
       const count=(await c.query('SELECT count(*) AS total FROM console_pg_browser_state WHERE scope=$1 AND kind=$2',[scope,k])).rows[0];
       if(Number(count?.total)>=200)return false;return insert(c,k,id,e);
     });},
-    async rotate(id,next,now){if(id===next)return false;return pgTransaction(pool,async c=>{
-      await lockScope(c);const row=await read(c,'session',id,true),entry=decode('session',id,row,now);
-      if(!entry||!(await insert(c,'session',next,entry)))return false;await remove(c,'session',id);return true;
+    rotate,rotateSession:rotate,
+    async principalEpoch(subject){return epoch(pool,subject);},
+    async revokePrincipal(subject){await pgTransaction(pool,async c=>{
+      await lockScope(c);
+      const n=await epoch(c,subject);if(n>=Number.MAX_SAFE_INTEGER)throw Error('Principal epoch exhausted');
+      await c.query('INSERT INTO console_pg_principal_epochs(scope,subject_digest,epoch) VALUES($1,$2,1) ON CONFLICT(scope,subject_digest) DO UPDATE SET epoch=console_pg_principal_epochs.epoch+1',[scope,stateDigest(subject)]);
     });},
+    async revokeSession(id,now){await pgTransaction(pool,async c=>{await lockScope(c);await tombstone(c,id,now);});},
+    async renew(id,now,expires){return pgTransaction(pool,async c=>{
+      await lockScope(c);const row=decode('session',id,await read(c,'session',id,true),now);
+      if(!row?.subject||!await current(c,row)||!row.absoluteExpires||!row.accessExpires)return false;
+      const next=Math.min(expires,row.absoluteExpires,row.refreshToken?Infinity:row.accessExpires);
+      if(!Number.isSafeInteger(next)||next<=now)return false;
+      return changed(await c.query("UPDATE console_pg_browser_state SET expires=$3,payload=$4 WHERE scope=$1 AND kind='session' AND id=$2",[scope,stateDigest(id),next,sealState(ring,scope,'session',id,next,{...row,expires:next})]));
+    });},
+    async cleanup(now,limit){return pgTransaction(pool,async c=>{await lockScope(c);return clean(c,now,limit);});},
+    async ready(){try{await pool.query('SELECT 1 FROM console_pg_principal_epochs LIMIT 1');await pool.query('SELECT 1 FROM console_pg_revoked_sessions LIMIT 1');await pool.query('SELECT 1 FROM console_pg_browser_state LIMIT 1');return true;}catch{return false;}},
   };
 }
