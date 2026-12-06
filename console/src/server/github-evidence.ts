@@ -121,7 +121,7 @@ export function githubEvidence(repository: string, token: string, send: typeof f
         throw Error('Unbounded artifact inventory');
       const artifacts = response.artifacts
         .map(record)
-        .filter((item) => typeof item.name === 'string' && names.has(item.name))
+        .filter((item) => typeof item.name === 'string' && (names.has(item.name)||item.name==='console-evidence-recovery-'+run+'-'+attempt+'-'+commit.slice(0,12)))
         .map((item) => ({
           name: item.name,
           id: Number.isSafeInteger(item.id) ? item.id : null,
