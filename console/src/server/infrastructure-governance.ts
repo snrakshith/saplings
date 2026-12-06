@@ -100,7 +100,8 @@ export function artifactInput(input: unknown): Artifact {
 }
 type Plan = { id:string; digest:string; summary:ReturnType<typeof planSummary>; workspace:string; author:string; reviewer?:string; revision:number; expiresAt:number; state:'proposed'|'approved'|'applying'|'applied'|'uncertain' };
 type Reference = { name:string; path:string; revision:number; author:string; reviewer?:string; state:'proposed'|'approved' };
-type Link = { artifact:Artifact; workloadDigest:string; actor:string; workspace:string };
+export type ArtifactLineage = { action:'rollback'|'remediate'; sourceDeploymentRevision:number; sourceProposalRevision:number; parentRevision:number };
+type Link = { artifact:Artifact; workloadDigest:string; actor:string; workspace:string; lineage?:ArtifactLineage };
 export class InfrastructureGovernanceStore {
   constructor(private readonly db: DatabaseSync, private readonly now=Date.now) {
     db.exec("CREATE TABLE IF NOT EXISTS infrastructure_governance (scope TEXT NOT NULL, kind TEXT NOT NULL, id TEXT NOT NULL, revision INTEGER NOT NULL, data TEXT NOT NULL CHECK(json_valid(data)), PRIMARY KEY(scope,kind,id)) STRICT");

@@ -1,0 +1,41 @@
+import { deploymentKey, type DeploymentRecord, type DeploymentTarget } from '@saplings/infra';
+import { workloadDigest, type InfrastructureGovernanceStore } from './infrastructure-governance.js';
+import type { consoleInfrastructureStore } from './infrastructure-store.js';
+
+type History=Pick<ReturnType<typeof consoleInfrastructureStore>,'recentDeployed'|'historyRevision'>;
+type Links=Pick<InfrastructureGovernanceStore,'linked'>;
+
+/** Resolve a previous successful apply to its exact approved proposal. Never use
+ * an image alone or a failed operation's proposal to infer artifact ownership. */
+export function deployedArtifact(history:History,links:Links,target:DeploymentTarget,record:DeploymentRecord){
+  const key=deploymentKey(target);
+  if(deploymentKey(record.target)!==key||record.status!=='deployed'||!record.operationId)return undefined;
+  const prefix=key+':';
+  if(!record.operationId.startsWith(prefix))return undefined;
+  const suffix=record.operationId.slice(prefix.length),applyingRevision=Number(suffix);
+  if(!/^[1-9][0-9]*$/.test(suffix)||!Number.isSafeInteger(applyingRevision)||applyingRevision<3||applyingRevision>=record.revision)return undefined;
+  const proposed=history.historyRevision(key,applyingRevision-2),approved=history.historyRevision(key,applyingRevision-1),applying=history.historyRevision(key,applyingRevision);
+  const link=links.linked(target,applyingRevision-2),digest=workloadDigest(record.workload);
+  if(!proposed||!approved||!applying||!link||proposed.status!=='proposed'||approved.status!=='approved'||applying.status!=='applying'||
+    applying.operationId!==record.operationId||!approved.approvedBy||approved.approvedBy===proposed.requestedBy||
+    [proposed,approved,applying].some(r=>deploymentKey(r.target)!==key||r.bindingIdentity!==record.bindingIdentity||
+      r.requestedBy!==proposed.requestedBy||workloadDigest(r.workload)!==digest)||
+    link.actor!==proposed.requestedBy||link.workloadDigest!==digest||link.artifact.image!==record.workload.image)return undefined;
+  return {link,sourceDeploymentRevision:record.revision,sourceProposalRevision:proposed.revision};
+}
+export function recoveryArtifact(history:History,links:Links,target:DeploymentTarget,current:DeploymentRecord,action:'rollback'|'remediate'){
+  if(current.status!=='deployed'||deploymentKey(current.target)!==deploymentKey(target))throw Error('Current deployed revision required');
+  const desired=action==='rollback'?current.previousDeployed:current.workload;
+  if(!desired)throw Error('No previous workload');
+  const digest=workloadDigest(desired),before=action==='rollback'?current.revision-1:current.revision;
+  if(before<1)throw Error('No artifact history');
+  for(const row of history.recentDeployed(deploymentKey(target),before)){
+    if(row.bindingIdentity!==current.bindingIdentity||workloadDigest(row.workload)!==digest)continue;
+    // Fail closed on missing lineage for the most recent matching workload, rather than selecting an older release.
+    const resolved=deployedArtifact(history,links,target,row);
+    if(!resolved)throw Error('Immutable historical artifact unavailable');
+    return {artifact:resolved.link.artifact,workspace:resolved.link.workspace,workloadDigest:digest,
+      lineage:{action,sourceDeploymentRevision:resolved.sourceDeploymentRevision,sourceProposalRevision:resolved.sourceProposalRevision,parentRevision:current.revision}};
+  }
+  throw Error('No matching historical artifact');
+}
