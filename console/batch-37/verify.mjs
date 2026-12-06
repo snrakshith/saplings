@@ -8,6 +8,7 @@ import { definitions, exact, identifier, digest, finite, validateScope, expectat
 const hash = bytes => 'sha256:' + createHash('sha256').update(bytes).digest('hex');
 const reject = code => { throw Error(code); };
 const bytes = value => Buffer.from(JSON.stringify(value));
+export const policyDigest = policy => hash(bytes(policy));
 function parseKey(pem) {
   if(typeof pem!=='string'||pem.length>2048||!pem.startsWith('-----BEGIN PUBLIC KEY-----'))reject('INVALID_TRUST_KEY');
   const key=createPublicKey(pem);
@@ -75,8 +76,8 @@ export async function verifyBatch(config,bundle,artifactRoot,{now=Date.now()}={}
         if(task==='IDP-05-055'&&s==='destination'&&p.artifactSha256!==policy.expected.backupDigest)reject('ARTIFACT_HASH_MISMATCH');
         bySource.set(s,{hash:hash(bytes(p)),at:Date.parse(p.observedAt)});
       }
-      const review=exact(item.review,['payload','signature']),p=exact(review.payload,['schema','taskId','scope','reviewedAt','observations','decision']);
-      if(p.schema!=='saplings-batch37-review-v1'||p.taskId!==task||p.decision!=='accepted')reject('REVIEW_REJECTED');
+      const review=exact(item.review,['payload','signature']),p=exact(review.payload,['schema','taskId','scope','reviewedAt','observations','policyDigest','decision']);
+      if(p.schema!=='saplings-batch37-review-v1'||p.taskId!==task||p.decision!=='accepted'||p.policyDigest!==policyDigest(policy))reject('REVIEW_REJECTED');
       validateScope(p.scope);if(Object.keys(policy.scope).some(k=>p.scope[k]!==policy.scope[k]))reject('SCOPE_MISMATCH');
       const at=Date.parse(p.reviewedAt);
       if(typeof p.reviewedAt!=='string'||!Number.isFinite(at)||new Date(at).toISOString()!==p.reviewedAt||at>now||now-at>config.maxAgeMs||[...bySource.values()].some(o=>o.at>at))reject('STALE_REVIEW');

@@ -13,7 +13,12 @@ The verifier exits 1 for a missing/invalid/blocked case. Successful output is EV
 
 ## Operator policy
 
-The exact expected fields and sources for each case are in policy.mjs. Create the policy outside the evidence directory, on a trusted host, with schema saplings-batch37-policy-v1, repository (owner/name), commit (40 lowercase hex), campaign (unique ID), maxAgeMs (60 seconds to 7 days), and tasks (all 15 IDs). Each task contains:
+Generate an intentionally incomplete starter policy and empty bundle outside the repository with the following commands (substitute the actual commit and unique campaign; use a private directory and umask 077):
+
+    node console/batch-37/prepare.mjs policy OWNER/REPO COMMIT CAMPAIGN > /private/policy.json
+    node console/batch-37/prepare.mjs bundle OWNER/REPO COMMIT CAMPAIGN > /private/bundle.json
+
+Null values must be supplied by the operator; no live receipt or trusted key is generated. The exact expected fields and sources for each case are in policy.mjs. The policy has schema saplings-batch37-policy-v1, repository (owner/name), commit (40 lowercase hex), campaign (unique ID), maxAgeMs (60 seconds to 7 days), and tasks (all 15 IDs). Each task contains:
 
 - scope: repository, commit, environment (staging/production), environmentId (actual provisioned environment identity), project, tenant (dedicated synthetic validation tenant), campaign. Use actual production observation for production-only rows. Never run destructive production probes from this utility.
 - expected: exact keys referenced by $, > and < rules in policy.mjs. $ means equality; > and < are inclusive integer limits. @ denotes a scope field. Values must be set by the service owner before collection; no permissive defaults. Digests are sha256: plus 64 lowercase hex. Error rate is basis points. Recovery/RPO/latency/duration use milliseconds.
@@ -23,7 +28,7 @@ The exact expected fields and sources for each case are in policy.mjs. Create th
 
 Bundle schema saplings-batch37-bundle-v1, cases array. Each case has taskId, observations, review. Each observation is an object {payload,signature}; payload has exactly schema (saplings-batch37-observation-v1), mode (live), taskId, source, scope, observedAt (UTC ISO timestamp with milliseconds), measurement (exact keys from policy.mjs), artifactSha256. The signature is unpadded base64url Ed25519 over UTF-8 JSON.stringify(payload), preserving key order. Use a pinned source key; do not reserialize between signing and bundling. Store source evidence bytes as <64 hex digest>.evidence in the private evidence directory. Different sources must have different evidence digests. For artifact observations the evidence bytes must be the exact artifact; for backup destination the bytes must be the actual encrypted backup. Each file is bounded to 256 MiB and symlinks are rejected. Keep artifacts free of credentials, tokens, user records and raw secret values. Encrypted backup material must remain in the restricted recovery environment.
 
-Each review has {payload,signature}. Review payload contains exactly schema (saplings-batch37-review-v1), taskId, scope, reviewedAt, observations (source -> sha256 of UTF-8 JSON.stringify(observation payload)), decision (accepted). Reviewer signs only after inspecting original evidence and matching hashes, and must have a key distinct from each collector. Signatures bind a campaign, not a global replay database; use a new operator-pinned campaign for each acceptance run. Revoked keys must be removed from the trusted policy before evaluation.
+Each review has {payload,signature}. Review payload contains exactly schema (saplings-batch37-review-v1), taskId, scope, reviewedAt, observations (source -> sha256 of UTF-8 JSON.stringify(observation payload)), policyDigest (sha256 of UTF-8 JSON.stringify(the exact task policy including pinned keys and thresholds)), decision (accepted). Reviewer signs only after inspecting original evidence and matching hashes, and must have a key distinct from each collector. Signatures bind a campaign and review binds the exact task policy, not a global replay database; use a new operator-pinned campaign for each acceptance run. Revoked keys must be removed from the trusted policy before evaluation.
 
 ## Read-only collectors included
 

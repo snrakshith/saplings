@@ -5,7 +5,7 @@ import { mkdtemp, writeFile, rm, symlink } from 'node:fs/promises';
 import { join } from 'node:path';
 import { tmpdir } from 'node:os';
 import { definitions, validateObservation } from './policy.mjs';
-import { verifyBatch, artifactDigest } from './verify.mjs';
+import { verifyBatch, artifactDigest, policyDigest } from './verify.mjs';
 import { githubArtifact, localArtifact } from './probes.mjs';
 
 const now=Date.parse('2026-12-06T00:00:00.000Z'), timestamp=new Date(now).toISOString();
@@ -38,7 +38,7 @@ async function fixture(run){
         const p={schema:'saplings-batch37-observation-v1',mode:'live',taskId:task,source,scope:target,observedAt:timestamp,measurement,artifactSha256:evidence};
         observations.push(signed(p,sourceKeys[source]));
       }
-      const review=signed({schema:'saplings-batch37-review-v1',taskId:task,scope:target,reviewedAt:timestamp,observations:Object.fromEntries(observations.map(x=>[x.payload.source,payloadHash(x.payload)])),decision:'accepted'},reviewKey);
+      const review=signed({schema:'saplings-batch37-review-v1',taskId:task,scope:target,reviewedAt:timestamp,policyDigest:policyDigest(config.tasks[task]),observations:Object.fromEntries(observations.map(x=>[x.payload.source,payloadHash(x.payload)])),decision:'accepted'},reviewKey);
       bundle.cases.push({taskId:task,observations,review});
     }
     await run({root,config,bundle,keys});
@@ -67,6 +67,8 @@ test('missing, tampered, replayed, stale and mismatched evidence fail closed',()
   assert.equal(resultFor(stale,task).reason,'STALE_OBSERVATION');
   const mismatchedReview=await run(change(c=>{const p={...c.observations[0].payload,measurement:{...c.observations[0].payload.measurement,principalCount:2}};c.observations[0]=signed(p,keys[task].sourceKeys[p.source]);}));
   assert.equal(resultFor(mismatchedReview,task).reason,'REVIEW_MISMATCH');
+  const changedPolicy=structuredClone(config);changedPolicy.tasks['IDP-10-054'].expected.maxP95Ms+=1;
+  assert.equal(resultFor(await verifyBatch(changedPolicy,bundle,root,{now}),'IDP-10-054').reason,'REVIEW_REJECTED');
   const untrusted=structuredClone(config);untrusted.tasks[task].reviewer=untrusted.tasks[task].sources.identity;
   assert.equal(resultFor(await verifyBatch(untrusted,bundle,root,{now}),task).reason,'NONINDEPENDENT_KEYS');
   await assert.rejects(run({...bundle,cases:[bundle.cases[0],bundle.cases[0]]}),/DUPLICATE/);
