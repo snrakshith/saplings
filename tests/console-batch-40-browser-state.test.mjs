@@ -3,8 +3,8 @@ import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
-import { test } from 'node:test';
-import { memoryBrowserState, sqliteBrowserState } from '../dist/server/browser-state.js';
+import { test } from 'vitest';
+import { memoryBrowserState, sqliteBrowserState } from '../console/src/server/browser-state.ts';
 
 const now = 1000;
 const pending = { state: 'private-state', verifier: 'private-verifier', nonce: 'private-nonce', expires: now + 5000 };

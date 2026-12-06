@@ -53,6 +53,9 @@ test('enterprise introspection checks active issuer audience expiry and explicit
   for (const bad of [
     { active: false },
     { aud: 'other' },
+    { aud: [settings.audience, 42] },
+    { aud: [settings.audience, ''] },
+    { aud: { value: settings.audience } },
     { iss: 'other' },
     { sub: 'other' },
     { exp: 0 },
@@ -60,7 +63,7 @@ test('enterprise introspection checks active issuer audience expiry and explicit
     claims = { ...valid, ...bad };
     assert.equal(await authenticate(bearer), undefined);
   }
-  assert.equal(calls, 6);
+  assert.equal(calls, 9);
   assert.throws(() =>
     enterpriseAuthenticator({ ...settings, endpoint: 'http://identity.example.test' }),
   );

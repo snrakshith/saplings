@@ -1,5 +1,9 @@
 import assert from 'node:assert/strict';
 import { once } from 'node:events';
+import { DatabaseSync } from 'node:sqlite';
+import { ManagedGrants } from '../console/src/server/managed-grants.ts';
+import { operatorMayAccess } from '../console/src/server/middleware/operator-policy.ts';
+import { accessPreview } from '../console/src/server/access-preview.ts';
 import { test } from 'vitest';
 import { createConsoleApp } from '../console/src/server/app.ts';
 import { ConsoleStore } from '../console/src/server/store.ts';
@@ -60,4 +64,45 @@ test('admin issues scoped credentials once and revocation applies to subsequent 
     await new Promise((resolve) => server.close(resolve));
     store.close();
   }
+});
+
+// Use a deterministic clock and inspect persisted credentials without starting the server.
+test('managed grant expiry, digest persistence, scope and read-only preview', () => {
+  const db = new DatabaseSync(':memory:');
+  try {
+    db.exec(`CREATE TABLE projects (id TEXT PRIMARY KEY) STRICT;
+      INSERT INTO projects VALUES ('alpha'), ('beta');
+      CREATE TABLE console_operator_grants (
+        id TEXT PRIMARY KEY, label TEXT NOT NULL, role TEXT NOT NULL,
+        projects TEXT NOT NULL CHECK(json_valid(projects)), environments TEXT NOT NULL CHECK(json_valid(environments)),
+        digest TEXT NOT NULL UNIQUE, created_at INTEGER NOT NULL, expires_at INTEGER NOT NULL,
+        revoked_at INTEGER, CHECK(role IN ('viewer','editor','operator'))
+      ) STRICT;`);
+    let now = 1000;
+    const grants = new ManagedGrants(db, () => now);
+    const input = { label: 'Staging editor', role: 'editor', projects: ['alpha'], environments: ['staging'], ttlHours: 1 };
+    const { grant, token } = grants.issue(input);
+    const persisted = db.prepare('SELECT * FROM console_operator_grants WHERE id=?').get(grant.id);
+    assert.equal(persisted.digest, managedCredentialDigest(token));
+    assert.equal(JSON.stringify(persisted).includes(token), false);
+    assert.equal(JSON.stringify(grants.list()).includes(persisted.digest), false);
+    const header = 'Bearer ' + token;
+    const path = '/projects/alpha/tenants/north/environments/staging/platform';
+    const authenticated = grants.authenticate(header);
+    assert.ok(authenticated);
+    assert.equal(operatorMayAccess(authenticated, 'PUT', path), true);
+    assert.equal(operatorMayAccess(authenticated, 'PUT', path.replace('staging', 'production')), false);
+    assert.equal(operatorMayAccess(authenticated, 'PUT', path.replace('alpha', 'beta')), false);
+    const before = JSON.stringify(db.prepare('SELECT * FROM console_operator_grants').all());
+    const preview = accessPreview(authenticated, {project:'alpha',tenant:'north',environment:'production'});
+    assert.equal(preview.checks.find(check => check.label === 'Edit environment draft').allowed, false);
+    assert.equal(JSON.stringify(db.prepare('SELECT * FROM console_operator_grants').all()), before);
+    now = grant.expiresAt - 1;
+    assert.ok(grants.authenticate(header));
+    now = grant.expiresAt;
+    assert.equal(grants.authenticate(header), undefined);
+    const second = grants.issue(input);
+    grants.revoke(second.grant.id);
+    assert.equal(grants.authenticate('Bearer ' + second.token), undefined);
+  } finally { db.close(); }
 });
