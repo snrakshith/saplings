@@ -62,6 +62,10 @@ test('governed storage is mounted, permission fenced and reconciles signed fixtu
     const download=await (await call(author,{action:'download',key:upload.key,version})).json();
     assert.equal(Buffer.from(fixture.download(context,download.url)).toString(),'hello');
     assert.equal((await call(author,{action:'download',key:upload.key,version:'wrong'})).status,404);
+    const metadata={action:'metadata',key:upload.key,version,revision:1,metadata:{title:'Reviewed fixture'}};
+    assert.equal((await call(author,metadata)).status,200);
+    assert.equal((await call(author,metadata)).status,409);
+    assert.equal((await call(reviewer,metadata)).status,403);
     const proposal=await (await call(author,{action:'delete-propose',key:upload.key,version,reason:'fixture cleanup'})).json();
     assert.equal((await call(author,{action:'delete-approve',requestId:proposal.id})).status,403);
     assert.equal((await call(reviewer,{action:'delete-approve',requestId:proposal.id})).status,200);
