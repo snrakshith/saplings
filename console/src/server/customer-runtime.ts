@@ -28,6 +28,7 @@ const pick = (row: Row, fields: string[]) => Object.fromEntries(fields.map(key =
 }));
 const views = {
   members: {collection:'memberships', permission:'memberships:read', fields:['id','userId','role','status','revision']},
+  'membership-effects': {collection:effectsCollection, permission:'memberships:write', fields:['id','kind','status','createdAt']},
   subscriptions: {collection:'subscriptions', permission:'customer:billing:read', fields:['id','planId','status','trialEndsAt','updatedAt']},
   invoices: {collection:'invoices', permission:'customer:billing:read', fields:['id','status','totalMinor','currency','createdAt']},
   integrations: {collection:'integration-settings', permission:'integration-settings:read', fields:['id','name','provider','enabled','revision']},
@@ -69,6 +70,7 @@ export class CustomerRuntime {
     const items = [];
     for (const row of page.items) {
       if ((view === 'subscriptions' || view === 'invoices') && row.customerId !== this.ctx.actorId) continue;
+      if (view === 'membership-effects' && row.actorId !== this.ctx.actorId) continue;
       if (!(await this.sdk.access.has(this.ctx,v.permission,row))) continue;
       let visible = row;
       if (view === 'integrations') {
@@ -148,6 +150,10 @@ export class CustomerRuntime {
       const result=await transactionalHttpOperation(sdk.store,ctx,{operation:'customer.invite',key,method:'POST',input:{email,role}},async tx=>{
         const expiresAt=Date.now()+86400000;
         const id=await writeInvitation(tx,ctx,email,[role],secret,expiresAt);
+        const roleRecord=await tx.get<{permissions:string[]}>(ctx.tenantId,'roles',role);
+        const invitation=await tx.get<Row>(ctx.tenantId,'invitations',id);
+        if(!roleRecord || !invitation)throw new InputError('Invitation policy unavailable.',409);
+        await tx.put(ctx.tenantId,'invitations',{...invitation,customerMembership:true,roleDigest:hash([...roleRecord.permissions].sort())});
         await tx.put(ctx.tenantId,effectsCollection,{id:effectId,actorId:ctx.actorId,kind:'invite',status:'pending',
           createdAt:Date.now(),invitationId:id,email,expiresAt} satisfies MembershipEffect);
         await sdk.audit.record(ctx,'customer.invited','invitations',id,undefined,tx);

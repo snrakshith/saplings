@@ -4,7 +4,7 @@ import type { customerApi } from '../customer-api.js';
 
 type Row = Record<string, unknown>;
 type Page = {items: Row[]; nextCursor?: string};
-const views = ['members','subscriptions','invoices','integrations'] as const;
+const views = ['members','membership-effects','subscriptions','invoices','integrations'] as const;
 export function CustomerRuntimePanel({api,busy,run}: {api:ReturnType<typeof customerApi>;busy:boolean;run:(action:()=>Promise<void>)=>Promise<void>}) {
   const [view,setView] = useState<typeof views[number]>('members');
   const [page,setPage] = useState<Page>();
@@ -40,6 +40,10 @@ export function CustomerRuntimePanel({api,busy,run}: {api:ReturnType<typeof cust
             setEffect(result.effect);setNotice(result.effect.status==='completed'?'Membership revoked and provider acknowledged.':'Membership revoked locally; external revocation pending.');await load();
           });
         }}>Revoke membership</Button>}
+        {view==='membership-effects' && row.status==='pending' && <Button type="button" disabled={busy} onClick={()=>void run(async()=>{
+          const result=await api<{id:string;kind:string;status:string}>('/runtime/membership-effect-retry',{id:row.id});
+          setNotice('Membership operation: '+result.status);await load();
+        })}>Retry operation</Button>}
         {view==='subscriptions' && row.status==='active' && <Button type="button" disabled={busy||!plan.trim()} onClick={()=>void run(async()=>setQuote(await api<Row>('/runtime/quote',{subscriptionId:row.id,planId:plan.trim()})))}>Request quote</Button>}
         {view==='invoices' && <Button type="button" disabled={busy} onClick={()=>void run(async()=>{
           const result=await api<{filename:string;base64:string}>('/runtime/invoice-download',{id:row.id});

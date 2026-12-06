@@ -430,6 +430,17 @@ export class Accounts {
       if (await tx.get(ctx.tenantId,'tenant-membership-revocations',ctx.actorId)) return fail('Operator-approved membership restoration required','FORBIDDEN',403);
       if (!inv || !u?.verified || u.disabled || u.email !== inv.email || Number(inv.expires) < Date.now())
         return fail('Invalid invitation', 'FORBIDDEN', 403);
+      if(inv.customerMembership===true){
+        const roles=strings(inv.roles);
+        const role=await tx.get<{permissions:string[]}>(ctx.tenantId,'roles','member');
+        if(roles.length!==1||roles[0]!=='member'||!role||!Array.isArray(role.permissions)||hash(JSON.stringify([...role.permissions].sort()))!==inv.roleDigest)
+          return fail('Invitation role changed; request a new invitation','CONFLICT',409);
+        const memberships=await tx.list<Row>(ctx.tenantId,'memberships');
+        if(!memberships.some(m=>m.userId===ctx.actorId&&m.role==='member'&&m.status==='active')){
+          const at=now();
+          await tx.put(ctx.tenantId,'memberships',{id:hash(JSON.stringify(['customer-invitation',id])),userId:ctx.actorId,role:'member',status:'active',revision:1,createdAt:at,updatedAt:at});
+        }
+      }
       await tx.put(ctx.tenantId, 'users', {
         ...u,
         roles: [...new Set([...u.roles, ...strings(inv.roles)])],

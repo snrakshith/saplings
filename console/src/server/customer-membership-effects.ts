@@ -1,5 +1,5 @@
 import { createHash, createHmac } from 'node:crypto';
-import { tenantIsActive, type ActorContext, type SaplingSDK, type Store } from '@saplings/sdk';
+import type { ActorContext, SaplingSDK, Store } from '@saplings/sdk';
 import { InputError } from './input.js';
 
 /** Trusted host adapter. Both methods MUST deduplicate by operationId across retries,

@@ -144,6 +144,16 @@ test('membership effects recover ambiguous provider responses and immediately fe
     const retry=await (await req(a,'membership-effect-retry',{id:invitation.id})).json();
     assert.equal(retry.status,'completed');
     assert.equal(fixture.membershipReceipts.size,1);
+    const effects=await (await req(a,'membership-effects')).json();
+    assert.deepEqual(effects.items.map(row=>row.id),[invitation.id]);
+    assert.ok(!JSON.stringify(effects).includes(recorded.code));
+    assert.equal((await (await req(b,'membership-effects')).json()).items.length,0);
+    await sdk.store.put(tenant,'users',{id:'new-member',verified:true,roles:[],email:'new@example.test'});
+    const newInvite=await (await req(a,'invite',{email:'new@example.test',role:'member'},'membership-effect-key-02')).json();
+    const newCode=fixture.membershipReceipts.get(newInvite.id).code;
+    await sdk.accounts.acceptInvite({tenantId:tenant,actorId:'new-member'},newCode);
+    assert.ok((await sdk.store.list(tenant,'memberships')).some(row=>row.userId==='new-member'&&row.status==='active'));
+    await assert.rejects(sdk.accounts.acceptInvite({tenantId:tenant,actorId:'new-member'},newCode));
     fixture.membershipFaults.revocation=true;
     const revoked=await (await req(a,'revoke',{id:'target-member',revision:1})).json();
     assert.equal(revoked.effect.status,'pending');
@@ -153,6 +163,6 @@ test('membership effects recover ambiguous provider responses and immediately fe
     assert.ok(await sdk.store.get(tenant,'tenant-membership-revocations','target-user'));
     fixture.membershipFaults.revocation=false;
     assert.equal((await (await req(a,'membership-effect-retry',{id:revoked.effect.id})).json()).status,'completed');
-    assert.equal(fixture.membershipReceipts.size,2);
+    assert.equal(fixture.membershipReceipts.size,3);
   }finally{await fixture.close();}
 });
