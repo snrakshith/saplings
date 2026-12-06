@@ -464,7 +464,7 @@ test('onboarding evidence never equates a draft or fixture with live operation',
   assert.equal(readiness('flags', drafts).stage, 'Draft saved');
   assert.equal(readiness('storage', drafts).stage, 'Setup needed');
   const inventory = { flags: [{ id: 'checkout', enabled: true, rollout: 25 }], events: [] };
-  assert.equal(readiness('flags', drafts, inventory).stage, 'Verified');
+  assert.equal(readiness('flags', drafts, inventory).stage, 'Configured');
   assert.equal(readiness('analytics', drafts, inventory).stage, 'Draft saved');
   assert.equal(readiness('flags', drafts, { ...inventory, flags: [] }).drift, true);
   assert.equal(

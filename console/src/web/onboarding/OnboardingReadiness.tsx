@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { Button } from '@saplings/murphi-ui';
 import type { Environment } from '../../environments.js';
 import { domains, type TenantSetup } from '../../onboarding.js';
+import { RuntimeDomainVerification } from './RuntimeDomainVerification.js';
 import { readiness, dashboard, adapterStage, type Dashboard, type MinerEvidence } from '../../onboarding/readiness.js';
 import { download, message, type consoleApi } from '../api.js';
 import { areas } from './sections.js';
@@ -108,6 +109,9 @@ export function OnboardingReadiness({
               </label>
               <Button type="submit" disabled={busy || !token.trim()}>Compare Miner flags and event schemas</Button>
             </form>
+          )}
+          {targets.includes(environment) && (
+            <RuntimeDomainVerification api={api} path={path} environment={environment} drafts={drafts} />
           )}
           {adapters.length > 0 && (
             <>

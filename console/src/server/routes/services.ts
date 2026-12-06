@@ -2,9 +2,12 @@ import { trackRequest } from '../hosting-security.js';
 import { traceServiceRequest } from '../telemetry.js';
 import { Router, type Request, type Response } from 'express';
 import { consoleReadOperations } from '@saplings/catalog';
-import { InputError } from '../input.js';
+import { InputError, object } from '../input.js';
 import { currentOperator } from '../middleware/access.js';
 import { environmentAllowed } from '../middleware/operator-policy.js';
+import type { DraftRepository } from '../draft-repository.js';
+import { domainId } from '../../onboarding.js';
+import { isEnvironment } from '../../environments.js';
 
 export type ServiceTarget = {
   origin: string;
@@ -17,7 +20,7 @@ const targetKey = (project: string, tenant: string) => JSON.stringify([project, 
 const environments = ['development', 'staging', 'production', 'test'];
 const identifier = /^[a-zA-Z0-9][a-zA-Z0-9_.:-]{0,127}$/;
 
-export function serviceRoutes(targets: ServiceTarget[] = []) {
+export function serviceRoutes(targets: ServiceTarget[] = [], drafts?: DraftRepository) {
   const router = Router();
   const origins = new Map<string, Map<string, URL>>();
   for (const target of targets) {
@@ -401,6 +404,29 @@ export function serviceRoutes(targets: ServiceTarget[] = []) {
   router.get(base + '/operations/support-ticket-detail', (req, res) =>
     forward(req, res, 'operations/support-ticket-detail'),
   );
+  router.post(base + '/operations/onboarding', async (req, res) => {
+    const grant = currentOperator(res);
+    const { projectId, tenantId } = req.params;
+    const environment = req.get('x-saplings-environment');
+    const input = object(req.body);
+    if (!drafts || typeof projectId !== 'string' || typeof tenantId !== 'string' ||
+        !environment || !isEnvironment(environment) || !environmentAllowed(grant, environment) ||
+        grant.id.startsWith('emergency:') || typeof input.domain !== 'string' || !domainId(input.domain))
+      throw new InputError('Invalid onboarding scope.', 403);
+    const mutation = input.action === 'apply' || input.action === 'rollback';
+    if (mutation && (!['admin', 'operator'].includes(grant.role) || environment === 'production'))
+      throw new InputError('Onboarding mutation denied.', 403);
+    if (!mutation && !['verify', 'evidence'].includes(String(input.action)))
+      throw new InputError('Unknown onboarding action.');
+    const saved = (await drafts.environmentSetup(projectId, tenantId, environment))[input.domain];
+    if (!saved || saved.revision !== input.revision)
+      throw new InputError('Setup draft changed; reload before continuing.', 409);
+    req.body = { domain: input.domain, revision: saved.revision, values: saved.values, action: input.action,
+      ...(mutation && { expected: input.expected, operationKey: input.operationKey,
+        ...(input.action === 'rollback' && { priorOperationKey: input.priorOperationKey }) }),
+    };
+    return forward(req, res, 'operations/onboarding');
+  });
   for (const [section] of consoleReadOperations) {
     router.get(base + '/operations/' + section, (req, res) =>
       forward(req, res, 'operations/' + section),

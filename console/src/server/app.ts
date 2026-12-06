@@ -477,7 +477,7 @@ export function createConsoleApp({
     harborRuntimeRoutes(store, harborRuntime),
     runtimeInspectionRoutes(store, runtimeInspection),
     setupRoutes(drafts),
-    serviceRoutes(serviceTargets),
+    serviceRoutes(serviceTargets, drafts),
   );
   api.use(apiNotFound);
   app.use('/api', api);

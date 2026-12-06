@@ -387,6 +387,8 @@ export function operatorMayAccess(
     parts[7] === 'cross-runtime'
   )
     return ['viewer', 'editor', 'operator'].includes(grant.role);
+  if (method === 'POST' && parts.length === 7 && parts[4] === 'services' && parts[5] === 'operations' && parts[6] === 'onboarding')
+    return !grant.id.startsWith('emergency:') && ['viewer', 'editor', 'operator'].includes(grant.role);
   if (read) return parts.length >= 4;
   if (parts.length <= 4 && !environmentAllowed(grant, 'shared')) return false;
   if (grant.role === 'viewer') return false;

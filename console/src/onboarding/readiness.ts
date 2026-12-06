@@ -36,7 +36,7 @@ export function readiness(
       return { stage: 'Draft saved', detail: 'Flag key absent from Miner inventory.', drift: true };
     const drift = flag.enabled !== draft.values.enabled || flag.rollout !== draft.values.rollout;
     return {
-      stage: drift ? 'Configured' : 'Verified',
+      stage: 'Configured',
       detail: drift ? 'Miner flag enabled/rollout differs from the draft.' : 'Miner flag enabled/rollout matches the draft; SDK flag targeting is not verified.',
       drift,
     };

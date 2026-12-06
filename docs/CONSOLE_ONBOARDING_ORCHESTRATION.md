@@ -16,3 +16,10 @@ This change keeps the existing eleven-domain setup registry and revisioned draft
 The manifest contains references, not resolved credentials; it may contain internal configuration and must be protected. Export never applies configuration. Native platform approval does not approve SDK draft values. Runtime inventory is a point-in-time observation, not permanent certification. Miner inventory lists registered event schemas, not event deliveries. Operational status is reserved for future direct delivery evidence. Adapter health only advances the adapter itself, not a domain.
 
 Verification: new model and HTTP tests plus existing Console tests; CI must execute them. No direct writes to main or security policy changes.
+
+## Iteration 2 — runtime execution and evidence
+
+- Shared package owns all eleven form/validation contracts. Console and Starter independently validate the same values.
+- Dedicated target API observes the actual SDK, not the Miner flag store. Domain checks report partial configuration honestly. Evidence is actor-, environment-, revision- and value-bound, stored at the target, expires after 60 seconds, and never stores credentials.
+- Non-production SDK flag apply and rollback use transactional idempotency, audit, version fencing and preserve variants. Production changes are intentionally disabled; real application operator must hold console:onboarding:read and console:onboarding:write plus flags:write. Flag inspection additionally needs flags:read. Read-only checks require console:onboarding:read and existing domain-specific read permissions where applicable.
+- No arbitrary provider URL, webhook invocation, external payment or destructive operation is permitted. Workspace creation, quota/plan apply, notification/worker execution, deployment approval integration, durable cross-operator orchestration, provider-specific checks, and recovery UI across reload remain open. In-memory runtime stores are not durable; use a persistent transactional target store for evidence/receipts.
