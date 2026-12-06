@@ -92,23 +92,23 @@ Fresh exact-source isolated Node 22.16.0 results: 11/11 passed, 0 failed, 0 skip
 Command: `node --experimental-strip-types --test console/test/batch-8-inventory-graph.test.mjs console/test/batch-8-deployment-diff.test.mjs console/test/batch-8-dispatch.test.mjs`.
 The historical 15 isolated fixture cases remain historical, not rerun. Updated Vitest cases, HTTP/browser integration, full workspace build/typecheck, real AWS/Kubernetes and host worker fencing are not executed. Node available, pnpm absent, git ls-remote failed DNS. No CI or canonical task statuses changed.
 
-Actual implementation: bounded graph API and UI with explicit workload bindings, authenticated cursors, read-only command deadlines, fail-closed readiness and rollback observation, redacted field-level drift projection, and durable single-host dispatch claim journal. [Detailed Batch 08 task-by-task evidence](../console/batches/batch-8/acceptance.md). Canonical Batch 08 remains 15 Open; full acceptance and GAP-06 rollback/remediation artifact lineage remain pending.
+Actual implementation: bounded graph API and UI with explicit workload bindings, authenticated cursors, read-only command deadlines, fail-closed readiness and rollback observation, redacted field-level drift projection, and durable single-host dispatch claim journal. [Detailed Batch 08 task-by-task evidence](../console/BATCHES.md#batch-8-acceptance). Canonical Batch 08 remains 15 Open; full acceptance and GAP-06 rollback/remediation artifact lineage remain pending.
 
 ## Batch 09 follow-up — reviewed template identity and MCP operation budget
 
 Fresh exact-source tests on Node v22.16.0: **26/26 passed**, zero failed or skipped (14 existing domain, 4 existing MCP guard and 8 new review/cancellation cases). Reconstructed the following six files locally and verified each against the exact Git blob before running; no workspace mocks or dependency substitution in these suites:
-- `console/batch-9/core.mjs`: `e9a1c369e71529d91ef725bfbfb6a7c6da4c8f8a`.
+- `console/template-governance/core.mjs`: `e9a1c369e71529d91ef725bfbfb6a7c6da4c8f8a`.
 - `console/fixtures/batch-9.test.mjs`: `a65cac5c737e7afb7fd9fbea37dec3eca84e91b0`.
 - `packages/mcp/src/batch-9-guard.ts`: `2b5f9c1c083ba96df6adb4a0c6847ec503b57ad0`.
 - `console/fixtures/batch-9-mcp.test.mjs`: `995452baa3f932d180a4b240f4507f3a126b8645`.
-- `console/batch-9/review-evidence.mjs`: `d88604be86604382c5ba5fd768439fba4e8bc906`.
+- `console/template-governance/review-evidence.mjs`: `d88604be86604382c5ba5fd768439fba4e8bc906`.
 - `console/test/batch-9-reviewed-evidence.test.mjs`: `6055ad92595d708046615f67916191b423ec8d41`.
 
 Command from repository root: `node --experimental-strip-types --test console/fixtures/batch-9.test.mjs console/fixtures/batch-9-mcp.test.mjs console/test/batch-9-reviewed-evidence.test.mjs`.
 
 The six exact-source files are the tested boundary. Node 22.16.0 is available locally, but the repository declares a newer Node version, pnpm is unavailable, and git ls-remote fails GitHub DNS resolution. Workspace compilation, archive test against built MCP, SQLite route/lifecycle integration, HTTP, browser, and actual MCP transport cancellation remain unexecuted. No new canonical task closure or CI change claimed.
 
-New implementation pins template/profile and exact plan/catalog/compatibility evidence, manifests' declared runtimes, and known clean checkout commit; explicit review hash/revision approval; admin-only authority retained, no mandatory second local admin. Reviewed-only candidate filter excludes legacy and unknown provenance, while existing release wizard remains unchanged. Archive digest validation, required profile packages, canonical validation messages, successor lineage and host cancellation hardening committed. [Batch 09 acceptance and per-task gaps](../console/batch-9/acceptance.md). Canonical 15 Open retained, no new closure.
+New implementation pins template/profile and exact plan/catalog/compatibility evidence, manifests' declared runtimes, and known clean checkout commit; explicit review hash/revision approval; admin-only authority retained, no mandatory second local admin. Reviewed-only candidate filter excludes legacy and unknown provenance, while existing release wizard remains unchanged. Archive digest validation, required profile packages, canonical validation messages, successor lineage and host cancellation hardening committed. [Batch 09 acceptance and per-task gaps](../console/BATCHES.md#batch-9-acceptance). Canonical 15 Open retained, no new closure.
 
 ## Batch 10 follow-up — storage policy and deletion claim safety
 
@@ -118,7 +118,7 @@ Fresh exact-source Node v22.16.0 isolated test: **5/5 passed**, 0 failed, 0 skip
 
 Command: `node --experimental-strip-types --test console/test/batch-10-storage-policy.test.mjs`. The five cases cover cursor key configuration, deterministic quota fingerprint, stale policy rejection, reservation-bound signed headers, and headerless download grants. Historical 15 isolated cases are not fresh results. Expanded governance, composition and HTTP tests are committed but unexecuted; Node 22.16.0 is available, pnpm is unavailable and GitHub checkout DNS fails. No workspace build, persistent DB concurrency, browser transfer or live broker/native provider result is claimed.
 
-Durable runtime cursor secret, persisted quota identity and transaction fence, signed grant restriction, ledger/revision integrity, exact deletion review, append-only audit, and known pre-dispatch blocked-claim settlement implemented. Native broker and migration, actual database multi-replica/hold races, browser transfer and full workspace acceptance remain pending. Existing SDK storage wildcard export verified and retained. [Batch 10 task-level evidence](../console/batch-10/ACCEPTANCE.md), [provider SOP](./CONSOLE_GOVERNED_STORAGE_BROKER.md), [batch backlog](./CONSOLE_IDP_BATCH_PENDING_BACKLOG.md). Canonical 15 Open unchanged.
+Durable runtime cursor secret, persisted quota identity and transaction fence, signed grant restriction, ledger/revision integrity, exact deletion review, append-only audit, and known pre-dispatch blocked-claim settlement implemented. Native broker and migration, actual database multi-replica/hold races, browser transfer and full workspace acceptance remain pending. Existing SDK storage wildcard export verified and retained. [Batch 10 task-level evidence](../console/BATCHES.md#batch-10-acceptance), [provider SOP](./CONSOLE_GOVERNED_STORAGE_BROKER.md), [batch backlog](./CONSOLE_IDP_BATCH_PENDING_BACKLOG.md). Canonical 15 Open unchanged.
 
 ## Post-merge master reconciliation — 2026-12-06
 

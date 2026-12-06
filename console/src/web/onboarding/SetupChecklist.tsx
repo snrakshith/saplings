@@ -69,8 +69,8 @@ export function SetupChecklist({
         )}
         {savedCount === areas.length && (
           <p>
-            All drafts are saved. Apply the examples and verify the setup in your staging
-            application.
+            All drafts are saved, not deployed. Use runtime readiness and integration verification
+            below to inspect the selected environment.
           </p>
         )}
       </section>

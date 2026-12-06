@@ -39,6 +39,7 @@ import { integrationBindings } from './integration-bindings.js';
 import { reportDeliveryState, workflowRegistry } from './workflow-report-governance.js';
 
 import { registerAdditionalOperationRoutes } from './additional-operation-routes.js';
+import { runtimeOnboarding } from './onboarding-runtime.js';
 
 type Scope = Omit<typeof starterScope, 'environment'> & { environment: string };
 type Row = Record<string, unknown>;
@@ -198,6 +199,16 @@ export function operationRoutes(
       throw new RequestError('Operation permission required.', 403);
     return { tenantId: user.tenantId, actorId: user.userId, permissions: user.permissions };
   }
+
+  router.post(prefix + '/onboarding', async (req, res) => {
+    if (req.get('x-saplings-environment') !== scope.environment)
+      throw new RequestError('Explicit onboarding environment required.', 403);
+    const input = body(req);
+    const ctx = await actor(req, 'console:onboarding:read');
+    if (input.action === 'apply' || input.action === 'rollback' || input.action === 'provision')
+      await actor(req, 'console:onboarding:write');
+    res.set('Cache-Control', 'private, no-store').json(await runtimeOnboarding(await sdk(), ctx, scope, input));
+  });
 
   router.use(storageGovernanceRoutes(actor, governedStorage ?? (async () => undefined)));
 

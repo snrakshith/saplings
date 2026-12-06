@@ -1,25 +1,11 @@
+import { onboardingFields } from '@saplings/types/console';
 import type { SetupDomain } from './types.js';
 
 export const commerce = {
   payments: {
     title: 'Payments',
     summary: 'Prepare a sandbox payment integration and callback verification.',
-    fields: [
-      {
-        key: 'provider',
-        label: 'Payment provider',
-        type: 'choice',
-        initial: 'stripe',
-        options: ['stripe', 'cashfree', 'razorpay', 'custom'],
-      },
-      { key: 'endpoint', label: 'HTTPS payment callback', type: 'url', initial: '' },
-      {
-        key: 'secretRef',
-        label: 'Provider secret environment variable',
-        type: 'env',
-        initial: 'PAYMENT_PROVIDER_SECRET',
-      },
-    ],
+    fields: onboardingFields.payments,
     steps: [
       'Connect the provider using its sandbox credentials. Supply provider options or the matching PaymentAdapter in your SDK configuration.',
       'Register the callback in the sandbox dashboard. Verify signatures using the raw request body and replay a test event to check idempotency.',
@@ -42,34 +28,7 @@ const order = await sdk.payments.createOrder(ctx, {
   billing: {
     title: 'Billing and subscriptions',
     summary: 'Draft a plan and quota for a product’s first subscription.',
-    fields: [
-      { key: 'plan', label: 'Plan name', type: 'text', initial: 'Starter' },
-      {
-        key: 'currency',
-        label: 'Currency',
-        type: 'choice',
-        initial: 'USD',
-        options: ['USD', 'EUR', 'GBP', 'INR'],
-      },
-      {
-        key: 'price',
-        label: 'Price in minor units',
-        type: 'number',
-        initial: 1000,
-        min: 0,
-        max: 1000000000,
-      },
-      { key: 'feature', label: 'Included feature key', type: 'key', initial: 'reports' },
-      { key: 'metric', label: 'Usage metric', type: 'key', initial: 'reports.created' },
-      {
-        key: 'quota',
-        label: 'Monthly limit',
-        type: 'number',
-        initial: 100,
-        min: 0,
-        max: 1000000000,
-      },
-    ],
+    fields: onboardingFields.billing,
     steps: [
       'Create the plan and set its quota with a billing administrator context in staging.',
       'Preview the plan and test subscriptions, invoice generation, and entitlement changes with a staging tenant.',

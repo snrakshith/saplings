@@ -7,16 +7,16 @@ import {
   checkPackageRange,
   checkPackageManager,
   capabilityProjection,
-} from '../../../batch-9/compatibility-matrix.mjs';
-import type { ReviewEvidence } from '../../../batch-9/review-evidence.mjs';
-import type { Template, Plan, Version } from '../../../batch-9/core.mjs';
+} from '../../../template-governance/compatibility-matrix.mjs';
+import type { ReviewEvidence } from '../../../template-governance/review-evidence.mjs';
+import type { Template, Plan, Version } from '../../../template-governance/core.mjs';
 import type {
   schemaForTemplate,
   documentation,
   compatibility,
   dependencyGraph,
   migrationGuidance,
-} from '../../../batch-9/core.mjs';
+} from '../../../template-governance/core.mjs';
 
 type Api = ReturnType<typeof consoleApi>;
 type Item = Template & { schema: ReturnType<typeof schemaForTemplate> };

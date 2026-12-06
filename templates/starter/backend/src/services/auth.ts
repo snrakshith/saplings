@@ -124,6 +124,10 @@ export function createLocalLogin(tenantId: string) {
     {
       label: 'author',
       permissions: [
+        'console:onboarding:read',
+        'console:onboarding:write',
+        'flags:read',
+        'flags:write',
         'category-records:read',
         'machine-api:admin',
         'category-records:write',
@@ -197,7 +201,9 @@ export function createLocalLogin(tenantId: string) {
         'data:export',
         'organizations:read',
         'workspaces:read',
+        'workspaces:write',
         'projects:read',
+        'projects:write',
         'teams:read',
         'console:reports:read',
         'console:reports:delivery:write',
@@ -222,6 +228,8 @@ export function createLocalLogin(tenantId: string) {
     {
       label: 'reviewer',
       permissions: [
+        'console:onboarding:read',
+        'flags:read',
         'console:notification-channels:approve',
         'category-records:review',
         'category-records:read',

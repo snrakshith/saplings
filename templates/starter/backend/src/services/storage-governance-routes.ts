@@ -7,7 +7,7 @@ type Service = ReturnType<typeof createGovernedStorage>;
 /** Trusted application composition only; never resolved from a request. */
 export type GovernedStorageFactory = () => Promise<Service | undefined>;
 type Actor = (req: Request, permission: string) => Promise<ActorContext>;
-export function storageGovernanceRoutes(actor: Actor, service: GovernedStorageFactory) {
+export function storageGovernanceRoutes(actor: Actor, service: GovernedStorageFactory): Router {
   const router = Router();
   router.post('/api/services/operations/storage-governance', async (req, res) => {
     const input = body(req);

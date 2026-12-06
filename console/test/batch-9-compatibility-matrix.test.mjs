@@ -5,7 +5,7 @@ import {
   checkPackageRange,
   checkPackageManager,
   capabilityProjection,
-} from '../batch-9/compatibility-matrix.mjs';
+} from '../template-governance/compatibility-matrix.mjs';
 for (const [range, version, expected] of [
   ['^22.1.0', '22.9.0', 'matches'],
   ['^22.1.0', '23.0.0', 'incompatible'],
