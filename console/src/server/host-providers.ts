@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto';
 import { collectAwsInventory } from './aws-inventory-graph.js';
 import { deploymentKey, type DeploymentTarget } from '@saplings/infra';
 import { hostJson } from './host-json.js';
@@ -22,7 +23,7 @@ export function hostAwsInventory(value:unknown, token:string, send=fetch) {
     const data=await request({scope,service,limit,cursor});
     if(!data || typeof data!=='object' || Array.isArray(data)) throw Error('Invalid AWS response');
     return data as Awaited<ReturnType<AwsReader>>;
-  });
+  },createHash('sha256').update('aws-inventory-cursor-v1\0'+token).digest());
   const workloads: {scope:AwsScope;target:DeploymentTarget;clusterId:string}[]=[];
   if(raw.workloads!==undefined){
     if(!Array.isArray(raw.workloads)||raw.workloads.length>100)throw Error('Invalid workload graph bindings');
