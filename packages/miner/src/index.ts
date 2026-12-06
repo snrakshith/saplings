@@ -36,7 +36,9 @@ export function createMiner(options: {
   minimumReportSubjects?: number;
 }) {
   const { store, retentionDays = 90, now = Date.now } = options;
-  const schemas = options.productAnalytics ? registerCampaignSchemas(registerProductSchemas(options.schemas)) : options.schemas;
+  const schemas: Readonly<Record<string, Schema>> = options.productAnalytics
+    ? registerCampaignSchemas(registerProductSchemas(options.schemas))
+    : options.schemas;
   if (!Number.isSafeInteger(retentionDays) || retentionDays < 1 || retentionDays > 90)
     return reject('Choose a retention policy from 1 to 90 days.');
   const engine = createEngine(store, schemas, retentionDays, now);

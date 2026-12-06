@@ -37,10 +37,12 @@ test('IDP-11-042: configured host failover maps reviewed models, never duplicate
  const store=new InMemoryStore(), posts=[];
  let primaryReady=false, fail=false, alternateReady=true;
  const send=async(url,init)=>{
-   if(init.method==='GET')return new Response(null,{status:String(url).includes('api.openai.com')?(primaryReady?200:503):(alternateReady?200:503)});
+   const origin = new URL(String(url)).origin;
+   assert.ok(['https://api.openai.com', 'https://api.anthropic.com'].includes(origin));
+   if(init.method==='GET')return new Response(null,{status:origin === 'https://api.openai.com'?(primaryReady?200:503):(alternateReady?200:503)});
    const body=JSON.parse(init.body);posts.push({url:String(url),model:body.model});
    if(fail)return new Response(null,{status:503});
-   return String(url).includes('anthropic')?Response.json({content:[{type:'text',text:'ok'}],usage:{input_tokens:2,output_tokens:1}}):Response.json({output:[{type:'message',content:[{type:'output_text',text:'ok'}]}],usage:{input_tokens:2,output_tokens:1}});
+   return origin === 'https://api.anthropic.com'?Response.json({content:[{type:'text',text:'ok'}],usage:{input_tokens:2,output_tokens:1}}):Response.json({output:[{type:'message',content:[{type:'output_text',text:'ok'}]}],usage:{input_tokens:2,output_tokens:1}});
  };
  const ai=configuredConsoleAI(store,env,send);
  assert.throws(()=>configuredConsoleAI(store,{...env,SAPLINGS_CONSOLE_AI_FALLBACK_MODEL_MAP:'{"bad":"model"}'},send),/Invalid AI fallback/);
@@ -50,7 +52,7 @@ test('IDP-11-042: configured host failover maps reviewed models, never duplicate
  assert.deepEqual(posts,[{url:'https://api.anthropic.com/v1/messages',model:'fixture-claude'}]);
  primaryReady=true;fail=true;
  await assert.rejects(ai.generate(ctx,{...input,key:'batch31-failover-00002'}),/ambiguous/);
- assert.equal(posts.length,2);assert.equal(posts[1].model,'m');assert.ok(posts[1].url.includes('openai'));
+ assert.equal(posts.length,2);assert.equal(posts[1].model,'m');assert.equal(new URL(posts[1].url).origin, 'https://api.openai.com');
  assert.equal((await ai.status(ctx)).reserved,13);
  await assert.rejects(ai.generate(ctx,{...input,key:'batch31-failover-00003',maxOutputTokens:30}),/budget exceeded/);
  assert.equal(posts.length,2);

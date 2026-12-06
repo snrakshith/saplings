@@ -1,6 +1,8 @@
 import { storageGovernanceRoutes, type GovernedStorageFactory } from './storage-governance-routes.js';
 import { createHash, randomUUID } from 'node:crypto';
 import { Router, type Request } from 'express';
+import type { RateState } from '@saplings/security';
+import { serviceRateLimit } from './service-rate-limit.js';
 import {
   NotificationRetry,
   retryJobKey,
@@ -149,6 +151,7 @@ export function operationRoutes(
   processMetrics?: () => Record<string, number>,
   ai?: ReturnType<typeof consoleAI>,
   governedStorage?: GovernedStorageFactory,
+  rateState?: RateState,
 ): Router {
   const router = Router();
   const prefix = '/api/services/operations';
@@ -414,7 +417,7 @@ export function operationRoutes(
   });
   // Host allowlists are deployment-owned; never accept them from the browser.
   const hostList = (name: string) => (process.env[name] ?? '').split(',').map(v => v.trim()).filter(Boolean);
-  router.post(prefix + '/notification-governance', async (req, res) => {
+  router.post(prefix + '/notification-governance', serviceRateLimit(rateState, scope, 'notification-governance', 60), async (req, res) => {
     const input = body(req), action = input.action;
     const reading = action === 'channels' || action === 'versions';
     const ctx = await actor(req, action === 'approve' ? 'console:notification-channels:approve' : 'console:notification-templates:' + (reading ? 'read' : 'write'));

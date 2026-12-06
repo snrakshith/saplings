@@ -1,6 +1,6 @@
 import express from 'express';
 import { createIdentityHttpHandler } from '@saplings/kingsman';
-import { InMemoryStore } from '@saplings/sdk';
+import { InMemoryStore, StoreRateState } from '@saplings/sdk';
 
 import { activityRoutes } from './features/activity.js';
 import { categoryRoutes } from './features/category.js';
@@ -96,6 +96,7 @@ async function main(telemetry: StarterTelemetry) {
         metrics,
         configuredConsoleAI(runtime.store),
         async () => runtime.governedStorage?.service,
+        runtime.providers.rateState,
       ),
       jobRoutes(runtime, routes.auth, telemetry),
       providerRoutes(runtime, routes.auth),
@@ -145,7 +146,7 @@ async function main(telemetry: StarterTelemetry) {
     app.use(express.json({ limit: '1mb' }));
     app.use(
       services.router,
-      operationRoutes(sdk, services.auth, starterScope, undefined, metrics),
+      operationRoutes(sdk, services.auth, starterScope, undefined, metrics, undefined, undefined, new StoreRateState(store)),
       workspaceProfileRoutes(store, sdk, services.auth),
       activityRoutes(sdk, services.auth),
       categoryRoutes(sdk, services.auth),

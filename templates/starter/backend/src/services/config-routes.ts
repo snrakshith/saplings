@@ -1,5 +1,7 @@
 import { ConfigError, type Actor, type Scope } from '@saplings/remote-config';
 import { Router, type Request } from 'express';
+import type { RateState } from '@saplings/security';
+import { serviceRateLimit } from './service-rate-limit.js';
 
 import { body, type createServiceAuth, RequestError } from './auth.js';
 import type { Services } from './runtime.js';
@@ -11,6 +13,7 @@ export function configRoutes(
   scope: Scope,
   publicTenantId: string,
   runtimeKeys=runtimeTicketConfig(process.env),
+  rateState?: RateState,
 ): Router {
   const router = Router();
   async function actor(req: Request, key: string): Promise<Actor> {
@@ -87,7 +90,7 @@ export function configRoutes(
     );
     res.json({ ...history, release: await services.config.releaseStatus(principal, key), descriptor: services.config.describe(principal, key), timeline: await services.config.timeline(principal, key) });
   });
-  router.post('/api/services/config/:key/runtime-source', async(req,res)=>{
+  router.post('/api/services/config/:key/runtime-source', serviceRateLimit(rateState, scope, 'config-runtime-source', 60), async(req,res)=>{
     res.set('Cache-Control','private, no-store');
     if(!runtimeKeys)throw new ConfigError('Cross-runtime config not configured.',503);
     if(!req.get('authorization'))throw new RequestError('Application operator token required.',401);
@@ -102,7 +105,7 @@ export function configRoutes(
     const snapshot=await services.config.runtimeSnapshot(principal,key,value.expectedSource as number|null);
     res.json(issueRuntimeTicket(runtimeKeys,principal,snapshot,{target:value.target as Scope['environment'],operation:value.operation as 'compare'|'promote',requestId:value.requestId,expectedTarget:value.expectedTarget as number,expectedPublished:value.expectedPublished as number|null,expectedDigest:value.expectedDigest as string|undefined}));
   });
-  router.post('/api/services/config/:key/runtime-target',async(req,res)=>{
+  router.post('/api/services/config/:key/runtime-target', serviceRateLimit(rateState, scope, 'config-runtime-target', 60), async(req,res)=>{
     res.set('Cache-Control','private, no-store');
     if(!runtimeKeys)throw new ConfigError('Cross-runtime config not configured.',503);
     if(!req.get('authorization'))throw new RequestError('Application operator token required.',401);
@@ -132,9 +135,6 @@ export function configRoutes(
         if (typeof value.consumer !== 'string' || typeof value.present !== 'boolean')
           throw new ConfigError('Consumer and presence are required.');
         res.json(await services.config.setFlagReference(principal, key, value.consumer, value.present));
-        break;
-      case 'validate-draft':
-        res.json(await services.config.validateDraft(principal,key,value.value,revision));
         break;
       case 'schedule-publish':
         res.json(await services.config.requestScheduledPublish(principal,key,revision,value.dueAt,value.digest));

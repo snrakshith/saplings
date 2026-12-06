@@ -104,7 +104,7 @@ export function serviceRoutes(options: {
       body(req);
       res.json(await auth.operatorToken(req));
     });
-  router.use(configRoutes(services, auth, scope, publicTenantId));
+  router.use(configRoutes(services, auth, scope, publicTenantId, undefined, rateState));
   router.use(minerRoutes(services, auth, scope, rateState));
   return { router, auth, advanceReleases: () => advanceConfigReleases(services, scope, () => console.error('Starter config release tick failed.')) };
 }

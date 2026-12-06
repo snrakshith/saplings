@@ -10,7 +10,9 @@ export const campaignSchemas = Object.freeze({
 const sources = ['direct', 'search', 'social', 'email', 'partner', 'other'];
 const mediums = ['organic', 'paid', 'referral', 'email', 'direct', 'other'];
 
-export function registerCampaignSchemas(schemas: Readonly<Record<string, Schema>>) {
+export function registerCampaignSchemas(
+  schemas: Readonly<Record<string, Schema>>,
+): Readonly<Record<string, Schema>> {
   for (const [name, schema] of Object.entries(campaignSchemas)) {
     if (Object.hasOwn(schemas, name)) {
       const old = schemas[name];

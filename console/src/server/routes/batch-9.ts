@@ -32,8 +32,10 @@ export function batch9Registry(db: DatabaseSync) {
       count INTEGER NOT NULL DEFAULT 0, PRIMARY KEY(id,version,action)
     );
   `);
-  const list = () => (db.prepare('SELECT data FROM batch9_template_versions ORDER BY id,version').all()
-    as unknown as {data:string}[]).map(row => JSON.parse(row.data) as Version);
+  const list = () => {
+    const rows = db.prepare('SELECT data FROM batch9_template_versions ORDER BY id,version').all();
+    return rows.map((row) => JSON.parse(String(row.data)) as Version);
+  };
   function get(id: unknown, version: unknown) {
     if (typeof id !== 'string' || !idKey.test(id) || typeof version !== 'string' || !versionKey.test(version)) throw invalid();
     const row = db.prepare('SELECT data FROM batch9_template_versions WHERE id=? AND version=?').get(id,version);
