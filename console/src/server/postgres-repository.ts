@@ -109,14 +109,24 @@ export function createPostgresConsoleRepository(pool:PgPool):ConsoleRepository{
     },
   };
 }
+/** Scope each policy by duration; fixed windows must not alias another policy. */
 export function postgresRateLimit(pool:PgQuery,scope:string,now=Date.now):SharedRateLimit{
+  if(!scope||scope.length>200)throw Error('Invalid rate scope.');
   return {async check(key,maximum,windowMs){
-    if(!Number.isSafeInteger(maximum)||maximum<1||!Number.isSafeInteger(windowMs)||windowMs<1000||key.length>128)throw Error('Invalid rate policy.');
-    const window=Math.floor(now()/windowMs);
-    const r=await pool.query('INSERT INTO console_pg_rate_windows(scope,subject,window,hits) VALUES($1,$2,$3,1) ON CONFLICT(scope,subject,window) DO UPDATE SET hits=least(console_pg_rate_windows.hits+1,$4) RETURNING hits',[scope,key,window,maximum+1]);
-    if(!r.rows[0])throw Error('Rate store unavailable.');
-    return {allowed:Number(r.rows[0].hits)<=maximum,resetAt:(window+1)*windowMs};
+    if(!Number.isSafeInteger(maximum)||maximum<1||maximum>=Number.MAX_SAFE_INTEGER||!Number.isSafeInteger(windowMs)||windowMs<1000||key.length>128)throw Error('Invalid rate policy.');
+    const time=now(),window=Math.floor(time/windowMs),policyScope=JSON.stringify([scope,windowMs]);
+    if(!Number.isSafeInteger(time)||time<0||!Number.isSafeInteger((window+1)*windowMs))throw Error('Invalid rate clock.');
+    const r=await pool.query('INSERT INTO console_pg_rate_windows(scope,subject,window,hits) VALUES($1,$2,$3,1) ON CONFLICT(scope,subject,window) DO UPDATE SET hits=least(console_pg_rate_windows.hits+1,$4) RETURNING hits',[policyScope,key,window,maximum+1]);
+    const hits=Number(r.rows[0]?.hits);
+    if(!Number.isSafeInteger(hits)||hits<1)throw Error('Rate store unavailable.');
+    return {allowed:hits<=maximum,resetAt:(window+1)*windowMs};
   }};
+}
+/** Bounded maintenance for one policy. Keep current and previous windows. */
+export async function cleanupPostgresRateLimit(pool:PgQuery,scope:string,windowMs:number,now:number,limit=500){
+  if(!scope||scope.length>200||!Number.isSafeInteger(windowMs)||windowMs<1000||!Number.isSafeInteger(now)||now<0||!Number.isSafeInteger(limit)||limit<1||limit>1000)throw Error('Invalid rate cleanup.');
+  const r=await pool.query('DELETE FROM console_pg_rate_windows WHERE (scope,subject,window) IN (SELECT scope,subject,window FROM console_pg_rate_windows WHERE scope=$1 AND window<$2 ORDER BY window,subject LIMIT $3)',[JSON.stringify([scope,windowMs]),Math.floor(now/windowMs)-1,limit]);
+  return r.rowCount??0;
 }
 type Kind=keyof BrowserEntries;
 export interface DurableBrowserState {
