@@ -1,3 +1,4 @@
+import { Batch9Workspace } from './Batch9Workspace.js';
 import { useState } from 'react';
 import { Button } from '@saplings/murphi-ui';
 import catalog from 'virtual:saplings-console-catalog';
@@ -107,7 +108,8 @@ export function CatalogWorkspace({
         ))}
       </nav>
       {group.id === 'scaffolds' && (
-        <ScaffoldPreview api={api} canInstall={operator.role === 'admin'} />
+        <><ScaffoldPreview api={api} canInstall={operator.role === 'admin'} />
+        <Batch9Workspace api={api} admin={operator.role === 'admin'} /></>
       )}
       {group.id === 'scaffolds' && projectId && <TeamAdministration key={'teams:'+projectId} api={api} operator={operator} projectId={projectId} />}
       {group.id === 'scaffolds' && projectId && (
