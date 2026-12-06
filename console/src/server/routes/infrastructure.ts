@@ -139,8 +139,8 @@ export function infrastructureRoutes(
     const action = req.params.action;
     if (typeof action !== 'string') throw new InputError('Invalid infrastructure action.');
     const body = object(req.body);
-    const controller = createDeploymentController(
-      store.infrastructure,
+    const controllerFor = (repository: typeof store.infrastructure | import('@saplings/infra').DeploymentStore) => createDeploymentController(
+      repository,
       provider,
       (actor, intent) => {
         if (actor.id !== grant.id) return false;
@@ -153,6 +153,7 @@ export function infrastructureRoutes(
       },
       writer?.fence,
     );
+    const controller=controllerFor(store.infrastructure);
     if (action === 'propose') {
       try {
         const workload = validateWorkload(body.workload);
@@ -164,8 +165,14 @@ export function infrastructureRoutes(
           if(source.status!=='published'||source.digest!==artifact.sourceDigest||workload.image!==artifact.image) throw Error('Release artifact mismatch');
           await governance.preflight(target,workload,artifact);
         }
-        const proposed=await controller.propose(grant, target, workload);
-        if(governance && artifact) store.infrastructureGovernance.link(target,proposed.revision,{artifact,workloadDigest:workloadDigest(workload),actor:grant.id,workspace:governance.binding(target).workspace});
+        const proposalController=governance&&artifact?controllerFor(store.infrastructure.withProposalLink((key,next)=>{
+          // Same SQLite transaction as CAS and append-only history. No provider await inside it.
+          if(key!==deploymentKey(target)||next.requestedBy!==grant.id||workloadDigest(next.workload)!==workloadDigest(workload))throw Error('Proposal linkage mismatch');
+          const source=store.softwareReleases.source(target.project,artifact.releaseId).release;
+          if(source.status!=='published'||source.digest!==artifact.sourceDigest||next.workload.image!==artifact.image)throw Error('Release artifact changed');
+          store.infrastructureGovernance.link(target,next.revision,{artifact,workloadDigest:workloadDigest(next.workload),actor:grant.id,workspace:governance.binding(target).workspace});
+        })):controller;
+        const proposed=await proposalController.propose(grant, target, workload);
         res.status(201).json(proposed);
       } catch {
         throw new InputError('Invalid or conflicting infrastructure proposal.', 409);
