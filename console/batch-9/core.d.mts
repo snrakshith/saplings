@@ -1,6 +1,6 @@
 import type {ReviewEvidence} from './review-evidence.mjs';
 export interface Plan { files: {path:string;content:string}[]; commands:string[]; notes:string[] }
-export interface Template { id:string; category:boolean; description:string; tags:string[]; references:string[]; foundations:string[] }
+export interface Template { id:string; category:boolean; description:string; tags:string[]; references:string[]; foundations:string[]; requiredPackages?:{name:string;version:string}[] }
 export interface Package {name:string;version:string;dependencies:Record<string,string>}
 export interface Actor {id:string;role:string}
 export interface VersionInput {id:string;version:string;digest:string;plan:Plan;evidence?:ReviewEvidence}
