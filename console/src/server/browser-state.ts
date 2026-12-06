@@ -36,7 +36,15 @@ export function memoryBrowserState(): BrowserStateStore {
     principalEpoch(subject) { return epochs.get(subject) ?? 0; },
     revokePrincipal(subject) { if (!epochs.has(subject) && epochs.size >= 1000) throw Error('Principal revocation registry full'); epochs.set(subject,(epochs.get(subject)??0)+1); },
     renew(id,now,expires) { const row=this.get('session',id,now); if (!row || !row.subject || row.principalEpoch!==this.principalEpoch(row.subject) || !row.absoluteExpires || !row.accessExpires) return false; const next=Math.min(expires,row.absoluteExpires,row.refreshToken?Infinity:row.accessExpires); if(next<=now)return false; maps.session.set(id,{...row,expires:next});return true; },
-    rotateSession(id,nextId,now) { if(!id||id===nextId)return false; db.exec('BEGIN IMMEDIATE'); try { const row=this.get('session',id,now); if(!row||query('session',nextId)||db.prepare('SELECT 1 FROM console_revoked_sessions WHERE scope=? AND id=? AND expires>?').get(scope,digest(nextId),now)||(row.subject&&row.principalEpoch!==this.principalEpoch(row.subject))){db.exec('COMMIT');return false;} this.remove('session',id); db.prepare('INSERT INTO console_revoked_sessions VALUES(?,?,?) ON CONFLICT(scope,id) DO UPDATE SET expires=excluded.expires').run(scope,digest(id),now+3600000); db.prepare('INSERT INTO console_browser_state(scope,kind,id,expires,payload) VALUES(?,?,?,?,?)').run(scope,'session',digest(nextId),row.expires,seal({kind:'session',id:digest(nextId),expires:row.expires},Buffer.from(JSON.stringify(row)))); db.exec('COMMIT'); return true; } catch(e){db.exec('ROLLBACK');throw e;} },
+    rotateSession(id, nextId, now) {
+      if (!id || !nextId || id === nextId) return false;
+      const row = this.get('session', id, now);
+      if (!row || this.get('session', nextId, now) || (revoked.get(nextId) ?? 0) > now ||
+          (row.subject && row.principalEpoch !== this.principalEpoch(row.subject))) return false;
+      this.revokeSession(id, now);
+      maps.session.set(nextId, row);
+      return true;
+    },
     cleanup(now, limit) {
       if (!Number.isInteger(limit) || limit < 1 || limit > 400) throw Error('Invalid cleanup limit');
       let removed = 0;
@@ -148,6 +156,31 @@ export function sqliteBrowserState(
     principalEpoch(subject) { return Number(db.prepare('SELECT epoch FROM console_principal_epochs WHERE scope=? AND subject_digest=?').get(scope,digest(subject))?.epoch??0); },
     revokePrincipal(subject) { db.prepare('INSERT INTO console_principal_epochs VALUES(?,?,1) ON CONFLICT(scope,subject_digest) DO UPDATE SET epoch=epoch+1').run(scope,digest(subject)); },
     renew(id,now,expires) { db.exec('BEGIN IMMEDIATE'); try { const row=this.get('session',id,now); if(!row||!row.subject||row.principalEpoch!==this.principalEpoch(row.subject)||!row.absoluteExpires||!row.accessExpires) {db.exec('COMMIT');return false;} const next=Math.min(expires,row.absoluteExpires,row.refreshToken?Infinity:row.accessExpires); if(next<=now){db.exec('COMMIT');return false;} const entry={...row,expires:next}; db.prepare('UPDATE console_browser_state SET expires=?,payload=? WHERE scope=? AND kind=\'session\' AND id=?').run(next,seal({kind:'session',id:digest(id),expires:entry.expires},Buffer.from(JSON.stringify(entry))),scope,digest(id)); db.exec('COMMIT');return true; } catch(e){db.exec('ROLLBACK');throw e;} },
+    rotateSession(id, nextId, now) {
+      if (!id || !nextId || id === nextId) return false;
+      db.exec('BEGIN IMMEDIATE');
+      try {
+        const row = this.get('session', id, now);
+        if (!row || query('session', nextId) ||
+            db.prepare('SELECT 1 FROM console_revoked_sessions WHERE scope=? AND id=? AND expires>?')
+              .get(scope, digest(nextId), now) ||
+            (row.subject && row.principalEpoch !== this.principalEpoch(row.subject))) {
+          db.exec('COMMIT');
+          return false;
+        }
+        this.remove('session', id);
+        db.prepare('INSERT INTO console_revoked_sessions VALUES(?,?,?) ON CONFLICT(scope,id) DO UPDATE SET expires=excluded.expires')
+          .run(scope, digest(id), now + 3600000);
+        db.prepare('INSERT INTO console_browser_state(scope,kind,id,expires,payload) VALUES(?,?,?,?,?)')
+          .run(scope, 'session', digest(nextId), row.expires,
+            seal({ kind: 'session', id: digest(nextId), expires: row.expires }, Buffer.from(JSON.stringify(row))));
+        db.exec('COMMIT');
+        return true;
+      } catch (error) {
+        db.exec('ROLLBACK');
+        throw error;
+      }
+    },
     cleanup(now, limit) {
       limitCheck(limit);
       return Number(db.prepare('DELETE FROM console_browser_state WHERE rowid IN (SELECT rowid FROM console_browser_state WHERE scope=? AND expires<=? ORDER BY expires LIMIT ?)').run(scope, now, limit).changes);
@@ -180,9 +213,11 @@ export function sqliteBrowserState(
       db.exec('BEGIN IMMEDIATE');
       try {
         const row = query(kind, id);
-        this.remove(kind, id);
+        const entry = decode(kind, id, row, now);
+        // A misconfigured key must not consume another worker's valid pending state.
+        if (entry || (row && row.expires <= now)) this.remove(kind, id);
         db.exec('COMMIT');
-        return decode(kind, id, row, now);
+        return entry;
       } catch (error) {
         db.exec('ROLLBACK');
         throw error;
