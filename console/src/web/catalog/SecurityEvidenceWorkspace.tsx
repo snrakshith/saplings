@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Button } from '@saplings/murphi-ui';
 import type { ConsoleSession } from '../../contracts.js';
+import { RuntimeSecurityWorkspace } from './RuntimeSecurityWorkspace.js';
 import { message, type consoleApi } from '../api.js';
 
 type Finding={id:string;scanId:string;commit:string;kind:string;severity:string;rule:string;revision:number;status:string;owner:string|null;dueAt:number|null;package?:string;version?:string;remediation?:string;advisory?:string;imageDigest?:string;resource?:string;endpoint?:string;proof:unknown;exception:unknown;exceptionActive:boolean;history:unknown[]};
@@ -14,6 +15,7 @@ export function SecurityEvidenceWorkspace({api,operator,projectId}:{api:ReturnTy
   return <section className="panel" aria-label="Security evidence">
     <h2>Security evidence and remediation</h2>
     <label className="field">Environment<select value={env} onChange={e=>setEnv(e.target.value)}>{allowed.map(item=><option key={item}>{item}</option>)}</select></label>
+    <RuntimeSecurityWorkspace key={projectId+':'+env+':'+operator.id} api={api} projectId={projectId} environment={env}/>
     <ScopedSecurity key={projectId+':'+env+':'+operator.id} api={api} operator={operator} base={'/projects/'+encodeURIComponent(projectId)+'/security-evidence/'+env+'/'}/>
   </section>;
 }

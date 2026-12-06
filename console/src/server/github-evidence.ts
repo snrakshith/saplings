@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto';
 import { InputError } from './input.js';
 
 const names = new Set([
@@ -36,7 +37,7 @@ export function githubEvidence(repository: string, token: string, send: typeof f
   )
     throw Error('Invalid GitHub evidence configuration.');
   const root = 'https://api.github.com/repos/' + repository + '/';
-  async function get(path: string) {
+  async function read(path: string, allowMissing=false):Promise<unknown> {
     const response = await send(root + path, {
       headers: {
         authorization: 'Bearer ' + token,
@@ -46,6 +47,7 @@ export function githubEvidence(repository: string, token: string, send: typeof f
       redirect: 'error',
       signal: AbortSignal.timeout(5000),
     });
+    if(allowMissing&&response.status===404){await response.body?.cancel();return null;}
     if (!response.ok || !response.body) {
       await response.body?.cancel();
       throw Error('GitHub evidence unavailable');
@@ -64,11 +66,12 @@ export function githubEvidence(repository: string, token: string, send: typeof f
         }
         chunks.push(part.value);
       }
-      return record(JSON.parse(Buffer.concat(chunks).toString('utf8')));
+      return JSON.parse(Buffer.concat(chunks).toString('utf8')) as unknown;
     } finally {
       reader.releaseLock();
     }
   }
+  async function get(path:string){return record(await read(path));}
   const inventory = async (run: unknown, commit: unknown) => {
     if (
       typeof run !== 'string' ||
@@ -124,7 +127,7 @@ export function githubEvidence(repository: string, token: string, send: typeof f
         !Array.isArray(response.artifacts) ||
         response.artifacts.length > 100 ||
         typeof response.total_count !== 'number' ||
-        response.total_count > 100
+        response.total_count !== response.artifacts.length
       )
         throw Error('Unbounded artifact inventory');
       const artifacts = response.artifacts
@@ -132,7 +135,7 @@ export function githubEvidence(repository: string, token: string, send: typeof f
         .filter((item) => typeof item.name === 'string' && names.has(item.name))
         .map((item) => ({
           name: item.name,
-          id: Number.isSafeInteger(item.id) ? item.id : null,
+          id: id(item.id) ? item.id : null,
           sizeBytes:
             Number.isSafeInteger(item.size_in_bytes) && Number(item.size_in_bytes) >= 0
               ? item.size_in_bytes
@@ -175,24 +178,67 @@ export function githubEvidence(repository: string, token: string, send: typeof f
     } catch { throw new InputError('Configured GitHub run history is unavailable.', 502); }
   }
   async function protection(branch: unknown) {
-    if (typeof branch !== 'string' || !/^[a-zA-Z0-9][a-zA-Z0-9_.-]{0,99}$/.test(branch) || branch.includes('..')) throw new InputError('Invalid branch name.');
+    if (typeof branch !== 'string' || !/^[a-zA-Z0-9][a-zA-Z0-9_.\/-]{0,99}$/.test(branch) || branch.includes('..') || branch.split('/').some(part=>!part||part==='.'||part.endsWith('.lock'))) throw new InputError('Invalid branch name.');
     try {
-      const info = await get('branches/' + encodeURIComponent(branch));
-      const commit = record(info.commit).sha;
-      if (info.name !== branch || !sha(commit)) throw Error('Invalid branch response');
-      const policy = record(info.protection);
-      const required = record(policy.required_status_checks);
-      if (!Array.isArray(required.contexts) || required.contexts.length > 100 || required.contexts.some(x => typeof x !== 'string' || x.length > 200)) throw Error('Unknown protection policy');
-      // Context labels are not returned: workflow names can contain sensitive values.
-      const status = await get('commits/' + commit + '/status?per_page=100');
-      const checks = await get('commits/' + commit + '/check-runs?per_page=100');
-      if (status.sha !== commit || !Array.isArray(status.statuses) || status.statuses.length > 100 || status.total_count !== status.statuses.length || !Array.isArray(checks.check_runs) || checks.total_count !== checks.check_runs.length || checks.check_runs.length > 100) throw Error('Incomplete observed checks');
-      const observed = required.contexts.map((context, index) => {
-        const statuses = (status.statuses as unknown[]).map(record).filter(row => row.context === context);
-        const runs = (checks.check_runs as unknown[]).map(record).filter(row => row.name === context && row.head_sha === commit);
-        return { check: index + 1, status: statuses.length + runs.length === 1 ? safeState(statuses[0]?.state ?? runs[0]?.conclusion) : 'unknown' };
+      const name=encodeURIComponent(branch);
+      const info=await get('branches/'+name);
+      const commit=record(info.commit).sha;
+      if(info.name!==branch||!sha(commit)||typeof info.protected!=='boolean')throw Error('Invalid branch response');
+      const [classicRaw,rulesRaw,status,checks]=await Promise.all([
+        read('branches/'+name+'/protection',true),
+        read('rules/branches/'+name),
+        get('commits/'+commit+'/status?per_page=100'),
+        get('commits/'+commit+'/check-runs?per_page=100&filter=latest'),
+      ]);
+      if(!Array.isArray(rulesRaw)||rulesRaw.length>100||status.sha!==commit||!Array.isArray(status.statuses)||status.statuses.length>100||status.total_count!==status.statuses.length||!Array.isArray(checks.check_runs)||checks.check_runs.length>100||checks.total_count!==checks.check_runs.length)throw Error('Incomplete required-check evidence');
+      type Requirement={context:string;appId:number|null;sources:Set<string>};
+      const requirements=new Map<string,Requirement>();
+      function add(context:unknown,app:unknown,source:string){
+        if(typeof context!=='string'||!context.length||context.length>200||!(app===null||app===undefined||app===-1||id(app)))throw Error('Invalid check requirement');
+        const appId=id(app)?app:null;
+        const key=JSON.stringify([context,appId]);
+        const existing=requirements.get(key)??{context,appId,sources:new Set<string>()};
+        existing.sources.add(source);requirements.set(key,existing);
+        if(requirements.size>100)throw Error('Too many required checks');
+      }
+      if(classicRaw!==null){
+        const classic=record(classicRaw);
+        if(classic.required_status_checks!=null){
+          const required=record(classic.required_status_checks);
+          if(!Array.isArray(required.contexts)||required.contexts.length>100||!Array.isArray(required.checks)||required.checks.length>100)throw Error('Invalid classic protection checks');
+          const specific=new Set<string>();
+          for(const raw of required.checks){const row=record(raw);add(row.context,row.app_id,'classic');specific.add(String(row.context));}
+          for(const context of required.contexts)if(!specific.has(String(context)))add(context,null,'classic');
+        }
+      }
+      let rulesetCount=0;
+      let unmodeledWorkflowRules=0;
+      for(const raw of rulesRaw){
+        const rule=record(raw);
+        if(rule.type==='workflows'){unmodeledWorkflowRules++;continue;}
+        if(rule.type!=='required_status_checks')continue;
+        rulesetCount++;
+        const parameters=record(rule.parameters);
+        if(!Array.isArray(parameters.required_status_checks)||parameters.required_status_checks.length>100)throw Error('Invalid ruleset checks');
+        for(const rawCheck of parameters.required_status_checks){const check=record(rawCheck);add(check.context,check.integration_id,'ruleset');}
+      }
+      const statuses=status.statuses.map(record);
+      const runs=checks.check_runs.map(record);
+      const observed=[...requirements.values()].map((requirement,index)=>{
+        const contexts=statuses.filter(row=>row.context===requirement.context);
+        const matchingRuns=runs.filter(row=>row.name===requirement.context&&row.head_sha===commit);
+        const eligibleRuns=matchingRuns.filter(row=>requirement.appId===null||(row.app&&record(row.app).id===requirement.appId));
+        const candidates=eligibleRuns.map(row=>row.status==='completed'?safeState(row.conclusion):safeState(row.status));
+        if(requirement.appId===null)candidates.push(...contexts.map(row=>safeState(row.state)));
+        // Multiple conflicting observations are not proof. App-pinned requirements never accept commit status alone.
+        const state=candidates.length===0?'missing':candidates.length===1?candidates[0]:'unknown';
+        return {check:index+1,contextDigest:createHash('sha256').update(requirement.context).digest('hex'),appId:requirement.appId,sources:[...requirement.sources],status:state};
       });
-      return { repository, branch, commit, protected: info.protected === true, observed, advisoryOnly: true, completePolicy: false };
+      const classicVisibility=classicRaw===null?(info.protected?'unknown':'not-present'):'observed';
+      const completePolicy=classicVisibility!=='unknown'&&unmodeledWorkflowRules===0;
+      const current=await get('branches/'+name);
+      if(record(current.commit).sha!==commit||current.name!==branch)throw Error('Branch head changed during evidence collection');
+      return {repository,branch,commit,protected:info.protected,observed,rulesetCount,unmodeledWorkflowRules,classicVisibility,advisoryOnly:true,completePolicy,requiredChecksStatus:!completePolicy||!observed.length||observed.some(row=>['unknown','missing'].includes(row.status))?'unknown':observed.every(row=>['success','neutral','skipped'].includes(row.status))?'passed':'not-passed'};
     } catch { throw new InputError('Branch-protection evidence is unavailable or incomplete.', 502); }
   }
   return Object.assign(inventory, { history, protection });
