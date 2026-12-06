@@ -110,7 +110,12 @@ export function machineRoutes(
     if (
       (
         await rate.increment(
-          hash([options.tenantId, verified.serviceAccountId ?? verified.id, 'machine-usage']),
+          // Only public principal identifiers enter this bucket, never bearer credentials.
+          JSON.stringify([
+            options.tenantId,
+            verified.serviceAccountId ?? verified.id,
+            'machine-usage',
+          ]),
           60000,
         )
       ).count > 60

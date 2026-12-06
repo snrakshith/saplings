@@ -1,6 +1,7 @@
 import {
   createHmac,
   createHash,
+  hkdfSync,
   randomBytes,
   randomUUID,
   generateKeyPairSync,
@@ -28,11 +29,12 @@ export { IdentityError, validateRealmConfig, loadRealmConfig, MemoryIdentityStor
 export { validateRedirectUris } from './config.js';
 const digest = (v: string) => createHash('sha256').update(v).digest('hex');
 const opaque = () => randomBytes(32).toString('base64url');
-const safeEqual = (a: string, b: string) => {
-  const x = Buffer.from(digest(a), 'hex'),
-    y = Buffer.from(digest(b), 'hex');
-  return timingSafeEqual(x, y);
-};
+const comparisonKey = randomBytes(32);
+const safeEqual = (a: string, b: string) =>
+  timingSafeEqual(
+    createHmac('sha256', comparisonKey).update(a).digest(),
+    createHmac('sha256', comparisonKey).update(b).digest(),
+  );
 const b64 = (v: unknown) => Buffer.from(JSON.stringify(v)).toString('base64url');
 const parse = (v: string) =>
   JSON.parse(Buffer.from(v, 'base64url').toString('utf8')) as Record<string, unknown>;
@@ -103,6 +105,8 @@ export class IdentityPlatform {
   private now: () => number;
   private signer: { privateKey: KeyObject; publicKey: KeyObject; kid: string };
   private readonly hasher?: RealmPasswordHasher;
+  private readonly sessionKey: Buffer;
+  private readonly sessionPrefix: string;
   constructor(
     config: RealmConfig,
     readonly deps: IdentityDependencies = {},
@@ -154,6 +158,25 @@ export class IdentityPlatform {
         24,
       );
     this.signer = { ...keys, kid };
+    // Domain-separated from RSA signing; identical realm/signing keys work across replicas.
+    // A signing-key rotation or migration from unkeyed IDs requires reauthentication.
+    this.sessionKey = Buffer.from(
+      hkdfSync(
+        'sha256',
+        keys.privateKey.export({ type: 'pkcs8', format: 'der' }),
+        this.realm,
+        'saplings/kingsman/session-id/v2',
+        32,
+      ),
+    );
+    const version = createHmac('sha256', this.sessionKey)
+      .update('session-key-version')
+      .digest('hex')
+      .slice(0, 16);
+    this.sessionPrefix = 'v2-' + version + '-';
+  }
+  private sessionId(token: string) {
+    return this.sessionPrefix + createHmac('sha256', this.sessionKey).update(token).digest('hex');
   }
   get realm() {
     return this.config.metadata.name;
@@ -682,7 +705,7 @@ export class IdentityPlatform {
       id = opaque(),
       idleMs = period(settings.idle, 1800000),
       session: Session = {
-        id: digest(id),
+        id: this.sessionId(id),
         userId,
         createdAt: now,
         idleMs,
@@ -706,7 +729,7 @@ export class IdentityPlatform {
   }
   async sessionUser(sessionToken: string) {
     return this.store.transaction(this.realm, async (tx) => {
-      const session = await tx.get<Session>(this.realm, 'sessions', digest(sessionToken));
+      const session = await tx.get<Session>(this.realm, 'sessions', this.sessionId(sessionToken));
       if (
         !session ||
         session.revoked ||
@@ -723,7 +746,7 @@ export class IdentityPlatform {
     });
   }
   async revokeSession(token: string) {
-    const id = digest(token);
+    const id = this.sessionId(token);
     await this.store.transaction(this.realm, async (tx) => {
       const session = await tx.get<Session>(this.realm, 'sessions', id);
       if (session) await tx.put(this.realm, 'sessions', { ...session, revoked: true });
@@ -740,7 +763,7 @@ export class IdentityPlatform {
     state: string;
   }) {
     this.checkActive();
-    const { user } = await this.sessionUser(input.sessionId),
+    const { user, session } = await this.sessionUser(input.sessionId),
       client = await this.runtimeAdmin.client(input.clientId);
     if (!client.grants?.authorizationCode || !client.redirectUris?.includes(input.redirectUri))
       throw new IdentityError('INVALID_CLIENT', 'Client redirect/grant rejected', 401);
@@ -758,7 +781,7 @@ export class IdentityPlatform {
       row: AuthCode = {
         id: digest(token),
         userId: user.id,
-        sessionId: digest(input.sessionId),
+        sessionId: session.id,
         clientId: input.clientId,
         clientRevision: client.runtimeRevision,
         redirectUri: input.redirectUri,
@@ -904,6 +927,7 @@ export class IdentityPlatform {
         const revoked = await tx.get<{ revoked: boolean }>(this.realm, 'refresh-families', family);
         if (
           !current ||
+          !current.id.startsWith(this.sessionPrefix) ||
           current.userId !== user.id ||
           current.revoked ||
           current.idleUntil <= at ||
@@ -968,6 +992,7 @@ export class IdentityPlatform {
           user = await tx.get<RealmUser>(this.realm, 'users', row.userId);
         if (
           !session ||
+          !session.id.startsWith(this.sessionPrefix) ||
           session.revoked ||
           session.idleUntil <= this.now() ||
           session.expiresAt <= this.now() ||
@@ -1014,7 +1039,13 @@ export class IdentityPlatform {
       }
       if (r.expiresAt <= now || (r.familyExpiresAt ?? r.expiresAt) <= now) return { error: true };
       const session = r.sessionId && (await tx.get<Session>(this.realm, 'sessions', r.sessionId));
-      if (!session || session.revoked || session.idleUntil <= now || session.expiresAt <= now)
+      if (
+        !session ||
+        !session.id.startsWith(this.sessionPrefix) ||
+        session.revoked ||
+        session.idleUntil <= now ||
+        session.expiresAt <= now
+      )
         return { error: true };
       const user = await tx.get<RealmUser>(this.realm, 'users', r.userId);
       if (!user?.enabled) return { error: true };
@@ -1124,6 +1155,7 @@ export class IdentityPlatform {
       const s = await this.store.get<Session>(this.realm, 'sessions', String(payload.sid));
       if (
         !s ||
+        !s.id.startsWith(this.sessionPrefix) ||
         s.revoked ||
         s.userId !== payload.sub ||
         s.idleUntil <= this.now() ||
@@ -1171,7 +1203,7 @@ export class IdentityPlatform {
     const { user } = await this.sessionUser(session),
       id = digest(code);
     return this.store.transaction(this.realm, async (tx) => {
-      const current = await tx.get<Session>(this.realm, 'sessions', digest(session));
+      const current = await tx.get<Session>(this.realm, 'sessions', this.sessionId(session));
       if (
         !current ||
         current.userId !== user.id ||
@@ -1294,6 +1326,7 @@ export class IdentityPlatform {
         !family?.revoked &&
         row.expiresAt > this.now() &&
         session &&
+        session.id.startsWith(this.sessionPrefix) &&
         !session.revoked &&
         session.idleUntil > this.now() &&
         session.expiresAt > this.now()
