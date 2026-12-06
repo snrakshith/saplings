@@ -14,10 +14,13 @@ import { NotificationPreview } from './NotificationPreview.js';
 import { FindingHistory } from './FindingHistory.js';
 import { TicketTransitions } from './TicketTransitions.js';
 import { SupportTicketDetails } from './SupportTicketDetails.js';
+import { RealtimeDiagnostics } from './RealtimeDiagnostics.js';
 import { operationGroups, operationLabel } from './operation-navigation.js';
 
 type Request = <T>(endpoint: string, body?: unknown) => Promise<T>;
 type Snapshot = {
+  diagnostics?: Parameters<typeof RealtimeDiagnostics>[0]['diagnostics'];
+  collaboration?: Parameters<typeof RealtimeDiagnostics>[0]['collaboration'];
   environment?: string;
   columns?: string[];
   items?: Record<string, unknown>[];
@@ -163,6 +166,7 @@ export function Operations({
           <p>
             Target environment: <strong>{snapshot.environment ?? 'Not reported'}</strong>
           </p>
+          {section==='realtime' && <RealtimeDiagnostics diagnostics={snapshot.diagnostics} collaboration={snapshot.collaboration}/>}
           {section === 'plugins' && (
             <p>
               Tenant activation metadata only. Plugin code is installed and invoked by the host, not

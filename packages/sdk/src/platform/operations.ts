@@ -23,6 +23,8 @@ export interface OperationsSettings {
   backupCollections?: string[];
   pluginCatalog?: Record<string, { version: string; description: string }>;
   webhookSecrets?: Record<string, string>;
+  /** Trusted host binds its collaboration service; receives only verified tenant scope. */
+  collaborationDiagnostics?: (tenantId:string) => { conflicts:number; windowMs:number; lastConflictAt:string|null; capturedAt:string } | Promise<{ conflicts:number; windowMs:number; lastConflictAt:string|null; capturedAt:string }>;
   notificationWebhookSecrets?: Record<string, string>;
   domainSuffixes?: string[];
   resolveDomain?: (hostname: string) => Promise<string[][]>;

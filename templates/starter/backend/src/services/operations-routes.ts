@@ -932,13 +932,23 @@ export function operationRoutes(
   });
 
   router.get(prefix + '/realtime', async (req, res) => {
-    await actor(req, 'console:health:read');
+    const ctx=await actor(req, 'console:health:read');
     const service = await sdk();
+    const diagnostics=service.realtime?.tenantDiagnostics(ctx.tenantId)??null;
+    const provider=service.config.services?.operations?.collaborationDiagnostics;
+    let collaboration=null;
+    if(provider){
+      const data=await provider(ctx.tenantId);
+      if(Number.isSafeInteger(data.conflicts)&&data.conflicts>=0&&data.conflicts<=1000000&&
+        Number.isSafeInteger(data.windowMs)&&data.windowMs>0&&data.windowMs<=86400000&&Number.isFinite(Date.parse(data.capturedAt))&&
+        (data.lastConflictAt===null||Number.isFinite(Date.parse(data.lastConflictAt))))
+        collaboration={conflicts:data.conflicts,windowMs:data.windowMs,capturedAt:data.capturedAt,lastConflictAt:data.lastConflictAt};
+    }
     res.json({
       environment: scope.environment,
-      scope: 'application-process',
+      scope: 'tenant-process',
       configured: Boolean(service.realtime),
-      diagnostics: service.realtime?.diagnostics() ?? null,
+      diagnostics,collaboration,
     });
   });
 
