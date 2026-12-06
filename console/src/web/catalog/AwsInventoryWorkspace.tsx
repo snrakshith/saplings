@@ -29,6 +29,6 @@ export function AwsInventoryWorkspace({api}:{api:ReturnType<typeof consoleApi>})
       <label className="field">Resource type<select disabled={busy} value={service} onChange={e=>{setService(e.target.value);setPage(undefined);setPrevious([])}}>{['vpc','subnet','ec2','eks','rds'].map(s=><option key={s}>{s}</option>)}</select></label>
       <Button disabled={busy||!selected} onClick={()=>void run(()=>load())}>Discover resources</Button></>}
     {error&&<p role="alert">{error}</p>}
-    {page&&<><p>Observed {page.checkedAt} · {previous.length} unique resources loaded (maximum 500)</p>{!page.items.length?<p>No resources returned.</p>:<table><caption>Scoped AWS resources</caption><thead><tr><th>Resource</th><th>Dependencies</th></tr></thead><tbody>{previous.map(r=><tr key={r.id}><td>{r.id}</td><td>{r.dependencies.join(', ')||'None reported'}</td></tr>)}</tbody></table>}{page.next&&previous.length<500&&<Button disabled={busy} onClick={()=>void run(()=>load(page.next!))}>Next page</Button>}</>}
+    {page&&<><p>Observed {page.checkedAt} · {previous.length} unique resources loaded (maximum 500)</p>{!previous.length?<p>No resources returned.</p>:<table><caption>Scoped AWS resources</caption><thead><tr><th>Resource</th><th>Dependencies</th></tr></thead><tbody>{previous.map(r=><tr key={r.id}><td>{r.id}</td><td>{r.dependencies.join(', ')||'None reported'}</td></tr>)}</tbody></table>}{page.next&&previous.length<500&&<Button disabled={busy} onClick={()=>void run(()=>load(page.next!))}>Next page</Button>}</>}
   </section>
 }

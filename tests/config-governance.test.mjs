@@ -374,3 +374,15 @@ test('IDP-08-046 kill switch reader returns disabled fallback on provider failur
   mode='503';assert.deepEqual(await reader.read(Date.now(),{force:true}),{enabled:false,percentage:0});
   mode='ok';assert.equal((await reader.read(Date.now(),{force:true})).enabled,true);assert.equal(calls,4);
 });
+
+test('IDP-08-046 failed provider transaction does not claim emergency publication or change authoritative state',()=>fixture(async(_c,store)=>{
+  let fail=false;
+  const guarded={...store,transaction(tenant,run){return fail?Promise.reject(Error('provider unavailable')):store.transaction(tenant,run)}};
+  const c=scheduledService(guarded,{time:1000});
+  const operator={...reviewer,permissions:['config:read','config:review','config:edit']};
+  await publish(c,'rollout',policy(10));
+  fail=true;await assert.rejects(c.emergencyDisable(operator,'rollout',1,1),/provider unavailable/);
+  fail=false;
+  const history=await c.history(author,'rollout');assert.equal(history.published,1);assert.equal(history.versions[0].value.enabled,true);
+  const disabled=await c.emergencyDisable(operator,'rollout',1,1);assert.equal(disabled.value.enabled,false);
+}));
