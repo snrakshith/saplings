@@ -5,22 +5,22 @@ import { currentOperator } from '../middleware/access.js';
 import { environmentAllowed } from '../middleware/operator-policy.js';
 import { InputError, object, record } from '../input.js';
 import { validatePair } from '../tenants/platform-config.js';
-import type { ConsoleStore } from '../store.js';
+import type { DraftRepository } from '../draft-repository.js';
 import { createTenantDraft, updateTenantDraft } from '../tenants/drafts.js';
 
-export function tenantRoutes(store: ConsoleStore) {
+export function tenantRoutes(store: DraftRepository) {
   const router = Router();
-  router.post('/projects/:projectId/tenants', (req, res) => {
-    res.status(201).json(createTenantDraft(store, req.params.projectId, req.body));
+  router.post('/projects/:projectId/tenants', async (req, res) => {
+    res.status(201).json(await createTenantDraft(store, req.params.projectId, req.body));
   });
-  router.get('/projects/:projectId/tenants/:tenantId', (req, res) => {
-    res.json(store.tenant(req.params.projectId, req.params.tenantId));
+  router.get('/projects/:projectId/tenants/:tenantId', async (req, res) => {
+    res.json(await store.tenant(req.params.projectId, req.params.tenantId));
   });
-  router.put('/projects/:projectId/tenants/:tenantId', (req, res) => {
+  router.put('/projects/:projectId/tenants/:tenantId', async (req, res) => {
     const { projectId, tenantId } = req.params;
-    res.json(updateTenantDraft(store, projectId, tenantId, req.body));
+    res.json(await updateTenantDraft(store, projectId, tenantId, req.body));
   });
-  router.put('/projects/:projectId/tenants/:tenantId/name', (req, res) => {
+  router.put('/projects/:projectId/tenants/:tenantId/name', async (req, res) => {
     const { projectId, tenantId } = req.params;
     const input = object(req.body);
     if (
@@ -31,27 +31,27 @@ export function tenantRoutes(store: ConsoleStore) {
     )
       throw new InputError('Provide the current tenant revision.');
     const tenant = record({ id: tenantId, name: input.name });
-    res.json(store.renameTenant(projectId, tenantId, input.revision, tenant.name));
+    res.json(await store.renameTenant(projectId, tenantId, input.revision, tenant.name));
   });
   const platform = '/projects/:projectId/tenants/:tenantId/environments/:environment/platform';
-  router.post('/projects/:projectId/tenants/:tenantId/environments/:environment/kingsman-redirect-validation', (req,res) => {
+  router.post('/projects/:projectId/tenants/:tenantId/environments/:environment/kingsman-redirect-validation', async (req,res) => {
     const {projectId,tenantId,environment}=req.params;
     if(!isEnvironment(environment))throw new InputError('Unknown environment.',404);
-    store.tenant(projectId,tenantId);
+    await store.tenant(projectId,tenantId);
     if(!environmentAllowed(currentOperator(res),environment))throw new InputError('Forbidden.',403);
     const input=object(req.body);
     if(Object.keys(input).length!==1||!Object.hasOwn(input,'redirectUris'))throw new InputError('Provide redirect URIs only.');
     try {res.json({valid:true,redirectUris:validateRedirectUris(input.redirectUris),applied:false});}
     catch {throw new InputError('Unsafe, duplicate or malformed redirect URI. Use exact HTTPS or loopback HTTP URLs.');}
   });
-  router.get(platform, (req, res) => {
+  router.get(platform, async (req, res) => {
     const { projectId, tenantId, environment } = req.params;
     if (!isEnvironment(environment)) throw new InputError('Unknown environment.', 404);
-    const draft = store.environmentPlatform(projectId, tenantId, environment);
-    const promotion = store.platformPromotion(projectId, tenantId, environment);
+    const draft = await store.environmentPlatform(projectId, tenantId, environment);
+    const promotion = await store.platformPromotion(projectId, tenantId, environment);
     res.json({ draft, ...(promotion && { promotion }) });
   });
-  router.put(platform, (req, res) => {
+  router.put(platform, async (req, res) => {
     const { projectId, tenantId, environment } = req.params;
     if (!isEnvironment(environment)) throw new InputError('Unknown environment.', 404);
     const { revision, config } = object(req.body);
@@ -63,9 +63,9 @@ export function tenantRoutes(store: ConsoleStore) {
       pair.harbor.metadata.environment !== environment
     )
       throw new InputError('Both native documents must match the selected environment.');
-    res.json(store.saveEnvironmentPlatform(projectId, tenantId, environment, revision, pair));
+    res.json(await store.saveEnvironmentPlatform(projectId, tenantId, environment, revision, pair));
   });
-  router.post(`${platform}/promote`, (req, res) => {
+  router.post(`${platform}/promote`, async (req, res) => {
     const { projectId, tenantId, environment } = req.params;
     if (!isEnvironment(environment)) throw new InputError('Unknown environment.', 404);
     const operator = currentOperator(res);
@@ -96,7 +96,7 @@ export function tenantRoutes(store: ConsoleStore) {
     )
       throw new InputError('Both native documents must match the target environment.');
     res.json(
-      store.promotePlatform(
+      await store.promotePlatform(
         projectId,
         tenantId,
         environment,
@@ -108,10 +108,10 @@ export function tenantRoutes(store: ConsoleStore) {
       ),
     );
   });
-  router.get(`${platform}/review`, (req, res) => {
+  router.get(`${platform}/review`, async (req, res) => {
     const { projectId, tenantId, environment } = req.params;
     if (!isEnvironment(environment)) throw new InputError('Unknown environment.', 404);
-    const { draft, digest, review } = store.platformReview(projectId, tenantId, environment);
+    const { draft, digest, review } = await store.platformReview(projectId, tenantId, environment);
     const operator = currentOperator(res);
     res.json({
       revision: draft?.revision ?? null,
@@ -124,7 +124,7 @@ export function tenantRoutes(store: ConsoleStore) {
         ['admin', 'operator'].includes(operator.role),
     });
   });
-  router.post(`${platform}/review`, (req, res) => {
+  router.post(`${platform}/review`, async (req, res) => {
     const { projectId, tenantId, environment } = req.params;
     if (!isEnvironment(environment)) throw new InputError('Unknown environment.', 404);
     const operator = currentOperator(res);
@@ -141,7 +141,7 @@ export function tenantRoutes(store: ConsoleStore) {
       !(action === 'request' ? ['admin', 'editor'] : ['admin', 'operator']).includes(operator.role)
     )
       throw new InputError('Platform review permission required.', 403);
-    const result = store.reviewPlatform(
+    const result = await store.reviewPlatform(
       projectId,
       tenantId,
       environment,
@@ -151,10 +151,10 @@ export function tenantRoutes(store: ConsoleStore) {
     );
     res.json({ digest: result.digest, review: result.review });
   });
-  router.get(`${platform}/approved-export`, (req, res) => {
+  router.get(`${platform}/approved-export`, async (req, res) => {
     const { projectId, tenantId, environment } = req.params;
     if (!isEnvironment(environment)) throw new InputError('Unknown environment.', 404);
-    const state = store.platformReview(projectId, tenantId, environment);
+    const state = await store.platformReview(projectId, tenantId, environment);
     if (!state.draft || state.review?.status !== 'approved')
       throw new InputError('The current platform revision has not been approved.', 409);
     res.json({ projectId, tenantId, environment, ...state, applied: false });

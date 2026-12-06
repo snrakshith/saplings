@@ -1,10 +1,10 @@
 import { InputError, object, record } from '../input.js';
-import type { ConsoleStore } from '../store.js';
+import type { DraftRepository } from '../draft-repository.js';
 import { importPair, validatePair } from './platform-config.js';
 import { starterPair } from './starter-config.js';
 
-export function createTenantDraft(store: ConsoleStore, projectId: string, input: unknown) {
-  const project = store.project(projectId);
+export async function createTenantDraft(store: DraftRepository, projectId: string, input: unknown) {
+  const project = await store.project(projectId);
   const body = object(input);
   const tenant = record(body);
   if (body.mode !== 'new' && body.mode !== 'import')
@@ -17,7 +17,7 @@ export function createTenantDraft(store: ConsoleStore, projectId: string, input:
 }
 
 export function updateTenantDraft(
-  store: ConsoleStore,
+  store: DraftRepository,
   projectId: string,
   tenantId: string,
   input: unknown,

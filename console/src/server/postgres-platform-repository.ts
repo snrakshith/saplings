@@ -9,6 +9,7 @@ type Review={revision:number;digest:string;requestedBy:string;requestedAt:string
 type State={draft:EnvironmentPlatformDraft|null;digest:string|null;review:Review|null};
 export interface PlatformRepository {
   read(scope:Scope):Promise<State>;
+  promotion(scope:Scope):Promise<Record<string,unknown>|null>;
   save(scope:Scope,expected:number,config:unknown):Promise<EnvironmentPlatformDraft>;
   review(scope:Scope,actor:string,digest:string,action:'request'|'approve'|'reject'):Promise<State>;
   promote(scope:Scope,source:Environment,sourceDigest:string,expected:number,config:unknown,actor:string):Promise<EnvironmentPlatformDraft & {source:Environment;sourceDigest:string;applied:false}>;
@@ -62,6 +63,7 @@ export function createPostgresPlatformRepository(pool:PgPool,clock=Date.now):Pla
   }
   return {
     async read(s){return pgTransaction(pool,async c=>{await lock(c,s);return state(c,s);});},
+    async promotion(s){return pgTransaction(pool,async c=>{await lock(c,s);const current=await state(c,s);if(!current.draft)return null;const row=(await c.query('SELECT source_environment AS "sourceEnvironment",source_revision AS "sourceRevision",source_digest AS "sourceDigest",target_revision AS "targetRevision",actor,created_at AS "createdAt" FROM console_pg_platform_promotions WHERE project_id=$1 AND tenant_id=$2 AND environment=$3 AND target_revision=$4',[...args(s),current.draft.revision])).rows[0];return row?{...row,sourceRevision:revision(Number(row.sourceRevision)),targetRevision:revision(Number(row.targetRevision))}:null;});},
     async save(s,expected,raw){const config=pair(s,raw);return pgTransaction(pool,async c=>{await lock(c,s);return save(c,s,expected,config);});},
     async review(s,actor,hash,action){
       actorId(actor);if(!/^[a-f0-9]{64}$/.test(hash)||!['request','approve','reject'].includes(action))throw new InputError('Invalid platform review.');

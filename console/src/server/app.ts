@@ -30,6 +30,7 @@ import { scorecardRoutes } from './routes/scorecards.js';
 import { adapterGovernanceRoutes } from './routes/adapter-governance.js';
 import type { ApplicationDriver } from './application-lifecycle.js';
 import { projectRoutes } from './routes/projects.js';
+import {sqliteDraftRepository} from './draft-repository.js';
 import { infrastructureOperationsRoutes } from './routes/infrastructure-operations.js';
 import type { InfrastructureOperations } from './infrastructure-operations.js';
 import { infrastructureGovernanceRoutes } from './routes/infrastructure-governance.js';
@@ -306,10 +307,11 @@ export function createConsoleApp({
     res.json(store.guideFeedback.list(req.params.projectId));
   });
   const discover = starterPort === undefined ? undefined : starterDiscovery(store, starterPort);
+  const drafts=sqliteDraftRepository(store);
   api.use(
     operatorGrantRoutes(store.managedGrants),
     emergencyAccessRoutes(store.managedGrants,browser,emergencyApprovers),
-    projectRoutes(store, discover),
+    projectRoutes(drafts, discover),
     softwareReleaseRoutes(store),
     catalogComponentRoutes(store),
     developerTeamRoutes(store,()=>[
@@ -326,12 +328,12 @@ export function createConsoleApp({
     infrastructureOperationsRoutes(store, infrastructureOperations),
     infrastructureGovernanceRoutes(store, infrastructureGovernanceHost),
     infrastructureRoutes(store, infrastructureProvider, writer, infisicalStatus, infrastructureGovernanceHost, infrastructureDiagnostics),
-    tenantRoutes(store),
+    tenantRoutes(drafts),
     runtimeTenantRoutes(store, tenantRuntime && traceTenantProvider(tenantRuntime)),
     identityProvisioningRoutes(store,identityProvisioning),
     harborRuntimeRoutes(store, harborRuntime),
     runtimeInspectionRoutes(store,runtimeInspection),
-    setupRoutes(store),
+    setupRoutes(drafts),
     serviceRoutes(serviceTargets),
   );
   api.use(apiNotFound);
