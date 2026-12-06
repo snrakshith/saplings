@@ -88,14 +88,14 @@ export function batch9Routes(registry: ReturnType<typeof batch9Registry>, snapsh
   const packages=():Package[]=>source().packages;
   const base='/batch-9';
   const admin=(actor:Actor)=>{if(actor.role!=='admin')throw new InputError('Console admin required.',403);};
-  type Scaffold={id:string;description:string;references:string[]};
+  type Scaffold={id:string;description:string;references:string[];packages:{name:string;version:string}[]};
   type Category={id:string;scope:string;layout:string;foundations:string[]};
   let cached:Template[]|undefined;
   async function catalog() {
     if(cached)return cached;
     const [scaffolds,categories]=await Promise.all([run('list_scaffolds',{}),run('list_category_templates',{})]) as [Scaffold[],Category[]];
     const result:Template[]=[
-      ...scaffolds.map(s=>({id:s.id,category:false,description:s.description,tags:['scaffold',s.id,...s.references],references:s.references,foundations:[]})),
+      ...scaffolds.map(s=>({id:s.id,category:false,description:s.description,tags:['scaffold',s.id,...s.references,...s.packages.map(p=>p.name)],references:s.references,foundations:[],requiredPackages:s.packages})),
       ...categories.map(c=>({id:c.id,category:true,description:c.scope,tags:['category',c.layout,c.id],references:[],foundations:c.foundations})),
     ];
     if(new Set(result.map(t=>t.id)).size!==result.length)throw invalid();
@@ -115,7 +115,12 @@ export function batch9Routes(registry: ReturnType<typeof batch9Registry>, snapsh
   };
   // A finite, per-request read-only budget. Disconnect cancels publication of a late result.
   async function generate(t:Template,input:unknown,signal:AbortSignal) {
-    const req=generationRequest(t,input);
+    let req:ReturnType<typeof generationRequest>;
+    try{req=generationRequest(t,input);}
+    catch(error){
+      const reason=error instanceof Error?error.message:'';
+      throw new InputError(['Invalid application name','Invalid foundation','Invalid capabilities','Unknown template parameter'].includes(reason)?reason:'Invalid template parameters.');
+    }
     const budget=createOperationBudget({maxOperations:1,maxConcurrent:1,durationMs:15000});
     const plan=await budget.run(()=>run(req.tool,req.arguments),signal) as Plan;
     createSourceArchive(plan); // validate archive paths and bound payload before persistence
