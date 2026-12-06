@@ -49,3 +49,35 @@ Total: 15 isolated scenarios passed (11 governance, 3 signed provider, 1 cursor)
 | 081 | Hold at proposal, approval and execution; no provider call | Built SDK and persistent store race test |
 
 All 15 remain open for coordinator acceptance. The ledger manages only objects created via the governed flow, not pre-existing or direct uploads. Existing SDK direct storage methods remain unchanged. Do not expose the new route in a live environment until all write/delete paths are governed and provider contracts are implemented and verified. Metadata is control-plane metadata, not a rewrite of the object body or native provider metadata. Provider contract intentionally fails closed rather than falling back to unsafe unconditional deletion or ordinary presigned PUT. Tests are deterministic but use a transaction fixture, not the actual durable Store.
+
+## PR #99 follow-up — Batch 10 storage safety and policy enforcement
+
+Implementation checkpoint `7f2ccf41c03a3bdc31f60dc5acf03a036a0ce12a`. The prior isolated integration patch is historical; current PR already mounts the active routes, UI, broker contract and worker. New implementation adds a dedicated configured cursor key when durable S3 storage is enabled, persisted quota policy identity checked under the tenant transaction, strict grant header allowlist, expiry/URL validation, safe ledger arithmetic, exact deletion review digest and reauthorization/approval expiry at dispatch. Pre-dispatch blocks settle failed only when the exact claim is still owned and the provider delete has not been invoked; usage remains charged. Once provider deletion is invoked, any error remains ambiguous and must be reconciled. Standard append-only audit collection used for new governed events; earlier custom audit records remain historical. SDK storage subpath already exports governed APIs; existing wildcard export retained.
+
+| Task ID | Current source evidence / implementation | Remaining engineering and acceptance |
+|---|---|---|
+| IDP-12-061 | Durable Starter injects explicit 32-byte cursor key into existing SDK; isolated config test passed | Deploy same dedicated secret to replicas, full SDK cursor restart test and host secret rotation rehearsal |
+| IDP-12-062 | Capability-gated upload request UI shows exact key/file/type/bytes and locks inputs during recovery | Browser regression and reviewed CSP/CORS transfer integration; no direct file transfer added |
+| IDP-12-063 | Scoped, expiring broker authorization, exact content type and optional length/condition checks; credential-bearing headers refused | Actual create-only native signer, exact byte/type enforcement, expired/replayed grant and browser tests |
+| IDP-12-064 | Exact version/head and short-lived link, HTTPS/no userinfo/no fragment, headerless download grant | Actual native object-level authorization and signed download acceptance |
+| IDP-12-065 | Validated allowlisted control-plane metadata, safe integer CAS revision and overflow denial | HTTP/browser CAS and provider-native metadata synchronization only if required |
+| IDP-12-066 | Committed/reserved bytes and count, safe-integer aggregate validation, quota visible in UI | Complete historical inventory migration, all writers ledger enrollment, reconciliation |
+| IDP-12-067 | Persisted canonical quota digest, transaction-scoped policy fence, malformed/overflow ledger denial | Real multi-replica database concurrency and rollback, approved policy migration, native write enforcement |
+| IDP-12-068 | Existing scheduled recovery and terminal evidence settlement; stale policy fails closed | Indexed recovery queue or bounded revisit acceptance at scale, native terminal evidence, restart and tenant lifecycle recovery |
+| IDP-12-070 | Exact key/version/reason proposal, collision-checked operation ID, scoped review projection | HTTP/browser proposal and invalid request cases |
+| IDP-12-071 | Reviewer sees exact key/version/reason/requester/expiry; HTTP requires digest; independent actor and hold/retention checks preserved | Persistent-store race and HTTP/browser acceptance; host/native protection proof |
+| IDP-12-072 | Reauthorize and verify exact durable claim, approval and expiry immediately before dispatch; known pre-dispatch block settles failed without quota release | Real conditional provider deletion, version drift and crash/restart tests |
+| IDP-12-073 | Unknown provider outcome remains executing/reconciling; only authoritative receipt and head settle usage; no redispatch | Live receipts, interrupted claims and worker reconciliation under faults |
+| IDP-12-079 | Existing timeout/missing/version/denial fixtures retained; new policy, corrupted ledger, digest and expiry tests added | Execute expanded SDK and native provider fault matrix |
+| IDP-12-080 | Existing transaction fixture and aggregate/domain rollback, policy fingerprint enforced | Execute new and historical tests with actual PostgreSQL store across independent replicas |
+| IDP-12-081 | Legal hold at proposal/approval/execute and immediate dispatch recheck; known blocked claim restored without deleting | Persistent hold race, provider-native hold proof and actual dispatch count acceptance |
+
+Fresh exact-source Node v22.16.0 isolated test: **5/5 passed**, 0 failed, 0 skipped. Both files reconstructed locally and checked with git hash-object before execution:
+- `templates/starter/backend/src/deployment/providers/storage-policy.ts` blob `d95e961b1eeffa9f2d95a135def3b1f6adccd2d9`.
+- `console/test/batch-10-storage-policy.test.mjs` blob `86d0277e52775cf48ccc26a94d703bc03176510e`.
+
+Command: `node --experimental-strip-types --test console/test/batch-10-storage-policy.test.mjs`. The five cases cover cursor key configuration, deterministic quota fingerprint, stale policy rejection, reservation-bound signed headers, and headerless download grants. Historical 15 isolated cases are not fresh results. Expanded governance, composition and HTTP tests are committed but unexecuted; Node 22.16.0 is available, pnpm is unavailable and GitHub checkout DNS fails. No workspace build, persistent DB concurrency, browser transfer or live broker/native provider result is claimed.
+
+Upgrade: configure `SAPLINGS_STORAGE_CURSOR_KEY` (separate random 32-byte lowercase hex) across durable storage replicas. A prior namespace binding without quotaDigest, or changed limits, fails closed; do not invent a digest or reset ledgers. A reviewed quiesced migration/backfill and coordinated rollout are pending. HTTP delete-approve now requires reviewDigest from delete-review; existing clients must be updated together. No real provider implementation or browser file transfer added. See [broker contract](../../docs/CONSOLE_GOVERNED_STORAGE_BROKER.md).
+
+Canonical Batch 10: 15 Open, 0 Closed; 4 P0, 11 P1, 60 original estimated hours. No status promotion.
