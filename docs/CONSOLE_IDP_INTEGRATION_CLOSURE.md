@@ -238,3 +238,8 @@ Implementation checkpoints `7b74045`, `ed36f3d`, `ffab7d3`, `c90eef0`, `c934668`
 ## Batch 29 scoped verification follow-up
 
 Two narrow closures: IDP-10-050 exact-source artifact recovery tests 5/5, IDP-10-052 documentation review. Date and report invalidation fixes fd3e8d6 require focused integration/browser verification. No live provider, CI workflow or deployment changes.
+
+
+## Batch 29 second scoped acceptance
+
+Current: 240 Closed, 392 Verification pending, 4 development, 11 assessment, 21 external. Batch 29: 8 Closed, 6 Verification pending, 1 Needs enhancement. 11/11 isolated exact-blob Node 22.16.0 tests passed (4 assessment, 3 measurements, 2 admission, 2 release checklist); four production helper modules passed strict TypeScript typecheck. Existing service and probe call sites reviewed and wired. GitHub checkout DNS and direct network access unavailable, pnpm unavailable; full workspace typecheck, signed SQLite scorecard ingestion, HTTP, browser and live provider acceptance not executed. No CI workflow changes or production deployment.

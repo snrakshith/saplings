@@ -7,33 +7,33 @@
 | Status / execution queue | Before reconciliation | Reconciled |
 |---|---:|---:|
 | Total | 668 | 668 |
-| Closed (historical and newly accepted) | 232 | 234 |
-| Verification pending (merged and PR #100 implementation evidence) | 106 | 398 |
+| Closed (historical and newly accepted) | 232 | 240 |
+| Verification pending (merged and PR #100 implementation evidence) | 106 | 392 |
 | Partial | 3 | 3 |
 | Needs enhancement | 2 | 1 |
 | Open | 304 | 11 |
 | External blocked | 21 | 21 |
-| Internal outstanding | 415 | 413 |
-| Documented closure | 34.73% | 35.03% |
+| Internal outstanding | 415 | 407 |
+| Documented closure | 34.73% | 35.93% |
 
 ### Current engineering queues (mutually exclusive)
 
 | Queue | Tasks |
 |---|---:|
-| Closed (historical and newly accepted) | 234 |
-| Verification pending | 398 |
+| Closed (historical and newly accepted) | 240 |
+| Verification pending | 392 |
 | Further engineering (Partial + Needs enhancement + explicitly pending Open) | 4 |
 | Assessment pending (Open, implementation not established in inspected active path) | 11 |
 | External blocked | 21 |
 | Total | 668 |
 
-**292 additional verification-pending tasks**; **294 fewer rows in the old development/assessment queue**, from 309 to 15. 632/668 (94.61%) have historical closure or merged implementation evidence sufficient to prioritize verification; this is not a measured runtime implementation or readiness percentage. 4 have documented specific gaps, 11 need targeted assessment. Verification may reveal additional defects. Two Batch 29 tasks now have scoped closure evidence.
+**286 additional verification-pending tasks**; **294 fewer rows in the old development/assessment queue**, from 309 to 15. 632/668 (94.61%) have historical closure or merged implementation evidence sufficient to prioritize verification; this is not a measured runtime implementation or readiness percentage. 4 have documented specific gaps, 11 need targeted assessment. Verification may reveal additional defects. Eight Batch 29 tasks now have scoped closure evidence.
 
 - 13 fully historically closed batches: 01, 02, 03, 04, 05, 06, 39, 40, 41, 42, 43, 44, 45.
 - 26 batches with verification-only internal work: 07, 08, 09, 10, 11, 12, 14, 15, 16, 17, 19, 21, 22, 23, 24, 25, 26, 27, 28, 30, 31, 32, 33, 34, 35, 36 (some also have external acceptance).
 - 3 batches with documented further engineering; 1 batch with assessment pending.
-- Internal P0 outstanding: 160. Total internal original estimate 1776 hours; external 108 hours; not hours remaining.
-- If all 398 verification tasks pass narrow acceptance, 632/668 (94.61%) could close, leaving 4 development, 11 assessment and 21 external. Conditional target only.
+- Internal P0 outstanding: 160. Total internal original estimate 1752 hours; external 108 hours; not hours remaining.
+- If all 392 verification tasks pass narrow acceptance, 632/668 (94.61%) could close, leaving 4 development, 11 assessment and 21 external. Conditional target only.
 
 ## 2. All 45 batches — reconciliation matrix
 
@@ -69,7 +69,7 @@
 | [26](#batch-26) | Infrastructure governance and release | 15 | 0 | 15 | 0 | 0 | 0 | 15 | 1 | 3 |
 | [27](#batch-27) | Secrets and observability operations | 15 | 0 | 15 | 0 | 0 | 0 | 15 | 1 | 15 |
 | [28](#batch-28) | CI/security evidence | 15 | 0 | 15 | 0 | 0 | 0 | 15 | 1 | 14 |
-| [29](#batch-29) | Scorecards and provider configuration | 15 | 2 | 12 | 1 | 0 | 0 | 13 | 0 | 15 |
+| [29](#batch-29) | Scorecards and provider configuration | 15 | 8 | 6 | 1 | 0 | 0 | 7 | 0 | 15 |
 | [30](#batch-30) | Adapter resilience, plugins and search | 15 | 0 | 15 | 0 | 0 | 0 | 15 | 0 | 15 |
 | [31](#batch-31) | AI and SaaS operational integration | 15 | 0 | 15 | 0 | 0 | 0 | 15 | 0 | 13 |
 | [32](#batch-32) | Subscriptions, invoices and refunds | 15 | 0 | 15 | 0 | 0 | 0 | 15 | 2 | 15 |
@@ -86,7 +86,7 @@
 | [43](#batch-43) | Config, infrastructure and quality baseline | 15 | 15 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 | [44](#batch-44) | Quality, adapters and SaaS baseline | 15 | 15 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 | [45](#batch-45) | SaaS baseline | 8 | 8 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
-| **Total** | | 668 | 234 | 398 | 4 | 11 | 21 | 413 | 160 | 309 |
+| **Total** | | 668 | 240 | 392 | 4 | 11 | 21 | 407 | 160 | 309 |
 
 ## 3. Engineering iteration closure priorities
 
@@ -118,7 +118,7 @@ Scopes overlap, not additive. PR #100 implements reviewed-template eligibility i
 | 18 | IDP-05-010 | P0 | Partial | PR #100 f49943a: active Console audit middleware and audit query now use async AuditRepository; shared ingress budget is injectable, tracked request drain covers asynchronous audit outcomes; durable audit delivery uses an independent repository contract. Existing SQLite backend remains default. Team/catalog/application, infrastructure and other domain contracts plus unified runtime composition remain Partial. Latest follow-up: PR #100 bd464d1: team and catalog routes now await typed repository contracts and use tracked request work; catalog ownership audit uses the injected authoritative audit repository. PostgreSQL team/catalog implementations, application and other domain parity and unified runtime composition remain Partial. |
 | 18 | IDP-05-011 | P0 | Partial | PR #100 f49943a: additive PostgreSQL schema v8 (prior v1-v7 unchanged), transaction-ordered append-only audit repository, filtered audit reads and CAS delivery checkpoint, sink replay contract; two-pool disposable acceptance runner submitted, not executed. Historical audit migration, remaining domain parity, production driver and startup selection remain Partial. Latest follow-up: PR #100 675a42a, 418962e: reviewed offline audit snapshot import preserves contiguous historical IDs, delivery checkpoints, sequence and sink retry identity; empty-target and replay reconciliation, bounded snapshots and disposable acceptance contract submitted. No PostgreSQL execution. Other domain migration, production driver and single-source runtime selection remain Partial. |
 | 20 | IDP-05-044 | P0 | Partial | PR #100 ffab7d3: reusable PostgreSQL database-only fenced worker tick and disposable coordination contract submitted. Existing async ingress, audit drain and single-writer private profile retained. Full all-domain PostgreSQL startup/cutover, external side-effect fencing, multi-replica deployment and failover remain Partial; no HA activation or acceptance. Latest follow-up: PR #100 bd464d1: async team and catalog route work, including ownership audit, now participates in request drain. Existing single-replica guard retained. Full PostgreSQL cutover, provider fencing, HA and failover remain Partial. |
-| 29 | IDP-11-001 | P1 | Needs enhancement | PR #100 ffab7d3, c90eef0, c934668: opt-in live scoped native adapter host for existing SQLite schema (read-only identity-fenced probe) and Resend sender-domain verification (fixed GET, no dispatch), exact host-controlled reference registry; fixture/live modes mutually exclusive. Other catalog providers and binding actual application consumers to active approved revisions remain unestablished. Native probe tests submitted, not executed. Needs enhancement. Latest follow-up: PR #100 418962e: native scoped probes extend SQLite/Resend to Auth0, Keycloak and WorkOS, validating exact HTTPS discovery, same-origin JWKS and usable RSA signing public keys. This is connectivity evidence only; token/membership, other providers and actual application consumption of active approved revisions remain unestablished. Tests submitted, not executed. Needs enhancement. |
+| 29 | IDP-11-001 | P1 | Needs enhancement | PR #100 ffab7d3, c90eef0, c934668: opt-in live scoped native adapter host for existing SQLite schema (read-only identity-fenced probe) and Resend sender-domain verification (fixed GET, no dispatch), exact host-controlled reference registry; fixture/live modes mutually exclusive. Other catalog providers and binding actual application consumers to active approved revisions remain unestablished. Native probe tests submitted, not executed. Needs enhancement. Latest follow-up: PR #100 418962e: native scoped probes extend SQLite/Resend to Auth0, Keycloak and WorkOS, validating exact HTTPS discovery, same-origin JWKS and usable RSA signing public keys. This is connectivity evidence only; token/membership, other providers and actual application consumption of active approved revisions remain unestablished. Tests submitted, not executed. Needs enhancement. Latest follow-up: PR #100 2fbbef2; console/test/batch-29-adapter-admission.test.mjs (2/2 passed), production helper blob fea8986b0fc4dd31c2047f1092edd027e5680b20, test blob 5825308a340c36eeeaaea50a3289cbfc812354b9. Exact revision/digest and cancellation checked before and after host binding resolution; real SQLite fixture state, simulated dispatch, active Console probe wired. Full adapter workflow and application consumers not exercised. Common admission fence is used by Console health probe, not actual Starter provider operation dispatch. Remaining provider setup and application consumption remain Needs enhancement. |
 
 ### Assessment queue (not established as new development)
 
@@ -628,25 +628,19 @@ No outstanding canonical tasks. Preserve historical evidence and rerun regressio
 
 ### Batch 29
 
-**Scorecards and provider configuration** — 2/15 closed; 12 verification; 1 development; 0 assessment; 0 external.
+**Scorecards and provider configuration** — 8/15 closed; 6 verification; 1 development; 0 assessment; 0 external.
 
 | Task ID | Priority | h | Current status | Engineering task | Definition of done | Next action |
 |---|---|---:|---|---|---|---|
-| IDP-10-035 | P1 | 4 | Verification pending | Add exception expiry enforcement | Expired exception fails policy | Execute and record scoped acceptance; inspect failures before further development |
-| IDP-10-036 | P1 | 4 | Verification pending | Add compliance control mapping | Evidence-linked control coverage | Execute and record scoped acceptance; inspect failures before further development |
-| IDP-10-038 | P1 | 4 | Verification pending | Add test pass-rate trend chart | Failed and skipped tests separate | PR #100 fd3e8d6: strict UTC calendar date validation shared semantically with reports; impossible dates rejected rather than normalized; final-day inclusion regression submitted, not executed in workspace. Execute focused acceptance. |
-| IDP-10-041 | P1 | 4 | Verification pending | Add accessibility scorecard | Automated checks and manual review evidence | Execute and record scoped acceptance; inspect failures before further development |
-| IDP-10-042 | P2 | 4 | Verification pending | Add dependency freshness score | Known versions and unknown status | Execute and record scoped acceptance; inspect failures before further development |
+| IDP-10-038 | P1 | 4 | Verification pending | Add test pass-rate trend chart | Failed and skipped tests separate | PR #100 fd3e8d6: strict UTC calendar date validation shared semantically with reports; impossible dates rejected rather than normalized; final-day inclusion regression submitted, not executed in workspace. Execute focused acceptance. Latest follow-up: PR #100 25a7993; console/test/batch-29-measurements.test.mjs (3/3 passed), production helper blob 67524a5344c34823a07ec16b662936acc82e78d3, test blob 41b533239c62951d4e674973b3a946d30b8e3f67. Separate failure/skip counters, denominator and unknown zero-execution verified. Browser trend rendering and integrated data loading remain Verification pending. |
 | IDP-10-044 | P1 | 4 | Verification pending | Add project-level scorecard dashboard | Filter project, release, environment and date | PR #100 fd3e8d6: release, UTC date, policy and evidence changes invalidate previous report, trend and comparison projections; browser regressions submitted, not executed. Execute focused acceptance. |
-| IDP-10-046 | P1 | 4 | Verification pending | Test scanner provider outage | Unknown not successful | Execute and record scoped acceptance; inspect failures before further development |
 | IDP-10-048 | P1 | 8 | Verification pending | Add scorecard browser acceptance | Green, failed, missing and stale scenarios | PR #100 fd3e8d6: extended existing browser journey to assert prior trend disappears on release and date changes; Playwright/build unavailable; Verification pending. Execute focused acceptance. |
-| IDP-10-049 | P1 | 4 | Verification pending | Add release acceptance checklist generator | All required current-head gates listed | Execute and record scoped acceptance; inspect failures before further development |
-| IDP-11-001 | P1 | 4 | Needs enhancement | Display integration metadata inventory | Canonical SAAS-146 CRUD delivered; full provider setup missing | PR #100 ffab7d3, c90eef0, c934668: opt-in live scoped native adapter host for existing SQLite schema (read-only identity-fenced probe) and Resend sender-domain verification (fixed GET, no dispatch), exact host-controlled reference registry; fixture/live modes mutually exclusive. Other catalog providers and binding actual application consumers to active approved revisions remain unestablished. Native probe tests submitted, not executed. Needs enhancement. Latest follow-up: PR #100 418962e: native scoped probes extend SQLite/Resend to Auth0, Keycloak and WorkOS, validating exact HTTPS discovery, same-origin JWKS and usable RSA signing public keys. This is connectivity evidence only; token/membership, other providers and actual application consumption of active approved revisions remain unestablished. Tests submitted, not executed. Needs enhancement. |
-| IDP-11-017 | P1 | 4 | Verification pending | Add adapter deactivation workflow | New requests blocked after revoke | Execute and record scoped acceptance; inspect failures before further development |
+| IDP-11-001 | P1 | 4 | Needs enhancement | Display integration metadata inventory | Canonical SAAS-146 CRUD delivered; full provider setup missing | PR #100 ffab7d3, c90eef0, c934668: opt-in live scoped native adapter host for existing SQLite schema (read-only identity-fenced probe) and Resend sender-domain verification (fixed GET, no dispatch), exact host-controlled reference registry; fixture/live modes mutually exclusive. Other catalog providers and binding actual application consumers to active approved revisions remain unestablished. Native probe tests submitted, not executed. Needs enhancement. Latest follow-up: PR #100 418962e: native scoped probes extend SQLite/Resend to Auth0, Keycloak and WorkOS, validating exact HTTPS discovery, same-origin JWKS and usable RSA signing public keys. This is connectivity evidence only; token/membership, other providers and actual application consumption of active approved revisions remain unestablished. Tests submitted, not executed. Needs enhancement. Latest follow-up: PR #100 2fbbef2; console/test/batch-29-adapter-admission.test.mjs (2/2 passed), production helper blob fea8986b0fc4dd31c2047f1092edd027e5680b20, test blob 5825308a340c36eeeaaea50a3289cbfc812354b9. Exact revision/digest and cancellation checked before and after host binding resolution; real SQLite fixture state, simulated dispatch, active Console probe wired. Full adapter workflow and application consumers not exercised. Common admission fence is used by Console health probe, not actual Starter provider operation dispatch. Remaining provider setup and application consumption remain Needs enhancement. |
+| IDP-11-017 | P1 | 4 | Verification pending | Add adapter deactivation workflow | New requests blocked after revoke | Execute and record scoped acceptance; inspect failures before further development Latest follow-up: PR #100 2fbbef2; console/test/batch-29-adapter-admission.test.mjs (2/2 passed), production helper blob fea8986b0fc4dd31c2047f1092edd027e5680b20, test blob 5825308a340c36eeeaaea50a3289cbfc812354b9. Exact revision/digest and cancellation checked before and after host binding resolution; real SQLite fixture state, simulated dispatch, active Console probe wired. Full adapter workflow and application consumers not exercised. Full revoke/approve and HTTP/application acceptance remain Verification pending. |
 | IDP-11-018 | P1 | 4 | Verification pending | Add adapter replacement preview | Affected integrations and dependencies listed | Execute and record scoped acceptance; inspect failures before further development |
 | IDP-11-019 | P1 | 4 | Verification pending | Add adapter configuration rollback | Restore prior validated revision | Execute and record scoped acceptance; inspect failures before further development |
 
-Newly closed: IDP-10-050 (5/5 exact-source recovery utility tests), IDP-10-052 (documented evidence/SOP review). See canonical master and SOP. No live release certification.
+Closed: IDP-10-050, IDP-10-052; additionally IDP-10-035, IDP-10-036, IDP-10-041, IDP-10-042, IDP-10-046, IDP-10-049 (scoped production-helper acceptance). See canonical master and SOP. No integrated or live release certification.
 
 ### Batch 30
 
@@ -958,3 +952,18 @@ No status transition: 4 development tasks remain (3 P0, 1 P1). No CI changes, li
 - IDP-10-048: PR #100 fd3e8d6: extended existing browser journey to assert prior trend disappears on release and date changes; Playwright/build unavailable; Verification pending.
 
 Current: 234 Closed, 398 Verification pending, 4 development, 11 assessment, 21 external. Full checkout DNS failure; pnpm unavailable. No CI changes or live provider calls.
+
+
+### Batch 29 second verification follow-up
+
+- IDP-10-035: PR #100 4b520eb; console/test/batch-29-assessment.test.mjs (4/4 passed), production helper blob 4e50d470719d92ea0a80f74e76f2ae36d4fe5798, test blob ebc6b497e89806c33d9256935b9c99c57ef31e32. Exact expiry boundary fails policy even for otherwise passing or missing evidence; unexpired exception never certifies failure. Node 22.16.0 exact-blob isolated production-helper test; full signed-ingestion/HTTP/browser workspace acceptance not executed.
+- IDP-10-036: PR #100 4b520eb; console/test/batch-29-assessment.test.mjs (4/4 passed), production helper blob 4e50d470719d92ea0a80f74e76f2ae36d4fe5798, test blob ebc6b497e89806c33d9256935b9c99c57ef31e32. Evidence ID/digest and control status preserved; missing evidence has null identifiers and cannot certify coverage. Node 22.16.0 exact-blob isolated production-helper test; full signed-ingestion/HTTP/browser workspace acceptance not executed.
+- IDP-10-038: PR #100 25a7993; console/test/batch-29-measurements.test.mjs (3/3 passed), production helper blob 67524a5344c34823a07ec16b662936acc82e78d3, test blob 41b533239c62951d4e674973b3a946d30b8e3f67. Separate failure/skip counters, denominator and unknown zero-execution verified. Browser trend rendering and integrated data loading remain Verification pending.
+- IDP-10-041: PR #100 25a7993; console/test/batch-29-measurements.test.mjs (3/3 passed), production helper blob 67524a5344c34823a07ec16b662936acc82e78d3, test blob 41b533239c62951d4e674973b3a946d30b8e3f67. Automated and manual results independently assessed; valid manual evidence digest required, zero checks and missing review stay unknown. Node 22.16.0 exact-blob isolated production-helper test; full signed-ingestion/HTTP/browser workspace acceptance not executed. No actual manual audit certified.
+- IDP-10-042: PR #100 25a7993; console/test/batch-29-measurements.test.mjs (3/3 passed), production helper blob 67524a5344c34823a07ec16b662936acc82e78d3, test blob 41b533239c62951d4e674973b3a946d30b8e3f67. Known/unknown versions and inventory details verified, unknown or empty inventory never passes, duplicate/invalid names rejected. Node 22.16.0 exact-blob isolated production-helper test; full signed-ingestion/HTTP/browser workspace acceptance not executed. No live dependency scanner certification.
+- IDP-10-046: PR #100 4b520eb; console/test/batch-29-assessment.test.mjs (4/4 passed), production helper blob 4e50d470719d92ea0a80f74e76f2ae36d4fe5798, test blob ebc6b497e89806c33d9256935b9c99c57ef31e32. Simulated newer outage or contradictory equal-timestamp signed-statement projections cannot expose older passing evidence; unknown regardless of ordering. Node 22.16.0 exact-blob isolated production-helper test; full signed-ingestion/HTTP/browser workspace acceptance not executed. Signed SQLite ingestion regression submitted but not executed; no live scanner outage test.
+- IDP-10-049: PR #100 aca4fc2; console/test/batch-29-release-checklist.test.mjs (2/2 passed), production helper blob 36f174cc6e3ae6557ce50b0ee99cf88f5f4f9739, test blob 996c036fa46fbd57d842e20e8ecac363e9ec09fd, canonical registry blob 69b2035362928a5f7e84b497ca366b6d2f3142c8. All 45 canonical gates listed; exact release/commit/revision/digest/repository/ref, trust, expiry and outage fences checked; failure dominates conflicting source results. Node 22.16.0 exact-blob isolated production-helper test; full signed-ingestion/HTTP/browser workspace acceptance not executed. Reported evidence is not independent certification.
+- IDP-11-001: PR #100 2fbbef2; console/test/batch-29-adapter-admission.test.mjs (2/2 passed), production helper blob fea8986b0fc4dd31c2047f1092edd027e5680b20, test blob 5825308a340c36eeeaaea50a3289cbfc812354b9. Exact revision/digest and cancellation checked before and after host binding resolution; real SQLite fixture state, simulated dispatch, active Console probe wired. Full adapter workflow and application consumers not exercised. Common admission fence is used by Console health probe, not actual Starter provider operation dispatch. Remaining provider setup and application consumption remain Needs enhancement.
+- IDP-11-017: PR #100 2fbbef2; console/test/batch-29-adapter-admission.test.mjs (2/2 passed), production helper blob fea8986b0fc4dd31c2047f1092edd027e5680b20, test blob 5825308a340c36eeeaaea50a3289cbfc812354b9. Exact revision/digest and cancellation checked before and after host binding resolution; real SQLite fixture state, simulated dispatch, active Console probe wired. Full adapter workflow and application consumers not exercised. Full revoke/approve and HTTP/application acceptance remain Verification pending.
+
+Current: 240 Closed, 392 Verification pending, 4 development, 11 assessment, 21 external. Batch 29: 8 Closed, 6 Verification pending, 1 Needs enhancement. 11/11 isolated exact-blob Node 22.16.0 tests passed (4 assessment, 3 measurements, 2 admission, 2 release checklist); four production helper modules passed strict TypeScript typecheck. Existing service and probe call sites reviewed and wired. GitHub checkout DNS and direct network access unavailable, pnpm unavailable; full workspace typecheck, signed SQLite scorecard ingestion, HTTP, browser and live provider acceptance not executed. No CI workflow changes or production deployment.

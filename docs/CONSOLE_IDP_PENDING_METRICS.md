@@ -6,18 +6,18 @@ Reconciled 2026-12-06 on merged main `fa6ec3d8acede68d810e7fc4866900e5780cea3c`.
 
 | Status | Tasks | Original estimate (hours) |
 |---|---:|---:|
-| Closed | 234 | 774 |
-| Verification pending | 398 | 1704 |
+| Closed | 240 | 798 |
+| Verification pending | 392 | 1680 |
 | Partial | 3 | 24 |
 | Needs enhancement | 1 | 4 |
 | Open | 11 | 44 |
 | External blocked | 21 | 108 |
 | Total | 668 | 2658 |
 
-- Documented closure: 234/668 (35.03%). 413 internal, 21 external outstanding.
-- Current next actions: 398 verification, 4 documented further engineering, 11 assessment, 21 external; old 309 dev/triage label superseded.
-- Internal original effort 1776 hours; external 108; not remaining time. Internal P0 160, P1 233, P2 20.
-- Reconciled merged source PRs #61, #77, #98, #99. PR #100 follow-ups move thirty-one task gaps to Verification pending, including native storage, MCP v2 cancellation, legacy storage cutover and six identity/Harbor tasks. Seven historical native broker tests, two adapted migration tests and four new isolated cutover tests passed. Eight additional isolated lineage assertions passed with history/digest doubles; four native identity compensation cases passed with real SQLite and validator/store harness, and two TLS-edge cases passed with real HTTPS. Full PostgreSQL, Helm, workspace and live acceptance unexecuted. No integrated runtime acceptance at that checkpoint. Two scoped Batch 29 tasks subsequently closed. Subsequent numbered historical iteration sections retain their original checkpoint metrics.
+- Documented closure: 240/668 (35.93%). 407 internal, 21 external outstanding.
+- Current next actions: 392 verification, 4 documented further engineering, 11 assessment, 21 external; old 309 dev/triage label superseded.
+- Internal original effort 1752 hours; external 108; not remaining time. Internal P0 160, P1 228, P2 19.
+- Reconciled merged source PRs #61, #77, #98, #99. PR #100 follow-ups move thirty-one task gaps to Verification pending, including native storage, MCP v2 cancellation, legacy storage cutover and six identity/Harbor tasks. Seven historical native broker tests, two adapted migration tests and four new isolated cutover tests passed. Eight additional isolated lineage assertions passed with history/digest doubles; four native identity compensation cases passed with real SQLite and validator/store harness, and two TLS-edge cases passed with real HTTPS. Full PostgreSQL, Helm, workspace and live acceptance unexecuted. No integrated runtime acceptance at that checkpoint. Eight scoped Batch 29 tasks subsequently closed. Subsequent numbered historical iteration sections retain their original checkpoint metrics.
 
 ## 2. Internal pending metrics by workstream
 
@@ -32,10 +32,10 @@ Reconciled 2026-12-06 on merged main `fa6ec3d8acede68d810e7fc4866900e5780cea3c`.
 | IDP-07 | 29 | 0 | 128 |
 | IDP-08 | 24 | 3 | 108 |
 | IDP-09 | 42 | 2 | 180 |
-| IDP-10 | 24 | 1 | 100 |
+| IDP-10 | 18 | 1 | 76 |
 | IDP-11 | 30 | 0 | 132 |
 | IDP-12 | 93 | 10 | 384 |
-| Total | 413 | 160 | 1776 |
+| Total | 407 | 160 | 1752 |
 
 ## 3. Integration gap scorecard
 
@@ -186,3 +186,8 @@ Current 668 tasks: 232 historical Closed, 400 Verification pending, 4 developmen
 ## Latest PR #100 — Batch 29 scoped closure
 
 IDP-10-050: five exact-source Node 22.16.0 tests passed on real temporary files with simulated artifact client. IDP-10-052: evidence SOP reviewed against active scorecard/release/recovery code. Both tasks Closed for their narrow acceptance. Commit fd3e8d6 fixes strict UTC date parsing and stale scorecard UI projection invalidation; workspace/browser tests submitted, not run. Current 668 tasks: 234 Closed, 398 Verification pending, 4 development, 11 assessment, 21 external. Batch 29: 2 Closed, 12 Verification pending, 1 Needs enhancement. No CI or production changes.
+
+
+## Latest PR #100 — Batch 29 second scoped verification
+
+Current: 240 Closed, 392 Verification pending, 4 development, 11 assessment, 21 external. Batch 29: 8 Closed, 6 Verification pending, 1 Needs enhancement. 11/11 isolated exact-blob Node 22.16.0 tests passed (4 assessment, 3 measurements, 2 admission, 2 release checklist); four production helper modules passed strict TypeScript typecheck. Existing service and probe call sites reviewed and wired. GitHub checkout DNS and direct network access unavailable, pnpm unavailable; full workspace typecheck, signed SQLite scorecard ingestion, HTTP, browser and live provider acceptance not executed. No CI workflow changes or production deployment.
