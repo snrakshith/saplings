@@ -10,6 +10,11 @@ type Review={tenantId:string;namespace:string;projectId:string;environment:strin
 type RecordRow={id:string;review:Review;sourceManifest:Extracted['sourceManifest'];manifest:Extracted['manifest'];status:'pending'|'applied';nativeDigest?:string;approvedBy?:string};
 const collection='storage-legacy-s3-reviews';
 const sha=(value:unknown)=>createHash('sha256').update(JSON.stringify(value)).digest('hex');
+function canonical(v:unknown):unknown{
+  if(Array.isArray(v))return v.map(canonical);
+  if(v&&typeof v==='object')return Object.fromEntries(Object.entries(v).sort(([a],[b])=>a<b?-1:a>b?1:0).map(([k,value])=>[k,canonical(value)]));
+  return v;
+}
 const hash=(r:Omit<Review,'reviewDigest'>)=>sha([r.tenantId,r.namespace,r.projectId,r.environment,r.freezeId,r.quotaDigest,r.beforeDigest,r.sourceDigest,r.importDigest,r.requestedBy,r.expiresAt]);
 function authority(ctx:ActorContext,permission:string){
   if(!ctx.tenantId||ctx.tenantId.startsWith('__sapling_')||!ctx.actorId||ctx.impersonatorId||!ctx.permissions?.includes(permission))throw Error('Legacy inventory migration authority required');
@@ -48,7 +53,7 @@ export async function applyLegacyS3Import(store:Store,ctx:ActorContext,broker:Na
   if(source.sourceDigest!==approved.sourceDigest||source.importDigest!==approved.importDigest)throw Error('Legacy source changed; review again');
   return store.transaction(ctx.tenantId,async tx=>{
     const saved=await tx.get<RecordRow>(ctx.tenantId,collection,expectedDigest);
-    if(!saved||saved.status!=='pending'||saved.review.reviewDigest!==expectedDigest||hash(saved.review)!==expectedDigest||sha(saved.sourceManifest)!==approved.sourceDigest||sha(saved.manifest)!==approved.importDigest)throw Error('Persisted pending legacy review required');
+    if(!saved||saved.status!=='pending'||saved.review.reviewDigest!==expectedDigest||hash(saved.review)!==expectedDigest||sha(canonical(saved.sourceManifest))!==sha(canonical(source.sourceManifest))||sha(canonical(saved.manifest))!==sha(canonical(source.manifest)))throw Error('Persisted pending legacy review required');
     const appliedAt=clock();if(!Number.isSafeInteger(appliedAt)||appliedAt<now||appliedAt>=approved.expiresAt)throw Error('Legacy review expired during extraction');
     let native=broker.frozenInventory();assertScope(ctx,native,source);
     if(native.freezeId!==approved.freezeId||native.namespace!==approved.namespace||native.scope.projectId!==approved.projectId||native.scope.environment!==approved.environment||native.quotaDigest!==approved.quotaDigest)throw Error('Frozen native target changed');

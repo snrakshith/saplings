@@ -56,6 +56,9 @@ test('persisted independent S3 review stages exact native bytes, rejects expiry 
   await assert.rejects(applyLegacyS3Import(store,{...approver,actorId:author.actorId},broker,extract,review,review.reviewDigest,clock),/independent/);
   await assert.rejects(applyLegacyS3Import(store,approver,broker,async()=>{const r=await extract();now+=300000;return r;},review,review.reviewDigest,clock),/expired/);
   now=1700000000000;
+  const stored=await store.get(tenantId,'storage-legacy-s3-reviews',review.reviewDigest);
+  const reorder=v=>Array.isArray(v)?v.map(reorder):v&&typeof v==='object'?Object.fromEntries(Object.entries(v).reverse().map(([k,x])=>[k,reorder(x)])):v;
+  await store.put(tenantId,'storage-legacy-s3-reviews',reorder(stored));
   const result=await applyLegacyS3Import(store,approver,broker,extract,review,review.reviewDigest,clock);
   assert.equal(broker.frozenInventory().digest,result.nativeDigest);assert.equal(broker.frozenInventory().objects[0].sha256,manifest[0].sha256);
   await assert.rejects(applyLegacyS3Import(store,approver,broker,extract,review,review.reviewDigest,clock),/Persisted pending/);

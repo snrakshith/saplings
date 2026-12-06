@@ -63,7 +63,7 @@ export async function extractLegacyStarterInventory(client:Client,options:Option
     const h=await client.send(new HeadObjectCommand({...base,Key:row.key,IfMatch:row.etag}),request());
     if(h.ETag!==row.etag||h.ContentLength!==row.size||h.DeleteMarker===true)fail('Legacy S3 object changed');
     const sourceVersion=h.VersionId??null;
-    if(sourceVersion!==null&&(typeof sourceVersion!=='string'||sourceVersion.length>1024||/[\x00-\x1f\x7f]/.test(sourceVersion)))fail('Invalid legacy S3 version');
+    if(sourceVersion!==null&&(typeof sourceVersion!=='string'||!sourceVersion||sourceVersion.length>1024||/[\x00-\x1f\x7f]/.test(sourceVersion)))fail('Invalid legacy S3 version');
     if(bucketState.Status==='Enabled'&&sourceVersion===null)fail('Versioned source requires exact version evidence');
     const contentType=h.ContentType==='application/octet-stream'||h.ContentType===undefined
       ?h.Metadata?.texttype==='plain'?'text/plain':undefined:h.ContentType;
