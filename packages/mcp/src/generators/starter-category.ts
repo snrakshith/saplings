@@ -80,7 +80,10 @@ export function starterCategoryApplication(
 ): GenerationPlan {
   const sdkVersion = catalog.get('@saplings/sdk').version;
   const sources = catalog.template('saas-starter-foundation');
-  if (!sources.length || sources.length > 124) throw Error('Starter foundation unavailable');
+  // The reference manifest allows 160 starter files plus five shared foundation assets.
+  const maxFoundationFiles = 160 + 5;
+  if (!sources.length || sources.length > maxFoundationFiles)
+    throw Error('Starter foundation unavailable: invalid source count ' + sources.length);
   const files = new Map<string, string>();
   for (const source of sources) {
     if (
