@@ -319,7 +319,8 @@ test('config readers share in-flight reads and reset isolates old responses', as
   requests[1](Response.json({ value: { message: 'fresh' } }));
   assert.deepEqual(await fresh, { message: 'fresh' });
   requests[0](Response.json({ value: { message: 'stale' } }));
-  assert.deepEqual(await first, { message: 'fresh' });
-  assert.deepEqual(await second, { message: 'fresh' });
+  // Old authenticated-scope requests must not receive the new scope's data.
+  assert.deepEqual(await first, { message: 'fallback' });
+  assert.deepEqual(await second, { message: 'fallback' });
   assert.deepEqual(await reader.read(1), { message: 'fresh' });
 });

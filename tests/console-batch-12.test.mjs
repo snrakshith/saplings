@@ -310,6 +310,8 @@ test('IDP-02-008 draft, exact source and event are atomic under source and event
   const db = new DatabaseSync(':memory:');
   try {
     db.exec(`PRAGMA foreign_keys=ON;
+CREATE TABLE developer_teams(project_id TEXT,id TEXT,PRIMARY KEY(project_id,id));
+INSERT INTO developer_teams(project_id,id) VALUES ('alpha','platform');
 CREATE TABLE software_releases(project_id TEXT,id TEXT,name TEXT,version TEXT,owner TEXT,profile TEXT,digest TEXT,file_count INTEGER,revision INTEGER DEFAULT 1,status TEXT,created_by TEXT,created_at TEXT,decided_by TEXT,decided_at TEXT,PRIMARY KEY(project_id,id),UNIQUE(project_id,name,version));
 CREATE TABLE software_release_sources(project_id TEXT,release_id TEXT,plan TEXT,PRIMARY KEY(project_id,release_id),FOREIGN KEY(project_id,release_id) REFERENCES software_releases(project_id,id));
 CREATE TABLE software_release_events(project_id TEXT,release_id TEXT,revision INTEGER,action TEXT,actor TEXT,at TEXT,PRIMARY KEY(project_id,release_id,revision),FOREIGN KEY(project_id,release_id) REFERENCES software_releases(project_id,id));`);
