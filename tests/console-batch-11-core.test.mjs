@@ -1,4 +1,4 @@
-import { reviewEvidence, snapshotEvidence } from '../console/batch-9/review-evidence.mjs';
+import { reviewEvidence, snapshotEvidence } from '../console/shared/templates/review-evidence.mjs';
 import { test } from 'vitest';
 import assert from 'node:assert/strict';
 import { DatabaseSync } from 'node:sqlite';

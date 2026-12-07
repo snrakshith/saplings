@@ -25,7 +25,9 @@ function signedIdentity() {
     b64({ alg: 'RS256', kid: 'fixture' }) +
     '.' +
     b64({ iss: issuer, aud: 'console', sub: 'fixture', nonce, iat: now, exp: now + 300 });
-  return message + '.' + sign('RSA-SHA256', Buffer.from(message), keys.privateKey).toString('base64url');
+  return (
+    message + '.' + sign('RSA-SHA256', Buffer.from(message), keys.privateKey).toString('base64url')
+  );
 }
 let exchanges = 0;
 let active = true;
@@ -34,9 +36,7 @@ server.listen(0, '127.0.0.1');
 await once(server, 'listening');
 const origin = 'http://127.0.0.1:' + server.address().port;
 const verify = async (header, subject) =>
-  active &&
-  header === 'Bearer ' + bearer &&
-  (subject === undefined || subject === 'fixture')
+  active && header === 'Bearer ' + bearer && (subject === undefined || subject === 'fixture')
     ? { id: 'sso:fixture', role: 'viewer', projects: ['north'] }
     : undefined;
 const authentication = browserAuthentication(
