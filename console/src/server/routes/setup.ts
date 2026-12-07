@@ -127,16 +127,14 @@ export function setupRoutes(store: DraftRepository, reviews: ConsoleStore) {
     )
       throw new InputError('Setup review scope denied.', 403);
     const state = reviews.onboardingReview(projectId, tenantId, environment);
-    res
-      .set('Cache-Control', 'private, no-store')
-      .json({
-        ...state,
-        canRequest: state.complete && !state.review && ['admin', 'editor'].includes(actor.role),
-        canDecide:
-          state.review?.status === 'pending' &&
-          state.review.requestedBy !== actor.id &&
-          ['admin', 'operator'].includes(actor.role),
-      });
+    res.set('Cache-Control', 'private, no-store').json({
+      ...state,
+      canRequest: state.complete && !state.review && ['admin', 'editor'].includes(actor.role),
+      canDecide:
+        state.review?.status === 'pending' &&
+        state.review.requestedBy !== actor.id &&
+        ['admin', 'operator'].includes(actor.role),
+    });
   });
   router.post(`${scopedPath}/review`, (req, res) => {
     const { projectId, tenantId, environment } = req.params;

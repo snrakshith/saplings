@@ -64,7 +64,19 @@ export async function startStarterSdk(
         kingsman: config.platforms.kingsman.config,
         harbor: config.platforms.harbor.config,
       },
-      setup,
+      // The console discovery contract contains only editable draft fields.
+      // Keep application-owned entitlement metadata in the runtime configuration.
+      setup: {
+        ...setup,
+        billing: {
+          plan: setup.billing.plan,
+          currency: setup.billing.currency,
+          price: setup.billing.price,
+          feature: setup.billing.feature,
+          metric: setup.billing.metric,
+          quota: setup.billing.quota,
+        },
+      },
     },
   };
 }

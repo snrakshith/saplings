@@ -7,6 +7,7 @@ import { preview } from 'vite';
 
 import { createConsoleApp } from '../../../../console/dist/server/app.js';
 import { ConsoleStore } from '../../../../console/dist/server/store.js';
+import { parseStarterManifest } from '../../../../console/dist/server/discovery/manifest.js';
 import { verifyProductServices } from './services-flow.mjs';
 
 const expected = {
@@ -57,6 +58,11 @@ try {
   const apiPort = Number(startup.match(/http:\/\/127\.0\.0\.1:(\d+)/)?.[1]);
   assert.ok(apiPort, 'Starter API announced a loopback port');
   const apiUrl = 'http://127.0.0.1:' + apiPort;
+  const discovery = await fetch(apiUrl + '/.well-known/saplings-console.json');
+  assert.equal(discovery.status, 200);
+  const manifest = parseStarterManifest(await discovery.json());
+  assert.equal(manifest.tenant.id, 'local');
+  assert.equal(Object.keys(manifest.setup).length, 11);
   web = await preview({
     configFile: false,
     root: fileURLToPath(new URL('..', import.meta.url)),

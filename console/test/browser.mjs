@@ -375,7 +375,7 @@ try {
   page.once('dialog', (dialog) => dialog.accept());
   await button('Apply reviewed local value').click();
   await page.getByRole('status').filter({ hasText: 'Pending preference acknowledged.' }).waitFor();
-  assert.deepEqual(store.customer.overview(northSession).preferences, {
+  assert.deepEqual({ ...store.customer.overview(northSession).preferences }, {
     name: 'North reviewed local',
     revision: 4,
   });
