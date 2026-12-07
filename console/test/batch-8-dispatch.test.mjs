@@ -4,7 +4,7 @@ import { DatabaseSync } from 'node:sqlite';
 import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { deploymentDispatchJournal } from '../src/server/infrastructure-dispatch.ts';
+import { deploymentDispatchJournal } from '../src/server/infrastructure/infrastructure-dispatch.ts';
 const key = 'target',
   op = 'operation',
   digest = 'a'.repeat(64),

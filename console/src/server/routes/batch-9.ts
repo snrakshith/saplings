@@ -3,7 +3,7 @@ import {
   reviewEvidence,
   verifyReviewEvidence,
   eligibleReviewedVersion,
-} from '../../../template-governance/review-evidence.mjs';
+} from '../../../shared/templates/review-evidence.mjs';
 import { trackRequest } from '../hosting-security.js';
 import { createHash } from 'node:crypto';
 import type { DatabaseSync } from 'node:sqlite';
@@ -29,7 +29,7 @@ import {
   telemetryEvent,
   createOperationBudget,
   untrustedPreview,
-} from '../../../template-governance/core.mjs';
+} from '../../../shared/templates/core.mjs';
 
 const digest = (plan: Plan) => createHash('sha256').update(JSON.stringify(plan)).digest('hex');
 const versionKey = /^[0-9]{1,6}\.[0-9]{1,6}\.[0-9]{1,6}$/;

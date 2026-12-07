@@ -2,11 +2,11 @@ import { useCallback, useEffect, useState } from 'react';
 import { Button } from '@saplings/murphi-ui';
 import { type consoleApi, message } from '../api.js';
 import { FormError } from '../forms/FormError.js';
-import { MachineCredentials } from './MachineCredentials.js';
-import { Operations } from './Operations.js';
-import { Miner } from './Miner.js';
-import { RemoteConfig } from './RemoteConfig.js';
-import { RuntimeApiExplorer } from './RuntimeApiExplorer.js';
+import { MachineCredentials } from './runtime/MachineCredentials.js';
+import { Operations } from './operations/Operations.js';
+import { Miner } from './analytics/Miner.js';
+import { RemoteConfig } from './configuration/RemoteConfig.js';
+import { RuntimeApiExplorer } from './runtime/RuntimeApiExplorer.js';
 
 export function ServiceWorkspace({
   api,

@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { declaredResourceDiff } from '../src/server/deployment-diff.ts';
+import { declaredResourceDiff } from '../src/server/infrastructure/deployment-diff.ts';
 const desired = {
   kind: 'Deployment',
   metadata: { name: 'api', namespace: 'portal-app', labels: { 'app/name': 'api' } },

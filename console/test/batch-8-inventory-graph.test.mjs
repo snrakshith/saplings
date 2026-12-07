@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { collectAwsInventory } from '../src/server/aws-inventory-graph.ts';
+import { collectAwsInventory } from '../src/server/infrastructure/aws-inventory-graph.ts';
 const scope = { account: '111111111111', region: 'ap-south-1' };
 const row = (service, id, extra = {}) => ({ ...scope, service, id, dependencies: [], ...extra });
 test('collects two bounded pages per service and reports truncation', async () => {

@@ -1,7 +1,7 @@
 import { identityProvisioningRoutes } from './routes/identity-provisioning.js';
 import type { IdentityProvisioning } from './identity-provisioning.js';
 import { batch9Routes } from './routes/batch-9.js';
-import type { createKubernetesDiagnostics } from './infrastructure-batch8.js';
+import type { createKubernetesDiagnostics } from './infrastructure/infrastructure-batch8.js';
 import { RateLimiterMemory } from 'rate-limiter-flexible';
 import { trackRequest } from './hosting-security.js';
 import { consoleTracing, traceTenantProvider } from './telemetry.js';
@@ -28,13 +28,13 @@ import { batch11Routes } from './routes/batch-11.js';
 import { securityEvidenceRoutes } from './routes/security-evidence.js';
 import { scorecardRoutes } from './routes/scorecards.js';
 import { adapterGovernanceRoutes } from './routes/adapter-governance.js';
-import type { ApplicationDriver } from './application-lifecycle.js';
+import type { ApplicationDriver } from './applications/application-lifecycle.js';
 import { projectRoutes } from './routes/projects.js';
 import { sqliteDraftRepository } from './draft-repository.js';
 import { infrastructureOperationsRoutes } from './routes/infrastructure-operations.js';
-import type { InfrastructureOperations } from './infrastructure-operations.js';
+import type { InfrastructureOperations } from './infrastructure/infrastructure-operations.js';
 import { infrastructureGovernanceRoutes } from './routes/infrastructure-governance.js';
-import type { GovernanceHost } from './infrastructure-governance.js';
+import type { GovernanceHost } from './infrastructure/infrastructure-governance.js';
 import { infrastructureRoutes, type InfrastructureWriter } from './routes/infrastructure.js';
 import { serviceRoutes, type ServiceTarget } from './routes/services.js';
 import { setupRoutes } from './routes/setup.js';
@@ -45,7 +45,7 @@ import { runtimeTenantRoutes } from './routes/runtime-tenant.js';
 import type { TenantRuntimeProvider } from './runtime-tenant.js';
 import { tenantRoutes } from './routes/tenants.js';
 import { customerRoutes, type CustomerAuthenticator } from './routes/customer.js';
-import type { CustomerAccountProvider } from './customer-accounts.js';
+import type { CustomerAccountProvider } from './customers/customer-accounts.js';
 import type { ConsoleStore } from './store.js';
 import { emergencyAccessRoutes } from './routes/emergency-access.js';
 import { operatorGrantRoutes } from './routes/operator-grants.js';
@@ -113,13 +113,13 @@ export function createConsoleApp({
   emergencyApprovers?: readonly string[];
   evidence?: ReturnType<typeof githubEvidence>;
   authenticateCustomer?: CustomerAuthenticator;
-  customerRuntime?: import('./customer-runtime.js').CustomerRuntimeResolver;
+  customerRuntime?: import('./customers/customer-runtime.js').CustomerRuntimeResolver;
   customerAccounts?: CustomerAccountProvider;
   infrastructureProvider?: DeploymentProvider;
   infrastructureDiagnostics?: ReturnType<typeof createKubernetesDiagnostics>;
   infrastructureOperations?: InfrastructureOperations;
   infrastructureGovernanceHost?: GovernanceHost;
-  awsInventory?: ReturnType<typeof import('./host-providers.js').hostAwsInventory>;
+  awsInventory?: ReturnType<typeof import('./infrastructure/host-providers.js').hostAwsInventory>;
   infisicalStatus?: ReturnType<typeof createInfisicalStatusReader>;
   scaffoldInstaller?: ReturnType<typeof createReviewedScaffoldInstaller>;
   writer?: InfrastructureWriter;
@@ -290,7 +290,7 @@ export function createConsoleApp({
           checkedAt: new Date().toISOString(),
           ...(await awsInventory.read(
             { account, region },
-            service as import('./infrastructure-batch8.js').AwsService,
+            service as import('./infrastructure/infrastructure-batch8.js').AwsService,
             50,
             after as string | undefined,
           )),
