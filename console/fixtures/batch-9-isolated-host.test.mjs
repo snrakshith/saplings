@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import test from 'node:test';
+import { test } from 'vitest';
 import { mkdtemp, writeFile, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -8,7 +8,7 @@ import { createIsolatedHostOperation } from '../../packages/mcp/dist/isolated-ho
 import { createBatch9McpGuard } from '../../packages/mcp/dist/batch-9-guard.js';
 async function fixture(t) {
   const root = await mkdtemp(join(tmpdir(), 'saplings-isolated-host-'));
-  t.after(() => rm(root, { recursive: true, force: true }));
+  t.onTestFinished(() => rm(root, { recursive: true, force: true }));
   const path = join(root, 'host.mjs');
   await writeFile(
     path,
@@ -38,7 +38,7 @@ test('kills blocking noncooperative child on external cancellation', async (t) =
   const controller = new AbortController();
   const promise = run(null, controller.signal);
   const timer = setTimeout(() => controller.abort(), 300);
-  t.after(() => clearTimeout(timer));
+  t.onTestFinished(() => clearTimeout(timer));
   await assert.rejects(promise, /cancelled/);
 });
 test('deadline bounds isolated child and guard never authorizes mutation from arguments', async (t) => {

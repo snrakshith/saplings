@@ -1,4 +1,4 @@
-import test from 'node:test';
+import { test } from 'vitest';
 import * as api from '../template-governance/core.mjs';
 
 async function runCases(api, check) {
