@@ -186,7 +186,7 @@ test('live PostgreSQL: indexed public text search remains tenant scoped and excl
   }
 });
 
-test('live PostgreSQL: offboarding pauses direct writes and durable job admission across SDK instances', async () => {
+test('live PostgreSQL: offboarding fences resource access and durable job admission across SDK instances', async () => {
   const connectionString = process.env.TEST_DATABASE_URL;
   if (!connectionString) throw Error('TEST_DATABASE_URL required');
   const firstPool = new pg.Pool({ connectionString });
@@ -229,11 +229,25 @@ test('live PostgreSQL: offboarding pauses direct writes and durable job admissio
     assert.equal(await second.worker.relay(tenant), 0);
     assert.equal((await store.get(tenant.tenantId, 'outbox', event.id)).status, 'pending');
     assert.equal((await store.get(tenant.tenantId, 'durable-jobs', job.id)).status, 'queued');
-    assert.equal((await first.projects.get(tenant, project.id)).name, 'Original');
+    // Frozen tenants cannot read through the SDK, but their persisted data must remain intact.
+    for (const sdk of [first, second]) {
+      await assert.rejects(sdk.projects.get(tenant, project.id), {
+        code: 'TENANT_FROZEN',
+        statusCode: 403,
+      });
+      await assert.rejects(sdk.projects.list(tenant), {
+        code: 'TENANT_FROZEN',
+        statusCode: 403,
+      });
+    }
+    assert.equal((await store.get(tenant.tenantId, 'projects', project.id)).name, 'Original');
 
     const otherProject = await second.projects.create(otherTenant, { name: 'Active' });
     assert.equal(otherProject.name, 'Active');
+    assert.equal((await second.projects.get(otherTenant, otherProject.id)).name, 'Active');
     await store.put(tenant.tenantId, 'tenant-profile', { id: 'profile', status: 'active' });
+    assert.equal((await first.projects.get(tenant, project.id)).name, 'Original');
+    assert.equal((await second.projects.get(tenant, project.id)).name, 'Original');
     assert.equal((await second.automation.claim(tenant)).id, job.id);
     assert.equal(await second.worker.relay(tenant), 1);
   } finally {

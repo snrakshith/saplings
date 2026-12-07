@@ -176,8 +176,12 @@ async function main() {
   // These are observations only; they do not contain a live signature or reviewer approval.
   console.log(JSON.stringify(result, null, 2));
 }
-if (process.argv[1] && (import.meta.url === pathToFileURL(resolve(process.argv[1])).href ||
-    new URL('../../../ops/production-evidence/probes.mjs', import.meta.url).href === pathToFileURL(resolve(process.argv[1])).href))
+if (
+  process.argv[1] &&
+  (import.meta.url === pathToFileURL(resolve(process.argv[1])).href ||
+    new URL('../../../ops/production-evidence/probes.mjs', import.meta.url).href ===
+      pathToFileURL(resolve(process.argv[1])).href)
+)
   main().catch(() => {
     console.error('Read-only acceptance probe failed. Check protected operator configuration.');
     process.exitCode = 1;

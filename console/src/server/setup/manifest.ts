@@ -24,9 +24,7 @@ export async function onboardingManifest(
   const missing = (Object.keys(domains) as DomainId[]).filter((id) => !drafts[id]);
   if (missing.length)
     throw new InputError('Save all SDK setup drafts before export: ' + missing.join(', '), 409);
-  const setup = Object.fromEntries(
-    Object.entries(drafts).map(([id, draft]) => [id, draft.values]),
-  );
+  const setup = Object.fromEntries(Object.entries(drafts).map(([id, draft]) => [id, draft.values]));
   const manifest = {
     version: 1,
     kind: 'saplings.starter',

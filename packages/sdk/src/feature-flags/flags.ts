@@ -55,7 +55,9 @@ export class FlagService {
     });
   }
   private version(flag: Flag | undefined): string | null {
-    return flag ? (flag.revision ?? createHash('sha256').update(JSON.stringify(flag)).digest('hex')) : null;
+    return flag
+      ? (flag.revision ?? createHash('sha256').update(JSON.stringify(flag)).digest('hex'))
+      : null;
   }
   async inspect(ctx: ActorContext, key: string) {
     await this.access.requireService(ctx, 'flags:read');
@@ -80,18 +82,28 @@ export class FlagService {
     if (
       !/^[A-Za-z0-9][A-Za-z0-9_.-]{0,99}$/.test(input.key) ||
       typeof input.enabled !== 'boolean' ||
-      !Number.isSafeInteger(input.rollout) || input.rollout < 0 || input.rollout > 100 ||
+      !Number.isSafeInteger(input.rollout) ||
+      input.rollout < 0 ||
+      input.rollout > 100 ||
       !/^[a-f0-9-]{36}$/.test(input.operationKey) ||
       (input.expected !== null && !/^[a-f0-9-]{36}$|^[a-f0-9]{64}$/.test(input.expected)) ||
       !['apply', 'rollback'].includes(input.action) ||
       (input.action === 'rollback' && !/^[a-f0-9-]{36}$/.test(input.priorOperationKey ?? ''))
-    ) throw new SaplingError('INVALID_INPUT', 'Invalid onboarding flag change');
+    )
+      throw new SaplingError('INVALID_INPUT', 'Invalid onboarding flag change');
     const receiptId = (key: string) =>
-      createHash('sha256').update(JSON.stringify([scope, ctx.actorId, key])).digest('hex');
+      createHash('sha256')
+        .update(JSON.stringify([scope, ctx.actorId, key]))
+        .digest('hex');
     const result = await transactionalHttpOperation(
       this.store,
       ctx,
-      { operation: 'onboarding:flag:' + scope, method: 'POST', key: input.operationKey, input: { ...input } },
+      {
+        operation: 'onboarding:flag:' + scope,
+        method: 'POST',
+        key: input.operationKey,
+        input: { ...input },
+      },
       async (tx) => {
         const current = await tx.get<Flag>(ctx.tenantId, 'flags', input.key);
         if (this.version(current) !== input.expected)
@@ -99,34 +111,63 @@ export class FlagService {
         const id = receiptId(input.operationKey);
         if (input.action === 'rollback') {
           const prior = await tx.get<{ key: string; previous: Flag | null; version: string }>(
-            ctx.tenantId, 'onboarding-flag-changes', receiptId(input.priorOperationKey!),
+            ctx.tenantId,
+            'onboarding-flag-changes',
+            receiptId(input.priorOperationKey!),
           );
-          if (!prior || prior.key !== input.key || !current || prior.version !== this.version(current))
+          if (
+            !prior ||
+            prior.key !== input.key ||
+            !current ||
+            prior.version !== this.version(current)
+          )
             throw new SaplingError('CONFLICT', 'Rollback receipt is no longer current', 409);
           if (prior.previous) {
-            await tx.put(ctx.tenantId, 'flags', { ...prior.previous, revision: randomUUID(), updatedAt: new Date().toISOString() });
+            await tx.put(ctx.tenantId, 'flags', {
+              ...prior.previous,
+              revision: randomUUID(),
+              updatedAt: new Date().toISOString(),
+            });
           } else {
             await tx.delete(ctx.tenantId, 'flags', input.key);
           }
         } else {
           const next: Flag = {
-            id: input.key, enabled: input.enabled, rollout: input.rollout,
+            id: input.key,
+            enabled: input.enabled,
+            rollout: input.rollout,
             ...(current?.variants && { variants: current.variants }),
-            revision: randomUUID(), updatedAt: new Date().toISOString(),
+            revision: randomUUID(),
+            updatedAt: new Date().toISOString(),
           };
           await tx.put(ctx.tenantId, 'flags', next);
           await tx.put(ctx.tenantId, 'onboarding-flag-changes', {
-            id, key: input.key, previous: current ? JSON.parse(JSON.stringify(current)) : null,
+            id,
+            key: input.key,
+            previous: current ? JSON.parse(JSON.stringify(current)) : null,
             version: next.revision,
           });
         }
-        await this.audit.record(ctx, 'flag.onboarding.' + input.action, 'flags', input.key, undefined, tx);
+        await this.audit.record(
+          ctx,
+          'flag.onboarding.' + input.action,
+          'flags',
+          input.key,
+          undefined,
+          tx,
+        );
         const observed = await tx.get<Flag>(ctx.tenantId, 'flags', input.key);
-        return { status: 200, body: { version: this.version(observed), operationKey: input.operationKey } };
+        return {
+          status: 200,
+          body: { version: this.version(observed), operationKey: input.operationKey },
+        };
       },
       (tx) => this.access.requireService(ctx, 'flags:write', undefined, tx),
     );
-    return { ...(result.body as { version: string | null; operationKey: string }), replayed: result.replayed };
+    return {
+      ...(result.body as { version: string | null; operationKey: string }),
+      replayed: result.replayed,
+    };
   }
   private bucket(tenantId: string, key: string, subject: string) {
     const h = createHash('sha256').update([tenantId, key, subject].join(':')).digest();

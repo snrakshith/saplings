@@ -1,6 +1,9 @@
 import { identityProvisioning } from './identity-provisioning.js';
 import { createPrivateTlsEdge, privateTlsEdgeSettings } from './private-tls-edge.js';
-import { createKubernetesDiagnostics, readinessRunner } from './infrastructure/infrastructure-batch8.js';
+import {
+  createKubernetesDiagnostics,
+  readinessRunner,
+} from './infrastructure/infrastructure-batch8.js';
 import { NodeSDK } from '@opentelemetry/sdk-node';
 import { DatabaseSync } from 'node:sqlite';
 import { auditDelivery, httpsAuditSink } from './audit-delivery.js';

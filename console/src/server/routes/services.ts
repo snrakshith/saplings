@@ -409,11 +409,20 @@ export function serviceRoutes(targets: ServiceTarget[] = [], drafts?: DraftRepos
     const { projectId, tenantId } = req.params;
     const environment = req.get('x-saplings-environment');
     const input = object(req.body);
-    if (!drafts || typeof projectId !== 'string' || typeof tenantId !== 'string' ||
-        !environment || !isEnvironment(environment) || !environmentAllowed(grant, environment) ||
-        grant.id.startsWith('emergency:') || typeof input.domain !== 'string' || !domainId(input.domain))
+    if (
+      !drafts ||
+      typeof projectId !== 'string' ||
+      typeof tenantId !== 'string' ||
+      !environment ||
+      !isEnvironment(environment) ||
+      !environmentAllowed(grant, environment) ||
+      grant.id.startsWith('emergency:') ||
+      typeof input.domain !== 'string' ||
+      !domainId(input.domain)
+    )
       throw new InputError('Invalid onboarding scope.', 403);
-    const mutation = input.action === 'apply' || input.action === 'rollback' || input.action === 'provision';
+    const mutation =
+      input.action === 'apply' || input.action === 'rollback' || input.action === 'provision';
     if (mutation && (!['admin', 'operator'].includes(grant.role) || environment === 'production'))
       throw new InputError('Onboarding mutation denied.', 403);
     if (!mutation && !['verify', 'evidence', 'recover', 'fixture'].includes(String(input.action)))
@@ -421,9 +430,16 @@ export function serviceRoutes(targets: ServiceTarget[] = [], drafts?: DraftRepos
     const saved = (await drafts.environmentSetup(projectId, tenantId, environment))[input.domain];
     if (!saved || saved.revision !== input.revision)
       throw new InputError('Setup draft changed; reload before continuing.', 409);
-    req.body = { domain: input.domain, revision: saved.revision, values: saved.values, action: input.action,
-      ...((mutation || input.action === 'recover') && { expected: input.expected, operationKey: input.operationKey,
-        ...(input.action === 'rollback' && { priorOperationKey: input.priorOperationKey }) }),
+    req.body = {
+      domain: input.domain,
+      revision: saved.revision,
+      values: saved.values,
+      action: input.action,
+      ...((mutation || input.action === 'recover') && {
+        expected: input.expected,
+        operationKey: input.operationKey,
+        ...(input.action === 'rollback' && { priorOperationKey: input.priorOperationKey }),
+      }),
     };
     return forward(req, res, 'operations/onboarding');
   });

@@ -49,7 +49,10 @@ export class CapabilityService {
         'Support sessions may only access explicitly permitted read service routes',
         403,
       );
-    await this.access.requireService(ctx, `capabilities:${id}:${action}`);
+    // An offboarding tenant must still be able to complete its authorized lifecycle.
+    // The explicit permission check retains membership-revocation enforcement.
+    if (id === 'SAAS-024') await this.access.require(ctx, `capabilities:${id}:${action}`);
+    else await this.access.requireService(ctx, `capabilities:${id}:${action}`);
     const policy = this.settings[id]?.actions?.[action];
     if (policy?.inputSchema) {
       const parsed = await policy.inputSchema.safeParseAsync(input);

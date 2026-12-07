@@ -1,5 +1,9 @@
 import type { ConsoleAuditEvent } from '../../../contracts.js';
-import type { AuditRepository, AuditInput, AuditDeliveryRepository } from '../../audit-repository.js';
+import type {
+  AuditRepository,
+  AuditInput,
+  AuditDeliveryRepository,
+} from '../../audit-repository.js';
 import { pgTransaction, type PgPool } from '../../postgres-repository.js';
 const cols =
   'id,at,actor,method,action,project,tenant,environment,status,request_id AS "requestId"';

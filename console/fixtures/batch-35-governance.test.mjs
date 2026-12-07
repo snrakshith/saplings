@@ -1,4 +1,4 @@
-import test from 'node:test';
+import { test } from 'vitest';
 import assert from 'node:assert/strict';
 import { GovernanceService } from '../../packages/sdk/dist/data/governance.js';
 import { InMemoryStore } from '../../packages/sdk/dist/runtime/store.js';

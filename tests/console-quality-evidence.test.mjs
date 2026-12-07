@@ -48,14 +48,15 @@ test('preflight status is retained and unsupported reports are rejected', () => 
   assert.throws(() => parseQualityEvidence('{}'));
   assert.throws(() => parseQualityEvidence(' '.repeat(2 * 1024 * 1024 + 1)));
 });
-test('validation playground executes actual native schemas without arbitrary code', () => {
-  assert.equal(validateExample('quota', '{"metric":"reports","limit":2}').success, true);
-  assert.equal(validateExample('quota', '{"metric":"reports","limit":-1}').success, false);
+test('validation playground executes actual native schemas without arbitrary code', async () => {
+  assert.equal((await validateExample('quota', '{"metric":"reports","limit":2}')).success, true);
+  assert.equal((await validateExample('quota', '{"metric":"reports","limit":-1}')).success, false);
   assert.equal(
-    validateExample('profile', '{"name":"Test","email":"invalid","active":true}').success,
+    (await validateExample('profile', '{"name":"Test","email":"invalid","active":true}')).success,
     false,
   );
-  assert.throws(() => validateExample('tags', 'not JSON'));
+  await assert.rejects(() => validateExample('tags', 'not JSON'));
+  assert.equal((await validateExample('availability', '{"username":"admin"}')).success, false);
 });
 
 test('quality evidence comparisons preserve added, missing and changed checks', () => {

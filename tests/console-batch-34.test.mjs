@@ -75,7 +75,7 @@ test('invalid provider signature has no side effect and a valid duplicate is pro
   };
   await assert.rejects(
     adapter.execute({ ...request, input: { rawBody, signature: '0'.repeat(64) } }),
-    { status: 401 },
+    { statusCode: 401 },
   );
   assert.equal((await store.get(ctx.tenantId, 'payment-orders', 'order_1')).status, 'created');
   assert.equal((await store.list(ctx.tenantId, 'payment-webhook-inbox')).length, 0);
@@ -107,10 +107,10 @@ test('workflow recovery retains the completed report snapshot and rejects stale 
     await sdk.automation.finish(ctx, first, false);
     await assert.rejects(
       sdk.automation.requeue({ ...ctx, actorId: 'other' }, job.id, ['workflow.execute'], true),
-      { status: 403 },
+      { statusCode: 403 },
     );
     await sdk.automation.requeue(ctx, job.id, ['workflow.execute'], true);
-    await assert.rejects(sdk.automation.finish(ctx, first, true), { status: 409 });
+    await assert.rejects(sdk.automation.finish(ctx, first, true), { statusCode: 409 });
     assert.equal((await sdk.automation.work(ctx)).status, 'completed');
     assert.deepEqual(await store.get(ctx.tenantId, 'starter-reports', job.id), completed);
     assert.equal((await store.list(ctx.tenantId, 'starter-reports')).length, 1);
@@ -155,7 +155,7 @@ test('workflow cancellation requires the owner, exact schedule and an unclaimed 
         ['workflow.execute'],
         true,
       ),
-      { status: 403 },
+      { statusCode: 403 },
     );
     await assert.rejects(
       sdk.automation.changeSchedule(
@@ -164,7 +164,7 @@ test('workflow cancellation requires the owner, exact schedule and an unclaimed 
         ['workflow.execute'],
         true,
       ),
-      { status: 409 },
+      { statusCode: 409 },
     );
     assert.equal(
       (await sdk.automation.changeSchedule(ctx, input, ['workflow.execute'], true)).status,
@@ -209,7 +209,7 @@ test('verified webhook replay uses the original durable job and independent appr
     const input = { source: 'fixture', rawBody, ...proof };
     await assert.rejects(
       sdk.operations.webhook(author, 'dispatch', { ...input, signature: '0'.repeat(64) }),
-      { status: 401 },
+      { statusCode: 401 },
     );
     assert.equal((await store.list(author.tenantId, 'outbox')).length, 0);
     assert.equal((await sdk.operations.webhook(author, 'dispatch', input)).processed, true);
@@ -231,13 +231,13 @@ test('verified webhook replay uses the original durable job and independent appr
       id: receipt.id,
     });
     const approve = { action: 'approve', id: receipt.id, digest: review.digest };
-    await assert.rejects(sdk.operations.webhookReplay(author, approve), { status: 403 });
+    await assert.rejects(sdk.operations.webhookReplay(author, approve), { statusCode: 403 });
     await assert.rejects(sdk.operations.webhookReplay(reviewer, { ...approve, digest: 'wrong' }), {
-      status: 409,
+      statusCode: 409,
     });
     await assert.rejects(
       sdk.operations.webhookReplay({ ...reviewer, tenantId: 'foreign' }, approve),
-      { status: 409 },
+      { statusCode: 409 },
     );
     const accepted = await sdk.operations.webhookReplay(reviewer, approve);
     assert.deepEqual(await sdk.operations.webhookReplay(reviewer, approve), accepted);

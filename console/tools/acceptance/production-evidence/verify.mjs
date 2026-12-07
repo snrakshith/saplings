@@ -224,8 +224,12 @@ async function main() {
   console.log(JSON.stringify(result, null, 2));
   if (result.decision === 'BLOCKED') process.exitCode = 1;
 }
-if (process.argv[1] && (import.meta.url === pathToFileURL(resolve(process.argv[1])).href ||
-    new URL('../../../ops/production-evidence/verify.mjs', import.meta.url).href === pathToFileURL(resolve(process.argv[1])).href))
+if (
+  process.argv[1] &&
+  (import.meta.url === pathToFileURL(resolve(process.argv[1])).href ||
+    new URL('../../../ops/production-evidence/verify.mjs', import.meta.url).href ===
+      pathToFileURL(resolve(process.argv[1])).href)
+)
   main().catch(() => {
     console.error('Batch 37 acceptance verification failed; inspect protected local inputs.');
     process.exitCode = 1;

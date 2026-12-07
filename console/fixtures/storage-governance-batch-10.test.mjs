@@ -1,5 +1,5 @@
 import { createGovernedStorage } from '../../packages/sdk/dist/storage/governed.js';
-import test from 'node:test';
+import { test } from 'vitest';
 import assert from 'node:assert/strict';
 
 function fixture() {

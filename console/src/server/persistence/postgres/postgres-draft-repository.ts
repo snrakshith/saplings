@@ -1,6 +1,11 @@
 import type { DraftRepository } from '../../draft-repository.js';
 import type { ConfigPair, Tenant, ProjectSummary } from '../../../contracts.js';
-import { domainId, type TenantSetup, type DomainId, type SetupValues } from '../../../onboarding.js';
+import {
+  domainId,
+  type TenantSetup,
+  type DomainId,
+  type SetupValues,
+} from '../../../onboarding.js';
 import { isEnvironment, type Environment } from '../../../environments.js';
 import { InputError } from '../../input.js';
 import { validatePair } from '../../tenants/platform-config.js';

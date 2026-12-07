@@ -268,20 +268,26 @@ function validValue(field: SetupField, value: unknown): value is SetupValue {
   }
 }
 
-
 export function validateOnboardingValues(id: OnboardingDomain, input: unknown): SetupValues {
-  if (!Object.hasOwn(onboardingFields, id) || !input || typeof input !== 'object' || Array.isArray(input))
+  if (
+    !Object.hasOwn(onboardingFields, id) ||
+    !input ||
+    typeof input !== 'object' ||
+    Array.isArray(input)
+  )
     throw new Error('Invalid setup domain or values.');
   const values = input as Record<string, unknown>;
   const fields: readonly SetupField[] = onboardingFields[id];
   if (Object.keys(values).length !== fields.length)
     throw new Error('Provide the setup fields listed in the console.');
-  return Object.fromEntries(fields.map((field) => {
-    const value = values[field.key];
-    if (!Object.hasOwn(values, field.key) || !validValue(field, value))
-      throw new Error('Check the value for ' + field.label + '.');
-    return [field.key, value];
-  }));
+  return Object.fromEntries(
+    fields.map((field) => {
+      const value = values[field.key];
+      if (!Object.hasOwn(values, field.key) || !validValue(field, value))
+        throw new Error('Check the value for ' + field.label + '.');
+      return [field.key, value];
+    }),
+  );
 }
 export type OnboardingEvidence = {
   revision: number;

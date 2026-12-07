@@ -157,10 +157,10 @@ test('platform fixture uses canonical deployment, Infisical and evidence contrac
     assert.equal((await f.infisical(f.target)).conditions[0].status, 'True');
     f.faults.arm('secrets.observe');
     assert.equal((await f.infisical(f.target)).available, false);
-    const evidence = await f.evidence('123', f.commit);
+    const evidence = await f.evidence('123', f.commit, '1');
     assert.equal(evidence.artifacts[0].digest, f.artifactDigest);
     assert.equal(evidence.artifactContentsVerified, false);
-    await assert.rejects(f.evidence('123', 'b'.repeat(40)));
+    await assert.rejects(f.evidence('123', 'b'.repeat(40), '1'));
     const sample = f.signedSample();
     assert.ok(verify(null, sample.payload, sample.publicKey, sample.signature));
     assert.equal(verify(null, Buffer.from('tampered'), sample.publicKey, sample.signature), false);

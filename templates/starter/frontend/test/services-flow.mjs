@@ -206,8 +206,9 @@ export async function verifyProductServices({ browser, page, webUrl, apiUrl, cre
       .getByLabel('Ordered events, separated by commas')
       .fill('product.signup.v1,product.activated.v1');
     await button('Save and run report').click();
-    const activated = results.getByRole('row').filter({ hasText: 'product.activated.v1' });
-    await activated.getByRole('cell', { name: '1', exact: true }).waitFor();
+    const funnel = results.getByRole('region', { name: 'All subjects' });
+    await funnel.getByText(/^product\.signup\.v1: 1 reached/).waitFor();
+    await funnel.getByText(/^product\.activated\.v1: 1 reached/).waitFor();
     await visitor.getByRole('button', { name: 'Sign out' }).click();
     await visitor.getByText('Signed out.', { exact: true }).waitFor();
     assert.equal(await visitor.getByText('Private workspace settings', { exact: true }).count(), 0);

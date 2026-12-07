@@ -207,7 +207,9 @@ export function operationRoutes(
     const ctx = await actor(req, 'console:onboarding:read');
     if (input.action === 'apply' || input.action === 'rollback' || input.action === 'provision')
       await actor(req, 'console:onboarding:write');
-    res.set('Cache-Control', 'private, no-store').json(await runtimeOnboarding(await sdk(), ctx, scope, input));
+    res
+      .set('Cache-Control', 'private, no-store')
+      .json(await runtimeOnboarding(await sdk(), ctx, scope, input));
   });
 
   router.use(storageGovernanceRoutes(actor, governedStorage ?? (async () => undefined)));

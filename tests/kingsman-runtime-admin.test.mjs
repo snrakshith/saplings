@@ -112,12 +112,26 @@ test('ordinary membership mutation is revision fenced and atomically revokes ses
 });
 
 test('client revision invalidates already issued authorization codes, access and refresh tokens', async () => {
-  const { createHash } = await import('node:crypto');
+  const { createHash, createHmac, generateKeyPairSync, hkdfSync } = await import('node:crypto');
+  const signingKey = generateKeyPairSync('rsa', { modulusLength: 2048 });
   const store = new MemoryIdentityStore(),
-    p = new IdentityPlatform(config, { store, now: () => now }),
+    p = new IdentityPlatform(config, { store, signingKey, now: () => now }),
     realm = p.realm;
+  const sessionKey = Buffer.from(
+    hkdfSync(
+      'sha256',
+      signingKey.privateKey.export({ type: 'pkcs8', format: 'der' }),
+      realm,
+      'saplings/kingsman/session-id/v2',
+      32,
+    ),
+  );
+  const version = createHmac('sha256', sessionKey)
+    .update('session-key-version')
+    .digest('hex')
+    .slice(0, 16);
   const session = 'session-token',
-    sid = createHash('sha256').update(session).digest('hex'),
+    sid = 'v2-' + version + '-' + createHmac('sha256', sessionKey).update(session).digest('hex'),
     verifier = 'v'.repeat(43),
     challenge = createHash('sha256').update(verifier).digest('base64url'),
     redirectUri = 'https://app.example.invalid/callback';

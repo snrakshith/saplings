@@ -15,6 +15,8 @@ try {
   });
   console.log(JSON.stringify(plan));
 } catch {
-  console.error('Onboarding preflight rejected the manifest. Check trusted approval, target scope and revision integrity.');
+  console.error(
+    'Onboarding preflight rejected the manifest. Check trusted approval, target scope and revision integrity.',
+  );
   process.exitCode = 1;
 }

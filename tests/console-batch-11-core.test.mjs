@@ -1,4 +1,4 @@
-import { reviewEvidence, snapshotEvidence } from '../console/batch-9/review-evidence.mjs';
+import { reviewEvidence, snapshotEvidence } from '../console/shared/templates/review-evidence.mjs';
 import { test } from 'vitest';
 import assert from 'node:assert/strict';
 import { DatabaseSync } from 'node:sqlite';
@@ -193,7 +193,7 @@ test('016: immutable version and artifact, even if another version is approved',
       'node',
       '2.0.0',
       1,
-      JSON.stringify({ state: 'approved', digest, plan }),
+      JSON.stringify(approved('2.0.0')),
     );
     assert.throws(
       () =>

@@ -1,4 +1,7 @@
-import { canonicalWizardDigest, reviewedWizardBinding } from '../../../shared/templates/wizard-binding.mjs';
+import {
+  canonicalWizardDigest,
+  reviewedWizardBinding,
+} from '../../../shared/templates/wizard-binding.mjs';
 import { createHash, randomUUID } from 'node:crypto';
 import type { DatabaseSync } from 'node:sqlite';
 import { InputError, object } from '../input.js';

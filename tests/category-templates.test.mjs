@@ -236,6 +236,30 @@ test('web categories default to the mature starter runtime without duplicating i
   }
 });
 
+test('starter foundation rejects snapshots beyond the manifest asset budget', async () => {
+  const root = fileURLToPath(new URL('../', import.meta.url));
+  const snapshot = consoleScaffoldSnapshot(root);
+  const sources = snapshot.templates['saas-starter-foundation'];
+  assert.ok(sources.length <= 165);
+  snapshot.templates['saas-starter-foundation'] = [
+    ...sources,
+    ...Array.from({ length: 166 - sources.length }, (_, index) => ({
+      path: 'templates/starter/extra-' + index + '.txt',
+      content: '',
+    })),
+  ];
+  const tools = scaffoldingTools(createCatalog(snapshot));
+  const list = tools.find((tool) => tool.name === 'list_category_templates');
+  const create = tools.find((tool) => tool.name === 'create_category_application');
+  const categories = await list.run({});
+  const category = categories.find(({ layout }) => layout !== 'mobile');
+  assert.ok(category);
+  assert.throws(
+    () => create.run({ name: 'oversized-demo', category: category.id, foundation: 'starter' }),
+    /invalid source count 166/,
+  );
+});
+
 /** Use installed checkout dependencies, not an unverified external npm installation. */
 function linkDependencies(source, target, domain) {
   mkdirSync(target, { recursive: true });

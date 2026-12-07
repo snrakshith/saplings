@@ -3,7 +3,11 @@ import { consoleReadOperations } from '../packages/catalog/src/console-operation
 import { once } from 'node:events';
 import express from 'express';
 import { afterAll, beforeAll, test } from 'vitest';
-import { createSapling, managementDomainExport } from '../packages/sdk/dist/index.js';
+import {
+  createSapling,
+  InMemoryStore,
+  managementDomainExport,
+} from '../packages/sdk/dist/index.js';
 import {
   createLocalLogin,
   createServiceAuth,
@@ -1045,12 +1049,15 @@ test('storage domain filtering is enforced by the service and cursor scope', asy
 test('domain exports traverse 10050 records per domain without exposing private fields', async () => {
   const ctx = { tenantId: 'large-tenant', actorId: 'operator' };
   let calls = 0;
+  const exportStore = new InMemoryStore();
   const service = {
     config: { app: { environment: 'test' } },
     access: { require: async () => {}, has: async () => true },
     domains: { hasPolicy: () => false },
     audit: { record: async () => {} },
     store: {
+      get: exportStore.get.bind(exportStore),
+      transaction: exportStore.transaction.bind(exportStore),
       async page(tenant, collection, limit, after) {
         assert.equal(tenant, ctx.tenantId);
         assert.equal(limit, 100);
@@ -1349,6 +1356,6 @@ test('legacy entitlement revision is migrated and every billing setter invalidat
   assert.equal(current.revision, 2);
   await assert.rejects(
     () => sdk.billing.updateEntitlement(ctx, feature, 1, true),
-    (error) => error.status === 409,
+    (error) => error.statusCode === 409,
   );
 });

@@ -323,10 +323,21 @@ test('organization invitation is one-time and email-bound', async () => {
   await register(idp);
   const owner = await idp.authenticatePassword({ login: email, password });
   const o = await idp.createOrganization(owner.sessionId, 'School Org');
-  const invite = await idp.inviteOrganization(owner.sessionId, o.id, email);
-  const result = await idp.acceptInvitation(owner.sessionId, invite.token);
-  assert.equal(result.organizationId, o.id);
+  const inviteeEmail = 'invitee@school.com';
+  await idp.registerUser({ username: 'invitee-01', email: inviteeEmail, password });
+  await idp.verifyEmail(actions.at(-1).token);
+  const invitee = await idp.authenticatePassword({ login: inviteeEmail, password });
+  const selfInvite = await idp.inviteOrganization(owner.sessionId, o.id, email);
+  await assert.rejects(idp.acceptInvitation(owner.sessionId, selfInvite.token), {
+    code: 'INVALID_INVITE',
+  });
+  const invite = await idp.inviteOrganization(owner.sessionId, o.id, inviteeEmail);
   await assert.rejects(idp.acceptInvitation(owner.sessionId, invite.token), {
+    code: 'INVALID_INVITE',
+  });
+  const result = await idp.acceptInvitation(invitee.sessionId, invite.token);
+  assert.equal(result.organizationId, o.id);
+  await assert.rejects(idp.acceptInvitation(invitee.sessionId, invite.token), {
     code: 'INVALID_INVITE',
   });
 });

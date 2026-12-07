@@ -375,10 +375,13 @@ try {
   page.once('dialog', (dialog) => dialog.accept());
   await button('Apply reviewed local value').click();
   await page.getByRole('status').filter({ hasText: 'Pending preference acknowledged.' }).waitFor();
-  assert.deepEqual(store.customer.overview(northSession).preferences, {
-    name: 'North reviewed local',
-    revision: 4,
-  });
+  assert.deepEqual(
+    { ...store.customer.overview(northSession).preferences },
+    {
+      name: 'North reviewed local',
+      revision: 4,
+    },
+  );
 
   await button('View team').click();
   await page.getByText(/North membership user/).waitFor();
@@ -403,7 +406,7 @@ try {
   await button('Sign in').click();
   await page.getByText('No support requests.').waitFor();
   assert.equal(await page.getByText(/Private North request/).count(), 0);
-  assert.equal(await page.getByLabel('Organization name').inputValue(), '');
+  assert.equal(await page.getByLabel('Organization name', { exact: true }).inputValue(), '');
   await button('View team').click();
   await page.getByText(/South membership user/).waitFor();
   assert.equal(await page.getByText(/North membership user/).count(), 0);
