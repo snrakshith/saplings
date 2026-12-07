@@ -34,7 +34,7 @@
     "redis": "^5.0.0",
     "@opentelemetry/sdk-logs": "3.1.1",
     "@opentelemetry/resources": "3.1.1",
-    "@opentelemetry/exporter-logs-otlp-proto": "0.301.2",
+    "@opentelemetry/exporter-logs-otlp-proto": "0.302.0",
     "@saplings/harbor": "workspace:*",
     "@saplings/middleware": "workspace:*",
     "@saplings/security": "workspace:*",
