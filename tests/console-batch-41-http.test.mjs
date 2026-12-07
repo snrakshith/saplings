@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import { once } from 'node:events';
+import { request } from 'node:http';
 import { test } from 'vitest';
 import { createConsoleApp } from '../console/src/server/app.ts';
 import { ConsoleStore } from '../console/src/server/store.ts';
@@ -18,7 +19,23 @@ test('sensitive responses remain non-cacheable on early rejection and disabled b
     return res;
   }
   try {
-    await check('/api/session', 403, { headers: { host: 'foreign.invalid' } });
+    // fetch may normalize the Host header; use an actual HTTP request for this boundary.
+    await new Promise((resolve, reject) => {
+      const req = request(base + '/api/session', { headers: { host: 'foreign.invalid' } }, (res) => {
+        try {
+          assert.equal(res.statusCode, 403);
+          assert.equal(res.headers['cache-control'], 'no-store');
+          res.resume();
+          res.once('end', resolve);
+          res.once('error', reject);
+        } catch (error) {
+          res.resume();
+          reject(error);
+        }
+      });
+      req.once('error', reject);
+      req.end();
+    });
     const denied = await check('/api/session', 403, {
       headers: { origin: 'https://foreign.invalid' },
     });

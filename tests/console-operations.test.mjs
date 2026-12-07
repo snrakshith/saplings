@@ -3,7 +3,11 @@ import { consoleReadOperations } from '../packages/catalog/src/console-operation
 import { once } from 'node:events';
 import express from 'express';
 import { afterAll, beforeAll, test } from 'vitest';
-import { createSapling, InMemoryStore, managementDomainExport } from '../packages/sdk/dist/index.js';
+import {
+  createSapling,
+  InMemoryStore,
+  managementDomainExport,
+} from '../packages/sdk/dist/index.js';
 import {
   createLocalLogin,
   createServiceAuth,

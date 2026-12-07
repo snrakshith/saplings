@@ -51,8 +51,8 @@ export async function startConsoleFixture() {
     tenantRuntime: platform.tenant.provider,
     infrastructureProvider: platform.deployment.provider,
     infisicalStatus: platform.infisical,
-    evidence: async (run, commit) => ({
-      ...(await platform.evidence(run, commit)),
+    evidence: async (run, commit, attempt) => ({
+      ...(await platform.evidence(run, commit, attempt)),
       mode: 'mock',
       verifiedSource: 'fixture',
       artifactContentsVerified: false,

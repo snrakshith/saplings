@@ -140,6 +140,7 @@ export async function runGoldenPathFixture(fixture) {
   });
   const digest = createHash('sha256').update(JSON.stringify(plan)).digest('hex');
   const base = '/api/projects/fixture-portal';
+  await call(base + '/developer-teams', editor, { id: 'fixture-team', name: 'Fixture team' }, 201);
   const release = await call(
     base + '/software-releases',
     editor,

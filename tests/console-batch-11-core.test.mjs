@@ -193,7 +193,7 @@ test('016: immutable version and artifact, even if another version is approved',
       'node',
       '2.0.0',
       1,
-      JSON.stringify({ state: 'approved', digest, plan }),
+      JSON.stringify(approved('2.0.0')),
     );
     assert.throws(
       () =>

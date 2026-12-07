@@ -24,7 +24,10 @@ test('isolated console fixture exercises draft, logical runtime and customer ide
       (await f.request(base.replace('development', 'production'), admin, action)).status,
       503,
     );
-    const audit = await f.request('/api/ci-evidence?run=123&commit=' + f.platform.commit, admin);
+    const audit = await f.request(
+      '/api/ci-evidence?run=123&commit=' + f.platform.commit + '&attempt=1',
+      admin,
+    );
     assert.equal(audit.status, 200);
     assert.equal((await audit.json()).verifiedSource, 'fixture');
     assert.equal((await f.request('/customer-api/session', admin)).status, 401);

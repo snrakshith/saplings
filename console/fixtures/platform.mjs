@@ -41,7 +41,7 @@ export function createPlatformFixture() {
   const evidence = githubEvidence(repository, 'fixture-only-credential', async (url) => {
     faults.checkpoint('github.read', 'before');
     const base = 'https://api.github.com/repos/' + repository + '/actions/runs/123';
-    if (url === base)
+    if (url === base + '/attempts/1')
       return Response.json({
         id: 123,
         head_sha: commit,
@@ -57,6 +57,7 @@ export function createPlatformFixture() {
           {
             run_id: 123,
             run_attempt: 1,
+            head_sha: commit,
             name: 'fixture-build',
             status: 'completed',
             conclusion: 'success',

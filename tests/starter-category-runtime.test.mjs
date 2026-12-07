@@ -123,7 +123,10 @@ test('starter category routes use verified session, private records and transact
     assert.deepEqual(await replay.json(), first);
     assert.equal((await request(owner, '/records', { name: 'Changed' })).status, 409);
     assert.deepEqual(await (await request(other)).json(), []);
-    assert.deepEqual(await (await request(tenant)).json(), []);
+    // A Starter runtime is bound to one tenant; foreign sessions fail closed.
+    const foreignRecords = await request(tenant);
+    assert.equal(foreignRecords.status, 403);
+    assert.deepEqual(await foreignRecords.json(), { error: 'Tenant is not active.' });
     assert.deepEqual(await (await request(reviewer)).json(), []);
     assert.deepEqual(await (await request(owner)).json(), [first]);
     const move = { id: first.id, from: 'submitted', to: 'withdrawn' };
@@ -155,11 +158,13 @@ test('starter category routes use verified session, private records and transact
     const decision = { id: next.id, from: 'submitted', to: 'approved' };
     assert.equal((await request(owner, '/reviews')).status, 403);
     assert.deepEqual(await (await request(reviewer, '/reviews')).json(), [next]);
-    assert.deepEqual(await (await request(externalReviewer, '/reviews')).json(), []);
+    const foreignReviews = await request(externalReviewer, '/reviews');
+    assert.equal(foreignReviews.status, 403);
+    assert.deepEqual(await foreignReviews.json(), { error: 'Tenant is not active.' });
     assert.equal((await request(dualRole, '/transition', decision, 'review-decision')).status, 403);
     assert.equal(
       (await request(externalReviewer, '/transition', decision, 'review-decision')).status,
-      404,
+      403,
     );
     const accepted = await request(reviewer, '/transition', decision, 'review-decision');
     assert.equal(accepted.status, 200);

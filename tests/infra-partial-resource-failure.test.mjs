@@ -36,7 +36,7 @@ test('partial kubectl apply persists only one resource, remains uncertain and ca
       throw Error('Injected failure after first resource');
     }
     if (args.includes('get')) {
-      const kind = args[args.indexOf('get') + 1],
+      const kind = args.slice(args.indexOf('get') + 1).find((arg) => !arg.startsWith('--')),
         row = actual.get(kind);
       return { stdout: row ? JSON.stringify(row) : '' };
     }

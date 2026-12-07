@@ -135,13 +135,15 @@ export class WorkerRuntime {
       );
       return { delivered: true };
     });
-    w.register('workflow.execute', async (c, i, signal) => {
-      const name = text(i.workflow),
-        h = this.settings.workflows?.[name];
-      if (!h || !Object.hasOwn(this.settings.workflows!, name))
-        return fail('Workflow not registered', 'CONFIG_REQUIRED', 503);
-      return h(c, object(i.payload ?? {}), signal);
-    });
+    // A dispatcher without configured handlers must not advertise workflow availability.
+    if (Object.values(this.settings.workflows ?? {}).some((handler) => typeof handler === 'function'))
+      w.register('workflow.execute', async (c, i, signal) => {
+        const name = text(i.workflow),
+          h = this.settings.workflows?.[name];
+        if (typeof h !== 'function' || !Object.hasOwn(this.settings.workflows!, name))
+          return fail('Workflow not registered', 'CONFIG_REQUIRED', 503);
+        return h(c, object(i.payload ?? {}), signal);
+      });
     w.register('billing.dunning', async (c, i, signal) => {
       if (this.settings.dunning) return this.settings.dunning(c, i, signal);
       return sdk.recurring.chargeDue(c, i.invoiceId, signal);
