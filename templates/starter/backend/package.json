@@ -31,7 +31,7 @@
     "@opentelemetry/api": "^1.10.0",
     "@opentelemetry/sdk-node": "0.301.2",
     "nodemailer": "^10.6.1",
-    "redis": "^5.0.0",
+    "redis": "^6.4.0",
     "@opentelemetry/sdk-logs": "3.1.1",
     "@opentelemetry/resources": "3.1.1",
     "@opentelemetry/exporter-logs-otlp-proto": "0.301.2",

@@ -120,7 +120,7 @@
     "rate-limiter-flexible": "11.2.1",
     "compression": "^1.8.0",
     "multer": "^2.0.2",
-    "redis": "^5.0.0",
+    "redis": "^6.4.0",
     "@saplings/quality-contracts": "workspace:*",
     "@saplings/quality-browser-runtime": "workspace:*",
     "@saplings/validations": "workspace:*",
