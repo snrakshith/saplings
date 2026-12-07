@@ -406,7 +406,7 @@ try {
   await button('Sign in').click();
   await page.getByText('No support requests.').waitFor();
   assert.equal(await page.getByText(/Private North request/).count(), 0);
-  assert.equal(await page.getByLabel('Organization name').inputValue(), '');
+  assert.equal(await page.getByLabel('Organization name', { exact: true }).inputValue(), '');
   await button('View team').click();
   await page.getByText(/South membership user/).waitFor();
   assert.equal(await page.getByText(/North membership user/).count(), 0);
