@@ -3,7 +3,7 @@ import { generateKeyPairSync } from 'node:crypto';
 import { once } from 'node:events';
 import { test } from 'vitest';
 import express from 'express';
-import { InMemoryStore } from '../packages/sdk/dist/index.js';
+import { InMemoryStore, StoreRateState } from '../packages/sdk/dist/index.js';
 import { createRemoteConfig } from '../packages/remote-config/dist/index.js';
 import { configRoutes } from '../templates/starter/backend/src/services/config-routes.ts';
 import { createServiceAuth } from '../templates/starter/backend/src/services/auth.ts';
@@ -65,8 +65,9 @@ const auth = createServiceAuth(
   false,
 );
 async function runtime(scope, keys, initial) {
+  const store = new InMemoryStore();
   const config = createRemoteConfig({
-    store: new InMemoryStore(),
+    store,
     definitions,
     publicTenantId: 'public-project',
     reviewPolicy: 'distinct-reviewer',
@@ -77,7 +78,16 @@ async function runtime(scope, keys, initial) {
   await config.approve({ ...a, actorId: 'reviewer' }, 'flag', d.number);
   const app = express();
   app.use(express.json({ limit: '96kb' }));
-  app.use(configRoutes({ config, definitions }, auth, scope, 'public-project', keys));
+  app.use(
+    configRoutes(
+      { config, definitions },
+      auth,
+      scope,
+      'public-project',
+      keys,
+      new StoreRateState(store),
+    ),
+  );
   app.use((e, _req, res, _next) => res.status(e.status ?? 500).json({ error: e.message }));
   const server = app.listen(0, '127.0.0.1');
   if (!server.listening) await once(server, 'listening');

@@ -108,7 +108,7 @@ test('offboarding requires explicit confirmation, distinct approval and all evid
   );
   await cap.invoke(ctx, 'SAAS-024', 'request', { reason: 'close', confirm: 'a' });
   await assert.rejects(cap.invoke(ctx, 'SAAS-024', 'approve'), /approver/i);
-  await assert.rejects(cap.invoke(ctx, 'SAAS-025', 'list'), /offboarding/i);
+  await assert.rejects(cap.invoke(ctx, 'SAAS-025', 'list'), { code: 'TENANT_FROZEN' });
   await cap.invoke(approver, 'SAAS-024', 'approve');
   for (const _ of offboardingSteps) await cap.invoke(approver, 'SAAS-024', 'advance');
   assert.deepEqual(seen, offboardingSteps);
