@@ -136,11 +136,12 @@ export class WorkerRuntime {
       return { delivered: true };
     });
     // A dispatcher without configured handlers must not advertise workflow availability.
-    if (Object.values(this.settings.workflows ?? {}).some((handler) => typeof handler === 'function'))
+    const workflows = this.settings.workflows ?? {};
+    if (Object.values(workflows).some((handler) => typeof handler === 'function'))
       w.register('workflow.execute', async (c, i, signal) => {
         const name = text(i.workflow),
-          h = this.settings.workflows?.[name];
-        if (typeof h !== 'function' || !Object.hasOwn(this.settings.workflows!, name))
+          h = workflows[name];
+        if (typeof h !== 'function' || !Object.hasOwn(workflows, name))
           return fail('Workflow not registered', 'CONFIG_REQUIRED', 503);
         return h(c, object(i.payload ?? {}), signal);
       });

@@ -21,7 +21,8 @@ test('sensitive responses remain non-cacheable on early rejection and disabled b
   try {
     // fetch may normalize the Host header; use an actual HTTP request for this boundary.
     await new Promise((resolve, reject) => {
-      const req = request(base + '/api/session', { headers: { host: 'foreign.invalid' } }, (res) => {
+      const options = { headers: { host: 'foreign.invalid' } };
+      const req = request(base + '/api/session', options, (res) => {
         try {
           assert.equal(res.statusCode, 403);
           assert.equal(res.headers['cache-control'], 'no-store');
