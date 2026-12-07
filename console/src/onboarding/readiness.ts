@@ -23,11 +23,7 @@ export type Evidence = { stage: Stage; detail: string; drift?: boolean };
 
 /** Only evidence for the selected domain can advance its status. A connection or
  * another domain's healthy adapter is not proof of an operational capability. */
-export function readiness(
-  id: DomainId,
-  drafts: TenantSetup,
-  inventory?: MinerEvidence,
-): Evidence {
+export function readiness(id: DomainId, drafts: TenantSetup, inventory?: MinerEvidence): Evidence {
   const draft = drafts[id];
   if (!draft) return { stage: 'Setup needed', detail: 'No saved setup draft.' };
   if (id === 'flags' && inventory) {
@@ -37,7 +33,9 @@ export function readiness(
     const drift = flag.enabled !== draft.values.enabled || flag.rollout !== draft.values.rollout;
     return {
       stage: 'Configured',
-      detail: drift ? 'Miner flag enabled/rollout differs from the draft.' : 'Miner flag enabled/rollout matches the draft; SDK flag targeting is not verified.',
+      detail: drift
+        ? 'Miner flag enabled/rollout differs from the draft.'
+        : 'Miner flag enabled/rollout matches the draft; SDK flag targeting is not verified.',
       drift,
     };
   }

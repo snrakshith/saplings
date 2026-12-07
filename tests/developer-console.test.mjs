@@ -469,16 +469,25 @@ test('onboarding evidence never equates a draft or fixture with live operation',
   assert.equal(readiness('analytics', drafts, inventory).stage, 'Draft saved');
   assert.equal(readiness('flags', drafts, { ...inventory, flags: [] }).drift, true);
   assert.equal(
-    readiness('flags', drafts, { ...inventory, flags: [{ ...inventory.flags[0], rollout: 50 }] }).stage,
+    readiness('flags', drafts, { ...inventory, flags: [{ ...inventory.flags[0], rollout: 50 }] })
+      .stage,
     'Configured',
   );
   assert.equal(
     readiness('analytics', drafts, { ...inventory, events: ['checkout.started'] }).stage,
     'Configured',
   );
-  const adapter = { latest: 2, active: 2, health: 'healthy', observation: { mode: 'fixture', revision: 2, status: 'healthy' } };
+  const adapter = {
+    latest: 2,
+    active: 2,
+    health: 'healthy',
+    observation: { mode: 'fixture', revision: 2, status: 'healthy' },
+  };
   assert.equal(adapterStage(adapter), 'Configured');
-  assert.equal(adapterStage({ ...adapter, observation: { ...adapter.observation, mode: 'live' } }), 'Verified');
+  assert.equal(
+    adapterStage({ ...adapter, observation: { ...adapter.observation, mode: 'live' } }),
+    'Verified',
+  );
   assert.equal(adapterStage({ ...adapter, health: 'unknown' }), 'Configured');
 });
 
@@ -518,7 +527,9 @@ test('approved environment export contains validated scoped setup without applyi
   assert.equal((await request(endpoint)).status, 409);
   const setupReview = store.onboardingReview('portal', 'north', environment);
   store.decideOnboarding('portal', 'north', environment, 'author', setupReview.digest, 'request');
-  assert.throws(() => store.decideOnboarding('portal', 'north', environment, 'author', setupReview.digest, 'approve'));
+  assert.throws(() =>
+    store.decideOnboarding('portal', 'north', environment, 'author', setupReview.digest, 'approve'),
+  );
   store.decideOnboarding('portal', 'north', environment, 'reviewer', setupReview.digest, 'approve');
   const response = await request(endpoint);
   assert.equal(response.status, 200);
@@ -529,14 +540,36 @@ test('approved environment export contains validated scoped setup without applyi
   assert.equal(manifest.platformDigest, review.digest);
   assert.equal(Object.keys(manifest.setup).length, Object.keys(domains).length);
   assert.equal(manifest.setupDigest, setupReview.digest);
-  const target = { projectId: 'portal', tenantId: 'north', environment, approvedDigest: setupReview.digest };
+  const target = {
+    projectId: 'portal',
+    tenantId: 'north',
+    environment,
+    approvedDigest: setupReview.digest,
+  };
   assert.equal(preflightOnboardingManifest(manifest, target).applied, false);
   assert.throws(() => preflightOnboardingManifest(manifest, { ...target, tenantId: 'other' }));
-  assert.throws(() => preflightOnboardingManifest({ ...manifest, setup: { ...manifest.setup, flags: { ...manifest.setup.flags, rollout: 20 } } }, target));
+  assert.throws(() =>
+    preflightOnboardingManifest(
+      {
+        ...manifest,
+        setup: { ...manifest.setup, flags: { ...manifest.setup.flags, rollout: 20 } },
+      },
+      target,
+    ),
+  );
   await stop();
   await start();
   assert.equal((await request(endpoint)).status, 200);
-  assert.equal((await request(base + '/setup/flags', { revision: 1, values: { ...manifest.setup.flags, rollout: 20 } }, 'PUT')).status, 200);
+  assert.equal(
+    (
+      await request(
+        base + '/setup/flags',
+        { revision: 1, values: { ...manifest.setup.flags, rollout: 20 } },
+        'PUT',
+      )
+    ).status,
+    200,
+  );
   assert.equal((await request(endpoint)).status, 409);
   assert.equal((await request(tenantPath + '/environments/staging/setup/manifest')).status, 409);
   assert.deepEqual(await (await request(tenantPath + '/setup')).json(), {});

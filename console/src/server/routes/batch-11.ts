@@ -34,7 +34,11 @@ export function batch11Routes(store: ConsoleStore, targets: readonly DeploymentT
   );
   router.get(wizard, (req, res) =>
     res.json(
-      store.batch11.wizard(scope(req.params.projectId), application(req.params.appId), currentOperator(res)),
+      store.batch11.wizard(
+        scope(req.params.projectId),
+        application(req.params.appId),
+        currentOperator(res),
+      ),
     ),
   );
   router.get(wizard + '/candidates', (req, res) => {

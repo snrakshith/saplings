@@ -82,7 +82,9 @@ export function AdapterGovernanceWorkspace({
   );
   const [tenant, setTenant] = useState(initialTenant?.id ?? '');
   const [environment, setEnvironment] = useState(
-    initialEnvironment && allowed.includes(initialEnvironment) ? initialEnvironment : (allowed[0] ?? ''),
+    initialEnvironment && allowed.includes(initialEnvironment)
+      ? initialEnvironment
+      : (allowed[0] ?? ''),
   );
   const [query, setQuery] = useState('');
   const [category, setCategory] = useState('');

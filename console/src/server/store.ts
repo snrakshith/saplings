@@ -70,8 +70,12 @@ export class ConsoleStore {
   ) {
     this.db = new DatabaseSync(file);
     this.db.exec(consoleSchema);
-    this.db.exec('CREATE TABLE IF NOT EXISTS onboarding_bindings (project TEXT NOT NULL, tenant TEXT NOT NULL, environment TEXT NOT NULL, domain TEXT NOT NULL, draftRevision INTEGER NOT NULL, adapter TEXT NOT NULL, adapterRevision INTEGER NOT NULL, PRIMARY KEY(project,tenant,environment,domain)) STRICT');
-    this.db.exec('CREATE TABLE IF NOT EXISTS onboarding_reviews (project TEXT NOT NULL, tenant TEXT NOT NULL, environment TEXT NOT NULL, digest TEXT NOT NULL, requestedBy TEXT NOT NULL, requestedAt TEXT NOT NULL, status TEXT NOT NULL, decidedBy TEXT, decidedAt TEXT, PRIMARY KEY(project,tenant,environment,digest)) STRICT');
+    this.db.exec(
+      'CREATE TABLE IF NOT EXISTS onboarding_bindings (project TEXT NOT NULL, tenant TEXT NOT NULL, environment TEXT NOT NULL, domain TEXT NOT NULL, draftRevision INTEGER NOT NULL, adapter TEXT NOT NULL, adapterRevision INTEGER NOT NULL, PRIMARY KEY(project,tenant,environment,domain)) STRICT',
+    );
+    this.db.exec(
+      'CREATE TABLE IF NOT EXISTS onboarding_reviews (project TEXT NOT NULL, tenant TEXT NOT NULL, environment TEXT NOT NULL, digest TEXT NOT NULL, requestedBy TEXT NOT NULL, requestedAt TEXT NOT NULL, status TEXT NOT NULL, decidedBy TEXT, decidedAt TEXT, PRIMARY KEY(project,tenant,environment,digest)) STRICT',
+    );
     this.ingress = sharedIngress(this.db);
     this.guideFeedback = guideFeedback(this.db);
     migrateSQLite(this.db, [{ version: 1, sql: rateMigration }]);
@@ -421,18 +425,40 @@ export class ConsoleStore {
     );
   }
 
-  onboardingBinding(projectId: string, tenantId: string, environment: Environment, domain: DomainId) {
+  onboardingBinding(
+    projectId: string,
+    tenantId: string,
+    environment: Environment,
+    domain: DomainId,
+  ) {
     this.tenant(projectId, tenantId);
-    return this.db.prepare('SELECT draftRevision,adapter,adapterRevision FROM onboarding_bindings WHERE project=? AND tenant=? AND environment=? AND domain=?')
-      .get(projectId, tenantId, environment, domain) as { draftRevision: number; adapter: string; adapterRevision: number } | undefined;
+    return this.db
+      .prepare(
+        'SELECT draftRevision,adapter,adapterRevision FROM onboarding_bindings WHERE project=? AND tenant=? AND environment=? AND domain=?',
+      )
+      .get(projectId, tenantId, environment, domain) as
+      { draftRevision: number; adapter: string; adapterRevision: number } | undefined;
   }
 
-  bindOnboarding(projectId: string, tenantId: string, environment: Environment, domain: DomainId, draftRevision: number, adapter: string, adapterRevision: number) {
+  bindOnboarding(
+    projectId: string,
+    tenantId: string,
+    environment: Environment,
+    domain: DomainId,
+    draftRevision: number,
+    adapter: string,
+    adapterRevision: number,
+  ) {
     this.db.exec('BEGIN IMMEDIATE');
     try {
-      if (this.environmentSetup(projectId, tenantId, environment)[domain]?.revision !== draftRevision)
+      if (
+        this.environmentSetup(projectId, tenantId, environment)[domain]?.revision !== draftRevision
+      )
         throw new InputError('Setup draft changed; reload before binding.', 409);
-      this.db.prepare('INSERT INTO onboarding_bindings(project,tenant,environment,domain,draftRevision,adapter,adapterRevision) VALUES(?,?,?,?,?,?,?) ON CONFLICT(project,tenant,environment,domain) DO UPDATE SET draftRevision=excluded.draftRevision,adapter=excluded.adapter,adapterRevision=excluded.adapterRevision')
+      this.db
+        .prepare(
+          'INSERT INTO onboarding_bindings(project,tenant,environment,domain,draftRevision,adapter,adapterRevision) VALUES(?,?,?,?,?,?,?) ON CONFLICT(project,tenant,environment,domain) DO UPDATE SET draftRevision=excluded.draftRevision,adapter=excluded.adapter,adapterRevision=excluded.adapterRevision',
+        )
         .run(projectId, tenantId, environment, domain, draftRevision, adapter, adapterRevision);
       this.db.exec('COMMIT');
     } catch (error) {
@@ -443,36 +469,87 @@ export class ConsoleStore {
 
   onboardingBindings(projectId: string, tenantId: string, environment: Environment) {
     this.tenant(projectId, tenantId);
-    return this.db.prepare('SELECT domain,draftRevision,adapter,adapterRevision FROM onboarding_bindings WHERE project=? AND tenant=? AND environment=? ORDER BY domain')
-      .all(projectId, tenantId, environment) as unknown as { domain: DomainId; draftRevision: number; adapter: string; adapterRevision: number }[];
+    return this.db
+      .prepare(
+        'SELECT domain,draftRevision,adapter,adapterRevision FROM onboarding_bindings WHERE project=? AND tenant=? AND environment=? ORDER BY domain',
+      )
+      .all(projectId, tenantId, environment) as unknown as {
+      domain: DomainId;
+      draftRevision: number;
+      adapter: string;
+      adapterRevision: number;
+    }[];
   }
 
   onboardingReview(projectId: string, tenantId: string, environment: Environment) {
     const drafts = this.environmentSetup(projectId, tenantId, environment);
     const platform = this.platformReview(projectId, tenantId, environment);
-    const digest = createHash('sha256').update(JSON.stringify([projectId, tenantId, environment, platform.digest,
-      Object.entries(drafts).sort(([a], [b]) => a.localeCompare(b)),
-      this.onboardingBindings(projectId, tenantId, environment)])).digest('hex');
-    const review = this.db.prepare('SELECT requestedBy,requestedAt,status,decidedBy,decidedAt FROM onboarding_reviews WHERE project=? AND tenant=? AND environment=? AND digest=?')
-      .get(projectId, tenantId, environment, digest) ?? null;
-    return { digest, review, complete: Object.keys(drafts).length === 11 && platform.review?.status === 'approved' };
+    const digest = createHash('sha256')
+      .update(
+        JSON.stringify([
+          projectId,
+          tenantId,
+          environment,
+          platform.digest,
+          Object.entries(drafts).sort(([a], [b]) => a.localeCompare(b)),
+          this.onboardingBindings(projectId, tenantId, environment),
+        ]),
+      )
+      .digest('hex');
+    const review =
+      this.db
+        .prepare(
+          'SELECT requestedBy,requestedAt,status,decidedBy,decidedAt FROM onboarding_reviews WHERE project=? AND tenant=? AND environment=? AND digest=?',
+        )
+        .get(projectId, tenantId, environment, digest) ?? null;
+    return {
+      digest,
+      review,
+      complete: Object.keys(drafts).length === 11 && platform.review?.status === 'approved',
+    };
   }
 
-  decideOnboarding(projectId: string, tenantId: string, environment: Environment, actor: string, digest: string, action: 'request' | 'approve' | 'reject') {
+  decideOnboarding(
+    projectId: string,
+    tenantId: string,
+    environment: Environment,
+    actor: string,
+    digest: string,
+    action: 'request' | 'approve' | 'reject',
+  ) {
     this.db.exec('BEGIN IMMEDIATE');
     try {
       const state = this.onboardingReview(projectId, tenantId, environment);
       if (!state.complete || state.digest !== digest)
-        throw new InputError('Complete setup and approve the current native revision before review.', 409);
+        throw new InputError(
+          'Complete setup and approve the current native revision before review.',
+          409,
+        );
       if (action === 'request') {
         if (state.review) throw new InputError('Current setup already reviewed.', 409);
-        this.db.prepare("INSERT INTO onboarding_reviews(project,tenant,environment,digest,requestedBy,requestedAt,status) VALUES(?,?,?,?,?,?,'pending')")
+        this.db
+          .prepare(
+            "INSERT INTO onboarding_reviews(project,tenant,environment,digest,requestedBy,requestedAt,status) VALUES(?,?,?,?,?,?,'pending')",
+          )
           .run(projectId, tenantId, environment, digest, actor, new Date().toISOString());
       } else {
-        if (state.review?.status !== 'pending') throw new InputError('No pending setup review.', 409);
-        if (state.review.requestedBy === actor) throw new InputError('Independent reviewer required.', 403);
-        this.db.prepare('UPDATE onboarding_reviews SET status=?,decidedBy=?,decidedAt=? WHERE project=? AND tenant=? AND environment=? AND digest=?')
-          .run(action === 'approve' ? 'approved' : 'rejected', actor, new Date().toISOString(), projectId, tenantId, environment, digest);
+        if (state.review?.status !== 'pending')
+          throw new InputError('No pending setup review.', 409);
+        if (state.review.requestedBy === actor)
+          throw new InputError('Independent reviewer required.', 403);
+        this.db
+          .prepare(
+            'UPDATE onboarding_reviews SET status=?,decidedBy=?,decidedAt=? WHERE project=? AND tenant=? AND environment=? AND digest=?',
+          )
+          .run(
+            action === 'approve' ? 'approved' : 'rejected',
+            actor,
+            new Date().toISOString(),
+            projectId,
+            tenantId,
+            environment,
+            digest,
+          );
       }
       const result = this.onboardingReview(projectId, tenantId, environment);
       this.db.exec('COMMIT');

@@ -260,14 +260,7 @@ CREATE TRIGGER IF NOT EXISTS harbor_fixture_revision_delete BEFORE DELETE ON har
         .prepare(
           'INSERT INTO harbor_fixture_metrics VALUES(?,?,?,?,1,?,?) ON CONFLICT(scope,revision,route,bucket) DO UPDATE SET count=MIN(count+1,1000000),errors=MIN(errors+excluded.errors,1000000),latency=MIN(latency+excluded.latency,600000000000)',
         )
-        .run(
-          k,
-          current.revision,
-          route,
-          bucket,
-          status >= 400 ? 1 : 0,
-          latencyMs,
-        );
+        .run(k, current.revision, route, bucket, status >= 400 ? 1 : 0, latencyMs);
     });
   }
 }

@@ -33,7 +33,10 @@ export function starterRuntimeConfig(port: number, store?: Store) {
   };
 }
 
-export async function startStarterSdk(port: number, store: Store & Parameters<typeof registerStarterReports>[1]) {
+export async function startStarterSdk(
+  port: number,
+  store: Store & Parameters<typeof registerStarterReports>[1],
+) {
   const config = starterRuntimeConfig(port, store);
   const sdk = createSapling(config);
   registerStarterReports(sdk, store, 'development');

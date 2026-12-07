@@ -55,8 +55,12 @@ export function prepare(repository, commit, campaign) {
     bundle: { schema: 'saplings-batch37-bundle-v1', cases: [] },
   };
 }
-if (process.argv[1] && (import.meta.url === pathToFileURL(resolve(process.argv[1])).href ||
-    new URL('../../../ops/production-evidence/prepare.mjs', import.meta.url).href === pathToFileURL(resolve(process.argv[1])).href)) {
+if (
+  process.argv[1] &&
+  (import.meta.url === pathToFileURL(resolve(process.argv[1])).href ||
+    new URL('../../../ops/production-evidence/prepare.mjs', import.meta.url).href ===
+      pathToFileURL(resolve(process.argv[1])).href)
+) {
   const [kind, repository, commit, campaign] = process.argv.slice(2);
   try {
     if (process.argv.length !== 6 || !['policy', 'bundle'].includes(kind))

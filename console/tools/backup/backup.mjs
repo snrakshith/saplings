@@ -160,8 +160,12 @@ export async function pruneSnapshots(destination, policy, now = Date.now()) {
   }
   return removed;
 }
-if (process.argv[1] && (import.meta.url === pathToFileURL(resolve(process.argv[1])).href ||
-    new URL('../../ops/backup.mjs', import.meta.url).href === pathToFileURL(resolve(process.argv[1])).href)) {
+if (
+  process.argv[1] &&
+  (import.meta.url === pathToFileURL(resolve(process.argv[1])).href ||
+    new URL('../../ops/backup.mjs', import.meta.url).href ===
+      pathToFileURL(resolve(process.argv[1])).href)
+) {
   try {
     const [command, ...args] = process.argv.slice(2);
     const raw = process.env.SAPLINGS_CONSOLE_BACKUP_KEY ?? '';

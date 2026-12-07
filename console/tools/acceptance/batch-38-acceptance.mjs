@@ -149,8 +149,12 @@ async function main() {
   if (report.decision === 'BLOCKED') process.exitCode = 1;
 }
 
-if (process.argv[1] && (import.meta.url === pathToFileURL(resolve(process.argv[1])).href ||
-    new URL('../../ops/batch-38-acceptance.mjs', import.meta.url).href === pathToFileURL(resolve(process.argv[1])).href)) {
+if (
+  process.argv[1] &&
+  (import.meta.url === pathToFileURL(resolve(process.argv[1])).href ||
+    new URL('../../ops/batch-38-acceptance.mjs', import.meta.url).href ===
+      pathToFileURL(resolve(process.argv[1])).href)
+) {
   main().catch(() => {
     // Never print provider exceptions or credentials.
     process.stderr.write(
