@@ -14,7 +14,15 @@ test('personal settings persist with issuer/subject isolation and optimistic rev
     let store = sqlitePersonalSettings(db);
     const issuer = 'https://identity.example/realm/platform';
     const initial = store.get(issuer, 'user-1');
-    const edit = { ...initial, displayName: 'Developer', timeZone: 'Asia/Kolkata', theme: 'dark', jobTitle: 'Engineer', contactEmail: 'dev@example.invalid', avatarColor: 'teal' };
+    const edit = {
+      ...initial,
+      displayName: 'Developer',
+      timeZone: 'Asia/Kolkata',
+      theme: 'dark',
+      jobTitle: 'Engineer',
+      contactEmail: 'dev@example.invalid',
+      avatarColor: 'teal',
+    };
     assert.equal(store.save(issuer, 'user-1', edit).revision, 1);
     assert.throws(() => store.save(issuer, 'user-1', edit), /changed/);
     assert.throws(() => store.save(issuer, 'user-2', { ...edit, role: 'admin' }), /Invalid/);
@@ -33,8 +41,14 @@ test('personal settings persist with issuer/subject isolation and optimistic rev
     assert.equal(saved.contactEmail, 'dev@example.invalid');
     assert.equal(saved.jobTitle, 'Engineer');
     assert.equal(saved.avatarColor, 'teal');
-    assert.throws(() => store.save(issuer, 'user-1', { ...saved, contactEmail: 'invalid' }), /Invalid/);
-    assert.throws(() => store.save(issuer, 'user-1', { ...saved, avatarColor: 'url(https://example.invalid)' }), /Invalid/);
+    assert.throws(
+      () => store.save(issuer, 'user-1', { ...saved, contactEmail: 'invalid' }),
+      /Invalid/,
+    );
+    assert.throws(
+      () => store.save(issuer, 'user-1', { ...saved, avatarColor: 'url(https://example.invalid)' }),
+      /Invalid/,
+    );
     assert.equal(saved.revision, 1);
     assert.equal(store.save(issuer, 'user-1', { ...saved, bio: 'Engineering' }).revision, 2);
   } finally {
@@ -47,9 +61,12 @@ test('legacy personal settings rows acquire local profile defaults without migra
   const db = new DatabaseSync(':memory:');
   try {
     const store = sqlitePersonalSettings(db);
-    const issuer = 'https://id.example/realm', subject = 'member';
+    const issuer = 'https://id.example/realm',
+      subject = 'member';
     store.save(issuer, subject, { ...store.get(issuer, subject), displayName: 'Legacy' });
-    db.exec("UPDATE console_personal_settings SET settings=json_remove(settings,'$.jobTitle','$.contactEmail','$.avatarColor')");
+    db.exec(
+      "UPDATE console_personal_settings SET settings=json_remove(settings,'$.jobTitle','$.contactEmail','$.avatarColor')",
+    );
     const result = store.get(issuer, subject);
     assert.equal(result.displayName, 'Legacy');
     assert.equal(result.avatarColor, 'slate');

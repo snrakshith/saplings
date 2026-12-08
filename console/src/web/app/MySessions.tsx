@@ -49,7 +49,10 @@ export function MySessions() {
   return (
     <section aria-label="My console sessions">
       <h3>My Console sessions</h3>
-      <p>Only your local Console sessions are listed. Older sessions without inventory handles may require sign-out-all. Revoking a session does not revoke all identity-provider sessions.</p>
+      <p>
+        Only your local Console sessions are listed. Older sessions without inventory handles may
+        require sign-out-all. Revoking a session does not revoke all identity-provider sessions.
+      </p>
       <Button type="button" disabled={busy} onClick={() => void request()}>
         Refresh session inventory
       </Button>
@@ -63,13 +66,17 @@ export function MySessions() {
             {inventory.items.map((session) => (
               <li key={session.handle}>
                 {session.current ? 'Current session' : 'Other session'} ·{' '}
-                {session.createdAt ? new Date(session.createdAt).toLocaleString() : 'Unknown start'} ·
-                Expires {new Date(session.expires).toLocaleString()}
+                {session.createdAt ? new Date(session.createdAt).toLocaleString() : 'Unknown start'}{' '}
+                · Expires {new Date(session.expires).toLocaleString()}
                 {!session.current && (
-                  <Button type="button" disabled={busy} onClick={() => {
-                    if (window.confirm('Revoke this other Console session?'))
-                      void request(session.handle);
-                  }}>
+                  <Button
+                    type="button"
+                    disabled={busy}
+                    onClick={() => {
+                      if (window.confirm('Revoke this other Console session?'))
+                        void request(session.handle);
+                    }}
+                  >
                     Revoke session
                   </Button>
                 )}

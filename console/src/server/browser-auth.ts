@@ -186,24 +186,30 @@ export function browserAuthentication(
       res.json({ items, currentTracked: Boolean(session.handle) });
     }),
   );
-  router.post('/auth/my-sessions/revoke', json({ limit: '1kb', inflate: false }), async (req, res) =>
-    trackRequest(req, async () => {
-      if (!csrfAllowed(req)) throw new InputError('Invalid CSRF token.', 403);
-      if (!req.is('application/json')) throw new InputError('Send JSON.', 415);
-      const { session, grant } = await settingsIdentity(req);
-      const body = req.body;
-      if (
-        !body || typeof body !== 'object' || Array.isArray(body) ||
-        Object.keys(body).length !== 1 ||
-        typeof body.handle !== 'string' || !/^[A-Za-z0-9_-]{43}$/.test(body.handle) ||
-        body.handle === session.handle
-      )
-        throw new InputError('Invalid session handle. Use sign out for the current session.');
-      if (!(await state.revokeOwnSession(cookie(req, sessionCookie), body.handle, now())))
-        throw new InputError('Session unavailable or renewing. Refresh the list.', 409);
-      record('session.revoke', grant.id, 200);
-      res.json({ revoked: true });
-    }),
+  router.post(
+    '/auth/my-sessions/revoke',
+    json({ limit: '1kb', inflate: false }),
+    async (req, res) =>
+      trackRequest(req, async () => {
+        if (!csrfAllowed(req)) throw new InputError('Invalid CSRF token.', 403);
+        if (!req.is('application/json')) throw new InputError('Send JSON.', 415);
+        const { session, grant } = await settingsIdentity(req);
+        const body = req.body;
+        if (
+          !body ||
+          typeof body !== 'object' ||
+          Array.isArray(body) ||
+          Object.keys(body).length !== 1 ||
+          typeof body.handle !== 'string' ||
+          !/^[A-Za-z0-9_-]{43}$/.test(body.handle) ||
+          body.handle === session.handle
+        )
+          throw new InputError('Invalid session handle. Use sign out for the current session.');
+        if (!(await state.revokeOwnSession(cookie(req, sessionCookie), body.handle, now())))
+          throw new InputError('Session unavailable or renewing. Refresh the list.', 409);
+        record('session.revoke', grant.id, 200);
+        res.json({ revoked: true });
+      }),
   );
   router.get('/auth/login', async (req, res) =>
     trackRequest(req, async () => {

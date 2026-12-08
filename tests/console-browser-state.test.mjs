@@ -54,16 +54,25 @@ function exerciseInventory(store) {
   const now = 1000;
   const entry = (subject, handle) => ({
     token: 'private-provider-token',
-    subject, handle, oidcVerified: true, principalEpoch: 0,
-    expires: now + 10000, absoluteExpires: now + 20000, accessExpires: now + 10000,
+    subject,
+    handle,
+    oidcVerified: true,
+    principalEpoch: 0,
+    expires: now + 10000,
+    absoluteExpires: now + 20000,
+    accessExpires: now + 10000,
     createdAt: now,
   });
-  const a = 'a'.repeat(43), b = 'b'.repeat(43), c = 'c'.repeat(43);
+  const a = 'a'.repeat(43),
+    b = 'b'.repeat(43),
+    c = 'c'.repeat(43);
   store.put('session', 'cookie-a', entry('same', a), now);
   store.put('session', 'cookie-b', entry('same', b), now);
   store.put('session', 'cookie-c', entry('foreign', c), now);
   assert.equal(store.listOwnSessions('cookie-a', now).length, 2);
-  assert.ok(!JSON.stringify(store.listOwnSessions('cookie-a', now)).includes('private-provider-token'));
+  assert.ok(
+    !JSON.stringify(store.listOwnSessions('cookie-a', now)).includes('private-provider-token'),
+  );
   assert.equal(store.revokeOwnSession('cookie-a', c, now), false);
   assert.equal(store.revokeOwnSession('cookie-a', a, now), false);
   assert.equal(store.rotateSession('cookie-b', 'rotated-b', now), true);

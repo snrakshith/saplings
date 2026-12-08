@@ -76,7 +76,9 @@ export function PersonalSettingsForm({
               onChange={(event) => setDraft({ ...draft, contactEmail: event.target.value })}
             />
           </label>
-          <p>Contact email is never used for sign-in, recovery, invitation verification or delivery.</p>
+          <p>
+            Contact email is never used for sign-in, recovery, invitation verification or delivery.
+          </p>
           <label className="field">
             Avatar accent
             <select

@@ -327,9 +327,11 @@ export function sqliteBrowserState(
     }
   }
   const inventoryRows = (now: number) =>
-    db.prepare(
-      "SELECT kind,id,expires,payload FROM console_browser_state WHERE scope=? AND kind='session' AND expires>? ORDER BY id LIMIT 201",
-    ).all(scope, now) as unknown as Row[];
+    db
+      .prepare(
+        "SELECT kind,id,expires,payload FROM console_browser_state WHERE scope=? AND kind='session' AND expires>? ORDER BY id LIMIT 201",
+      )
+      .all(scope, now) as unknown as Row[];
   function inventoryEntry(row: Row): Entries['session'] | undefined {
     const plain = open(row, [activeKey, ...oldKeys]);
     if (!plain) throw Error('Browser state key mismatch');
@@ -343,11 +345,13 @@ export function sqliteBrowserState(
         return [];
       const rows = inventoryRows(now);
       if (rows.length > 200) throw Error('Browser state capacity exceeded');
-      return rows.flatMap((row) => {
-        const entry = inventoryEntry(row);
-        const item = entry && sessionInventoryItem(entry, current, now);
-        return item ? [item] : [];
-      }).sort((a, b) => Number(b.current) - Number(a.current) || b.expires - a.expires);
+      return rows
+        .flatMap((row) => {
+          const entry = inventoryEntry(row);
+          const item = entry && sessionInventoryItem(entry, current, now);
+          return item ? [item] : [];
+        })
+        .sort((a, b) => Number(b.current) - Number(a.current) || b.expires - a.expires);
     },
     revokeOwnSession(currentId, handle, now) {
       db.exec('BEGIN IMMEDIATE');
@@ -580,9 +584,12 @@ export function sqliteBrowserState(
           const session = entry as Entries['session'];
           if (
             (session.subject && session.principalEpoch !== this.principalEpoch(session.subject)) ||
-            (session.handle && db.prepare(
-              'SELECT 1 FROM console_revoked_sessions WHERE scope=? AND id=? AND expires>?',
-            ).get(scope, digest(sessionHandleKey(session.handle)), now))
+            (session.handle &&
+              db
+                .prepare(
+                  'SELECT 1 FROM console_revoked_sessions WHERE scope=? AND id=? AND expires>?',
+                )
+                .get(scope, digest(sessionHandleKey(session.handle)), now))
           ) {
             db.exec('COMMIT');
             return false;

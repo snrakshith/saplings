@@ -35,7 +35,18 @@ export function personalSettingsKey(issuer: string, subject: string) {
 
 export function validatePersonalSettings(input: unknown): PersonalSettings {
   const value = object(input);
-  const { revision, displayName, bio, jobTitle, contactEmail, avatarColor, theme, locale, timeZone, emailNotifications } = value;
+  const {
+    revision,
+    displayName,
+    bio,
+    jobTitle,
+    contactEmail,
+    avatarColor,
+    theme,
+    locale,
+    timeZone,
+    emailNotifications,
+  } = value;
   if (
     Object.keys(value).length !== 10 ||
     typeof revision !== 'number' ||
@@ -53,7 +64,10 @@ export function validatePersonalSettings(input: unknown): PersonalSettings {
     typeof contactEmail !== 'string' ||
     contactEmail.length > 254 ||
     (contactEmail !== '' && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(contactEmail)) ||
-    (avatarColor !== 'slate' && avatarColor !== 'blue' && avatarColor !== 'teal' && avatarColor !== 'purple') ||
+    (avatarColor !== 'slate' &&
+      avatarColor !== 'blue' &&
+      avatarColor !== 'teal' &&
+      avatarColor !== 'purple') ||
     (theme !== 'light' && theme !== 'dark') ||
     typeof locale !== 'string' ||
     locale.length > 40 ||

@@ -196,10 +196,12 @@ export async function migratePostgres(pool: PgPool, migrations = postgresMigrati
 export function postgresPersonalSettings(pool: PgPool): PersonalSettingsRepository {
   return {
     async get(issuer, subject) {
-      const row = (await pool.query(
-        'SELECT revision,settings FROM console_pg_personal_settings WHERE identity_key=$1',
-        [personalSettingsKey(issuer, subject)],
-      )).rows[0];
+      const row = (
+        await pool.query(
+          'SELECT revision,settings FROM console_pg_personal_settings WHERE identity_key=$1',
+          [personalSettingsKey(issuer, subject)],
+        )
+      ).rows[0];
       return row
         ? decodePersonalSettings(Number(row.revision), row.settings)
         : defaultPersonalSettings();
@@ -208,15 +210,16 @@ export function postgresPersonalSettings(pool: PgPool): PersonalSettingsReposito
       const key = personalSettingsKey(issuer, subject);
       const { revision, ...settings } = validatePersonalSettings(input);
       const next = revision + 1;
-      const result = revision === 0
-        ? await pool.query(
-            'INSERT INTO console_pg_personal_settings(identity_key,revision,settings) VALUES($1,$2,$3::jsonb) ON CONFLICT DO NOTHING',
-            [key, next, JSON.stringify(settings)],
-          )
-        : await pool.query(
-            'UPDATE console_pg_personal_settings SET revision=$2,settings=$3::jsonb WHERE identity_key=$1 AND revision=$4',
-            [key, next, JSON.stringify(settings), revision],
-          );
+      const result =
+        revision === 0
+          ? await pool.query(
+              'INSERT INTO console_pg_personal_settings(identity_key,revision,settings) VALUES($1,$2,$3::jsonb) ON CONFLICT DO NOTHING',
+              [key, next, JSON.stringify(settings)],
+            )
+          : await pool.query(
+              'UPDATE console_pg_personal_settings SET revision=$2,settings=$3::jsonb WHERE identity_key=$1 AND revision=$4',
+              [key, next, JSON.stringify(settings), revision],
+            );
       if (!result.rowCount) throw new InputError('Settings changed. Reload before saving.', 409);
       return { ...settings, revision: next };
     },
@@ -863,7 +866,7 @@ export function postgresBrowserState(
           return false;
         if (k === 'session') {
           const handle = (e as BrowserEntries['session']).handle;
-          if (handle && await revoked(c, sessionHandleKey(handle), now)) return false;
+          if (handle && (await revoked(c, sessionHandleKey(handle), now))) return false;
         }
         const count = (
           await c.query(
