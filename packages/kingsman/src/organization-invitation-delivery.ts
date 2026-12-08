@@ -19,6 +19,7 @@ export type InvitationDeliveryState = {
   status: 'queued' | 'sending' | 'sent' | 'failed';
   attempts: number;
   dueAt: number;
+  queuedAt: number;
   sealed?: string;
   lease?: string;
 };
@@ -50,7 +51,7 @@ export function enqueueInvitationDelivery(
   cipher.setAAD(aad(realm, id));
   const body = Buffer.concat([cipher.update(code, 'utf8'), cipher.final()]);
   const sealed = Buffer.concat([iv, cipher.getAuthTag(), body]).toString('base64url');
-  return { status: 'queued', attempts: 0, dueAt: now, sealed };
+  return { status: 'queued', attempts: 0, dueAt: now, queuedAt: now, sealed };
 }
 function open(port: OrganizationInvitationDelivery, realm: string, id: string, sealed: string) {
   const data = Buffer.from(sealed, 'base64url');
@@ -81,8 +82,8 @@ export async function flushInvitationDeliveries(
         .sort((a, b) => a.delivery!.dueAt - b.delivery!.dueAt || a.id.localeCompare(b.id))[0];
       if (!row?.delivery || !row.publicId) return undefined;
       const delivery = row.delivery;
-      if (delivery.attempts >= 8) {
-        await tx.put(realm, collection, { ...row, delivery: { status: 'failed', attempts: delivery.attempts, dueAt: at } });
+      if (delivery.attempts >= 8 || at - delivery.queuedAt >= 12 * 3600_000) {
+        await tx.put(realm, collection, { ...row, delivery: { status: 'failed', attempts: delivery.attempts, dueAt: at, queuedAt: delivery.queuedAt } });
         return { exhausted: true } as const;
       }
       const next: Invitation = { ...row, delivery: {
@@ -93,7 +94,7 @@ export async function flushInvitationDeliveries(
       return { row: next } as const;
     });
     if (!claimed) break;
-    if ('exhausted' in claimed) continue;
+    if (!('row' in claimed) || !claimed.row) continue;
     const row = claimed.row;
     const delivery = row.delivery!;
     let success = false;
@@ -115,10 +116,10 @@ export async function flushInvitationDeliveries(
       if (!current || current.delivery?.lease !== delivery.lease) return;
       const at = now();
       const next: InvitationDeliveryState = success
-        ? { status: 'sent', attempts: delivery.attempts, dueAt: at }
+        ? { status: 'sent', attempts: delivery.attempts, dueAt: at, queuedAt: delivery.queuedAt }
         : delivery.attempts >= 8 || current.expiresAt <= at
           ? { status: 'failed', attempts: delivery.attempts, dueAt: at }
-          : { status: 'queued', attempts: delivery.attempts, dueAt: at + Math.min(3600_000, 30_000 * 2 ** (delivery.attempts - 1)), sealed: delivery.sealed };
+          : { status: 'queued', attempts: delivery.attempts, queuedAt: delivery.queuedAt, dueAt: at + Math.min(3600_000, 30_000 * 2 ** (delivery.attempts - 1)), sealed: delivery.sealed };
       await tx.put(realm, collection, { ...current, delivery: next });
     });
     if (success) sent++;

@@ -32,6 +32,7 @@ import type {
   AuthPrincipal,
 } from './types.js';
 export type * from './types.js';
+export type { OrganizationInvitationDelivery } from './organization-invitation-delivery.js';
 export { IdentityError, validateRealmConfig, loadRealmConfig, MemoryIdentityStore };
 export { validateRedirectUris } from './config.js';
 const digest = (v: string) => createHash('sha256').update(v).digest('hex');
@@ -1565,7 +1566,7 @@ export class IdentityPlatform {
         id: invite.publicId!,
         email: invite.email,
         expiresAt: invite.expiresAt,
-        deliveryStatus: invite.delivery?.status ?? 'manual',
+        ...(invite.delivery && { deliveryStatus: invite.delivery.status }),
       }));
       return { items, next: rows.length > 50 ? items[49]!.id : null };
     });
