@@ -204,7 +204,10 @@ test('client revision invalidates already issued authorization codes, access and
     'v2-' + version + '-' + createHmac('sha256', sessionKey).update(otherSession).digest('hex');
   const foreignId =
     'v2-' + version + '-' + createHmac('sha256', sessionKey).update('foreign-token').digest('hex');
-  for (const [id, userId] of [[otherId, 'user'], [foreignId, 'other']]) {
+  for (const [id, userId] of [
+    [otherId, 'user'],
+    [foreignId, 'other'],
+  ]) {
     await store.put(realm, 'sessions', {
       id,
       userId,
@@ -217,7 +220,10 @@ test('client revision invalidates already issued authorization codes, access and
   await assert.rejects(p.listOrganizationMembers(session, 'member-org'), /administration denied/);
   const ownOrg = await p.createOrganization(session, 'Owned organization');
   const members = await p.listOrganizationMembers(session, ownOrg.id);
-  assert.deepEqual(members.items.map((item) => item.id), ['user']);
+  assert.deepEqual(
+    members.items.map((item) => item.id),
+    ['user'],
+  );
   await assert.rejects(p.listOrganizationMembers(session, 'foreign-org'), /administration denied/);
   const invitation = await p.inviteOrganization(session, ownOrg.id, 'other@example.invalid');
   const listed = await p.listOrganizationInvitations(session, ownOrg.id);
@@ -307,7 +313,9 @@ test('client revision invalidates already issued authorization codes, access and
     audiences: ['console-browser'],
   });
   assert.deepEqual(principal.aud, ['console-browser']);
-  const idClaims = JSON.parse(Buffer.from(platformToken.id_token.split('.')[1], 'base64url').toString());
+  const idClaims = JSON.parse(
+    Buffer.from(platformToken.id_token.split('.')[1], 'base64url').toString(),
+  );
   assert.equal(idClaims.auth_time, Math.floor(now / 1000));
   assert.ok(idClaims.amr.includes('mfa'));
   await assert.rejects(
@@ -324,45 +332,105 @@ test('client revision invalidates already issued authorization codes, access and
   assert.equal(claims.active, true);
   assert.equal(claims.token_type, 'Bearer');
   assert.deepEqual(claims.aud, ['console-browser']);
-  const admin = (organizationId, operation) => p.platformOrganizationOperation({
-    clientId: 'console-introspection', clientSecret: 'console-secret-ref',
-    token: platformToken.access_token, organizationId, operation,
-  });
+  const admin = (organizationId, operation) =>
+    p.platformOrganizationOperation({
+      clientId: 'console-introspection',
+      clientSecret: 'console-secret-ref',
+      token: platformToken.access_token,
+      organizationId,
+      operation,
+    });
   const initialDirectory = await admin(ownOrg.id, { action: 'members' });
-  const rename = await admin(ownOrg.id, { action: 'organization-rename', name: 'Renamed organization', revision: initialDirectory.revision });
+  const rename = await admin(ownOrg.id, {
+    action: 'organization-rename',
+    name: 'Renamed organization',
+    revision: initialDirectory.revision,
+  });
   assert.equal(rename.name, 'Renamed organization');
-  assert.ok((await inspect(platformToken.access_token)).organization_memberships.some((entry) => entry.id === ownOrg.id && entry.name === rename.name));
+  assert.ok(
+    (await inspect(platformToken.access_token)).organization_memberships.some(
+      (entry) => entry.id === ownOrg.id && entry.name === rename.name,
+    ),
+  );
   const directory = await admin(ownOrg.id, { action: 'members' });
   assert.equal(directory.items.length, 2);
   await assert.rejects(admin('foreign-org', { action: 'members' }), /administration denied/);
-  await assert.rejects(admin(ownOrg.id, { action: 'member-remove', userId: 'user', revision: directory.revision }), /Protected/);
+  await assert.rejects(
+    admin(ownOrg.id, { action: 'member-remove', userId: 'user', revision: directory.revision }),
+    /Protected/,
+  );
   const originalSession = await store.get(realm, 'sessions', sid);
   await store.put(realm, 'sessions', { ...originalSession, mfaAt: now - 301000 });
-  await assert.rejects(admin(ownOrg.id, { action: 'member-suspend', userId: 'other', revision: directory.revision }), /Fresh native MFA/);
+  await assert.rejects(
+    admin(ownOrg.id, { action: 'member-suspend', userId: 'other', revision: directory.revision }),
+    /Fresh native MFA/,
+  );
   await store.put(realm, 'sessions', originalSession);
-  const suspended = await admin(ownOrg.id, { action: 'member-suspend', userId: 'other', revision: directory.revision });
+  const suspended = await admin(ownOrg.id, {
+    action: 'member-suspend',
+    userId: 'other',
+    revision: directory.revision,
+  });
   assert.equal(suspended.suspended, true);
-  assert.equal((await admin(ownOrg.id, { action: 'members' })).items.find((item) => item.id === 'other').suspended, true);
+  assert.equal(
+    (await admin(ownOrg.id, { action: 'members' })).items.find((item) => item.id === 'other')
+      .suspended,
+    true,
+  );
   assert.equal((await store.get(realm, 'users', 'other')).enabled, true);
-  const reactivated = await admin(ownOrg.id, { action: 'member-reactivate', userId: 'other', revision: suspended.revision });
+  const reactivated = await admin(ownOrg.id, {
+    action: 'member-reactivate',
+    userId: 'other',
+    revision: suspended.revision,
+  });
   assert.equal(reactivated.suspended, false);
-  const changed = await admin(ownOrg.id, { action: 'member-role', userId: 'other', role: 'org-admin', revision: reactivated.revision });
+  const changed = await admin(ownOrg.id, {
+    action: 'member-role',
+    userId: 'other',
+    role: 'org-admin',
+    revision: reactivated.revision,
+  });
   assert.equal(changed.role, 'org-admin');
-  await assert.rejects(admin(ownOrg.id, { action: 'member-remove', userId: 'other', revision: directory.revision }), /changed/);
+  await assert.rejects(
+    admin(ownOrg.id, { action: 'member-remove', userId: 'other', revision: directory.revision }),
+    /changed/,
+  );
   await admin(ownOrg.id, { action: 'member-remove', userId: 'other', revision: changed.revision });
   assert.equal((await admin(ownOrg.id, { action: 'members' })).items.length, 1);
   const ownInvite = await p.inviteOrganization(session, ownOrg.id, 'other@example.invalid');
   // Re-establish the test recipient's session, as a successful independent login would.
   const recipientSession = await store.get(realm, 'sessions', foreignId);
   await store.put(realm, 'sessions', { ...recipientSession, revoked: false });
-  const recipientCode = await p.authorizeCode({ sessionId: 'foreign-token', clientId: 'console-browser', redirectUri, codeChallenge: challenge, state: 'recipient-state' });
-  const recipientToken = await p.exchangeCode({ clientId: 'console-browser', redirectUri, codeVerifier: verifier, code: recipientCode.code });
-  const accept = (organizationId) => p.platformOrganizationOperation({ clientId: 'console-introspection', clientSecret: 'console-secret-ref', token: recipientToken.access_token, organizationId, operation: { action: 'invite-accept', code: ownInvite.token } });
+  const recipientCode = await p.authorizeCode({
+    sessionId: 'foreign-token',
+    clientId: 'console-browser',
+    redirectUri,
+    codeChallenge: challenge,
+    state: 'recipient-state',
+  });
+  const recipientToken = await p.exchangeCode({
+    clientId: 'console-browser',
+    redirectUri,
+    codeVerifier: verifier,
+    code: recipientCode.code,
+  });
+  const accept = (organizationId) =>
+    p.platformOrganizationOperation({
+      clientId: 'console-introspection',
+      clientSecret: 'console-secret-ref',
+      token: recipientToken.access_token,
+      organizationId,
+      operation: { action: 'invite-accept', code: ownInvite.token },
+    });
   await assert.rejects(accept('foreign-org'), /Invitation invalid/);
   assert.equal((await accept(ownOrg.id)).role, 'org-member');
   await assert.rejects(accept(ownOrg.id), /Invitation invalid/);
   await p.revokeSession('foreign-token');
-  assert.ok((await admin(ownOrg.id, { action: 'audit' })).items.some((event) => event.action === 'member-remove'));
+  assert.ok(
+    (await admin(ownOrg.id, { action: 'audit' })).items.some(
+      (event) => event.action === 'member-remove',
+    ),
+  );
   assert.equal((await store.get(realm, 'sessions', foreignId)).revoked, true);
   assert.ok(claims.organization_memberships.some((entry) => entry.id === ownOrg.id));
   await store.put(realm, 'organizations', {

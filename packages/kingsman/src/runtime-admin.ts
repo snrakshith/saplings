@@ -172,7 +172,8 @@ export class KingsmanRuntimeAdmin {
         if (!org || !user) return fail('Organization or user unavailable', 404);
         if ((org.revision ?? 0) !== input.revision) return fail('Membership changed', 409);
         const suspended = Object.hasOwn(org.suspendedMembers ?? {}, user.id);
-        if (suspended) return fail('Suspended membership must be managed by organization administration', 409);
+        if (suspended)
+          return fail('Suspended membership must be managed by organization administration', 409);
         const existing = Object.hasOwn(org.members, user.id) ? org.members[user.id] : undefined;
         if (
           user.id === org.ownerId ||
@@ -183,7 +184,9 @@ export class KingsmanRuntimeAdmin {
           return fail('Privileged membership is host managed', 403);
         if (
           action === 'member-add' &&
-          (!user.enabled || existing || Object.keys(org.members).length + Object.keys(org.suspendedMembers ?? {}).length >= 500)
+          (!user.enabled ||
+            existing ||
+            Object.keys(org.members).length + Object.keys(org.suspendedMembers ?? {}).length >= 500)
         )
           return fail('Membership unavailable', 409);
         if (action === 'member-remove' && existing !== 'org-member')

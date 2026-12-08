@@ -18,7 +18,10 @@ test('personal settings persist with issuer/subject isolation and optimistic rev
     assert.equal(store.save(issuer, 'user-1', edit).revision, 1);
     assert.throws(() => store.save(issuer, 'user-1', edit), /changed/);
     assert.throws(() => store.save(issuer, 'user-2', { ...edit, role: 'admin' }), /Invalid/);
-    assert.throws(() => store.save(issuer, 'user-2', { ...edit, timeZone: 'Invalid/Zone' }), /zone/);
+    assert.throws(
+      () => store.save(issuer, 'user-2', { ...edit, timeZone: 'Invalid/Zone' }),
+      /zone/,
+    );
     assert.equal(store.get(issuer, 'user-2').revision, 0);
     assert.equal(store.get('https://other.example/realm/platform', 'user-1').revision, 0);
     db.close();

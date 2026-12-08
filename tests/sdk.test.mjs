@@ -84,7 +84,11 @@ test('service account permanent revocation is scoped, revision fenced and invali
   assert.equal(revoked.revision, 2);
   assert.equal(await s.identity.verifyApiKey(ctx.tenantId, issued.secret), undefined);
   await assert.rejects(
-    s.identity.rotateServiceAccount(ctx, id, { revision: 2, scopes: ['projects:read'], ttlDays: 1 }),
+    s.identity.rotateServiceAccount(ctx, id, {
+      revision: 2,
+      scopes: ['projects:read'],
+      ttlDays: 1,
+    }),
     { code: 'CONFLICT' },
   );
   assert.equal((await s.identity.listServiceAccounts(ctx))[0].revoked, true);

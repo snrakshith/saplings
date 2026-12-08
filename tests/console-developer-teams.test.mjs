@@ -334,5 +334,7 @@ test('rename preserves stable ownership, rejects stale revision and writes audit
       () => teams.rename('alpha', 'platform', owner, 'Stale', before.team.revision),
       /changed/,
     );
-    assert.ok(teams.accessReview('alpha', 'platform', owner).events.some((e) => e.action === 'rename'));
+    assert.ok(
+      teams.accessReview('alpha', 'platform', owner).events.some((e) => e.action === 'rename'),
+    );
   }));

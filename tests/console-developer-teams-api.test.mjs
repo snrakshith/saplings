@@ -99,11 +99,13 @@ test('team HTTP routes bind authenticated principals and enforce project, role, 
       409,
     );
     assert.equal(
-      (await request(owner, team + '/role-update', { ...change, reviewDigest: review.digest })).status,
+      (await request(owner, team + '/role-update', { ...change, reviewDigest: review.digest }))
+        .status,
       200,
     );
     assert.equal(
-      (await request(owner, team + '/role-update', { ...change, reviewDigest: review.digest })).status,
+      (await request(owner, team + '/role-update', { ...change, reviewDigest: review.digest }))
+        .status,
       409,
     );
     assert.equal(
