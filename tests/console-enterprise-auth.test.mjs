@@ -125,3 +125,55 @@ test('explicit organization bindings intersect verified memberships and existing
     /overlapping/,
   );
 });
+
+test('opt-in organization enforcement narrows project authorization and fails closed', async () => {
+  const settings = {
+    endpoint: 'https://identity.example.test/introspect',
+    issuer: 'https://identity.example.test',
+    audience: 'console',
+    clientId: 'console-introspection',
+    clientSecret: 'fixture-client-secret',
+    grants: [{ subject: 'user', id: 'user', role: 'editor', projects: ['a', 'b'] }],
+    platformOrganizations: [
+      { id: 'org-a', name: 'A', projects: ['a'] },
+      { id: 'org-b', name: 'B', projects: ['b'] },
+    ],
+    enforcePlatformOrganizations: true,
+  };
+  const valid = {
+    active: true,
+    iss: settings.issuer,
+    aud: [settings.audience],
+    exp: Math.floor(Date.now() / 1000) + 60,
+    sub: 'user',
+    organization_memberships: [{ id: 'org-a', role: 'org-member' }],
+  };
+  let claims = valid;
+  const authenticate = enterpriseAuthenticator(settings, async () => Response.json(claims));
+  const bearer = 'Bearer fixture-access-token';
+  const grant = await authenticate(bearer, 'user');
+  assert.deepEqual(grant.projects, ['a']);
+  assert.equal(grant.role, 'editor');
+  assert.equal(operatorMayAccess(grant, 'GET', '/projects/a/developer-teams'), true);
+  assert.equal(operatorMayAccess(grant, 'GET', '/projects/b/developer-teams'), false);
+  assert.equal(operatorMayAccess(grant, 'POST', '/emergency-access'), false);
+  assert.equal(await authenticate(bearer), undefined);
+  claims = { ...valid, organization_memberships: [] };
+  assert.deepEqual((await authenticate(bearer, 'user')).projects, []);
+  claims = { ...valid, organization_memberships: undefined };
+  assert.equal(await authenticate(bearer, 'user'), undefined);
+  claims = { ...valid, organization_memberships: [{ id: 'org-a', role: null }] };
+  assert.equal(await authenticate(bearer, 'user'), undefined);
+  assert.throws(
+    () => enterpriseAuthenticator({ ...settings, platformOrganizations: [] }),
+    /explicit organization/,
+  );
+  assert.throws(
+    () =>
+      enterpriseAuthenticator({
+        ...settings,
+        platformOrganizations: settings.platformOrganizations.slice(0, 1),
+      }),
+    /Every enforced enterprise project/,
+  );
+});

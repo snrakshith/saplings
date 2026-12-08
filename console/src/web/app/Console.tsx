@@ -96,7 +96,10 @@ export function Console({
   );
   const refresh = useCallback((snapshot: ProjectSummary[]) => {
     setProjects((current) => {
-      // Project and tenant creation is additive. A response in flight may predate a local save.
+      // Browser snapshots can shrink when live membership or a project grant is revoked.
+      // Do not retain inaccessible projects or tenants in browser state.
+      if (token === '') return snapshot;
+      // Local credential project and tenant creation is additive.
       const merged = new Map(current.map((project) => [project.id, project]));
       for (const project of snapshot) {
         const tenants = new Map(
@@ -107,7 +110,7 @@ export function Console({
       }
       return [...merged.values()];
     });
-  }, []);
+  }, [token]);
   useProjectRefresh(api, refresh);
   useEffect(() => {
     const openJourney = () => {

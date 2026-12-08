@@ -5,6 +5,7 @@ import { environments } from '../../environments.js';
 export type ConsoleGrant = ConsoleSession & {
   projects: readonly string[];
   platformOrganizations?: { id: string; name: string; role: string; projects: string[] }[];
+  organizationEnforced?: boolean;
 };
 type Grant = ConsoleGrant & { digest: Buffer };
 type Delegate = {
@@ -79,6 +80,9 @@ export function operatorMayAccess(
   targetEnvironment = 'default',
 ) {
   if (grant.role === 'admin') return true;
+  // Global emergency redemption can create a credential outside the live membership ceiling.
+  // Keep it unavailable to strictly scoped browser principals until redemption is fenced too.
+  if (grant.organizationEnforced && path === '/emergency-access') return false;
   if (grant.id.startsWith('emergency:') && path !== '/session' && path !== '/projects') {
     const parts = path.split('/');
     // Emergency access is limited to explicit environment-scoped operational routes; no shared or generic target mutations.

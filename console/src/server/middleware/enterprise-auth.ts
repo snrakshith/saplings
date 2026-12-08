@@ -11,6 +11,8 @@ type Settings = {
   grants: SubjectGrant[];
   /** Explicit host mapping, scoped to the configured issuer; never grants project access. */
   platformOrganizations?: { id: string; name: string; projects: string[] }[];
+  /** Opt-in browser-only membership ceiling for enterprise grants. */
+  enforcePlatformOrganizations?: boolean;
 };
 const key = /^[a-z0-9](?:[a-z0-9-]{0,38}[a-z0-9])?$/;
 const allowed: readonly string[] = [...environments, 'shared', 'default'];
@@ -56,6 +58,13 @@ export function enterpriseAuthenticator(settings: Settings, send: typeof fetch =
       bindings.set(org.id, { id: org.id, name: org.name.trim(), projects: [...org.projects] });
     }
   }
+  if (
+    (settings.enforcePlatformOrganizations !== undefined &&
+      typeof settings.enforcePlatformOrganizations !== 'boolean') ||
+    (settings.enforcePlatformOrganizations && !bindings.size)
+  )
+    throw Error('Organization enforcement requires explicit organization bindings.');
+  const strict = settings.enforcePlatformOrganizations === true;
   const subjects = new Map<string, ConsoleGrant>();
   const ids = new Set<string>();
   for (const grant of settings.grants) {
@@ -79,6 +88,8 @@ export function enterpriseAuthenticator(settings: Settings, send: typeof fetch =
       subjects.has(grant.subject)
     )
       throw Error('Invalid enterprise subject grant.');
+    if (strict && grant.projects.some((project) => !boundProjects.has(project)))
+      throw Error('Every enforced enterprise project must have an organization binding.');
     ids.add(grant.id);
     subjects.set(grant.subject, {
       id: 'sso:' + grant.id,
@@ -161,13 +172,13 @@ export function enterpriseAuthenticator(settings: Settings, send: typeof fetch =
       if (!grant || settings.platformOrganizations === undefined) return grant;
       const memberships: unknown = claims.organization_memberships;
       // Membership metadata is only usable with an explicit subject-bound browser verification.
-      // Missing, oversized or malformed provider claims do not widen legacy project grants.
+      // Strict mode fails closed; legacy discovery-only mode preserves existing grants.
       if (
         expectedSubject === undefined ||
         !Array.isArray(memberships) ||
         memberships.length > 50
       )
-        return grant;
+        return strict ? undefined : grant;
       const seen = new Set<string>();
       const organizations: NonNullable<ConsoleGrant['platformOrganizations']> = [];
       for (const membership of memberships) {
@@ -179,7 +190,7 @@ export function enterpriseAuthenticator(settings: Settings, send: typeof fetch =
           typeof membership.role !== 'string' ||
           !/^[a-zA-Z0-9_.:-]{1,100}$/.test(membership.role)
         )
-          return grant;
+          return strict ? undefined : grant;
         seen.add(membership.id);
         const binding = bindings.get(membership.id);
         if (binding)
@@ -190,7 +201,16 @@ export function enterpriseAuthenticator(settings: Settings, send: typeof fetch =
             projects: binding.projects.filter((project) => grant.projects.includes(project)),
           });
       }
-      return { ...grant, platformOrganizations: organizations };
+      return {
+        ...grant,
+        platformOrganizations: organizations,
+        ...(strict && {
+          organizationEnforced: true,
+          projects: grant.projects.filter((project) =>
+            organizations.some((org) => org.projects.includes(project)),
+          ),
+        }),
+      };
     } catch {
       return undefined;
     }
