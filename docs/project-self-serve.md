@@ -478,7 +478,11 @@ Mock requests now return the actual durable state when the scheduler wins a stag
 
 Reused @saplings/validations strict schema, @saplings/mcp categoryApplication, parseGenerationFiles and createSourceArchive for canonical reviewed assets, version inventory, archive download with browser SHA-256 verification and regular-file-only policy. Project description is optional metadata and is included in the reviewed digest; it does not modify generated template code. Added exact Saplings dependency comparison to the existing catalog, template asset digest, approved foundation/substitution display and explicit Docker action pin checks. The existing @saplings/security runScan is invoked only by the isolated qualification command, before package installation; it reports executed/not-executed scanners, coverage and severity counts. Heuristic scanner output is not full external SAST/SCA attestation. No template files changed. Added workspace dependency and lockfile link.
 
-## 20. Iteration log and evidence template
+## 20. Increment 12 — provider lifecycle, reconciliation and reusable telemetry
+
+Added short-lived installation token caching with permission revalidation and revocation handling, read-only readiness and ambiguous availability classification, bounded retry-after parsing, durable receipt and candidate-commit checkpoints, lease/heartbeat and unique claim IDs, versioned stage event journal, actor-scoped event API and read-only reconciliation with known immutable repository identity. No create replay or adoption from name; ambiguous create without receipt remains blocked pending independently trusted audit evidence. Reconciliation of publish requires the exact persisted candidate commit and full tree verification; governance requires policy and source read-back. Existing @saplings/observability meter and tracing are used for provider calls and latency with fixed labels. Existing console maintenance purges expired reviews. The source-level code is added; runtime fault qualification is pending.
+
+## 21. Iteration log and evidence template
 
 | Date | Batch / task | PR / commit | Change and acceptance evidence | Remaining gap / blocker | Status |
 | --- | --- | --- | --- | --- | --- |

@@ -69,11 +69,18 @@ export function traceServiceRequest(work: () => Promise<Response>) {
   });
 }
 
+const provisioningCalls=telemetry.meter.createCounter('console.provisioning.provider.calls');
+const provisioningLatency=telemetry.meter.createHistogram('console.provisioning.provider.duration',{unit:'ms'});
+
 /** Fixed operation and mode labels; no payloads, repository names or credentials in spans. */
 export function traceScmProvider(provider:ScmProvider,mode:'live'|'mock'):ScmProvider {
  const run=<T>(name:string,work:()=>Promise<T>)=>telemetry.withSpan('console.project-provisioning.'+name,async span=>{
    span.setAttribute('provider.mode',mode);
-   return work();
+   const start=Date.now();let outcome='succeeded';
+   try{return await work();}catch(error){outcome='failed';throw error;}finally{
+     const attributes={mode,operation:name,outcome};
+     provisioningCalls.add(1,attributes);provisioningLatency.record(Date.now()-start,attributes);
+   }
  });
  return {
    create:(...args)=>run('create',()=>provider.create(...args)),
@@ -81,6 +88,9 @@ export function traceScmProvider(provider:ScmProvider,mode:'live'|'mock'):ScmPro
    verify:(...args)=>run('verify',()=>provider.verify(...args)),
    govern:(...args)=>run('govern',()=>provider.govern(...args)),
    verifyPolicy:(...args)=>run('verify-policy',()=>provider.verifyPolicy(...args)),
+   ...(provider.readiness&&{readiness:(...args:Parameters<NonNullable<ScmProvider['readiness']>>)=>run('readiness',()=>provider.readiness!(...args))}),
+   ...(provider.availability&&{availability:(...args:Parameters<NonNullable<ScmProvider['availability']>>)=>run('availability',()=>provider.availability!(...args))}),
+   ...(provider.inspect&&{inspect:(...args:Parameters<NonNullable<ScmProvider['inspect']>>)=>run('inspect',()=>provider.inspect!(...args))}),
    ...(provider.ciEvidence&&{ciEvidence:(...args:Parameters<NonNullable<ScmProvider['ciEvidence']>>)=>run('ci-evidence',()=>provider.ciEvidence!(...args))})
  };
 }

@@ -193,6 +193,7 @@ const maintain = () => {
   try {
     browserState.cleanup?.(Date.now(), 100);
     browserState.rotate?.(100);
+    store.projectProvisioning.purgeExpiredReviews();
     maintenanceHealthy = true;
   } catch {
     maintenanceHealthy = false;

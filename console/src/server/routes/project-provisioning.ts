@@ -66,6 +66,11 @@ export function projectProvisioningRoutes(store: ProjectProvisioningStore, owner
     const op=store.mockPipeline.recoverMock(actor,req.params.id);
     res.json(await runMockStages(actor,op));
   }));
+  router.get(base + '/provider-readiness/:owner',async(req,res)=>trackRequest(req,async()=>{
+    if(!owners.includes(req.params.owner))throw new InputError('Owner not permitted.',403);
+    if(!provider?.readiness)throw new InputError('Live provider readiness unavailable.',503);
+    res.json(await provider.readiness(req.params.owner));
+  }));
   router.get(base + '/operations', (_req, res) => res.json(store.live.list(currentOperator(res).id)));
   router.get(base + '/diagnostics', (_req,res) => res.json({liveEnabled:Boolean(provider),mockEnabled,...store.live.diagnostics(currentOperator(res).id),mock:store.mockPipeline.diagnostics(currentOperator(res).id)}));
   router.get(base + '/operations/:id/ci-evidence',async(req,res)=>trackRequest(req,async()=>{
@@ -73,6 +78,7 @@ export function projectProvisioningRoutes(store: ProjectProvisioningStore, owner
     if(!op.repository||!op.commit||!provider?.ciEvidence)throw new InputError('Commit-bound CI evidence is unavailable.',503);
     res.json(await provider.ciEvidence(op.input,op.repository,op.commit));
   }));
+  router.get(base + '/operations/:id/events',(req,res)=>res.json(store.live.events(currentOperator(res).id,req.params.id)));
   router.get(base + '/operations/:id', (req,res) => res.json(store.live.status(currentOperator(res).id,req.params.id)));
   router.post(base + '/operations', (req, res) => {
     if (!provider) throw new InputError('Live project provisioning is disabled.', 503);
@@ -87,6 +93,11 @@ export function projectProvisioningRoutes(store: ProjectProvisioningStore, owner
       if (Object.keys(object(req.body)).length) throw new InputError('Expected empty request.');
       res.json(await store.live.advance(currentOperator(res).id,req.params.id,provider,owners,qualified));
     }));
+  router.post(base + '/operations/:id/reconcile',async(req,res)=>trackRequest(req,async()=>{
+    if(!provider)throw new InputError('Live project provisioning is disabled.',503);
+    if(Object.keys(object(req.body)).length)throw new InputError('Expected empty request.');
+    res.json(await store.live.reconcile(currentOperator(res).id,req.params.id,provider,owners,qualified));
+  }));
   router.post(base + '/operations/:id/retry', (req,res) => {
     if (!provider) throw new InputError('Live project provisioning is disabled.',503);
     if (Object.keys(object(req.body)).length) throw new InputError('Expected empty request.');

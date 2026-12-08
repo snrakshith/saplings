@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { Button } from '@saplings/murphi-ui';
-import type { CategoryId, CiEvidence, LiveOperation, MockOperation, ProvisioningOptions, ProvisioningPreview } from '../../../project-provisioning.js';
+import type { CategoryId, ProviderReadiness, CiEvidence, LiveOperation, MockOperation, ProvisioningOptions, ProvisioningPreview } from '../../../project-provisioning.js';
 import { type consoleApi, message } from '../../api.js';
 
 const titles: Record<CategoryId, string> = {
@@ -19,6 +19,7 @@ export function ProjectSelfService({ api }: { api: ReturnType<typeof consoleApi>
   const [repository, setRepository] = useState('');
   const [preview, setPreview] = useState<ProvisioningPreview>();
   const [mockPipeline, setMockPipeline] = useState<LiveOperation[]>([]);
+  const [providerReadiness,setProviderReadiness]=useState<ProviderReadiness>();
   const [ci, setCi] = useState<Record<string,CiEvidence>>({});
   const [live, setLive] = useState<LiveOperation[]>([]);
   const [history, setHistory] = useState<MockOperation[]>([]);
@@ -128,11 +129,12 @@ export function ProjectSelfService({ api }: { api: ReturnType<typeof consoleApi>
     catch(cause){setError(message(cause));}
   }
 
-  async function liveAction(action: 'submit' | 'advance' | 'resume' | 'cancel' | 'retry', operation?: LiveOperation) {
+  async function liveAction(action: 'submit' | 'advance' | 'resume' | 'cancel' | 'retry' | 'reconcile', operation?: LiveOperation) {
     if (pending.current || (action !== 'cancel' && !options?.liveEnabled)) return;
     if (action === 'submit' && (!preview || !requestKey.current ||
         !window.confirm('Create a real private GitHub repository from this reviewed source?'))) return;
     if (action !== 'submit' && !operation) return;
+    if(action==='reconcile'&&!window.confirm('Read remote evidence only and resume only if the reviewed operation is proven?'))return;
     if(action==='resume'&&!window.confirm('Continue the reviewed live provisioning operation?'))return;
     pending.current = true;
     setBusy(true);
@@ -182,7 +184,7 @@ export function ProjectSelfService({ api }: { api: ReturnType<typeof consoleApi>
             <label>Project description (catalog metadata only)<textarea maxLength={500} value={description} onChange={event=>{invalidate();setDescription(event.target.value);}} /></label>
             <p>Final project key: {id || 'Not set'}. Repository: {owner || 'Not set'}/{(repository || id).toLowerCase() || 'Not set'}.</p>
             <label>GitHub owner
-              <select required value={owner} onChange={(event) => { invalidate(); setOwner(event.target.value); }}>
+              <select required value={owner} onChange={(event) => { invalidate(); setOwner(event.target.value);setProviderReadiness(undefined); }}>
                 {!options.owners.length && <option value="">No owner configured</option>}
                 {options.owners.map((item) => <option key={item}>{item}</option>)}
               </select>
@@ -190,6 +192,8 @@ export function ProjectSelfService({ api }: { api: ReturnType<typeof consoleApi>
             <label>Repository name (defaults to project key)
               <input maxLength={100} value={repository} onChange={(event) => { invalidate(); setRepository(event.target.value); }} />
             </label>
+            {options.liveEnabled&&owner&&<Button type="button" onClick={()=>void api<ProviderReadiness>('/project-provisioning/provider-readiness/'+encodeURIComponent(owner)).then(setProviderReadiness).catch(cause=>setError(message(cause)))}>Check installation readiness</Button>}
+            {providerReadiness?.owner===owner&&<p>Provider: {providerReadiness.status}. Installation: {providerReadiness.installationId??'Not verified'}. Required checks: {providerReadiness.checks.join(', ')||'None configured'}.</p>}
             <p>Visibility: private. Existing default foundation only.</p>
             <Button type="submit" disabled={!choice?.available || !owner || busy}>Review project source</Button>
           </fieldset>
@@ -224,6 +228,7 @@ export function ProjectSelfService({ api }: { api: ReturnType<typeof consoleApi>
         <summary>{operation.input.owner}/{operation.input.repository} — {operation.state}</summary>
         <p>Stage: {operation.stage}</p>
         {operation.repository && <p><a href={operation.repository.url} target="_blank" rel="noreferrer">GitHub repository</a></p>}
+        {operation.repository&&<p>HTTPS clone: <code>{operation.repository.url}.git</code></p>}
         {operation.commit && <p>Commit: <code>{operation.commit}</code></p>}
         {operation.commit&&options?.liveEnabled&&<Button type="button" disabled={busy} onClick={()=>void readCi(operation)}>Refresh commit CI evidence</Button>}
         {ci[operation.id]&&<p>Observed CI runs: {ci[operation.id].status} ({ci[operation.id].runs.length} runs). This is not an application deployment or complete security attestation.</p>}
@@ -231,6 +236,7 @@ export function ProjectSelfService({ api }: { api: ReturnType<typeof consoleApi>
         {operation.reason && <p role="alert">{operation.reason}</p>}
         {operation.state==='running' && <p>Execution is in progress or interrupted. Never repeat an uncertain mutation.</p>}
         {operation.state==='reconciliation_required' && <p>Operator investigation required; automatic replay is disabled. Only failed read-back or local registration can be requeued after backoff.</p>}
+        {['reconciliation_required','running'].includes(operation.state)&&operation.repository&&options?.liveEnabled&&<Button type="button" disabled={busy} onClick={()=>void liveAction('reconcile',operation)}>Reconcile verified remote evidence</Button>}
         {operation.state==='reconciliation_required' && ['verify','register'].includes(operation.stage) && options?.liveEnabled && <Button type="button" disabled={busy} onClick={()=>void liveAction('retry',operation)}>Requeue safe verification</Button>}
         <ul>{operation.journal.map((entry,index)=><li key={index}>{entry.stage}: {entry.outcome} · {new Date(entry.at).toLocaleString()}</li>)}</ul>
         {operation.state==='queued' && options?.liveEnabled && <Button type="button" disabled={busy} onClick={()=>void liveAction('resume',operation)}>Continue remaining stages</Button>}

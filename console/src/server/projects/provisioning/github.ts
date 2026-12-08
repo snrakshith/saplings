@@ -1,10 +1,13 @@
 import { createSign, createHash } from 'node:crypto';
 import type { GeneratedFile } from '@saplings/mcp';
-import type { ProvisioningInput, RepositoryReceipt, CiEvidence } from '../../../project-provisioning.js';
+import type { ProvisioningInput, RepositoryReceipt, CiEvidence, ProviderReadiness } from '../../../project-provisioning.js';
 
 export interface ScmProvider {
-  create(input: ProvisioningInput, operation: string): Promise<RepositoryReceipt>;
-  publish(input: ProvisioningInput, receipt: RepositoryReceipt, files: GeneratedFile[]): Promise<string>;
+  create(input: ProvisioningInput, operation: string, checkpoint?:(receipt:RepositoryReceipt)=>void): Promise<RepositoryReceipt>;
+  publish(input: ProvisioningInput, receipt: RepositoryReceipt, files: GeneratedFile[], checkpoint?:(commit:string)=>void): Promise<string>;
+  inspect?(input:ProvisioningInput,receipt:RepositoryReceipt):Promise<void>;
+  readiness?(owner:string):Promise<ProviderReadiness>;
+  availability?(input:ProvisioningInput):Promise<'exists'|'unconfirmed'|'unknown'>;
   verify(input: ProvisioningInput, receipt: RepositoryReceipt, commit: string, files: GeneratedFile[]): Promise<void>;
   govern(input: ProvisioningInput, receipt: RepositoryReceipt): Promise<void>;
   verifyPolicy(input: ProvisioningInput, receipt: RepositoryReceipt): Promise<void>;
@@ -12,7 +15,7 @@ export interface ScmProvider {
 }
 
 export class ScmFailure extends Error {
-  constructor(readonly outcome: 'conflict' | 'unknown' | 'denied' | 'rate_limited', message: string) {
+  constructor(readonly outcome: 'conflict' | 'unknown' | 'denied' | 'rate_limited', message: string, readonly retryAfterMs=0) {
     super(message);
   }
 }
@@ -38,6 +41,7 @@ export function githubProvisioning(config: Config, send: typeof fetch = fetch, n
       Object.entries(config.installations).some(([owner, id]) => !/^[a-z0-9](?:[a-z0-9-]{0,37}[a-z0-9])?$/.test(owner) || !/^\d{1,20}$/.test(id)))
     throw Error('Invalid GitHub App provisioning configuration.');
   const installations = new Map(Object.entries(config.installations));
+  const tokens = new Map<string,{value:string;expires:number}>();
   const teams = new Map(Object.entries(config.teams??{}));
   const checks = [...new Set(config.requiredChecks??[])].sort();
   if([...teams].some(([owner,team])=>!installations.has(owner)||!(/^[a-z0-9][a-z0-9-]{0,99}$/).test(team))||checks.length>32||checks.some(c=>typeof c!=='string'||!c.trim()||c.length>100||/[\x00-\x1f\x7f]/.test(c)))throw Error('Invalid repository policy configuration.');
@@ -58,7 +62,12 @@ export function githubProvisioning(config: Config, send: typeof fetch = fetch, n
       if (response.status === 404 && absent) {await response.body?.cancel();return null;}
       if (!response.ok) {
         await response.body?.cancel();
-        throw new ScmFailure(response.status===429||(response.status===403&&response.headers.get('x-ratelimit-remaining')==='0')?'rate_limited':response.status === 401 || response.status === 403 ? 'denied' : 'unknown', 'GitHub request rejected or unavailable.');
+        if(response.status===401||response.status===403)for(const [owner,entry] of tokens)if(entry.value===token)tokens.delete(owner);
+        const retrySeconds=Number(response.headers.get('retry-after')??0);
+        const retryDate=Date.parse(response.headers.get('retry-after')??'');
+        const reset=Number(response.headers.get('x-ratelimit-reset')??0)*1000-now();
+        const retryMs=Math.min(3600000,Math.max(0,Number.isFinite(retrySeconds)?retrySeconds*1000:0,Number.isFinite(retryDate)?retryDate-now():0,reset));
+        throw new ScmFailure(response.status===429||(response.status===403&&response.headers.get('x-ratelimit-remaining')==='0')?'rate_limited':response.status === 401 || response.status === 403 ? 'denied' : 'unknown', 'GitHub request rejected or unavailable.',retryMs);
       }
       if (response.status === 204) return {};
       const reader = response.body?.getReader();
@@ -82,7 +91,7 @@ export function githubProvisioning(config: Config, send: typeof fetch = fetch, n
       throw new ScmFailure('unknown','GitHub outcome could not be established.');
     }
   }
-  async function token(owner: string) {
+  async function installationAccess(owner:string) {
     const installation = installations.get(owner);
     if (!installation) throw new ScmFailure('denied','Organization installation is not configured.');
     const appToken = jwt();
@@ -96,9 +105,18 @@ export function githubProvisioning(config: Config, send: typeof fetch = fetch, n
       throw new ScmFailure('denied','GitHub App permissions are insufficient.');
     if(teams.has(owner)&&!['read','write'].includes(String(permissions.members)))throw new ScmFailure('denied','Organization members read permission required.');
     if(config.actionsEvidence&&!['read','write'].includes(String(permissions.actions)))throw new ScmFailure('denied','Actions read permission required.');
+    return {installation,appToken};
+  }
+  async function token(owner:string){
+    // Recheck current installation and permissions even when the short-lived token is cached.
+    const {installation,appToken}=await installationAccess(owner).catch(error=>{tokens.delete(owner);throw error;});
+    const cached=tokens.get(owner);
+    if(cached&&cached.expires>now()+60000)return cached.value;
     const issued = await request(appToken,'POST','/app/installations/'+installation+'/access_tokens',
       {permissions:{administration:'write',contents:'write',workflows:'write',...(teams.has(owner)?{members:'read'}:{}),...(config.actionsEvidence?{actions:'read'}:{})}});
     if (typeof issued?.token !== 'string' || !issued.token) throw new ScmFailure('unknown','Installation token unavailable.');
+    const expires=typeof issued.expires_at==='string'?Date.parse(issued.expires_at):NaN;
+    if(Number.isFinite(expires)&&expires>now()+60000&&expires<=now()+3700000)tokens.set(owner,{value:issued.token,expires});
     return issued.token;
   }
   const path = (input: ProvisioningInput) => '/repos/'+encode(input.owner)+'/'+encode(input.repository);
@@ -140,16 +158,22 @@ export function githubProvisioning(config: Config, send: typeof fetch = fetch, n
     if(team){const value=await request(t,'GET','/orgs/'+encode(input.owner)+'/teams/'+encode(team)+'/repos/'+encode(input.owner)+'/'+encode(input.repository));const permissions=object(value?.permissions);if(permissions.push!==true||permissions.admin===true||permissions.maintain===true)throw new ScmFailure('unknown','Repository team access differs from approved write role.');}
   }
   return {
-    async create(input, operation) {
+    async readiness(owner){
+      try{const {installation}=await installationAccess(owner);return {mode:'live',owner,installationId:installation,status:'ready',privateOnly:true,checks};}
+      catch(error){return {mode:'live',owner,status:error instanceof ScmFailure&&error.outcome==='denied'?'denied':'unknown',privateOnly:true,checks};}
+    },
+    async availability(input){try{const t=await token(input.owner);return await request(t,'GET',path(input),undefined,true)?'exists':'unconfirmed';}catch{return 'unknown';}},
+    async inspect(input,receipt){await inspect(input,await token(input.owner),receipt);},
+    async create(input, operation, checkpoint) {
       const t = await token(input.owner);
       // A hidden 404 is not evidence that the name is available; POST must never adopt an existing repository.
       if (await request(t,'GET',path(input),undefined,true))
         throw new ScmFailure('conflict','Repository already exists; adoption is prohibited.');
       const v = await request(t,'POST','/orgs/'+encode(input.owner)+'/repos',
         {name:input.repository,description:'Saplings provisioning '+operation,private:true,auto_init:true,has_issues:true});
-      return identity(input,v);
+      const receipt=identity(input,v);checkpoint?.(receipt);return receipt;
     },
-    async publish(input, receipt, files) {
+    async publish(input, receipt, files, checkpoint) {
       const t = await token(input.owner);
       await inspect(input,t,receipt);
       const parent = await tip(input,t,receipt);
@@ -164,6 +188,8 @@ export function githubProvisioning(config: Config, send: typeof fetch = fetch, n
       const tree = await request(t,'POST',path(input)+'/git/trees',{tree:files.map(f=>({path:f.path,mode:'100644',type:'blob',content:f.content}))});
       const commit = await request(t,'POST',path(input)+'/git/commits',{message:'Initialize from reviewed Saplings application',tree:sha(tree?.sha),parents:[parent]});
       const commitSha = sha(commit?.sha);
+      // Record the immutable intended commit before the uncertain reference mutation.
+      checkpoint?.(commitSha);
       if (await tip(input,t,receipt) !== parent) throw new ScmFailure('conflict','Branch changed during publication.');
       const ref = await request(t,'PATCH',path(input)+'/git/refs/heads/'+encode(receipt.branch),{sha:commitSha,force:false});
       if (sha(object(ref?.object).sha) !== commitSha) throw new ScmFailure('unknown','Published commit not confirmed.');

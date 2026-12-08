@@ -1,5 +1,5 @@
 import { DeveloperTeams } from '../../developer-teams.js';
-import { randomUUID } from 'node:crypto';
+import { createHash, randomUUID } from 'node:crypto';
 import type { DatabaseSync } from 'node:sqlite';
 import type { GeneratedFile } from '@saplings/mcp';
 import type { LiveOperation, LiveStage, ProvisioningPreview } from '../../../project-provisioning.js';
@@ -8,7 +8,7 @@ import { canonicalFiles, planDigest, validateInput } from './preview.js';
 import { ScmFailure, type ScmProvider } from './github.js';
 
 type Row = {data:string;files:string;request_key:string};
-const stages: LiveStage[] = ['create','publish','verify','govern','register'];
+export const stages: LiveStage[] = ['create','publish','verify','govern','register'];
 const uuid = /^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/;
 
 /** Host qualification gates bind each approved template to the exact catalog snapshot digest. */
@@ -28,6 +28,8 @@ export class LiveProvisioning {
         project_id TEXT NOT NULL UNIQUE, destination TEXT NOT NULL UNIQUE, data TEXT NOT NULL,
         files TEXT NOT NULL, UNIQUE(actor,request_key)
       ) STRICT;
+      CREATE TABLE IF NOT EXISTS project_provisioning_events (sequence INTEGER PRIMARY KEY, mode TEXT NOT NULL, operation_id TEXT NOT NULL, actor TEXT NOT NULL, project_id TEXT NOT NULL, digest TEXT NOT NULL, stage TEXT NOT NULL, state TEXT NOT NULL, repository_id TEXT, at INTEGER NOT NULL, version INTEGER NOT NULL) STRICT;
+      CREATE INDEX IF NOT EXISTS project_provisioning_events_scope ON project_provisioning_events(mode,operation_id,sequence);
       CREATE TABLE IF NOT EXISTS project_provisioning_mock_registrations (
         operation_id TEXT PRIMARY KEY, actor TEXT NOT NULL, project_id TEXT NOT NULL,
         data TEXT NOT NULL
@@ -87,10 +89,16 @@ export class LiveProvisioning {
     if(rows.some(row=>{const op=JSON.parse(row.data) as LiveOperation;return op.state==='running'&&this.now()-op.updatedAt>300000;}))alerts.push('Long-running claim requires inspection.');
     return {counts,oldestQueuedAgeMs,alerts};
   }
-  private save(op:LiveOperation) {
-    op.updatedAt=this.now();
-    this.db.prepare(`UPDATE ${this.table} SET data=? WHERE id=?`).run(JSON.stringify(op),op.id);
+  private event(op:LiveOperation){
+    this.db.prepare('INSERT INTO project_provisioning_events(mode,operation_id,actor,project_id,digest,stage,state,repository_id,at,version) VALUES(?,?,?,?,?,?,?,?,?,?)')
+      .run(op.mode,op.id,op.actor,op.input.id,op.digest,op.stage,op.state,op.repository?.id??null,op.updatedAt,op.version??0);
   }
+  private save(op:LiveOperation, record=true) {
+    op.updatedAt=this.now();op.version=(op.version??0)+1;
+    this.db.prepare(`UPDATE ${this.table} SET data=? WHERE id=?`).run(JSON.stringify(op),op.id);
+    if(record)this.event(op);
+  }
+  events(actor:string,id:string){this.row(actor,id);return this.db.prepare('SELECT sequence,stage,state,repository_id,at,version,digest FROM project_provisioning_events WHERE mode=? AND operation_id=? AND actor=? ORDER BY sequence DESC LIMIT 200').all(this.mode,id,actor);}
   /** Scheduler candidates never include running or uncertain remote mutations. */
   queued():LiveOperation[] {
     return (this.db.prepare(`SELECT data FROM ${this.table} WHERE json_extract(data,'$.state')='queued' ORDER BY rowid LIMIT 32`).all() as {data:string}[]).map(r=>JSON.parse(r.data) as LiveOperation);
@@ -120,10 +128,10 @@ export class LiveProvisioning {
       if(count.n>=1000)throw new InputError('Provisioning capacity reached.',429);
       const op:LiveOperation={id:randomUUID(),actor,input:preview.input,previewId:preview.id,digest:preview.digest,
         sourceCommit:preview.sourceCommit ?? 'mock-unattested',snapshotDigest:preview.snapshotDigest,mode:this.mode,state:'queued',stage:'create',
-        createdAt:this.now(),updatedAt:this.now(),journal:[]};
+        createdAt:this.now(),updatedAt:this.now(),journal:[],version:1};
       this.db.prepare(`INSERT INTO ${this.table} VALUES (?,?,?,?,?,?,?,?)`)
         .run(op.id,actor,key,preview.id,op.input.id,destination,JSON.stringify(op),JSON.stringify(files));
-      return op;
+      this.event(op);return op;
     });
   }
   replay(actor:string,key:string,previewId:string,digest:string,owners:readonly string[]):LiveOperation|undefined {
@@ -158,10 +166,42 @@ export class LiveProvisioning {
         throw new InputError('Only failed verification or registration may be safely requeued.',409);
       const attempts=op.journal.filter(entry=>entry.stage===op.stage&&entry.outcome==='started').length;
       if(attempts>=3)throw new InputError('Retry limit reached; operator investigation required.',409);
-      const delay=1000*2**attempts;
+      const jitter=parseInt(createHash('sha256').update(id+':'+attempts).digest('hex').slice(0,4),16)%500;
+      const delay=Math.max(1000*2**attempts+jitter,(op.retryAfter??0)-op.updatedAt);
       if(this.now()-op.updatedAt<delay)throw new InputError('Retry backoff is active.',429);
       op.state='queued';delete op.reason;delete op.claim;this.save(op);return op;
     });
+  }
+  /** Read-only live reconciliation; never adopt by name and never repeat a remote write. */
+  async reconcile(actor:string,id:string,provider:ScmProvider,owners:readonly string[],qualified:Qualification):Promise<LiveOperation>{
+    if(this.mode!=='live')throw new InputError('Live reconciliation required.');
+    const {op,files}=this.tx(()=>{
+      const row=this.row(actor,id),op=JSON.parse(row.data) as LiveOperation;
+      validateInput(op.input,owners);
+      if(qualified[op.input.category]!==op.snapshotDigest)throw new InputError('Template qualification revoked.',409);
+      if(op.state==='running'&&(this.active.has(id)||(op.leaseUntil??op.updatedAt+60000)>this.now()))throw new InputError('Active claim cannot be reconciled.',409);
+      if(!['running','reconciliation_required'].includes(op.state))throw new InputError('Operation does not require reconciliation.',409);
+      if(!op.repository)throw new InputError('Immutable repository receipt missing; independent provider audit required.',409);
+      const files=canonicalFiles(JSON.parse(row.files));
+      if(planDigest(op.input,op.snapshotDigest,op.sourceCommit,files)!==op.digest)throw new InputError('Artifact integrity failure.',409);
+      op.state='running';op.claim=randomUUID();op.leaseUntil=this.now()+60000;this.save(op);return {op,files};
+    });
+    this.active.add(id);
+    const finish=(success:boolean)=>this.tx(()=>{
+      const current=this.status(actor,id);
+      if(current.claim!==op.claim||current.state!=='running')throw new InputError('Reconciliation claim lost.',409);
+      if(success){op.state='queued';if(op.stage==='publish')op.commit=op.candidateCommit;
+        if(op.stage==='create'||op.stage==='publish'||op.stage==='govern')op.stage=stages[stages.indexOf(op.stage)+1];
+        delete op.reason;delete op.failureCode;delete op.retryAfter;
+      }else{op.state='reconciliation_required';op.reason='Read-only reconciliation could not establish required remote evidence.';}
+      delete op.claim;delete op.leaseUntil;this.save(op);return op;
+    });
+    try{
+      if(op.stage==='create'){if(!provider.inspect)throw Error('Inspect unsupported');await provider.inspect(op.input,op.repository!);}
+      else if(op.stage==='publish'){if(!op.candidateCommit)throw Error('Candidate receipt missing');await provider.verify(op.input,op.repository!,op.candidateCommit,files);}
+      else{await provider.verify(op.input,op.repository!,op.commit!,files);if(op.stage==='govern'||op.stage==='register')await provider.verifyPolicy(op.input,op.repository!);}
+      return finish(true);
+    }catch{return finish(false);}finally{this.active.delete(id);}
   }
   async advance(actor:string,id:string,provider:ScmProvider,owners:readonly string[],qualified:Qualification):Promise<LiveOperation> {
     const {op,files}=this.tx(()=>{
@@ -174,14 +214,21 @@ export class LiveProvisioning {
       if(planDigest(op.input,op.snapshotDigest,op.sourceCommit==='mock-unattested'?null:op.sourceCommit,files)!==op.digest)throw new InputError('Artifact integrity failure.',409);
       if(op.stage==='create'&&this.db.prepare('SELECT 1 FROM projects WHERE id=?').get(op.input.id))
         throw new InputError('Project already exists.',409);
-      op.state='running';op.claim=randomUUID();op.journal.push({stage:op.stage,outcome:'started',at:this.now()});this.save(op);
+      op.state='running';op.claim=randomUUID();op.leaseUntil=this.now()+60000;op.journal.push({stage:op.stage,outcome:'started',at:this.now()});this.save(op);
       return {op,files};
     });
     this.active.add(id);
+    const checkpoint=(update:()=>void)=>this.tx(()=>{
+      const current=this.status(actor,id);
+      if(current.state!=='running'||current.claim!==op.claim||current.stage!==op.stage)throw new InputError('Operation claim lost.',409);
+      update();op.leaseUntil=this.now()+60000;this.save(op);
+    });
+    const heartbeat=setInterval(()=>{try{checkpoint(()=>undefined);}catch{/* Claim loss never authorizes another live mutation. */}},15000);
+    heartbeat.unref();
     // Persist RUNNING before any remote side effect. Never automatically replay a stranded RUNNING step.
     try {
-      if(op.stage==='create')op.repository=await provider.create(op.input,op.id);
-      else if(op.stage==='publish')op.commit=await provider.publish(op.input,op.repository!,files);
+      if(op.stage==='create')op.repository=await provider.create(op.input,op.id,receipt=>checkpoint(()=>{op.repository=receipt;}));
+      else if(op.stage==='publish')op.commit=await provider.publish(op.input,op.repository!,files,commit=>checkpoint(()=>{op.candidateCommit=commit;}));
       else if(op.stage==='verify')await provider.verify(op.input,op.repository!,op.commit!,files);
       else if(op.stage==='govern'){
         await provider.govern(op.input,op.repository!);
@@ -213,7 +260,7 @@ export class LiveProvisioning {
           op.state='succeeded';
           this.db.prepare(`UPDATE ${this.table} SET files='[]' WHERE id=?`).run(id);
         }else{op.stage=stages[stages.indexOf(op.stage)+1];op.state='queued';}
-        delete op.claim;this.save(op);return op;
+        delete op.claim;delete op.leaseUntil;delete op.failureCode;delete op.retryAfter;this.save(op);return op;
       });
     }catch(cause){
       return this.tx(()=>{
@@ -222,11 +269,13 @@ export class LiveProvisioning {
         if(latest.state!=='running'||latest.stage!==op.stage||latest.claim!==op.claim)
           throw new InputError('Operation state changed; inspect the existing record.',409);
         op.state='reconciliation_required';
+        op.failureCode=cause instanceof ScmFailure?cause.outcome:'unknown';
         op.reason=cause instanceof ScmFailure?cause.message:'Provisioning step could not be completed safely.';
-        op.journal.push({stage:op.stage,outcome:'uncertain',at:this.now()});delete op.claim;this.save(op);return op;
+        if(cause instanceof ScmFailure&&cause.retryAfterMs)op.retryAfter=this.now()+cause.retryAfterMs;
+        op.journal.push({stage:op.stage,outcome:'uncertain',at:this.now()});delete op.claim;delete op.leaseUntil;this.save(op);return op;
       });
     } finally {
-      this.active.delete(id);
+      clearInterval(heartbeat);this.active.delete(id);
     }
   }
 }

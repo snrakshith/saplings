@@ -56,7 +56,8 @@ export type ProvisioningOptions = {
 };
 
 export type CiEvidence = { mode: 'live' | 'mock'; commit: string; status: 'pending' | 'passed' | 'failed' | 'unavailable' | 'simulated'; runs: {id:string;name:string;status:string;conclusion:string|null}[] };
-export type RepositoryReceipt = { id: string; url: string; branch: string };
+export type RepositoryReceipt = { id: string; url: string; branch: string; cloneUrl?:string };
+export type ProviderReadiness = {mode:'live'|'mock';owner:string;installationId?:string;status:'ready'|'denied'|'unknown';privateOnly:true;checks:string[]};
 export type LiveStage = 'create' | 'publish' | 'verify' | 'govern' | 'register';
 export type LiveOperation = {
   id: string;
@@ -75,6 +76,11 @@ export type LiveOperation = {
   updatedAt: number;
   reason?: string;
   claim?: string;
+  leaseUntil?: number;
+  version?: number;
+  candidateCommit?: string;
+  retryAfter?:number;
+  failureCode?:'conflict'|'unknown'|'denied'|'rate_limited';
   registration?: { kind: 'live' | 'mock'; projectId: string; componentId: string };
   journal: {stage: LiveStage; outcome: 'started' | 'completed' | 'uncertain' | 'failed'; at: number}[];
 };

@@ -23,22 +23,25 @@ export function sqliteMockScm(db:DatabaseSync):ScmProvider {
   }
   function manifest(files:GeneratedFile[]){return JSON.stringify(sourceManifest(canonicalFiles(files)));}
   return {
-    async create(input,operation){
+    async readiness(owner){return {mode:'mock',owner,status:'ready',privateOnly:true,checks:[]};},
+    async availability(input){return db.prepare('SELECT 1 FROM project_provisioning_mock_scm WHERE destination=?').get(destination(input))?'exists':'unconfirmed';},
+    async inspect(input,r){find(input,r);},
+    async create(input,operation,checkpoint){
       if(input.visibility!=='private')throw new ScmFailure('denied','Mock private repository required.');
       const id='mock-'+digest(operation).slice(0,32);
       db.prepare('INSERT INTO project_provisioning_mock_scm(id,operation,destination) VALUES(?,?,?) ON CONFLICT DO NOTHING')
         .run(id,operation,destination(input));
       const row=db.prepare('SELECT * FROM project_provisioning_mock_scm WHERE operation=?').get(operation) as Repo|undefined;
       if(!row||row.destination!==destination(input))throw new ScmFailure('conflict','Mock repository already exists.');
-      return receipt(row);
+      const result=receipt(row);checkpoint?.(result);return result;
     },
-    async publish(input,r,files){
+    async publish(input,r,files,checkpoint){
       const row=find(input,r), data=manifest(files);
       const commit=digest(JSON.stringify([r.id,data])).slice(0,40);
       if(row.commit_sha&&(row.commit_sha!==commit||row.files!==data))throw new ScmFailure('conflict','Mock source already differs.');
       db.prepare('UPDATE project_provisioning_mock_scm SET files=?,commit_sha=? WHERE id=? AND (commit_sha IS NULL OR commit_sha=?)')
         .run(data,commit,r.id,commit);
-      return commit;
+      checkpoint?.(commit);return commit;
     },
     async verify(input,r,commit,files){
       const row=find(input,r);
