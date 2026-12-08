@@ -6,6 +6,7 @@ import type { ConsoleStore } from '../store.js';
 import type { ApplicationDriver } from '../application-lifecycle.js';
 import type { DeploymentTarget } from '@saplings/infra';
 import { handoff, type ReviewedPlan } from '../application-journey.js';
+import { resourceAccountability } from '../resource-accountability.js';
 
 export function applicationLifecycleRoutes(
   store: ConsoleStore,
@@ -15,10 +16,14 @@ export function applicationLifecycleRoutes(
   const router = Router();
   const base = '/projects/:projectId/applications';
   const ops = '/projects/:projectId/application-operations';
-  router.get(base, (req, res) => {
-    const project = store.project(req.params.projectId);
-    res.json(store.applications.list(project.id, currentOperator(res), req.query));
-  });
+  router.get(base, async (req, res) =>
+    trackRequest(req, async () => {
+      const project = store.project(req.params.projectId);
+      const page = store.applications.list(project.id, currentOperator(res), req.query);
+      const accountability = await resourceAccountability(res.locals.nativeDirectory, project.id);
+      res.json({ ...page, ...(accountability && { accountability }) });
+    }),
+  );
   router.post(base, (req, res) => {
     const project = store.project(req.params.projectId);
     res.status(201).json(store.applications.create(project.id, currentOperator(res), req.body));

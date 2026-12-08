@@ -4,6 +4,7 @@ import { InputError } from '../input.js';
 import { currentOperator } from '../middleware/access.js';
 import type { CatalogRouteRepositories } from '../catalog-team-repositories.js';
 import { trackRequest } from '../hosting-security.js';
+import { resourceAccountability } from '../resource-accountability.js';
 
 export function catalogComponentRoutes(store: CatalogRouteRepositories) {
   const router = Router();
@@ -11,7 +12,9 @@ export function catalogComponentRoutes(store: CatalogRouteRepositories) {
   router.get(base, async (req, res) =>
     trackRequest(req, async () => {
       const project = await store.project(req.params.projectId);
-      res.json(await store.catalogComponents.list(project.id, req.query));
+      const page = await store.catalogComponents.list(project.id, req.query);
+      const accountability = await resourceAccountability(res.locals.nativeDirectory, project.id);
+      res.json({ ...page, ...(accountability && { accountability }) });
     }),
   );
   router.post(base, async (req, res) =>

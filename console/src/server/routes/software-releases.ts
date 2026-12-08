@@ -7,6 +7,7 @@ import { currentOperator } from '../middleware/access.js';
 import type { ConsoleStore } from '../store.js';
 import type { ReleaseRepository } from '../release-repository.js';
 import { validReleaseVersion } from '../software-releases.js';
+import { resourceAccountability } from '../resource-accountability.js';
 
 const uuid = /^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/;
 
@@ -23,7 +24,9 @@ export function softwareReleaseRoutes(
       const after = req.query.after;
       if (after !== undefined && (typeof after !== 'string' || !uuid.test(after)))
         throw new InputError('Invalid release cursor.');
-      res.json(await releases.list(project.id, after));
+      const page = await releases.list(project.id, after);
+      const accountability = await resourceAccountability(res.locals.nativeDirectory, project.id);
+      res.json({ ...page, ...(accountability && { accountability }) });
     }),
   );
   router.post(base, async (req, res) =>
