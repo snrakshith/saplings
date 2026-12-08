@@ -2,6 +2,7 @@ import { Button } from '@saplings/murphi-ui';
 import type { ConsoleSession } from '../../contracts.js';
 import type { PersonalSettingsView } from '../../personal-settings.js';
 import { PersonalSettingsForm } from './PersonalSettingsForm.js';
+import { MySessions } from './MySessions.js';
 
 export function MySettings({
   operator,
@@ -68,6 +69,7 @@ export function MySettings({
             </dd>
           </dl>
         )}
+        {browserSession && <MySessions />}
         <Button type="button" onClick={lock}>
           Lock my console
         </Button>

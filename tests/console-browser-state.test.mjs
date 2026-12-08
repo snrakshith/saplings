@@ -48,3 +48,27 @@ test('browser state is encrypted, restart-safe, scoped and consumed atomically',
     rmSync(dir, { recursive: true, force: true });
   }
 });
+
+test('memory session inventory is subject scoped and stable through cookie rotation', () => {
+  const store = memoryBrowserState();
+  const now = 1000;
+  const entry = (subject, handle) => ({
+    token: 'private-provider-token',
+    subject, handle, oidcVerified: true, principalEpoch: 0,
+    expires: now + 10000, absoluteExpires: now + 20000, accessExpires: now + 10000,
+    createdAt: now,
+  });
+  const a = 'a'.repeat(43), b = 'b'.repeat(43), c = 'c'.repeat(43);
+  store.put('session', 'cookie-a', entry('same', a), now);
+  store.put('session', 'cookie-b', entry('same', b), now);
+  store.put('session', 'cookie-c', entry('foreign', c), now);
+  assert.equal(store.listOwnSessions('cookie-a', now).length, 2);
+  assert.ok(!JSON.stringify(store.listOwnSessions('cookie-a', now)).includes('private-provider-token'));
+  assert.equal(store.revokeOwnSession('cookie-a', c, now), false);
+  assert.equal(store.revokeOwnSession('cookie-a', a, now), false);
+  assert.equal(store.rotateSession('cookie-b', 'rotated-b', now), true);
+  assert.equal(store.revokeOwnSession('cookie-a', b, now), true);
+  assert.equal(store.get('session', 'rotated-b', now), undefined);
+  assert.equal(store.put('session', 'new-b', entry('same', b), now), false);
+  assert.ok(store.get('session', 'cookie-c', now));
+});

@@ -14,10 +14,47 @@ export type BrowserEntries = {
     accessExpires?: number;
     mfaAt?: number;
     refreshToken?: string;
+    /** Non-credential handle preserved through cookie rotation and token renewal. */
+    handle?: string;
+    createdAt?: number;
   };
 };
 type Entries = BrowserEntries;
 type Kind = keyof Entries;
+export type SessionInventoryItem = {
+  handle: string;
+  current: boolean;
+  createdAt: number | null;
+  expires: number;
+  absoluteExpires: number | null;
+};
+
+export function sessionInventoryItem(
+  entry: BrowserEntries['session'],
+  current: BrowserEntries['session'],
+  now: number,
+): SessionInventoryItem | undefined {
+  if (
+    !entry.handle ||
+    !/^[A-Za-z0-9_-]{43}$/.test(entry.handle) ||
+    !entry.oidcVerified ||
+    !current.subject ||
+    entry.subject !== current.subject ||
+    entry.principalEpoch !== current.principalEpoch ||
+    entry.expires <= now ||
+    (entry.absoluteExpires ?? 0) <= now
+  )
+    return undefined;
+  return {
+    handle: entry.handle,
+    current: current.handle === entry.handle,
+    createdAt: entry.createdAt ?? null,
+    expires: entry.expires,
+    absoluteExpires: entry.absoluteExpires ?? null,
+  };
+}
+export const sessionHandleKey = (handle: string) => 'inventory:' + handle;
+
 export interface BrowserStateStore {
   readonly durable?: boolean;
   get<K extends Kind>(kind: K, id: string, now: number): Entries[K] | undefined;
@@ -26,6 +63,8 @@ export interface BrowserStateStore {
   principalEpoch(subject: string): number;
   revokePrincipal(subject: string): void;
   revokeSession(id: string, now: number): void;
+  listOwnSessions(currentId: string, now: number): SessionInventoryItem[];
+  revokeOwnSession(currentId: string, handle: string, now: number): boolean;
   renew(id: string, now: number, expires: number): boolean;
   put<K extends Kind>(kind: K, id: string, entry: Entries[K], now: number): boolean;
   rotateSession(id: string, nextId: string, now: number): boolean;
@@ -46,6 +85,30 @@ export function memoryBrowserState(): BrowserStateStore {
       maps.session.delete(id);
       for (const [k, at] of revoked) if (at <= now) revoked.delete(k);
       if (id) revoked.set(id, now + 3600000);
+    },
+    listOwnSessions(currentId, now) {
+      const current = this.get('session', currentId, now);
+      if (!current?.subject || current.principalEpoch !== this.principalEpoch(current.subject))
+        return [];
+      return [...maps.session.values()]
+        .flatMap((entry) => {
+          const item = sessionInventoryItem(entry, current, now);
+          return item ? [item] : [];
+        })
+        .sort((a, b) => Number(b.current) - Number(a.current) || b.expires - a.expires);
+    },
+    revokeOwnSession(currentId, handle, now) {
+      const current = this.get('session', currentId, now);
+      if (!current?.subject || current.principalEpoch !== this.principalEpoch(current.subject))
+        return false;
+      for (const [id, entry] of maps.session) {
+        const item = sessionInventoryItem(entry, current, now);
+        if (item?.handle !== handle || item.current || id === currentId) continue;
+        revoked.set(sessionHandleKey(handle), now + 3600000);
+        this.revokeSession(id, now);
+        return true;
+      }
+      return false;
     },
     principalEpoch(subject) {
       return epochs.get(subject) ?? 0;
@@ -129,6 +192,14 @@ export function memoryBrowserState(): BrowserStateStore {
         (kind === 'session' && (revoked.get(id) ?? 0) > now)
       )
         return false;
+      if (kind === 'session') {
+        const session = entry as Entries['session'];
+        if (
+          (session.subject && session.principalEpoch !== this.principalEpoch(session.subject)) ||
+          (session.handle && (revoked.get(sessionHandleKey(session.handle)) ?? 0) > now)
+        )
+          return false;
+      }
       map.set(id, entry);
       return true;
     },
@@ -255,8 +326,59 @@ export function sqliteBrowserState(
       return undefined;
     }
   }
+  const inventoryRows = (now: number) =>
+    db.prepare(
+      "SELECT kind,id,expires,payload FROM console_browser_state WHERE scope=? AND kind='session' AND expires>? ORDER BY id LIMIT 201",
+    ).all(scope, now) as unknown as Row[];
+  function inventoryEntry(row: Row): Entries['session'] | undefined {
+    const plain = open(row, [activeKey, ...oldKeys]);
+    if (!plain) throw Error('Browser state key mismatch');
+    return JSON.parse(plain.toString('utf8')) as Entries['session'];
+  }
   return {
     durable: true,
+    listOwnSessions(currentId, now) {
+      const current = this.get('session', currentId, now);
+      if (!current?.subject || current.principalEpoch !== this.principalEpoch(current.subject))
+        return [];
+      const rows = inventoryRows(now);
+      if (rows.length > 200) throw Error('Browser state capacity exceeded');
+      return rows.flatMap((row) => {
+        const entry = inventoryEntry(row);
+        const item = entry && sessionInventoryItem(entry, current, now);
+        return item ? [item] : [];
+      }).sort((a, b) => Number(b.current) - Number(a.current) || b.expires - a.expires);
+    },
+    revokeOwnSession(currentId, handle, now) {
+      db.exec('BEGIN IMMEDIATE');
+      try {
+        const current = this.get('session', currentId, now);
+        let success = false;
+        if (current?.subject && current.principalEpoch === this.principalEpoch(current.subject)) {
+          const rows = inventoryRows(now);
+          if (rows.length > 200) throw Error('Browser state capacity exceeded');
+          for (const row of rows) {
+            const entry = inventoryEntry(row);
+            const item = entry && sessionInventoryItem(entry, current, now);
+            if (item?.handle !== handle || item.current || row.id === digest(currentId)) continue;
+            for (const hashedId of [row.id, digest(sessionHandleKey(handle))])
+              db.prepare(
+                'INSERT INTO console_revoked_sessions VALUES(?,?,?) ON CONFLICT(scope,id) DO UPDATE SET expires=excluded.expires',
+              ).run(scope, hashedId, now + 3600000);
+            db.prepare(
+              "DELETE FROM console_browser_state WHERE scope=? AND kind='session' AND id=?",
+            ).run(scope, row.id);
+            success = true;
+            break;
+          }
+        }
+        db.exec('COMMIT');
+        return success;
+      } catch (error) {
+        db.exec('ROLLBACK');
+        throw error;
+      }
+    },
     revokeSession(id, now) {
       if (!id) return;
       db.exec('BEGIN IMMEDIATE');
@@ -453,6 +575,18 @@ export function sqliteBrowserState(
         ) {
           db.exec('COMMIT');
           return false;
+        }
+        if (kind === 'session') {
+          const session = entry as Entries['session'];
+          if (
+            (session.subject && session.principalEpoch !== this.principalEpoch(session.subject)) ||
+            (session.handle && db.prepare(
+              'SELECT 1 FROM console_revoked_sessions WHERE scope=? AND id=? AND expires>?',
+            ).get(scope, digest(sessionHandleKey(session.handle)), now))
+          ) {
+            db.exec('COMMIT');
+            return false;
+          }
         }
         const count = db
           .prepare('SELECT COUNT(*) AS total FROM console_browser_state WHERE scope=? AND kind=?')
