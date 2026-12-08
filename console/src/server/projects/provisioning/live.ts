@@ -38,6 +38,24 @@ export class LiveProvisioning {
     if(!row)throw new InputError('Provisioning operation not found.',404);
     return row;
   }
+  /** Local legacy creation must honor reservations made by the live route. */
+  reserved(project:string) {
+    return Boolean(this.db.prepare('SELECT 1 FROM project_provisioning_live WHERE project_id=?').get(project));
+  }
+  status(actor:string,id:string):LiveOperation {
+    return JSON.parse(this.row(actor,id).data) as LiveOperation;
+  }
+  diagnostics(actor:string) {
+    const rows=this.db.prepare('SELECT data FROM project_provisioning_live WHERE actor=?').all(actor) as {data:string}[];
+    const counts:Record<string,number>={queued:0,running:0,reconciliation_required:0,failed:0,cancelled:0,succeeded:0};
+    let oldestQueuedAt:number|null=null;
+    for(const row of rows){
+      const op=JSON.parse(row.data) as LiveOperation;
+      counts[op.state]=(counts[op.state]??0)+1;
+      if(op.state==='queued')oldestQueuedAt=oldestQueuedAt===null?op.updatedAt:Math.min(oldestQueuedAt,op.updatedAt);
+    }
+    return {counts,oldestQueuedAgeMs:oldestQueuedAt===null?null:Math.max(0,this.now()-oldestQueuedAt)};
+  }
   private save(op:LiveOperation) {
     op.updatedAt=this.now();
     this.db.prepare('UPDATE project_provisioning_live SET data=? WHERE id=?').run(JSON.stringify(op),op.id);
@@ -85,7 +103,29 @@ export class LiveProvisioning {
     return this.tx(()=>{
       const op=JSON.parse(this.row(actor,id).data) as LiveOperation;
       if(op.state!=='queued'||op.stage!=='create')throw new InputError('Cannot cancel after remote execution has begun.',409);
-      op.state='cancelled';this.save(op);return op;
+      op.state='cancelled';
+      // Release only pre-effect reservations. Retain immutable history and request key.
+      this.db.prepare("UPDATE project_provisioning_live SET project_id=?,destination=?,files='[]' WHERE id=?")
+        .run('cancelled:'+op.id,'cancelled:'+op.id,op.id);
+      this.save(op);return op;
+    });
+  }
+  /** Only positively safe read/registration stages can be requeued after a completed failed attempt.
+   * A stranded RUNNING operation and uncertain remote mutation stay quarantined.
+   */
+  retryReadOnly(actor:string,id:string,owners:readonly string[],qualified:Qualification):LiveOperation {
+    return this.tx(()=>{
+      const op=this.status(actor,id);
+      validateInput(op.input,owners);
+      if(qualified[op.input.category]!==op.snapshotDigest)
+        throw new InputError('Template qualification no longer valid.',409);
+      if(op.state!=='reconciliation_required'||!['verify','register'].includes(op.stage))
+        throw new InputError('Only failed verification or registration may be safely requeued.',409);
+      const attempts=op.journal.filter(entry=>entry.stage===op.stage&&entry.outcome==='started').length;
+      if(attempts>=3)throw new InputError('Retry limit reached; operator investigation required.',409);
+      const delay=1000*2**attempts;
+      if(this.now()-op.updatedAt<delay)throw new InputError('Retry backoff is active.',429);
+      op.state='queued';delete op.reason;this.save(op);return op;
     });
   }
   async advance(actor:string,id:string,provider:ScmProvider,owners:readonly string[],qualified:Qualification):Promise<LiveOperation> {
@@ -113,10 +153,11 @@ export class LiveProvisioning {
       } else {
         // A separate request may be much later than verification. Recheck remote state before local registration.
         await provider.verify(op.input,op.repository!,op.commit!,files);
+        await provider.verifyPolicy(op.input,op.repository!);
       }
       return this.tx(()=>{
         const latest=JSON.parse(this.row(actor,id).data) as LiveOperation;
-        if(latest.state!=='running'||latest.stage!==op.stage)throw new InputError('Operation state changed.',409);
+        if(latest.state!=='running'||latest.stage!==op.stage||latest.updatedAt!==op.updatedAt)throw new InputError('Operation state changed.',409);
         op.journal.push({stage:op.stage,outcome:'completed',at:this.now()});
         if(op.stage==='register'){
           // Atomic project + component + provenance. Owner label is NOT a team authorization grant.
@@ -133,6 +174,9 @@ export class LiveProvisioning {
     }catch(cause){
       return this.tx(()=>{
         // Even a denied or conflict response can follow an earlier write within a stage.
+        const latest=this.status(actor,id);
+        if(latest.state!=='running'||latest.stage!==op.stage||latest.updatedAt!==op.updatedAt)
+          throw new InputError('Operation state changed; inspect the existing record.',409);
         op.state='reconciliation_required';
         op.reason=cause instanceof ScmFailure?cause.message:'Provisioning step could not be completed safely.';
         op.journal.push({stage:op.stage,outcome:'uncertain',at:this.now()});this.save(op);return op;

@@ -118,8 +118,8 @@ The original baseline was all Open. The first reviewed-source and simulation inc
 | P0 | 74 |
 | P1 | 26 |
 | P2 | 0 |
-| Open | 36 |
-| Partial | 63 |
+| Open | 30 |
+| Partial | 69 |
 | Verification pending | 1 |
 | In progress / Blocked / Closed | 0 each |
 | Closed task coverage | 0% |
@@ -134,12 +134,12 @@ Estimates are rough person-hours (implementation, review preparation and task-le
 | 03 | Existing template integration and source materialization | 01 | 10 | 8 | 2 | 39 | 2 | 8 | 0 | 0 |
 | 04 | GitHub App authentication and authorization | 01 | 10 | 9 | 1 | 46 | 2 | 8 | 0 | 0 |
 | 05 | Repository creation and initial source publication | 01,03,04 | 10 | 9 | 1 | 48 | 0 | 10 | 0 | 0 |
-| 06 | Durable orchestration, persistence and recovery | 01,03,04,05 | 10 | 10 | 0 | 54 | 1 | 9 | 0 | 0 |
+| 06 | Durable orchestration, persistence and recovery | 01,03,04,05 | 10 | 10 | 0 | 54 | 0 | 10 | 0 | 0 |
 | 07 | CI/CD, DevSecOps and repository governance | 03,04,05,06 | 10 | 4 | 6 | 42 | 8 | 2 | 0 | 0 |
 | 08 | IDP catalog, project dashboard and application handoff | 01,05,06,07 | 10 | 5 | 5 | 45 | 3 | 7 | 0 | 0 |
-| 09 | Observability, audit and operational readiness | 04,06,08 | 10 | 2 | 8 | 42 | 9 | 1 | 0 | 0 |
+| 09 | Observability, audit and operational readiness | 04,06,08 | 10 | 2 | 8 | 42 | 4 | 6 | 0 | 0 |
 | 10 | End-to-end qualification, rollout and release gates | 02,03,04,05,06,07,08,09 | 10 | 9 | 1 | 51 | 7 | 3 | 0 | 0 |
-| **Total** | | | **100** | **74** | **26** | **443** | **36** | **63** | **1** | **0** |
+| **Total** | | | **100** | **74** | **26** | **443** | **30** | **69** | **1** | **0** |
 
 ### Tracker conventions
 
@@ -247,7 +247,7 @@ Estimates are rough person-hours (implementation, review preparation and task-le
 | PSS-B06-003 | P0 | 5 | Implement idempotent submit | Same key and payload return same operation; differing payload rejected; durable across restart. | Partial | PR #112 — increment 1; see section 9 |
 | PSS-B06-004 | P0 | 6 | Implement worker execution and fencing | Bounded leases, compare-and-set claims, heartbeats and fencing prevent concurrent side effects. | Partial | PR #112 — increment 2; see section 10 |
 | PSS-B06-005 | P0 | 5 | Implement state machine step sequencing | Preflight → generate → create repo → publish → policies → catalog → complete; mandatory failures block completion. | Partial | PR #112 — increment 2; see section 10 |
-| PSS-B06-006 | P0 | 5 | Implement bounded retry policy | Respect retry-after, exponential backoff and jitter; no blind retry after uncertain mutation. | Open | — |
+| PSS-B06-006 | P0 | 5 | Implement bounded retry policy | Respect retry-after, exponential backoff and jitter; no blind retry after uncertain mutation. | Partial | PR #112 — increment 3; see section 11 |
 | PSS-B06-007 | P0 | 6 | Implement crash recovery and reconciliation | Restart before/after side effects, recover receipts and quarantine unknown outcomes for review. | Partial | PR #112 — increment 2; see section 10 |
 | PSS-B06-008 | P0 | 5 | Implement cancel and compensation policy | Cancel safely before side effects; preserve partial repos by default; destructive cleanup requires separate explicit authorization. | Partial | PR #112 — increment 2; see section 10 |
 | PSS-B06-009 | P0 | 5 | Implement supported database migrations | Cover active SQLite/Postgres deployment paths or explicitly gate unsupported runtime; test upgrade and restart. | Partial | PR #112 — increment 1; see section 9 |
@@ -295,13 +295,13 @@ Estimates are rough person-hours (implementation, review preparation and task-le
 | --- | --- | ---: | --- | --- | --- | --- |
 | PSS-B09-001 | P0 | 4 | Add structured audit events | Record actor, action, scope, plan digest, operation, result and remote receipt for all mutations. | Partial | PR #112 — increment 1; see section 9 |
 | PSS-B09-002 | P0 | 4 | Enforce redaction and data minimization | Tests show credentials, private keys, sensitive parameters and source contents are absent from logs/events. | Open | — |
-| PSS-B09-003 | P1 | 4 | Add provisioning metrics | Count results, latency, retries, queue age, reconciliation and policy failures with bounded labels. | Open | — |
+| PSS-B09-003 | P1 | 4 | Add provisioning metrics | Count results, latency, retries, queue age, reconciliation and policy failures with bounded labels. | Partial | PR #112 — increment 3; see section 11 |
 | PSS-B09-004 | P1 | 4 | Add distributed tracing | Correlate UI/API/worker/provider calls without putting secrets or source into spans. | Open | — |
 | PSS-B09-005 | P1 | 4 | Add operational alerts and dashboard | Document alert thresholds for queue stalls, unknown outcomes, provider auth/rate limits and failures. | Open | — |
-| PSS-B09-006 | P1 | 4 | Implement worker readiness and health | Report queue/database/provider configuration state without leaking credentials. | Open | — |
-| PSS-B09-007 | P1 | 5 | Define artifact and operation retention | Enforce bounded artifact retention with active-operation pinning, audit retention and safe cleanup. | Open | — |
-| PSS-B09-008 | P1 | 4 | Write operator recovery runbook | Cover collisions, ambiguous outcomes, partial repos, expired credentials, retries and escalation. | Open | — |
-| PSS-B09-009 | P1 | 4 | Write configuration and onboarding guide | Document setup, permissions, secret references, mock/live switch and sandbox setup. | Open | — |
+| PSS-B09-006 | P1 | 4 | Implement worker readiness and health | Report queue/database/provider configuration state without leaking credentials. | Partial | PR #112 — increment 3; see section 11 |
+| PSS-B09-007 | P1 | 5 | Define artifact and operation retention | Enforce bounded artifact retention with active-operation pinning, audit retention and safe cleanup. | Partial | PR #112 — increment 3; see section 11 |
+| PSS-B09-008 | P1 | 4 | Write operator recovery runbook | Cover collisions, ambiguous outcomes, partial repos, expired credentials, retries and escalation. | Partial | PR #112 — increment 3; see section 11 |
+| PSS-B09-009 | P1 | 4 | Write configuration and onboarding guide | Document setup, permissions, secret references, mock/live switch and sandbox setup. | Partial | PR #112 — increment 3; see section 11 |
 | PSS-B09-010 | P1 | 5 | Test observability and operational failure paths | Verify redaction, metrics, trace correlation, readiness and alerts in representative failures. | Open | — |
 
 ### Batch 10 — End-to-end qualification, rollout and release gates
@@ -396,7 +396,11 @@ The production bootstrap **does not enable the provider**. The route factory acc
 
 Live execution currently uses explicit admin advance requests, not a background worker. SQLite transactions reserve project/destination, persist RUNNING before effects and record steps; duplicate/uncertain writes are never automatically replayed. Stranded RUNNING and reconciliation-required operations require investigation; safe reconciliation, lease/worker lifecycle and reservation release remain open. The legacy project path is not yet reservation-aware; final registration fails atomically on conflict. Mandatory security scanning and standalone template qualification remain release gates. Full build, fixture execution and sandbox testing were not executed in this connector environment. New tests cover qualification, replay, concurrency, registration and uncertain outcomes using a fake provider, not live evidence.
 
-## 11. Iteration log and evidence template
+## 11. Implementation increment 3 — recovery and operational safeguards
+
+Added actor-scoped status and diagnostics, safe bounded requeue for failed read-back/local registration (not create/publish/govern), backoff, pre-effect cancellation reservation release, legacy project reservation check, and fresh policy verification at catalog registration. Uncertain or stranded remote mutations remain quarantined. Operator notes are at [provisioning README](../console/src/server/projects/provisioning/README.md). Restart/worker fencing, GitHub sandbox integration, complete policy checks, external team assignment, source qualification, monitoring export and runtime test evidence remain outstanding. No template assets changed.
+
+## 12. Iteration log and evidence template
 
 | Date | Batch / task | PR / commit | Change and acceptance evidence | Remaining gap / blocker | Status |
 | --- | --- | --- | --- | --- | --- |
@@ -406,6 +410,8 @@ Live execution currently uses explicit admin advance requests, not a background 
 | 2026-12-08 | Increment 1 — reviewed source and simulation | PR #112 | Existing-template wizard, preview contracts, durable SQLite review and mock records; tests added | Live GitHub, worker, policy and catalog integration pending; tests not executed | Partial |
 
 | 2026-12-08 | Increment 2 — SCM and live execution | PR #112 | Injectable GitHub provider, stage journal, reservation, registration and failure fixtures | Production enablement, independent security/qualification, worker/reconciliation and test execution remain | Partial |
+
+| 2026-12-08 | Increment 3 — recovery and operational safeguards | PR #112 | Safe read-only retry, pre-effect release, diagnostics, fresh governance check, runbook | Full build, live qualification, crash/worker and policy verification still pending | Partial |
 
 For each implementation PR record:
 

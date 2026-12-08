@@ -88,7 +88,7 @@ export function ProjectSelfService({ api }: { api: ReturnType<typeof consoleApi>
     }
   }
 
-  async function liveAction(action: 'submit' | 'advance' | 'cancel', operation?: LiveOperation) {
+  async function liveAction(action: 'submit' | 'advance' | 'cancel' | 'retry', operation?: LiveOperation) {
     if (pending.current || (action !== 'cancel' && !options?.liveEnabled)) return;
     if (action === 'submit' && (!preview || !requestKey.current ||
         !window.confirm('Create a real private GitHub repository from this reviewed source?'))) return;
@@ -167,7 +167,8 @@ export function ProjectSelfService({ api }: { api: ReturnType<typeof consoleApi>
         {operation.commit && <p>Commit: <code>{operation.commit}</code></p>}
         {operation.reason && <p role="alert">{operation.reason}</p>}
         {operation.state==='running' && <p>Execution is in progress or interrupted. Never repeat an uncertain mutation.</p>}
-        {operation.state==='reconciliation_required' && <p>Operator investigation required; automatic replay is disabled.</p>}
+        {operation.state==='reconciliation_required' && <p>Operator investigation required; automatic replay is disabled. Only failed read-back or local registration can be requeued after backoff.</p>}
+        {operation.state==='reconciliation_required' && ['verify','register'].includes(operation.stage) && options?.liveEnabled && <Button type="button" disabled={busy} onClick={()=>void liveAction('retry',operation)}>Requeue safe verification</Button>}
         <ul>{operation.journal.map((entry,index)=><li key={index}>{entry.stage}: {entry.outcome} · {new Date(entry.at).toLocaleString()}</li>)}</ul>
         {operation.state==='queued' && options?.liveEnabled && <Button type="button" disabled={busy} onClick={()=>void liveAction('advance',operation)}>Advance {operation.stage}</Button>}
         {operation.state==='queued' && operation.stage==='create' && <Button type="button" disabled={busy} onClick={()=>void liveAction('cancel',operation)}>Cancel</Button>}

@@ -7,6 +7,7 @@ export interface ScmProvider {
   publish(input: ProvisioningInput, receipt: RepositoryReceipt, files: GeneratedFile[]): Promise<string>;
   verify(input: ProvisioningInput, receipt: RepositoryReceipt, commit: string, files: GeneratedFile[]): Promise<void>;
   govern(input: ProvisioningInput, receipt: RepositoryReceipt): Promise<void>;
+  verifyPolicy(input: ProvisioningInput, receipt: RepositoryReceipt): Promise<void>;
 }
 
 export class ScmFailure extends Error {
@@ -113,6 +114,14 @@ export function githubProvisioning(config: Config, send: typeof fetch = fetch, n
     const ref = await request(t,'GET',path(input)+'/git/ref/heads/'+encode(receipt.branch));
     return sha(object(ref?.object).sha);
   }
+  async function verifyProtection(input: ProvisioningInput, t: string, receipt: RepositoryReceipt) {
+    const v = await request(t,'GET',path(input)+'/branches/'+encode(receipt.branch)+'/protection');
+    const reviews = object(v?.required_pull_request_reviews);
+    if (object(v?.enforce_admins).enabled!==true ||
+        reviews.required_approving_review_count!==1 || reviews.dismiss_stale_reviews!==true ||
+        object(v?.allow_force_pushes).enabled!==false || object(v?.allow_deletions).enabled!==false)
+      throw new ScmFailure('unknown','Branch policy could not be verified.');
+  }
   return {
     async create(input, operation) {
       const t = await token(input.owner);
@@ -163,11 +172,12 @@ export function githubProvisioning(config: Config, send: typeof fetch = fetch, n
       await request(t,'PUT',protection,{required_status_checks:null,enforce_admins:true,
         required_pull_request_reviews:{required_approving_review_count:1,dismiss_stale_reviews:true},
         restrictions:null,allow_force_pushes:false,allow_deletions:false});
-      const v = await request(t,'GET',protection);
-      if (object(v?.enforce_admins).enabled!==true ||
-          object(v?.required_pull_request_reviews).required_approving_review_count!==1 ||
-          object(v?.allow_force_pushes).enabled!==false || object(v?.allow_deletions).enabled!==false)
-        throw new ScmFailure('unknown','Branch policy could not be verified.');
+      await verifyProtection(input,t,receipt);
+    },
+    async verifyPolicy(input, receipt) {
+      const t = await token(input.owner);
+      await inspect(input,t,receipt);
+      await verifyProtection(input,t,receipt);
     },
   };
 }

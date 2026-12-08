@@ -28,9 +28,9 @@ test('qualified reviewed bytes, reservations, journal and atomic registration',a
   assert.equal(live.submit('admin',key,preview,files,owners,qualification).id,op.id);
   assert.throws(()=>live.submit('other',key,preview,files,owners,qualification));
   const calls=[];
-  const provider={create:async()=>{calls.push('create');return receipt},publish:async(_i,_r,f)=>{assert.deepEqual(f,files);calls.push('publish');return commit},verify:async()=>{calls.push('verify')},govern:async()=>{calls.push('govern')}};
+  const provider={create:async()=>{calls.push('create');return receipt},publish:async(_i,_r,f)=>{assert.deepEqual(f,files);calls.push('publish');return commit},verify:async()=>{calls.push('verify')},govern:async()=>{calls.push('govern')},verifyPolicy:async()=>{calls.push('verifyPolicy')}};
   for(let i=0;i<5;i++)await live.advance('admin',op.id,provider,owners,qualification);
-  assert.deepEqual(calls,['create','publish','verify','govern','verify','verify']);
+  assert.deepEqual(calls,['create','publish','verify','govern','verify','verify','verifyPolicy']);
   assert.equal(live.list('admin')[0].state,'succeeded');
   assert.equal(db.prepare('SELECT repository_id FROM project_provisioning_bindings').get().repository_id,'123');
   assert.equal(db.prepare('SELECT count(*) n FROM projects').get().n,1);
@@ -49,5 +49,35 @@ test('concurrent and ambiguous create never replay',async()=>{
   assert.equal((await active).state,'reconciliation_required');
   await assert.rejects(live.advance('admin',op.id,provider,owners,qualification));
   assert.equal(db.prepare('SELECT count(*) n FROM projects').get().n,0);
+ }finally{db.close()}
+});
+
+test('pre-effect cancellation releases reservation without deleting history',()=>{
+ const {db,live}=fixture();
+ try{
+  const op=live.submit('admin',key,preview,files,owners,qualification);
+  assert.equal(live.reserved(input.id),true);
+  assert.equal(live.cancel('admin',op.id).state,'cancelled');
+  assert.equal(live.reserved(input.id),false);
+  assert.equal(live.list('admin')[0].state,'cancelled');
+  const next={...preview,id:'22345678-1234-1234-1234-123456789abc'};
+  assert.notEqual(live.submit('admin','bbcdefab-1234-1234-1234-123456789abc',next,files,owners,qualification).id,op.id);
+ }finally{db.close()}
+});
+test('read-back retries have backoff and mutation failures cannot be retried',async()=>{
+ const db=new DatabaseSync(':memory:');
+ db.exec('CREATE TABLE projects(id TEXT PRIMARY KEY,name TEXT NOT NULL)');
+ let time=1000;
+ const live=new LiveProvisioning(db,()=>time);
+ try{
+  const op=live.submit('admin',key,preview,files,owners,qualification);
+  const provider={create:async()=>receipt,publish:async()=>commit,verify:async()=>{throw new Error('timeout')}};
+  await live.advance('admin',op.id,provider,owners,qualification);
+  await live.advance('admin',op.id,provider,owners,qualification);
+  assert.equal((await live.advance('admin',op.id,provider,owners,qualification)).state,'reconciliation_required');
+  assert.throws(()=>live.retryReadOnly('admin',op.id,owners,qualification));
+  time+=3000;
+  assert.equal(live.retryReadOnly('admin',op.id,owners,qualification).state,'queued');
+  assert.equal(live.diagnostics('admin').counts.queued,1);
  }finally{db.close()}
 });

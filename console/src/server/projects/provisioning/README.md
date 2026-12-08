@@ -1,0 +1,32 @@
+# Self-service provisioning: operator notes
+
+This module consumes the existing three application category templates; never edit the template directory to repair provisioning. Production startup currently has no live provider enabled.
+
+## Preview and simulation
+
+- Configure `SAPLINGS_CONSOLE_PROJECT_OWNERS` as a JSON array of owner names. It is only an allowlist, not proof of GitHub authorization.
+- Set `SAPLINGS_CONSOLE_MOCK_PROJECT_PROVISIONING=1` to enable simulation. Open Project onboarding as a console admin, select an existing template, enter project and repository metadata, review the source manifest and run the simulation. No remote resources or active project are created.
+- Review artifacts expire after 15 minutes; re-review rather than bypassing a stale digest.
+
+## Live provider contract (integration harness only)
+
+The app factory accepts a provider instance and per-category snapshot digest qualification map. The GitHub App adapter requires organization installation, all-repository scope, and administration, contents and workflows write permissions. This is high-impact access: use a dedicated sandbox organization and separate app, with no production repository access. Keep the private key in a host-managed secret, not in the console DB, frontend, repository, request or logs. Do not expose native startup configuration until mandatory qualification, provider tests and security review pass. The snapshot digest approval is not itself an attestation; require independent clean install/build/test, secret scan and workflow policy evidence.
+
+## Recovery
+
+| State | Operator action |
+| --- | --- |
+| Queued, create | Advance or cancel before side effects. Cancellation releases the project/destination reservation and preserves history. |
+| Queued, later stage | Inspect the recorded repository/commit and advance only when intended. |
+| Running | May be active or stranded; do not replay. Inspect host logs and remote evidence. Restarting does not clear the state. |
+| Reconciliation required, create/publish/govern | Do not retry or adopt a repo automatically. Record the immutable repo ID, branch tip, provider audit evidence and operation ID; escalate. |
+| Reconciliation required, verify/register | Requeue only via the authorized retry route after backoff, at most three attempts; remote source and policy are rechecked before registration. |
+| Succeeded | Inspect persisted catalog provenance and repository; CI and deployment readiness are separate. |
+
+Never delete, transfer, force-push or change visibility as compensation. An unknown create with no receipt remains quarantined; a matching name/description alone is not ownership proof.
+
+## Diagnostics and tests
+
+Admin-scoped GET /api/project-provisioning/diagnostics exposes operation state counts and oldest queue age, without source files or credentials. Treat long-running or reconciliation-required records as operator incidents. Metrics export, automated alerts and distributed tracing remain pending.
+
+After building workspace dependencies: `pnpm --filter @saplings/console build`, then `pnpm --filter @saplings/console test:project-self-service`. Tests must pass in a clean checkout before any live host enablement. Live qualification additionally requires explicit isolated GitHub sandbox approval and independent remote read-back. Never count fake provider results as live evidence.

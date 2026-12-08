@@ -28,6 +28,8 @@ export function projectProvisioningRoutes(store: ProjectProvisioningStore, owner
     res.json(store.simulate(currentOperator(res).id, input.previewId, input.digest, input.idempotencyKey, owners));
   });
   router.get(base + '/operations', (_req, res) => res.json(store.live.list(currentOperator(res).id)));
+  router.get(base + '/diagnostics', (_req,res) => res.json({liveEnabled:Boolean(provider),mockEnabled,...store.live.diagnostics(currentOperator(res).id)}));
+  router.get(base + '/operations/:id', (req,res) => res.json(store.live.status(currentOperator(res).id,req.params.id)));
   router.post(base + '/operations', (req, res) => {
     if (!provider) throw new InputError('Live project provisioning is disabled.', 503);
     const input = object(req.body);
@@ -41,6 +43,11 @@ export function projectProvisioningRoutes(store: ProjectProvisioningStore, owner
       if (Object.keys(object(req.body)).length) throw new InputError('Expected empty request.');
       res.json(await store.live.advance(currentOperator(res).id,req.params.id,provider,owners,qualified));
     }));
+  router.post(base + '/operations/:id/retry', (req,res) => {
+    if (!provider) throw new InputError('Live project provisioning is disabled.',503);
+    if (Object.keys(object(req.body)).length) throw new InputError('Expected empty request.');
+    res.json(store.live.retryReadOnly(currentOperator(res).id,req.params.id,owners,qualified));
+  });
   router.post(base + '/operations/:id/cancel', (req,res) => {
     if (Object.keys(object(req.body)).length) throw new InputError('Expected empty request.');
     res.json(store.live.cancel(currentOperator(res).id,req.params.id));

@@ -144,6 +144,8 @@ export class ConsoleStore {
   }
 
   addProject(project: Project) {
+    if (this.projectProvisioning.live.reserved(project.id))
+      throw new InputError('That project key is reserved by self-service provisioning.', 409);
     const result = this.db
       .prepare('INSERT INTO projects (id, name) VALUES (?, ?) ON CONFLICT(id) DO NOTHING')
       .run(project.id, project.name);
