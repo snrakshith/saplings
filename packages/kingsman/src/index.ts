@@ -38,6 +38,7 @@ import type {
 export type * from './types.js';
 export type { OrganizationInvitationDelivery } from './organization-invitation-delivery.js';
 export { startOrganizationInvitationWorker } from './organization-invitation-delivery.js';
+export { platformRealmStore } from './platform-realm-store.js';
 export { IdentityError, validateRealmConfig, loadRealmConfig, MemoryIdentityStore };
 export { validateRedirectUris } from './config.js';
 const digest = (v: string) => createHash('sha256').update(v).digest('hex');

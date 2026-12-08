@@ -3,6 +3,7 @@ import {
   MemoryIdentityStore,
   createIdentityHttpHandler,
   startOrganizationInvitationWorker,
+  platformRealmStore,
   type IdentityDependencies,
   type IdentityStore,
   type RealmConfig,
@@ -41,7 +42,7 @@ export async function createPlatformIdentityHost(input: {
   });
   const platform = new IdentityPlatform(input.config, {
     ...input.dependencies,
-    store: input.store,
+    store: platformRealmStore(input.store, input.config.metadata.name),
     organizationInvitationDelivery: delivery,
   });
   const handler = createIdentityHttpHandler(platform);
