@@ -1,6 +1,6 @@
 import type { ScmProvider } from './projects/provisioning/github.js';
 import type { Qualification } from './projects/provisioning/live.js';
-import type {BackgroundAuthorization} from './projects/provisioning/worker-authorization.js';
+import type { BackgroundAuthorization } from './projects/provisioning/worker-authorization.js';
 import { projectProvisioningRoutes } from './routes/project-provisioning.js';
 import { configuredOwners } from './projects/provisioning/preview.js';
 import { identityProvisioningRoutes } from './routes/identity-provisioning.js';
@@ -221,8 +221,14 @@ export function createConsoleApp({
   );
 
   // A failed provisioned lookup must not fall back to an unrelated fixed repository.
-  store.catalogComponents.configureProvisionedEvidenceHost((project,component,commit)=>
-    store.projectProvisioning.live.refreshCatalogEvidence(project,component,commit,projectProvisioningProvider));
+  store.catalogComponents.configureProvisionedEvidenceHost((project, component, commit) =>
+    store.projectProvisioning.live.refreshCatalogEvidence(
+      project,
+      component,
+      commit,
+      projectProvisioningProvider,
+    ),
+  );
   const api = express.Router();
   api.use(
     authorizeConsole(token, operators, enterprise, browser, (header) =>
@@ -445,7 +451,14 @@ export function createConsoleApp({
     operatorGrantRoutes(store.managedGrants),
     emergencyAccessRoutes(store.managedGrants, browser, emergencyApprovers),
     projectRoutes(drafts, discover),
-    projectProvisioningRoutes(store.projectProvisioning, configuredOwners(projectProvisioningOwners), projectProvisioningMock, projectProvisioningProvider, projectProvisioningQualification, projectProvisioningBackground),
+    projectProvisioningRoutes(
+      store.projectProvisioning,
+      configuredOwners(projectProvisioningOwners),
+      projectProvisioningMock,
+      projectProvisioningProvider,
+      projectProvisioningQualification,
+      projectProvisioningBackground,
+    ),
     softwareReleaseRoutes(store, store.softwareReleases),
     catalogComponentRoutes({
       project: drafts.project,
