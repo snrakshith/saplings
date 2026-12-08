@@ -470,7 +470,11 @@ Added a bounded polling scheduler with injected authorization callback, serializ
 
 The external replacement register in section 14 and section 15 is historical; latest increments add team mapping, required check contexts, CI read-back, tracing and mock scheduling. Missing external inputs must be supplied at deployment, not committed. Unimplemented requirements (autonomous live authorization/reconciliation, full security tooling, independent CI status/check mapping qualification, browser/accessibility and integration evidence) are not marked complete.
 
-## 18. Iteration log and evidence template
+## 18. Increment 10 — request/worker arbitration and one-click live flow
+
+Mock requests now return the actual durable state when the scheduler wins a stage claim rather than report a false conflict; actor-scoped status can be refreshed. The UI's explicit Create & Publish confirmation advances up to five sequential stages via separately authorized requests, stops at non-queued outcomes, refreshes read-only state on errors, and supports explicit resume. This is not autonomous live scheduling: closing the page stops further client advancement and unknown mutations are not replayed. Independent browser tests remain pending.
+
+## 19. Iteration log and evidence template
 
 | Date | Batch / task | PR / commit | Change and acceptance evidence | Remaining gap / blocker | Status |
 | --- | --- | --- | --- | --- | --- |
@@ -494,6 +498,8 @@ The external replacement register in section 14 and section 15 is historical; la
 | 2026-12-08 | Increment 8 — governance and ownership | PR #112 | Team mapping, required checks, atomic team registration, Actions evidence, tracing and queue alerts | Live permissions and runtime tests pending | Partial |
 
 | 2026-12-08 | Increment 9 — worker and metadata | PR #112 | Mock scheduler, host lifecycle, repository metadata verification, load fixture and accessibility improvements | Live scheduler authorization, full runtime and browser verification pending | Partial |
+
+| 2026-12-08 | Increment 10 — request/worker arbitration | PR #112 | Shared durable status on mock claim conflict, bounded one-click live sequence and resume | Browser/runtime evidence and autonomous live authorization/reconciliation pending | Partial |
 
 For each implementation PR record:
 

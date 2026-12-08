@@ -28,6 +28,8 @@ export function ProjectSelfService({ api }: { api: ReturnType<typeof consoleApi>
   useEffect(()=>{if(error)errorRef.current?.focus();},[error]);
   const requestKey = useRef('');
   const pending = useRef(false);
+  const mounted=useRef(false);
+  useEffect(()=>{mounted.current=true;return()=>{mounted.current=false;};},[]);
   const choice = options?.templates.find((item) => item.id === category);
 
   useEffect(() => {
@@ -112,20 +114,32 @@ export function ProjectSelfService({ api }: { api: ReturnType<typeof consoleApi>
     catch(cause){setError(message(cause));}
   }
 
-  async function liveAction(action: 'submit' | 'advance' | 'cancel' | 'retry', operation?: LiveOperation) {
+  async function liveAction(action: 'submit' | 'advance' | 'resume' | 'cancel' | 'retry', operation?: LiveOperation) {
     if (pending.current || (action !== 'cancel' && !options?.liveEnabled)) return;
     if (action === 'submit' && (!preview || !requestKey.current ||
         !window.confirm('Create a real private GitHub repository from this reviewed source?'))) return;
     if (action !== 'submit' && !operation) return;
+    if(action==='resume'&&!window.confirm('Continue the reviewed live provisioning operation?'))return;
     pending.current = true;
     setBusy(true);
     setError('');
     try {
-      const result = action === 'submit'
+      let result = action === 'submit'
         ? await api<LiveOperation>('/project-provisioning/operations','POST',{previewId:preview!.id,digest:preview!.digest,idempotencyKey:requestKey.current})
+        : action==='resume' ? await api<LiveOperation>('/project-provisioning/operations/'+operation!.id)
         : await api<LiveOperation>('/project-provisioning/operations/'+operation!.id+'/'+action,'POST',{});
-      setLive(items=>[result,...items.filter(item=>item.id!==result.id)].slice(0,50));
-    } catch(cause) {setError(message(cause));}
+      const show=(value:LiveOperation)=>setLive(items=>[value,...items.filter(item=>item.id!==value.id)].slice(0,50));
+      show(result);
+      // One user confirmation, bounded sequential requests, fresh server authorization at each stage.
+      // Stop on network uncertainty or unmount; never blindly replay mutations.
+      if(action==='submit'||action==='resume')for(let n=0;n<5&&mounted.current&&result.state==='queued';n++){
+        result=await api<LiveOperation>('/project-provisioning/operations/'+result.id+'/advance','POST',{});
+        show(result);
+      }
+    } catch(cause) {
+      setError(message(cause));
+      try{setLive(await api<LiveOperation[]>('/project-provisioning/operations'));}catch{/* read-only refresh failure */}
+    }
     finally {pending.current=false;setBusy(false);}
   }
 
@@ -182,7 +196,7 @@ export function ProjectSelfService({ api }: { api: ReturnType<typeof consoleApi>
           <Button type="button" disabled={busy || !options?.mockEnabled} onClick={() => void simulate()}>Run provisioning simulation</Button>
           {options?.mockPipelineEnabled && <Button type="button" disabled={busy} onClick={()=>void runMock()}>Run full mock provisioning</Button>}
           {!options?.mockEnabled && <p>Simulation is disabled by the host.</p>}
-          {options?.liveEnabled && <Button type="button" disabled={busy || !preview.sourceCommit || !options.qualifiedCategories?.includes(preview.input.category) || Boolean(preview.qualification?.blockers.length)} onClick={()=>void liveAction('submit')}>Create &amp; Publish (queue)</Button>}
+          {options?.liveEnabled && <Button type="button" disabled={busy || !preview.sourceCommit || !options.qualifiedCategories?.includes(preview.input.category) || Boolean(preview.qualification?.blockers.length)} onClick={()=>void liveAction('submit')}>Create &amp; Publish</Button>}
         </section>
       )}
       <h3>Live provisioning history</h3>
@@ -200,10 +214,11 @@ export function ProjectSelfService({ api }: { api: ReturnType<typeof consoleApi>
         {operation.state==='reconciliation_required' && <p>Operator investigation required; automatic replay is disabled. Only failed read-back or local registration can be requeued after backoff.</p>}
         {operation.state==='reconciliation_required' && ['verify','register'].includes(operation.stage) && options?.liveEnabled && <Button type="button" disabled={busy} onClick={()=>void liveAction('retry',operation)}>Requeue safe verification</Button>}
         <ul>{operation.journal.map((entry,index)=><li key={index}>{entry.stage}: {entry.outcome} · {new Date(entry.at).toLocaleString()}</li>)}</ul>
-        {operation.state==='queued' && options?.liveEnabled && <Button type="button" disabled={busy} onClick={()=>void liveAction('advance',operation)}>Advance {operation.stage}</Button>}
+        {operation.state==='queued' && options?.liveEnabled && <Button type="button" disabled={busy} onClick={()=>void liveAction('resume',operation)}>Continue remaining stages</Button>}
         {operation.state==='queued' && operation.stage==='create' && <Button type="button" disabled={busy} onClick={()=>void liveAction('cancel',operation)}>Cancel</Button>}
       </details>)}
       <h3>Full mock provisioning history</h3>
+      <Button type="button" disabled={busy} onClick={()=>void api<LiveOperation[]>('/project-provisioning/mock-pipeline').then(setMockPipeline).catch(cause=>setError(message(cause)))}>Refresh mock status</Button>
       {!mockPipeline.length && <p>No full mock operations recorded.</p>}
       {mockPipeline.map(operation=><details key={operation.id} open>
         <summary>MOCK ONLY — {operation.input.owner}/{operation.input.repository} · {operation.state}</summary>
