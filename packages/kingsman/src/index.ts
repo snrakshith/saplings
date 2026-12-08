@@ -12,6 +12,7 @@ import {
 } from 'node:crypto';
 import { IdentityError, validateRealmConfig, loadRealmConfig, period } from './config.js';
 import { MemoryIdentityStore } from './store.js';
+import { activeProjectBindings, isProjectBindingAction, projectBindingOperation } from './organization-project-bindings.js';
 import { isOrganizationServiceAccountAction, organizationServiceAccountOperation, verifyOrganizationServiceAccount, organizationHasActiveServiceAccounts } from './organization-service-accounts.js';
 import { enqueueInvitationDelivery, flushInvitationDeliveries, type InvitationDeliveryState } from './organization-invitation-delivery.js';
 import {
@@ -1767,6 +1768,7 @@ export class IdentityPlatform {
           'project-access',
           'project-role-list',
           'service-account-list',
+          'project-binding-list',
           'invite-accept',
         ].includes(String(input.operation?.action)),
       },
@@ -1775,7 +1777,7 @@ export class IdentityPlatform {
     const op = input.operation;
     if (!op || typeof op !== 'object' || Array.isArray(op))
       throw new IdentityError('INVALID_INPUT', 'Invalid organization operation');
-    if (isOrganizationTeamAction(op.action) || isOrganizationServiceAccountAction(op.action)) {
+    if (isOrganizationTeamAction(op.action) || isOrganizationServiceAccountAction(op.action) || isProjectBindingAction(op.action)) {
       const allowedProjects = input.allowedProjects;
       if (
         !Array.isArray(allowedProjects) ||
@@ -1795,6 +1797,18 @@ export class IdentityPlatform {
           actor.proof,
           false,
         );
+        if (isProjectBindingAction(op.action)) {
+          if (org.ownerId !== actor.userId)
+            throw new IdentityError('FORBIDDEN', 'Organization owner required', 403);
+          const current = await this.runtimeAdmin.client(client.clientId, tx);
+          if (current.runtimeRevision !== client.runtimeRevision || !current.administerOrganizations ||
+              !current.introspectAccessFor?.includes(principal.client_id))
+            throw new IdentityError('FORBIDDEN', 'Project binding delegation changed', 403);
+          return projectBindingOperation({ tx, realm: this.realm, organizationId: org.id,
+            actor: actor.userId, allowedProjects, op, now: this.now() });
+        }
+        const activeBindings = await activeProjectBindings(tx, this.realm, [org.id]);
+        const activeProjects = allowedProjects.filter((project) => activeBindings.some((binding) => binding.id === project));
         if (isOrganizationServiceAccountAction(op.action)) {
           if (!['org-owner', 'org-admin'].includes(org.members[actor.userId]!))
             throw new IdentityError('FORBIDDEN', 'Organization administrator required', 403);
@@ -1802,14 +1816,14 @@ export class IdentityPlatform {
           if (current.runtimeRevision !== client.runtimeRevision || !current.administerOrganizations || !current.introspectAccessFor?.includes(principal.client_id))
             throw new IdentityError('FORBIDDEN', 'Platform service account delegation changed', 403);
           return organizationServiceAccountOperation({ tx, realm: this.realm, organizationId: org.id, actor: actor.userId,
-            client: { id: current.clientId, revision: current.runtimeRevision, audience: principal.client_id }, allowedProjects, op, now: this.now() });
+            client: { id: current.clientId, revision: current.runtimeRevision, audience: principal.client_id }, allowedProjects: activeProjects, op, now: this.now() });
         }
         return organizationTeamOperation({
           tx,
           realm: this.realm,
           org,
           actor: actor.userId,
-          allowedProjects,
+          allowedProjects: activeProjects,
           op,
           now: this.now(),
         });
@@ -1873,9 +1887,10 @@ export class IdentityPlatform {
               (invite) => invite.orgId === orgId && invite.expiresAt > this.now(),
             ) ||
             (await organizationHasActiveTeams(tx, this.realm, orgId)) ||
-            (await organizationHasActiveServiceAccounts(tx, this.realm, orgId, this.now()))
+            (await organizationHasActiveServiceAccounts(tx, this.realm, orgId, this.now())) ||
+            (await activeProjectBindings(tx, this.realm, [orgId])).length > 0
           )
-            throw new IdentityError('CONFLICT', 'Remove active members, invitations, teams and service accounts first', 409);
+            throw new IdentityError('CONFLICT', 'Remove active members, invitations, teams, service accounts and project bindings first', 409);
           const revision = op.revision + 1;
           await tx.put(this.realm, 'organizations', {
             ...org,
@@ -2119,7 +2134,9 @@ export class IdentityPlatform {
         }, this.now());
         if (!result) return { active: false };
         const account = result.account;
-        return { active: true, iss: this.issuer, aud: [result.audience], sub: 'platform-machine:' + account.id,
+        const bindings = (await activeProjectBindings(tx, this.realm, [account.organizationId])).filter((binding) => account.projects.includes(binding.id));
+        if (!bindings.length) return { active: false };
+        return { active: true, platform_project_bindings: bindings, iss: this.issuer, aud: [result.audience], sub: 'platform-machine:' + account.id,
           exp: Math.floor(account.expiresAt / 1000), token_type: 'Bearer', client_id: current.clientId,
           platform_service_account: { id: account.id, organizationId: account.organizationId, role: account.role, projects: account.projects, environments: account.environments } };
       });
@@ -2184,13 +2201,16 @@ export class IdentityPlatform {
               (await tx.get(this.realm, 'access-revocations', digest(token)))
             )
               throw new IdentityError('SESSION_EXPIRED', 'Session invalid', 401);
-            if (!this.config.spec.organizations?.enabled) return [];
+            if (!this.config.spec.organizations?.enabled) return { memberships: [], bindings: [] };
             const rows = (await tx.list<Org>(this.realm, 'organizations')).filter((org) =>
               !org.archived && Object.hasOwn(org.members, user.id),
             );
             // Omit the entire membership claim if it cannot be returned safely within the bound.
             if (rows.length > 50) return undefined;
-            return rows.map((org) => ({ id: org.id, name: org.name, role: org.members[user.id]! }));
+            return {
+              memberships: rows.map((org) => ({ id: org.id, name: org.name, role: org.members[user.id]! })),
+              bindings: client.administerOrganizations ? await activeProjectBindings(tx, this.realm, rows.map((org) => org.id)) : [],
+            };
           })
         : undefined;
       return payload.client_id === client.clientId || delegated
@@ -2203,7 +2223,8 @@ export class IdentityPlatform {
             iss: payload.iss,
             aud: payload.aud,
             token_type: delegated || client.clientAudienceOnly ? 'Bearer' : 'access_token',
-            ...(memberships !== undefined && { organization_memberships: memberships }),
+            ...(memberships !== undefined && { organization_memberships: memberships.memberships }),
+            ...(memberships !== undefined && client.administerOrganizations && { platform_project_bindings: memberships.bindings }),
           }
         : { active: false };
     } catch {

@@ -61,6 +61,7 @@ test('real Kingsman introspection feeds the Console native machine boundary and 
   };
   const identity = new IdentityPlatform(config, { store, resolveSecret: async () => secret });
   await store.put(realm, 'organizations', { id: 'org', name: 'Org', ownerId: 'owner', members: { owner: 'org-owner' } });
+  await store.put(realm, 'platform-project-bindings', { id: 'a', organizationId: 'org', active: true, revision: 1, environments: ['staging'] });
   const call = (op) => store.transaction(realm, (tx) => organizationServiceAccountOperation({
     tx, realm, organizationId: 'org', actor: 'owner', client: { id: clientId, revision: 0, audience }, allowedProjects: ['a'],
     op: { ...op, ceiling: { role: 'viewer', projects: { a: ['staging'] } } }, now: Date.now(),

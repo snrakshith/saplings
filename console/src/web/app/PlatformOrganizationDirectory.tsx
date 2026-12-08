@@ -4,11 +4,12 @@ import type { ProjectSummary } from '../../contracts.js';
 import { message, type consoleApi } from '../api.js';
 import { OrganizationMembers } from './OrganizationMembers.js';
 import { OrganizationTeams } from './OrganizationTeams.js';
+import { OrganizationProjectBindings } from './OrganizationProjectBindings.js';
 
 type Directory = {
   available: boolean;
   administrationEnabled?: boolean;
-  organizations: { id: string; name: string; role: string; projects: string[]; canArchive?: boolean }[];
+  organizations: { id: string; name: string; role: string; projects: string[]; canArchive?: boolean; bindingCeilings?: Record<string, string[]> }[];
   creationSlots?: { id: string; name: string }[];
   projectEnvironments?: Record<string, string[]>;
 };
@@ -146,6 +147,9 @@ export function PlatformOrganizationDirectory({
                 canArchive={org.canArchive === true}
                 onOrganizationChanged={() => setRefresh((value) => value + 1)}
               />
+            )}
+            {directory.administrationEnabled && org.role === 'org-owner' && org.bindingCeilings && (
+              <OrganizationProjectBindings key={org.id} api={api} organizationId={org.id} ceilings={org.bindingCeilings} onChanged={() => setRefresh((value) => value + 1)} />
             )}
             {directory.administrationEnabled && (
               <OrganizationTeams

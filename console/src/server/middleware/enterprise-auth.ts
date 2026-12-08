@@ -162,6 +162,13 @@ export function enterpriseAuthenticator(settings: Settings, send: typeof fetch =
     if (binding.provisionerSubject && (!strict || !settings.platformOrganizationAdmin || !subjects.has(binding.provisionerSubject)))
       throw Error('Organization provisioner requires an explicit enterprise subject grant.');
   }
+  function hostProjectCeiling(subject: string, organizationId: string) {
+    const grant = subjects.get(subject), org = bindings.get(organizationId);
+    if (!grant || !org) return {} as Record<string, string[]>;
+    return Object.fromEntries(org.projects.filter((project) => grant.projects.includes(project)).map((project) => [
+      project, (org.projectEnvironments?.[project] ?? [...allowed]).filter((environment) => !grant.environments || grant.environments.includes(environment)),
+    ]));
+  }
   const authenticate = async (
     authorization: string | undefined,
     expectedSubject?: string,
@@ -232,6 +239,19 @@ export function enterpriseAuthenticator(settings: Settings, send: typeof fetch =
         (claims.token_type !== undefined && String(claims.token_type).toLowerCase() !== 'bearer')
       )
         return;
+      const nativeBindings = new Map<string, { organizationId: string; environments: string[] }>();
+      if (settings.platformOrganizationAdmin) {
+        const rows = claims.platform_project_bindings;
+        if (!Array.isArray(rows) || rows.length > 200) return undefined;
+        for (const row of rows) {
+          if (!row || typeof row.id !== 'string' || !key.test(row.id) || nativeBindings.has(row.id) ||
+              typeof row.organizationId !== 'string' || !orgKey.test(row.organizationId) || row.active !== true ||
+              !Number.isSafeInteger(row.revision) || row.revision < 1 || !Array.isArray(row.environments) ||
+              !row.environments.length || row.environments.some((environment: unknown) => typeof environment !== 'string' || !allowed.includes(environment)) ||
+              new Set(row.environments).size !== row.environments.length) return undefined;
+          nativeBindings.set(row.id, { organizationId: row.organizationId, environments: [...row.environments] });
+        }
+      }
       if (authorization.startsWith('Bearer sop_')) {
         if (!strict || !settings.platformOrganizationAdmin || expectedSubject !== undefined || claims.client_id !== settings.clientId) return undefined;
         const credentialId = /^Bearer sop_([a-f0-9-]{36})\.[A-Za-z0-9_-]{43}$/.exec(authorization)?.[1];
@@ -249,8 +269,9 @@ export function enterpriseAuthenticator(settings: Settings, send: typeof fetch =
         if (!binding) return undefined;
         const projectEnvironments: Record<string, string[]> = Object.create(null);
         const projects = (machine.projects as string[]).filter((project) => {
-          if (!binding.projects.includes(project)) return false;
-          const scope = (machine.environments as string[]).filter((environment) => !binding.projectEnvironments?.[project] || binding.projectEnvironments[project]!.includes(environment));
+          const native = nativeBindings.get(project);
+          if (!binding.projects.includes(project) || native?.organizationId !== binding.id) return false;
+          const scope = (machine.environments as string[]).filter((environment) => native.environments.includes(environment) && (!binding.projectEnvironments?.[project] || binding.projectEnvironments[project]!.includes(environment)));
           if (!scope.length) return false;
           projectEnvironments[project] = scope;
           return true;
@@ -284,13 +305,15 @@ export function enterpriseAuthenticator(settings: Settings, send: typeof fetch =
         if (binding) {
           const projects = binding.projects.filter((project) => {
             if (!grant.projects.includes(project)) return false;
+            const native = nativeBindings.get(project);
+            if (settings.platformOrganizationAdmin && native?.organizationId !== binding.id) return false;
             const configured =
               binding.projectEnvironments && Object.hasOwn(binding.projectEnvironments, project)
                 ? binding.projectEnvironments[project]
                 : undefined;
-            if (!configured) return true;
-            const effective = configured.filter(
-              (environment) => !grant.environments || grant.environments.includes(environment),
+            if (!configured && !native) return true;
+            const effective = (configured ?? [...allowed]).filter(
+              (environment) => (!native || native.environments.includes(environment)) && (!grant.environments || grant.environments.includes(environment)),
             );
             if (!effective.length) return false;
             projectEnvironments[project] = effective;
@@ -325,6 +348,7 @@ export function enterpriseAuthenticator(settings: Settings, send: typeof fetch =
   // Return public grant metadata only; subject identifiers, token and introspection credentials remain private.
   return Object.assign(authenticate, {
     organizationAdminEnabled: settings.platformOrganizationAdmin === true,
+    organizationProjectCeiling: hostProjectCeiling,
     scopeMachineGrant(grant: ConsoleGrant): ConsoleGrant | undefined {
       if (!strict || grant.role === 'admin' || grant.machinePrincipal) return grant;
       if (settings.platformOrganizationAdmin) return undefined;

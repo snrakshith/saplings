@@ -255,7 +255,9 @@ export function createConsoleApp({
       ...(actor.projectEnvironments && { projectEnvironments: actor.projectEnvironments }),
       administrationEnabled:
         enterprise?.organizationAdminEnabled === true && actor.organizationEnforced === true,
-      organizations: (organizations ?? []).map((org) => ({ ...org, ...(enabled && org.role === 'org-owner' && enterprise?.organizationCanArchive(org.id) && { canArchive: true }) })),
+      organizations: (organizations ?? []).map((org) => ({ ...org,
+        ...(identity && org.role === 'org-owner' && { bindingCeilings: enterprise?.organizationProjectCeiling(identity.subject, org.id) ?? {} }),
+        ...(enabled && org.role === 'org-owner' && enterprise?.organizationCanArchive(org.id) && { canArchive: true }) })),
       ...(identity && { creationSlots: enterprise?.organizationCreationSlots(identity.subject).filter((slot) => !organizations?.some((org) => org.id === slot.id)) ?? [] }),
     });
   });
@@ -475,6 +477,8 @@ export function createConsoleApp({
           'team-create',
           'ownership-list',
           'ownership-assign',
+          'project-binding-list',
+          'project-binding-set',
           'project-role-list',
           'project-role-set',
           'project-role-revoke',
@@ -501,7 +505,7 @@ export function createConsoleApp({
       )
         throw new InputError('Unsupported organization operation.');
       if (
-        !['members', 'invitations', 'audit', 'teams', 'roles', 'access-list', 'ownership-list', 'project-role-list', 'service-account-list'].includes(action) &&
+        !['members', 'invitations', 'audit', 'teams', 'roles', 'access-list', 'ownership-list', 'project-role-list', 'service-account-list', 'project-binding-list'].includes(action) &&
         !(await browser.freshMfa(req))
       )
         throw new InputError('Fresh MFA required for organization administration.', 403);
@@ -511,6 +515,20 @@ export function createConsoleApp({
         if (typeof operation.projectId !== 'string' || !org.projects.includes(operation.projectId) || !environmentAllowed(scopeForProject(actor, operation.projectId), 'shared'))
           throw new InputError('Project ownership scope denied.', 403);
         store.project(operation.projectId);
+      }
+      if (action === 'project-binding-list' || action === 'project-binding-set') {
+        if (org.role !== 'org-owner') throw new InputError('Organization owner required.', 403);
+        const ceilings = enterprise.organizationProjectCeiling(identity.subject, orgId);
+        const permittedProjects = Object.keys(ceilings).filter((project) => ceilings[project]!.includes('shared'));
+        if (action === 'project-binding-set') {
+          if (Object.hasOwn(operation, 'ceiling') || typeof operation.projectId !== 'string' || !permittedProjects.includes(operation.projectId))
+            throw new InputError('Project binding outside host ceiling.', 403);
+          store.project(operation.projectId);
+          operation.ceiling = ceilings[operation.projectId];
+        }
+        const result = await enterprise.organizationOperation(identity.authorization, orgId, operation, permittedProjects);
+        res.status(result.status).json(result.data);
+        return;
       }
       const allowedProjects = org.projects.filter((project) => environmentAllowed(scopeForProject(actor, project), 'shared'));
       if (action === 'service-account-create') {

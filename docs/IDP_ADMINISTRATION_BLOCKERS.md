@@ -117,3 +117,5 @@ Increment 29: ADM-012 and ADM-018 source criteria implemented with verification 
 Increment 30: native ownership and team-search read paths integrated; cross-organization duplicate ownership rejected. Remaining write-side ownership, project binding lifecycle and team persistence consolidation are open.
 
 Increment 31: ADM-020 source criteria completed for the bundled documentation/integration directory, personal home and permission-scoped team/project search. No arbitrary filesystem indexing or external search service added. Verification pending.
+
+Increment 32: ADM-008 native binding lifecycle source implemented with live enforcement, host ceilings and explicit owner UI. Native mode requires newly provisioned bindings before granting project access. No cross-organization transfer or historical migration; provider and clean-install verification pending.
