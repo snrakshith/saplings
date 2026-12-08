@@ -4,14 +4,18 @@ PR #113 · feat/idp-administration-governance · 8 December 2026
 
 This register is the outstanding dependency and acceptance ledger for the nine items originally planned after increment 4. A partial item can also have a blocker. Do not count a blocker as closed or substitute application-tenant identity, fixtures, or example data for qualified platform evidence. Owner labels below are proposed engineering workstreams, not assigned people.
 
+## Greenfield scope (current decision)
+
+No existing application consumers or production data need migration. Remove legacy data migration, transition plans, backfills, compatibility adapters and dual-operation requirements from all current blocker gates. Recreate disposable fixtures from the target schema. Keep clean-install provisioning, schema versioning for future upgrades, integrity checks, backup/restore and security verification. Historical increment notes are retained as evidence only; the current gates below supersede their migration references.
+
 ## Nine-item disposition
 
 | Item | Current disposition | Implemented evidence | Remaining acceptance / blocker |
 | --- | --- | --- | --- |
 | ADM-010 | Partial | Native/Console member listing, invite/accept/revoke, role assignment, suspend/reactivate/removal, session/team cleanup | B-01: qualified provider, realm-wide user provisioning and external grant cleanup; B-03 delivery |
-| ADM-011 | Partial | Canonical organization teams, member and project bindings, UI/API, revision checks | B-02: migrate legacy project teams and ownership; verify real provider and stores |
-| ADM-012 | Partial | Native built-in member/admin assignment; custom team roles using AccessService, assignment and archive safeguards | B-02: arbitrary project/resource permission catalog, scoped binding enforcement, migration |
-| ADM-013 | Partial | Opt-in fail-closed live membership ceiling, central request authorization, team permission enforcement | B-02: background jobs, non-enterprise credentials, all resource roles, migration and execution verification |
+| ADM-011 | Partial | Canonical organization teams, member and project bindings, UI/API, revision checks | B-02: consolidate team and ownership paths into the canonical model; verify real provider and chosen store |
+| ADM-012 | Partial | Native built-in member/admin assignment; custom team roles using AccessService, assignment and archive safeguards | B-02: project/resource permission catalog and canonical scoped binding enforcement |
+| ADM-013 | Partial | Opt-in fail-closed live membership ceiling, central request authorization, team permission enforcement | B-02: background jobs, machine principals, all resource roles and execution verification |
 | ADM-016 | Partial | Native token lifecycle, saved email preference, existing notification package | B-03: transactional invitation delivery, template, retry, resend/revoke cancellation, receipts and preference enforcement |
 | ADM-017 | Partial | Native temporary team read access request/approve/deny/expire/revoke with authoritative team binding, independent decision, audit and UI | B-02/B-04: general project/resource entitlement approval, retention and runtime qualification |
 | ADM-018 | Partial | Canonical service account create/rotate/list plus new permanent revision-fenced revoke | B-02/B-05: platform machine principal store/scope binding, credential middleware, console management UI and one-time reveal |
@@ -26,15 +30,15 @@ This register is the outstanding dependency and acceptance ledger for the nine i
 - **Unblock:** qualify a dedicated provider service and authorized member mutation interface with verified actor/issuer/org, step-up for high-risk actions, revision and audit; wire admin UI and complete offboarding with session and grant invalidation. Verify real issuer and audience, no foreign realm/org access, no last-owner removal, stale invitation denial, and persisted audit.
 - **Proposed owner:** Identity and platform security. Affects ADM-008/009/010 and integration of ADM-007.
 
-### B-02 — Canonical organization resource authorization and migration (P0)
-- **Dependency:** explicit organization/project relation, team membership identity, resource scope and persistent role bindings with migration plan. Existing ConsoleGrant project/env lists, project-local teams, Kingsman native organization roles and SaaS AccessService tenant-scoped roles are not interchangeable.
-- **Observed:** read-only directory intersects live membership and existing project grants; it intentionally does not enforce membership on legacy project APIs. Project ownership labels are not grants. Current application tenant runtime is a separate security plane.
-- **Unblock:** implement one authoritative platform scope adapter; dry-run and reconcile existing project/team membership; define delegable permission catalog, role binding lifecycle and deny-by-default; enforce at API, worker, search, exports and download paths; revoke on membership changes; qualify SQLite/Postgres parity, migration/rollback, independent approvals and cross-organization negative tests. No wildcard widening or caller-provided tenant scope.
+### B-02 — Canonical organization resource authorization (P0)
+- **Dependency:** explicit organization/project relation, team membership identity, resource scope and persistent canonical role bindings. Existing ConsoleGrant project/env lists, project-local teams, Kingsman native organization roles and SaaS AccessService tenant-scoped roles are not interchangeable.
+- **Observed:** Strict live membership enforcement exists behind explicit configuration; alternate project-local and machine/worker authorization paths still need consolidation. Project ownership labels are not grants. Current application tenant runtime is a separate security plane.
+- **Unblock:** implement one authoritative platform scope adapter and canonical organization-owned teams/resource ownership; define delegable permission catalog, human/machine role binding lifecycle and deny-by-default; enforce at API, worker, search, exports and download paths; revoke on membership changes; remove redundant authorization paths after functional parity; qualify clean schema initialization for the chosen production store, rollback/restore, independent approvals and cross-organization negative tests. No wildcard widening or caller-provided tenant scope.
 - **Proposed owner:** Console authorization and Kingsman. Affects ADM-011/012/013/014/015/017/018.
 
 ### B-03 — Invitation delivery and notification preferences (P1)
 - **Dependency:** approved email sender, organization invitation template, authorized recipient resolution, durable outbox with protected token handling, event idempotency and provider receipts.
-- **Observed:** Kingsman native invitation tokens are digested at rest, raw token returned once; legacy invitations can be invalidated by reissue. SDK notification delivery/retry and governance exist. The saved preference is not yet wired to delivery.
+- **Observed:** Kingsman native invitation tokens are digested at rest, raw token returned once; reissue invalidates the previous invitation. SDK notification delivery/retry and governance exist. The saved preference is not yet wired to delivery.
 - **Unblock:** reuse notification service with encrypted or otherwise protected short-lived payload, transactional enqueue, retry/deduplication, stale token cancellation on reissue/revoke, secret-free audit/logging and preference enforcement; test failed send, replay, expiry and provider sandbox. No actual email sent in this PR.
 - **Proposed owner:** Notifications and identity. Affects ADM-010/016.
 
@@ -59,8 +63,8 @@ This register is the outstanding dependency and acceptance ledger for the nine i
 ## Verification blockers shared by all increments
 
 - Run formatter, lint, TypeScript, package builds, SQLite and Postgres integration contracts, API negative cases, browser flows and security pipelines. None were executed in this editing session.
-- Qualify migrations, rollback, key/credential rotation and real identity/email/evidence providers in an isolated environment; do not mark external acceptance based on static code.
-- Review added native invitation behavior (verified email and invalidation on reissue), audience policy and browser subject binding against existing consumers before merge.
+- Qualify clean-install schema initialization, backup/restore, key/credential rotation and real identity/email/evidence providers in an isolated environment; do not mark external acceptance based on static code.
+- Review added native invitation behavior (verified email and invalidation on reissue), audience policy and browser subject binding against the target security contract before merge; no consumer compatibility review is required.
 - ADM-019 (enterprise SSO/SCIM external verification) remains separate and still open.
 - Keep PR draft; update the master tracker with evidence and explicit remaining scope after each iteration.
 

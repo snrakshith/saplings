@@ -2,6 +2,14 @@
 
 Baseline: 5edec0a42ab330b8cfc887beaa21f170cb1136be. See [original functional gap assessment](IDP_FUNCTIONAL_GAP_ANALYSIS.md). This is a development tracker, not a production-readiness certificate.
 
+## Greenfield architecture decision (current, supersedes historical increments)
+
+Saplings has no existing application consumers or production customer data. Build the intended production architecture directly. No legacy data import, dual writes, consumer transition, compatibility shims, historical session/profile backfill, or legacy team/grant migration is an acceptance requirement. Existing development fixtures may be recreated from the target schema. Retain version-controlled schema initialization and forward upgrade discipline for future releases, plus rollback/restore and clean-install verification.
+
+Reuse working package capabilities and preserve intended functionality, not obsolete implementation boundaries. Consolidate project-local and organization team behavior into one canonical organization-owned team model with explicit project membership and ownership links. Define one effective platform authorization contract using Kingsman, with explicit human and machine principals, organization/project/environment/resource scopes and default deny. Keep application tenant identity isolated. No permissive fallback or privilege expansion; remove redundant platform paths only after equivalent functionality and negative tests exist. Select one production persistence configuration and qualify it from an empty database; do not require a SQLite-to-PostgreSQL data cutover for existing users.
+
+Historical increment notes below describe prior implementation decisions and do not establish current migration or compatibility requirements. Removing a migration requirement does not itself complete architectural consolidation, enforcement, or verification.
+
 ## Architectural decision: reuse before replacing
 
 A Kingsman realm is a security boundary with its own identity store, clients, signing/session configuration and users. An organization is a membership entity within a realm; one realm can contain multiple organizations. Application tenant realms must not be repurposed implicitly as platform organizations. For a dedicated-realm deployment, map one platform organization to a dedicated realm explicitly; for a shared realm, bind every organization-scoped operation to verified membership and issuer/subject. Do not treat a realm ID, email, display label or catalog owner as a grant.
@@ -14,7 +22,7 @@ A Kingsman realm is a security boundary with its own identity store, clients, si
 | packages/authorization/src/index.ts | Reexports SDK authorization; SDK identity access reexports Kingsman. Reuse canonical evaluator, not a second role engine. |
 | packages/tenancy/src/index.ts | Tenant service exports; qualify isolation contract for platform organization scope. |
 | packages/collaboration/src/index.ts | Scoped revision service; reuse revision/conflict patterns where appropriate. |
-| console/src/server/developer-teams.ts | Existing persisted project teams, roles, review digests, membership, ownership, revision and audit. Preserve read/invite-only delegation and project grants until a migration is qualified. |
+| console/src/server/developer-teams.ts | Existing persisted project teams, roles, review digests, membership, ownership, revision and audit. Reuse read/invite delegation and review mechanics in the canonical organization team model; consolidate redundant implementations directly without importing old records. |
 | console/src/server/browser-auth.ts | Existing OIDC browser sessions, CSRF, renew and logout. Keep identity and credentials server-side. |
 | console/src/server/routes/operator-grants.ts | Existing scoped credential grants; do not confuse with organization membership. |
 | @saplings/murphi-ui | Reuse UI components. |
@@ -27,19 +35,19 @@ Status: implemented (static change, tests not executed), partial (existing limit
 | ID | Priority | Work | Status | Acceptance |
 | --- | --- | --- | --- | --- |
 | ADM-001 | P0 | Settings navigation and authenticated principal/role display | Implemented; verification pending | All roles can open settings without exposing credentials. |
-| ADM-002 | P0 | Security and workspace context entry points | Implemented; verification pending | Existing session controls and scope preferences reused; personal session inventory and selective revocation still needed. |
+| ADM-002 | P0 | Security and workspace context entry points | Implemented; verification pending | Session controls, scope preferences, personal inventory and selective revocation verified end to end. |
 | ADM-003 | P0 | Dedicated Teams navigation | Implemented; verification pending | Existing project selector and authorization constrain team workspace; no-project state works. |
 | ADM-004 | P0 | Custom team role preview, update and archive | Implemented; verification pending | Server review digest, affected principals, revisions, stale/replay rejection, in-use archive denial; no additional delegation. |
 | ADM-005 | P0 | Editable personal profile | Implemented — local display name, bio, title, contact and initials avatar; verification pending | Identity-provider claims read-only unless supported; local attributes persisted under issuer/subject and scoped to self. |
 | ADM-006 | P0 | Personal preferences | Implemented — SQLite and PostgreSQL repository contracts; runtime verification pending | Durable theme, locale, time zone and notification preferences; no secrets. |
-| ADM-007 | P0 | Session inventory and selective revoke | Implemented for new Console sessions; verification pending | Own sessions only, current session handling, audit and revoke verification. |
-| ADM-008 | P0 | Platform realm/organization mapping | Partial — opt-in live membership enforcement and delegated provider integration; live qualification and full migration pending | Verified issuer/subject, explicit provisioning and membership; deny cross-realm/organization access; no application credentials. |
+| ADM-007 | P0 | Session inventory and selective revoke | Implemented — session inventory and selective revocation; verification pending | Own sessions only, current session handling, audit and revoke verification. |
+| ADM-008 | P0 | Platform realm/organization mapping | Partial — live membership enforcement and delegated provider integration; canonical mandatory platform scope and clean-install qualification pending | Verified issuer/subject, explicit provisioning and membership; deny cross-realm/organization access; no application credentials. |
 | ADM-009 | P0 | Organization directory and lifecycle | Implemented — host-approved create, list, owner rename and guarded archive; verification pending | Create/list authorized organizations; owner protection, membership, pagination, scope checks. |
 | ADM-010 | P0 | User directory and invite lifecycle | Partial — console user/invite/accept/role/suspend/reactivate/removal UI and API; email, realm-wide user provisioning and external grant cleanup pending | Search, invite, accept, revoke, expiry, suspend/reactivate, offboard and session/grant revocation. |
-| ADM-011 | P0 | Organization teams spanning projects | Partial — native organization teams, project bindings and membership UI/API implemented; legacy team migration pending | Canonical team membership and explicit project bindings; migrate existing project teams without privilege expansion. |
+| ADM-011 | P0 | Organization teams spanning projects | Partial — native organization teams, project bindings and membership UI/API implemented; consolidate project-local team paths under the canonical team model | One canonical organization-owned team model, explicit project bindings, unified UI/API, and no privilege expansion. |
 | ADM-012 | P0 | Organization roles and assignments | Partial — built-in member/admin assignments and custom organization team roles implemented; arbitrary project permission bindings pending | Kingsman AccessService adapter; default deny, explicit delegable permissions, scope constraints, custom role lifecycle. |
-| ADM-013 | P0 | Central effective access and policy enforcement | Partial — strict live membership ceiling and delegated team permission enforcement; workers/non-enterprise scopes and full role binding migration pending | Every API, worker, export and search evaluates actor/scope; deny precedence; negative cross-org tests. |
-| ADM-014 | P0 | Team rename/archive and ownership migration | Partial — native team rename/archive and legacy rename implemented; legacy team archival and ownership migration pending | No orphaned ownership; explicit destructive confirmation and audit. |
+| ADM-013 | P0 | Central effective access and policy enforcement | Partial — strict live membership ceiling and delegated team permission enforcement; worker and machine scope enforcement, canonical role bindings and removal of permissive alternate paths pending | Every API, worker, export and search evaluates actor/scope; deny precedence; negative cross-org tests. |
+| ADM-014 | P0 | Team lifecycle and canonical resource ownership | Partial — native rename/archive and project-local rename implemented; canonical ownership references, archive guards and unified resource lifecycle pending | No orphaned ownership; explicit destructive confirmation and audit. |
 | ADM-015 | P0 | Audit integration and access reviews | Partial — organization-scoped identity/team audit/export plus central correlation, action, scope and status filters; unified cross-provider correlation/retention and live sink qualification pending | Existing audit/team events; organization filters, correlation, revocations and retention tests required. |
 | ADM-016 | P1 | Email invitations and notification preferences | Partial — single-use native invite lifecycle and stored preference; durable delivery provider integration pending | Single-use invitation, resend/revoke, no secret logs; reuse notification service. |
 | ADM-017 | P1 | Access requests and approvals | Partial — independent temporary native team read approval, expiry and revoke implemented; general project/resource entitlement policy and retention pending | Expiring approvals, separation of duties, scoped role binding and revocation. |
@@ -57,7 +65,7 @@ New settings and project-team navigation use existing session and project contex
 
 Run existing console browser suite and team API tests, then add browser role lifecycle coverage and SQLite/Postgres contract parity verification. The initial commit adds a settings/teams navigation browser scenario and API assertions for review digest, stale revision, unauthorized actor, denied invite and archive lifecycle. These tests are authored but not executed here. Before merging, run formatter, typecheck, build, API/browser suites and security checks. No live identity-provider changes or migrations are made.
 
-Subsequent sequence: qualify the platform identity adapter and migration ADR, then org/user lifecycle, organization teams, scoped role bindings, profile persistence and session lifecycle. Keep all existing application tenant and operator surfaces isolated.
+Subsequent sequence: qualify the platform identity adapter and greenfield architecture decision, then consolidate canonical organization teams, resource ownership and scoped role bindings. Keep all existing application tenant and operator surfaces isolated.
 
 ## Increment 2 — personal settings and native organization discovery
 
@@ -67,7 +75,7 @@ Subsequent sequence: qualify the platform identity adapter and migration ADR, th
 - Existing Platform overview now filters the already authorized project directory; this is not platform-wide search or a new authorization mechanism.
 - Added persistence, identity isolation, invalid input, CAS, browser auth/CSRF, privilege injection and Kingsman membership tests. Authored, not executed. Remaining verification includes browser visual/E2E tests, formatting/build/typecheck, Postgres parity and external providers. No task is marked closed.
 
-Next dependency remains ADM-008: implement explicit trusted platform identity binding with a provider-specific membership port; enforce organization scope before granting access or migrating project teams. Do not assume the configured console issuer is a tenant realm or convert a display ID into membership.
+Next dependency remains ADM-008: implement explicit trusted platform identity binding with a provider-specific membership port; enforce organization scope before granting access and consolidate the project team paths. Do not assume the configured console issuer is a tenant realm or convert a display ID into membership.
 
 ## Increment 3 — existing team lifecycle and Kingsman native sessions
 
