@@ -16,7 +16,7 @@ const receipt={id:'123',url:'https://github.com/example-org/example-app',branch:
 const commit='c'.repeat(40);
 function fixture(){
  const db=new DatabaseSync(':memory:');
- db.exec('CREATE TABLE projects(id TEXT PRIMARY KEY,name TEXT); CREATE TABLE catalog_components(project_id TEXT,id TEXT,name TEXT,kind TEXT,owner TEXT,documentation TEXT)');
+ db.exec('CREATE TABLE projects(id TEXT PRIMARY KEY,name TEXT)');
  return {db,live:new LiveProvisioning(db,()=>1000)};
 }
 test('git blob digest matches known Git empty blob',()=>assert.equal(gitBlobHash(''),'e69de29bb2d1d6434b8b29ae775ad8c2e48c5391'));
@@ -35,6 +35,8 @@ test('qualified reviewed bytes, reservations, journal and atomic registration',a
   assert.equal(db.prepare('SELECT repository_id FROM project_provisioning_bindings').get().repository_id,'123');
   assert.equal(db.prepare('SELECT count(*) n FROM projects').get().n,1);
   assert.equal(db.prepare('SELECT owner FROM developer_teams WHERE project_id=?').get(input.id).owner,'admin');
+  assert.equal(live.projectSummary(input.id).repository.id,'123');
+  assert.equal(JSON.parse(db.prepare('SELECT evidence FROM catalog_repository_evidence').get().evidence).commit,commit);
   assert.equal(live.list('other').length,0);
  }finally{db.close()}
 });
@@ -81,4 +83,17 @@ test('read-back retries have backoff and mutation failures cannot be retried',as
   assert.equal(live.retryReadOnly('admin',op.id,owners,qualification).state,'queued');
   assert.equal(live.diagnostics('admin').counts.queued,1);
  }finally{db.close()}
+});
+
+test('lost publish response is reconciled only against persisted candidate and exact remote bytes',async()=>{
+ const {db,live}=fixture();
+ try{
+  let writes=0;
+  const op=live.submit('admin',key,preview,files,owners,qualification);
+  const provider={create:async(_input,_id,checkpoint)=>{checkpoint(receipt);return receipt;},publish:async(_input,_receipt,_files,checkpoint)=>{writes++;checkpoint(commit);throw new ScmFailure('unknown','Lost ref response.');},verify:async(_input,r,c,f)=>{assert.equal(r.id,receipt.id);assert.equal(c,commit);assert.deepEqual(f,files);},govern:async()=>{},verifyPolicy:async()=>{}};
+  await live.advance('admin',op.id,provider,owners,qualification);
+  const failed=await live.advance('admin',op.id,provider,owners,qualification);assert.equal(failed.state,'reconciliation_required');assert.equal(failed.candidateCommit,commit);
+  const recovered=await live.reconcile('admin',op.id,provider,owners,qualification);assert.equal(recovered.stage,'verify');assert.equal(recovered.commit,commit);assert.equal(writes,1);
+  assert.ok(live.events('admin',op.id).length>4);assert.throws(()=>live.events('other',op.id));
+ }finally{db.close();}
 });

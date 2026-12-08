@@ -66,6 +66,7 @@ export function Console({
     }
   }, [storageKey, selection, environment]);
   const [screen, setScreen] = useState<Screen>('overview');
+  const [catalogInitialGroup,setCatalogInitialGroup]=useState<'packages'|'scaffolds'>('packages');
   const refresh = useCallback((snapshot: ProjectSummary[]) => {
     setProjects((current) => {
       // Project and tenant creation is additive. A response in flight may predate a local save.
@@ -133,7 +134,7 @@ export function Console({
         project={screen === 'project' ? undefined : project}
         activeTenantId={screen === 'workspace' ? tenantId : undefined}
         open={open}
-        openCatalog={() => setScreen('catalog')}
+        openCatalog={() => {setCatalogInitialGroup('packages');setScreen('catalog');}}
         catalogActive={screen === 'catalog'}
         newProject={() => setScreen('project')}
         newTenant={() => setScreen('tenant')}
@@ -275,13 +276,13 @@ export function Console({
         ) : screen === 'audit' ? (
           <ConsoleAudit api={api} />
         ) : screen === 'catalog' ? (
-          <CatalogWorkspace api={api} operator={operator} projectId={project?.id} />
+          <CatalogWorkspace api={api} operator={operator} projectId={project?.id} initialGroup={catalogInitialGroup} />
         ) : screen === 'project' ? (
           <>
             <header className="page-heading">
               <h1>Project onboarding</h1>
             </header>
-            {operator.role === 'admin' && <ProjectSelfService api={api} />}
+            {operator.role === 'admin' && <ProjectSelfService api={api} operatorId={operator.id} openProject={async projectId=>{const snapshot=await api<ProjectSummary[]>('/projects');if(!snapshot.some(item=>item.id===projectId))throw Error('Registered project unavailable.');refresh(snapshot);select({projectId});setCatalogInitialGroup('scaffolds');setScreen('catalog');}} />}
             <ProjectForm
               close={() => setScreen('workspace')}
               create={async (input) => {

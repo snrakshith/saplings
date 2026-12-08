@@ -98,7 +98,7 @@ export class ConsoleStore {
     this.drift = consoleDriftStore(this.db);
     this.batch11 = new Batch11(this.db);
     this.batch9Templates = batch9Registry(this.db);
-    this.projectProvisioning = new ProjectProvisioningStore(this.db);
+    this.projectProvisioning = new ProjectProvisioningStore(this.db,undefined,undefined,{catalog:this.catalogComponents,teams:this.developerTeams});
     installReleaseSafety(this.db);
   }
 

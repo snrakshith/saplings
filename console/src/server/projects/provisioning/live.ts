@@ -1,8 +1,9 @@
+import { CatalogComponentStore } from '../../catalog-components.js';
 import { DeveloperTeams } from '../../developer-teams.js';
 import { createHash, randomUUID } from 'node:crypto';
 import type { DatabaseSync } from 'node:sqlite';
 import type { GeneratedFile } from '@saplings/mcp';
-import type { LiveOperation, LiveStage, ProvisioningPreview } from '../../../project-provisioning.js';
+import type { LiveOperation, LiveStage, ProvisioningPreview, ProvisionedProjectSummary, CiEvidence } from '../../../project-provisioning.js';
 import { InputError } from '../../input.js';
 import { canonicalFiles, planDigest, validateInput } from './preview.js';
 import { ScmFailure, type ScmProvider } from './github.js';
@@ -17,10 +18,12 @@ export class LiveProvisioning {
   private readonly table: string;
   private readonly active = new Set<string>();
   private readonly teams: DeveloperTeams;
+  private readonly catalog?:CatalogComponentStore;
   private readonly mode: 'live' | 'mock';
-  constructor(private readonly db: DatabaseSync, private readonly now = Date.now, mode: 'live' | 'mock' = 'live') {
+  constructor(private readonly db: DatabaseSync, private readonly now = Date.now, mode: 'live' | 'mock' = 'live', reuse?:{catalog:CatalogComponentStore;teams:DeveloperTeams}) {
     this.mode = mode;
-    this.teams = new DeveloperTeams(db,now);
+    this.teams = reuse?.teams??new DeveloperTeams(db,now);
+    if(mode==='live')this.catalog=reuse?.catalog??new CatalogComponentStore(db);
     this.table = mode === 'mock' ? 'project_provisioning_mock_pipeline' : 'project_provisioning_live';
     db.exec(`
       CREATE TABLE IF NOT EXISTS ${this.table} (
@@ -97,6 +100,17 @@ export class LiveProvisioning {
     op.updatedAt=this.now();op.version=(op.version??0)+1;
     this.db.prepare(`UPDATE ${this.table} SET data=? WHERE id=?`).run(JSON.stringify(op),op.id);
     if(record)this.event(op);
+  }
+  projectSummary(project:string):ProvisionedProjectSummary|null {
+    if(this.mode!=='live')return null;
+    const row=this.db.prepare(`SELECT data FROM ${this.table} WHERE project_id=?`).get(project) as {data:string}|undefined;
+    if(!row)return null;
+    const op=JSON.parse(row.data) as LiveOperation;
+    if(op.state!=='succeeded'||op.mode!=='live'||!op.repository||!op.commit||!op.registration)return null;
+    return {projectId:project,componentId:op.registration.componentId,name:op.input.name,...(op.input.description?{description:op.input.description}:{}),category:op.input.category,foundation:op.input.foundation,repository:op.repository,commit:op.commit,sourceCommit:op.sourceCommit,digest:op.digest,registeredAt:op.journal.at(-1)?.at??op.updatedAt,ci:op.ci,runtimeStatus:'not-verified',securityStatus:'not-verified'};
+  }
+  recordCi(actor:string,id:string,evidence:CiEvidence){
+    return this.tx(()=>{const op=this.status(actor,id);if(op.mode!==evidence.mode||op.commit!==evidence.commit||!op.repository)throw new InputError('CI evidence is not bound to operation commit.',409);op.ci={...evidence,observedAt:this.now()};this.save(op);return op.ci;});
   }
   events(actor:string,id:string){this.row(actor,id);return this.db.prepare('SELECT sequence,stage,state,repository_id,at,version,digest FROM project_provisioning_events WHERE mode=? AND operation_id=? AND actor=? ORDER BY sequence DESC LIMIT 200').all(this.mode,id,actor);}
   /** Scheduler candidates never include running or uncertain remote mutations. */
@@ -251,8 +265,8 @@ export class LiveProvisioning {
           // Atomic project + project-local team + component + provenance. No cross-project grants.
           this.db.prepare('INSERT INTO projects(id,name) VALUES (?,?)').run(op.input.id,op.input.name);
           this.teams.createWithinTransaction(op.input.id,{id:op.actor,role:'admin',projects:[]},{id:op.input.id,name:'Project owners'});
-          this.db.prepare('INSERT INTO catalog_components(project_id,id,name,kind,owner,documentation) VALUES (?,?,?,?,?,?)')
-            .run(op.input.id,op.input.id,op.input.id,'app',op.input.id,op.repository!.url);
+          this.catalog!.create(op.input.id,{id:op.input.id,name:op.input.id,kind:'app',owner:op.input.id,documentation:op.repository!.url});
+          this.catalog!.registerProvisionedEvidence(op.input.id,op.input.id,op.actor,{repositoryId:op.repository!.id,repository:op.input.owner+'/'+op.input.repository,commit:op.commit!,license:null,observedAt:new Date(this.now()).toISOString()});
           this.db.prepare('INSERT INTO project_provisioning_bindings VALUES (?,?,?,?,?,?,?,?)')
             .run(op.input.id,op.repository!.id,op.repository!.url,op.commit!,op.input.category,op.input.foundation,op.sourceCommit,op.digest);
           op.registration={kind:'live',projectId:op.input.id,componentId:op.input.id};

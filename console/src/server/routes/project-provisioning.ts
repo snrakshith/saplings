@@ -32,6 +32,11 @@ export function projectProvisioningRoutes(store: ProjectProvisioningStore, owner
       throw new InputError('Console admin required.', 403);
     next();
   });
+  router.get('/projects/:projectId/provisioning', (req,res)=>{
+    const actor=currentOperator(res),project=req.params.projectId;
+    if(actor.id.startsWith('emergency:')||(actor.role!=='admin'&&(!actor.projects.includes(project)||(actor.environments&&!actor.environments.includes('shared')))))throw new InputError('Project scope required.',403);
+    res.json(store.live.projectSummary(project));
+  });
   router.get(base + '/options', (_req, res) => res.json(store.options(owners, mockEnabled, Boolean(provider), qualified)));
   router.post(base + '/preview', (req, res) =>
     res.status(201).json(store.preview(currentOperator(res).id, req.body, owners)));
@@ -76,7 +81,9 @@ export function projectProvisioningRoutes(store: ProjectProvisioningStore, owner
   router.get(base + '/operations/:id/ci-evidence',async(req,res)=>trackRequest(req,async()=>{
     const op=store.live.status(currentOperator(res).id,req.params.id);
     if(!op.repository||!op.commit||!provider?.ciEvidence)throw new InputError('Commit-bound CI evidence is unavailable.',503);
-    res.json(await provider.ciEvidence(op.input,op.repository,op.commit));
+    const evidence=await provider.ciEvidence(op.input,op.repository,op.commit);
+    // Persist only after completion; avoid changing an in-flight stage claim from a read request.
+    res.json(op.state==='succeeded'?store.live.recordCi(currentOperator(res).id,op.id,evidence):evidence);
   }));
   router.get(base + '/operations/:id/events',(req,res)=>res.json(store.live.events(currentOperator(res).id,req.params.id)));
   router.get(base + '/operations/:id', (req,res) => res.json(store.live.status(currentOperator(res).id,req.params.id)));

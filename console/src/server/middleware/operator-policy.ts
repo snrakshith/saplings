@@ -226,6 +226,7 @@ export function operatorMayAccess(
       ].includes(parts[4])
     );
   }
+  if(parts[0]==='projects'&&parts[2]==='provisioning')return read&&parts.length===3&&grant.projects.includes(parts[1])&&environmentAllowed(grant,'shared');
   if (parts[0] === 'projects' && parts[2] === 'catalog-components') {
     if (!grant.projects.includes(parts[1]) || !environmentAllowed(grant, 'shared')) return false;
     if (read)

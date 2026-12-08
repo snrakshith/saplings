@@ -56,6 +56,7 @@ export type ProvisioningOptions = {
 };
 
 export type CiEvidence = { mode: 'live' | 'mock'; commit: string; status: 'pending' | 'passed' | 'failed' | 'unavailable' | 'simulated'; runs: {id:string;name:string;status:string;conclusion:string|null}[] };
+export type ProvisionedProjectSummary = { projectId:string; componentId:string; name:string; description?:string; category:CategoryId; foundation:Foundation; repository:RepositoryReceipt; commit:string; sourceCommit:string; digest:string; registeredAt:number; ci?:CiEvidence & {observedAt:number}; runtimeStatus:'not-verified'; securityStatus:'not-verified' };
 export type RepositoryReceipt = { id: string; url: string; branch: string; cloneUrl?:string };
 export type ProviderReadiness = {mode:'live'|'mock';owner:string;installationId?:string;status:'ready'|'denied'|'unknown';privateOnly:true;checks:string[]};
 export type LiveStage = 'create' | 'publish' | 'verify' | 'govern' | 'register';
@@ -79,6 +80,7 @@ export type LiveOperation = {
   leaseUntil?: number;
   version?: number;
   candidateCommit?: string;
+  ci?:CiEvidence & {observedAt:number};
   retryAfter?:number;
   failureCode?:'conflict'|'unknown'|'denied'|'rate_limited';
   registration?: { kind: 'live' | 'mock'; projectId: string; componentId: string };

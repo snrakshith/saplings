@@ -482,7 +482,11 @@ Reused @saplings/validations strict schema, @saplings/mcp categoryApplication, p
 
 Added short-lived installation token caching with permission revalidation and revocation handling, read-only readiness and ambiguous availability classification, bounded retry-after parsing, durable receipt and candidate-commit checkpoints, lease/heartbeat and unique claim IDs, versioned stage event journal, actor-scoped event API and read-only reconciliation with known immutable repository identity. No create replay or adoption from name; ambiguous create without receipt remains blocked pending independently trusted audit evidence. Reconciliation of publish requires the exact persisted candidate commit and full tree verification; governance requires policy and source read-back. Existing @saplings/observability meter and tracing are used for provider calls and latency with fixed labels. Existing console maintenance purges expired reviews. The source-level code is added; runtime fault qualification is pending.
 
-## 21. Iteration log and evidence template
+## 21. Increment 13 — reuse catalog and project handoff
+
+Integrated actual existing CatalogComponentStore and DeveloperTeams registration inside the atomic transaction rather than duplicating component SQL. Initial remote evidence is stored in the existing catalog evidence table after verified Git tree/policy read-back; license remains unknown. Added scoped project provisioning overview and commit-bound CI observations in durable operation metadata, with project catalog, existing golden-path and readiness handoffs, no automatic deployment. Wizard non-secret draft preferences use operator-scoped session storage; source/credentials/description/digest/idempotency keys are not stored. Added source-level reconciliation fixture for lost publish response and atomic catalog evidence. Native live provider remains disabled by default; this does not attest CI or production deployment.
+
+## 22. Iteration log and evidence template
 
 | Date | Batch / task | PR / commit | Change and acceptance evidence | Remaining gap / blocker | Status |
 | --- | --- | --- | --- | --- | --- |

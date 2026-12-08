@@ -9,12 +9,14 @@ const titles: Record<CategoryId, string> = {
   'mobile-saas': 'Mobile SaaS',
 };
 
-export function ProjectSelfService({ api }: { api: ReturnType<typeof consoleApi> }) {
+export function ProjectSelfService({ api,operatorId,openProject }: { api: ReturnType<typeof consoleApi>;operatorId?:string;openProject?:(id:string)=>Promise<void> }) {
   const [options, setOptions] = useState<ProvisioningOptions>();
   const [category, setCategory] = useState<CategoryId>('api-as-a-service');
   const [id, setId] = useState('');
   const [name, setName] = useState('');
   const [description,setDescription]=useState('');
+  const draftKey=operatorId?'saplings-provisioning-draft:'+operatorId:undefined;
+  const [draftLoaded,setDraftLoaded]=useState(false);
   const [owner, setOwner] = useState('');
   const [repository, setRepository] = useState('');
   const [preview, setPreview] = useState<ProvisioningPreview>();
@@ -56,6 +58,18 @@ export function ProjectSelfService({ api }: { api: ReturnType<typeof consoleApi>
     return () => controller.abort();
   }, [api]);
 
+  useEffect(()=>{
+    if(!options||draftLoaded)return;
+    if(draftKey)try{const saved=JSON.parse(sessionStorage.getItem(draftKey)??'null');if(saved&&typeof saved==='object'){
+      if(typeof saved.id==='string'&&saved.id.length<=40)setId(saved.id);
+      if(typeof saved.name==='string'&&saved.name.length<=100)setName(saved.name);
+      if(typeof saved.repository==='string'&&saved.repository.length<=100)setRepository(saved.repository);
+      if(options.owners.includes(saved.owner))setOwner(saved.owner);
+      const restored=options.templates.find(t=>t.id===saved.category&&t.available);if(restored)setCategory(restored.id);
+    }}catch{/* Draft is optional. */}
+    setDraftLoaded(true);
+  },[options,draftLoaded,draftKey]);
+  useEffect(()=>{if(draftKey&&draftLoaded)try{sessionStorage.setItem(draftKey,JSON.stringify({id,name,repository,owner,category}));}catch{/* Do not persist credentials, descriptions, review or operation tokens. */}},[draftKey,draftLoaded,id,name,repository,owner,category]);
   function invalidate() {
     setPreview(undefined);
     requestKey.current = '';
@@ -232,7 +246,7 @@ export function ProjectSelfService({ api }: { api: ReturnType<typeof consoleApi>
         {operation.commit && <p>Commit: <code>{operation.commit}</code></p>}
         {operation.commit&&options?.liveEnabled&&<Button type="button" disabled={busy} onClick={()=>void readCi(operation)}>Refresh commit CI evidence</Button>}
         {ci[operation.id]&&<p>Observed CI runs: {ci[operation.id].status} ({ci[operation.id].runs.length} runs). This is not an application deployment or complete security attestation.</p>}
-        {operation.registration?.kind==='live'&&<p>Registered project: {operation.registration.projectId}. Open the project in the console to continue tenant and application onboarding.</p>}
+        {operation.registration?.kind==='live'&&<><p>Registered project: {operation.registration.projectId}.</p>{openProject&&<Button type="button" disabled={busy} onClick={()=>void openProject(operation.registration!.projectId).catch(cause=>setError(message(cause)))}>Open registered project and catalog</Button>}</>}
         {operation.reason && <p role="alert">{operation.reason}</p>}
         {operation.state==='running' && <p>Execution is in progress or interrupted. Never repeat an uncertain mutation.</p>}
         {operation.state==='reconciliation_required' && <p>Operator investigation required; automatic replay is disabled. Only failed read-back or local registration can be requeued after backoff.</p>}

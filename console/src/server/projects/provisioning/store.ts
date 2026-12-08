@@ -1,3 +1,5 @@
+import type { CatalogComponentStore } from '../../catalog-components.js';
+import type { DeveloperTeams } from '../../developer-teams.js';
 import { qualifyExistingSource } from './qualification.js';
 import { existingCategories } from '../../../project-provisioning.js';
 import { sqliteMockScm } from './mock-scm.js';
@@ -22,8 +24,8 @@ export class ProjectProvisioningStore {
   readonly mockPipeline: LiveProvisioning;
   readonly mockScm: ScmProvider;
   constructor(private readonly db: DatabaseSync, private readonly snapshot: () => PackageSnapshot = loadSnapshot,
-    private readonly now: () => number = Date.now) {
-    this.live = new LiveProvisioning(db, now);
+    private readonly now: () => number = Date.now,reuse?:{catalog:CatalogComponentStore;teams:DeveloperTeams}) {
+    this.live = new LiveProvisioning(db, now,'live',reuse);
     this.mockPipeline = new LiveProvisioning(db, now, 'mock');
     this.mockScm = sqliteMockScm(db);
     db.exec(`

@@ -234,6 +234,12 @@ export class CatalogComponentStore {
         }
       : null;
   }
+  /** Record independently read-back provisioning evidence within the caller's atomic registration transaction. */
+  registerProvisionedEvidence(project:string,id:string,actor:string,evidence:CatalogRepositoryEvidence){
+    const component=this.get(project,id);
+    if(component.revision!==1||component.status!=='active'||!validCatalogCommit(evidence.commit)||!(/^[1-9]\d{0,19}$/).test(evidence.repositoryId)||!(/^[a-zA-Z0-9_.-]+\/[a-zA-Z0-9_.-]+$/).test(evidence.repository)||evidence.license!==null||!Number.isFinite(Date.parse(evidence.observedAt)))throw new InputError('Invalid initial repository evidence.',409);
+    this.db.prepare('INSERT INTO catalog_repository_evidence(project_id,component_id,evidence,actor) VALUES(?,?,?,?)').run(project,id,JSON.stringify(evidence),actor);
+  }
   async refreshRepositoryEvidence(project: string, id: string, actor: string, input: unknown) {
     const data = object(input),
       expected = revision(data.revision);
