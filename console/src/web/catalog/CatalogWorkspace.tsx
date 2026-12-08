@@ -42,10 +42,10 @@ export function CatalogWorkspace({
   api: ReturnType<typeof consoleApi>;
   operator: ConsoleSession;
   projectId?: string;
-  initialGroup?:'packages'|'scaffolds';
+  initialGroup?: 'packages' | 'scaffolds';
 }) {
-  const [groupId, setGroupId] = useState(() =>
-    initialGroup??(readJourneyLink(location.hash) ? 'scaffolds' : 'packages'),
+  const [groupId, setGroupId] = useState(
+    () => initialGroup ?? (readJourneyLink(location.hash) ? 'scaffolds' : 'packages'),
   );
   const [query, setQuery] = useState('');
   const [page, setPage] = useState(0);
@@ -65,7 +65,23 @@ export function CatalogWorkspace({
           Build-time repository inventory · read-only, not a live tenant status.
         </p>
       </header>
-      {projectId&&<ProvisionedProjectOverview key={projectId} api={api} projectId={projectId} onOnboarding={()=>{setGroupId('scaffolds');setQuery('');setPage(0);}} onReadiness={()=>{setGroupId('readiness');setQuery('');setPage(0);}}/>}
+      {projectId && (
+        <ProvisionedProjectOverview
+          key={projectId}
+          api={api}
+          projectId={projectId}
+          onOnboarding={() => {
+            setGroupId('scaffolds');
+            setQuery('');
+            setPage(0);
+          }}
+          onReadiness={() => {
+            setGroupId('readiness');
+            setQuery('');
+            setPage(0);
+          }}
+        />
+      )}
       <section className="panel">
         <h2>Repository evidence</h2>
         <p>
