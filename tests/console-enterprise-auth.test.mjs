@@ -209,3 +209,57 @@ test('mapped subjects can be provisioned without project grants and cannot bypas
   assert.equal(operatorMayAccess(grant, 'GET', '/projects/foreign/developer-teams'), false);
   assert.equal(await authenticate('Bearer fixture-access-token'), undefined);
 });
+
+test('project environment ceilings intersect subject grants and never widen another project', async () => {
+  const settings = {
+    endpoint: 'https://identity.example.test/introspect',
+    issuer: 'https://identity.example.test',
+    audience: 'console',
+    clientId: 'console-introspection',
+    clientSecret: 'fixture-client-secret',
+    grants: [
+      {
+        subject: 'user',
+        id: 'user',
+        role: 'operator',
+        projects: ['a', 'b', 'c'],
+        environments: ['shared', 'staging', 'production'],
+      },
+    ],
+    platformOrganizations: [
+      {
+        id: 'org-a',
+        name: 'A',
+        projects: ['a', 'b', 'c'],
+        projectEnvironments: { a: ['shared', 'staging'], b: ['production'], c: ['development'] },
+      },
+    ],
+  };
+  const authenticate = enterpriseAuthenticator(settings, async () =>
+    Response.json({
+      active: true,
+      iss: settings.issuer,
+      aud: [settings.audience],
+      exp: Math.floor(Date.now() / 1000) + 60,
+      sub: 'user',
+      organization_memberships: [{ id: 'org-a', role: 'org-owner' }],
+    }),
+  );
+  const grant = await authenticate('Bearer fixture-access-token', 'user');
+  assert.deepEqual(grant.projects, ['a', 'b']);
+  assert.equal(operatorMayAccess(grant, 'GET', '/projects/a/scorecards/staging/report'), true);
+  assert.equal(operatorMayAccess(grant, 'GET', '/projects/a/scorecards/production/report'), false);
+  assert.equal(operatorMayAccess(grant, 'GET', '/projects/b/scorecards/production/report'), true);
+  assert.equal(operatorMayAccess(grant, 'GET', '/projects/b/catalog-components'), false);
+  assert.equal(operatorMayAccess(grant, 'GET', '/projects/c/scorecards/development/report'), false);
+  assert.throws(
+    () =>
+      enterpriseAuthenticator({
+        ...settings,
+        platformOrganizations: [
+          { ...settings.platformOrganizations[0], projectEnvironments: { foreign: ['production'] } },
+        ],
+      }),
+    /environment scope/,
+  );
+});

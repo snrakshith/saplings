@@ -6,6 +6,7 @@ export type ConsoleGrant = ConsoleSession & {
   projects: readonly string[];
   platformOrganizations?: { id: string; name: string; role: string; projects: string[] }[];
   organizationEnforced?: boolean;
+  projectEnvironments?: Record<string, string[]>;
 };
 type Grant = ConsoleGrant & { digest: Buffer };
 type Delegate = {
@@ -68,6 +69,23 @@ export function consoleGrants(token: string, input: unknown = []) {
   };
 }
 
+/** Narrow the existing role grant to a server-configured project environment ceiling. */
+export function scopeForProject(grant: ConsoleGrant, project: string): ConsoleGrant {
+  const scopes = grant.projectEnvironments;
+  if (grant.role === 'admin' || !scopes || !Object.hasOwn(scopes, project)) return grant;
+  return {
+    ...grant,
+    environments: scopes[project]!.filter(
+      (environment) => !grant.environments || grant.environments.includes(environment),
+    ),
+  };
+}
+
+export function scopeForPath(grant: ConsoleGrant, path: string): ConsoleGrant {
+  const match = /^\/projects\/([a-z0-9][a-z0-9-]{0,39})(?:\/|$)/.exec(path);
+  return match ? scopeForProject(grant, match[1]!) : grant;
+}
+
 /** Authorize canonical API paths; delegates cannot use encoded or ambiguous path segments. */
 export function environmentAllowed(grant: ConsoleGrant, environment: string) {
   return grant.role === 'admin' || !grant.environments || grant.environments.includes(environment);
@@ -80,6 +98,7 @@ export function operatorMayAccess(
   targetEnvironment = 'default',
 ) {
   if (grant.role === 'admin') return true;
+  grant = scopeForPath(grant, path);
   // Global emergency redemption can create a credential outside the live membership ceiling.
   // Keep it unavailable to strictly scoped browser principals until redemption is fenced too.
   if (grant.organizationEnforced && path === '/emergency-access') return false;

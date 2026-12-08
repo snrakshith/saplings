@@ -23,6 +23,7 @@ import type { browserAuthentication } from './browser-auth.js';
 import { starterDiscovery } from './discovery/starter.js';
 import { authorizeConsole, currentOperator, localRequestsOnly } from './middleware/access.js';
 import type { enterpriseAuthenticator } from './middleware/enterprise-auth.js';
+import { environmentAllowed, scopeForProject } from './middleware/operator-policy.js';
 import { auditRequests } from './middleware/audit.js';
 import { consoleRateLimit } from './middleware/rate-limit.js';
 import { apiNotFound, handleError } from './middleware/errors.js';
@@ -250,6 +251,7 @@ export function createConsoleApp({
     const identity = enabled ? await browser?.identityAuthorization(req) : undefined;
     res.json({
       available: organizations !== undefined,
+      ...(actor.projectEnvironments && { projectEnvironments: actor.projectEnvironments }),
       administrationEnabled:
         enterprise?.organizationAdminEnabled === true && actor.organizationEnforced === true,
       organizations: (organizations ?? []).map((org) => ({ ...org, ...(enabled && org.role === 'org-owner' && enterprise?.organizationCanArchive(org.id) && { canArchive: true }) })),
@@ -499,7 +501,7 @@ export function createConsoleApp({
         identity.authorization,
         orgId,
         operation,
-        org.projects,
+        org.projects.filter((project) => environmentAllowed(scopeForProject(actor, project), 'shared')),
       );
       res.status(result.status).json(result.data);
     }),

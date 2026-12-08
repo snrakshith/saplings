@@ -14,6 +14,7 @@ type Settings = {
     id: string;
     name: string;
     projects: string[];
+    projectEnvironments?: Record<string, string[]>;
     provisionerSubject?: string;
     allowArchive?: boolean;
   }[];
@@ -67,8 +68,33 @@ export function enterpriseAuthenticator(settings: Settings, send: typeof fetch =
         (org.allowArchive === true && org.projects.length !== 0)
       )
         throw Error('Invalid or overlapping platform organization binding.');
+      const scope = org.projectEnvironments;
+      if (
+        scope !== undefined &&
+        (!scope ||
+          typeof scope !== 'object' ||
+          Array.isArray(scope) ||
+          Object.entries(scope).some(
+            ([project, values]) =>
+              !org.projects.includes(project) ||
+              !Array.isArray(values) ||
+              !values.length ||
+              values.some((environment) => !allowed.includes(environment)) ||
+              new Set(values).size !== values.length,
+          ))
+      )
+        throw Error('Invalid organization project environment scope.');
       for (const project of org.projects) boundProjects.add(project);
-      bindings.set(org.id, { ...org, name: org.name.trim(), projects: [...org.projects] });
+      bindings.set(org.id, {
+        ...org,
+        name: org.name.trim(),
+        projects: [...org.projects],
+        ...(scope && {
+          projectEnvironments: Object.fromEntries(
+            Object.entries(scope).map(([project, values]) => [project, [...values]]),
+          ),
+        }),
+      });
     }
   }
   // A configured organization map is an authorization boundary, not a discovery hint.
@@ -198,6 +224,7 @@ export function enterpriseAuthenticator(settings: Settings, send: typeof fetch =
         return undefined;
       const seen = new Set<string>();
       const organizations: NonNullable<ConsoleGrant['platformOrganizations']> = [];
+      const projectEnvironments: Record<string, string[]> = Object.create(null);
       for (const membership of memberships) {
         if (
           !membership ||
@@ -210,7 +237,21 @@ export function enterpriseAuthenticator(settings: Settings, send: typeof fetch =
           return undefined;
         seen.add(membership.id);
         const binding = bindings.get(membership.id);
-        if (binding)
+        if (binding) {
+          const projects = binding.projects.filter((project) => {
+            if (!grant.projects.includes(project)) return false;
+            const configured =
+              binding.projectEnvironments && Object.hasOwn(binding.projectEnvironments, project)
+                ? binding.projectEnvironments[project]
+                : undefined;
+            if (!configured) return true;
+            const effective = configured.filter(
+              (environment) => !grant.environments || grant.environments.includes(environment),
+            );
+            if (!effective.length) return false;
+            projectEnvironments[project] = effective;
+            return true;
+          });
           organizations.push({
             id: binding.id,
             name:
@@ -220,13 +261,15 @@ export function enterpriseAuthenticator(settings: Settings, send: typeof fetch =
                 ? membership.name
                 : binding.name,
             role: membership.role,
-            projects: binding.projects.filter((project) => grant.projects.includes(project)),
+            projects,
           });
+        }
       }
       return {
         ...grant,
         platformOrganizations: organizations,
         organizationEnforced: true,
+        ...(Object.keys(projectEnvironments).length && { projectEnvironments }),
         projects: grant.projects.filter((project) =>
           organizations.some((org) => org.projects.includes(project)),
         ),

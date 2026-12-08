@@ -91,3 +91,5 @@ Increment 16: B-04 now has native scoped team-read approvals with actual expirin
 Increment 17 removes the discovery-only authorization fallback for mapped enterprise identity and duplicate catalog team administration UI. Mandatory organization membership applies whenever mappings are configured; standalone identity remains separate. Canonical team persistence, human/machine resource authorization and clean-install qualification remain open.
 
 Increment 18 adds explicit host-approved invitation domains to organization provisioning and server-side member search. B-03 still requires durable provider delivery and receipt qualification. No user-supplied domain can expand invitation authority.
+
+Increment 19 adds project-specific environment ceilings enforced in the ordinary route policy and downstream request context. B-02 still requires canonical team/resource ownership, complete role policy and worker/machine authority; it does not require data migration.

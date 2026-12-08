@@ -2,7 +2,7 @@ import { trackRequest } from '../hosting-security.js';
 import type { RequestHandler, Response } from 'express';
 import type { enterpriseAuthenticator } from './enterprise-auth.js';
 import type { browserAuthentication } from '../browser-auth.js';
-import { consoleGrants, operatorMayAccess, type ConsoleGrant } from './operator-policy.js';
+import { consoleGrants, operatorMayAccess, scopeForPath, type ConsoleGrant } from './operator-policy.js';
 
 export const localRequestsOnly: RequestHandler = (req, res, next) => {
   if (
@@ -73,7 +73,7 @@ export function authorizeConsole(
         res.status(415).json({ error: 'Send JSON with Content-Type application/json.' });
         return;
       }
-      res.locals.consoleOperator = grant;
+      res.locals.consoleOperator = scopeForPath(grant, req.path);
       if (!res.destroyed) next();
     });
 }

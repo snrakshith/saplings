@@ -10,6 +10,7 @@ type Directory = {
   administrationEnabled?: boolean;
   organizations: { id: string; name: string; role: string; projects: string[]; canArchive?: boolean }[];
   creationSlots?: { id: string; name: string }[];
+  projectEnvironments?: Record<string, string[]>;
 };
 
 export function PlatformOrganizationDirectory({
@@ -162,6 +163,10 @@ export function PlatformOrganizationDirectory({
                   <Button type="button" onClick={() => onSelectProject(project.id)}>
                     Teams in {project.name}
                   </Button>
+                  {directory.projectEnvironments &&
+                    Object.hasOwn(directory.projectEnvironments, project.id) && (
+                      <span> · {directory.projectEnvironments[project.id]!.join(', ')}</span>
+                    )}
                 </li>
               ))}
             </ul>
