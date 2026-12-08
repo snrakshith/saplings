@@ -1,0 +1,153 @@
+import { useEffect, useRef, useState } from 'react';
+import { Button } from '@saplings/murphi-ui';
+import type { CategoryId, MockOperation, ProvisioningOptions, ProvisioningPreview } from '../../../project-provisioning.js';
+import { type consoleApi, message } from '../../api.js';
+
+const titles: Record<CategoryId, string> = {
+  'api-as-a-service': 'API as a Service',
+  'internal-enterprise-tools': 'Internal Enterprise Tools',
+  'mobile-saas': 'Mobile SaaS',
+};
+
+export function ProjectSelfService({ api }: { api: ReturnType<typeof consoleApi> }) {
+  const [options, setOptions] = useState<ProvisioningOptions>();
+  const [category, setCategory] = useState<CategoryId>('api-as-a-service');
+  const [id, setId] = useState('');
+  const [name, setName] = useState('');
+  const [owner, setOwner] = useState('');
+  const [repository, setRepository] = useState('');
+  const [preview, setPreview] = useState<ProvisioningPreview>();
+  const [history, setHistory] = useState<MockOperation[]>([]);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState('');
+  const [loadingError, setLoadingError] = useState('');
+  const requestKey = useRef('');
+  const pending = useRef(false);
+  const choice = options?.templates.find((item) => item.id === category);
+
+  useEffect(() => {
+    const controller = new AbortController();
+    void Promise.all([
+      api<ProvisioningOptions>('/project-provisioning/options', 'GET', undefined, undefined, undefined, controller.signal),
+      api<MockOperation[]>('/project-provisioning/mock-operations', 'GET', undefined, undefined, undefined, controller.signal),
+    ]).then(([configuration, operations]) => {
+      if (controller.signal.aborted) return;
+      setOptions(configuration);
+      setOwner(configuration.owners[0] ?? '');
+      setHistory(operations);
+    }).catch((cause: unknown) => {
+      if (!controller.signal.aborted) setLoadingError(message(cause));
+    });
+    return () => controller.abort();
+  }, [api]);
+
+  function invalidate() {
+    setPreview(undefined);
+    requestKey.current = '';
+    setError('');
+  }
+
+  async function review() {
+    if (pending.current || !choice?.available || !owner) return;
+    pending.current = true;
+    setBusy(true);
+    invalidate();
+    try {
+      const result = await api<ProvisioningPreview>('/project-provisioning/preview', 'POST', {
+        id, name, category, foundation: choice.foundation, owner,
+        repository: repository || id, visibility: 'private',
+      });
+      requestKey.current = crypto.randomUUID();
+      setPreview(result);
+    } catch (cause) {
+      setError(message(cause));
+    } finally {
+      pending.current = false;
+      setBusy(false);
+    }
+  }
+
+  async function simulate() {
+    if (pending.current || !preview || !options?.mockEnabled || !requestKey.current) return;
+    pending.current = true;
+    setBusy(true);
+    setError('');
+    try {
+      const operation = await api<MockOperation>('/project-provisioning/mock-operations', 'POST', {
+        previewId: preview.id, digest: preview.digest, idempotencyKey: requestKey.current,
+      });
+      setHistory((items) => [operation, ...items.filter((item) => item.id !== operation.id)].slice(0, 50));
+    } catch (cause) {
+      setError(message(cause));
+    } finally {
+      pending.current = false;
+      setBusy(false);
+    }
+  }
+
+  return (
+    <section className="panel">
+      <h2>Create from an existing application template</h2>
+      <p>Review exact generated source. Live GitHub publishing is not enabled. Simulation does not create a repository or an active project.</p>
+      {loadingError && <p role="alert">{loadingError}</p>}
+      {!options && !loadingError && <p role="status">Loading existing templates…</p>}
+      {options && (
+        <form onSubmit={(event) => { event.preventDefault(); void review(); }}>
+          <fieldset disabled={busy}>
+            <legend>Template and destination</legend>
+            <label>Application template
+              <select value={category} onChange={(event) => { invalidate(); setCategory(event.target.value as CategoryId); }}>
+                {options.templates.map((item) => <option key={item.id} value={item.id} disabled={!item.available}>{titles[item.id]}{item.available ? '' : ' — unavailable'}</option>)}
+              </select>
+            </label>
+            {choice && <p>{choice.scope} · Foundation: {choice.foundation}. {choice.remaining}</p>}
+            <label>Project key
+              <input required maxLength={40} pattern="[a-z][a-z0-9]*(?:-[a-z0-9]+)*" value={id} onChange={(event) => { invalidate(); setId(event.target.value); }} />
+            </label>
+            <label>Project name
+              <input required maxLength={100} value={name} onChange={(event) => { invalidate(); setName(event.target.value); }} />
+            </label>
+            <label>GitHub owner
+              <select required value={owner} onChange={(event) => { invalidate(); setOwner(event.target.value); }}>
+                {!options.owners.length && <option value="">No owner configured</option>}
+                {options.owners.map((item) => <option key={item}>{item}</option>)}
+              </select>
+            </label>
+            <label>Repository name (defaults to project key)
+              <input maxLength={100} value={repository} onChange={(event) => { invalidate(); setRepository(event.target.value); }} />
+            </label>
+            <p>Visibility: private. Existing default foundation only.</p>
+            <Button type="submit" disabled={!choice?.available || !owner || busy}>Review project source</Button>
+          </fieldset>
+        </form>
+      )}
+      {error && <p role="alert">{error}</p>}
+      {preview && (
+        <section>
+          <h3>Reviewed source</h3>
+          <p>{preview.input.owner}/{preview.input.repository} · {titles[preview.input.category]} · {preview.manifest.length} files</p>
+          <p>Source commit: <code>{preview.sourceCommit ?? 'Unavailable — not qualified for live publication'}</code></p>
+          <p>Plan digest: <code>{preview.digest}</code></p>
+          <p>Review expires: {new Date(preview.expiresAt).toLocaleString()}</p>
+          <details>
+            <summary>Exact source file manifest (SHA-256)</summary>
+            <ul>{preview.manifest.map((file) => <li key={file.path}><code>{file.path}</code> ({file.bytes} bytes) <code>{file.sha256}</code></li>)}</ul>
+          </details>
+          <Button type="button" disabled={busy || !options?.mockEnabled} onClick={() => void simulate()}>Run provisioning simulation</Button>
+          {!options?.mockEnabled && <p>Simulation is disabled by the host.</p>}
+        </section>
+      )}
+      <h3>Simulation history</h3>
+      {history.length === 0 && <p>No simulations recorded.</p>}
+      {history.map((operation) => (
+        <details key={operation.id}>
+          <summary>{operation.input.owner}/{operation.input.repository} — simulated only</summary>
+          <p>Operation: <code>{operation.id}</code></p>
+          <p>Mock receipt: <code>{operation.receipt}</code></p>
+          <ul>{operation.steps.map((step) => <li key={step.stage}>{step.stage}: {step.status}</li>)}</ul>
+          <p>No remote repository, commit, governance or catalog registration exists as a result of this simulation.</p>
+        </details>
+      ))}
+    </section>
+  );
+}

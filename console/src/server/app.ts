@@ -1,3 +1,5 @@
+import { projectProvisioningRoutes } from './routes/project-provisioning.js';
+import { configuredOwners } from './projects/provisioning/preview.js';
 import { identityProvisioningRoutes } from './routes/identity-provisioning.js';
 import type { IdentityProvisioning } from './identity-provisioning.js';
 import { batch9Routes } from './routes/batch-9.js';
@@ -81,6 +83,8 @@ export function createConsoleApp({
   awsInventory,
   infisicalStatus,
   scaffoldInstaller,
+  projectProvisioningOwners = [],
+  projectProvisioningMock = false,
   applicationDriver,
   applicationTargets,
   tenantRuntime,
@@ -122,6 +126,8 @@ export function createConsoleApp({
   awsInventory?: ReturnType<typeof import('./infrastructure/host-providers.js').hostAwsInventory>;
   infisicalStatus?: ReturnType<typeof createInfisicalStatusReader>;
   scaffoldInstaller?: ReturnType<typeof createReviewedScaffoldInstaller>;
+  projectProvisioningOwners?: readonly string[];
+  projectProvisioningMock?: boolean;
   writer?: InfrastructureWriter;
   tenantRuntime?: TenantRuntimeProvider;
   identityProvisioning?: IdentityProvisioning;
@@ -427,6 +433,7 @@ export function createConsoleApp({
     operatorGrantRoutes(store.managedGrants),
     emergencyAccessRoutes(store.managedGrants, browser, emergencyApprovers),
     projectRoutes(drafts, discover),
+    projectProvisioningRoutes(store.projectProvisioning, configuredOwners(projectProvisioningOwners), projectProvisioningMock),
     softwareReleaseRoutes(store, store.softwareReleases),
     catalogComponentRoutes({
       project: drafts.project,

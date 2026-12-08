@@ -423,6 +423,10 @@ const server = createConsoleApp({
     : [],
   infisicalStatus,
   scaffoldInstaller,
+  projectProvisioningOwners: process.env.SAPLINGS_CONSOLE_PROJECT_OWNERS
+    ? JSON.parse(process.env.SAPLINGS_CONSOLE_PROJECT_OWNERS)
+    : [],
+  projectProvisioningMock: process.env.SAPLINGS_CONSOLE_MOCK_PROJECT_PROVISIONING === '1',
   tenantRuntime: tenantFixture?.provider ?? liveRuntime,
   identityProvisioning: identityService,
   applicationDriver:

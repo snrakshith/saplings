@@ -1,3 +1,4 @@
+import { ProjectProvisioningStore } from './projects/provisioning/store.js';
 import { batch9Registry } from './routes/batch-9.js';
 import { createHash } from 'node:crypto';
 import { DatabaseSync } from 'node:sqlite';
@@ -53,6 +54,7 @@ export class ConsoleStore {
   readonly applications: ApplicationLifecycle;
   readonly harborRuntime: HarborRuntimeFixture;
   readonly batch11: Batch11;
+  readonly projectProvisioning: ProjectProvisioningStore;
   readonly batch9Templates: ReturnType<typeof batch9Registry>;
   readonly scorecards: Scorecards;
   readonly securityEvidence: SecurityEvidence;
@@ -96,6 +98,7 @@ export class ConsoleStore {
     this.drift = consoleDriftStore(this.db);
     this.batch11 = new Batch11(this.db);
     this.batch9Templates = batch9Registry(this.db);
+    this.projectProvisioning = new ProjectProvisioningStore(this.db);
     installReleaseSafety(this.db);
   }
 

@@ -5,6 +5,7 @@ import { consoleApi, tenantPath } from '../api.js';
 import { ConsoleAudit } from './ConsoleAudit.js';
 import { CatalogWorkspace } from '../catalog/CatalogWorkspace.js';
 import { readJourneyLink } from '../catalog/golden-path-links.js';
+import { ProjectSelfService } from '../projects/self-service/ProjectSelfService.js';
 import { ProjectForm } from '../projects/ProjectForm.js';
 import { useProjectRefresh } from '../projects/useProjectRefresh.js';
 import { TenantForm } from '../tenants/TenantForm.js';
@@ -280,6 +281,7 @@ export function Console({
             <header className="page-heading">
               <h1>Project onboarding</h1>
             </header>
+            {operator.role === 'admin' && <ProjectSelfService api={api} />}
             <ProjectForm
               close={() => setScreen('workspace')}
               create={async (input) => {
