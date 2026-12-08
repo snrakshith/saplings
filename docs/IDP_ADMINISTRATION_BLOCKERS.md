@@ -103,3 +103,5 @@ Increment 22: reuse the existing Resend adapter through an explicit platform-onl
 Increment 23: B-02 has a native canonical project ownership binding and transfer/archival guards, and explicit organization-bound machine ingress ceilings. Catalog/release/application ownership consolidation, full resource authorization, worker revalidation and canonical machine account lifecycle remain open. No legacy migration required.
 
 Increment 24: B-05 managed Console credential rotation and role-pinned host machine mapping implemented, with one-time reveal and stale-revision rejection. Native service account store and dedicated machine ingress consolidation are still open. Clean schema versioning retained; no customer migration required. Prior invitation typecheck error corrected in source.
+
+Increment 25: native project owner role checks now gate catalog, releases and application routes/search for mapped browser identities with native administration enabled. Per-resource overrides, canonical persisted resource owner references, worker revalidation and service account consolidation remain open.

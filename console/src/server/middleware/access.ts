@@ -3,6 +3,7 @@ import type { RequestHandler, Response } from 'express';
 import type { enterpriseAuthenticator } from './enterprise-auth.js';
 import type { browserAuthentication } from '../browser-auth.js';
 import { consoleGrants, operatorMayAccess, scopeForPath, type ConsoleGrant } from './operator-policy.js';
+import { nativeResourceAllowed } from './native-resource-policy.js';
 
 export const localRequestsOnly: RequestHandler = (req, res, next) => {
   if (
@@ -75,7 +76,13 @@ export function authorizeConsole(
         res.status(415).json({ error: 'Send JSON with Content-Type application/json.' });
         return;
       }
+      if (!(await nativeResourceAllowed(enterprise, grant, identity?.authorization, req.method, req.path))) {
+        res.status(403).json({ error: 'Native resource permission required.' });
+        return;
+      }
       res.locals.consoleOperator = scopeForPath(grant, req.path);
+      res.locals.nativeResourceAllowed = (method: string, path: string) =>
+        nativeResourceAllowed(enterprise, grant!, identity?.authorization, method, path);
       if (!res.destroyed) next();
     });
 }

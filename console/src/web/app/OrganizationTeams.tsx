@@ -39,6 +39,7 @@ export function OrganizationTeams({
   const [roleName, setRoleName] = useState('');
   const [renamePermission, setRenamePermission] = useState(false);
   const [ownershipPermission, setOwnershipPermission] = useState(false);
+  const [resourcePermissions, setResourcePermissions] = useState<string[]>([]);
   const [ownershipProject, setOwnershipProject] = useState('');
   const [ownerships, setOwnerships] = useState<{ projectId: string; teamId: string; revision: number }[]>([]);
   const [userId, setUserId] = useState('');
@@ -91,8 +92,8 @@ export function OrganizationTeams({
     <section className="panel" aria-label="Organization-wide team administration">
       <h4>Organization-wide teams and roles</h4>
       <p>
-        Native organization teams can span bound projects. Team roles control this team directory
-        only and never grant project access. Existing project-local teams remain separate.
+        Native organization teams can span bound projects. Team roles further restrict owned-project resource access;
+        they never expand existing Console grants. Existing project-local teams remain separate.
       </p>
       {error && <p role="alert">{error}</p>}
       <fieldset disabled={busy}>
@@ -145,7 +146,7 @@ export function OrganizationTeams({
                 void mutate({
                   action: 'role-create',
                   name: roleName,
-                  permissions: ['teams:read', ...(renamePermission ? ['teams:rename'] : []), ...(ownershipPermission ? ['ownership:read'] : [])],
+                  permissions: ['teams:read', ...(renamePermission ? ['teams:rename'] : []), ...(ownershipPermission ? ['ownership:read'] : []), ...resourcePermissions],
                 });
               }}
             >
@@ -167,6 +168,15 @@ export function OrganizationTeams({
                 Allow team rename
               </label>
               <label><input type="checkbox" checked={ownershipPermission} onChange={(event) => setOwnershipPermission(event.target.checked)} /> Read project ownership</label>
+              <fieldset>
+                <legend>Owned-project resource permissions (within existing Console grants)</legend>
+                {['catalog:read', 'catalog:write', 'catalog:archive', 'releases:read', 'releases:write', 'releases:publish', 'applications:read', 'applications:write'].map((permission) => (
+                  <label key={permission}>
+                    <input type="checkbox" checked={resourcePermissions.includes(permission)} onChange={(event) => setResourcePermissions((previous) => event.target.checked ? [...previous, permission] : previous.filter((value) => value !== permission))} />
+                    {permission}
+                  </label>
+                ))}
+              </fieldset>
               <Button type="submit">Create custom role</Button>
             </form>
             <ul>

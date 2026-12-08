@@ -40,13 +40,20 @@ type CustomRole = {
 };
 const teams = 'platform-organization-teams';
 const roles = 'platform-organization-roles';
-const permissions = ['teams:read', 'teams:rename', 'ownership:read'] as const;
+const permissions = [
+  'teams:read', 'teams:rename', 'ownership:read',
+  'catalog:read', 'catalog:write', 'catalog:archive',
+  'releases:read', 'releases:write', 'releases:publish',
+  'applications:read', 'applications:write',
+] as const;
+const resourcePermissions = new Set<string>(permissions.slice(3));
 const ownership = 'platform-project-ownership';
 type ProjectOwnership = { id: string; organizationId: string; projectId: string; teamId: string; revision: number };
 const actions = new Set([
   'teams',
   'team-create',
   'ownership-list',
+  'project-access',
   'ownership-assign',
   'team-rename',
   'team-projects',
@@ -254,6 +261,17 @@ export async function organizationTeamOperation(input: {
     return request.status;
   }
   switch (op.action) {
+    case 'project-access': {
+      exact(op, 'projectId', 'permission');
+      const projectId = id(op.projectId);
+      if (typeof op.permission !== 'string' || !resourcePermissions.has(op.permission))
+        return fail('Unsupported resource permission');
+      if (!allowedProjects.includes(projectId)) return { allowed: false };
+      const binding = ownedProjects.find((item) => item.projectId === projectId);
+      const team = scopedTeams.find((item) => item.id === binding?.teamId);
+      // The owning team must remain live, and an explicit role must authorize the action.
+      return { allowed: Boolean(team && team.projects.includes(projectId) && await can(team, op.permission)) };
+    }
     case 'ownership-list': {
       exact(op);
       const items: ProjectOwnership[] = [];

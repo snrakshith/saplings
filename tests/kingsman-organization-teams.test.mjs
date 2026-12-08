@@ -181,3 +181,23 @@ test('canonical project ownership is revision fenced and prevents orphaned team 
   assert.equal(transferred.revision, 2);
   assert.equal((await call('owner', { action: 'team-archive', teamId: one.id, revision: assigned.revision })).archived, true);
 });
+
+test('native owning team resource decisions deny missing, foreign, revoked and unassigned roles', async () => {
+  const store = new MemoryIdentityStore();
+  const realm = 'platform';
+  const org = { id: 'org', ownerId: 'owner', members: { owner: 'org-owner', member: 'org-member' } };
+  await store.put(realm, 'users', { id: 'member', enabled: true });
+  const call = (actor, op, allowedProjects = ['a']) =>
+    store.transaction(realm, (tx) => organizationTeamOperation({ tx, realm, org, actor, allowedProjects, op, now: 1 }));
+  const check = (permission, projectId = 'a') => ({ action: 'project-access', projectId, permission });
+  assert.deepEqual(await call('owner', check('catalog:read')), { allowed: false });
+  const team = await call('owner', { action: 'team-create', name: 'Team', projects: ['a'] });
+  await call('owner', { action: 'ownership-assign', projectId: 'a', teamId: team.id, revision: 0 });
+  const role = await call('owner', { action: 'role-create', name: 'Reader', permissions: ['teams:read', 'catalog:read'] });
+  const updated = await call('owner', { action: 'team-member-set', teamId: team.id, revision: 1, userId: 'member', roleId: role.id });
+  assert.deepEqual(await call('member', check('catalog:read')), { allowed: true });
+  assert.deepEqual(await call('member', check('catalog:write')), { allowed: false });
+  assert.deepEqual(await call('member', check('catalog:read', 'foreign')), { allowed: false });
+  await call('owner', { action: 'team-member-remove', teamId: team.id, revision: updated.revision, userId: 'member' });
+  assert.deepEqual(await call('member', check('catalog:read')), { allowed: false });
+});

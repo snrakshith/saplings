@@ -53,6 +53,7 @@ export async function searchConsoleDirectory(
   source: Source,
   actor: ConsoleGrant,
   input: Record<string, unknown>,
+  nativeAllowed: (method: string, path: string) => Promise<boolean> = async () => true,
 ): Promise<DirectorySearchPage> {
   if (
     Object.keys(input).some((field) => !['q', 'kind', 'cursor'].includes(field)) ||
@@ -106,7 +107,7 @@ export async function searchConsoleDirectory(
       const page = await source.developerTeams.list(project.id, scoped, after, q);
       items = page.items.map((team) => item(team.id, team.name));
       next = page.next;
-    } else if (kind === 'component' && operatorMayAccess(scoped, 'GET', base + '/catalog-components')) {
+    } else if (kind === 'component' && operatorMayAccess(scoped, 'GET', base + '/catalog-components') && await nativeAllowed('GET', base + '/catalog-components')) {
       const page = await source.catalogComponents.list(project.id, {
         search: q,
         status: 'active',
@@ -114,7 +115,7 @@ export async function searchConsoleDirectory(
       });
       items = page.items.map((component) => item(component.id, component.name, component.kind));
       next = page.next;
-    } else if (kind === 'application' && operatorMayAccess(scoped, 'GET', base + '/applications')) {
+    } else if (kind === 'application' && operatorMayAccess(scoped, 'GET', base + '/applications') && await nativeAllowed('GET', base + '/applications')) {
       const page = source.applications.search(project.id, scoped, q, after);
       items = page.items.map((application) => item(application.id, application.name, application.state));
       next = page.next;
