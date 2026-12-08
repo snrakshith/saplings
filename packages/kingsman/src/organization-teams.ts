@@ -40,10 +40,14 @@ type CustomRole = {
 };
 const teams = 'platform-organization-teams';
 const roles = 'platform-organization-roles';
-const permissions = ['teams:read', 'teams:rename'] as const;
+const permissions = ['teams:read', 'teams:rename', 'ownership:read'] as const;
+const ownership = 'platform-project-ownership';
+type ProjectOwnership = { id: string; organizationId: string; projectId: string; teamId: string; revision: number };
 const actions = new Set([
   'teams',
   'team-create',
+  'ownership-list',
+  'ownership-assign',
   'team-rename',
   'team-projects',
   'team-archive',
@@ -181,6 +185,7 @@ export async function organizationTeamOperation(input: {
   const scopedTeams = (await tx.list<Team>(realm, teams)).filter(
     (team) => team.organizationId === org.id,
   );
+  const ownedProjects = (await tx.list<ProjectOwnership>(realm, ownership)).filter((binding) => binding.organizationId === org.id);
   const scopedRoles = (await tx.list<CustomRole>(realm, roles)).filter(
     (role) => role.organizationId === org.id,
   );
@@ -249,6 +254,38 @@ export async function organizationTeamOperation(input: {
     return request.status;
   }
   switch (op.action) {
+    case 'ownership-list': {
+      exact(op);
+      const items: ProjectOwnership[] = [];
+      for (const binding of ownedProjects) {
+        if (!allowedProjects.includes(binding.projectId)) continue;
+        const team = scopedTeams.find((item) => item.id === binding.teamId);
+        if (team && team.projects.includes(binding.projectId) && await can(team, 'ownership:read'))
+          items.push(binding);
+      }
+      return { items: items.sort((a, b) => a.projectId.localeCompare(b.projectId)) };
+    }
+    case 'ownership-assign': {
+      exact(op, 'projectId', 'teamId', 'revision');
+      requireAdmin();
+      const projectId = id(op.projectId);
+      if (!allowedProjects.includes(projectId)) return fail('Project outside granted scope', 403);
+      const team = scopedTeams.find((item) => item.id === id(op.teamId));
+      if (!team || team.archived || !inScope(team) || !team.projects.includes(projectId))
+        return fail('Eligible owning team required', 404);
+      const previous = ownedProjects.find((binding) => binding.projectId === projectId);
+      const oldTeam = scopedTeams.find((item) => item.id === previous?.teamId);
+      if (previous && (!oldTeam || !inScope(oldTeam))) return fail('Current owner outside granted scope', 403);
+      if (op.revision !== (previous?.revision ?? 0)) return fail('Project ownership changed', 409);
+      if (previous?.teamId === team.id) return previous;
+      const updated: ProjectOwnership = {
+        id: previous?.id ?? randomUUID(), organizationId: org.id, projectId,
+        teamId: team.id, revision: (previous?.revision ?? 0) + 1,
+      };
+      await tx.put(realm, ownership, updated);
+      await event(tx, realm, org, actor, 'ownership-assign', projectId, now);
+      return updated;
+    }
     case 'team-requestable': {
       exact(op, 'teamId', 'revision', 'enabled');
       requireAdmin();
@@ -395,8 +432,11 @@ export async function organizationTeamOperation(input: {
       requireAdmin();
       {
         const team = getTeam();
+        const projects = projectIds(op.projects, allowedProjects);
+        if (ownedProjects.some((binding) => binding.teamId === team.id && !projects.includes(binding.projectId)))
+          return fail('Transfer owned projects before removing bindings', 409);
         return saveTeam(team, {
-          projects: projectIds(op.projects, allowedProjects),
+          projects,
           members: team.members.filter((member) => !member.requestId),
         });
       }
@@ -405,6 +445,8 @@ export async function organizationTeamOperation(input: {
       requireAdmin();
       {
         const team = getTeam();
+        if (ownedProjects.some((binding) => binding.teamId === team.id))
+          return fail('Transfer owned projects before archiving team', 409);
         return saveTeam(team, {
           archived: true,
           members: team.members.filter((member) => !member.requestId),

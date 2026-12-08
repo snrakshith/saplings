@@ -38,6 +38,9 @@ export function OrganizationTeams({
   const [selectedProjects, setSelectedProjects] = useState<string[]>([]);
   const [roleName, setRoleName] = useState('');
   const [renamePermission, setRenamePermission] = useState(false);
+  const [ownershipPermission, setOwnershipPermission] = useState(false);
+  const [ownershipProject, setOwnershipProject] = useState('');
+  const [ownerships, setOwnerships] = useState<{ projectId: string; teamId: string; revision: number }[]>([]);
   const [userId, setUserId] = useState('');
   const [roleId, setRoleId] = useState('');
   const [busy, setBusy] = useState(false);
@@ -64,6 +67,7 @@ export function OrganizationTeams({
     });
     setTeams(page.items);
     setNext(page.next);
+    setOwnerships((await api<{ items: typeof ownerships }>(path, 'POST', { action: 'ownership-list' })).items);
     if (admin) setRoles((await api<{ items: Role[] }>(path, 'POST', { action: 'roles' })).items);
   }
   async function run(action: () => Promise<void>) {
@@ -141,7 +145,7 @@ export function OrganizationTeams({
                 void mutate({
                   action: 'role-create',
                   name: roleName,
-                  permissions: renamePermission ? ['teams:read', 'teams:rename'] : ['teams:read'],
+                  permissions: ['teams:read', ...(renamePermission ? ['teams:rename'] : []), ...(ownershipPermission ? ['ownership:read'] : [])],
                 });
               }}
             >
@@ -162,6 +166,7 @@ export function OrganizationTeams({
                 />
                 Allow team rename
               </label>
+              <label><input type="checkbox" checked={ownershipPermission} onChange={(event) => setOwnershipPermission(event.target.checked)} /> Read project ownership</label>
               <Button type="submit">Create custom role</Button>
             </form>
             <ul>
@@ -179,8 +184,8 @@ export function OrganizationTeams({
                           revision: role.revision,
                           name: role.name,
                           permissions: role.permissions.includes('teams:rename')
-                            ? ['teams:read']
-                            : ['teams:read', 'teams:rename'],
+                            ? role.permissions.filter((permission) => permission !== 'teams:rename')
+                            : [...role.permissions, 'teams:rename'],
                         })
                       }
                     >
@@ -202,6 +207,12 @@ export function OrganizationTeams({
                   </li>
                 ))}
             </ul>
+            <label className="field">Project ownership target
+              <select value={ownershipProject} onChange={(event) => setOwnershipProject(event.target.value)}>
+                <option value="">Select project</option>
+                {projects.map((project) => <option key={project.id} value={project.id}>{project.name}</option>)}
+              </select>
+            </label>
             <label className="field">
               Organization member ID
               <input
@@ -238,6 +249,7 @@ export function OrganizationTeams({
             <p>
               Projects: {team.projects.join(', ')} · revision {team.revision}
             </p>
+            <p>Owned projects: {ownerships.filter((binding) => binding.teamId === team.id).map((binding) => binding.projectId).join(', ') || 'None visible'}</p>
             {team.canRename && (
               <Button
                 type="button"
@@ -257,6 +269,10 @@ export function OrganizationTeams({
             )}
             {admin && (
               <>
+                <Button type="button" disabled={!team.projects.includes(ownershipProject)} onClick={() => {
+                  if (window.confirm('Assign or transfer this project to this organization team?'))
+                    void mutate({ action: 'ownership-assign', projectId: ownershipProject, teamId: team.id, revision: ownerships.find((binding) => binding.projectId === ownershipProject)?.revision ?? 0 });
+                }}>Assign project ownership</Button>
                 <Button type="button" onClick={() => void mutate({
                   action: 'team-requestable', teamId: team.id, revision: team.revision, enabled: !team.requestable,
                 })}>

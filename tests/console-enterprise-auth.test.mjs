@@ -263,3 +263,26 @@ test('project environment ceilings intersect subject grants and never widen anot
     /environment scope/,
   );
 });
+
+
+test('mapped machine credentials require explicit organization authority and intersect every ceiling', () => {
+  const machineId = 'managed:11111111-1111-4111-8111-111111111111';
+  const settings = {
+    endpoint: 'https://identity.example.test/introspect', issuer: 'https://identity.example.test',
+    audience: 'console', clientId: 'console', clientSecret: 'fixture-secret',
+    grants: [{ subject: 'owner', id: 'owner', role: 'viewer', projects: [] }],
+    platformOrganizations: [{ id: 'org-a', name: 'A', projects: ['a', 'b'], projectEnvironments: { a: ['staging'], b: ['production'] } }],
+    platformMachines: [{ id: machineId, organizationId: 'org-a', projects: ['a', 'b'], environments: ['staging'] }],
+  };
+  const auth = enterpriseAuthenticator(settings);
+  const raw = { id: machineId, role: 'operator', projects: ['a', 'b', 'foreign'], environments: ['staging', 'production'] };
+  const grant = auth.scopeMachineGrant(raw);
+  assert.deepEqual(grant.projects, ['a']);
+  assert.equal(grant.machinePrincipal, true);
+  assert.equal(operatorMayAccess(grant, 'GET', '/projects/a/scorecards/staging/report'), true);
+  assert.equal(operatorMayAccess(grant, 'GET', '/projects/a/scorecards/production/report'), false);
+  assert.equal(operatorMayAccess(grant, 'POST', '/developer-tools'), false);
+  assert.equal(auth.scopeMachineGrant({ ...raw, id: 'unbound' }), undefined);
+  assert.equal(auth.scopeMachineGrant({ ...raw, environments: ['production'] }), undefined);
+  assert.throws(() => enterpriseAuthenticator({ ...settings, platformMachines: [{ ...settings.platformMachines[0], projects: ['foreign'] }] }), /machine binding/);
+});

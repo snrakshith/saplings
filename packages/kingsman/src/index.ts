@@ -1760,6 +1760,7 @@ export class IdentityPlatform {
           'teams',
           'roles',
           'access-list',
+          'ownership-list',
           'invite-accept',
         ].includes(String(input.operation?.action)),
       },

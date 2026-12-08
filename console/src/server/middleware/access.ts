@@ -38,10 +38,12 @@ export function authorizeConsole(
       res.set('Cache-Control', 'no-store');
       const header = req.get('authorization');
       const identity = header ? undefined : await browser?.identityAuthorization(req);
-      const grant = header
+      let grant = header
         ? (authenticate(header) ??
           (header.startsWith('Bearer scl_') ? await managed?.(header) : await enterprise?.(header)))
         : await enterprise?.(identity?.authorization, identity?.subject);
+      if (grant && header && !grant.id.startsWith('sso:') && enterprise?.scopeMachineGrant)
+        grant = enterprise.scopeMachineGrant(grant);
       if (!grant) {
         res.status(401).json({ error: 'Enter a valid console access token.' });
         return;
@@ -61,7 +63,7 @@ export function authorizeConsole(
           ));
       if (
         sensitive &&
-        (grant.id.startsWith('emergency:') ||
+        (grant.machinePrincipal || grant.id.startsWith('emergency:') ||
           (grant.id.startsWith('sso:') && (header || !(await browser?.freshMfa(req)))))
       ) {
         res

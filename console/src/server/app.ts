@@ -453,7 +453,7 @@ export function createConsoleApp({
       const operation = object(req.body);
       const action = String(operation.action);
       const admin = ['org-owner', 'org-admin'].includes(org.role);
-      const delegated = ['teams', 'team-rename', 'access-list', 'access-request', 'access-revoke'].includes(action);
+      const delegated = ['teams', 'team-rename', 'access-list', 'access-request', 'access-revoke', 'ownership-list'].includes(action);
       if (!admin && !delegated) throw new InputError('Organization administrator required.', 403);
       if (action === 'organization-archive' && (org.role !== 'org-owner' || !enterprise.organizationCanArchive(orgId)))
         throw new InputError('Detach every host project binding and authorize archival first.', 403);
@@ -472,6 +472,8 @@ export function createConsoleApp({
           'organization-archive',
           'teams',
           'team-create',
+          'ownership-list',
+          'ownership-assign',
           'team-rename',
           'team-projects',
           'team-archive',
@@ -491,12 +493,17 @@ export function createConsoleApp({
       )
         throw new InputError('Unsupported organization operation.');
       if (
-        !['members', 'invitations', 'audit', 'teams', 'roles', 'access-list'].includes(action) &&
+        !['members', 'invitations', 'audit', 'teams', 'roles', 'access-list', 'ownership-list'].includes(action) &&
         !(await browser.freshMfa(req))
       )
         throw new InputError('Fresh MFA required for organization administration.', 403);
       const identity = await browser.identityAuthorization(req);
       if (!identity) throw new InputError('Verified browser session required.', 401);
+      if (action === 'ownership-assign') {
+        if (typeof operation.projectId !== 'string' || !org.projects.includes(operation.projectId) || !environmentAllowed(scopeForProject(actor, operation.projectId), 'shared'))
+          throw new InputError('Project ownership scope denied.', 403);
+        store.project(operation.projectId);
+      }
       const result = await enterprise.organizationOperation(
         identity.authorization,
         orgId,

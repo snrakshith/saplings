@@ -152,3 +152,32 @@ test('temporary read approvals are independent, scoped, revision fenced and expi
   await call('member', { action: 'access-revoke', requestId: next.id, revision: 2 });
   assert.deepEqual((await call('member', { action: 'teams' })).items, []);
 });
+
+
+test('canonical project ownership is revision fenced and prevents orphaned team references', async () => {
+  const store = new MemoryIdentityStore();
+  const realm = 'platform';
+  const org = { id: 'org-a', ownerId: 'owner', members: { owner: 'org-owner', member: 'org-member' } };
+  await store.put(realm, 'users', { id: 'member', enabled: true });
+  const call = (actor, op, allowedProjects = ['a', 'b']) =>
+    store.transaction(realm, (tx) => organizationTeamOperation({ tx, realm, org, actor, allowedProjects, op, now: 1 }));
+  const one = await call('owner', { action: 'team-create', name: 'One', projects: ['a', 'b'] });
+  const two = await call('owner', { action: 'team-create', name: 'Two', projects: ['a'] });
+  const assign = (teamId, revision) => ({ action: 'ownership-assign', projectId: 'a', teamId, revision });
+  await assert.rejects(call('member', assign(one.id, 0)), /administrator/);
+  const first = await call('owner', assign(one.id, 0));
+  assert.equal(first.revision, 1);
+  await assert.rejects(call('owner', assign(two.id, 0)), /changed/);
+  await assert.rejects(call('owner', assign(two.id, 1), ['a']), /outside granted/);
+  await assert.rejects(call('owner', { action: 'team-archive', teamId: one.id, revision: one.revision }), /Transfer owned/);
+  await assert.rejects(call('owner', { action: 'team-projects', teamId: one.id, revision: one.revision, projects: ['b'] }), /Transfer owned/);
+  assert.deepEqual((await call('member', { action: 'ownership-list' })).items, []);
+  const role = await call('owner', { action: 'role-create', name: 'Ownership reader', permissions: ['teams:read', 'ownership:read'] });
+  const assigned = await call('owner', { action: 'team-member-set', teamId: one.id, revision: one.revision, userId: 'member', roleId: role.id });
+  assert.equal((await call('member', { action: 'ownership-list' })).items[0].teamId, one.id);
+  assert.equal((await call('member', { action: 'ownership-list' }, ['a'])).items.length, 0);
+  const transferred = await call('owner', assign(two.id, 1));
+  assert.equal(transferred.id, first.id);
+  assert.equal(transferred.revision, 2);
+  assert.equal((await call('owner', { action: 'team-archive', teamId: one.id, revision: assigned.revision })).archived, true);
+});

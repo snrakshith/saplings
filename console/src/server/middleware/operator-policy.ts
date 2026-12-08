@@ -6,6 +6,7 @@ export type ConsoleGrant = ConsoleSession & {
   projects: readonly string[];
   platformOrganizations?: { id: string; name: string; role: string; projects: string[] }[];
   organizationEnforced?: boolean;
+  machinePrincipal?: boolean;
   projectEnvironments?: Record<string, string[]>;
 };
 type Grant = ConsoleGrant & { digest: Buffer };
@@ -110,6 +111,8 @@ export function operatorMayAccess(
     if (!target || !grant.environments?.includes(target)) return false;
   }
   const read = method === 'GET' || method === 'HEAD';
+  // Machine credentials cannot invoke global developer tools, organization administration or emergency grants.
+  if (grant.machinePrincipal && !path.startsWith('/projects/') && !(read && ['/session', '/projects', '/directory-search', '/access-preview'].includes(path))) return false;
   if (path === '/platform-organizations') return read && grant.id.startsWith('sso:');
   if (path === '/platform-organizations/accept' || path === '/platform-organizations/create')
     return method === 'POST' && grant.id.startsWith('sso:');

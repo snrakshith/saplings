@@ -18,6 +18,8 @@ type Settings = {
     provisionerSubject?: string;
     allowArchive?: boolean;
   }[];
+  /** Explicit host authorization of dedicated managed machine identities; never inferred from project labels. */
+  platformMachines?: { id: string; organizationId: string; projects: string[]; environments: string[] }[];
   /** Enables the native Kingsman administration port; requires enforced membership. */
   platformOrganizationAdmin?: boolean;
 };
@@ -108,6 +110,21 @@ export function enterpriseAuthenticator(settings: Settings, send: typeof fetch =
     (settings.platformOrganizationAdmin && !strict)
   )
     throw Error('Platform administration requires enforced organization membership.');
+  const machines = new Map<string, NonNullable<Settings['platformMachines']>[number]>();
+  if (settings.platformMachines !== undefined) {
+    if (!strict || !Array.isArray(settings.platformMachines) || settings.platformMachines.length > 100)
+      throw Error('Platform machines require explicit organization bindings.');
+    for (const machine of settings.platformMachines) {
+      const organization = machine && bindings.get(machine.organizationId);
+      if (!organization || !/^managed:[a-f0-9-]{36}$/.test(machine.id) || machines.has(machine.id) ||
+          !Array.isArray(machine.projects) || !machine.projects.length || new Set(machine.projects).size !== machine.projects.length ||
+          machine.projects.some((project) => !organization.projects.includes(project)) ||
+          !Array.isArray(machine.environments) || !machine.environments.length || new Set(machine.environments).size !== machine.environments.length ||
+          machine.environments.some((environment) => !allowed.includes(environment)))
+        throw Error('Invalid platform machine binding.');
+      machines.set(machine.id, { ...machine, projects: [...machine.projects], environments: [...machine.environments] });
+    }
+  }
   const subjects = new Map<string, ConsoleGrant>();
   const ids = new Set<string>();
   for (const grant of settings.grants) {
@@ -281,6 +298,23 @@ export function enterpriseAuthenticator(settings: Settings, send: typeof fetch =
   // Return public grant metadata only; subject identifiers, token and introspection credentials remain private.
   return Object.assign(authenticate, {
     organizationAdminEnabled: settings.platformOrganizationAdmin === true,
+    scopeMachineGrant(grant: ConsoleGrant): ConsoleGrant | undefined {
+      if (!strict || grant.role === 'admin') return grant;
+      const machine = machines.get(grant.id);
+      if (!machine || !grant.environments) return undefined;
+      const binding = bindings.get(machine.organizationId)!;
+      const projectEnvironments: Record<string, string[]> = Object.create(null);
+      const projects = grant.projects.filter((project) => {
+        if (!machine.projects.includes(project) || !binding.projects.includes(project)) return false;
+        const ceiling = binding.projectEnvironments?.[project] ?? machine.environments;
+        const effective = machine.environments.filter((environment) => grant.environments!.includes(environment) && ceiling.includes(environment));
+        if (!effective.length) return false;
+        projectEnvironments[project] = effective;
+        return true;
+      });
+      if (!projects.length) return undefined;
+      return { ...grant, projects, projectEnvironments, organizationEnforced: true, machinePrincipal: true };
+    },
     organizationIsConfigured: (id: string) => bindings.has(id),
     organizationCreationSlots: (subject: string) => [...bindings.values()]
       .filter((binding) => binding.provisionerSubject === subject)
