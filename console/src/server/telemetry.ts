@@ -83,6 +83,8 @@ export function traceScmProvider(provider:ScmProvider,mode:'live'|'mock'):ScmPro
    }
  });
  return {
+   ...(provider.sourceBlockers&&{sourceBlockers:provider.sourceBlockers.bind(provider)}),
+   ...(provider.repositoryEvidence&&{repositoryEvidence:(...args:Parameters<NonNullable<ScmProvider['repositoryEvidence']>>)=>run('repository-evidence',()=>provider.repositoryEvidence!(...args))}),
    create:(...args)=>run('create',()=>provider.create(...args)),
    publish:(...args)=>run('publish',()=>provider.publish(...args)),
    verify:(...args)=>run('verify',()=>provider.verify(...args)),

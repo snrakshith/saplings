@@ -61,6 +61,11 @@ function revision(value: unknown): number {
 /** Project-local catalog metadata. Ownership labels are not team authorization. */
 export class CatalogComponentStore {
   private evidenceHost = configuredCatalogRepositoryHost();
+  private provisionedEvidenceHost?: (project:string,component:string,commit:string)=>Promise<CatalogRepositoryEvidence|undefined>;
+  configureProvisionedEvidenceHost(host:NonNullable<CatalogComponentStore['provisionedEvidenceHost']>){
+    if(this.provisionedEvidenceHost)throw Error('Provisioned repository evidence host already configured.');
+    this.provisionedEvidenceHost=host;
+  }
   configureEvidenceHost(host: CatalogRepositoryHost) {
     if (this.evidenceHost) throw Error('Repository evidence host already configured.');
     this.evidenceHost = host;
@@ -248,10 +253,13 @@ export class CatalogComponentStore {
     const current = this.get(project, id);
     if (current.revision !== expected || current.status !== 'active')
       throw new InputError('Component changed or archived.', 409);
-    if (!this.evidenceHost) throw new InputError('Repository evidence is not configured.', 503);
+    if (!this.evidenceHost&&!this.provisionedEvidenceHost) throw new InputError('Repository evidence is not configured.', 503);
     let evidence: CatalogRepositoryEvidence;
     try {
-      evidence = await this.evidenceHost(project, id, data.commit);
+      const provisioned=await this.provisionedEvidenceHost?.(project,id,data.commit);
+      if(provisioned)evidence=provisioned;
+      else if(this.evidenceHost)evidence=await this.evidenceHost(project,id,data.commit);
+      else throw new InputError('Repository evidence is not configured.',503);
     } catch {
       throw new InputError('Configured repository evidence unavailable.', 502);
     }

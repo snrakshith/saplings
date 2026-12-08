@@ -220,6 +220,11 @@ export function createConsoleApp({
     customerRoutes(authenticateCustomer, store.customer, customerRuntime, customerAccounts),
   );
 
+  // A failed provisioned lookup must not fall back to an unrelated fixed repository.
+  if(projectProvisioningProvider){
+    store.catalogComponents.configureProvisionedEvidenceHost((project,component,commit)=>
+      store.projectProvisioning.live.refreshCatalogEvidence(project,component,commit,projectProvisioningProvider));
+  }
   const api = express.Router();
   api.use(
     authorizeConsole(token, operators, enterprise, browser, (header) =>

@@ -111,6 +111,17 @@ export class LiveProvisioning {
     if(op.state!=='succeeded'||op.mode!=='live'||!op.repository||!op.commit||!op.registration)return null;
     return {projectId:project,componentId:op.registration.componentId,name:op.input.name,...(op.input.description?{description:op.input.description}:{}),category:op.input.category,foundation:op.input.foundation,repository:op.repository,commit:op.commit,sourceCommit:op.sourceCommit,digest:op.digest,registeredAt:op.journal.at(-1)?.at??op.updatedAt,ci:op.ci,runtimeStatus:'not-verified',securityStatus:'not-verified'};
   }
+  /** Only a successful, immutable provisioning binding can select a remote repository. */
+  async refreshCatalogEvidence(project:string,component:string,commit:string,provider:ScmProvider){
+    const summary=this.projectSummary(project);
+    if(!summary||summary.componentId!==component)return undefined;
+    if(!provider.repositoryEvidence)throw new InputError('Provisioned repository evidence unavailable.',503);
+    const row=this.db.prepare('SELECT data FROM project_provisioning_live WHERE project_id=?').get(project) as {data:string};
+    const op=JSON.parse(row.data) as LiveOperation;
+    const result=await provider.repositoryEvidence(op.input,summary.repository,commit);
+    if(result.repositoryId!==summary.repository.id||result.repository!==op.input.owner+'/'+op.input.repository||result.commit!==commit)throw new InputError('Provisioned repository identity changed.',409);
+    return result;
+  }
   recordCi(actor:string,id:string,evidence:CiEvidence){
     return this.tx(()=>{const op=this.status(actor,id);if(op.mode!==evidence.mode||op.commit!==evidence.commit||!op.repository)throw new InputError('CI evidence is not bound to operation commit.',409);op.ci={...evidence,observedAt:this.now()};this.save(op);return op.ci;});
   }
@@ -201,6 +212,7 @@ export class LiveProvisioning {
       if((op.retryAfter??0)>this.now())throw new InputError('Provider retry backoff is active.',429);
       const files=canonicalFiles(JSON.parse(row.files));
       if(planDigest(op.input,op.snapshotDigest,op.sourceCommit,files)!==op.digest)throw new InputError('Artifact integrity failure.',409);
+      if(provider.sourceBlockers?.(files).length)throw new InputError('Current source ownership policy blocks reconciliation.',409);
       op.state='running';op.claim=randomUUID();op.leaseUntil=this.now()+60000;this.save(op);return {op,files};
     });
     this.active.add(id);
@@ -229,6 +241,7 @@ export class LiveProvisioning {
       if(op.state!=='queued')throw new InputError('Operation is not available to advance; uncertain steps require operator investigation.',409);
       const files=canonicalFiles(JSON.parse(row.files));
       if(planDigest(op.input,op.snapshotDigest,op.sourceCommit==='mock-unattested'?null:op.sourceCommit,files)!==op.digest)throw new InputError('Artifact integrity failure.',409);
+      if(this.mode==='live'&&(provider.sourceBlockers?.(files).length??0))throw new InputError('Current source ownership policy blocks execution.',409);
       if(op.stage==='create'&&this.db.prepare('SELECT 1 FROM projects WHERE id=?').get(op.input.id))
         throw new InputError('Project already exists.',409);
       op.state='running';op.claim=randomUUID();op.leaseUntil=this.now()+60000;op.journal.push({stage:op.stage,outcome:'started',at:this.now()});this.save(op);

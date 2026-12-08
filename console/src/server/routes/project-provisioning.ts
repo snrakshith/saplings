@@ -40,7 +40,7 @@ export function projectProvisioningRoutes(store: ProjectProvisioningStore, owner
   });
   router.get(base + '/options', (_req, res) => res.json({...store.options(owners, mockEnabled, Boolean(provider), qualified),backgroundLiveEnabled:Boolean(provider&&background&&currentOperator(res).id==='local-admin')}));
   router.post(base + '/preview', (req, res) =>
-    res.status(201).json(store.preview(currentOperator(res).id, req.body, owners)));
+    res.status(201).json(store.preview(currentOperator(res).id, req.body, owners,provider)));
   router.post(base + '/preview/:id/archive',(req,res)=>{
     const data=object(req.body);
     if(Object.keys(data).length!==1)throw new InputError('Expected reviewed digest.');
@@ -106,7 +106,7 @@ export function projectProvisioningRoutes(store: ProjectProvisioningStore, owner
     if (Object.keys(input).length !== 3 || Object.keys(input).some(key => !['previewId','digest','idempotencyKey'].includes(key)))
       throw new InputError('Invalid provisioning request.');
     const actor=currentOperator(res).id;
-    const op=store.submitLive(actor,input.previewId,input.digest,input.idempotencyKey,owners,qualified);
+    const op=store.submitLive(actor,input.previewId,input.digest,input.idempotencyKey,owners,qualified,'live',provider);
     if(background&&actor==='local-admin'&&op.state==='queued')background.grant(actor,op);
     res.status(202).json(op);
   });

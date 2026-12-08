@@ -7,6 +7,16 @@ const tokenPattern = /(?:gh[pousr]_[A-Za-z0-9]{30,}|github_pat_[A-Za-z0-9_]{40,}
 const record = (v:unknown):Record<string,unknown> | undefined =>
   v && typeof v==='object' && !Array.isArray(v) ? v as Record<string,unknown> : undefined;
 
+/** Match GitHub's documented precedence; never synthesize or edit ownership files. */
+export function codeownerBlockers(files:GeneratedFile[],required:boolean):string[]{
+ if(!required)return [];
+ const file=['.github/CODEOWNERS','CODEOWNERS','docs/CODEOWNERS'].map(path=>files.find(f=>f.path===path)).find(Boolean);
+ if(!file)return ['Required CODEOWNERS file is missing.'];
+ if(Buffer.byteLength(file.content)>=3*1024*1024)return ['Required CODEOWNERS exceeds supported size.'];
+ if(!file.content.split(/\r?\n/).some(line=>!line.trim().startsWith('#')&&/^\S+\s+\S+/.test(line.trim())))return ['Required CODEOWNERS has no ownership entries.'];
+ return [];
+}
+
 /** Conservative release preflight; not a replacement for the existing full security scanner. */
 export function qualifyExistingSource(files:GeneratedFile[]):SourceQualification {
   const blockers=new Set<string>();

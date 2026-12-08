@@ -1,3 +1,5 @@
+import {codeownerBlockers} from './qualification.js';
+import {projectLicense,type CatalogRepositoryEvidence} from '../../catalog-repository-evidence.js';
 import { createSign, createHash } from 'node:crypto';
 import type { GeneratedFile } from '@saplings/mcp';
 import type { ProvisioningInput, RepositoryReceipt, CiEvidence, ProviderReadiness } from '../../../project-provisioning.js';
@@ -5,6 +7,8 @@ import type { ProvisioningInput, RepositoryReceipt, CiEvidence, ProviderReadines
 export interface ScmProvider {
   create(input: ProvisioningInput, operation: string, checkpoint?:(receipt:RepositoryReceipt)=>void): Promise<RepositoryReceipt>;
   publish(input: ProvisioningInput, receipt: RepositoryReceipt, files: GeneratedFile[], checkpoint?:(commit:string)=>void): Promise<string>;
+  sourceBlockers?(files:GeneratedFile[]):string[];
+  repositoryEvidence?(input:ProvisioningInput,receipt:RepositoryReceipt,commit:string):Promise<CatalogRepositoryEvidence>;
   inspect?(input:ProvisioningInput,receipt:RepositoryReceipt):Promise<void>;
   readiness?(owner:string):Promise<ProviderReadiness>;
   availability?(input:ProvisioningInput):Promise<'exists'|'unconfirmed'|'unknown'>;
@@ -33,7 +37,7 @@ export function gitBlobHash(content: string) {
   const bytes = Buffer.from(content, 'utf8');
   return createHash('sha1').update('blob ' + bytes.length + '\0').update(bytes).digest('hex');
 }
-type Config = { appId: string; privateKey: string; installations: Record<string, string>; teams?:Record<string,string>; requiredChecks?:string[]; actionsEvidence?:boolean; metadata?:boolean };
+type Config = { appId: string; privateKey: string; installations: Record<string, string>; teams?:Record<string,string>; requiredChecks?:string[]; actionsEvidence?:boolean; metadata?:boolean; requireCodeowners?:boolean };
 
 export function githubProvisioning(config: Config, send: typeof fetch = fetch, now = Date.now): ScmProvider {
   if (!/^\d{1,20}$/.test(config.appId) || !config.privateKey ||
@@ -143,8 +147,13 @@ export function githubProvisioning(config: Config, send: typeof fetch = fetch, n
     const reviews = object(v?.required_pull_request_reviews);
     if (object(v?.enforce_admins).enabled!==true ||
         reviews.required_approving_review_count!==1 || reviews.dismiss_stale_reviews!==true ||
+        (config.requireCodeowners===true&&reviews.require_code_owner_reviews!==true) ||
         object(v?.allow_force_pushes).enabled!==false || object(v?.allow_deletions).enabled!==false)
       throw new ScmFailure('unknown','Branch policy could not be verified.');
+    if(config.requireCodeowners){
+      const errors=await request(t,'GET',path(input)+'/codeowners/errors?ref='+encode(receipt.branch));
+      if(!Array.isArray(errors?.errors)||errors.errors.length)throw new ScmFailure('unknown','CODEOWNERS validation failed.');
+    }
     if(checks.length){const status=object(v?.required_status_checks);if(status.strict!==true||!Array.isArray(status.contexts)||JSON.stringify([...status.contexts].sort())!==JSON.stringify(checks))throw new ScmFailure('unknown','Required status checks could not be verified.');}
     if(config.metadata){
       const repository=await request(t,'GET',path(input));
@@ -158,6 +167,14 @@ export function githubProvisioning(config: Config, send: typeof fetch = fetch, n
     if(team){const value=await request(t,'GET','/orgs/'+encode(input.owner)+'/teams/'+encode(team)+'/repos/'+encode(input.owner)+'/'+encode(input.repository));const permissions=object(value?.permissions);if(permissions.push!==true||permissions.admin===true||permissions.maintain===true)throw new ScmFailure('unknown','Repository team access differs from approved write role.');}
   }
   return {
+    sourceBlockers(files){return codeownerBlockers(files,config.requireCodeowners===true);},
+    async repositoryEvidence(input,receipt,commit){
+      const t=await token(input.owner);await inspect(input,t,receipt);sha(commit);
+      const resolved=await request(t,'GET',path(input)+'/commits/'+commit);
+      if(resolved?.sha!==commit)throw new ScmFailure('unknown','Repository commit could not be verified.');
+      const license=await request(t,'GET',path(input)+'/license?ref='+commit,undefined,true);
+      return {repositoryId:receipt.id,repository:input.owner+'/'+input.repository,commit,license:projectLicense(license?object(license.license).spdx_id:null),observedAt:new Date(now()).toISOString()};
+    },
     async readiness(owner){
       try{const {installation}=await installationAccess(owner);return {mode:'live',owner,installationId:installation,status:'ready',privateOnly:true,checks};}
       catch(error){return {mode:'live',owner,status:error instanceof ScmFailure&&error.outcome==='denied'?'denied':'unknown',privateOnly:true,checks};}
@@ -213,7 +230,7 @@ export function githubProvisioning(config: Config, send: typeof fetch = fetch, n
       await inspect(input,t,receipt);
       const protection = path(input)+'/branches/'+encode(receipt.branch)+'/protection';
       await request(t,'PUT',protection,{required_status_checks:checks.length?{strict:true,contexts:checks}:null,enforce_admins:true,
-        required_pull_request_reviews:{required_approving_review_count:1,dismiss_stale_reviews:true},
+        required_pull_request_reviews:{required_approving_review_count:1,dismiss_stale_reviews:true,...(config.requireCodeowners?{require_code_owner_reviews:true}:{})},
         restrictions:null,allow_force_pushes:false,allow_deletions:false});
       if(config.metadata){
         await request(t,'PATCH',path(input),{has_issues:true,has_wiki:false,delete_branch_on_merge:true});

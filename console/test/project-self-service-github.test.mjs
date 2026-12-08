@@ -85,3 +85,19 @@ test('GitHub contract: different tree or policy is rejected',async()=>{
  await assert.rejects(provider.verify(input,receipt,commit,files),/differs/);
  await assert.rejects(provider.govern(input,receipt),/policy/);
 });
+
+test('required ownership review fails closed when remote protection does not enforce it',async()=>{
+ const {provider}=fixture();
+ // Existing fixture intentionally lacks the ownership requirement; a required policy must reject it.
+ const guarded=githubProvisioning({...config,requireCodeowners:true},async(url,init)=>{
+  const p=new URL(url).pathname;
+  const json=value=>new Response(JSON.stringify(value));
+  if(p==='/app/installations/456')return json({account:{type:'Organization',login:'example-org'},repository_selection:'all',permissions:{administration:'write',contents:'write',workflows:'write'}});
+  if(p==='/app/installations/456/access_tokens')return json({token:'fixture-token'});
+  if(p===repo)return json(remote);
+  if(p===repo+'/branches/main/protection')return json(policy);
+  throw Error('Unexpected call');
+ });
+ assert.ok(guarded.sourceBlockers(files).length);
+ await assert.rejects(guarded.verifyPolicy(input,{id:'123',url:'https://github.com/example-org/example-app',branch:'main'}),/policy/);
+});

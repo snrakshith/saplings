@@ -50,13 +50,13 @@ export class ProjectProvisioningStore {
   }
 
   purgeExpiredReviews(){return Number(this.db.prepare('DELETE FROM project_provisioning_previews WHERE expires_at <= ?').run(this.now()).changes);}
-  preview(actor: string, value: unknown, owners: readonly string[]): ProvisioningPreview {
+  preview(actor: string, value: unknown, owners: readonly string[],provider?:ScmProvider): ProvisioningPreview {
     const input = validateInput(value, owners);
     if (this.db.prepare('SELECT 1 FROM projects WHERE id = ?').get(input.id)||this.live.reserved(input.id))
       throw new InputError('That project key is already in use.', 409);
     const source = createTemplateSource(input, this.snapshot());
     const qualification=qualifyExistingSource(source.files);
-    qualification.blockers=[...new Set([...qualification.blockers,...source.blockers])].sort();
+    qualification.blockers=[...new Set([...qualification.blockers,...source.blockers,...(provider?.sourceBlockers?.(source.files)??[])])].sort();
     const preview: ProvisioningPreview = {
       id: randomUUID(), input, digest: source.digest, snapshotDigest: source.snapshotDigest,
       sourceCommit: source.sourceCommit, manifest: sourceManifest(source.files), expiresAt: this.now() + ttl,
@@ -107,7 +107,7 @@ export class ProjectProvisioningStore {
     return {availability:await provider.availability(preview.input)};
   }
 
-  submitLive(actor: string, id: unknown, digest: unknown, key: unknown, owners: readonly string[], qualified: Qualification, mode: 'live' | 'mock' = 'live') {
+  submitLive(actor: string, id: unknown, digest: unknown, key: unknown, owners: readonly string[], qualified: Qualification, mode: 'live' | 'mock' = 'live',provider?:ScmProvider) {
     const engine = mode === 'mock' ? this.mockPipeline : this.live;
     if (typeof id !== 'string' || !idPattern.test(id) || typeof digest !== 'string' || !digestPattern.test(digest) || typeof key !== 'string' || !idPattern.test(key))
       throw new InputError('Invalid review or idempotency key.');
@@ -118,7 +118,7 @@ export class ProjectProvisioningStore {
     if (hash(JSON.stringify(snapshot)) !== preview.snapshotDigest)
       throw new InputError('Template snapshot changed; review again.', 409);
     const pinned=sourceProvenance(preview.input,snapshot,files);
-    if(mode==='live'&&(qualifyExistingSource(files).blockers.length||pinned.blockers.length||!preview.provenance||JSON.stringify(pinned.provenance)!==JSON.stringify(preview.provenance)))
+    if(mode==='live'&&(qualifyExistingSource(files).blockers.length||(provider?.sourceBlockers?.(files).length??0)||pinned.blockers.length||!preview.provenance||JSON.stringify(pinned.provenance)!==JSON.stringify(preview.provenance)))
       throw new InputError('Existing source does not satisfy mandatory preflight policy; review blockers.',409);
     return engine.submit(actor, key, preview, files, owners, qualified);
   }
