@@ -60,6 +60,40 @@ export function PersonalSettingsForm({
             />
           </label>
           <label className="field">
+            Job title
+            <input
+              maxLength={100}
+              value={draft.jobTitle}
+              onChange={(event) => setDraft({ ...draft, jobTitle: event.target.value })}
+            />
+          </label>
+          <label className="field">
+            Contact email (local, unverified)
+            <input
+              type="email"
+              maxLength={254}
+              value={draft.contactEmail}
+              onChange={(event) => setDraft({ ...draft, contactEmail: event.target.value })}
+            />
+          </label>
+          <p>Contact email is never used for sign-in, recovery, invitation verification or delivery.</p>
+          <label className="field">
+            Avatar accent
+            <select
+              value={draft.avatarColor}
+              onChange={(event) => {
+                const color = event.target.value;
+                if (color === 'slate' || color === 'blue' || color === 'teal' || color === 'purple')
+                  setDraft({ ...draft, avatarColor: color });
+              }}
+            >
+              <option value="slate">Slate</option>
+              <option value="blue">Blue</option>
+              <option value="teal">Teal</option>
+              <option value="purple">Purple</option>
+            </select>
+          </label>
+          <label className="field">
             Theme
             <select
               value={draft.theme}

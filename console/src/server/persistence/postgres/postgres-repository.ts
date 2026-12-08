@@ -17,6 +17,14 @@ import {
   type Keyring,
 } from '../../browser-keyring.js';
 import type { Migration } from '../../storage-migrations.js';
+import { InputError } from '../../input.js';
+import {
+  decodePersonalSettings,
+  defaultPersonalSettings,
+  personalSettingsKey,
+  validatePersonalSettings,
+  type PersonalSettingsRepository,
+} from '../../personal-settings.js';
 import { postgresReleaseRepository } from './postgres-release-repository.js';
 
 export interface PgQuery {
@@ -140,6 +148,12 @@ $;
 CREATE TRIGGER console_pg_audit_immutable BEFORE UPDATE OR DELETE ON console_pg_audit FOR EACH ROW EXECUTE FUNCTION console_pg_immutable_audit();
 `,
   },
+  {
+    version: 9,
+    sql: `
+CREATE TABLE console_pg_personal_settings(identity_key text PRIMARY KEY,revision bigint NOT NULL CHECK(revision>0),settings jsonb NOT NULL CHECK(jsonb_typeof(settings)='object'));
+`,
+  },
 ];
 export async function migratePostgres(pool: PgPool, migrations = postgresMigrations) {
   await pgTransaction(pool, async (c) => {
@@ -178,6 +192,37 @@ export async function migratePostgres(pool: PgPool, migrations = postgresMigrati
     }
   });
 }
+/** PostgreSQL repository parity. The host must qualify full cutover before enabling it. */
+export function postgresPersonalSettings(pool: PgPool): PersonalSettingsRepository {
+  return {
+    async get(issuer, subject) {
+      const row = (await pool.query(
+        'SELECT revision,settings FROM console_pg_personal_settings WHERE identity_key=$1',
+        [personalSettingsKey(issuer, subject)],
+      )).rows[0];
+      return row
+        ? decodePersonalSettings(Number(row.revision), row.settings)
+        : defaultPersonalSettings();
+    },
+    async save(issuer, subject, input) {
+      const key = personalSettingsKey(issuer, subject);
+      const { revision, ...settings } = validatePersonalSettings(input);
+      const next = revision + 1;
+      const result = revision === 0
+        ? await pool.query(
+            'INSERT INTO console_pg_personal_settings(identity_key,revision,settings) VALUES($1,$2,$3::jsonb) ON CONFLICT DO NOTHING',
+            [key, next, JSON.stringify(settings)],
+          )
+        : await pool.query(
+            'UPDATE console_pg_personal_settings SET revision=$2,settings=$3::jsonb WHERE identity_key=$1 AND revision=$4',
+            [key, next, JSON.stringify(settings), revision],
+          );
+      if (!result.rowCount) throw new InputError('Settings changed. Reload before saving.', 409);
+      return { ...settings, revision: next };
+    },
+  };
+}
+
 export type ProjectRecord = { id: string; name: string };
 export type TenantRecord = { project: string; id: string; name: string; config: unknown };
 export type GrantRecord = {

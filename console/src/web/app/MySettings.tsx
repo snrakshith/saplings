@@ -28,6 +28,20 @@ export function MySettings({
       </header>
       <section className="panel" aria-label="My profile">
         <h2>Profile</h2>
+        {personal && (
+          <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
+            <span aria-hidden="true" style={{
+              background: { slate: '#475569', blue: '#1d4ed8', teal: '#0f766e', purple: '#7e22ce' }[personal.settings.avatarColor],
+              color: '#fff', borderRadius: '50%', width: '48px', height: '48px', display: 'grid', placeItems: 'center',
+            }}>
+              {(personal.settings.displayName || operator.id).split(/\s+/).slice(0, 2).map((word) => [...word][0]).join('').toUpperCase()}
+            </span>
+            <div>
+              <strong>{personal.settings.displayName || operator.id}</strong>
+              {personal.settings.jobTitle && <p>{personal.settings.jobTitle}</p>}
+            </div>
+          </div>
+        )}
         <dl>
           <dt>Authenticated principal</dt>
           <dd>{operator.id}</dd>

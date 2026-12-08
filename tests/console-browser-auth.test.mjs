@@ -167,6 +167,16 @@ test('browser session is state-bound, replay-resistant, revocable and requires s
     const csrf = await request('/auth/csrf', { headers });
     assert.equal(csrf.status, 200);
     const { token: csrfToken } = await csrf.json();
+    const inventoryResponse = await request('/auth/my-sessions', { headers });
+    assert.equal(inventoryResponse.status, 200);
+    const inventory = await inventoryResponse.json();
+    assert.equal(inventory.currentTracked, true);
+    assert.equal(inventory.items.length, 1);
+    assert.equal(inventory.items[0].current, true);
+    assert.ok(!JSON.stringify(inventory).includes(bearer));
+    assert.ok(!JSON.stringify(inventory).includes(session.split('=')[1]));
+    assert.equal((await request('/auth/my-sessions')).status, 403);
+    assert.equal((await request('/auth/my-sessions/revoke', { method: 'POST', headers: { ...headers, 'content-type': 'application/json', 'x-saplings-csrf': csrfToken }, body: JSON.stringify({ handle: inventory.items[0].handle }) })).status, 400);
     const path = '/auth/my-settings';
     const first = await request(path, { headers });
     assert.equal(first.status, 200);

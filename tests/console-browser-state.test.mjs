@@ -6,6 +6,7 @@ import { join } from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
 import { test } from 'vitest';
 import { ConsoleStore } from '../console/src/server/store.ts';
+import { memoryBrowserState } from '../console/src/server/browser-state.ts';
 
 test('browser state is encrypted, restart-safe, scoped and consumed atomically', () => {
   const dir = mkdtempSync(join(tmpdir(), 'saplings-browser-state-'));
@@ -49,8 +50,7 @@ test('browser state is encrypted, restart-safe, scoped and consumed atomically',
   }
 });
 
-test('memory session inventory is subject scoped and stable through cookie rotation', () => {
-  const store = memoryBrowserState();
+function exerciseInventory(store) {
   const now = 1000;
   const entry = (subject, handle) => ({
     token: 'private-provider-token',
@@ -71,4 +71,17 @@ test('memory session inventory is subject scoped and stable through cookie rotat
   assert.equal(store.get('session', 'rotated-b', now), undefined);
   assert.equal(store.put('session', 'new-b', entry('same', b), now), false);
   assert.ok(store.get('session', 'cookie-c', now));
+}
+
+test('memory session inventory is subject scoped and stable through cookie rotation', () => {
+  exerciseInventory(memoryBrowserState());
+});
+
+test('SQLite session inventory uses encrypted state and fences rotated handles', () => {
+  const store = new ConsoleStore(':memory:');
+  try {
+    exerciseInventory(store.browserState(randomBytes(32), 'inventory-test'));
+  } finally {
+    store.close();
+  }
 });
