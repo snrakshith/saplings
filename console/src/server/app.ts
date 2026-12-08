@@ -477,6 +477,7 @@ export function createConsoleApp({
           'organization-archive',
           'teams',
           'team-create',
+          'team-access-review',
           'ownership-list',
           'ownership-assign',
           'project-binding-list',
@@ -512,7 +513,7 @@ export function createConsoleApp({
       )
         throw new InputError('Unsupported organization operation.');
       if (
-        !['members', 'invitations', 'audit', 'teams', 'roles', 'access-list', 'ownership-list', 'project-role-list', 'service-account-list', 'project-binding-list', 'project-permission-list'].includes(action) &&
+        !['members', 'invitations', 'audit', 'teams', 'roles', 'access-list', 'ownership-list', 'project-role-list', 'service-account-list', 'project-binding-list', 'project-permission-list', 'team-access-review'].includes(action) &&
         !(await browser.freshMfa(req))
       )
         throw new InputError('Fresh MFA required for organization administration.', 403);

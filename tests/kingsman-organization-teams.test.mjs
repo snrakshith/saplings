@@ -60,6 +60,20 @@ test('native organization team bindings and custom roles are scope checked and r
     roleId: role.id,
   });
   assert.equal((await call('member', { action: 'teams' })).items[0].canRename, true);
+  const review = { action: 'team-access-review', teamId: team.id, revision: assigned.revision };
+  const snapshot = await call('owner', review);
+  assert.equal(snapshot.coverage, 'native-team-bindings-only');
+  assert.deepEqual(snapshot.items.map((item) => ({ userId: item.userId, active: item.active, permissions: item.teamPermissions })),
+    [{ userId: 'member', active: true, permissions: ['teams:read', 'teams:rename'] }]);
+  await assert.rejects(call('member', review), /administrator/);
+  await assert.rejects(call('owner', review, ['a']), /unavailable/);
+  await assert.rejects(call('owner', { ...review, revision: 1 }), /changed/);
+  await assert.rejects(call('owner', review, ['a', 'b'], { ...org, id: 'org-b' }), /unavailable/);
+  await store.put(realm, 'users', { id: 'member', enabled: false });
+  const disabled = await call('owner', review);
+  assert.equal(disabled.items[0].active, false);
+  assert.deepEqual(disabled.items[0].teamPermissions, []);
+  await store.put(realm, 'users', { id: 'member', enabled: true });
   assert.deepEqual((await call('member', { action: 'teams' }, ['a'])).items, []);
   assert.deepEqual(
     (await call('owner', { action: 'teams' }, ['a', 'b'], { ...org, id: 'org-b' })).items,

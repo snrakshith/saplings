@@ -1798,6 +1798,7 @@ export class IdentityPlatform {
           'ownership-list',
           'ownership-detail',
           'team-search',
+          'team-access-review',
           'project-access',
           'project-role-list',
           'project-permission-list',

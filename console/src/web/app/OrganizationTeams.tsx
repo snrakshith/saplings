@@ -15,6 +15,16 @@ type Team = {
   canRename: boolean;
   requestable?: boolean;
 };
+type TeamReview = {
+  teamId: string;
+  revision: number;
+  reviewedAt: number;
+  projects: string[];
+  ownedProjects: { projectId: string; revision: number }[];
+  items: { userId: string; roleName: string | null; roleRevision: number | null; expiresAt: number | null; active: boolean; teamPermissions: string[] }[];
+  next: string | null;
+  coverage: 'native-team-bindings-only';
+};
 type Role = {
   id: string;
   name: string;
@@ -35,6 +45,7 @@ export function OrganizationTeams({
 }) {
   const path = '/platform-organizations/' + encodeURIComponent(organizationId) + '/admin';
   const [teams, setTeams] = useState<Team[]>();
+  const [review, setReview] = useState<TeamReview | null>(null);
   const [next, setNext] = useState<string | null>(null);
   const [roles, setRoles] = useState<Role[]>([]);
   const [teamName, setTeamName] = useState('');
@@ -69,6 +80,7 @@ export function OrganizationTeams({
       await load();
     });
   async function load(after?: string) {
+    setReview(null);
     const page = await api<{ items: Team[]; next: string | null }>(path, 'POST', {
       action: 'teams',
       ...(after && { after }),
@@ -77,6 +89,14 @@ export function OrganizationTeams({
     setNext(page.next);
     setOwnerships((await api<{ items: typeof ownerships }>(path, 'POST', { action: 'ownership-list' })).items);
     if (admin) setRoles((await api<{ items: Role[] }>(path, 'POST', { action: 'roles' })).items);
+  }
+  async function loadTeamReview(team: Team, after?: string) {
+    setReview(null);
+    const result = await api<TeamReview>(path, 'POST', {
+      action: 'team-access-review', teamId: team.id, revision: team.revision,
+      ...(after && { after }),
+    });
+    setReview(result);
   }
   async function loadBindings(after?: string) {
     const page = await api<{ items: typeof projectBindings; next: string | null }>(path, 'POST', {
@@ -322,6 +342,21 @@ export function OrganizationTeams({
             )}
             {admin && (
               <>
+                <Button type="button" onClick={() => void run(() => loadTeamReview(team))}>
+                  Review native team access
+                </Button>
+                {review?.teamId === team.id && review.revision === team.revision && (
+                  <section aria-label="Native team access review">
+                    <p>Current native team bindings only. Direct project roles, temporary project permissions, host grants and external group memberships are not included.</p>
+                    <p>Reviewed: {new Date(review.reviewedAt).toLocaleString()} · owned projects: {review.ownedProjects.map((item) => item.projectId).join(', ') || 'None'}</p>
+                    <ul>{review.items.map((member) => (
+                      <li key={member.userId}>{member.userId} · {member.roleName ?? 'Unavailable role'} · {member.active ? 'Active binding' : 'Inactive binding'} · {member.teamPermissions.join(', ') || 'No team permissions'}
+                        {member.expiresAt !== null && <> · expires {new Date(member.expiresAt).toLocaleString()}</>}
+                      </li>
+                    ))}</ul>
+                    {review.next && <Button type="button" onClick={() => void run(() => loadTeamReview(team, review.next ?? undefined))}>Next review page</Button>}
+                  </section>
+                )}
                 <Button type="button" disabled={!team.projects.includes(ownershipProject)} onClick={() => {
                   if (window.confirm('Assign or transfer this project to this organization team?'))
                     void mutate({ action: 'ownership-assign', projectId: ownershipProject, teamId: team.id, revision: ownerships.find((binding) => binding.projectId === ownershipProject)?.revision ?? 0 });

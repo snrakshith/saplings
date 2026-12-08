@@ -60,6 +60,7 @@ const actions = new Set([
   'ownership-list',
   'ownership-detail',
   'team-search',
+  'team-access-review',
   'project-access',
   'project-role-list',
   'project-permission-list',
@@ -382,6 +383,44 @@ export async function organizationTeamOperation(input: {
         if (items.length === 51) break;
       }
       return { items: items.slice(0, 50), next: items.length > 50 ? items[49]!.id : null };
+    }
+    case 'team-access-review': {
+      exact(op, 'teamId', 'revision', ...(op.after === undefined ? [] : ['after']));
+      requireAdmin();
+      const team = getTeam();
+      const after = op.after === undefined ? '' : id(op.after);
+      const page = team.members
+        .filter((member) => member.userId > after)
+        .sort((a, b) => a.userId < b.userId ? -1 : a.userId > b.userId ? 1 : 0)
+        .slice(0, 51);
+      const items = [];
+      for (const binding of page.slice(0, 50)) {
+        const user = await tx.get<RealmUser>(realm, 'users', binding.userId);
+        const role = scopedRoles.find((item) => item.id === binding.roleId && !item.archived);
+        const active = Object.hasOwn(org.members, binding.userId) && user?.enabled === true &&
+          activeBinding(binding, now) && (binding.roleId === null || !!role);
+        items.push({
+          userId: binding.userId,
+          roleId: binding.roleId,
+          roleName: binding.roleId === null ? 'Default member' : role?.name ?? null,
+          roleRevision: role?.revision ?? null,
+          expiresAt: binding.expiresAt ?? null,
+          active,
+          teamPermissions: active ? (binding.roleId === null ? ['teams:read'] : role?.permissions ?? []) : [],
+        });
+      }
+      return {
+        teamId: team.id,
+        revision: team.revision,
+        reviewedAt: now,
+        projects: team.projects,
+        ownedProjects: ownedProjects.filter((binding) => binding.teamId === team.id &&
+          team.projects.includes(binding.projectId) && allowedProjects.includes(binding.projectId))
+          .map(({ projectId, revision }) => ({ projectId, revision })),
+        items,
+        next: page.length > 50 ? page[49]!.userId : null,
+        coverage: 'native-team-bindings-only',
+      };
     }
     case 'ownership-detail': {
       exact(op, 'projectId');
