@@ -1,3 +1,4 @@
+import { policyVersion } from './qualification.js';
 import { createHash } from 'node:crypto';
 import {
   categoryApplication,
@@ -74,7 +75,7 @@ export function sourceManifest(files: GeneratedFile[]) {
 }
 
 export function planDigest(input: ProvisioningInput, snapshotDigest: string, sourceCommit: string | null, files: GeneratedFile[]) {
-  return hash(JSON.stringify({ schema: 1, input, snapshotDigest, sourceCommit, manifest: sourceManifest(files) }));
+  return hash(JSON.stringify({ schema: 2, policyVersion, input, snapshotDigest, sourceCommit, manifest: sourceManifest(files) }));
 }
 
 export function createTemplateSource(input: ProvisioningInput, snapshot = loadSnapshot()) {

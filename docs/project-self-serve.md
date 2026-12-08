@@ -408,7 +408,29 @@ Added injected HTTP GitHub contract fixtures for approved private repository cre
 
 The original quick simulation remains available. A new isolated SQLite-backed mock SCM provider implements the same create/publish/verify/govern contract as GitHub. It stores immutable mock repository IDs, deterministic commit and file manifest, verifies policy, rejects collisions, and records mock registration separately from active projects and live provenance. The same five-stage engine is used in both modes, with distinct operation tables and provider selection. The mock route advances the bounded state machine automatically in one request; no network, deployment, live credentials, real repositories or active catalog records. Known failed mock steps may be replayed via the idempotent provider with a bounded attempt limit; stranded RUNNING records remain quarantined pending restart recovery. Tests are added for all three real existing template categories, actor isolation, replay and no live side effects; not executed here.
 
-## 14. Iteration log and evidence template
+## 14. Increment 6 — go-live boundary, qualification and provider replacement register
+
+The mock pipeline now clears only its own artifacts and supports bounded recovery of stale mock claims after a 60-second grace period (no automatic live mutation replay). Added immutable policy version in the plan digest, conservative workflow YAML/third-party action pin/credential checks, existing source preflight in preview and live submit, and a host-only GitHub App configuration factory. Prior schema-1 review digests are intentionally stale and must be reviewed again; existing live operations from the earlier unenabled integration are not automatically migrated/replayed.
+
+Default remains disabled; mock mode uses the existing flag. Live startup is explicit, sandbox-only by configuration and independently qualified per exact snapshot digest; a missing gate fails closed. The local preflight is not a full SAST/SCA/secret scanner, and external action pins missing from existing templates are explicit blockers, not a reason to modify templates. Production rollout still requires actual qualification, provider audit, and security review. No real GitHub resources were created in this iteration.
+
+| Replacement / external dependency | Development path | Go-live requirement |
+| --- | --- | --- |
+| SCM | Durable SQLite mock SCM / GitHub App adapter via ScmProvider | Approved dedicated organization/App, key secret file, installation mapping and verified permissions |
+| Template qualification | Existing MCP output and local policy preflight | Clean standalone builds, package registry/lockfile access, full security scans, native device qualification where applicable; approve exact snapshot digest |
+| Source/branch verification | Mock manifest and policy; GitHub remote Git tree and protection read-back | Live private-repo plan entitlement and actual remote receipts |
+| Persistence | Existing SQLite console, isolated mock tables, durable stage journal | Existing production storage/backup; PostgreSQL cutover is separately gated and not implemented here |
+| Identity / ownership | Console admin, owner allowlist, project-local label | Existing identity/team mapping and live least-privilege team assignment remain development work |
+| CI evidence | Local preflight, not actual workflow execution | GitHub Actions read permission, commit-bound evidence and mandatory status checks still need implementation |
+| Execution/recovery | Explicit advance and full mock execution; stale mock recovery | Autonomous live worker/lease fencing and safe live reconciliation remain development work |
+| Monitoring | Actor-scoped queue diagnostics and operation journal | Metrics export, traces, alert sink and integration tests remain development work |
+
+Environment configuration:
+- `SAPLINGS_CONSOLE_MOCK_PROJECT_PROVISIONING=1` and `SAPLINGS_CONSOLE_PROJECT_OWNERS` (JSON array): mock workflow only.
+- `SAPLINGS_CONSOLE_LIVE_PROJECT_PROVISIONING=1`, `SAPLINGS_CONSOLE_PROJECT_SANDBOX_APPROVED=1`, `SAPLINGS_CONSOLE_PROJECT_GITHUB_APP_ID`, `SAPLINGS_CONSOLE_PROJECT_GITHUB_KEY_FILE` (owner-readable RSA key file with no group/other permissions), `SAPLINGS_CONSOLE_PROJECT_GITHUB_INSTALLATIONS` (owner -> installation ID JSON), `SAPLINGS_CONSOLE_PROJECT_QUALIFICATIONS` (category -> independently approved snapshot SHA-256 JSON). Setting a flag is not verification; keep it off until the external gates are satisfied.
+- Do not commit secrets or real qualification approvals to this repository. The production operator must provide and rotate secret references outside source control.
+
+## 15. Iteration log and evidence template
 
 | Date | Batch / task | PR / commit | Change and acceptance evidence | Remaining gap / blocker | Status |
 | --- | --- | --- | --- | --- | --- |
@@ -424,6 +446,8 @@ The original quick simulation remains available. A new isolated SQLite-backed mo
 | 2026-12-08 | Increment 4 — provider contract tests and tracker reconciliation | PR #112 | Added HTTP fixtures and reconciled completed source-level development | Tests not executed; live provider not enabled | Verification pending |
 
 | 2026-12-08 | Increment 5 — full mock pipeline | PR #112 | Same stage engine with durable isolated mock SCM and registration; all-category integration fixture | Runtime build and test execution, crash recovery and production activation pending | Partial |
+
+| 2026-12-08 | Increment 6 — qualification and go-live boundary | PR #112 | Isolated mock recovery, local policy preflight, explicit host-only provider selection and replacement register | Independent test execution, live qualification and remaining development listed above | Partial |
 
 For each implementation PR record:
 

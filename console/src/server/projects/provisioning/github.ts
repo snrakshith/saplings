@@ -11,7 +11,7 @@ export interface ScmProvider {
 }
 
 export class ScmFailure extends Error {
-  constructor(readonly outcome: 'conflict' | 'unknown' | 'denied', message: string) {
+  constructor(readonly outcome: 'conflict' | 'unknown' | 'denied' | 'rate_limited', message: string) {
     super(message);
   }
 }
@@ -51,10 +51,10 @@ export function githubProvisioning(config: Config, send: typeof fetch = fetch, n
           'x-github-api-version':'2022-11-28', ...(body === undefined ? {} : {'content-type':'application/json'}) },
         ...(body === undefined ? {} : {body: JSON.stringify(body)}),
       });
-      if (response.status === 404 && absent) return null;
+      if (response.status === 404 && absent) {await response.body?.cancel();return null;}
       if (!response.ok) {
         await response.body?.cancel();
-        throw new ScmFailure(response.status === 401 || response.status === 403 ? 'denied' : 'unknown', 'GitHub request rejected or unavailable.');
+        throw new ScmFailure(response.status===429||(response.status===403&&response.headers.get('x-ratelimit-remaining')==='0')?'rate_limited':response.status === 401 || response.status === 403 ? 'denied' : 'unknown', 'GitHub request rejected or unavailable.');
       }
       if (response.status === 204) return {};
       const reader = response.body?.getReader();

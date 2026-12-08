@@ -1,3 +1,5 @@
+import { qualifyExistingSource } from './qualification.js';
+import { existingCategories } from '../../../project-provisioning.js';
 import { sqliteMockScm } from './mock-scm.js';
 import type { ScmProvider } from './github.js';
 import { LiveProvisioning, type Qualification } from './live.js';
@@ -37,8 +39,10 @@ export class ProjectProvisioningStore {
     `);
   }
 
-  options(owners: string[], mockEnabled: boolean, liveEnabled = false): ProvisioningOptions {
-    return { templates: existingTemplateChoices(this.snapshot()), owners, mockEnabled, liveEnabled, mockPipelineEnabled: mockEnabled };
+  options(owners: string[], mockEnabled: boolean, liveEnabled = false, qualified:Qualification = {}): ProvisioningOptions {
+    const snapshot=this.snapshot(), digest=hash(JSON.stringify(snapshot));
+    return { templates: existingTemplateChoices(snapshot), owners, mockEnabled, liveEnabled, mockPipelineEnabled: mockEnabled,
+      qualifiedCategories:liveEnabled?existingCategories.filter(id=>qualified[id]===digest):[] };
   }
 
   preview(actor: string, value: unknown, owners: readonly string[]): ProvisioningPreview {
@@ -49,6 +53,7 @@ export class ProjectProvisioningStore {
     const preview: ProvisioningPreview = {
       id: randomUUID(), input, digest: source.digest, snapshotDigest: source.snapshotDigest,
       sourceCommit: source.sourceCommit, manifest: sourceManifest(source.files), expiresAt: this.now() + ttl,
+      qualification:qualifyExistingSource(source.files),
     };
     this.db.exec('BEGIN IMMEDIATE');
     try {
@@ -87,6 +92,8 @@ export class ProjectProvisioningStore {
     const { preview, files } = this.reviewed(actor, id, digest);
     if (hash(JSON.stringify(this.snapshot())) !== preview.snapshotDigest)
       throw new InputError('Template snapshot changed; review again.', 409);
+    if(mode==='live'&&qualifyExistingSource(files).blockers.length)
+      throw new InputError('Existing source does not satisfy mandatory preflight policy; review blockers.',409);
     return engine.submit(actor, key, preview, files, owners, qualified);
   }
 

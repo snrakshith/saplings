@@ -7,7 +7,7 @@
     "build": "pnpm run typecheck && tsc -p tsconfig.server.json && vite build",
     "start": "node dist/server/index.js",
     "typecheck": "tsc --noEmit -p tsconfig.server.json && tsc -p tsconfig.json",
-    "test:project-self-service": "node --test test/project-self-service.test.mjs test/project-self-service-live.test.mjs test/project-self-service-github.test.mjs test/project-self-service-mock.test.mjs",
+    "test:project-self-service": "node --test test/project-self-service.test.mjs test/project-self-service-live.test.mjs test/project-self-service-github.test.mjs test/project-self-service-mock.test.mjs test/project-self-service-qualification.test.mjs",
     "test:storage-broker": "node --test runtime/storage/native-broker.suite.mjs",
     "test:engineering:node": "node --experimental-strip-types --test test/batch-29-assessment.test.mjs test/batch-29-measurements.test.mjs test/batch-29-adapter-admission.test.mjs test/batch-29-release-checklist.test.mjs test/batch-28-attestation.test.mjs test/batch-28-attestation-smoke.test.mjs test/batch-28-github-evidence.mjs test/batch-28-security-evidence.mjs test/batch-29-artifact-recovery.test.mjs tools/acceptance/production-evidence/verify.suite.mjs tools/acceptance/batch-38-acceptance.suite.mjs",
     "test:engineering:integration-fixtures": "node --experimental-strip-types --test fixtures/batch-9.test.mjs fixtures/batch-9-mcp.test.mjs test/batch-9-reviewed-evidence.test.mjs test/batch-9-compatibility-matrix.test.mjs fixtures/batch-9-isolated-host.test.mjs fixtures/batch-9-archive.test.mjs fixtures/storage-governance-batch-10.test.mjs fixtures/storage-cursor-batch-10.test.mjs test/batch-10-storage-policy.test.mjs fixtures/storage-signed-provider-batch-10.test.mjs fixtures/batch-26-governance.test.mjs",

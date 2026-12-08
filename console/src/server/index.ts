@@ -22,6 +22,7 @@ import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 import { acquireWriterLock } from './writer-lock.js';
+import { projectProvisioningHost } from './projects/provisioning/host.js';
 import { createConsoleApp } from './app.js';
 import { enterpriseAuthenticator } from './middleware/enterprise-auth.js';
 import { customerAuthenticator } from './middleware/customer-auth.js';
@@ -398,6 +399,7 @@ if (customerRuntimeModule) {
     throw new Error('Customer runtime module must export resolveCustomerRuntime.');
   customerRuntime = module.resolveCustomerRuntime;
 }
+const projectProvisioning = projectProvisioningHost(process.env);
 const server = createConsoleApp({
   store,
   token,
@@ -423,10 +425,10 @@ const server = createConsoleApp({
     : [],
   infisicalStatus,
   scaffoldInstaller,
-  projectProvisioningOwners: process.env.SAPLINGS_CONSOLE_PROJECT_OWNERS
-    ? JSON.parse(process.env.SAPLINGS_CONSOLE_PROJECT_OWNERS)
-    : [],
-  projectProvisioningMock: process.env.SAPLINGS_CONSOLE_MOCK_PROJECT_PROVISIONING === '1',
+  projectProvisioningOwners: projectProvisioning.owners,
+  projectProvisioningMock: projectProvisioning.mock,
+  projectProvisioningProvider: projectProvisioning.provider,
+  projectProvisioningQualification: projectProvisioning.qualification,
   tenantRuntime: tenantFixture?.provider ?? liveRuntime,
   identityProvisioning: identityService,
   applicationDriver:

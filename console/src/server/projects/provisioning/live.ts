@@ -14,6 +14,7 @@ const uuid = /^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/;
 export type Qualification = Partial<Record<'api-as-a-service'|'internal-enterprise-tools'|'mobile-saas',string>>;
 export class LiveProvisioning {
   private readonly table: string;
+  private readonly active = new Set<string>();
   private readonly mode: 'live' | 'mock';
   constructor(private readonly db: DatabaseSync, private readonly now = Date.now, mode: 'live' | 'mock' = 'live') {
     this.mode = mode;
@@ -52,9 +53,11 @@ export class LiveProvisioning {
     return this.tx(()=>{
       const op=this.status(actor,id);
       if(op.state!=='reconciliation_required'&&op.state!=='running')throw new InputError('Operation does not require recovery.',409);
-      if(op.state==='running')throw new InputError('Running operations must not be replayed while a request may be active.',409);
+      if(op.state==='running' && (this.active.has(id)||this.now()-op.updatedAt<60000))
+        throw new InputError('Mock claim is still active; inspect after the recovery grace period.',409);
       const attempts=op.journal.filter(entry=>entry.stage===op.stage&&entry.outcome==='started').length;
       if(attempts>=3)throw new InputError('Mock retry limit reached.',409);
+      if(op.state==='running')op.journal.push({stage:op.stage,outcome:'uncertain',at:this.now()});
       op.state='queued';delete op.reason;this.save(op);return op;
     });
   }
@@ -125,7 +128,7 @@ export class LiveProvisioning {
       if(op.state!=='queued'||op.stage!=='create')throw new InputError('Cannot cancel after remote execution has begun.',409);
       op.state='cancelled';
       // Release only pre-effect reservations. Retain immutable history and request key.
-      this.db.prepare("UPDATE project_provisioning_live SET project_id=?,destination=?,files='[]' WHERE id=?")
+      this.db.prepare(`UPDATE ${this.table} SET project_id=?,destination=?,files='[]' WHERE id=?`)
         .run('cancelled:'+op.id,'cancelled:'+op.id,op.id);
       this.save(op);return op;
     });
@@ -162,6 +165,7 @@ export class LiveProvisioning {
       op.state='running';op.journal.push({stage:op.stage,outcome:'started',at:this.now()});this.save(op);
       return {op,files};
     });
+    this.active.add(id);
     // Persist RUNNING before any remote side effect. Never automatically replay a stranded RUNNING step.
     try {
       if(op.stage==='create')op.repository=await provider.create(op.input,op.id);
@@ -194,7 +198,7 @@ export class LiveProvisioning {
           op.registration={kind:'live',projectId:op.input.id,componentId:op.input.id};
           }
           op.state='succeeded';
-          this.db.prepare("UPDATE project_provisioning_live SET files='[]' WHERE id=?").run(id);
+          this.db.prepare(`UPDATE ${this.table} SET files='[]' WHERE id=?`).run(id);
         }else{op.stage=stages[stages.indexOf(op.stage)+1];op.state='queued';}
         this.save(op);return op;
       });
@@ -208,6 +212,8 @@ export class LiveProvisioning {
         op.reason=cause instanceof ScmFailure?cause.message:'Provisioning step could not be completed safely.';
         op.journal.push({stage:op.stage,outcome:'uncertain',at:this.now()});this.save(op);return op;
       });
+    } finally {
+      this.active.delete(id);
     }
   }
 }

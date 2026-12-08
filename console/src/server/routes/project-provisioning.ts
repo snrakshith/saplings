@@ -15,7 +15,7 @@ export function projectProvisioningRoutes(store: ProjectProvisioningStore, owner
       throw new InputError('Console admin required.', 403);
     next();
   });
-  router.get(base + '/options', (_req, res) => res.json(store.options(owners, mockEnabled, Boolean(provider))));
+  router.get(base + '/options', (_req, res) => res.json(store.options(owners, mockEnabled, Boolean(provider), qualified)));
   router.post(base + '/preview', (req, res) =>
     res.status(201).json(store.preview(currentOperator(res).id, req.body, owners)));
   router.get(base + '/mock-operations', (_req, res) => res.json(store.list(currentOperator(res).id)));
@@ -47,7 +47,7 @@ export function projectProvisioningRoutes(store: ProjectProvisioningStore, owner
     res.json(op);
   }));
   router.get(base + '/operations', (_req, res) => res.json(store.live.list(currentOperator(res).id)));
-  router.get(base + '/diagnostics', (_req,res) => res.json({liveEnabled:Boolean(provider),mockEnabled,...store.live.diagnostics(currentOperator(res).id)}));
+  router.get(base + '/diagnostics', (_req,res) => res.json({liveEnabled:Boolean(provider),mockEnabled,...store.live.diagnostics(currentOperator(res).id),mock:store.mockPipeline.diagnostics(currentOperator(res).id)}));
   router.get(base + '/operations/:id', (req,res) => res.json(store.live.status(currentOperator(res).id,req.params.id)));
   router.post(base + '/operations', (req, res) => {
     if (!provider) throw new InputError('Live project provisioning is disabled.', 503);

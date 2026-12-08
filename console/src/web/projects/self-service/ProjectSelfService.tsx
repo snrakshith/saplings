@@ -38,6 +38,8 @@ export function ProjectSelfService({ api }: { api: ReturnType<typeof consoleApi>
       if (controller.signal.aborted) return;
       setOptions(configuration);
       setOwner(configuration.owners[0] ?? '');
+      const first=configuration.templates.find(item=>item.available);
+      if(first)setCategory(first.id);
       setHistory(operations);
       setLive(liveOperations);
       setMockPipeline(simulations);
@@ -161,6 +163,8 @@ export function ProjectSelfService({ api }: { api: ReturnType<typeof consoleApi>
           <p>{preview.input.owner}/{preview.input.repository} · {titles[preview.input.category]} · {preview.manifest.length} files</p>
           <p>Source commit: <code>{preview.sourceCommit ?? 'Unavailable — not qualified for live publication'}</code></p>
           <p>Plan digest: <code>{preview.digest}</code></p>
+          <p>Foundation: {preview.input.foundation}. Visibility: {preview.input.visibility}.</p>
+          {preview.qualification && <section><h4>Source preflight</h4><p>{preview.qualification.workflowCount} existing workflows. {preview.qualification.blockers.length?'Live publication blocked by preflight.':'Local preflight passed; independent qualification still required.'}</p><ul>{preview.qualification.blockers.map(blocker=><li key={blocker}>{blocker}</li>)}</ul></section>}
           <p>Review expires: {new Date(preview.expiresAt).toLocaleString()}</p>
           <details>
             <summary>Exact source file manifest (SHA-256)</summary>
@@ -169,7 +173,7 @@ export function ProjectSelfService({ api }: { api: ReturnType<typeof consoleApi>
           <Button type="button" disabled={busy || !options?.mockEnabled} onClick={() => void simulate()}>Run provisioning simulation</Button>
           {options?.mockPipelineEnabled && <Button type="button" disabled={busy} onClick={()=>void runMock()}>Run full mock provisioning</Button>}
           {!options?.mockEnabled && <p>Simulation is disabled by the host.</p>}
-          {options?.liveEnabled && <Button type="button" disabled={busy || !preview.sourceCommit} onClick={()=>void liveAction('submit')}>Create &amp; Publish (queue)</Button>}
+          {options?.liveEnabled && <Button type="button" disabled={busy || !preview.sourceCommit || !options.qualifiedCategories?.includes(preview.input.category) || Boolean(preview.qualification?.blockers.length)} onClick={()=>void liveAction('submit')}>Create &amp; Publish (queue)</Button>}
         </section>
       )}
       <h3>Live provisioning history</h3>
@@ -197,7 +201,7 @@ export function ProjectSelfService({ api }: { api: ReturnType<typeof consoleApi>
         {operation.registration && <p>Simulated catalog registration: {operation.registration.projectId}</p>}
         {operation.reason && <p role="alert">{operation.reason}</p>}
         <ul>{operation.journal.map((entry,index)=><li key={index}>{entry.stage}: {entry.outcome}</li>)}</ul>
-        {operation.state==='reconciliation_required'&&options?.mockPipelineEnabled&&<Button type="button" disabled={busy} onClick={()=>void runMock(operation)}>Recover mock operation</Button>}
+        {['reconciliation_required','running'].includes(operation.state)&&options?.mockPipelineEnabled&&<Button type="button" disabled={busy} onClick={()=>void runMock(operation)}>Recover mock operation</Button>}
       </details>)}
       <h3>Simulation history</h3>
       {history.length === 0 && <p>No simulations recorded.</p>}

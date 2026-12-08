@@ -31,6 +31,7 @@ export type ProvisioningPreview = {
   snapshotDigest: string;
   manifest: SourceFile[];
   expiresAt: number;
+  qualification?: {version:string;workflowCount:number;blockers:string[]};
 };
 export type MockOperation = {
   id: string;
@@ -49,6 +50,7 @@ export type ProvisioningOptions = {
   mockEnabled: boolean;
   liveEnabled: boolean;
   mockPipelineEnabled?: boolean;
+  qualifiedCategories?: CategoryId[];
 };
 
 export type RepositoryReceipt = { id: string; url: string; branch: string };
