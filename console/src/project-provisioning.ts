@@ -53,6 +53,7 @@ export type ProvisioningOptions = {
   qualifiedCategories?: CategoryId[];
 };
 
+export type CiEvidence = { mode: 'live' | 'mock'; commit: string; status: 'pending' | 'passed' | 'failed' | 'unavailable' | 'simulated'; runs: {id:string;name:string;status:string;conclusion:string|null}[] };
 export type RepositoryReceipt = { id: string; url: string; branch: string };
 export type LiveStage = 'create' | 'publish' | 'verify' | 'govern' | 'register';
 export type LiveOperation = {

@@ -49,6 +49,11 @@ export function sqliteMockScm(db:DatabaseSync):ScmProvider {
       if(!row.commit_sha)throw new ScmFailure('conflict','Mock source not published.');
       db.prepare('UPDATE project_provisioning_mock_scm SET governed=1 WHERE id=?').run(r.id);
     },
+    async ciEvidence(input,r,commit){
+      const row=find(input,r);
+      if(row.commit_sha!==commit)throw new ScmFailure('conflict','Mock commit mismatch.');
+      return {mode:'mock',commit,status:'simulated',runs:[]};
+    },
     async verifyPolicy(input,r){
       if(find(input,r).governed!==1)throw new ScmFailure('conflict','Mock governance not applied.');
     },

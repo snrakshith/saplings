@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { Button } from '@saplings/murphi-ui';
-import type { CategoryId, LiveOperation, MockOperation, ProvisioningOptions, ProvisioningPreview } from '../../../project-provisioning.js';
+import type { CategoryId, CiEvidence, LiveOperation, MockOperation, ProvisioningOptions, ProvisioningPreview } from '../../../project-provisioning.js';
 import { type consoleApi, message } from '../../api.js';
 
 const titles: Record<CategoryId, string> = {
@@ -18,6 +18,7 @@ export function ProjectSelfService({ api }: { api: ReturnType<typeof consoleApi>
   const [repository, setRepository] = useState('');
   const [preview, setPreview] = useState<ProvisioningPreview>();
   const [mockPipeline, setMockPipeline] = useState<LiveOperation[]>([]);
+  const [ci, setCi] = useState<Record<string,CiEvidence>>({});
   const [live, setLive] = useState<LiveOperation[]>([]);
   const [history, setHistory] = useState<MockOperation[]>([]);
   const [busy, setBusy] = useState(false);
@@ -103,6 +104,12 @@ export function ProjectSelfService({ api }: { api: ReturnType<typeof consoleApi>
     }catch(cause){setError(message(cause));}finally{pending.current=false;setBusy(false);}
   }
 
+  async function readCi(operation:LiveOperation) {
+    setError('');
+    try{const evidence=await api<CiEvidence>('/project-provisioning/operations/'+operation.id+'/ci-evidence');setCi(current=>({...current,[operation.id]:evidence}));}
+    catch(cause){setError(message(cause));}
+  }
+
   async function liveAction(action: 'submit' | 'advance' | 'cancel' | 'retry', operation?: LiveOperation) {
     if (pending.current || (action !== 'cancel' && !options?.liveEnabled)) return;
     if (action === 'submit' && (!preview || !requestKey.current ||
@@ -183,6 +190,9 @@ export function ProjectSelfService({ api }: { api: ReturnType<typeof consoleApi>
         <p>Stage: {operation.stage}</p>
         {operation.repository && <p><a href={operation.repository.url} target="_blank" rel="noreferrer">GitHub repository</a></p>}
         {operation.commit && <p>Commit: <code>{operation.commit}</code></p>}
+        {operation.commit&&options?.liveEnabled&&<Button type="button" disabled={busy} onClick={()=>void readCi(operation)}>Refresh commit CI evidence</Button>}
+        {ci[operation.id]&&<p>Observed CI runs: {ci[operation.id].status} ({ci[operation.id].runs.length} runs). This is not an application deployment or complete security attestation.</p>}
+        {operation.registration?.kind==='live'&&<p>Registered project: {operation.registration.projectId}. Open the project in the console to continue tenant and application onboarding.</p>}
         {operation.reason && <p role="alert">{operation.reason}</p>}
         {operation.state==='running' && <p>Execution is in progress or interrupted. Never repeat an uncertain mutation.</p>}
         {operation.state==='reconciliation_required' && <p>Operator investigation required; automatic replay is disabled. Only failed read-back or local registration can be requeued after backoff.</p>}

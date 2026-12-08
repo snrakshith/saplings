@@ -34,6 +34,7 @@ test('qualified reviewed bytes, reservations, journal and atomic registration',a
   assert.equal(live.list('admin')[0].state,'succeeded');
   assert.equal(db.prepare('SELECT repository_id FROM project_provisioning_bindings').get().repository_id,'123');
   assert.equal(db.prepare('SELECT count(*) n FROM projects').get().n,1);
+  assert.equal(db.prepare('SELECT owner FROM developer_teams WHERE project_id=?').get(input.id).owner,'admin');
   assert.equal(live.list('other').length,0);
  }finally{db.close()}
 });

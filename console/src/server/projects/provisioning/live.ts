@@ -1,3 +1,4 @@
+import { DeveloperTeams } from '../../developer-teams.js';
 import { randomUUID } from 'node:crypto';
 import type { DatabaseSync } from 'node:sqlite';
 import type { GeneratedFile } from '@saplings/mcp';
@@ -15,9 +16,11 @@ export type Qualification = Partial<Record<'api-as-a-service'|'internal-enterpri
 export class LiveProvisioning {
   private readonly table: string;
   private readonly active = new Set<string>();
+  private readonly teams: DeveloperTeams;
   private readonly mode: 'live' | 'mock';
   constructor(private readonly db: DatabaseSync, private readonly now = Date.now, mode: 'live' | 'mock' = 'live') {
     this.mode = mode;
+    this.teams = new DeveloperTeams(db,now);
     this.table = mode === 'mock' ? 'project_provisioning_mock_pipeline' : 'project_provisioning_live';
     db.exec(`
       CREATE TABLE IF NOT EXISTS ${this.table} (
@@ -77,7 +80,12 @@ export class LiveProvisioning {
       counts[op.state]=(counts[op.state]??0)+1;
       if(op.state==='queued')oldestQueuedAt=oldestQueuedAt===null?op.updatedAt:Math.min(oldestQueuedAt,op.updatedAt);
     }
-    return {counts,oldestQueuedAgeMs:oldestQueuedAt===null?null:Math.max(0,this.now()-oldestQueuedAt)};
+    const oldestQueuedAgeMs=oldestQueuedAt===null?null:Math.max(0,this.now()-oldestQueuedAt);
+    const alerts:string[]=[];
+    if(oldestQueuedAgeMs!==null&&oldestQueuedAgeMs>300000)alerts.push('Provisioning queue older than five minutes.');
+    if(counts.reconciliation_required>0)alerts.push('Uncertain provider outcomes require investigation.');
+    if(rows.some(row=>{const op=JSON.parse(row.data) as LiveOperation;return op.state==='running'&&this.now()-op.updatedAt>300000;}))alerts.push('Long-running claim requires inspection.');
+    return {counts,oldestQueuedAgeMs,alerts};
   }
   private save(op:LiveOperation) {
     op.updatedAt=this.now();
@@ -189,8 +197,9 @@ export class LiveProvisioning {
             this.db.prepare('INSERT INTO project_provisioning_mock_registrations VALUES (?,?,?,?)')
               .run(op.id,op.actor,op.input.id,JSON.stringify({kind:'mock',input:op.input,repository:op.repository,commit:op.commit,digest:op.digest}));
           } else {
-          // Atomic project + component + provenance. Owner label is NOT a team authorization grant.
+          // Atomic project + project-local team + component + provenance. No cross-project grants.
           this.db.prepare('INSERT INTO projects(id,name) VALUES (?,?)').run(op.input.id,op.input.name);
+          this.teams.createWithinTransaction(op.input.id,{id:op.actor,role:'admin',projects:[]},{id:op.input.id,name:'Project owners'});
           this.db.prepare('INSERT INTO catalog_components(project_id,id,name,kind,owner,documentation) VALUES (?,?,?,?,?,?)')
             .run(op.input.id,op.input.id,op.input.id,'app',op.input.id,op.repository!.url);
           this.db.prepare('INSERT INTO project_provisioning_bindings VALUES (?,?,?,?,?,?,?,?)')

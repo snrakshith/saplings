@@ -1,5 +1,6 @@
 import { createHttpInstrumentation, createObservability } from '@saplings/observability';
 import type { Request, RequestHandler } from 'express';
+import type { ScmProvider } from './projects/provisioning/github.js';
 import type { TenantRuntimeProvider } from './runtime-tenant.js';
 
 const telemetry = createObservability({
@@ -16,6 +17,12 @@ const routes = new Set([
   '/auth/status',
   '/console-audit',
   '/projects',
+  '/project-provisioning/options',
+  '/project-provisioning/preview',
+  '/project-provisioning/mock-pipeline',
+  '/project-provisioning/operations',
+  '/project-provisioning/operations/:id/advance',
+  '/project-provisioning/operations/:id/ci-evidence',
   '/health/live',
   '/health/ready',
   '/projects/:projectId/tenants/:tenantId/environments/:environment/runtime-tenant',
@@ -60,4 +67,20 @@ export function traceServiceRequest(work: () => Promise<Response>) {
     span.setAttribute('http.response.status_code', response.status);
     return response;
   });
+}
+
+/** Fixed operation and mode labels; no payloads, repository names or credentials in spans. */
+export function traceScmProvider(provider:ScmProvider,mode:'live'|'mock'):ScmProvider {
+ const run=<T>(name:string,work:()=>Promise<T>)=>telemetry.withSpan('console.project-provisioning.'+name,async span=>{
+   span.setAttribute('provider.mode',mode);
+   return work();
+ });
+ return {
+   create:(...args)=>run('create',()=>provider.create(...args)),
+   publish:(...args)=>run('publish',()=>provider.publish(...args)),
+   verify:(...args)=>run('verify',()=>provider.verify(...args)),
+   govern:(...args)=>run('govern',()=>provider.govern(...args)),
+   verifyPolicy:(...args)=>run('verify-policy',()=>provider.verifyPolicy(...args)),
+   ...(provider.ciEvidence&&{ciEvidence:(...args:Parameters<NonNullable<ScmProvider['ciEvidence']>>)=>run('ci-evidence',()=>provider.ciEvidence!(...args))})
+ };
 }

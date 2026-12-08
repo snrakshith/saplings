@@ -118,9 +118,9 @@ The original baseline was all Open. The first reviewed-source and simulation inc
 | P0 | 74 |
 | P1 | 26 |
 | P2 | 0 |
-| Open | 12 |
-| Partial | 55 |
-| Verification pending | 31 |
+| Open | 2 |
+| Partial | 62 |
+| Verification pending | 34 |
 | Blocked (external-only) | 2 |
 | In progress / Closed | 0 each |
 | Closed task coverage | 0% |
@@ -136,11 +136,11 @@ Estimates are rough person-hours (implementation, review preparation and task-le
 | 04 | GitHub App authentication and authorization | 01 | 10 | 9 | 1 | 46 | 0 | 8 | 2 | 0 | 0 |
 | 05 | Repository creation and initial source publication | 01,03,04 | 10 | 9 | 1 | 48 | 0 | 6 | 4 | 0 | 0 |
 | 06 | Durable orchestration, persistence and recovery | 01,03,04,05 | 10 | 10 | 0 | 54 | 0 | 6 | 4 | 0 | 0 |
-| 07 | CI/CD, DevSecOps and repository governance | 03,04,05,06 | 10 | 4 | 6 | 42 | 5 | 5 | 0 | 0 | 0 |
-| 08 | IDP catalog, project dashboard and application handoff | 01,05,06,07 | 10 | 5 | 5 | 45 | 3 | 4 | 3 | 0 | 0 |
-| 09 | Observability, audit and operational readiness | 04,06,08 | 10 | 2 | 8 | 42 | 3 | 5 | 2 | 0 | 0 |
+| 07 | CI/CD, DevSecOps and repository governance | 03,04,05,06 | 10 | 4 | 6 | 42 | 1 | 8 | 1 | 0 | 0 |
+| 08 | IDP catalog, project dashboard and application handoff | 01,05,06,07 | 10 | 5 | 5 | 45 | 0 | 6 | 4 | 0 | 0 |
+| 09 | Observability, audit and operational readiness | 04,06,08 | 10 | 2 | 8 | 42 | 0 | 7 | 3 | 0 | 0 |
 | 10 | End-to-end qualification, rollout and release gates | 02,03,04,05,06,07,08,09 | 10 | 9 | 1 | 51 | 1 | 5 | 2 | 2 | 0 |
-| **Total** | | | **100** | **74** | **26** | **443** | **12** | **55** | **31** | **2** | **0** |
+| **Total** | | | **100** | **74** | **26** | **443** | **2** | **62** | **34** | **2** | **0** |
 
 ### Tracker conventions
 
@@ -264,11 +264,11 @@ Estimates are rough person-hours (implementation, review preparation and task-le
 | PSS-B07-002 | P0 | 3 | Validate existing generated security gates | Inspect existing security assets and required applicable checks; enforce provider-side policy; no duplicate or new template workflows. Missing mandatory gates block qualification. | Partial | PR #112 — implementation or fixtures added; remaining acceptance in section 15 |
 | PSS-B07-003 | P0 | 4 | Define workflow credential and action policy | Pin third-party actions per policy, minimize token permissions and prohibit embedded secrets. | Partial | PR #112 — implementation or fixtures added; remaining acceptance in section 15 |
 | PSS-B07-004 | P1 | 5 | Apply repository rulesets/branch protection | Use provider capability and subscription-aware policy; verify enforcement or report explicit blocker. | Partial | PR #112 — increment 2; see section 10 |
-| PSS-B07-005 | P1 | 5 | Assign repository team access | Apply least privilege for authorized teams; verify effective access and report unsupported personal-account operations. | Open | — |
-| PSS-B07-006 | P1 | 3 | Apply existing ownership and contribution assets | Preserve existing reviewed contribution files; apply authorized team mappings in repository settings; if CODEOWNERS is required but absent, report a policy blocker instead of inventing a template. | Open | — |
+| PSS-B07-005 | P1 | 5 | Assign repository team access | Apply least privilege for authorized teams; verify effective access and report unsupported personal-account operations. | Verification pending | PR #112 — increment 8; see section 16; runtime evidence pending |
+| PSS-B07-006 | P1 | 3 | Apply existing ownership and contribution assets | Preserve existing reviewed contribution files; apply authorized team mappings in repository settings; if CODEOWNERS is required but absent, report a policy blocker instead of inventing a template. | Partial | PR #112 — increment 8; see section 16; runtime evidence pending |
 | PSS-B07-007 | P1 | 4 | Configure repository metadata | Apply description, topics and approved settings; read back actual settings. | Open | — |
-| PSS-B07-008 | P1 | 5 | Connect GitHub evidence to generated repository | Extend fixed-repo evidence safely with verified per-project bindings; preserve existing evidence behavior. | Open | — |
-| PSS-B07-009 | P1 | 5 | Track initial CI run evidence | Record commit-bound workflow result separately from provisioning; distinguish pending/failed/skipped from success. | Open | — |
+| PSS-B07-008 | P1 | 5 | Connect GitHub evidence to generated repository | Extend fixed-repo evidence safely with verified per-project bindings; preserve existing evidence behavior. | Partial | PR #112 — increment 8; see section 16; runtime evidence pending |
+| PSS-B07-009 | P1 | 5 | Track initial CI run evidence | Record commit-bound workflow result separately from provisioning; distinguish pending/failed/skipped from success. | Partial | PR #112 — increment 8; see section 16; runtime evidence pending |
 | PSS-B07-010 | P0 | 5 | Verify mandatory policy and workflow files | Test missing permissions, unsupported rules, invalid YAML, secrets and required-policy failure; no false compliance. | Partial | PR #112 — increment 2; see section 10 |
 
 ### Batch 08 — IDP catalog, project dashboard and application handoff
@@ -279,13 +279,13 @@ Estimates are rough person-hours (implementation, review preparation and task-le
 | --- | --- | ---: | --- | --- | --- | --- |
 | PSS-B08-001 | P0 | 5 | Finalize internal project record | Activate reserved project only with required remote and policy receipts; preserve legacy internal-only semantics. | Verification pending | PR #112 — source development complete; verification and any live gate pending; sections 13–15 |
 | PSS-B08-002 | P0 | 5 | Register software catalog component | Bind canonical repository ID, URL, existing category ID, source commit, foundation, artifact digest, owner and lifecycle. | Verification pending | PR #112 — source development complete; verification and any live gate pending; sections 13–15 |
-| PSS-B08-003 | P0 | 4 | Associate developer team and ownership | Use existing team registry and authorization boundaries; reject invalid team or cross-project mappings. | Open | — |
+| PSS-B08-003 | P0 | 4 | Associate developer team and ownership | Use existing team registry and authorization boundaries; reject invalid team or cross-project mappings. | Verification pending | PR #112 — increment 8; see section 16; runtime evidence pending |
 | PSS-B08-004 | P0 | 5 | Ensure catalog registration is idempotent | Retry registration without duplicating project/component/team associations; recover partial writes. | Verification pending | PR #112 — source development complete; verification and any live gate pending; sections 13–15 |
 | PSS-B08-005 | P1 | 4 | Display project overview and repository link | Show real repository, template, commit, ownership and provisioning status; distinguish mock from live. | Partial | PR #112 — increment 2; see section 10 |
 | PSS-B08-006 | P1 | 5 | Expose operation history and progress | Show durable step status, attempts, timestamps, failure reason and safe recovery action. | Partial | PR #112 — increment 2; see section 10 |
 | PSS-B08-007 | P1 | 4 | Add retry/cancel/reconcile controls | Role-aware controls reflect server state and disable disallowed actions; explicit confirmation for consequential operations. | Partial | PR #112 — increment 2; see section 10 |
-| PSS-B08-008 | P1 | 4 | Connect application golden-path handoff | Offer existing release/tenant/application lifecycle after provisioning; do not silently deploy infrastructure. | Open | — |
-| PSS-B08-009 | P1 | 4 | Connect quality and operational readiness views | Surface verified CI/security status and missing runtime/tenant setup separately. | Open | — |
+| PSS-B08-008 | P1 | 4 | Connect application golden-path handoff | Offer existing release/tenant/application lifecycle after provisioning; do not silently deploy infrastructure. | Partial | PR #112 — increment 8; see section 16; runtime evidence pending |
+| PSS-B08-009 | P1 | 4 | Connect quality and operational readiness views | Surface verified CI/security status and missing runtime/tenant setup separately. | Partial | PR #112 — increment 8; see section 16; runtime evidence pending |
 | PSS-B08-010 | P0 | 5 | Test catalog and dashboard isolation | Verify registration, replay, cross-project access, mock labeling and partial failure visibility. | Partial | PR #112 — increment 2; see section 10 |
 
 ### Batch 09 — Observability, audit and operational readiness
@@ -297,13 +297,13 @@ Estimates are rough person-hours (implementation, review preparation and task-le
 | PSS-B09-001 | P0 | 4 | Add structured audit events | Record actor, action, scope, plan digest, operation, result and remote receipt for all mutations. | Partial | PR #112 — increment 1; see section 9 |
 | PSS-B09-002 | P0 | 4 | Enforce redaction and data minimization | Tests show credentials, private keys, sensitive parameters and source contents are absent from logs/events. | Partial | PR #112 — implementation or fixtures added; remaining acceptance in section 15 |
 | PSS-B09-003 | P1 | 4 | Add provisioning metrics | Count results, latency, retries, queue age, reconciliation and policy failures with bounded labels. | Partial | PR #112 — increment 3; see section 11 |
-| PSS-B09-004 | P1 | 4 | Add distributed tracing | Correlate UI/API/worker/provider calls without putting secrets or source into spans. | Open | — |
-| PSS-B09-005 | P1 | 4 | Add operational alerts and dashboard | Document alert thresholds for queue stalls, unknown outcomes, provider auth/rate limits and failures. | Open | — |
+| PSS-B09-004 | P1 | 4 | Add distributed tracing | Correlate UI/API/worker/provider calls without putting secrets or source into spans. | Verification pending | PR #112 — increment 8; see section 16; runtime evidence pending |
+| PSS-B09-005 | P1 | 4 | Add operational alerts and dashboard | Document alert thresholds for queue stalls, unknown outcomes, provider auth/rate limits and failures. | Partial | PR #112 — increment 8; see section 16; runtime evidence pending |
 | PSS-B09-006 | P1 | 4 | Implement worker readiness and health | Report queue/database/provider configuration state without leaking credentials. | Partial | PR #112 — increment 3; see section 11 |
 | PSS-B09-007 | P1 | 5 | Define artifact and operation retention | Enforce bounded artifact retention with active-operation pinning, audit retention and safe cleanup. | Partial | PR #112 — increment 3; see section 11 |
 | PSS-B09-008 | P1 | 4 | Write operator recovery runbook | Cover collisions, ambiguous outcomes, partial repos, expired credentials, retries and escalation. | Verification pending | PR #112 — development complete; see sections 10–12; runtime evidence pending |
 | PSS-B09-009 | P1 | 4 | Write configuration and onboarding guide | Document setup, permissions, secret references, mock/live switch and sandbox setup. | Verification pending | PR #112 — source development complete; verification and any live gate pending; sections 13–15 |
-| PSS-B09-010 | P1 | 5 | Test observability and operational failure paths | Verify redaction, metrics, trace correlation, readiness and alerts in representative failures. | Open | — |
+| PSS-B09-010 | P1 | 5 | Test observability and operational failure paths | Verify redaction, metrics, trace correlation, readiness and alerts in representative failures. | Partial | PR #112 — increment 8; see section 16; runtime evidence pending |
 
 ### Batch 10 — End-to-end qualification, rollout and release gates
 
@@ -458,7 +458,13 @@ Commands for qualification (not executed here):
 
 The direct GitHub checkout failed with DNS resolution error in the implementation environment; pnpm is not installed. All fixture results and standalone/live qualification remain unverified. No template source changed.
 
-## 16. Iteration log and evidence template
+## 16. Increment 8 — governance, ownership and commit-bound evidence
+
+Added host-approved GitHub organization-to-team mapping with repository write role and read-back, required status-check contexts and strict enforcement, and Actions read permission with bounded commit-filtered workflow evidence. Native sandbox startup now additionally requires `SAPLINGS_CONSOLE_PROJECT_GITHUB_TEAMS` (owner -> approved team slug JSON) and `SAPLINGS_CONSOLE_PROJECT_REQUIRED_CHECKS` (nonempty check context JSON array); the GitHub App must have members read and Actions read. These are external go-live bindings, not changes to application templates. CI status summarizes observed runs only; missing required checks, full scanner evidence and deployment readiness remain separate.
+
+Live catalog registration now creates the project-local owners team through the existing DeveloperTeams contract inside the same transaction and associates the component with that team. Team permissions do not grant additional project/environment access; GitHub team membership remains externally governed. Added commit CI evidence route/UI, fixed-label SCM tracing using existing observability utilities, queue age and uncertain outcome alert indicators. External metric exporter, alert delivery, automated live worker and full browser/runtime qualification remain open. Tests are not executed.
+
+## 17. Iteration log and evidence template
 
 | Date | Batch / task | PR / commit | Change and acceptance evidence | Remaining gap / blocker | Status |
 | --- | --- | --- | --- | --- | --- |
@@ -478,6 +484,8 @@ The direct GitHub checkout failed with DNS resolution error in the implementatio
 | 2026-12-08 | Increment 6 — qualification and go-live boundary | PR #112 | Isolated mock recovery, local policy preflight, explicit host-only provider selection and replacement register | Independent test execution, live qualification and remaining development listed above | Partial |
 
 | 2026-12-08 | Increment 7 — development and go-live reconciliation | PR #112 | Unique claim IDs, full API fixture, standalone qualification runner, external dependency register | Build/test evidence and remaining development listed in section 15 | Partial |
+
+| 2026-12-08 | Increment 8 — governance and ownership | PR #112 | Team mapping, required checks, atomic team registration, Actions evidence, tracing and queue alerts | Live permissions and runtime tests pending | Partial |
 
 For each implementation PR record:
 

@@ -1,3 +1,4 @@
+import { traceScmProvider } from '../telemetry.js';
 import type { ScmProvider } from '../projects/provisioning/github.js';
 import type { Qualification } from '../projects/provisioning/live.js';
 import { trackRequest } from '../hosting-security.js';
@@ -8,6 +9,8 @@ import type { ProjectProvisioningStore } from '../projects/provisioning/store.js
 
 export function projectProvisioningRoutes(store: ProjectProvisioningStore, owners: string[], mockEnabled: boolean, provider?: ScmProvider, qualified: Qualification = {}) {
   const router = Router();
+  if(provider)provider=traceScmProvider(provider,'live');
+  const mockProvider=traceScmProvider(store.mockScm,'mock');
   const base = '/project-provisioning';
   router.use(base, (_req, res, next) => {
     const actor = currentOperator(res);
@@ -35,7 +38,7 @@ export function projectProvisioningRoutes(store: ProjectProvisioningStore, owner
     const actor=currentOperator(res).id;
     let op=store.submitLive(actor,input.previewId,input.digest,input.idempotencyKey,owners,{},'mock');
     // Run the same finite state machine with the isolated, durable local provider.
-    for(let n=0;n<5&&op.state==='queued';n++)op=await store.mockPipeline.advance(actor,op.id,store.mockScm,owners,{});
+    for(let n=0;n<5&&op.state==='queued';n++)op=await store.mockPipeline.advance(actor,op.id,mockProvider,owners,{});
     res.json(op);
   }));
   router.post(base + '/mock-pipeline/:id/recover', async(req,res)=>trackRequest(req,async()=>{
@@ -43,11 +46,16 @@ export function projectProvisioningRoutes(store: ProjectProvisioningStore, owner
     if(Object.keys(object(req.body)).length)throw new InputError('Expected empty request.');
     const actor=currentOperator(res).id;
     let op=store.mockPipeline.recoverMock(actor,req.params.id);
-    for(let n=0;n<5&&op.state==='queued';n++)op=await store.mockPipeline.advance(actor,op.id,store.mockScm,owners,{});
+    for(let n=0;n<5&&op.state==='queued';n++)op=await store.mockPipeline.advance(actor,op.id,mockProvider,owners,{});
     res.json(op);
   }));
   router.get(base + '/operations', (_req, res) => res.json(store.live.list(currentOperator(res).id)));
   router.get(base + '/diagnostics', (_req,res) => res.json({liveEnabled:Boolean(provider),mockEnabled,...store.live.diagnostics(currentOperator(res).id),mock:store.mockPipeline.diagnostics(currentOperator(res).id)}));
+  router.get(base + '/operations/:id/ci-evidence',async(req,res)=>trackRequest(req,async()=>{
+    const op=store.live.status(currentOperator(res).id,req.params.id);
+    if(!op.repository||!op.commit||!provider?.ciEvidence)throw new InputError('Commit-bound CI evidence is unavailable.',503);
+    res.json(await provider.ciEvidence(op.input,op.repository,op.commit));
+  }));
   router.get(base + '/operations/:id', (req,res) => res.json(store.live.status(currentOperator(res).id,req.params.id)));
   router.post(base + '/operations', (req, res) => {
     if (!provider) throw new InputError('Live project provisioning is disabled.', 503);

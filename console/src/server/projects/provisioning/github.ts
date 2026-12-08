@@ -1,6 +1,6 @@
 import { createSign, createHash } from 'node:crypto';
 import type { GeneratedFile } from '@saplings/mcp';
-import type { ProvisioningInput, RepositoryReceipt } from '../../../project-provisioning.js';
+import type { ProvisioningInput, RepositoryReceipt, CiEvidence } from '../../../project-provisioning.js';
 
 export interface ScmProvider {
   create(input: ProvisioningInput, operation: string): Promise<RepositoryReceipt>;
@@ -8,6 +8,7 @@ export interface ScmProvider {
   verify(input: ProvisioningInput, receipt: RepositoryReceipt, commit: string, files: GeneratedFile[]): Promise<void>;
   govern(input: ProvisioningInput, receipt: RepositoryReceipt): Promise<void>;
   verifyPolicy(input: ProvisioningInput, receipt: RepositoryReceipt): Promise<void>;
+  ciEvidence?(input: ProvisioningInput, receipt: RepositoryReceipt, commit:string): Promise<CiEvidence>;
 }
 
 export class ScmFailure extends Error {
@@ -29,7 +30,7 @@ export function gitBlobHash(content: string) {
   const bytes = Buffer.from(content, 'utf8');
   return createHash('sha1').update('blob ' + bytes.length + '\0').update(bytes).digest('hex');
 }
-type Config = { appId: string; privateKey: string; installations: Record<string, string> };
+type Config = { appId: string; privateKey: string; installations: Record<string, string>; teams?:Record<string,string>; requiredChecks?:string[]; actionsEvidence?:boolean };
 
 export function githubProvisioning(config: Config, send: typeof fetch = fetch, now = Date.now): ScmProvider {
   if (!/^\d{1,20}$/.test(config.appId) || !config.privateKey ||
@@ -37,6 +38,9 @@ export function githubProvisioning(config: Config, send: typeof fetch = fetch, n
       Object.entries(config.installations).some(([owner, id]) => !/^[a-z0-9](?:[a-z0-9-]{0,37}[a-z0-9])?$/.test(owner) || !/^\d{1,20}$/.test(id)))
     throw Error('Invalid GitHub App provisioning configuration.');
   const installations = new Map(Object.entries(config.installations));
+  const teams = new Map(Object.entries(config.teams??{}));
+  const checks = [...new Set(config.requiredChecks??[])].sort();
+  if([...teams].some(([owner,team])=>!installations.has(owner)||!(/^[a-z0-9][a-z0-9-]{0,99}$/).test(team))||checks.length>32||checks.some(c=>typeof c!=='string'||!c.trim()||c.length>100||/[\x00-\x1f\x7f]/.test(c)))throw Error('Invalid repository policy configuration.');
   function jwt() {
     const base = (value: Json) => Buffer.from(JSON.stringify(value)).toString('base64url');
     const iat = Math.floor(now()/1000) - 30;
@@ -90,8 +94,10 @@ export function githubProvisioning(config: Config, send: typeof fetch = fetch, n
     const permissions = object(details.permissions);
     if (permissions.administration !== 'write' || permissions.contents !== 'write' || permissions.workflows !== 'write')
       throw new ScmFailure('denied','GitHub App permissions are insufficient.');
+    if(teams.has(owner)&&!['read','write'].includes(String(permissions.members)))throw new ScmFailure('denied','Organization members read permission required.');
+    if(config.actionsEvidence&&!['read','write'].includes(String(permissions.actions)))throw new ScmFailure('denied','Actions read permission required.');
     const issued = await request(appToken,'POST','/app/installations/'+installation+'/access_tokens',
-      {permissions:{administration:'write',contents:'write',workflows:'write'}});
+      {permissions:{administration:'write',contents:'write',workflows:'write',...(teams.has(owner)?{members:'read'}:{}),...(config.actionsEvidence?{actions:'read'}:{})}});
     if (typeof issued?.token !== 'string' || !issued.token) throw new ScmFailure('unknown','Installation token unavailable.');
     return issued.token;
   }
@@ -121,6 +127,9 @@ export function githubProvisioning(config: Config, send: typeof fetch = fetch, n
         reviews.required_approving_review_count!==1 || reviews.dismiss_stale_reviews!==true ||
         object(v?.allow_force_pushes).enabled!==false || object(v?.allow_deletions).enabled!==false)
       throw new ScmFailure('unknown','Branch policy could not be verified.');
+    if(checks.length){const status=object(v?.required_status_checks);if(status.strict!==true||!Array.isArray(status.contexts)||JSON.stringify([...status.contexts].sort())!==JSON.stringify(checks))throw new ScmFailure('unknown','Required status checks could not be verified.');}
+    const team=teams.get(input.owner);
+    if(team){const value=await request(t,'GET','/orgs/'+encode(input.owner)+'/teams/'+encode(team)+'/repos/'+encode(input.owner)+'/'+encode(input.repository));const permissions=object(value?.permissions);if(permissions.push!==true||permissions.admin===true||permissions.maintain===true)throw new ScmFailure('unknown','Repository team access differs from approved write role.');}
   }
   return {
     async create(input, operation) {
@@ -169,15 +178,26 @@ export function githubProvisioning(config: Config, send: typeof fetch = fetch, n
       const t = await token(input.owner);
       await inspect(input,t,receipt);
       const protection = path(input)+'/branches/'+encode(receipt.branch)+'/protection';
-      await request(t,'PUT',protection,{required_status_checks:null,enforce_admins:true,
+      await request(t,'PUT',protection,{required_status_checks:checks.length?{strict:true,contexts:checks}:null,enforce_admins:true,
         required_pull_request_reviews:{required_approving_review_count:1,dismiss_stale_reviews:true},
         restrictions:null,allow_force_pushes:false,allow_deletions:false});
+      const team=teams.get(input.owner);
+      if(team)await request(t,'PUT','/orgs/'+encode(input.owner)+'/teams/'+encode(team)+'/repos/'+encode(input.owner)+'/'+encode(input.repository),{permission:'push'});
       await verifyProtection(input,t,receipt);
     },
     async verifyPolicy(input, receipt) {
       const t = await token(input.owner);
       await inspect(input,t,receipt);
       await verifyProtection(input,t,receipt);
+    },
+    async ciEvidence(input,receipt,commit){
+      if(!config.actionsEvidence)return {mode:'live',commit,status:'unavailable',runs:[]};
+      const t=await token(input.owner);await inspect(input,t,receipt);sha(commit);
+      const value=await request(t,'GET',path(input)+'/actions/runs?head_sha='+encode(commit)+'&per_page=100');
+      if(!Array.isArray(value?.workflow_runs)||typeof value.total_count!=='number'||value.total_count>100)return {mode:'live',commit,status:'unavailable',runs:[]};
+      const runs=value.workflow_runs.map(object).filter(r=>r.head_sha===commit).map(r=>({id:String(r.id),name:String(r.name??'Workflow').slice(0,100),status:String(r.status),conclusion:typeof r.conclusion==='string'?r.conclusion:null}));
+      const status=runs.some(r=>r.status==='completed'&&['failure','cancelled','timed_out','action_required','startup_failure','stale'].includes(r.conclusion??''))?'failed':runs.length&&runs.every(r=>r.status==='completed'&&r.conclusion==='success')?'passed':'pending';
+      return {mode:'live',commit,status,runs};
     },
   };
 }
