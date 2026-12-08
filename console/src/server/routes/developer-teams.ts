@@ -105,6 +105,10 @@ export function developerTeamRoutes(
         return data.roleId;
       };
       switch (action) {
+        case 'rename':
+          exact('name', 'revision');
+          res.json(await teams.rename(project, teamId, actor, data.name, data.revision));
+          return;
         case 'invite':
           exact('recipient', 'ttlHours');
           res

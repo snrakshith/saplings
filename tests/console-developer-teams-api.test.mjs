@@ -128,6 +128,34 @@ test('team HTTP routes bind authenticated principals and enforce project, role, 
       (await request(owner, team + '/role-archive', { roleId: 'inviter', revision: 2 })).status,
       200,
     );
+    assert.equal(
+      (await request(member, team + '/rename', { name: 'Renamed', revision: 4 })).status,
+      403,
+    );
+    assert.equal(
+      (await request(foreign, team + '/rename', { name: 'Renamed', revision: 4 })).status,
+      403,
+    );
+    const beforeRename = await (await request(owner, team)).json();
+    const renamed = await request(owner, team + '/rename', {
+      name: 'Platform Engineering',
+      revision: beforeRename.team.revision,
+    });
+    assert.equal(renamed.status, 200);
+    const next = await renamed.json();
+    assert.equal(next.id, 'platform');
+    assert.equal(next.name, 'Platform Engineering');
+    assert.equal(next.owner, 'owner');
+    assert.equal(next.revision, beforeRename.team.revision + 1);
+    assert.equal(
+      (
+        await request(owner, team + '/rename', {
+          name: 'Stale',
+          revision: beforeRename.team.revision,
+        })
+      ).status,
+      409,
+    );
     assert.ok(
       store
         .consoleAudit({ project: 'alpha' })

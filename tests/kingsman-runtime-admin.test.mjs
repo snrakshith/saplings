@@ -169,6 +169,30 @@ test('client revision invalidates already issued authorization codes, access and
     next: null,
   });
   assert.deepEqual(await p.listMyOrganizations(session, 'member-org'), { items: [], next: null });
+  const otherSession = 'other-session-token';
+  const otherId =
+    'v2-' + version + '-' + createHmac('sha256', sessionKey).update(otherSession).digest('hex');
+  const foreignId =
+    'v2-' + version + '-' + createHmac('sha256', sessionKey).update('foreign-token').digest('hex');
+  for (const [id, userId] of [[otherId, 'user'], [foreignId, 'other']]) {
+    await store.put(realm, 'sessions', {
+      id,
+      userId,
+      createdAt: now,
+      idleUntil: now + 60000,
+      expiresAt: now + 600000,
+    });
+  }
+  const inventory = await p.listMySessions(session);
+  assert.equal(inventory.items.length, 2);
+  assert.ok(inventory.items.some((item) => item.id === sid && item.current));
+  assert.ok(!inventory.items.some((item) => item.id === foreignId));
+  await assert.rejects(p.revokeMySession(session, foreignId), /unavailable/);
+  await assert.rejects(p.revokeMySession(session, sid), /current session/);
+  assert.deepEqual(await p.revokeMySession(session, otherId), { revoked: true });
+  assert.equal((await store.get(realm, 'sessions', otherId)).revoked, true);
+  await assert.rejects(p.sessionUser(otherSession), /Session invalid/);
+  assert.equal((await p.listMySessions(session)).items.length, 1);
   await assert.rejects(p.listMyOrganizations('invalid'), /Session invalid/);
   await p.runtimeAdmin.mutate('operator', 'create-client', {
     action: 'client-create',

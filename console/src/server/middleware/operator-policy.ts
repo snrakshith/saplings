@@ -215,6 +215,7 @@ export function operatorMayAccess(
       [
         'invite',
         'invite-revoke',
+        'rename',
         'member-remove',
         'transfer-request',
         'transfer-approve',

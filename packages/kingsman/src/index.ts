@@ -1167,6 +1167,78 @@ export class IdentityPlatform {
     }
     return payload;
   }
+  /** Native realm session inventory. Session handles are not bearer tokens. */
+  async listMySessions(sessionToken: string, after?: string) {
+    if (after !== undefined && (typeof after !== 'string' || after.length > 200))
+      throw new IdentityError('INVALID_INPUT', 'Invalid session cursor');
+    const { session, user } = await this.sessionUser(sessionToken);
+    return this.store.transaction(this.realm, async (tx) => {
+      const current = await tx.get<Session>(this.realm, 'sessions', session.id);
+      const account = await tx.get<RealmUser>(this.realm, 'users', user.id);
+      const now = this.now();
+      if (
+        !current ||
+        current.userId !== user.id ||
+        current.revoked ||
+        current.expiresAt <= now ||
+        current.idleUntil <= now ||
+        !account?.enabled
+      )
+        throw new IdentityError('SESSION_EXPIRED', 'Session invalid', 401);
+      const rows = (await tx.list<Session>(this.realm, 'sessions'))
+        .filter(
+          (item) =>
+            item.userId === user.id &&
+            item.id.startsWith(this.sessionPrefix) &&
+            !item.revoked &&
+            item.expiresAt > now &&
+            item.idleUntil > now &&
+            (!after || item.id > after),
+        )
+        .sort((a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0))
+        .slice(0, 51);
+      const items = rows.slice(0, 50).map((item) => ({
+        id: item.id,
+        current: item.id === current.id,
+        createdAt: item.createdAt,
+        expiresAt: item.expiresAt,
+        idleUntil: item.idleUntil,
+      }));
+      return { items, next: rows.length > 50 ? items[49]!.id : null };
+    });
+  }
+  /** Revoke another session belonging to the same currently authenticated realm user. */
+  async revokeMySession(sessionToken: string, sessionId: string) {
+    if (
+      typeof sessionId !== 'string' ||
+      sessionId.length > 200 ||
+      !sessionId.startsWith(this.sessionPrefix)
+    )
+      throw new IdentityError('INVALID_INPUT', 'Invalid session handle');
+    const { session, user } = await this.sessionUser(sessionToken);
+    if (session.id === sessionId)
+      throw new IdentityError('INVALID_INPUT', 'Use sign out for the current session');
+    return this.store.transaction(this.realm, async (tx) => {
+      const current = await tx.get<Session>(this.realm, 'sessions', session.id);
+      const account = await tx.get<RealmUser>(this.realm, 'users', user.id);
+      const now = this.now();
+      if (
+        !current ||
+        current.userId !== user.id ||
+        current.revoked ||
+        current.expiresAt <= now ||
+        current.idleUntil <= now ||
+        !account?.enabled
+      )
+        throw new IdentityError('SESSION_EXPIRED', 'Session invalid', 401);
+      const target = await tx.get<Session>(this.realm, 'sessions', sessionId);
+      if (!target || target.userId !== user.id)
+        throw new IdentityError('FORBIDDEN', 'Session unavailable', 403);
+      if (!target.revoked) await tx.put(this.realm, 'sessions', { ...target, revoked: true });
+      return { revoked: true };
+    });
+  }
+
   /** Only memberships of the authenticated native realm user, never a host-wide directory. */
   async listMyOrganizations(sessionToken: string, after?: string) {
     if (!this.config.spec.organizations?.enabled)

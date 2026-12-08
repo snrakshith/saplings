@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { Button } from '@saplings/murphi-ui';
 import { download, message, type consoleApi } from '../../api.js';
 import type { ConsoleSession } from '../../../contracts.js';
+import { NameEditor } from '../../app/NameEditor.js';
 import { TeamRoleEditor, type TeamRole } from './TeamRoleEditor.js';
 type Team = { id: string; name: string; owner: string; revision: number };
 type Detail = {
@@ -142,6 +143,17 @@ export function TeamAdministration({
               Owner: {detail.team.owner} · revision {detail.team.revision}
             </p>
             <p>Effective permissions: {detail.permissions.effective.join(', ')}</p>
+            {allowed('members') && (
+              <NameEditor
+                key={detail.team.id + ':' + detail.team.revision}
+                label="Team display name"
+                initial={detail.team.name}
+                save={async (name) => {
+                  if (busy) throw Error('Another team operation is running.');
+                  await operate('rename', { name, revision: detail.team.revision });
+                }}
+              />
+            )}
             <ul>
               {detail.members.map((m) => (
                 <li key={m.principal}>

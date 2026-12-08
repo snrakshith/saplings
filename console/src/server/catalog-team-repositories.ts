@@ -27,6 +27,7 @@ export type TeamRepository = AwaitableMethods<
     DeveloperTeams,
     | 'list'
     | 'create'
+    | 'rename'
     | 'detail'
     | 'accessReview'
     | 'invite'

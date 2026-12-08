@@ -197,6 +197,23 @@ export class DeveloperTeams {
       return this.team(project, id);
     }
   }
+  rename(project: string, id: string, actor: Actor, value: unknown, expected: unknown) {
+    const name = label(value),
+      rev = revision(expected);
+    return this.tx(() => {
+      const team = this.require(project, id, actor, 'members');
+      if (team.revision !== rev) throw new InputError('Team changed.', 409);
+      if (name === team.name) return team;
+      const result = this.db
+        .prepare(
+          'UPDATE developer_teams SET name=?,revision=revision+1 WHERE project_id=? AND id=? AND revision=?',
+        )
+        .run(name, project, id, rev);
+      if (!result.changes) throw new InputError('Team changed.', 409);
+      this.event(project, id, actor, 'rename');
+      return this.team(project, id);
+    });
+  }
   list(project: string, actor: Actor, after: unknown = '') {
     this.scope(project, actor);
     if (after !== '') key(after);
