@@ -46,6 +46,7 @@ export function OrganizationTeams({
   const path = '/platform-organizations/' + encodeURIComponent(organizationId) + '/admin';
   const [teams, setTeams] = useState<Team[]>();
   const [review, setReview] = useState<TeamReview | null>(null);
+  const [projectReview, setProjectReview] = useState<{ projectId: string; userId: string; enabled: boolean; evaluatedAt: number; ownershipRevision: number; bindingRevision: number | null; decisions: { permission: string; allowed: boolean }[] } | null>(null);
   const [next, setNext] = useState<string | null>(null);
   const [roles, setRoles] = useState<Role[]>([]);
   const [teamName, setTeamName] = useState('');
@@ -81,6 +82,7 @@ export function OrganizationTeams({
     });
   async function load(after?: string) {
     setReview(null);
+    setProjectReview(null);
     const page = await api<{ items: Team[]; next: string | null }>(path, 'POST', {
       action: 'teams',
       ...(after && { after }),
@@ -99,6 +101,7 @@ export function OrganizationTeams({
     setReview(result);
   }
   async function loadBindings(after?: string) {
+    setProjectReview(null);
     const page = await api<{ items: typeof projectBindings; next: string | null }>(path, 'POST', {
       action: 'project-role-list', projectId: ownershipProject, ...(after && { after }),
     });
@@ -284,6 +287,20 @@ export function OrganizationTeams({
                   ))}
               </select>
             </label>
+            <h5>Native project permission review</h5>
+            <Button type="button" disabled={!ownershipProject || !userId.trim()} onClick={() => void run(async () => {
+              setProjectReview(null);
+              setProjectReview(await api(path, 'POST', { action: 'project-access-review', projectId: ownershipProject, userId: userId.trim() }));
+            })}>Evaluate selected member</Button>
+            {projectReview?.projectId === ownershipProject && projectReview.userId === userId.trim() && (
+              <section aria-label="Native project permission review">
+                <p>Point-in-time native policy only. Host role, environment ceiling, external group and machine access require separate evidence. An allow here is not a new grant.</p>
+                <p>{projectReview.enabled ? 'Enabled account' : 'Disabled or unavailable account'} · evaluated {new Date(projectReview.evaluatedAt).toLocaleString()} · owner revision {projectReview.ownershipRevision}</p>
+                <ul>{projectReview.decisions.map((decision) => (
+                  <li key={decision.permission}>{decision.permission} · {decision.allowed ? 'Allow' : 'Deny'}</li>
+                ))}</ul>
+              </section>
+            )}
             <h5>Direct project role assignments</h5>
             <p>Direct assignments are limited to the selected project. Explicit deny takes precedence over the owning team role.</p>
             <Button type="button" disabled={!ownershipProject} onClick={() => void run(() => loadBindings())}>Load project roles</Button>

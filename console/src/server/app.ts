@@ -478,6 +478,7 @@ export function createConsoleApp({
           'teams',
           'team-create',
           'team-access-review',
+          'project-access-review',
           'ownership-list',
           'ownership-assign',
           'project-binding-list',
@@ -513,13 +514,13 @@ export function createConsoleApp({
       )
         throw new InputError('Unsupported organization operation.');
       if (
-        !['members', 'invitations', 'audit', 'teams', 'roles', 'access-list', 'ownership-list', 'project-role-list', 'service-account-list', 'project-binding-list', 'project-permission-list', 'team-access-review'].includes(action) &&
+        !['members', 'invitations', 'audit', 'teams', 'roles', 'access-list', 'ownership-list', 'project-role-list', 'service-account-list', 'project-binding-list', 'project-permission-list', 'team-access-review', 'project-access-review'].includes(action) &&
         !(await browser.freshMfa(req))
       )
         throw new InputError('Fresh MFA required for organization administration.', 403);
       const identity = await browser.identityAuthorization(req);
       if (!identity) throw new InputError('Verified browser session required.', 401);
-      if (['ownership-assign', 'project-role-list', 'project-role-set', 'project-permission-request'].includes(action)) {
+      if (['ownership-assign', 'project-role-list', 'project-role-set', 'project-permission-request', 'project-access-review'].includes(action)) {
         if (typeof operation.projectId !== 'string' || !org.projects.includes(operation.projectId) || !environmentAllowed(scopeForProject(actor, operation.projectId), 'shared'))
           throw new InputError('Project ownership scope denied.', 403);
         await store.project(operation.projectId);

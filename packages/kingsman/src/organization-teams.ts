@@ -62,6 +62,7 @@ const actions = new Set([
   'team-search',
   'team-access-review',
   'project-access',
+  'project-access-review',
   'project-role-list',
   'project-permission-list',
   'project-permission-request',
@@ -231,10 +232,10 @@ export async function organizationTeamOperation(input: {
     defaultDecision: 'deny',
     enforceOnServices: true,
   });
-  async function can(team: Team, permission: string) {
-    if (!inScope(team) || team.archived) return false;
-    if (admin) return true;
-    const member = team.members.find((binding) => binding.userId === actor && activeBinding(binding, now));
+  async function can(team: Team, permission: string, subject = actor) {
+    if (!inScope(team) || team.archived || !Object.hasOwn(org.members, subject)) return false;
+    if (['org-owner', 'org-admin'].includes(org.members[subject]!)) return true;
+    const member = team.members.find((binding) => binding.userId === subject && activeBinding(binding, now));
     if (!member) return false;
     const role = member.roleId
       ? scopedRoles.find((item) => item.id === member.roleId && !item.archived)
@@ -242,7 +243,7 @@ export async function organizationTeamOperation(input: {
     return access.has(
       {
         tenantId: realm,
-        actorId: actor,
+        actorId: subject,
         permissions: member.roleId ? (role?.permissions ?? []) : ['teams:read'],
       },
       permission,
@@ -304,7 +305,43 @@ export async function organizationTeamOperation(input: {
         !Object.hasOwn(org.members, request.requester)) return 'superseded';
     return request.status;
   }
+  /** One native policy evaluator for enforcement and administrative review. */
+  async function projectAccessFor(subject: string, projectId: string, permission: string) {
+    if (!allowedProjects.includes(projectId) || !Object.hasOwn(org.members, subject)) return false;
+    const binding = ownedProjects.find((item) => item.projectId === projectId);
+    const team = scopedTeams.find((item) => item.id === binding?.teamId);
+    if (!team || team.archived || !team.projects.includes(projectId)) return false;
+    const direct = scopedProjectRoles.find((item) => item.projectId === projectId && item.userId === subject && !item.revoked);
+    if (direct?.deny.includes(permission)) return false;
+    if ((await projectPermissionRequests()).some((request) => request.projectId === projectId && request.requester === subject &&
+        request.permission === permission && permissionStatus(request) === 'approved')) {
+      const user = await tx.get<RealmUser>(realm, 'users', subject);
+      if (user?.enabled && await access.has({ tenantId: realm, actorId: subject, permissions: [permission] }, permission))
+        return true;
+    }
+    const role = direct?.roleId ? scopedRoles.find((item) => item.id === direct.roleId && !item.archived) : undefined;
+    if (role && await access.has({ tenantId: realm, actorId: subject, permissions: role.permissions }, permission))
+      return true;
+    return can(team, permission, subject);
+  }
   switch (op.action) {
+    case 'project-access-review': {
+      exact(op, 'projectId', 'userId');
+      requireAdmin();
+      const projectId = id(op.projectId), subject = id(op.userId);
+      if (!allowedProjects.includes(projectId) || !Object.hasOwn(org.members, subject))
+        return fail('Review subject or project unavailable', 404);
+      const owner = currentPermissionOwner(projectId);
+      if (!owner) return fail('Project ownership unavailable', 404);
+      const user = await tx.get<RealmUser>(realm, 'users', subject);
+      const enabled = user?.enabled === true;
+      const decisions = [];
+      for (const permission of resourcePermissions)
+        decisions.push({ permission, allowed: enabled && await projectAccessFor(subject, projectId, permission) });
+      return { organizationId: org.id, projectId, userId: subject, enabled, evaluatedAt: now,
+        ownershipRevision: owner.revision, bindingRevision: bindingRevisions?.[projectId] ?? null,
+        decisions, coverage: 'native-resource-policy' as const };
+    }
     case 'project-permission-list': {
       exact(op, ...(op.after === undefined ? [] : ['after']));
       const after = op.after === undefined ? '' : id(op.after);
@@ -485,23 +522,7 @@ export async function organizationTeamOperation(input: {
       const projectId = id(op.projectId);
       if (typeof op.permission !== 'string' || !resourcePermissions.has(op.permission))
         return fail('Unsupported resource permission');
-      if (!allowedProjects.includes(projectId)) return { allowed: false };
-      const binding = ownedProjects.find((item) => item.projectId === projectId);
-      const team = scopedTeams.find((item) => item.id === binding?.teamId);
-      // A valid owner is mandatory; direct project roles can further allow or deny within the host ceiling.
-      if (!team || team.archived || !team.projects.includes(projectId)) return { allowed: false };
-      const direct = scopedProjectRoles.find((item) => item.projectId === projectId && item.userId === actor && !item.revoked);
-      if (direct?.deny.includes(op.permission)) return { allowed: false };
-      if ((await projectPermissionRequests()).some((request) => request.projectId === projectId && request.requester === actor &&
-          request.permission === op.permission && permissionStatus(request) === 'approved')) {
-        const user = await tx.get<RealmUser>(realm, 'users', actor);
-        if (user?.enabled && await access.has({ tenantId: realm, actorId: actor, permissions: [op.permission] }, op.permission))
-          return { allowed: true };
-      }
-      const role = direct?.roleId ? scopedRoles.find((item) => item.id === direct.roleId && !item.archived) : undefined;
-      if (role && await access.has({ tenantId: realm, actorId: actor, permissions: role.permissions }, op.permission))
-        return { allowed: true };
-      return { allowed: await can(team, op.permission) };
+      return { allowed: await projectAccessFor(actor, projectId, op.permission) };
     }
     case 'ownership-list': {
       exact(op);

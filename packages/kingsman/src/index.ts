@@ -1848,6 +1848,7 @@ export class IdentityPlatform {
           'team-search',
           'team-access-review',
           'project-access',
+          'project-access-review',
           'project-role-list',
           'project-permission-list',
           'service-account-list',

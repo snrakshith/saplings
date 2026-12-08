@@ -230,6 +230,17 @@ test('direct project role assignment is scoped, revision fenced, deny-first and 
   await assert.rejects(call('member', set), /administrator/);
   await assert.rejects(call('owner', set, ['b']), /outside/);
   const binding = await call('owner', set);
+  const review = { action: 'project-access-review', projectId: 'a', userId: 'member' };
+  const snapshot = await call('owner', review);
+  assert.equal(snapshot.coverage, 'native-resource-policy');
+  assert.equal(snapshot.decisions.find((d) => d.permission === 'catalog:read').allowed, true);
+  assert.equal(snapshot.decisions.find((d) => d.permission === 'catalog:write').allowed, false);
+  await assert.rejects(call('member', review), /administrator/);
+  await assert.rejects(call('owner', review, ['b']), /unavailable/);
+  await assert.rejects(call('owner', { ...review, userId: 'foreign' }), /unavailable/);
+  await store.put(realm, 'users', { id: 'member', enabled: false });
+  assert.ok((await call('owner', review)).decisions.every((d) => !d.allowed));
+  await store.put(realm, 'users', { id: 'member', enabled: true });
   const check = (permission, projectId = 'a') => call('member', { action: 'project-access', projectId, permission });
   assert.deepEqual(await check('catalog:read'), { allowed: true });
   assert.deepEqual(await check('catalog:write'), { allowed: false });
@@ -239,6 +250,7 @@ test('direct project role assignment is scoped, revision fenced, deny-first and 
   await assert.rejects(call('owner', { action: 'role-update', roleId: role.id, revision: 1, name: 'New', permissions: ['teams:read'] }, ['b']), /outside/);
   await store.transaction(realm, (tx) => removeOrganizationTeamMember(tx, realm, org.id, 'member'));
   assert.deepEqual(await check('catalog:read'), { allowed: false });
+  assert.ok((await call('owner', review)).decisions.every((d) => !d.allowed));
   const page = await call('owner', { action: 'project-role-list', projectId: 'a' });
   assert.equal(page.items[0].id, binding.id);
   assert.equal(page.items[0].revoked, true);
