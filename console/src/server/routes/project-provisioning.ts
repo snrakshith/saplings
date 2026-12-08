@@ -46,6 +46,12 @@ export function projectProvisioningRoutes(store: ProjectProvisioningStore, owner
     if(Object.keys(data).length!==1)throw new InputError('Expected reviewed digest.');
     res.json(store.archive(currentOperator(res).id,req.params.id,data.digest));
   });
+  router.post(base + '/preview/:id/destination',async(req,res)=>trackRequest(req,async()=>{
+    if(!provider)throw new InputError('Live provider disabled.',503);
+    const data=object(req.body);
+    if(Object.keys(data).length!==1)throw new InputError('Expected reviewed digest.');
+    res.json(await store.checkDestination(currentOperator(res).id,req.params.id,data.digest,owners,provider));
+  }));
   router.get(base + '/mock-operations', (_req, res) => res.json(store.list(currentOperator(res).id)));
   router.post(base + '/mock-operations', (req, res) => {
     if (!mockEnabled) throw new InputError('Project provisioning simulation is disabled.', 503);
@@ -79,8 +85,14 @@ export function projectProvisioningRoutes(store: ProjectProvisioningStore, owner
   }));
   router.get(base + '/operations', (_req, res) => res.json(store.live.list(currentOperator(res).id)));
   router.get(base + '/diagnostics', (_req,res) => res.json({liveEnabled:Boolean(provider),mockEnabled,...store.live.diagnostics(currentOperator(res).id),mock:store.mockPipeline.diagnostics(currentOperator(res).id)}));
-  router.get(base + '/operations/:id/ci-evidence',async(req,res)=>trackRequest(req,async()=>{
+  router.get(base + '/operations/:id/ci-evidence',(req,res)=>{
     const op=store.live.status(currentOperator(res).id,req.params.id);
+    res.json(op.ci??null);
+  });
+  router.post(base + '/operations/:id/ci-evidence',async(req,res)=>trackRequest(req,async()=>{
+    if(Object.keys(object(req.body)).length)throw new InputError('Expected empty request.');
+    const op=store.live.status(currentOperator(res).id,req.params.id);
+    if(!owners.includes(op.input.owner))throw new InputError('Owner not permitted.',403);
     if(!op.repository||!op.commit||!provider?.ciEvidence)throw new InputError('Commit-bound CI evidence is unavailable.',503);
     const evidence=await provider.ciEvidence(op.input,op.repository,op.commit);
     // Persist only after completion; avoid changing an in-flight stage claim from a read request.

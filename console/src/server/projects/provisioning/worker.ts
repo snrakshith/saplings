@@ -16,6 +16,7 @@ export function provisioningWorker(engine:LiveProvisioning, provider:ScmProvider
       for(const op of engine.queued()){
         if(stopped)break;
         if(!(await authorize(op)))continue;
+        if(stopped)break;
         try{await engine.advance(op.actor,op.id,provider,owners,qualified);}
         catch{ /* Concurrent claims or invalidated qualification are not automatically replayed. */ }
         break;

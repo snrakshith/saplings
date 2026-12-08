@@ -20,6 +20,8 @@ export function ProjectSelfService({ api,operatorId,openProject }: { api: Return
   const [owner, setOwner] = useState('');
   const [repository, setRepository] = useState('');
   const [preview, setPreview] = useState<ProvisioningPreview>();
+  const [destinationCheck,setDestinationCheck]=useState<string>();
+  const [diagnostics,setDiagnostics]=useState<{counts:Record<string,number>;oldestQueuedAgeMs:number|null;alerts:string[];mock:{counts:Record<string,number>;alerts:string[]}}>();
   const [mockPipeline, setMockPipeline] = useState<LiveOperation[]>([]);
   const [providerReadiness,setProviderReadiness]=useState<ProviderReadiness>();
   const [ci, setCi] = useState<Record<string,CiEvidence>>({});
@@ -72,6 +74,7 @@ export function ProjectSelfService({ api,operatorId,openProject }: { api: Return
   useEffect(()=>{if(draftKey&&draftLoaded)try{sessionStorage.setItem(draftKey,JSON.stringify({id,name,repository,owner,category}));}catch{/* Do not persist credentials, descriptions, review or operation tokens. */}},[draftKey,draftLoaded,id,name,repository,owner,category]);
   function invalidate() {
     setPreview(undefined);
+    setDestinationCheck(undefined);
     requestKey.current = '';
     setError('');
   }
@@ -139,7 +142,7 @@ export function ProjectSelfService({ api,operatorId,openProject }: { api: Return
 
   async function readCi(operation:LiveOperation) {
     setError('');
-    try{const evidence=await api<CiEvidence>('/project-provisioning/operations/'+operation.id+'/ci-evidence');setCi(current=>({...current,[operation.id]:evidence}));}
+    try{const evidence=await api<CiEvidence>('/project-provisioning/operations/'+operation.id+'/ci-evidence','POST',{});setCi(current=>({...current,[operation.id]:evidence}));}
     catch(cause){setError(message(cause));}
   }
 
@@ -232,6 +235,8 @@ export function ProjectSelfService({ api,operatorId,openProject }: { api: Return
           {preview.provenance&&<details><summary>Source provenance and dependency versions</summary><p>Template assets: <code>{preview.provenance.assetDigest}</code></p><p>Archive SHA-256: <code>{preview.provenance.archiveSha256}</code></p><p>Application name substitution: {preview.provenance.substitutions.applicationName}. Git mode: {preview.provenance.fileMode} (regular files only).</p><ul>{preview.provenance.packages.map(p=><li key={p.name}>{p.name}@{p.version}</li>)}</ul></details>}
           <Button type="button" disabled={busy} onClick={()=>void downloadArchive()}>Download reviewed source archive</Button>
           {preview.qualification && <section><h4>Source preflight</h4><p>{preview.qualification.workflowCount} existing workflows. {preview.qualification.blockers.length?'Live publication blocked by preflight.':'Local preflight passed; independent qualification still required.'}</p><ul>{preview.qualification.blockers.map(blocker=><li key={blocker}>{blocker}</li>)}</ul></section>}
+          {options?.liveEnabled&&<Button type="button" disabled={busy} onClick={()=>void api<{availability:string}>('/project-provisioning/preview/'+preview.id+'/destination','POST',{digest:preview.digest}).then(result=>setDestinationCheck(result.availability)).catch(cause=>setError(message(cause)))}>Inspect repository destination</Button>}
+          {destinationCheck&&<p role="status">{destinationCheck==='exists'?'Repository already exists. Never overwrite.':destinationCheck==='unconfirmed'?'Not visible to this installation; availability is not guaranteed.':'Destination could not be confirmed.'}</p>}
           <p>Review expires: {new Date(preview.expiresAt).toLocaleString()}</p>
           <details>
             <summary>Exact source file manifest (SHA-256)</summary>
@@ -243,6 +248,9 @@ export function ProjectSelfService({ api,operatorId,openProject }: { api: Return
           {options?.liveEnabled && <Button type="button" disabled={busy || !preview.sourceCommit || !options.qualifiedCategories?.includes(preview.input.category) || Boolean(preview.qualification?.blockers.length)} onClick={()=>void liveAction('submit')}>Create &amp; Publish</Button>}
         </section>
       )}
+      <h3>Provisioning diagnostics</h3>
+      <Button type="button" disabled={busy} onClick={()=>void api<NonNullable<typeof diagnostics>>('/project-provisioning/diagnostics').then(setDiagnostics).catch(cause=>setError(message(cause)))}>Refresh operational diagnostics</Button>
+      {diagnostics&&<section aria-label="Provisioning diagnostics"><p>Live: {Object.entries(diagnostics.counts).map(([state,count])=>state+': '+count).join(' · ')}</p><p>Oldest queued: {diagnostics.oldestQueuedAgeMs===null?'none':Math.floor(diagnostics.oldestQueuedAgeMs/1000)+' seconds'}</p><p>Mock: {Object.entries(diagnostics.mock.counts).map(([state,count])=>state+': '+count).join(' · ')}</p><ul>{[...diagnostics.alerts,...diagnostics.mock.alerts.map(alert=>'Mock: '+alert)].map((alert,index)=><li key={index}>{alert}</li>)}</ul></section>}
       <h3>Live provisioning history</h3>
       {options?.backgroundLiveEnabled&&<p>Host background execution is enabled for local admin with a ten-minute review-bound authorization. Continue explicitly if approval expires.</p>}
       <Button type="button" disabled={busy} onClick={()=>void api<LiveOperation[]>('/project-provisioning/operations').then(setLive).catch(cause=>setError(message(cause)))}>Refresh live status</Button>

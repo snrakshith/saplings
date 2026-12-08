@@ -25,12 +25,20 @@ The startup configuration is documented in [the master tracker](../../../../../d
 | Reconciliation required, verify/register | Requeue only via the authorized retry route after backoff, at most three attempts; remote source and policy are rechecked before registration. |
 | Succeeded | Inspect persisted catalog provenance and repository; CI and deployment readiness are separate. |
 
-If installation authorization expires or is revoked, disable the provider at the host, rotate the private key through the secret manager, confirm the organization/installation/permissions, and retain all existing operation records. Do not reset unknown remote outcomes on credential rotation. For collision or permission errors before an actual remote write can be proven, record the provider response class and escalate rather than retrying the mutation. A new attempt requires independent evidence that the original side effect did not occur and explicit operator approval; that recovery mechanism is not yet implemented.
+If installation authorization expires or is revoked, disable the provider at the host, rotate the private key through the secret manager, confirm the organization/installation/permissions, and retain all existing operation records. Do not reset unknown remote outcomes on credential rotation. For collision or permission errors before an actual remote write can be proven, record the provider response class and escalate rather than retrying the mutation. Read-only reconciliation is implemented for a persisted immutable repository receipt, exact candidate commit and verified policy. A create without a receipt stays quarantined; no name-based adoption or blind write retry.
 
 Never delete, transfer, force-push or change visibility as compensation. An unknown create with no receipt remains quarantined; a matching name/description alone is not ownership proof.
 
 ## Diagnostics and tests
 
-Admin-scoped GET /api/project-provisioning/diagnostics exposes operation state counts and oldest queue age, without source files or credentials. Treat long-running or reconciliation-required records as operator incidents. Metrics export, automated alerts and distributed tracing remain pending.
+Admin-scoped GET /api/project-provisioning/diagnostics exposes operation state counts and oldest queue age, without source files or credentials. Treat long-running or reconciliation-required records as operator incidents. Provider call counters, latency histograms and spans reuse @saplings/observability; the wizard displays actor-scoped queue and alert indicators. External exporter/alert delivery and runtime trace verification remain pending.
 
 After building workspace dependencies: `pnpm --filter @saplings/console build`, then `pnpm --filter @saplings/console test:project-self-service`. Tests must pass in a clean checkout before any live host enablement. Live qualification additionally requires explicit isolated GitHub sandbox approval and independent remote read-back. Never count fake provider results as live evidence.
+
+## Worker and retention
+
+`SAPLINGS_CONSOLE_PROJECT_BACKGROUND_LIVE=1` additionally requires the approved live provider and stable host admin credential. Local-admin approvals expire after ten minutes and are digest/destination bound; rotate the host credential to revoke them. SSO still uses fresh per-stage authorization. Expired previews/grants are purged by maintenance, terminal success/cancellation clears source bytes, uncertain operations retain reviewed bytes, and append-only events plus operation history are kept for audit. Capacity is deliberately bounded; do not delete receipts to free capacity without a separately reviewed retention policy.
+
+CI refresh is an explicit POST; GET reads the stored observation only. Availability inspection is read-only and a 404 never establishes global name availability.
+
+Browser acceptance: `pnpm --filter @saplings/console test:project-self-service:browser`. Use the existing CLI/MCP standalone qualification command and isolated security scan; neither a mock run nor a local scan is a live release attestation.

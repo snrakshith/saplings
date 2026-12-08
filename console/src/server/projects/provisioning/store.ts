@@ -11,7 +11,7 @@ import type { DatabaseSync } from 'node:sqlite';
 import { createSourceArchive, loadSnapshot, type GeneratedFile, type PackageSnapshot } from '@saplings/mcp';
 import type { MockOperation, ProvisioningOptions, ProvisioningPreview } from '../../../project-provisioning.js';
 import { InputError } from '../../input.js';
-import { canonicalFiles, createTemplateSource, existingTemplateChoices, hash, planDigest, sourceManifest, validateInput } from './preview.js';
+import { canonicalFiles, createTemplateSource, existingTemplateChoices, hash, planDigest, sourceManifest, sourceProvenance, validateInput } from './preview.js';
 
 const ttl = 15 * 60 * 1000;
 const idPattern = /^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/;
@@ -99,6 +99,14 @@ export class ProjectProvisioningStore {
     return {filename:preview.input.id+'.tar',sha256:result.sha256,base64:result.archive.toString('base64')};
   }
 
+  async checkDestination(actor:string,id:string,digest:unknown,owners:readonly string[],provider:ScmProvider){
+    if(!idPattern.test(id)||typeof digest!=='string'||!digestPattern.test(digest))throw new InputError('Invalid review identity.');
+    const {preview}=this.reviewed(actor,id,digest);
+    validateInput(preview.input,owners);
+    if(!provider.availability)throw new InputError('Destination inspection is unavailable.',503);
+    return {availability:await provider.availability(preview.input)};
+  }
+
   submitLive(actor: string, id: unknown, digest: unknown, key: unknown, owners: readonly string[], qualified: Qualification, mode: 'live' | 'mock' = 'live') {
     const engine = mode === 'mock' ? this.mockPipeline : this.live;
     if (typeof id !== 'string' || !idPattern.test(id) || typeof digest !== 'string' || !digestPattern.test(digest) || typeof key !== 'string' || !idPattern.test(key))
@@ -106,9 +114,11 @@ export class ProjectProvisioningStore {
     const previous = engine.replay(actor, key, id, digest, owners);
     if (previous) return previous;
     const { preview, files } = this.reviewed(actor, id, digest);
-    if (hash(JSON.stringify(this.snapshot())) !== preview.snapshotDigest)
+    const snapshot=this.snapshot();
+    if (hash(JSON.stringify(snapshot)) !== preview.snapshotDigest)
       throw new InputError('Template snapshot changed; review again.', 409);
-    if(mode==='live'&&(qualifyExistingSource(files).blockers.length||!preview.provenance||preview.qualification?.blockers.length))
+    const pinned=sourceProvenance(preview.input,snapshot,files);
+    if(mode==='live'&&(qualifyExistingSource(files).blockers.length||pinned.blockers.length||!preview.provenance||JSON.stringify(pinned.provenance)!==JSON.stringify(preview.provenance)))
       throw new InputError('Existing source does not satisfy mandatory preflight policy; review blockers.',409);
     return engine.submit(actor, key, preview, files, owners, qualified);
   }
