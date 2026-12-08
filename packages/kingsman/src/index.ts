@@ -12,6 +12,7 @@ import {
 } from 'node:crypto';
 import { IdentityError, validateRealmConfig, loadRealmConfig, period } from './config.js';
 import { MemoryIdentityStore } from './store.js';
+import { isOrganizationTeamAction, organizationTeamOperation, removeOrganizationTeamMember } from './organization-teams.js';
 import { KingsmanRuntimeAdmin, type RuntimeClient } from './runtime-admin.js';
 export { KingsmanRuntimeAdmin } from './runtime-admin.js';
 import type {
@@ -1306,6 +1307,7 @@ export class IdentityPlatform {
     userId: string,
     orgId: string,
     proof?: OrganizationActor['proof'],
+    requireAdmin = true,
   ) {
     if (!this.config.spec.organizations?.enabled)
       throw new IdentityError('ORGANIZATIONS_DISABLED', 'Organizations disabled', 403);
@@ -1332,7 +1334,7 @@ export class IdentityPlatform {
     if (
       !org ||
       !Object.hasOwn(org.members, userId) ||
-      !['org-owner', 'org-admin'].includes(org.members[userId]!)
+      (requireAdmin && !['org-owner', 'org-admin'].includes(org.members[userId]!))
     )
       throw new IdentityError('FORBIDDEN', 'Organization administration denied', 403);
     return org;
@@ -1520,6 +1522,8 @@ export class IdentityPlatform {
       });
       const revision = expected + 1;
       await tx.put(this.realm, 'organizations', { ...org, members, revision });
+      if (action === 'member-remove')
+        await removeOrganizationTeamMember(tx, this.realm, org.id, target);
       for (const session of await tx.list<Session>(this.realm, 'sessions'))
         if (session.userId === target && !session.revoked)
           await tx.put(this.realm, 'sessions', { ...session, revoked: true });
@@ -1538,6 +1542,8 @@ export class IdentityPlatform {
   async platformOrganizationOperation(input: {
     clientId: string; clientSecret?: string; token: string; organizationId: string;
     operation: Record<string, unknown>;
+    /** Server-derived grant ceiling from the trusted confidential console host. */
+    allowedProjects?: string[];
   }) {
     this.checkActive();
     const client = await this.runtimeAdmin.client(asStr(input.clientId, 'clientId'));
@@ -1566,6 +1572,22 @@ export class IdentityPlatform {
     const op = input.operation;
     if (!op || typeof op !== 'object' || Array.isArray(op))
       throw new IdentityError('INVALID_INPUT', 'Invalid organization operation');
+    if (isOrganizationTeamAction(op.action)) {
+      const allowedProjects = input.allowedProjects;
+      if (
+        !Array.isArray(allowedProjects) || allowedProjects.length > 100 ||
+        allowedProjects.some((project) => typeof project !== 'string' || !/^[a-z0-9][a-z0-9-]{0,39}$/.test(project)) ||
+        new Set(allowedProjects).size !== allowedProjects.length
+      ) throw new IdentityError('INVALID_INPUT', 'Invalid project ceiling');
+      return this.store.transaction(this.realm, async (tx) => {
+        const org = await this.organizationAdministrator(
+          tx, session, actor.userId, orgId, actor.proof, false,
+        );
+        return organizationTeamOperation({
+          tx, realm: this.realm, org, actor: actor.userId, allowedProjects, op, now: this.now(),
+        });
+      });
+    }
     const exact = (...keys: string[]) => {
       if (Object.keys(op).some((key) => !keys.includes(key)))
         throw new IdentityError('INVALID_INPUT', 'Unexpected organization operation field');

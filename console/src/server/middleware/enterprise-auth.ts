@@ -224,16 +224,17 @@ export function enterpriseAuthenticator(settings: Settings, send: typeof fetch =
   // Return public grant metadata only; subject identifiers, token and introspection credentials remain private.
   return Object.assign(authenticate, {
     organizationAdminEnabled: settings.platformOrganizationAdmin === true,
-    async organizationOperation(authorization: string, orgId: string, operation: Record<string, unknown>) {
-      if (!settings.platformOrganizationAdmin || !/^Bearer \\S{16,8192}$/.test(authorization))
+    async organizationOperation(authorization: string, orgId: string, operation: Record<string, unknown>, allowedProjects: string[] = []) {
+      if (!settings.platformOrganizationAdmin || !/^Bearer \S{16,8192}$/.test(authorization))
         throw new Error('Platform organization administration is not configured.');
-      const url = new URL(issuer.href.replace(/\\/$/, '') + '/protocol/openid-connect/organization-admin');
+      const url = new URL(issuer.href.replace(/\/$/, '') + '/protocol/openid-connect/organization-admin');
       const response = await send(url, {
         method: 'POST', redirect: 'error', signal: AbortSignal.timeout(5000),
         headers: { 'content-type': 'application/x-www-form-urlencoded', accept: 'application/json' },
         body: new URLSearchParams({
           client_id: settings.clientId, client_secret: settings.clientSecret,
           token: authorization.slice(7), organization_id: orgId, operation: JSON.stringify(operation),
+          allowed_projects: JSON.stringify(allowedProjects),
         }),
       });
       if (!response.body) throw Error('Identity provider response unavailable.');

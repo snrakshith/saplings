@@ -1,4 +1,5 @@
 import { createHash } from 'node:crypto';
+import { removeOrganizationTeamMember } from './organization-teams.js';
 import { IdentityError, validateRealmConfig, validateRedirectUris } from './config.js';
 import type { IdentityStore, RealmConfig, RealmClient, RealmUser } from './types.js';
 export type RuntimeClient = RealmClient & { runtimeRevision: number };
@@ -195,6 +196,8 @@ export class KingsmanRuntimeAdmin {
         else delete members[user.id];
         const revision = input.revision + 1;
         await tx.put(this.realm, 'organizations', { ...org, members, revision });
+        if (action === 'member-remove')
+          await removeOrganizationTeamMember(tx, this.realm, org.id, user.id);
         // Invalidate old user sessions and pending invitations in the same realm transaction.
         for (const session of await tx.list<{ id: string; userId: string; revoked?: boolean }>(
           this.realm,

@@ -126,14 +126,16 @@ export function createIdentityHttpHandler(
         }
         if (url.pathname === oidc + '/organization-admin') {
           let operation: Record<string, unknown>;
+          let allowedProjects: string[];
           try {
             operation = JSON.parse(params.get('operation') ?? '');
+            allowedProjects = JSON.parse(params.get('allowed_projects') ?? '[]');
           } catch {
             throw new IdentityError('INVALID_INPUT', 'Invalid organization operation');
           }
           write(200, await identity.platformOrganizationOperation({
             clientId, clientSecret, token: params.get('token') ?? '',
-            organizationId: params.get('organization_id') ?? '', operation,
+            organizationId: params.get('organization_id') ?? '', operation, allowedProjects,
           }));
           return;
         }

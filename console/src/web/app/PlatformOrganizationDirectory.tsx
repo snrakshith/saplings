@@ -3,6 +3,7 @@ import { Button } from '@saplings/murphi-ui';
 import type { ProjectSummary } from '../../contracts.js';
 import { message, type consoleApi } from '../api.js';
 import { OrganizationMembers } from './OrganizationMembers.js';
+import { OrganizationTeams } from './OrganizationTeams.js';
 
 type Directory = {
   available: boolean;
@@ -69,6 +70,9 @@ export function PlatformOrganizationDirectory({
             <p>Organization role: {org.role}</p>
             {directory.administrationEnabled && ['org-owner', 'org-admin'].includes(org.role) && (
               <OrganizationMembers key={org.id} api={api} organizationId={org.id} owner={org.role === 'org-owner'} />
+            )}
+            {directory.administrationEnabled && (
+              <OrganizationTeams key={org.id} api={api} organizationId={org.id} admin={['org-owner', 'org-admin'].includes(org.role)} projects={visible} />
             )}
             {visible.length === 0 && <p>No accessible bound projects.</p>}
             <ul>
