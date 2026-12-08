@@ -79,8 +79,7 @@ type ProvisioningMetricSource=Pick<LiveProvisioning,'metricSnapshot'>;
 type AlertKind='queue_stale'|'reconciliation_required'|'governance_uncertain'|'storage_unavailable';
 function alertStates(sample:ReturnType<LiveProvisioning['metricSnapshot']>){
  return {queue_stale:sample.oldestQueuedAgeMs>300000,reconciliation_required:sample.counts.reconciliation_required>0,
-  // Governance failures are historical in retained data; use current uncertain state for alerting.
-  governance_uncertain:sample.counts.reconciliation_required>0&&sample.policyFailures>0,storage_unavailable:false};
+  governance_uncertain:sample.activeGovernanceFailures>0,storage_unavailable:false};
 }
 /** Deliver only transitions through the existing structured logger; exporter alerts use gauges.
  * Never include identifiers or provider errors. A failed read is a separate alert, not a clear.
@@ -101,7 +100,7 @@ export function provisioningAlertMonitor(live:ProvisioningMetricSource,mock:Prov
    }
   }
  }
- return {check(){if(!active)active=poll().finally(()=>{active=undefined;});return active;}};
+ return {check(){if(!active)active=poll().finally(()=>{active=undefined;});return active;},async drain(){await active;}};
 }
 export function registerProvisioningMetrics(live:ProvisioningMetricSource,mock:ProvisioningMetricSource){
  // Acquire instruments after the native SDK starts (also supports isolated test exporters).

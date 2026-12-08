@@ -82,7 +82,7 @@ export class LiveProvisioning {
   metricSnapshot(){
     const states=['queued','running','reconciliation_required','failed','cancelled','succeeded'] as const;
     const counts=Object.fromEntries(states.map(state=>[state,0])) as Record<(typeof states)[number],number>;
-    let oldestQueuedAgeMs=0,retries=0,policyFailures=0,uncertainAttempts=0;
+    let oldestQueuedAgeMs=0,retries=0,policyFailures=0,uncertainAttempts=0,activeGovernanceFailures=0;
     const rows=this.db.prepare(`SELECT data FROM ${this.table} LIMIT 1000`).all() as {data:string}[];
     for(const {data} of rows){
       const op=JSON.parse(data) as LiveOperation;
@@ -92,9 +92,10 @@ export class LiveProvisioning {
         retries+=Math.max(0,op.journal.filter(entry=>entry.stage===stage&&entry.outcome==='started').length-1);
       }
       uncertainAttempts+=op.journal.filter(entry=>entry.outcome==='uncertain').length;
+      if(op.stage==='govern'&&op.state==='reconciliation_required')activeGovernanceFailures++;
       policyFailures+=op.journal.filter(entry=>entry.stage==='govern'&&entry.outcome==='uncertain').length;
     }
-    return {counts,oldestQueuedAgeMs,retries,policyFailures,uncertainAttempts};
+    return {counts,oldestQueuedAgeMs,retries,policyFailures,uncertainAttempts,activeGovernanceFailures};
   }
   diagnostics(actor:string) {
     const rows=this.db.prepare(`SELECT data FROM ${this.table} WHERE actor=?`).all(actor) as {data:string}[];

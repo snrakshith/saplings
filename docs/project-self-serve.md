@@ -109,7 +109,7 @@ These are proposed contracts, not currently available endpoints. Existing POST /
 
 Scope revision: original 100 task IDs and priorities are preserved for traceability. Existing-template integration replaces new/generalized template work; estimates are recalculated from individual rows rather than assuming prior reuse is already verified.
 
-The original baseline was all Open. Current reconciliation is the source-level assessment after increment 19 (section 25). Partial means development remains; Verification pending means source implementation or the qualification harness is present but actual acceptance evidence is missing. Two external-only live tests are parked, not waived. No tasks are claimed closed.
+The original baseline was all Open. Current reconciliation is the source-level assessment after increment 23 (section 26). Partial means development remains; Verification pending means source implementation or the qualification harness is present but actual acceptance evidence is missing. Two external-only live tests are parked, not waived. No tasks are claimed closed.
 
 | Metric | Current reconciliation |
 | --- | ---: |
@@ -119,13 +119,13 @@ The original baseline was all Open. Current reconciliation is the source-level a
 | P1 | 26 |
 | P2 | 0 |
 | Open | 0 |
-| Partial | 3 |
-| Verification pending | 95 |
+| Partial | 0 |
+| Verification pending | 98 |
 | Blocked (external-only, parked) | 2 |
 | In progress / Closed | 0 each |
 | Closed task coverage | 0% |
-| Source development readiness | 95% (unverified) |
-| Source readiness excluding parked blockers | 96.9% |
+| Source development readiness | 98% (unverified) |
+| Source readiness excluding parked blockers | 100% (98/98; unverified) |
 | Estimated engineering effort | 443 hours |
 
 Estimates are rough person-hours (implementation, review preparation and task-level tests), not elapsed time or commitments; external approval and wait time excluded. Re-estimate once contracts are reviewed.
@@ -137,12 +137,12 @@ Estimates are rough person-hours (implementation, review preparation and task-le
 | 03 | Existing template integration and source materialization | 01 | 10 | 8 | 2 | 39 | 0 | 0 | 10 | 0 | 0 |
 | 04 | GitHub App authentication and authorization | 01 | 10 | 9 | 1 | 46 | 0 | 0 | 10 | 0 | 0 |
 | 05 | Repository creation and initial source publication | 01,03,04 | 10 | 9 | 1 | 48 | 0 | 0 | 10 | 0 | 0 |
-| 06 | Durable orchestration, persistence and recovery | 01,03,04,05 | 10 | 10 | 0 | 54 | 0 | 1 | 9 | 0 | 0 |
+| 06 | Durable orchestration, persistence and recovery | 01,03,04,05 | 10 | 10 | 0 | 54 | 0 | 0 | 10 | 0 | 0 |
 | 07 | CI/CD, DevSecOps and repository governance | 03,04,05,06 | 10 | 4 | 6 | 42 | 0 | 0 | 10 | 0 | 0 |
-| 08 | IDP catalog, project dashboard and application handoff | 01,05,06,07 | 10 | 5 | 5 | 45 | 0 | 1 | 9 | 0 | 0 |
-| 09 | Observability, audit and operational readiness | 04,06,08 | 10 | 2 | 8 | 42 | 0 | 1 | 9 | 0 | 0 |
+| 08 | IDP catalog, project dashboard and application handoff | 01,05,06,07 | 10 | 5 | 5 | 45 | 0 | 0 | 10 | 0 | 0 |
+| 09 | Observability, audit and operational readiness | 04,06,08 | 10 | 2 | 8 | 42 | 0 | 0 | 10 | 0 | 0 |
 | 10 | End-to-end qualification, rollout and release gates | 02,03,04,05,06,07,08,09 | 10 | 9 | 1 | 51 | 0 | 0 | 8 | 2 | 0 |
-| **Total** | | | **100** | **74** | **26** | **443** | **0** | **3** | **95** | **2** | **0** |
+| **Total** | | | **100** | **74** | **26** | **443** | **0** | **0** | **98** | **2** | **0** |
 
 ### Tracker conventions
 
@@ -254,7 +254,7 @@ Estimates are rough person-hours (implementation, review preparation and task-le
 | PSS-B06-007 | P0 | 6 | Implement crash recovery and reconciliation | Restart before/after side effects, recover receipts and quarantine unknown outcomes for review. | Verification pending | PR #112 — source implementation/fixture complete within fixed initial scope; runtime and external qualification unverified. SQLite journal/claims, bounded authorized worker, backoff and reopen fixture; sections 20–24 |
 | PSS-B06-008 | P0 | 5 | Implement cancel and compensation policy | Cancel safely before side effects; preserve partial repos by default; destructive cleanup requires separate explicit authorization. | Verification pending | PR #112 — development complete; see sections 10–12; runtime evidence pending |
 | PSS-B06-009 | P0 | 5 | Implement supported database migrations | Cover active SQLite/Postgres deployment paths or explicitly gate unsupported runtime; test upgrade and restart. | Verification pending | PR #112 — source implementation/fixture complete within fixed initial scope; runtime and external qualification unverified. SQLite journal/claims, bounded authorized worker, backoff and reopen fixture; sections 20–24 |
-| PSS-B06-010 | P0 | 6 | Add concurrency and fault-injection tests | Crash at each boundary, concurrent workers, replay, cancellation and storage outage; prove no duplicate repo or commit. | Partial | PR #112 — Added subprocess kill after durable create, SQLite write-lock failure and existing reopen/replay/concurrent claim fixtures. Still needs process-kill matrix at publish/govern/register boundaries and actual execution. |
+| PSS-B06-010 | P0 | 6 | Add concurrency and fault-injection tests | Crash at each boundary, concurrent workers, replay, cancellation and storage outage; prove no duplicate repo or commit. | Verification pending | PR #112 — All five stage process-kill fixtures (including interruption inside atomic registration), concurrent claims/replay and SQLite lock/outage readiness tests; rollback handling persists durable receipts only. Runtime verification pending. See section 26. |
 
 ### Batch 07 — CI/CD, DevSecOps and repository governance
 
@@ -288,7 +288,7 @@ Estimates are rough person-hours (implementation, review preparation and task-le
 | PSS-B08-007 | P1 | 4 | Add retry/cancel/reconcile controls | Role-aware controls reflect server state and disable disallowed actions; explicit confirmation for consequential operations. | Verification pending | PR #112 — source implementation/fixture complete within fixed initial scope; runtime and external qualification unverified. Existing CatalogComponentStore/DeveloperTeams, scoped project overview and golden-path/readiness handoff; sections 21–24 |
 | PSS-B08-008 | P1 | 4 | Connect application golden-path handoff | Offer existing release/tenant/application lifecycle after provisioning; do not silently deploy infrastructure. | Verification pending | PR #112 — source implementation/fixture complete within fixed initial scope; runtime and external qualification unverified. Existing CatalogComponentStore/DeveloperTeams, scoped project overview and golden-path/readiness handoff; sections 21–24 |
 | PSS-B08-009 | P1 | 4 | Connect quality and operational readiness views | Surface verified CI/security status and missing runtime/tenant setup separately. | Verification pending | PR #112 — source implementation/fixture complete within fixed initial scope; runtime and external qualification unverified. Existing CatalogComponentStore/DeveloperTeams, scoped project overview and golden-path/readiness handoff; sections 21–24 |
-| PSS-B08-010 | P0 | 5 | Test catalog and dashboard isolation | Verify registration, replay, cross-project access, mock labeling and partial failure visibility. | Partial | PR #112 — Added repository-binding scope/mismatch tests and API shared-project vs unrelated-project access and mock isolation. Full live-success cross-project browser and partial-failure dashboard matrix remains. |
+| PSS-B08-010 | P0 | 5 | Test catalog and dashboard isolation | Verify registration, replay, cross-project access, mock labeling and partial failure visibility. | Verification pending | PR #112 — In-memory registered project browser fixture covers successful handoff, project switching, viewer scope denial, governance failure invisibility in catalog, overview fetch failure and retry, immutable repository evidence and mock separation. Runtime verification pending. See section 26. |
 
 ### Batch 09 — Observability, audit and operational readiness
 
@@ -305,7 +305,7 @@ Estimates are rough person-hours (implementation, review preparation and task-le
 | PSS-B09-007 | P1 | 5 | Define artifact and operation retention | Enforce bounded artifact retention with active-operation pinning, audit retention and safe cleanup. | Verification pending | PR #112 — source implementation/fixture complete within fixed initial scope; runtime and external qualification unverified. Append-only scoped journal, bounded storage, shared telemetry and diagnostics; sections 20–24 |
 | PSS-B09-008 | P1 | 4 | Write operator recovery runbook | Cover collisions, ambiguous outcomes, partial repos, expired credentials, retries and escalation. | Verification pending | PR #112 — development complete; see sections 10–12; runtime evidence pending |
 | PSS-B09-009 | P1 | 4 | Write configuration and onboarding guide | Document setup, permissions, secret references, mock/live switch and sandbox setup. | Verification pending | PR #112 — source development complete; verification and any live gate pending; sections 13–15 |
-| PSS-B09-010 | P1 | 5 | Test observability and operational failure paths | Verify redaction, metrics, trace correlation, readiness and alerts in representative failures. | Partial | PR #112 — Added persisted queue and governance metrics/no-identifiers fixture; still needs end-to-end OTLP exporter, trace correlation and alert delivery/redaction test, and actual execution. |
+| PSS-B09-010 | P1 | 5 | Test observability and operational failure paths | Verify redaction, metrics, trace correlation, readiness and alerts in representative failures. | Verification pending | PR #112 — Local real NodeSDK HTTP/JSON exporter fixture covers trace parentage and correlated failure logs, queue/retry/policy/alert metrics, alert firing/resolution/deduplication, storage unavailability and credential/identifier redaction. Production collector/notification configuration and runtime verification pending. See section 26. |
 
 ### Batch 10 — End-to-end qualification, rollout and release gates
 
@@ -594,7 +594,7 @@ All /project-provisioning routes require non-emergency admin; live mutations use
 
 All commands are unexecuted in this environment: direct checkout failed DNS and pnpm is unavailable. Source-level reconciliation is not an executed test result. Run console build, test:project-self-service, test:project-self-service:browser, existing API Vitest, isolated qualify:project-self-service, full console regression and approved GitHub sandbox acceptance. Keep flags disabled until independent evidence and approval. No live GitHub repository was created.
 
-## 25. Increments 16–19 — target closure and parked external dependencies
+## 25. Increments 16–19 — historical target closure (superseded by section 26)
 
 The 90% source-development target applies to each non-parked workstream. This iteration adds actual code and fixtures, not runtime results. Source-level counts include acceptance harnesses whose execution is pending. All ten workstreams meet 90% of their unparked tasks; batch 10 has 8/8 unparked tasks with implementation or a qualification harness, but remains 8/10 of its original scope. No acceptance is waived.
 
@@ -630,3 +630,34 @@ The 90% source-development target applies to each non-parked workstream. This it
 The [parked-items register](project-self-serve-parked.md) records B10-004 and B10-005, their prerequisites, reactivation triggers, required evidence and accountable roles. This is an explicit deferral of live sandbox execution only. The dependent live portions of B05-010 and release sign-off B10-010 remain unverified. A clean isolated build/test run is still mandatory before any activation. No actual GitHub repository, credential, scanner receipt, external provider success or release sign-off has been produced.
 
 Run `pnpm --filter @saplings/console qualify:project-self-service:regression` from a clean disposable checkout with installed workspace dependencies and browser binaries; run the existing standalone qualification separately. Direct checkout in the current environment again failed DNS, and pnpm is unavailable. All new tests are unexecuted. The source readiness measure is not a passing test report or production readiness score.
+
+## 26. Increments 20–23 — remaining development closure
+
+Source development and acceptance-harness authoring now cover all 98 unparked tasks. This is an implementation reconciliation, not a build/test result. The two parked tasks remain release blockers with unchanged acceptance requirements. All 98 tasks are Verification pending; no task is Closed until its acceptance evidence is reviewed.
+
+| Batch | Source ready | Partial | Parked | Unparked source readiness |
+| --- | ---: | ---: | ---: | ---: |
+| 01 | 10/10 | 0 | 0 | 100% |
+| 02 | 10/10 | 0 | 0 | 100% |
+| 03 | 10/10 | 0 | 0 | 100% |
+| 04 | 10/10 | 0 | 0 | 100% |
+| 05 | 10/10 | 0 | 0 | 100% |
+| 06 | 10/10 | 0 | 0 | 100% |
+| 07 | 10/10 | 0 | 0 | 100% |
+| 08 | 10/10 | 0 | 0 | 100% |
+| 09 | 10/10 | 0 | 0 | 100% |
+| 10 | 8/10 | 0 | 2 | 100% |
+| **Total** | **98/100** | **0** | **2** | **100% (98/98)** |
+
+### Implementation evidence
+
+- [4a97275](https://github.com/snrakshith/saplings/commit/4a97275e032cc933b720c473b8a4f67eb56d44c7): fix rolled-back registration falsely retaining completion, preserve only persisted receipts, fail worker readiness on unexpected storage errors, crash at every stage including uncommitted registration and test DB write lock, overview retry and fail-closed evidence lookup.
+- [3f8e7b8](https://github.com/snrakshith/saplings/commit/3f8e7b8cb4a859bcfcf4e71a33125b710069bd46): actual registration/catalog/handoff browser fixture with isolated in-memory provider, two successful projects and one failed operation, scoped access and partial failure recovery. Fixture is not external live qualification.
+- [6d9baa0](https://github.com/snrakshith/saplings/commit/6d9baa01b64fc2e8fc8746d6dbe99bb0b62e8f25): existing structured logger and OpenTelemetry instrumentation, bounded alert transitions, loopback HTTP/JSON NodeSDK exporter fixture, trace and metric correlation and redaction. Production collector and notification destinations are not configured here.
+- Final reconciliation: distinguish active governance uncertainty from historic failures, drain alert observation on shutdown, preserve legacy missing-evidence 503 response. No templates changed.
+
+### Remaining gates (not development tasks silently waived)
+
+- Execute the clean-checkout build, provisioning Node and browser suites, workspace regressions and standalone qualification. The current execution environment has no pnpm and GitHub checkout DNS fails, so tests remain unexecuted here. Attach actual commit-bound results; fix any failures before marking Closed.
+- Keep the native live provider disabled until signed independent scanner evidence, exact approved snapshot and host credentials are supplied. Follow [the parked register](project-self-serve-parked.md) for B10-004/005 and dependent live/release acceptance.
+- Verify production OTLP collector, notification routing, access controls and alert delivery in the target environment. The local loopback fixture tests the implementation contract, not the deployed system. No actual production service or GitHub repository was created.

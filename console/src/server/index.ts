@@ -504,6 +504,7 @@ server.once('close', () => {
   void (async () => {
     if (!(await health.waitForIdle(30000))) throw Error('Console request drain timed out.');
     await projectWorker?.stop();await liveWorker?.stop();
+    await provisioningAlerts.drain();
     await driftMonitor?.stop();
     await tenantFixture?.close();
     await auditRun?.catch(() => undefined);

@@ -254,16 +254,16 @@ export class CatalogComponentStore {
     if (current.revision !== expected || current.status !== 'active')
       throw new InputError('Component changed or archived.', 409);
     if (!this.evidenceHost&&!this.provisionedEvidenceHost) throw new InputError('Repository evidence is not configured.', 503);
-    let evidence: CatalogRepositoryEvidence;
+    let evidence: CatalogRepositoryEvidence|undefined;
     try {
-      const provisioned=await this.provisionedEvidenceHost?.(project,id,data.commit);
-      if(provisioned)evidence=provisioned;
-      else if(this.evidenceHost)evidence=await this.evidenceHost(project,id,data.commit);
-      else throw new InputError('Repository evidence is not configured.',503);
+      evidence=await this.provisionedEvidenceHost?.(project,id,data.commit);
+      if(!evidence&&this.evidenceHost)evidence=await this.evidenceHost(project,id,data.commit);
     } catch {
       throw new InputError('Configured repository evidence unavailable.', 502);
     }
-    if (evidence.commit !== data.commit) throw new InputError('Repository commit mismatch.', 409);
+    if(!evidence)throw new InputError('Repository evidence is not configured.',503);
+    const verifiedEvidence=evidence;
+    if (verifiedEvidence.commit !== data.commit) throw new InputError('Repository commit mismatch.', 409);
     return this.transaction(() => {
       const update = this.db
         .prepare(
@@ -275,7 +275,7 @@ export class CatalogComponentStore {
         .prepare(
           'INSERT INTO catalog_repository_evidence(project_id,component_id,evidence,actor) VALUES(?,?,?,?) ON CONFLICT(project_id,component_id) DO UPDATE SET evidence=excluded.evidence,actor=excluded.actor',
         )
-        .run(project, id, JSON.stringify(evidence), actor);
+        .run(project, id, JSON.stringify(verifiedEvidence), actor);
       return { component: this.get(project, id), evidence: this.repositoryEvidence(project, id) };
     });
   }
