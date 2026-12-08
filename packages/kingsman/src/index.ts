@@ -1767,6 +1767,7 @@ export class IdentityPlatform {
           'team-search',
           'project-access',
           'project-role-list',
+          'project-permission-list',
           'service-account-list',
           'project-binding-list',
           'invite-accept',
@@ -1808,15 +1809,24 @@ export class IdentityPlatform {
             actor: actor.userId, allowedProjects, op, now: this.now() });
         }
         const activeBindings = await activeProjectBindings(tx, this.realm, [org.id]);
-        const activeProjects = allowedProjects.filter((project) => activeBindings.some((binding) => binding.id === project));
+        const activeProjects = allowedProjects.filter((project) => activeBindings.some((binding) => binding.id === project && binding.environments.includes('shared')));
+        const bindingRevisions = Object.fromEntries(activeBindings.map((binding) => [binding.id, binding.revision]));
         if (isOrganizationServiceAccountAction(op.action)) {
           if (!['org-owner', 'org-admin'].includes(org.members[actor.userId]!))
             throw new IdentityError('FORBIDDEN', 'Organization administrator required', 403);
           const current = await this.runtimeAdmin.client(client.clientId, tx);
           if (current.runtimeRevision !== client.runtimeRevision || !current.administerOrganizations || !current.introspectAccessFor?.includes(principal.client_id))
             throw new IdentityError('FORBIDDEN', 'Platform service account delegation changed', 403);
+          const ceiling = op.ceiling as { role?: unknown; projects?: Record<string, unknown> } | undefined;
+          if (!ceiling || !ceiling.projects || typeof ceiling.projects !== 'object' || Array.isArray(ceiling.projects))
+            throw new IdentityError('INVALID_INPUT', 'Invalid service account ceiling');
+          const liveCeiling = { role: ceiling.role, projects: Object.fromEntries(activeProjects.map((project) => {
+            const scopes = ceiling.projects![project];
+            const live = activeBindings.find((binding) => binding.id === project)!;
+            return [project, Array.isArray(scopes) ? scopes.filter((scope) => typeof scope === 'string' && live.environments.includes(scope)) : []];
+          })) };
           return organizationServiceAccountOperation({ tx, realm: this.realm, organizationId: org.id, actor: actor.userId,
-            client: { id: current.clientId, revision: current.runtimeRevision, audience: principal.client_id }, allowedProjects: activeProjects, op, now: this.now() });
+            client: { id: current.clientId, revision: current.runtimeRevision, audience: principal.client_id }, allowedProjects: activeProjects, op: { ...op, ceiling: liveCeiling }, now: this.now() });
         }
         return organizationTeamOperation({
           tx,
@@ -1824,6 +1834,7 @@ export class IdentityPlatform {
           org,
           actor: actor.userId,
           allowedProjects: activeProjects,
+          bindingRevisions,
           op,
           now: this.now(),
         });

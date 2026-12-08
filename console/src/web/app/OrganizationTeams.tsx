@@ -3,6 +3,7 @@ import { Button } from '@saplings/murphi-ui';
 import type { ProjectSummary } from '../../contracts.js';
 import { message, type consoleApi } from '../api.js';
 import { OrganizationServiceAccounts } from './OrganizationServiceAccounts.js';
+import { OrganizationPermissionRequests } from './OrganizationPermissionRequests.js';
 
 type Team = {
   id: string;
@@ -407,6 +408,7 @@ export function OrganizationTeams({
         ))}
       </fieldset>
       {admin && <OrganizationServiceAccounts api={api} organizationId={organizationId} projects={projects} />}
+      <OrganizationPermissionRequests api={api} organizationId={organizationId} admin={admin} projects={projects} />
       <h5>Temporary team read access</h5>
       <p>Requests expire after 24 hours. Independent approval grants team read access for eight hours only, never project permissions. Mutations require fresh MFA.</p>
       <fieldset disabled={busy}>

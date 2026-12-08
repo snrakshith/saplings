@@ -250,3 +250,36 @@ test('canonical ownership is unique across organizations and directory reads res
   const other = await call('owner', { action: 'team-create', name: 'Other', projects: ['a'] }, ['a'], foreign);
   await assert.rejects(call('owner', { action: 'ownership-assign', projectId: 'a', teamId: other.id, revision: 0 }, ['a'], foreign), /another organization/);
 });
+
+test('temporary project resource approvals respect deny precedence, independent review, expiry and binding revision', async () => {
+  const store = new MemoryIdentityStore(), realm = 'platform';
+  const org = { id: 'org', ownerId: 'owner', members: { owner: 'org-owner', member: 'org-member' } };
+  await store.put(realm, 'users', { id: 'member', enabled: true });
+  let now = 1, bindingRevisions = { a: 1 };
+  const call = (actor, op) => store.transaction(realm, (tx) => organizationTeamOperation({
+    tx, realm, org, actor, allowedProjects: ['a'], bindingRevisions, op, now,
+  }));
+  const team = await call('owner', { action: 'team-create', name: 'Owner', projects: ['a'] });
+  await call('owner', { action: 'ownership-assign', projectId: 'a', teamId: team.id, revision: 0 });
+  const request = () => call('member', { action: 'project-permission-request', projectId: 'a', permission: 'catalog:read', reason: 'Review catalog' });
+  const check = () => call('member', { action: 'project-access', projectId: 'a', permission: 'catalog:read' });
+  const first = await request();
+  assert.deepEqual(await check(), { allowed: false });
+  await assert.rejects(call('member', { action: 'project-permission-approve', requestId: first.id, revision: 1 }), /administrator/);
+  await call('owner', { action: 'project-permission-approve', requestId: first.id, revision: 1 });
+  assert.deepEqual(await check(), { allowed: true });
+  const deny = await call('owner', { action: 'project-role-set', projectId: 'a', userId: 'member', roleId: null, deny: ['catalog:read'], revision: 0 });
+  assert.deepEqual(await check(), { allowed: false });
+  await call('owner', { action: 'project-role-revoke', bindingId: deny.id, revision: 1 });
+  assert.deepEqual(await check(), { allowed: true });
+  bindingRevisions = { a: 2 };
+  assert.deepEqual(await check(), { allowed: false });
+  const second = await request();
+  await call('owner', { action: 'project-permission-approve', requestId: second.id, revision: 1 });
+  now += 28800000;
+  assert.deepEqual(await check(), { allowed: false });
+  const third = await request();
+  await call('owner', { action: 'project-permission-approve', requestId: third.id, revision: 1 });
+  await store.transaction(realm, (tx) => removeOrganizationTeamMember(tx, realm, org.id, 'member'));
+  assert.deepEqual(await check(), { allowed: false });
+});

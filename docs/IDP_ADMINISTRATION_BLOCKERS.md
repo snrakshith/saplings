@@ -119,3 +119,5 @@ Increment 30: native ownership and team-search read paths integrated; cross-orga
 Increment 31: ADM-020 source criteria completed for the bundled documentation/integration directory, personal home and permission-scoped team/project search. No arbitrary filesystem indexing or external search service added. Verification pending.
 
 Increment 32: ADM-008 native binding lifecycle source implemented with live enforcement, host ceilings and explicit owner UI. Native mode requires newly provisioned bindings before granting project access. No cross-organization transfer or historical migration; provider and clean-install verification pending.
+
+Increment 33: ADM-017 project-resource permission request lifecycle implemented for the supported native permission inventory, with independent approval, expiry, deny precedence and binding/ownership fences. Retention is bounded with 30-day terminal payload cleanup and preserved audit events. Per-resource overrides and broader central authorization remain ADM-013/014 work. Verification pending.

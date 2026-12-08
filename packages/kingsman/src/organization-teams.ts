@@ -18,6 +18,8 @@ type AccessRequest = {
   decidedBy?: string;
 };
 const requests = 'platform-organization-access-requests';
+const permissionRequests = 'platform-project-permission-requests';
+type PermissionRequest = { id: string; organizationId: string; projectId: string; requester: string; permission: string; reason: string; ownershipRevision: number; bindingRevision: number; status: 'pending' | 'approved' | 'denied' | 'revoked'; revision: number; expiresAt: number; decidedBy?: string };
 const activeBinding = (binding: Binding, now: number) =>
   binding.expiresAt === undefined || binding.expiresAt > now;
 type Team = {
@@ -59,6 +61,11 @@ const actions = new Set([
   'team-search',
   'project-access',
   'project-role-list',
+  'project-permission-list',
+  'project-permission-request',
+  'project-permission-approve',
+  'project-permission-deny',
+  'project-permission-revoke',
   'project-role-set',
   'project-role-revoke',
   'ownership-assign',
@@ -154,6 +161,10 @@ export async function removeOrganizationTeamMember(
   orgId: string,
   userId: string,
 ) {
+  for (const request of await tx.list<PermissionRequest>(realm, permissionRequests)) {
+    if (request.organizationId === orgId && request.requester === userId && ['pending', 'approved'].includes(request.status))
+      await tx.put(realm, permissionRequests, { ...request, status: 'revoked', revision: request.revision + 1 });
+  }
   for (const binding of await tx.list<ProjectRole>(realm, projectRoles)) {
     if (binding.organizationId === orgId && binding.userId === userId && !binding.revoked)
       await tx.put(realm, projectRoles, { ...binding, revoked: true, revision: binding.revision + 1 });
@@ -191,10 +202,11 @@ export async function organizationTeamOperation(input: {
   org: Organization;
   actor: string;
   allowedProjects: readonly string[];
+  bindingRevisions?: Readonly<Record<string, number>>;
   op: Record<string, unknown>;
   now: number;
 }) {
-  const { tx, realm, org, actor, allowedProjects, op, now } = input;
+  const { tx, realm, org, actor, allowedProjects, op, now, bindingRevisions } = input;
   if (!Object.hasOwn(org.members, actor)) return fail('Organization membership required', 403);
   const admin = ['org-owner', 'org-admin'].includes(org.members[actor]!);
   const requireAdmin = () => {
@@ -273,7 +285,84 @@ export async function organizationTeamOperation(input: {
       return 'expired';
     return request.status;
   }
+  async function projectPermissionRequests() {
+    return (await tx.list<PermissionRequest>(realm, permissionRequests)).filter((request) => request.organizationId === org.id);
+  }
+  function currentPermissionOwner(projectId: string) {
+    const binding = ownedProjects.find((item) => item.projectId === projectId);
+    const team = scopedTeams.find((item) => item.id === binding?.teamId);
+    return binding && team && !team.archived && team.projects.includes(projectId) ? binding : undefined;
+  }
+  function permissionStatus(request: PermissionRequest) {
+    if (!['pending', 'approved'].includes(request.status)) return request.status;
+    if (request.expiresAt <= now) return 'expired';
+    if (currentPermissionOwner(request.projectId)?.revision !== request.ownershipRevision ||
+        bindingRevisions?.[request.projectId] !== request.bindingRevision ||
+        !Object.hasOwn(org.members, request.requester)) return 'superseded';
+    return request.status;
+  }
   switch (op.action) {
+    case 'project-permission-list': {
+      exact(op, ...(op.after === undefined ? [] : ['after']));
+      const after = op.after === undefined ? '' : id(op.after);
+      const rows = (await projectPermissionRequests()).filter((request) => request.id > after &&
+        allowedProjects.includes(request.projectId) && (admin || request.requester === actor))
+        .sort((a, b) => a.id < b.id ? -1 : a.id > b.id ? 1 : 0).slice(0, 31);
+      return { items: rows.slice(0, 30).map((request) => ({ ...request, status: permissionStatus(request) })),
+        next: rows.length > 30 ? rows[29]!.id : null };
+    }
+    case 'project-permission-request': {
+      exact(op, 'projectId', 'permission', 'reason');
+      const projectId = id(op.projectId), permission = op.permission;
+      if (admin || !allowedProjects.includes(projectId) || !bindingRevisions?.[projectId])
+        return fail('Scoped ordinary organization member required', 403);
+      if (typeof permission !== 'string' || !resourcePermissions.has(permission) ||
+          typeof op.reason !== 'string' || !op.reason.trim() || op.reason.length > 200)
+        return fail('Explicit supported permission and justification required');
+      const owner = currentPermissionOwner(projectId);
+      if (!owner) return fail('Project owner unavailable', 404);
+      const previous = await projectPermissionRequests();
+      if (previous.some((request) => request.projectId === projectId && request.requester === actor &&
+          request.permission === permission && ['pending', 'approved'].includes(permissionStatus(request))))
+        return fail('Existing active permission request', 409);
+      // Retain the durable audit trail; remove only old terminal request payloads after 30 days.
+      for (const request of previous) {
+        if (!['pending', 'approved'].includes(permissionStatus(request)) && request.expiresAt + 30 * 86400000 <= now)
+          await tx.delete(realm, permissionRequests, request.id);
+      }
+      if ((await projectPermissionRequests()).length >= 200) return fail('Permission request retention limit reached', 429);
+      const request: PermissionRequest = { id: randomUUID(), organizationId: org.id, projectId, requester: actor,
+        permission, reason: op.reason.trim(), ownershipRevision: owner.revision, bindingRevision: bindingRevisions[projectId]!,
+        status: 'pending', revision: 1, expiresAt: now + 86400000 };
+      await tx.put(realm, permissionRequests, request);
+      await event(tx, realm, org, actor, String(op.action), request.id, now);
+      return request;
+    }
+    case 'project-permission-approve':
+    case 'project-permission-deny':
+    case 'project-permission-revoke': {
+      exact(op, 'requestId', 'revision');
+      const request = (await projectPermissionRequests()).find((item) => item.id === id(op.requestId));
+      if (!request || !allowedProjects.includes(request.projectId) || (!admin && request.requester !== actor))
+        return fail('Permission request unavailable', 404);
+      if (request.revision !== revision(op.revision)) return fail('Permission request changed', 409);
+      const status = permissionStatus(request);
+      if (op.action !== 'project-permission-revoke') {
+        requireAdmin();
+        if (request.requester === actor) return fail('Independent approver required', 403);
+        if (status !== 'pending') return fail('Permission request no longer pending', 409);
+      } else if (!['pending', 'approved'].includes(request.status)) return fail('Permission request already closed', 409);
+      if (op.action === 'project-permission-approve') {
+        const user = await tx.get<RealmUser>(realm, 'users', request.requester);
+        if (!user?.enabled || !Object.hasOwn(org.members, request.requester)) return fail('Active member required', 403);
+      }
+      const updated: PermissionRequest = { ...request, revision: request.revision + 1, decidedBy: actor,
+        status: op.action === 'project-permission-approve' ? 'approved' : op.action === 'project-permission-deny' ? 'denied' : 'revoked',
+        expiresAt: op.action === 'project-permission-approve' ? now + 28800000 : request.expiresAt };
+      await tx.put(realm, permissionRequests, updated);
+      await event(tx, realm, org, actor, String(op.action), request.id, now);
+      return updated;
+    }
     case 'team-search': {
       exact(op, 'projectId', 'search', ...(op.after === undefined ? [] : ['after']));
       const projectId = id(op.projectId);
@@ -362,6 +451,12 @@ export async function organizationTeamOperation(input: {
       if (!team || team.archived || !team.projects.includes(projectId)) return { allowed: false };
       const direct = scopedProjectRoles.find((item) => item.projectId === projectId && item.userId === actor && !item.revoked);
       if (direct?.deny.includes(op.permission)) return { allowed: false };
+      if ((await projectPermissionRequests()).some((request) => request.projectId === projectId && request.requester === actor &&
+          request.permission === op.permission && permissionStatus(request) === 'approved')) {
+        const user = await tx.get<RealmUser>(realm, 'users', actor);
+        if (user?.enabled && await access.has({ tenantId: realm, actorId: actor, permissions: [op.permission] }, op.permission))
+          return { allowed: true };
+      }
       const role = direct?.roleId ? scopedRoles.find((item) => item.id === direct.roleId && !item.archived) : undefined;
       if (role && await access.has({ tenantId: realm, actorId: actor, permissions: role.permissions }, op.permission))
         return { allowed: true };
