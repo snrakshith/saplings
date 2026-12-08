@@ -1,5 +1,6 @@
 import { createHttpInstrumentation, createObservability } from '@saplings/observability';
 import type { Request, RequestHandler } from 'express';
+import type { LiveProvisioning } from './projects/provisioning/live.js';
 import type { ScmProvider } from './projects/provisioning/github.js';
 import type { TenantRuntimeProvider } from './runtime-tenant.js';
 
@@ -67,6 +68,31 @@ export function traceServiceRequest(work: () => Promise<Response>) {
     span.setAttribute('http.response.status_code', response.status);
     return response;
   });
+}
+
+/** Register observable gauges against the existing OpenTelemetry meter.
+ * Values reflect persisted bounded operation history, not process-local increments.
+ * Callback removal precedes DB close and avoids retaining the store after shutdown.
+ */
+export function registerProvisioningMetrics(live:LiveProvisioning,mock:LiveProvisioning){
+ const gauge=telemetry.meter.createObservableGauge('console.provisioning.operations',{description:'Persisted operations by state'});
+ const age=telemetry.meter.createObservableGauge('console.provisioning.queue.oldest_age',{unit:'ms'});
+ const attempts=telemetry.meter.createObservableGauge('console.provisioning.retained_attempts',{description:'Retry and uncertain attempt counts in retained history'});
+ const collect=(observe:(instrument:typeof gauge,value:number,labels:Record<string,string>)=>void)=>{
+   for(const [mode,engine] of [['live',live],['mock',mock]] as const){
+     const sample=engine.metricSnapshot();
+     for(const [state,count] of Object.entries(sample.counts))observe(gauge,count,{mode,state});
+     observe(age,sample.oldestQueuedAgeMs,{mode});
+     for(const [kind,value] of [['retry',sample.retries],['uncertain',sample.uncertainAttempts],['governance_uncertain',sample.policyFailures]] as const)
+       observe(attempts,value,{mode,kind});
+   }
+ };
+ const callback:Parameters<typeof telemetry.meter.addBatchObservableCallback>[0]=(result)=>{
+   // An unavailable DB is not a zero-count success signal.
+   try{collect((instrument,value,labels)=>result.observe(instrument,value,labels));}catch{telemetry.log.warn('console.provisioning.metrics.unavailable');}
+ };
+ telemetry.meter.addBatchObservableCallback(callback,[gauge,age,attempts]);
+ return ()=>telemetry.meter.removeBatchObservableCallback(callback,[gauge,age,attempts]);
 }
 
 const provisioningCalls=telemetry.meter.createCounter('console.provisioning.provider.calls');

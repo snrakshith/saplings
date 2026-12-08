@@ -78,6 +78,24 @@ export class LiveProvisioning {
   status(actor:string,id:string):LiveOperation {
     return JSON.parse(this.row(actor,id).data) as LiveOperation;
   }
+  /** Bounded global operational metrics; no project, actor, repository, digest or source labels. */
+  metricSnapshot(){
+    const states=['queued','running','reconciliation_required','failed','cancelled','succeeded'] as const;
+    const counts=Object.fromEntries(states.map(state=>[state,0])) as Record<(typeof states)[number],number>;
+    let oldestQueuedAgeMs=0,retries=0,policyFailures=0,uncertainAttempts=0;
+    const rows=this.db.prepare(`SELECT data FROM ${this.table} LIMIT 1000`).all() as {data:string}[];
+    for(const {data} of rows){
+      const op=JSON.parse(data) as LiveOperation;
+      if(Object.hasOwn(counts,op.state))counts[op.state]++;
+      if(op.state==='queued')oldestQueuedAgeMs=Math.max(oldestQueuedAgeMs,Math.max(0,this.now()-op.updatedAt));
+      for(const stage of stages){
+        retries+=Math.max(0,op.journal.filter(entry=>entry.stage===stage&&entry.outcome==='started').length-1);
+      }
+      uncertainAttempts+=op.journal.filter(entry=>entry.outcome==='uncertain').length;
+      policyFailures+=op.journal.filter(entry=>entry.stage==='govern'&&entry.outcome==='uncertain').length;
+    }
+    return {counts,oldestQueuedAgeMs,retries,policyFailures,uncertainAttempts};
+  }
   diagnostics(actor:string) {
     const rows=this.db.prepare(`SELECT data FROM ${this.table} WHERE actor=?`).all(actor) as {data:string}[];
     const counts:Record<string,number>={queued:0,running:0,reconciliation_required:0,failed:0,cancelled:0,succeeded:0};

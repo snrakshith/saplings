@@ -97,3 +97,37 @@ test('lost publish response is reconciled only against persisted candidate and e
   assert.ok(live.events('admin',op.id).length>4);assert.throws(()=>live.events('other',op.id));
  }finally{db.close();}
 });
+
+test('catalog evidence refresh selects only the registered immutable binding',async()=>{
+ const {db,live}=fixture();
+ try{
+  const op=live.submit('admin',key,preview,files,owners,qualification);
+  let reads=0;
+  const provider={create:async()=>receipt,publish:async()=>commit,verify:async()=>{},govern:async()=>{},verifyPolicy:async()=>{},
+    repositoryEvidence:async(i,r,c)=>{reads++;assert.equal(i.owner,owners[0]);assert.equal(r.id,receipt.id);return {repositoryId:r.id,repository:i.owner+'/'+i.repository,commit:c,license:null,observedAt:new Date(1000).toISOString()};}};
+  assert.equal(await live.refreshCatalogEvidence(input.id,input.id,commit,provider),undefined);
+  for(let i=0;i<5;i++)await live.advance('admin',op.id,provider,owners,qualification);
+  assert.equal(await live.refreshCatalogEvidence(input.id,'other-component',commit,provider),undefined);
+  assert.equal(await live.refreshCatalogEvidence('other-project',input.id,commit,provider),undefined);
+  assert.equal((await live.refreshCatalogEvidence(input.id,input.id,commit,provider)).repositoryId,receipt.id);
+  assert.equal(reads,1);
+  await assert.rejects(live.refreshCatalogEvidence(input.id,input.id,commit,{...provider,repositoryEvidence:async()=>({repositoryId:'999',repository:'elsewhere/wrong',commit,license:null,observedAt:new Date(1000).toISOString()})}),/identity changed/);
+ }finally{db.close();}
+});
+test('durable metrics aggregate queue and governance outcomes without scope identifiers',async()=>{
+ const db=new DatabaseSync(':memory:');let time=1000;
+ db.exec('CREATE TABLE projects(id TEXT PRIMARY KEY,name TEXT NOT NULL)');
+ try{
+  const live=new LiveProvisioning(db,()=>time);
+  const op=live.submit('private-actor',key,preview,files,owners,qualification);
+  time+=301000;
+  assert.equal(live.metricSnapshot().oldestQueuedAgeMs,301000);
+  assert.equal(live.metricSnapshot().counts.queued,1);
+  const provider={create:async()=>receipt,publish:async()=>commit,verify:async()=>{},govern:async()=>{throw new ScmFailure('denied','Policy unavailable.');},verifyPolicy:async()=>{}};
+  for(let i=0;i<4;i++)await live.advance('private-actor',op.id,provider,owners,qualification);
+  const sample=live.metricSnapshot();
+  assert.equal(sample.counts.reconciliation_required,1);assert.equal(sample.policyFailures,1);
+  assert.equal(sample.uncertainAttempts,1);assert.equal(sample.oldestQueuedAgeMs,0);
+  assert.ok(!JSON.stringify(sample).includes('private-actor'));assert.ok(!JSON.stringify(sample).includes(input.id));
+ }finally{db.close();}
+});

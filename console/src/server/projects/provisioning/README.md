@@ -42,3 +42,9 @@ After building workspace dependencies: `pnpm --filter @saplings/console build`, 
 CI refresh is an explicit POST; GET reads the stored observation only. Availability inspection is read-only and a 404 never establishes global name availability.
 
 Browser acceptance: `pnpm --filter @saplings/console test:project-self-service:browser`. Use the existing CLI/MCP standalone qualification command and isolated security scan; neither a mock run nor a local scan is a live release attestation.
+
+## Governance and operational metrics
+
+Set SAPLINGS_CONSOLE_PROJECT_REQUIRE_CODEOWNERS=1 only when the existing category output contains a valid CODEOWNERS file. Preview and execution enforce presence using GitHub file precedence; the provider requires code-owner review in branch protection and verifies GitHub CODEOWNERS errors. No template is modified. Missing assets remain blockers. Existing project catalog refresh resolves successful provisioned bindings through the configured App, checks repository ID and commit, and refreshes the existing evidence table. Unrelated components retain the original host evidence resolver. Provider authorization or identity failure never falls back to a different repository.
+
+OpenTelemetry uses the existing configured OTLP exporter. Metrics: console.provisioning.operations (mode/state), console.provisioning.queue.oldest_age (mode, ms), console.provisioning.retained_attempts (mode/kind: retry, uncertain, governance_uncertain), provider.calls and provider.duration. Gauges describe retained durable history, not monotonic lifetime totals. Queue age >300000 ms, nonzero reconciliation_required and increasing governance_uncertain counts warrant investigation. No actor, repository, digest, secret or source-content labels. Configure the existing collector and alert delivery separately; runtime exporter evidence remains pending.

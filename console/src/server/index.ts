@@ -22,7 +22,7 @@ import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 import { acquireWriterLock } from './writer-lock.js';
-import {traceScmProvider} from './telemetry.js';
+import {registerProvisioningMetrics,traceScmProvider} from './telemetry.js';
 import { provisioningWorker } from './projects/provisioning/worker.js';
 import { projectProvisioningHost } from './projects/provisioning/host.js';
 import { createConsoleApp } from './app.js';
@@ -404,6 +404,7 @@ if (customerRuntimeModule) {
   customerRuntime = module.resolveCustomerRuntime;
 }
 const projectProvisioning = projectProvisioningHost(process.env);
+const unregisterProvisioningMetrics=registerProvisioningMetrics(store.projectProvisioning.live,store.projectProvisioning.mockPipeline);
 // Only isolated mock jobs are scheduled by default. Live jobs retain fresh admin authorization per stage.
 const projectWorker = projectProvisioning.mock ? provisioningWorker(store.projectProvisioning.mockPipeline,traceScmProvider(store.projectProvisioning.mockScm,'mock'),projectProvisioning.owners,{},op=>op.mode==='mock') : undefined;
 const backgroundRequested=process.env.SAPLINGS_CONSOLE_PROJECT_BACKGROUND_LIVE==='1';
@@ -505,6 +506,7 @@ server.once('close', () => {
     await tenantFixture?.close();
     await auditRun?.catch(() => undefined);
     auditDb?.close();
+    unregisterProvisioningMetrics();
     await telemetrySdk?.shutdown().catch(() => console.error('Console telemetry shutdown failed.'));
     await tenantFixtureStore?.close();
     await identityStore?.close();
