@@ -19,7 +19,7 @@ type Settings = {
     allowArchive?: boolean;
   }[];
   /** Explicit host authorization of dedicated managed machine identities; never inferred from project labels. */
-  platformMachines?: { id: string; organizationId: string; projects: string[]; environments: string[] }[];
+  platformMachines?: { id: string; organizationId: string; role: Exclude<ConsoleGrant['role'], 'admin'>; projects: string[]; environments: string[] }[];
   /** Enables the native Kingsman administration port; requires enforced membership. */
   platformOrganizationAdmin?: boolean;
 };
@@ -116,7 +116,7 @@ export function enterpriseAuthenticator(settings: Settings, send: typeof fetch =
       throw Error('Platform machines require explicit organization bindings.');
     for (const machine of settings.platformMachines) {
       const organization = machine && bindings.get(machine.organizationId);
-      if (!organization || !/^managed:[a-f0-9-]{36}$/.test(machine.id) || machines.has(machine.id) ||
+      if (!organization || !/^managed:[a-f0-9-]{36}$/.test(machine.id) || machines.has(machine.id) || !['viewer', 'editor', 'operator'].includes(machine.role) ||
           !Array.isArray(machine.projects) || !machine.projects.length || new Set(machine.projects).size !== machine.projects.length ||
           machine.projects.some((project) => !organization.projects.includes(project)) ||
           !Array.isArray(machine.environments) || !machine.environments.length || new Set(machine.environments).size !== machine.environments.length ||
@@ -301,7 +301,7 @@ export function enterpriseAuthenticator(settings: Settings, send: typeof fetch =
     scopeMachineGrant(grant: ConsoleGrant): ConsoleGrant | undefined {
       if (!strict || grant.role === 'admin') return grant;
       const machine = machines.get(grant.id);
-      if (!machine || !grant.environments) return undefined;
+      if (!machine || machine.role !== grant.role || !grant.environments) return undefined;
       const binding = bindings.get(machine.organizationId)!;
       const projectEnvironments: Record<string, string[]> = Object.create(null);
       const projects = grant.projects.filter((project) => {

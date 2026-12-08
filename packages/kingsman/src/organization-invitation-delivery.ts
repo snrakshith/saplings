@@ -118,7 +118,7 @@ export async function flushInvitationDeliveries(
       const next: InvitationDeliveryState = success
         ? { status: 'sent', attempts: delivery.attempts, dueAt: at, queuedAt: delivery.queuedAt }
         : delivery.attempts >= 8 || current.expiresAt <= at
-          ? { status: 'failed', attempts: delivery.attempts, dueAt: at }
+          ? { status: 'failed', attempts: delivery.attempts, dueAt: at, queuedAt: delivery.queuedAt }
           : { status: 'queued', attempts: delivery.attempts, queuedAt: delivery.queuedAt, dueAt: at + Math.min(3600_000, 30_000 * 2 ** (delivery.attempts - 1)), sealed: delivery.sealed };
       await tx.put(realm, collection, { ...current, delivery: next });
     });

@@ -181,6 +181,17 @@ export function OperatorGrants({
             Expires: {new Date(grant.expiresAt).toLocaleString()} ·{' '}
             {grant.revokedAt ? 'Revoked' : grant.expiresAt <= Date.now() ? 'Expired' : 'Active'}
           </p>
+          {!grant.revokedAt && grant.expiresAt > Date.now() && (
+            <Button type="button" disabled={busy} onClick={() => {
+              if (window.confirm('Rotate this credential? The current token stops working immediately.')) {
+                setIssued('');
+                void run(async () => {
+                  const result = await api<{ token: string }>('/operator-grants/' + grant.id + '/rotate', 'POST', { revision: grant.revision });
+                  setIssued(result.token);
+                });
+              }
+            }}>Rotate credential</Button>
+          )}
           {!grant.revokedAt && (
             <Button
               type="button"

@@ -45,8 +45,15 @@ export async function runManagedGrantContract(pool, secondPool) {
       (await a.authenticate('Bearer ' + ordinary.token)).id,
       'managed:' + ordinary.grant.id,
     );
-    await a.revoke(ordinary.grant.id);
+    const rotated = await a.rotate(ordinary.grant.id, ordinary.grant.revision);
+    assert.equal(rotated.grant.id, ordinary.grant.id);
+    assert.equal(rotated.grant.revision, 2);
+    assert.equal(rotated.grant.expiresAt, ordinary.grant.expiresAt);
     assert.equal(await b.authenticate('Bearer ' + ordinary.token), undefined);
+    assert.equal((await b.authenticate('Bearer ' + rotated.token)).id, 'managed:' + ordinary.grant.id);
+    await assert.rejects(b.rotate(ordinary.grant.id, ordinary.grant.revision), /changed/);
+    await a.revoke(ordinary.grant.id);
+    assert.equal(await b.authenticate('Bearer ' + rotated.token), undefined);
   } finally {
     await pool.query('DELETE FROM console_pg_emergency_requests WHERE project=$1', [project]);
     await pool.query("DELETE FROM console_pg_grants WHERE metadata->'projects' ? $1", [project]);

@@ -272,7 +272,7 @@ test('mapped machine credentials require explicit organization authority and int
     audience: 'console', clientId: 'console', clientSecret: 'fixture-secret',
     grants: [{ subject: 'owner', id: 'owner', role: 'viewer', projects: [] }],
     platformOrganizations: [{ id: 'org-a', name: 'A', projects: ['a', 'b'], projectEnvironments: { a: ['staging'], b: ['production'] } }],
-    platformMachines: [{ id: machineId, organizationId: 'org-a', projects: ['a', 'b'], environments: ['staging'] }],
+    platformMachines: [{ id: machineId, organizationId: 'org-a', role: 'operator', projects: ['a', 'b'], environments: ['staging'] }],
   };
   const auth = enterpriseAuthenticator(settings);
   const raw = { id: machineId, role: 'operator', projects: ['a', 'b', 'foreign'], environments: ['staging', 'production'] };
@@ -283,6 +283,7 @@ test('mapped machine credentials require explicit organization authority and int
   assert.equal(operatorMayAccess(grant, 'GET', '/projects/a/scorecards/production/report'), false);
   assert.equal(operatorMayAccess(grant, 'POST', '/developer-tools'), false);
   assert.equal(auth.scopeMachineGrant({ ...raw, id: 'unbound' }), undefined);
+  assert.equal(auth.scopeMachineGrant({ ...raw, role: 'editor' }), undefined);
   assert.equal(auth.scopeMachineGrant({ ...raw, environments: ['production'] }), undefined);
   assert.throws(() => enterpriseAuthenticator({ ...settings, platformMachines: [{ ...settings.platformMachines[0], projects: ['foreign'] }] }), /machine binding/);
 });

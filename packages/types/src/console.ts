@@ -40,6 +40,7 @@ export interface CustomerSession {
 
 export interface ManagedConsoleGrant {
   id: string;
+  revision: number;
   label: string;
   role: Exclude<ConsoleRole, 'admin'>;
   projects: string[];

@@ -82,7 +82,10 @@ export class ConsoleStore {
     );
     this.ingress = sharedIngress(this.db);
     this.guideFeedback = guideFeedback(this.db);
-    migrateSQLite(this.db, [{ version: 1, sql: rateMigration }]);
+    migrateSQLite(this.db, [
+      { version: 1, sql: rateMigration },
+      { version: 2, sql: 'ALTER TABLE console_operator_grants ADD COLUMN revision INTEGER NOT NULL DEFAULT 1 CHECK(revision > 0)' },
+    ]);
     this.customer = new CustomerService(this.db);
     this.personalSettings = sqlitePersonalSettings(this.db);
     this.softwareReleases = new SoftwareReleaseStore(this.db);
