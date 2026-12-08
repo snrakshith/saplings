@@ -22,7 +22,7 @@ test('platform invitation transport reuses Resend with scoped authorization and 
     token: 'a'.repeat(43), expiresAt: 100_000, idempotencyKey: 'b'.repeat(64),
   };
   const signal = new AbortController().signal;
-  await adapter.send(input, signal);
+  assert.deepEqual(await adapter.send(input, signal), { id: 'receipt', status: 'queued' });
   await adapter.send(input, signal);
   assert.equal(calls[0].headers['idempotency-key'], calls[1].headers['idempotency-key']);
   assert.ok(calls[0].body.text.includes(input.token));

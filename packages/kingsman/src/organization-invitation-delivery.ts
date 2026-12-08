@@ -4,6 +4,7 @@ import type { IdentityStore } from './types.js';
 /** Host adapter must durably deduplicate idempotencyKey, including ambiguous responses.
  * Use the platform realm, never an application-tenant credential or notification store.
  */
+export type InvitationProviderReceipt = { id: string; status: 'queued' | 'sent' };
 export interface OrganizationInvitationDelivery {
   key: Uint8Array;
   send(input: {
@@ -13,7 +14,7 @@ export interface OrganizationInvitationDelivery {
     token: string;
     expiresAt: number;
     idempotencyKey: string;
-  }, signal: AbortSignal): Promise<void>;
+  }, signal: AbortSignal): Promise<void | InvitationProviderReceipt>;
 }
 export type InvitationDeliveryState = {
   status: 'queued' | 'sending' | 'sent' | 'failed';
@@ -22,6 +23,7 @@ export type InvitationDeliveryState = {
   queuedAt: number;
   sealed?: string;
   lease?: string;
+  receipt?: InvitationProviderReceipt;
 };
 type Invitation = {
   id: string;
@@ -106,15 +108,23 @@ export async function flushInvitationDeliveries(
     const row = claimed.row;
     const delivery = row.delivery!;
     let success = false;
+    let receipt: InvitationProviderReceipt | undefined;
     try {
       // Recheck just before dispatch; do not send if the invitation has been removed.
       const current = await store.get<Invitation>(realm, collection, row.id);
       if (!current || current.delivery?.lease !== delivery.lease || current.expiresAt <= now()) continue;
       const token = open(port, realm, row.publicId!, delivery.sealed!);
-      await port.send({
+      const acknowledgement = await port.send({
         realm, organizationId: row.orgId, email: row.email, token, expiresAt: row.expiresAt,
         idempotencyKey: createHash('sha256').update(JSON.stringify([realm, row.publicId])).digest('hex'),
       }, AbortSignal.timeout(10_000));
+      if (acknowledgement !== undefined) {
+        if (!acknowledgement || typeof acknowledgement.id !== 'string' ||
+            !/^[A-Za-z0-9_.:-]{1,200}$/.test(acknowledgement.id) ||
+            !['queued', 'sent'].includes(acknowledgement.status))
+          throw Error('Invalid invitation provider acknowledgement');
+        receipt = { id: acknowledgement.id, status: acknowledgement.status };
+      }
       success = true;
     } catch {
       // Provider errors may include sensitive values. Never persist or log them.
@@ -124,7 +134,7 @@ export async function flushInvitationDeliveries(
       if (!current || current.delivery?.lease !== delivery.lease) return;
       const at = now();
       const next: InvitationDeliveryState = success
-        ? { status: 'sent', attempts: delivery.attempts, dueAt: at, queuedAt: delivery.queuedAt }
+        ? { status: 'sent', attempts: delivery.attempts, dueAt: at, queuedAt: delivery.queuedAt, ...(receipt && { receipt }) }
         : delivery.attempts >= 8 || current.expiresAt <= at
           ? { status: 'failed', attempts: delivery.attempts, dueAt: at, queuedAt: delivery.queuedAt }
           : { status: 'queued', attempts: delivery.attempts, queuedAt: delivery.queuedAt, dueAt: at + Math.min(3600_000, 30_000 * 2 ** (delivery.attempts - 1)), sealed: delivery.sealed };

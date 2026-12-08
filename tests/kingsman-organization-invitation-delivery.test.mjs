@@ -75,3 +75,17 @@ test('worker reports a generic failure without leaking the provider error', asyn
   await worker.stop();
   assert.deepEqual(errors, [[]]);
 });
+
+test('provider acknowledgement persists without the encrypted invitation payload', async () => {
+  const store = new MemoryIdentityStore();
+  const port = { key: randomBytes(32), async send() { return { id: 'provider-123', status: 'queued' }; } };
+  await store.put('platform', 'org-invitations', {
+    id: 'receipt-row', publicId: 'receipt-row', orgId: 'org', email: 'member@example.test',
+    expiresAt: 60000, delivery: enqueueInvitationDelivery(port, 'platform', 'receipt-row', 'secret', 1),
+  });
+  assert.equal(await flushInvitationDeliveries(store, 'platform', port, () => 2), 1);
+  const row = await store.get('platform', 'org-invitations', 'receipt-row');
+  assert.deepEqual(row.delivery.receipt, { id: 'provider-123', status: 'queued' });
+  assert.equal(row.delivery.sealed, undefined);
+  assert.ok(!JSON.stringify(row).includes('secret'));
+});

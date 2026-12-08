@@ -99,6 +99,7 @@ export function createResendOrganizationInvitationDelivery(
       });
       if (!receipt.id || !['queued', 'sent'].includes(receipt.status))
         throw Error('Invitation provider acknowledgement unavailable');
+      return { id: receipt.id, status: receipt.status } as { id: string; status: 'queued' | 'sent' };
     },
   };
 }
