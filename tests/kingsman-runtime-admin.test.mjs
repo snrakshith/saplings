@@ -115,7 +115,34 @@ test('client revision invalidates already issued authorization codes, access and
   const { createHash, createHmac, generateKeyPairSync, hkdfSync } = await import('node:crypto');
   const signingKey = generateKeyPairSync('rsa', { modulusLength: 2048 });
   const store = new MemoryIdentityStore(),
-    p = new IdentityPlatform(config, { store, signingKey, now: () => now }),
+    platformConfig = structuredClone(config);
+  platformConfig.spec.clients.push(
+    {
+      ...config.spec.clients[0],
+      clientId: 'console-browser',
+      clientAudienceOnly: true,
+      grants: { authorizationCode: true, refreshToken: true },
+    },
+    {
+      clientId: 'console-introspection',
+      accessType: 'confidential',
+      authenticator: 'client-secret',
+      secret: 'console-secret-ref',
+      introspectAccessFor: ['console-browser'],
+    },
+    {
+      clientId: 'unrelated-introspection',
+      accessType: 'confidential',
+      authenticator: 'client-secret',
+      secret: 'unrelated-secret-ref',
+    },
+  );
+  const p = new IdentityPlatform(platformConfig, {
+      store,
+      signingKey,
+      now: () => now,
+      resolveSecret: async (ref) => ref,
+    }),
     realm = p.realm;
   const sessionKey = Buffer.from(
     hkdfSync(
@@ -212,6 +239,49 @@ test('client revision invalidates already issued authorization codes, access and
     p.exchangeCode({ clientId: 'portal', redirectUri, codeVerifier: verifier, code });
   const issued = await exchange((await authorize()).code);
   assert.equal((await p.verifyAccessToken(issued.access_token)).client_id, 'portal');
+  const platformCode = await p.authorizeCode({
+    sessionId: session,
+    clientId: 'console-browser',
+    redirectUri,
+    codeChallenge: challenge,
+    state: 'platform-state',
+  });
+  const platformToken = await p.exchangeCode({
+    clientId: 'console-browser',
+    redirectUri,
+    codeVerifier: verifier,
+    code: platformCode.code,
+  });
+  const principal = await p.verifyAccessToken(platformToken.access_token, {
+    audiences: ['console-browser'],
+  });
+  assert.deepEqual(principal.aud, ['console-browser']);
+  await assert.rejects(
+    p.verifyAccessToken(platformToken.access_token, { audiences: ['school-platform'] }),
+    /audience/i,
+  );
+  const inspect = (token) =>
+    p.introspectToken({
+      clientId: 'console-introspection',
+      clientSecret: 'console-secret-ref',
+      token,
+    });
+  const claims = await inspect(platformToken.access_token);
+  assert.equal(claims.active, true);
+  assert.equal(claims.token_type, 'Bearer');
+  assert.deepEqual(claims.aud, ['console-browser']);
+  assert.equal((await inspect(platformToken.refresh_token)).active, false);
+  assert.equal((await inspect(issued.access_token)).active, false);
+  assert.equal(
+    (
+      await p.introspectToken({
+        clientId: 'unrelated-introspection',
+        clientSecret: 'unrelated-secret-ref',
+        token: platformToken.access_token,
+      })
+    ).active,
+    false,
+  );
   const stale = (await authorize()).code;
   await p.runtimeAdmin.mutate('operator', 'update-client', {
     action: 'client-update',

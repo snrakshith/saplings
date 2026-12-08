@@ -126,6 +126,31 @@ export function validateRealmConfig(value: unknown): RealmConfig {
     )
       throw new IdentityError('CONFIG_INVALID', 'Invalid/duplicate client');
     names.add(client.clientId);
+    if (client.clientAudienceOnly !== undefined && typeof client.clientAudienceOnly !== 'boolean')
+      throw new IdentityError('CONFIG_INVALID', 'Invalid client audience policy');
+    if (client.introspectAccessFor !== undefined) {
+      const targets = client.introspectAccessFor;
+      if (
+        client.accessType !== 'confidential' ||
+        client.authenticator !== 'client-secret' ||
+        !client.secret ||
+        !Array.isArray(targets) ||
+        !targets.length ||
+        targets.length > 20 ||
+        new Set(targets).size !== targets.length ||
+        targets.some((id) =>
+          typeof id !== 'string' ||
+          id === client.clientId ||
+          !c.spec.clients.some(
+            (target) =>
+              target.clientId === id &&
+              target.accessType === 'public' &&
+              target.clientAudienceOnly === true,
+          ),
+        )
+      )
+        throw new IdentityError('CONFIG_INVALID', 'Invalid delegated access introspection policy');
+    }
     if (client.grants?.password || client.grants?.deviceCode || client.grants?.tokenExchange)
       throw new IdentityError('UNSUPPORTED_GRANT', 'Password/device/token exchange not supported');
     if (

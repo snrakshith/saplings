@@ -886,7 +886,7 @@ export class IdentityPlatform {
         organizations: orgs,
         scope,
       },
-      aud = ['school-platform', client.clientId],
+      aud = client.clientAudienceOnly ? [client.clientId] : ['school-platform', client.clientId],
       access = this.jwt({
         ...base,
         aud,
@@ -1146,11 +1146,11 @@ export class IdentityPlatform {
       throw new IdentityError('INVALID_AUDIENCE', 'Invalid JWT audience', 401);
     if (await this.store.get<{ id: string }>(this.realm, 'access-revocations', digest(token)))
       throw new IdentityError('TOKEN_REVOKED', 'Access token revoked', 401);
-    if (
-      (await this.runtimeAdmin.client(payload.client_id)).runtimeRevision !==
-      (payload.client_revision ?? 0)
-    )
+    const tokenClient = await this.runtimeAdmin.client(payload.client_id);
+    if (tokenClient.runtimeRevision !== (payload.client_revision ?? 0))
       throw new IdentityError('INVALID_CLIENT', 'Token client is disabled', 401);
+    if (tokenClient.clientAudienceOnly && (aud.length !== 1 || aud[0] !== tokenClient.clientId))
+      throw new IdentityError('INVALID_AUDIENCE', 'Exact client audience required', 401);
     if (payload.sid) {
       const s = await this.store.get<Session>(this.realm, 'sessions', String(payload.sid));
       if (
@@ -1445,8 +1445,18 @@ export class IdentityPlatform {
         : { active: false };
     }
     try {
-      const payload = await this.verifyAccessToken(token, { audiences: [client.clientId] });
-      return payload.client_id === client.clientId
+      const targets = client.introspectAccessFor ?? [];
+      const payload = await this.verifyAccessToken(token, {
+        audiences: [client.clientId, ...targets],
+      });
+      const aud = Array.isArray(payload.aud) ? payload.aud : [payload.aud];
+      const delegated =
+        targets.includes(payload.client_id) &&
+        aud.length === 1 &&
+        aud[0] === payload.client_id &&
+        typeof payload.sid === 'string' &&
+        (await this.runtimeAdmin.client(payload.client_id)).clientAudienceOnly === true;
+      return payload.client_id === client.clientId || delegated
         ? {
             active: true,
             client_id: payload.client_id,
@@ -1455,7 +1465,7 @@ export class IdentityPlatform {
             exp: payload.exp,
             iss: payload.iss,
             aud: payload.aud,
-            token_type: 'access_token',
+            token_type: delegated || client.clientAudienceOnly ? 'Bearer' : 'access_token',
           }
         : { active: false };
     } catch {

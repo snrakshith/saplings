@@ -2,6 +2,10 @@ import type { IncomingMessage } from 'node:http';
 import type { KeyObject } from 'node:crypto';
 export interface RealmClient {
   clientId: string;
+  /** Opt-in exact client audience for dedicated relying parties. */
+  clientAudienceOnly?: boolean;
+  /** Host-managed confidential introspection of explicitly named public clients. Access tokens only. */
+  introspectAccessFor?: string[];
   enabled?: boolean;
   accessType: 'public' | 'confidential';
   protocol?: string;
