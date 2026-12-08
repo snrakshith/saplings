@@ -95,7 +95,7 @@
   },
   "peerDependencies": {
     "graphql": "^16.11.0",
-    "sharp": "^0.35.5"
+    "sharp": "^0.35.6"
   },
   "peerDependenciesMeta": {
     "graphql": {
@@ -107,6 +107,6 @@
   },
   "devDependencies": {
     "graphql": "^16.11.0",
-    "sharp": "^0.35.5"
+    "sharp": "^0.35.6"
   }
 }
