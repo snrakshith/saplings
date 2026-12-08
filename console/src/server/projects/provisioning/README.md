@@ -23,6 +23,8 @@ The app factory accepts a provider instance and per-category snapshot digest qua
 | Reconciliation required, verify/register | Requeue only via the authorized retry route after backoff, at most three attempts; remote source and policy are rechecked before registration. |
 | Succeeded | Inspect persisted catalog provenance and repository; CI and deployment readiness are separate. |
 
+If installation authorization expires or is revoked, disable the provider at the host, rotate the private key through the secret manager, confirm the organization/installation/permissions, and retain all existing operation records. Do not reset unknown remote outcomes on credential rotation. For collision or permission errors before an actual remote write can be proven, record the provider response class and escalate rather than retrying the mutation. A new attempt requires independent evidence that the original side effect did not occur and explicit operator approval; that recovery mechanism is not yet implemented.
+
 Never delete, transfer, force-push or change visibility as compensation. An unknown create with no receipt remains quarantined; a matching name/description alone is not ownership proof.
 
 ## Diagnostics and tests

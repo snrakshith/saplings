@@ -119,8 +119,8 @@ The original baseline was all Open. The first reviewed-source and simulation inc
 | P1 | 26 |
 | P2 | 0 |
 | Open | 30 |
-| Partial | 69 |
-| Verification pending | 1 |
+| Partial | 63 |
+| Verification pending | 7 |
 | In progress / Blocked / Closed | 0 each |
 | Closed task coverage | 0% |
 | Estimated engineering effort | 443 hours |
@@ -133,13 +133,13 @@ Estimates are rough person-hours (implementation, review preparation and task-le
 | 02 | Unified self-service project wizard | 01 | 10 | 9 | 1 | 38 | 1 | 8 | 1 | 0 |
 | 03 | Existing template integration and source materialization | 01 | 10 | 8 | 2 | 39 | 2 | 8 | 0 | 0 |
 | 04 | GitHub App authentication and authorization | 01 | 10 | 9 | 1 | 46 | 2 | 8 | 0 | 0 |
-| 05 | Repository creation and initial source publication | 01,03,04 | 10 | 9 | 1 | 48 | 0 | 10 | 0 | 0 |
-| 06 | Durable orchestration, persistence and recovery | 01,03,04,05 | 10 | 10 | 0 | 54 | 0 | 10 | 0 | 0 |
+| 05 | Repository creation and initial source publication | 01,03,04 | 10 | 9 | 1 | 48 | 0 | 7 | 3 | 0 |
+| 06 | Durable orchestration, persistence and recovery | 01,03,04,05 | 10 | 10 | 0 | 54 | 0 | 8 | 2 | 0 |
 | 07 | CI/CD, DevSecOps and repository governance | 03,04,05,06 | 10 | 4 | 6 | 42 | 8 | 2 | 0 | 0 |
 | 08 | IDP catalog, project dashboard and application handoff | 01,05,06,07 | 10 | 5 | 5 | 45 | 3 | 7 | 0 | 0 |
-| 09 | Observability, audit and operational readiness | 04,06,08 | 10 | 2 | 8 | 42 | 4 | 6 | 0 | 0 |
+| 09 | Observability, audit and operational readiness | 04,06,08 | 10 | 2 | 8 | 42 | 4 | 5 | 1 | 0 |
 | 10 | End-to-end qualification, rollout and release gates | 02,03,04,05,06,07,08,09 | 10 | 9 | 1 | 51 | 7 | 3 | 0 | 0 |
-| **Total** | | | **100** | **74** | **26** | **443** | **30** | **69** | **1** | **0** |
+| **Total** | | | **100** | **74** | **26** | **443** | **30** | **63** | **7** | **0** |
 
 ### Tracker conventions
 
@@ -227,11 +227,11 @@ Estimates are rough person-hours (implementation, review preparation and task-le
 | --- | --- | ---: | --- | --- | --- | --- |
 | PSS-B05-001 | P0 | 4 | Implement GitHub repository availability check | Distinguish absent, inaccessible, existing and unknown outcomes; never claim inaccessible names are free. | Partial | PR #112 — increment 2; see section 10 |
 | PSS-B05-002 | P0 | 5 | Create private repository through authorized API | Use correct user/org endpoint for supported credential; verify returned immutable repository ID, owner and visibility. | Partial | PR #112 — increment 2; see section 10 |
-| PSS-B05-003 | P0 | 5 | Persist remote identity receipt | Store provider ID, canonical URL, owner, name and operation correlation before advancing. | Partial | PR #112 — increment 2; see section 10 |
+| PSS-B05-003 | P0 | 5 | Persist remote identity receipt | Store provider ID, canonical URL, owner, name and operation correlation before advancing. | Verification pending | PR #112 — development complete; see sections 10–12; runtime evidence pending |
 | PSS-B05-004 | P0 | 5 | Implement safe initial source commit | Publish reviewed bytes using supported Git data or controlled equivalent; handle executable modes and initial branch semantics. | Partial | PR #112 — increment 2; see section 10 |
-| PSS-B05-005 | P0 | 5 | Verify remote tree against artifact manifest | Read back commit/tree, paths and blob hashes; fail on mismatch or ambiguous result. | Partial | PR #112 — increment 2; see section 10 |
+| PSS-B05-005 | P0 | 5 | Verify remote tree against artifact manifest | Read back commit/tree, paths and blob hashes; fail on mismatch or ambiguous result. | Verification pending | PR #112 — development complete; see sections 10–12; runtime evidence pending |
 | PSS-B05-006 | P0 | 4 | Configure and verify default branch | Use configured branch, do not overwrite existing history; read back branch and commit. | Partial | PR #112 — increment 2; see section 10 |
-| PSS-B05-007 | P0 | 5 | Handle name collisions and existing repos | Never adopt or overwrite a pre-existing repo automatically; require separate authorized adoption design. | Partial | PR #112 — increment 2; see section 10 |
+| PSS-B05-007 | P0 | 5 | Handle name collisions and existing repos | Never adopt or overwrite a pre-existing repo automatically; require separate authorized adoption design. | Verification pending | PR #112 — development complete; see sections 10–12; runtime evidence pending |
 | PSS-B05-008 | P0 | 5 | Reconcile ambiguous create/push responses | Recover only from provable operation identity; pause on uncertainty and prohibit duplicate mutation. | Partial | PR #112 — increment 2; see section 10 |
 | PSS-B05-009 | P1 | 4 | Return canonical repository and clone links | Expose provider-confirmed links, commit SHA and safe error details; no credential-bearing URLs. | Partial | PR #112 — increment 2; see section 10 |
 | PSS-B05-010 | P0 | 6 | Add provider contract and sandbox tests | Simulate conflicts, rate limits, timeouts and partial commits; live sandbox proves create, push and read-back. | Partial | PR #112 — increment 2; see section 10 |
@@ -244,12 +244,12 @@ Estimates are rough person-hours (implementation, review preparation and task-le
 | --- | --- | ---: | --- | --- | --- | --- |
 | PSS-B06-001 | P0 | 6 | Persist provisioning operation and step journal | Durable records with actor, scope, digest, timestamps, attempt, receipt, error and version. | Partial | PR #112 — increment 1; see section 9 |
 | PSS-B06-002 | P0 | 5 | Implement project/repo reservation | Atomic uniqueness, concurrent reservation and release semantics; prevent duplicate projects and destinations. | Partial | PR #112 — increment 2; see section 10 |
-| PSS-B06-003 | P0 | 5 | Implement idempotent submit | Same key and payload return same operation; differing payload rejected; durable across restart. | Partial | PR #112 — increment 1; see section 9 |
+| PSS-B06-003 | P0 | 5 | Implement idempotent submit | Same key and payload return same operation; differing payload rejected; durable across restart. | Verification pending | PR #112 — development complete; see sections 10–12; runtime evidence pending |
 | PSS-B06-004 | P0 | 6 | Implement worker execution and fencing | Bounded leases, compare-and-set claims, heartbeats and fencing prevent concurrent side effects. | Partial | PR #112 — increment 2; see section 10 |
 | PSS-B06-005 | P0 | 5 | Implement state machine step sequencing | Preflight → generate → create repo → publish → policies → catalog → complete; mandatory failures block completion. | Partial | PR #112 — increment 2; see section 10 |
 | PSS-B06-006 | P0 | 5 | Implement bounded retry policy | Respect retry-after, exponential backoff and jitter; no blind retry after uncertain mutation. | Partial | PR #112 — increment 3; see section 11 |
 | PSS-B06-007 | P0 | 6 | Implement crash recovery and reconciliation | Restart before/after side effects, recover receipts and quarantine unknown outcomes for review. | Partial | PR #112 — increment 2; see section 10 |
-| PSS-B06-008 | P0 | 5 | Implement cancel and compensation policy | Cancel safely before side effects; preserve partial repos by default; destructive cleanup requires separate explicit authorization. | Partial | PR #112 — increment 2; see section 10 |
+| PSS-B06-008 | P0 | 5 | Implement cancel and compensation policy | Cancel safely before side effects; preserve partial repos by default; destructive cleanup requires separate explicit authorization. | Verification pending | PR #112 — development complete; see sections 10–12; runtime evidence pending |
 | PSS-B06-009 | P0 | 5 | Implement supported database migrations | Cover active SQLite/Postgres deployment paths or explicitly gate unsupported runtime; test upgrade and restart. | Partial | PR #112 — increment 1; see section 9 |
 | PSS-B06-010 | P0 | 6 | Add concurrency and fault-injection tests | Crash at each boundary, concurrent workers, replay, cancellation and storage outage; prove no duplicate repo or commit. | Partial | PR #112 — increment 2; see section 10 |
 
@@ -300,7 +300,7 @@ Estimates are rough person-hours (implementation, review preparation and task-le
 | PSS-B09-005 | P1 | 4 | Add operational alerts and dashboard | Document alert thresholds for queue stalls, unknown outcomes, provider auth/rate limits and failures. | Open | — |
 | PSS-B09-006 | P1 | 4 | Implement worker readiness and health | Report queue/database/provider configuration state without leaking credentials. | Partial | PR #112 — increment 3; see section 11 |
 | PSS-B09-007 | P1 | 5 | Define artifact and operation retention | Enforce bounded artifact retention with active-operation pinning, audit retention and safe cleanup. | Partial | PR #112 — increment 3; see section 11 |
-| PSS-B09-008 | P1 | 4 | Write operator recovery runbook | Cover collisions, ambiguous outcomes, partial repos, expired credentials, retries and escalation. | Partial | PR #112 — increment 3; see section 11 |
+| PSS-B09-008 | P1 | 4 | Write operator recovery runbook | Cover collisions, ambiguous outcomes, partial repos, expired credentials, retries and escalation. | Verification pending | PR #112 — development complete; see sections 10–12; runtime evidence pending |
 | PSS-B09-009 | P1 | 4 | Write configuration and onboarding guide | Document setup, permissions, secret references, mock/live switch and sandbox setup. | Partial | PR #112 — increment 3; see section 11 |
 | PSS-B09-010 | P1 | 5 | Test observability and operational failure paths | Verify redaction, metrics, trace correlation, readiness and alerts in representative failures. | Open | — |
 
@@ -400,7 +400,11 @@ Live execution currently uses explicit admin advance requests, not a background 
 
 Added actor-scoped status and diagnostics, safe bounded requeue for failed read-back/local registration (not create/publish/govern), backoff, pre-effect cancellation reservation release, legacy project reservation check, and fresh policy verification at catalog registration. Uncertain or stranded remote mutations remain quarantined. Operator notes are at [provisioning README](../console/src/server/projects/provisioning/README.md). Restart/worker fencing, GitHub sandbox integration, complete policy checks, external team assignment, source qualification, monitoring export and runtime test evidence remain outstanding. No template assets changed.
 
-## 12. Iteration log and evidence template
+## 12. Implementation increment 4 — provider contract fixtures and development reconciliation
+
+Added injected HTTP GitHub contract fixtures for approved private repository creation, exact tree publication, non-force branch updates, read-back policy validation, denied installation, existing-name collision and tampered tree/policy. No remote calls occur in these fixtures. Test command includes all three self-service suites. These fixtures have not been executed in this environment (GitHub DNS unavailable, no workspace checkout or pnpm). The following task statuses record completed source-level development only: receipt storage, exact source read-back, collision refusal, idempotent submit, safe cancellation and configuration/recovery notes as applicable. Verification pending is not Closed and is not evidence of a successful live operation. Tasks with broader unmet acceptance remain Partial or Open.
+
+## 13. Iteration log and evidence template
 
 | Date | Batch / task | PR / commit | Change and acceptance evidence | Remaining gap / blocker | Status |
 | --- | --- | --- | --- | --- | --- |
@@ -412,6 +416,8 @@ Added actor-scoped status and diagnostics, safe bounded requeue for failed read-
 | 2026-12-08 | Increment 2 — SCM and live execution | PR #112 | Injectable GitHub provider, stage journal, reservation, registration and failure fixtures | Production enablement, independent security/qualification, worker/reconciliation and test execution remain | Partial |
 
 | 2026-12-08 | Increment 3 — recovery and operational safeguards | PR #112 | Safe read-only retry, pre-effect release, diagnostics, fresh governance check, runbook | Full build, live qualification, crash/worker and policy verification still pending | Partial |
+
+| 2026-12-08 | Increment 4 — provider contract tests and tracker reconciliation | PR #112 | Added HTTP fixtures and reconciled completed source-level development | Tests not executed; live provider not enabled | Verification pending |
 
 For each implementation PR record:
 

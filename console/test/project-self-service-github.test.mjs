@@ -1,0 +1,87 @@
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+import { generateKeyPairSync } from 'node:crypto';
+import { githubProvisioning, gitBlobHash } from '../dist/server/projects/provisioning/github.js';
+
+const {privateKey}=generateKeyPairSync('rsa',{modulusLength:2048,privateKeyEncoding:{type:'pkcs8',format:'pem'},publicKeyEncoding:{type:'spki',format:'pem'}});
+const input={id:'example-app',name:'Example App',category:'mobile-saas',foundation:'local',owner:'example-org',repository:'example-app',visibility:'private'};
+const config={appId:'123',privateKey,installations:{'example-org':'456'}};
+const repo='/repos/example-org/example-app';
+const initial='a'.repeat(40),initialTree='b'.repeat(40),generatedTree='c'.repeat(40),generatedCommit='d'.repeat(40);
+const files=[{path:'README.md',content:'reviewed source\n'},{path:'src/index.ts',content:'export {};\n'}];
+const remote={id:123,full_name:'example-org/example-app',private:true,visibility:'private',fork:false,default_branch:'main'};
+const policy={enforce_admins:{enabled:true},required_pull_request_reviews:{required_approving_review_count:1,dismiss_stale_reviews:true},allow_force_pushes:{enabled:false},allow_deletions:{enabled:false}};
+
+function fixture({existing=false,denied=false,tampered=false,policyDrift=false}={}){
+ const calls=[];
+ let created=existing,tip=initial;
+ const send=async(url,init)=>{
+  const u=new URL(url);
+  assert.equal(u.origin,'https://api.github.com');
+  assert.equal(init.redirect,'error');
+  assert.ok(init.signal);
+  assert.match(init.headers.authorization,/^Bearer /);
+  const method=init.method, p=u.pathname+u.search;
+  const body=init.body?JSON.parse(init.body):undefined;
+  calls.push({method,p,body});
+  const json=(v,status=200)=>new Response(JSON.stringify(v),{status});
+  if(p==='/app/installations/456')return json({account:{type:'Organization',login:'example-org'},repository_selection:'all',permissions:{administration:denied?'read':'write',contents:'write',workflows:'write'}});
+  if(p==='/app/installations/456/access_tokens')return json({token:'fixture-token'},201);
+  if(p===repo&&method==='GET')return created?json(remote):json({},404);
+  if(p==='/orgs/example-org/repos'&&method==='POST'){
+   assert.equal(body.private,true);assert.equal(body.auto_init,true);created=true;return json(remote,201);
+  }
+  if(p===repo+'/git/ref/heads/main')return json({object:{sha:tip}});
+  if(p===repo+'/git/commits/'+initial)return json({parents:[],tree:{sha:initialTree}});
+  if(p===repo+'/git/trees/'+initialTree+'?recursive=1')return json({truncated:false,tree:[{path:'README.md',type:'blob',mode:'100644',sha:gitBlobHash('initial')}]});
+  if(p===repo+'/git/trees'&&method==='POST'){
+   assert.deepEqual(body,{tree:files.map(f=>({...f,mode:'100644',type:'blob'}))});return json({sha:generatedTree},201);
+  }
+  if(p===repo+'/git/commits'&&method==='POST'){
+   assert.deepEqual(body.parents,[initial]);assert.equal(body.tree,generatedTree);return json({sha:generatedCommit},201);
+  }
+  if(p===repo+'/git/refs/heads/main'&&method==='PATCH'){
+   assert.equal(body.force,false);tip=body.sha;return json({object:{sha:tip}});
+  }
+  if(p===repo+'/git/commits/'+generatedCommit)return json({tree:{sha:generatedTree}});
+  if(p===repo+'/git/trees/'+generatedTree+'?recursive=1')return json({truncated:false,tree:[
+   {path:'src',type:'tree',mode:'040000',sha:initialTree},
+   ...files.map(f=>({path:f.path,type:'blob',mode:'100644',sha:gitBlobHash(tampered?'tampered':f.content)}))
+  ]});
+  if(p===repo+'/branches/main/protection'&&method==='PUT'){
+   assert.equal(body.allow_force_pushes,false);return json(policy);
+  }
+  if(p===repo+'/branches/main/protection'&&method==='GET')return json(policyDrift?{...policy,allow_deletions:{enabled:true}}:policy);
+  throw Error('Unexpected fixture request: '+method+' '+p);
+ };
+ return {provider:githubProvisioning(config,send,()=>1700000000000),calls};
+}
+
+test('GitHub contract: private create, exact reviewed tree, non-force ref and policy read-back',async()=>{
+ const {provider,calls}=fixture();
+ const receipt=await provider.create(input,'operation');
+ assert.deepEqual(receipt,{id:'123',url:'https://github.com/example-org/example-app',branch:'main'});
+ const commit=await provider.publish(input,receipt,files);
+ assert.equal(commit,generatedCommit);
+ await provider.verify(input,receipt,commit,files);
+ await provider.govern(input,receipt);
+ await provider.verifyPolicy(input,receipt);
+ assert.equal(calls.filter(c=>c.method==='POST'&&c.p==='/orgs/example-org/repos').length,1);
+});
+test('GitHub contract: existing repository is never adopted or overwritten',async()=>{
+ const {provider,calls}=fixture({existing:true});
+ await assert.rejects(provider.create(input,'operation'),/already exists/);
+ assert.ok(!calls.some(c=>c.p==='/orgs/example-org/repos'));
+});
+test('GitHub contract: denied installation permission prevents remote mutation',async()=>{
+ const {provider,calls}=fixture({denied:true});
+ await assert.rejects(provider.create(input,'operation'),/permissions/);
+ assert.ok(!calls.some(c=>c.method==='POST'));
+});
+test('GitHub contract: different tree or policy is rejected',async()=>{
+ const {provider}=fixture({tampered:true,policyDrift:true});
+ const receipt=await provider.create(input,'operation');
+ const commit=await provider.publish(input,receipt,files);
+ await assert.rejects(provider.verify(input,receipt,commit,files),/differs/);
+ await assert.rejects(provider.govern(input,receipt),/policy/);
+});
