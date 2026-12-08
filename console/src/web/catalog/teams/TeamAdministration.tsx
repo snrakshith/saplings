@@ -4,6 +4,7 @@ import { download, message, type consoleApi } from '../../api.js';
 import type { ConsoleSession } from '../../../contracts.js';
 import { NameEditor } from '../../app/NameEditor.js';
 import { TeamRoleEditor, type TeamRole } from './TeamRoleEditor.js';
+import { TeamOwnershipDashboard } from './TeamOwnershipDashboard.js';
 type Team = { id: string; name: string; owner: string; revision: number };
 type Detail = {
   team: Team;
@@ -143,6 +144,12 @@ export function TeamAdministration({
               Owner: {detail.team.owner} · revision {detail.team.revision}
             </p>
             <p>Effective permissions: {detail.permissions.effective.join(', ')}</p>
+            <TeamOwnershipDashboard
+              key={projectId + ':' + detail.team.id}
+              api={api}
+              projectId={projectId}
+              teamId={detail.team.id}
+            />
             {allowed('members') && (
               <NameEditor
                 key={detail.team.id + ':' + detail.team.revision}

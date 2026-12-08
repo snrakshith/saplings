@@ -116,6 +116,7 @@ test('client revision invalidates already issued authorization codes, access and
   const signingKey = generateKeyPairSync('rsa', { modulusLength: 2048 });
   const store = new MemoryIdentityStore(),
     platformConfig = structuredClone(config);
+  platformConfig.spec.organizations.invitations = { enabled: true, ttl: '1h' };
   platformConfig.spec.clients.push(
     {
       ...config.spec.clients[0],
@@ -210,6 +211,54 @@ test('client revision invalidates already issued authorization codes, access and
       expiresAt: now + 600000,
     });
   }
+  // Organization administration is scoped to a live native session and owner/admin membership.
+  await assert.rejects(p.listOrganizationMembers(session, 'member-org'), /administration denied/);
+  const ownOrg = await p.createOrganization(session, 'Owned organization');
+  const members = await p.listOrganizationMembers(session, ownOrg.id);
+  assert.deepEqual(members.items.map((item) => item.id), ['user']);
+  await assert.rejects(p.listOrganizationMembers(session, 'foreign-org'), /administration denied/);
+  const invitation = await p.inviteOrganization(session, ownOrg.id, 'other@example.invalid');
+  const listed = await p.listOrganizationInvitations(session, ownOrg.id);
+  assert.equal(listed.items[0].id, invitation.invitationId);
+  assert.ok(!JSON.stringify(listed).includes(invitation.token));
+  const resent = await p.inviteOrganization(session, ownOrg.id, 'other@example.invalid');
+  assert.notEqual(resent.invitationId, invitation.invitationId);
+  assert.deepEqual(
+    (await p.listOrganizationInvitations(session, ownOrg.id)).items.map((item) => item.id),
+    [resent.invitationId],
+  );
+  await assert.rejects(
+    p.revokeOrganizationInvitation(session, 'foreign-org', resent.invitationId),
+    /administration denied/,
+  );
+  await assert.rejects(
+    p.revokeOrganizationInvitation(session, ownOrg.id, invitation.invitationId),
+    /unavailable/,
+  );
+  const foreignSession = 'foreign-token';
+  await store.put(realm, 'users', {
+    id: 'other',
+    username: 'other',
+    email: 'other@example.invalid',
+    emailVerified: false,
+    enabled: true,
+    roles: [],
+    groups: [],
+    createdAt: now,
+  });
+  await assert.rejects(p.acceptInvitation(foreignSession, resent.token), /Invitation invalid/);
+  const other = await store.get(realm, 'users', 'other');
+  await store.put(realm, 'users', { ...other, emailVerified: true });
+  await assert.rejects(p.acceptInvitation(foreignSession, invitation.token), /Invitation invalid/);
+  await p.revokeOrganizationInvitation(session, ownOrg.id, resent.invitationId);
+  await assert.rejects(p.acceptInvitation(foreignSession, resent.token), /Invitation invalid/);
+  const fresh = await p.inviteOrganization(session, ownOrg.id, 'other@example.invalid');
+  await p.acceptInvitation(foreignSession, fresh.token);
+  await assert.rejects(p.acceptInvitation(foreignSession, fresh.token), /Invitation invalid/);
+  assert.deepEqual(
+    (await p.listOrganizationMembers(session, ownOrg.id)).items.map((item) => item.id),
+    ['other', 'user'],
+  );
   const inventory = await p.listMySessions(session);
   assert.equal(inventory.items.length, 2);
   assert.ok(inventory.items.some((item) => item.id === sid && item.current));

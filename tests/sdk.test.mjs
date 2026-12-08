@@ -64,6 +64,31 @@ test('API key is tenant-scoped, time-limited, revoked and never listed raw', asy
   await s.identity.revokeApiKey(ctx, result.id);
   assert.equal(await s.identity.verifyApiKey('tenant-a', result.secret), undefined);
 });
+test('service account permanent revocation is scoped, revision fenced and invalidates its key', async () => {
+  const s = sdk();
+  const issued = await s.identity.createServiceAccount(ctx, {
+    name: 'automation',
+    scopes: ['projects:read'],
+    ttlDays: 1,
+  });
+  const id = issued.account.id;
+  assert.ok(await s.identity.verifyApiKey(ctx.tenantId, issued.secret));
+  await assert.rejects(s.identity.revokeServiceAccount(other, id, 1), { code: 'CONFLICT' });
+  await assert.rejects(s.identity.revokeServiceAccount(ctx, id, 2), { code: 'CONFLICT' });
+  await assert.rejects(
+    s.identity.revokeServiceAccount({ ...ctx, impersonatorId: 'support' }, id, 1),
+    { code: 'FORBIDDEN' },
+  );
+  const revoked = await s.identity.revokeServiceAccount(ctx, id, 1);
+  assert.equal(revoked.revoked, true);
+  assert.equal(revoked.revision, 2);
+  assert.equal(await s.identity.verifyApiKey(ctx.tenantId, issued.secret), undefined);
+  await assert.rejects(
+    s.identity.rotateServiceAccount(ctx, id, { revision: 2, scopes: ['projects:read'], ttlDays: 1 }),
+    { code: 'CONFLICT' },
+  );
+  assert.equal((await s.identity.listServiceAccounts(ctx))[0].revoked, true);
+});
 test('metering quota enforcement and flag determinism', async () => {
   const s = sdk();
   await s.billing.setQuota(ctx, 'api', 2);

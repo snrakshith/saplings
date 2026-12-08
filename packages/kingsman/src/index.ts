@@ -89,6 +89,14 @@ interface Refresh {
   clientRevision?: number;
   used?: boolean;
 }
+interface OrgInvitation {
+  id: string;
+  publicId?: string;
+  orgId: string;
+  email: string;
+  expiresAt: number;
+  createdBy?: string;
+}
 interface Org {
   id: string;
   name: string;
@@ -1287,23 +1295,152 @@ export class IdentityPlatform {
     await this.store.put(this.realm, 'organizations', row);
     return { id, name: row.name };
   }
+  private async organizationAdministrator(
+    tx: IdentityStore,
+    session: Session,
+    userId: string,
+    orgId: string,
+  ) {
+    if (!this.config.spec.organizations?.enabled)
+      throw new IdentityError('ORGANIZATIONS_DISABLED', 'Organizations disabled', 403);
+    const current = await tx.get<Session>(this.realm, 'sessions', session.id);
+    const account = await tx.get<RealmUser>(this.realm, 'users', userId);
+    const now = this.now();
+    if (
+      !current ||
+      current.userId !== userId ||
+      current.revoked ||
+      current.expiresAt <= now ||
+      current.idleUntil <= now ||
+      !account?.enabled
+    )
+      throw new IdentityError('SESSION_EXPIRED', 'Session invalid', 401);
+    const org = await tx.get<Org>(this.realm, 'organizations', asStr(orgId, 'organization id'));
+    if (
+      !org ||
+      !Object.hasOwn(org.members, userId) ||
+      !['org-owner', 'org-admin'].includes(org.members[userId]!)
+    )
+      throw new IdentityError('FORBIDDEN', 'Organization administration denied', 403);
+    return org;
+  }
+  /** Admin-only, bounded native organization directory. Never returns realm-wide users. */
+  async listOrganizationMembers(sessionToken: string, orgId: string, after?: string) {
+    if (after !== undefined && (typeof after !== 'string' || after.length > 200))
+      throw new IdentityError('INVALID_INPUT', 'Invalid member cursor');
+    const { user, session } = await this.sessionUser(sessionToken);
+    return this.store.transaction(this.realm, async (tx) => {
+      const org = await this.organizationAdministrator(tx, session, user.id, orgId);
+      const ids = Object.keys(org.members)
+        .filter((id) => !after || id > after)
+        .sort()
+        .slice(0, 51);
+      const items = [];
+      for (const id of ids.slice(0, 50)) {
+        const member = await tx.get<RealmUser>(this.realm, 'users', id);
+        items.push({
+          id,
+          role: org.members[id]!,
+          owner: org.ownerId === id,
+          username: member?.username ?? null,
+          email: member?.email ?? null,
+          emailVerified: member?.emailVerified === true,
+          enabled: member?.enabled === true,
+        });
+      }
+      return { items, revision: org.revision ?? 0, next: ids.length > 50 ? ids[49]! : null };
+    });
+  }
   async inviteOrganization(ownerSession: string, orgId: string, email: string) {
-    const { user } = await this.sessionUser(ownerSession),
-      org = await this.store.get<Org>(this.realm, 'organizations', orgId);
-    if (!org || !['org-owner', 'org-admin'].includes(org.members[user.id]))
-      throw new IdentityError('FORBIDDEN', 'Cannot invite to organization', 403);
+    const { user, session } = await this.sessionUser(ownerSession);
+    if (
+      typeof email !== 'string' ||
+      email.length > 254 ||
+      !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)
+    )
+      throw new IdentityError('INVALID_INPUT', 'Invalid invitation email');
+    const recipient = email.toLowerCase();
     if (!this.config.spec.organizations?.invitations?.enabled)
       throw new IdentityError('FORBIDDEN', 'Invitations disabled', 403);
-    const code = opaque();
-    await this.store.put(this.realm, 'org-invitations', {
-      id: digest(code),
-      orgId,
-      email: email.toLowerCase(),
-      expiresAt: this.now() + period(this.config.spec.organizations.invitations.ttl, 259200000),
+    return this.store.transaction(this.realm, async (tx) => {
+      const org = await this.organizationAdministrator(tx, session, user.id, orgId);
+      if (
+        this.config.spec.organizations?.invitations?.allowedEmailDomainsFromOrg &&
+        !org.domains.some((domain) => domain.toLowerCase() === recipient.split('@')[1])
+      )
+        throw new IdentityError('FORBIDDEN', 'Invitation domain not allowed', 403);
+      const now = this.now();
+      const invites = (await tx.list<OrgInvitation>(this.realm, 'org-invitations')).filter(
+        (invite) => invite.orgId === org.id,
+      );
+      // Reissue atomically invalidates any previous token for this email and organization.
+      for (const invite of invites)
+        if (invite.email === recipient || invite.expiresAt <= now)
+          await tx.delete(this.realm, 'org-invitations', invite.id);
+      if (
+        invites.filter((invite) => invite.email !== recipient && invite.expiresAt > now).length >= 500
+      )
+        throw new IdentityError('LIMIT', 'Organization invitation limit reached', 429);
+      const code = opaque();
+      const invitationId = randomUUID();
+      const expiresAt = now + period(this.config.spec.organizations?.invitations?.ttl, 259200000);
+      await tx.put(this.realm, 'org-invitations', {
+        id: digest(code),
+        publicId: invitationId,
+        orgId: org.id,
+        email: recipient,
+        expiresAt,
+        createdBy: user.id,
+      });
+      return { token: code, invitationId, expiresAt };
     });
-    return { token: code };
+  }
+  /** List revocable invitation handles, not bearer tokens or token digests. */
+  async listOrganizationInvitations(sessionToken: string, orgId: string, after?: string) {
+    if (after !== undefined && (typeof after !== 'string' || after.length > 200))
+      throw new IdentityError('INVALID_INPUT', 'Invalid invitation cursor');
+    const { user, session } = await this.sessionUser(sessionToken);
+    return this.store.transaction(this.realm, async (tx) => {
+      const org = await this.organizationAdministrator(tx, session, user.id, orgId);
+      const now = this.now();
+      const rows = (await tx.list<OrgInvitation>(this.realm, 'org-invitations'))
+        .filter(
+          (invite) =>
+            invite.orgId === org.id &&
+            invite.expiresAt > now &&
+            invite.publicId &&
+            (!after || invite.publicId > after),
+        )
+        .sort((a, b) => (a.publicId! < b.publicId! ? -1 : a.publicId! > b.publicId! ? 1 : 0))
+        .slice(0, 51);
+      const items = rows.slice(0, 50).map((invite) => ({
+        id: invite.publicId!,
+        email: invite.email,
+        expiresAt: invite.expiresAt,
+      }));
+      return { items, next: rows.length > 50 ? items[49]!.id : null };
+    });
+  }
+  async revokeOrganizationInvitation(sessionToken: string, orgId: string, invitationId: string) {
+    if (typeof invitationId !== 'string' || !/^[0-9a-f-]{36}$/.test(invitationId))
+      throw new IdentityError('INVALID_INPUT', 'Invalid invitation handle');
+    const { user, session } = await this.sessionUser(sessionToken);
+    return this.store.transaction(this.realm, async (tx) => {
+      const org = await this.organizationAdministrator(tx, session, user.id, orgId);
+      const invite = (await tx.list<OrgInvitation>(this.realm, 'org-invitations')).find(
+        (item) => item.orgId === org.id && item.publicId === invitationId,
+      );
+      if (!invite) throw new IdentityError('NOT_FOUND', 'Invitation unavailable', 404);
+      await tx.delete(this.realm, 'org-invitations', invite.id);
+      return { revoked: true };
+    });
   }
   async acceptInvitation(session: string, code: string) {
+    if (
+      !this.config.spec.organizations?.enabled ||
+      !this.config.spec.organizations.invitations?.enabled
+    )
+      throw new IdentityError('FORBIDDEN', 'Invitations disabled', 403);
     const { user } = await this.sessionUser(session),
       id = digest(code);
     return this.store.transaction(this.realm, async (tx) => {
@@ -1316,15 +1453,18 @@ export class IdentityPlatform {
         current.idleUntil <= this.now()
       )
         throw new IdentityError('SESSION_EXPIRED', 'Session invalid', 401);
-      const invite = await tx.get<{ id: string; orgId: string; email: string; expiresAt: number }>(
-        this.realm,
-        'org-invitations',
-        id,
-      );
-      if (!invite || invite.expiresAt <= this.now() || invite.email !== user.email)
+      const account = await tx.get<RealmUser>(this.realm, 'users', user.id);
+      const invite = await tx.get<OrgInvitation>(this.realm, 'org-invitations', id);
+      if (
+        !account?.enabled ||
+        account.emailVerified !== true ||
+        !invite ||
+        invite.expiresAt <= this.now() ||
+        invite.email !== account.email.toLowerCase()
+      )
         throw new IdentityError('INVALID_INVITE', 'Invitation invalid', 401);
       const org = await tx.get<Org>(this.realm, 'organizations', invite.orgId);
-      if (!org || Object.hasOwn(org.members, user.id))
+      if (!org || Object.hasOwn(org.members, user.id) || Object.keys(org.members).length >= 500)
         throw new IdentityError(
           'INVALID_INVITE',
           'Organization unavailable or already joined',
