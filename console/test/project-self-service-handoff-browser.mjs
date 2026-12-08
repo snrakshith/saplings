@@ -193,11 +193,9 @@ try {
     0,
   );
   await button('New project').press('Enter');
-  const failure = page
-    .locator('details')
-    .filter({
-      has: page.locator('summary', { hasText: 'example-org/failed-app — reconciliation_required' }),
-    });
+  const failure = page.locator('details').filter({
+    has: page.locator('summary', { hasText: 'example-org/failed-app — reconciliation_required' }),
+  });
   await failure.getByText('Operator investigation required;', { exact: false }).waitFor();
   assert.equal(
     await failure.getByRole('button', { name: 'Open registered project and catalog' }).count(),

@@ -22,8 +22,11 @@ export function PlatformOverview({
   const [query, setQuery] = useState('');
   const term = query.trim().toLowerCase();
   const visible = projects.filter((project) =>
-    [project.id, project.name, ...project.tenants.flatMap((tenant) => [tenant.id, tenant.name])]
-      .some((value) => value.toLowerCase().includes(term)),
+    [
+      project.id,
+      project.name,
+      ...project.tenants.flatMap((tenant) => [tenant.id, tenant.name]),
+    ].some((value) => value.toLowerCase().includes(term)),
   );
   const tenantCount = projects.reduce((total, project) => total + project.tenants.length, 0);
   return (

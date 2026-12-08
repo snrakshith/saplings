@@ -287,7 +287,13 @@ export function TeamAdministration({
                 {detail.roles.map((item) => (
                   <TeamRoleEditor
                     key={
-                      detail.team.id + ':' + detail.team.revision + ':' + item.id + ':' + item.revision
+                      detail.team.id +
+                      ':' +
+                      detail.team.revision +
+                      ':' +
+                      item.id +
+                      ':' +
+                      item.revision
                     }
                     role={item}
                     busy={busy}

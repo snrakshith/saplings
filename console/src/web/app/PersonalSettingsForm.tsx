@@ -93,9 +93,7 @@ export function PersonalSettingsForm({
             <input
               type="checkbox"
               checked={draft.emailNotifications}
-              onChange={(event) =>
-                setDraft({ ...draft, emailNotifications: event.target.checked })
-              }
+              onChange={(event) => setDraft({ ...draft, emailNotifications: event.target.checked })}
             />
             Prefer email notifications (delivery integration not enabled by this setting)
           </label>

@@ -129,10 +129,14 @@ export function validateRealmConfig(value: unknown): RealmConfig {
     if (client.clientAudienceOnly !== undefined && typeof client.clientAudienceOnly !== 'boolean')
       throw new IdentityError('CONFIG_INVALID', 'Invalid client audience policy');
     if (
-      (client.administerOrganizations !== undefined && typeof client.administerOrganizations !== 'boolean') ||
+      (client.administerOrganizations !== undefined &&
+        typeof client.administerOrganizations !== 'boolean') ||
       (client.administerOrganizations && !client.introspectAccessFor?.length)
     )
-      throw new IdentityError('CONFIG_INVALID', 'Organization delegation requires scoped introspection');
+      throw new IdentityError(
+        'CONFIG_INVALID',
+        'Organization delegation requires scoped introspection',
+      );
     if (client.introspectAccessFor !== undefined) {
       const targets = client.introspectAccessFor;
       if (
@@ -143,15 +147,16 @@ export function validateRealmConfig(value: unknown): RealmConfig {
         !targets.length ||
         targets.length > 20 ||
         new Set(targets).size !== targets.length ||
-        targets.some((id) =>
-          typeof id !== 'string' ||
-          id === client.clientId ||
-          !c.spec.clients.some(
-            (target) =>
-              target.clientId === id &&
-              target.accessType === 'public' &&
-              target.clientAudienceOnly === true,
-          ),
+        targets.some(
+          (id) =>
+            typeof id !== 'string' ||
+            id === client.clientId ||
+            !c.spec.clients.some(
+              (target) =>
+                target.clientId === id &&
+                target.accessType === 'public' &&
+                target.clientAudienceOnly === true,
+            ),
         )
       )
         throw new IdentityError('CONFIG_INVALID', 'Invalid delegated access introspection policy');

@@ -119,7 +119,9 @@ export function TeamRoleEditor({
             <Button
               type="button"
               onClick={() => {
-                if (window.confirm('Archive this role? Active assignments must be removed first.')) {
+                if (
+                  window.confirm('Archive this role? Active assignments must be removed first.')
+                ) {
                   setReview(undefined);
                   void run(() => archive({ roleId: role.id, revision: role.revision }));
                 }

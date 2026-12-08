@@ -78,7 +78,12 @@ export function createIdentityHttpHandler(
       }
       if (
         req.method === 'POST' &&
-        [oidc + '/token', oidc + '/revoke', oidc + '/introspect', oidc + '/organization-admin'].includes(url.pathname)
+        [
+          oidc + '/token',
+          oidc + '/revoke',
+          oidc + '/introspect',
+          oidc + '/organization-admin',
+        ].includes(url.pathname)
       ) {
         if (
           !(req.headers['content-type'] ?? '')
@@ -133,10 +138,17 @@ export function createIdentityHttpHandler(
           } catch {
             throw new IdentityError('INVALID_INPUT', 'Invalid organization operation');
           }
-          write(200, await identity.platformOrganizationOperation({
-            clientId, clientSecret, token: params.get('token') ?? '',
-            organizationId: params.get('organization_id') ?? '', operation, allowedProjects,
-          }));
+          write(
+            200,
+            await identity.platformOrganizationOperation({
+              clientId,
+              clientSecret,
+              token: params.get('token') ?? '',
+              organizationId: params.get('organization_id') ?? '',
+              operation,
+              allowedProjects,
+            }),
+          );
           return;
         }
         if (url.pathname === oidc + '/revoke') {

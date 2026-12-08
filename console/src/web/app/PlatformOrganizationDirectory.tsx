@@ -52,8 +52,8 @@ export function PlatformOrganizationDirectory({
     <section className="panel" aria-label="Platform organizations">
       <h2>My platform organizations</h2>
       <p>
-        Verified membership and explicit project bindings. Selecting a project does not change
-        your existing Console grants.
+        Verified membership and explicit project bindings. Selecting a project does not change your
+        existing Console grants.
       </p>
       <Button type="button" onClick={() => setRefresh((value) => value + 1)}>
         Refresh organizations
@@ -64,18 +64,52 @@ export function PlatformOrganizationDirectory({
         <p role="status">No verified platform organization binding is available.</p>
       )}
       {directory?.administrationEnabled && (
-        <form onSubmit={async (event) => {
-          event.preventDefault();
-          setAccepting(true); setError(''); setNotice('');
-          try {
-            await api('/platform-organizations/accept', 'POST', { organizationId: invitationOrg.trim(), code: invitationCode.trim() });
-            setInvitationCode(''); setInvitationOrg(''); setNotice('Invitation accepted. Refresh your workspace if needed.'); setRefresh((value) => value + 1);
-          } catch (cause) { setError(message(cause)); } finally { setAccepting(false); }
-        }}>
+        <form
+          onSubmit={async (event) => {
+            event.preventDefault();
+            setAccepting(true);
+            setError('');
+            setNotice('');
+            try {
+              await api('/platform-organizations/accept', 'POST', {
+                organizationId: invitationOrg.trim(),
+                code: invitationCode.trim(),
+              });
+              setInvitationCode('');
+              setInvitationOrg('');
+              setNotice('Invitation accepted. Refresh your workspace if needed.');
+              setRefresh((value) => value + 1);
+            } catch (cause) {
+              setError(message(cause));
+            } finally {
+              setAccepting(false);
+            }
+          }}
+        >
           <h3>Accept an organization invitation</h3>
-          <label className="field">Organization ID<input required maxLength={128} value={invitationOrg} onChange={(event) => setInvitationOrg(event.target.value)} /></label>
-          <label className="field">Invitation code<input required type="password" autoComplete="off" maxLength={43} value={invitationCode} onChange={(event) => setInvitationCode(event.target.value)} /></label>
-          <Button type="submit" disabled={accepting}>Accept invitation</Button>
+          <label className="field">
+            Organization ID
+            <input
+              required
+              maxLength={128}
+              value={invitationOrg}
+              onChange={(event) => setInvitationOrg(event.target.value)}
+            />
+          </label>
+          <label className="field">
+            Invitation code
+            <input
+              required
+              type="password"
+              autoComplete="off"
+              maxLength={43}
+              value={invitationCode}
+              onChange={(event) => setInvitationCode(event.target.value)}
+            />
+          </label>
+          <Button type="submit" disabled={accepting}>
+            Accept invitation
+          </Button>
         </form>
       )}
       {notice && <p role="status">{notice}</p>}
@@ -89,10 +123,22 @@ export function PlatformOrganizationDirectory({
             <h3>{org.name}</h3>
             <p>Organization role: {org.role}</p>
             {directory.administrationEnabled && ['org-owner', 'org-admin'].includes(org.role) && (
-              <OrganizationMembers key={org.id} api={api} organizationId={org.id} owner={org.role === 'org-owner'} onOrganizationChanged={() => setRefresh((value) => value + 1)} />
+              <OrganizationMembers
+                key={org.id}
+                api={api}
+                organizationId={org.id}
+                owner={org.role === 'org-owner'}
+                onOrganizationChanged={() => setRefresh((value) => value + 1)}
+              />
             )}
             {directory.administrationEnabled && (
-              <OrganizationTeams key={org.id} api={api} organizationId={org.id} admin={['org-owner', 'org-admin'].includes(org.role)} projects={visible} />
+              <OrganizationTeams
+                key={org.id}
+                api={api}
+                organizationId={org.id}
+                admin={['org-owner', 'org-admin'].includes(org.role)}
+                projects={visible}
+              />
             )}
             {visible.length === 0 && <p>No accessible bound projects.</p>}
             <ul>
