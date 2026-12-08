@@ -1,4 +1,4 @@
-export type DirectorySearchKind = 'project' | 'tenant' | 'team' | 'component';
+export type DirectorySearchKind = 'project' | 'tenant' | 'team' | 'component' | 'application';
 
 export interface DirectorySearchResult {
   kind: DirectorySearchKind;

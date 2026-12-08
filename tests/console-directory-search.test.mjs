@@ -15,6 +15,9 @@ test('directory search rechecks grant, environment, team and cursor scope on eve
         return { items: [{ id: 'api', name: 'api', kind: 'service' }], next: null };
       },
     },
+    applications: {
+      search() { throw Error('Unexpected application search'); },
+    },
     developerTeams: {
       list(project, actor, after, query) {
         seen.push(project);
@@ -39,4 +42,39 @@ test('directory search rechecks grant, environment, team and cursor scope on eve
   const team = await searchConsoleDirectory(source, actor, { q: 'api', kind: 'team' });
   assert.deepEqual(team.items, []);
   await assert.rejects(searchConsoleDirectory(source, actor, { q: 'other', kind: 'component', cursor: first.next }), /cursor/);
+});
+
+
+test('application directory honors project-specific ceilings and rechecks continuation', async () => {
+  const seen = [];
+  const source = {
+    projects: () => ['alpha', 'beta', 'foreign'].map((id) => ({ id, name: id, tenants: [] })),
+    catalogComponents: { list() { throw Error('Unexpected catalog lookup'); } },
+    developerTeams: { list() { throw Error('Unexpected team lookup'); } },
+    applications: {
+      search(project, actor, query, after) {
+        seen.push(project);
+        assert.deepEqual(actor.environments, ['shared']);
+        assert.equal(query, 'api');
+        return { items: [{ id: after ? 'api-two' : 'api-one', name: 'API', state: 'draft' }], next: after ? null : 'api-one' };
+      },
+    },
+  };
+  const actor = {
+    id: 'sso:dev', role: 'viewer', projects: ['alpha', 'beta'],
+    environments: ['shared', 'production'],
+    projectEnvironments: { alpha: ['shared'], beta: ['production'] },
+  };
+  const first = await searchConsoleDirectory(source, actor, { q: 'API', kind: 'application' });
+  assert.equal(first.items[0].detail, 'draft');
+  assert.ok(first.next);
+  const next = await searchConsoleDirectory(source, actor, { q: 'api', kind: 'application', cursor: first.next });
+  assert.equal(next.items[0].id, 'api-two');
+  const end = await searchConsoleDirectory(source, actor, { q: 'api', kind: 'application', cursor: next.next });
+  assert.deepEqual(end, { items: [], next: null });
+  assert.deepEqual(seen, ['alpha', 'alpha']);
+  const revoked = await searchConsoleDirectory(source, { ...actor, projects: ['beta'] }, { q: 'api', kind: 'application', cursor: first.next });
+  assert.deepEqual(revoked, { items: [], next: null });
+  const malformed = Buffer.from(JSON.stringify({ q: 'api', kind: 'application', project: ['alpha'], after: '' })).toString('base64url');
+  await assert.rejects(searchConsoleDirectory(source, actor, { q: 'api', kind: 'application', cursor: malformed }), /cursor/);
 });

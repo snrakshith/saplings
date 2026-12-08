@@ -32,23 +32,24 @@ export function GlobalDirectorySearch({ api, openResult }: {
   return (
     <section className="panel" aria-label="Global directory search">
       <h2>Search accessible resources</h2>
-      <p>Search across authorized projects, tenants, project teams and active catalog components. Results are paginated by project.</p>
+      <p>Search across authorized projects, tenants, project teams, applications and active catalog components. Results are paginated by project.</p>
       <form onSubmit={(event) => { event.preventDefault(); void search(); }}>
         <fieldset disabled={busy}>
           <label className="field">Search category
             <select value={kind} onChange={(event) => {
               const next = event.target.value;
-              if (next === 'project' || next === 'tenant' || next === 'team' || next === 'component') {
+              if (next === 'project' || next === 'tenant' || next === 'team' || next === 'component' || next === 'application') {
                 setKind(next); setPage(undefined); setApplied(undefined);
               }
             }}>
               <option value="component">Catalog components</option>
               <option value="team">Project teams</option>
+              <option value="application">Applications</option>
               <option value="project">Projects</option>
               <option value="tenant">Tenants</option>
             </select>
           </label>
-          <label className="field">Name or ID
+          <label className="field">Name or ID (applications also match tags)
             <input required maxLength={100} value={query} onChange={(event) => {
               setQuery(event.target.value); setPage(undefined); setApplied(undefined);
             }} />
@@ -66,7 +67,7 @@ export function GlobalDirectorySearch({ api, openResult }: {
                 <strong>{result.name}</strong> · {result.projectName} · {result.id}
                 {result.detail && ' · ' + result.detail}
                 <Button type="button" onClick={() => openResult(result)}>
-                  {result.kind === 'team' ? 'Open project teams' : result.kind === 'component' ? 'Open project catalog' : 'Open workspace'}
+                  {result.kind === 'team' ? 'Open project teams' : result.kind === 'component' ? 'Open project catalog' : result.kind === 'application' ? 'Open application project' : 'Open workspace'}
                 </Button>
               </li>
             ))}

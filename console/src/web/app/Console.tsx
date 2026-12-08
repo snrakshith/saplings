@@ -244,7 +244,7 @@ export function Console({
             openResult={(result) => {
               if (!projects.some((project) => project.id === result.projectId)) return;
               if (result.kind === 'tenant') open(result.projectId, result.id);
-              else if (result.kind === 'project') open(result.projectId);
+              else if (result.kind === 'project' || result.kind === 'application') open(result.projectId);
               else {
                 select({ projectId: result.projectId });
                 if (result.kind === 'team') setScreen('teams');

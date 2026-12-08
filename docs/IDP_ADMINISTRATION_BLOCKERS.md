@@ -93,3 +93,5 @@ Increment 17 removes the discovery-only authorization fallback for mapped enterp
 Increment 18 adds explicit host-approved invitation domains to organization provisioning and server-side member search. B-03 still requires durable provider delivery and receipt qualification. No user-supplied domain can expand invitation authority.
 
 Increment 19 adds project-specific environment ceilings enforced in the ordinary route policy and downstream request context. B-02 still requires canonical team/resource ownership, complete role policy and worker/machine authority; it does not require data migration.
+
+Increment 20: directory search includes non-archived application records from the existing lifecycle repository, with bounded results, scoped actor and continuation checks. B-02 worker/machine authorization and canonical ownership remain open; ADM-020 personalization and wider indexing remain open. No migration, new persistence model or external provider activation. Regression tests authored, not executed locally.
