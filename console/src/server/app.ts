@@ -451,7 +451,7 @@ export function createConsoleApp({
       const operation = object(req.body);
       const action = String(operation.action);
       const admin = ['org-owner', 'org-admin'].includes(org.role);
-      const delegated = ['teams', 'team-rename'].includes(action);
+      const delegated = ['teams', 'team-rename', 'access-list', 'access-request', 'access-revoke'].includes(action);
       if (!admin && !delegated) throw new InputError('Organization administrator required.', 403);
       if (action === 'organization-archive' && (org.role !== 'org-owner' || !enterprise.organizationCanArchive(orgId)))
         throw new InputError('Detach every host project binding and authorize archival first.', 403);
@@ -475,6 +475,12 @@ export function createConsoleApp({
           'team-archive',
           'team-member-set',
           'team-member-remove',
+          'team-requestable',
+          'access-list',
+          'access-request',
+          'access-approve',
+          'access-deny',
+          'access-revoke',
           'roles',
           'role-create',
           'role-update',
@@ -483,7 +489,7 @@ export function createConsoleApp({
       )
         throw new InputError('Unsupported organization operation.');
       if (
-        !['members', 'invitations', 'audit', 'teams', 'roles'].includes(action) &&
+        !['members', 'invitations', 'audit', 'teams', 'roles', 'access-list'].includes(action) &&
         !(await browser.freshMfa(req))
       )
         throw new InputError('Fresh MFA required for organization administration.', 403);

@@ -10,6 +10,7 @@ type Team = {
   projects: string[];
   members: { userId: string; roleId: string | null }[];
   canRename: boolean;
+  requestable?: boolean;
 };
 type Role = {
   id: string;
@@ -41,6 +42,21 @@ export function OrganizationTeams({
   const [roleId, setRoleId] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
+  const [requestTeam, setRequestTeam] = useState('');
+  const [reason, setReason] = useState('');
+  const [requests, setRequests] = useState<{
+    id: string; teamName: string; requester: string; reason: string; status: string; revision: number; expiresAt: number;
+  }[]>([]);
+  async function loadRequests() {
+    const result = await api<{ items: typeof requests }>(path, 'POST', { action: 'access-list' });
+    setRequests(result.items);
+  }
+  const accessMutation = (operation: Record<string, unknown>) =>
+    run(async () => {
+      await api(path, 'POST', operation);
+      await loadRequests();
+      await load();
+    });
   async function load(after?: string) {
     const page = await api<{ items: Team[]; next: string | null }>(path, 'POST', {
       action: 'teams',
@@ -218,6 +234,7 @@ export function OrganizationTeams({
         {teams?.map((team) => (
           <section key={team.id}>
             <h5>{team.name}</h5>
+            {admin && <p>Team ID: <code>{team.id}</code></p>}
             <p>
               Projects: {team.projects.join(', ')} · revision {team.revision}
             </p>
@@ -240,6 +257,11 @@ export function OrganizationTeams({
             )}
             {admin && (
               <>
+                <Button type="button" onClick={() => void mutate({
+                  action: 'team-requestable', teamId: team.id, revision: team.revision, enabled: !team.requestable,
+                })}>
+                  {team.requestable ? 'Stop accepting access requests' : 'Accept access requests'}
+                </Button>
                 <Button
                   type="button"
                   disabled={!chosen.length}
@@ -313,6 +335,36 @@ export function OrganizationTeams({
                   Archive organization team
                 </Button>
               </>
+            )}
+          </section>
+        ))}
+      </fieldset>
+      <h5>Temporary team read access</h5>
+      <p>Requests expire after 24 hours. Independent approval grants team read access for eight hours only, never project permissions. Mutations require fresh MFA.</p>
+      <fieldset disabled={busy}>
+        <Button type="button" onClick={() => void run(loadRequests)}>Load access requests</Button>
+        {!admin && (
+          <form onSubmit={(event) => {
+            event.preventDefault();
+            void accessMutation({ action: 'access-request', teamId: requestTeam.trim(), reason: reason.trim() });
+          }}>
+            <label>Team ID <input required maxLength={128} value={requestTeam} onChange={(event) => setRequestTeam(event.target.value)} /></label>
+            <label>Justification <textarea required maxLength={200} value={reason} onChange={(event) => setReason(event.target.value)} /></label>
+            <Button type="submit">Request temporary read access</Button>
+          </form>
+        )}
+        {requests.map((request) => (
+          <section key={request.id}>
+            <p>{request.teamName} · {request.requester} · {request.status}</p>
+            <p>{request.reason} · expires {new Date(request.expiresAt).toLocaleString()}</p>
+            {admin && request.status === 'pending' && (
+              <>
+                <Button type="button" onClick={() => void accessMutation({ action: 'access-approve', requestId: request.id, revision: request.revision })}>Approve read access</Button>
+                <Button type="button" onClick={() => void accessMutation({ action: 'access-deny', requestId: request.id, revision: request.revision })}>Deny request</Button>
+              </>
+            )}
+            {(request.status === 'pending' || request.status === 'approved') && (
+              <Button type="button" onClick={() => void accessMutation({ action: 'access-revoke', requestId: request.id, revision: request.revision })}>Cancel or revoke</Button>
             )}
           </section>
         ))}

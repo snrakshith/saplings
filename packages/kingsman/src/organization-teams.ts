@@ -4,7 +4,22 @@ import { AccessService } from './saas-access.js';
 import type { IdentityStore, RealmUser } from './types.js';
 
 type Organization = { id: string; ownerId: string; members: Record<string, string> };
-type Binding = { userId: string; roleId: string | null };
+type Binding = { userId: string; roleId: string | null; expiresAt?: number; requestId?: string };
+type AccessRequest = {
+  id: string;
+  organizationId: string;
+  teamId: string;
+  teamRevision: number;
+  requester: string;
+  reason: string;
+  status: 'pending' | 'approved' | 'denied' | 'revoked';
+  revision: number;
+  expiresAt: number;
+  decidedBy?: string;
+};
+const requests = 'platform-organization-access-requests';
+const activeBinding = (binding: Binding, now: number) =>
+  binding.expiresAt === undefined || binding.expiresAt > now;
 type Team = {
   id: string;
   organizationId: string;
@@ -13,6 +28,7 @@ type Team = {
   members: Binding[];
   revision: number;
   archived: boolean;
+  requestable?: boolean;
 };
 type CustomRole = {
   id: string;
@@ -33,6 +49,12 @@ const actions = new Set([
   'team-archive',
   'team-member-set',
   'team-member-remove',
+  'team-requestable',
+  'access-list',
+  'access-request',
+  'access-approve',
+  'access-deny',
+  'access-revoke',
   'roles',
   'role-create',
   'role-update',
@@ -123,6 +145,18 @@ export async function removeOrganizationTeamMember(
       revision: team.revision + 1,
     });
   }
+  for (const request of await tx.list<AccessRequest>(realm, requests)) {
+    if (
+      request.organizationId === orgId &&
+      request.requester === userId &&
+      (request.status === 'pending' || request.status === 'approved')
+    )
+      await tx.put(realm, requests, {
+        ...request,
+        status: 'revoked',
+        revision: request.revision + 1,
+      });
+  }
 }
 /**
  * Canonical native org teams, shared across explicitly bound projects. The caller must
@@ -160,7 +194,7 @@ export async function organizationTeamOperation(input: {
   async function can(team: Team, permission: string) {
     if (!inScope(team) || team.archived) return false;
     if (admin) return true;
-    const member = team.members.find((binding) => binding.userId === actor);
+    const member = team.members.find((binding) => binding.userId === actor && activeBinding(binding, now));
     if (!member) return false;
     const role = member.roleId
       ? scopedRoles.find((item) => item.id === member.roleId && !item.archived)
@@ -198,7 +232,105 @@ export async function organizationTeamOperation(input: {
     await event(tx, realm, org, actor, String(op.action), role.id, now);
     return updated;
   }
+  async function scopedRequests() {
+    return (await tx.list<AccessRequest>(realm, requests)).filter(
+      (request) => request.organizationId === org.id,
+    );
+  }
+  function effectiveStatus(request: AccessRequest, team: Team) {
+    if (request.status === 'pending' && (team.archived || !team.requestable || team.revision !== request.teamRevision))
+      return 'superseded';
+    if (request.status === 'approved' && !team.members.some(
+      (binding) => binding.requestId === request.id && binding.userId === request.requester,
+    ))
+      return 'superseded';
+    if ((request.status === 'pending' || request.status === 'approved') && request.expiresAt <= now)
+      return 'expired';
+    return request.status;
+  }
   switch (op.action) {
+    case 'team-requestable': {
+      exact(op, 'teamId', 'revision', 'enabled');
+      requireAdmin();
+      if (typeof op.enabled !== 'boolean') return fail('Invalid request policy');
+      return saveTeam(getTeam(), { requestable: op.enabled });
+    }
+    case 'access-list': {
+      exact(op);
+      const items = [];
+      for (const request of await scopedRequests()) {
+        const team = scopedTeams.find((item) => item.id === request.teamId);
+        if (!team || !inScope(team) || (!admin && request.requester !== actor)) continue;
+        items.push({ ...request, teamName: team.name, status: effectiveStatus(request, team) });
+      }
+      return { items };
+    }
+    case 'access-request': {
+      exact(op, 'teamId', 'reason');
+      const team = scopedTeams.find((item) => item.id === id(op.teamId));
+      if (!team || !inScope(team) || team.archived || !team.requestable)
+        return fail('Requestable team unavailable', 404);
+      if (admin || team.members.some((binding) => binding.userId === actor && activeBinding(binding, now)))
+        return fail('Team access already available', 409);
+      if (typeof op.reason !== 'string' || !op.reason.trim() || op.reason.length > 200)
+        return fail('Provide an access justification of at most 200 characters');
+      const existing = await scopedRequests();
+      if (existing.some((request) => request.teamId === team.id && request.requester === actor &&
+        effectiveStatus(request, team) === 'pending'))
+        return fail('Pending request already exists', 409);
+      if (existing.length >= 100) return fail('Access request retention limit reached', 429);
+      const request: AccessRequest = {
+        id: randomUUID(),
+        organizationId: org.id,
+        teamId: team.id,
+        teamRevision: team.revision,
+        requester: actor,
+        reason: op.reason.trim(),
+        status: 'pending',
+        revision: 1,
+        expiresAt: now + 86400000,
+      };
+      await tx.put(realm, requests, request);
+      await event(tx, realm, org, actor, 'access-request', request.id, now);
+      return request;
+    }
+    case 'access-approve':
+    case 'access-deny':
+    case 'access-revoke': {
+      exact(op, 'requestId', 'revision');
+      const request = (await scopedRequests()).find((item) => item.id === id(op.requestId));
+      const team = scopedTeams.find((item) => item.id === request?.teamId);
+      if (!request || !team || !inScope(team) || (!admin && request.requester !== actor))
+        return fail('Access request unavailable', 404);
+      if (request.revision !== revision(op.revision)) return fail('Request changed', 409);
+      const status = effectiveStatus(request, team);
+      if (op.action !== 'access-revoke') {
+        requireAdmin();
+        if (request.requester === actor) return fail('Independent approver required', 403);
+        if (status !== 'pending') return fail('Request no longer pending', 409);
+      } else if (request.status !== 'pending' && request.status !== 'approved') {
+        return fail('Request already closed', 409);
+      }
+      let updated: AccessRequest;
+      if (op.action === 'access-approve') {
+        const user = await tx.get<RealmUser>(realm, 'users', request.requester);
+        if (!Object.hasOwn(org.members, request.requester) || !user?.enabled)
+          return fail('Active organization member required', 403);
+        if (team.members.some((binding) => binding.userId === request.requester && activeBinding(binding, now)))
+          return fail('Team access already available', 409);
+        const members = team.members.filter((binding) => activeBinding(binding, now));
+        if (members.length >= 200) return fail('Team member limit reached', 429);
+        updated = { ...request, status: 'approved', expiresAt: now + 28800000, revision: request.revision + 1, decidedBy: actor };
+        await saveTeam(team, { members: [...members, { userId: request.requester, roleId: null, expiresAt: updated.expiresAt, requestId: request.id }] });
+      } else {
+        updated = { ...request, status: op.action === 'access-deny' ? 'denied' : 'revoked', revision: request.revision + 1, decidedBy: actor };
+        if (op.action === 'access-revoke' && team.members.some((binding) => binding.requestId === request.id))
+          await saveTeam(team, { members: team.members.filter((binding) => binding.requestId !== request.id) });
+      }
+      await tx.put(realm, requests, updated);
+      await event(tx, realm, org, actor, String(op.action), request.id, now);
+      return updated;
+    }
     case 'teams': {
       exact(op, ...(op.after === undefined ? [] : ['after']));
       const after = op.after === undefined ? '' : id(op.after);
@@ -212,8 +344,12 @@ export async function organizationTeamOperation(input: {
         const item = {
           ...team,
           members: admin
-            ? team.members.filter((binding) => Object.hasOwn(org.members, binding.userId))
-            : team.members.filter((binding) => binding.userId === actor),
+            ? team.members.filter(
+                (binding) => Object.hasOwn(org.members, binding.userId) && activeBinding(binding, now),
+              )
+            : team.members.filter(
+                (binding) => binding.userId === actor && activeBinding(binding, now),
+              ),
           canRename: await can(team, 'teams:rename'),
         };
         const size = Buffer.byteLength(JSON.stringify(item));
@@ -257,11 +393,23 @@ export async function organizationTeamOperation(input: {
     case 'team-projects':
       exact(op, 'teamId', 'revision', 'projects');
       requireAdmin();
-      return saveTeam(getTeam(), { projects: projectIds(op.projects, allowedProjects) });
+      {
+        const team = getTeam();
+        return saveTeam(team, {
+          projects: projectIds(op.projects, allowedProjects),
+          members: team.members.filter((member) => !member.requestId),
+        });
+      }
     case 'team-archive':
       exact(op, 'teamId', 'revision');
       requireAdmin();
-      return saveTeam(getTeam(), { archived: true });
+      {
+        const team = getTeam();
+        return saveTeam(team, {
+          archived: true,
+          members: team.members.filter((member) => !member.requestId),
+        });
+      }
     case 'team-member-set': {
       exact(op, 'teamId', 'revision', 'userId', 'roleId');
       requireAdmin();

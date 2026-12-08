@@ -1712,6 +1712,7 @@ export class IdentityPlatform {
           'audit',
           'teams',
           'roles',
+          'access-list',
           'invite-accept',
         ].includes(String(input.operation?.action)),
       },

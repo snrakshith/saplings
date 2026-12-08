@@ -121,3 +121,34 @@ test('native organization team bindings and custom roles are scope checked and r
     true,
   );
 });
+
+test('temporary read approvals are independent, scoped, revision fenced and expire', async () => {
+  const store = new MemoryIdentityStore();
+  const realm = 'platform';
+  const org = { id: 'org-a', ownerId: 'owner', members: { owner: 'org-owner', member: 'org-member' } };
+  await store.put(realm, 'users', { id: 'member', enabled: true });
+  let now = 1;
+  const call = (actor, op, allowedProjects = ['a']) =>
+    store.transaction(realm, (tx) =>
+      organizationTeamOperation({ tx, realm, org, actor, allowedProjects, op, now }),
+    );
+  const team = await call('owner', { action: 'team-create', name: 'Team', projects: ['a'] });
+  const enabled = await call('owner', { action: 'team-requestable', teamId: team.id, revision: team.revision, enabled: true });
+  await assert.rejects(call('member', { action: 'access-request', teamId: team.id, reason: 'Review' }, []), /unavailable/);
+  const request = await call('member', { action: 'access-request', teamId: team.id, reason: 'Review' });
+  assert.deepEqual((await call('member', { action: 'teams' })).items, []);
+  await assert.rejects(call('member', { action: 'access-approve', requestId: request.id, revision: 1 }), /administrator/);
+  const approved = await call('owner', { action: 'access-approve', requestId: request.id, revision: 1 });
+  await assert.rejects(call('owner', { action: 'access-approve', requestId: request.id, revision: 1 }), /changed/);
+  const visible = (await call('member', { action: 'teams' })).items;
+  assert.equal(visible[0].canRename, false);
+  assert.equal(visible[0].revision, enabled.revision + 1);
+  await assert.rejects(call('member', { action: 'team-rename', teamId: team.id, revision: visible[0].revision, name: 'No' }), /permission denied/);
+  now = approved.expiresAt;
+  assert.deepEqual((await call('member', { action: 'teams' })).items, []);
+  assert.equal((await call('member', { action: 'access-list' })).items[0].status, 'expired');
+  const next = await call('member', { action: 'access-request', teamId: team.id, reason: 'Review again' });
+  await call('owner', { action: 'access-approve', requestId: next.id, revision: 1 });
+  await call('member', { action: 'access-revoke', requestId: next.id, revision: 2 });
+  assert.deepEqual((await call('member', { action: 'teams' })).items, []);
+});
