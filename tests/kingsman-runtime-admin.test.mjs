@@ -328,6 +328,10 @@ test('client revision invalidates already issued authorization codes, access and
     clientId: 'console-introspection', clientSecret: 'console-secret-ref',
     token: platformToken.access_token, organizationId, operation,
   });
+  const initialDirectory = await admin(ownOrg.id, { action: 'members' });
+  const rename = await admin(ownOrg.id, { action: 'organization-rename', name: 'Renamed organization', revision: initialDirectory.revision });
+  assert.equal(rename.name, 'Renamed organization');
+  assert.ok((await inspect(platformToken.access_token)).organization_memberships.some((entry) => entry.id === ownOrg.id && entry.name === rename.name));
   const directory = await admin(ownOrg.id, { action: 'members' });
   assert.equal(directory.items.length, 2);
   await assert.rejects(admin('foreign-org', { action: 'members' }), /administration denied/);
@@ -347,6 +351,17 @@ test('client revision invalidates already issued authorization codes, access and
   await assert.rejects(admin(ownOrg.id, { action: 'member-remove', userId: 'other', revision: directory.revision }), /changed/);
   await admin(ownOrg.id, { action: 'member-remove', userId: 'other', revision: changed.revision });
   assert.equal((await admin(ownOrg.id, { action: 'members' })).items.length, 1);
+  const ownInvite = await p.inviteOrganization(session, ownOrg.id, 'other@example.invalid');
+  // Re-establish the test recipient's session, as a successful independent login would.
+  const recipientSession = await store.get(realm, 'sessions', foreignId);
+  await store.put(realm, 'sessions', { ...recipientSession, revoked: false });
+  const recipientCode = await p.authorizeCode({ sessionId: 'foreign-token', clientId: 'console-browser', redirectUri, codeChallenge: challenge, state: 'recipient-state' });
+  const recipientToken = await p.exchangeCode({ clientId: 'console-browser', redirectUri, codeVerifier: verifier, code: recipientCode.code });
+  const accept = (organizationId) => p.platformOrganizationOperation({ clientId: 'console-introspection', clientSecret: 'console-secret-ref', token: recipientToken.access_token, organizationId, operation: { action: 'invite-accept', code: ownInvite.token } });
+  await assert.rejects(accept('foreign-org'), /Invitation invalid/);
+  assert.equal((await accept(ownOrg.id)).role, 'org-member');
+  await assert.rejects(accept(ownOrg.id), /Invitation invalid/);
+  await p.revokeSession('foreign-token');
   assert.ok((await admin(ownOrg.id, { action: 'audit' })).items.some((event) => event.action === 'member-remove'));
   assert.equal((await store.get(realm, 'sessions', foreignId)).revoked, true);
   assert.ok(claims.organization_memberships.some((entry) => entry.id === ownOrg.id));

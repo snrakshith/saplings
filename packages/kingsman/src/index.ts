@@ -1593,7 +1593,7 @@ export class IdentityPlatform {
       proof: {
         digest: digest(token), expiresAt: principal.exp * 1000,
         clientId: principal.client_id, revision: Number(principal.client_revision ?? 0),
-        requireMfa: !['members', 'invitations', 'audit', 'teams', 'roles'].includes(String(input.operation?.action)),
+        requireMfa: !['members', 'invitations', 'audit', 'teams', 'roles', 'invite-accept'].includes(String(input.operation?.action)),
       },
     };
     const orgId = asStr(input.organizationId, 'organization id');
@@ -1622,6 +1622,23 @@ export class IdentityPlatform {
     };
     const cursor = () => op.after === undefined ? undefined : asStr(op.after, 'cursor');
     switch (op.action) {
+      case 'invite-accept':
+        exact('action', 'code');
+        return this.acceptOrganizationInvitation(actor, asStr(op.code, 'invitation code', 200), orgId);
+      case 'organization-rename':
+        exact('action', 'name', 'revision');
+        return this.store.transaction(this.realm, async (tx) => {
+          const org = await this.organizationAdministrator(tx, session, actor.userId, orgId, actor.proof);
+          if (org.ownerId !== actor.userId)
+            throw new IdentityError('FORBIDDEN', 'Organization owner required', 403);
+          if (typeof op.revision !== 'number' || !Number.isSafeInteger(op.revision) || op.revision !== (org.revision ?? 0))
+            throw new IdentityError('CONFLICT', 'Organization changed', 409);
+          const name = asStr(op.name, 'organization name', 100).trim();
+          const revision = op.revision + 1;
+          await tx.put(this.realm, 'organizations', { ...org, name, revision });
+          await this.organizationAudit(tx, org.id, actor.userId, 'organization.rename', org.id);
+          return { id: org.id, name, revision };
+        });
       case 'members':
         exact('action', 'after');
         return this.organizationMembers(actor, orgId, cursor());
@@ -1657,35 +1674,42 @@ export class IdentityPlatform {
     }
   }
   async acceptInvitation(session: string, code: string) {
+    const { user, session: current } = await this.sessionUser(session);
+    return this.acceptOrganizationInvitation({ session: current, userId: user.id }, code);
+  }
+  private async acceptOrganizationInvitation(actor: OrganizationActor, code: string, expectedOrg?: string) {
     if (
       !this.config.spec.organizations?.enabled ||
       !this.config.spec.organizations.invitations?.enabled
     )
       throw new IdentityError('FORBIDDEN', 'Invitations disabled', 403);
-    const { user } = await this.sessionUser(session),
-      id = digest(code);
+    const userId = actor.userId;
+    const id = digest(asStr(code, 'invitation code', 200));
     return this.store.transaction(this.realm, async (tx) => {
-      const current = await tx.get<Session>(this.realm, 'sessions', this.sessionId(session));
+      const current = await tx.get<Session>(this.realm, 'sessions', actor.session.id);
       if (
         !current ||
-        current.userId !== user.id ||
+        current.userId !== userId ||
         current.revoked ||
         current.expiresAt <= this.now() ||
         current.idleUntil <= this.now()
       )
         throw new IdentityError('SESSION_EXPIRED', 'Session invalid', 401);
-      const account = await tx.get<RealmUser>(this.realm, 'users', user.id);
+      if (actor.proof && (actor.proof.expiresAt <= this.now() || (await tx.get(this.realm, 'access-revocations', actor.proof.digest)) || (await this.runtimeAdmin.client(actor.proof.clientId, tx)).runtimeRevision !== actor.proof.revision))
+        throw new IdentityError('SESSION_EXPIRED', 'Access token invalid', 401);
+      const account = await tx.get<RealmUser>(this.realm, 'users', userId);
       const invite = await tx.get<OrgInvitation>(this.realm, 'org-invitations', id);
       if (
         !account?.enabled ||
         account.emailVerified !== true ||
         !invite ||
         invite.expiresAt <= this.now() ||
-        invite.email !== account.email.toLowerCase()
+        invite.email !== account.email.toLowerCase() ||
+        (expectedOrg !== undefined && invite.orgId !== expectedOrg)
       )
         throw new IdentityError('INVALID_INVITE', 'Invitation invalid', 401);
       const org = await tx.get<Org>(this.realm, 'organizations', invite.orgId);
-      if (!org || Object.hasOwn(org.members, user.id) || Object.hasOwn(org.suspendedMembers ?? {}, user.id) || Object.keys(org.members).length + Object.keys(org.suspendedMembers ?? {}).length >= 500)
+      if (!org || Object.hasOwn(org.members, userId) || Object.hasOwn(org.suspendedMembers ?? {}, userId) || Object.keys(org.members).length + Object.keys(org.suspendedMembers ?? {}).length >= 500)
         throw new IdentityError(
           'INVALID_INVITE',
           'Organization unavailable or already joined',
@@ -1696,13 +1720,13 @@ export class IdentityPlatform {
         revision: (org.revision ?? 0) + 1,
         members: {
           ...org.members,
-          [user.id]: this.config.spec.organizations?.defaultRole ?? 'org-member',
+          [userId]: expectedOrg ? 'org-member' : this.config.spec.organizations?.defaultRole ?? 'org-member',
         },
       };
       await tx.put(this.realm, 'organizations', updated);
       await tx.delete(this.realm, 'org-invitations', id);
-      await this.organizationAudit(tx, org.id, user.id, 'invitation.accept', user.id);
-      return { organizationId: org.id, role: updated.members[user.id] };
+      await this.organizationAudit(tx, org.id, userId, 'invitation.accept', userId);
+      return { organizationId: org.id, role: updated.members[userId] };
     });
   }
 
@@ -1842,7 +1866,7 @@ export class IdentityPlatform {
             );
             // Omit the entire membership claim if it cannot be returned safely within the bound.
             if (rows.length > 50) return undefined;
-            return rows.map((org) => ({ id: org.id, role: org.members[user.id]! }));
+            return rows.map((org) => ({ id: org.id, name: org.name, role: org.members[user.id]! }));
           })
         : undefined;
       return payload.client_id === client.clientId || delegated

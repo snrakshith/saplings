@@ -23,6 +23,10 @@ export function PlatformOrganizationDirectory({
   const [directory, setDirectory] = useState<Directory>();
   const [error, setError] = useState('');
   const [refresh, setRefresh] = useState(0);
+  const [invitationOrg, setInvitationOrg] = useState('');
+  const [invitationCode, setInvitationCode] = useState('');
+  const [accepting, setAccepting] = useState(false);
+  const [notice, setNotice] = useState('');
   useEffect(() => {
     const controller = new AbortController();
     setDirectory(undefined);
@@ -59,6 +63,22 @@ export function PlatformOrganizationDirectory({
       {directory && !directory.available && (
         <p role="status">No verified platform organization binding is available.</p>
       )}
+      {directory?.administrationEnabled && (
+        <form onSubmit={async (event) => {
+          event.preventDefault();
+          setAccepting(true); setError(''); setNotice('');
+          try {
+            await api('/platform-organizations/accept', 'POST', { organizationId: invitationOrg.trim(), code: invitationCode.trim() });
+            setInvitationCode(''); setInvitationOrg(''); setNotice('Invitation accepted. Refresh your workspace if needed.'); setRefresh((value) => value + 1);
+          } catch (cause) { setError(message(cause)); } finally { setAccepting(false); }
+        }}>
+          <h3>Accept an organization invitation</h3>
+          <label className="field">Organization ID<input required maxLength={128} value={invitationOrg} onChange={(event) => setInvitationOrg(event.target.value)} /></label>
+          <label className="field">Invitation code<input required type="password" autoComplete="off" maxLength={43} value={invitationCode} onChange={(event) => setInvitationCode(event.target.value)} /></label>
+          <Button type="submit" disabled={accepting}>Accept invitation</Button>
+        </form>
+      )}
+      {notice && <p role="status">{notice}</p>}
       {directory?.available && directory.organizations.length === 0 && (
         <p>No matching configured organization memberships.</p>
       )}
@@ -69,7 +89,7 @@ export function PlatformOrganizationDirectory({
             <h3>{org.name}</h3>
             <p>Organization role: {org.role}</p>
             {directory.administrationEnabled && ['org-owner', 'org-admin'].includes(org.role) && (
-              <OrganizationMembers key={org.id} api={api} organizationId={org.id} owner={org.role === 'org-owner'} />
+              <OrganizationMembers key={org.id} api={api} organizationId={org.id} owner={org.role === 'org-owner'} onOrganizationChanged={() => setRefresh((value) => value + 1)} />
             )}
             {directory.administrationEnabled && (
               <OrganizationTeams key={org.id} api={api} organizationId={org.id} admin={['org-owner', 'org-admin'].includes(org.role)} projects={visible} />

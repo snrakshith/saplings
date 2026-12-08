@@ -10,6 +10,7 @@ export function OrganizationTeams({ api, organizationId, admin, projects }: {
 }) {
   const path = '/platform-organizations/' + encodeURIComponent(organizationId) + '/admin';
   const [teams, setTeams] = useState<Team[]>();
+  const [next, setNext] = useState<string | null>(null);
   const [roles, setRoles] = useState<Role[]>([]);
   const [teamName, setTeamName] = useState('');
   const [selectedProjects, setSelectedProjects] = useState<string[]>([]);
@@ -19,8 +20,9 @@ export function OrganizationTeams({ api, organizationId, admin, projects }: {
   const [roleId, setRoleId] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
-  async function load() {
-    setTeams((await api<{ items: Team[] }>(path, 'POST', { action: 'teams' })).items);
+  async function load(after?: string) {
+    const page = await api<{ items: Team[]; next: string | null }>(path, 'POST', { action: 'teams', ...(after && { after }) });
+    setTeams(page.items); setNext(page.next);
     if (admin) setRoles((await api<{ items: Role[] }>(path, 'POST', { action: 'roles' })).items);
   }
   async function run(action: () => Promise<void>) {
@@ -77,6 +79,7 @@ export function OrganizationTeams({ api, organizationId, admin, projects }: {
           </>
         )}
         {teams?.length === 0 && <p>No visible organization teams.</p>}
+        {next && <Button type="button" onClick={() => void run(() => load(next))}>Next organization teams</Button>}
         {teams?.map((team) => (
           <section key={team.id}>
             <h5>{team.name}</h5>

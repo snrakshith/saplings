@@ -25,6 +25,7 @@ test('native organization team bindings and custom roles are scope checked and r
   await assert.rejects(call('owner', { action: 'role-archive', roleId: role.id, revision: 1 }), /active team assignments/);
   const renamed = await call('member', { action: 'team-rename', teamId: team.id, revision: assigned.revision, name: 'New' });
   await assert.rejects(call('member', { action: 'team-rename', teamId: team.id, revision: assigned.revision, name: 'Stale' }), /changed/);
+  await assert.rejects(call('owner', { action: 'role-update', roleId: role.id, revision: 1, name: 'Reader', permissions: ['teams:read'] }, ['a']), /outside granted/);
   await call('owner', { action: 'role-update', roleId: role.id, revision: 1, name: 'Reader', permissions: ['teams:read'] });
   await assert.rejects(call('member', { action: 'team-rename', teamId: team.id, revision: renamed.revision, name: 'No' }), /permission denied/);
   await store.transaction(realm, (tx) => removeOrganizationTeamMember(tx, realm, org.id, 'member'));

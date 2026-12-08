@@ -365,6 +365,20 @@ export function createConsoleApp({
     }),
   );
   api.use(express.json({ limit: '8mb', inflate: false }));
+  api.post('/platform-organizations/accept', async (req, res) =>
+    trackRequest(req, async () => {
+      const actor = currentOperator(res);
+      if (req.get('authorization') || !actor.organizationEnforced || !enterprise?.organizationAdminEnabled || !browser)
+        throw new InputError('Verified browser identity required.', 403);
+      const body = object(req.body);
+      if (Object.keys(body).length !== 2 || typeof body.organizationId !== 'string' || !enterprise.organizationIsConfigured(body.organizationId) || typeof body.code !== 'string' || !/^[A-Za-z0-9_-]{43}$/.test(body.code))
+        throw new InputError('Invalid invitation or organization.');
+      const identity = await browser.identityAuthorization(req);
+      if (!identity) throw new InputError('Verified browser session required.', 401);
+      const result = await enterprise.organizationOperation(identity.authorization, body.organizationId, { action: 'invite-accept', code: body.code });
+      res.status(result.status).json(result.data);
+    }),
+  );
   api.post('/platform-organizations/:orgId/admin', async (req, res) =>
     trackRequest(req, async () => {
       const actor = currentOperator(res);
@@ -379,7 +393,7 @@ export function createConsoleApp({
       const admin = ['org-owner', 'org-admin'].includes(org.role);
       const delegated = ['teams', 'team-rename'].includes(action);
       if (!admin && !delegated) throw new InputError('Organization administrator required.', 403);
-      if (!['members', 'invitations', 'audit', 'invite', 'invite-revoke', 'member-role', 'member-remove', 'member-suspend', 'member-reactivate', 'teams', 'team-create', 'team-rename', 'team-projects', 'team-archive', 'team-member-set', 'team-member-remove', 'roles', 'role-create', 'role-update', 'role-archive'].includes(action))
+      if (!['members', 'invitations', 'audit', 'invite', 'invite-revoke', 'member-role', 'member-remove', 'member-suspend', 'member-reactivate', 'organization-rename', 'teams', 'team-create', 'team-rename', 'team-projects', 'team-archive', 'team-member-set', 'team-member-remove', 'roles', 'role-create', 'role-update', 'role-archive'].includes(action))
         throw new InputError('Unsupported organization operation.');
       if (!['members', 'invitations', 'audit', 'teams', 'roles'].includes(action) && !(await browser.freshMfa(req)))
         throw new InputError('Fresh MFA required for organization administration.', 403);

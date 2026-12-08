@@ -8,8 +8,8 @@ type Member = {
 };
 type MemberPage = { items: Member[]; revision: number; next: string | null };
 type InvitationPage = { items: { id: string; email: string; expiresAt: number }[]; next: string | null };
-export function OrganizationMembers({ api, organizationId, owner }: {
-  api: ReturnType<typeof consoleApi>; organizationId: string; owner: boolean;
+export function OrganizationMembers({ api, organizationId, owner, onOrganizationChanged }: {
+  api: ReturnType<typeof consoleApi>; organizationId: string; owner: boolean; onOrganizationChanged: () => void;
 }) {
   const path = '/platform-organizations/' + encodeURIComponent(organizationId) + '/admin';
   const [members, setMembers] = useState<MemberPage>();
@@ -37,6 +37,10 @@ export function OrganizationMembers({ api, organizationId, owner }: {
         <Button type="button" onClick={() => void run(async () => { await loadMembers(); await loadInvites(); })}>Load users and invitations</Button>
         {members && (
           <>
+            {owner && <Button type="button" onClick={() => {
+              const name = window.prompt('New organization display name')?.trim();
+              if (name) void run(async () => { await api(path, 'POST', { action: 'organization-rename', name, revision: members.revision }); onOrganizationChanged(); });
+            }}>Rename organization</Button>}
             <label className="field">Filter current member page
               <input value={query} onChange={(event) => setQuery(event.target.value)} maxLength={100} />
             </label>
@@ -83,7 +87,7 @@ export function OrganizationMembers({ api, organizationId, owner }: {
           </label>
           <Button type="submit">Issue invitation</Button>
         </form>
-        {token && <p role="status">Share securely with the intended recipient. Token shown once: <code>{token}</code></p>}
+        {token && <p role="status">Share securely with the intended recipient. Organization ID: <code>{organizationId}</code>. Token shown once: <code>{token}</code></p>}
         {invites && (
           <ul>
             {invites.items.map((invite) => (

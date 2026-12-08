@@ -125,13 +125,20 @@ export async function organizationTeamOperation(input: {
   }
   switch (op.action) {
     case 'teams': {
-      exact(op);
-      const items = [];
-      for (const team of scopedTeams) if (await can(team, 'teams:read')) {
-        const rename = await can(team, 'teams:rename');
-        items.push({ ...team, members: admin ? team.members.filter((binding) => Object.hasOwn(org.members, binding.userId)) : team.members.filter((binding) => binding.userId === actor), canRename: rename });
+      exact(op, ...(op.after === undefined ? [] : ['after']));
+      const after = op.after === undefined ? '' : id(op.after);
+      const items: (Team & { canRename: boolean })[] = [];
+      let bytes = 0;
+      let next: string | null = null;
+      for (const team of [...scopedTeams].sort((a, b) => a.id < b.id ? -1 : a.id > b.id ? 1 : 0)) {
+        if (team.id <= after || !(await can(team, 'teams:read'))) continue;
+        const item = { ...team, members: admin ? team.members.filter((binding) => Object.hasOwn(org.members, binding.userId)) : team.members.filter((binding) => binding.userId === actor), canRename: await can(team, 'teams:rename') };
+        const size = Buffer.byteLength(JSON.stringify(item));
+        if (items.length && (items.length >= 20 || bytes + size > 55000)) { next = items.at(-1)!.id; break; }
+        if (size > 55000) return fail('Team inventory exceeds response limit', 503);
+        items.push(item); bytes += size;
       }
-      return { items };
+      return { items, next };
     }
     case 'roles':
       exact(op); requireAdmin();
@@ -192,7 +199,10 @@ export async function organizationTeamOperation(input: {
     }
     case 'role-update': {
       exact(op, 'roleId', 'revision', 'name', 'permissions'); requireAdmin();
-      return saveRole(getRole(), { name: name(op.name), permissions: rolePermissions(op.permissions) });
+      const role = getRole();
+      if (scopedTeams.some((team) => !team.archived && !inScope(team) && team.members.some((member) => member.roleId === role.id)))
+        return fail('Role has assignments outside granted project scope', 403);
+      return saveRole(role, { name: name(op.name), permissions: rolePermissions(op.permissions) });
     }
     case 'role-archive': {
       exact(op, 'roleId', 'revision'); requireAdmin();

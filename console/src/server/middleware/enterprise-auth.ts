@@ -202,7 +202,7 @@ export function enterpriseAuthenticator(settings: Settings, send: typeof fetch =
         if (binding)
           organizations.push({
             id: binding.id,
-            name: binding.name,
+            name: typeof membership.name === 'string' && membership.name.trim() && membership.name.length <= 100 ? membership.name : binding.name,
             role: membership.role,
             projects: binding.projects.filter((project) => grant.projects.includes(project)),
           });
@@ -224,6 +224,7 @@ export function enterpriseAuthenticator(settings: Settings, send: typeof fetch =
   // Return public grant metadata only; subject identifiers, token and introspection credentials remain private.
   return Object.assign(authenticate, {
     organizationAdminEnabled: settings.platformOrganizationAdmin === true,
+    organizationIsConfigured: (id: string) => bindings.has(id),
     async organizationOperation(authorization: string, orgId: string, operation: Record<string, unknown>, allowedProjects: string[] = []) {
       if (!settings.platformOrganizationAdmin || !/^Bearer \S{16,8192}$/.test(authorization))
         throw new Error('Platform organization administration is not configured.');
