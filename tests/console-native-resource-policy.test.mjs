@@ -37,3 +37,32 @@ test('native directory validates owner and team projections and fails closed on 
   result = { status: 503, data: {} };
   assert.deepEqual(await directory.search('a', 'plat', ''), { items: [], next: null });
 });
+
+test('application journey checks linked release read permission and fails closed on alternate export', async () => {
+  const actor = {
+    id: 'sso:user', role: 'viewer', projects: ['a'], environments: ['shared'],
+    organizationEnforced: true,
+    platformOrganizations: [{ id: 'org', projects: ['a'], role: 'org-member', name: 'Org' }],
+  };
+  const permissions = [];
+  let releaseAllowed = false;
+  const enterprise = {
+    organizationAdminEnabled: true,
+    async organizationOperation(_authorization, organization, operation, projects) {
+      assert.equal(organization, 'org');
+      assert.deepEqual(projects, ['a']);
+      permissions.push(operation.permission);
+      return { status: 200, data: { allowed: operation.permission === 'applications:read' || releaseAllowed } };
+    },
+  };
+  const journey = '/projects/a/applications/app/journey';
+  assert.equal(await nativeResourceAllowed(enterprise, actor, 'Bearer fixture', 'GET', journey), false);
+  assert.deepEqual(permissions, ['applications:read', 'releases:read']);
+  permissions.length = 0;
+  assert.equal(await nativeResourceAllowed(enterprise, actor, 'Bearer fixture', 'GET', '/projects/a/applications/app'), true);
+  assert.deepEqual(permissions, ['applications:read']);
+  releaseAllowed = true;
+  permissions.length = 0;
+  assert.equal(await nativeResourceAllowed(enterprise, actor, 'Bearer fixture', 'HEAD', journey + '/'), true);
+  assert.deepEqual(permissions, ['applications:read', 'releases:read']);
+});

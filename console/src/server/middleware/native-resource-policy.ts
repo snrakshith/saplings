@@ -29,12 +29,32 @@ export async function nativeResourceAllowed(
   const org = actor.platformOrganizations?.find((item) => item.projects.includes(target.project));
   if (!org || !authorization || !environmentAllowed(scopeForProject(actor, target.project), 'shared')) return false;
   try {
-    const result = await enterprise.organizationOperation(authorization, org.id, {
-      action: 'project-access', projectId: target.project, permission: target.permission,
-    }, org.projects.filter((project) => environmentAllowed(scopeForProject(actor, project), 'shared')));
-    return result.status === 200 &&
-      typeof result.data === 'object' && result.data !== null &&
-      (result.data as { allowed?: unknown }).allowed === true;
+    const permissions = [target.permission];
+    // Application journey returns linked release metadata AND source-derived handoff.
+    // Application read is not authority to read the release through an alternate path.
+    if (
+      target.permission === 'applications:read' &&
+      /^\/projects\/[^/]+\/applications\/[^/]+\/journey\/?$/.test(path)
+    )
+      permissions.push('releases:read');
+    const allowedProjects = org.projects.filter((project) =>
+      environmentAllowed(scopeForProject(actor, project), 'shared'),
+    );
+    for (const permission of permissions) {
+      const result = await enterprise.organizationOperation(
+        authorization,
+        org.id,
+        { action: 'project-access', projectId: target.project, permission },
+        allowedProjects,
+      );
+      if (
+        result.status !== 200 ||
+        typeof result.data !== 'object' ||
+        result.data === null ||
+        (result.data as { allowed?: unknown }).allowed !== true
+      ) return false;
+    }
+    return true;
   } catch {
     return false;
   }
