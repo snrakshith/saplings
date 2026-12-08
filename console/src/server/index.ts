@@ -22,7 +22,7 @@ import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 import { acquireWriterLock } from './writer-lock.js';
-import {registerProvisioningMetrics,traceScmProvider} from './telemetry.js';
+import {provisioningAlertMonitor,registerProvisioningMetrics,traceScmProvider} from './telemetry.js';
 import { provisioningWorker } from './projects/provisioning/worker.js';
 import { projectProvisioningHost } from './projects/provisioning/host.js';
 import { createConsoleApp } from './app.js';
@@ -196,6 +196,7 @@ const maintain = () => {
     browserState.rotate?.(100);
     store.projectProvisioning.purgeExpiredReviews();
     projectBackground?.purge();
+    void provisioningAlerts.check();
     maintenanceHealthy = true;
   } catch {
     maintenanceHealthy = false;
@@ -405,6 +406,7 @@ if (customerRuntimeModule) {
 }
 const projectProvisioning = projectProvisioningHost(process.env);
 const unregisterProvisioningMetrics=registerProvisioningMetrics(store.projectProvisioning.live,store.projectProvisioning.mockPipeline);
+const provisioningAlerts=provisioningAlertMonitor(store.projectProvisioning.live,store.projectProvisioning.mockPipeline);
 // Only isolated mock jobs are scheduled by default. Live jobs retain fresh admin authorization per stage.
 const projectWorker = projectProvisioning.mock ? provisioningWorker(store.projectProvisioning.mockPipeline,traceScmProvider(store.projectProvisioning.mockScm,'mock'),projectProvisioning.owners,{},op=>op.mode==='mock') : undefined;
 const backgroundRequested=process.env.SAPLINGS_CONSOLE_PROJECT_BACKGROUND_LIVE==='1';

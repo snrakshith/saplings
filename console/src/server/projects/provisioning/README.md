@@ -56,3 +56,7 @@ Native live activation also requires SAPLINGS_CONSOLE_PROJECT_SECURITY_EVIDENCE_
 ## Deferred live qualification
 
 See [the parked-items register](../../../../../docs/project-self-serve-parked.md) for the two deferred sandbox tasks. The regression runner is `pnpm --filter @saplings/console qualify:project-self-service:regression`; execute in a clean disposable checkout with dependencies and browser binaries. Its JSON output is commit-bound local test evidence, not release approval.
+
+### Alert delivery and acceptance
+
+The existing host maintenance cycle now observes queue-age, reconciliation, governance-uncertainty and storage-read alerts. It emits bounded structured firing/resolved transitions through the shared logger (no scope or source identifiers); a failed database read raises a storage alert rather than clearing existing alerts. The OTLP gauge `console.provisioning.alert.active` exports mode/kind and 0/1 through the existing collector. Configure your collector/alert routing to notify platform operations on firing and resolution; actual production sink delivery is an environment qualification step. The local telemetry acceptance fixture uses the real NodeSDK HTTP/JSON exporter and a disposable loopback receiver to check trace parentage, metric payloads, alert transitions and redaction. No external endpoint is needed. The complete suite also includes all-stage crash recovery and registered-project browser handoff.
