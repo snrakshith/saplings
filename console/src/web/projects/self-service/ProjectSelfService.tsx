@@ -24,6 +24,8 @@ export function ProjectSelfService({ api }: { api: ReturnType<typeof consoleApi>
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [loadingError, setLoadingError] = useState('');
+  const errorRef = useRef<HTMLParagraphElement>(null);
+  useEffect(()=>{if(error)errorRef.current?.focus();},[error]);
   const requestKey = useRef('');
   const pending = useRef(false);
   const choice = options?.templates.find((item) => item.id === category);
@@ -128,7 +130,7 @@ export function ProjectSelfService({ api }: { api: ReturnType<typeof consoleApi>
   }
 
   return (
-    <section className="panel">
+    <section className="panel" aria-busy={busy}>
       <h2>Create from an existing application template</h2>
       <p>Review exact generated source. {options?.liveEnabled ? 'Live provider configured; only qualified snapshots may be submitted.' : 'Live GitHub publishing is not enabled.'} Simulation does not create a repository or an active project.</p>
       {loadingError && <p role="alert">{loadingError}</p>}
@@ -163,7 +165,7 @@ export function ProjectSelfService({ api }: { api: ReturnType<typeof consoleApi>
           </fieldset>
         </form>
       )}
-      {error && <p role="alert">{error}</p>}
+      {error && <p ref={errorRef} tabIndex={-1} role="alert">{error}</p>}
       {preview && (
         <section>
           <h3>Reviewed source</h3>

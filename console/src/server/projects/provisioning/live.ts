@@ -91,6 +91,10 @@ export class LiveProvisioning {
     op.updatedAt=this.now();
     this.db.prepare(`UPDATE ${this.table} SET data=? WHERE id=?`).run(JSON.stringify(op),op.id);
   }
+  /** Scheduler candidates never include running or uncertain remote mutations. */
+  queued():LiveOperation[] {
+    return (this.db.prepare(`SELECT data FROM ${this.table} WHERE json_extract(data,'$.state')='queued' ORDER BY rowid LIMIT 32`).all() as {data:string}[]).map(r=>JSON.parse(r.data) as LiveOperation);
+  }
   list(actor:string):LiveOperation[] {
     return (this.db.prepare(`SELECT data FROM ${this.table} WHERE actor=? ORDER BY rowid DESC LIMIT 50`).all(actor) as {data:string}[]).map(r=>JSON.parse(r.data) as LiveOperation);
   }

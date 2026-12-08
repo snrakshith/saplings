@@ -32,6 +32,6 @@ export function projectProvisioningHost(env:NodeJS.ProcessEnv):{
     const teams=JSON.parse(env.SAPLINGS_CONSOLE_PROJECT_GITHUB_TEAMS??'{}') as Record<string,string>;
     const requiredChecks=JSON.parse(env.SAPLINGS_CONSOLE_PROJECT_REQUIRED_CHECKS??'[]') as string[];
     if(!teams||typeof teams!=='object'||Array.isArray(teams)||owners.some(owner=>typeof teams[owner]!=='string')||!Array.isArray(requiredChecks)||!requiredChecks.length)throw Error('Approved team mapping and required CI checks are required.');
-    return {owners,mock,provider:githubProvisioning({appId,privateKey,installations,teams,requiredChecks,actionsEvidence:true}),qualification};
+    return {owners,mock,provider:githubProvisioning({appId,privateKey,installations,teams,requiredChecks,actionsEvidence:true,metadata:true}),qualification};
   }catch{throw Error('Invalid project provisioning host configuration; verify secret reference, owner mapping and qualification.');}
 }

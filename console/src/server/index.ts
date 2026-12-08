@@ -22,6 +22,7 @@ import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 import { acquireWriterLock } from './writer-lock.js';
+import { provisioningWorker } from './projects/provisioning/worker.js';
 import { projectProvisioningHost } from './projects/provisioning/host.js';
 import { createConsoleApp } from './app.js';
 import { enterpriseAuthenticator } from './middleware/enterprise-auth.js';
@@ -400,6 +401,8 @@ if (customerRuntimeModule) {
   customerRuntime = module.resolveCustomerRuntime;
 }
 const projectProvisioning = projectProvisioningHost(process.env);
+// Only isolated mock jobs are scheduled by default. Live jobs retain fresh admin authorization per stage.
+const projectWorker = projectProvisioning.mock ? provisioningWorker(store.projectProvisioning.mockPipeline,store.projectProvisioning.mockScm,projectProvisioning.owners,{},op=>op.mode==='mock') : undefined;
 const server = createConsoleApp({
   store,
   token,
@@ -446,7 +449,7 @@ const server = createConsoleApp({
   hosting,
   health,
   dependenciesReady: () =>
-    maintenanceHealthy && (browserState.ready?.() ?? false) && (!edge || edge.listening),
+    maintenanceHealthy && (browserState.ready?.() ?? false) && (!edge || edge.listening) && (projectWorker?.ready()??true),
   log: (line) => console.log(line),
 }).listen(port, '127.0.0.1', () => {
   if (edge && edgeSettings) {
@@ -462,6 +465,7 @@ const server = createConsoleApp({
   if (!process.env.SAPLINGS_CONSOLE_TOKEN) console.log(`Console access token ${token}`);
 });
 configureTimeouts(server);
+projectWorker?.start();
 maintain();
 const maintenanceTimer = setInterval(maintain, 60000);
 maintenanceTimer.unref();
@@ -486,6 +490,7 @@ server.once('close', () => {
   beginShutdown();
   void (async () => {
     if (!(await health.waitForIdle(30000))) throw Error('Console request drain timed out.');
+    await projectWorker?.stop();
     await driftMonitor?.stop();
     await tenantFixture?.close();
     await auditRun?.catch(() => undefined);

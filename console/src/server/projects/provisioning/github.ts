@@ -30,7 +30,7 @@ export function gitBlobHash(content: string) {
   const bytes = Buffer.from(content, 'utf8');
   return createHash('sha1').update('blob ' + bytes.length + '\0').update(bytes).digest('hex');
 }
-type Config = { appId: string; privateKey: string; installations: Record<string, string>; teams?:Record<string,string>; requiredChecks?:string[]; actionsEvidence?:boolean };
+type Config = { appId: string; privateKey: string; installations: Record<string, string>; teams?:Record<string,string>; requiredChecks?:string[]; actionsEvidence?:boolean; metadata?:boolean };
 
 export function githubProvisioning(config: Config, send: typeof fetch = fetch, now = Date.now): ScmProvider {
   if (!/^\d{1,20}$/.test(config.appId) || !config.privateKey ||
@@ -128,6 +128,14 @@ export function githubProvisioning(config: Config, send: typeof fetch = fetch, n
         object(v?.allow_force_pushes).enabled!==false || object(v?.allow_deletions).enabled!==false)
       throw new ScmFailure('unknown','Branch policy could not be verified.');
     if(checks.length){const status=object(v?.required_status_checks);if(status.strict!==true||!Array.isArray(status.contexts)||JSON.stringify([...status.contexts].sort())!==JSON.stringify(checks))throw new ScmFailure('unknown','Required status checks could not be verified.');}
+    if(config.metadata){
+      const repository=await request(t,'GET',path(input));
+      if(repository?.has_issues!==true||repository?.has_wiki!==false||repository?.delete_branch_on_merge!==true)
+        throw new ScmFailure('unknown','Repository settings could not be verified.');
+      const topics=await request(t,'GET',path(input)+'/topics');
+      if(!Array.isArray(topics?.names)||!topics.names.includes('saplings')||!topics.names.includes(input.category))
+        throw new ScmFailure('unknown','Repository topics could not be verified.');
+    }
     const team=teams.get(input.owner);
     if(team){const value=await request(t,'GET','/orgs/'+encode(input.owner)+'/teams/'+encode(team)+'/repos/'+encode(input.owner)+'/'+encode(input.repository));const permissions=object(value?.permissions);if(permissions.push!==true||permissions.admin===true||permissions.maintain===true)throw new ScmFailure('unknown','Repository team access differs from approved write role.');}
   }
@@ -181,6 +189,10 @@ export function githubProvisioning(config: Config, send: typeof fetch = fetch, n
       await request(t,'PUT',protection,{required_status_checks:checks.length?{strict:true,contexts:checks}:null,enforce_admins:true,
         required_pull_request_reviews:{required_approving_review_count:1,dismiss_stale_reviews:true},
         restrictions:null,allow_force_pushes:false,allow_deletions:false});
+      if(config.metadata){
+        await request(t,'PATCH',path(input),{has_issues:true,has_wiki:false,delete_branch_on_merge:true});
+        await request(t,'PUT',path(input)+'/topics',{names:['saplings',input.category]});
+      }
       const team=teams.get(input.owner);
       if(team)await request(t,'PUT','/orgs/'+encode(input.owner)+'/teams/'+encode(team)+'/repos/'+encode(input.owner)+'/'+encode(input.repository),{permission:'push'});
       await verifyProtection(input,t,receipt);

@@ -118,9 +118,9 @@ The original baseline was all Open. The first reviewed-source and simulation inc
 | P0 | 74 |
 | P1 | 26 |
 | P2 | 0 |
-| Open | 2 |
-| Partial | 62 |
-| Verification pending | 34 |
+| Open | 0 |
+| Partial | 63 |
+| Verification pending | 35 |
 | Blocked (external-only) | 2 |
 | In progress / Closed | 0 each |
 | Closed task coverage | 0% |
@@ -136,11 +136,11 @@ Estimates are rough person-hours (implementation, review preparation and task-le
 | 04 | GitHub App authentication and authorization | 01 | 10 | 9 | 1 | 46 | 0 | 8 | 2 | 0 | 0 |
 | 05 | Repository creation and initial source publication | 01,03,04 | 10 | 9 | 1 | 48 | 0 | 6 | 4 | 0 | 0 |
 | 06 | Durable orchestration, persistence and recovery | 01,03,04,05 | 10 | 10 | 0 | 54 | 0 | 6 | 4 | 0 | 0 |
-| 07 | CI/CD, DevSecOps and repository governance | 03,04,05,06 | 10 | 4 | 6 | 42 | 1 | 8 | 1 | 0 | 0 |
+| 07 | CI/CD, DevSecOps and repository governance | 03,04,05,06 | 10 | 4 | 6 | 42 | 0 | 8 | 2 | 0 | 0 |
 | 08 | IDP catalog, project dashboard and application handoff | 01,05,06,07 | 10 | 5 | 5 | 45 | 0 | 6 | 4 | 0 | 0 |
 | 09 | Observability, audit and operational readiness | 04,06,08 | 10 | 2 | 8 | 42 | 0 | 7 | 3 | 0 | 0 |
-| 10 | End-to-end qualification, rollout and release gates | 02,03,04,05,06,07,08,09 | 10 | 9 | 1 | 51 | 1 | 5 | 2 | 2 | 0 |
-| **Total** | | | **100** | **74** | **26** | **443** | **2** | **62** | **34** | **2** | **0** |
+| 10 | End-to-end qualification, rollout and release gates | 02,03,04,05,06,07,08,09 | 10 | 9 | 1 | 51 | 0 | 6 | 2 | 2 | 0 |
+| **Total** | | | **100** | **74** | **26** | **443** | **0** | **63** | **35** | **2** | **0** |
 
 ### Tracker conventions
 
@@ -266,7 +266,7 @@ Estimates are rough person-hours (implementation, review preparation and task-le
 | PSS-B07-004 | P1 | 5 | Apply repository rulesets/branch protection | Use provider capability and subscription-aware policy; verify enforcement or report explicit blocker. | Partial | PR #112 — increment 2; see section 10 |
 | PSS-B07-005 | P1 | 5 | Assign repository team access | Apply least privilege for authorized teams; verify effective access and report unsupported personal-account operations. | Verification pending | PR #112 — increment 8; see section 16; runtime evidence pending |
 | PSS-B07-006 | P1 | 3 | Apply existing ownership and contribution assets | Preserve existing reviewed contribution files; apply authorized team mappings in repository settings; if CODEOWNERS is required but absent, report a policy blocker instead of inventing a template. | Partial | PR #112 — increment 8; see section 16; runtime evidence pending |
-| PSS-B07-007 | P1 | 4 | Configure repository metadata | Apply description, topics and approved settings; read back actual settings. | Open | — |
+| PSS-B07-007 | P1 | 4 | Configure repository metadata | Apply description, topics and approved settings; read back actual settings. | Verification pending | PR #112 — increment 9; see section 17; runtime evidence pending |
 | PSS-B07-008 | P1 | 5 | Connect GitHub evidence to generated repository | Extend fixed-repo evidence safely with verified per-project bindings; preserve existing evidence behavior. | Partial | PR #112 — increment 8; see section 16; runtime evidence pending |
 | PSS-B07-009 | P1 | 5 | Track initial CI run evidence | Record commit-bound workflow result separately from provisioning; distinguish pending/failed/skipped from success. | Partial | PR #112 — increment 8; see section 16; runtime evidence pending |
 | PSS-B07-010 | P0 | 5 | Verify mandatory policy and workflow files | Test missing permissions, unsupported rules, invalid YAML, secrets and required-policy failure; no false compliance. | Partial | PR #112 — increment 2; see section 10 |
@@ -317,7 +317,7 @@ Estimates are rough person-hours (implementation, review preparation and task-le
 | PSS-B10-004 | P0 | 6 | Run live GitHub sandbox golden path | For each of the three existing categories intended for enablement, create private repo from its qualified default output, verify exact bytes and catalog receipt; block unverified categories. | Blocked | Approved GitHub sandbox, App credentials and independently qualified snapshots; see section 15 |
 | PSS-B10-005 | P0 | 5 | Run live permission and failure scenarios | Exercise missing permissions, collision, rate-limit/timeout recovery and required policy failures without touching production repos. | Blocked | Approved isolated live provider fault/permission qualification; see section 15 |
 | PSS-B10-006 | P0 | 5 | Run restart and persistence qualification | Restart API/worker at each boundary against supported durable stores; verify recovery and data consistency. | Partial | PR #112 — implementation or fixtures added; remaining acceptance in section 15 |
-| PSS-B10-007 | P1 | 5 | Run performance and accessibility qualification | Measure realistic concurrent requests, large valid templates, keyboard navigation and screen-reader labels. | Open | — |
+| PSS-B10-007 | P1 | 5 | Run performance and accessibility qualification | Measure realistic concurrent requests, large valid templates, keyboard navigation and screen-reader labels. | Partial | PR #112 — increment 9; see section 17; runtime evidence pending |
 | PSS-B10-008 | P0 | 5 | Run regression suite for existing console | Confirm legacy onboarding, CLI/MCP category generation, scaffold previews/downloads, evidence, catalog, tenancy and application lifecycle remain intact; no changes to templates/. | Partial | PR #112 — implementation or fixtures added; remaining acceptance in section 15 |
 | PSS-B10-009 | P0 | 4 | Implement feature flags and rollout gates | Default live provisioning off until verified; restrict to qualified existing categories and approved destinations; kill switch preserves operation history. | Verification pending | PR #112 — source development complete; verification and any live gate pending; sections 13–15 |
 | PSS-B10-010 | P0 | 4 | Publish release evidence and reconcile tracker | Attach commit/test evidence and live receipt IDs; leave unverified or external-blocked tasks open; obtain release sign-off. | Partial | PR #112 — implementation or fixtures added; remaining acceptance in section 15 |
@@ -464,7 +464,13 @@ Added host-approved GitHub organization-to-team mapping with repository write ro
 
 Live catalog registration now creates the project-local owners team through the existing DeveloperTeams contract inside the same transaction and associates the component with that team. Team permissions do not grant additional project/environment access; GitHub team membership remains externally governed. Added commit CI evidence route/UI, fixed-label SCM tracing using existing observability utilities, queue age and uncertain outcome alert indicators. External metric exporter, alert delivery, automated live worker and full browser/runtime qualification remain open. Tests are not executed.
 
-## 17. Iteration log and evidence template
+## 17. Increment 9 — scheduler, metadata and load fixture
+
+Added a bounded polling scheduler with injected authorization callback, serialized ticks, SQLite claim fencing, readiness and graceful shutdown. Native startup schedules only the durable mock provider; live operations still require explicit fresh administrative authorization per stage. Running/unknown mutations are never selected for background retry. Mock scheduling covers queued jobs after restart. Added configured metadata settings/topics and remote read-back to native sandbox governance, plus a bounded concurrent-worker load fixture measuring 12 mock projects with 128 KiB artifacts. Wizard error focus and busy state improve keyboard/screen-reader behavior; real browser accessibility/performance evidence remains pending.
+
+The external replacement register in section 14 and section 15 is historical; latest increments add team mapping, required check contexts, CI read-back, tracing and mock scheduling. Missing external inputs must be supplied at deployment, not committed. Unimplemented requirements (autonomous live authorization/reconciliation, full security tooling, independent CI status/check mapping qualification, browser/accessibility and integration evidence) are not marked complete.
+
+## 18. Iteration log and evidence template
 
 | Date | Batch / task | PR / commit | Change and acceptance evidence | Remaining gap / blocker | Status |
 | --- | --- | --- | --- | --- | --- |
@@ -486,6 +492,8 @@ Live catalog registration now creates the project-local owners team through the 
 | 2026-12-08 | Increment 7 — development and go-live reconciliation | PR #112 | Unique claim IDs, full API fixture, standalone qualification runner, external dependency register | Build/test evidence and remaining development listed in section 15 | Partial |
 
 | 2026-12-08 | Increment 8 — governance and ownership | PR #112 | Team mapping, required checks, atomic team registration, Actions evidence, tracing and queue alerts | Live permissions and runtime tests pending | Partial |
+
+| 2026-12-08 | Increment 9 — worker and metadata | PR #112 | Mock scheduler, host lifecycle, repository metadata verification, load fixture and accessibility improvements | Live scheduler authorization, full runtime and browser verification pending | Partial |
 
 For each implementation PR record:
 
