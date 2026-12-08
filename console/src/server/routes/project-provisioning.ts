@@ -35,6 +35,11 @@ export function projectProvisioningRoutes(store: ProjectProvisioningStore, owner
   router.get(base + '/options', (_req, res) => res.json(store.options(owners, mockEnabled, Boolean(provider), qualified)));
   router.post(base + '/preview', (req, res) =>
     res.status(201).json(store.preview(currentOperator(res).id, req.body, owners)));
+  router.post(base + '/preview/:id/archive',(req,res)=>{
+    const data=object(req.body);
+    if(Object.keys(data).length!==1)throw new InputError('Expected reviewed digest.');
+    res.json(store.archive(currentOperator(res).id,req.params.id,data.digest));
+  });
   router.get(base + '/mock-operations', (_req, res) => res.json(store.list(currentOperator(res).id)));
   router.post(base + '/mock-operations', (req, res) => {
     if (!mockEnabled) throw new InputError('Project provisioning simulation is disabled.', 503);

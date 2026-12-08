@@ -474,7 +474,11 @@ The external replacement register in section 14 and section 15 is historical; la
 
 Mock requests now return the actual durable state when the scheduler wins a stage claim rather than report a false conflict; actor-scoped status can be refreshed. The UI's explicit Create & Publish confirmation advances up to five sequential stages via separately authorized requests, stops at non-queued outcomes, refreshes read-only state on errors, and supports explicit resume. This is not autonomous live scheduling: closing the page stops further client advancement and unknown mutations are not replayed. Independent browser tests remain pending.
 
-## 19. Iteration log and evidence template
+## 19. Increment 11 — package reuse and exact reviewed source
+
+Reused @saplings/validations strict schema, @saplings/mcp categoryApplication, parseGenerationFiles and createSourceArchive for canonical reviewed assets, version inventory, archive download with browser SHA-256 verification and regular-file-only policy. Project description is optional metadata and is included in the reviewed digest; it does not modify generated template code. Added exact Saplings dependency comparison to the existing catalog, template asset digest, approved foundation/substitution display and explicit Docker action pin checks. The existing @saplings/security runScan is invoked only by the isolated qualification command, before package installation; it reports executed/not-executed scanners, coverage and severity counts. Heuristic scanner output is not full external SAST/SCA attestation. No template files changed. Added workspace dependency and lockfile link.
+
+## 20. Iteration log and evidence template
 
 | Date | Batch / task | PR / commit | Change and acceptance evidence | Remaining gap / blocker | Status |
 | --- | --- | --- | --- | --- | --- |

@@ -3,6 +3,7 @@ import {mkdtemp,rm} from 'node:fs/promises';
 import {tmpdir} from 'node:os';
 import {join} from 'node:path';
 import {spawnSync} from 'node:child_process';
+import {runScan} from '@saplings/security';
 import {createHash} from 'node:crypto';
 import {applyGenerationPlan,categoryApplication,createCatalog,loadSnapshot} from '@saplings/mcp';
 
@@ -16,11 +17,16 @@ try{
   const target=join(root,category);
   try{
    await applyGenerationPlan(categoryApplication(catalog,'qualification-app',category,category==='mobile-saas'?'local':'starter'),target);
+   const scan=await runScan({root:target,maxFiles:1000,maxFileBytes:250000,maxFindings:2000});
+   const security={executed:scan.executedScannerIds,notExecuted:scan.notExecutedScannerIds,failed:scan.failedScannerIds,coverage:scan.coverage,highOrCritical:scan.findings.filter(f=>['high','critical'].includes(f.severity)).length};
+   if(security.failed.length||security.coverage.truncated||security.coverage.findingsTruncated||security.coverage.oversizedFiles||security.highOrCritical) {
+     outcomes.push({category,standalone:'blocked',security,nativeDevice:'not-verified',liveProvider:'not-verified'});continue;
+   }
    for(const args of [['install','--frozen-lockfile'],['test'],['build']]){
     const result=spawnSync('pnpm',args,{cwd:target,stdio:'inherit',timeout:600000,shell:false});
     if(result.status!==0)throw Error('Standalone '+args[0]+' failed');
    }
-   outcomes.push({category,standalone:'passed',nativeDevice:'not-verified',liveProvider:'not-verified'});
+   outcomes.push({category,standalone:'passed',security,nativeDevice:'not-verified',liveProvider:'not-verified'});
   }catch{outcomes.push({category,standalone:'failed',nativeDevice:'not-verified',liveProvider:'not-verified'});}
  }
  console.log(JSON.stringify({snapshotDigest,sourceCommit:snapshot.sourceCommit??null,outcomes},null,2));

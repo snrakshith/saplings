@@ -14,6 +14,7 @@ export function ProjectSelfService({ api }: { api: ReturnType<typeof consoleApi>
   const [category, setCategory] = useState<CategoryId>('api-as-a-service');
   const [id, setId] = useState('');
   const [name, setName] = useState('');
+  const [description,setDescription]=useState('');
   const [owner, setOwner] = useState('');
   const [repository, setRepository] = useState('');
   const [preview, setPreview] = useState<ProvisioningPreview>();
@@ -67,7 +68,7 @@ export function ProjectSelfService({ api }: { api: ReturnType<typeof consoleApi>
     invalidate();
     try {
       const result = await api<ProvisioningPreview>('/project-provisioning/preview', 'POST', {
-        id, name, category, foundation: choice.foundation, owner,
+        id, name, ...(description.trim()?{description:description.trim()}:{}), category, foundation: choice.foundation, owner,
         repository: repository || id, visibility: 'private',
       });
       requestKey.current = crypto.randomUUID();
@@ -78,6 +79,19 @@ export function ProjectSelfService({ api }: { api: ReturnType<typeof consoleApi>
       pending.current = false;
       setBusy(false);
     }
+  }
+
+  async function downloadArchive(){
+    if(!preview||pending.current)return;
+    pending.current=true;setBusy(true);setError('');
+    try{
+      const result=await api<{filename:string;sha256:string;base64:string}>('/project-provisioning/preview/'+preview.id+'/archive','POST',{digest:preview.digest});
+      const bytes=Uint8Array.from(atob(result.base64),c=>c.charCodeAt(0));
+      const actual=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',bytes)),b=>b.toString(16).padStart(2,'0')).join('');
+      if(actual!==result.sha256||(preview.provenance&&actual!==preview.provenance.archiveSha256))throw Error('Reviewed archive digest mismatch.');
+      const url=URL.createObjectURL(new Blob([bytes],{type:'application/x-tar'}));
+      try{const link=document.createElement('a');link.href=url;link.download=result.filename;link.click();}finally{setTimeout(()=>URL.revokeObjectURL(url),1000);}
+    }catch(cause){setError(message(cause));}finally{pending.current=false;setBusy(false);}
   }
 
   async function simulate() {
@@ -165,6 +179,8 @@ export function ProjectSelfService({ api }: { api: ReturnType<typeof consoleApi>
             <label>Project name
               <input required maxLength={100} value={name} onChange={(event) => { invalidate(); setName(event.target.value); }} />
             </label>
+            <label>Project description (catalog metadata only)<textarea maxLength={500} value={description} onChange={event=>{invalidate();setDescription(event.target.value);}} /></label>
+            <p>Final project key: {id || 'Not set'}. Repository: {owner || 'Not set'}/{(repository || id).toLowerCase() || 'Not set'}.</p>
             <label>GitHub owner
               <select required value={owner} onChange={(event) => { invalidate(); setOwner(event.target.value); }}>
                 {!options.owners.length && <option value="">No owner configured</option>}
@@ -187,6 +203,9 @@ export function ProjectSelfService({ api }: { api: ReturnType<typeof consoleApi>
           <p>Source commit: <code>{preview.sourceCommit ?? 'Unavailable — not qualified for live publication'}</code></p>
           <p>Plan digest: <code>{preview.digest}</code></p>
           <p>Foundation: {preview.input.foundation}. Visibility: {preview.input.visibility}.</p>
+          {preview.input.description&&<p>{preview.input.description}</p>}
+          {preview.provenance&&<details><summary>Source provenance and dependency versions</summary><p>Template assets: <code>{preview.provenance.assetDigest}</code></p><p>Archive SHA-256: <code>{preview.provenance.archiveSha256}</code></p><p>Application name substitution: {preview.provenance.substitutions.applicationName}. Git mode: {preview.provenance.fileMode} (regular files only).</p><ul>{preview.provenance.packages.map(p=><li key={p.name}>{p.name}@{p.version}</li>)}</ul></details>}
+          <Button type="button" disabled={busy} onClick={()=>void downloadArchive()}>Download reviewed source archive</Button>
           {preview.qualification && <section><h4>Source preflight</h4><p>{preview.qualification.workflowCount} existing workflows. {preview.qualification.blockers.length?'Live publication blocked by preflight.':'Local preflight passed; independent qualification still required.'}</p><ul>{preview.qualification.blockers.map(blocker=><li key={blocker}>{blocker}</li>)}</ul></section>}
           <p>Review expires: {new Date(preview.expiresAt).toLocaleString()}</p>
           <details>

@@ -25,6 +25,7 @@ export function qualifyExistingSource(files:GeneratedFile[]):SourceQualification
       const workflow=record(doc.toJS({maxAliasCount:0}));
       const jobs=record(workflow?.jobs);
       if(!workflow||!jobs||!Object.keys(jobs).length)throw Error('Missing jobs');
+      if(workflow.permissions===undefined)blockers.add('Missing explicit workflow permissions: '+file.path);
       if(workflow.permissions==='write-all')blockers.add('Overbroad workflow permissions: '+file.path);
       for(const job of Object.values(jobs)){
         const j=record(job);
@@ -32,7 +33,8 @@ export function qualifyExistingSource(files:GeneratedFile[]):SourceQualification
         if(j.permissions==='write-all')blockers.add('Overbroad job permissions: '+file.path);
         const uses=[j.uses,...(Array.isArray(j.steps)?j.steps.map(step=>record(step)?.uses):[])];
         for(const use of uses){
-          if(typeof use!=='string'||use.startsWith('./')||use.startsWith('docker://'))continue;
+          if(typeof use!=='string'||use.startsWith('./'))continue;
+          if(use.startsWith('docker://')){if(!/@sha256:[a-f0-9]{64}$/i.test(use))blockers.add('Unpinned container action: '+file.path);continue;}
           if(!/@[a-f0-9]{40}$/i.test(use))blockers.add('Unpinned external action: '+file.path);
         }
       }

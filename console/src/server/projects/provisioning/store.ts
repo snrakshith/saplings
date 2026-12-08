@@ -5,7 +5,7 @@ import type { ScmProvider } from './github.js';
 import { LiveProvisioning, type Qualification } from './live.js';
 import { randomUUID } from 'node:crypto';
 import type { DatabaseSync } from 'node:sqlite';
-import { loadSnapshot, type GeneratedFile, type PackageSnapshot } from '@saplings/mcp';
+import { createSourceArchive, loadSnapshot, type GeneratedFile, type PackageSnapshot } from '@saplings/mcp';
 import type { MockOperation, ProvisioningOptions, ProvisioningPreview } from '../../../project-provisioning.js';
 import { InputError } from '../../input.js';
 import { canonicalFiles, createTemplateSource, existingTemplateChoices, hash, planDigest, sourceManifest, validateInput } from './preview.js';
@@ -45,15 +45,18 @@ export class ProjectProvisioningStore {
       qualifiedCategories:liveEnabled?existingCategories.filter(id=>qualified[id]===digest):[] };
   }
 
+  purgeExpiredReviews(){return Number(this.db.prepare('DELETE FROM project_provisioning_previews WHERE expires_at <= ?').run(this.now()).changes);}
   preview(actor: string, value: unknown, owners: readonly string[]): ProvisioningPreview {
     const input = validateInput(value, owners);
-    if (this.db.prepare('SELECT 1 FROM projects WHERE id = ?').get(input.id))
+    if (this.db.prepare('SELECT 1 FROM projects WHERE id = ?').get(input.id)||this.live.reserved(input.id))
       throw new InputError('That project key is already in use.', 409);
     const source = createTemplateSource(input, this.snapshot());
+    const qualification=qualifyExistingSource(source.files);
+    qualification.blockers=[...new Set([...qualification.blockers,...source.blockers])].sort();
     const preview: ProvisioningPreview = {
       id: randomUUID(), input, digest: source.digest, snapshotDigest: source.snapshotDigest,
       sourceCommit: source.sourceCommit, manifest: sourceManifest(source.files), expiresAt: this.now() + ttl,
-      qualification:qualifyExistingSource(source.files),
+      qualification,provenance:source.provenance,
     };
     this.db.exec('BEGIN IMMEDIATE');
     try {
@@ -83,6 +86,15 @@ export class ProjectProvisioningStore {
     return { preview, files };
   }
 
+  archive(actor:string,id:string,digest:unknown){
+    if(!idPattern.test(id)||typeof digest!=='string'||!digestPattern.test(digest))throw new InputError('Invalid review identity.');
+    const {preview,files}=this.reviewed(actor,id,digest);
+    if(qualifyExistingSource(files).blockers.some(b=>b.startsWith('Possible embedded credential:')||b.startsWith('Disallowed credential file:')))throw new InputError('Source archive is blocked by credential preflight.',409);
+    const result=createSourceArchive({files});
+    if(preview.provenance&&preview.provenance.archiveSha256!==result.sha256)throw new InputError('Reviewed archive differs.',409);
+    return {filename:preview.input.id+'.tar',sha256:result.sha256,base64:result.archive.toString('base64')};
+  }
+
   submitLive(actor: string, id: unknown, digest: unknown, key: unknown, owners: readonly string[], qualified: Qualification, mode: 'live' | 'mock' = 'live') {
     const engine = mode === 'mock' ? this.mockPipeline : this.live;
     if (typeof id !== 'string' || !idPattern.test(id) || typeof digest !== 'string' || !digestPattern.test(digest) || typeof key !== 'string' || !idPattern.test(key))
@@ -92,7 +104,7 @@ export class ProjectProvisioningStore {
     const { preview, files } = this.reviewed(actor, id, digest);
     if (hash(JSON.stringify(this.snapshot())) !== preview.snapshotDigest)
       throw new InputError('Template snapshot changed; review again.', 409);
-    if(mode==='live'&&qualifyExistingSource(files).blockers.length)
+    if(mode==='live'&&(qualifyExistingSource(files).blockers.length||!preview.provenance||preview.qualification?.blockers.length))
       throw new InputError('Existing source does not satisfy mandatory preflight policy; review blockers.',409);
     return engine.submit(actor, key, preview, files, owners, qualified);
   }

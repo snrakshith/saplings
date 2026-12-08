@@ -238,6 +238,9 @@ importers:
       '@saplings/search':
         specifier: workspace:*
         version: link:../packages/search
+      '@saplings/security':
+        specifier: workspace:*
+        version: link:../packages/security
       '@saplings/types':
         specifier: workspace:*
         version: link:../packages/types

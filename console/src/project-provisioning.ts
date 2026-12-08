@@ -9,6 +9,7 @@ export type Foundation = 'starter' | 'local';
 export type ProvisioningInput = {
   id: string;
   name: string;
+  description?: string;
   category: CategoryId;
   foundation: Foundation;
   owner: string;
@@ -31,6 +32,7 @@ export type ProvisioningPreview = {
   snapshotDigest: string;
   manifest: SourceFile[];
   expiresAt: number;
+  provenance?: { assetDigest:string; packages: {name:string;version:string}[]; archiveSha256:string; fileMode:'100644'; substitutions: {applicationName:string;foundation:Foundation} };
   qualification?: {version:string;workflowCount:number;blockers:string[]};
 };
 export type MockOperation = {
