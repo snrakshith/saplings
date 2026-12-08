@@ -1167,6 +1167,38 @@ export class IdentityPlatform {
     }
     return payload;
   }
+  /** Only memberships of the authenticated native realm user, never a host-wide directory. */
+  async listMyOrganizations(sessionToken: string, after?: string) {
+    if (!this.config.spec.organizations?.enabled)
+      throw new IdentityError('ORGANIZATIONS_DISABLED', 'Organizations disabled', 403);
+    if (after !== undefined && (typeof after !== 'string' || after.length > 200))
+      throw new IdentityError('INVALID_INPUT', 'Invalid organization cursor');
+    const { user, session } = await this.sessionUser(sessionToken);
+    return this.store.transaction(this.realm, async (tx) => {
+      const current = await tx.get<Session>(this.realm, 'sessions', session.id);
+      const account = await tx.get<RealmUser>(this.realm, 'users', user.id);
+      if (
+        !current ||
+        current.userId !== user.id ||
+        current.revoked ||
+        current.expiresAt <= this.now() ||
+        current.idleUntil <= this.now() ||
+        !account?.enabled
+      )
+        throw new IdentityError('SESSION_EXPIRED', 'Session invalid', 401);
+      const rows = (await tx.list<Org>(this.realm, 'organizations'))
+        .filter((org) => Object.hasOwn(org.members, user.id) && (!after || org.id > after))
+        .sort((a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0))
+        .slice(0, 51);
+      const items = rows.slice(0, 50).map((org) => ({
+        id: org.id,
+        name: org.name,
+        role: org.members[user.id]!,
+        revision: org.revision ?? 0,
+      }));
+      return { items, next: rows.length > 50 ? items[49]!.id : null };
+    });
+  }
   async createOrganization(ownerSession: string, name: string) {
     const { user } = await this.sessionUser(ownerSession);
     if (!this.config.spec.organizations?.enabled)

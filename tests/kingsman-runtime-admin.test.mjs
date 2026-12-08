@@ -152,6 +152,24 @@ test('client revision invalidates already issued authorization codes, access and
     idleUntil: now + 60000,
     expiresAt: now + 600000,
   });
+  await store.put(realm, 'organizations', {
+    id: 'member-org',
+    name: 'My organization',
+    ownerId: 'owner',
+    members: { user: 'org-member', owner: 'org-owner' },
+  });
+  await store.put(realm, 'organizations', {
+    id: 'foreign-org',
+    name: 'Foreign organization',
+    ownerId: 'owner',
+    members: { owner: 'org-owner' },
+  });
+  assert.deepEqual(await p.listMyOrganizations(session), {
+    items: [{ id: 'member-org', name: 'My organization', role: 'org-member', revision: 0 }],
+    next: null,
+  });
+  assert.deepEqual(await p.listMyOrganizations(session, 'member-org'), { items: [], next: null });
+  await assert.rejects(p.listMyOrganizations('invalid'), /Session invalid/);
   await p.runtimeAdmin.mutate('operator', 'create-client', {
     action: 'client-create',
     clientId: 'portal',

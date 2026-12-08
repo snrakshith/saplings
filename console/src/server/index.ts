@@ -231,6 +231,7 @@ const browser =
             status,
           }),
         store.rateLimit('console-auth'),
+        store.personalSettings,
       )
     : undefined;
 const customerSettings = process.env.SAPLINGS_CUSTOMER_AUTH

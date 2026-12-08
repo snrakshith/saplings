@@ -30,11 +30,11 @@ Status: implemented (static change, tests not executed), partial (existing limit
 | ADM-002 | P0 | Security and workspace context entry points | Partial | Existing session controls and scope preferences reused; personal session inventory and selective revocation still needed. |
 | ADM-003 | P0 | Dedicated Teams navigation | Implemented; verification pending | Existing project selector and authorization constrain team workspace; no-project state works. |
 | ADM-004 | P0 | Custom team role preview, update and archive | Implemented; verification pending | Server review digest, affected principals, revisions, stale/replay rejection, in-use archive denial; no additional delegation. |
-| ADM-005 | P0 | Editable personal profile | Planned | Identity-provider claims read-only unless supported; local attributes persisted under issuer/subject and scoped to self. |
-| ADM-006 | P0 | Personal preferences | Planned | Durable theme, locale, time zone and notification preferences; no secrets. |
-| ADM-007 | P0 | Session inventory and selective revoke | Planned | Own sessions only, current session handling, audit and revoke verification. |
+| ADM-005 | P0 | Editable personal profile | Partial — browser display name and bio implemented; avatar/contact and provider editing pending | Identity-provider claims read-only unless supported; local attributes persisted under issuer/subject and scoped to self. |
+| ADM-006 | P0 | Personal preferences | Implemented for SQLite browser identity; verification pending | Durable theme, locale, time zone and notification preferences; no secrets. |
+| ADM-007 | P0 | Session inventory and selective revoke | Partial — current session expiry exposed; inventory and selective revoke pending | Own sessions only, current session handling, audit and revoke verification. |
 | ADM-008 | P0 | Platform realm/organization mapping | Planned | Verified issuer/subject, explicit provisioning and membership; deny cross-realm/organization access; no application credentials. |
-| ADM-009 | P0 | Organization directory and lifecycle | Planned | Create/list authorized organizations; owner protection, membership, pagination, scope checks. |
+| ADM-009 | P0 | Organization directory and lifecycle | Partial — native Kingsman membership-scoped listing added; console integration pending | Create/list authorized organizations; owner protection, membership, pagination, scope checks. |
 | ADM-010 | P0 | User directory and invite lifecycle | Planned | Search, invite, accept, revoke, expiry, suspend/reactivate, offboard and session/grant revocation. |
 | ADM-011 | P0 | Organization teams spanning projects | Planned | Canonical team membership and explicit project bindings; migrate existing project teams without privilege expansion. |
 | ADM-012 | P0 | Organization roles and assignments | Planned | Kingsman AccessService adapter; default deny, explicit delegable permissions, scope constraints, custom role lifecycle. |
@@ -45,7 +45,7 @@ Status: implemented (static change, tests not executed), partial (existing limit
 | ADM-017 | P1 | Access requests and approvals | Planned | Expiring approvals, separation of duties, scoped role binding and revocation. |
 | ADM-018 | P1 | Service accounts and API tokens | Planned | Least privilege, expiry, rotation, revocation, actor attribution. |
 | ADM-019 | P1 | SSO group sync/SCIM | External verification | Explicit mapping, deprovisioning, real test IdP qualification. |
-| ADM-020 | P1 | Developer home, global search, documentation and integrations | Planned | Permission-aware results and personal/team views. |
+| ADM-020 | P1 | Developer home, global search, documentation and integrations | Partial — scoped project directory filter added; global search and other surfaces pending | Permission-aware results and personal/team views. |
 | ADM-021 | P1 | Team scorecards and ownership dashboards | Planned | Aggregate existing catalog and evidence with scope and freshness. |
 | ADM-022 | P2 | Maturity campaigns, DORA, costs, AI recommendations | Planned | Qualified evidence, ownership and privacy constraints. |
 
@@ -58,3 +58,13 @@ New settings and project-team navigation use existing session and project contex
 Run existing console browser suite and team API tests, then add browser role lifecycle coverage and SQLite/Postgres contract parity verification. The initial commit adds a settings/teams navigation browser scenario and API assertions for review digest, stale revision, unauthorized actor, denied invite and archive lifecycle. These tests are authored but not executed here. Before merging, run formatter, typecheck, build, API/browser suites and security checks. No live identity-provider changes or migrations are made.
 
 Subsequent sequence: qualify the platform identity adapter and migration ADR, then org/user lifecycle, organization teams, scoped role bindings, profile persistence and session lifecycle. Keep all existing application tenant and operator surfaces isolated.
+
+## Increment 2 — personal settings and native organization discovery
+
+- Browser-only GET/PUT /auth/my-settings derives the identity from a verified browser session and pinned issuer. It reuses OIDC introspection, origin/CSRF checks and SQLite ConsoleStore. The new repository stores presentation fields only, with issuer/subject hashing, bounded input and revision compare-and-swap. No role, credential, external identity claim or tenant access can be modified. Local/scoped bearer credentials cannot edit settings. The existing production startup injects the SQLite repository; hosted Postgres parity is not claimed.
+- Settings UI supports display name, bio, theme, locale, time zone and a stored email preference. Theme tokens apply to the console and locale/time zone format the current local session expiry. Email delivery is not wired. Avatar, external profile editing and multi-device session inventory remain incomplete.
+- Kingsman IdentityPlatform.listMyOrganizations uses native realm sessions and rechecks the session/account within a realm transaction before listing only the caller's memberships. Cursor output is bounded; underlying IdentityStore.list is not a paginated database query. This is reusable package functionality, not a connected console organization provider. External OIDC access tokens cannot be substituted for native Kingsman sessions. Explicit realm binding, org lifecycle and authorization integration remain planned.
+- Existing Platform overview now filters the already authorized project directory; this is not platform-wide search or a new authorization mechanism.
+- Added persistence, identity isolation, invalid input, CAS, browser auth/CSRF, privilege injection and Kingsman membership tests. Authored, not executed. Remaining verification includes browser visual/E2E tests, formatting/build/typecheck, Postgres parity and external providers. No task is marked closed.
+
+Next dependency remains ADM-008: implement explicit trusted platform identity binding with a provider-specific membership port; enforce organization scope before granting access or migrating project teams. Do not assume the configured console issuer is a tenant realm or convert a display ID into membership.

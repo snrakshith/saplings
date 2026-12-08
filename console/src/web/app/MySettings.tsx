@@ -1,16 +1,24 @@
 import { Button } from '@saplings/murphi-ui';
 import type { ConsoleSession } from '../../contracts.js';
+import type { PersonalSettingsView } from '../../personal-settings.js';
+import { PersonalSettingsForm } from './PersonalSettingsForm.js';
 
 export function MySettings({
   operator,
   browserSession,
   lock,
   openAccess,
+  personal,
+  personalError,
+  onPersonalSaved,
 }: {
   operator: ConsoleSession;
   browserSession: boolean;
   lock: () => void;
   openAccess: () => void;
+  personal?: PersonalSettingsView;
+  personalError: string;
+  onPersonalSaved: (view: PersonalSettingsView) => void;
 }) {
   return (
     <>
@@ -35,12 +43,30 @@ export function MySettings({
           View my access policy
         </Button>
       </section>
+      {browserSession && personal && (
+        <PersonalSettingsForm view={personal} onSaved={onPersonalSaved} />
+      )}
+      {browserSession && personalError && <p role="alert">{personalError}</p>}
+      {browserSession && !personal && !personalError && <p role="status">Loading preferences…</p>}
+      {!browserSession && <p>Sign in with your identity provider to edit personal preferences.</p>}
       <section className="panel" aria-label="My security">
         <h2>Security</h2>
         {browserSession ? (
           <p>Use the browser session controls to renew or sign out all local Console sessions.</p>
         ) : (
           <p>Ask your console administrator to rotate or revoke your scoped credential.</p>
+        )}
+        {personal && (
+          <dl>
+            <dt>Current local session expires</dt>
+            <dd>
+              {new Intl.DateTimeFormat(personal.settings.locale, {
+                dateStyle: 'medium',
+                timeStyle: 'short',
+                timeZone: personal.settings.timeZone,
+              }).format(personal.session.expires)}
+            </dd>
+          </dl>
         )}
         <Button type="button" onClick={lock}>
           Lock my console

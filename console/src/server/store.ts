@@ -19,6 +19,7 @@ import { reconcileStarter } from './discovery/reconcile.js';
 import { InputError } from './input.js';
 import { consoleSchema } from './schema.js';
 import { sqliteBrowserState } from './browser-state.js';
+import { sqlitePersonalSettings } from './personal-settings.js';
 import type { Keyring } from './browser-keyring.js';
 import { migrateSQLite, rateMigration } from './storage-migrations.js';
 import { sqliteRateLimit } from './shared-rate-limit.js';
@@ -46,6 +47,7 @@ type TenantRow = TenantSummary & { revision: number; config: string };
 export class ConsoleStore {
   private readonly db: DatabaseSync;
   readonly customer: CustomerService;
+  readonly personalSettings: ReturnType<typeof sqlitePersonalSettings>;
   readonly ingress: ReturnType<typeof sharedIngress>;
   readonly guideFeedback: ReturnType<typeof guideFeedback>;
   readonly softwareReleases: SoftwareReleaseStore;
@@ -82,6 +84,7 @@ export class ConsoleStore {
     this.guideFeedback = guideFeedback(this.db);
     migrateSQLite(this.db, [{ version: 1, sql: rateMigration }]);
     this.customer = new CustomerService(this.db);
+    this.personalSettings = sqlitePersonalSettings(this.db);
     this.softwareReleases = new SoftwareReleaseStore(this.db);
     this.catalogComponents = new CatalogComponentStore(this.db);
     this.developerTeams = new DeveloperTeams(this.db);

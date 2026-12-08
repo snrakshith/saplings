@@ -13,6 +13,9 @@ import { TenantLoader } from '../tenants/TenantLoader.js';
 import { Sidebar } from './Sidebar.js';
 import { TeamAdministration } from '../catalog/teams/TeamAdministration.js';
 import { MySettings } from './MySettings.js';
+import type { PersonalSettingsView } from '../../personal-settings.js';
+import { personalSettingsRequest } from './personal-settings-api.js';
+import { tokensFor } from './theme.js';
 import { PlatformOverview } from './PlatformOverview.js';
 import { AccessPreview } from './AccessPreview.js';
 import { OperatorGrants } from './OperatorGrants.js';
@@ -45,6 +48,23 @@ export function Console({
   lock: () => void;
 }) {
   const api = useMemo(() => consoleApi(token), [token]);
+  const [personal, setPersonal] = useState<PersonalSettingsView>();
+  const [personalError, setPersonalError] = useState('');
+  useEffect(() => {
+    const controller = new AbortController();
+    setPersonal(undefined);
+    setPersonalError('');
+    if (token === '')
+      void personalSettingsRequest(undefined, controller.signal).then(
+        (view) => {
+          if (!controller.signal.aborted) setPersonal(view);
+        },
+        () => {
+          if (!controller.signal.aborted) setPersonalError('Personal settings unavailable.');
+        },
+      );
+    return () => controller.abort();
+  }, [token, operator.id]);
   const [projects, setProjects] = useState(initial);
   const storageKey = 'saplings-console-context:' + operator.id;
   const [restored] = useState(() => {
@@ -117,7 +137,7 @@ export function Console({
     setScreen('workspace');
   };
   return (
-    <div className="console-layout">
+    <div className="console-layout" style={tokensFor(personal?.settings.theme ?? 'light')}>
       <a className="skip-link" href="#workspace">
         Skip to workspace
       </a>
@@ -242,6 +262,9 @@ export function Console({
           <MySettings
             operator={operator}
             browserSession={token === ''}
+            personal={personal}
+            personalError={personalError}
+            onPersonalSaved={setPersonal}
             lock={lock}
             openAccess={() => setScreen('access')}
           />

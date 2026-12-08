@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import type { ConsoleSession, Project, ProjectSummary, TenantSummary } from '../../contracts.js';
 import type { consoleApi } from '../api.js';
 import { NameEditor } from './NameEditor.js';
@@ -18,6 +19,12 @@ export function PlatformOverview({
   updateTenant: (projectId: string, tenant: TenantSummary) => void;
   open: (projectId: string, tenantId?: string) => void;
 }) {
+  const [query, setQuery] = useState('');
+  const term = query.trim().toLowerCase();
+  const visible = projects.filter((project) =>
+    [project.id, project.name, ...project.tenants.flatMap((tenant) => [tenant.id, tenant.name])]
+      .some((value) => value.toLowerCase().includes(term)),
+  );
   const tenantCount = projects.reduce((total, project) => total + project.tenants.length, 0);
   return (
     <>
@@ -41,7 +48,12 @@ export function PlatformOverview({
       <section className="panel">
         <h2>Project directory</h2>
         {projects.length === 0 && <p>No accessible projects.</p>}
-        {projects.map((project) => (
+        <label className="field">
+          Filter accessible project directory
+          <input value={query} maxLength={100} onChange={(event) => setQuery(event.target.value)} />
+        </label>
+        {projects.length > 0 && visible.length === 0 && <p>No matching projects.</p>}
+        {visible.map((project) => (
           <section key={project.id} className="panel">
             <h3>{project.name}</h3>
             {operator.role === 'admin' && (
