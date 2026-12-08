@@ -184,7 +184,7 @@ export function operatorMayAccess(
       return /^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/.test(parts[5]);
     if (parts.length !== 5) return false;
     if (read)
-      return ['policy', 'report', 'export', 'trend', 'compare', 'checklist'].includes(parts[4]);
+      return ['policy', 'report', 'export', 'trend', 'compare', 'checklist', 'team-report'].includes(parts[4]);
     return (
       method === 'POST' &&
       ((grant.role === 'editor' && parts[4] === 'draft') ||

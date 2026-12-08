@@ -121,3 +121,5 @@ Increment 31: ADM-020 source criteria completed for the bundled documentation/in
 Increment 32: ADM-008 native binding lifecycle source implemented with live enforcement, host ceilings and explicit owner UI. Native mode requires newly provisioned bindings before granting project access. No cross-organization transfer or historical migration; provider and clean-install verification pending.
 
 Increment 33: ADM-017 project-resource permission request lifecycle implemented for the supported native permission inventory, with independent approval, expiry, deny precedence and binding/ownership fences. Retention is bounded with 30-day terminal payload cleanup and preserved audit events. Per-resource overrides and broader central authorization remain ADM-013/014 work. Verification pending.
+
+Increment 34: ADM-021 source implemented with current-owner team attribution, exact project commit/environment reports, catalog inventory and evidence freshness counts. Historical attribution, DORA/cost/campaign data remain out of scope under ADM-022. Verification pending.
