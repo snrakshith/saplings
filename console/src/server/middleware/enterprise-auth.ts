@@ -17,8 +17,6 @@ type Settings = {
     provisionerSubject?: string;
     allowArchive?: boolean;
   }[];
-  /** Opt-in browser-only membership ceiling for enterprise grants. */
-  enforcePlatformOrganizations?: boolean;
   /** Enables the native Kingsman administration port; requires enforced membership. */
   platformOrganizationAdmin?: boolean;
 };
@@ -73,13 +71,11 @@ export function enterpriseAuthenticator(settings: Settings, send: typeof fetch =
       bindings.set(org.id, { ...org, name: org.name.trim(), projects: [...org.projects] });
     }
   }
-  if (
-    (settings.enforcePlatformOrganizations !== undefined &&
-      typeof settings.enforcePlatformOrganizations !== 'boolean') ||
-    (settings.enforcePlatformOrganizations && !bindings.size)
-  )
+  // A configured organization map is an authorization boundary, not a discovery hint.
+  // Standalone identity configurations without any organization map remain independent.
+  const strict = settings.platformOrganizations !== undefined;
+  if (strict && !bindings.size)
     throw Error('Organization enforcement requires explicit organization bindings.');
-  const strict = settings.enforcePlatformOrganizations === true;
   if (
     (settings.platformOrganizationAdmin !== undefined &&
       typeof settings.platformOrganizationAdmin !== 'boolean') ||
@@ -99,7 +95,7 @@ export function enterpriseAuthenticator(settings: Settings, send: typeof fetch =
       ids.has(grant.id) ||
       !['viewer', 'editor', 'operator'].includes(grant.role) ||
       !Array.isArray(grant.projects) ||
-      !grant.projects.length ||
+      (!strict && !grant.projects.length) ||
       grant.projects.length > 100 ||
       grant.projects.some((project) => typeof project !== 'string' || !key.test(project)) ||
       (grant.environments !== undefined &&
@@ -197,9 +193,9 @@ export function enterpriseAuthenticator(settings: Settings, send: typeof fetch =
       if (!grant || settings.platformOrganizations === undefined) return grant;
       const memberships: unknown = claims.organization_memberships;
       // Membership metadata is only usable with an explicit subject-bound browser verification.
-      // Strict mode fails closed; legacy discovery-only mode preserves existing grants.
+      // Mapped enterprise identity always fails closed.
       if (expectedSubject === undefined || !Array.isArray(memberships) || memberships.length > 50)
-        return strict ? undefined : grant;
+        return undefined;
       const seen = new Set<string>();
       const organizations: NonNullable<ConsoleGrant['platformOrganizations']> = [];
       for (const membership of memberships) {
@@ -211,7 +207,7 @@ export function enterpriseAuthenticator(settings: Settings, send: typeof fetch =
           typeof membership.role !== 'string' ||
           !/^[a-zA-Z0-9_.:-]{1,100}$/.test(membership.role)
         )
-          return strict ? undefined : grant;
+          return undefined;
         seen.add(membership.id);
         const binding = bindings.get(membership.id);
         if (binding)
@@ -230,12 +226,10 @@ export function enterpriseAuthenticator(settings: Settings, send: typeof fetch =
       return {
         ...grant,
         platformOrganizations: organizations,
-        ...(strict && {
-          organizationEnforced: true,
-          projects: grant.projects.filter((project) =>
-            organizations.some((org) => org.projects.includes(project)),
-          ),
-        }),
+        organizationEnforced: true,
+        projects: grant.projects.filter((project) =>
+          organizations.some((org) => org.projects.includes(project)),
+        ),
       };
     } catch {
       return undefined;

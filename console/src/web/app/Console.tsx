@@ -369,6 +369,7 @@ export function Console({
             operator={operator}
             projectId={project?.id}
             initialGroup={catalogInitialGroup}
+            openTeams={() => setScreen('teams')}
           />
         ) : screen === 'project' ? (
           <>

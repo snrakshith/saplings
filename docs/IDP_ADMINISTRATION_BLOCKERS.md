@@ -87,3 +87,5 @@ Increment 14 adds mapped organization creation and detached-owner archive. B-01 
 Increment 15 adds scoped cross-project directory search and request-correlation audit filtering. B-02 still requires background and machine authorization migration; centralized provider-wide audit retention and qualified sink delivery remain open. PostgreSQL adapter tests are wired into existing host contracts but runtime cutover is still disabled.
 
 Increment 16: B-04 now has native scoped team-read approvals with actual expiring bindings. Project/resource grants are unchanged. Request history is capped at 100 per organization until retention is approved. Full approval policy and runtime qualification remain open.
+
+Increment 17 removes the discovery-only authorization fallback for mapped enterprise identity and duplicate catalog team administration UI. Mandatory organization membership applies whenever mappings are configured; standalone identity remains separate. Canonical team persistence, human/machine resource authorization and clean-install qualification remain open.

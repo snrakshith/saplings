@@ -107,12 +107,13 @@ test('explicit organization bindings intersect verified memberships and existing
   assert.equal(result.role, 'editor');
   assert.equal(operatorMayAccess(result, 'GET', '/projects/ungranted/developer-teams'), false);
   assert.equal(operatorMayAccess(result, 'POST', '/platform-organizations'), false);
-  assert.equal((await authenticate(bearer)).platformOrganizations, undefined);
+  assert.equal(await authenticate(bearer), undefined);
   assert.equal(await authenticate(bearer, 'wrong'), undefined);
   claims = { ...valid, organization_memberships: [] };
   assert.deepEqual((await authenticate(bearer, 'user')).platformOrganizations, []);
+  assert.deepEqual((await authenticate(bearer, 'user')).projects, []);
   claims = { ...valid, organization_memberships: [{ id: 'org-a', role: 42 }] };
-  assert.equal((await authenticate(bearer, 'user')).platformOrganizations, undefined);
+  assert.equal(await authenticate(bearer, 'user'), undefined);
   assert.throws(
     () =>
       enterpriseAuthenticator({
@@ -126,7 +127,7 @@ test('explicit organization bindings intersect verified memberships and existing
   );
 });
 
-test('opt-in organization enforcement narrows project authorization and fails closed', async () => {
+test('organization mapping mandates membership enforcement and fails closed', async () => {
   const settings = {
     endpoint: 'https://identity.example.test/introspect',
     issuer: 'https://identity.example.test',
@@ -138,7 +139,6 @@ test('opt-in organization enforcement narrows project authorization and fails cl
       { id: 'org-a', name: 'A', projects: ['a'] },
       { id: 'org-b', name: 'B', projects: ['b'] },
     ],
-    enforcePlatformOrganizations: true,
   };
   const valid = {
     active: true,
@@ -152,6 +152,7 @@ test('opt-in organization enforcement narrows project authorization and fails cl
   const authenticate = enterpriseAuthenticator(settings, async () => Response.json(claims));
   const bearer = 'Bearer fixture-access-token';
   const grant = await authenticate(bearer, 'user');
+  assert.equal(grant.organizationEnforced, true);
   assert.deepEqual(grant.projects, ['a']);
   assert.equal(grant.role, 'editor');
   assert.equal(operatorMayAccess(grant, 'GET', '/projects/a/developer-teams'), true);
@@ -176,4 +177,35 @@ test('opt-in organization enforcement narrows project authorization and fails cl
       }),
     /Every enforced enterprise project/,
   );
+});
+
+test('mapped subjects can be provisioned without project grants and cannot bypass membership', async () => {
+  const settings = {
+    endpoint: 'https://identity.example.test/introspect',
+    issuer: 'https://identity.example.test',
+    audience: 'console',
+    clientId: 'console-introspection',
+    clientSecret: 'fixture-client-secret',
+    grants: [{ subject: 'owner', id: 'owner', role: 'viewer', projects: [] }],
+    platformOrganizations: [
+      { id: 'org-a', name: 'A', projects: [], provisionerSubject: 'owner' },
+    ],
+    platformOrganizationAdmin: true,
+  };
+  const authenticate = enterpriseAuthenticator(settings, async () =>
+    Response.json({
+      active: true,
+      iss: settings.issuer,
+      aud: [settings.audience],
+      exp: Math.floor(Date.now() / 1000) + 60,
+      sub: 'owner',
+      organization_memberships: [],
+    }),
+  );
+  const grant = await authenticate('Bearer fixture-access-token', 'owner');
+  assert.deepEqual(grant.projects, []);
+  assert.equal(grant.organizationEnforced, true);
+  assert.deepEqual(authenticate.organizationCreationSlots('owner'), [{ id: 'org-a', name: 'A' }]);
+  assert.equal(operatorMayAccess(grant, 'GET', '/projects/foreign/developer-teams'), false);
+  assert.equal(await authenticate('Bearer fixture-access-token'), undefined);
 });
