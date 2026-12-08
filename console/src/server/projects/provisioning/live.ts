@@ -58,7 +58,7 @@ export class LiveProvisioning {
       const attempts=op.journal.filter(entry=>entry.stage===op.stage&&entry.outcome==='started').length;
       if(attempts>=3)throw new InputError('Mock retry limit reached.',409);
       if(op.state==='running')op.journal.push({stage:op.stage,outcome:'uncertain',at:this.now()});
-      op.state='queued';delete op.reason;this.save(op);return op;
+      op.state='queued';delete op.reason;delete op.claim;this.save(op);return op;
     });
   }
   /** Local legacy creation must honor reservations made by the live route. */
@@ -148,7 +148,7 @@ export class LiveProvisioning {
       if(attempts>=3)throw new InputError('Retry limit reached; operator investigation required.',409);
       const delay=1000*2**attempts;
       if(this.now()-op.updatedAt<delay)throw new InputError('Retry backoff is active.',429);
-      op.state='queued';delete op.reason;this.save(op);return op;
+      op.state='queued';delete op.reason;delete op.claim;this.save(op);return op;
     });
   }
   async advance(actor:string,id:string,provider:ScmProvider,owners:readonly string[],qualified:Qualification):Promise<LiveOperation> {
@@ -162,7 +162,7 @@ export class LiveProvisioning {
       if(planDigest(op.input,op.snapshotDigest,op.sourceCommit==='mock-unattested'?null:op.sourceCommit,files)!==op.digest)throw new InputError('Artifact integrity failure.',409);
       if(op.stage==='create'&&this.db.prepare('SELECT 1 FROM projects WHERE id=?').get(op.input.id))
         throw new InputError('Project already exists.',409);
-      op.state='running';op.journal.push({stage:op.stage,outcome:'started',at:this.now()});this.save(op);
+      op.state='running';op.claim=randomUUID();op.journal.push({stage:op.stage,outcome:'started',at:this.now()});this.save(op);
       return {op,files};
     });
     this.active.add(id);
@@ -181,7 +181,7 @@ export class LiveProvisioning {
       }
       return this.tx(()=>{
         const latest=JSON.parse(this.row(actor,id).data) as LiveOperation;
-        if(latest.state!=='running'||latest.stage!==op.stage||latest.updatedAt!==op.updatedAt)throw new InputError('Operation state changed.',409);
+        if(latest.state!=='running'||latest.stage!==op.stage||latest.claim!==op.claim)throw new InputError('Operation state changed.',409);
         op.journal.push({stage:op.stage,outcome:'completed',at:this.now()});
         if(op.stage==='register'){
           if(this.mode==='mock'){
@@ -200,17 +200,17 @@ export class LiveProvisioning {
           op.state='succeeded';
           this.db.prepare(`UPDATE ${this.table} SET files='[]' WHERE id=?`).run(id);
         }else{op.stage=stages[stages.indexOf(op.stage)+1];op.state='queued';}
-        this.save(op);return op;
+        delete op.claim;this.save(op);return op;
       });
     }catch(cause){
       return this.tx(()=>{
         // Even a denied or conflict response can follow an earlier write within a stage.
         const latest=this.status(actor,id);
-        if(latest.state!=='running'||latest.stage!==op.stage||latest.updatedAt!==op.updatedAt)
+        if(latest.state!=='running'||latest.stage!==op.stage||latest.claim!==op.claim)
           throw new InputError('Operation state changed; inspect the existing record.',409);
         op.state='reconciliation_required';
         op.reason=cause instanceof ScmFailure?cause.message:'Provisioning step could not be completed safely.';
-        op.journal.push({stage:op.stage,outcome:'uncertain',at:this.now()});this.save(op);return op;
+        op.journal.push({stage:op.stage,outcome:'uncertain',at:this.now()});delete op.claim;this.save(op);return op;
       });
     } finally {
       this.active.delete(id);

@@ -71,6 +71,7 @@ export type LiveOperation = {
   createdAt: number;
   updatedAt: number;
   reason?: string;
+  claim?: string;
   registration?: { kind: 'live' | 'mock'; projectId: string; componentId: string };
   journal: {stage: LiveStage; outcome: 'started' | 'completed' | 'uncertain' | 'failed'; at: number}[];
 };

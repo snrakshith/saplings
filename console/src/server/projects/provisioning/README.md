@@ -1,6 +1,6 @@
 # Self-service provisioning: operator notes
 
-This module consumes the existing three application category templates; never edit the template directory to repair provisioning. Production startup currently has no live provider enabled.
+This module consumes the existing three application category templates; never edit the template directory to repair provisioning. Production startup defaults to no live provider. Explicit sandbox activation is available only after independent qualification.
 
 ## Preview and simulation
 
@@ -8,9 +8,11 @@ This module consumes the existing three application category templates; never ed
 - Set `SAPLINGS_CONSOLE_MOCK_PROJECT_PROVISIONING=1` to enable simulation. Open Project onboarding as a console admin, select an existing template, enter project and repository metadata, review the source manifest and run the simulation. No remote resources or active project are created.
 - Review artifacts expire after 15 minutes; re-review rather than bypassing a stale digest.
 
-## Live provider contract (integration harness only)
+## Live provider contract (sandbox only)
 
-The app factory accepts a provider instance and per-category snapshot digest qualification map. The GitHub App adapter requires organization installation, all-repository scope, and administration, contents and workflows write permissions. This is high-impact access: use a dedicated sandbox organization and separate app, with no production repository access. Keep the private key in a host-managed secret, not in the console DB, frontend, repository, request or logs. Do not expose native startup configuration until mandatory qualification, provider tests and security review pass. The snapshot digest approval is not itself an attestation; require independent clean install/build/test, secret scan and workflow policy evidence.
+The app factory accepts a provider instance and per-category snapshot digest qualification map. The GitHub App adapter requires organization installation, all-repository scope, and administration, contents and workflows write permissions. This is high-impact access: use a dedicated sandbox organization and separate app, with no production repository access. Keep the private key in a host-managed secret, not in the console DB, frontend, repository, request or logs. Do not enable native startup configuration until mandatory qualification, provider tests and security review pass. The snapshot digest approval is not itself an attestation; require independent clean install/build/test, secret scan and workflow policy evidence.
+
+The startup configuration is documented in [the master tracker](../../../../../docs/project-self-serve.md), increment 6. Set the mock flag for local development; the full mock pipeline uses the same stage engine with separate SQLite SCM, operation and registration tables. Keep live mode off until a dedicated sandbox organization, secret reference, exact snapshot digest and independent release evidence are approved. Setting the flags is not proof of readiness.
 
 ## Recovery
 
