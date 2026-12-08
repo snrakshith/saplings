@@ -102,6 +102,13 @@ try {
   await button('Unlock console').click();
   await page.getByRole('heading', { name: 'Platform overview' }).waitFor();
   await page.getByText('No accessible projects.', { exact: true }).waitFor();
+  await button('My settings').click();
+  await page.getByRole('heading', { name: 'My settings', exact: true }).waitFor();
+  await page.getByRole('region', { name: 'My profile' }).waitFor();
+  await page.getByRole('region', { name: 'My security' }).waitFor();
+  await button('Teams').click();
+  await page.getByText('Select an accessible project to manage its teams.').waitFor();
+  await button('Platform overview').click();
   await button('Capability catalog').click();
   await page.getByRole('heading', { name: 'Capability catalog' }).waitFor();
   await page.getByText('Localization studio', { exact: true }).click();

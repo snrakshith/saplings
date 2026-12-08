@@ -9,6 +9,10 @@ export function Sidebar({
   openAccess,
   accessActive,
   overviewActive,
+  openSettings,
+  settingsActive,
+  openTeams,
+  teamsActive,
   openAudit,
   openGrants,
   openOperator,
@@ -28,6 +32,10 @@ export function Sidebar({
   openAccess: () => void;
   accessActive: boolean;
   overviewActive: boolean;
+  openSettings: () => void;
+  settingsActive: boolean;
+  openTeams: () => void;
+  teamsActive: boolean;
   openAudit: () => void;
   openGrants: () => void;
   openOperator: () => void;
@@ -69,6 +77,22 @@ export function Sidebar({
           onClick={openCatalog}
         >
           Capability catalog
+        </button>
+        <button
+          type="button"
+          className="project-link"
+          aria-current={teamsActive ? 'page' : undefined}
+          onClick={openTeams}
+        >
+          Teams
+        </button>
+        <button
+          type="button"
+          className="project-link"
+          aria-current={settingsActive ? 'page' : undefined}
+          onClick={openSettings}
+        >
+          My settings
         </button>
         {operator.role === 'admin' && (
           <>

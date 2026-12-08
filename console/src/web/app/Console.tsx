@@ -11,6 +11,8 @@ import { useProjectRefresh } from '../projects/useProjectRefresh.js';
 import { TenantForm } from '../tenants/TenantForm.js';
 import { TenantLoader } from '../tenants/TenantLoader.js';
 import { Sidebar } from './Sidebar.js';
+import { TeamAdministration } from '../catalog/teams/TeamAdministration.js';
+import { MySettings } from './MySettings.js';
 import { PlatformOverview } from './PlatformOverview.js';
 import { AccessPreview } from './AccessPreview.js';
 import { OperatorGrants } from './OperatorGrants.js';
@@ -27,7 +29,9 @@ type Screen =
   | 'audit'
   | 'operator'
   | 'access'
-  | 'grants';
+  | 'grants'
+  | 'settings'
+  | 'teams';
 
 export function Console({
   token,
@@ -124,6 +128,10 @@ export function Console({
         openAccess={() => setScreen('access')}
         accessActive={screen === 'access'}
         overviewActive={screen === 'overview'}
+        openSettings={() => setScreen('settings')}
+        settingsActive={screen === 'settings'}
+        openTeams={() => setScreen('teams')}
+        teamsActive={screen === 'teams'}
         openAudit={() => setScreen('audit')}
         openGrants={() => setScreen('grants')}
         openOperator={() => {
@@ -230,6 +238,30 @@ export function Console({
               )
             }
           />
+        ) : screen === 'settings' ? (
+          <MySettings
+            operator={operator}
+            browserSession={token === ''}
+            lock={lock}
+            openAccess={() => setScreen('access')}
+          />
+        ) : screen === 'teams' ? (
+          <>
+            <header className="page-heading">
+              <h1>Teams</h1>
+              <p>Manage teams in the selected project. Team roles never grant project access.</p>
+            </header>
+            {project ? (
+              <TeamAdministration
+                key={project.id}
+                api={api}
+                operator={operator}
+                projectId={project.id}
+              />
+            ) : (
+              <p role="status">Select an accessible project to manage its teams.</p>
+            )}
+          </>
         ) : screen === 'access' ? (
           <AccessPreview api={api} projects={projects} operator={operator} />
         ) : screen === 'grants' && operator.role === 'admin' ? (

@@ -2,11 +2,12 @@ import { useEffect, useState } from 'react';
 import { Button } from '@saplings/murphi-ui';
 import { download, message, type consoleApi } from '../../api.js';
 import type { ConsoleSession } from '../../../contracts.js';
+import { TeamRoleEditor, type TeamRole } from './TeamRoleEditor.js';
 type Team = { id: string; name: string; owner: string; revision: number };
 type Detail = {
   team: Team;
   members: { principal: string; roleId: string | null }[];
-  roles: { id: string; name: string; status: string }[];
+  roles: TeamRole[];
   permissions: { effective: string[]; owner: boolean };
 };
 type Review = {
@@ -259,6 +260,25 @@ export function TeamAdministration({
                 </label>
                 <Button type="submit">Create team role</Button>
               </form>
+            )}
+            {allowed('roles') && (
+              <section aria-label="Manage team roles">
+                <h4>Manage team roles</h4>
+                {detail.roles.length === 0 && <p>No custom roles yet.</p>}
+                {detail.roles.map((item) => (
+                  <TeamRoleEditor
+                    key={
+                      detail.team.id + ':' + detail.team.revision + ':' + item.id + ':' + item.revision
+                    }
+                    role={item}
+                    busy={busy}
+                    run={run}
+                    preview={(input) => api(path(detail.team.id) + '/role-preview', 'POST', input)}
+                    update={(input) => operate('role-update', input)}
+                    archive={(input) => operate('role-archive', input)}
+                  />
+                ))}
+              </section>
             )}
             {(allowed('roles') || allowed('members') || allowed('transfer')) && (
               <>
