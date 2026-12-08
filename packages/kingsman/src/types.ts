@@ -6,6 +6,8 @@ export interface RealmClient {
   clientAudienceOnly?: boolean;
   /** Host-managed confidential introspection of explicitly named public clients. Access tokens only. */
   introspectAccessFor?: string[];
+  /** Explicit confidential delegation for platform organization administration. */
+  administerOrganizations?: boolean;
   enabled?: boolean;
   accessType: 'public' | 'confidential';
   protocol?: string;

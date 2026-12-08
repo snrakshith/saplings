@@ -13,6 +13,8 @@ type Settings = {
   platformOrganizations?: { id: string; name: string; projects: string[] }[];
   /** Opt-in browser-only membership ceiling for enterprise grants. */
   enforcePlatformOrganizations?: boolean;
+  /** Enables the native Kingsman administration port; requires enforced membership. */
+  platformOrganizationAdmin?: boolean;
 };
 const key = /^[a-z0-9](?:[a-z0-9-]{0,38}[a-z0-9])?$/;
 const allowed: readonly string[] = [...environments, 'shared', 'default'];
@@ -65,6 +67,10 @@ export function enterpriseAuthenticator(settings: Settings, send: typeof fetch =
   )
     throw Error('Organization enforcement requires explicit organization bindings.');
   const strict = settings.enforcePlatformOrganizations === true;
+  if (
+    (settings.platformOrganizationAdmin !== undefined && typeof settings.platformOrganizationAdmin !== 'boolean') ||
+    (settings.platformOrganizationAdmin && !strict)
+  ) throw Error('Platform administration requires enforced organization membership.');
   const subjects = new Map<string, ConsoleGrant>();
   const ids = new Set<string>();
   for (const grant of settings.grants) {
@@ -217,6 +223,35 @@ export function enterpriseAuthenticator(settings: Settings, send: typeof fetch =
   };
   // Return public grant metadata only; subject identifiers, token and introspection credentials remain private.
   return Object.assign(authenticate, {
+    organizationAdminEnabled: settings.platformOrganizationAdmin === true,
+    async organizationOperation(authorization: string, orgId: string, operation: Record<string, unknown>) {
+      if (!settings.platformOrganizationAdmin || !/^Bearer \\S{16,8192}$/.test(authorization))
+        throw new Error('Platform organization administration is not configured.');
+      const url = new URL(issuer.href.replace(/\\/$/, '') + '/protocol/openid-connect/organization-admin');
+      const response = await send(url, {
+        method: 'POST', redirect: 'error', signal: AbortSignal.timeout(5000),
+        headers: { 'content-type': 'application/x-www-form-urlencoded', accept: 'application/json' },
+        body: new URLSearchParams({
+          client_id: settings.clientId, client_secret: settings.clientSecret,
+          token: authorization.slice(7), organization_id: orgId, operation: JSON.stringify(operation),
+        }),
+      });
+      if (!response.body) throw Error('Identity provider response unavailable.');
+      const reader = response.body.getReader();
+      const chunks: Uint8Array[] = [];
+      let bytes = 0;
+      try {
+        for (;;) {
+          const part = await reader.read();
+          if (part.done) break;
+          bytes += part.value.byteLength;
+          if (bytes > 65536) { await reader.cancel(); throw Error('Identity response too large.'); }
+          chunks.push(part.value);
+        }
+      } finally { reader.releaseLock(); }
+      if (!response.ok) return { status: [400, 401, 403, 404, 409, 429].includes(response.status) ? response.status : 503, data: { error: 'Identity provider rejected the organization operation.' } };
+      return { status: 200, data: JSON.parse(Buffer.concat(chunks).toString('utf8')) as unknown };
+    },
     reviewGrants: () =>
       [...subjects.values()].map((g) => ({
         id: g.id,

@@ -130,6 +130,7 @@ test('client revision invalidates already issued authorization codes, access and
       authenticator: 'client-secret',
       secret: 'console-secret-ref',
       introspectAccessFor: ['console-browser'],
+      administerOrganizations: true,
     },
     {
       clientId: 'unrelated-introspection',
@@ -319,6 +320,21 @@ test('client revision invalidates already issued authorization codes, access and
   assert.equal(claims.active, true);
   assert.equal(claims.token_type, 'Bearer');
   assert.deepEqual(claims.aud, ['console-browser']);
+  const admin = (organizationId, operation) => p.platformOrganizationOperation({
+    clientId: 'console-introspection', clientSecret: 'console-secret-ref',
+    token: platformToken.access_token, organizationId, operation,
+  });
+  const directory = await admin(ownOrg.id, { action: 'members' });
+  assert.equal(directory.items.length, 2);
+  await assert.rejects(admin('foreign-org', { action: 'members' }), /administration denied/);
+  await assert.rejects(admin(ownOrg.id, { action: 'member-remove', userId: 'user', revision: directory.revision }), /Protected/);
+  const changed = await admin(ownOrg.id, { action: 'member-role', userId: 'other', role: 'org-admin', revision: directory.revision });
+  assert.equal(changed.role, 'org-admin');
+  await assert.rejects(admin(ownOrg.id, { action: 'member-remove', userId: 'other', revision: directory.revision }), /changed/);
+  await admin(ownOrg.id, { action: 'member-remove', userId: 'other', revision: changed.revision });
+  assert.equal((await admin(ownOrg.id, { action: 'members' })).items.length, 1);
+  assert.ok((await admin(ownOrg.id, { action: 'audit' })).items.some((event) => event.action === 'member-remove'));
+  assert.equal((await store.get(realm, 'sessions', foreignId)).revoked, true);
   assert.ok(claims.organization_memberships.some((entry) => entry.id === ownOrg.id));
   await store.put(realm, 'organizations', {
     ...(await store.get(realm, 'organizations', 'member-org')),

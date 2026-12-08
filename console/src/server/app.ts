@@ -247,6 +247,7 @@ export function createConsoleApp({
     const organizations = actor.platformOrganizations;
     res.json({
       available: organizations !== undefined,
+      administrationEnabled: enterprise?.organizationAdminEnabled === true && actor.organizationEnforced === true,
       organizations: organizations ?? [],
     });
   });
@@ -364,6 +365,27 @@ export function createConsoleApp({
     }),
   );
   api.use(express.json({ limit: '8mb', inflate: false }));
+  api.post('/platform-organizations/:orgId/admin', async (req, res) =>
+    trackRequest(req, async () => {
+      const actor = currentOperator(res);
+      const orgId = req.params.orgId;
+      const org = actor.platformOrganizations?.find((item) => item.id === orgId);
+      if (
+        req.get('authorization') || !actor.organizationEnforced || !org ||
+        !['org-owner', 'org-admin'].includes(org.role) ||
+        !enterprise?.organizationAdminEnabled || !browser
+      ) throw new InputError('Verified organization administrator required.', 403);
+      const operation = object(req.body);
+      if (!['members', 'invitations', 'audit', 'invite', 'invite-revoke', 'member-role', 'member-remove'].includes(String(operation.action)))
+        throw new InputError('Unsupported organization operation.');
+      if (!['members', 'invitations', 'audit'].includes(String(operation.action)) && !(await browser.freshMfa(req)))
+        throw new InputError('Fresh MFA required for organization administration.', 403);
+      const identity = await browser.identityAuthorization(req);
+      if (!identity) throw new InputError('Verified browser session required.', 401);
+      const result = await enterprise.organizationOperation(identity.authorization, orgId, operation);
+      res.status(result.status).json(result.data);
+    }),
+  );
   api.use((req, _res, next) => {
     const parts = req.path
       .split('/')

@@ -63,3 +63,7 @@ This register is the outstanding dependency and acceptance ledger for the nine i
 - Review added native invitation behavior (verified email and invalidation on reissue), audience policy and browser subject binding against existing consumers before merge.
 - ADM-019 (enterprise SSO/SCIM external verification) remains separate and still open.
 - Keep PR draft; update the master tracker with evidence and explicit remaining scope after each iteration.
+
+## Increment 7–8 resolution evidence
+
+B-01: native confidential delegation and Console member-management UI/API are now implemented behind explicit opt-in. B-02: strict enterprise membership ceiling is implemented at authentication and project routing, with no grant widening. The built-in organization owner/member/admin lifecycle now includes scoped assignment and removal; custom roles, canonical team migration, background worker fencing, local/machine grant migration, and live provider/MFA/SQL qualification remain open. B-03: invitation issuance is manual, no delivery. B-04–B-06 unchanged. The provider audit is a bounded local organization event view, not external immutable retention or all-console audit reconciliation. 

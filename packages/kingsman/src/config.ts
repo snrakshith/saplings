@@ -128,6 +128,11 @@ export function validateRealmConfig(value: unknown): RealmConfig {
     names.add(client.clientId);
     if (client.clientAudienceOnly !== undefined && typeof client.clientAudienceOnly !== 'boolean')
       throw new IdentityError('CONFIG_INVALID', 'Invalid client audience policy');
+    if (
+      (client.administerOrganizations !== undefined && typeof client.administerOrganizations !== 'boolean') ||
+      (client.administerOrganizations && !client.introspectAccessFor?.length)
+    )
+      throw new IdentityError('CONFIG_INVALID', 'Organization delegation requires scoped introspection');
     if (client.introspectAccessFor !== undefined) {
       const targets = client.introspectAccessFor;
       if (

@@ -78,7 +78,7 @@ export function createIdentityHttpHandler(
       }
       if (
         req.method === 'POST' &&
-        [oidc + '/token', oidc + '/revoke', oidc + '/introspect'].includes(url.pathname)
+        [oidc + '/token', oidc + '/revoke', oidc + '/introspect', oidc + '/organization-admin'].includes(url.pathname)
       ) {
         if (
           !(req.headers['content-type'] ?? '')
@@ -123,6 +123,19 @@ export function createIdentityHttpHandler(
           }
           if (!clientId || !clientSecret)
             throw new IdentityError('INVALID_CLIENT', 'Invalid client authentication', 401);
+        }
+        if (url.pathname === oidc + '/organization-admin') {
+          let operation: Record<string, unknown>;
+          try {
+            operation = JSON.parse(params.get('operation') ?? '');
+          } catch {
+            throw new IdentityError('INVALID_INPUT', 'Invalid organization operation');
+          }
+          write(200, await identity.platformOrganizationOperation({
+            clientId, clientSecret, token: params.get('token') ?? '',
+            organizationId: params.get('organization_id') ?? '', operation,
+          }));
+          return;
         }
         if (url.pathname === oidc + '/revoke') {
           write(

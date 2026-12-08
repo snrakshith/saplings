@@ -1,0 +1,103 @@
+import { useState } from 'react';
+import { Button } from '@saplings/murphi-ui';
+import { download, message, type consoleApi } from '../api.js';
+
+type Member = {
+  id: string; role: string; owner: boolean; username: string | null; email: string | null;
+  emailVerified: boolean; enabled: boolean;
+};
+type MemberPage = { items: Member[]; revision: number; next: string | null };
+type InvitationPage = { items: { id: string; email: string; expiresAt: number }[]; next: string | null };
+export function OrganizationMembers({ api, organizationId, owner }: {
+  api: ReturnType<typeof consoleApi>; organizationId: string; owner: boolean;
+}) {
+  const path = '/platform-organizations/' + encodeURIComponent(organizationId) + '/admin';
+  const [members, setMembers] = useState<MemberPage>();
+  const [invites, setInvites] = useState<InvitationPage>();
+  const [query, setQuery] = useState('');
+  const [email, setEmail] = useState('');
+  const [token, setToken] = useState<string>();
+  const [audit, setAudit] = useState<{ items: { id: string; actor: string; action: string; target: string; at: number }[] }>();
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState('');
+  async function run(action: () => Promise<void>) {
+    setBusy(true); setError(''); setToken(undefined);
+    try { await action(); } catch (cause) { setError(message(cause)); } finally { setBusy(false); }
+  }
+  const loadMembers = async (after?: string) =>
+    setMembers(await api<MemberPage>(path, 'POST', { action: 'members', ...(after && { after }) }));
+  const loadInvites = async (after?: string) =>
+    setInvites(await api<InvitationPage>(path, 'POST', { action: 'invitations', ...(after && { after }) }));
+  return (
+    <section className="panel" aria-label="Organization member administration">
+      <h4>Organization users and invitations</h4>
+      <p>Role changes and removal require fresh MFA. The organization owner is protected. Organization roles do not replace Console project grants.</p>
+      {error && <p role="alert">{error}</p>}
+      <fieldset disabled={busy}>
+        <Button type="button" onClick={() => void run(async () => { await loadMembers(); await loadInvites(); })}>Load users and invitations</Button>
+        {members && (
+          <>
+            <label className="field">Filter current member page
+              <input value={query} onChange={(event) => setQuery(event.target.value)} maxLength={100} />
+            </label>
+            <ul>
+              {members.items.filter((member) => [member.id, member.username, member.email, member.role].some((value) => value?.toLowerCase().includes(query.toLowerCase()))).map((member) => (
+                <li key={member.id}>
+                  {member.username ?? member.id} · {member.email ?? 'No email'} · {member.role} · {member.enabled ? 'Enabled' : 'Disabled'}
+                  {member.emailVerified ? ' · Verified' : ' · Unverified'}
+                  {!member.owner && member.enabled && owner && ['org-member', 'org-admin'].includes(member.role) && (
+                    <Button type="button" onClick={() => {
+                      const role = member.role === 'org-member' ? 'org-admin' : 'org-member';
+                      if (window.confirm('Change organization role and revoke the member’s sessions?'))
+                        void run(async () => { await api(path, 'POST', { action: 'member-role', userId: member.id, role, revision: members.revision }); await loadMembers(); });
+                    }}>{member.role === 'org-member' ? 'Make organization admin' : 'Make member'}</Button>
+                  )}
+                  {!member.owner && (member.role === 'org-member' || (owner && member.role === 'org-admin')) && (
+                    <Button type="button" onClick={() => {
+                      if (window.confirm('Remove this membership and revoke the member’s sessions?'))
+                        void run(async () => { await api(path, 'POST', { action: 'member-remove', userId: member.id, revision: members.revision }); await loadMembers(); });
+                    }}>Remove member</Button>
+                  )}
+                </li>
+              ))}
+            </ul>
+            {members.next && <Button type="button" onClick={() => void run(() => loadMembers(members.next!))}>Next members</Button>}
+          </>
+        )}
+        <form onSubmit={(event) => {
+          event.preventDefault();
+          void run(async () => {
+            const result = await api<{ token: string }>(path, 'POST', { action: 'invite', email });
+            setToken(result.token); setEmail(''); await loadInvites();
+          });
+        }}>
+          <label className="field">Invite or reissue for email
+            <input type="email" required maxLength={254} value={email} onChange={(event) => setEmail(event.target.value)} />
+          </label>
+          <Button type="submit">Issue invitation</Button>
+        </form>
+        {token && <p role="status">Share securely with the intended recipient. Token shown once: <code>{token}</code></p>}
+        {invites && (
+          <ul>
+            {invites.items.map((invite) => (
+              <li key={invite.id}>{invite.email} · Expires {new Date(invite.expiresAt).toLocaleString()}
+                <Button type="button" onClick={() => void run(async () => {
+                  await api(path, 'POST', { action: 'invite-revoke', invitationId: invite.id }); await loadInvites();
+                })}>Revoke invitation</Button>
+              </li>
+            ))}
+          </ul>
+        )}
+        {invites?.next && <Button type="button" onClick={() => void run(() => loadInvites(invites.next!))}>Next invitations</Button>}
+        <Button type="button" onClick={() => void run(async () => setAudit(await api(path, 'POST', { action: 'audit' })))}>Load organization audit</Button>
+        {audit && (
+          <>
+            <p>Latest {audit.items.length} organization mutation events.</p>
+            <ul>{audit.items.map((event) => <li key={event.id}>{new Date(event.at).toLocaleString()} · {event.actor} · {event.action} · {event.target}</li>)}</ul>
+            <Button type="button" onClick={() => download('organization-audit.json', audit)}>Export audit</Button>
+          </>
+        )}
+      </fieldset>
+    </section>
+  );
+}

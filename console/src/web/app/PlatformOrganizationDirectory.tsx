@@ -2,9 +2,11 @@ import { useEffect, useState } from 'react';
 import { Button } from '@saplings/murphi-ui';
 import type { ProjectSummary } from '../../contracts.js';
 import { message, type consoleApi } from '../api.js';
+import { OrganizationMembers } from './OrganizationMembers.js';
 
 type Directory = {
   available: boolean;
+  administrationEnabled?: boolean;
   organizations: { id: string; name: string; role: string; projects: string[] }[];
 };
 
@@ -65,6 +67,9 @@ export function PlatformOrganizationDirectory({
           <section key={org.id}>
             <h3>{org.name}</h3>
             <p>Organization role: {org.role}</p>
+            {directory.administrationEnabled && ['org-owner', 'org-admin'].includes(org.role) && (
+              <OrganizationMembers key={org.id} api={api} organizationId={org.id} owner={org.role === 'org-owner'} />
+            )}
             {visible.length === 0 && <p>No accessible bound projects.</p>}
             <ul>
               {visible.map((project) => (
