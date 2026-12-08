@@ -131,6 +131,8 @@ test('client revision invalidates already issued authorization codes, access and
       secret: 'console-secret-ref',
       introspectAccessFor: ['console-browser'],
       administerOrganizations: true,
+      organizationProvisioners: [{ organizationId: 'new-org', subject: 'user' }],
+      organizationArchiveIds: ['new-org'],
     },
     {
       clientId: 'unrelated-introspection',
@@ -340,6 +342,21 @@ test('client revision invalidates already issued authorization codes, access and
       organizationId,
       operation,
     });
+  const provision = await admin('new-org', { action: 'organization-create', name: 'New organization' });
+  assert.equal(provision.id, 'new-org');
+  await assert.rejects(admin('foreign-new', { action: 'organization-create', name: 'Foreign' }), /not delegated/);
+  await assert.rejects(admin('new-org', { action: 'organization-create', name: 'Again' }), /already exists/);
+  const archive = await p.platformOrganizationOperation({
+    clientId: 'console-introspection',
+    clientSecret: 'console-secret-ref',
+    token: platformToken.access_token,
+    organizationId: 'new-org',
+    allowedProjects: [],
+    operation: { action: 'organization-archive', revision: provision.revision },
+  });
+  assert.equal(archive.archived, true);
+  await assert.rejects(admin('new-org', { action: 'members' }), /administration denied/);
+  await assert.rejects(admin('new-org', { action: 'organization-create', name: 'Again' }), /already exists/);
   const initialDirectory = await admin(ownOrg.id, { action: 'members' });
   const rename = await admin(ownOrg.id, {
     action: 'organization-rename',

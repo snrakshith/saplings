@@ -240,16 +240,19 @@ export function createConsoleApp({
     const { id, role, environments } = currentOperator(res);
     res.json({ id, role, ...(environments && { environments }) });
   });
-  api.get('/platform-organizations', (req, res) => {
+  api.get('/platform-organizations', async (req, res) => {
     const actor = currentOperator(res);
     if (req.get('authorization') || !actor.id.startsWith('sso:'))
       throw new InputError('Verified browser identity required.', 403);
     const organizations = actor.platformOrganizations;
+    const enabled = enterprise?.organizationAdminEnabled === true && actor.organizationEnforced === true;
+    const identity = enabled ? await browser?.identityAuthorization(req) : undefined;
     res.json({
       available: organizations !== undefined,
       administrationEnabled:
         enterprise?.organizationAdminEnabled === true && actor.organizationEnforced === true,
-      organizations: organizations ?? [],
+      organizations: (organizations ?? []).map((org) => ({ ...org, ...(enabled && org.role === 'org-owner' && enterprise?.organizationCanArchive(org.id) && { canArchive: true }) })),
+      ...(identity && { creationSlots: enterprise?.organizationCreationSlots(identity.subject).filter((slot) => !organizations?.some((org) => org.id === slot.id)) ?? [] }),
     });
   });
   api.get('/ci-evidence', async (req, res) =>
@@ -366,6 +369,29 @@ export function createConsoleApp({
     }),
   );
   api.use(express.json({ limit: '8mb', inflate: false }));
+  api.post('/platform-organizations/create', async (req, res) =>
+    trackRequest(req, async () => {
+      const actor = currentOperator(res);
+      if (
+        req.get('authorization') || !actor.organizationEnforced ||
+        !enterprise?.organizationAdminEnabled || !browser || !(await browser.freshMfa(req))
+      )
+        throw new InputError('Verified browser identity with fresh MFA required.', 403);
+      const identity = await browser.identityAuthorization(req);
+      const body = object(req.body);
+      if (
+        !identity || Object.keys(body).length !== 2 || typeof body.organizationId !== 'string' ||
+        typeof body.name !== 'string' || !body.name.trim() || body.name.length > 100 ||
+        !enterprise.organizationCreationSlots(identity.subject).some((slot) => slot.id === body.organizationId)
+      )
+        throw new InputError('Organization provisioning not authorized.', 403);
+      const result = await enterprise.organizationOperation(identity.authorization, body.organizationId, {
+        action: 'organization-create',
+        name: body.name,
+      });
+      res.status(result.status).json(result.data);
+    }),
+  );
   api.post('/platform-organizations/accept', async (req, res) =>
     trackRequest(req, async () => {
       const actor = currentOperator(res);
@@ -413,6 +439,8 @@ export function createConsoleApp({
       const admin = ['org-owner', 'org-admin'].includes(org.role);
       const delegated = ['teams', 'team-rename'].includes(action);
       if (!admin && !delegated) throw new InputError('Organization administrator required.', 403);
+      if (action === 'organization-archive' && (org.role !== 'org-owner' || !enterprise.organizationCanArchive(orgId)))
+        throw new InputError('Detach every host project binding and authorize archival first.', 403);
       if (
         ![
           'members',
@@ -425,6 +453,7 @@ export function createConsoleApp({
           'member-suspend',
           'member-reactivate',
           'organization-rename',
+          'organization-archive',
           'teams',
           'team-create',
           'team-rename',

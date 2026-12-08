@@ -10,7 +10,13 @@ type Settings = {
   clientSecret: string;
   grants: SubjectGrant[];
   /** Explicit host mapping, scoped to the configured issuer; never grants project access. */
-  platformOrganizations?: { id: string; name: string; projects: string[] }[];
+  platformOrganizations?: {
+    id: string;
+    name: string;
+    projects: string[];
+    provisionerSubject?: string;
+    allowArchive?: boolean;
+  }[];
   /** Opt-in browser-only membership ceiling for enterprise grants. */
   enforcePlatformOrganizations?: boolean;
   /** Enables the native Kingsman administration port; requires enforced membership. */
@@ -34,7 +40,7 @@ export function enterpriseAuthenticator(settings: Settings, send: typeof fetch =
     settings.grants.length > 100
   )
     throw Error('Invalid enterprise console identity settings.');
-  const bindings = new Map<string, { id: string; name: string; projects: string[] }>();
+  const bindings = new Map<string, NonNullable<Settings['platformOrganizations']>[number]>();
   const boundProjects = new Set<string>();
   const orgKey = /^[a-zA-Z0-9][a-zA-Z0-9_.:-]{0,127}$/;
   if (settings.platformOrganizations !== undefined) {
@@ -56,11 +62,15 @@ export function enterpriseAuthenticator(settings: Settings, send: typeof fetch =
         org.projects.length > 100 ||
         org.projects.some((project) => typeof project !== 'string' || !key.test(project)) ||
         new Set(org.projects).size !== org.projects.length ||
-        org.projects.some((project) => boundProjects.has(project))
+        org.projects.some((project) => boundProjects.has(project)) ||
+        (org.provisionerSubject !== undefined &&
+          (typeof org.provisionerSubject !== 'string' || !org.provisionerSubject || org.provisionerSubject.length > 512)) ||
+        (org.allowArchive !== undefined && typeof org.allowArchive !== 'boolean') ||
+        (org.allowArchive === true && org.projects.length !== 0)
       )
         throw Error('Invalid or overlapping platform organization binding.');
       for (const project of org.projects) boundProjects.add(project);
-      bindings.set(org.id, { id: org.id, name: org.name.trim(), projects: [...org.projects] });
+      bindings.set(org.id, { ...org, name: org.name.trim(), projects: [...org.projects] });
     }
   }
   if (
@@ -108,6 +118,10 @@ export function enterpriseAuthenticator(settings: Settings, send: typeof fetch =
       projects: [...grant.projects],
       ...(grant.environments && { environments: [...grant.environments] }),
     });
+  }
+  for (const binding of bindings.values()) {
+    if (binding.provisionerSubject && (!strict || !settings.platformOrganizationAdmin || !subjects.has(binding.provisionerSubject)))
+      throw Error('Organization provisioner requires an explicit enterprise subject grant.');
   }
   const authenticate = async (
     authorization: string | undefined,
@@ -231,6 +245,13 @@ export function enterpriseAuthenticator(settings: Settings, send: typeof fetch =
   return Object.assign(authenticate, {
     organizationAdminEnabled: settings.platformOrganizationAdmin === true,
     organizationIsConfigured: (id: string) => bindings.has(id),
+    organizationCreationSlots: (subject: string) => [...bindings.values()]
+      .filter((binding) => binding.provisionerSubject === subject)
+      .map(({ id, name }) => ({ id, name })),
+    organizationCanArchive: (id: string) => {
+      const binding = bindings.get(id);
+      return binding?.allowArchive === true && binding.projects.length === 0;
+    },
     async organizationOperation(
       authorization: string,
       orgId: string,

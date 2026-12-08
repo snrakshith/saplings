@@ -92,7 +92,7 @@ export function operatorMayAccess(
   }
   const read = method === 'GET' || method === 'HEAD';
   if (path === '/platform-organizations') return read && grant.id.startsWith('sso:');
-  if (path === '/platform-organizations/accept')
+  if (path === '/platform-organizations/accept' || path === '/platform-organizations/create')
     return method === 'POST' && grant.id.startsWith('sso:');
   if (/^\/platform-organizations\/[a-zA-Z0-9][a-zA-Z0-9_.:-]{0,127}\/admin$/.test(path))
     return grant.id.startsWith('sso:') && method === 'POST';

@@ -8,6 +8,9 @@ export interface RealmClient {
   introspectAccessFor?: string[];
   /** Explicit confidential delegation for platform organization administration. */
   administerOrganizations?: boolean;
+  /** Explicitly delegated organization creation slots and detached archive IDs. */
+  organizationProvisioners?: { organizationId: string; subject: string }[];
+  organizationArchiveIds?: string[];
   enabled?: boolean;
   accessType: 'public' | 'confidential';
   protocol?: string;

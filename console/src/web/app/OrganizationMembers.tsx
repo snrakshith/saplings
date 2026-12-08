@@ -21,11 +21,13 @@ export function OrganizationMembers({
   api,
   organizationId,
   owner,
+  canArchive,
   onOrganizationChanged,
 }: {
   api: ReturnType<typeof consoleApi>;
   organizationId: string;
   owner: boolean;
+  canArchive: boolean;
   onOrganizationChanged: () => void;
 }) {
   const path = '/platform-organizations/' + encodeURIComponent(organizationId) + '/admin';
@@ -97,6 +99,15 @@ export function OrganizationMembers({
               >
                 Rename organization
               </Button>
+            )}
+            {canArchive && owner && (
+              <Button type="button" onClick={() => {
+                if (window.confirm('Archive this detached organization permanently? Export its audit and remove active members, invitations and teams first.'))
+                  void run(async () => {
+                    await api(path, 'POST', { action: 'organization-archive', revision: members.revision });
+                    onOrganizationChanged();
+                  });
+              }}>Archive organization</Button>
             )}
             <label className="field">
               Filter current member page

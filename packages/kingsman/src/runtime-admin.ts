@@ -10,6 +10,7 @@ type Org = {
   ownerId: string;
   members: Record<string, string>;
   suspendedMembers?: Record<string, string>;
+  archived?: boolean;
   revision?: number;
 };
 type Scope = { id: string; revision: number };
@@ -80,7 +81,7 @@ export class KingsmanRuntimeAdmin {
     return {
       realm: this.realm,
       clients,
-      organizations: organizations.map((o) => ({
+      organizations: organizations.filter((o) => !o.archived).map((o) => ({
         id: o.id,
         name: o.name,
         revision: o.revision ?? 0,
@@ -169,7 +170,7 @@ export class KingsmanRuntimeAdmin {
         if (!this.config.spec.organizations?.enabled) return fail('Organizations disabled', 403);
         const org = await tx.get<Org>(this.realm, 'organizations', input.organizationId),
           user = await tx.get<RealmUser>(this.realm, 'users', input.userId);
-        if (!org || !user) return fail('Organization or user unavailable', 404);
+        if (!org || org.archived || !user) return fail('Organization or user unavailable', 404);
         if ((org.revision ?? 0) !== input.revision) return fail('Membership changed', 409);
         const suspended = Object.hasOwn(org.suspendedMembers ?? {}, user.id);
         if (suspended)

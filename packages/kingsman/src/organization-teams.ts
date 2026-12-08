@@ -104,6 +104,10 @@ async function event(
   });
 }
 /** Called inside the same native membership mutation transaction, including host-managed removal. */
+export async function organizationHasActiveTeams(tx: IdentityStore, realm: string, orgId: string) {
+  return (await tx.list<Team>(realm, teams)).some((team) => team.organizationId === orgId && !team.archived);
+}
+
 export async function removeOrganizationTeamMember(
   tx: IdentityStore,
   realm: string,

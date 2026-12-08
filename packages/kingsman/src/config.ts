@@ -137,6 +137,37 @@ export function validateRealmConfig(value: unknown): RealmConfig {
         'CONFIG_INVALID',
         'Organization delegation requires scoped introspection',
       );
+    const lifecycleId = /^[a-zA-Z0-9][a-zA-Z0-9_.:-]{0,127}$/;
+    if (client.organizationProvisioners !== undefined) {
+      const slots = client.organizationProvisioners;
+      if (
+        !client.administerOrganizations ||
+        !Array.isArray(slots) ||
+        slots.length > 50 ||
+        slots.some(
+          (slot) =>
+            !slot ||
+            typeof slot.organizationId !== 'string' ||
+            !lifecycleId.test(slot.organizationId) ||
+            typeof slot.subject !== 'string' ||
+            !slot.subject ||
+            slot.subject.length > 512,
+        ) ||
+        new Set(slots.map((slot) => slot.organizationId)).size !== slots.length
+      )
+        throw new IdentityError('CONFIG_INVALID', 'Invalid organization provisioning slots');
+    }
+    if (client.organizationArchiveIds !== undefined) {
+      const ids = client.organizationArchiveIds;
+      if (
+        !client.administerOrganizations ||
+        !Array.isArray(ids) ||
+        ids.length > 50 ||
+        ids.some((id) => typeof id !== 'string' || !lifecycleId.test(id)) ||
+        new Set(ids).size !== ids.length
+      )
+        throw new IdentityError('CONFIG_INVALID', 'Invalid organization archive slots');
+    }
     if (client.introspectAccessFor !== undefined) {
       const targets = client.introspectAccessFor;
       if (
