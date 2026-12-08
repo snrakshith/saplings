@@ -98,7 +98,8 @@ export function operatorMayAccess(
     return grant.id.startsWith('sso:') && method === 'POST';
   if (path === '/emergency-access')
     return grant.id.startsWith('sso:') && (read || method === 'POST');
-  if (read && ['/projects', '/session', '/access-preview'].includes(path)) return true;
+  if (read && ['/projects', '/session', '/access-preview', '/directory-search'].includes(path))
+    return true;
   if (method === 'POST' && path === '/developer-tools') return true;
   // Global, read-only template previews and archives; registry mutation stays admin-only.
   if (path.startsWith('/batch-9/')) {

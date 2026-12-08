@@ -18,6 +18,7 @@ import type { githubEvidence } from './github-evidence.js';
 import { InputError, object } from './input.js';
 import { createConsoleToolRunner, type createReviewedScaffoldInstaller } from '@saplings/mcp';
 import { accessPreview } from './access-preview.js';
+import { searchConsoleDirectory } from './directory-search.js';
 import type { browserAuthentication } from './browser-auth.js';
 import { starterDiscovery } from './discovery/starter.js';
 import { authorizeConsole, currentOperator, localRequestsOnly } from './middleware/access.js';
@@ -339,6 +340,11 @@ export function createConsoleApp({
       }
     }),
   );
+  api.get('/directory-search', async (req, res) =>
+    trackRequest(req, async () => {
+      res.json(await searchConsoleDirectory(store, currentOperator(res), req.query));
+    }),
+  );
   api.get('/access-preview', (req, res) => {
     res.json(accessPreview(currentOperator(res), req.query));
   });
@@ -346,13 +352,16 @@ export function createConsoleApp({
     trackRequest(req, async () => {
       if (currentOperator(res).role !== 'admin')
         throw new InputError('Console admin required.', 403);
-      const { actor, project, before } = req.query;
+      const { actor, project, tenant, environment, action, requestId, status, before } = req.query;
       const filter = (value: unknown) => {
         if (value === undefined) return undefined;
         if (typeof value !== 'string' || !/^[a-zA-Z0-9_.:@-]{1,200}$/.test(value))
           throw new InputError('Invalid audit filter.');
         return value;
       };
+      if (status !== undefined && status !== 'intent' &&
+          (typeof status !== 'string' || !/^[1-5][0-9]{2}$/.test(status)))
+        throw new InputError('Invalid audit status.');
       const cursor = before === undefined ? undefined : Number(before);
       if (
         before !== undefined &&
@@ -363,6 +372,11 @@ export function createConsoleApp({
         await auditRepository.consoleAudit({
           actor: filter(actor),
           project: filter(project),
+          tenant: filter(tenant),
+          environment: filter(environment),
+          action: filter(action),
+          requestId: filter(requestId),
+          status: status === undefined || status === 'intent' ? status : Number(status),
           before: cursor,
         }),
       );

@@ -241,6 +241,19 @@ export function Console({
           <PlatformOverview
             projects={projects}
             open={open}
+            openResult={(result) => {
+              if (!projects.some((project) => project.id === result.projectId)) return;
+              if (result.kind === 'tenant') open(result.projectId, result.id);
+              else if (result.kind === 'project') open(result.projectId);
+              else {
+                select({ projectId: result.projectId });
+                if (result.kind === 'team') setScreen('teams');
+                else {
+                  setCatalogInitialGroup('scaffolds');
+                  setScreen('catalog');
+                }
+              }
+            }}
             api={api}
             operator={operator}
             updateProject={(updated) =>

@@ -3,6 +3,8 @@ import type { ConsoleSession, Project, ProjectSummary, TenantSummary } from '../
 import type { consoleApi } from '../api.js';
 import { NameEditor } from './NameEditor.js';
 import { RuntimeDirectory } from '../tenants/RuntimeDirectory.js';
+import { GlobalDirectorySearch } from './GlobalDirectorySearch.js';
+import type { DirectorySearchResult } from '../../directory-search.js';
 
 export function PlatformOverview({
   projects,
@@ -11,6 +13,7 @@ export function PlatformOverview({
   operator,
   updateProject,
   updateTenant,
+  openResult,
 }: {
   projects: ProjectSummary[];
   api: ReturnType<typeof consoleApi>;
@@ -18,6 +21,7 @@ export function PlatformOverview({
   updateProject: (project: Project) => void;
   updateTenant: (projectId: string, tenant: TenantSummary) => void;
   open: (projectId: string, tenantId?: string) => void;
+  openResult: (result: DirectorySearchResult) => void;
 }) {
   const [query, setQuery] = useState('');
   const term = query.trim().toLowerCase();
@@ -47,6 +51,7 @@ export function PlatformOverview({
           <p className="summary-value">{tenantCount}</p>
         </div>
       </section>
+      <GlobalDirectorySearch api={api} openResult={openResult} />
       <RuntimeDirectory projects={projects} api={api} operator={operator} open={open} />
       <section className="panel">
         <h2>Project directory</h2>

@@ -214,14 +214,17 @@ export class DeveloperTeams {
       return this.team(project, id);
     });
   }
-  list(project: string, actor: Actor, after: unknown = '') {
+  list(project: string, actor: Actor, after: unknown = '', search: unknown = '') {
     this.scope(project, actor);
     if (after !== '') key(after);
+    if (typeof search !== 'string' || search.length > 100)
+      throw new InputError('Invalid team search.');
+    const term = search.trim().toLowerCase();
     const rows = this.db
       .prepare(
-        "SELECT t.id,t.name,t.owner,t.revision FROM developer_teams t LEFT JOIN developer_team_members m ON m.project_id=t.project_id AND m.team_id=t.id AND m.principal=? LEFT JOIN developer_team_roles r ON r.project_id=t.project_id AND r.team_id=t.id AND r.id=m.role_id WHERE t.project_id=? AND t.id>? AND (?='admin' OR (m.principal IS NOT NULL AND NOT EXISTS(SELECT 1 FROM json_each(r.rules,'$.deny') WHERE value='read' AND r.status='active'))) ORDER BY t.id LIMIT 51",
+        "SELECT t.id,t.name,t.owner,t.revision FROM developer_teams t LEFT JOIN developer_team_members m ON m.project_id=t.project_id AND m.team_id=t.id AND m.principal=? LEFT JOIN developer_team_roles r ON r.project_id=t.project_id AND r.team_id=t.id AND r.id=m.role_id WHERE t.project_id=? AND t.id>? AND (instr(lower(t.id),?)>0 OR instr(lower(t.name),?)>0 OR ?='') AND (?='admin' OR (m.principal IS NOT NULL AND NOT EXISTS(SELECT 1 FROM json_each(r.rules,'$.deny') WHERE value='read' AND r.status='active'))) ORDER BY t.id LIMIT 51",
       )
-      .all(actor.id, project, after as string, actor.role) as unknown as Team[];
+      .all(actor.id, project, after as string, term, term, term, actor.role) as unknown as Team[];
     return { items: rows.slice(0, 50), next: rows.length > 50 ? rows[49]!.id : null };
   }
   detail(project: string, id: string, actor: Actor) {

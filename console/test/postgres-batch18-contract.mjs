@@ -8,6 +8,7 @@ import {
   postgresRateLimit,
   cleanupPostgresRateLimit,
   postgresMigrations,
+  postgresPersonalSettings,
 } from '../dist/server/postgres-repository.js';
 export async function runBatch18PostgresContract(pool, secondPool = pool) {
   await migratePostgres(pool);
@@ -57,6 +58,24 @@ export async function runBatch18PostgresContract(pool, secondPool = pool) {
     assert.equal(await s.rotateSession('global', 'new', now), false);
     assert.equal(await s.put('session', 'stale', principal, now), false);
     assert.equal(await s.put('session', 'fresh', { ...principal, principalEpoch: 1 }, now), true);
+    const settings = postgresPersonalSettings(pool);
+    const peerSettings = postgresPersonalSettings(secondPool);
+    const issuer = 'https://identity.example.invalid/' + scope;
+    const profile = await settings.get(issuer, 'profile');
+    const saved = await settings.save(issuer, 'profile', { ...profile, jobTitle: 'Engineer', avatarColor: 'teal' });
+    assert.equal(saved.revision, 1);
+    assert.equal((await peerSettings.get(issuer, 'profile')).avatarColor, 'teal');
+    assert.equal((await peerSettings.get(issuer, 'foreign')).revision, 0);
+    await assert.rejects(peerSettings.save(issuer, 'profile', profile), /changed/);
+    const a = { ...principal, principalEpoch: 1, handle: 'a'.repeat(43) };
+    const b = { ...principal, principalEpoch: 1, handle: 'b'.repeat(43) };
+    assert.equal(await s.put('session', 'tracked-a', a, now), true);
+    assert.equal(await peer.put('session', 'tracked-b', b, now), true);
+    assert.equal((await s.listOwnSessions('tracked-a', now)).length, 2);
+    assert.equal(await peer.rotateSession('tracked-b', 'tracked-b-rotated', now), true);
+    assert.equal(await s.revokeOwnSession('tracked-a', b.handle, now), true);
+    assert.equal(await peer.get('session', 'tracked-b-rotated', now), undefined);
+    assert.equal(await peer.put('session', 'tracked-b-replay', b, now), false);
     assert.equal(await peer.ready(), true);
     const rotated = postgresBrowserState(
       secondPool,

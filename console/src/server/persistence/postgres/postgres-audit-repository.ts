@@ -69,12 +69,187 @@ export function postgresAuditRepository(
     async consoleAudit(filters = {}) {
       const predicates: string[] = [],
         values: unknown[] = [];
-      for (const field of ['actor', 'project'] as const) {
+      for (const field of ['actor', 'project', 'tenant', 'environment', 'action', 'requestId'] as const) {
         const v = filters[field];
         if (v !== undefined) {
           if (!key.test(v)) throw Error('Invalid audit filter');
           values.push(v);
-          predicates.push(field + '=$' + values.length);
+          predicates.push((field === 'requestId' ? 'request_id' : field) + '=
+        }
+      }
+      if (filters.status === 'intent') predicates.push('status IS NULL');
+      else if (filters.status !== undefined) {
+        if (!Number.isSafeInteger(filters.status) || filters.status < 100 || filters.status > 599)
+          throw Error('Invalid audit status');
+        values.push(filters.status);
+        predicates.push('status=
+        values.push(cursor(filters.before));
+        predicates.push('id<$' + values.length);
+      }
+      return (
+        await pool.query(
+          'SELECT ' +
+            cols +
+            ' FROM console_pg_audit' +
+            (predicates.length ? ' WHERE ' + predicates.join(' AND ') : '') +
+            ' ORDER BY id DESC LIMIT 200',
+          values,
+        )
+      ).rows.map(decode);
+    },
+    async checkpoint(name) {
+      destination(name);
+      await pool.query(
+        'INSERT INTO console_pg_audit_delivery(destination,cursor) VALUES($1,0) ON CONFLICT DO NOTHING',
+        [name],
+      );
+      const r = (
+        await pool.query('SELECT cursor FROM console_pg_audit_delivery WHERE destination=$1', [
+          name,
+        ])
+      ).rows[0];
+      return cursor(r?.cursor);
+    },
+    async batch(after, limit) {
+      if (!Number.isSafeInteger(limit) || limit < 1 || limit > 50)
+        throw Error('Invalid audit batch limit');
+      return (
+        await pool.query(
+          'SELECT ' + cols + ' FROM console_pg_audit WHERE id>$1 ORDER BY id LIMIT $2',
+          [cursor(after), limit],
+        )
+      ).rows.map(decode);
+    },
+    async advance(name, expected, next) {
+      destination(name);
+      cursor(expected);
+      cursor(next);
+      if (next !== expected + 1) throw Error('Audit checkpoint must be contiguous');
+      return (
+        (
+          await pool.query(
+            'UPDATE console_pg_audit_delivery SET cursor=$3 WHERE destination=$1 AND cursor=$2 AND EXISTS(SELECT 1 FROM console_pg_audit WHERE id=$3)',
+            [name, expected, next],
+          )
+        ).rowCount === 1
+      );
+    },
+  };
+}
+ + values.length);
+        }
+      }
+      if (filters.before !== undefined) {
+        values.push(cursor(filters.before));
+        predicates.push('id<$' + values.length);
+      }
+      return (
+        await pool.query(
+          'SELECT ' +
+            cols +
+            ' FROM console_pg_audit' +
+            (predicates.length ? ' WHERE ' + predicates.join(' AND ') : '') +
+            ' ORDER BY id DESC LIMIT 200',
+          values,
+        )
+      ).rows.map(decode);
+    },
+    async checkpoint(name) {
+      destination(name);
+      await pool.query(
+        'INSERT INTO console_pg_audit_delivery(destination,cursor) VALUES($1,0) ON CONFLICT DO NOTHING',
+        [name],
+      );
+      const r = (
+        await pool.query('SELECT cursor FROM console_pg_audit_delivery WHERE destination=$1', [
+          name,
+        ])
+      ).rows[0];
+      return cursor(r?.cursor);
+    },
+    async batch(after, limit) {
+      if (!Number.isSafeInteger(limit) || limit < 1 || limit > 50)
+        throw Error('Invalid audit batch limit');
+      return (
+        await pool.query(
+          'SELECT ' + cols + ' FROM console_pg_audit WHERE id>$1 ORDER BY id LIMIT $2',
+          [cursor(after), limit],
+        )
+      ).rows.map(decode);
+    },
+    async advance(name, expected, next) {
+      destination(name);
+      cursor(expected);
+      cursor(next);
+      if (next !== expected + 1) throw Error('Audit checkpoint must be contiguous');
+      return (
+        (
+          await pool.query(
+            'UPDATE console_pg_audit_delivery SET cursor=$3 WHERE destination=$1 AND cursor=$2 AND EXISTS(SELECT 1 FROM console_pg_audit WHERE id=$3)',
+            [name, expected, next],
+          )
+        ).rowCount === 1
+      );
+    },
+  };
+}
+ + values.length);
+      }
+      if (filters.before !== undefined) {
+        values.push(cursor(filters.before));
+        predicates.push('id<$' + values.length);
+      }
+      return (
+        await pool.query(
+          'SELECT ' +
+            cols +
+            ' FROM console_pg_audit' +
+            (predicates.length ? ' WHERE ' + predicates.join(' AND ') : '') +
+            ' ORDER BY id DESC LIMIT 200',
+          values,
+        )
+      ).rows.map(decode);
+    },
+    async checkpoint(name) {
+      destination(name);
+      await pool.query(
+        'INSERT INTO console_pg_audit_delivery(destination,cursor) VALUES($1,0) ON CONFLICT DO NOTHING',
+        [name],
+      );
+      const r = (
+        await pool.query('SELECT cursor FROM console_pg_audit_delivery WHERE destination=$1', [
+          name,
+        ])
+      ).rows[0];
+      return cursor(r?.cursor);
+    },
+    async batch(after, limit) {
+      if (!Number.isSafeInteger(limit) || limit < 1 || limit > 50)
+        throw Error('Invalid audit batch limit');
+      return (
+        await pool.query(
+          'SELECT ' + cols + ' FROM console_pg_audit WHERE id>$1 ORDER BY id LIMIT $2',
+          [cursor(after), limit],
+        )
+      ).rows.map(decode);
+    },
+    async advance(name, expected, next) {
+      destination(name);
+      cursor(expected);
+      cursor(next);
+      if (next !== expected + 1) throw Error('Audit checkpoint must be contiguous');
+      return (
+        (
+          await pool.query(
+            'UPDATE console_pg_audit_delivery SET cursor=$3 WHERE destination=$1 AND cursor=$2 AND EXISTS(SELECT 1 FROM console_pg_audit WHERE id=$3)',
+            [name, expected, next],
+          )
+        ).rowCount === 1
+      );
+    },
+  };
+}
+ + values.length);
         }
       }
       if (filters.before !== undefined) {

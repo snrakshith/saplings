@@ -642,7 +642,7 @@ export class ConsoleStore {
   }
 
   consoleAudit(
-    filters: { actor?: string; project?: string; before?: number } = {},
+    filters: import('./audit-repository.js').AuditFilters = {},
   ): ConsoleAuditEvent[] {
     const predicates: string[] = [];
     const values: (string | number)[] = [];
@@ -653,6 +653,18 @@ export class ConsoleStore {
     if (filters.project !== undefined) {
       predicates.push('project = ?');
       values.push(filters.project);
+    }
+    for (const field of ['tenant', 'environment', 'action', 'requestId'] as const) {
+      const value = filters[field];
+      if (value !== undefined) {
+        predicates.push((field === 'requestId' ? 'request_id' : field) + ' = ?');
+        values.push(value);
+      }
+    }
+    if (filters.status === 'intent') predicates.push('status IS NULL');
+    else if (filters.status !== undefined) {
+      predicates.push('status = ?');
+      values.push(filters.status);
     }
     if (filters.before !== undefined) {
       predicates.push('id < ?');

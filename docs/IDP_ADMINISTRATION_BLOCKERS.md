@@ -79,3 +79,5 @@ Increment 12 implements local Console selective session inventory/revocation for
 Increment 13 adds local contact/title/avatar editing and PostgreSQL personal-settings repository/migration parity. The profile is explicitly presentation-only; provider-owned verified claims remain external. PostgreSQL host cutover is still intentionally refused pending whole-store qualification, not solved by one repository adapter.
 
 Increment 14 adds mapped organization creation and detached-owner archive. B-01 still requires live provider qualification and external grant cleanup; B-02 host mapping migration remains. Configure provider organizationProvisioners/organizationArchiveIds and matching Console provisionerSubject/allowArchive only after reviewing project ownership and detachment.
+
+Increment 15 adds scoped cross-project directory search and request-correlation audit filtering. B-02 still requires background and machine authorization migration; centralized provider-wide audit retention and qualified sink delivery remain open. PostgreSQL adapter tests are wired into existing host contracts but runtime cutover is still disabled.
