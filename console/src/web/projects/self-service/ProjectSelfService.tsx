@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { Button } from '@saplings/murphi-ui';
-import type { CategoryId, MockOperation, ProvisioningOptions, ProvisioningPreview } from '../../../project-provisioning.js';
+import type { CategoryId, LiveOperation, MockOperation, ProvisioningOptions, ProvisioningPreview } from '../../../project-provisioning.js';
 import { type consoleApi, message } from '../../api.js';
 
 const titles: Record<CategoryId, string> = {
@@ -17,6 +17,7 @@ export function ProjectSelfService({ api }: { api: ReturnType<typeof consoleApi>
   const [owner, setOwner] = useState('');
   const [repository, setRepository] = useState('');
   const [preview, setPreview] = useState<ProvisioningPreview>();
+  const [live, setLive] = useState<LiveOperation[]>([]);
   const [history, setHistory] = useState<MockOperation[]>([]);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
@@ -30,11 +31,13 @@ export function ProjectSelfService({ api }: { api: ReturnType<typeof consoleApi>
     void Promise.all([
       api<ProvisioningOptions>('/project-provisioning/options', 'GET', undefined, undefined, undefined, controller.signal),
       api<MockOperation[]>('/project-provisioning/mock-operations', 'GET', undefined, undefined, undefined, controller.signal),
-    ]).then(([configuration, operations]) => {
+      api<LiveOperation[]>('/project-provisioning/operations', 'GET', undefined, undefined, undefined, controller.signal),
+    ]).then(([configuration, operations, liveOperations]) => {
       if (controller.signal.aborted) return;
       setOptions(configuration);
       setOwner(configuration.owners[0] ?? '');
       setHistory(operations);
+      setLive(liveOperations);
     }).catch((cause: unknown) => {
       if (!controller.signal.aborted) setLoadingError(message(cause));
     });
@@ -85,10 +88,27 @@ export function ProjectSelfService({ api }: { api: ReturnType<typeof consoleApi>
     }
   }
 
+  async function liveAction(action: 'submit' | 'advance' | 'cancel', operation?: LiveOperation) {
+    if (pending.current || (action !== 'cancel' && !options?.liveEnabled)) return;
+    if (action === 'submit' && (!preview || !requestKey.current ||
+        !window.confirm('Create a real private GitHub repository from this reviewed source?'))) return;
+    if (action !== 'submit' && !operation) return;
+    pending.current = true;
+    setBusy(true);
+    setError('');
+    try {
+      const result = action === 'submit'
+        ? await api<LiveOperation>('/project-provisioning/operations','POST',{previewId:preview!.id,digest:preview!.digest,idempotencyKey:requestKey.current})
+        : await api<LiveOperation>('/project-provisioning/operations/'+operation!.id+'/'+action,'POST',{});
+      setLive(items=>[result,...items.filter(item=>item.id!==result.id)].slice(0,50));
+    } catch(cause) {setError(message(cause));}
+    finally {pending.current=false;setBusy(false);}
+  }
+
   return (
     <section className="panel">
       <h2>Create from an existing application template</h2>
-      <p>Review exact generated source. Live GitHub publishing is not enabled. Simulation does not create a repository or an active project.</p>
+      <p>Review exact generated source. {options?.liveEnabled ? 'Live provider configured; only qualified snapshots may be submitted.' : 'Live GitHub publishing is not enabled.'} Simulation does not create a repository or an active project.</p>
       {loadingError && <p role="alert">{loadingError}</p>}
       {!options && !loadingError && <p role="status">Loading existing templates…</p>}
       {options && (
@@ -135,8 +155,23 @@ export function ProjectSelfService({ api }: { api: ReturnType<typeof consoleApi>
           </details>
           <Button type="button" disabled={busy || !options?.mockEnabled} onClick={() => void simulate()}>Run provisioning simulation</Button>
           {!options?.mockEnabled && <p>Simulation is disabled by the host.</p>}
+          {options?.liveEnabled && <Button type="button" disabled={busy || !preview.sourceCommit} onClick={()=>void liveAction('submit')}>Create &amp; Publish (queue)</Button>}
         </section>
       )}
+      <h3>Live provisioning history</h3>
+      {!live.length && <p>No live operations recorded.</p>}
+      {live.map(operation=><details key={operation.id} open>
+        <summary>{operation.input.owner}/{operation.input.repository} — {operation.state}</summary>
+        <p>Stage: {operation.stage}</p>
+        {operation.repository && <p><a href={operation.repository.url} target="_blank" rel="noreferrer">GitHub repository</a></p>}
+        {operation.commit && <p>Commit: <code>{operation.commit}</code></p>}
+        {operation.reason && <p role="alert">{operation.reason}</p>}
+        {operation.state==='running' && <p>Execution is in progress or interrupted. Never repeat an uncertain mutation.</p>}
+        {operation.state==='reconciliation_required' && <p>Operator investigation required; automatic replay is disabled.</p>}
+        <ul>{operation.journal.map((entry,index)=><li key={index}>{entry.stage}: {entry.outcome} · {new Date(entry.at).toLocaleString()}</li>)}</ul>
+        {operation.state==='queued' && options?.liveEnabled && <Button type="button" disabled={busy} onClick={()=>void liveAction('advance',operation)}>Advance {operation.stage}</Button>}
+        {operation.state==='queued' && operation.stage==='create' && <Button type="button" disabled={busy} onClick={()=>void liveAction('cancel',operation)}>Cancel</Button>}
+      </details>)}
       <h3>Simulation history</h3>
       {history.length === 0 && <p>No simulations recorded.</p>}
       {history.map((operation) => (

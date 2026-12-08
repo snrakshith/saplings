@@ -118,8 +118,8 @@ The original baseline was all Open. The first reviewed-source and simulation inc
 | P0 | 74 |
 | P1 | 26 |
 | P2 | 0 |
-| Open | 73 |
-| Partial | 26 |
+| Open | 36 |
+| Partial | 63 |
 | Verification pending | 1 |
 | In progress / Blocked / Closed | 0 each |
 | Closed task coverage | 0% |
@@ -129,17 +129,17 @@ Estimates are rough person-hours (implementation, review preparation and task-le
 
 | Batch | Workstream | Depends on | Tasks | P0 | P1 | Hours | Open | Partial | Verification pending | Closed |
 | --- | --- | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| 01 | Domain architecture and contracts | — | 10 | 9 | 1 | 38 | 6 | 4 | 0 | 0 |
+| 01 | Domain architecture and contracts | — | 10 | 9 | 1 | 38 | 3 | 7 | 0 | 0 |
 | 02 | Unified self-service project wizard | 01 | 10 | 9 | 1 | 38 | 1 | 8 | 1 | 0 |
 | 03 | Existing template integration and source materialization | 01 | 10 | 8 | 2 | 39 | 2 | 8 | 0 | 0 |
-| 04 | GitHub App authentication and authorization | 01 | 10 | 9 | 1 | 46 | 9 | 1 | 0 | 0 |
-| 05 | Repository creation and initial source publication | 01,03,04 | 10 | 9 | 1 | 48 | 10 | 0 | 0 | 0 |
-| 06 | Durable orchestration, persistence and recovery | 01,03,04,05 | 10 | 10 | 0 | 54 | 7 | 3 | 0 | 0 |
-| 07 | CI/CD, DevSecOps and repository governance | 03,04,05,06 | 10 | 4 | 6 | 42 | 10 | 0 | 0 | 0 |
-| 08 | IDP catalog, project dashboard and application handoff | 01,05,06,07 | 10 | 5 | 5 | 45 | 10 | 0 | 0 | 0 |
+| 04 | GitHub App authentication and authorization | 01 | 10 | 9 | 1 | 46 | 2 | 8 | 0 | 0 |
+| 05 | Repository creation and initial source publication | 01,03,04 | 10 | 9 | 1 | 48 | 0 | 10 | 0 | 0 |
+| 06 | Durable orchestration, persistence and recovery | 01,03,04,05 | 10 | 10 | 0 | 54 | 1 | 9 | 0 | 0 |
+| 07 | CI/CD, DevSecOps and repository governance | 03,04,05,06 | 10 | 4 | 6 | 42 | 8 | 2 | 0 | 0 |
+| 08 | IDP catalog, project dashboard and application handoff | 01,05,06,07 | 10 | 5 | 5 | 45 | 3 | 7 | 0 | 0 |
 | 09 | Observability, audit and operational readiness | 04,06,08 | 10 | 2 | 8 | 42 | 9 | 1 | 0 | 0 |
-| 10 | End-to-end qualification, rollout and release gates | 02,03,04,05,06,07,08,09 | 10 | 9 | 1 | 51 | 9 | 1 | 0 | 0 |
-| **Total** | | | **100** | **74** | **26** | **443** | **73** | **26** | **1** | **0** |
+| 10 | End-to-end qualification, rollout and release gates | 02,03,04,05,06,07,08,09 | 10 | 9 | 1 | 51 | 7 | 3 | 0 | 0 |
+| **Total** | | | **100** | **74** | **26** | **443** | **36** | **63** | **1** | **0** |
 
 ### Tracker conventions
 
@@ -160,9 +160,9 @@ Estimates are rough person-hours (implementation, review preparation and task-le
 | PSS-B01-001 | P0 | 3 | Inventory existing project, category generator, release and catalog contracts | Map existing manifest, starter/shared assets, categoryApplication and legacy routes; document read-only reuse boundaries. | Open | — |
 | PSS-B01-002 | P0 | 4 | Define provisioning request schema | Accept only allowlisted existing category IDs and supported foundation/name inputs, project and destination metadata; reject arbitrary paths, custom templates and unknown fields. | Partial | PR #112 — increment 1; see section 9 |
 | PSS-B01-003 | P0 | 4 | Define canonical provisioning plan | Bind source commit/catalog digest, template asset digests, existing foundation, generator substitutions, reviewed artifact and policy; same canonical inputs produce same digest. | Partial | PR #112 — increment 1; see section 9 |
-| PSS-B01-004 | P0 | 4 | Design project and repository identity mapping | Unique project ID and provider repository ID; define reservation vs active state and ownership. | Open | — |
-| PSS-B01-005 | P0 | 5 | Define provider-neutral SCM interface | Typed create, inspect, publish, policy, reconcile and capability methods with normalized outcomes. | Open | — |
-| PSS-B01-006 | P0 | 4 | Define lifecycle and error taxonomy | Specify valid transitions, terminal states, retryable/permanent/unknown errors and recovery ownership. | Open | — |
+| PSS-B01-004 | P0 | 4 | Design project and repository identity mapping | Unique project ID and provider repository ID; define reservation vs active state and ownership. | Partial | PR #112 — increment 2; see section 10 |
+| PSS-B01-005 | P0 | 5 | Define provider-neutral SCM interface | Typed create, inspect, publish, policy, reconcile and capability methods with normalized outcomes. | Partial | PR #112 — increment 2; see section 10 |
+| PSS-B01-006 | P0 | 4 | Define lifecycle and error taxonomy | Specify valid transitions, terminal states, retryable/permanent/unknown errors and recovery ownership. | Partial | PR #112 — increment 2; see section 10 |
 | PSS-B01-007 | P0 | 4 | Define API contracts and authorization matrix | Preview, submit, status, cancel, retry and reconciliation contracts with role and scope rules. | Partial | PR #112 — increment 1; see section 9 |
 | PSS-B01-008 | P0 | 3 | Define deployment and credential trust boundaries | Identify host-only secrets, allowed destinations and disabled/live/mock configurations. | Partial | PR #112 — increment 1; see section 9 |
 | PSS-B01-009 | P1 | 3 | Document architecture decisions and compatibility | Record existing-template-only scope, no new authoring/renderer, legacy workflow compatibility and separate app readiness gates. | Open | — |
@@ -208,14 +208,14 @@ Estimates are rough person-hours (implementation, review preparation and task-le
 
 | Task ID | Priority | Hours | Engineering task | Acceptance / verification | Status | Evidence |
 | --- | --- | ---: | --- | --- | --- | --- |
-| PSS-B04-001 | P0 | 5 | Define GitHub authentication modes | Prefer GitHub App installation for eligible organizations; explicitly determine supported personal-account path and permissions. | Open | — |
-| PSS-B04-002 | P0 | 5 | Configure host secret references | Load key/credential references through approved secret mechanism; never return credentials to browser or logs. | Open | — |
-| PSS-B04-003 | P0 | 5 | Implement scoped short-lived token exchange | Cache safely with expiry/refresh; isolate installations and handle revocation. | Open | — |
+| PSS-B04-001 | P0 | 5 | Define GitHub authentication modes | Prefer GitHub App installation for eligible organizations; explicitly determine supported personal-account path and permissions. | Partial | PR #112 — increment 2; see section 10 |
+| PSS-B04-002 | P0 | 5 | Configure host secret references | Load key/credential references through approved secret mechanism; never return credentials to browser or logs. | Partial | PR #112 — increment 2; see section 10 |
+| PSS-B04-003 | P0 | 5 | Implement scoped short-lived token exchange | Cache safely with expiry/refresh; isolate installations and handle revocation. | Partial | PR #112 — increment 2; see section 10 |
 | PSS-B04-004 | P0 | 5 | Discover and allowlist destinations | Bind owner identity to permitted installation/credential and verify authorization at request and execution time. | Partial | PR #112 — increment 1; see section 9 |
-| PSS-B04-005 | P0 | 4 | Implement project-create RBAC | Enforce server-side actor, team and owner authorization; reject cross-scope requests. | Open | — |
-| PSS-B04-006 | P0 | 4 | Enforce visibility policy | Default private, explicitly authorize public repositories and require acknowledgement/approval where configured. | Open | — |
-| PSS-B04-007 | P0 | 4 | Validate provider permissions and capabilities | Preflight repository administration, contents, workflows and policy permissions; show unsupported plan restrictions. | Open | — |
-| PSS-B04-008 | P0 | 5 | Harden outbound HTTP transport | Fixed GitHub API origin, timeouts, bounded responses, safe redirects, redaction and rate-limit classification. | Open | — |
+| PSS-B04-005 | P0 | 4 | Implement project-create RBAC | Enforce server-side actor, team and owner authorization; reject cross-scope requests. | Partial | PR #112 — increment 2; see section 10 |
+| PSS-B04-006 | P0 | 4 | Enforce visibility policy | Default private, explicitly authorize public repositories and require acknowledgement/approval where configured. | Partial | PR #112 — increment 2; see section 10 |
+| PSS-B04-007 | P0 | 4 | Validate provider permissions and capabilities | Preflight repository administration, contents, workflows and policy permissions; show unsupported plan restrictions. | Partial | PR #112 — increment 2; see section 10 |
+| PSS-B04-008 | P0 | 5 | Harden outbound HTTP transport | Fixed GitHub API origin, timeouts, bounded responses, safe redirects, redaction and rate-limit classification. | Partial | PR #112 — increment 2; see section 10 |
 | PSS-B04-009 | P1 | 4 | Provide admin integration diagnostics | Expose sanitized readiness and installation identifiers only; document credential rotation/revocation. | Open | — |
 | PSS-B04-010 | P0 | 5 | Test auth and isolation boundaries | Cover expired/revoked credentials, wrong installation, forbidden visibility, token leakage and unauthorized actor. | Open | — |
 
@@ -225,16 +225,16 @@ Estimates are rough person-hours (implementation, review preparation and task-le
 
 | Task ID | Priority | Hours | Engineering task | Acceptance / verification | Status | Evidence |
 | --- | --- | ---: | --- | --- | --- | --- |
-| PSS-B05-001 | P0 | 4 | Implement GitHub repository availability check | Distinguish absent, inaccessible, existing and unknown outcomes; never claim inaccessible names are free. | Open | — |
-| PSS-B05-002 | P0 | 5 | Create private repository through authorized API | Use correct user/org endpoint for supported credential; verify returned immutable repository ID, owner and visibility. | Open | — |
-| PSS-B05-003 | P0 | 5 | Persist remote identity receipt | Store provider ID, canonical URL, owner, name and operation correlation before advancing. | Open | — |
-| PSS-B05-004 | P0 | 5 | Implement safe initial source commit | Publish reviewed bytes using supported Git data or controlled equivalent; handle executable modes and initial branch semantics. | Open | — |
-| PSS-B05-005 | P0 | 5 | Verify remote tree against artifact manifest | Read back commit/tree, paths and blob hashes; fail on mismatch or ambiguous result. | Open | — |
-| PSS-B05-006 | P0 | 4 | Configure and verify default branch | Use configured branch, do not overwrite existing history; read back branch and commit. | Open | — |
-| PSS-B05-007 | P0 | 5 | Handle name collisions and existing repos | Never adopt or overwrite a pre-existing repo automatically; require separate authorized adoption design. | Open | — |
-| PSS-B05-008 | P0 | 5 | Reconcile ambiguous create/push responses | Recover only from provable operation identity; pause on uncertainty and prohibit duplicate mutation. | Open | — |
-| PSS-B05-009 | P1 | 4 | Return canonical repository and clone links | Expose provider-confirmed links, commit SHA and safe error details; no credential-bearing URLs. | Open | — |
-| PSS-B05-010 | P0 | 6 | Add provider contract and sandbox tests | Simulate conflicts, rate limits, timeouts and partial commits; live sandbox proves create, push and read-back. | Open | — |
+| PSS-B05-001 | P0 | 4 | Implement GitHub repository availability check | Distinguish absent, inaccessible, existing and unknown outcomes; never claim inaccessible names are free. | Partial | PR #112 — increment 2; see section 10 |
+| PSS-B05-002 | P0 | 5 | Create private repository through authorized API | Use correct user/org endpoint for supported credential; verify returned immutable repository ID, owner and visibility. | Partial | PR #112 — increment 2; see section 10 |
+| PSS-B05-003 | P0 | 5 | Persist remote identity receipt | Store provider ID, canonical URL, owner, name and operation correlation before advancing. | Partial | PR #112 — increment 2; see section 10 |
+| PSS-B05-004 | P0 | 5 | Implement safe initial source commit | Publish reviewed bytes using supported Git data or controlled equivalent; handle executable modes and initial branch semantics. | Partial | PR #112 — increment 2; see section 10 |
+| PSS-B05-005 | P0 | 5 | Verify remote tree against artifact manifest | Read back commit/tree, paths and blob hashes; fail on mismatch or ambiguous result. | Partial | PR #112 — increment 2; see section 10 |
+| PSS-B05-006 | P0 | 4 | Configure and verify default branch | Use configured branch, do not overwrite existing history; read back branch and commit. | Partial | PR #112 — increment 2; see section 10 |
+| PSS-B05-007 | P0 | 5 | Handle name collisions and existing repos | Never adopt or overwrite a pre-existing repo automatically; require separate authorized adoption design. | Partial | PR #112 — increment 2; see section 10 |
+| PSS-B05-008 | P0 | 5 | Reconcile ambiguous create/push responses | Recover only from provable operation identity; pause on uncertainty and prohibit duplicate mutation. | Partial | PR #112 — increment 2; see section 10 |
+| PSS-B05-009 | P1 | 4 | Return canonical repository and clone links | Expose provider-confirmed links, commit SHA and safe error details; no credential-bearing URLs. | Partial | PR #112 — increment 2; see section 10 |
+| PSS-B05-010 | P0 | 6 | Add provider contract and sandbox tests | Simulate conflicts, rate limits, timeouts and partial commits; live sandbox proves create, push and read-back. | Partial | PR #112 — increment 2; see section 10 |
 
 ### Batch 06 — Durable orchestration, persistence and recovery
 
@@ -243,15 +243,15 @@ Estimates are rough person-hours (implementation, review preparation and task-le
 | Task ID | Priority | Hours | Engineering task | Acceptance / verification | Status | Evidence |
 | --- | --- | ---: | --- | --- | --- | --- |
 | PSS-B06-001 | P0 | 6 | Persist provisioning operation and step journal | Durable records with actor, scope, digest, timestamps, attempt, receipt, error and version. | Partial | PR #112 — increment 1; see section 9 |
-| PSS-B06-002 | P0 | 5 | Implement project/repo reservation | Atomic uniqueness, concurrent reservation and release semantics; prevent duplicate projects and destinations. | Open | — |
+| PSS-B06-002 | P0 | 5 | Implement project/repo reservation | Atomic uniqueness, concurrent reservation and release semantics; prevent duplicate projects and destinations. | Partial | PR #112 — increment 2; see section 10 |
 | PSS-B06-003 | P0 | 5 | Implement idempotent submit | Same key and payload return same operation; differing payload rejected; durable across restart. | Partial | PR #112 — increment 1; see section 9 |
-| PSS-B06-004 | P0 | 6 | Implement worker execution and fencing | Bounded leases, compare-and-set claims, heartbeats and fencing prevent concurrent side effects. | Open | — |
-| PSS-B06-005 | P0 | 5 | Implement state machine step sequencing | Preflight → generate → create repo → publish → policies → catalog → complete; mandatory failures block completion. | Open | — |
+| PSS-B06-004 | P0 | 6 | Implement worker execution and fencing | Bounded leases, compare-and-set claims, heartbeats and fencing prevent concurrent side effects. | Partial | PR #112 — increment 2; see section 10 |
+| PSS-B06-005 | P0 | 5 | Implement state machine step sequencing | Preflight → generate → create repo → publish → policies → catalog → complete; mandatory failures block completion. | Partial | PR #112 — increment 2; see section 10 |
 | PSS-B06-006 | P0 | 5 | Implement bounded retry policy | Respect retry-after, exponential backoff and jitter; no blind retry after uncertain mutation. | Open | — |
-| PSS-B06-007 | P0 | 6 | Implement crash recovery and reconciliation | Restart before/after side effects, recover receipts and quarantine unknown outcomes for review. | Open | — |
-| PSS-B06-008 | P0 | 5 | Implement cancel and compensation policy | Cancel safely before side effects; preserve partial repos by default; destructive cleanup requires separate explicit authorization. | Open | — |
+| PSS-B06-007 | P0 | 6 | Implement crash recovery and reconciliation | Restart before/after side effects, recover receipts and quarantine unknown outcomes for review. | Partial | PR #112 — increment 2; see section 10 |
+| PSS-B06-008 | P0 | 5 | Implement cancel and compensation policy | Cancel safely before side effects; preserve partial repos by default; destructive cleanup requires separate explicit authorization. | Partial | PR #112 — increment 2; see section 10 |
 | PSS-B06-009 | P0 | 5 | Implement supported database migrations | Cover active SQLite/Postgres deployment paths or explicitly gate unsupported runtime; test upgrade and restart. | Partial | PR #112 — increment 1; see section 9 |
-| PSS-B06-010 | P0 | 6 | Add concurrency and fault-injection tests | Crash at each boundary, concurrent workers, replay, cancellation and storage outage; prove no duplicate repo or commit. | Open | — |
+| PSS-B06-010 | P0 | 6 | Add concurrency and fault-injection tests | Crash at each boundary, concurrent workers, replay, cancellation and storage outage; prove no duplicate repo or commit. | Partial | PR #112 — increment 2; see section 10 |
 
 ### Batch 07 — CI/CD, DevSecOps and repository governance
 
@@ -262,13 +262,13 @@ Estimates are rough person-hours (implementation, review preparation and task-le
 | PSS-B07-001 | P0 | 3 | Reuse existing generated CI workflows | Preserve existing workflow assets emitted by categoryApplication; validate syntax, least privilege and standalone locked install/build/test; report gaps rather than author new templates. | Open | — |
 | PSS-B07-002 | P0 | 3 | Validate existing generated security gates | Inspect existing security assets and required applicable checks; enforce provider-side policy; no duplicate or new template workflows. Missing mandatory gates block qualification. | Open | — |
 | PSS-B07-003 | P0 | 4 | Define workflow credential and action policy | Pin third-party actions per policy, minimize token permissions and prohibit embedded secrets. | Open | — |
-| PSS-B07-004 | P1 | 5 | Apply repository rulesets/branch protection | Use provider capability and subscription-aware policy; verify enforcement or report explicit blocker. | Open | — |
+| PSS-B07-004 | P1 | 5 | Apply repository rulesets/branch protection | Use provider capability and subscription-aware policy; verify enforcement or report explicit blocker. | Partial | PR #112 — increment 2; see section 10 |
 | PSS-B07-005 | P1 | 5 | Assign repository team access | Apply least privilege for authorized teams; verify effective access and report unsupported personal-account operations. | Open | — |
 | PSS-B07-006 | P1 | 3 | Apply existing ownership and contribution assets | Preserve existing reviewed contribution files; apply authorized team mappings in repository settings; if CODEOWNERS is required but absent, report a policy blocker instead of inventing a template. | Open | — |
 | PSS-B07-007 | P1 | 4 | Configure repository metadata | Apply description, topics and approved settings; read back actual settings. | Open | — |
 | PSS-B07-008 | P1 | 5 | Connect GitHub evidence to generated repository | Extend fixed-repo evidence safely with verified per-project bindings; preserve existing evidence behavior. | Open | — |
 | PSS-B07-009 | P1 | 5 | Track initial CI run evidence | Record commit-bound workflow result separately from provisioning; distinguish pending/failed/skipped from success. | Open | — |
-| PSS-B07-010 | P0 | 5 | Verify mandatory policy and workflow files | Test missing permissions, unsupported rules, invalid YAML, secrets and required-policy failure; no false compliance. | Open | — |
+| PSS-B07-010 | P0 | 5 | Verify mandatory policy and workflow files | Test missing permissions, unsupported rules, invalid YAML, secrets and required-policy failure; no false compliance. | Partial | PR #112 — increment 2; see section 10 |
 
 ### Batch 08 — IDP catalog, project dashboard and application handoff
 
@@ -276,16 +276,16 @@ Estimates are rough person-hours (implementation, review preparation and task-le
 
 | Task ID | Priority | Hours | Engineering task | Acceptance / verification | Status | Evidence |
 | --- | --- | ---: | --- | --- | --- | --- |
-| PSS-B08-001 | P0 | 5 | Finalize internal project record | Activate reserved project only with required remote and policy receipts; preserve legacy internal-only semantics. | Open | — |
-| PSS-B08-002 | P0 | 5 | Register software catalog component | Bind canonical repository ID, URL, existing category ID, source commit, foundation, artifact digest, owner and lifecycle. | Open | — |
+| PSS-B08-001 | P0 | 5 | Finalize internal project record | Activate reserved project only with required remote and policy receipts; preserve legacy internal-only semantics. | Partial | PR #112 — increment 2; see section 10 |
+| PSS-B08-002 | P0 | 5 | Register software catalog component | Bind canonical repository ID, URL, existing category ID, source commit, foundation, artifact digest, owner and lifecycle. | Partial | PR #112 — increment 2; see section 10 |
 | PSS-B08-003 | P0 | 4 | Associate developer team and ownership | Use existing team registry and authorization boundaries; reject invalid team or cross-project mappings. | Open | — |
-| PSS-B08-004 | P0 | 5 | Ensure catalog registration is idempotent | Retry registration without duplicating project/component/team associations; recover partial writes. | Open | — |
-| PSS-B08-005 | P1 | 4 | Display project overview and repository link | Show real repository, template, commit, ownership and provisioning status; distinguish mock from live. | Open | — |
-| PSS-B08-006 | P1 | 5 | Expose operation history and progress | Show durable step status, attempts, timestamps, failure reason and safe recovery action. | Open | — |
-| PSS-B08-007 | P1 | 4 | Add retry/cancel/reconcile controls | Role-aware controls reflect server state and disable disallowed actions; explicit confirmation for consequential operations. | Open | — |
+| PSS-B08-004 | P0 | 5 | Ensure catalog registration is idempotent | Retry registration without duplicating project/component/team associations; recover partial writes. | Partial | PR #112 — increment 2; see section 10 |
+| PSS-B08-005 | P1 | 4 | Display project overview and repository link | Show real repository, template, commit, ownership and provisioning status; distinguish mock from live. | Partial | PR #112 — increment 2; see section 10 |
+| PSS-B08-006 | P1 | 5 | Expose operation history and progress | Show durable step status, attempts, timestamps, failure reason and safe recovery action. | Partial | PR #112 — increment 2; see section 10 |
+| PSS-B08-007 | P1 | 4 | Add retry/cancel/reconcile controls | Role-aware controls reflect server state and disable disallowed actions; explicit confirmation for consequential operations. | Partial | PR #112 — increment 2; see section 10 |
 | PSS-B08-008 | P1 | 4 | Connect application golden-path handoff | Offer existing release/tenant/application lifecycle after provisioning; do not silently deploy infrastructure. | Open | — |
 | PSS-B08-009 | P1 | 4 | Connect quality and operational readiness views | Surface verified CI/security status and missing runtime/tenant setup separately. | Open | — |
-| PSS-B08-010 | P0 | 5 | Test catalog and dashboard isolation | Verify registration, replay, cross-project access, mock labeling and partial failure visibility. | Open | — |
+| PSS-B08-010 | P0 | 5 | Test catalog and dashboard isolation | Verify registration, replay, cross-project access, mock labeling and partial failure visibility. | Partial | PR #112 — increment 2; see section 10 |
 
 ### Batch 09 — Observability, audit and operational readiness
 
@@ -312,13 +312,13 @@ Estimates are rough person-hours (implementation, review preparation and task-le
 | --- | --- | ---: | --- | --- | --- | --- |
 | PSS-B10-001 | P0 | 5 | Create deterministic mock SCM provider | Emulate create, push, policy, reconcile and failure contracts without network; clearly mark receipts mock. | Partial | PR #112 — increment 1; see section 9 |
 | PSS-B10-002 | P0 | 6 | Run browser-to-backend mock golden path | Exercise all three existing category choices using their real generator outputs, review, submit and register; no mock application templates. | Open | — |
-| PSS-B10-003 | P0 | 6 | Run browser negative and authorization suite | Cover unsupported/custom templates, arbitrary paths, disallowed foundations, cross-scope access, unsafe output, duplicate submission, stale plan and policy rejection. | Open | — |
+| PSS-B10-003 | P0 | 6 | Run browser negative and authorization suite | Cover unsupported/custom templates, arbitrary paths, disallowed foundations, cross-scope access, unsafe output, duplicate submission, stale plan and policy rejection. | Partial | PR #112 — increment 2; see section 10 |
 | PSS-B10-004 | P0 | 6 | Run live GitHub sandbox golden path | For each of the three existing categories intended for enablement, create private repo from its qualified default output, verify exact bytes and catalog receipt; block unverified categories. | Open | — |
 | PSS-B10-005 | P0 | 5 | Run live permission and failure scenarios | Exercise missing permissions, collision, rate-limit/timeout recovery and required policy failures without touching production repos. | Open | — |
 | PSS-B10-006 | P0 | 5 | Run restart and persistence qualification | Restart API/worker at each boundary against supported durable stores; verify recovery and data consistency. | Open | — |
 | PSS-B10-007 | P1 | 5 | Run performance and accessibility qualification | Measure realistic concurrent requests, large valid templates, keyboard navigation and screen-reader labels. | Open | — |
 | PSS-B10-008 | P0 | 5 | Run regression suite for existing console | Confirm legacy onboarding, CLI/MCP category generation, scaffold previews/downloads, evidence, catalog, tenancy and application lifecycle remain intact; no changes to templates/. | Open | — |
-| PSS-B10-009 | P0 | 4 | Implement feature flags and rollout gates | Default live provisioning off until verified; restrict to qualified existing categories and approved destinations; kill switch preserves operation history. | Open | — |
+| PSS-B10-009 | P0 | 4 | Implement feature flags and rollout gates | Default live provisioning off until verified; restrict to qualified existing categories and approved destinations; kill switch preserves operation history. | Partial | PR #112 — increment 2; see section 10 |
 | PSS-B10-010 | P0 | 4 | Publish release evidence and reconcile tracker | Attach commit/test evidence and live receipt IDs; leave unverified or external-blocked tasks open; obtain release sign-off. | Open | — |
 
 ## 6. Delivery sequence and release milestones
@@ -388,7 +388,15 @@ Implemented routes: GET `/project-provisioning/options`, POST `/project-provisio
 
 Verification command after building workspace dependencies and console: `pnpm --filter @saplings/console build` then `pnpm --filter @saplings/console test:project-self-service`. The suite covers category validation, source path safety, deterministic generation and durable mock replay/isolation. Test execution and CI evidence pending; repository source inspected through GitHub, no local full checkout or pnpm available in the implementation environment. No tasks are Closed on the basis of unexecuted tests.
 
-## 10. Iteration log and evidence template
+## 10. Implementation increment 2 — GitHub provider and gated live execution
+
+PR #112 adds an injectable GitHub App organization provider, short-lived installation token exchange, fixed-origin bounded transport, private repository creation, initial Git tree/commit publication with non-force branch update, exact Git blob/tree read-back, basic branch protection, and durable live operation stages with atomic project/component/provenance registration. The existing auto-init README commit is deliberately used to initialize GitHub's Git database; the generated source replaces its tree in the next commit. No pre-existing repository is adopted.
+
+The production bootstrap **does not enable the provider**. The route factory accepts a host-injected provider and snapshot digest qualification map for controlled integration only; no real repository is created by this PR. Organization installations require all-repository access and administration, contents and workflows write permissions; personal-account provisioning remains unsupported. The initial policy protects reviews, admin enforcement, force pushes and deletion; status-check rules, teams and independent policy qualification are still pending. Catalog ownership is a project-local label, not a team authorization grant.
+
+Live execution currently uses explicit admin advance requests, not a background worker. SQLite transactions reserve project/destination, persist RUNNING before effects and record steps; duplicate/uncertain writes are never automatically replayed. Stranded RUNNING and reconciliation-required operations require investigation; safe reconciliation, lease/worker lifecycle and reservation release remain open. The legacy project path is not yet reservation-aware; final registration fails atomically on conflict. Mandatory security scanning and standalone template qualification remain release gates. Full build, fixture execution and sandbox testing were not executed in this connector environment. New tests cover qualification, replay, concurrency, registration and uncertain outcomes using a fake provider, not live evidence.
+
+## 11. Iteration log and evidence template
 
 | Date | Batch / task | PR / commit | Change and acceptance evidence | Remaining gap / blocker | Status |
 | --- | --- | --- | --- | --- | --- |
@@ -396,6 +404,8 @@ Verification command after building workspace dependencies and console: `pnpm --
 | 2026-12-08 | Scope revision — existing templates only | This document | Verified category manifest and CLI/MCP generator; narrowed scope and revised task estimates while preserving IDs | All integration tasks still open; independent standalone and live qualification pending | Open |
 
 | 2026-12-08 | Increment 1 — reviewed source and simulation | PR #112 | Existing-template wizard, preview contracts, durable SQLite review and mock records; tests added | Live GitHub, worker, policy and catalog integration pending; tests not executed | Partial |
+
+| 2026-12-08 | Increment 2 — SCM and live execution | PR #112 | Injectable GitHub provider, stage journal, reservation, registration and failure fixtures | Production enablement, independent security/qualification, worker/reconciliation and test execution remain | Partial |
 
 For each implementation PR record:
 

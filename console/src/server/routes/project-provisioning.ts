@@ -1,9 +1,12 @@
+import type { ScmProvider } from '../projects/provisioning/github.js';
+import type { Qualification } from '../projects/provisioning/live.js';
+import { trackRequest } from '../hosting-security.js';
 import { Router } from 'express';
 import { InputError, object } from '../input.js';
 import { currentOperator } from '../middleware/access.js';
 import type { ProjectProvisioningStore } from '../projects/provisioning/store.js';
 
-export function projectProvisioningRoutes(store: ProjectProvisioningStore, owners: string[], mockEnabled: boolean) {
+export function projectProvisioningRoutes(store: ProjectProvisioningStore, owners: string[], mockEnabled: boolean, provider?: ScmProvider, qualified: Qualification = {}) {
   const router = Router();
   const base = '/project-provisioning';
   router.use(base, (_req, res, next) => {
@@ -12,7 +15,7 @@ export function projectProvisioningRoutes(store: ProjectProvisioningStore, owner
       throw new InputError('Console admin required.', 403);
     next();
   });
-  router.get(base + '/options', (_req, res) => res.json(store.options(owners, mockEnabled)));
+  router.get(base + '/options', (_req, res) => res.json(store.options(owners, mockEnabled, Boolean(provider))));
   router.post(base + '/preview', (req, res) =>
     res.status(201).json(store.preview(currentOperator(res).id, req.body, owners)));
   router.get(base + '/mock-operations', (_req, res) => res.json(store.list(currentOperator(res).id)));
@@ -23,6 +26,24 @@ export function projectProvisioningRoutes(store: ProjectProvisioningStore, owner
         Object.keys(input).some((key) => !['previewId', 'digest', 'idempotencyKey'].includes(key)))
       throw new InputError('Invalid simulation request.');
     res.json(store.simulate(currentOperator(res).id, input.previewId, input.digest, input.idempotencyKey, owners));
+  });
+  router.get(base + '/operations', (_req, res) => res.json(store.live.list(currentOperator(res).id)));
+  router.post(base + '/operations', (req, res) => {
+    if (!provider) throw new InputError('Live project provisioning is disabled.', 503);
+    const input = object(req.body);
+    if (Object.keys(input).length !== 3 || Object.keys(input).some(key => !['previewId','digest','idempotencyKey'].includes(key)))
+      throw new InputError('Invalid provisioning request.');
+    res.status(202).json(store.submitLive(currentOperator(res).id,input.previewId,input.digest,input.idempotencyKey,owners,qualified));
+  });
+  router.post(base + '/operations/:id/advance', async (req, res) =>
+    trackRequest(req, async () => {
+      if (!provider) throw new InputError('Live project provisioning is disabled.', 503);
+      if (Object.keys(object(req.body)).length) throw new InputError('Expected empty request.');
+      res.json(await store.live.advance(currentOperator(res).id,req.params.id,provider,owners,qualified));
+    }));
+  router.post(base + '/operations/:id/cancel', (req,res) => {
+    if (Object.keys(object(req.body)).length) throw new InputError('Expected empty request.');
+    res.json(store.live.cancel(currentOperator(res).id,req.params.id));
   });
   return router;
 }

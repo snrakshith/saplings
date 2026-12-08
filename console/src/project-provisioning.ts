@@ -47,5 +47,26 @@ export type ProvisioningOptions = {
   templates: TemplateChoice[];
   owners: string[];
   mockEnabled: boolean;
-  liveEnabled: false;
+  liveEnabled: boolean;
+};
+
+export type RepositoryReceipt = { id: string; url: string; branch: string };
+export type LiveStage = 'create' | 'publish' | 'verify' | 'govern' | 'register';
+export type LiveOperation = {
+  id: string;
+  actor: string;
+  input: ProvisioningInput;
+  previewId: string;
+  digest: string;
+  sourceCommit: string;
+  snapshotDigest: string;
+  mode: 'live';
+  state: 'queued' | 'running' | 'reconciliation_required' | 'failed' | 'cancelled' | 'succeeded';
+  stage: LiveStage;
+  repository?: RepositoryReceipt;
+  commit?: string;
+  createdAt: number;
+  updatedAt: number;
+  reason?: string;
+  journal: {stage: LiveStage; outcome: 'started' | 'completed' | 'uncertain' | 'failed'; at: number}[];
 };

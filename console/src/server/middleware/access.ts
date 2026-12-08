@@ -52,9 +52,10 @@ export function authorizeConsole(
       // Enterprise sensitive mutations require a verified, recent browser MFA assertion; raw SSO bearer tokens cannot bypass step-up.
       const sensitive =
         req.method === 'POST' &&
+        (/^\/project-provisioning\/operations(?:\/[^/]+\/(?:advance|cancel))?$/.test(req.path) ||
         /\/(?:runtime-tenant\/offboarding|identity-provisioning|kingsman-admin|harbor-runtime\/approve|services\/operations\/machine-credentials|emergency-access|rotate-secret|configure-slo)$/.test(
           req.path,
-        );
+        ));
       if (
         sensitive &&
         (grant.id.startsWith('emergency:') ||

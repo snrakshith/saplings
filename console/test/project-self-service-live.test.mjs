@@ -1,0 +1,53 @@
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+import { DatabaseSync } from 'node:sqlite';
+import { LiveProvisioning } from '../dist/server/projects/provisioning/live.js';
+import { planDigest } from '../dist/server/projects/provisioning/preview.js';
+import { gitBlobHash, ScmFailure } from '../dist/server/projects/provisioning/github.js';
+const owners=['example-org'];
+const files=[{path:'README.md',content:'reviewed source\n'}];
+const input={id:'example-app',name:'Example App',category:'mobile-saas',foundation:'local',owner:'example-org',repository:'example-app',visibility:'private'};
+const sourceCommit='a'.repeat(40),snapshotDigest='b'.repeat(64);
+const digest=planDigest(input,snapshotDigest,sourceCommit,files);
+const preview={id:'12345678-1234-1234-1234-123456789abc',input,sourceCommit,snapshotDigest,digest,manifest:[],expiresAt:99999};
+const key='abcdefab-1234-1234-1234-123456789abc';
+const qualification={'mobile-saas':snapshotDigest};
+const receipt={id:'123',url:'https://github.com/example-org/example-app',branch:'main'};
+const commit='c'.repeat(40);
+function fixture(){
+ const db=new DatabaseSync(':memory:');
+ db.exec('CREATE TABLE projects(id TEXT PRIMARY KEY,name TEXT); CREATE TABLE catalog_components(project_id TEXT,id TEXT,name TEXT,kind TEXT,owner TEXT,documentation TEXT)');
+ return {db,live:new LiveProvisioning(db,()=>1000)};
+}
+test('git blob digest matches known Git empty blob',()=>assert.equal(gitBlobHash(''),'e69de29bb2d1d6434b8b29ae775ad8c2e48c5391'));
+test('qualified reviewed bytes, reservations, journal and atomic registration',async()=>{
+ const {db,live}=fixture();
+ try{
+  assert.throws(()=>live.submit('admin',key,preview,files,owners,{}));
+  const op=live.submit('admin',key,preview,files,owners,qualification);
+  assert.equal(live.submit('admin',key,preview,files,owners,qualification).id,op.id);
+  assert.throws(()=>live.submit('other',key,preview,files,owners,qualification));
+  const calls=[];
+  const provider={create:async()=>{calls.push('create');return receipt},publish:async(_i,_r,f)=>{assert.deepEqual(f,files);calls.push('publish');return commit},verify:async()=>{calls.push('verify')},govern:async()=>{calls.push('govern')}};
+  for(let i=0;i<5;i++)await live.advance('admin',op.id,provider,owners,qualification);
+  assert.deepEqual(calls,['create','publish','verify','govern','verify','verify']);
+  assert.equal(live.list('admin')[0].state,'succeeded');
+  assert.equal(db.prepare('SELECT repository_id FROM project_provisioning_bindings').get().repository_id,'123');
+  assert.equal(db.prepare('SELECT count(*) n FROM projects').get().n,1);
+  assert.equal(live.list('other').length,0);
+ }finally{db.close()}
+});
+test('concurrent and ambiguous create never replay',async()=>{
+ const {db,live}=fixture();
+ try{
+  const op=live.submit('admin',key,preview,files,owners,qualification);
+  let reject;
+  const provider={create:()=>new Promise((_resolve,r)=>{reject=r})};
+  const active=live.advance('admin',op.id,provider,owners,qualification);
+  await assert.rejects(live.advance('admin',op.id,provider,owners,qualification));
+  reject(new ScmFailure('unknown','GitHub outcome could not be established.'));
+  assert.equal((await active).state,'reconciliation_required');
+  await assert.rejects(live.advance('admin',op.id,provider,owners,qualification));
+  assert.equal(db.prepare('SELECT count(*) n FROM projects').get().n,0);
+ }finally{db.close()}
+});
