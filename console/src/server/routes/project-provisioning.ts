@@ -27,6 +27,25 @@ export function projectProvisioningRoutes(store: ProjectProvisioningStore, owner
       throw new InputError('Invalid simulation request.');
     res.json(store.simulate(currentOperator(res).id, input.previewId, input.digest, input.idempotencyKey, owners));
   });
+  router.get(base + '/mock-pipeline', (_req,res) => res.json(store.mockPipeline.list(currentOperator(res).id)));
+  router.post(base + '/mock-pipeline', async (req,res) => trackRequest(req,async()=>{
+    if(!mockEnabled)throw new InputError('Mock pipeline is disabled.',503);
+    const input=object(req.body);
+    if(Object.keys(input).length!==3||Object.keys(input).some(k=>!['previewId','digest','idempotencyKey'].includes(k)))throw new InputError('Invalid simulation request.');
+    const actor=currentOperator(res).id;
+    let op=store.submitLive(actor,input.previewId,input.digest,input.idempotencyKey,owners,{},'mock');
+    // Run the same finite state machine with the isolated, durable local provider.
+    for(let n=0;n<5&&op.state==='queued';n++)op=await store.mockPipeline.advance(actor,op.id,store.mockScm,owners,{});
+    res.json(op);
+  }));
+  router.post(base + '/mock-pipeline/:id/recover', async(req,res)=>trackRequest(req,async()=>{
+    if(!mockEnabled)throw new InputError('Mock pipeline is disabled.',503);
+    if(Object.keys(object(req.body)).length)throw new InputError('Expected empty request.');
+    const actor=currentOperator(res).id;
+    let op=store.mockPipeline.recoverMock(actor,req.params.id);
+    for(let n=0;n<5&&op.state==='queued';n++)op=await store.mockPipeline.advance(actor,op.id,store.mockScm,owners,{});
+    res.json(op);
+  }));
   router.get(base + '/operations', (_req, res) => res.json(store.live.list(currentOperator(res).id)));
   router.get(base + '/diagnostics', (_req,res) => res.json({liveEnabled:Boolean(provider),mockEnabled,...store.live.diagnostics(currentOperator(res).id)}));
   router.get(base + '/operations/:id', (req,res) => res.json(store.live.status(currentOperator(res).id,req.params.id)));

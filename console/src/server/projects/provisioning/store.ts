@@ -1,3 +1,5 @@
+import { sqliteMockScm } from './mock-scm.js';
+import type { ScmProvider } from './github.js';
 import { LiveProvisioning, type Qualification } from './live.js';
 import { randomUUID } from 'node:crypto';
 import type { DatabaseSync } from 'node:sqlite';
@@ -15,9 +17,13 @@ type OperationRow = { data: string; digest: string; preview_id: string };
 /** Durable review and simulation storage. No SCM calls or active project registration. */
 export class ProjectProvisioningStore {
   readonly live: LiveProvisioning;
+  readonly mockPipeline: LiveProvisioning;
+  readonly mockScm: ScmProvider;
   constructor(private readonly db: DatabaseSync, private readonly snapshot: () => PackageSnapshot = loadSnapshot,
     private readonly now: () => number = Date.now) {
     this.live = new LiveProvisioning(db, now);
+    this.mockPipeline = new LiveProvisioning(db, now, 'mock');
+    this.mockScm = sqliteMockScm(db);
     db.exec(`
       CREATE TABLE IF NOT EXISTS project_provisioning_previews (
         id TEXT PRIMARY KEY, actor TEXT NOT NULL, data TEXT NOT NULL,
@@ -32,7 +38,7 @@ export class ProjectProvisioningStore {
   }
 
   options(owners: string[], mockEnabled: boolean, liveEnabled = false): ProvisioningOptions {
-    return { templates: existingTemplateChoices(this.snapshot()), owners, mockEnabled, liveEnabled };
+    return { templates: existingTemplateChoices(this.snapshot()), owners, mockEnabled, liveEnabled, mockPipelineEnabled: mockEnabled };
   }
 
   preview(actor: string, value: unknown, owners: readonly string[]): ProvisioningPreview {
@@ -72,15 +78,16 @@ export class ProjectProvisioningStore {
     return { preview, files };
   }
 
-  submitLive(actor: string, id: unknown, digest: unknown, key: unknown, owners: readonly string[], qualified: Qualification) {
+  submitLive(actor: string, id: unknown, digest: unknown, key: unknown, owners: readonly string[], qualified: Qualification, mode: 'live' | 'mock' = 'live') {
+    const engine = mode === 'mock' ? this.mockPipeline : this.live;
     if (typeof id !== 'string' || !idPattern.test(id) || typeof digest !== 'string' || !digestPattern.test(digest) || typeof key !== 'string' || !idPattern.test(key))
       throw new InputError('Invalid review or idempotency key.');
-    const previous = this.live.replay(actor, key, id, digest, owners);
+    const previous = engine.replay(actor, key, id, digest, owners);
     if (previous) return previous;
     const { preview, files } = this.reviewed(actor, id, digest);
     if (hash(JSON.stringify(this.snapshot())) !== preview.snapshotDigest)
       throw new InputError('Template snapshot changed; review again.', 409);
-    return this.live.submit(actor, key, preview, files, owners, qualified);
+    return engine.submit(actor, key, preview, files, owners, qualified);
   }
 
   simulate(actor: string, id: unknown, digest: unknown, key: unknown, owners: readonly string[]): MockOperation {

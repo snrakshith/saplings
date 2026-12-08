@@ -48,6 +48,7 @@ export type ProvisioningOptions = {
   owners: string[];
   mockEnabled: boolean;
   liveEnabled: boolean;
+  mockPipelineEnabled?: boolean;
 };
 
 export type RepositoryReceipt = { id: string; url: string; branch: string };
@@ -60,7 +61,7 @@ export type LiveOperation = {
   digest: string;
   sourceCommit: string;
   snapshotDigest: string;
-  mode: 'live';
+  mode: 'live' | 'mock';
   state: 'queued' | 'running' | 'reconciliation_required' | 'failed' | 'cancelled' | 'succeeded';
   stage: LiveStage;
   repository?: RepositoryReceipt;
@@ -68,5 +69,6 @@ export type LiveOperation = {
   createdAt: number;
   updatedAt: number;
   reason?: string;
+  registration?: { kind: 'live' | 'mock'; projectId: string; componentId: string };
   journal: {stage: LiveStage; outcome: 'started' | 'completed' | 'uncertain' | 'failed'; at: number}[];
 };

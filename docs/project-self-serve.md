@@ -404,7 +404,11 @@ Added actor-scoped status and diagnostics, safe bounded requeue for failed read-
 
 Added injected HTTP GitHub contract fixtures for approved private repository creation, exact tree publication, non-force branch updates, read-back policy validation, denied installation, existing-name collision and tampered tree/policy. No remote calls occur in these fixtures. Test command includes all three self-service suites. These fixtures have not been executed in this environment (GitHub DNS unavailable, no workspace checkout or pnpm). The following task statuses record completed source-level development only: receipt storage, exact source read-back, collision refusal, idempotent submit, safe cancellation and configuration/recovery notes as applicable. Verification pending is not Closed and is not evidence of a successful live operation. Tasks with broader unmet acceptance remain Partial or Open.
 
-## 13. Iteration log and evidence template
+## 13. Increment 5 — durable full mock pipeline
+
+The original quick simulation remains available. A new isolated SQLite-backed mock SCM provider implements the same create/publish/verify/govern contract as GitHub. It stores immutable mock repository IDs, deterministic commit and file manifest, verifies policy, rejects collisions, and records mock registration separately from active projects and live provenance. The same five-stage engine is used in both modes, with distinct operation tables and provider selection. The mock route advances the bounded state machine automatically in one request; no network, deployment, live credentials, real repositories or active catalog records. Known failed mock steps may be replayed via the idempotent provider with a bounded attempt limit; stranded RUNNING records remain quarantined pending restart recovery. Tests are added for all three real existing template categories, actor isolation, replay and no live side effects; not executed here.
+
+## 14. Iteration log and evidence template
 
 | Date | Batch / task | PR / commit | Change and acceptance evidence | Remaining gap / blocker | Status |
 | --- | --- | --- | --- | --- | --- |
@@ -418,6 +422,8 @@ Added injected HTTP GitHub contract fixtures for approved private repository cre
 | 2026-12-08 | Increment 3 — recovery and operational safeguards | PR #112 | Safe read-only retry, pre-effect release, diagnostics, fresh governance check, runbook | Full build, live qualification, crash/worker and policy verification still pending | Partial |
 
 | 2026-12-08 | Increment 4 — provider contract tests and tracker reconciliation | PR #112 | Added HTTP fixtures and reconciled completed source-level development | Tests not executed; live provider not enabled | Verification pending |
+
+| 2026-12-08 | Increment 5 — full mock pipeline | PR #112 | Same stage engine with durable isolated mock SCM and registration; all-category integration fixture | Runtime build and test execution, crash recovery and production activation pending | Partial |
 
 For each implementation PR record:
 

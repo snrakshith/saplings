@@ -17,6 +17,7 @@ export function ProjectSelfService({ api }: { api: ReturnType<typeof consoleApi>
   const [owner, setOwner] = useState('');
   const [repository, setRepository] = useState('');
   const [preview, setPreview] = useState<ProvisioningPreview>();
+  const [mockPipeline, setMockPipeline] = useState<LiveOperation[]>([]);
   const [live, setLive] = useState<LiveOperation[]>([]);
   const [history, setHistory] = useState<MockOperation[]>([]);
   const [busy, setBusy] = useState(false);
@@ -32,12 +33,14 @@ export function ProjectSelfService({ api }: { api: ReturnType<typeof consoleApi>
       api<ProvisioningOptions>('/project-provisioning/options', 'GET', undefined, undefined, undefined, controller.signal),
       api<MockOperation[]>('/project-provisioning/mock-operations', 'GET', undefined, undefined, undefined, controller.signal),
       api<LiveOperation[]>('/project-provisioning/operations', 'GET', undefined, undefined, undefined, controller.signal),
-    ]).then(([configuration, operations, liveOperations]) => {
+      api<LiveOperation[]>('/project-provisioning/mock-pipeline','GET',undefined,undefined,undefined,controller.signal),
+    ]).then(([configuration, operations, liveOperations, simulations]) => {
       if (controller.signal.aborted) return;
       setOptions(configuration);
       setOwner(configuration.owners[0] ?? '');
       setHistory(operations);
       setLive(liveOperations);
+      setMockPipeline(simulations);
     }).catch((cause: unknown) => {
       if (!controller.signal.aborted) setLoadingError(message(cause));
     });
@@ -86,6 +89,16 @@ export function ProjectSelfService({ api }: { api: ReturnType<typeof consoleApi>
       pending.current = false;
       setBusy(false);
     }
+  }
+
+  async function runMock(operation?: LiveOperation) {
+    if(pending.current||!options?.mockPipelineEnabled||(!operation&&(!preview||!requestKey.current)))return;
+    pending.current=true;setBusy(true);setError('');
+    try {
+      const result=operation ? await api<LiveOperation>('/project-provisioning/mock-pipeline/'+operation.id+'/recover','POST',{})
+        : await api<LiveOperation>('/project-provisioning/mock-pipeline','POST',{previewId:preview!.id,digest:preview!.digest,idempotencyKey:requestKey.current});
+      setMockPipeline(items=>[result,...items.filter(item=>item.id!==result.id)].slice(0,50));
+    }catch(cause){setError(message(cause));}finally{pending.current=false;setBusy(false);}
   }
 
   async function liveAction(action: 'submit' | 'advance' | 'cancel' | 'retry', operation?: LiveOperation) {
@@ -154,6 +167,7 @@ export function ProjectSelfService({ api }: { api: ReturnType<typeof consoleApi>
             <ul>{preview.manifest.map((file) => <li key={file.path}><code>{file.path}</code> ({file.bytes} bytes) <code>{file.sha256}</code></li>)}</ul>
           </details>
           <Button type="button" disabled={busy || !options?.mockEnabled} onClick={() => void simulate()}>Run provisioning simulation</Button>
+          {options?.mockPipelineEnabled && <Button type="button" disabled={busy} onClick={()=>void runMock()}>Run full mock provisioning</Button>}
           {!options?.mockEnabled && <p>Simulation is disabled by the host.</p>}
           {options?.liveEnabled && <Button type="button" disabled={busy || !preview.sourceCommit} onClick={()=>void liveAction('submit')}>Create &amp; Publish (queue)</Button>}
         </section>
@@ -172,6 +186,18 @@ export function ProjectSelfService({ api }: { api: ReturnType<typeof consoleApi>
         <ul>{operation.journal.map((entry,index)=><li key={index}>{entry.stage}: {entry.outcome} · {new Date(entry.at).toLocaleString()}</li>)}</ul>
         {operation.state==='queued' && options?.liveEnabled && <Button type="button" disabled={busy} onClick={()=>void liveAction('advance',operation)}>Advance {operation.stage}</Button>}
         {operation.state==='queued' && operation.stage==='create' && <Button type="button" disabled={busy} onClick={()=>void liveAction('cancel',operation)}>Cancel</Button>}
+      </details>)}
+      <h3>Full mock provisioning history</h3>
+      {!mockPipeline.length && <p>No full mock operations recorded.</p>}
+      {mockPipeline.map(operation=><details key={operation.id} open>
+        <summary>MOCK ONLY — {operation.input.owner}/{operation.input.repository} · {operation.state}</summary>
+        <p>Stage: {operation.stage}. No GitHub repository or active IDP project is created.</p>
+        {operation.repository && <p>Mock repository ID: <code>{operation.repository.id}</code></p>}
+        {operation.commit && <p>Mock commit: <code>{operation.commit}</code></p>}
+        {operation.registration && <p>Simulated catalog registration: {operation.registration.projectId}</p>}
+        {operation.reason && <p role="alert">{operation.reason}</p>}
+        <ul>{operation.journal.map((entry,index)=><li key={index}>{entry.stage}: {entry.outcome}</li>)}</ul>
+        {operation.state==='reconciliation_required'&&options?.mockPipelineEnabled&&<Button type="button" disabled={busy} onClick={()=>void runMock(operation)}>Recover mock operation</Button>}
       </details>)}
       <h3>Simulation history</h3>
       {history.length === 0 && <p>No simulations recorded.</p>}
