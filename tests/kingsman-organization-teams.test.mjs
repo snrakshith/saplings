@@ -201,3 +201,32 @@ test('native owning team resource decisions deny missing, foreign, revoked and u
   await call('owner', { action: 'team-member-remove', teamId: team.id, revision: updated.revision, userId: 'member' });
   assert.deepEqual(await call('member', check('catalog:read')), { allowed: false });
 });
+
+test('direct project role assignment is scoped, revision fenced, deny-first and revoked with membership', async () => {
+  const store = new MemoryIdentityStore();
+  const realm = 'platform';
+  const org = { id: 'org', ownerId: 'owner', members: { owner: 'org-owner', member: 'org-member' } };
+  await store.put(realm, 'users', { id: 'member', enabled: true });
+  const call = (actor, op, allowedProjects = ['a', 'b']) =>
+    store.transaction(realm, (tx) => organizationTeamOperation({ tx, realm, org, actor, allowedProjects, op, now: 1 }));
+  const team = await call('owner', { action: 'team-create', name: 'Team', projects: ['a'] });
+  await call('owner', { action: 'ownership-assign', projectId: 'a', teamId: team.id, revision: 0 });
+  const role = await call('owner', { action: 'role-create', name: 'Writer', permissions: ['teams:read', 'catalog:read', 'catalog:write'] });
+  const set = { action: 'project-role-set', projectId: 'a', userId: 'member', roleId: role.id, deny: ['catalog:write'], revision: 0 };
+  await assert.rejects(call('member', set), /administrator/);
+  await assert.rejects(call('owner', set, ['b']), /outside/);
+  const binding = await call('owner', set);
+  const check = (permission, projectId = 'a') => call('member', { action: 'project-access', projectId, permission });
+  assert.deepEqual(await check('catalog:read'), { allowed: true });
+  assert.deepEqual(await check('catalog:write'), { allowed: false });
+  assert.deepEqual(await check('catalog:read', 'b'), { allowed: false });
+  await assert.rejects(call('owner', set), /changed/);
+  await assert.rejects(call('owner', { action: 'role-archive', roleId: role.id, revision: 1 }), /active project assignments/);
+  await assert.rejects(call('owner', { action: 'role-update', roleId: role.id, revision: 1, name: 'New', permissions: ['teams:read'] }, ['b']), /outside/);
+  await store.transaction(realm, (tx) => removeOrganizationTeamMember(tx, realm, org.id, 'member'));
+  assert.deepEqual(await check('catalog:read'), { allowed: false });
+  const page = await call('owner', { action: 'project-role-list', projectId: 'a' });
+  assert.equal(page.items[0].id, binding.id);
+  assert.equal(page.items[0].revoked, true);
+  assert.equal(page.items[0].revision, 2);
+});

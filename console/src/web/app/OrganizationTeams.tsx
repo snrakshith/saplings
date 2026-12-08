@@ -44,6 +44,10 @@ export function OrganizationTeams({
   const [ownerships, setOwnerships] = useState<{ projectId: string; teamId: string; revision: number }[]>([]);
   const [userId, setUserId] = useState('');
   const [roleId, setRoleId] = useState('');
+  const [projectBindings, setProjectBindings] = useState<{ id: string; projectId: string; userId: string; roleId: string | null; deny: string[]; revision: number; revoked: boolean }[]>([]);
+  const [bindingNext, setBindingNext] = useState<string | null>(null);
+  const [denyPermissions, setDenyPermissions] = useState<string[]>([]);
+  const [loadedBindingProject, setLoadedBindingProject] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [requestTeam, setRequestTeam] = useState('');
@@ -71,6 +75,18 @@ export function OrganizationTeams({
     setOwnerships((await api<{ items: typeof ownerships }>(path, 'POST', { action: 'ownership-list' })).items);
     if (admin) setRoles((await api<{ items: Role[] }>(path, 'POST', { action: 'roles' })).items);
   }
+  async function loadBindings(after?: string) {
+    const page = await api<{ items: typeof projectBindings; next: string | null }>(path, 'POST', {
+      action: 'project-role-list', projectId: ownershipProject, ...(after && { after }),
+    });
+    setProjectBindings(page.items);
+    setBindingNext(page.next);
+    setLoadedBindingProject(ownershipProject);
+  }
+  const mutateBinding = (operation: Record<string, unknown>) => run(async () => {
+    await api(path, 'POST', operation);
+    await loadBindings();
+  });
   async function run(action: () => Promise<void>) {
     setBusy(true);
     setError('');
@@ -218,7 +234,7 @@ export function OrganizationTeams({
                 ))}
             </ul>
             <label className="field">Project ownership target
-              <select value={ownershipProject} onChange={(event) => setOwnershipProject(event.target.value)}>
+              <select value={ownershipProject} onChange={(event) => { setOwnershipProject(event.target.value); setProjectBindings([]); setLoadedBindingProject(''); setBindingNext(null); }}>
                 <option value="">Select project</option>
                 {projects.map((project) => <option key={project.id} value={project.id}>{project.name}</option>)}
               </select>
@@ -232,7 +248,7 @@ export function OrganizationTeams({
               />
             </label>
             <label className="field">
-              Team role
+              Organization role
               <select value={roleId} onChange={(event) => setRoleId(event.target.value)}>
                 <option value="">Default read member</option>
                 {roles
@@ -244,6 +260,29 @@ export function OrganizationTeams({
                   ))}
               </select>
             </label>
+            <h5>Direct project role assignments</h5>
+            <p>Direct assignments are limited to the selected project. Explicit deny takes precedence over the owning team role.</p>
+            <Button type="button" disabled={!ownershipProject} onClick={() => void run(() => loadBindings())}>Load project roles</Button>
+            {loadedBindingProject === ownershipProject && ownershipProject && (
+              <>
+                <fieldset>
+                  <legend>Explicit resource denies</legend>
+                  {['catalog:read', 'catalog:write', 'catalog:archive', 'releases:read', 'releases:write', 'releases:publish', 'applications:read', 'applications:write'].map((permission) => (
+                    <label key={permission}><input type="checkbox" checked={denyPermissions.includes(permission)} onChange={(event) => setDenyPermissions((previous) => event.target.checked ? [...previous, permission] : previous.filter((value) => value !== permission))} />{permission}</label>
+                  ))}
+                </fieldset>
+                <Button type="button" disabled={!userId.trim() || (!roleId && !denyPermissions.length)} onClick={() => void mutateBinding({
+                  action: 'project-role-set', projectId: ownershipProject, userId: userId.trim(), roleId: roleId || null,
+                  deny: denyPermissions, revision: projectBindings.find((binding) => binding.userId === userId.trim())?.revision ?? 0,
+                })}>Save project role</Button>
+                <ul>{projectBindings.map((binding) => (
+                  <li key={binding.id}>{binding.userId} · {roles.find((role) => role.id === binding.roleId)?.name ?? 'Deny only'} · {binding.revoked ? 'Revoked' : 'Active'} · denies: {binding.deny.join(', ') || 'none'}
+                    {!binding.revoked && <Button type="button" onClick={() => void mutateBinding({ action: 'project-role-revoke', bindingId: binding.id, revision: binding.revision })}>Revoke project role</Button>}
+                  </li>
+                ))}</ul>
+                {bindingNext && <Button type="button" onClick={() => void run(() => loadBindings(bindingNext))}>Next project roles</Button>}
+              </>
+            )}
           </>
         )}
         {teams?.length === 0 && <p>No visible organization teams.</p>}

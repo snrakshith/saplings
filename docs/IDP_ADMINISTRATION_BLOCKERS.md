@@ -107,3 +107,5 @@ Increment 24: B-05 managed Console credential rotation and role-pinned host mach
 Increment 25: native project owner role checks now gate catalog, releases and application routes/search for mapped browser identities with native administration enabled. Per-resource overrides, canonical persisted resource owner references, worker revalidation and service account consolidation remain open.
 
 Increment 26: live provisioning worker rechecks the persisted host capability at the atomic claim and supports explicit revocation. Other worker families and native service-account authority are still separate; no claim of full ADM-013 closure.
+
+Increment 27: native project-level direct role assignment and deny precedence added, with member removal invalidation, role archive/update guards and Console UI. Remaining B-02 work is canonical resource reference and project-team consolidation, plus broader policy/worker coverage. No live provider activated.

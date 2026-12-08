@@ -1762,6 +1762,7 @@ export class IdentityPlatform {
           'access-list',
           'ownership-list',
           'project-access',
+          'project-role-list',
           'invite-accept',
         ].includes(String(input.operation?.action)),
       },

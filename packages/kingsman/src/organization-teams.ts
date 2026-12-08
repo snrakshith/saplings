@@ -47,6 +47,8 @@ const permissions = [
   'applications:read', 'applications:write',
 ] as const;
 const resourcePermissions = new Set<string>(permissions.slice(3));
+const projectRoles = 'platform-project-role-bindings';
+type ProjectRole = { id: string; organizationId: string; projectId: string; userId: string; roleId: string | null; deny: string[]; revision: number; revoked: boolean };
 const ownership = 'platform-project-ownership';
 type ProjectOwnership = { id: string; organizationId: string; projectId: string; teamId: string; revision: number };
 const actions = new Set([
@@ -54,6 +56,9 @@ const actions = new Set([
   'team-create',
   'ownership-list',
   'project-access',
+  'project-role-list',
+  'project-role-set',
+  'project-role-revoke',
   'ownership-assign',
   'team-rename',
   'team-projects',
@@ -147,6 +152,10 @@ export async function removeOrganizationTeamMember(
   orgId: string,
   userId: string,
 ) {
+  for (const binding of await tx.list<ProjectRole>(realm, projectRoles)) {
+    if (binding.organizationId === orgId && binding.userId === userId && !binding.revoked)
+      await tx.put(realm, projectRoles, { ...binding, revoked: true, revision: binding.revision + 1 });
+  }
   for (const team of await tx.list<Team>(realm, teams)) {
     if (team.organizationId !== orgId || !team.members.some((member) => member.userId === userId))
       continue;
@@ -193,6 +202,7 @@ export async function organizationTeamOperation(input: {
     (team) => team.organizationId === org.id,
   );
   const ownedProjects = (await tx.list<ProjectOwnership>(realm, ownership)).filter((binding) => binding.organizationId === org.id);
+  const scopedProjectRoles = (await tx.list<ProjectRole>(realm, projectRoles)).filter((binding) => binding.organizationId === org.id);
   const scopedRoles = (await tx.list<CustomRole>(realm, roles)).filter(
     (role) => role.organizationId === org.id,
   );
@@ -261,6 +271,53 @@ export async function organizationTeamOperation(input: {
     return request.status;
   }
   switch (op.action) {
+    case 'project-role-list': {
+      exact(op, 'projectId', ...(op.after === undefined ? [] : ['after']));
+      requireAdmin();
+      const projectId = id(op.projectId);
+      if (!allowedProjects.includes(projectId)) return fail('Project outside granted scope', 403);
+      const after = op.after === undefined ? '' : id(op.after);
+      const rows = scopedProjectRoles.filter((binding) => binding.projectId === projectId && binding.id > after)
+        .sort((a, b) => a.id < b.id ? -1 : a.id > b.id ? 1 : 0).slice(0, 51);
+      return { items: rows.slice(0, 50), next: rows.length > 50 ? rows[49]!.id : null };
+    }
+    case 'project-role-set': {
+      exact(op, 'projectId', 'userId', 'roleId', 'deny', 'revision');
+      requireAdmin();
+      const projectId = id(op.projectId), userId = id(op.userId);
+      if (!allowedProjects.includes(projectId)) return fail('Project outside granted scope', 403);
+      const user = await tx.get<RealmUser>(realm, 'users', userId);
+      if (!Object.hasOwn(org.members, userId) || !user?.enabled || ['org-owner', 'org-admin'].includes(org.members[userId]!))
+        return fail('Active non-admin organization member required', 403);
+      const roleId = op.roleId === null ? null : id(op.roleId);
+      if (roleId && !scopedRoles.some((role) => role.id === roleId && !role.archived))
+        return fail('Organization role unavailable', 404);
+      if (!Array.isArray(op.deny) || op.deny.length > resourcePermissions.size ||
+          op.deny.some((permission) => typeof permission !== 'string' || !resourcePermissions.has(permission)) ||
+          new Set(op.deny).size !== op.deny.length || (!roleId && !op.deny.length))
+        return fail('Explicit supported permissions required');
+      const previous = scopedProjectRoles.find((binding) => binding.projectId === projectId && binding.userId === userId);
+      if (op.revision !== (previous?.revision ?? 0)) return fail('Project role changed', 409);
+      if (!previous && scopedProjectRoles.length >= 1000) return fail('Project role limit reached', 429);
+      const updated: ProjectRole = {
+        id: previous?.id ?? randomUUID(), organizationId: org.id, projectId, userId, roleId,
+        deny: [...op.deny] as string[], revision: (previous?.revision ?? 0) + 1, revoked: false,
+      };
+      await tx.put(realm, projectRoles, updated);
+      await event(tx, realm, org, actor, 'project-role-set', updated.id, now);
+      return updated;
+    }
+    case 'project-role-revoke': {
+      exact(op, 'bindingId', 'revision');
+      requireAdmin();
+      const binding = scopedProjectRoles.find((item) => item.id === id(op.bindingId));
+      if (!binding || !allowedProjects.includes(binding.projectId)) return fail('Project role unavailable', 404);
+      if (binding.revoked || binding.revision !== revision(op.revision)) return fail('Project role changed', 409);
+      const updated = { ...binding, revoked: true, revision: binding.revision + 1 };
+      await tx.put(realm, projectRoles, updated);
+      await event(tx, realm, org, actor, 'project-role-revoke', binding.id, now);
+      return updated;
+    }
     case 'project-access': {
       exact(op, 'projectId', 'permission');
       const projectId = id(op.projectId);
@@ -269,8 +326,14 @@ export async function organizationTeamOperation(input: {
       if (!allowedProjects.includes(projectId)) return { allowed: false };
       const binding = ownedProjects.find((item) => item.projectId === projectId);
       const team = scopedTeams.find((item) => item.id === binding?.teamId);
-      // The owning team must remain live, and an explicit role must authorize the action.
-      return { allowed: Boolean(team && team.projects.includes(projectId) && await can(team, op.permission)) };
+      // A valid owner is mandatory; direct project roles can further allow or deny within the host ceiling.
+      if (!team || team.archived || !team.projects.includes(projectId)) return { allowed: false };
+      const direct = scopedProjectRoles.find((item) => item.projectId === projectId && item.userId === actor && !item.revoked);
+      if (direct?.deny.includes(op.permission)) return { allowed: false };
+      const role = direct?.roleId ? scopedRoles.find((item) => item.id === direct.roleId && !item.archived) : undefined;
+      if (role && await access.has({ tenantId: realm, actorId: actor, permissions: role.permissions }, op.permission))
+        return { allowed: true };
+      return { allowed: await can(team, op.permission) };
     }
     case 'ownership-list': {
       exact(op);
@@ -514,6 +577,8 @@ export async function organizationTeamOperation(input: {
       exact(op, 'roleId', 'revision', 'name', 'permissions');
       requireAdmin();
       const role = getRole();
+      if (scopedProjectRoles.some((binding) => !binding.revoked && binding.roleId === role.id && !allowedProjects.includes(binding.projectId)))
+        return fail('Role has assignments outside granted project scope', 403);
       if (
         scopedTeams.some(
           (team) =>
@@ -529,6 +594,8 @@ export async function organizationTeamOperation(input: {
       exact(op, 'roleId', 'revision');
       requireAdmin();
       const role = getRole();
+      if (scopedProjectRoles.some((binding) => !binding.revoked && binding.roleId === role.id))
+        return fail('Role has active project assignments', 409);
       if (
         scopedTeams.some(
           (team) => !team.archived && team.members.some((member) => member.roleId === role.id),
