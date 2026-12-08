@@ -109,7 +109,7 @@ These are proposed contracts, not currently available endpoints. Existing POST /
 
 Scope revision: original 100 task IDs and priorities are preserved for traceability. Existing-template integration replaces new/generalized template work; estimates are recalculated from individual rows rather than assuming prior reuse is already verified.
 
-The original baseline was all Open. The first reviewed-source and simulation increment is recorded below; Partial means development remains, and Verification pending means the specific acceptance needs runtime evidence. No tasks are claimed closed.
+The original baseline was all Open. Current reconciliation is the source-level assessment after increment 19 (section 25). Partial means development remains; Verification pending means source implementation or the qualification harness is present but actual acceptance evidence is missing. Two external-only live tests are parked, not waived. No tasks are claimed closed.
 
 | Metric | Current reconciliation |
 | --- | ---: |
@@ -119,11 +119,13 @@ The original baseline was all Open. The first reviewed-source and simulation inc
 | P1 | 26 |
 | P2 | 0 |
 | Open | 0 |
-| Partial | 13 |
-| Verification pending | 85 |
-| Blocked (external-only) | 2 |
+| Partial | 3 |
+| Verification pending | 95 |
+| Blocked (external-only, parked) | 2 |
 | In progress / Closed | 0 each |
 | Closed task coverage | 0% |
+| Source development readiness | 95% (unverified) |
+| Source readiness excluding parked blockers | 96.9% |
 | Estimated engineering effort | 443 hours |
 
 Estimates are rough person-hours (implementation, review preparation and task-level tests), not elapsed time or commitments; external approval and wait time excluded. Re-estimate once contracts are reviewed.
@@ -132,15 +134,15 @@ Estimates are rough person-hours (implementation, review preparation and task-le
 | --- | --- | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
 | 01 | Domain architecture and contracts | — | 10 | 9 | 1 | 38 | 0 | 0 | 10 | 0 | 0 |
 | 02 | Unified self-service project wizard | 01 | 10 | 9 | 1 | 38 | 0 | 0 | 10 | 0 | 0 |
-| 03 | Existing template integration and source materialization | 01 | 10 | 8 | 2 | 39 | 0 | 1 | 9 | 0 | 0 |
-| 04 | GitHub App authentication and authorization | 01 | 10 | 9 | 1 | 46 | 0 | 1 | 9 | 0 | 0 |
-| 05 | Repository creation and initial source publication | 01,03,04 | 10 | 9 | 1 | 48 | 0 | 1 | 9 | 0 | 0 |
+| 03 | Existing template integration and source materialization | 01 | 10 | 8 | 2 | 39 | 0 | 0 | 10 | 0 | 0 |
+| 04 | GitHub App authentication and authorization | 01 | 10 | 9 | 1 | 46 | 0 | 0 | 10 | 0 | 0 |
+| 05 | Repository creation and initial source publication | 01,03,04 | 10 | 9 | 1 | 48 | 0 | 0 | 10 | 0 | 0 |
 | 06 | Durable orchestration, persistence and recovery | 01,03,04,05 | 10 | 10 | 0 | 54 | 0 | 1 | 9 | 0 | 0 |
-| 07 | CI/CD, DevSecOps and repository governance | 03,04,05,06 | 10 | 4 | 6 | 42 | 0 | 4 | 6 | 0 | 0 |
+| 07 | CI/CD, DevSecOps and repository governance | 03,04,05,06 | 10 | 4 | 6 | 42 | 0 | 0 | 10 | 0 | 0 |
 | 08 | IDP catalog, project dashboard and application handoff | 01,05,06,07 | 10 | 5 | 5 | 45 | 0 | 1 | 9 | 0 | 0 |
-| 09 | Observability, audit and operational readiness | 04,06,08 | 10 | 2 | 8 | 42 | 0 | 2 | 8 | 0 | 0 |
-| 10 | End-to-end qualification, rollout and release gates | 02,03,04,05,06,07,08,09 | 10 | 9 | 1 | 51 | 0 | 2 | 6 | 2 | 0 |
-| **Total** | | | **100** | **74** | **26** | **443** | **0** | **13** | **85** | **2** | **0** |
+| 09 | Observability, audit and operational readiness | 04,06,08 | 10 | 2 | 8 | 42 | 0 | 1 | 9 | 0 | 0 |
+| 10 | End-to-end qualification, rollout and release gates | 02,03,04,05,06,07,08,09 | 10 | 9 | 1 | 51 | 0 | 0 | 8 | 2 | 0 |
+| **Total** | | | **100** | **74** | **26** | **443** | **0** | **3** | **95** | **2** | **0** |
 
 ### Tracker conventions
 
@@ -201,7 +203,7 @@ Estimates are rough person-hours (implementation, review preparation and task-le
 | PSS-B03-007 | P0 | 5 | Create reviewed artifact snapshot | Persist exact existing-generator output bytes or verified content-addressed references; no regeneration drift. | Verification pending | PR #112 — source development complete; verification and any live gate pending; sections 13–15 |
 | PSS-B03-008 | P1 | 2 | Preserve existing project metadata substitutions | Use only existing generator-supported project naming and metadata; keep IDP metadata outside application files unless explicitly part of reviewed output. | Verification pending | PR #112 — source development complete; verification and any live gate pending; sections 13–15 |
 | PSS-B03-009 | P1 | 5 | Qualify all three existing template outputs | Verify default and exposed existing foundations in isolated standalone install/test/build fixtures; distinguish native device and live application gates, block unqualified choices. | Verification pending | PR #112 — source implementation/fixture complete within fixed initial scope; runtime and external qualification unverified. Existing MCP materialization, pinned package/asset inventory and standalone qualification harness; sections 19–24 |
-| PSS-B03-010 | P0 | 5 | Test digest, provenance and archive integrity | Prove preview/publish bytes match, source unchanged, CLI/MCP parity and rejection of unsupported category/path, tampering, oversize and traversal. | Partial | PR #112 — Add direct CLI vs MCP archive parity and complete oversize/tamper matrix; fixtures not run. |
+| PSS-B03-010 | P0 | 5 | Test digest, provenance and archive integrity | Prove preview/publish bytes match, source unchanged, CLI/MCP parity and rejection of unsupported category/path, tampering, oversize and traversal. | Verification pending | PR #112 — CLI materialization vs exact reviewed MCP archive across all three categories; tamper, bounds, traversal, case and reserved manifest fixtures. Runtime verification pending; see section 25. |
 
 ### Batch 04 — GitHub App authentication and authorization
 
@@ -218,7 +220,7 @@ Estimates are rough person-hours (implementation, review preparation and task-le
 | PSS-B04-007 | P0 | 4 | Validate provider permissions and capabilities | Preflight repository administration, contents, workflows and policy permissions; show unsupported plan restrictions. | Verification pending | PR #112 — source implementation/fixture complete within fixed initial scope; runtime and external qualification unverified. Installation token lifecycle, private-only scope, current permissions and provider readiness; sections 20–24 |
 | PSS-B04-008 | P0 | 5 | Harden outbound HTTP transport | Fixed GitHub API origin, timeouts, bounded responses, safe redirects, redaction and rate-limit classification. | Verification pending | PR #112 — source implementation/fixture complete within fixed initial scope; runtime and external qualification unverified. Installation token lifecycle, private-only scope, current permissions and provider readiness; sections 20–24 |
 | PSS-B04-009 | P1 | 4 | Provide admin integration diagnostics | Expose sanitized readiness and installation identifiers only; document credential rotation/revocation. | Verification pending | PR #112 — source implementation/fixture complete within fixed initial scope; runtime and external qualification unverified. Installation token lifecycle, private-only scope, current permissions and provider readiness; sections 20–24 |
-| PSS-B04-010 | P0 | 5 | Test auth and isolation boundaries | Cover expired/revoked credentials, wrong installation, forbidden visibility, token leakage and unauthorized actor. | Partial | PR #112 — Expand HTTP fixtures for revoked/expired token, wrong installation and response redaction; execute isolation suite. |
+| PSS-B04-010 | P0 | 5 | Test auth and isolation boundaries | Cover expired/revoked credentials, wrong installation, forbidden visibility, token leakage and unauthorized actor. | Verification pending | PR #112 — Installation isolation, expiry, permission revalidation, revocation and sanitized-error HTTP fixtures. Runtime verification pending; see section 25. |
 
 ### Batch 05 — Repository creation and initial source publication
 
@@ -235,7 +237,7 @@ Estimates are rough person-hours (implementation, review preparation and task-le
 | PSS-B05-007 | P0 | 5 | Handle name collisions and existing repos | Never adopt or overwrite a pre-existing repo automatically; require separate authorized adoption design. | Verification pending | PR #112 — development complete; see sections 10–12; runtime evidence pending |
 | PSS-B05-008 | P0 | 5 | Reconcile ambiguous create/push responses | Recover only from provable operation identity; pause on uncertainty and prohibit duplicate mutation. | Verification pending | PR #112 — source implementation/fixture complete within fixed initial scope; runtime and external qualification unverified. Fixed regular-file publication, exact branch/tree receipts, destination inspection and read-only reconciliation; sections 20–24 |
 | PSS-B05-009 | P1 | 4 | Return canonical repository and clone links | Expose provider-confirmed links, commit SHA and safe error details; no credential-bearing URLs. | Verification pending | PR #112 — source implementation/fixture complete within fixed initial scope; runtime and external qualification unverified. Fixed regular-file publication, exact branch/tree receipts, destination inspection and read-only reconciliation; sections 20–24 |
-| PSS-B05-010 | P0 | 6 | Add provider contract and sandbox tests | Simulate conflicts, rate limits, timeouts and partial commits; live sandbox proves create, push and read-back. | Partial | PR #112 — Expand lost-create and rate-limit HTTP fault cases; isolated live provider receipts required. |
+| PSS-B05-010 | P0 | 6 | Add provider contract and sandbox tests | Simulate conflicts, rate limits, timeouts and partial commits; live sandbox proves create, push and read-back. | Verification pending | PR #112 — Added lost-create and rate-limit HTTP fixtures; existing exact-tree, lost-publish reconciliation and conflict tests. Live sandbox evidence explicitly tracked under parked B10-004/005. Runtime verification pending; see section 25. |
 
 ### Batch 06 — Durable orchestration, persistence and recovery
 
@@ -252,7 +254,7 @@ Estimates are rough person-hours (implementation, review preparation and task-le
 | PSS-B06-007 | P0 | 6 | Implement crash recovery and reconciliation | Restart before/after side effects, recover receipts and quarantine unknown outcomes for review. | Verification pending | PR #112 — source implementation/fixture complete within fixed initial scope; runtime and external qualification unverified. SQLite journal/claims, bounded authorized worker, backoff and reopen fixture; sections 20–24 |
 | PSS-B06-008 | P0 | 5 | Implement cancel and compensation policy | Cancel safely before side effects; preserve partial repos by default; destructive cleanup requires separate explicit authorization. | Verification pending | PR #112 — development complete; see sections 10–12; runtime evidence pending |
 | PSS-B06-009 | P0 | 5 | Implement supported database migrations | Cover active SQLite/Postgres deployment paths or explicitly gate unsupported runtime; test upgrade and restart. | Verification pending | PR #112 — source implementation/fixture complete within fixed initial scope; runtime and external qualification unverified. SQLite journal/claims, bounded authorized worker, backoff and reopen fixture; sections 20–24 |
-| PSS-B06-010 | P0 | 6 | Add concurrency and fault-injection tests | Crash at each boundary, concurrent workers, replay, cancellation and storage outage; prove no duplicate repo or commit. | Partial | PR #112 — Add process-kill, storage-outage and concurrent-worker fault matrix; execute recovery suite. |
+| PSS-B06-010 | P0 | 6 | Add concurrency and fault-injection tests | Crash at each boundary, concurrent workers, replay, cancellation and storage outage; prove no duplicate repo or commit. | Partial | PR #112 — Added subprocess kill after durable create, SQLite write-lock failure and existing reopen/replay/concurrent claim fixtures. Still needs process-kill matrix at publish/govern/register boundaries and actual execution. |
 
 ### Batch 07 — CI/CD, DevSecOps and repository governance
 
@@ -261,15 +263,15 @@ Estimates are rough person-hours (implementation, review preparation and task-le
 | Task ID | Priority | Hours | Engineering task | Acceptance / verification | Status | Evidence |
 | --- | --- | ---: | --- | --- | --- | --- |
 | PSS-B07-001 | P0 | 3 | Reuse existing generated CI workflows | Preserve existing workflow assets emitted by categoryApplication; validate syntax, least privilege and standalone locked install/build/test; report gaps rather than author new templates. | Verification pending | PR #112 — source implementation/fixture complete within fixed initial scope; runtime and external qualification unverified. Existing workflow preflight, branch governance read-back and commit-bound observation; sections 19–24 |
-| PSS-B07-002 | P0 | 3 | Validate existing generated security gates | Inspect existing security assets and required applicable checks; enforce provider-side policy; no duplicate or new template workflows. Missing mandatory gates block qualification. | Partial | PR #112 — Integrate independent full security scanner evidence and required check mapping; current preflight/local runScan is not full SAST/SCA. |
+| PSS-B07-002 | P0 | 3 | Validate existing generated security gates | Inspect existing security assets and required applicable checks; enforce provider-side policy; no duplicate or new template workflows. Missing mandatory gates block qualification. | Verification pending | PR #112 — Native live gate requires independent Ed25519-signed snapshot-bound SAST/SCA/secrets/IaC/container evidence and exact required CI checks; fixtures reject missing, tampered, revoked or expired receipts. Independent actual scan execution is still required. Runtime verification pending; see section 25. |
 | PSS-B07-003 | P0 | 4 | Define workflow credential and action policy | Pin third-party actions per policy, minimize token permissions and prohibit embedded secrets. | Verification pending | PR #112 — source implementation/fixture complete within fixed initial scope; runtime and external qualification unverified. Existing workflow preflight, branch governance read-back and commit-bound observation; sections 19–24 |
 | PSS-B07-004 | P1 | 5 | Apply repository rulesets/branch protection | Use provider capability and subscription-aware policy; verify enforcement or report explicit blocker. | Verification pending | PR #112 — source implementation/fixture complete within fixed initial scope; runtime and external qualification unverified. Existing workflow preflight, branch governance read-back and commit-bound observation; sections 19–24 |
 | PSS-B07-005 | P1 | 5 | Assign repository team access | Apply least privilege for authorized teams; verify effective access and report unsupported personal-account operations. | Verification pending | PR #112 — increment 8; see section 16; runtime evidence pending |
-| PSS-B07-006 | P1 | 3 | Apply existing ownership and contribution assets | Preserve existing reviewed contribution files; apply authorized team mappings in repository settings; if CODEOWNERS is required but absent, report a policy blocker instead of inventing a template. | Partial | PR #112 — Explicit CODEOWNERS requirement/absence blocker under host policy remains to implement. |
+| PSS-B07-006 | P1 | 3 | Apply existing ownership and contribution assets | Preserve existing reviewed contribution files; apply authorized team mappings in repository settings; if CODEOWNERS is required but absent, report a policy blocker instead of inventing a template. | Verification pending | PR #112 — Host CODEOWNERS policy blocks missing/empty/oversize reviewed files, verifies provider errors and enforced code-owner reviews; contribution assets remain unchanged. Runtime verification pending; see section 25. |
 | PSS-B07-007 | P1 | 4 | Configure repository metadata | Apply description, topics and approved settings; read back actual settings. | Verification pending | PR #112 — increment 9; see section 17; runtime evidence pending |
-| PSS-B07-008 | P1 | 5 | Connect GitHub evidence to generated repository | Extend fixed-repo evidence safely with verified per-project bindings; preserve existing evidence behavior. | Partial | PR #112 — Existing evidence table initial receipt is integrated; dynamic per-project repository refresh/verification remains. |
+| PSS-B07-008 | P1 | 5 | Connect GitHub evidence to generated repository | Extend fixed-repo evidence safely with verified per-project bindings; preserve existing evidence behavior. | Verification pending | PR #112 — Existing catalog refresh resolves registered immutable project binding, rechecks repository identity and commit through App, preserves legacy resolver for unrelated components; fixture covers scope/identity mismatch. Runtime verification pending; see section 25. |
 | PSS-B07-009 | P1 | 5 | Track initial CI run evidence | Record commit-bound workflow result separately from provisioning; distinguish pending/failed/skipped from success. | Verification pending | PR #112 — source implementation/fixture complete within fixed initial scope; runtime and external qualification unverified. Existing workflow preflight, branch governance read-back and commit-bound observation; sections 19–24 |
-| PSS-B07-010 | P0 | 5 | Verify mandatory policy and workflow files | Test missing permissions, unsupported rules, invalid YAML, secrets and required-policy failure; no false compliance. | Partial | PR #112 — Complete invalid-YAML/permissions/required-policy failure fixture matrix and execute. |
+| PSS-B07-010 | P0 | 5 | Verify mandatory policy and workflow files | Test missing permissions, unsupported rules, invalid YAML, secrets and required-policy failure; no false compliance. | Verification pending | PR #112 — Malformed/duplicate YAML, unpinned container, overbroad permissions, existing secret tests and required ownership-policy read-back failure fixtures. Runtime verification pending; see section 25. |
 
 ### Batch 08 — IDP catalog, project dashboard and application handoff
 
@@ -286,7 +288,7 @@ Estimates are rough person-hours (implementation, review preparation and task-le
 | PSS-B08-007 | P1 | 4 | Add retry/cancel/reconcile controls | Role-aware controls reflect server state and disable disallowed actions; explicit confirmation for consequential operations. | Verification pending | PR #112 — source implementation/fixture complete within fixed initial scope; runtime and external qualification unverified. Existing CatalogComponentStore/DeveloperTeams, scoped project overview and golden-path/readiness handoff; sections 21–24 |
 | PSS-B08-008 | P1 | 4 | Connect application golden-path handoff | Offer existing release/tenant/application lifecycle after provisioning; do not silently deploy infrastructure. | Verification pending | PR #112 — source implementation/fixture complete within fixed initial scope; runtime and external qualification unverified. Existing CatalogComponentStore/DeveloperTeams, scoped project overview and golden-path/readiness handoff; sections 21–24 |
 | PSS-B08-009 | P1 | 4 | Connect quality and operational readiness views | Surface verified CI/security status and missing runtime/tenant setup separately. | Verification pending | PR #112 — source implementation/fixture complete within fixed initial scope; runtime and external qualification unverified. Existing CatalogComponentStore/DeveloperTeams, scoped project overview and golden-path/readiness handoff; sections 21–24 |
-| PSS-B08-010 | P0 | 5 | Test catalog and dashboard isolation | Verify registration, replay, cross-project access, mock labeling and partial failure visibility. | Partial | PR #112 — Add full cross-project dashboard and partial-failure isolation matrix; execute browser/API tests. |
+| PSS-B08-010 | P0 | 5 | Test catalog and dashboard isolation | Verify registration, replay, cross-project access, mock labeling and partial failure visibility. | Partial | PR #112 — Added repository-binding scope/mismatch tests and API shared-project vs unrelated-project access and mock isolation. Full live-success cross-project browser and partial-failure dashboard matrix remains. |
 
 ### Batch 09 — Observability, audit and operational readiness
 
@@ -296,14 +298,14 @@ Estimates are rough person-hours (implementation, review preparation and task-le
 | --- | --- | ---: | --- | --- | --- | --- |
 | PSS-B09-001 | P0 | 4 | Add structured audit events | Record actor, action, scope, plan digest, operation, result and remote receipt for all mutations. | Verification pending | PR #112 — source implementation/fixture complete within fixed initial scope; runtime and external qualification unverified. Append-only scoped journal, bounded storage, shared telemetry and diagnostics; sections 20–24 |
 | PSS-B09-002 | P0 | 4 | Enforce redaction and data minimization | Tests show credentials, private keys, sensitive parameters and source contents are absent from logs/events. | Verification pending | PR #112 — source implementation/fixture complete within fixed initial scope; runtime and external qualification unverified. Append-only scoped journal, bounded storage, shared telemetry and diagnostics; sections 20–24 |
-| PSS-B09-003 | P1 | 4 | Add provisioning metrics | Count results, latency, retries, queue age, reconciliation and policy failures with bounded labels. | Partial | PR #112 — Provider counters/latency and queue API present; complete exported queue/retry/reconciliation/policy metrics. |
+| PSS-B09-003 | P1 | 4 | Add provisioning metrics | Count results, latency, retries, queue age, reconciliation and policy failures with bounded labels. | Verification pending | PR #112 — Existing OpenTelemetry meter exports persisted operation counts, queue age, retry and uncertain governance attempts with fixed labels and shutdown callback cleanup. Runtime verification pending; see section 25. |
 | PSS-B09-004 | P1 | 4 | Add distributed tracing | Correlate UI/API/worker/provider calls without putting secrets or source into spans. | Verification pending | PR #112 — increment 8; see section 16; runtime evidence pending |
 | PSS-B09-005 | P1 | 4 | Add operational alerts and dashboard | Document alert thresholds for queue stalls, unknown outcomes, provider auth/rate limits and failures. | Verification pending | PR #112 — source implementation/fixture complete within fixed initial scope; runtime and external qualification unverified. Append-only scoped journal, bounded storage, shared telemetry and diagnostics; sections 20–24 |
 | PSS-B09-006 | P1 | 4 | Implement worker readiness and health | Report queue/database/provider configuration state without leaking credentials. | Verification pending | PR #112 — source implementation/fixture complete within fixed initial scope; runtime and external qualification unverified. Append-only scoped journal, bounded storage, shared telemetry and diagnostics; sections 20–24 |
 | PSS-B09-007 | P1 | 5 | Define artifact and operation retention | Enforce bounded artifact retention with active-operation pinning, audit retention and safe cleanup. | Verification pending | PR #112 — source implementation/fixture complete within fixed initial scope; runtime and external qualification unverified. Append-only scoped journal, bounded storage, shared telemetry and diagnostics; sections 20–24 |
 | PSS-B09-008 | P1 | 4 | Write operator recovery runbook | Cover collisions, ambiguous outcomes, partial repos, expired credentials, retries and escalation. | Verification pending | PR #112 — development complete; see sections 10–12; runtime evidence pending |
 | PSS-B09-009 | P1 | 4 | Write configuration and onboarding guide | Document setup, permissions, secret references, mock/live switch and sandbox setup. | Verification pending | PR #112 — source development complete; verification and any live gate pending; sections 13–15 |
-| PSS-B09-010 | P1 | 5 | Test observability and operational failure paths | Verify redaction, metrics, trace correlation, readiness and alerts in representative failures. | Partial | PR #112 — Add trace/metric/alert and credential-redaction integration fixtures; verify exporter behavior. |
+| PSS-B09-010 | P1 | 5 | Test observability and operational failure paths | Verify redaction, metrics, trace correlation, readiness and alerts in representative failures. | Partial | PR #112 — Added persisted queue and governance metrics/no-identifiers fixture; still needs end-to-end OTLP exporter, trace correlation and alert delivery/redaction test, and actual execution. |
 
 ### Batch 10 — End-to-end qualification, rollout and release gates
 
@@ -314,13 +316,13 @@ Estimates are rough person-hours (implementation, review preparation and task-le
 | PSS-B10-001 | P0 | 5 | Create deterministic mock SCM provider | Emulate create, push, policy, reconcile and failure contracts without network; clearly mark receipts mock. | Verification pending | PR #112 — source development complete; verification and any live gate pending; sections 13–15 |
 | PSS-B10-002 | P0 | 6 | Run browser-to-backend mock golden path | Exercise all three existing category choices using their real generator outputs, review, submit and register; no mock application templates. | Verification pending | PR #112 — source implementation/fixture complete within fixed initial scope; runtime and external qualification unverified. All-category Playwright, restart and bounded load fixtures; sections 22–24 |
 | PSS-B10-003 | P0 | 6 | Run browser negative and authorization suite | Cover unsupported/custom templates, arbitrary paths, disallowed foundations, cross-scope access, unsafe output, duplicate submission, stale plan and policy rejection. | Verification pending | PR #112 — source implementation/fixture complete within fixed initial scope; runtime and external qualification unverified. All-category Playwright, restart and bounded load fixtures; sections 22–24 |
-| PSS-B10-004 | P0 | 6 | Run live GitHub sandbox golden path | For each of the three existing categories intended for enablement, create private repo from its qualified default output, verify exact bytes and catalog receipt; block unverified categories. | Blocked | Approved GitHub sandbox, App credentials and independently qualified snapshots; see section 15 |
-| PSS-B10-005 | P0 | 5 | Run live permission and failure scenarios | Exercise missing permissions, collision, rate-limit/timeout recovery and required policy failures without touching production repos. | Blocked | Approved isolated live provider fault/permission qualification; see section 15 |
+| PSS-B10-004 | P0 | 6 | Run live GitHub sandbox golden path | For each of the three existing categories intended for enablement, create private repo from its qualified default output, verify exact bytes and catalog receipt; block unverified categories. | Blocked | Parked by scope decision — external-only release blocker; see [parked register](project-self-serve-parked.md). |
+| PSS-B10-005 | P0 | 5 | Run live permission and failure scenarios | Exercise missing permissions, collision, rate-limit/timeout recovery and required policy failures without touching production repos. | Blocked | Parked by scope decision — external-only release blocker; see [parked register](project-self-serve-parked.md). |
 | PSS-B10-006 | P0 | 5 | Run restart and persistence qualification | Restart API/worker at each boundary against supported durable stores; verify recovery and data consistency. | Verification pending | PR #112 — source implementation/fixture complete within fixed initial scope; runtime and external qualification unverified. All-category Playwright, restart and bounded load fixtures; sections 22–24 |
 | PSS-B10-007 | P1 | 5 | Run performance and accessibility qualification | Measure realistic concurrent requests, large valid templates, keyboard navigation and screen-reader labels. | Verification pending | PR #112 — source implementation/fixture complete within fixed initial scope; runtime and external qualification unverified. All-category Playwright, restart and bounded load fixtures; sections 22–24 |
-| PSS-B10-008 | P0 | 5 | Run regression suite for existing console | Confirm legacy onboarding, CLI/MCP category generation, scaffold previews/downloads, evidence, catalog, tenancy and application lifecycle remain intact; no changes to templates/. | Partial | PR #112 — Execute full existing console/CLI/MCP regression suite and record results; expand if gaps found. |
+| PSS-B10-008 | P0 | 5 | Run regression suite for existing console | Confirm legacy onboarding, CLI/MCP category generation, scaffold previews/downloads, evidence, catalog, tenancy and application lifecycle remain intact; no changes to templates/. | Verification pending | PR #112 — Explicit isolated-checkout regression runner executes workspace build/test, provisioning Node/browser and legacy/golden-path browser suites; results must be recorded from actual execution. Runtime verification pending; see section 25. |
 | PSS-B10-009 | P0 | 4 | Implement feature flags and rollout gates | Default live provisioning off until verified; restrict to qualified existing categories and approved destinations; kill switch preserves operation history. | Verification pending | PR #112 — source development complete; verification and any live gate pending; sections 13–15 |
-| PSS-B10-010 | P0 | 4 | Publish release evidence and reconcile tracker | Attach commit/test evidence and live receipt IDs; leave unverified or external-blocked tasks open; obtain release sign-off. | Partial | PR #112 — Attach actual build/test results, independent qualification, remote receipts and release sign-off; no release approval yet. |
+| PSS-B10-010 | P0 | 4 | Publish release evidence and reconcile tracker | Attach commit/test evidence and live receipt IDs; leave unverified or external-blocked tasks open; obtain release sign-off. | Verification pending | PR #112 — Commit-bound regression evidence runner records pass/fail/not-run, checkout integrity and explicit not-approved release state; actual runtime results and live receipts/sign-off are pending, not development closure evidence. Runtime verification pending; see section 25. |
 
 ## 6. Delivery sequence and release milestones
 
@@ -532,7 +534,7 @@ Updated status and reconciliation counts:
 
 This tracker is the source of truth for self-service project provisioning delivery; cross-reference the existing IDP engineering backlog instead of silently changing its task statuses.
 
-## 24. Increment 15 — final hardening and development reconciliation
+## 24. Increment 15 — historical hardening and development reconciliation (superseded by section 25)
 
 Target: at least 90% source development in each batch, not 90% verified production readiness. No task IDs, scope, acceptance criteria or hours removed. This pass promotes 50 previously Partial rows to Verification pending on source inspection only; remaining rows name concrete gaps. The two external-only sandbox tests remain Blocked. Live defaults off.
 
@@ -591,3 +593,40 @@ All /project-provisioning routes require non-emergency admin; live mutations use
 - PSS-B10-010: Attach actual build/test results, independent qualification, remote receipts and release sign-off; no release approval yet.
 
 All commands are unexecuted in this environment: direct checkout failed DNS and pnpm is unavailable. Source-level reconciliation is not an executed test result. Run console build, test:project-self-service, test:project-self-service:browser, existing API Vitest, isolated qualify:project-self-service, full console regression and approved GitHub sandbox acceptance. Keep flags disabled until independent evidence and approval. No live GitHub repository was created.
+
+## 25. Increments 16–19 — target closure and parked external dependencies
+
+The 90% source-development target applies to each non-parked workstream. This iteration adds actual code and fixtures, not runtime results. Source-level counts include acceptance harnesses whose execution is pending. All ten workstreams meet 90% of their unparked tasks; batch 10 has 8/8 unparked tasks with implementation or a qualification harness, but remains 8/10 of its original scope. No acceptance is waived.
+
+| Batch | Source ready | Partial | Parked | Unparked source readiness |
+| --- | ---: | ---: | ---: | ---: |
+| 01 | 10/10 | 0 | 0 | 100% |
+| 02 | 10/10 | 0 | 0 | 100% |
+| 03 | 10/10 | 0 | 0 | 100% |
+| 04 | 10/10 | 0 | 0 | 100% |
+| 05 | 10/10 | 0 | 0 | 100% |
+| 06 | 9/10 | 1 | 0 | 90% |
+| 07 | 10/10 | 0 | 0 | 100% |
+| 08 | 9/10 | 1 | 0 | 90% |
+| 09 | 9/10 | 1 | 0 | 90% |
+| 10 | 8/10 | 0 | 2 | 100% |
+| **Total** | **95/100** | **3** | **2** | **96.9%** |
+
+### Implementation evidence
+
+- [823e2ea](https://github.com/snrakshith/saplings/commit/823e2ea94a0dba258cb9e8be452a1eeaba09c258): existing CODEOWNERS policy, provider branch enforcement/error read-back and catalog evidence refresh. Existing template files untouched.
+- [3fedba5](https://github.com/snrakshith/saplings/commit/3fedba5fd6605ba971bcb6d28448ad9007de46e0): durable aggregated queue/operation/retry/governance metrics through the existing observability meter, fixtures and operator runbook.
+- [ef4b413](https://github.com/snrakshith/saplings/commit/ef4b413021e2c8af512892c9ac740e0488c60d60): reuse of existing SecurityAttestations verifier for independently signed snapshot-bound scanner receipts and configured check mapping. Live native activation now needs dedicated trust keys and evidence file. Strict mandatory scanner policy, including all five scanner classes, is intentional; missing scanner evidence blocks publication rather than pretending a template qualified. No actual external scanner results supplied here.
+- [1f8df28](https://github.com/snrakshith/saplings/commit/1f8df28ffab08b1c14a675c02555e60ac33e3d9a): CLI/MCP byte-parity fixtures, HTTP token/revocation/rate-limit/ambiguous create fixtures, process-death and SQLite lock fixture, project access and mock isolation API assertions, isolated regression evidence runner.
+
+### Remaining development
+
+- PSS-B06-010: Added subprocess kill after durable create, SQLite write-lock failure and existing reopen/replay/concurrent claim fixtures. Still needs process-kill matrix at publish/govern/register boundaries and actual execution.
+- PSS-B08-010: Added repository-binding scope/mismatch tests and API shared-project vs unrelated-project access and mock isolation. Full live-success cross-project browser and partial-failure dashboard matrix remains.
+- PSS-B09-010: Added persisted queue and governance metrics/no-identifiers fixture; still needs end-to-end OTLP exporter, trace correlation and alert delivery/redaction test, and actual execution.
+
+### Parked external qualification (not completed)
+
+The [parked-items register](project-self-serve-parked.md) records B10-004 and B10-005, their prerequisites, reactivation triggers, required evidence and accountable roles. This is an explicit deferral of live sandbox execution only. The dependent live portions of B05-010 and release sign-off B10-010 remain unverified. A clean isolated build/test run is still mandatory before any activation. No actual GitHub repository, credential, scanner receipt, external provider success or release sign-off has been produced.
+
+Run `pnpm --filter @saplings/console qualify:project-self-service:regression` from a clean disposable checkout with installed workspace dependencies and browser binaries; run the existing standalone qualification separately. Direct checkout in the current environment again failed DNS, and pnpm is unavailable. All new tests are unexecuted. The source readiness measure is not a passing test report or production readiness score.
