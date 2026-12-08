@@ -1397,13 +1397,26 @@ export class IdentityPlatform {
     return org;
   }
   /** Admin-only, bounded native organization directory. Never returns realm-wide users. */
-  async listOrganizationMembers(sessionToken: string, orgId: string, after?: string) {
+  async listOrganizationMembers(
+    sessionToken: string,
+    orgId: string,
+    after?: string,
+    search?: string,
+  ) {
     const { user, session } = await this.sessionUser(sessionToken);
-    return this.organizationMembers({ session, userId: user.id }, orgId, after);
+    return this.organizationMembers({ session, userId: user.id }, orgId, after, search);
   }
-  private async organizationMembers(actor: OrganizationActor, orgId: string, after?: string) {
+  private async organizationMembers(
+    actor: OrganizationActor,
+    orgId: string,
+    after?: string,
+    search?: string,
+  ) {
     if (after !== undefined && (typeof after !== 'string' || after.length > 200))
       throw new IdentityError('INVALID_INPUT', 'Invalid member cursor');
+    if (search !== undefined && (typeof search !== 'string' || search.length > 100))
+      throw new IdentityError('INVALID_INPUT', 'Invalid member search');
+    const term = search?.trim().toLowerCase() ?? '';
     return this.store.transaction(this.realm, async (tx) => {
       const org = await this.organizationAdministrator(
         tx,
@@ -1415,14 +1428,21 @@ export class IdentityPlatform {
       const suspended = org.suspendedMembers ?? {};
       const ids = [...new Set([...Object.keys(org.members), ...Object.keys(suspended)])]
         .filter((id) => !after || id > after)
-        .sort()
-        .slice(0, 51);
+        .sort();
       const items = [];
-      for (const id of ids.slice(0, 50)) {
+      for (const id of ids) {
         const member = await tx.get<RealmUser>(this.realm, 'users', id);
+        const role = Object.hasOwn(org.members, id) ? org.members[id]! : suspended[id]!;
+        if (
+          term &&
+          ![id, role, member?.username, member?.email].some((value) =>
+            value?.toLowerCase().includes(term),
+          )
+        )
+          continue;
         items.push({
           id,
-          role: Object.hasOwn(org.members, id) ? org.members[id]! : suspended[id]!,
+          role,
           suspended: Object.hasOwn(suspended, id),
           owner: org.ownerId === id,
           username: member?.username ?? null,
@@ -1430,8 +1450,16 @@ export class IdentityPlatform {
           emailVerified: member?.emailVerified === true,
           enabled: member?.enabled === true,
         });
+        if (items.length === 51) break;
       }
-      return { items, revision: org.revision ?? 0, next: ids.length > 50 ? ids[49]! : null };
+      return {
+        items: items.slice(0, 50),
+        revision: org.revision ?? 0,
+        next: items.length > 50 ? items[49]!.id : null,
+        invitationDomains: this.config.spec.organizations?.invitations?.allowedEmailDomainsFromOrg
+          ? (org.domains ?? [])
+          : null,
+      };
     });
   }
   async inviteOrganization(ownerSession: string, orgId: string, email: string) {
@@ -1458,7 +1486,7 @@ export class IdentityPlatform {
       );
       if (
         this.config.spec.organizations?.invitations?.allowedEmailDomainsFromOrg &&
-        !org.domains.some((domain) => domain.toLowerCase() === recipient.split('@')[1])
+        !(org.domains ?? []).some((domain) => domain.toLowerCase() === recipient.split('@')[1])
       )
         throw new IdentityError('FORBIDDEN', 'Invitation domain not allowed', 403);
       const now = this.now();
@@ -1763,11 +1791,10 @@ export class IdentityPlatform {
         return this.store.transaction(this.realm, async (tx) => {
           await this.assertOrganizationActor(tx, session, actor.userId, actor.proof);
           const configured = await this.runtimeAdmin.client(client.clientId, tx);
-          if (
-            !configured.organizationProvisioners?.some(
-              (binding) => binding.organizationId === orgId && binding.subject === actor.userId,
-            )
-          )
+          const slot = configured.organizationProvisioners?.find(
+            (binding) => binding.organizationId === orgId && binding.subject === actor.userId,
+          );
+          if (!slot)
             throw new IdentityError('FORBIDDEN', 'Organization provisioning not delegated', 403);
           if (await tx.get(this.realm, 'organizations', orgId))
             throw new IdentityError('CONFLICT', 'Organization already exists or is archived', 409);
@@ -1778,7 +1805,7 @@ export class IdentityPlatform {
             name: asStr(op.name, 'organization name', 100).trim(),
             ownerId: actor.userId,
             members: { [actor.userId]: 'org-owner' },
-            domains: [],
+            domains: (slot.domains ?? []).map((domain) => domain.toLowerCase()),
             revision: 1,
             createdAt: this.now(),
           };
@@ -1856,8 +1883,13 @@ export class IdentityPlatform {
           return { id: org.id, name, revision };
         });
       case 'members':
-        exact('action', 'after');
-        return this.organizationMembers(actor, orgId, cursor());
+        exact('action', 'after', 'search');
+        return this.organizationMembers(
+          actor,
+          orgId,
+          cursor(),
+          op.search === undefined ? undefined : asStr(op.search, 'member search', 100),
+        );
       case 'invitations':
         exact('action', 'after');
         return this.organizationInvitations(actor, orgId, cursor());

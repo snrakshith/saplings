@@ -151,7 +151,17 @@ export function validateRealmConfig(value: unknown): RealmConfig {
             !lifecycleId.test(slot.organizationId) ||
             typeof slot.subject !== 'string' ||
             !slot.subject ||
-            slot.subject.length > 512,
+            slot.subject.length > 512 ||
+            (slot.domains !== undefined &&
+              (!Array.isArray(slot.domains) ||
+                slot.domains.length > 20 ||
+                slot.domains.some(
+                  (domain) =>
+                    typeof domain !== 'string' ||
+                    domain.length > 253 ||
+                    !/^(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$/i.test(domain),
+                ) ||
+                new Set(slot.domains.map((domain) => domain.toLowerCase())).size !== slot.domains.length)),
         ) ||
         new Set(slots.map((slot) => slot.organizationId)).size !== slots.length
       )

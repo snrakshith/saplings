@@ -116,7 +116,11 @@ test('client revision invalidates already issued authorization codes, access and
   const signingKey = generateKeyPairSync('rsa', { modulusLength: 2048 });
   const store = new MemoryIdentityStore(),
     platformConfig = structuredClone(config);
-  platformConfig.spec.organizations.invitations = { enabled: true, ttl: '1h' };
+  platformConfig.spec.organizations.invitations = {
+    enabled: true,
+    ttl: '1h',
+    allowedEmailDomainsFromOrg: true,
+  };
   platformConfig.spec.clients.push(
     {
       ...config.spec.clients[0],
@@ -131,7 +135,9 @@ test('client revision invalidates already issued authorization codes, access and
       secret: 'console-secret-ref',
       introspectAccessFor: ['console-browser'],
       administerOrganizations: true,
-      organizationProvisioners: [{ organizationId: 'new-org', subject: 'user' }],
+      organizationProvisioners: [
+        { organizationId: 'new-org', subject: 'user', domains: ['Example.invalid'] },
+      ],
       organizationArchiveIds: ['new-org'],
     },
     {
@@ -221,6 +227,8 @@ test('client revision invalidates already issued authorization codes, access and
   // Organization administration is scoped to a live native session and owner/admin membership.
   await assert.rejects(p.listOrganizationMembers(session, 'member-org'), /administration denied/);
   const ownOrg = await p.createOrganization(session, 'Owned organization');
+  const ownOrgRow = await store.get(realm, 'organizations', ownOrg.id);
+  await store.put(realm, 'organizations', { ...ownOrgRow, domains: ['example.invalid'] });
   const members = await p.listOrganizationMembers(session, ownOrg.id);
   assert.deepEqual(
     members.items.map((item) => item.id),
@@ -344,6 +352,10 @@ test('client revision invalidates already issued authorization codes, access and
     });
   const provision = await admin('new-org', { action: 'organization-create', name: 'New organization' });
   assert.equal(provision.id, 'new-org');
+  assert.deepEqual((await admin('new-org', { action: 'members' })).invitationDomains, ['example.invalid']);
+  await assert.rejects(admin('new-org', { action: 'invite', email: 'other@foreign.invalid' }), /domain not allowed/);
+  const domainInvite = await admin('new-org', { action: 'invite', email: 'other@example.invalid' });
+  await admin('new-org', { action: 'invite-revoke', invitationId: domainInvite.invitationId });
   await assert.rejects(admin('foreign-new', { action: 'organization-create', name: 'Foreign' }), /not delegated/);
   await assert.rejects(admin('new-org', { action: 'organization-create', name: 'Again' }), /already exists/);
   const archive = await p.platformOrganizationOperation({
@@ -358,6 +370,8 @@ test('client revision invalidates already issued authorization codes, access and
   await assert.rejects(admin('new-org', { action: 'members' }), /administration denied/);
   await assert.rejects(admin('new-org', { action: 'organization-create', name: 'Again' }), /already exists/);
   const initialDirectory = await admin(ownOrg.id, { action: 'members' });
+  assert.deepEqual((await admin(ownOrg.id, { action: 'members', search: 'other@example.invalid' })).items.map((item) => item.id), ['other']);
+  assert.deepEqual((await admin(ownOrg.id, { action: 'members', search: 'no-match' })).items, []);
   const rename = await admin(ownOrg.id, {
     action: 'organization-rename',
     name: 'Renamed organization',

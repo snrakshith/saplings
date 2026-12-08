@@ -12,7 +12,12 @@ type Member = {
   enabled: boolean;
   suspended: boolean;
 };
-type MemberPage = { items: Member[]; revision: number; next: string | null };
+type MemberPage = {
+  items: Member[];
+  revision: number;
+  next: string | null;
+  invitationDomains: string[] | null;
+};
 type InvitationPage = {
   items: { id: string; email: string; expiresAt: number }[];
   next: string | null;
@@ -34,6 +39,7 @@ export function OrganizationMembers({
   const [members, setMembers] = useState<MemberPage>();
   const [invites, setInvites] = useState<InvitationPage>();
   const [query, setQuery] = useState('');
+  const [appliedQuery, setAppliedQuery] = useState('');
   const [email, setEmail] = useState('');
   const [token, setToken] = useState<string>();
   const [audit, setAudit] = useState<{
@@ -53,8 +59,16 @@ export function OrganizationMembers({
       setBusy(false);
     }
   }
-  const loadMembers = async (after?: string) =>
-    setMembers(await api<MemberPage>(path, 'POST', { action: 'members', ...(after && { after }) }));
+  const loadMembers = async (after?: string, term = appliedQuery) => {
+    setMembers(
+      await api<MemberPage>(path, 'POST', {
+        action: 'members',
+        ...(after && { after }),
+        ...(term && { search: term }),
+      }),
+    );
+    setAppliedQuery(term);
+  };
   const loadInvites = async (after?: string) =>
     setInvites(
       await api<InvitationPage>(path, 'POST', { action: 'invitations', ...(after && { after }) }),
@@ -110,21 +124,27 @@ export function OrganizationMembers({
               }}>Archive organization</Button>
             )}
             <label className="field">
-              Filter current member page
+              Search organization members
               <input
                 value={query}
                 onChange={(event) => setQuery(event.target.value)}
                 maxLength={100}
               />
             </label>
+            <Button type="button" onClick={() => void run(() => loadMembers(undefined, query.trim()))}>
+              Search members
+            </Button>
+            {members.invitationDomains !== null && (
+              <p>
+                Approved invitation domains:{' '}
+                {members.invitationDomains.length
+                  ? members.invitationDomains.join(', ')
+                  : 'None configured — invitations unavailable'}
+              </p>
+            )}
+            {members.items.length === 0 && <p>No matching members.</p>}
             <ul>
-              {members.items
-                .filter((member) =>
-                  [member.id, member.username, member.email, member.role].some((value) =>
-                    value?.toLowerCase().includes(query.toLowerCase()),
-                  ),
-                )
-                .map((member) => (
+              {members.items.map((member) => (
                   <li key={member.id}>
                     {member.username ?? member.id} · {member.email ?? 'No email'} · {member.role} ·{' '}
                     {member.suspended
