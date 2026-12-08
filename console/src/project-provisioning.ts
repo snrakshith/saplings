@@ -52,6 +52,7 @@ export type ProvisioningOptions = {
   mockEnabled: boolean;
   liveEnabled: boolean;
   mockPipelineEnabled?: boolean;
+  backgroundLiveEnabled?:boolean;
   qualifiedCategories?: CategoryId[];
 };
 

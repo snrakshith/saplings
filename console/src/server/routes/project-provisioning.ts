@@ -1,3 +1,4 @@
+import type {BackgroundAuthorization} from '../projects/provisioning/worker-authorization.js';
 import type { LiveOperation } from '../../project-provisioning.js';
 import { traceScmProvider } from '../telemetry.js';
 import type { ScmProvider } from '../projects/provisioning/github.js';
@@ -8,7 +9,7 @@ import { InputError, object } from '../input.js';
 import { currentOperator } from '../middleware/access.js';
 import type { ProjectProvisioningStore } from '../projects/provisioning/store.js';
 
-export function projectProvisioningRoutes(store: ProjectProvisioningStore, owners: string[], mockEnabled: boolean, provider?: ScmProvider, qualified: Qualification = {}) {
+export function projectProvisioningRoutes(store: ProjectProvisioningStore, owners: string[], mockEnabled: boolean, provider?: ScmProvider, qualified: Qualification = {}, background?:BackgroundAuthorization) {
   const router = Router();
   if(provider)provider=traceScmProvider(provider,'live');
   const mockProvider=traceScmProvider(store.mockScm,'mock');
@@ -37,7 +38,7 @@ export function projectProvisioningRoutes(store: ProjectProvisioningStore, owner
     if(actor.id.startsWith('emergency:')||(actor.role!=='admin'&&(!actor.projects.includes(project)||(actor.environments&&!actor.environments.includes('shared')))))throw new InputError('Project scope required.',403);
     res.json(store.live.projectSummary(project));
   });
-  router.get(base + '/options', (_req, res) => res.json(store.options(owners, mockEnabled, Boolean(provider), qualified)));
+  router.get(base + '/options', (_req, res) => res.json({...store.options(owners, mockEnabled, Boolean(provider), qualified),backgroundLiveEnabled:Boolean(provider&&background&&currentOperator(res).id==='local-admin')}));
   router.post(base + '/preview', (req, res) =>
     res.status(201).json(store.preview(currentOperator(res).id, req.body, owners)));
   router.post(base + '/preview/:id/archive',(req,res)=>{
@@ -92,7 +93,16 @@ export function projectProvisioningRoutes(store: ProjectProvisioningStore, owner
     const input = object(req.body);
     if (Object.keys(input).length !== 3 || Object.keys(input).some(key => !['previewId','digest','idempotencyKey'].includes(key)))
       throw new InputError('Invalid provisioning request.');
-    res.status(202).json(store.submitLive(currentOperator(res).id,input.previewId,input.digest,input.idempotencyKey,owners,qualified));
+    const actor=currentOperator(res).id;
+    const op=store.submitLive(actor,input.previewId,input.digest,input.idempotencyKey,owners,qualified);
+    if(background&&actor==='local-admin'&&op.state==='queued')background.grant(actor,op);
+    res.status(202).json(op);
+  });
+  router.post(base + '/operations/:id/background', (req,res)=>{
+    if(!provider||!background)throw new InputError('Background live execution is disabled.',503);
+    if(Object.keys(object(req.body)).length)throw new InputError('Expected empty request.');
+    const actor=currentOperator(res).id,op=store.live.status(actor,req.params.id);
+    background.grant(actor,op);res.status(202).json(op);
   });
   router.post(base + '/operations/:id/advance', async (req, res) =>
     trackRequest(req, async () => {

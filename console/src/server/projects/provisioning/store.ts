@@ -1,3 +1,4 @@
+import {backgroundAuthorization} from './worker-authorization.js';
 import type { CatalogComponentStore } from '../../catalog-components.js';
 import type { DeveloperTeams } from '../../developer-teams.js';
 import { qualifyExistingSource } from './qualification.js';
@@ -41,6 +42,7 @@ export class ProjectProvisioningStore {
     `);
   }
 
+  background(hostToken:string){return backgroundAuthorization(this.db,hostToken,this.now);}
   options(owners: string[], mockEnabled: boolean, liveEnabled = false, qualified:Qualification = {}): ProvisioningOptions {
     const snapshot=this.snapshot(), digest=hash(JSON.stringify(snapshot));
     return { templates: existingTemplateChoices(snapshot), owners, mockEnabled, liveEnabled, mockPipelineEnabled: mockEnabled,

@@ -486,7 +486,11 @@ Added short-lived installation token caching with permission revalidation and re
 
 Integrated actual existing CatalogComponentStore and DeveloperTeams registration inside the atomic transaction rather than duplicating component SQL. Initial remote evidence is stored in the existing catalog evidence table after verified Git tree/policy read-back; license remains unknown. Added scoped project provisioning overview and commit-bound CI observations in durable operation metadata, with project catalog, existing golden-path and readiness handoffs, no automatic deployment. Wizard non-secret draft preferences use operator-scoped session storage; source/credentials/description/digest/idempotency keys are not stored. Added source-level reconciliation fixture for lost publish response and atomic catalog evidence. Native live provider remains disabled by default; this does not attest CI or production deployment.
 
-## 22. Iteration log and evidence template
+## 22. Increment 14 — bounded background live authorization and acceptance fixtures
+
+Implemented optional host-managed live worker using the same durable engine and current authorization callback, with ten-minute HMAC-bound approvals for authenticated local admin only; rotating the stable host credential invalidates grants. SSO continues to require fresh authorized requests, no offline privilege escalation. Explicit `SAPLINGS_CONSOLE_PROJECT_BACKGROUND_LIVE=1` requires the already approved live sandbox provider and stable host admin credential; defaults off. Polling/resume UI and graceful drain wired. Added real Playwright fixture using the existing console and all three templates, mobile viewport, keyboard actions, duplicate submission and accessible stale-review errors. Added durable SQLite reopen at every stage and approval expiry/rotation tests. Tests are written, not executed. No production resources created.
+
+## 23. Iteration log and evidence template
 
 | Date | Batch / task | PR / commit | Change and acceptance evidence | Remaining gap / blocker | Status |
 | --- | --- | --- | --- | --- | --- |

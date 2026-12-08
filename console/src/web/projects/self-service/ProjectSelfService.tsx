@@ -143,6 +143,13 @@ export function ProjectSelfService({ api,operatorId,openProject }: { api: Return
     catch(cause){setError(message(cause));}
   }
 
+  useEffect(()=>{
+    if(!options?.backgroundLiveEnabled||!live.some(op=>op.state==='queued'||op.state==='running'))return;
+    const controller=new AbortController();let polling=false;
+    const timer=setInterval(()=>{if(polling||pending.current)return;polling=true;void api<LiveOperation[]>('/project-provisioning/operations','GET',undefined,undefined,undefined,controller.signal).then(items=>{if(!controller.signal.aborted)setLive(items);}).catch(()=>undefined).finally(()=>{polling=false;});},2000);
+    return()=>{controller.abort();clearInterval(timer);};
+  },[api,options?.backgroundLiveEnabled,live]);
+
   async function liveAction(action: 'submit' | 'advance' | 'resume' | 'cancel' | 'retry' | 'reconcile', operation?: LiveOperation) {
     if (pending.current || (action !== 'cancel' && !options?.liveEnabled)) return;
     if (action === 'submit' && (!preview || !requestKey.current ||
@@ -156,13 +163,13 @@ export function ProjectSelfService({ api,operatorId,openProject }: { api: Return
     try {
       let result = action === 'submit'
         ? await api<LiveOperation>('/project-provisioning/operations','POST',{previewId:preview!.id,digest:preview!.digest,idempotencyKey:requestKey.current})
-        : action==='resume' ? await api<LiveOperation>('/project-provisioning/operations/'+operation!.id)
+        : action==='resume' ? options?.backgroundLiveEnabled?await api<LiveOperation>('/project-provisioning/operations/'+operation!.id+'/background','POST',{}):await api<LiveOperation>('/project-provisioning/operations/'+operation!.id)
         : await api<LiveOperation>('/project-provisioning/operations/'+operation!.id+'/'+action,'POST',{});
       const show=(value:LiveOperation)=>setLive(items=>[value,...items.filter(item=>item.id!==value.id)].slice(0,50));
       show(result);
       // One user confirmation, bounded sequential requests, fresh server authorization at each stage.
       // Stop on network uncertainty or unmount; never blindly replay mutations.
-      if(action==='submit'||action==='resume')for(let n=0;n<5&&mounted.current&&result.state==='queued';n++){
+      if(!options?.backgroundLiveEnabled&&(action==='submit'||action==='resume'))for(let n=0;n<5&&mounted.current&&result.state==='queued';n++){
         result=await api<LiveOperation>('/project-provisioning/operations/'+result.id+'/advance','POST',{});
         show(result);
       }
@@ -237,6 +244,8 @@ export function ProjectSelfService({ api,operatorId,openProject }: { api: Return
         </section>
       )}
       <h3>Live provisioning history</h3>
+      {options?.backgroundLiveEnabled&&<p>Host background execution is enabled for local admin with a ten-minute review-bound authorization. Continue explicitly if approval expires.</p>}
+      <Button type="button" disabled={busy} onClick={()=>void api<LiveOperation[]>('/project-provisioning/operations').then(setLive).catch(cause=>setError(message(cause)))}>Refresh live status</Button>
       {!live.length && <p>No live operations recorded.</p>}
       {live.map(operation=><details key={operation.id} open>
         <summary>{operation.input.owner}/{operation.input.repository} — {operation.state}</summary>

@@ -95,6 +95,7 @@ export function Console({
         return;
       select({ projectId: link.project, tenantId: link.tenant });
       setEnvironment(link.environment);
+      setCatalogInitialGroup('scaffolds');
       setScreen('catalog');
     };
     openJourney();

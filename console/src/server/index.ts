@@ -22,6 +22,7 @@ import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 import { acquireWriterLock } from './writer-lock.js';
+import {traceScmProvider} from './telemetry.js';
 import { provisioningWorker } from './projects/provisioning/worker.js';
 import { projectProvisioningHost } from './projects/provisioning/host.js';
 import { createConsoleApp } from './app.js';
@@ -403,7 +404,11 @@ if (customerRuntimeModule) {
 }
 const projectProvisioning = projectProvisioningHost(process.env);
 // Only isolated mock jobs are scheduled by default. Live jobs retain fresh admin authorization per stage.
-const projectWorker = projectProvisioning.mock ? provisioningWorker(store.projectProvisioning.mockPipeline,store.projectProvisioning.mockScm,projectProvisioning.owners,{},op=>op.mode==='mock') : undefined;
+const projectWorker = projectProvisioning.mock ? provisioningWorker(store.projectProvisioning.mockPipeline,traceScmProvider(store.projectProvisioning.mockScm,'mock'),projectProvisioning.owners,{},op=>op.mode==='mock') : undefined;
+const backgroundRequested=process.env.SAPLINGS_CONSOLE_PROJECT_BACKGROUND_LIVE==='1';
+if(backgroundRequested&&(!projectProvisioning.provider||!process.env.SAPLINGS_CONSOLE_TOKEN))throw Error('Background live provisioning requires approved provider and stable host admin credential.');
+const projectBackground=backgroundRequested?store.projectProvisioning.background(token):undefined;
+const liveWorker=projectBackground&&projectProvisioning.provider?provisioningWorker(store.projectProvisioning.live,traceScmProvider(projectProvisioning.provider,'live'),projectProvisioning.owners,projectProvisioning.qualification,op=>projectBackground.permits(op)):undefined;
 const server = createConsoleApp({
   store,
   token,
@@ -433,6 +438,7 @@ const server = createConsoleApp({
   projectProvisioningMock: projectProvisioning.mock,
   projectProvisioningProvider: projectProvisioning.provider,
   projectProvisioningQualification: projectProvisioning.qualification,
+  projectProvisioningBackground:projectBackground,
   tenantRuntime: tenantFixture?.provider ?? liveRuntime,
   identityProvisioning: identityService,
   applicationDriver:
@@ -450,7 +456,7 @@ const server = createConsoleApp({
   hosting,
   health,
   dependenciesReady: () =>
-    maintenanceHealthy && (browserState.ready?.() ?? false) && (!edge || edge.listening) && (projectWorker?.ready()??true),
+    maintenanceHealthy && (browserState.ready?.() ?? false) && (!edge || edge.listening) && (projectWorker?.ready()??true) && (liveWorker?.ready()??true),
   log: (line) => console.log(line),
 }).listen(port, '127.0.0.1', () => {
   if (edge && edgeSettings) {
@@ -467,6 +473,7 @@ const server = createConsoleApp({
 });
 configureTimeouts(server);
 projectWorker?.start();
+liveWorker?.start();
 maintain();
 const maintenanceTimer = setInterval(maintain, 60000);
 maintenanceTimer.unref();
@@ -474,6 +481,7 @@ driftMonitor?.start();
 let shutdownDeadline: ReturnType<typeof setTimeout> | undefined;
 function beginShutdown() {
   health.beginDrain();
+  void projectWorker?.stop();void liveWorker?.stop();
   if (edge?.listening) {
     edge.close();
     edge.closeIdleConnections();
@@ -491,7 +499,7 @@ server.once('close', () => {
   beginShutdown();
   void (async () => {
     if (!(await health.waitForIdle(30000))) throw Error('Console request drain timed out.');
-    await projectWorker?.stop();
+    await projectWorker?.stop();await liveWorker?.stop();
     await driftMonitor?.stop();
     await tenantFixture?.close();
     await auditRun?.catch(() => undefined);

@@ -1,5 +1,6 @@
 import type { ScmProvider } from './projects/provisioning/github.js';
 import type { Qualification } from './projects/provisioning/live.js';
+import type {BackgroundAuthorization} from './projects/provisioning/worker-authorization.js';
 import { projectProvisioningRoutes } from './routes/project-provisioning.js';
 import { configuredOwners } from './projects/provisioning/preview.js';
 import { identityProvisioningRoutes } from './routes/identity-provisioning.js';
@@ -89,6 +90,7 @@ export function createConsoleApp({
   projectProvisioningMock = false,
   projectProvisioningProvider,
   projectProvisioningQualification = {},
+  projectProvisioningBackground,
   applicationDriver,
   applicationTargets,
   tenantRuntime,
@@ -134,6 +136,7 @@ export function createConsoleApp({
   projectProvisioningMock?: boolean;
   projectProvisioningProvider?: ScmProvider;
   projectProvisioningQualification?: Qualification;
+  projectProvisioningBackground?: BackgroundAuthorization;
   writer?: InfrastructureWriter;
   tenantRuntime?: TenantRuntimeProvider;
   identityProvisioning?: IdentityProvisioning;
@@ -439,7 +442,7 @@ export function createConsoleApp({
     operatorGrantRoutes(store.managedGrants),
     emergencyAccessRoutes(store.managedGrants, browser, emergencyApprovers),
     projectRoutes(drafts, discover),
-    projectProvisioningRoutes(store.projectProvisioning, configuredOwners(projectProvisioningOwners), projectProvisioningMock, projectProvisioningProvider, projectProvisioningQualification),
+    projectProvisioningRoutes(store.projectProvisioning, configuredOwners(projectProvisioningOwners), projectProvisioningMock, projectProvisioningProvider, projectProvisioningQualification, projectProvisioningBackground),
     softwareReleaseRoutes(store, store.softwareReleases),
     catalogComponentRoutes({
       project: drafts.project,
