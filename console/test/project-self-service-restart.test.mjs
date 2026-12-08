@@ -86,3 +86,77 @@ test('database write lock prevents another worker from starting remote effects',
   assert.equal(engine.status('local-admin',op.id).state,'queued');
  }finally{lock?.close();db.close();rmSync(dir,{recursive:true,force:true});}
 });
+
+import {provisioningWorker} from '../dist/server/projects/provisioning/worker.js';
+test('process death at every provider boundary and inside atomic registration leaves no duplicates',async()=>{
+ for(const [index,stage] of ['create','publish','verify','govern','register'].entries()){
+  const dir=mkdtempSync(join(tmpdir(),'pss-boundary-')),path=join(dir,'store.sqlite');
+  let db=new DatabaseSync(path);
+  try{
+   db.exec('CREATE TABLE projects(id TEXT PRIMARY KEY,name TEXT NOT NULL)');
+   const engine=new LiveProvisioning(db,()=>1000,'mock'),scm=sqliteMockScm(db);
+   const reviewed=preview(null),key=randomUUID();
+   let op=engine.submit('local-admin',key,reviewed,files,owners,{});
+   for(let i=0;i<index;i++)op=await engine.advance('local-admin',op.id,scm,owners,{});
+   db.close();db=undefined;
+   const child=spawnSync(process.execPath,['--input-type=module','-e',`
+    import {DatabaseSync} from 'node:sqlite';
+    import {LiveProvisioning} from ${JSON.stringify(new URL('../dist/server/projects/provisioning/live.js',import.meta.url).href)};
+    import {sqliteMockScm} from ${JSON.stringify(new URL('../dist/server/projects/provisioning/mock-scm.js',import.meta.url).href)};
+    const db=new DatabaseSync(${JSON.stringify(path)}),engine=new LiveProvisioning(db,()=>1000,'mock'),scm=sqliteMockScm(db),stage=${JSON.stringify(stage)};
+    const provider={...scm};
+    if(stage==='register'){
+     db.function('fixture_crash',()=>{process.kill(process.pid,'SIGKILL');return 0;});
+     db.exec('CREATE TEMP TRIGGER crash_registration AFTER INSERT ON project_provisioning_mock_registrations BEGIN SELECT fixture_crash(); END;');
+    }else provider[stage]=async(...args)=>{await scm[stage](...args);process.kill(process.pid,'SIGKILL');};
+    await engine.advance('local-admin',${JSON.stringify(op.id)},provider,['example-org'],{});
+   `],{timeout:30000});
+   assert.equal(child.signal,'SIGKILL',stage);
+   db=new DatabaseSync(path);
+   const resumed=new LiveProvisioning(db,()=>62000,'mock');
+   assert.equal(resumed.status('local-admin',op.id).state,'running');
+   assert.equal(db.prepare('SELECT count(*) n FROM project_provisioning_mock_registrations').get().n,0);
+   assert.equal(resumed.replay('local-admin',key,reviewed.id,reviewed.digest,owners).id,op.id);
+   resumed.recoverMock('local-admin',op.id);
+   for(let i=index;i<5;i++)op=await resumed.advance('local-admin',op.id,sqliteMockScm(db),owners,{});
+   assert.equal(op.state,'succeeded',stage);
+   assert.equal(db.prepare('SELECT count(*) n FROM project_provisioning_mock_scm').get().n,1);
+   assert.equal(db.prepare('SELECT count(*) n FROM project_provisioning_mock_registrations').get().n,1);
+   assert.equal(db.prepare('SELECT count(*) n FROM projects').get().n,0);
+  }finally{db?.close();rmSync(dir,{recursive:true,force:true});}
+ }
+});
+test('worker storage outage fails readiness and recovers without a provider mutation',async()=>{
+ const dir=mkdtempSync(join(tmpdir(),'pss-worker-lock-')),path=join(dir,'store.sqlite');
+ const db=new DatabaseSync(path);let lock,worker;
+ try{
+  db.exec('CREATE TABLE projects(id TEXT PRIMARY KEY,name TEXT NOT NULL); PRAGMA busy_timeout=10');
+  const engine=new LiveProvisioning(db,()=>1000,'mock'),scm=sqliteMockScm(db);
+  const op=engine.submit('local-admin',randomUUID(),preview(null),files,owners,{});
+  let writes=0;
+  worker=provisioningWorker(engine,{...scm,create:async(...args)=>{writes++;return scm.create(...args);}},owners,{},()=>true);
+  lock=new DatabaseSync(path);lock.exec('BEGIN IMMEDIATE');
+  await worker.tick();assert.equal(worker.ready(),false);assert.equal(writes,0);
+  lock.exec('ROLLBACK');
+  await worker.tick();assert.equal(worker.ready(),true);assert.equal(writes,1);
+  assert.equal(engine.status('local-admin',op.id).stage,'publish');
+ }finally{await worker?.stop();lock?.close();db.close();rmSync(dir,{recursive:true,force:true});}
+});
+test('rolled back local registration retains only durable receipts, not false completion',async()=>{
+ const db=new DatabaseSync(':memory:');
+ try{
+  db.exec('CREATE TABLE projects(id TEXT PRIMARY KEY,name TEXT NOT NULL)');
+  const engine=new LiveProvisioning(db,()=>1000,'mock'),scm=sqliteMockScm(db);
+  let op=engine.submit('local-admin',randomUUID(),preview(null),files,owners,{});
+  for(let i=0;i<4;i++)op=await engine.advance('local-admin',op.id,scm,owners,{});
+  db.exec("CREATE TRIGGER registration_failure BEFORE INSERT ON project_provisioning_mock_registrations BEGIN SELECT RAISE(ABORT,'fixture failure'); END;");
+  op=await engine.advance('local-admin',op.id,scm,owners,{});
+  assert.equal(op.state,'reconciliation_required');assert.equal(op.registration,undefined);
+  assert.equal(op.journal.filter(e=>e.stage==='register'&&e.outcome==='completed').length,0);
+  assert.equal(db.prepare('SELECT count(*) n FROM project_provisioning_mock_registrations').get().n,0);
+  db.exec('DROP TRIGGER registration_failure');
+  engine.recoverMock('local-admin',op.id);
+  op=await engine.advance('local-admin',op.id,scm,owners,{});
+  assert.equal(op.state,'succeeded');
+ }finally{db.close();}
+});

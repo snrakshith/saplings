@@ -1,3 +1,4 @@
+import { InputError } from '../../input.js';
 import type { LiveOperation } from '../../../project-provisioning.js';
 import type { ScmProvider } from './github.js';
 import type { LiveProvisioning, Qualification } from './live.js';
@@ -18,7 +19,10 @@ export function provisioningWorker(engine:LiveProvisioning, provider:ScmProvider
         if(!(await authorize(op)))continue;
         if(stopped)break;
         try{await engine.advance(op.actor,op.id,provider,owners,qualified);}
-        catch{ /* Concurrent claims or invalidated qualification are not automatically replayed. */ }
+        catch(error){
+          // Expected state/policy conflicts are not storage outages. Unexpected failures must fail readiness.
+          if(!(error instanceof InputError)||![403,404,409,429].includes(error.status))throw error;
+        }
         break;
       }
       healthy=true;

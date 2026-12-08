@@ -130,10 +130,10 @@ export class LiveProvisioning {
     return {projectId:project,componentId:op.registration.componentId,name:op.input.name,...(op.input.description?{description:op.input.description}:{}),category:op.input.category,foundation:op.input.foundation,repository:op.repository,commit:op.commit,sourceCommit:op.sourceCommit,digest:op.digest,registeredAt:op.journal.at(-1)?.at??op.updatedAt,ci:op.ci,runtimeStatus:'not-verified',securityStatus:'not-verified'};
   }
   /** Only a successful, immutable provisioning binding can select a remote repository. */
-  async refreshCatalogEvidence(project:string,component:string,commit:string,provider:ScmProvider){
+  async refreshCatalogEvidence(project:string,component:string,commit:string,provider?:ScmProvider){
     const summary=this.projectSummary(project);
     if(!summary||summary.componentId!==component)return undefined;
-    if(!provider.repositoryEvidence)throw new InputError('Provisioned repository evidence unavailable.',503);
+    if(!provider?.repositoryEvidence)throw new InputError('Provisioned repository evidence unavailable.',503);
     const row=this.db.prepare('SELECT data FROM project_provisioning_live WHERE project_id=?').get(project) as {data:string};
     const op=JSON.parse(row.data) as LiveOperation;
     const result=await provider.repositoryEvidence(op.input,summary.repository,commit);
@@ -271,6 +271,7 @@ export class LiveProvisioning {
       if(current.state!=='running'||current.claim!==op.claim||current.stage!==op.stage)throw new InputError('Operation claim lost.',409);
       update();op.leaseUntil=this.now()+60000;this.save(op,record);
     });
+    const claimedStage=op.stage,claim=op.claim;
     const heartbeat=setInterval(()=>{try{checkpoint(()=>undefined,false);}catch{/* Claim loss never authorizes another live mutation. */}},15000);
     heartbeat.unref();
     // Persist RUNNING before any remote side effect. Never automatically replay a stranded RUNNING step.
@@ -314,13 +315,15 @@ export class LiveProvisioning {
       return this.tx(()=>{
         // Even a denied or conflict response can follow an earlier write within a stage.
         const latest=this.status(actor,id);
-        if(latest.state!=='running'||latest.stage!==op.stage||latest.claim!==op.claim)
+        if(latest.state!=='running'||latest.stage!==claimedStage||latest.claim!==claim)
           throw new InputError('Operation state changed; inspect the existing record.',409);
-        op.state='reconciliation_required';
-        op.failureCode=cause instanceof ScmFailure?cause.outcome:'unknown';
-        op.reason=cause instanceof ScmFailure?cause.message:'Provisioning step could not be completed safely.';
-        if(cause instanceof ScmFailure&&cause.retryAfterMs)op.retryAfter=this.now()+cause.retryAfterMs;
-        op.journal.push({stage:op.stage,outcome:'uncertain',at:this.now()});delete op.claim;delete op.leaseUntil;this.save(op);return op;
+        // Use the durable pre-rollback record, never the mutated in-memory success object.
+        // Only checkpointed receipts survive a failed transaction.
+        latest.state='reconciliation_required';
+        latest.failureCode=cause instanceof ScmFailure?cause.outcome:'unknown';
+        latest.reason=cause instanceof ScmFailure?cause.message:'Provisioning step could not be completed safely.';
+        if(cause instanceof ScmFailure&&cause.retryAfterMs)latest.retryAfter=this.now()+cause.retryAfterMs;
+        latest.journal.push({stage:latest.stage,outcome:'uncertain',at:this.now()});delete latest.claim;delete latest.leaseUntil;this.save(latest);return latest;
       });
     } finally {
       clearInterval(heartbeat);this.active.delete(id);

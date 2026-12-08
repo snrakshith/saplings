@@ -6,14 +6,16 @@ import {type consoleApi,message} from '../../api.js';
 export function ProvisionedProjectOverview({api,projectId,onOnboarding,onReadiness}:{api:ReturnType<typeof consoleApi>;projectId:string;onOnboarding:()=>void;onReadiness:()=>void}){
  const [summary,setSummary]=useState<ProvisionedProjectSummary|null>();
  const [error,setError]=useState('');
+ const [attempt,setAttempt]=useState(0);
  useEffect(()=>{
   const controller=new AbortController();setSummary(undefined);setError('');
   void api<ProvisionedProjectSummary|null>('/projects/'+encodeURIComponent(projectId)+'/provisioning','GET',undefined,undefined,undefined,controller.signal)
    .then(value=>{if(!controller.signal.aborted)setSummary(value);})
    .catch(cause=>{if(!controller.signal.aborted)setError(message(cause));});
   return()=>controller.abort();
- },[api,projectId]);
- if(error)return <p role="alert">{error}</p>;
+ },[api,projectId,attempt]);
+ if(error)return <section className="panel" aria-label="Provisioned project overview"><p role="alert">{error}</p><Button type="button" onClick={()=>setAttempt(value=>value+1)}>Retry project overview</Button></section>;
+ if(summary===undefined)return <p role="status">Loading project provisioning overview…</p>;
  if(!summary)return null;
  return <section className="panel" aria-label="Provisioned project overview">
   <h2>Provisioned project: {summary.name}</h2>
