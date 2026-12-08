@@ -38,7 +38,7 @@ export function projectProvisioningRoutes(store: ProjectProvisioningStore, owner
     if(actor.id.startsWith('emergency:')||(actor.role!=='admin'&&(!actor.projects.includes(project)||(actor.environments&&!actor.environments.includes('shared')))))throw new InputError('Project scope required.',403);
     res.json(store.live.projectSummary(project));
   });
-  router.get(base + '/options', (_req, res) => res.json({...store.options(owners, mockEnabled, Boolean(provider), qualified),backgroundLiveEnabled:Boolean(provider&&background&&currentOperator(res).id==='local-admin')}));
+  router.get(base + '/options', (_req, res) => res.json({...store.options(owners, mockEnabled, Boolean(provider), qualified,provider),backgroundLiveEnabled:Boolean(provider&&background&&currentOperator(res).id==='local-admin')}));
   router.post(base + '/preview', (req, res) =>
     res.status(201).json(store.preview(currentOperator(res).id, req.body, owners,provider)));
   router.post(base + '/preview/:id/archive',(req,res)=>{

@@ -230,7 +230,7 @@ export class LiveProvisioning {
       if((op.retryAfter??0)>this.now())throw new InputError('Provider retry backoff is active.',429);
       const files=canonicalFiles(JSON.parse(row.files));
       if(planDigest(op.input,op.snapshotDigest,op.sourceCommit,files)!==op.digest)throw new InputError('Artifact integrity failure.',409);
-      if(provider.sourceBlockers?.(files).length)throw new InputError('Current source ownership policy blocks reconciliation.',409);
+      if(provider.sourceBlockers?.(files).length||provider.qualificationBlockers?.(op.input.category,op.snapshotDigest).length)throw new InputError('Current source qualification policy blocks reconciliation.',409);
       op.state='running';op.claim=randomUUID();op.leaseUntil=this.now()+60000;this.save(op);return {op,files};
     });
     this.active.add(id);
@@ -259,7 +259,7 @@ export class LiveProvisioning {
       if(op.state!=='queued')throw new InputError('Operation is not available to advance; uncertain steps require operator investigation.',409);
       const files=canonicalFiles(JSON.parse(row.files));
       if(planDigest(op.input,op.snapshotDigest,op.sourceCommit==='mock-unattested'?null:op.sourceCommit,files)!==op.digest)throw new InputError('Artifact integrity failure.',409);
-      if(this.mode==='live'&&(provider.sourceBlockers?.(files).length??0))throw new InputError('Current source ownership policy blocks execution.',409);
+      if(this.mode==='live'&&((provider.sourceBlockers?.(files).length??0)||(provider.qualificationBlockers?.(op.input.category,op.snapshotDigest).length??0)))throw new InputError('Current source qualification policy blocks execution.',409);
       if(op.stage==='create'&&this.db.prepare('SELECT 1 FROM projects WHERE id=?').get(op.input.id))
         throw new InputError('Project already exists.',409);
       op.state='running';op.claim=randomUUID();op.leaseUntil=this.now()+60000;op.journal.push({stage:op.stage,outcome:'started',at:this.now()});this.save(op);

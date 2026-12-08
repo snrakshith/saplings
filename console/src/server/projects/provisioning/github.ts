@@ -8,6 +8,7 @@ export interface ScmProvider {
   create(input: ProvisioningInput, operation: string, checkpoint?:(receipt:RepositoryReceipt)=>void): Promise<RepositoryReceipt>;
   publish(input: ProvisioningInput, receipt: RepositoryReceipt, files: GeneratedFile[], checkpoint?:(commit:string)=>void): Promise<string>;
   sourceBlockers?(files:GeneratedFile[]):string[];
+  qualificationBlockers?(category:ProvisioningInput['category'],snapshotDigest:string):string[];
   repositoryEvidence?(input:ProvisioningInput,receipt:RepositoryReceipt,commit:string):Promise<CatalogRepositoryEvidence>;
   inspect?(input:ProvisioningInput,receipt:RepositoryReceipt):Promise<void>;
   readiness?(owner:string):Promise<ProviderReadiness>;
@@ -37,7 +38,7 @@ export function gitBlobHash(content: string) {
   const bytes = Buffer.from(content, 'utf8');
   return createHash('sha1').update('blob ' + bytes.length + '\0').update(bytes).digest('hex');
 }
-type Config = { appId: string; privateKey: string; installations: Record<string, string>; teams?:Record<string,string>; requiredChecks?:string[]; actionsEvidence?:boolean; metadata?:boolean; requireCodeowners?:boolean };
+type Config = { appId: string; privateKey: string; installations: Record<string, string>; teams?:Record<string,string>; requiredChecks?:string[]; actionsEvidence?:boolean; metadata?:boolean; requireCodeowners?:boolean; qualificationBlockers?:ScmProvider['qualificationBlockers'] };
 
 export function githubProvisioning(config: Config, send: typeof fetch = fetch, now = Date.now): ScmProvider {
   if (!/^\d{1,20}$/.test(config.appId) || !config.privateKey ||
@@ -167,6 +168,7 @@ export function githubProvisioning(config: Config, send: typeof fetch = fetch, n
     if(team){const value=await request(t,'GET','/orgs/'+encode(input.owner)+'/teams/'+encode(team)+'/repos/'+encode(input.owner)+'/'+encode(input.repository));const permissions=object(value?.permissions);if(permissions.push!==true||permissions.admin===true||permissions.maintain===true)throw new ScmFailure('unknown','Repository team access differs from approved write role.');}
   }
   return {
+    ...(config.qualificationBlockers&&{qualificationBlockers:config.qualificationBlockers}),
     sourceBlockers(files){return codeownerBlockers(files,config.requireCodeowners===true);},
     async repositoryEvidence(input,receipt,commit){
       const t=await token(input.owner);await inspect(input,t,receipt);sha(commit);

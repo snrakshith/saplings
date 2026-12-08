@@ -89,7 +89,7 @@ export function registerProvisioningMetrics(live:LiveProvisioning,mock:LiveProvi
  };
  const callback:Parameters<typeof telemetry.meter.addBatchObservableCallback>[0]=(result)=>{
    // An unavailable DB is not a zero-count success signal.
-   try{collect((instrument,value,labels)=>result.observe(instrument,value,labels));}catch{telemetry.log.warn('console.provisioning.metrics.unavailable');}
+   try{collect((instrument,value,labels)=>result.observe(instrument,value,labels));}catch{void telemetry.log({level:'warn',event:'console.provisioning.metrics.unavailable'});}
  };
  telemetry.meter.addBatchObservableCallback(callback,[gauge,age,attempts]);
  return ()=>telemetry.meter.removeBatchObservableCallback(callback,[gauge,age,attempts]);
@@ -109,6 +109,7 @@ export function traceScmProvider(provider:ScmProvider,mode:'live'|'mock'):ScmPro
    }
  });
  return {
+   ...(provider.qualificationBlockers&&{qualificationBlockers:provider.qualificationBlockers.bind(provider)}),
    ...(provider.sourceBlockers&&{sourceBlockers:provider.sourceBlockers.bind(provider)}),
    ...(provider.repositoryEvidence&&{repositoryEvidence:(...args:Parameters<NonNullable<ScmProvider['repositoryEvidence']>>)=>run('repository-evidence',()=>provider.repositoryEvidence!(...args))}),
    create:(...args)=>run('create',()=>provider.create(...args)),

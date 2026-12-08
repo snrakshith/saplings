@@ -1,6 +1,7 @@
 import { readFileSync, statSync } from 'node:fs';
 import { createPrivateKey } from 'node:crypto';
 import { existingCategories } from '../../../project-provisioning.js';
+import {templateSecurityGate} from './security-qualification.js';
 import { configuredOwners } from './preview.js';
 import { githubProvisioning, type ScmProvider } from './github.js';
 import type { Qualification } from './live.js';
@@ -34,6 +35,11 @@ export function projectProvisioningHost(env:NodeJS.ProcessEnv):{
     if(!teams||typeof teams!=='object'||Array.isArray(teams)||owners.some(owner=>typeof teams[owner]!=='string')||!Array.isArray(requiredChecks)||!requiredChecks.length)throw Error('Approved team mapping and required CI checks are required.');
     const codeowners=env.SAPLINGS_CONSOLE_PROJECT_REQUIRE_CODEOWNERS;
     if(codeowners!==undefined&&!['0','1'].includes(codeowners))throw Error('Invalid CODEOWNERS policy.');
-    return {owners,mock,provider:githubProvisioning({appId,privateKey,installations,teams,requiredChecks,actionsEvidence:true,metadata:true,requireCodeowners:codeowners==='1'}),qualification};
+    const evidenceFile=env.SAPLINGS_CONSOLE_PROJECT_SECURITY_EVIDENCE_FILE;
+    if(!evidenceFile)throw Error('Independent template security evidence file is required.');
+    const evidenceStat=statSync(evidenceFile);
+    if(!evidenceStat.isFile()||evidenceStat.size>256*1024||(evidenceStat.mode&0o022)!==0)throw Error('Invalid qualification evidence file.');
+    const qualificationBlockers=templateSecurityGate(JSON.parse(readFileSync(evidenceFile,'utf8')),JSON.parse(env.SAPLINGS_CONSOLE_PROJECT_SECURITY_TRUST_KEYS??'[]'),qualification,requiredChecks,codeowners==='1');
+    return {owners,mock,provider:githubProvisioning({appId,privateKey,installations,teams,requiredChecks,actionsEvidence:true,metadata:true,requireCodeowners:codeowners==='1',qualificationBlockers}),qualification};
   }catch{throw Error('Invalid project provisioning host configuration; verify secret reference, owner mapping and qualification.');}
 }
