@@ -40,6 +40,11 @@ export function backgroundAuthorization(db: DatabaseSync, hostToken: string, now
         'INSERT INTO project_provisioning_worker_grants VALUES(?,?,?) ON CONFLICT(operation_id) DO UPDATE SET expires=excluded.expires,proof=excluded.proof',
       ).run(op.id, expires, proof(op, expires));
     },
+    revoke(actor: string, op: LiveOperation) {
+      if (actor !== 'local-admin' || op.actor !== actor || op.mode !== 'live')
+        throw new InputError('Local admin and matching live operation required.', 403);
+      db.prepare('DELETE FROM project_provisioning_worker_grants WHERE operation_id=?').run(op.id);
+    },
     permits(op: LiveOperation) {
       if (op.mode !== 'live' || op.actor !== 'local-admin' || op.state !== 'queued') return false;
       const row = db

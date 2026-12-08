@@ -444,6 +444,8 @@ const liveWorker =
         projectProvisioning.owners,
         projectProvisioning.qualification,
         (op) => projectBackground.permits(op),
+        1000,
+        (op) => projectBackground.permits(op),
       )
     : undefined;
 const server = createConsoleApp({
