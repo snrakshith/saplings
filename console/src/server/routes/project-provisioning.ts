@@ -9,6 +9,11 @@ import { InputError, object } from '../input.js';
 import { currentOperator } from '../middleware/access.js';
 import type { ProjectProvisioningStore } from '../projects/provisioning/store.js';
 
+function param(value: unknown): string {
+  if (typeof value !== 'string' || !value) throw new InputError('Invalid route parameter.');
+  return value;
+}
+
 export function projectProvisioningRoutes(
   store: ProjectProvisioningStore,
   owners: string[],
@@ -48,7 +53,7 @@ export function projectProvisioningRoutes(
   });
   router.get('/projects/:projectId/provisioning', (req, res) => {
     const actor = currentOperator(res),
-      project = req.params.projectId;
+      project = param(req.params.projectId);
     if (
       actor.id.startsWith('emergency:') ||
       (actor.role !== 'admin' &&
@@ -72,7 +77,7 @@ export function projectProvisioningRoutes(
   router.post(base + '/preview/:id/archive', (req, res) => {
     const data = object(req.body);
     if (Object.keys(data).length !== 1) throw new InputError('Expected reviewed digest.');
-    res.json(store.archive(currentOperator(res).id, req.params.id, data.digest));
+    res.json(store.archive(currentOperator(res).id, param(req.params.id), data.digest));
   });
   router.post(base + '/preview/:id/destination', async (req, res) =>
     trackRequest(req, async () => {
@@ -82,7 +87,7 @@ export function projectProvisioningRoutes(
       res.json(
         await store.checkDestination(
           currentOperator(res).id,
-          req.params.id,
+          param(req.params.id),
           data.digest,
           owners,
           provider,
@@ -115,7 +120,7 @@ export function projectProvisioningRoutes(
     res.json(store.mockPipeline.list(currentOperator(res).id)),
   );
   router.get(base + '/mock-pipeline/:id', (req, res) =>
-    res.json(store.mockPipeline.status(currentOperator(res).id, req.params.id)),
+    res.json(store.mockPipeline.status(currentOperator(res).id, param(req.params.id))),
   );
   router.post(base + '/mock-pipeline', async (req, res) =>
     trackRequest(req, async () => {
@@ -144,15 +149,16 @@ export function projectProvisioningRoutes(
       if (!mockEnabled) throw new InputError('Mock pipeline is disabled.', 503);
       if (Object.keys(object(req.body)).length) throw new InputError('Expected empty request.');
       const actor = currentOperator(res).id;
-      const op = store.mockPipeline.recoverMock(actor, req.params.id);
+      const op = store.mockPipeline.recoverMock(actor, param(req.params.id));
       res.json(await runMockStages(actor, op));
     }),
   );
   router.get(base + '/provider-readiness/:owner', async (req, res) =>
     trackRequest(req, async () => {
-      if (!owners.includes(req.params.owner)) throw new InputError('Owner not permitted.', 403);
+      const owner = param(req.params.owner);
+      if (!owners.includes(owner)) throw new InputError('Owner not permitted.', 403);
       if (!provider?.readiness) throw new InputError('Live provider readiness unavailable.', 503);
-      res.json(await provider.readiness(req.params.owner));
+      res.json(await provider.readiness(owner));
     }),
   );
   router.get(base + '/operations', (_req, res) =>
@@ -167,13 +173,13 @@ export function projectProvisioningRoutes(
     }),
   );
   router.get(base + '/operations/:id/ci-evidence', (req, res) => {
-    const op = store.live.status(currentOperator(res).id, req.params.id);
+    const op = store.live.status(currentOperator(res).id, param(req.params.id));
     res.json(op.ci ?? null);
   });
   router.post(base + '/operations/:id/ci-evidence', async (req, res) =>
     trackRequest(req, async () => {
       if (Object.keys(object(req.body)).length) throw new InputError('Expected empty request.');
-      const op = store.live.status(currentOperator(res).id, req.params.id);
+      const op = store.live.status(currentOperator(res).id, param(req.params.id));
       if (!owners.includes(op.input.owner)) throw new InputError('Owner not permitted.', 403);
       if (!op.repository || !op.commit || !provider?.ciEvidence)
         throw new InputError('Commit-bound CI evidence is unavailable.', 503);
@@ -187,10 +193,10 @@ export function projectProvisioningRoutes(
     }),
   );
   router.get(base + '/operations/:id/events', (req, res) =>
-    res.json(store.live.events(currentOperator(res).id, req.params.id)),
+    res.json(store.live.events(currentOperator(res).id, param(req.params.id))),
   );
   router.get(base + '/operations/:id', (req, res) =>
-    res.json(store.live.status(currentOperator(res).id, req.params.id)),
+    res.json(store.live.status(currentOperator(res).id, param(req.params.id))),
   );
   router.post(base + '/operations', (req, res) => {
     if (!provider) throw new InputError('Live project provisioning is disabled.', 503);
@@ -219,7 +225,7 @@ export function projectProvisioningRoutes(
       throw new InputError('Background live execution is disabled.', 503);
     if (Object.keys(object(req.body)).length) throw new InputError('Expected empty request.');
     const actor = currentOperator(res).id,
-      op = store.live.status(actor, req.params.id);
+      op = store.live.status(actor, param(req.params.id));
     background.grant(actor, op);
     res.status(202).json(op);
   });
@@ -230,7 +236,7 @@ export function projectProvisioningRoutes(
       res.json(
         await store.live.advance(
           currentOperator(res).id,
-          req.params.id,
+          param(req.params.id),
           provider,
           owners,
           qualified,
@@ -245,7 +251,7 @@ export function projectProvisioningRoutes(
       res.json(
         await store.live.reconcile(
           currentOperator(res).id,
-          req.params.id,
+          param(req.params.id),
           provider,
           owners,
           qualified,
@@ -256,11 +262,13 @@ export function projectProvisioningRoutes(
   router.post(base + '/operations/:id/retry', (req, res) => {
     if (!provider) throw new InputError('Live project provisioning is disabled.', 503);
     if (Object.keys(object(req.body)).length) throw new InputError('Expected empty request.');
-    res.json(store.live.retryReadOnly(currentOperator(res).id, req.params.id, owners, qualified));
+    res.json(
+      store.live.retryReadOnly(currentOperator(res).id, param(req.params.id), owners, qualified),
+    );
   });
   router.post(base + '/operations/:id/cancel', (req, res) => {
     if (Object.keys(object(req.body)).length) throw new InputError('Expected empty request.');
-    res.json(store.live.cancel(currentOperator(res).id, req.params.id));
+    res.json(store.live.cancel(currentOperator(res).id, param(req.params.id)));
   });
   return router;
 }

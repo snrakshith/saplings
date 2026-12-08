@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { DatabaseSync } from 'node:sqlite';
+import { randomUUID } from 'node:crypto';
 import { LiveProvisioning } from '../dist/server/projects/provisioning/live.js';
 import { planDigest } from '../dist/server/projects/provisioning/preview.js';
 import { gitBlobHash, ScmFailure } from '../dist/server/projects/provisioning/github.js';
@@ -27,7 +28,7 @@ const preview = {
   manifest: [],
   expiresAt: 99999,
 };
-const key = 'abcdefab-1234-1234-1234-123456789abc';
+const key = randomUUID();
 const qualification = { 'mobile-saas': snapshotDigest };
 const receipt = { id: '123', url: 'https://github.com/example-org/example-app', branch: 'main' };
 const commit = 'c'.repeat(40);

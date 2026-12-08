@@ -94,6 +94,11 @@ test('background authorization is immutable, expires and is revoked by credentia
 });
 
 import { spawnSync } from 'node:child_process';
+import { fileURLToPath } from 'node:url';
+
+const crashWorker = fileURLToPath(
+  new URL('./fixtures/project-self-service-crash.mjs', import.meta.url),
+);
 test('process death after durable mock create recovers the same receipt without duplicate SCM writes', async () => {
   const dir = mkdtempSync(join(tmpdir(), 'pss-kill-')),
     path = join(dir, 'store.sqlite');
@@ -105,24 +110,9 @@ test('process death after durable mock create recovers the same receipt without 
     op = engine.submit('local-admin', randomUUID(), preview(null), files, owners, {});
     db.close();
     db = undefined;
-    const liveUrl = new URL('../dist/server/projects/provisioning/live.js', import.meta.url).href;
-    const mockUrl = new URL('../dist/server/projects/provisioning/mock-scm.js', import.meta.url)
-      .href;
-    const child = spawnSync(
-      process.execPath,
-      [
-        '--input-type=module',
-        '-e',
-        `
-   import {DatabaseSync} from 'node:sqlite';
-   import {LiveProvisioning} from ${JSON.stringify(liveUrl)};
-   import {sqliteMockScm} from ${JSON.stringify(mockUrl)};
-   const db=new DatabaseSync(${JSON.stringify(path)}),engine=new LiveProvisioning(db,()=>1000,'mock'),scm=sqliteMockScm(db);
-   await engine.advance('local-admin',${JSON.stringify(op.id)},{...scm,create:async(...args)=>{await scm.create(...args);process.kill(process.pid,'SIGKILL');}},['example-org'],{});
-  `,
-      ],
-      { timeout: 30000 },
-    );
+    const child = spawnSync(process.execPath, [crashWorker, path, op.id, 'create'], {
+      timeout: 30000,
+    });
     assert.equal(child.signal, 'SIGKILL');
     db = new DatabaseSync(path);
     const resumed = new LiveProvisioning(db, () => 62000, 'mock');
@@ -192,26 +182,9 @@ test('process death at every provider boundary and inside atomic registration le
         op = await engine.advance('local-admin', op.id, scm, owners, {});
       db.close();
       db = undefined;
-      const child = spawnSync(
-        process.execPath,
-        [
-          '--input-type=module',
-          '-e',
-          `
-    import {DatabaseSync} from 'node:sqlite';
-    import {LiveProvisioning} from ${JSON.stringify(new URL('../dist/server/projects/provisioning/live.js', import.meta.url).href)};
-    import {sqliteMockScm} from ${JSON.stringify(new URL('../dist/server/projects/provisioning/mock-scm.js', import.meta.url).href)};
-    const db=new DatabaseSync(${JSON.stringify(path)}),engine=new LiveProvisioning(db,()=>1000,'mock'),scm=sqliteMockScm(db),stage=${JSON.stringify(stage)};
-    const provider={...scm};
-    if(stage==='register'){
-     db.function('fixture_crash',()=>{process.kill(process.pid,'SIGKILL');return 0;});
-     db.exec('CREATE TEMP TRIGGER crash_registration AFTER INSERT ON project_provisioning_mock_registrations BEGIN SELECT fixture_crash(); END;');
-    }else provider[stage]=async(...args)=>{await scm[stage](...args);process.kill(process.pid,'SIGKILL');};
-    await engine.advance('local-admin',${JSON.stringify(op.id)},provider,['example-org'],{});
-   `,
-        ],
-        { timeout: 30000 },
-      );
+      const child = spawnSync(process.execPath, [crashWorker, path, op.id, stage], {
+        timeout: 30000,
+      });
       assert.equal(child.signal, 'SIGKILL', stage);
       db = new DatabaseSync(path);
       const resumed = new LiveProvisioning(db, () => 62000, 'mock');
