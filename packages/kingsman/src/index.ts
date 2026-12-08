@@ -35,6 +35,7 @@ import type {
 } from './types.js';
 export type * from './types.js';
 export type { OrganizationInvitationDelivery } from './organization-invitation-delivery.js';
+export { startOrganizationInvitationWorker } from './organization-invitation-delivery.js';
 export { IdentityError, validateRealmConfig, loadRealmConfig, MemoryIdentityStore };
 export { validateRedirectUris } from './config.js';
 const digest = (v: string) => createHash('sha256').update(v).digest('hex');
@@ -1701,8 +1702,25 @@ export class IdentityPlatform {
       for (const session of await tx.list<Session>(this.realm, 'sessions'))
         if (session.userId === target && !session.revoked)
           await tx.put(this.realm, 'sessions', { ...session, revoked: true });
+      // Session revocation alone must not leave reusable authorization codes or refresh families.
+      // These are realm credentials, matching the existing realm-wide session revocation policy.
+      for (const code of await tx.list<AuthCode>(this.realm, 'authorization-codes'))
+        if (code.userId === target)
+          await tx.delete(this.realm, 'authorization-codes', code.id);
+      const families = new Set(
+        (await tx.list<Refresh>(this.realm, 'refresh-tokens'))
+          .filter((refresh) => refresh.userId === target)
+          .map((refresh) => refresh.family),
+      );
+      for (const family of families)
+        await tx.put(this.realm, 'refresh-families', { id: family, revoked: true });
       for (const invite of await tx.list<OrgInvitation>(this.realm, 'org-invitations'))
-        if (invite.orgId === org.id && invite.email === account.email.toLowerCase())
+        if (
+          invite.orgId === org.id &&
+          (invite.email === account.email.toLowerCase() ||
+            ((action === 'member-remove' || action === 'member-suspend') &&
+              invite.createdBy === target))
+        )
           await tx.delete(this.realm, 'org-invitations', invite.id);
       await this.organizationAudit(tx, org.id, actor.userId, String(action), target);
       return {

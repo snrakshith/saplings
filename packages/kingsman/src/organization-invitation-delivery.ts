@@ -76,7 +76,15 @@ export async function flushInvitationDeliveries(
   for (let i = 0; i < 20; i++) {
     const claimed = await store.transaction(realm, async (tx) => {
       const at = now();
-      const row = (await tx.list<Invitation>(realm, collection))
+      const invitations = await tx.list<Invitation>(realm, collection);
+      // Expired invitation tokens are already unusable. Remove their encrypted payloads
+      // even when the organization never issues another invitation.
+      const expired = invitations
+        .filter((invite) => invite.expiresAt <= at)
+        .sort((a, b) => a.expiresAt - b.expiresAt || a.id.localeCompare(b.id))
+        .slice(0, 20);
+      for (const invite of expired) await tx.delete(realm, collection, invite.id);
+      const row = invitations
         .filter((r) => r.publicId && r.expiresAt > at && r.delivery?.sealed &&
           ['queued', 'sending'].includes(r.delivery.status) && r.delivery.dueAt <= at)
         .sort((a, b) => a.delivery!.dueAt - b.delivery!.dueAt || a.id.localeCompare(b.id))[0];
@@ -125,4 +133,53 @@ export async function flushInvitationDeliveries(
     if (success) sent++;
   }
   return sent;
+}
+
+/**
+ * Explicit host lifecycle for one platform realm. Start only after durable storage
+ * and the provider are ready. Polls sequentially and stop drains the in-flight
+ * flush before the host closes its store. The callback receives no provider error
+ * or invitation content; hosts may increment a generic failure metric.
+ * Distributed exclusion remains the responsibility of the transactional claim.
+ */
+export function startOrganizationInvitationWorker(
+  flush: () => Promise<number>,
+  options: { intervalMs?: number; onFailure?: () => void } = {},
+) {
+  const interval = options.intervalMs ?? 30_000;
+  if (!Number.isSafeInteger(interval) || interval < 1_000 || interval > 300_000)
+    throw Error('Invalid invitation worker interval');
+  let stopped = false;
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  let active: Promise<void> | undefined;
+  const schedule = () => {
+    if (!stopped) {
+      timer = setTimeout(run, interval);
+      timer.unref();
+    }
+  };
+  function run() {
+    if (stopped) return;
+    active = Promise.resolve()
+      .then(flush)
+      .then(
+        () => undefined,
+        () => {
+          try {
+            options.onFailure?.();
+          } catch {
+            // A failing metrics callback must not terminate the worker.
+          }
+        },
+      )
+      .finally(schedule);
+  }
+  run();
+  return {
+    async stop() {
+      stopped = true;
+      clearTimeout(timer);
+      await active;
+    },
+  };
 }

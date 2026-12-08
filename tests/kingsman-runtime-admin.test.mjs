@@ -397,12 +397,22 @@ test('client revision invalidates already issued authorization codes, access and
     /Fresh native MFA/,
   );
   await store.put(realm, 'sessions', originalSession);
+  await store.put(realm, 'authorization-codes', { id: 'offboard-code', userId: 'other' });
+  await store.put(realm, 'authorization-codes', { id: 'unrelated-code', userId: 'user' });
+  await store.put(realm, 'refresh-tokens', { id: 'offboard-refresh', userId: 'other', family: 'offboard-family' });
+  await store.put(realm, 'org-invitations', { id: 'issued-by-member', orgId: ownOrg.id, email: 'pending@example.invalid', createdBy: 'other', expiresAt: now + 60000 });
+  await store.put(realm, 'org-invitations', { id: 'other-org-invite', orgId: 'foreign-org', email: 'pending@example.invalid', createdBy: 'other', expiresAt: now + 60000 });
   const suspended = await admin(ownOrg.id, {
     action: 'member-suspend',
     userId: 'other',
     revision: directory.revision,
   });
   assert.equal(suspended.suspended, true);
+  assert.equal(await store.get(realm, 'authorization-codes', 'offboard-code'), undefined);
+  assert.ok(await store.get(realm, 'authorization-codes', 'unrelated-code'));
+  assert.equal((await store.get(realm, 'refresh-families', 'offboard-family')).revoked, true);
+  assert.equal(await store.get(realm, 'org-invitations', 'issued-by-member'), undefined);
+  assert.ok(await store.get(realm, 'org-invitations', 'other-org-invite'));
   assert.equal(
     (await admin(ownOrg.id, { action: 'members' })).items.find((item) => item.id === 'other')
       .suspended,
