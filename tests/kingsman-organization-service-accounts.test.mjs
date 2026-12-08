@@ -35,3 +35,47 @@ test('native organization account scope, rotation, expiry and host delegation', 
   now = second.account.expiresAt;
   assert.equal(await verify(second.token), undefined);
 });
+
+test('real Kingsman introspection feeds the Console native machine boundary and observes revocation', async () => {
+  const { IdentityPlatform } = await import('../packages/kingsman/src/index.ts');
+  const { enterpriseAuthenticator } = await import('../console/src/server/middleware/enterprise-auth.ts');
+  const { operatorMayAccess } = await import('../console/src/server/middleware/operator-policy.ts');
+  const store = new MemoryIdentityStore();
+  const realm = 'platform', issuer = 'https://identity.example.invalid/realms/platform';
+  const audience = 'console-browser', clientId = 'console-host', secret = 'fixture-host-secret';
+  const config = {
+    apiVersion: 'identity.sapling.dev/v1alpha1', kind: 'RealmConfig',
+    metadata: { name: realm, environment: 'test' },
+    spec: {
+      frontend: { issuer },
+      keys: { providers: [{ name: 'rsa', type: 'rsa-generated', algorithm: 'RS256', active: true }] },
+      tokens: { defaultSignatureAlgorithm: 'RS256', accessToken: { ttl: '5m' }, refreshToken: { ttl: '1h', rotate: true, reuseDetection: 'revoke-family' } },
+      sessions: { sso: { idle: '30m', max: '1h' } },
+      security: { passwordPolicy: { hashAlgorithm: 'argon2id', minLength: 10 } },
+      organizations: { enabled: true },
+      clients: [
+        { clientId: audience, accessType: 'public', clientAudienceOnly: true, pkce: 'S256', grants: { authorizationCode: true }, redirectUris: ['https://console.example.invalid/callback'] },
+        { clientId, accessType: 'confidential', authenticator: 'client-secret', secret: 'host:console', introspectAccessFor: [audience], administerOrganizations: true },
+      ],
+    },
+  };
+  const identity = new IdentityPlatform(config, { store, resolveSecret: async () => secret });
+  await store.put(realm, 'organizations', { id: 'org', name: 'Org', ownerId: 'owner', members: { owner: 'org-owner' } });
+  const call = (op) => store.transaction(realm, (tx) => organizationServiceAccountOperation({
+    tx, realm, organizationId: 'org', actor: 'owner', client: { id: clientId, revision: 0, audience }, allowedProjects: ['a'],
+    op: { ...op, ceiling: { role: 'viewer', projects: { a: ['staging'] } } }, now: Date.now(),
+  }));
+  const issued = await call({ action: 'service-account-create', name: 'Build reader', role: 'viewer', projects: ['a'], environments: ['staging'], ttlHours: 1 });
+  const authenticate = enterpriseAuthenticator({
+    endpoint: issuer + '/protocol/openid-connect/introspect', issuer, audience, clientId, clientSecret: secret,
+    grants: [{ subject: 'owner', id: 'owner', role: 'viewer', projects: ['a'] }],
+    platformOrganizations: [{ id: 'org', name: 'Org', projects: ['a'] }], platformOrganizationAdmin: true,
+  }, async (_url, init) => Response.json(await identity.introspectToken({ clientId, clientSecret: secret, token: init.body.get('token') })));
+  const grant = await authenticate('Bearer ' + issued.token);
+  assert.equal(grant.id, 'platform-machine:' + issued.account.id);
+  assert.equal(operatorMayAccess(grant, 'GET', '/projects/a/scorecards/staging/report'), true);
+  assert.equal(operatorMayAccess(grant, 'GET', '/projects/a/scorecards/production/report'), false);
+  assert.equal(operatorMayAccess(grant, 'GET', '/projects/b/scorecards/staging/report'), false);
+  await call({ action: 'service-account-revoke', accountId: issued.account.id, revision: 1 });
+  assert.equal(await authenticate('Bearer ' + issued.token), undefined);
+});

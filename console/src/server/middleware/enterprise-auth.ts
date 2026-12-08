@@ -234,8 +234,9 @@ export function enterpriseAuthenticator(settings: Settings, send: typeof fetch =
         return;
       if (authorization.startsWith('Bearer sop_')) {
         if (!strict || !settings.platformOrganizationAdmin || expectedSubject !== undefined || claims.client_id !== settings.clientId) return undefined;
+        const credentialId = /^Bearer sop_([a-f0-9-]{36})\.[A-Za-z0-9_-]{43}$/.exec(authorization)?.[1];
         const machine = claims.platform_service_account;
-        if (!machine || typeof machine.id !== 'string' || !/^[a-f0-9-]{36}$/.test(machine.id) ||
+        if (!credentialId || !machine || machine.id !== credentialId || typeof machine.id !== 'string' || !/^[a-f0-9-]{36}$/.test(machine.id) ||
             claims.sub !== 'platform-machine:' + machine.id || typeof machine.organizationId !== 'string' ||
             !['viewer', 'editor', 'operator'].includes(machine.role) ||
             !Array.isArray(machine.projects) || !machine.projects.length || machine.projects.length > 20 ||

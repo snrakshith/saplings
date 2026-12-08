@@ -1,4 +1,4 @@
-import { createHash, randomUUID } from 'node:crypto';
+import { createHash, randomUUID, timingSafeEqual } from 'node:crypto';
 import { IdentityError } from './config.js';
 import { issueManagedCredential } from './managed-credential.js';
 import type { IdentityStore } from './types.js';
@@ -110,7 +110,7 @@ export async function verifyOrganizationServiceAccount(tx: IdentityStore, realm:
   const match = tokenPattern.exec(token);
   if (!match) return undefined;
   const account = await tx.get<Account>(realm, collection, match[1]!);
-  if (!account || account.revoked || account.expiresAt <= now || account.digest !== hash(token) ||
+  if (!account || account.revoked || account.expiresAt <= now || !/^[a-f0-9]{64}$/.test(account.digest) || !timingSafeEqual(Buffer.from(account.digest, 'hex'), Buffer.from(hash(token), 'hex')) ||
       account.client.id !== client.id || account.client.revision !== client.revision || !client.audiences.includes(account.client.audience)) return undefined;
   const organization = await tx.get<{ archived?: boolean }>(realm, 'organizations', account.organizationId);
   if (!organization || organization.archived) return undefined;

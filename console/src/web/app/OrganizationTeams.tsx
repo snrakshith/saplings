@@ -202,22 +202,23 @@ export function OrganizationTeams({
                 .map((role) => (
                   <li key={role.id}>
                     {role.name} · {role.permissions.join(', ')}
-                    <Button
-                      type="button"
-                      onClick={() =>
-                        void mutate({
-                          action: 'role-update',
-                          roleId: role.id,
-                          revision: role.revision,
-                          name: role.name,
-                          permissions: role.permissions.includes('teams:rename')
-                            ? role.permissions.filter((permission) => permission !== 'teams:rename')
-                            : [...role.permissions, 'teams:rename'],
-                        })
-                      }
-                    >
-                      Toggle rename permission
-                    </Button>
+                    <Button type="button" onClick={() => {
+                      const name = window.prompt('New role name', role.name)?.trim();
+                      if (name && name !== role.name)
+                        void mutate({ action: 'role-update', roleId: role.id, revision: role.revision, name, permissions: role.permissions });
+                    }}>Rename role</Button>
+                    <fieldset>
+                      <legend>Role permissions</legend>
+                      {['teams:rename', 'ownership:read', 'catalog:read', 'catalog:write', 'catalog:archive', 'releases:read', 'releases:write', 'releases:publish', 'applications:read', 'applications:write'].map((permission) => (
+                        <label key={permission}>
+                          <input type="checkbox" checked={role.permissions.includes(permission)} onChange={(event) => void mutate({
+                            action: 'role-update', roleId: role.id, revision: role.revision, name: role.name,
+                            permissions: event.target.checked ? [...role.permissions, permission] : role.permissions.filter((value) => value !== permission),
+                          })} />
+                          {permission}
+                        </label>
+                      ))}
+                    </fieldset>
                     <Button
                       type="button"
                       onClick={() => {

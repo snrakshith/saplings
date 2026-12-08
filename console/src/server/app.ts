@@ -513,6 +513,11 @@ export function createConsoleApp({
         store.project(operation.projectId);
       }
       const allowedProjects = org.projects.filter((project) => environmentAllowed(scopeForProject(actor, project), 'shared'));
+      if (action === 'service-account-create') {
+        if (!Array.isArray(operation.projects) || operation.projects.some((project) => typeof project !== 'string' || !allowedProjects.includes(project)))
+          throw new InputError('Service account project scope denied.', 403);
+        for (const project of operation.projects) store.project(project as string);
+      }
       if (action.startsWith('service-account-')) {
         if (Object.hasOwn(operation, 'ceiling')) throw new InputError('Unexpected service account field.');
         operation.ceiling = { role: actor.role, projects: Object.fromEntries(allowedProjects.map((project) => [
