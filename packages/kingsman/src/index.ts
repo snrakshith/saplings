@@ -1762,6 +1762,8 @@ export class IdentityPlatform {
           'roles',
           'access-list',
           'ownership-list',
+          'ownership-detail',
+          'team-search',
           'project-access',
           'project-role-list',
           'service-account-list',

@@ -55,6 +55,8 @@ const actions = new Set([
   'teams',
   'team-create',
   'ownership-list',
+  'ownership-detail',
+  'team-search',
   'project-access',
   'project-role-list',
   'project-role-set',
@@ -201,7 +203,8 @@ export async function organizationTeamOperation(input: {
   const scopedTeams = (await tx.list<Team>(realm, teams)).filter(
     (team) => team.organizationId === org.id,
   );
-  const ownedProjects = (await tx.list<ProjectOwnership>(realm, ownership)).filter((binding) => binding.organizationId === org.id);
+  const allOwnership = await tx.list<ProjectOwnership>(realm, ownership);
+  const ownedProjects = allOwnership.filter((binding) => binding.organizationId === org.id);
   const scopedProjectRoles = (await tx.list<ProjectRole>(realm, projectRoles)).filter((binding) => binding.organizationId === org.id);
   const scopedRoles = (await tx.list<CustomRole>(realm, roles)).filter(
     (role) => role.organizationId === org.id,
@@ -271,6 +274,35 @@ export async function organizationTeamOperation(input: {
     return request.status;
   }
   switch (op.action) {
+    case 'team-search': {
+      exact(op, 'projectId', 'search', ...(op.after === undefined ? [] : ['after']));
+      const projectId = id(op.projectId);
+      if (!allowedProjects.includes(projectId)) return fail('Project outside granted scope', 403);
+      if (typeof op.search !== 'string' || !op.search.trim() || op.search.length > 100)
+        return fail('Invalid team search');
+      const term = op.search.trim().toLowerCase();
+      const after = op.after === undefined ? '' : id(op.after);
+      const items: { id: string; name: string }[] = [];
+      for (const team of [...scopedTeams].sort((a, b) => a.id < b.id ? -1 : a.id > b.id ? 1 : 0)) {
+        if (team.id <= after || !team.projects.includes(projectId) ||
+            ![team.id, team.name].some((value) => value.toLowerCase().includes(term)) ||
+            !(await can(team, 'teams:read'))) continue;
+        items.push({ id: team.id, name: team.name });
+        if (items.length === 51) break;
+      }
+      return { items: items.slice(0, 50), next: items.length > 50 ? items[49]!.id : null };
+    }
+    case 'ownership-detail': {
+      exact(op, 'projectId');
+      const projectId = id(op.projectId);
+      if (!allowedProjects.includes(projectId)) return fail('Project outside granted scope', 403);
+      const binding = ownedProjects.find((item) => item.projectId === projectId);
+      const team = scopedTeams.find((item) => item.id === binding?.teamId);
+      if (!binding || !team || !team.projects.includes(projectId) || !(await can(team, 'ownership:read')))
+        return fail('Project ownership unavailable', 404);
+      return { organizationId: org.id, projectId, revision: binding.revision,
+        team: { id: team.id, name: team.name, revision: team.revision } };
+    }
     case 'project-role-list': {
       exact(op, 'projectId', ...(op.after === undefined ? [] : ['after']));
       requireAdmin();
@@ -354,6 +386,8 @@ export async function organizationTeamOperation(input: {
       const team = scopedTeams.find((item) => item.id === id(op.teamId));
       if (!team || team.archived || !inScope(team) || !team.projects.includes(projectId))
         return fail('Eligible owning team required', 404);
+      if (allOwnership.some((binding) => binding.projectId === projectId && binding.organizationId !== org.id))
+        return fail('Project ownership already bound to another organization', 409);
       const previous = ownedProjects.find((binding) => binding.projectId === projectId);
       const oldTeam = scopedTeams.find((item) => item.id === previous?.teamId);
       if (previous && (!oldTeam || !inScope(oldTeam))) return fail('Current owner outside granted scope', 403);

@@ -3,7 +3,7 @@ import type { RequestHandler, Response } from 'express';
 import type { enterpriseAuthenticator } from './enterprise-auth.js';
 import type { browserAuthentication } from '../browser-auth.js';
 import { consoleGrants, operatorMayAccess, scopeForPath, type ConsoleGrant } from './operator-policy.js';
-import { nativeResourceAllowed } from './native-resource-policy.js';
+import { nativeDirectory, nativeResourceAllowed } from './native-resource-policy.js';
 
 export const localRequestsOnly: RequestHandler = (req, res, next) => {
   if (
@@ -81,6 +81,7 @@ export function authorizeConsole(
         return;
       }
       res.locals.consoleOperator = scopeForPath(grant, req.path);
+      res.locals.nativeDirectory = nativeDirectory(enterprise, grant, identity?.authorization);
       res.locals.nativeResourceAllowed = (method: string, path: string) =>
         nativeResourceAllowed(enterprise, grant!, identity?.authorization, method, path);
       if (!res.destroyed) next();

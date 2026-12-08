@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'vitest';
-import { nativeResourceAllowed, resourcePermission } from '../console/src/server/middleware/native-resource-policy.ts';
+import { nativeDirectory, nativeResourceAllowed, resourcePermission } from '../console/src/server/middleware/native-resource-policy.ts';
 
 test('native policy maps resource operations and fails closed on denied or malformed responses', async () => {
   assert.deepEqual(resourcePermission('POST', '/projects/a/catalog-components/c/archive'), { project: 'a', permission: 'catalog:archive' });
@@ -20,4 +20,20 @@ test('native policy maps resource operations and fails closed on denied or malfo
   assert.equal(await nativeResourceAllowed(enterprise, actor, 'Bearer fixture', 'POST', path), false);
   assert.equal(await nativeResourceAllowed(enterprise, actor, undefined, 'POST', path), false);
   assert.equal(await nativeResourceAllowed(enterprise, actor, 'Bearer fixture', 'POST', '/projects/b/applications'), false);
+});
+
+test('native directory validates owner and team projections and fails closed on missing membership', async () => {
+  const id = '11111111-1111-4111-8111-111111111111';
+  const actor = { id: 'sso:user', role: 'viewer', projects: ['a'], environments: ['shared'], organizationEnforced: true,
+    platformOrganizations: [{ id: 'org', projects: ['a'], role: 'org-member', name: 'Org' }] };
+  let result = { status: 200, data: { organizationId: 'org', projectId: 'a', revision: 1, team: { id, name: 'Platform', revision: 1 } } };
+  const directory = nativeDirectory({ organizationAdminEnabled: true, async organizationOperation() { return result; } }, actor, 'Bearer fixture');
+  assert.equal((await directory.owner('a')).team.id, id);
+  assert.equal(await directory.owner('b'), null);
+  result = { status: 200, data: { ...result.data, organizationId: 'foreign' } };
+  assert.equal(await directory.owner('a'), null);
+  result = { status: 200, data: { items: [{ id, name: 'Platform', members: ['private'] }], next: null } };
+  assert.deepEqual(await directory.search('a', 'plat', ''), { items: [{ id, name: 'Platform' }], next: null });
+  result = { status: 503, data: {} };
+  assert.deepEqual(await directory.search('a', 'plat', ''), { items: [], next: null });
 });

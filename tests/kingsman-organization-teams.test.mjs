@@ -230,3 +230,23 @@ test('direct project role assignment is scoped, revision fenced, deny-first and 
   assert.equal(page.items[0].revoked, true);
   assert.equal(page.items[0].revision, 2);
 });
+
+test('canonical ownership is unique across organizations and directory reads respect project and member scope', async () => {
+  const store = new MemoryIdentityStore(), realm = 'platform';
+  const org = { id: 'org-a', ownerId: 'owner', members: { owner: 'org-owner', member: 'org-member' } };
+  await store.put(realm, 'users', { id: 'member', enabled: true });
+  const call = (actor, op, allowedProjects = ['a'], organization = org) =>
+    store.transaction(realm, (tx) => organizationTeamOperation({ tx, realm, org: organization, actor, allowedProjects, op, now: 1 }));
+  const team = await call('owner', { action: 'team-create', name: 'Platform', projects: ['a'] });
+  await call('owner', { action: 'ownership-assign', projectId: 'a', teamId: team.id, revision: 0 });
+  const owner = await call('owner', { action: 'ownership-detail', projectId: 'a' });
+  assert.equal(owner.team.id, team.id);
+  assert.equal(owner.revision, 1);
+  const search = { action: 'team-search', projectId: 'a', search: 'plat' };
+  assert.deepEqual((await call('owner', search)).items, [{ id: team.id, name: 'Platform' }]);
+  assert.deepEqual((await call('member', search)).items, []);
+  await assert.rejects(call('member', { action: 'ownership-detail', projectId: 'a' }), /unavailable/);
+  const foreign = { ...org, id: 'org-b' };
+  const other = await call('owner', { action: 'team-create', name: 'Other', projects: ['a'] }, ['a'], foreign);
+  await assert.rejects(call('owner', { action: 'ownership-assign', projectId: 'a', teamId: other.id, revision: 0 }, ['a'], foreign), /another organization/);
+});

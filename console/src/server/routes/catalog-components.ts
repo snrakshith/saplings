@@ -56,6 +56,14 @@ export function catalogComponentRoutes(store: CatalogRouteRepositories) {
         };
         await store.appendConsoleAudit({ ...event, status: null });
         try {
+          if (res.locals.nativeDirectory?.enabled) {
+            const owner = await res.locals.nativeDirectory.owner(project.id);
+            await store.appendConsoleAudit({ ...event, status: owner ? 200 : 404 });
+            res.json(owner ? { state: 'verified', source: 'organization-project', team: owner.team,
+              organizationId: owner.organizationId, ownershipRevision: owner.revision, members: [] }
+              : { state: 'unavailable', source: 'organization-project', team: null, members: [] });
+            return;
+          }
           const detail = await store.developerTeams.detail(project.id, component.owner, actor);
           await store.appendConsoleAudit({ ...event, status: 200 });
           res.json({

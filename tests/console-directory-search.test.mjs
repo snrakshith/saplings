@@ -78,3 +78,15 @@ test('application directory honors project-specific ceilings and rechecks contin
   const malformed = Buffer.from(JSON.stringify({ q: 'api', kind: 'application', project: ['alpha'], after: '' })).toString('base64url');
   await assert.rejects(searchConsoleDirectory(source, actor, { q: 'api', kind: 'application', cursor: malformed }), /cursor/);
 });
+
+test('mapped directory team search uses native authority without falling back to project-local rows', async () => {
+  const source = { projects: () => [{ id: 'alpha', name: 'Alpha', tenants: [] }],
+    developerTeams: { list() { throw Error('Local team source must not be queried'); } } };
+  const actor = { id: 'sso:dev', role: 'viewer', projects: ['alpha'], environments: ['shared'] };
+  const page = await searchConsoleDirectory(source, actor, { q: 'plat', kind: 'team' }, async () => true,
+    { enabled: true, async search(project, q, after) {
+      assert.deepEqual([project, q, after], ['alpha', 'plat', '']);
+      return { items: [{ id: '11111111-1111-4111-8111-111111111111', name: 'Platform' }], next: null };
+    } });
+  assert.equal(page.items[0].name, 'Platform');
+});

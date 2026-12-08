@@ -7,6 +7,7 @@ import type { ProjectSummary } from '../contracts.js';
 import type { CatalogRepository, TeamRepository } from './catalog-team-repositories.js';
 import type { ApplicationLifecycle } from './application-lifecycle.js';
 import { InputError } from './input.js';
+import type { NativeTeamPage } from './middleware/native-resource-policy.js';
 import {
   operatorMayAccess,
   scopeForProject,
@@ -54,6 +55,7 @@ export async function searchConsoleDirectory(
   actor: ConsoleGrant,
   input: Record<string, unknown>,
   nativeAllowed: (method: string, path: string) => Promise<boolean> = async () => true,
+  nativeTeams?: { enabled: boolean; search(project: string, search: string, after: string): Promise<NativeTeamPage> },
 ): Promise<DirectorySearchPage> {
   if (
     Object.keys(input).some((field) => !['q', 'kind', 'cursor'].includes(field)) ||
@@ -104,7 +106,9 @@ export async function searchConsoleDirectory(
       items = rows.slice(0, 50).map((tenant) => item(tenant.id, tenant.name));
       next = rows.length > 50 ? rows[49]!.id : null;
     } else if (kind === 'team' && operatorMayAccess(scoped, 'GET', base + '/developer-teams')) {
-      const page = await source.developerTeams.list(project.id, scoped, after, q);
+      const page = nativeTeams?.enabled
+        ? await nativeTeams.search(project.id, q, after)
+        : await source.developerTeams.list(project.id, scoped, after, q);
       items = page.items.map((team) => item(team.id, team.name));
       next = page.next;
     } else if (kind === 'component' && operatorMayAccess(scoped, 'GET', base + '/catalog-components') && await nativeAllowed('GET', base + '/catalog-components')) {

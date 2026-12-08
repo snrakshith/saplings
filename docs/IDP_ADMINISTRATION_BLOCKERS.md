@@ -113,3 +113,5 @@ Increment 27: native project-level direct role assignment and deny precedence ad
 Increment 28: native platform machine lifecycle and Console ingress integrated; clean-install persistent provider and end-to-end runtime verification remain. No provider activated.
 
 Increment 29: ADM-012 and ADM-018 source criteria implemented with verification pending. Native role lifecycle and direct project denies, account lifecycle and actual introspection integration test added. Remaining batch 1/2 partial tasks are ADM-008, ADM-011, ADM-013 and ADM-014. Canonical binding/team/resource persistence and complete worker/alternate path authorization are not asserted closed.
+
+Increment 30: native ownership and team-search read paths integrated; cross-organization duplicate ownership rejected. Remaining write-side ownership, project binding lifecycle and team persistence consolidation are open.

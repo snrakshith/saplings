@@ -345,7 +345,7 @@ export function createConsoleApp({
   );
   api.get('/directory-search', async (req, res) =>
     trackRequest(req, async () => {
-      res.json(await searchConsoleDirectory(store, currentOperator(res), req.query, res.locals.nativeResourceAllowed));
+      res.json(await searchConsoleDirectory(store, currentOperator(res), req.query, res.locals.nativeResourceAllowed, res.locals.nativeDirectory));
     }),
   );
   api.get('/access-preview', (req, res) => {
