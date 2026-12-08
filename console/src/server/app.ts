@@ -240,6 +240,16 @@ export function createConsoleApp({
     const { id, role, environments } = currentOperator(res);
     res.json({ id, role, ...(environments && { environments }) });
   });
+  api.get('/platform-organizations', (req, res) => {
+    const actor = currentOperator(res);
+    if (req.get('authorization') || !actor.id.startsWith('sso:'))
+      throw new InputError('Verified browser identity required.', 403);
+    const organizations = actor.platformOrganizations;
+    res.json({
+      available: organizations !== undefined,
+      organizations: organizations ?? [],
+    });
+  });
   api.get('/ci-evidence', async (req, res) =>
     trackRequest(req, async () => {
       if (currentOperator(res).role !== 'admin')

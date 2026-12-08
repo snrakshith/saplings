@@ -9,6 +9,8 @@ type Settings = {
   clientId: string;
   clientSecret: string;
   grants: SubjectGrant[];
+  /** Explicit host mapping, scoped to the configured issuer; never grants project access. */
+  platformOrganizations?: { id: string; name: string; projects: string[] }[];
 };
 const key = /^[a-z0-9](?:[a-z0-9-]{0,38}[a-z0-9])?$/;
 const allowed: readonly string[] = [...environments, 'shared', 'default'];
@@ -28,6 +30,32 @@ export function enterpriseAuthenticator(settings: Settings, send: typeof fetch =
     settings.grants.length > 100
   )
     throw Error('Invalid enterprise console identity settings.');
+  const bindings = new Map<string, { id: string; name: string; projects: string[] }>();
+  const boundProjects = new Set<string>();
+  const orgKey = /^[a-zA-Z0-9][a-zA-Z0-9_.:-]{0,127}$/;
+  if (settings.platformOrganizations !== undefined) {
+    if (!Array.isArray(settings.platformOrganizations) || settings.platformOrganizations.length > 50)
+      throw Error('Invalid platform organization bindings.');
+    for (const org of settings.platformOrganizations) {
+      if (
+        !org ||
+        typeof org.id !== 'string' ||
+        !orgKey.test(org.id) ||
+        bindings.has(org.id) ||
+        typeof org.name !== 'string' ||
+        !org.name.trim() ||
+        org.name.length > 100 ||
+        !Array.isArray(org.projects) ||
+        org.projects.length > 100 ||
+        org.projects.some((project) => typeof project !== 'string' || !key.test(project)) ||
+        new Set(org.projects).size !== org.projects.length ||
+        org.projects.some((project) => boundProjects.has(project))
+      )
+        throw Error('Invalid or overlapping platform organization binding.');
+      for (const project of org.projects) boundProjects.add(project);
+      bindings.set(org.id, { id: org.id, name: org.name.trim(), projects: [...org.projects] });
+    }
+  }
   const subjects = new Map<string, ConsoleGrant>();
   const ids = new Set<string>();
   for (const grant of settings.grants) {
@@ -129,7 +157,40 @@ export function enterpriseAuthenticator(settings: Settings, send: typeof fetch =
         (claims.token_type !== undefined && String(claims.token_type).toLowerCase() !== 'bearer')
       )
         return;
-      return subjects.get(claims.sub);
+      const grant = subjects.get(claims.sub);
+      if (!grant || settings.platformOrganizations === undefined) return grant;
+      const memberships: unknown = claims.organization_memberships;
+      // Membership metadata is only usable with an explicit subject-bound browser verification.
+      // Missing, oversized or malformed provider claims do not widen legacy project grants.
+      if (
+        expectedSubject === undefined ||
+        !Array.isArray(memberships) ||
+        memberships.length > 50
+      )
+        return grant;
+      const seen = new Set<string>();
+      const organizations: NonNullable<ConsoleGrant['platformOrganizations']> = [];
+      for (const membership of memberships) {
+        if (
+          !membership ||
+          typeof membership.id !== 'string' ||
+          !orgKey.test(membership.id) ||
+          seen.has(membership.id) ||
+          typeof membership.role !== 'string' ||
+          !/^[a-zA-Z0-9_.:-]{1,100}$/.test(membership.role)
+        )
+          return grant;
+        seen.add(membership.id);
+        const binding = bindings.get(membership.id);
+        if (binding)
+          organizations.push({
+            id: binding.id,
+            name: binding.name,
+            role: membership.role,
+            projects: binding.projects.filter((project) => grant.projects.includes(project)),
+          });
+      }
+      return { ...grant, platformOrganizations: organizations };
     } catch {
       return undefined;
     }

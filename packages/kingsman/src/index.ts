@@ -1596,6 +1596,33 @@ export class IdentityPlatform {
         aud[0] === payload.client_id &&
         typeof payload.sid === 'string' &&
         (await this.runtimeAdmin.client(payload.client_id)).clientAudienceOnly === true;
+      // Never use the organization claim embedded in an old access token for this view.
+      // Only the explicitly delegated platform introspector receives current membership metadata.
+      const memberships = delegated
+        ? await this.store.transaction(this.realm, async (tx) => {
+            const session = await tx.get<Session>(this.realm, 'sessions', String(payload.sid));
+            const user = await tx.get<RealmUser>(this.realm, 'users', payload.sub);
+            const at = this.now();
+            if (
+              !session ||
+              session.revoked ||
+              session.userId !== payload.sub ||
+              session.idleUntil <= at ||
+              session.expiresAt <= at ||
+              payload.exp * 1000 <= at ||
+              !user?.enabled ||
+              (await tx.get(this.realm, 'access-revocations', digest(token)))
+            )
+              throw new IdentityError('SESSION_EXPIRED', 'Session invalid', 401);
+            if (!this.config.spec.organizations?.enabled) return [];
+            const rows = (await tx.list<Org>(this.realm, 'organizations')).filter((org) =>
+              Object.hasOwn(org.members, user.id),
+            );
+            // Omit the entire membership claim if it cannot be returned safely within the bound.
+            if (rows.length > 50) return undefined;
+            return rows.map((org) => ({ id: org.id, role: org.members[user.id]! }));
+          })
+        : undefined;
       return payload.client_id === client.clientId || delegated
         ? {
             active: true,
@@ -1606,6 +1633,7 @@ export class IdentityPlatform {
             iss: payload.iss,
             aud: payload.aud,
             token_type: delegated || client.clientAudienceOnly ? 'Bearer' : 'access_token',
+            ...(memberships !== undefined && { organization_memberships: memberships }),
           }
         : { active: false };
     } catch {

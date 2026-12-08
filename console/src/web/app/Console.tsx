@@ -12,6 +12,7 @@ import { TenantForm } from '../tenants/TenantForm.js';
 import { TenantLoader } from '../tenants/TenantLoader.js';
 import { Sidebar } from './Sidebar.js';
 import { TeamAdministration } from '../catalog/teams/TeamAdministration.js';
+import { PlatformOrganizationDirectory } from './PlatformOrganizationDirectory.js';
 import { MySettings } from './MySettings.js';
 import type { PersonalSettingsView } from '../../personal-settings.js';
 import { personalSettingsRequest } from './personal-settings-api.js';
@@ -274,6 +275,13 @@ export function Console({
               <h1>Teams</h1>
               <p>Manage teams in the selected project. Team roles never grant project access.</p>
             </header>
+            {token === '' && (
+              <PlatformOrganizationDirectory
+                api={api}
+                projects={projects}
+                onSelectProject={(projectId) => select({ projectId })}
+              />
+            )}
             {project ? (
               <TeamAdministration
                 key={project.id}

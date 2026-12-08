@@ -1,0 +1,65 @@
+# IDP administration blocked work register
+
+PR #113 · feat/idp-administration-governance · 8 December 2026
+
+This register is the outstanding dependency and acceptance ledger for the nine items originally planned after increment 4. A partial item can also have a blocker. Do not count a blocker as closed or substitute application-tenant identity, fixtures, or example data for qualified platform evidence. Owner labels below are proposed engineering workstreams, not assigned people.
+
+## Nine-item disposition
+
+| Item | Current disposition | Implemented evidence | Remaining acceptance / blocker |
+| --- | --- | --- | --- |
+| ADM-010 | Partial | Native admin member list; verified, single-use invite, reissue, list and revoke | B-01: console admin mutation port, member search, suspend/reactivate/offboard, session and grant revocation; B-03 delivery |
+| ADM-011 | Partial | Issuer-bound organization navigation and project-local Teams reuse | B-02: canonical organization team IDs, membership and project bindings; migration, owner protection and negative tests |
+| ADM-012 | Blocked | Existing Kingsman AccessService and project custom roles are reusable | B-02: organization role create/edit/archive, scoped assignment, explicit grant ceilings, authoritative membership adapter |
+| ADM-013 | Partial | Verified browser subject binding and read-only project-grant intersection; existing operator policy/access preview retained | B-02: central organization enforcement for API, job, export and search; privilege escalation, stale membership and deny-precedence tests |
+| ADM-016 | Partial | Native token lifecycle, saved email preference, existing notification package | B-03: transactional invitation delivery, template, retry, resend/revoke cancellation, receipts and preference enforcement |
+| ADM-017 | Blocked | Existing emergency access and independent governance approval patterns | B-02/B-04: ordinary request/approve/deny/expire/revoke with authoritative grant application, independent approver and audit |
+| ADM-018 | Partial | Canonical service account create/rotate/list plus new permanent revision-fenced revoke | B-02/B-05: platform machine principal store/scope binding, credential middleware, console management UI and one-time reveal |
+| ADM-021 | Partial | Project-scoped owned catalog inventory in Teams | B-06: qualified team-to-component/release evidence binding, permission-filtered scorecard rollup, freshness and missing-data semantics |
+| ADM-022 | Blocked | Existing scorecard evidence and governance foundations | B-06: campaign lifecycle, DORA events, verified cost allocation, recommendation policy and qualified input data |
+
+## Blocker details and removal gates
+
+### B-01 — Platform identity provider qualification and member administration (P0)
+- **Dependency:** dedicated Kingsman platform realm, durable native store, separate browser and confidential introspection clients, pinned issuer, explicit subject grants and real organization bindings. No deployed provider configuration or live account credentials are supplied in this PR.
+- **Observed:** native organization/session primitives and read-only membership claim are implemented. Browser credentials are not native realm session tokens. Do not forward console cookies or invoke runtimeAdmin as a generic user admin API.
+- **Unblock:** qualify a dedicated provider service and authorized member mutation interface with verified actor/issuer/org, step-up for high-risk actions, revision and audit; wire admin UI and complete offboarding with session and grant invalidation. Verify real issuer and audience, no foreign realm/org access, no last-owner removal, stale invitation denial, and persisted audit.
+- **Proposed owner:** Identity and platform security. Affects ADM-008/009/010 and integration of ADM-007.
+
+### B-02 — Canonical organization resource authorization and migration (P0)
+- **Dependency:** explicit organization/project relation, team membership identity, resource scope and persistent role bindings with migration plan. Existing ConsoleGrant project/env lists, project-local teams, Kingsman native organization roles and SaaS AccessService tenant-scoped roles are not interchangeable.
+- **Observed:** read-only directory intersects live membership and existing project grants; it intentionally does not enforce membership on legacy project APIs. Project ownership labels are not grants. Current application tenant runtime is a separate security plane.
+- **Unblock:** implement one authoritative platform scope adapter; dry-run and reconcile existing project/team membership; define delegable permission catalog, role binding lifecycle and deny-by-default; enforce at API, worker, search, exports and download paths; revoke on membership changes; qualify SQLite/Postgres parity, migration/rollback, independent approvals and cross-organization negative tests. No wildcard widening or caller-provided tenant scope.
+- **Proposed owner:** Console authorization and Kingsman. Affects ADM-011/012/013/014/015/017/018.
+
+### B-03 — Invitation delivery and notification preferences (P1)
+- **Dependency:** approved email sender, organization invitation template, authorized recipient resolution, durable outbox with protected token handling, event idempotency and provider receipts.
+- **Observed:** Kingsman native invitation tokens are digested at rest, raw token returned once; legacy invitations can be invalidated by reissue. SDK notification delivery/retry and governance exist. The saved preference is not yet wired to delivery.
+- **Unblock:** reuse notification service with encrypted or otherwise protected short-lived payload, transactional enqueue, retry/deduplication, stale token cancellation on reissue/revoke, secret-free audit/logging and preference enforcement; test failed send, replay, expiry and provider sandbox. No actual email sent in this PR.
+- **Proposed owner:** Notifications and identity. Affects ADM-010/016.
+
+### B-04 — Ordinary access approvals (P1)
+- **Dependency:** B-02 scoped grant authority and approved permission/approver policy.
+- **Observed:** emergency access is a constrained operational mechanism, not a general entitlement workflow; existing SDK business workflows and governance use independent decisions and revision fences.
+- **Unblock:** reuse existing workflow patterns for immutable scoped request, justification, expiration, independent approver, transactional grant application, renewal and revocation with reconciliation; tests for self-approval, replay, stale scope, cross-org, cancellation and expiry. Never treat an approved record as a grant by itself.
+- **Proposed owner:** Governance and authorization. Affects ADM-017.
+
+### B-05 — Platform service-account runtime and operator experience (P1)
+- **Dependency:** B-02 organization binding, explicit machine principal policy, trusted IDP ingress and secure secret storage/rotation.
+- **Observed:** Kingsman IdentityService supports create, rotate, verify, list and permanent revoke; existing Console managed grants are a separate credential family. No console path accepts the new account lifecycle automatically.
+- **Unblock:** wire the canonical service with org-scoped context, named service identity, bounded scopes, one-time secret reveal, rate limits, revocation and attribution; verify cross-org denial, disabled credentials, old key invalidation, independent access policies, redacted logs and audit; do not accept SaaS tenant keys at console ingress.
+- **Proposed owner:** Identity and security. Affects ADM-018.
+
+### B-06 — Qualified engineering intelligence evidence (P1/P2)
+- **Dependency:** authoritative repository, deployment, incident, component ownership and billing/usage inputs with time windows and verified attribution. Real provider data and team allocation rules are not provided.
+- **Observed:** project scorecard evidence/assessment and owned component inventory exist. Project metrics cannot be represented as team metrics without attribution. No synthetic DORA/cost/AI numbers are evidence.
+- **Unblock:** qualify ownership/release mapping and missing/stale evidence semantics; expose scoped scorecard rollups; compute deployment frequency, change lead time, change failure rate and failed deployment recovery time from defined events; attach verified billing allocation; implement campaign state/owners/deadlines and recommendation provenance, privacy, evaluation and human review. Separate fixture tests from provider acceptance.
+- **Proposed owner:** Engineering intelligence, observability and FinOps. Affects ADM-021/022.
+
+## Verification blockers shared by all increments
+
+- Run formatter, lint, TypeScript, package builds, SQLite and Postgres integration contracts, API negative cases, browser flows and security pipelines. None were executed in this editing session.
+- Qualify migrations, rollback, key/credential rotation and real identity/email/evidence providers in an isolated environment; do not mark external acceptance based on static code.
+- Review added native invitation behavior (verified email and invalidation on reissue), audience policy and browser subject binding against existing consumers before merge.
+- ADM-019 (enterprise SSO/SCIM external verification) remains separate and still open.
+- Keep PR draft; update the master tracker with evidence and explicit remaining scope after each iteration.

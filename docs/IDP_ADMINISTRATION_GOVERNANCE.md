@@ -33,21 +33,21 @@ Status: implemented (static change, tests not executed), partial (existing limit
 | ADM-005 | P0 | Editable personal profile | Partial — browser display name and bio implemented; avatar/contact and provider editing pending | Identity-provider claims read-only unless supported; local attributes persisted under issuer/subject and scoped to self. |
 | ADM-006 | P0 | Personal preferences | Implemented for SQLite browser identity; verification pending | Durable theme, locale, time zone and notification preferences; no secrets. |
 | ADM-007 | P0 | Session inventory and selective revoke | Partial — console expiry and native Kingsman self-session inventory/revocation implemented; console multi-session integration and audit pending | Own sessions only, current session handling, audit and revoke verification. |
-| ADM-008 | P0 | Platform realm/organization mapping | Partial — exact native audience and delegated introspection contract implemented; trusted organization binding and end-to-end provider qualification pending | Verified issuer/subject, explicit provisioning and membership; deny cross-realm/organization access; no application credentials. |
-| ADM-009 | P0 | Organization directory and lifecycle | Partial — native Kingsman membership-scoped listing added; console integration pending | Create/list authorized organizations; owner protection, membership, pagination, scope checks. |
+| ADM-008 | P0 | Platform realm/organization mapping | Partial — issuer-bound read-only mapping and live membership claims implemented; resource authorization migration/provider qualification pending | Verified issuer/subject, explicit provisioning and membership; deny cross-realm/organization access; no application credentials. |
+| ADM-009 | P0 | Organization directory and lifecycle | Partial — read-only console membership directory plus native creation; console mutations and lifecycle integration pending | Create/list authorized organizations; owner protection, membership, pagination, scope checks. |
 | ADM-010 | P0 | User directory and invite lifecycle | Partial — native admin member directory, invite reissue/list/revoke and verified acceptance; console binding and offboarding pending | Search, invite, accept, revoke, expiry, suspend/reactivate, offboard and session/grant revocation. |
-| ADM-011 | P0 | Organization teams spanning projects | Planned | Canonical team membership and explicit project bindings; migrate existing project teams without privilege expansion. |
-| ADM-012 | P0 | Organization roles and assignments | Planned | Kingsman AccessService adapter; default deny, explicit delegable permissions, scope constraints, custom role lifecycle. |
-| ADM-013 | P0 | Central effective access and policy enforcement | Planned | Every API, worker, export and search evaluates actor/scope; deny precedence; negative cross-org tests. |
+| ADM-011 | P0 | Organization teams spanning projects | Partial — verified organization project navigation reuses existing team admin; canonical organization team membership and migration pending | Canonical team membership and explicit project bindings; migrate existing project teams without privilege expansion. |
+| ADM-012 | P0 | Organization roles and assignments | Blocked — B-02: canonical organization role/scope bindings and migration required | Kingsman AccessService adapter; default deny, explicit delegable permissions, scope constraints, custom role lifecycle. |
+| ADM-013 | P0 | Central effective access and policy enforcement | Partial — verified subject and read-only intersection with project grants; organization enforcement across routes/workers remains blocked (B-02) | Every API, worker, export and search evaluates actor/scope; deny precedence; negative cross-org tests. |
 | ADM-014 | P0 | Team rename/archive and ownership migration | Partial — revision-fenced team rename implemented; archive and ownership migration pending | No orphaned ownership; explicit destructive confirmation and audit. |
 | ADM-015 | P0 | Audit integration and access reviews | Partial | Existing audit/team events; organization filters, correlation, revocations and retention tests required. |
 | ADM-016 | P1 | Email invitations and notification preferences | Partial — single-use native invite lifecycle and stored preference; durable delivery provider integration pending | Single-use invitation, resend/revoke, no secret logs; reuse notification service. |
-| ADM-017 | P1 | Access requests and approvals | Planned | Expiring approvals, separation of duties, scoped role binding and revocation. |
+| ADM-017 | P1 | Access requests and approvals | Blocked — B-02/B-04: authoritative scoped grants and approval policy required | Expiring approvals, separation of duties, scoped role binding and revocation. |
 | ADM-018 | P1 | Service accounts and API tokens | Partial — canonical Kingsman account revocation added; platform scope and Console UI/API integration pending | Least privilege, expiry, rotation, revocation, actor attribution. |
 | ADM-019 | P1 | SSO group sync/SCIM | External verification | Explicit mapping, deprovisioning, real test IdP qualification. |
 | ADM-020 | P1 | Developer home, global search, documentation and integrations | Partial — scoped project directory filter added; global search and other surfaces pending | Permission-aware results and personal/team views. |
 | ADM-021 | P1 | Team scorecards and ownership dashboards | Partial — project-scoped catalog ownership dashboard; attributed scorecard evidence pending | Aggregate existing catalog and evidence with scope and freshness. |
-| ADM-022 | P2 | Maturity campaigns, DORA, costs, AI recommendations | Planned | Qualified evidence, ownership and privacy constraints. |
+| ADM-022 | P2 | Maturity campaigns, DORA, costs, AI recommendations | Blocked — B-06: qualified team-attributed evidence, campaign policy and provider contracts missing | Qualified evidence, ownership and privacy constraints. |
 
 ## First implementation
 
@@ -86,3 +86,19 @@ Native Kingsman organization administration now includes a paginated member dire
 The canonical Kingsman IdentityService now has revision-fenced permanent service account revocation: the account and current credential are revoked in one audited transaction. Existing rotation rejects revoked accounts; the raw token is never listed. The SDK integration test is authored but unexecuted. These credentials are not accepted by the IDP console middleware without an explicit platform scope integration.
 
 Team Administration now reuses the project catalog to show components owned by the selected team's stable ID, with pagination, retry and current-page totals. This is ownership inventory, not a verified team-attributed quality score. No project grants were widened. A blocked-work register is maintained separately (see next increment).
+
+## Increment 6 — read-only trusted organization navigation and blocker register
+
+Kingsman delegated access introspection supplies a fresh, bounded membership list from the realm store, not the JWT's old organization claim. The console accepts this claim only for a verified subject-bound browser session under the pinned issuer with an explicit host-provisioned `platformOrganizations` map in `SAPLINGS_CONSOLE_ENTERPRISE`. The map has one owner organization per project and rejects overlaps. The result intersects mapped projects with existing Console project grants. Missing/malformed membership claims expose no directory. Raw bearer tokens cannot use the directory endpoint. The existing API authorization remains unchanged except for binding browser introspection to the actual session subject and permitting this read-only endpoint. Organization owner/member labels do not confer Console roles. The Teams page can navigate among already granted project teams; it does not create global teams or authorize other projects.
+
+Example configuration fragment (not applied to any host):
+
+```json
+{
+  "platformOrganizations": [
+    { "id": "actual-kingsman-org-id", "name": "Engineering", "projects": ["portal", "platform"] }
+  ]
+}
+```
+
+All nine formerly planned items now have a specific partial or blocked disposition. See [IDP administration blocked work register](IDP_ADMINISTRATION_BLOCKERS.md). No completed acceptance or production-readiness claim is made. Tests are authored, not run.

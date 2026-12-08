@@ -376,18 +376,23 @@ export function browserAuthentication(
     record('logout.local', grant?.id ?? null, 200);
     res.json({ signedOut: true, endSessionUrl: client.endSessionUrl() });
   });
+  async function identityAuthorization(req: Request) {
+    if (!requestAllowed(req)) return undefined;
+    const session = await sessionFor(req);
+    if (!session?.subject) return undefined;
+    if (mutation(req.method) && !csrfAllowed(req))
+      throw new InputError('Invalid CSRF token.', 403);
+    return { authorization: 'Bearer ' + session.token, subject: session.subject };
+  }
   return {
     router,
+    identityAuthorization,
     async freshMfa(req: Request) {
       const session = requestAllowed(req) ? await sessionFor(req) : undefined;
       return Boolean(session?.mfaAt && session.mfaAt <= now() && now() - session.mfaAt <= 300000);
     },
     async authorization(req: Request) {
-      if (!requestAllowed(req)) return undefined;
-      const token = (await sessionFor(req))?.token;
-      if (token && mutation(req.method) && !csrfAllowed(req))
-        throw new InputError('Invalid CSRF token.', 403);
-      return token ? 'Bearer ' + token : undefined;
+      return (await identityAuthorization(req))?.authorization;
     },
   };
 }

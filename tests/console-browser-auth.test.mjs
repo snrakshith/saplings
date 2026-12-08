@@ -136,6 +136,17 @@ test('browser session is state-bound, replay-resistant, revocable and requires s
     const identity = await request('/api/session', { headers });
     assert.equal(identity.status, 200);
     assert.equal((await identity.json()).id, 'sso:operator');
+    const organizations = await request('/api/platform-organizations', { headers });
+    assert.equal(organizations.status, 200);
+    assert.deepEqual(await organizations.json(), { available: false, organizations: [] });
+    assert.equal(
+      (
+        await request('/api/platform-organizations', {
+          headers: { authorization: 'Bearer ' + bearer },
+        })
+      ).status,
+      403,
+    );
     active = false;
     assert.equal((await request('/api/session', { headers })).status, 401);
     active = true;

@@ -71,3 +71,57 @@ test('enterprise introspection checks active issuer audience expiry and explicit
     enterpriseAuthenticator({ ...settings, grants: [{ ...settings.grants[0], role: 'admin' }] }),
   );
 });
+
+test('explicit organization bindings intersect verified memberships and existing project grants', async () => {
+  const settings = {
+    endpoint: 'https://identity.example.test/introspect',
+    issuer: 'https://identity.example.test',
+    audience: 'saplings-console',
+    clientId: 'console',
+    clientSecret: 'fixture-client-credential',
+    grants: [{ subject: 'user', id: 'user', role: 'editor', projects: ['portal'] }],
+    platformOrganizations: [
+      { id: 'org-a', name: 'Engineering', projects: ['portal', 'ungranted'] },
+      { id: 'org-b', name: 'Other', projects: ['other'] },
+    ],
+  };
+  const valid = {
+    active: true,
+    iss: settings.issuer,
+    aud: [settings.audience],
+    exp: Math.floor(Date.now() / 1000) + 60,
+    sub: 'user',
+    organization_memberships: [
+      { id: 'org-a', role: 'org-owner' },
+      { id: 'unmapped', role: 'org-owner' },
+    ],
+  };
+  let claims = valid;
+  const authenticate = enterpriseAuthenticator(settings, async () => Response.json(claims));
+  const bearer = 'Bearer fixture-access-token';
+  const result = await authenticate(bearer, 'user');
+  assert.deepEqual(result.platformOrganizations, [
+    { id: 'org-a', name: 'Engineering', role: 'org-owner', projects: ['portal'] },
+  ]);
+  assert.deepEqual(result.projects, ['portal']);
+  assert.equal(result.role, 'editor');
+  assert.equal(operatorMayAccess(result, 'GET', '/projects/ungranted/developer-teams'), false);
+  assert.equal(operatorMayAccess(result, 'POST', '/platform-organizations'), false);
+  assert.equal((await authenticate(bearer)).platformOrganizations, undefined);
+  assert.equal(await authenticate(bearer, 'wrong'), undefined);
+  claims = { ...valid, organization_memberships: [] };
+  assert.deepEqual((await authenticate(bearer, 'user')).platformOrganizations, []);
+  claims = { ...valid, organization_memberships: [{ id: 'org-a', role: 42 }] };
+  assert.equal((await authenticate(bearer, 'user')).platformOrganizations, undefined);
+  assert.throws(
+    () =>
+      enterpriseAuthenticator({
+        ...settings,
+        platformOrganizations: [
+          ...settings.platformOrganizations,
+          { id: 'dup', name: 'Duplicate', projects: ['portal'] },
+        ],
+      }),
+    /overlapping/,
+  );
+});

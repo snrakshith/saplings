@@ -319,6 +319,14 @@ test('client revision invalidates already issued authorization codes, access and
   assert.equal(claims.active, true);
   assert.equal(claims.token_type, 'Bearer');
   assert.deepEqual(claims.aud, ['console-browser']);
+  assert.ok(claims.organization_memberships.some((entry) => entry.id === ownOrg.id));
+  await store.put(realm, 'organizations', {
+    ...(await store.get(realm, 'organizations', 'member-org')),
+    members: { owner: 'org-owner' },
+  });
+  const afterRemoval = await inspect(platformToken.access_token);
+  assert.equal(afterRemoval.active, true);
+  assert.ok(!afterRemoval.organization_memberships.some((entry) => entry.id === 'member-org'));
   assert.equal((await inspect(platformToken.refresh_token)).active, false);
   assert.equal((await inspect(issued.access_token)).active, false);
   assert.equal(

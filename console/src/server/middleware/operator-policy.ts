@@ -2,7 +2,10 @@ import { createHash, timingSafeEqual } from 'node:crypto';
 import type { ConsoleRole, ConsoleSession } from '../../contracts.js';
 import { environments } from '../../environments.js';
 
-export type ConsoleGrant = ConsoleSession & { projects: readonly string[] };
+export type ConsoleGrant = ConsoleSession & {
+  projects: readonly string[];
+  platformOrganizations?: { id: string; name: string; role: string; projects: string[] }[];
+};
 type Grant = ConsoleGrant & { digest: Buffer };
 type Delegate = {
   id: string;
@@ -84,6 +87,7 @@ export function operatorMayAccess(
     if (!target || !grant.environments?.includes(target)) return false;
   }
   const read = method === 'GET' || method === 'HEAD';
+  if (path === '/platform-organizations') return read && grant.id.startsWith('sso:');
   if (path === '/emergency-access')
     return grant.id.startsWith('sso:') && (read || method === 'POST');
   if (read && ['/projects', '/session', '/access-preview'].includes(path)) return true;

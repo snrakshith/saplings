@@ -37,10 +37,11 @@ export function authorizeConsole(
     trackRequest(req, async () => {
       res.set('Cache-Control', 'no-store');
       const header = req.get('authorization');
+      const identity = header ? undefined : await browser?.identityAuthorization(req);
       const grant = header
         ? (authenticate(header) ??
           (header.startsWith('Bearer scl_') ? await managed?.(header) : await enterprise?.(header)))
-        : await enterprise?.(await browser?.authorization(req));
+        : await enterprise?.(identity?.authorization, identity?.subject);
       if (!grant) {
         res.status(401).json({ error: 'Enter a valid console access token.' });
         return;
