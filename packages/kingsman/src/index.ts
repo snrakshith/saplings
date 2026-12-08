@@ -12,6 +12,7 @@ import {
 } from 'node:crypto';
 import { IdentityError, validateRealmConfig, loadRealmConfig, period } from './config.js';
 import { MemoryIdentityStore } from './store.js';
+import { isOrganizationServiceAccountAction, organizationServiceAccountOperation, verifyOrganizationServiceAccount, organizationHasActiveServiceAccounts } from './organization-service-accounts.js';
 import { enqueueInvitationDelivery, flushInvitationDeliveries, type InvitationDeliveryState } from './organization-invitation-delivery.js';
 import {
   isOrganizationTeamAction,
@@ -1763,6 +1764,7 @@ export class IdentityPlatform {
           'ownership-list',
           'project-access',
           'project-role-list',
+          'service-account-list',
           'invite-accept',
         ].includes(String(input.operation?.action)),
       },
@@ -1771,7 +1773,7 @@ export class IdentityPlatform {
     const op = input.operation;
     if (!op || typeof op !== 'object' || Array.isArray(op))
       throw new IdentityError('INVALID_INPUT', 'Invalid organization operation');
-    if (isOrganizationTeamAction(op.action)) {
+    if (isOrganizationTeamAction(op.action) || isOrganizationServiceAccountAction(op.action)) {
       const allowedProjects = input.allowedProjects;
       if (
         !Array.isArray(allowedProjects) ||
@@ -1791,6 +1793,15 @@ export class IdentityPlatform {
           actor.proof,
           false,
         );
+        if (isOrganizationServiceAccountAction(op.action)) {
+          if (!['org-owner', 'org-admin'].includes(org.members[actor.userId]!))
+            throw new IdentityError('FORBIDDEN', 'Organization administrator required', 403);
+          const current = await this.runtimeAdmin.client(client.clientId, tx);
+          if (current.runtimeRevision !== client.runtimeRevision || !current.administerOrganizations || !current.introspectAccessFor?.includes(principal.client_id))
+            throw new IdentityError('FORBIDDEN', 'Platform service account delegation changed', 403);
+          return organizationServiceAccountOperation({ tx, realm: this.realm, organizationId: org.id, actor: actor.userId,
+            client: { id: current.clientId, revision: current.runtimeRevision, audience: principal.client_id }, allowedProjects, op, now: this.now() });
+        }
         return organizationTeamOperation({
           tx,
           realm: this.realm,
@@ -1859,9 +1870,10 @@ export class IdentityPlatform {
             (await tx.list<OrgInvitation>(this.realm, 'org-invitations')).some(
               (invite) => invite.orgId === orgId && invite.expiresAt > this.now(),
             ) ||
-            (await organizationHasActiveTeams(tx, this.realm, orgId))
+            (await organizationHasActiveTeams(tx, this.realm, orgId)) ||
+            (await organizationHasActiveServiceAccounts(tx, this.realm, orgId, this.now()))
           )
-            throw new IdentityError('CONFLICT', 'Remove active members, invitations and teams first', 409);
+            throw new IdentityError('CONFLICT', 'Remove active members, invitations, teams and service accounts first', 409);
           const revision = op.revision + 1;
           await tx.put(this.realm, 'organizations', {
             ...org,
@@ -2094,8 +2106,23 @@ export class IdentityPlatform {
     if (client.accessType !== 'confidential')
       throw new IdentityError('CLIENT_AUTH_REQUIRED', 'Confidential client required', 401);
     await this.checkClient(client, input.clientSecret);
-    const token = asStr(input.token, 'token', 16384),
-      row = await this.store.get<Refresh>(this.realm, 'refresh-tokens', digest(token));
+    const token = asStr(input.token, 'token', 16384);
+    if (token.startsWith('sop_')) {
+      if (!client.administerOrganizations) return { active: false };
+      return this.store.transaction(this.realm, async (tx) => {
+        const current = await this.runtimeAdmin.client(client.clientId, tx);
+        if (!current.administerOrganizations || current.runtimeRevision !== client.runtimeRevision) return { active: false };
+        const result = await verifyOrganizationServiceAccount(tx, this.realm, token, {
+          id: current.clientId, revision: current.runtimeRevision, audiences: current.introspectAccessFor ?? [],
+        }, this.now());
+        if (!result) return { active: false };
+        const account = result.account;
+        return { active: true, iss: this.issuer, aud: [result.audience], sub: 'platform-machine:' + account.id,
+          exp: Math.floor(account.expiresAt / 1000), token_type: 'Bearer', client_id: current.clientId,
+          platform_service_account: { id: account.id, organizationId: account.organizationId, role: account.role, projects: account.projects, environments: account.environments } };
+      });
+    }
+    const row = await this.store.get<Refresh>(this.realm, 'refresh-tokens', digest(token));
     if (row) {
       const family = await this.store.get<{ revoked: boolean }>(
         this.realm,

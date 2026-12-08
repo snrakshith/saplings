@@ -287,3 +287,28 @@ test('mapped machine credentials require explicit organization authority and int
   assert.equal(auth.scopeMachineGrant({ ...raw, environments: ['production'] }), undefined);
   assert.throws(() => enterpriseAuthenticator({ ...settings, platformMachines: [{ ...settings.platformMachines[0], projects: ['foreign'] }] }), /machine binding/);
 });
+
+test('native platform machine claims are narrowed by current host bindings', async () => {
+  const id = '11111111-1111-4111-8111-111111111111';
+  const settings = {
+    endpoint: 'https://identity.example.test/introspect', issuer: 'https://identity.example.test',
+    audience: 'console-browser', clientId: 'console', clientSecret: 'fixture-secret',
+    grants: [{ subject: 'owner', id: 'owner', role: 'editor', projects: ['a'] }],
+    platformOrganizations: [{ id: 'org-a', name: 'A', projects: ['a'], projectEnvironments: { a: ['staging'] } }],
+    platformOrganizationAdmin: true,
+  };
+  let claims = { active: true, iss: settings.issuer, aud: [settings.audience], exp: Math.floor(Date.now()/1000)+60,
+    sub: 'platform-machine:' + id, client_id: settings.clientId, token_type: 'Bearer',
+    platform_service_account: { id, organizationId: 'org-a', role: 'editor', projects: ['a', 'foreign'], environments: ['staging', 'production'] } };
+  const auth = enterpriseAuthenticator(settings, async () => Response.json(claims));
+  const token = 'Bearer sop_' + id + '.' + 'a'.repeat(43);
+  const grant = await auth(token);
+  assert.deepEqual(grant.projects, ['a']);
+  assert.equal(grant.machinePrincipal, true);
+  assert.equal(operatorMayAccess(grant, 'GET', '/projects/a/scorecards/staging/report'), true);
+  assert.equal(operatorMayAccess(grant, 'GET', '/projects/a/scorecards/production/report'), false);
+  assert.equal(await auth(token, 'owner'), undefined);
+  claims = { ...claims, client_id: 'other' };
+  assert.equal(await auth(token), undefined);
+  assert.equal(auth.scopeMachineGrant({ id: 'managed:' + id, role: 'editor', projects: ['a'], environments: ['staging'] }), undefined);
+});

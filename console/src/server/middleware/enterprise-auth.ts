@@ -232,6 +232,32 @@ export function enterpriseAuthenticator(settings: Settings, send: typeof fetch =
         (claims.token_type !== undefined && String(claims.token_type).toLowerCase() !== 'bearer')
       )
         return;
+      if (authorization.startsWith('Bearer sop_')) {
+        if (!strict || !settings.platformOrganizationAdmin || expectedSubject !== undefined || claims.client_id !== settings.clientId) return undefined;
+        const machine = claims.platform_service_account;
+        if (!machine || typeof machine.id !== 'string' || !/^[a-f0-9-]{36}$/.test(machine.id) ||
+            claims.sub !== 'platform-machine:' + machine.id || typeof machine.organizationId !== 'string' ||
+            !['viewer', 'editor', 'operator'].includes(machine.role) ||
+            !Array.isArray(machine.projects) || !machine.projects.length || machine.projects.length > 20 ||
+            machine.projects.some((project: unknown) => typeof project !== 'string' || !key.test(project)) ||
+            new Set(machine.projects).size !== machine.projects.length ||
+            !Array.isArray(machine.environments) || !machine.environments.length ||
+            machine.environments.some((environment: unknown) => typeof environment !== 'string' || !allowed.includes(environment)) ||
+            new Set(machine.environments).size !== machine.environments.length) return undefined;
+        const binding = bindings.get(machine.organizationId);
+        if (!binding) return undefined;
+        const projectEnvironments: Record<string, string[]> = Object.create(null);
+        const projects = (machine.projects as string[]).filter((project) => {
+          if (!binding.projects.includes(project)) return false;
+          const scope = (machine.environments as string[]).filter((environment) => !binding.projectEnvironments?.[project] || binding.projectEnvironments[project]!.includes(environment));
+          if (!scope.length) return false;
+          projectEnvironments[project] = scope;
+          return true;
+        });
+        if (!projects.length) return undefined;
+        return { id: claims.sub, role: machine.role as ConsoleGrant['role'], projects, environments: [...machine.environments] as string[],
+          projectEnvironments, machinePrincipal: true, organizationEnforced: true };
+      }
       const grant = subjects.get(claims.sub);
       if (!grant || settings.platformOrganizations === undefined) return grant;
       const memberships: unknown = claims.organization_memberships;
@@ -299,7 +325,8 @@ export function enterpriseAuthenticator(settings: Settings, send: typeof fetch =
   return Object.assign(authenticate, {
     organizationAdminEnabled: settings.platformOrganizationAdmin === true,
     scopeMachineGrant(grant: ConsoleGrant): ConsoleGrant | undefined {
-      if (!strict || grant.role === 'admin') return grant;
+      if (!strict || grant.role === 'admin' || grant.machinePrincipal) return grant;
+      if (settings.platformOrganizationAdmin) return undefined;
       const machine = machines.get(grant.id);
       if (!machine || machine.role !== grant.role || !grant.environments) return undefined;
       const binding = bindings.get(machine.organizationId)!;

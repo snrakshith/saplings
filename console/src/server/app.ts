@@ -1,3 +1,4 @@
+import { environments } from '../environments.js';
 import type { ScmProvider } from './projects/provisioning/github.js';
 import type { Qualification } from './projects/provisioning/live.js';
 import type { BackgroundAuthorization } from './projects/provisioning/worker-authorization.js';
@@ -477,6 +478,10 @@ export function createConsoleApp({
           'project-role-list',
           'project-role-set',
           'project-role-revoke',
+          'service-account-list',
+          'service-account-create',
+          'service-account-rotate',
+          'service-account-revoke',
           'team-rename',
           'team-projects',
           'team-archive',
@@ -496,7 +501,7 @@ export function createConsoleApp({
       )
         throw new InputError('Unsupported organization operation.');
       if (
-        !['members', 'invitations', 'audit', 'teams', 'roles', 'access-list', 'ownership-list', 'project-role-list'].includes(action) &&
+        !['members', 'invitations', 'audit', 'teams', 'roles', 'access-list', 'ownership-list', 'project-role-list', 'service-account-list'].includes(action) &&
         !(await browser.freshMfa(req))
       )
         throw new InputError('Fresh MFA required for organization administration.', 403);
@@ -507,12 +512,14 @@ export function createConsoleApp({
           throw new InputError('Project ownership scope denied.', 403);
         store.project(operation.projectId);
       }
-      const result = await enterprise.organizationOperation(
-        identity.authorization,
-        orgId,
-        operation,
-        org.projects.filter((project) => environmentAllowed(scopeForProject(actor, project), 'shared')),
-      );
+      const allowedProjects = org.projects.filter((project) => environmentAllowed(scopeForProject(actor, project), 'shared'));
+      if (action.startsWith('service-account-')) {
+        if (Object.hasOwn(operation, 'ceiling')) throw new InputError('Unexpected service account field.');
+        operation.ceiling = { role: actor.role, projects: Object.fromEntries(allowedProjects.map((project) => [
+          project, [...environments, 'shared', 'default'].filter((environment) => environmentAllowed(scopeForProject(actor, project), environment)),
+        ])) };
+      }
+      const result = await enterprise.organizationOperation(identity.authorization, orgId, operation, allowedProjects);
       res.status(result.status).json(result.data);
     }),
   );
