@@ -178,6 +178,7 @@ test('client revision invalidates already issued authorization codes, access and
     id: sid,
     userId: 'user',
     createdAt: now,
+    mfaAt: now,
     idleUntil: now + 60000,
     expiresAt: now + 600000,
   });
@@ -306,6 +307,9 @@ test('client revision invalidates already issued authorization codes, access and
     audiences: ['console-browser'],
   });
   assert.deepEqual(principal.aud, ['console-browser']);
+  const idClaims = JSON.parse(Buffer.from(platformToken.id_token.split('.')[1], 'base64url').toString());
+  assert.equal(idClaims.auth_time, Math.floor(now / 1000));
+  assert.ok(idClaims.amr.includes('mfa'));
   await assert.rejects(
     p.verifyAccessToken(platformToken.access_token, { audiences: ['school-platform'] }),
     /audience/i,
@@ -328,7 +332,17 @@ test('client revision invalidates already issued authorization codes, access and
   assert.equal(directory.items.length, 2);
   await assert.rejects(admin('foreign-org', { action: 'members' }), /administration denied/);
   await assert.rejects(admin(ownOrg.id, { action: 'member-remove', userId: 'user', revision: directory.revision }), /Protected/);
-  const changed = await admin(ownOrg.id, { action: 'member-role', userId: 'other', role: 'org-admin', revision: directory.revision });
+  const originalSession = await store.get(realm, 'sessions', sid);
+  await store.put(realm, 'sessions', { ...originalSession, mfaAt: now - 301000 });
+  await assert.rejects(admin(ownOrg.id, { action: 'member-suspend', userId: 'other', revision: directory.revision }), /Fresh native MFA/);
+  await store.put(realm, 'sessions', originalSession);
+  const suspended = await admin(ownOrg.id, { action: 'member-suspend', userId: 'other', revision: directory.revision });
+  assert.equal(suspended.suspended, true);
+  assert.equal((await admin(ownOrg.id, { action: 'members' })).items.find((item) => item.id === 'other').suspended, true);
+  assert.equal((await store.get(realm, 'users', 'other')).enabled, true);
+  const reactivated = await admin(ownOrg.id, { action: 'member-reactivate', userId: 'other', revision: suspended.revision });
+  assert.equal(reactivated.suspended, false);
+  const changed = await admin(ownOrg.id, { action: 'member-role', userId: 'other', role: 'org-admin', revision: reactivated.revision });
   assert.equal(changed.role, 'org-admin');
   await assert.rejects(admin(ownOrg.id, { action: 'member-remove', userId: 'other', revision: directory.revision }), /changed/);
   await admin(ownOrg.id, { action: 'member-remove', userId: 'other', revision: changed.revision });

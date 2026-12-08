@@ -379,7 +379,7 @@ export function createConsoleApp({
       const admin = ['org-owner', 'org-admin'].includes(org.role);
       const delegated = ['teams', 'team-rename'].includes(action);
       if (!admin && !delegated) throw new InputError('Organization administrator required.', 403);
-      if (!['members', 'invitations', 'audit', 'invite', 'invite-revoke', 'member-role', 'member-remove', 'teams', 'team-create', 'team-rename', 'team-projects', 'team-archive', 'team-member-set', 'team-member-remove', 'roles', 'role-create', 'role-update', 'role-archive'].includes(action))
+      if (!['members', 'invitations', 'audit', 'invite', 'invite-revoke', 'member-role', 'member-remove', 'member-suspend', 'member-reactivate', 'teams', 'team-create', 'team-rename', 'team-projects', 'team-archive', 'team-member-set', 'team-member-remove', 'roles', 'role-create', 'role-update', 'role-archive'].includes(action))
         throw new InputError('Unsupported organization operation.');
       if (!['members', 'invitations', 'audit', 'teams', 'roles'].includes(action) && !(await browser.freshMfa(req)))
         throw new InputError('Fresh MFA required for organization administration.', 403);

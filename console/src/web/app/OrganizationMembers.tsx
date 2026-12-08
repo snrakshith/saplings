@@ -4,7 +4,7 @@ import { download, message, type consoleApi } from '../api.js';
 
 type Member = {
   id: string; role: string; owner: boolean; username: string | null; email: string | null;
-  emailVerified: boolean; enabled: boolean;
+  emailVerified: boolean; enabled: boolean; suspended: boolean;
 };
 type MemberPage = { items: Member[]; revision: number; next: string | null };
 type InvitationPage = { items: { id: string; email: string; expiresAt: number }[]; next: string | null };
@@ -43,14 +43,21 @@ export function OrganizationMembers({ api, organizationId, owner }: {
             <ul>
               {members.items.filter((member) => [member.id, member.username, member.email, member.role].some((value) => value?.toLowerCase().includes(query.toLowerCase()))).map((member) => (
                 <li key={member.id}>
-                  {member.username ?? member.id} · {member.email ?? 'No email'} · {member.role} · {member.enabled ? 'Enabled' : 'Disabled'}
+                  {member.username ?? member.id} · {member.email ?? 'No email'} · {member.role} · {member.suspended ? 'Suspended in organization' : member.enabled ? 'Enabled' : 'Disabled'}
                   {member.emailVerified ? ' · Verified' : ' · Unverified'}
-                  {!member.owner && member.enabled && owner && ['org-member', 'org-admin'].includes(member.role) && (
+                  {!member.owner && !member.suspended && member.enabled && owner && ['org-member', 'org-admin'].includes(member.role) && (
                     <Button type="button" onClick={() => {
                       const role = member.role === 'org-member' ? 'org-admin' : 'org-member';
                       if (window.confirm('Change organization role and revoke the member’s sessions?'))
                         void run(async () => { await api(path, 'POST', { action: 'member-role', userId: member.id, role, revision: members.revision }); await loadMembers(); });
                     }}>{member.role === 'org-member' ? 'Make organization admin' : 'Make member'}</Button>
+                  )}
+                  {!member.owner && (member.role === 'org-member' || (owner && member.role === 'org-admin')) && (
+                    <Button type="button" disabled={member.suspended && !member.enabled} onClick={() => {
+                      const action = member.suspended ? 'member-reactivate' : 'member-suspend';
+                      if (window.confirm(member.suspended ? 'Reactivate organization membership? Team assignments must be restored separately.' : 'Suspend organization access, remove team assignments and revoke native sessions?'))
+                        void run(async () => { await api(path, 'POST', { action, userId: member.id, revision: members.revision }); await loadMembers(); });
+                    }}>{member.suspended ? 'Reactivate member' : 'Suspend member'}</Button>
                   )}
                   {!member.owner && (member.role === 'org-member' || (owner && member.role === 'org-admin')) && (
                     <Button type="button" onClick={() => {

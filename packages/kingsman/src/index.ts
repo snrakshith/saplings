@@ -52,12 +52,14 @@ interface Session {
   idleUntil: number;
   expiresAt: number;
   idleMs?: number;
+  /** Set only after a verified second factor; never refreshed by session renewal. */
+  mfaAt?: number;
   revoked?: boolean;
 }
 type OrganizationActor = {
   session: Session;
   userId: string;
-  proof?: { digest: string; expiresAt: number; clientId: string; revision: number };
+  proof?: { digest: string; expiresAt: number; clientId: string; revision: number; requireMfa: boolean };
 };
 interface Credential {
   id: string;
@@ -109,6 +111,7 @@ interface Org {
   ownerId: string;
   domains: string[];
   members: Record<string, string>;
+  suspendedMembers?: Record<string, string>;
   revision?: number;
   createdAt: number;
 }
@@ -528,7 +531,7 @@ export class IdentityPlatform {
               roles.includes(String(step.condition.role)))),
       ),
     );
-    if (!required) return;
+    if (!required) return false;
     const p = this.config.spec.security.otpPolicy,
       digits = p?.digits ?? 6,
       lookAhead = p?.lookAhead ?? 1,
@@ -579,6 +582,7 @@ export class IdentityPlatform {
         throw new IdentityError('MFA_REPLAY', 'One-time code was already used', 401);
       await tx.put(this.realm, 'mfa-replays', { id: user.id, step });
     });
+    return true;
   }
   /** Privileged enrollment requires caller to verify identity/step-up before using this API. Secret must be protected by the store. */
   async configureTotp(userId: string, secret: string) {
@@ -691,8 +695,9 @@ export class IdentityPlatform {
       }
       if (this.config.spec.registration?.verifyEmail && !user.emailVerified)
         throw new IdentityError('VERIFY_EMAIL_REQUIRED', 'Email verification required', 403);
+      let mfaVerified: boolean;
       try {
-        await this.verifyTotp(user, input.otp);
+        mfaVerified = await this.verifyTotp(user, input.otp);
       } catch (error) {
         if (
           input.otp !== undefined &&
@@ -703,14 +708,16 @@ export class IdentityPlatform {
         throw error;
       }
       outcome = 'success';
-      const session = await this.openSession(user.id, input.rememberMe ?? false);
+      const session = await this.openSession(
+        user.id, input.rememberMe ?? false, undefined, mfaVerified ? this.now() : undefined,
+      );
       await this.emit('LOGIN', { userId: user.id });
       return { sessionId: session.id, user: this.publicUser(user) };
     } finally {
       await this.finishLoginAttempt(key, reservation, outcome);
     }
   }
-  private async openSession(userId: string, remember: boolean, attemptKey?: string) {
+  private async openSession(userId: string, remember: boolean, attemptKey?: string, mfaAt?: number) {
     const now = this.now(),
       settings =
         remember && this.config.spec.sessions.rememberMe?.enabled
@@ -722,6 +729,7 @@ export class IdentityPlatform {
         id: this.sessionId(id),
         userId,
         createdAt: now,
+        ...(mfaAt !== undefined && { mfaAt }),
         idleMs,
         idleUntil: now + idleMs,
         expiresAt: now + period(settings.max, 36000000),
@@ -871,8 +879,10 @@ export class IdentityPlatform {
       (await this.runtimeAdmin.client(client.clientId)).runtimeRevision !== client.runtimeRevision
     )
       throw new IdentityError('INVALID_CLIENT', 'Client revision changed', 401);
+    const session = sessionId ? await this.store.get<Session>(this.realm, 'sessions', sessionId) : undefined;
+    const verifiedMfa = session?.userId === user.id && !session.revoked && typeof session.mfaAt === 'number' && session.mfaAt <= this.now() ? session.mfaAt : undefined;
     const orgs = (await this.store.list<Org>(this.realm, 'organizations'))
-      .filter((o) => o.members[user.id])
+      .filter((o) => Object.hasOwn(o.members, user.id))
       .slice(0, 100)
       .map((o) => ({ id: o.id, name: o.name, roles: [o.members[user.id]] }));
     const now = Math.floor(this.now() / 1000),
@@ -916,6 +926,7 @@ export class IdentityPlatform {
         email: user.email,
         email_verified: user.emailVerified,
         preferred_username: user.username,
+        ...(verifiedMfa !== undefined && { auth_time: Math.floor(verifiedMfa / 1000), amr: ['pwd', 'otp', 'mfa'] }),
         nonce,
         token_use: 'id',
       }),
@@ -1330,6 +1341,8 @@ export class IdentityPlatform {
         (await this.runtimeAdmin.client(proof.clientId, tx)).runtimeRevision !== proof.revision)
     )
       throw new IdentityError('SESSION_EXPIRED', 'Access token invalid', 401);
+    if (proof?.requireMfa && (typeof current.mfaAt !== 'number' || current.mfaAt > now || now - current.mfaAt > 300000))
+      throw new IdentityError('MFA_REQUIRED', 'Fresh native MFA required', 403);
     const org = await tx.get<Org>(this.realm, 'organizations', asStr(orgId, 'organization id'));
     if (
       !org ||
@@ -1351,7 +1364,8 @@ export class IdentityPlatform {
       const org = await this.organizationAdministrator(
         tx, actor.session, actor.userId, orgId, actor.proof,
       );
-      const ids = Object.keys(org.members)
+      const suspended = org.suspendedMembers ?? {};
+      const ids = [...new Set([...Object.keys(org.members), ...Object.keys(suspended)])]
         .filter((id) => !after || id > after)
         .sort()
         .slice(0, 51);
@@ -1360,7 +1374,8 @@ export class IdentityPlatform {
         const member = await tx.get<RealmUser>(this.realm, 'users', id);
         items.push({
           id,
-          role: org.members[id]!,
+          role: Object.hasOwn(org.members, id) ? org.members[id]! : suspended[id]!,
+          suspended: Object.hasOwn(suspended, id),
           owner: org.ownerId === id,
           username: member?.username ?? null,
           email: member?.email ?? null,
@@ -1493,7 +1508,7 @@ export class IdentityPlatform {
     const action = input.action;
     const nextRole = input.role;
     if (
-      (action !== 'member-remove' && action !== 'member-role') ||
+      !['member-remove', 'member-role', 'member-suspend', 'member-reactivate'].includes(String(action)) ||
       (action === 'member-role' && nextRole !== 'org-member' && nextRole !== 'org-admin')
     )
       throw new IdentityError('INVALID_INPUT', 'Invalid membership action');
@@ -1503,7 +1518,10 @@ export class IdentityPlatform {
       );
       if ((org.revision ?? 0) !== expected)
         throw new IdentityError('CONFLICT', 'Organization changed', 409);
-      const currentRole = Object.hasOwn(org.members, target) ? org.members[target] : undefined;
+      const suspended = { ...org.suspendedMembers };
+      const isSuspended = Object.hasOwn(suspended, target);
+      const activeRole = Object.hasOwn(org.members, target) ? org.members[target] : undefined;
+      const currentRole = isSuspended ? suspended[target] : activeRole;
       if (
         !currentRole ||
         target === org.ownerId ||
@@ -1512,17 +1530,26 @@ export class IdentityPlatform {
         ((action === 'member-role' || currentRole === 'org-admin') && org.ownerId !== actor.userId)
       )
         throw new IdentityError('FORBIDDEN', 'Protected organization membership', 403);
+      if ((action === 'member-suspend' && isSuspended) || (action === 'member-reactivate' && !isSuspended) || (action === 'member-role' && isSuspended))
+        throw new IdentityError('CONFLICT', 'Membership status changed', 409);
       const account = await tx.get<RealmUser>(this.realm, 'users', target);
-      if (!account || (action === 'member-role' && !account.enabled))
+      if (!account || ((action === 'member-role' || action === 'member-reactivate') && !account.enabled))
         throw new IdentityError('NOT_FOUND', 'Member unavailable', 404);
       const members = { ...org.members };
-      if (action === 'member-remove') delete members[target];
-      else Object.defineProperty(members, target, {
-        value: nextRole, enumerable: true, writable: true, configurable: true,
-      });
+      if (action === 'member-remove' || action === 'member-suspend') {
+        delete members[target];
+        if (action === 'member-remove') delete suspended[target];
+        else Object.defineProperty(suspended, target, { value: currentRole, enumerable: true, writable: true, configurable: true });
+      } else {
+        Object.defineProperty(members, target, {
+          value: action === 'member-reactivate' ? currentRole : nextRole,
+          enumerable: true, writable: true, configurable: true,
+        });
+        delete suspended[target];
+      }
       const revision = expected + 1;
-      await tx.put(this.realm, 'organizations', { ...org, members, revision });
-      if (action === 'member-remove')
+      await tx.put(this.realm, 'organizations', { ...org, members, suspendedMembers: suspended, revision });
+      if (action === 'member-remove' || action === 'member-suspend')
         await removeOrganizationTeamMember(tx, this.realm, org.id, target);
       for (const session of await tx.list<Session>(this.realm, 'sessions'))
         if (session.userId === target && !session.revoked)
@@ -1531,7 +1558,7 @@ export class IdentityPlatform {
         if (invite.orgId === org.id && invite.email === account.email.toLowerCase())
           await tx.delete(this.realm, 'org-invitations', invite.id);
       await this.organizationAudit(tx, org.id, actor.userId, String(action), target);
-      return { revision, userId: target, role: members[target] ?? null };
+      return { revision, userId: target, role: Object.hasOwn(members, target) ? members[target] : null, suspended: Object.hasOwn(suspended, target) };
     });
   }
   /**
@@ -1566,6 +1593,7 @@ export class IdentityPlatform {
       proof: {
         digest: digest(token), expiresAt: principal.exp * 1000,
         clientId: principal.client_id, revision: Number(principal.client_revision ?? 0),
+        requireMfa: !['members', 'invitations', 'audit', 'teams', 'roles'].includes(String(input.operation?.action)),
       },
     };
     const orgId = asStr(input.organizationId, 'organization id');
@@ -1607,6 +1635,8 @@ export class IdentityPlatform {
         exact('action', 'invitationId');
         return this.organizationRevokeInvite(actor, orgId, asStr(op.invitationId, 'invitation id'));
       case 'member-remove':
+      case 'member-suspend':
+      case 'member-reactivate':
       case 'member-role':
         exact('action', 'userId', 'revision', 'role');
         return this.organizationChangeMember(actor, orgId, op);
@@ -1655,7 +1685,7 @@ export class IdentityPlatform {
       )
         throw new IdentityError('INVALID_INVITE', 'Invitation invalid', 401);
       const org = await tx.get<Org>(this.realm, 'organizations', invite.orgId);
-      if (!org || Object.hasOwn(org.members, user.id) || Object.keys(org.members).length >= 500)
+      if (!org || Object.hasOwn(org.members, user.id) || Object.hasOwn(org.suspendedMembers ?? {}, user.id) || Object.keys(org.members).length + Object.keys(org.suspendedMembers ?? {}).length >= 500)
         throw new IdentityError(
           'INVALID_INVITE',
           'Organization unavailable or already joined',
