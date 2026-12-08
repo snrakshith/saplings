@@ -21,7 +21,7 @@ test('team summary retains current owner revision, exact commit, missing and sta
   assert.equal(result.observations[1].observedAt, null);
   assert.equal(result.observations[2].expiresAt, 99);
   assert.equal(result.advisoryOnly, true);
-  const grant = { role: 'viewer', projects: ['a'], environments: ['shared', 'staging'] };
+  const grant = { id: 'sso:viewer', role: 'viewer', projects: ['a'], environments: ['shared', 'staging'] };
   assert.equal(operatorMayAccess(grant, 'GET', '/projects/a/scorecards/staging/team-report'), true);
   assert.equal(operatorMayAccess(grant, 'GET', '/projects/b/scorecards/staging/team-report'), false);
   assert.equal(operatorMayAccess(grant, 'GET', '/projects/a/scorecards/production/team-report'), false);
