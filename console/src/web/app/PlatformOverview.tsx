@@ -4,6 +4,7 @@ import type { consoleApi } from '../api.js';
 import { NameEditor } from './NameEditor.js';
 import { RuntimeDirectory } from '../tenants/RuntimeDirectory.js';
 import { GlobalDirectorySearch } from './GlobalDirectorySearch.js';
+import { DeveloperReferenceSearch } from './DeveloperReferenceSearch.js';
 import type { DirectorySearchResult } from '../../directory-search.js';
 
 export function PlatformOverview({
@@ -14,8 +15,14 @@ export function PlatformOverview({
   updateProject,
   updateTenant,
   openResult,
+  displayName,
+  currentProjectId,
+  currentTenantId,
 }: {
   projects: ProjectSummary[];
+  displayName?: string;
+  currentProjectId?: string;
+  currentTenantId?: string;
   api: ReturnType<typeof consoleApi>;
   operator: ConsoleSession;
   updateProject: (project: Project) => void;
@@ -32,6 +39,8 @@ export function PlatformOverview({
       ...project.tenants.flatMap((tenant) => [tenant.id, tenant.name]),
     ].some((value) => value.toLowerCase().includes(term)),
   );
+  const currentProject = projects.find((project) => project.id === currentProjectId);
+  const currentTenant = currentProject?.tenants.find((tenant) => tenant.id === currentTenantId);
   const tenantCount = projects.reduce((total, project) => total + project.tenants.length, 0);
   return (
     <>
@@ -51,7 +60,15 @@ export function PlatformOverview({
           <p className="summary-value">{tenantCount}</p>
         </div>
       </section>
+      <section className="panel" aria-label="My developer workspace">
+        <h2>{displayName ? 'Welcome, ' + displayName : 'My developer workspace'}</h2>
+        <p>Continue your current authorized workspace, or discover available resources below.</p>
+        {currentProject && <button type="button" onClick={() => open(currentProject.id, currentTenant?.id)}>
+          Continue {currentProject.name}{currentTenant && ' / ' + currentTenant.name}
+        </button>}
+      </section>
       <GlobalDirectorySearch api={api} openResult={openResult} />
+      <DeveloperReferenceSearch api={api} />
       <RuntimeDirectory projects={projects} api={api} operator={operator} open={open} />
       <section className="panel">
         <h2>Project directory</h2>

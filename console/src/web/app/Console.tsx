@@ -244,6 +244,9 @@ export function Console({
         {screen === 'overview' ? (
           <PlatformOverview
             projects={projects}
+            displayName={personal?.settings.displayName}
+            currentProjectId={selection.projectId}
+            currentTenantId={selection.tenantId}
             open={open}
             openResult={(result) => {
               if (!projects.some((project) => project.id === result.projectId)) return;
