@@ -82,14 +82,18 @@ export function Console({
     tenantId: restored.tenantId,
   }));
   const [environment, setEnvironment] = useState(restored.environment);
-  const allowedEnvironments = workspaceEnvironments(operator);
+  const allowedEnvironments = workspaceEnvironments(operator, selection.projectId || projects[0]?.id);
+  const effectiveEnvironment = allowedEnvironments.includes(environment) ? environment : '';
+  useEffect(() => {
+    if (environment !== effectiveEnvironment) setEnvironment(effectiveEnvironment);
+  }, [environment, effectiveEnvironment]);
   useEffect(() => {
     try {
-      sessionStorage.setItem(storageKey, JSON.stringify({ ...selection, environment }));
+      sessionStorage.setItem(storageKey, JSON.stringify({ ...selection, environment: effectiveEnvironment }));
     } catch {
       // Non-secret preference persistence is optional.
     }
-  }, [storageKey, selection, environment]);
+  }, [storageKey, selection, effectiveEnvironment]);
   const [screen, setScreen] = useState<Screen>('overview');
   const [catalogInitialGroup, setCatalogInitialGroup] = useState<'packages' | 'scaffolds'>(
     'packages',
@@ -123,7 +127,7 @@ export function Console({
       if (
         !p ||
         !p.tenants.some((t) => t.id === link.tenant) ||
-        !workspaceEnvironments(operator).includes(link.environment)
+        !workspaceEnvironments(operator, link.project).includes(link.environment)
       )
         return;
       select({ projectId: link.project, tenantId: link.tenant });
@@ -225,7 +229,7 @@ export function Console({
               Workspace environment
               <select
                 aria-label="Workspace environment"
-                value={environment}
+                value={effectiveEnvironment}
                 onChange={(event) => setEnvironment(event.target.value)}
               >
                 <option value="">Choose per workspace</option>
@@ -353,7 +357,7 @@ export function Console({
                   api={api}
                   path={tenantPath(project.id, tenantId)}
                   section="Operations"
-                  preferredEnvironment={environment}
+                  preferredEnvironment={effectiveEnvironment}
                   onEnvironmentChange={setEnvironment}
                 />
               </>
@@ -437,7 +441,7 @@ export function Console({
             project={project}
             tenantId={tenantId}
             operator={operator}
-            preferredEnvironment={environment}
+            preferredEnvironment={effectiveEnvironment}
             onEnvironmentChange={setEnvironment}
           />
         ) : (

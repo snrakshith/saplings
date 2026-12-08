@@ -19,7 +19,7 @@ type MemberPage = {
   invitationDomains: string[] | null;
 };
 type InvitationPage = {
-  items: { id: string; email: string; expiresAt: number }[];
+  items: { id: string; email: string; expiresAt: number; deliveryStatus?: 'manual' | 'queued' | 'sending' | 'sent' | 'failed' }[];
   next: string | null;
 };
 export function OrganizationMembers({
@@ -279,7 +279,7 @@ export function OrganizationMembers({
           <ul>
             {invites.items.map((invite) => (
               <li key={invite.id}>
-                {invite.email} · Expires {new Date(invite.expiresAt).toLocaleString()}
+                {invite.email} · Expires {new Date(invite.expiresAt).toLocaleString()} · Delivery: {invite.deliveryStatus ?? 'manual'}
                 <Button
                   type="button"
                   onClick={() =>

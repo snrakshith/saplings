@@ -184,6 +184,7 @@ export interface IdentityDependencies {
   };
   signingKey?: RealmKeyPair;
   resolveSecret?: (ref: string) => Promise<string>;
+  organizationInvitationDelivery?: import('./organization-invitation-delivery.js').OrganizationInvitationDelivery;
   sendAction?: (event: {
     type: 'VERIFY_EMAIL' | 'RESET_PASSWORD' | 'INVITE';
     userId: string;

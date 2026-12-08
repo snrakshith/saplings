@@ -17,6 +17,7 @@ export interface ConsoleSession {
   id: string;
   role: ConsoleRole;
   environments?: readonly string[];
+  projectEnvironments?: Record<string, readonly string[]>;
 }
 export interface ConsoleAuditEvent {
   id: number;

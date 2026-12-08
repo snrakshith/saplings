@@ -12,6 +12,7 @@ import {
 } from 'node:crypto';
 import { IdentityError, validateRealmConfig, loadRealmConfig, period } from './config.js';
 import { MemoryIdentityStore } from './store.js';
+import { enqueueInvitationDelivery, flushInvitationDeliveries, type InvitationDeliveryState } from './organization-invitation-delivery.js';
 import {
   isOrganizationTeamAction,
   organizationHasActiveTeams,
@@ -115,6 +116,7 @@ interface OrgInvitation {
   email: string;
   expiresAt: number;
   createdBy?: string;
+  delivery?: InvitationDeliveryState;
 }
 interface Org {
   id: string;
@@ -1512,10 +1514,25 @@ export class IdentityPlatform {
         email: recipient,
         expiresAt,
         createdBy: actor.userId,
+        ...(this.deps.organizationInvitationDelivery && {
+          delivery: enqueueInvitationDelivery(
+            this.deps.organizationInvitationDelivery,
+            this.realm,
+            invitationId,
+            code,
+            now,
+          ),
+        }),
       });
       await this.organizationAudit(tx, org.id, actor.userId, 'invitation.issue', invitationId);
       return { token: code, invitationId, expiresAt };
     });
+  }
+  /** Trusted host worker entry point; never expose this method to browser clients. */
+  async flushOrganizationInvitationDelivery() {
+    const port = this.deps.organizationInvitationDelivery;
+    if (!port) throw new IdentityError('DELIVERY_REQUIRED', 'Invitation delivery not configured', 503);
+    return flushInvitationDeliveries(this.store, this.realm, port, this.now);
   }
   /** List revocable invitation handles, not bearer tokens or token digests. */
   async listOrganizationInvitations(sessionToken: string, orgId: string, after?: string) {
@@ -1548,6 +1565,7 @@ export class IdentityPlatform {
         id: invite.publicId!,
         email: invite.email,
         expiresAt: invite.expiresAt,
+        deliveryStatus: invite.delivery?.status ?? 'manual',
       }));
       return { items, next: rows.length > 50 ? items[49]!.id : null };
     });

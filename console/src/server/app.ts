@@ -239,8 +239,8 @@ export function createConsoleApp({
   );
   api.use(auditRequests(auditRepository));
   api.get('/session', (_req, res) => {
-    const { id, role, environments } = currentOperator(res);
-    res.json({ id, role, ...(environments && { environments }) });
+    const { id, role, environments, projectEnvironments } = currentOperator(res);
+    res.json({ id, role, ...(environments && { environments }), ...(projectEnvironments && { projectEnvironments }) });
   });
   api.get('/platform-organizations', async (req, res) => {
     const actor = currentOperator(res);

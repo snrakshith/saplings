@@ -222,7 +222,7 @@ export class ApplicationLifecycle {
         "SELECT id,name,state FROM idp_applications WHERE project_id=? AND id>? AND state!='archived' AND (instr(lower(id),?)>0 OR instr(lower(name),?)>0 OR EXISTS(SELECT 1 FROM json_each(tags) WHERE instr(lower(value),?)>0)) ORDER BY id LIMIT 51",
       )
       .all(p, after, term, term, term) as unknown as Pick<App, 'id' | 'name' | 'state'>[];
-    const items = rows.slice(0, 50);
+    const items = rows.slice(0, 50).map((row) => ({ ...row }));
     return { items, next: rows.length > 50 ? items[49]!.id : null };
   }
   bind(p: string, id: string, a: Actor, input: unknown) {
