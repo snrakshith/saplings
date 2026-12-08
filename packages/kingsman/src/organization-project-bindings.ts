@@ -1,3 +1,4 @@
+import { organizationAuditCorrelation } from './organization-audit-context.js';
 import type { IdentityStore } from './types.js';
 import { IdentityError } from './config.js';
 import { randomUUID } from 'node:crypto';
@@ -55,6 +56,6 @@ export async function projectBindingOperation(input: {
   const updated: ProjectBinding = { id: projectId, organizationId, environments: scopes, active, revision: revision + 1 };
   await tx.put(realm, collection, updated);
   await tx.put(realm, 'organization-admin-audit', { id: randomUUID(), organizationId, actor,
-    action: active ? 'project-binding-enabled' : 'project-binding-disabled', target: projectId, at: now });
+    action: active ? 'project-binding-enabled' : 'project-binding-disabled', target: projectId, at: now, ...organizationAuditCorrelation() });
   return updated;
 }

@@ -1,3 +1,4 @@
+import { organizationAuditCorrelation } from './organization-audit-context.js';
 import { randomUUID } from 'node:crypto';
 import { IdentityError } from './config.js';
 import { AccessService } from './saas-access.js';
@@ -148,6 +149,7 @@ async function event(
     action,
     target,
     at: now,
+    ...organizationAuditCorrelation(),
   });
 }
 /** Called inside the same native membership mutation transaction, including host-managed removal. */

@@ -407,7 +407,7 @@ export function createConsoleApp({
       const result = await enterprise.organizationOperation(identity.authorization, body.organizationId, {
         action: 'organization-create',
         name: body.name,
-      });
+      }, [], res.locals.auditRequestId);
       res.status(result.status).json(result.data);
     }),
   );
@@ -436,6 +436,8 @@ export function createConsoleApp({
         identity.authorization,
         body.organizationId,
         { action: 'invite-accept', code: body.code },
+        [],
+        res.locals.auditRequestId,
       );
       res.status(result.status).json(result.data);
     }),
@@ -519,7 +521,7 @@ export function createConsoleApp({
       if (['ownership-assign', 'project-role-list', 'project-role-set', 'project-permission-request'].includes(action)) {
         if (typeof operation.projectId !== 'string' || !org.projects.includes(operation.projectId) || !environmentAllowed(scopeForProject(actor, operation.projectId), 'shared'))
           throw new InputError('Project ownership scope denied.', 403);
-        store.project(operation.projectId);
+        await store.project(operation.projectId);
       }
       if (action === 'project-binding-list' || action === 'project-binding-set') {
         if (org.role !== 'org-owner') throw new InputError('Organization owner required.', 403);
@@ -528,10 +530,10 @@ export function createConsoleApp({
         if (action === 'project-binding-set') {
           if (Object.hasOwn(operation, 'ceiling') || typeof operation.projectId !== 'string' || !permittedProjects.includes(operation.projectId))
             throw new InputError('Project binding outside host ceiling.', 403);
-          store.project(operation.projectId);
+          await store.project(operation.projectId);
           operation.ceiling = ceilings[operation.projectId];
         }
-        const result = await enterprise.organizationOperation(identity.authorization, orgId, operation, permittedProjects);
+        const result = await enterprise.organizationOperation(identity.authorization, orgId, operation, permittedProjects, res.locals.auditRequestId);
         res.status(result.status).json(result.data);
         return;
       }
@@ -539,7 +541,7 @@ export function createConsoleApp({
       if (action === 'service-account-create') {
         if (!Array.isArray(operation.projects) || operation.projects.some((project) => typeof project !== 'string' || !allowedProjects.includes(project)))
           throw new InputError('Service account project scope denied.', 403);
-        for (const project of operation.projects) store.project(project as string);
+        for (const project of operation.projects) await store.project(project as string);
       }
       if (action.startsWith('service-account-')) {
         if (Object.hasOwn(operation, 'ceiling')) throw new InputError('Unexpected service account field.');
@@ -547,7 +549,7 @@ export function createConsoleApp({
           project, [...environments, 'shared', 'default'].filter((environment) => environmentAllowed(scopeForProject(actor, project), environment)),
         ])) };
       }
-      const result = await enterprise.organizationOperation(identity.authorization, orgId, operation, allowedProjects);
+      const result = await enterprise.organizationOperation(identity.authorization, orgId, operation, allowedProjects, res.locals.auditRequestId);
       res.status(result.status).json(result.data);
     }),
   );

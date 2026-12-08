@@ -1,3 +1,4 @@
+import { organizationAuditCorrelation } from './organization-audit-context.js';
 import { createHash, randomUUID, timingSafeEqual } from 'node:crypto';
 import { IdentityError } from './config.js';
 import { issueManagedCredential } from './managed-credential.js';
@@ -48,7 +49,7 @@ function parseCeiling(value: unknown): Ceiling {
   return { role: c.role, projects: c.projects };
 }
 async function audit(tx: IdentityStore, realm: string, organizationId: string, actor: string, action: string, target: string, at: number) {
-  await tx.put(realm, 'organization-admin-audit', { id: randomUUID(), organizationId, actor, action, target, at });
+  await tx.put(realm, 'organization-admin-audit', { id: randomUUID(), organizationId, actor, action, target, at, ...organizationAuditCorrelation() });
 }
 
 /** Native organization-owned machine identity. Caller verifies live admin and confidential host. */

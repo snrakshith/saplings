@@ -12,6 +12,7 @@ import {
 } from 'node:crypto';
 import { IdentityError, validateRealmConfig, loadRealmConfig, period } from './config.js';
 import { MemoryIdentityStore } from './store.js';
+import { organizationAuditCorrelation, withOrganizationAuditCorrelation } from './organization-audit-context.js';
 import { activeProjectBindings, isProjectBindingAction, projectBindingOperation } from './organization-project-bindings.js';
 import { isOrganizationServiceAccountAction, organizationServiceAccountOperation, verifyOrganizationServiceAccount, organizationHasActiveServiceAccounts } from './organization-service-accounts.js';
 import { enqueueInvitationDelivery, flushInvitationDeliveries, type InvitationDeliveryState } from './organization-invitation-delivery.js';
@@ -1616,6 +1617,7 @@ export class IdentityPlatform {
       action,
       target,
       at: this.now(),
+      ...organizationAuditCorrelation(),
     });
   }
   private async organizationChangeMember(
@@ -1743,6 +1745,19 @@ export class IdentityPlatform {
     organizationId: string;
     operation: Record<string, unknown>;
     /** Server-derived grant ceiling from the trusted confidential console host. */
+    allowedProjects?: string[];
+    /** Trusted host audit correlation only; never used to authorize a request. */
+    requestId?: string;
+  }) {
+    return withOrganizationAuditCorrelation(input.requestId, () => this.executePlatformOrganizationOperation(input));
+  }
+
+  private async executePlatformOrganizationOperation(input: {
+    clientId: string;
+    clientSecret?: string;
+    token: string;
+    organizationId: string;
+    operation: Record<string, unknown>;
     allowedProjects?: string[];
   }) {
     this.checkActive();
@@ -1997,6 +2012,7 @@ export class IdentityPlatform {
               action: string;
               target: string;
               at: number;
+              requestId?: string;
             }>(this.realm, 'organization-admin-audit')
           )
             .filter((event) => event.organizationId === orgId)

@@ -147,6 +147,7 @@ export function createIdentityHttpHandler(
               organizationId: params.get('organization_id') ?? '',
               operation,
               allowedProjects,
+              requestId: params.get('request_id') ?? undefined,
             }),
           );
           return;

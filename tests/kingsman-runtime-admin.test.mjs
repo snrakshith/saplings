@@ -342,13 +342,14 @@ test('client revision invalidates already issued authorization codes, access and
   assert.equal(claims.active, true);
   assert.equal(claims.token_type, 'Bearer');
   assert.deepEqual(claims.aud, ['console-browser']);
-  const admin = (organizationId, operation) =>
+  const admin = (organizationId, operation, requestId) =>
     p.platformOrganizationOperation({
       clientId: 'console-introspection',
       clientSecret: 'console-secret-ref',
       token: platformToken.access_token,
       organizationId,
       operation,
+      requestId,
     });
   const provision = await admin('new-org', { action: 'organization-create', name: 'New organization' });
   assert.equal(provision.id, 'new-org');
@@ -372,11 +373,14 @@ test('client revision invalidates already issued authorization codes, access and
   const initialDirectory = await admin(ownOrg.id, { action: 'members' });
   assert.deepEqual((await admin(ownOrg.id, { action: 'members', search: 'other@example.invalid' })).items.map((item) => item.id), ['other']);
   assert.deepEqual((await admin(ownOrg.id, { action: 'members', search: 'no-match' })).items, []);
+  const correlation = '01234567-89ab-4def-8123-456789abcdef';
+  await assert.rejects(admin(ownOrg.id, { action: 'members' }, 'bad\nrequest'), /Invalid audit request ID/);
   const rename = await admin(ownOrg.id, {
     action: 'organization-rename',
     name: 'Renamed organization',
     revision: initialDirectory.revision,
-  });
+  }, correlation);
+  assert.equal((await admin(ownOrg.id, { action: 'audit' })).items.find((event) => event.action === 'organization.rename').requestId, correlation);
   assert.equal(rename.name, 'Renamed organization');
   assert.ok(
     (await inspect(platformToken.access_token)).organization_memberships.some(

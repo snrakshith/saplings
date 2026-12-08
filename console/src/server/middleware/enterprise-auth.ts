@@ -380,6 +380,7 @@ export function enterpriseAuthenticator(settings: Settings, send: typeof fetch =
       orgId: string,
       operation: Record<string, unknown>,
       allowedProjects: string[] = [],
+      requestId?: string,
     ) {
       if (!settings.platformOrganizationAdmin || !/^Bearer \S{16,8192}$/.test(authorization))
         throw new Error('Platform organization administration is not configured.');
@@ -401,6 +402,7 @@ export function enterpriseAuthenticator(settings: Settings, send: typeof fetch =
           organization_id: orgId,
           operation: JSON.stringify(operation),
           allowed_projects: JSON.stringify(allowedProjects),
+          ...(requestId && { request_id: requestId }),
         }),
       });
       if (!response.body) throw Error('Identity provider response unavailable.');
