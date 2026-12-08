@@ -38,7 +38,10 @@ export function enterpriseAuthenticator(settings: Settings, send: typeof fetch =
   const boundProjects = new Set<string>();
   const orgKey = /^[a-zA-Z0-9][a-zA-Z0-9_.:-]{0,127}$/;
   if (settings.platformOrganizations !== undefined) {
-    if (!Array.isArray(settings.platformOrganizations) || settings.platformOrganizations.length > 50)
+    if (
+      !Array.isArray(settings.platformOrganizations) ||
+      settings.platformOrganizations.length > 50
+    )
       throw Error('Invalid platform organization bindings.');
     for (const org of settings.platformOrganizations) {
       if (
@@ -68,9 +71,11 @@ export function enterpriseAuthenticator(settings: Settings, send: typeof fetch =
     throw Error('Organization enforcement requires explicit organization bindings.');
   const strict = settings.enforcePlatformOrganizations === true;
   if (
-    (settings.platformOrganizationAdmin !== undefined && typeof settings.platformOrganizationAdmin !== 'boolean') ||
+    (settings.platformOrganizationAdmin !== undefined &&
+      typeof settings.platformOrganizationAdmin !== 'boolean') ||
     (settings.platformOrganizationAdmin && !strict)
-  ) throw Error('Platform administration requires enforced organization membership.');
+  )
+    throw Error('Platform administration requires enforced organization membership.');
   const subjects = new Map<string, ConsoleGrant>();
   const ids = new Set<string>();
   for (const grant of settings.grants) {
@@ -179,11 +184,7 @@ export function enterpriseAuthenticator(settings: Settings, send: typeof fetch =
       const memberships: unknown = claims.organization_memberships;
       // Membership metadata is only usable with an explicit subject-bound browser verification.
       // Strict mode fails closed; legacy discovery-only mode preserves existing grants.
-      if (
-        expectedSubject === undefined ||
-        !Array.isArray(memberships) ||
-        memberships.length > 50
-      )
+      if (expectedSubject === undefined || !Array.isArray(memberships) || memberships.length > 50)
         return strict ? undefined : grant;
       const seen = new Set<string>();
       const organizations: NonNullable<ConsoleGrant['platformOrganizations']> = [];
@@ -202,7 +203,12 @@ export function enterpriseAuthenticator(settings: Settings, send: typeof fetch =
         if (binding)
           organizations.push({
             id: binding.id,
-            name: typeof membership.name === 'string' && membership.name.trim() && membership.name.length <= 100 ? membership.name : binding.name,
+            name:
+              typeof membership.name === 'string' &&
+              membership.name.trim() &&
+              membership.name.length <= 100
+                ? membership.name
+                : binding.name,
             role: membership.role,
             projects: binding.projects.filter((project) => grant.projects.includes(project)),
           });
@@ -225,16 +231,31 @@ export function enterpriseAuthenticator(settings: Settings, send: typeof fetch =
   return Object.assign(authenticate, {
     organizationAdminEnabled: settings.platformOrganizationAdmin === true,
     organizationIsConfigured: (id: string) => bindings.has(id),
-    async organizationOperation(authorization: string, orgId: string, operation: Record<string, unknown>, allowedProjects: string[] = []) {
+    async organizationOperation(
+      authorization: string,
+      orgId: string,
+      operation: Record<string, unknown>,
+      allowedProjects: string[] = [],
+    ) {
       if (!settings.platformOrganizationAdmin || !/^Bearer \S{16,8192}$/.test(authorization))
         throw new Error('Platform organization administration is not configured.');
-      const url = new URL(issuer.href.replace(/\/$/, '') + '/protocol/openid-connect/organization-admin');
+      const url = new URL(
+        issuer.href.replace(/\/$/, '') + '/protocol/openid-connect/organization-admin',
+      );
       const response = await send(url, {
-        method: 'POST', redirect: 'error', signal: AbortSignal.timeout(5000),
-        headers: { 'content-type': 'application/x-www-form-urlencoded', accept: 'application/json' },
+        method: 'POST',
+        redirect: 'error',
+        signal: AbortSignal.timeout(5000),
+        headers: {
+          'content-type': 'application/x-www-form-urlencoded',
+          accept: 'application/json',
+        },
         body: new URLSearchParams({
-          client_id: settings.clientId, client_secret: settings.clientSecret,
-          token: authorization.slice(7), organization_id: orgId, operation: JSON.stringify(operation),
+          client_id: settings.clientId,
+          client_secret: settings.clientSecret,
+          token: authorization.slice(7),
+          organization_id: orgId,
+          operation: JSON.stringify(operation),
           allowed_projects: JSON.stringify(allowedProjects),
         }),
       });
@@ -247,11 +268,20 @@ export function enterpriseAuthenticator(settings: Settings, send: typeof fetch =
           const part = await reader.read();
           if (part.done) break;
           bytes += part.value.byteLength;
-          if (bytes > 65536) { await reader.cancel(); throw Error('Identity response too large.'); }
+          if (bytes > 65536) {
+            await reader.cancel();
+            throw Error('Identity response too large.');
+          }
           chunks.push(part.value);
         }
-      } finally { reader.releaseLock(); }
-      if (!response.ok) return { status: [400, 401, 403, 404, 409, 429].includes(response.status) ? response.status : 503, data: { error: 'Identity provider rejected the organization operation.' } };
+      } finally {
+        reader.releaseLock();
+      }
+      if (!response.ok)
+        return {
+          status: [400, 401, 403, 404, 409, 429].includes(response.status) ? response.status : 503,
+          data: { error: 'Identity provider rejected the organization operation.' },
+        };
       return { status: 200, data: JSON.parse(Buffer.concat(chunks).toString('utf8')) as unknown };
     },
     reviewGrants: () =>

@@ -97,8 +97,10 @@ export function auditRequests(store: AuditRepository): RequestHandler {
             : parts[1] === 'mock-operations'
               ? 'project.provisioning.simulate'
               : 'project.provisioning.live';
-      if (parts[0] === 'platform-organizations' && parts[2] === 'admin') action = 'organization.admin.request';
-      if (parts[0] === 'platform-organizations' && parts[1] === 'accept') action = 'organization.invitation.accept';
+      if (parts[0] === 'platform-organizations' && parts[2] === 'admin')
+        action = 'organization.admin.request';
+      if (parts[0] === 'platform-organizations' && parts[1] === 'accept')
+        action = 'organization.invitation.accept';
       if (parts[0] === 'emergency-access') action = 'auth.emergency.request';
       if (parts[4] === 'services' && parts[5] === 'config' && parts[7] === 'cross-runtime')
         action = 'config.cross-runtime';

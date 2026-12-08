@@ -94,23 +94,26 @@ export function Console({
   const [catalogInitialGroup, setCatalogInitialGroup] = useState<'packages' | 'scaffolds'>(
     'packages',
   );
-  const refresh = useCallback((snapshot: ProjectSummary[]) => {
-    setProjects((current) => {
-      // Browser snapshots can shrink when live membership or a project grant is revoked.
-      // Do not retain inaccessible projects or tenants in browser state.
-      if (token === '') return snapshot;
-      // Local credential project and tenant creation is additive.
-      const merged = new Map(current.map((project) => [project.id, project]));
-      for (const project of snapshot) {
-        const tenants = new Map(
-          merged.get(project.id)?.tenants.map((tenant) => [tenant.id, tenant]),
-        );
-        for (const tenant of project.tenants) tenants.set(tenant.id, tenant);
-        merged.set(project.id, { ...project, tenants: [...tenants.values()] });
-      }
-      return [...merged.values()];
-    });
-  }, [token]);
+  const refresh = useCallback(
+    (snapshot: ProjectSummary[]) => {
+      setProjects((current) => {
+        // Browser snapshots can shrink when live membership or a project grant is revoked.
+        // Do not retain inaccessible projects or tenants in browser state.
+        if (token === '') return snapshot;
+        // Local credential project and tenant creation is additive.
+        const merged = new Map(current.map((project) => [project.id, project]));
+        for (const project of snapshot) {
+          const tenants = new Map(
+            merged.get(project.id)?.tenants.map((tenant) => [tenant.id, tenant]),
+          );
+          for (const tenant of project.tenants) tenants.set(tenant.id, tenant);
+          merged.set(project.id, { ...project, tenants: [...tenants.values()] });
+        }
+        return [...merged.values()];
+      });
+    },
+    [token],
+  );
   useProjectRefresh(api, refresh);
   useEffect(() => {
     const openJourney = () => {

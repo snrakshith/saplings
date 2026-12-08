@@ -380,8 +380,7 @@ export function browserAuthentication(
     if (!requestAllowed(req)) return undefined;
     const session = await sessionFor(req);
     if (!session?.subject) return undefined;
-    if (mutation(req.method) && !csrfAllowed(req))
-      throw new InputError('Invalid CSRF token.', 403);
+    if (mutation(req.method) && !csrfAllowed(req)) throw new InputError('Invalid CSRF token.', 403);
     return { authorization: 'Bearer ' + session.token, subject: session.subject };
   }
   return {

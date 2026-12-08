@@ -75,8 +75,8 @@ export function MySettings({
       <section className="panel" aria-label="Workspace preferences">
         <h2>Workspace preferences</h2>
         <p>
-          Choose your project, tenant and environment using the current workspace context above.
-          The existing session-scoped preference is retained without storing runtime credentials.
+          Choose your project, tenant and environment using the current workspace context above. The
+          existing session-scoped preference is retained without storing runtime credentials.
         </p>
       </section>
     </>

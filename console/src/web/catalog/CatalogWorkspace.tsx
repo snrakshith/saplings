@@ -44,7 +44,7 @@ export function CatalogWorkspace({
   projectId?: string;
   initialGroup?: 'packages' | 'scaffolds';
 }) {
-  const [groupId, setGroupId] = useState(
+  const [groupId, setGroupId] = useState<string>(
     () => initialGroup ?? (readJourneyLink(location.hash) ? 'scaffolds' : 'packages'),
   );
   const [query, setQuery] = useState('');

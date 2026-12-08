@@ -25,7 +25,9 @@ export interface PersonalSettingsRepository {
 function key(issuer: string, subject: string) {
   if (!issuer || !subject || issuer.length > 2048 || subject.length > 512)
     throw new InputError('Verified identity required.', 403);
-  return createHash('sha256').update(JSON.stringify([issuer, subject])).digest('hex');
+  return createHash('sha256')
+    .update(JSON.stringify([issuer, subject]))
+    .digest('hex');
 }
 
 function validated(input: unknown): PersonalSettings {
@@ -57,7 +59,8 @@ function validated(input: unknown): PersonalSettings {
     if (locales.length !== 1 || !Intl.DateTimeFormat.supportedLocalesOf(locales).length)
       throw Error('Unsupported locale');
     canonicalLocale = locales[0]!;
-    canonicalZone = new Intl.DateTimeFormat(canonicalLocale, { timeZone }).resolvedOptions().timeZone;
+    canonicalZone = new Intl.DateTimeFormat(canonicalLocale, { timeZone }).resolvedOptions()
+      .timeZone;
   } catch {
     throw new InputError('Use a supported locale and time zone.');
   }
@@ -95,9 +98,7 @@ export function sqlitePersonalSettings(db: DatabaseSync): PersonalSettingsReposi
       const result =
         revision === 0
           ? db
-              .prepare(
-                'INSERT INTO console_personal_settings VALUES(?,?,?) ON CONFLICT DO NOTHING',
-              )
+              .prepare('INSERT INTO console_personal_settings VALUES(?,?,?) ON CONFLICT DO NOTHING')
               .run(id, next, json)
           : db
               .prepare(
