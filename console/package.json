@@ -8,6 +8,7 @@
     "start": "node dist/server/index.js",
     "typecheck": "tsc --noEmit -p tsconfig.server.json && tsc -p tsconfig.json",
     "qualify:project-self-service": "node tools/acceptance/project-self-service/qualify.mjs --confirm-local-build",
+    "qualify:project-self-service:regression": "node tools/acceptance/project-self-service/regression.mjs --confirm-isolated-checkout",
     "test:project-self-service:browser": "node test/project-self-service-browser.mjs",
     "test:project-self-service": "node --test test/project-self-service.test.mjs test/project-self-service-live.test.mjs test/project-self-service-github.test.mjs test/project-self-service-mock.test.mjs test/project-self-service-qualification.test.mjs test/project-self-service-performance.test.mjs test/project-self-service-reuse.test.mjs test/project-self-service-restart.test.mjs",
     "test:storage-broker": "node --test runtime/storage/native-broker.suite.mjs",

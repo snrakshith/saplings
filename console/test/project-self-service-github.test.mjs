@@ -87,7 +87,6 @@ test('GitHub contract: different tree or policy is rejected',async()=>{
 });
 
 test('required ownership review fails closed when remote protection does not enforce it',async()=>{
- const {provider}=fixture();
  // Existing fixture intentionally lacks the ownership requirement; a required policy must reject it.
  const guarded=githubProvisioning({...config,requireCodeowners:true},async(url,init)=>{
   const p=new URL(url).pathname;
@@ -100,4 +99,48 @@ test('required ownership review fails closed when remote protection does not enf
  });
  assert.ok(guarded.sourceBlockers(files).length);
  await assert.rejects(guarded.verifyPolicy(input,{id:'123',url:'https://github.com/example-org/example-app',branch:'main'}),/policy/);
+});
+
+test('installation isolation, cached token expiration and revocation are fail closed',async()=>{
+ let time=1700000000000,issued=0,wrong=false,revoked=false;
+ const secret='fixture-installation-secret';
+ const provider=githubProvisioning(config,async(url,init)=>{
+  const p=new URL(url).pathname;
+  const json=(value,status=200)=>new Response(JSON.stringify(value),{status});
+  if(p==='/app/installations/456')return json({account:{type:'Organization',login:wrong?'different-org':'example-org'},repository_selection:'all',suspended_at:revoked?'2026-01-01':null,permissions:{administration:'write',contents:'write',workflows:'write'}});
+  if(p==='/app/installations/456/access_tokens'){issued++;return json({token:secret,expires_at:new Date(time+120000).toISOString()},201);}
+  if(p===repo)return json({},404);
+  throw Error('Unexpected call');
+ },()=>time);
+ assert.equal(await provider.availability(input),'unconfirmed');assert.equal(issued,1);
+ assert.equal(await provider.availability(input),'unconfirmed');assert.equal(issued,1);
+ time+=61000;assert.equal(await provider.availability(input),'unconfirmed');assert.equal(issued,2);
+ wrong=true;assert.equal((await provider.readiness(input.owner)).status,'denied');assert.equal(await provider.availability(input),'unknown');
+ wrong=false;revoked=true;assert.equal((await provider.readiness(input.owner)).status,'denied');
+ assert.ok(!JSON.stringify(await provider.readiness(input.owner)).includes(secret));
+ assert.equal(issued,2);
+});
+test('rate limit and ambiguous create failure never retry mutation internally',async()=>{
+ for(const kind of ['rate-limit','lost-response']){
+  let creates=0;
+  const provider=githubProvisioning(config,async(url,init)=>{
+   const p=new URL(url).pathname;
+   const json=(value,status=200,headers={})=>new Response(JSON.stringify(value),{status,headers});
+   if(p==='/app/installations/456')return json({account:{type:'Organization',login:'example-org'},repository_selection:'all',permissions:{administration:'write',contents:'write',workflows:'write'}});
+   if(p==='/app/installations/456/access_tokens')return json({token:'fixture-secret'},201);
+   if(p===repo)return json({},404);
+   if(p==='/orgs/example-org/repos'&&init.method==='POST'){
+    creates++;
+    if(kind==='lost-response')throw Error('fixture-secret');
+    return json({message:'fixture-secret'},429,{'retry-after':'12'});
+   }
+   throw Error('Unexpected call');
+  },()=>1700000000000);
+  await assert.rejects(provider.create(input,'operation'),error=>{
+   assert.equal(error.outcome,kind==='rate-limit'?'rate_limited':'unknown');
+   if(kind==='rate-limit')assert.equal(error.retryAfterMs,12000);
+   assert.ok(!error.message.includes('fixture-secret'));return true;
+  });
+  assert.equal(creates,1);
+ }
 });

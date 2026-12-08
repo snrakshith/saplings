@@ -44,3 +44,45 @@ test('background authorization is immutable, expires and is revoked by credentia
   assert.throws(()=>grant.grant('other',op));now+=600001;assert.equal(grant.permits(op),false);
  }finally{db.close();}
 });
+
+import {spawnSync} from 'node:child_process';
+test('process death after durable mock create recovers the same receipt without duplicate SCM writes',async()=>{
+ const dir=mkdtempSync(join(tmpdir(),'pss-kill-')),path=join(dir,'store.sqlite');
+ let db=new DatabaseSync(path);let op;
+ try{
+  db.exec('CREATE TABLE projects(id TEXT PRIMARY KEY,name TEXT NOT NULL)');
+  const engine=new LiveProvisioning(db,()=>1000,'mock');
+  op=engine.submit('local-admin',randomUUID(),preview(null),files,owners,{});
+  db.close();db=undefined;
+  const liveUrl=new URL('../dist/server/projects/provisioning/live.js',import.meta.url).href;
+  const mockUrl=new URL('../dist/server/projects/provisioning/mock-scm.js',import.meta.url).href;
+  const child=spawnSync(process.execPath,['--input-type=module','-e',`
+   import {DatabaseSync} from 'node:sqlite';
+   import {LiveProvisioning} from ${JSON.stringify(liveUrl)};
+   import {sqliteMockScm} from ${JSON.stringify(mockUrl)};
+   const db=new DatabaseSync(${JSON.stringify(path)}),engine=new LiveProvisioning(db,()=>1000,'mock'),scm=sqliteMockScm(db);
+   await engine.advance('local-admin',${JSON.stringify(op.id)},{...scm,create:async(...args)=>{await scm.create(...args);process.kill(process.pid,'SIGKILL');}},['example-org'],{});
+  `],{timeout:30000});
+  assert.equal(child.signal,'SIGKILL');
+  db=new DatabaseSync(path);
+  const resumed=new LiveProvisioning(db,()=>62000,'mock');
+  assert.equal(resumed.status('local-admin',op.id).state,'running');
+  assert.equal(db.prepare('SELECT count(*) n FROM project_provisioning_mock_scm').get().n,1);
+  resumed.recoverMock('local-admin',op.id);
+  for(let i=0;i<5;i++)op=await resumed.advance('local-admin',op.id,sqliteMockScm(db),owners,{});
+  assert.equal(op.state,'succeeded');assert.equal(db.prepare('SELECT count(*) n FROM project_provisioning_mock_scm').get().n,1);
+ }finally{db?.close();rmSync(dir,{recursive:true,force:true});}
+});
+test('database write lock prevents another worker from starting remote effects',async()=>{
+ const dir=mkdtempSync(join(tmpdir(),'pss-lock-')),path=join(dir,'store.sqlite');
+ const db=new DatabaseSync(path);let lock;
+ try{
+  db.exec('CREATE TABLE projects(id TEXT PRIMARY KEY,name TEXT NOT NULL); PRAGMA busy_timeout=10');
+  const engine=new LiveProvisioning(db,()=>1000,'mock'),op=engine.submit('local-admin',randomUUID(),preview(null),files,owners,{});
+  lock=new DatabaseSync(path);lock.exec('BEGIN IMMEDIATE');
+  let writes=0;
+  await assert.rejects(engine.advance('local-admin',op.id,{create:async()=>{writes++;}},owners,{}));
+  assert.equal(writes,0);lock.exec('ROLLBACK');
+  assert.equal(engine.status('local-admin',op.id).state,'queued');
+ }finally{lock?.close();db.close();rmSync(dir,{recursive:true,force:true});}
+});

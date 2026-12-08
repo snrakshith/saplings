@@ -20,6 +20,9 @@ test('self-service API: existing categories, scoped admin, mock-only full path a
   assert.equal((await request(viewer,base+'/options')).status,403);
   const configuration=await (await request(admin,base+'/options')).json();
   assert.equal(configuration.liveEnabled,false);
+  assert.equal((await request(viewer,'/projects/legacy/provisioning')).status,200);
+  assert.equal(await (await request(viewer,'/projects/legacy/provisioning')).json(),null);
+  assert.equal((await request(viewer,'/projects/unrelated/provisioning')).status,403);
   assert.deepEqual(configuration.templates.map(t=>t.id),['api-as-a-service','internal-enterprise-tools','mobile-saas']);
   for(const [index,category] of configuration.templates.entries()){
    const id='api-fixture-'+index;
@@ -32,6 +35,8 @@ test('self-service API: existing categories, scoped admin, mock-only full path a
    assert.equal((await request(viewer,base+'/mock-pipeline',payload)).status,403);
    const result=await request(admin,base+'/mock-pipeline',payload);assert.equal(result.status,200);
    const operation=await result.json();assert.equal(operation.mode,'mock');assert.equal(operation.state,'succeeded');
+   assert.equal(await (await request(admin,'/projects/'+id+'/provisioning')).json(),null);
+   assert.equal((await request(viewer,base+'/mock-pipeline/'+operation.id)).status,403);
    const replay=await (await request(admin,base+'/mock-pipeline',payload)).json();assert.equal(replay.id,operation.id);
   }
   assert.equal((await request(admin,'/projects',{id:'new-legacy',name:'New legacy'})).status,201);
