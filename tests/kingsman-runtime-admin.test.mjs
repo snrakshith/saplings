@@ -82,6 +82,8 @@ test('ordinary membership mutation is revision fenced and atomically revokes ses
     members: { owner: 'org-owner' },
   });
   await store.put(realm, 'sessions', { id: 's', userId: 'user', revoked: false });
+  await store.put(realm, 'authorization-codes', { id: 'old-code', userId: 'user' });
+  await store.put(realm, 'refresh-tokens', { id: 'old-refresh', userId: 'user', family: 'old-family' });
   await store.put(realm, 'org-invitations', { id: 'i', orgId: 'org', email: 'u@example.invalid' });
   await p.runtimeAdmin.mutate('operator', 'add', {
     action: 'member-add',
@@ -91,6 +93,8 @@ test('ordinary membership mutation is revision fenced and atomically revokes ses
   });
   assert.equal((await store.get(realm, 'sessions', 's')).revoked, true);
   assert.equal(await store.get(realm, 'org-invitations', 'i'), undefined);
+  assert.equal(await store.get(realm, 'authorization-codes', 'old-code'), undefined);
+  assert.equal((await store.get(realm, 'refresh-families', 'old-family')).revoked, true);
   await assert.rejects(
     p.runtimeAdmin.mutate('operator', 'stale', {
       action: 'member-remove',
@@ -518,4 +522,37 @@ test('client revision invalidates already issued authorization codes, access and
   });
   await assert.rejects(p.verifyAccessToken(next.access_token), /disabled/);
   await assert.rejects(authorize(), /disabled/);
+});
+
+test('trusted invited account provisioning requires independent email proof and consumes invite atomically', async () => {
+  const { createHash, randomBytes } = await import('node:crypto');
+  const cfg = structuredClone(config);
+  cfg.spec.registration = { enabled: false };
+  cfg.spec.organizations.invitations = { enabled: true, allowedEmailDomainsFromOrg: true };
+  const store = new MemoryIdentityStore();
+  const p = new IdentityPlatform(cfg, {
+    store, now: () => now,
+    passwordHasher: { algorithm: 'argon2id', hash: async () => 'fixture-hash', verify: async () => false },
+    verifyInvitedEmail: async ({ realm, organizationId, email, proof }) =>
+      realm === 'test-realm' && organizationId === 'org' && email === 'new@example.invalid' && proof === 'verified-fixture',
+  });
+  const code = randomBytes(32).toString('base64url');
+  const id = createHash('sha256').update(code).digest('hex');
+  await store.put(p.realm, 'organizations', {
+    id: 'org', name: 'Org', domains: ['example.invalid'], ownerId: 'owner',
+    members: { owner: 'org-owner' }, revision: 1,
+  });
+  await store.put(p.realm, 'org-invitations', { id, orgId: 'org', email: 'new@example.invalid', expiresAt: now + 60000 });
+  const input = { code, username: 'new-user', password: 'fixture-password', emailProof: 'verified-fixture' };
+  await assert.rejects(p.provisionInvitedUser({ ...input, emailProof: 'wrong' }), /Invitation invalid/);
+  const results = await Promise.allSettled([p.provisionInvitedUser(input), p.provisionInvitedUser(input)]);
+  const successes = results.filter((r) => r.status === 'fulfilled');
+  assert.equal(successes.length, 1);
+  const result = successes[0].value;
+  assert.equal(result.user.emailVerified, true);
+  assert.deepEqual(result.user.roles, []);
+  assert.equal(result.role, 'org-member');
+  assert.equal((await store.get(p.realm, 'organizations', 'org')).members[result.user.id], 'org-member');
+  assert.equal(await store.get(p.realm, 'org-invitations', id), undefined);
+  assert.equal((await store.list(p.realm, 'sessions')).length, 0);
 });

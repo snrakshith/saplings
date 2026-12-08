@@ -220,3 +220,7 @@ Increment 38 — ADM-011/015: canonical native team access review is available f
 ## Three-batch development closure — Batch 1 (ADM-011/014)
 
 Catalog, release and application inventory routes now return the same current organization-project accountability projection in native mode, including ownership revision and team identity. No fallback to local team labels on denied/unavailable native ownership. The projection changes on canonical project transfer and does not grant access. Existing resource write repositories still use project-local references; this is read-side consolidation only. Do not mark ADM-011 or ADM-014 implemented until persistence, resource writes, transfer and worker contracts are unified. Regression test authored, verification pending.
+
+### Batch 2 (ADM-010/016)
+
+Both trusted Kingsman membership mutation paths now share transactional native session, authorization-code, refresh-family and invitation cleanup. Added host-only invitation-based realm account provisioning with independent verified email proof, existing password policy, atomic user/index/credential/membership creation, single-use invitation and no default realm privileges or session issuance. Public registration remains disabled. No HTTP/browser enrollment route is exposed until the host supplies qualified email proof verification, abuse controls and durable configuration. Existing delivery worker and Resend transport remain reusable; host deployment, external grant cleanup and provider qualification remain open. Tests authored; no live provider or email activation.

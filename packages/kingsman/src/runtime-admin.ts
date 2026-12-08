@@ -1,3 +1,4 @@
+import { invalidateOrganizationMemberCredentials } from './organization-member-credentials.js';
 import { createHash } from 'node:crypto';
 import { removeOrganizationTeamMember } from './organization-teams.js';
 import { IdentityError, validateRealmConfig, validateRedirectUris } from './config.js';
@@ -205,19 +206,10 @@ export class KingsmanRuntimeAdmin {
         await tx.put(this.realm, 'organizations', { ...org, members, revision });
         if (action === 'member-remove')
           await removeOrganizationTeamMember(tx, this.realm, org.id, user.id);
-        // Invalidate old user sessions and pending invitations in the same realm transaction.
-        for (const session of await tx.list<{ id: string; userId: string; revoked?: boolean }>(
-          this.realm,
-          'sessions',
-        ))
-          if (session.userId === user.id && !session.revoked)
-            await tx.put(this.realm, 'sessions', { ...session, revoked: true });
-        for (const invite of await tx.list<{ id: string; orgId: string; email: string }>(
-          this.realm,
-          'org-invitations',
-        ))
-          if (invite.orgId === org.id && invite.email === user.email)
-            await tx.delete(this.realm, 'org-invitations', invite.id);
+        await invalidateOrganizationMemberCredentials(tx, this.realm, {
+          organizationId: org.id, userId: user.id, email: user.email,
+          cancelIssuedInvites: action === 'member-remove',
+        });
         result = { id: org.id, revision };
       } else return fail('Unknown administrative action');
       await tx.put(this.realm, audit, {

@@ -12,6 +12,7 @@ import {
 } from 'node:crypto';
 import { IdentityError, validateRealmConfig, loadRealmConfig, period } from './config.js';
 import { MemoryIdentityStore } from './store.js';
+import { invalidateOrganizationMemberCredentials } from './organization-member-credentials.js';
 import { organizationAuditCorrelation, withOrganizationAuditCorrelation } from './organization-audit-context.js';
 import { activeProjectBindings, isProjectBindingAction, projectBindingOperation } from './organization-project-bindings.js';
 import { isOrganizationServiceAccountAction, organizationServiceAccountOperation, verifyOrganizationServiceAccount, organizationHasActiveServiceAccounts } from './organization-service-accounts.js';
@@ -390,6 +391,70 @@ export class IdentityPlatform {
     if (r.verifyEmail) await this.issueAction(id, 'VERIFY_EMAIL', period('12h', 43200000));
     return this.publicUser(user);
   }
+  /**
+   * Trusted platform host entry point for invitation-only account enrollment.
+   * Independent email proof is mandatory: the organization admin may also know
+   * the invitation code. Never expose a caller-supplied verified-email flag.
+   * This does not enable public registration or issue a session.
+   */
+  async provisionInvitedUser(input: {
+    code: string;
+    username: string;
+    password: string;
+    emailProof: string;
+  }) {
+    this.checkActive();
+    const verify = this.deps.verifyInvitedEmail;
+    if (!this.config.spec.organizations?.enabled ||
+        !this.config.spec.organizations.invitations?.enabled || !verify)
+      throw new IdentityError('PROVISIONING_DISABLED', 'Invited user provisioning not configured', 503);
+    const invalid = () => new IdentityError('INVALID_INVITE', 'Invitation invalid', 401);
+    if (typeof input.code !== 'string' || !/^[A-Za-z0-9_-]{43}$/.test(input.code) ||
+        typeof input.emailProof !== 'string' || !input.emailProof || input.emailProof.length > 8192 ||
+        typeof input.password !== 'string' || input.password.length > 1024)
+      throw invalid();
+    const key = digest(input.code);
+    const invite = await this.store.get<OrgInvitation>(this.realm, 'org-invitations', key);
+    if (!invite || invite.expiresAt <= this.now()) throw invalid();
+    const email = invite.email.toLowerCase();
+    const username = asStr(input.username, 'username', 150).trim().toLowerCase();
+    if (!username) throw invalid();
+    if (!(await verify({ realm: this.realm, organizationId: invite.orgId, email, proof: input.emailProof })))
+      throw invalid();
+    const hash = await this.hashPassword(input.password, username, email);
+    return this.store.transaction(this.realm, async (tx) => {
+      const current = await tx.get<OrgInvitation>(this.realm, 'org-invitations', key);
+      const org = await tx.get<Org>(this.realm, 'organizations', invite.orgId);
+      const domain = email.split('@')[1];
+      const allowed = this.config.spec.registration?.allowedEmailDomains;
+      if (!current || current.email.toLowerCase() !== email || current.orgId !== invite.orgId ||
+          current.expiresAt <= this.now() || !org || org.archived ||
+          (allowed?.length && !allowed.includes(domain)) ||
+          (this.config.spec.organizations?.invitations?.allowedEmailDomainsFromOrg &&
+            !org.domains.some((entry) => entry.toLowerCase() === domain)) ||
+          Object.keys(org.members).length + Object.keys(org.suspendedMembers ?? {}).length >= 500)
+        throw invalid();
+      for (const value of [username, email])
+        if (await tx.get(this.realm, 'user-index', digest(value)))
+          throw new IdentityError('ACCOUNT_EXISTS', 'Account exists', 409);
+      const user: RealmUser = {
+        id: randomUUID(), username, email, emailVerified: true, enabled: true,
+        roles: [], groups: [], createdAt: this.now(),
+      };
+      await tx.put(this.realm, 'users', user);
+      await tx.put(this.realm, 'credentials', { id: user.id, hash, history: [], changedAt: this.now() });
+      for (const value of [username, email])
+        await tx.put(this.realm, 'user-index', { id: digest(value), userId: user.id });
+      await tx.put(this.realm, 'organizations', {
+        ...org, revision: (org.revision ?? 0) + 1,
+        members: { ...org.members, [user.id]: 'org-member' },
+      });
+      await tx.delete(this.realm, 'org-invitations', key);
+      await this.organizationAudit(tx, org.id, user.id, 'invitation.provision', user.id);
+      return { user: this.publicUser(user), organizationId: org.id, role: 'org-member' as const };
+    });
+  }
+
   private publicUser(user: RealmUser) {
     const allowed = new Set(
       (this.config.spec.userProfile?.attributes ?? [])
@@ -1701,29 +1766,12 @@ export class IdentityPlatform {
       });
       if (action === 'member-remove' || action === 'member-suspend')
         await removeOrganizationTeamMember(tx, this.realm, org.id, target);
-      for (const session of await tx.list<Session>(this.realm, 'sessions'))
-        if (session.userId === target && !session.revoked)
-          await tx.put(this.realm, 'sessions', { ...session, revoked: true });
-      // Session revocation alone must not leave reusable authorization codes or refresh families.
-      // These are realm credentials, matching the existing realm-wide session revocation policy.
-      for (const code of await tx.list<AuthCode>(this.realm, 'authorization-codes'))
-        if (code.userId === target)
-          await tx.delete(this.realm, 'authorization-codes', code.id);
-      const families = new Set(
-        (await tx.list<Refresh>(this.realm, 'refresh-tokens'))
-          .filter((refresh) => refresh.userId === target)
-          .map((refresh) => refresh.family),
-      );
-      for (const family of families)
-        await tx.put(this.realm, 'refresh-families', { id: family, revoked: true });
-      for (const invite of await tx.list<OrgInvitation>(this.realm, 'org-invitations'))
-        if (
-          invite.orgId === org.id &&
-          (invite.email === account.email.toLowerCase() ||
-            ((action === 'member-remove' || action === 'member-suspend') &&
-              invite.createdBy === target))
-        )
-          await tx.delete(this.realm, 'org-invitations', invite.id);
+      await invalidateOrganizationMemberCredentials(tx, this.realm, {
+        organizationId: org.id,
+        userId: target,
+        email: account.email,
+        cancelIssuedInvites: action === 'member-remove' || action === 'member-suspend',
+      });
       await this.organizationAudit(tx, org.id, actor.userId, String(action), target);
       return {
         revision,
