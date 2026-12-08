@@ -480,6 +480,24 @@ test('client revision invalidates already issued authorization codes, access and
       (event) => event.action === 'member-remove',
     ),
   );
+  for (let i = 0; i < 105; i++) {
+    await store.put(realm, 'organization-admin-audit', {
+      id: '00000000-0000-4000-8000-' + String(i).padStart(12, '0'),
+      organizationId: ownOrg.id, actor: 'user', action: 'fixture', target: ownOrg.id, at: now,
+    });
+  }
+  await store.put(realm, 'organization-admin-audit', {
+    id: 'ffffffff-ffff-4fff-8fff-ffffffffffff', organizationId: 'foreign-org',
+    actor: 'other', action: 'foreign', target: 'foreign-org', at: now,
+  });
+  const auditFirst = await admin(ownOrg.id, { action: 'audit' });
+  assert.equal(auditFirst.items.length, 100);
+  assert.ok(auditFirst.next);
+  const auditSecond = await admin(ownOrg.id, { action: 'audit', before: auditFirst.next });
+  assert.ok(auditSecond.items.length > 0);
+  assert.ok(auditSecond.items.every((event) => event.organizationId === ownOrg.id &&
+    !auditFirst.items.some((first) => first.id === event.id)));
+  await assert.rejects(admin(ownOrg.id, { action: 'audit', before: 'invalid' }), /Invalid audit cursor/);
   assert.equal((await store.get(realm, 'sessions', foreignId)).revoked, true);
   assert.ok(claims.organization_memberships.some((entry) => entry.id === ownOrg.id));
   await store.put(realm, 'organizations', {

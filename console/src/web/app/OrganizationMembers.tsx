@@ -43,7 +43,8 @@ export function OrganizationMembers({
   const [email, setEmail] = useState('');
   const [token, setToken] = useState<string>();
   const [audit, setAudit] = useState<{
-    items: { id: string; actor: string; action: string; target: string; at: number }[];
+    items: { id: string; actor: string; action: string; target: string; at: number; requestId?: string }[];
+    next: string | null;
   }>();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
@@ -310,17 +311,22 @@ export function OrganizationMembers({
         </Button>
         {audit && (
           <>
-            <p>Latest {audit.items.length} organization mutation events.</p>
+            <p>{audit.items.length} organization mutation events on this page.</p>
             <ul>
               {audit.items.map((event) => (
                 <li key={event.id}>
                   {new Date(event.at).toLocaleString()} · {event.actor} · {event.action} ·{' '}
-                  {event.target}
+                  {event.target}{event.requestId && <> · request {event.requestId}</>}
                 </li>
               ))}
             </ul>
+            {audit.next && (
+              <Button type="button" onClick={() => void run(async () => {
+                setAudit(await api(path, 'POST', { action: 'audit', before: audit.next }));
+              })}>Next audit page</Button>
+            )}
             <Button type="button" onClick={() => download('organization-audit.json', audit)}>
-              Export audit
+              Export audit page
             </Button>
           </>
         )}

@@ -425,7 +425,7 @@ export class IdentityPlatform {
     return this.store.transaction(this.realm, async (tx) => {
       const current = await tx.get<OrgInvitation>(this.realm, 'org-invitations', key);
       const org = await tx.get<Org>(this.realm, 'organizations', invite.orgId);
-      const domain = email.split('@')[1];
+      const domain = email.split('@')[1] ?? '';
       const allowed = this.config.spec.registration?.allowedEmailDomains;
       if (!current || current.email.toLowerCase() !== email || current.orgId !== invite.orgId ||
           current.expiresAt <= this.now() || !org || org.archived ||
@@ -2049,8 +2049,22 @@ export class IdentityPlatform {
       case 'member-role':
         exact('action', 'userId', 'revision', 'role');
         return this.organizationChangeMember(actor, orgId, op);
-      case 'audit':
-        exact('action');
+      case 'audit': {
+        exact('action', 'before');
+        let before: { at: number; id: string } | undefined;
+        if (op.before !== undefined) {
+          try {
+            if (typeof op.before !== 'string' || op.before.length > 256 || !/^[A-Za-z0-9_-]+$/.test(op.before))
+              throw Error('Invalid cursor');
+            const decoded = JSON.parse(Buffer.from(op.before, 'base64url').toString('utf8'));
+            if (!decoded || Object.keys(decoded).length !== 2 || !Number.isSafeInteger(decoded.at) ||
+                decoded.at < 0 || typeof decoded.id !== 'string' || !/^[a-f0-9-]{36}$/.test(decoded.id))
+              throw Error('Invalid cursor');
+            before = { at: decoded.at, id: decoded.id };
+          } catch {
+            throw new IdentityError('INVALID_INPUT', 'Invalid audit cursor');
+          }
+        }
         return this.store.transaction(this.realm, async (tx) => {
           await this.organizationAdministrator(tx, session, actor.userId, orgId, actor.proof);
           const events = (
@@ -2064,11 +2078,18 @@ export class IdentityPlatform {
               requestId?: string;
             }>(this.realm, 'organization-admin-audit')
           )
-            .filter((event) => event.organizationId === orgId)
-            .sort((a, b) => b.at - a.at || a.id.localeCompare(b.id))
-            .slice(0, 100);
-          return { items: events };
+            .filter((event) => event.organizationId === orgId &&
+              (!before || event.at < before.at ||
+                (event.at === before.at && event.id > before.id)))
+            .sort((a, b) => b.at - a.at || (a.id < b.id ? -1 : a.id > b.id ? 1 : 0))
+            .slice(0, 101);
+          const items = events.slice(0, 100);
+          const last = items.at(-1);
+          return { items, next: events.length > 100 && last
+            ? Buffer.from(JSON.stringify({ at: last.at, id: last.id })).toString('base64url')
+            : null };
         });
+      }
       default:
         throw new IdentityError('INVALID_INPUT', 'Unknown organization operation');
     }

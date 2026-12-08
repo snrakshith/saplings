@@ -66,3 +66,26 @@ test('application journey checks linked release read permission and fails closed
   assert.equal(await nativeResourceAllowed(enterprise, actor, 'Bearer fixture', 'HEAD', journey + '/'), true);
   assert.deepEqual(permissions, ['applications:read', 'releases:read']);
 });
+
+test('release evidence is not exposed through application wizard or scorecard alternate paths', async () => {
+  const actor = { id: 'sso:user', role: 'editor', projects: ['a'], environments: ['shared', 'production'],
+    organizationEnforced: true, platformOrganizations: [{ id: 'org', projects: ['a'], role: 'org-member', name: 'Org' }] };
+  const seen = [];
+  const enterprise = { organizationAdminEnabled: true, async organizationOperation(_auth, _org, operation) {
+    seen.push(operation.permission);
+    return { status: 200, data: { allowed: operation.permission !== 'releases:read' } };
+  }};
+  for (const [method, path] of [
+    ['GET', '/projects/a/applications/app/wizard'],
+    ['GET', '/projects/a/applications/app/wizard/candidates'],
+    ['POST', '/projects/a/applications/app/wizard/review'],
+    ['POST', '/projects/a/applications/app/bind'],
+    ['POST', '/projects/a/applications/app/start'],
+    ['GET', '/projects/a/scorecards/production/release/release-id'],
+  ]) {
+    seen.length = 0;
+    assert.equal(await nativeResourceAllowed(enterprise, actor, 'Bearer fixture', method, path), false);
+    assert.ok(seen.includes('releases:read'));
+  }
+  assert.equal(await nativeResourceAllowed(enterprise, actor, 'Bearer fixture', 'GET', '/projects/a/applications/app/wizard/targets'), true);
+});

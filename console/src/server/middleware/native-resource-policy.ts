@@ -3,6 +3,8 @@ import { environmentAllowed, scopeForProject } from './operator-policy.js';
 import type { enterpriseAuthenticator } from './enterprise-auth.js';
 
 export function resourcePermission(method: string, path: string) {
+  const releaseScorecard = /^\/projects\/([a-z0-9][a-z0-9-]{0,39})\/scorecards\/(?:development|staging|production)\/release\/[^/]+\/?$/.exec(path);
+  if (releaseScorecard) return { project: releaseScorecard[1]!, permission: 'releases:read' };
   const match = /^\/projects\/([a-z0-9][a-z0-9-]{0,39})\/(catalog-components|software-releases|applications|application-operations)(?:\/([^/]+))?(?:\/([^/]+))?(?:\/.*)?$/.exec(path);
   if (!match) return undefined;
   const [, project, resource, , action] = match;
@@ -33,8 +35,7 @@ export async function nativeResourceAllowed(
     // Application journey returns linked release metadata AND source-derived handoff.
     // Application read is not authority to read the release through an alternate path.
     if (
-      target.permission === 'applications:read' &&
-      /^\/projects\/[^/]+\/applications\/[^/]+\/journey\/?$/.test(path)
+      /^\/projects\/[^/]+\/applications\/[^/]+\/(?:journey|wizard(?:\/candidates|\/review)?|bind|start)\/?$/.test(path)
     )
       permissions.push('releases:read');
     const allowedProjects = org.projects.filter((project) =>

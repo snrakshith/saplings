@@ -563,10 +563,18 @@ export async function organizationTeamOperation(input: {
       if (typeof op.reason !== 'string' || !op.reason.trim() || op.reason.length > 200)
         return fail('Provide an access justification of at most 200 characters');
       const existing = await scopedRequests();
-      if (existing.some((request) => request.teamId === team.id && request.requester === actor &&
+      // Remove only expired request payloads beyond the established 30-day window.
+      // Audit events and still-effective entitlements are retained.
+      const cutoff = now - 30 * 86400000;
+      const retained = [];
+      for (const request of existing) {
+        if (request.expiresAt < cutoff) await tx.delete(realm, requests, request.id);
+        else retained.push(request);
+      }
+      if (retained.some((request) => request.teamId === team.id && request.requester === actor &&
         effectiveStatus(request, team) === 'pending'))
         return fail('Pending request already exists', 409);
-      if (existing.length >= 100) return fail('Access request retention limit reached', 429);
+      if (retained.length >= 100) return fail('Access request retention limit reached', 429);
       const request: AccessRequest = {
         id: randomUUID(),
         organizationId: org.id,
