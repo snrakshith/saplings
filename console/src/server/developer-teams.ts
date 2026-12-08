@@ -174,12 +174,16 @@ export class DeveloperTeams {
     return this.team(project, id);
   }
   create(project: string, actor: Actor, input: { id: unknown; name: unknown }) {
+    return this.tx(() => this.createWithinTransaction(project, actor, input));
+  }
+  /** Called by the atomic provisioning transaction; never expose as a standalone route. */
+  createWithinTransaction(project: string, actor: Actor, input: { id: unknown; name: unknown }) {
     this.scope(project, actor);
     if (!['admin', 'editor'].includes(actor.role))
       throw new InputError('Team editor required.', 403);
     const id = key(input.id),
       name = label(input.name);
-    return this.tx(() => {
+    {
       const result = this.db
         .prepare(
           'INSERT INTO developer_teams(project_id,id,name,owner) VALUES(?,?,?,?) ON CONFLICT DO NOTHING',
@@ -191,7 +195,7 @@ export class DeveloperTeams {
         .run(project, id, actor.id);
       this.event(project, id, actor, 'create');
       return this.team(project, id);
-    });
+    }
   }
   list(project: string, actor: Actor, after: unknown = '') {
     this.scope(project, actor);

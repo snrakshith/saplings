@@ -90,6 +90,13 @@ export function auditRequests(store: AuditRepository): RequestHandler {
                 : 'catalog.component.dependencies';
       if (parts[2] === 'software-releases')
         action = parts.length === 3 ? 'software.release.create' : 'software.release.transition';
+      if (parts[0] === 'project-provisioning')
+        action =
+          parts[1] === 'preview'
+            ? 'project.provisioning.preview'
+            : parts[1] === 'mock-operations'
+              ? 'project.provisioning.simulate'
+              : 'project.provisioning.live';
       if (parts[0] === 'emergency-access') action = 'auth.emergency.request';
       if (parts[4] === 'services' && parts[5] === 'config' && parts[7] === 'cross-runtime')
         action = 'config.cross-runtime';

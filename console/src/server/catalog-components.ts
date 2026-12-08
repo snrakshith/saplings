@@ -61,6 +61,18 @@ function revision(value: unknown): number {
 /** Project-local catalog metadata. Ownership labels are not team authorization. */
 export class CatalogComponentStore {
   private evidenceHost = configuredCatalogRepositoryHost();
+  private provisionedEvidenceHost?: (
+    project: string,
+    component: string,
+    commit: string,
+  ) => Promise<CatalogRepositoryEvidence | undefined>;
+  configureProvisionedEvidenceHost(
+    host: NonNullable<CatalogComponentStore['provisionedEvidenceHost']>,
+  ) {
+    if (this.provisionedEvidenceHost)
+      throw Error('Provisioned repository evidence host already configured.');
+    this.provisionedEvidenceHost = host;
+  }
   configureEvidenceHost(host: CatalogRepositoryHost) {
     if (this.evidenceHost) throw Error('Repository evidence host already configured.');
     this.evidenceHost = host;
@@ -234,6 +246,30 @@ export class CatalogComponentStore {
         }
       : null;
   }
+  /** Record independently read-back provisioning evidence within the caller's atomic registration transaction. */
+  registerProvisionedEvidence(
+    project: string,
+    id: string,
+    actor: string,
+    evidence: CatalogRepositoryEvidence,
+  ) {
+    const component = this.get(project, id);
+    if (
+      component.revision !== 1 ||
+      component.status !== 'active' ||
+      !validCatalogCommit(evidence.commit) ||
+      !/^[1-9]\d{0,19}$/.test(evidence.repositoryId) ||
+      !/^[a-zA-Z0-9_.-]+\/[a-zA-Z0-9_.-]+$/.test(evidence.repository) ||
+      evidence.license !== null ||
+      !Number.isFinite(Date.parse(evidence.observedAt))
+    )
+      throw new InputError('Invalid initial repository evidence.', 409);
+    this.db
+      .prepare(
+        'INSERT INTO catalog_repository_evidence(project_id,component_id,evidence,actor) VALUES(?,?,?,?)',
+      )
+      .run(project, id, JSON.stringify(evidence), actor);
+  }
   async refreshRepositoryEvidence(project: string, id: string, actor: string, input: unknown) {
     const data = object(input),
       expected = revision(data.revision);
@@ -242,14 +278,20 @@ export class CatalogComponentStore {
     const current = this.get(project, id);
     if (current.revision !== expected || current.status !== 'active')
       throw new InputError('Component changed or archived.', 409);
-    if (!this.evidenceHost) throw new InputError('Repository evidence is not configured.', 503);
-    let evidence: CatalogRepositoryEvidence;
+    if (!this.evidenceHost && !this.provisionedEvidenceHost)
+      throw new InputError('Repository evidence is not configured.', 503);
+    let evidence: CatalogRepositoryEvidence | undefined;
     try {
-      evidence = await this.evidenceHost(project, id, data.commit);
+      evidence = await this.provisionedEvidenceHost?.(project, id, data.commit);
+      if (!evidence && this.evidenceHost)
+        evidence = await this.evidenceHost(project, id, data.commit);
     } catch {
       throw new InputError('Configured repository evidence unavailable.', 502);
     }
-    if (evidence.commit !== data.commit) throw new InputError('Repository commit mismatch.', 409);
+    if (!evidence) throw new InputError('Repository evidence is not configured.', 503);
+    const verifiedEvidence = evidence;
+    if (verifiedEvidence.commit !== data.commit)
+      throw new InputError('Repository commit mismatch.', 409);
     return this.transaction(() => {
       const update = this.db
         .prepare(
@@ -261,7 +303,7 @@ export class CatalogComponentStore {
         .prepare(
           'INSERT INTO catalog_repository_evidence(project_id,component_id,evidence,actor) VALUES(?,?,?,?) ON CONFLICT(project_id,component_id) DO UPDATE SET evidence=excluded.evidence,actor=excluded.actor',
         )
-        .run(project, id, JSON.stringify(evidence), actor);
+        .run(project, id, JSON.stringify(verifiedEvidence), actor);
       return { component: this.get(project, id), evidence: this.repositoryEvidence(project, id) };
     });
   }
