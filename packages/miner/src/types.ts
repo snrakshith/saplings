@@ -72,7 +72,20 @@ export type ExperimentRecord = Experiment & {
   started?: number;
   stopped?: number;
 };
+export type TrendSeries = {
+  event: string;
+  measure: 'events' | 'subjects';
+  filters?: { property: string; values: string[] }[];
+};
+export type AdvancedReport =
+  | { id: string; type: 'multi-trend'; series: TrendSeries[]; formula?: 'sum' | 'difference' | 'ratio'; expression?: string }
+  | { id: string; type: 'journey'; event: string; depth: number; withinMinutes: number }
+  | { id: string; type: 'retention-matrix'; first: string; returning: string; days: number }
+  | { id: string; type: 'lifecycle'; event: string; interval: 'day' | 'week' };
 export type SavedReport =
+  | AdvancedReport
   | { id: string; type: 'trend'; event: string; property?: string }
-  | { id: string; type: 'funnel'; steps: string[] }
-  | { id: string; type: 'retention'; first: string; returning: string; days: number };
+  | { id: string; type: 'funnel'; steps: string[]; withinMinutes?: number }
+  | { id: string; type: 'retention'; first: string; returning: string; days: number }
+  | { id: string; type: 'paths'; event: string }
+  | { id: string; type: 'stickiness'; event: string };

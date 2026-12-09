@@ -75,3 +75,84 @@ Metrics use a half-open UTC window, enforce configured retention, and return agg
 Saved dashboard definitions use private owner identity plus tenant/project/environment scope, a 50-item page limit, approved widgets (`dau`, `wau`, `mau`, `activation`, `volume`), and transactional expected revisions for updates/deletion. Writes require `miner:admin` and reads require `miner:read`. The Starter enables the product schema and exposes metrics and dashboard management via its existing authenticated `/api/services/miner` action endpoint. The Console Miner panel uses that existing host-bound transport. The existing single-event HTTP ingestion route uses canonical product validation; the batch ingestion method is a package API, not a new unauthenticated HTTP route.
 
 Isolated acceptance uses the actual Miner engine and a transactional SQLite test store. Full Starter HTTP/Console browser acceptance and generated application instrumentation are separate follow-up tasks.
+
+### Behavioral reports
+
+The existing `report(actor, range, definition)` and `saveReport` operations also accept:
+
+- `{ id: 'navigation', type: 'paths', event: 'starter.viewed' }`: immediate next event within 30 minutes of an anchor event for the same canonical subject. Each transition counts distinct subjects; groups may overlap. The top 20 transitions are returned with a truncation indicator. An anchor near the end of the observation window can have no observed successor; this is not a churn measure.
+- `{ id: 'engagement', type: 'stickiness', event: 'starter.viewed' }`: distribution of the exact number of distinct UTC days a subject performed the event, with counts and fractions of participating subjects.
+
+Both use the existing bounded, authenticated, tenant/project/environment-scoped event query and aggregate report cache. They apply the minimum distinct-subject policy to totals, buckets and complements, and never return subject identifiers or raw properties. This is not a multi-step session path or arbitrary user-profile query.
+
+### Advanced product analytics reports
+
+The same `report` and `saveReport` methods support the following definitions:
+
+```ts
+await miner.report(actor, range, {
+  id: 'activation-ratio',
+  type: 'multi-trend',
+  series: [
+    { event: 'product.activated.v1', measure: 'subjects' },
+    { event: 'product.signup.v1', measure: 'subjects' },
+  ],
+  formula: 'ratio',
+});
+await miner.report(actor, range, {
+  id: 'timed-conversion',
+  type: 'funnel',
+  steps: ['product.signup.v1', 'product.activated.v1'],
+  withinMinutes: 1440,
+});
+await miner.report(actor, range, {
+  id: 'onboarding-journey',
+  type: 'journey',
+  event: 'product.signup.v1',
+  depth: 5,
+  withinMinutes: 30,
+});
+await miner.report(actor, range, {
+  id: 'signup-retention',
+  type: 'retention-matrix',
+  first: 'product.signup.v1',
+  returning: 'product.active.v1',
+  days: 14,
+});
+await miner.report(actor, range, {
+  id: 'active-lifecycle',
+  type: 'lifecycle',
+  event: 'product.active.v1',
+  interval: 'week',
+});
+```
+
+Multi-event trends accept one to five series, each measured by event count or distinct subjects. Exactly two series can use sum, difference or ratio; division by zero returns null. Per-series filters support up to four host-approved public enum properties, AND across properties and OR across their selected values. Inventory returns only approved dimension metadata. Sum of subject counts is not a deduplicated union. Ratios are not necessarily conversion rates.
+
+Timed funnels accept 1–129600 minutes from the first matched step, support restarted attempts, and count each subject once per reached step. Existing untimed funnels remain compatible. The same optional window can be supplied as the final argument to `compareFunnel`.
+
+Journeys count one sequence per subject starting at their first observed anchor, depth two to five including the anchor and a total window of 1–1440 minutes. The top 30 sequences are returned. A short sequence may be right-censored rather than indicating abandonment.
+
+Retention matrices group subjects by their first qualifying event on a complete UTC day in the report window, with D0–D30 as requested. The initial event is not counted as a return; unobserved cells are null. Lifecycle uses complete UTC days or Monday-start weeks and classifies new-to-window, returning, resurrected and dormant subjects. It cannot infer lifetime acquisition before the observation window.
+
+Advanced reports reuse scoped, bounded queries, aggregate-only outputs, permission checks and minimum distinct-subject suppression. Matching and excluded populations are checked for public filters; this is not differential privacy. Trends, retention matrices and lifecycle exclude incomplete UTC periods, including those cut off by retention. Report definitions do not enable raw event access, arbitrary SQL or unrestricted property filtering.
+
+### Insight boards and recurring analytics checks
+
+The `miner.workspace` API adds private or workspace-visible insight boards composed of one to six existing saved reports. Board owners can create, reorder, change one/two-column layouts, update visibility and delete with expected revisions. Workspace readers may run shared boards but cannot edit them. Board execution is sequential under a shared report deadline.
+
+Create a recurring subscription or threshold rule with `saveRule`, an expected revision, a saved report ID, a lookback of complete UTC days and a cadence of 1–168 hours. Alerts use the first series of an advanced multi-event trend on its latest complete UTC day. Manual checks do not alter the schedule. The durable Starter worker calls `tick` with a host authorization callback to resolve current owner grants; no operator token is persisted. Competing workers fence receipt publication by revision and next-run time. The last successful subscription period can be regenerated with `readSubscription` under current authorization and retention limits. No raw report payload or numeric alert value is stored in scheduled receipts. These are in-console status and retrieval workflows, not email or webhook delivery.
+
+The console supports independent analytics views, aggregate event exploration, approved dimension metadata, board exports and JSON/CSV results. Individual profiles and unrestricted queries are not exposed. The existing report limits and permission model remain in effect.
+
+### Governed inspection, shared charts and scheduled snapshots
+
+The console uses `@saplings/charts` for common chart rendering and Murphi UI cards for boards. Boards optionally accept a `widgets` map keyed by selected report ID with a title, span (one or two columns) and chart style (line, bar or table). The existing report order and revision protections remain.
+
+Multi-event reports also accept an `expression` such as `(A + B) / C * 100` instead of the legacy two-series formula. The grammar allows series A–E, numeric constants up to one million, parentheses and arithmetic operators; expressions are length/token/depth bounded, never evaluated as code, and run only after aggregate privacy checks. A missing denominator yields null.
+
+`inspectSubject` requires both read and privacy permissions, an exact known subject, and a support/privacy case reference. It resolves canonical identity, projects approved public properties only, limits the window to seven days and returns at most 50 event rows per page. Every request creates a scoped audit record. This is not a searchable people directory.
+
+Scheduled subscriptions retain immutable captures (up to ten per rule and 128 KiB per capture). `listSnapshots` and `readSubscription` enforce current permissions, ownership, retention and privacy-deletion fencing. Privacy deletion clears scoped snapshots; it is not possible to reconstruct a deleted snapshot from the history endpoint. The durable Starter worker publishes a metadata-only outbox notice in the same transaction as the occurrence receipt. The existing SDK inbox writer and durable email/webhook jobs handle delivery. External destinations are host-bound, not supplied by browsers; live provider and load acceptance remain deployment requirements.
+
+Report admission limits each Miner process to 16 concurrent report executions and four per scope; the PostgreSQL adapter retains its own bounded-query and statement-deadline contract. This is not a distributed concurrency guarantee.

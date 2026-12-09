@@ -58,6 +58,13 @@ export const starterScope = {
   tenantId: tenant.id,
 } as const;
 
+export type Services = {
+  definitions: typeof definitions;
+  growth: ReturnType<typeof createGrowthManagement>;
+  config: ReturnType<typeof createRemoteConfig>;
+  miner: ReturnType<typeof createMiner>;
+};
+
 export function createServices(
   store: ConfigStore & MinerStore,
   options: {
@@ -66,7 +73,7 @@ export function createServices(
     flagReferences?: FlagReferences;
     canonicalOutbox?: boolean;
   } = {},
-) {
+): Services {
   const miner = createMiner({
     store,
     productAnalytics: true,
@@ -96,7 +103,6 @@ export function createServices(
     miner,
   };
 }
-export type Services = ReturnType<typeof createServices>;
 
 /** Exact Starter application scope; never reuses an expired browser credential. */
 export function releaseAuthorizationFor(

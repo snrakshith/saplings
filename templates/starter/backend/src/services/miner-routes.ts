@@ -115,6 +115,37 @@ export function minerRoutes(
     res.once('close', cancel);
     try {
       switch (input.action) {
+        case 'workspace-inspect-subject':
+          await limit(req, 'subject-inspection', 10, principal.subject);
+          res.json(await services.miner.inspectSubject(principal, range, input.subject, input.reason, input.offset, cancellation.signal));
+          break;
+        case 'workspace-list':
+          res.json(await services.miner.workspace.list(principal));
+          break;
+        case 'workspace-save-board':
+          res.json(await services.miner.workspace.saveBoard(principal, input.board, input.revision));
+          break;
+        case 'workspace-delete-board':
+          res.json(await services.miner.workspace.remove(principal, 'board', input.id, input.revision));
+          break;
+        case 'workspace-run-board':
+          res.json(await services.miner.workspace.runBoard(principal, input.id, range, cancellation.signal));
+          break;
+        case 'workspace-save-rule':
+          res.json(await services.miner.workspace.saveRule(principal, input.rule, input.revision));
+          break;
+        case 'workspace-delete-rule':
+          res.json(await services.miner.workspace.remove(principal, 'rule', input.id, input.revision));
+          break;
+        case 'workspace-list-snapshots':
+          res.json(await services.miner.workspace.listSnapshots(principal, input.id));
+          break;
+        case 'workspace-read-subscription':
+          res.json(await services.miner.workspace.readSubscription(principal, input.id, cancellation.signal, input.snapshotId));
+          break;
+        case 'workspace-check-rule':
+          res.json(await services.miner.workspace.checkRule(principal, input.id, cancellation.signal));
+          break;
         case 'product-health':
           res.json(await product!.health(principal));
           break;
@@ -150,6 +181,7 @@ export function minerRoutes(
               input.steps as string[],
               input.segments as string[],
               cancellation.signal,
+              input.withinMinutes as number | undefined,
             ),
           );
           break;

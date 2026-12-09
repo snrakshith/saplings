@@ -202,6 +202,9 @@ importers:
       '@saplings/catalog':
         specifier: workspace:*
         version: link:../packages/catalog
+      '@saplings/charts':
+        specifier: workspace:*
+        version: link:../packages/charts
       '@saplings/harbor':
         specifier: workspace:*
         version: link:../packages/harbor

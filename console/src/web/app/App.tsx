@@ -3,8 +3,8 @@ import type { ConsoleSession, ProjectSummary } from '../../contracts.js';
 import { browserMutationHeaders, consoleApi, message } from '../api.js';
 import { Console } from './Console.js';
 import { tokens } from './theme.js';
-import { UnlockConsole } from './UnlockConsole.js';
-import { CustomerPortal } from './CustomerPortal.js';
+import { UnlockConsole } from './auth/UnlockConsole.js';
+import { CustomerPortal } from './customer/CustomerPortal.js';
 
 async function openSession(token: string) {
   const api = consoleApi(token);

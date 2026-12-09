@@ -22,6 +22,7 @@
     "@saplings/adapters": "workspace:*",
     "@saplings/types": "workspace:*",
     "@saplings/catalog": "workspace:*",
+    "@saplings/charts": "workspace:*",
     "@saplings/harbor": "workspace:*",
     "@saplings/infra": "workspace:*",
     "@saplings/i18n": "workspace:*",

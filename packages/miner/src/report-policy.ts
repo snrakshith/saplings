@@ -151,3 +151,26 @@ export function enforceSmallGroups(counts: Iterable<number>, minimum: number) {
     if (count > 0 && count < minimum)
       reject('Report suppressed by the minimum distinct-subject policy.', 403);
 }
+
+/** Process-local admission: one hot scope cannot consume every report slot.
+ * Durable DB queries still enforce their own statement deadlines; this is not a
+ * distributed rate limiter or a claim of cross-replica concurrency enforcement.
+ */
+export function createReportAdmission(globalLimit = 16, scopeLimit = 4) {
+  let active = 0;
+  const scopes = new Map<string, number>();
+  return async <T>(actor: Actor, task: () => Promise<T>): Promise<T> => {
+    const scope = JSON.stringify([actor.tenantId, actor.projectId, actor.environment]);
+    const count = scopes.get(scope) ?? 0;
+    if (active >= globalLimit || count >= scopeLimit) return reject('Analytics is busy; retry shortly.', 429);
+    active++;
+    scopes.set(scope, count + 1);
+    try { return await task(); }
+    finally {
+      active--;
+      const next = (scopes.get(scope) ?? 1) - 1;
+      if (next) scopes.set(scope, next);
+      else scopes.delete(scope);
+    }
+  };
+}

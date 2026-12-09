@@ -521,3 +521,32 @@ test('live PostgreSQL: generated project runtime persists data across restarts a
     }
   }
 });
+
+test('live PostgreSQL: Miner replicas share scope data, cache mutation fences and scheduled occurrence fencing', async () => {
+  if (!process.env.TEST_DATABASE_URL) throw Error('TEST_DATABASE_URL required; use disposable DB');
+  const { createMiner } = await import('../../packages/miner/dist/index.js');
+  const pools = [new pg.Pool({ connectionString: process.env.TEST_DATABASE_URL }), new pg.Pool({ connectionString: process.env.TEST_DATABASE_URL })];
+  const day = 86400000;
+  const to = Math.floor(Date.now() / day) * day;
+  const range = { from: to - day, to };
+  const scope = { tenantId: randomUUID(), projectId: 'load', environment: 'staging' };
+  const actor = { ...scope, subject: 'u:admin', consent: true, permissions: ['miner:read', 'miner:admin'] };
+  const instances = pools.map((pool) => createMiner({ store: new DrizzleStore(drizzle(pool)), schemas: { open: {} }, minimumReportSubjects: 1 }));
+  const report = { id: 'activity', type: 'multi-trend', series: [{ event: 'open', measure: 'subjects' }] };
+  try {
+    await instances[0].saveReport(actor, report);
+    for (let i = 0; i < 12; i++) await instances[i % 2].track({ ...actor, subject: 'u:' + i }, { id: 'e' + i, name: 'open', at: new Date(range.from + i * 1000).toISOString() });
+    for (let wave = 0; wave < 4; wave++) {
+      const results = await Promise.all(Array.from({ length: 8 }, (_, i) => instances[i % 2].report(actor, range, report)));
+      assert.ok(results.every((result) => result.points[0].values[0] === 12));
+    }
+    await instances[1].track({ ...actor, subject: 'u:late' }, { id: 'late', name: 'open', at: new Date(range.from + 60000).toISOString() });
+    assert.equal((await instances[0].report(actor, range, report)).points[0].values[0], 13);
+    assert.equal((await instances[1].report({ ...actor, tenantId: randomUUID() }, range, report)).points[0].values[0], 0);
+    await instances[0].workspace.saveRule(actor, { id: 'sub', reportId: 'activity', kind: 'subscription', days: 1, everyHours: 24 }, 0);
+    await Promise.all(instances.map((miner) => miner.workspace.tick(scope, async () => actor)));
+    const history = await instances[1].workspace.listSnapshots(actor, 'sub');
+    assert.equal(history.length, 1);
+    assert.equal((await instances[0].workspace.readSubscription(actor, 'sub')).data.points[0].values[0], 13);
+  } finally { await Promise.all(pools.map((pool) => pool.end())); }
+}, 60000);

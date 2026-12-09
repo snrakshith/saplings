@@ -1,27 +1,34 @@
+import { SecurityEvidenceWorkspace } from '../catalog/quality/SecurityEvidenceWorkspace.js';
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { Button } from '@saplings/murphi-ui';
+import { Button, useTheme } from '@saplings/murphi-ui';
 import type { ConsoleSession, Project, ProjectSummary, Tenant } from '../../contracts.js';
 import { consoleApi, tenantPath } from '../api.js';
-import { ConsoleAudit } from './ConsoleAudit.js';
+import { ConsoleAudit } from './governance/ConsoleAudit.js';
 import { CatalogWorkspace } from '../catalog/CatalogWorkspace.js';
 import { readJourneyLink } from '../catalog/golden-path-links.js';
 import { ProjectSelfService } from '../projects/self-service/ProjectSelfService.js';
 import { ProjectForm } from '../projects/ProjectForm.js';
 import { useProjectRefresh } from '../projects/useProjectRefresh.js';
 import { TenantForm } from '../tenants/TenantForm.js';
-import { TenantLoader } from '../tenants/TenantLoader.js';
-import { Sidebar } from './Sidebar.js';
+import { TenantLoader } from '../tenants/workspace/TenantLoader.js';
+import type { TenantTab } from '../tenants/workspace/workspace-navigation.js';
+import { Sidebar } from './navigation/Sidebar.js';
 import { TeamAdministration } from '../catalog/teams/TeamAdministration.js';
-import { PlatformOrganizationDirectory } from './PlatformOrganizationDirectory.js';
-import { MySettings } from './MySettings.js';
+import { PlatformOrganizationDirectory } from './organizations/PlatformOrganizationDirectory.js';
+import { MySettings } from './settings/MySettings.js';
 import type { PersonalSettingsView } from '../../personal-settings.js';
-import { personalSettingsRequest } from './personal-settings-api.js';
+import { personalSettingsRequest } from './settings/personal-settings-api.js';
 import { tokensFor } from './theme.js';
-import { PlatformOverview } from './PlatformOverview.js';
-import { AccessPreview } from './AccessPreview.js';
-import { OperatorGrants } from './OperatorGrants.js';
+import { PlatformOverview } from './overview/PlatformOverview.js';
+import { AccessPreview } from './governance/AccessPreview.js';
+import { OperatorGrants } from './governance/OperatorGrants.js';
 import { ServiceWorkspace } from '../services/ServiceWorkspace.js';
-import { restoreWorkspaceContext, workspaceEnvironments } from './workspace-context.js';
+import {
+  projectEnvironment,
+  restoreWorkspaceContext,
+  validProjectPreferences,
+  workspaceEnvironments,
+} from './workspace/workspace-context.js';
 
 type Selection = { projectId: string; tenantId?: string };
 type Screen =
@@ -35,7 +42,8 @@ type Screen =
   | 'access'
   | 'grants'
   | 'settings'
-  | 'teams';
+  | 'teams'
+  | 'guardian';
 
 export function Console({
   token,
@@ -51,6 +59,13 @@ export function Console({
   const api = useMemo(() => consoleApi(token), [token]);
   const [personal, setPersonal] = useState<PersonalSettingsView>();
   const [personalError, setPersonalError] = useState('');
+  const [previewTheme, setPreviewTheme] = useState<'light' | 'dark'>('light');
+  const themeMode = personal?.settings.theme ?? previewTheme;
+  const { setMode } = useTheme();
+  useEffect(() => {
+    setMode(themeMode);
+    return () => setMode('light');
+  }, [setMode, themeMode]);
   useEffect(() => {
     const controller = new AbortController();
     setPersonal(undefined);
@@ -81,20 +96,56 @@ export function Console({
     projectId: restored.projectId,
     tenantId: restored.tenantId,
   }));
-  const [environment, setEnvironment] = useState(restored.environment);
-  const allowedEnvironments = workspaceEnvironments(operator, selection.projectId || projects[0]?.id);
-  const effectiveEnvironment = allowedEnvironments.includes(environment) ? environment : '';
+  const [projectEnvironments, setProjectEnvironments] = useState<Record<string, string>>(() => {
+    try {
+      const saved = JSON.parse(sessionStorage.getItem(storageKey + ':projects') ?? '{}');
+      return validProjectPreferences(initial, operator, {
+        [restored.projectId]: restored.environment,
+        ...saved,
+      });
+    } catch {
+      return validProjectPreferences(initial, operator, {
+        [restored.projectId]: restored.environment,
+      });
+    }
+  });
+  const project = selection.projectId
+    ? projects.find((item) => item.id === selection.projectId)
+    : projects[0];
+  const tenantId = selection.projectId
+    ? project?.tenants.find((item) => item.id === selection.tenantId)?.id
+    : project?.tenants[0]?.id;
+  const activeProjectId = project?.id ?? '';
+  const allowedEnvironments = activeProjectId ? workspaceEnvironments(operator, activeProjectId) : [];
+  const effectiveEnvironment = projectEnvironment(
+    projects, operator, activeProjectId, projectEnvironments,
+  );
   useEffect(() => {
-    if (environment !== effectiveEnvironment) setEnvironment(effectiveEnvironment);
-  }, [environment, effectiveEnvironment]);
+    setProjectEnvironments((current) => {
+      const next = validProjectPreferences(projects, operator, current);
+      return Object.keys(next).length === Object.keys(current).length ? current : next;
+    });
+  }, [projects, operator]);
+  const setEnvironment = (value: string) => {
+    if (!activeProjectId || (value && !allowedEnvironments.includes(value))) return;
+    setProjectEnvironments((current) => ({ ...current, [activeProjectId]: value }));
+  };
   useEffect(() => {
     try {
-      sessionStorage.setItem(storageKey, JSON.stringify({ ...selection, environment: effectiveEnvironment }));
+      sessionStorage.setItem(
+        storageKey,
+        JSON.stringify({ projectId: activeProjectId, tenantId, environment: effectiveEnvironment }),
+      );
+      sessionStorage.setItem(
+        storageKey + ':projects',
+        JSON.stringify(validProjectPreferences(projects, operator, projectEnvironments)),
+      );
     } catch {
       // Non-secret preference persistence is optional.
     }
-  }, [storageKey, selection, effectiveEnvironment]);
+  }, [storageKey, activeProjectId, tenantId, effectiveEnvironment, projectEnvironments, projects, operator]);
   const [screen, setScreen] = useState<Screen>('overview');
+  const [tenantTab, setTenantTab] = useState<TenantTab>('Onboarding');
   const [catalogInitialGroup, setCatalogInitialGroup] = useState<'packages' | 'scaffolds'>(
     'packages',
   );
@@ -131,7 +182,7 @@ export function Console({
       )
         return;
       select({ projectId: link.project, tenantId: link.tenant });
-      setEnvironment(link.environment);
+      setProjectEnvironments((current) => ({ ...current, [link.project]: link.environment }));
       setCatalogInitialGroup('scaffolds');
       setScreen('catalog');
     };
@@ -139,17 +190,14 @@ export function Console({
     window.addEventListener('hashchange', openJourney);
     return () => window.removeEventListener('hashchange', openJourney);
   }, [projects, operator]);
-  const project = selection.projectId
-    ? projects.find((item) => item.id === selection.projectId)
-    : projects[0];
-  const tenantId = selection.projectId ? selection.tenantId : project?.tenants[0]?.id;
   const open = (projectId: string, tenantId?: string) => {
     select({ projectId, tenantId });
+    setTenantTab('Onboarding');
     setScreen('workspace');
   };
   return (
-    <div className="console-layout" style={tokensFor(personal?.settings.theme ?? 'light')}>
-      <a className="skip-link" href="#workspace">
+    <div className="console-layout" data-theme={themeMode} style={tokensFor(themeMode)}>
+      <a className="skip-link" href="#workspace" onClick={() => document.getElementById('workspace')?.focus()}>
         Skip to workspace
       </a>
       <Sidebar
@@ -163,8 +211,12 @@ export function Console({
         settingsActive={screen === 'settings'}
         openTeams={() => setScreen('teams')}
         teamsActive={screen === 'teams'}
+        openGuardian={() => setScreen('guardian')}
+        guardianActive={screen === 'guardian'}
         openAudit={() => setScreen('audit')}
+        auditActive={screen === 'audit'}
         openGrants={() => setScreen('grants')}
+        grantsActive={screen === 'grants'}
         openOperator={() => {
           if (!tenantId) {
             const available = projects.find((item) => item.tenants.length > 0);
@@ -175,6 +227,13 @@ export function Console({
         operatorActive={screen === 'operator'}
         project={screen === 'project' ? undefined : project}
         activeTenantId={screen === 'workspace' ? tenantId : undefined}
+        selectedTenantId={tenantId}
+        activeTab={screen === 'workspace' ? tenantTab : undefined}
+        openTool={(tab) => {
+          if (!project || !tenantId) return;
+          setTenantTab(tab);
+          setScreen('workspace');
+        }}
         open={open}
         openCatalog={() => {
           setCatalogInitialGroup('packages');
@@ -186,20 +245,32 @@ export function Console({
         lock={lock}
       />
       <main className="workspace" id="workspace" tabIndex={-1}>
-        <section className="panel" aria-label="Current workspace context">
+        <section className="panel workspace-context" aria-label="Current workspace context">
+          <div className="context-heading">
+            <strong>Workspace context</strong>
+            <span className="muted">Applies across project tools</span>
+            {token !== '' && (
+              <Button type="button" variant="outlined" onClick={() => setPreviewTheme((mode) => mode === 'light' ? 'dark' : 'light')}>
+                {themeMode === 'light' ? 'Use dark theme' : 'Use light theme'}
+              </Button>
+            )}
+          </div>
           <div className="fields">
             <label className="field">
               Workspace project
               <select
                 aria-label="Workspace project"
                 value={project?.id ?? ''}
+                disabled={!projects.length}
                 onChange={(event) => {
                   const selected = projects.find((item) => item.id === event.target.value);
-                  if (selected)
+                  if (selected) {
                     select({ projectId: selected.id, tenantId: selected.tenants[0]?.id });
+                    setTenantTab('Onboarding');
+                  }
                 }}
               >
-                {!projects.length && <option value="">No projects</option>}
+                {!project && <option value="">{projects.length ? 'Choose a project' : 'No projects'}</option>}
                 {projects.map((item) => (
                   <option key={item.id} value={item.id}>
                     {item.name}
@@ -212,9 +283,12 @@ export function Console({
               <select
                 aria-label="Workspace tenant"
                 value={tenantId ?? ''}
+                disabled={!project}
                 onChange={(event) => {
-                  if (project)
+                  if (project) {
                     select({ projectId: project.id, tenantId: event.target.value || undefined });
+                    setTenantTab('Onboarding');
+                  }
                 }}
               >
                 <option value="">No tenant selected</option>
@@ -230,19 +304,35 @@ export function Console({
               <select
                 aria-label="Workspace environment"
                 value={effectiveEnvironment}
+                disabled={!allowedEnvironments.length}
                 onChange={(event) => setEnvironment(event.target.value)}
               >
-                <option value="">Choose per workspace</option>
+                <option value="" disabled={allowedEnvironments.includes('shared')}>
+                  Choose an environment
+                </option>
                 {allowedEnvironments.map((item) => (
-                  <option key={item}>{item}</option>
+                  <option key={item} value={item}>
+                    {item === 'shared'
+                      ? 'Shared draft'
+                      : item === 'default'
+                        ? 'Configured default target'
+                        : item}
+                  </option>
                 ))}
               </select>
             </label>
           </div>
-          <p>Scope is a navigation preference only. Runtime credentials are never saved here.</p>
+          <p className="context-note">
+            Navigation scope only · runtime credentials are never saved here.
+          </p>
         </section>
         {screen === 'overview' ? (
           <PlatformOverview
+            openCatalog={() => {
+              setCatalogInitialGroup('packages');
+              setScreen('catalog');
+            }}
+            newProject={operator.role === 'admin' ? () => setScreen('project') : undefined}
             projects={projects}
             displayName={personal?.settings.displayName}
             currentProjectId={selection.projectId}
@@ -251,7 +341,8 @@ export function Console({
             openResult={(result) => {
               if (!projects.some((project) => project.id === result.projectId)) return;
               if (result.kind === 'tenant') open(result.projectId, result.id);
-              else if (result.kind === 'project' || result.kind === 'application') open(result.projectId);
+              else if (result.kind === 'project' || result.kind === 'application')
+                open(result.projectId);
               else {
                 select({ projectId: result.projectId });
                 if (result.kind === 'team') setScreen('teams');
@@ -319,8 +410,36 @@ export function Console({
               <p role="status">Select an accessible project to manage its teams.</p>
             )}
           </>
+        ) : screen === 'guardian' ? (
+          <>
+            <header className="page-heading">
+              <h1>Guardian</h1>
+              <p>Security evidence, runtime findings and remediation for the selected workspace.</p>
+            </header>
+            {project ? (
+              <SecurityEvidenceWorkspace
+                key={JSON.stringify([project.id, tenantId, effectiveEnvironment])}
+                api={api}
+                operator={operator}
+                projectId={project.id}
+                tenantId={tenantId}
+                environment={effectiveEnvironment}
+              />
+            ) : (
+              <section className="panel empty">
+                <h2>Select a project</h2>
+                <p>Choose an accessible project to review security evidence.</p>
+              </section>
+            )}
+          </>
         ) : screen === 'access' ? (
-          <AccessPreview api={api} projects={projects} operator={operator} />
+          <AccessPreview
+            key={JSON.stringify([project?.id, tenantId, effectiveEnvironment])}
+            api={api}
+            projectId={project?.id}
+            tenantId={tenantId}
+            environment={effectiveEnvironment}
+          />
         ) : screen === 'grants' && operator.role === 'admin' ? (
           <OperatorGrants api={api} projects={projects} />
         ) : screen === 'operator' ? (
@@ -331,37 +450,12 @@ export function Console({
             </header>
             {['admin', 'operator'].includes(operator.role) && project && tenantId ? (
               <>
-                <label className="field">
-                  Tenant
-                  <select
-                    value={JSON.stringify([project.id, tenantId])}
-                    onChange={(event) => {
-                      const [projectId, tenantId] = JSON.parse(event.target.value) as [
-                        string,
-                        string,
-                      ];
-                      select({ projectId, tenantId });
-                    }}
-                  >
-                    {projects.flatMap((item) =>
-                      item.tenants.map((tenant) => (
-                        <option
-                          key={JSON.stringify([item.id, tenant.id])}
-                          value={JSON.stringify([item.id, tenant.id])}
-                        >
-                          {item.name} / {tenant.name}
-                        </option>
-                      )),
-                    )}
-                  </select>
-                </label>
                 <ServiceWorkspace
-                  key={JSON.stringify([project.id, tenantId])}
+                  key={JSON.stringify([project.id, tenantId, effectiveEnvironment])}
                   api={api}
                   path={tenantPath(project.id, tenantId)}
                   section="Operations"
                   preferredEnvironment={effectiveEnvironment}
-                  onEnvironmentChange={setEnvironment}
                 />
               </>
             ) : (
@@ -376,7 +470,10 @@ export function Console({
             operator={operator}
             projectId={project?.id}
             initialGroup={catalogInitialGroup}
+            environment={effectiveEnvironment}
+            tenantId={tenantId}
             openTeams={() => setScreen('teams')}
+            key={catalogInitialGroup}
           />
         ) : screen === 'project' ? (
           <>
@@ -445,7 +542,8 @@ export function Console({
             tenantId={tenantId}
             operator={operator}
             preferredEnvironment={effectiveEnvironment}
-            onEnvironmentChange={setEnvironment}
+            activeTab={tenantTab}
+            onTabChange={setTenantTab}
           />
         ) : (
           <>

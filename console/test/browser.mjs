@@ -150,18 +150,27 @@ try {
   await page.getByRole('heading', { name: 'Project directory' }).waitFor();
   await page.getByRole('main').getByRole('button', { name: 'North', exact: true }).click();
   await button('Access policy preview').click();
-  await page.getByLabel('Project and tenant').selectOption({ label: 'Customer Portal / North' });
-  await page.getByLabel('Policy environment').selectOption('staging');
+  await page.getByLabel('Workspace environment', { exact: true }).selectOption('staging');
+  assert.equal(await page.getByLabel('Policy environment').count(), 0);
   await button('Evaluate current grant').click();
   await page.getByText('Allowed by console policy', { exact: true }).first().waitFor();
+  await page.getByLabel('Workspace environment', { exact: true }).selectOption('shared');
   await button('Platform overview').click();
   await page.getByRole('main').getByRole('button', { name: 'North', exact: true }).click();
+  await button('Overview').click();
+  await page.getByRole('heading', { name: 'Project workspace overview', exact: true }).waitFor();
+  await page.getByRole('heading', { name: 'Get your application ready' }).waitFor();
   await button('Manage identity').click();
+  await page.getByRole('heading', { name: 'Kingsman identity', exact: true }).waitFor();
   await button('Add client').click();
   await fill('Client ID', 'portal-web');
   await fill('Redirect URIs', 'https://portal.example.com/callback');
   await button('Save client').click();
   await page.getByText('Configuration saved at revision 2.').waitFor();
+  await fill('Search OIDC clients', 'missing-client');
+  await page.getByRole('heading', { name: 'No matching clients' }).waitFor();
+  await fill('Search OIDC clients', 'portal-web');
+  await button('Edit portal-web').waitFor();
 
   await button('Harbor').click();
   await button('Add route').click();
@@ -172,6 +181,10 @@ try {
   await fill('HTTP methods', 'GET');
   await button('Save route').click();
   await page.getByText('Configuration saved at revision 3.').waitFor();
+  await fill('Search routes', 'missing-route');
+  await page.getByRole('heading', { name: 'No matching routes' }).waitFor();
+  await fill('Search routes', '/api/customers');
+  await button('Edit customers').waitFor();
 
   await button('Configuration').click();
   await fill('Kingsman RealmConfig', '{}');
@@ -213,7 +226,7 @@ try {
   await button('Edit customers').click();
   await button('Remove route from draft').click();
   await page.getByText('Configuration saved at revision 7.').waitFor();
-  await page.getByText('No routes saved.', { exact: false }).waitFor();
+  await page.getByRole('heading', { name: 'No routes saved', exact: true }).waitFor();
 
   await button('Onboarding').click();
   await button('Continue with Project and workspace setup').click();
@@ -265,7 +278,8 @@ try {
   assert.equal(setup.setup.flags.values.flag, 'beta-access');
   assert.equal(setup.setup.analytics.values.event, 'onboarding.completed');
 
-  const draftEnvironment = page.getByLabel('SDK draft environment', { exact: true });
+  const draftEnvironment = page.getByLabel('Workspace environment', { exact: true });
+  assert.equal(await page.getByLabel('SDK draft environment', { exact: true }).count(), 0);
   await draftEnvironment.selectOption('staging');
   assert.equal(
     await page.getByLabel('Workspace environment', { exact: true }).inputValue(),
@@ -292,12 +306,35 @@ try {
     'production',
   );
   await page.getByText('0 of 11 SDK setup drafts saved', { exact: true }).waitFor();
-  await draftEnvironment.selectOption('');
+  await draftEnvironment.selectOption('shared');
   assert.equal(
     await page.getByLabel('Workspace environment', { exact: true }).inputValue(),
     'shared',
   );
   await page.getByText('11 of 11 SDK setup drafts saved', { exact: true }).waitFor();
+
+  await draftEnvironment.selectOption('staging');
+  for (const [tab, oldLabel] of [
+    ['Kingsman', 'Kingsman runtime environment'],
+    ['Harbor', 'Harbor runtime environment'],
+    ['Environment platform', 'Platform environment'],
+    ['Remote Config', 'Target environment'],
+    ['Miner', 'Target environment'],
+    ['Operations', 'Target environment'],
+  ]) {
+    await button(tab).click();
+    assert.equal(await page.getByLabel(oldLabel, { exact: true }).count(), 0);
+    assert.equal(await draftEnvironment.inputValue(), 'staging');
+  }
+  await button('Guardian').click();
+  await page
+    .getByRole('heading', { name: 'Security evidence and remediation', exact: true })
+    .waitFor();
+  assert.equal(await draftEnvironment.inputValue(), 'staging');
+  assert.equal(await page.getByLabel('Runtime tenant', { exact: true }).count(), 0);
+  await draftEnvironment.selectOption('shared');
+  await page.getByRole('heading', { name: 'Select a security evidence environment' }).waitFor();
+  await button('North').click();
 
   await button('Console audit').click();
   await button('Load audit events').click();

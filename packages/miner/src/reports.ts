@@ -24,10 +24,34 @@ export function trends(events: Event[], name: string, property?: string) {
   };
 }
 
-export function funnel(events: Event[], steps: string[]) {
+export function funnel(events: Event[], steps: string[], withinMinutes?: number) {
   if (!Array.isArray(steps) || steps.length < 2 || steps.length > 20)
     return reject('Select two to twenty funnel steps.');
   steps.forEach(key);
+  if (withinMinutes !== undefined) {
+    if (!Number.isSafeInteger(withinMinutes) || withinMinutes < 1 || withinMinutes > 90 * 1440)
+      return reject('Conversion window must be 1 to 129600 minutes.');
+    const limit = withinMinutes * 60_000;
+    const attempts = new Map<string, { starts: number[]; reached: number }>();
+    for (const event of events) {
+      const state = attempts.get(event.subject) ?? { starts: Array<number>(steps.length).fill(-Infinity), reached: 0 };
+      // Latest start for every prefix dominates an older start; update backwards so
+      // one event cannot satisfy multiple steps, including repeated event names.
+      for (let i = steps.length - 1; i > 0; i--) {
+        if (event.name === steps[i] && event.time - state.starts[i - 1] <= limit) {
+          state.starts[i] = Math.max(state.starts[i], state.starts[i - 1]);
+          state.reached = Math.max(state.reached, i + 1);
+        }
+      }
+      if (event.name === steps[0]) {
+        state.starts[0] = event.time;
+        state.reached = Math.max(state.reached, 1);
+      }
+      if (state.reached) attempts.set(event.subject, state);
+    }
+    const counts = [...attempts.values()].map((state) => state.reached);
+    return steps.map((name, i) => ({ name, users: counts.filter((done) => done > i).length }));
+  }
   const progress = new Map<string, number>();
   for (const event of events) {
     const next = progress.get(event.subject) ?? 0;

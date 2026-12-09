@@ -11,54 +11,69 @@ export function RuntimeSecurityWorkspace({
   api,
   projectId,
   environment,
+  selectedTenantId,
+  fixedScope = false,
 }: {
   api: ReturnType<typeof consoleApi>;
   projectId: string;
   environment: string;
+  selectedTenantId?: string;
+  fixedScope?: boolean;
 }) {
   const [tenants, setTenants] = useState<{ id: string; name: string }[]>([]);
-  const [tenant, setTenant] = useState('');
+  const [localTenant, setTenant] = useState('');
+  const tenant = fixedScope ? (selectedTenantId ?? '') : localTenant;
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
   return (
-    <section>
+    <section className="feature-form">
       <h3>Tenant runtime security remediation</h3>
       <p>
         Live runtime findings use the existing application operator permissions. Runtime status and
         project scanner evidence are separate records.
       </p>
-      <Button
-        type="button"
-        disabled={busy}
-        onClick={async () => {
-          setBusy(true);
-          setError('');
-          setTenant('');
-          setTenants([]);
-          try {
-            const projects = await api<ProjectSummary[]>('/projects');
-            setTenants(projects.find((p) => p.id === projectId)?.tenants ?? []);
-          } catch (cause) {
-            setError(message(cause));
-          } finally {
-            setBusy(false);
-          }
-        }}
-      >
-        Load project tenants
-      </Button>
-      {error && <p role="alert">{error}</p>}
-      <label className="field">
-        Runtime tenant
-        <select disabled={busy} value={tenant} onChange={(e) => setTenant(e.target.value)}>
-          <option value="">Select a tenant</option>
-          {tenants.map((t) => (
-            <option key={t.id} value={t.id}>
-              {t.name}
-            </option>
-          ))}
-        </select>
-      </label>
+      {fixedScope ? (
+        <p className="scope-banner">
+          {tenant
+            ? 'Using the selected workspace tenant.'
+            : 'Select a tenant in Workspace context to inspect runtime findings.'}
+        </p>
+      ) : (
+        <>
+          <Button
+            type="button"
+            disabled={busy}
+            onClick={async () => {
+              setBusy(true);
+              setError('');
+              setTenant('');
+              setTenants([]);
+              try {
+                const projects = await api<ProjectSummary[]>('/projects');
+                setTenants(projects.find((p) => p.id === projectId)?.tenants ?? []);
+              } catch (cause) {
+                setError(message(cause));
+              } finally {
+                setBusy(false);
+              }
+            }}
+          >
+            Load project tenants
+          </Button>
+          {error && <p role="alert">{error}</p>}
+          <label className="field">
+            Runtime tenant
+            <select disabled={busy} value={tenant} onChange={(e) => setTenant(e.target.value)}>
+              <option value="">Select a tenant</option>
+              {tenants.map((t) => (
+                <option key={t.id} value={t.id}>
+                  {t.name}
+                </option>
+              ))}
+            </select>
+          </label>
+        </>
+      )}
       {tenant && (
         <RuntimeFindingControls
           key={projectId + ':' + tenant + ':' + environment}

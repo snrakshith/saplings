@@ -15,6 +15,7 @@ export function MinerExperiments({
   return (
     <section className="panel">
       <h3>Experiments</h3>
+      <p className="muted">{inventory.experiments.length} experiments · {inventory.experiments.filter((item) => item.state === 'running').length} running</p>
       <form
         onSubmit={experimentForm.submit(async (form) => {
           await apply(
