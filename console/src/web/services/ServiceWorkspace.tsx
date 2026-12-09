@@ -13,38 +13,35 @@ export function ServiceWorkspace({
   path,
   section,
   preferredEnvironment,
-  onEnvironmentChange,
 }: {
   api: ReturnType<typeof consoleApi>;
   path: string;
   section: 'Remote Config' | 'Miner' | 'Operations';
   preferredEnvironment?: string;
-  onEnvironmentChange?: (environment: string) => void;
 }) {
   const [input, setInput] = useState('');
   const [connection, setConnection] = useState<{ scope: string; token: string }>();
   const [session, setSession] = useState(0);
   const [targets, setTargets] = useState<string[]>([]);
-  const [localEnvironment, setEnvironment] = useState('');
-  const environment =
-    preferredEnvironment && preferredEnvironment !== 'shared'
-      ? targets.includes(preferredEnvironment)
-        ? preferredEnvironment
-        : ''
-      : localEnvironment;
+  const environment = preferredEnvironment && targets.includes(preferredEnvironment)
+    ? preferredEnvironment : '';
+  const [loadingTargets, setLoadingTargets] = useState(true);
   const scope = JSON.stringify([path, environment]);
   const operator = connection?.scope === scope ? connection.token : '';
   const [targetError, setTargetError] = useState('');
   useEffect(() => {
     let active = true;
+    setLoadingTargets(true);
+    setTargetError('');
+    setTargets([]);
     api<{ environments: string[] }>(path + '/services/targets').then(
       ({ environments }) => {
         if (!active) return;
         setTargets(environments);
-        setEnvironment(environments.length === 1 ? environments[0] : '');
+        setLoadingTargets(false);
       },
       (error) => {
-        if (active) setTargetError(message(error));
+        if (active) { setTargetError(message(error)); setLoadingTargets(false); }
       },
     );
     return () => {
@@ -80,43 +77,25 @@ export function ServiceWorkspace({
           setInput('');
         }}
       >
-        <label className="field">
-          Target environment
-          <select
-            aria-label="Target environment"
-            required
-            value={environment}
-            onChange={(event) => {
-              const nextEnvironment = event.target.value;
-              // Reselecting the current target must not disconnect the active operator.
-              if (nextEnvironment === environment) return;
-              setEnvironment(nextEnvironment);
-              onEnvironmentChange?.(nextEnvironment);
-              setConnection(undefined);
-              setInput('');
-            }}
-          >
-            <option value="">Choose an environment</option>
-            {targets.map((target) => (
-              <option key={target} value={target}>
-                {target === 'default' ? 'Configured default target' : target}
-              </option>
-            ))}
-          </select>
-        </label>
+        <h2>Connect application service</h2>
+        <p className="scope-banner">Selected environment: <strong>{preferredEnvironment || 'Not selected'}</strong></p>
         <FormError error={targetError} />
-        {targets.length === 0 && <p>No service targets configured for this tenant.</p>}
+        {loadingTargets ? <p role="status">Loading service targets…</p> : !targetError && (
+          !targets.length ? <p role="status">No service targets configured for this tenant. Configure a trusted service target before connecting.</p>
+          : !environment ? <p role="status">Choose a configured target in Workspace context. Available: {targets.join(', ')}.</p> : null
+        )}
         <label className="field">
           Application operator token
           <input
             required
+            disabled={!environment || loadingTargets}
             type="password"
             value={input}
             onChange={(event) => setInput(event.target.value)}
             autoComplete="off"
           />
         </label>
-        <Button type="submit" disabled={!environment || !input.trim()}>
+        <Button type="submit" disabled={loadingTargets || !environment || !input.trim()}>
           {operator ? 'Switch operator' : 'Connect service'}
         </Button>
         {operator && (

@@ -81,19 +81,37 @@ export function Console({
     projectId: restored.projectId,
     tenantId: restored.tenantId,
   }));
-  const [environment, setEnvironment] = useState(restored.environment);
+  const [projectEnvironments, setProjectEnvironments] = useState<Record<string, string>>(() => {
+    try {
+      const saved = JSON.parse(sessionStorage.getItem(storageKey + ':projects') ?? '{}');
+      return { [restored.projectId]: restored.environment, ...Object.fromEntries(
+        Object.entries(saved ?? {}).filter(([key, value]) =>
+          initial.some((item) => item.id === key) && typeof value === 'string' &&
+          workspaceEnvironments(operator, key).includes(value),
+        ),
+      ) };
+    } catch {
+      return { [restored.projectId]: restored.environment };
+    }
+  });
+  const activeProjectId = selection.projectId || projects[0]?.id || '';
   const allowedEnvironments = workspaceEnvironments(operator, selection.projectId || projects[0]?.id);
-  const effectiveEnvironment = allowedEnvironments.includes(environment) ? environment : '';
-  useEffect(() => {
-    if (environment !== effectiveEnvironment) setEnvironment(effectiveEnvironment);
-  }, [environment, effectiveEnvironment]);
+  const savedEnvironment = Object.hasOwn(projectEnvironments, activeProjectId)
+    ? projectEnvironments[activeProjectId] : '';
+  const effectiveEnvironment = allowedEnvironments.includes(savedEnvironment)
+    ? savedEnvironment : (allowedEnvironments.includes('shared') ? 'shared' : '');
+  const setEnvironment = (value: string) => {
+    if (!activeProjectId || (value && !allowedEnvironments.includes(value))) return;
+    setProjectEnvironments((current) => ({ ...current, [activeProjectId]: value }));
+  };
   useEffect(() => {
     try {
       sessionStorage.setItem(storageKey, JSON.stringify({ ...selection, environment: effectiveEnvironment }));
+      sessionStorage.setItem(storageKey + ':projects', JSON.stringify(projectEnvironments));
     } catch {
       // Non-secret preference persistence is optional.
     }
-  }, [storageKey, selection, effectiveEnvironment]);
+  }, [storageKey, selection, effectiveEnvironment, projectEnvironments]);
   const [screen, setScreen] = useState<Screen>('overview');
   const [catalogInitialGroup, setCatalogInitialGroup] = useState<'packages' | 'scaffolds'>(
     'packages',
@@ -131,7 +149,7 @@ export function Console({
       )
         return;
       select({ projectId: link.project, tenantId: link.tenant });
-      setEnvironment(link.environment);
+      setProjectEnvironments((current) => ({ ...current, [link.project]: link.environment }));
       setCatalogInitialGroup('scaffolds');
       setScreen('catalog');
     };
@@ -186,7 +204,8 @@ export function Console({
         lock={lock}
       />
       <main className="workspace" id="workspace" tabIndex={-1}>
-        <section className="panel" aria-label="Current workspace context">
+        <section className="panel workspace-context" aria-label="Current workspace context">
+          <div className="context-heading"><strong>Workspace context</strong><span className="muted">Applies across project tools</span></div>
           <div className="fields">
             <label className="field">
               Workspace project
@@ -232,17 +251,19 @@ export function Console({
                 value={effectiveEnvironment}
                 onChange={(event) => setEnvironment(event.target.value)}
               >
-                <option value="">Choose per workspace</option>
+                <option value="" disabled={allowedEnvironments.includes('shared')}>Choose an environment</option>
                 {allowedEnvironments.map((item) => (
-                  <option key={item}>{item}</option>
+                  <option key={item} value={item}>{item === 'shared' ? 'Shared draft' : item === 'default' ? 'Configured default target' : item}</option>
                 ))}
               </select>
             </label>
           </div>
-          <p>Scope is a navigation preference only. Runtime credentials are never saved here.</p>
+          <p className="context-note">Navigation scope only · runtime credentials are never saved here.</p>
         </section>
         {screen === 'overview' ? (
           <PlatformOverview
+            openCatalog={() => { setCatalogInitialGroup('packages'); setScreen('catalog'); }}
+            newProject={operator.role === 'admin' ? () => setScreen('project') : undefined}
             projects={projects}
             displayName={personal?.settings.displayName}
             currentProjectId={selection.projectId}
@@ -320,7 +341,13 @@ export function Console({
             )}
           </>
         ) : screen === 'access' ? (
-          <AccessPreview api={api} projects={projects} operator={operator} />
+          <AccessPreview
+            key={JSON.stringify([project?.id, tenantId, effectiveEnvironment])}
+            api={api}
+            projectId={project?.id}
+            tenantId={tenantId}
+            environment={effectiveEnvironment}
+          />
         ) : screen === 'grants' && operator.role === 'admin' ? (
           <OperatorGrants api={api} projects={projects} />
         ) : screen === 'operator' ? (
@@ -331,37 +358,12 @@ export function Console({
             </header>
             {['admin', 'operator'].includes(operator.role) && project && tenantId ? (
               <>
-                <label className="field">
-                  Tenant
-                  <select
-                    value={JSON.stringify([project.id, tenantId])}
-                    onChange={(event) => {
-                      const [projectId, tenantId] = JSON.parse(event.target.value) as [
-                        string,
-                        string,
-                      ];
-                      select({ projectId, tenantId });
-                    }}
-                  >
-                    {projects.flatMap((item) =>
-                      item.tenants.map((tenant) => (
-                        <option
-                          key={JSON.stringify([item.id, tenant.id])}
-                          value={JSON.stringify([item.id, tenant.id])}
-                        >
-                          {item.name} / {tenant.name}
-                        </option>
-                      )),
-                    )}
-                  </select>
-                </label>
                 <ServiceWorkspace
                   key={JSON.stringify([project.id, tenantId])}
                   api={api}
                   path={tenantPath(project.id, tenantId)}
                   section="Operations"
                   preferredEnvironment={effectiveEnvironment}
-                  onEnvironmentChange={setEnvironment}
                 />
               </>
             ) : (
@@ -377,6 +379,7 @@ export function Console({
             projectId={project?.id}
             initialGroup={catalogInitialGroup}
             openTeams={() => setScreen('teams')}
+            key={catalogInitialGroup}
           />
         ) : screen === 'project' ? (
           <>
@@ -445,7 +448,6 @@ export function Console({
             tenantId={tenantId}
             operator={operator}
             preferredEnvironment={effectiveEnvironment}
-            onEnvironmentChange={setEnvironment}
           />
         ) : (
           <>

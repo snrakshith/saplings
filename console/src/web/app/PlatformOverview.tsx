@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { Button } from '@saplings/murphi-ui';
 import type { ConsoleSession, Project, ProjectSummary, TenantSummary } from '../../contracts.js';
 import type { consoleApi } from '../api.js';
 import { NameEditor } from './NameEditor.js';
@@ -18,11 +19,15 @@ export function PlatformOverview({
   displayName,
   currentProjectId,
   currentTenantId,
+  openCatalog,
+  newProject,
 }: {
   projects: ProjectSummary[];
   displayName?: string;
   currentProjectId?: string;
   currentTenantId?: string;
+  openCatalog: () => void;
+  newProject?: () => void;
   api: ReturnType<typeof consoleApi>;
   operator: ConsoleSession;
   updateProject: (project: Project) => void;
@@ -60,12 +65,14 @@ export function PlatformOverview({
           <p className="summary-value">{tenantCount}</p>
         </div>
       </section>
-      <section className="panel" aria-label="My developer workspace">
-        <h2>{displayName ? 'Welcome, ' + displayName : 'My developer workspace'}</h2>
-        <p>Continue your current authorized workspace, or discover available resources below.</p>
-        {currentProject && <button type="button" onClick={() => open(currentProject.id, currentTenant?.id)}>
-          Continue {currentProject.name}{currentTenant && ' / ' + currentTenant.name}
-        </button>}
+      <section className="panel getting-started" aria-label="My developer workspace">
+        <h2>{displayName ? 'Welcome, ' + displayName : 'Get started with Saplings'}</h2>
+        <p>Choose a project, add a tenant, configure identity and routing, then connect a runtime service.</p>
+        <div className="quick-start-grid">
+          {newProject && <article><h3>01 · Create a project</h3><p>Register an application and its ownership.</p><Button type="button" onClick={newProject}>Start project onboarding</Button></article>}
+          {currentProject && <article><h3>02 · Configure a workspace</h3><p>Continue {currentProject.name}{currentTenant && ' / ' + currentTenant.name}.</p><Button type="button" onClick={() => open(currentProject.id, currentTenant?.id)}>Continue {currentProject.name}{currentTenant && ' / ' + currentTenant.name}</Button></article>}
+          <article><h3>03 · Explore capabilities</h3><p>Discover packages, templates and integrations.</p><Button type="button" variant="outlined" onClick={openCatalog}>Explore capability catalog</Button></article>
+        </div>
       </section>
       <GlobalDirectorySearch api={api} openResult={openResult} />
       <DeveloperReferenceSearch api={api} />

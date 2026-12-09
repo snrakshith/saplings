@@ -1,7 +1,5 @@
 import { useState } from 'react';
 import { Button } from '@saplings/murphi-ui';
-import type { ConsoleSession, ProjectSummary } from '../../contracts.js';
-import { environments } from '../../environments.js';
 import { type consoleApi, message } from '../api.js';
 import { FormError } from '../forms/FormError.js';
 
@@ -15,21 +13,19 @@ type Preview = {
 
 export function AccessPreview({
   api,
-  projects,
-  operator,
+  projectId,
+  tenantId,
+  environment,
 }: {
   api: ReturnType<typeof consoleApi>;
-  projects: ProjectSummary[];
-  operator: ConsoleSession;
+  projectId?: string;
+  tenantId?: string;
+  environment: string;
 }) {
-  const [selection, setSelection] = useState('');
-  const [environment, setEnvironment] = useState('');
+  const ready = Boolean(projectId && tenantId && environment && environment !== 'shared');
   const [result, setResult] = useState<Preview>();
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
-  const allowed = [...environments, 'default'].filter(
-    (item) => !operator.environments || operator.environments.includes(item),
-  );
   return (
     <section className="panel">
       <h1>Access policy preview</h1>
@@ -40,13 +36,12 @@ export function AccessPreview({
       <form
         onSubmit={async (event) => {
           event.preventDefault();
-          if (!selection || !environment || busy) return;
+          if (!ready || !projectId || !tenantId || busy) return;
           setBusy(true);
           setResult(undefined);
           setError('');
           try {
-            const [project, tenant] = JSON.parse(selection) as [string, string];
-            const query = new URLSearchParams({ project, tenant, environment });
+            const query = new URLSearchParams({ project: projectId, tenant: tenantId, environment });
             setResult(await api<Preview>('/access-preview?' + query.toString()));
           } catch (error) {
             setError(message(error));
@@ -56,46 +51,9 @@ export function AccessPreview({
         }}
       >
         <fieldset disabled={busy}>
-          <label className="field">
-            Project and tenant
-            <select
-              required
-              value={selection}
-              onChange={(event) => {
-                setSelection(event.target.value);
-                setResult(undefined);
-              }}
-            >
-              <option value="">Choose a tenant</option>
-              {projects.flatMap((project) =>
-                project.tenants.map((tenant) => (
-                  <option
-                    key={JSON.stringify([project.id, tenant.id])}
-                    value={JSON.stringify([project.id, tenant.id])}
-                  >
-                    {project.name} / {tenant.name}
-                  </option>
-                )),
-              )}
-            </select>
-          </label>
-          <label className="field">
-            Policy environment
-            <select
-              required
-              value={environment}
-              onChange={(event) => {
-                setEnvironment(event.target.value);
-                setResult(undefined);
-              }}
-            >
-              <option value="">Choose an environment</option>
-              {allowed.map((item) => (
-                <option key={item}>{item}</option>
-              ))}
-            </select>
-          </label>
-          <Button type="submit" disabled={!selection || !environment}>
+          <p className="scope-banner">Evaluating the project, tenant and environment selected above.</p>
+          {!ready && <p role="status">Select a tenant and a runtime environment in Workspace context.</p>}
+          <Button type="submit" disabled={!ready}>
             Evaluate current grant
           </Button>
         </fieldset>
@@ -106,7 +64,7 @@ export function AccessPreview({
           <p role="status">
             {result.role} · {result.project}/{result.tenant} · {result.environment}
           </p>
-          <table>
+          <table className="data-table">
             <thead>
               <tr>
                 <th>Operation</th>

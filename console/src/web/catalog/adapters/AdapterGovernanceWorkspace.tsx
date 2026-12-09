@@ -67,12 +67,14 @@ export function AdapterGovernanceWorkspace({
   projectId,
   initialTenant,
   initialEnvironment,
+  fixedScope = false,
 }: {
   api: ReturnType<typeof consoleApi>;
   operator: ConsoleSession;
   projectId: string;
   initialTenant?: ProjectSummary['tenants'][number];
   initialEnvironment?: string;
+  fixedScope?: boolean;
 }) {
   const allowed = ['development', 'staging', 'production', 'test'].filter(
     (e) => operator.role === 'admin' || !operator.environments || operator.environments.includes(e),
@@ -182,7 +184,7 @@ export function AdapterGovernanceWorkspace({
     const q = new URLSearchParams({ query, category, verification, implementation });
     setEntries(await api<Entry[]>(base + '?' + q));
   }
-  if (!allowed.length)
+  if (!allowed.length || (fixedScope && (!initialEnvironment || !allowed.includes(initialEnvironment))))
     return (
       <section className="panel">
         <h2>Managed adapters</h2>
@@ -199,7 +201,8 @@ export function AdapterGovernanceWorkspace({
       {error && <p role="alert">{error}</p>}
       {notice && <p role="status">{notice}</p>}
       <fieldset disabled={busy}>
-        <legend>Tenant and environment</legend>
+        <legend>{fixedScope ? 'Adapter filters' : 'Tenant and environment'}</legend>
+        {fixedScope ? <p className="scope-banner">{initialTenant?.name} · {environment}</p> : <>
         <Button
           type="button"
           onClick={() =>
@@ -245,6 +248,7 @@ export function AdapterGovernanceWorkspace({
             ))}
           </select>
         </label>
+        </>}
         <label className="field">
           Search adapters
           <input maxLength={80} value={query} onChange={(e) => setQuery(e.target.value)} />

@@ -83,8 +83,8 @@ export function CatalogWorkspace({
           }}
         />
       )}
-      <section className="panel">
-        <h2>Repository evidence</h2>
+      <details className="panel catalog-evidence">
+        <summary><strong>Repository evidence</strong> · {catalog.historicalResult}</summary>
         <p>
           Historical release result: <strong>{catalog.historicalResult}</strong>. Recorded evidence
           is not proof of acceptance for this build, even when package versions match.
@@ -113,8 +113,8 @@ export function CatalogWorkspace({
         >
           Download catalog
         </Button>
-      </section>
-      <nav className="tabs" aria-label="Capability catalog sections">
+      </details>
+      <nav className="tabs catalog-tabs" aria-label="Capability catalog sections">
         {catalog.groups.map((item) => (
           <button
             key={item.id}
@@ -126,10 +126,96 @@ export function CatalogWorkspace({
               setPage(0);
             }}
           >
-            {item.title} ({item.entries.length})
+            <span>{item.title}</span> <span className="catalog-count">({item.entries.length})</span>
           </button>
         ))}
       </nav>
+      <section className="panel catalog-list">
+        <h2>{group.title}</h2>
+        <label className="field">
+          Search catalog
+          <input
+            value={query}
+            onChange={(event) => {
+              setQuery(event.target.value);
+              setPage(0);
+            }}
+          />
+        </label>
+        <p role="status">{matches.length} matching entries</p>
+        {matches.length === 0 && <p>No matching capabilities.</p>}
+        {matches.slice(page * pageSize, (page + 1) * pageSize).map((entry) => (
+          <details key={entry.id} className="catalog-entry">
+            <summary>
+              <strong>{entry.name}</strong><span className="catalog-meta"> · {entry.category} · {entry.status}</span>
+            </summary>
+            <dl className="catalog-details">
+              {entry.details.map(({ label, value }) => (
+                <div key={label}>
+                  <dt>
+                    <strong>{label}</strong>
+                  </dt>
+                  <dd style={{ overflowWrap: 'anywhere', margin: '0 0 0.5rem' }}>{value}</dd>
+                </div>
+              ))}
+            </dl>
+            {group.id === 'packages' &&
+              catalog.packageDocs
+                .filter((doc) => doc.name === entry.id)
+                .map((doc) => (
+                  <details key={doc.name}>
+                    <summary>Package integration README · {doc.version}</summary>
+                    <p>
+                      {doc.path}
+                      {doc.truncated ? ' (truncated preview)' : ''}
+                    </p>
+                    <pre
+                      style={{
+                        whiteSpace: 'pre-wrap',
+                        overflowWrap: 'anywhere',
+                        maxHeight: '24rem',
+                        overflowY: 'auto',
+                      }}
+                    >
+                      {doc.content}
+                    </pre>
+                    <Button
+                      type="button"
+                      variant="outlined"
+                      onClick={() => download('package-integration.json', doc)}
+                    >
+                      Export integration reference
+                    </Button>
+                  </details>
+                ))}
+            {group.id === 'adapters' &&
+              catalog.adapterSetups
+                .filter((setup) => setup.id === entry.id)
+                .map((setup) => <AdapterSetup key={setup.id} setup={setup} />)}
+          </details>
+        ))}
+        {pages > 1 && (
+          <div className="actions catalog-pagination">
+            <Button
+              type="button"
+              variant="outlined"
+              disabled={page === 0}
+              onClick={() => setPage((value) => value - 1)}
+            >
+              Previous page
+            </Button>{' '}
+            Page {page + 1} of {pages}{' '}
+            <Button
+              type="button"
+              variant="outlined"
+              disabled={page + 1 >= pages}
+              onClick={() => setPage((value) => value + 1)}
+            >
+              Next page
+            </Button>
+          </div>
+        )}
+      </section>
       {group.id === 'scaffolds' && (
         <>
           <ScaffoldPreview api={api} canInstall={operator.role === 'admin'} />
@@ -204,92 +290,6 @@ export function CatalogWorkspace({
       {group.id === 'packages' && query.toLowerCase().includes('validation') && (
         <ValidationPlayground />
       )}
-      <section className="panel">
-        <h2>{group.title}</h2>
-        <label className="field">
-          Search catalog
-          <input
-            value={query}
-            onChange={(event) => {
-              setQuery(event.target.value);
-              setPage(0);
-            }}
-          />
-        </label>
-        <p role="status">{matches.length} matching entries</p>
-        {matches.length === 0 && <p>No matching capabilities.</p>}
-        {matches.slice(page * pageSize, (page + 1) * pageSize).map((entry) => (
-          <details key={entry.id} className="panel">
-            <summary>
-              <strong>{entry.name}</strong> · {entry.category} · {entry.status}
-            </summary>
-            <dl>
-              {entry.details.map(({ label, value }) => (
-                <div key={label}>
-                  <dt>
-                    <strong>{label}</strong>
-                  </dt>
-                  <dd style={{ overflowWrap: 'anywhere', margin: '0 0 0.5rem' }}>{value}</dd>
-                </div>
-              ))}
-            </dl>
-            {group.id === 'packages' &&
-              catalog.packageDocs
-                .filter((doc) => doc.name === entry.id)
-                .map((doc) => (
-                  <details key={doc.name}>
-                    <summary>Package integration README · {doc.version}</summary>
-                    <p>
-                      {doc.path}
-                      {doc.truncated ? ' (truncated preview)' : ''}
-                    </p>
-                    <pre
-                      style={{
-                        whiteSpace: 'pre-wrap',
-                        overflowWrap: 'anywhere',
-                        maxHeight: '24rem',
-                        overflowY: 'auto',
-                      }}
-                    >
-                      {doc.content}
-                    </pre>
-                    <Button
-                      type="button"
-                      variant="outlined"
-                      onClick={() => download('package-integration.json', doc)}
-                    >
-                      Export integration reference
-                    </Button>
-                  </details>
-                ))}
-            {group.id === 'adapters' &&
-              catalog.adapterSetups
-                .filter((setup) => setup.id === entry.id)
-                .map((setup) => <AdapterSetup key={setup.id} setup={setup} />)}
-          </details>
-        ))}
-        {pages > 1 && (
-          <div>
-            <Button
-              type="button"
-              variant="outlined"
-              disabled={page === 0}
-              onClick={() => setPage((value) => value - 1)}
-            >
-              Previous page
-            </Button>{' '}
-            Page {page + 1} of {pages}{' '}
-            <Button
-              type="button"
-              variant="outlined"
-              disabled={page + 1 >= pages}
-              onClick={() => setPage((value) => value + 1)}
-            >
-              Next page
-            </Button>
-          </div>
-        )}
-      </section>
     </>
   );
 }

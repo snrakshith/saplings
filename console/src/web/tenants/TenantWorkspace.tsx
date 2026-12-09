@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Button } from '@saplings/murphi-ui';
-import { environments, type Environment } from '../../environments.js';
+import { environments } from '../../environments.js';
+import { workspaceEnvironments } from '../app/workspace-context.js';
 import type { ConsoleSession, Project, Tenant } from '../../contracts.js';
 import { type consoleApi, message, tenantPath } from '../api.js';
 import { FormError } from '../forms/FormError.js';
@@ -40,34 +41,24 @@ export function TenantWorkspace({
   initial,
   operator,
   preferredEnvironment,
-  onEnvironmentChange,
 }: {
   api: ReturnType<typeof consoleApi>;
   project: Project;
   initial: Tenant;
   operator: ConsoleSession;
   preferredEnvironment?: string;
-  onEnvironmentChange?: (environment: string) => void;
 }) {
   const [tenant, setTenant] = useState(initial);
   const [tab, setTab] = useState<Tab>('Onboarding');
   const [notice, setNotice] = useState('');
   const [reloadError, setReloadError] = useState('');
   const [onboardingRefresh, refreshOnboarding] = useState(0);
-  const shared = !operator.environments || operator.environments.includes('shared');
-  const allowed = environments.filter(
-    (environment) => !operator.environments || operator.environments.includes(environment),
-  );
-  const [localEnvironment, setLocalEnvironment] = useState<Environment | ''>(
-    shared ? '' : (allowed[0] ?? ''),
-  );
-  const preferred = allowed.find((item) => item === preferredEnvironment);
-  const draftEnvironment =
-    preferred ?? (preferredEnvironment === 'shared' && shared ? '' : localEnvironment);
-  function setDraftEnvironment(environment: Environment | '') {
-    setLocalEnvironment(environment);
-    onEnvironmentChange?.(environment || 'shared');
-  }
+  const grants = workspaceEnvironments(operator, project.id);
+  const shared = grants.includes('shared');
+  const allowed = environments.filter((environment) => grants.includes(environment));
+  const draftEnvironment = allowed.find((item) => item === preferredEnvironment) ?? '';
+  const sharedSelected = preferredEnvironment === 'shared' && shared;
+  const scopeReady = Boolean(draftEnvironment || sharedSelected);
   const path = tenantPath(project.id, tenant.id);
   const { kingsman, harbor } = tenant;
   const save = async (config: unknown) => {
@@ -91,7 +82,11 @@ export function TenantWorkspace({
           <span aria-hidden="true" /> Draft · revision {tenant.revision}
         </span>
       </header>
-      <nav className="tabs" aria-label="Tenant settings">
+      <section className="scope-banner" aria-label="Tenant configuration scope">
+        <strong>{preferredEnvironment || 'No environment selected'}</strong>
+        <span>Change environment in Workspace context. Kingsman, Harbor and Configuration edit the shared native draft; use Environment platform for environment-specific native drafts.</span>
+      </section>
+      <nav className="tabs tenant-tabs" aria-label="Tenant settings">
         {tabs.map((name) => (
           <button
             key={name}
@@ -128,33 +123,8 @@ export function TenantWorkspace({
               path={path + '/environments/' + draftEnvironment + '/runtime-tenant/offboarding'}
             />
           )}
-          <section className="panel">
-            <label className="field">
-              SDK draft environment
-              <select
-                aria-label="SDK draft environment"
-                value={draftEnvironment}
-                onChange={(event) =>
-                  setDraftEnvironment(
-                    environments.find((item) => item === event.target.value) ?? '',
-                  )
-                }
-              >
-                {shared && <option value="">Shared onboarding draft</option>}
-                {allowed.map((item) => (
-                  <option key={item} value={item}>
-                    {item}
-                  </option>
-                ))}
-              </select>
-            </label>
-            <p>
-              Each environment has independent SDK draft revisions. These are not applied to the
-              target. Native environment platform drafts are managed separately.
-            </p>
-          </section>
-          {!shared && !allowed.length ? (
-            <p>No SDK draft environments are granted to this operator.</p>
+          {!scopeReady ? (
+            <section className="panel empty"><h2>Choose a workspace environment</h2><p>Select a granted environment or Shared draft above to continue onboarding.</p></section>
           ) : (
             <TenantOnboarding
               key={onboardingRefresh + '/' + draftEnvironment}
@@ -181,18 +151,7 @@ export function TenantWorkspace({
       {tab === 'Kingsman' && (
         <>
           <Identity config={kingsman} save={(config) => save({ kingsman: config, harbor })} />
-          <label className="field">
-            Kingsman runtime environment
-            <select
-              value={draftEnvironment}
-              onChange={(e) => setDraftEnvironment(allowed.find((a) => a === e.target.value) ?? '')}
-            >
-              <option value="">Select environment</option>
-              {allowed.map((a) => (
-                <option key={a}>{a}</option>
-              ))}
-            </select>
-          </label>
+          {!draftEnvironment && <p className="scope-banner">Select a runtime environment above to inspect live Kingsman status.</p>}
           {draftEnvironment && (
             <RuntimeInspection
               key={'kingsman-' + draftEnvironment}
@@ -220,18 +179,7 @@ export function TenantWorkspace({
       {tab === 'Harbor' && (
         <>
           <Gateway config={harbor} save={(config) => save({ kingsman, harbor: config })} />
-          <label className="field">
-            Harbor runtime environment
-            <select
-              value={draftEnvironment}
-              onChange={(e) => setDraftEnvironment(allowed.find((a) => a === e.target.value) ?? '')}
-            >
-              <option value="">Select environment</option>
-              {allowed.map((a) => (
-                <option key={a}>{a}</option>
-              ))}
-            </select>
-          </label>
+          {!draftEnvironment && <p className="scope-banner">Select a runtime environment above to inspect live Harbor status.</p>}
           {draftEnvironment && (
             <RuntimeInspection
               key={'harbor-' + draftEnvironment}
@@ -253,23 +201,25 @@ export function TenantWorkspace({
       )}
       {tab === 'Environment platform' && (
         <EnvironmentPlatform
+          key={preferredEnvironment}
           api={api}
           path={path}
           allowed={allowed}
           sharedConfig={{ kingsman, harbor }}
           canEdit={operator.role === 'admin' || operator.role === 'editor'}
           preferredEnvironment={preferredEnvironment}
-          onEnvironmentChange={onEnvironmentChange}
         />
       )}
-      {tab === 'Adapters' && (
+      {tab === 'Adapters' && !draftEnvironment && <section className="panel empty"><h2>Choose a runtime environment</h2><p>Managed adapter bindings require a specific environment.</p></section>}
+      {tab === 'Adapters' && draftEnvironment && (
         <AdapterGovernanceWorkspace
           key={tenant.id + '/' + draftEnvironment}
           api={api}
           operator={operator}
           projectId={project.id}
           initialTenant={{ id: tenant.id, name: tenant.name }}
-          initialEnvironment={draftEnvironment || undefined}
+          initialEnvironment={draftEnvironment}
+          fixedScope
         />
       )}
       {tab === 'Configuration' && (
@@ -282,7 +232,6 @@ export function TenantWorkspace({
           path={path}
           section={tab}
           preferredEnvironment={preferredEnvironment}
-          onEnvironmentChange={onEnvironmentChange}
         />
       )}
       {tab === 'Export' && (

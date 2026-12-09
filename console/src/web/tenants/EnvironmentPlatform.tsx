@@ -15,7 +15,6 @@ export function EnvironmentPlatform({
   sharedConfig,
   canEdit,
   preferredEnvironment,
-  onEnvironmentChange,
 }: {
   api: ReturnType<typeof consoleApi>;
   path: string;
@@ -23,10 +22,8 @@ export function EnvironmentPlatform({
   sharedConfig: ConfigPair;
   canEdit: boolean;
   preferredEnvironment?: string;
-  onEnvironmentChange?: (environment: string) => void;
 }) {
-  const [localEnvironment, setEnvironment] = useState<Environment | ''>(allowed[0] ?? '');
-  const environment = allowed.find((item) => item === preferredEnvironment) ?? localEnvironment;
+  const environment = allowed.find((item) => item === preferredEnvironment) ?? '';
   const [draft, setDraft] = useState<EnvironmentPlatformDraft | null>();
   const [error, setError] = useState('');
   const [review, setReview] = useState<{
@@ -112,25 +109,7 @@ export function EnvironmentPlatform({
         configuration for review; change environment-specific endpoints and references before
         saving. Saving does not deploy the configuration.
       </p>
-      <label className="field">
-        <span>Platform environment</span>
-        <select
-          aria-label="Platform environment"
-          value={environment}
-          onChange={(event) => {
-            generation.current++;
-            setDraft(undefined);
-            const selected = allowed.find((item) => item === event.target.value) ?? '';
-            setEnvironment(selected);
-            onEnvironmentChange?.(selected);
-          }}
-        >
-          {allowed.map((item) => (
-            <option key={item}>{item}</option>
-          ))}
-        </select>
-      </label>
-      {!environment && <p>No granted platform environments.</p>}
+      <p className="scope-banner">{environment ? 'Editing ' + environment : 'Select a granted runtime environment in Workspace context to edit a draft.'}</p>
       <EnvironmentComparison api={api} path={path} allowed={allowed} />
       {canEdit && allowed.length > 1 && environment && draft !== undefined && (
         <EnvironmentPromotion
