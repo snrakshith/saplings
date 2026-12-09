@@ -150,10 +150,11 @@ try {
   await page.getByRole('heading', { name: 'Project directory' }).waitFor();
   await page.getByRole('main').getByRole('button', { name: 'North', exact: true }).click();
   await button('Access policy preview').click();
-  await page.getByLabel('Project and tenant').selectOption({ label: 'Customer Portal / North' });
-  await page.getByLabel('Policy environment').selectOption('staging');
+  await page.getByLabel('Workspace environment', { exact: true }).selectOption('staging');
+  assert.equal(await page.getByLabel('Policy environment').count(), 0);
   await button('Evaluate current grant').click();
   await page.getByText('Allowed by console policy', { exact: true }).first().waitFor();
+  await page.getByLabel('Workspace environment', { exact: true }).selectOption('shared');
   await button('Platform overview').click();
   await page.getByRole('main').getByRole('button', { name: 'North', exact: true }).click();
   await button('Manage identity').click();
@@ -265,7 +266,8 @@ try {
   assert.equal(setup.setup.flags.values.flag, 'beta-access');
   assert.equal(setup.setup.analytics.values.event, 'onboarding.completed');
 
-  const draftEnvironment = page.getByLabel('SDK draft environment', { exact: true });
+  const draftEnvironment = page.getByLabel('Workspace environment', { exact: true });
+  assert.equal(await page.getByLabel('SDK draft environment', { exact: true }).count(), 0);
   await draftEnvironment.selectOption('staging');
   assert.equal(
     await page.getByLabel('Workspace environment', { exact: true }).inputValue(),
@@ -292,12 +294,28 @@ try {
     'production',
   );
   await page.getByText('0 of 11 SDK setup drafts saved', { exact: true }).waitFor();
-  await draftEnvironment.selectOption('');
+  await draftEnvironment.selectOption('shared');
   assert.equal(
     await page.getByLabel('Workspace environment', { exact: true }).inputValue(),
     'shared',
   );
   await page.getByText('11 of 11 SDK setup drafts saved', { exact: true }).waitFor();
+
+  await draftEnvironment.selectOption('staging');
+  for (const [tab, oldLabel] of [
+    ['Kingsman', 'Kingsman runtime environment'],
+    ['Harbor', 'Harbor runtime environment'],
+    ['Environment platform', 'Platform environment'],
+    ['Remote Config', 'Target environment'],
+    ['Miner', 'Target environment'],
+    ['Operations', 'Target environment'],
+  ]) {
+    await button(tab).click();
+    assert.equal(await page.getByLabel(oldLabel, { exact: true }).count(), 0);
+    assert.equal(await draftEnvironment.inputValue(), 'staging');
+  }
+  await button('Onboarding').click();
+  await draftEnvironment.selectOption('shared');
 
   await button('Console audit').click();
   await button('Load audit events').click();

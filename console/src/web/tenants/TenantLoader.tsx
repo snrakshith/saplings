@@ -10,14 +10,12 @@ export function TenantLoader({
   tenantId,
   operator,
   preferredEnvironment,
-  onEnvironmentChange,
 }: {
   api: ReturnType<typeof consoleApi>;
   project: Project;
   tenantId: string;
   operator: ConsoleSession;
   preferredEnvironment?: string;
-  onEnvironmentChange?: (environment: string) => void;
 }) {
   const [tenant, setTenant] = useState<Tenant>();
   const [error, setError] = useState('');
@@ -45,7 +43,6 @@ export function TenantLoader({
       initial={tenant}
       operator={operator}
       preferredEnvironment={preferredEnvironment}
-      onEnvironmentChange={onEnvironmentChange}
     />
   );
 }

@@ -227,7 +227,7 @@ export function TenantWorkspace({
       )}
       {(tab === 'Remote Config' || tab === 'Miner' || tab === 'Operations') && (
         <ServiceWorkspace
-          key={tab}
+          key={JSON.stringify([tab, preferredEnvironment])}
           api={api}
           path={path}
           section={tab}

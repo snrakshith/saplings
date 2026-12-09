@@ -38,7 +38,7 @@ try {
   await fill('Key', 'north');
   await fill('Kingsman issuer base URL', 'https://id.example.invalid');
   await button('Create tenant draft').click();
-  await page.getByLabel('SDK draft environment', { exact: true }).selectOption('development');
+  await page.getByLabel('Workspace environment', { exact: true }).selectOption('development');
   await page
     .getByText('Mock environment — no real tenant or infrastructure is created.', { exact: true })
     .waitFor();

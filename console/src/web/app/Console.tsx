@@ -84,12 +84,14 @@ export function Console({
   const [projectEnvironments, setProjectEnvironments] = useState<Record<string, string>>(() => {
     try {
       const saved = JSON.parse(sessionStorage.getItem(storageKey + ':projects') ?? '{}');
-      return { [restored.projectId]: restored.environment, ...Object.fromEntries(
-        Object.entries(saved ?? {}).filter(([key, value]) =>
-          initial.some((item) => item.id === key) && typeof value === 'string' &&
-          workspaceEnvironments(operator, key).includes(value),
-        ),
-      ) };
+      const result: Record<string, string> = { [restored.projectId]: restored.environment };
+      for (const [key, value] of Object.entries(saved ?? {})) {
+        if (initial.some((item) => item.id === key) && typeof value === 'string' &&
+            workspaceEnvironments(operator, key).includes(value)) {
+          Object.defineProperty(result, key, { value, enumerable: true, configurable: true, writable: true });
+        }
+      }
+      return result;
     } catch {
       return { [restored.projectId]: restored.environment };
     }
@@ -359,7 +361,7 @@ export function Console({
             {['admin', 'operator'].includes(operator.role) && project && tenantId ? (
               <>
                 <ServiceWorkspace
-                  key={JSON.stringify([project.id, tenantId])}
+                  key={JSON.stringify([project.id, tenantId, effectiveEnvironment])}
                   api={api}
                   path={tenantPath(project.id, tenantId)}
                   section="Operations"
