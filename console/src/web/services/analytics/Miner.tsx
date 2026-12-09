@@ -53,7 +53,7 @@ export function Miner({ request }: { request: Request }) {
       setReportRunning(true);
     }
     try {
-      if (!Number.isFinite(Date.parse(from)) || !Number.isFinite(Date.parse(through)) || Date.parse(through) < Date.parse(from) || Date.parse(through) - Date.parse(from) >= 90 * day) throw Error('Choose a valid reporting window of up to 90 UTC days.');
+      if (expensive && (!Number.isFinite(Date.parse(from)) || !Number.isFinite(Date.parse(through)) || Date.parse(through) < Date.parse(from) || Date.parse(through) - Date.parse(from) >= 90 * day)) throw Error('Choose a valid reporting window of up to 90 UTC days.');
       const data = await request(
         '/miner',
         {
@@ -108,6 +108,7 @@ export function Miner({ request }: { request: Request }) {
     setType(String(report?.type ?? 'trend'));
     setSegments([]);
     setEditorRevision((current) => current + 1);
+    if (report) document.getElementById('miner-builder')?.scrollIntoView({ block: 'start' });
   }
   const reportKinds = [
     ['trend', 'Trends', 'Measure event volume and unique subjects.'],
@@ -181,6 +182,7 @@ export function Miner({ request }: { request: Request }) {
             </div>
             <form
               key={editorRevision}
+              id="miner-builder"
               className="feature-form miner-builder"
               onSubmit={(event) => {
                 const preview = (event.nativeEvent as SubmitEvent).submitter?.getAttribute('value') === 'preview';
@@ -297,6 +299,15 @@ export function Miner({ request }: { request: Request }) {
                 <div className="actions"><Button type="submit" value="preview" variant="outlined">Run insight</Button><Button type="submit">Save and run report</Button><Button type="button" variant="text" onClick={() => editReport()}>New insight</Button></div>
               </fieldset>
             </form>
+        {reportRunning && (
+          <Button onClick={() => activeReport.current?.abort()}>Cancel running report</Button>
+        )}
+        {result && <><p className="muted">Result window: {resultWindow?.from} – {resultWindow?.through} UTC · {resultWindow?.cohort}</p><MinerResults result={result} /><Button type="button" variant="outlined" onClick={() => downloadAnalytics('miner-insight.json', { window: resultWindow, ...result })}>Export aggregate insight</Button></>}
+        {result?.kind === 'experiment' && experimentId && (
+          <Button onClick={() => run({ action: 'experiment-export', id: experimentId })}>
+            Export aggregate experiment results for selected window
+          </Button>
+        )}
             <section id="miner-library" className="miner-library"><h3>Saved reports</h3>
             <label className="field">Search saved reports<input type="search" value={reportSearch} onChange={(event) => setReportSearch(event.target.value)} /></label>
             {!inventory.reports.length && (
@@ -320,15 +331,6 @@ export function Miner({ request }: { request: Request }) {
             </ul></section>
             <section id="miner-events-catalog" className="miner-library"><h3>Event definitions</h3><p>Registered event names, not a live event stream or user profiles.</p><label className="field">Search event definitions<input type="search" value={eventSearch} onChange={(event) => setEventSearch(event.target.value)} /></label><ul className="rows feature-inventory">{inventory.events.filter((name) => name.toLowerCase().includes(eventSearch.trim().toLowerCase())).map((name) => <li key={name}><code>{name}</code><Button type="button" variant="outlined" onClick={() => editReport({ type: 'trend', event: name })}>Explore event</Button></li>)}</ul></section>
           </>
-        )}
-        {reportRunning && (
-          <Button onClick={() => activeReport.current?.abort()}>Cancel running report</Button>
-        )}
-        {result && <><p className="muted">Result window: {resultWindow?.from} – {resultWindow?.through} UTC · {resultWindow?.cohort}</p><MinerResults result={result} /><Button type="button" variant="outlined" onClick={() => downloadAnalytics('miner-insight.json', { window: resultWindow, ...result })}>Export aggregate insight</Button></>}
-        {result?.kind === 'experiment' && experimentId && (
-          <Button onClick={() => run({ action: 'experiment-export', id: experimentId })}>
-            Export aggregate experiment results for selected window
-          </Button>
         )}
       </section>
       {inventory && (

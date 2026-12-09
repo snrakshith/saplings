@@ -63,3 +63,9 @@ Batch 3 verification must use the final head commit. Do not treat prior-commit c
 - Add a source structure regression test for all moved modules and compatibility entry points.
 
 Verification: Batch 3 head `4d5cf7bece4431fa090f67f1bfb131be191726ad` passed typecheck, build-and-test, documentation and DevSecOps. The developer/customer browser suite passed; the new UX suite timed out at the tenant Overview button with invalid fixture configuration. The fixture is corrected in this follow-up. Final-head browser, build and visual acceptance remain required.
+
+## Miner product analytics follow-up
+
+Miner now supports Paths (one-hop, 30-minute, distinct-subject transitions) and Stickiness (exact active UTC-day distribution) in the existing scoped report API, in addition to trends, ordered funnels, retention, and cohort comparisons. Both new reports enforce minimum distinct-subject counts and return aggregate-only projections. The UI adds insight-type cards, date presets, run without save, saved-report search/edit, event-definition search, section navigation, aggregate charts, result-window labels and JSON export. Existing dashboard, cohort, flag, experiment and growth workflows remain available. Full analytics-platform parity is not claimed.
+
+Acceptance: run existing Starter browser flow and Miner behavior report tests; verify paths and stickiness with retained scoped data, missing events, low-count privacy suppression, empty windows, read-only access, report saving/reopening and scope changes. Verify responsive charts and keyboard access in both themes. Final browser execution remains pending.

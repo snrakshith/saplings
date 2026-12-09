@@ -75,3 +75,12 @@ Metrics use a half-open UTC window, enforce configured retention, and return agg
 Saved dashboard definitions use private owner identity plus tenant/project/environment scope, a 50-item page limit, approved widgets (`dau`, `wau`, `mau`, `activation`, `volume`), and transactional expected revisions for updates/deletion. Writes require `miner:admin` and reads require `miner:read`. The Starter enables the product schema and exposes metrics and dashboard management via its existing authenticated `/api/services/miner` action endpoint. The Console Miner panel uses that existing host-bound transport. The existing single-event HTTP ingestion route uses canonical product validation; the batch ingestion method is a package API, not a new unauthenticated HTTP route.
 
 Isolated acceptance uses the actual Miner engine and a transactional SQLite test store. Full Starter HTTP/Console browser acceptance and generated application instrumentation are separate follow-up tasks.
+
+### Behavioral reports
+
+The existing `report(actor, range, definition)` and `saveReport` operations also accept:
+
+- `{ id: 'navigation', type: 'paths', event: 'starter.viewed' }`: immediate next event within 30 minutes of an anchor event for the same canonical subject. Each transition counts distinct subjects; groups may overlap. The top 20 transitions are returned with a truncation indicator. An anchor near the end of the observation window can have no observed successor; this is not a churn measure.
+- `{ id: 'engagement', type: 'stickiness', event: 'starter.viewed' }`: distribution of the exact number of distinct UTC days a subject performed the event, with counts and fractions of participating subjects.
+
+Both use the existing bounded, authenticated, tenant/project/environment-scoped event query and aggregate report cache. They apply the minimum distinct-subject policy to totals, buckets and complements, and never return subject identifiers or raw properties. This is not a multi-step session path or arbitrary user-profile query.
