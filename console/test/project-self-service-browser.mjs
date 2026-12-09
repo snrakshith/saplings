@@ -27,14 +27,12 @@ try {
   await page.getByLabel('Console access token', { exact: true }).fill(token);
   await page.getByRole('button', { name: 'Unlock console', exact: true }).press('Enter');
   await page.getByRole('button', { name: 'New project', exact: true }).press('Enter');
-  const wizard = page
-    .locator('section.panel')
-    .filter({
-      has: page.getByRole('heading', {
-        name: 'Create from an existing application template',
-        exact: true,
-      }),
-    });
+  const wizard = page.locator('section.panel').filter({
+    has: page.getByRole('heading', {
+      name: 'Create from an existing application template',
+      exact: true,
+    }),
+  });
   await wizard.getByLabel('Application template', { exact: true }).waitFor();
   const actual = await wizard
     .getByLabel('Application template', { exact: true })

@@ -19,6 +19,7 @@ import { reconcileStarter } from './discovery/reconcile.js';
 import { InputError } from './input.js';
 import { consoleSchema } from './schema.js';
 import { sqliteBrowserState } from './browser-state.js';
+import { sqlitePersonalSettings } from './personal-settings.js';
 import type { Keyring } from './browser-keyring.js';
 import { migrateSQLite, rateMigration } from './storage-migrations.js';
 import { sqliteRateLimit } from './shared-rate-limit.js';
@@ -46,6 +47,7 @@ type TenantRow = TenantSummary & { revision: number; config: string };
 export class ConsoleStore {
   private readonly db: DatabaseSync;
   readonly customer: CustomerService;
+  readonly personalSettings: ReturnType<typeof sqlitePersonalSettings>;
   readonly ingress: ReturnType<typeof sharedIngress>;
   readonly guideFeedback: ReturnType<typeof guideFeedback>;
   readonly softwareReleases: SoftwareReleaseStore;
@@ -80,8 +82,12 @@ export class ConsoleStore {
     );
     this.ingress = sharedIngress(this.db);
     this.guideFeedback = guideFeedback(this.db);
-    migrateSQLite(this.db, [{ version: 1, sql: rateMigration }]);
+    migrateSQLite(this.db, [
+      { version: 1, sql: rateMigration },
+      { version: 2, sql: 'ALTER TABLE console_operator_grants ADD COLUMN revision INTEGER NOT NULL DEFAULT 1 CHECK(revision > 0)' },
+    ]);
     this.customer = new CustomerService(this.db);
+    this.personalSettings = sqlitePersonalSettings(this.db);
     this.softwareReleases = new SoftwareReleaseStore(this.db);
     this.catalogComponents = new CatalogComponentStore(this.db);
     this.developerTeams = new DeveloperTeams(this.db);
@@ -639,7 +645,7 @@ export class ConsoleStore {
   }
 
   consoleAudit(
-    filters: { actor?: string; project?: string; before?: number } = {},
+    filters: import('./audit-repository.js').AuditFilters = {},
   ): ConsoleAuditEvent[] {
     const predicates: string[] = [];
     const values: (string | number)[] = [];
@@ -650,6 +656,18 @@ export class ConsoleStore {
     if (filters.project !== undefined) {
       predicates.push('project = ?');
       values.push(filters.project);
+    }
+    for (const field of ['tenant', 'environment', 'action', 'requestId'] as const) {
+      const value = filters[field];
+      if (value !== undefined) {
+        predicates.push((field === 'requestId' ? 'request_id' : field) + ' = ?');
+        values.push(value);
+      }
+    }
+    if (filters.status === 'intent') predicates.push('status IS NULL');
+    else if (filters.status !== undefined) {
+      predicates.push('status = ?');
+      values.push(filters.status);
     }
     if (filters.before !== undefined) {
       predicates.push('id < ?');

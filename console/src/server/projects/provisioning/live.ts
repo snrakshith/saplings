@@ -566,10 +566,13 @@ export class LiveProvisioning {
     provider: ScmProvider,
     owners: readonly string[],
     qualified: Qualification,
+    authorizeClaim?: (op: LiveOperation) => boolean,
   ): Promise<LiveOperation> {
     const { op, files } = this.tx(() => {
       const row = this.row(actor, id);
       const op = JSON.parse(row.data) as LiveOperation;
+      if (authorizeClaim && !authorizeClaim(op))
+        throw new InputError('Background authorization expired or revoked.', 403);
       validateInput(op.input, owners);
       if (this.mode === 'live' && qualified[op.input.category] !== op.snapshotDigest)
         throw new InputError('Template qualification no longer valid.', 409);

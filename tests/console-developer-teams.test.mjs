@@ -311,3 +311,30 @@ test('046 delegated editor cannot create admin equivalent or bypass membership',
     assert.throws(() => teams.requestTransfer('alpha', 'platform', member, owner.id, 2), /denied/);
     assert.throws(() => teams.list('alpha', grant('member', 'editor', ['beta'])), /denied/);
   }));
+
+test('rename preserves stable ownership, rejects stale revision and writes audit evidence', () =>
+  setup(({ teams, create, add }) => {
+    create();
+    add(member);
+    const before = teams.detail('alpha', 'platform', owner);
+    assert.throws(
+      () => teams.rename('alpha', 'platform', member, 'New', before.team.revision),
+      /denied/,
+    );
+    assert.throws(
+      () => teams.rename('alpha', 'platform', foreign, 'New', before.team.revision),
+      /denied/,
+    );
+    const renamed = teams.rename('alpha', 'platform', owner, 'New', before.team.revision);
+    assert.equal(renamed.id, before.team.id);
+    assert.equal(renamed.owner, before.team.owner);
+    assert.equal(renamed.revision, before.team.revision + 1);
+    assert.deepEqual(teams.detail('alpha', 'platform', owner).members, before.members);
+    assert.throws(
+      () => teams.rename('alpha', 'platform', owner, 'Stale', before.team.revision),
+      /changed/,
+    );
+    assert.ok(
+      teams.accessReview('alpha', 'platform', owner).events.some((e) => e.action === 'rename'),
+    );
+  }));

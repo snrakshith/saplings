@@ -1,4 +1,6 @@
+import { invalidateOrganizationMemberCredentials } from './organization-member-credentials.js';
 import { createHash } from 'node:crypto';
+import { removeOrganizationTeamMember } from './organization-teams.js';
 import { IdentityError, validateRealmConfig, validateRedirectUris } from './config.js';
 import type { IdentityStore, RealmConfig, RealmClient, RealmUser } from './types.js';
 export type RuntimeClient = RealmClient & { runtimeRevision: number };
@@ -8,6 +10,8 @@ type Org = {
   name: string;
   ownerId: string;
   members: Record<string, string>;
+  suspendedMembers?: Record<string, string>;
+  archived?: boolean;
   revision?: number;
 };
 type Scope = { id: string; revision: number };
@@ -78,7 +82,7 @@ export class KingsmanRuntimeAdmin {
     return {
       realm: this.realm,
       clients,
-      organizations: organizations.map((o) => ({
+      organizations: organizations.filter((o) => !o.archived).map((o) => ({
         id: o.id,
         name: o.name,
         revision: o.revision ?? 0,
@@ -167,8 +171,11 @@ export class KingsmanRuntimeAdmin {
         if (!this.config.spec.organizations?.enabled) return fail('Organizations disabled', 403);
         const org = await tx.get<Org>(this.realm, 'organizations', input.organizationId),
           user = await tx.get<RealmUser>(this.realm, 'users', input.userId);
-        if (!org || !user) return fail('Organization or user unavailable', 404);
+        if (!org || org.archived || !user) return fail('Organization or user unavailable', 404);
         if ((org.revision ?? 0) !== input.revision) return fail('Membership changed', 409);
+        const suspended = Object.hasOwn(org.suspendedMembers ?? {}, user.id);
+        if (suspended)
+          return fail('Suspended membership must be managed by organization administration', 409);
         const existing = Object.hasOwn(org.members, user.id) ? org.members[user.id] : undefined;
         if (
           user.id === org.ownerId ||
@@ -179,7 +186,9 @@ export class KingsmanRuntimeAdmin {
           return fail('Privileged membership is host managed', 403);
         if (
           action === 'member-add' &&
-          (!user.enabled || existing || Object.keys(org.members).length >= 500)
+          (!user.enabled ||
+            existing ||
+            Object.keys(org.members).length + Object.keys(org.suspendedMembers ?? {}).length >= 500)
         )
           return fail('Membership unavailable', 409);
         if (action === 'member-remove' && existing !== 'org-member')
@@ -195,19 +204,12 @@ export class KingsmanRuntimeAdmin {
         else delete members[user.id];
         const revision = input.revision + 1;
         await tx.put(this.realm, 'organizations', { ...org, members, revision });
-        // Invalidate old user sessions and pending invitations in the same realm transaction.
-        for (const session of await tx.list<{ id: string; userId: string; revoked?: boolean }>(
-          this.realm,
-          'sessions',
-        ))
-          if (session.userId === user.id && !session.revoked)
-            await tx.put(this.realm, 'sessions', { ...session, revoked: true });
-        for (const invite of await tx.list<{ id: string; orgId: string; email: string }>(
-          this.realm,
-          'org-invitations',
-        ))
-          if (invite.orgId === org.id && invite.email === user.email)
-            await tx.delete(this.realm, 'org-invitations', invite.id);
+        if (action === 'member-remove')
+          await removeOrganizationTeamMember(tx, this.realm, org.id, user.id);
+        await invalidateOrganizationMemberCredentials(tx, this.realm, {
+          organizationId: org.id, userId: user.id, email: user.email,
+          cancelIssuedInvites: action === 'member-remove',
+        });
         result = { id: org.id, revision };
       } else return fail('Unknown administrative action');
       await tx.put(this.realm, audit, {

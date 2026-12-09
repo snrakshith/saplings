@@ -13,6 +13,7 @@ export function provisioningWorker(
   qualified: Qualification,
   authorize: (op: LiveOperation) => boolean | Promise<boolean>,
   intervalMs = 1000,
+  authorizeClaim?: (op: LiveOperation) => boolean,
 ) {
   let timer: ReturnType<typeof setInterval> | undefined;
   let active: Promise<void> | undefined;
@@ -25,7 +26,7 @@ export function provisioningWorker(
         if (!(await authorize(op))) continue;
         if (stopped) break;
         try {
-          await engine.advance(op.actor, op.id, provider, owners, qualified);
+          await engine.advance(op.actor, op.id, provider, owners, qualified, authorizeClaim);
         } catch (error) {
           // Expected state/policy conflicts are not storage outages. Unexpected failures must fail readiness.
           if (!(error instanceof InputError) || ![403, 404, 409, 429].includes(error.status))

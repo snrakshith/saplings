@@ -155,6 +155,40 @@ export class IdentityService {
       return { account, secret, expiresAt: row.expiresAt };
     });
   }
+  /** Permanently disable the account and its current credential in one audited transaction. */
+  async revokeServiceAccount(ctx: ActorContext, id: string, revision: number) {
+    if (ctx.impersonatorId)
+      throw new SaplingError(
+        'FORBIDDEN',
+        'Support sessions cannot manage machine credentials',
+        403,
+      );
+    text(id, 'service account id', 200);
+    if (!Number.isSafeInteger(revision) || revision < 1)
+      throw new SaplingError('INVALID_INPUT', 'Invalid service account revision');
+    await this.access.requireService(ctx, 'apikeys:write');
+    return atomic(this.store, ctx.tenantId, async (tx) => {
+      await this.access.requireService(ctx, 'apikeys:write', undefined, tx);
+      const account = await tx.get<ServiceAccount>(ctx.tenantId, 'service-accounts', id);
+      if (!account || account.revoked || account.revision !== revision)
+        throw new SaplingError('CONFLICT', 'Service account changed', 409);
+      const key = await tx.get<StoredApiKey>(ctx.tenantId, 'apikeys', account.keyId);
+      if (!key || key.serviceAccountId !== account.id)
+        throw new SaplingError('CONFLICT', 'Service account key missing', 409);
+      await tx.put(ctx.tenantId, 'apikeys', { ...key, revoked: true });
+      const next = { ...account, revoked: true, revision: revision + 1 };
+      await tx.put(ctx.tenantId, 'service-accounts', next);
+      await this.audit.record(
+        ctx,
+        'service-account.revoked',
+        'service-accounts',
+        id,
+        { keyId: key.id, revision: next.revision },
+        tx,
+      );
+      return next;
+    });
+  }
   async listServiceAccounts(ctx: ActorContext) {
     await this.access.requireService(ctx, 'apikeys:read');
     return (await this.store.list<ServiceAccount>(ctx.tenantId, 'service-accounts')).map(

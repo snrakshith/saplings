@@ -126,6 +126,82 @@ export function validateRealmConfig(value: unknown): RealmConfig {
     )
       throw new IdentityError('CONFIG_INVALID', 'Invalid/duplicate client');
     names.add(client.clientId);
+    if (client.clientAudienceOnly !== undefined && typeof client.clientAudienceOnly !== 'boolean')
+      throw new IdentityError('CONFIG_INVALID', 'Invalid client audience policy');
+    if (
+      (client.administerOrganizations !== undefined &&
+        typeof client.administerOrganizations !== 'boolean') ||
+      (client.administerOrganizations && !client.introspectAccessFor?.length)
+    )
+      throw new IdentityError(
+        'CONFIG_INVALID',
+        'Organization delegation requires scoped introspection',
+      );
+    const lifecycleId = /^[a-zA-Z0-9][a-zA-Z0-9_.:-]{0,127}$/;
+    if (client.organizationProvisioners !== undefined) {
+      const slots = client.organizationProvisioners;
+      if (
+        !client.administerOrganizations ||
+        !Array.isArray(slots) ||
+        slots.length > 50 ||
+        slots.some(
+          (slot) =>
+            !slot ||
+            typeof slot.organizationId !== 'string' ||
+            !lifecycleId.test(slot.organizationId) ||
+            typeof slot.subject !== 'string' ||
+            !slot.subject ||
+            slot.subject.length > 512 ||
+            (slot.domains !== undefined &&
+              (!Array.isArray(slot.domains) ||
+                slot.domains.length > 20 ||
+                slot.domains.some(
+                  (domain) =>
+                    typeof domain !== 'string' ||
+                    domain.length > 253 ||
+                    !/^(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$/i.test(domain),
+                ) ||
+                new Set(slot.domains.map((domain) => domain.toLowerCase())).size !== slot.domains.length)),
+        ) ||
+        new Set(slots.map((slot) => slot.organizationId)).size !== slots.length
+      )
+        throw new IdentityError('CONFIG_INVALID', 'Invalid organization provisioning slots');
+    }
+    if (client.organizationArchiveIds !== undefined) {
+      const ids = client.organizationArchiveIds;
+      if (
+        !client.administerOrganizations ||
+        !Array.isArray(ids) ||
+        ids.length > 50 ||
+        ids.some((id) => typeof id !== 'string' || !lifecycleId.test(id)) ||
+        new Set(ids).size !== ids.length
+      )
+        throw new IdentityError('CONFIG_INVALID', 'Invalid organization archive slots');
+    }
+    if (client.introspectAccessFor !== undefined) {
+      const targets = client.introspectAccessFor;
+      if (
+        client.accessType !== 'confidential' ||
+        client.authenticator !== 'client-secret' ||
+        !client.secret ||
+        !Array.isArray(targets) ||
+        !targets.length ||
+        targets.length > 20 ||
+        new Set(targets).size !== targets.length ||
+        targets.some(
+          (id) =>
+            typeof id !== 'string' ||
+            id === client.clientId ||
+            !c.spec.clients.some(
+              (target) =>
+                target.clientId === id &&
+                target.accessType === 'public' &&
+                target.clientAudienceOnly === true,
+            ),
+        )
+      )
+        throw new IdentityError('CONFIG_INVALID', 'Invalid delegated access introspection policy');
+    }
     if (client.grants?.password || client.grants?.deviceCode || client.grants?.tokenExchange)
       throw new IdentityError('UNSUPPORTED_GRANT', 'Password/device/token exchange not supported');
     if (

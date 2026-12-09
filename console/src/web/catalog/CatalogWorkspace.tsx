@@ -21,7 +21,6 @@ import { ScaffoldPreview } from './scaffolding/ScaffoldPreview.js';
 import { Batch11Workspace } from './scaffolding/Batch11Workspace.js';
 import { GoldenPathWorkspace } from './scaffolding/GoldenPathWorkspace.js';
 import { readJourneyLink } from './golden-path-links.js';
-import { TeamAdministration } from './teams/TeamAdministration.js';
 import { type consoleApi, download } from '../api.js';
 import { GitHubEvidence } from './quality/GitHubEvidence.js';
 import { LocalizationStudio } from './design/LocalizationStudio.js';
@@ -38,13 +37,15 @@ export function CatalogWorkspace({
   operator,
   projectId,
   initialGroup,
+  openTeams,
 }: {
   api: ReturnType<typeof consoleApi>;
   operator: ConsoleSession;
   projectId?: string;
   initialGroup?: 'packages' | 'scaffolds';
+  openTeams: () => void;
 }) {
-  const [groupId, setGroupId] = useState(
+  const [groupId, setGroupId] = useState<string>(
     () => initialGroup ?? (readJourneyLink(location.hash) ? 'scaffolds' : 'packages'),
   );
   const [query, setQuery] = useState('');
@@ -136,12 +137,13 @@ export function CatalogWorkspace({
         </>
       )}
       {group.id === 'scaffolds' && projectId && (
-        <TeamAdministration
-          key={'teams:' + projectId}
-          api={api}
-          operator={operator}
-          projectId={projectId}
-        />
+        <section className="panel">
+          <h2>Team ownership and administration</h2>
+          <p>Manage team membership and roles in the dedicated Teams workspace.</p>
+          <Button type="button" onClick={openTeams}>
+            Open Teams workspace
+          </Button>
+        </section>
       )}
       {group.id === 'scaffolds' && projectId && (
         <Batch11Workspace

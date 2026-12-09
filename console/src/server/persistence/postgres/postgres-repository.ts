@@ -1,6 +1,12 @@
 import { createHash, randomUUID } from 'node:crypto';
 import type { SharedRateLimit } from '../../shared-rate-limit.js';
-import type { BrowserEntries, BrowserStateStore } from '../../browser-state.js';
+import {
+  sessionHandleKey,
+  sessionInventoryItem,
+  type BrowserEntries,
+  type BrowserStateStore,
+  type SessionInventoryItem,
+} from '../../browser-state.js';
 import {
   browserKeyring,
   openState,
@@ -11,6 +17,14 @@ import {
   type Keyring,
 } from '../../browser-keyring.js';
 import type { Migration } from '../../storage-migrations.js';
+import { InputError } from '../../input.js';
+import {
+  decodePersonalSettings,
+  defaultPersonalSettings,
+  personalSettingsKey,
+  validatePersonalSettings,
+  type PersonalSettingsRepository,
+} from '../../personal-settings.js';
 import { postgresReleaseRepository } from './postgres-release-repository.js';
 
 export interface PgQuery {
@@ -134,6 +148,12 @@ $;
 CREATE TRIGGER console_pg_audit_immutable BEFORE UPDATE OR DELETE ON console_pg_audit FOR EACH ROW EXECUTE FUNCTION console_pg_immutable_audit();
 `,
   },
+  {
+    version: 9,
+    sql: `
+CREATE TABLE console_pg_personal_settings(identity_key text PRIMARY KEY,revision bigint NOT NULL CHECK(revision>0),settings jsonb NOT NULL CHECK(jsonb_typeof(settings)='object'));
+`,
+  },
 ];
 export async function migratePostgres(pool: PgPool, migrations = postgresMigrations) {
   await pgTransaction(pool, async (c) => {
@@ -172,6 +192,40 @@ export async function migratePostgres(pool: PgPool, migrations = postgresMigrati
     }
   });
 }
+/** PostgreSQL repository parity. The host must qualify full cutover before enabling it. */
+export function postgresPersonalSettings(pool: PgPool): PersonalSettingsRepository {
+  return {
+    async get(issuer, subject) {
+      const row = (
+        await pool.query(
+          'SELECT revision,settings FROM console_pg_personal_settings WHERE identity_key=$1',
+          [personalSettingsKey(issuer, subject)],
+        )
+      ).rows[0];
+      return row
+        ? decodePersonalSettings(Number(row.revision), row.settings)
+        : defaultPersonalSettings();
+    },
+    async save(issuer, subject, input) {
+      const key = personalSettingsKey(issuer, subject);
+      const { revision, ...settings } = validatePersonalSettings(input);
+      const next = revision + 1;
+      const result =
+        revision === 0
+          ? await pool.query(
+              'INSERT INTO console_pg_personal_settings(identity_key,revision,settings) VALUES($1,$2,$3::jsonb) ON CONFLICT DO NOTHING',
+              [key, next, JSON.stringify(settings)],
+            )
+          : await pool.query(
+              'UPDATE console_pg_personal_settings SET revision=$2,settings=$3::jsonb WHERE identity_key=$1 AND revision=$4',
+              [key, next, JSON.stringify(settings), revision],
+            );
+      if (!result.rowCount) throw new InputError('Settings changed. Reload before saving.', 409);
+      return { ...settings, revision: next };
+    },
+  };
+}
+
 export type ProjectRecord = { id: string; name: string };
 export type TenantRecord = { project: string; id: string; name: string; config: unknown };
 export type GrantRecord = {
@@ -500,6 +554,8 @@ export interface DurableBrowserState {
   principalEpoch(subject: string): Promise<number>;
   revokePrincipal(subject: string): Promise<void>;
   revokeSession(id: string, now: number): Promise<void>;
+  listOwnSessions(currentId: string, now: number): Promise<SessionInventoryItem[]>;
+  revokeOwnSession(currentId: string, handle: string, now: number): Promise<boolean>;
   renew(id: string, now: number, expires: number): Promise<boolean>;
   rotateSession(id: string, nextId: string, now: number): Promise<boolean>;
   cleanup?(now: number, limit: number): Promise<number>;
@@ -538,6 +594,12 @@ export function asyncBrowserState(store: BrowserStateStore): DurableBrowserState
     },
     async revokeSession(id, now) {
       store.revokeSession(id, now);
+    },
+    async listOwnSessions(id, now) {
+      return store.listOwnSessions(id, now);
+    },
+    async revokeOwnSession(id, handle, now) {
+      return store.revokeOwnSession(id, handle, now);
     },
     async renew(id, now, expires) {
       return store.renew(id, now, expires);
@@ -689,6 +751,51 @@ export function postgresBrowserState(
   };
   return {
     durable: true,
+    async listOwnSessions(id, now) {
+      return pgTransaction(pool, async (c) => {
+        await lockScope(c);
+        const actor = decode('session', id, await read(c, 'session', id), now);
+        if (!actor?.subject || !(await current(c, actor))) return [];
+        const rows = await liveRows(c, now);
+        if (rows.length > 400) throw Error('Browser state capacity exceeded');
+        const items: SessionInventoryItem[] = [];
+        for (const row of rows) {
+          if (row.kind !== 'session') continue;
+          const entry = decodeStored(row) as BrowserEntries['session'] | undefined;
+          if (!entry) throw Error('Browser state key mismatch');
+          const item = sessionInventoryItem(entry, actor, now);
+          if (item) items.push(item);
+        }
+        return items.sort((a, b) => Number(b.current) - Number(a.current) || b.expires - a.expires);
+      });
+    },
+    async revokeOwnSession(id, handle, now) {
+      return pgTransaction(pool, async (c) => {
+        await lockScope(c);
+        const actor = decode('session', id, await read(c, 'session', id, true), now);
+        if (!actor?.subject || !(await current(c, actor))) return false;
+        const rows = await liveRows(c, now);
+        if (rows.length > 400) throw Error('Browser state capacity exceeded');
+        for (const row of rows) {
+          if (row.kind !== 'session') continue;
+          const entry = decodeStored(row) as BrowserEntries['session'] | undefined;
+          if (!entry) throw Error('Browser state key mismatch');
+          const item = sessionInventoryItem(entry, actor, now);
+          if (item?.handle !== handle || item.current || row.id === stateDigest(id)) continue;
+          for (const hashedId of [String(row.id), stateDigest(sessionHandleKey(handle))])
+            await c.query(
+              'INSERT INTO console_pg_revoked_sessions(scope,id,expires) VALUES($1,$2,$3) ON CONFLICT(scope,id) DO UPDATE SET expires=greatest(console_pg_revoked_sessions.expires,excluded.expires)',
+              [scope, hashedId, now + 3600000],
+            );
+          await c.query(
+            "DELETE FROM console_pg_browser_state WHERE scope=$1 AND kind='session' AND id=$2",
+            [scope, row.id],
+          );
+          return true;
+        }
+        return false;
+      });
+    },
     async keyHealth(now) {
       return keyHealth(now);
     },
@@ -757,6 +864,10 @@ export function postgresBrowserState(
           ((await revoked(c, id, now)) || !(await current(c, e as BrowserEntries['session'])))
         )
           return false;
+        if (k === 'session') {
+          const handle = (e as BrowserEntries['session']).handle;
+          if (handle && (await revoked(c, sessionHandleKey(handle), now))) return false;
+        }
         const count = (
           await c.query(
             'SELECT count(*) AS total FROM console_pg_browser_state WHERE scope=$1 AND kind=$2',

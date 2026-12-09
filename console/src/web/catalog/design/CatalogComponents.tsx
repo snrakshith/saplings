@@ -31,7 +31,10 @@ type Evidence = {
 };
 type Ownership = {
   state: string;
-  team: { id: string; name: string; owner: string; revision: number } | null;
+  source?: 'organization-project';
+  ownershipRevision?: number;
+  organizationId?: string;
+  team: { id: string; name: string; owner?: string; revision: number } | null;
   members: { principal: string; roleId: string | null }[];
 };
 
@@ -316,13 +319,13 @@ export function CatalogComponents({
                 Ownership:{' '}
                 {details.ownership.team
                   ? details.ownership.team.name +
-                    ' · owner ' +
-                    details.ownership.team.owner +
+                    (details.ownership.team.owner ? ' · owner ' + details.ownership.team.owner : '') +
                     ' · revision ' +
-                    details.ownership.team.revision
+                    (details.ownership.ownershipRevision ?? details.ownership.team.revision)
                   : 'Unverified or inaccessible'}
               </p>
-              {details.ownership.team && (
+              {details.ownership.source === 'organization-project' && <p>Inherited from the current organization project owner; member details are available in Teams.</p>}
+              {details.ownership.team && details.ownership.source !== 'organization-project' && (
                 <ul>
                   {details.ownership.members.map((m) => (
                     <li key={m.principal}>

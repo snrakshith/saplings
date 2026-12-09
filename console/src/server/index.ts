@@ -231,6 +231,7 @@ const browser =
             status,
           }),
         store.rateLimit('console-auth'),
+        store.personalSettings,
       )
     : undefined;
 const customerSettings = process.env.SAPLINGS_CUSTOMER_AUTH
@@ -442,6 +443,8 @@ const liveWorker =
         traceScmProvider(projectProvisioning.provider, 'live'),
         projectProvisioning.owners,
         projectProvisioning.qualification,
+        (op) => projectBackground.permits(op),
+        1000,
         (op) => projectBackground.permits(op),
       )
     : undefined;

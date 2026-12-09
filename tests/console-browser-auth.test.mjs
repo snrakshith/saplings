@@ -97,6 +97,12 @@ test('browser session is state-bound, replay-resistant, revocable and requires s
         id_token: signed(),
       });
     },
+    undefined,
+    undefined,
+    undefined,
+    undefined,
+    undefined,
+    store.personalSettings,
   );
   const handler = createConsoleApp({
     store,
@@ -130,6 +136,21 @@ test('browser session is state-bound, replay-resistant, revocable and requires s
     const identity = await request('/api/session', { headers });
     assert.equal(identity.status, 200);
     assert.equal((await identity.json()).id, 'sso:operator');
+    const organizations = await request('/api/platform-organizations', { headers });
+    assert.equal(organizations.status, 200);
+    assert.deepEqual(await organizations.json(), {
+      available: false,
+      administrationEnabled: false,
+      organizations: [],
+    });
+    assert.equal(
+      (
+        await request('/api/platform-organizations', {
+          headers: { authorization: 'Bearer ' + bearer },
+        })
+      ).status,
+      403,
+    );
     active = false;
     assert.equal((await request('/api/session', { headers })).status, 401);
     active = true;
@@ -146,6 +167,57 @@ test('browser session is state-bound, replay-resistant, revocable and requires s
     const csrf = await request('/auth/csrf', { headers });
     assert.equal(csrf.status, 200);
     const { token: csrfToken } = await csrf.json();
+    const inventoryResponse = await request('/auth/my-sessions', { headers });
+    assert.equal(inventoryResponse.status, 200);
+    const inventory = await inventoryResponse.json();
+    assert.equal(inventory.currentTracked, true);
+    assert.equal(inventory.items.length, 1);
+    assert.equal(inventory.items[0].current, true);
+    assert.ok(!JSON.stringify(inventory).includes(bearer));
+    assert.ok(!JSON.stringify(inventory).includes(session.split('=')[1]));
+    assert.equal((await request('/auth/my-sessions')).status, 403);
+    assert.equal(
+      (
+        await request('/auth/my-sessions/revoke', {
+          method: 'POST',
+          headers: { ...headers, 'content-type': 'application/json', 'x-saplings-csrf': csrfToken },
+          body: JSON.stringify({ handle: inventory.items[0].handle }),
+        })
+      ).status,
+      400,
+    );
+    const path = '/auth/my-settings';
+    const first = await request(path, { headers });
+    assert.equal(first.status, 200);
+    const initial = await first.json();
+    assert.equal(initial.settings.revision, 0);
+    assert.ok(!JSON.stringify(initial).includes(bearer));
+    assert.equal((await request(path)).status, 403);
+    const edit = { ...initial.settings, displayName: 'Engineer', locale: 'en-IN' };
+    const save = (value, extra = {}) =>
+      request(path, {
+        method: 'PUT',
+        headers: {
+          ...headers,
+          'content-type': 'application/json',
+          'x-saplings-csrf': csrfToken,
+          ...extra,
+        },
+        body: JSON.stringify(value),
+      });
+    assert.equal((await save(edit, { 'x-saplings-csrf': 'x'.repeat(43) })).status, 403);
+    assert.equal((await save({ ...edit, role: 'admin' })).status, 400);
+    const saved = await save(edit);
+    assert.equal(saved.status, 200);
+    assert.equal((await saved.json()).settings.revision, 1);
+    assert.equal((await save(edit)).status, 409);
+    assert.equal(
+      (await (await request(path, { headers })).json()).settings.displayName,
+      'Engineer',
+    );
+    active = false;
+    assert.equal((await request(path, { headers })).status, 401);
+    active = true;
     assert.equal(
       (
         await request('/auth/logout', {

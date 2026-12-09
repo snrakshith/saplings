@@ -4,6 +4,7 @@ import { InputError } from '../input.js';
 import { currentOperator } from '../middleware/access.js';
 import type { CatalogRouteRepositories } from '../catalog-team-repositories.js';
 import { trackRequest } from '../hosting-security.js';
+import { resourceAccountability } from '../resource-accountability.js';
 
 export function catalogComponentRoutes(store: CatalogRouteRepositories) {
   const router = Router();
@@ -11,7 +12,9 @@ export function catalogComponentRoutes(store: CatalogRouteRepositories) {
   router.get(base, async (req, res) =>
     trackRequest(req, async () => {
       const project = await store.project(req.params.projectId);
-      res.json(await store.catalogComponents.list(project.id, req.query));
+      const page = await store.catalogComponents.list(project.id, req.query);
+      const accountability = await resourceAccountability(res.locals.nativeDirectory, project.id);
+      res.json({ ...page, ...(accountability && { accountability }) });
     }),
   );
   router.post(base, async (req, res) =>
@@ -56,6 +59,14 @@ export function catalogComponentRoutes(store: CatalogRouteRepositories) {
         };
         await store.appendConsoleAudit({ ...event, status: null });
         try {
+          if (res.locals.nativeDirectory?.enabled) {
+            const owner = await res.locals.nativeDirectory.owner(project.id);
+            await store.appendConsoleAudit({ ...event, status: owner ? 200 : 404 });
+            res.json(owner ? { state: 'verified', source: 'organization-project', team: owner.team,
+              organizationId: owner.organizationId, ownershipRevision: owner.revision, members: [] }
+              : { state: 'unavailable', source: 'organization-project', team: null, members: [] });
+            return;
+          }
           const detail = await store.developerTeams.detail(project.id, component.owner, actor);
           await store.appendConsoleAudit({ ...event, status: 200 });
           res.json({

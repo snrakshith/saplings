@@ -23,6 +23,9 @@ export async function runAuditRepositoryContract(pool, secondPool) {
   await b.appendConsoleAudit({ ...e, status: 200 });
   const records = await a.consoleAudit({ actor });
   assert.equal(records.length, 2);
+  assert.equal((await a.consoleAudit({ requestId, status: 'intent' })).length, 1);
+  assert.equal((await b.consoleAudit({ requestId, action: 'fixture.audit', status: 200 })).length, 1);
+  assert.equal((await a.consoleAudit({ requestId, status: 404 })).length, 0);
   assert.equal(records[0].id, records[1].id + 1);
   await assert.rejects(
     pool.query('UPDATE console_pg_audit SET actor=$2 WHERE id=$1', [records[0].id, 'tampered']),

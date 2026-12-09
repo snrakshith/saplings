@@ -17,6 +17,7 @@ export interface ConsoleSession {
   id: string;
   role: ConsoleRole;
   environments?: readonly string[];
+  projectEnvironments?: Record<string, readonly string[]>;
 }
 export interface ConsoleAuditEvent {
   id: number;
@@ -39,6 +40,7 @@ export interface CustomerSession {
 
 export interface ManagedConsoleGrant {
   id: string;
+  revision: number;
   label: string;
   role: Exclude<ConsoleRole, 'admin'>;
   projects: string[];

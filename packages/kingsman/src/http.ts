@@ -78,7 +78,12 @@ export function createIdentityHttpHandler(
       }
       if (
         req.method === 'POST' &&
-        [oidc + '/token', oidc + '/revoke', oidc + '/introspect'].includes(url.pathname)
+        [
+          oidc + '/token',
+          oidc + '/revoke',
+          oidc + '/introspect',
+          oidc + '/organization-admin',
+        ].includes(url.pathname)
       ) {
         if (
           !(req.headers['content-type'] ?? '')
@@ -97,8 +102,56 @@ export function createIdentityHttpHandler(
         }
         const params = new URLSearchParams(Buffer.concat(chunks).toString('utf8')),
           grant = params.get('grant_type'),
-          clientId = params.get('client_id') ?? '',
-          clientSecret = params.get('client_secret') ?? undefined;
+          formClientId = params.get('client_id') ?? '',
+          formClientSecret = params.get('client_secret') ?? undefined;
+        let clientId = formClientId;
+        let clientSecret = formClientSecret;
+        if (req.headers.authorization !== undefined) {
+          const header = req.headers.authorization;
+          if (
+            typeof header !== 'string' ||
+            !/^Basic [A-Za-z0-9+/]+={0,2}$/.test(header) ||
+            params.has('client_id') ||
+            params.has('client_secret')
+          )
+            throw new IdentityError('INVALID_CLIENT', 'Invalid client authentication', 401);
+          const credentials = Buffer.from(header.slice(6), 'base64').toString('utf8');
+          const separator = credentials.indexOf(':');
+          if (separator < 1)
+            throw new IdentityError('INVALID_CLIENT', 'Invalid client authentication', 401);
+          try {
+            const decode = (value: string) => decodeURIComponent(value.replace(/\+/g, ' '));
+            clientId = decode(credentials.slice(0, separator));
+            clientSecret = decode(credentials.slice(separator + 1));
+          } catch {
+            throw new IdentityError('INVALID_CLIENT', 'Invalid client authentication', 401);
+          }
+          if (!clientId || !clientSecret)
+            throw new IdentityError('INVALID_CLIENT', 'Invalid client authentication', 401);
+        }
+        if (url.pathname === oidc + '/organization-admin') {
+          let operation: Record<string, unknown>;
+          let allowedProjects: string[];
+          try {
+            operation = JSON.parse(params.get('operation') ?? '');
+            allowedProjects = JSON.parse(params.get('allowed_projects') ?? '[]');
+          } catch {
+            throw new IdentityError('INVALID_INPUT', 'Invalid organization operation');
+          }
+          write(
+            200,
+            await identity.platformOrganizationOperation({
+              clientId,
+              clientSecret,
+              token: params.get('token') ?? '',
+              organizationId: params.get('organization_id') ?? '',
+              operation,
+              allowedProjects,
+              requestId: params.get('request_id') ?? undefined,
+            }),
+          );
+          return;
+        }
         if (url.pathname === oidc + '/revoke') {
           write(
             200,

@@ -5,6 +5,7 @@ type Issued = { grant: ManagedConsoleGrant; token: string };
 export interface ManagedGrantRepository {
   list(): Awaitable<ManagedConsoleGrant[]>;
   issue(input: ManagedConsoleGrantInput): Awaitable<Issued>;
+  rotate(id: string, revision: number): Awaitable<Issued>;
   revoke(id: string): Awaitable<{ id: string; revoked: boolean }>;
   authenticate(header: string): Awaitable<ConsoleGrant | undefined>;
   requestEmergency(

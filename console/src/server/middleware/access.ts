@@ -2,7 +2,8 @@ import { trackRequest } from '../hosting-security.js';
 import type { RequestHandler, Response } from 'express';
 import type { enterpriseAuthenticator } from './enterprise-auth.js';
 import type { browserAuthentication } from '../browser-auth.js';
-import { consoleGrants, operatorMayAccess, type ConsoleGrant } from './operator-policy.js';
+import { consoleGrants, operatorMayAccess, scopeForPath, type ConsoleGrant } from './operator-policy.js';
+import { nativeDirectory, nativeResourceAllowed } from './native-resource-policy.js';
 
 export const localRequestsOnly: RequestHandler = (req, res, next) => {
   if (
@@ -37,10 +38,13 @@ export function authorizeConsole(
     trackRequest(req, async () => {
       res.set('Cache-Control', 'no-store');
       const header = req.get('authorization');
-      const grant = header
+      const identity = header ? undefined : await browser?.identityAuthorization(req);
+      let grant = header
         ? (authenticate(header) ??
           (header.startsWith('Bearer scl_') ? await managed?.(header) : await enterprise?.(header)))
-        : await enterprise?.(await browser?.authorization(req));
+        : await enterprise?.(identity?.authorization, identity?.subject);
+      if (grant && header && !grant.id.startsWith('sso:') && enterprise?.scopeMachineGrant)
+        grant = enterprise.scopeMachineGrant(grant);
       if (!grant) {
         res.status(401).json({ error: 'Enter a valid console access token.' });
         return;
@@ -52,7 +56,7 @@ export function authorizeConsole(
       // Enterprise sensitive mutations require a verified, recent browser MFA assertion; raw SSO bearer tokens cannot bypass step-up.
       const sensitive =
         req.method === 'POST' &&
-        (/^\/project-provisioning\/operations(?:\/[^/]+\/(?:advance|cancel|retry|reconcile|background))?$/.test(
+        (/^\/project-provisioning\/operations(?:\/[^/]+\/(?:advance|cancel|retry|reconcile|background|background-revoke))?$/.test(
           req.path,
         ) ||
           /\/(?:runtime-tenant\/offboarding|identity-provisioning|kingsman-admin|harbor-runtime\/approve|services\/operations\/machine-credentials|emergency-access|rotate-secret|configure-slo)$/.test(
@@ -60,7 +64,7 @@ export function authorizeConsole(
           ));
       if (
         sensitive &&
-        (grant.id.startsWith('emergency:') ||
+        (grant.machinePrincipal || grant.id.startsWith('emergency:') ||
           (grant.id.startsWith('sso:') && (header || !(await browser?.freshMfa(req)))))
       ) {
         res
@@ -72,7 +76,14 @@ export function authorizeConsole(
         res.status(415).json({ error: 'Send JSON with Content-Type application/json.' });
         return;
       }
-      res.locals.consoleOperator = grant;
+      if (!(await nativeResourceAllowed(enterprise, grant, identity?.authorization, req.method, req.path))) {
+        res.status(403).json({ error: 'Native resource permission required.' });
+        return;
+      }
+      res.locals.consoleOperator = scopeForPath(grant, req.path);
+      res.locals.nativeDirectory = nativeDirectory(enterprise, grant, identity?.authorization);
+      res.locals.nativeResourceAllowed = (method: string, path: string) =>
+        nativeResourceAllowed(enterprise, grant!, identity?.authorization, method, path);
       if (!res.destroyed) next();
     });
 }

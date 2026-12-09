@@ -69,13 +69,20 @@ export function postgresAuditRepository(
     async consoleAudit(filters = {}) {
       const predicates: string[] = [],
         values: unknown[] = [];
-      for (const field of ['actor', 'project'] as const) {
+      for (const field of ['actor', 'project', 'tenant', 'environment', 'action', 'requestId'] as const) {
         const v = filters[field];
         if (v !== undefined) {
           if (!key.test(v)) throw Error('Invalid audit filter');
           values.push(v);
-          predicates.push(field + '=$' + values.length);
+          predicates.push((field === 'requestId' ? 'request_id' : field) + '=$' + values.length);
         }
+      }
+      if (filters.status === 'intent') predicates.push('status IS NULL');
+      else if (filters.status !== undefined) {
+        if (!Number.isSafeInteger(filters.status) || filters.status < 100 || filters.status > 599)
+          throw Error('Invalid audit status');
+        values.push(filters.status);
+        predicates.push('status=$' + values.length);
       }
       if (filters.before !== undefined) {
         values.push(cursor(filters.before));

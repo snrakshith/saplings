@@ -2,11 +2,14 @@ import { useEffect, useState } from 'react';
 import { Button } from '@saplings/murphi-ui';
 import { download, message, type consoleApi } from '../../api.js';
 import type { ConsoleSession } from '../../../contracts.js';
+import { NameEditor } from '../../app/NameEditor.js';
+import { TeamRoleEditor, type TeamRole } from './TeamRoleEditor.js';
+import { TeamOwnershipDashboard } from './TeamOwnershipDashboard.js';
 type Team = { id: string; name: string; owner: string; revision: number };
 type Detail = {
   team: Team;
   members: { principal: string; roleId: string | null }[];
-  roles: { id: string; name: string; status: string }[];
+  roles: TeamRole[];
   permissions: { effective: string[]; owner: boolean };
 };
 type Review = {
@@ -141,6 +144,23 @@ export function TeamAdministration({
               Owner: {detail.team.owner} · revision {detail.team.revision}
             </p>
             <p>Effective permissions: {detail.permissions.effective.join(', ')}</p>
+            <TeamOwnershipDashboard
+              key={projectId + ':' + detail.team.id}
+              api={api}
+              projectId={projectId}
+              teamId={detail.team.id}
+            />
+            {allowed('members') && (
+              <NameEditor
+                key={detail.team.id + ':' + detail.team.revision}
+                label="Team display name"
+                initial={detail.team.name}
+                save={async (name) => {
+                  if (busy) throw Error('Another team operation is running.');
+                  await operate('rename', { name, revision: detail.team.revision });
+                }}
+              />
+            )}
             <ul>
               {detail.members.map((m) => (
                 <li key={m.principal}>
@@ -259,6 +279,31 @@ export function TeamAdministration({
                 </label>
                 <Button type="submit">Create team role</Button>
               </form>
+            )}
+            {allowed('roles') && (
+              <section aria-label="Manage team roles">
+                <h4>Manage team roles</h4>
+                {detail.roles.length === 0 && <p>No custom roles yet.</p>}
+                {detail.roles.map((item) => (
+                  <TeamRoleEditor
+                    key={
+                      detail.team.id +
+                      ':' +
+                      detail.team.revision +
+                      ':' +
+                      item.id +
+                      ':' +
+                      item.revision
+                    }
+                    role={item}
+                    busy={busy}
+                    run={run}
+                    preview={(input) => api(path(detail.team.id) + '/role-preview', 'POST', input)}
+                    update={(input) => operate('role-update', input)}
+                    archive={(input) => operate('role-archive', input)}
+                  />
+                ))}
+              </section>
             )}
             {(allowed('roles') || allowed('members') || allowed('transfer')) && (
               <>

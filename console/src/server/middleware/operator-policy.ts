@@ -2,7 +2,13 @@ import { createHash, timingSafeEqual } from 'node:crypto';
 import type { ConsoleRole, ConsoleSession } from '../../contracts.js';
 import { environments } from '../../environments.js';
 
-export type ConsoleGrant = ConsoleSession & { projects: readonly string[] };
+export type ConsoleGrant = ConsoleSession & {
+  projects: readonly string[];
+  platformOrganizations?: { id: string; name: string; role: string; projects: string[] }[];
+  organizationEnforced?: boolean;
+  machinePrincipal?: boolean;
+  projectEnvironments?: Record<string, string[]>;
+};
 type Grant = ConsoleGrant & { digest: Buffer };
 type Delegate = {
   id: string;
@@ -64,6 +70,23 @@ export function consoleGrants(token: string, input: unknown = []) {
   };
 }
 
+/** Narrow the existing role grant to a server-configured project environment ceiling. */
+export function scopeForProject(grant: ConsoleGrant, project: string): ConsoleGrant {
+  const scopes = grant.projectEnvironments;
+  if (grant.role === 'admin' || !scopes || !Object.hasOwn(scopes, project)) return grant;
+  return {
+    ...grant,
+    environments: scopes[project]!.filter(
+      (environment) => !grant.environments || grant.environments.includes(environment),
+    ),
+  };
+}
+
+export function scopeForPath(grant: ConsoleGrant, path: string): ConsoleGrant {
+  const match = /^\/projects\/([a-z0-9][a-z0-9-]{0,39})(?:\/|$)/.exec(path);
+  return match ? scopeForProject(grant, match[1]!) : grant;
+}
+
 /** Authorize canonical API paths; delegates cannot use encoded or ambiguous path segments. */
 export function environmentAllowed(grant: ConsoleGrant, environment: string) {
   return grant.role === 'admin' || !grant.environments || grant.environments.includes(environment);
@@ -76,6 +99,10 @@ export function operatorMayAccess(
   targetEnvironment = 'default',
 ) {
   if (grant.role === 'admin') return true;
+  grant = scopeForPath(grant, path);
+  // Global emergency redemption can create a credential outside the live membership ceiling.
+  // Keep it unavailable to strictly scoped browser principals until redemption is fenced too.
+  if (grant.organizationEnforced && path === '/emergency-access') return false;
   if (grant.id.startsWith('emergency:') && path !== '/session' && path !== '/projects') {
     const parts = path.split('/');
     // Emergency access is limited to explicit environment-scoped operational routes; no shared or generic target mutations.
@@ -84,9 +111,17 @@ export function operatorMayAccess(
     if (!target || !grant.environments?.includes(target)) return false;
   }
   const read = method === 'GET' || method === 'HEAD';
+  // Machine credentials cannot invoke global developer tools, organization administration or emergency grants.
+  if (grant.machinePrincipal && !path.startsWith('/projects/') && !(read && ['/session', '/projects', '/directory-search', '/access-preview'].includes(path))) return false;
+  if (path === '/platform-organizations') return read && grant.id.startsWith('sso:');
+  if (path === '/platform-organizations/accept' || path === '/platform-organizations/create')
+    return method === 'POST' && grant.id.startsWith('sso:');
+  if (/^\/platform-organizations\/[a-zA-Z0-9][a-zA-Z0-9_.:-]{0,127}\/admin$/.test(path))
+    return grant.id.startsWith('sso:') && method === 'POST';
   if (path === '/emergency-access')
     return grant.id.startsWith('sso:') && (read || method === 'POST');
-  if (read && ['/projects', '/session', '/access-preview'].includes(path)) return true;
+  if (read && ['/projects', '/session', '/access-preview', '/directory-search'].includes(path))
+    return true;
   if (method === 'POST' && path === '/developer-tools') return true;
   // Global, read-only template previews and archives; registry mutation stays admin-only.
   if (path.startsWith('/batch-9/')) {
@@ -149,7 +184,7 @@ export function operatorMayAccess(
       return /^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/.test(parts[5]);
     if (parts.length !== 5) return false;
     if (read)
-      return ['policy', 'report', 'export', 'trend', 'compare', 'checklist'].includes(parts[4]);
+      return ['policy', 'report', 'export', 'trend', 'compare', 'checklist', 'team-report'].includes(parts[4]);
     return (
       method === 'POST' &&
       ((grant.role === 'editor' && parts[4] === 'draft') ||
@@ -215,6 +250,7 @@ export function operatorMayAccess(
       [
         'invite',
         'invite-revoke',
+        'rename',
         'member-remove',
         'transfer-request',
         'transfer-approve',

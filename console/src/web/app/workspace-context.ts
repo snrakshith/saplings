@@ -5,9 +5,12 @@ import type {
 } from '@saplings/types/console';
 import { environments } from '../../environments.js';
 
-export function workspaceEnvironments(operator: ConsoleSession): string[] {
+export function workspaceEnvironments(operator: ConsoleSession, projectId?: string): string[] {
+  const scoped = projectId && operator.projectEnvironments && Object.hasOwn(operator.projectEnvironments, projectId)
+    ? operator.projectEnvironments[projectId]
+    : undefined;
   return [...environments, 'shared', 'default'].filter(
-    (environment) => !operator.environments || operator.environments.includes(environment),
+    (environment) => (!operator.environments || operator.environments.includes(environment)) && (!scoped || scoped.includes(environment)),
   );
 }
 
@@ -27,7 +30,7 @@ export function restoreWorkspaceContext(
     tenantId: tenant?.id,
     environment:
       typeof candidate.environment === 'string' &&
-      workspaceEnvironments(operator).includes(candidate.environment)
+      workspaceEnvironments(operator, project?.id).includes(candidate.environment)
         ? candidate.environment
         : '',
   };

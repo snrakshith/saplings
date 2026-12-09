@@ -382,3 +382,27 @@ test('expired lease is fenced against a late worker commit', () =>
       connection.close();
     }
   }));
+
+
+test('application directory search excludes archived and foreign rows, and bounds pages', () =>
+  fixture(({ store, create, ready }) => {
+    for (let i = 0; i < 51; i++) create('api-' + String(i).padStart(2, '0'));
+    ready();
+    store.transition('alpha', 'sample', owner, { revision: 3, state: 'archived' });
+    assert.deepEqual(store.search('alpha', viewer, 'sample'), { items: [], next: null });
+    store.create('beta', { ...owner, projects: ['beta'] }, input('foreign-api'));
+    const first = store.search('alpha', viewer, 'API');
+    assert.equal(first.items.length, 50);
+    assert.equal(first.next, 'api-49');
+    assert.deepEqual(store.search('alpha', viewer, 'api', first.next), {
+      items: [{ id: 'api-50', name: 'api-50', state: 'draft' }],
+      next: null,
+    });
+    assert.equal(store.search('alpha', viewer, 'node').items.length, 50);
+    assert.throws(() => store.search('alpha', foreign, 'api'), (e) => e.status === 403);
+    assert.throws(
+      () => store.search('alpha', { ...viewer, environments: ['production'] }, 'api'),
+      (e) => e.status === 403,
+    );
+    assert.throws(() => store.search('alpha', viewer, ' '), /Invalid/);
+  }));

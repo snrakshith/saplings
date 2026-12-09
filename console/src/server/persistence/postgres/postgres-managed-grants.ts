@@ -40,6 +40,7 @@ function decode(row: Record<string, unknown>): ManagedConsoleGrant {
     throw Error('Invalid persisted grant metadata');
   return {
     id: String(row.id),
+    revision: num(row.revision),
     label: m.label,
     role: m.role as ManagedConsoleGrant['role'],
     projects: m.projects as string[],
@@ -97,19 +98,31 @@ export function postgresManagedGrants(pool: PgPool, now = Date.now): ManagedGran
       'INSERT INTO console_pg_grants(id,metadata,digest,expires) VALUES($1,$2::jsonb,$3,$4)',
       [id, JSON.stringify(metadata), digest, expiresAt],
     );
-    return { grant: { ...rest, id, createdAt, expiresAt, revokedAt: null }, token };
+    return { grant: { ...rest, id, createdAt, expiresAt, revokedAt: null, revision: 1 }, token };
   }
   return {
     async list() {
       const rows = (
         await pool.query(
-          "SELECT id,metadata,expires,revoked FROM console_pg_grants ORDER BY (metadata->>'createdAt')::bigint DESC NULLS LAST,id LIMIT 1001",
+          "SELECT id,metadata,expires,revoked,revision FROM console_pg_grants ORDER BY (metadata->>'createdAt')::bigint DESC NULLS LAST,id LIMIT 1001",
         )
       ).rows;
       if (rows.length > 1000) fail('Grant capacity exceeded.', 503);
       return rows.map(decode);
     },
     issue: (input) => write((c) => issue(c, input)),
+    async rotate(id, revision) {
+      if (!Number.isSafeInteger(revision) || revision < 1) fail('Invalid grant revision.', 400);
+      const { token, digest } = issueManagedCredential();
+      return write(async (c) => {
+        const result = await c.query(
+          'UPDATE console_pg_grants SET digest=$3,revision=revision+1 WHERE id=$1 AND revision=$2 AND revoked IS NULL AND expires>$4 AND NOT EXISTS(SELECT 1 FROM console_pg_emergency_requests WHERE grant_id=$1) RETURNING id,metadata,expires,revoked,revision',
+          [id, revision, digest, now()],
+        );
+        if (result.rowCount !== 1) fail('Grant unavailable or changed.');
+        return { grant: decode(result.rows[0]!), token };
+      });
+    },
     async revoke(id) {
       return write(async (c) => {
         const r = await c.query(
@@ -126,7 +139,7 @@ export function postgresManagedGrants(pool: PgPool, now = Date.now): ManagedGran
       if (!digest) return undefined;
       const row = (
         await pool.query(
-          `SELECT g.id,g.metadata,g.expires,g.revoked,r.id AS emergency_id,r.project AS emergency_project,r.environment AS emergency_environment,
+          `SELECT g.id,g.metadata,g.expires,g.revoked,g.revision,r.id AS emergency_id,r.project AS emergency_project,r.environment AS emergency_environment,
       r.requester AS emergency_requester,r.approver AS emergency_approver,r.revoked AS emergency_revoked
       FROM console_pg_grants g LEFT JOIN console_pg_emergency_requests r ON r.grant_id=g.id
       WHERE g.digest=$1 AND g.revoked IS NULL AND g.expires>$2 LIMIT 2`,

@@ -9,12 +9,13 @@ import {
   requestOrigin,
 } from './hosting-security.js';
 import { randomBytes, timingSafeEqual } from 'node:crypto';
-import { Router, type Request } from 'express';
+import { json, Router, type Request } from 'express';
 import { RateLimiterMemory } from 'rate-limiter-flexible';
 import { authorizationCodeClient, type AuthorizationCodeSettings } from '@saplings/kingsman';
 import type { enterpriseAuthenticator } from './middleware/enterprise-auth.js';
 import { memoryBrowserState, type BrowserStateStore } from './browser-state.js';
 import { InputError } from './input.js';
+import type { PersonalSettingsRepository } from './personal-settings.js';
 
 const stateCookie = 'saplings-console-login';
 const sessionCookie = 'saplings-console-session';
@@ -40,11 +41,19 @@ export function browserAuthentication(
   state: BrowserStateStore | DurableBrowserState = memoryBrowserState(),
   configuredOrigin?: string,
   audit: (
-    event: 'login.success' | 'login.failure' | 'logout.local' | 'logout.global' | 'session.renew',
+    event:
+      | 'login.success'
+      | 'login.failure'
+      | 'logout.local'
+      | 'logout.global'
+      | 'session.renew'
+      | 'settings.update'
+      | 'session.revoke',
     actor: string | null,
     status: number,
   ) => void = () => {},
   sharedLoginLimiter?: SharedRateLimit,
+  personalSettings?: PersonalSettingsRepository,
 ) {
   const redirect = new URL(settings.redirectUri);
   if (
@@ -131,6 +140,77 @@ export function browserAuthentication(
       if (!res.destroyed) next();
     }),
   );
+  async function settingsIdentity(req: Request) {
+    if (!requestAllowed(req) || req.get('authorization'))
+      throw new InputError('Verified browser session required.', 403);
+    const session = await sessionFor(req);
+    const grant = session?.subject
+      ? await verify('Bearer ' + session.token, session.subject)
+      : undefined;
+    if (!session?.subject || !grant)
+      throw new InputError('Verified browser session required.', 401);
+    if (!personalSettings) throw new InputError('Personal settings not configured.', 503);
+    if (!settings.issuer) throw new InputError('Verified issuer required.', 403);
+    if (session.principalEpoch !== (await state.principalEpoch(session.subject)))
+      throw new InputError('Session revoked.', 401);
+    return { session, subject: session.subject, issuer: settings.issuer, grant, personalSettings };
+  }
+  const sessionMetadata = (session: {
+    expires: number;
+    absoluteExpires?: number;
+    accessExpires?: number;
+  }) => ({
+    expires: session.expires,
+    absoluteExpires: session.absoluteExpires ?? session.expires,
+    accessExpires: session.accessExpires ?? session.expires,
+  });
+  router.get('/auth/my-settings', async (req, res) => {
+    const { session, subject, issuer, personalSettings } = await settingsIdentity(req);
+    res.json({
+      settings: await personalSettings.get(issuer, subject),
+      session: sessionMetadata(session),
+    });
+  });
+  router.put('/auth/my-settings', json({ limit: '4kb', inflate: false }), async (req, res) => {
+    if (!csrfAllowed(req)) throw new InputError('Invalid CSRF token.', 403);
+    if (!req.is('application/json')) throw new InputError('Send JSON.', 415);
+    const { session, subject, issuer, grant, personalSettings } = await settingsIdentity(req);
+    const saved = await personalSettings.save(issuer, subject, req.body);
+    record('settings.update', grant.id, 200);
+    res.json({ settings: saved, session: sessionMetadata(session) });
+  });
+  router.get('/auth/my-sessions', async (req, res) =>
+    trackRequest(req, async () => {
+      const { session } = await settingsIdentity(req);
+      const items = await state.listOwnSessions(cookie(req, sessionCookie), now());
+      res.json({ items, currentTracked: Boolean(session.handle) });
+    }),
+  );
+  router.post(
+    '/auth/my-sessions/revoke',
+    json({ limit: '1kb', inflate: false }),
+    async (req, res) =>
+      trackRequest(req, async () => {
+        if (!csrfAllowed(req)) throw new InputError('Invalid CSRF token.', 403);
+        if (!req.is('application/json')) throw new InputError('Send JSON.', 415);
+        const { session, grant } = await settingsIdentity(req);
+        const body = req.body;
+        if (
+          !body ||
+          typeof body !== 'object' ||
+          Array.isArray(body) ||
+          Object.keys(body).length !== 1 ||
+          typeof body.handle !== 'string' ||
+          !/^[A-Za-z0-9_-]{43}$/.test(body.handle) ||
+          body.handle === session.handle
+        )
+          throw new InputError('Invalid session handle. Use sign out for the current session.');
+        if (!(await state.revokeOwnSession(cookie(req, sessionCookie), body.handle, now())))
+          throw new InputError('Session unavailable or renewing. Refresh the list.', 409);
+        record('session.revoke', grant.id, 200);
+        res.json({ revoked: true });
+      }),
+  );
   router.get('/auth/login', async (req, res) =>
     trackRequest(req, async () => {
       if (!correctHost(req)) throw new InputError('Use the configured console URL.', 403);
@@ -207,6 +287,8 @@ export function browserAuthentication(
           session,
           {
             token: result.accessToken,
+            handle: opaque(),
+            createdAt: started,
             expires: started + maxAge,
             oidcVerified: true,
             subject: result.subject,
@@ -329,18 +411,22 @@ export function browserAuthentication(
     record('logout.local', grant?.id ?? null, 200);
     res.json({ signedOut: true, endSessionUrl: client.endSessionUrl() });
   });
+  async function identityAuthorization(req: Request) {
+    if (!requestAllowed(req)) return undefined;
+    const session = await sessionFor(req);
+    if (!session?.subject) return undefined;
+    if (mutation(req.method) && !csrfAllowed(req)) throw new InputError('Invalid CSRF token.', 403);
+    return { authorization: 'Bearer ' + session.token, subject: session.subject };
+  }
   return {
     router,
+    identityAuthorization,
     async freshMfa(req: Request) {
       const session = requestAllowed(req) ? await sessionFor(req) : undefined;
       return Boolean(session?.mfaAt && session.mfaAt <= now() && now() - session.mfaAt <= 300000);
     },
     async authorization(req: Request) {
-      if (!requestAllowed(req)) return undefined;
-      const token = (await sessionFor(req))?.token;
-      if (token && mutation(req.method) && !csrfAllowed(req))
-        throw new InputError('Invalid CSRF token.', 403);
-      return token ? 'Bearer ' + token : undefined;
+      return (await identityAuthorization(req))?.authorization;
     },
   };
 }

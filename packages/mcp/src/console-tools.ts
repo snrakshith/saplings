@@ -10,6 +10,7 @@ const permitted = new Set([
   'create_application',
   'create_category_application',
   'search_capabilities',
+  'search_reference',
   'prepare_developer_guidance',
   'get_package_api',
   'get_package_contract',

@@ -141,6 +141,14 @@ export class CatalogComponentStore {
     return this.get(project, id);
   }
 
+  inventoryCounts(project: string) {
+    const rows = this.db.prepare('SELECT status, COUNT(*) AS count FROM catalog_components WHERE project_id=? GROUP BY status').all(project);
+    return {
+      active: Number(rows.find((row) => row.status === 'active')?.count ?? 0),
+      archived: Number(rows.find((row) => row.status === 'archived')?.count ?? 0),
+    };
+  }
+
   list(project: string, query: Record<string, unknown> = {}) {
     if (
       Object.keys(query).some(
@@ -154,6 +162,7 @@ export class CatalogComponentStore {
             'releaseVersion',
             'team',
             'cursor',
+            'search',
           ].includes(field),
       )
     )
@@ -174,6 +183,13 @@ export class CatalogComponentStore {
         throw new InputError('Invalid catalog filter.');
       filters.push(field + '=?');
       values.push(value);
+    }
+    if (query.search !== undefined) {
+      const value = query.search;
+      if (typeof value !== 'string' || !value.trim() || value.length > 100)
+        throw new InputError('Invalid catalog search.');
+      filters.push('(instr(lower(id),?)>0 OR instr(lower(name),?)>0)');
+      values.push(value.trim().toLowerCase(), value.trim().toLowerCase());
     }
     if (query.version !== undefined) {
       if (!validReleaseVersion(query.version))

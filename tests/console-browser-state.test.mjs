@@ -6,6 +6,7 @@ import { join } from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
 import { test } from 'vitest';
 import { ConsoleStore } from '../console/src/server/store.ts';
+import { memoryBrowserState } from '../console/src/server/browser-state.ts';
 
 test('browser state is encrypted, restart-safe, scoped and consumed atomically', () => {
   const dir = mkdtempSync(join(tmpdir(), 'saplings-browser-state-'));
@@ -46,5 +47,50 @@ test('browser state is encrypted, restart-safe, scoped and consumed atomically',
     b.close();
     a.close();
     rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+function exerciseInventory(store) {
+  const now = 1000;
+  const entry = (subject, handle) => ({
+    token: 'private-provider-token',
+    subject,
+    handle,
+    oidcVerified: true,
+    principalEpoch: 0,
+    expires: now + 10000,
+    absoluteExpires: now + 20000,
+    accessExpires: now + 10000,
+    createdAt: now,
+  });
+  const a = 'a'.repeat(43),
+    b = 'b'.repeat(43),
+    c = 'c'.repeat(43);
+  store.put('session', 'cookie-a', entry('same', a), now);
+  store.put('session', 'cookie-b', entry('same', b), now);
+  store.put('session', 'cookie-c', entry('foreign', c), now);
+  assert.equal(store.listOwnSessions('cookie-a', now).length, 2);
+  assert.ok(
+    !JSON.stringify(store.listOwnSessions('cookie-a', now)).includes('private-provider-token'),
+  );
+  assert.equal(store.revokeOwnSession('cookie-a', c, now), false);
+  assert.equal(store.revokeOwnSession('cookie-a', a, now), false);
+  assert.equal(store.rotateSession('cookie-b', 'rotated-b', now), true);
+  assert.equal(store.revokeOwnSession('cookie-a', b, now), true);
+  assert.equal(store.get('session', 'rotated-b', now), undefined);
+  assert.equal(store.put('session', 'new-b', entry('same', b), now), false);
+  assert.ok(store.get('session', 'cookie-c', now));
+}
+
+test('memory session inventory is subject scoped and stable through cookie rotation', () => {
+  exerciseInventory(memoryBrowserState());
+});
+
+test('SQLite session inventory uses encrypted state and fences rotated handles', () => {
+  const store = new ConsoleStore(':memory:');
+  try {
+    exerciseInventory(store.browserState(randomBytes(32), 'inventory-test'));
+  } finally {
+    store.close();
   }
 });

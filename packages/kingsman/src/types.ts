@@ -2,6 +2,15 @@ import type { IncomingMessage } from 'node:http';
 import type { KeyObject } from 'node:crypto';
 export interface RealmClient {
   clientId: string;
+  /** Opt-in exact client audience for dedicated relying parties. */
+  clientAudienceOnly?: boolean;
+  /** Host-managed confidential introspection of explicitly named public clients. Access tokens only. */
+  introspectAccessFor?: string[];
+  /** Explicit confidential delegation for platform organization administration. */
+  administerOrganizations?: boolean;
+  /** Explicitly delegated organization creation slots and detached archive IDs. */
+  organizationProvisioners?: { organizationId: string; subject: string; domains?: string[] }[];
+  organizationArchiveIds?: string[];
   enabled?: boolean;
   accessType: 'public' | 'confidential';
   protocol?: string;
@@ -175,6 +184,9 @@ export interface IdentityDependencies {
   };
   signingKey?: RealmKeyPair;
   resolveSecret?: (ref: string) => Promise<string>;
+  organizationInvitationDelivery?: import('./organization-invitation-delivery.js').OrganizationInvitationDelivery;
+  /** Host verifies independent, fresh, single-use email proof bound to realm, org and recipient. */
+  verifyInvitedEmail?: (input: { realm: string; organizationId: string; email: string; proof: string }) => Promise<boolean>;
   sendAction?: (event: {
     type: 'VERIFY_EMAIL' | 'RESET_PASSWORD' | 'INVITE';
     userId: string;

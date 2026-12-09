@@ -1,7 +1,11 @@
+import { useState } from 'react';
 import type { ConsoleSession, Project, ProjectSummary, TenantSummary } from '../../contracts.js';
 import type { consoleApi } from '../api.js';
 import { NameEditor } from './NameEditor.js';
 import { RuntimeDirectory } from '../tenants/RuntimeDirectory.js';
+import { GlobalDirectorySearch } from './GlobalDirectorySearch.js';
+import { DeveloperReferenceSearch } from './DeveloperReferenceSearch.js';
+import type { DirectorySearchResult } from '../../directory-search.js';
 
 export function PlatformOverview({
   projects,
@@ -10,14 +14,33 @@ export function PlatformOverview({
   operator,
   updateProject,
   updateTenant,
+  openResult,
+  displayName,
+  currentProjectId,
+  currentTenantId,
 }: {
   projects: ProjectSummary[];
+  displayName?: string;
+  currentProjectId?: string;
+  currentTenantId?: string;
   api: ReturnType<typeof consoleApi>;
   operator: ConsoleSession;
   updateProject: (project: Project) => void;
   updateTenant: (projectId: string, tenant: TenantSummary) => void;
   open: (projectId: string, tenantId?: string) => void;
+  openResult: (result: DirectorySearchResult) => void;
 }) {
+  const [query, setQuery] = useState('');
+  const term = query.trim().toLowerCase();
+  const visible = projects.filter((project) =>
+    [
+      project.id,
+      project.name,
+      ...project.tenants.flatMap((tenant) => [tenant.id, tenant.name]),
+    ].some((value) => value.toLowerCase().includes(term)),
+  );
+  const currentProject = projects.find((project) => project.id === currentProjectId);
+  const currentTenant = currentProject?.tenants.find((tenant) => tenant.id === currentTenantId);
   const tenantCount = projects.reduce((total, project) => total + project.tenants.length, 0);
   return (
     <>
@@ -37,11 +60,25 @@ export function PlatformOverview({
           <p className="summary-value">{tenantCount}</p>
         </div>
       </section>
+      <section className="panel" aria-label="My developer workspace">
+        <h2>{displayName ? 'Welcome, ' + displayName : 'My developer workspace'}</h2>
+        <p>Continue your current authorized workspace, or discover available resources below.</p>
+        {currentProject && <button type="button" onClick={() => open(currentProject.id, currentTenant?.id)}>
+          Continue {currentProject.name}{currentTenant && ' / ' + currentTenant.name}
+        </button>}
+      </section>
+      <GlobalDirectorySearch api={api} openResult={openResult} />
+      <DeveloperReferenceSearch api={api} />
       <RuntimeDirectory projects={projects} api={api} operator={operator} open={open} />
       <section className="panel">
         <h2>Project directory</h2>
         {projects.length === 0 && <p>No accessible projects.</p>}
-        {projects.map((project) => (
+        <label className="field">
+          Filter accessible project directory
+          <input value={query} maxLength={100} onChange={(event) => setQuery(event.target.value)} />
+        </label>
+        {projects.length > 0 && visible.length === 0 && <p>No matching projects.</p>}
+        {visible.map((project) => (
           <section key={project.id} className="panel">
             <h3>{project.name}</h3>
             {operator.role === 'admin' && (

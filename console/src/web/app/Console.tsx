@@ -11,6 +11,12 @@ import { useProjectRefresh } from '../projects/useProjectRefresh.js';
 import { TenantForm } from '../tenants/TenantForm.js';
 import { TenantLoader } from '../tenants/TenantLoader.js';
 import { Sidebar } from './Sidebar.js';
+import { TeamAdministration } from '../catalog/teams/TeamAdministration.js';
+import { PlatformOrganizationDirectory } from './PlatformOrganizationDirectory.js';
+import { MySettings } from './MySettings.js';
+import type { PersonalSettingsView } from '../../personal-settings.js';
+import { personalSettingsRequest } from './personal-settings-api.js';
+import { tokensFor } from './theme.js';
 import { PlatformOverview } from './PlatformOverview.js';
 import { AccessPreview } from './AccessPreview.js';
 import { OperatorGrants } from './OperatorGrants.js';
@@ -27,7 +33,9 @@ type Screen =
   | 'audit'
   | 'operator'
   | 'access'
-  | 'grants';
+  | 'grants'
+  | 'settings'
+  | 'teams';
 
 export function Console({
   token,
@@ -41,6 +49,23 @@ export function Console({
   lock: () => void;
 }) {
   const api = useMemo(() => consoleApi(token), [token]);
+  const [personal, setPersonal] = useState<PersonalSettingsView>();
+  const [personalError, setPersonalError] = useState('');
+  useEffect(() => {
+    const controller = new AbortController();
+    setPersonal(undefined);
+    setPersonalError('');
+    if (token === '')
+      void personalSettingsRequest(undefined, controller.signal).then(
+        (view) => {
+          if (!controller.signal.aborted) setPersonal(view);
+        },
+        () => {
+          if (!controller.signal.aborted) setPersonalError('Personal settings unavailable.');
+        },
+      );
+    return () => controller.abort();
+  }, [token, operator.id]);
   const [projects, setProjects] = useState(initial);
   const storageKey = 'saplings-console-context:' + operator.id;
   const [restored] = useState(() => {
@@ -57,32 +82,42 @@ export function Console({
     tenantId: restored.tenantId,
   }));
   const [environment, setEnvironment] = useState(restored.environment);
-  const allowedEnvironments = workspaceEnvironments(operator);
+  const allowedEnvironments = workspaceEnvironments(operator, selection.projectId || projects[0]?.id);
+  const effectiveEnvironment = allowedEnvironments.includes(environment) ? environment : '';
+  useEffect(() => {
+    if (environment !== effectiveEnvironment) setEnvironment(effectiveEnvironment);
+  }, [environment, effectiveEnvironment]);
   useEffect(() => {
     try {
-      sessionStorage.setItem(storageKey, JSON.stringify({ ...selection, environment }));
+      sessionStorage.setItem(storageKey, JSON.stringify({ ...selection, environment: effectiveEnvironment }));
     } catch {
       // Non-secret preference persistence is optional.
     }
-  }, [storageKey, selection, environment]);
+  }, [storageKey, selection, effectiveEnvironment]);
   const [screen, setScreen] = useState<Screen>('overview');
   const [catalogInitialGroup, setCatalogInitialGroup] = useState<'packages' | 'scaffolds'>(
     'packages',
   );
-  const refresh = useCallback((snapshot: ProjectSummary[]) => {
-    setProjects((current) => {
-      // Project and tenant creation is additive. A response in flight may predate a local save.
-      const merged = new Map(current.map((project) => [project.id, project]));
-      for (const project of snapshot) {
-        const tenants = new Map(
-          merged.get(project.id)?.tenants.map((tenant) => [tenant.id, tenant]),
-        );
-        for (const tenant of project.tenants) tenants.set(tenant.id, tenant);
-        merged.set(project.id, { ...project, tenants: [...tenants.values()] });
-      }
-      return [...merged.values()];
-    });
-  }, []);
+  const refresh = useCallback(
+    (snapshot: ProjectSummary[]) => {
+      setProjects((current) => {
+        // Browser snapshots can shrink when live membership or a project grant is revoked.
+        // Do not retain inaccessible projects or tenants in browser state.
+        if (token === '') return snapshot;
+        // Local credential project and tenant creation is additive.
+        const merged = new Map(current.map((project) => [project.id, project]));
+        for (const project of snapshot) {
+          const tenants = new Map(
+            merged.get(project.id)?.tenants.map((tenant) => [tenant.id, tenant]),
+          );
+          for (const tenant of project.tenants) tenants.set(tenant.id, tenant);
+          merged.set(project.id, { ...project, tenants: [...tenants.values()] });
+        }
+        return [...merged.values()];
+      });
+    },
+    [token],
+  );
   useProjectRefresh(api, refresh);
   useEffect(() => {
     const openJourney = () => {
@@ -92,7 +127,7 @@ export function Console({
       if (
         !p ||
         !p.tenants.some((t) => t.id === link.tenant) ||
-        !workspaceEnvironments(operator).includes(link.environment)
+        !workspaceEnvironments(operator, link.project).includes(link.environment)
       )
         return;
       select({ projectId: link.project, tenantId: link.tenant });
@@ -113,7 +148,7 @@ export function Console({
     setScreen('workspace');
   };
   return (
-    <div className="console-layout">
+    <div className="console-layout" style={tokensFor(personal?.settings.theme ?? 'light')}>
       <a className="skip-link" href="#workspace">
         Skip to workspace
       </a>
@@ -124,6 +159,10 @@ export function Console({
         openAccess={() => setScreen('access')}
         accessActive={screen === 'access'}
         overviewActive={screen === 'overview'}
+        openSettings={() => setScreen('settings')}
+        settingsActive={screen === 'settings'}
+        openTeams={() => setScreen('teams')}
+        teamsActive={screen === 'teams'}
         openAudit={() => setScreen('audit')}
         openGrants={() => setScreen('grants')}
         openOperator={() => {
@@ -190,7 +229,7 @@ export function Console({
               Workspace environment
               <select
                 aria-label="Workspace environment"
-                value={environment}
+                value={effectiveEnvironment}
                 onChange={(event) => setEnvironment(event.target.value)}
               >
                 <option value="">Choose per workspace</option>
@@ -205,7 +244,23 @@ export function Console({
         {screen === 'overview' ? (
           <PlatformOverview
             projects={projects}
+            displayName={personal?.settings.displayName}
+            currentProjectId={selection.projectId}
+            currentTenantId={selection.tenantId}
             open={open}
+            openResult={(result) => {
+              if (!projects.some((project) => project.id === result.projectId)) return;
+              if (result.kind === 'tenant') open(result.projectId, result.id);
+              else if (result.kind === 'project' || result.kind === 'application') open(result.projectId);
+              else {
+                select({ projectId: result.projectId });
+                if (result.kind === 'team') setScreen('teams');
+                else {
+                  setCatalogInitialGroup('scaffolds');
+                  setScreen('catalog');
+                }
+              }
+            }}
             api={api}
             operator={operator}
             updateProject={(updated) =>
@@ -230,6 +285,40 @@ export function Console({
               )
             }
           />
+        ) : screen === 'settings' ? (
+          <MySettings
+            operator={operator}
+            browserSession={token === ''}
+            personal={personal}
+            personalError={personalError}
+            onPersonalSaved={setPersonal}
+            lock={lock}
+            openAccess={() => setScreen('access')}
+          />
+        ) : screen === 'teams' ? (
+          <>
+            <header className="page-heading">
+              <h1>Teams</h1>
+              <p>Manage teams in the selected project. Team roles never grant project access.</p>
+            </header>
+            {token === '' && (
+              <PlatformOrganizationDirectory
+                api={api}
+                projects={projects}
+                onSelectProject={(projectId) => select({ projectId })}
+              />
+            )}
+            {project ? (
+              <TeamAdministration
+                key={project.id}
+                api={api}
+                operator={operator}
+                projectId={project.id}
+              />
+            ) : (
+              <p role="status">Select an accessible project to manage its teams.</p>
+            )}
+          </>
         ) : screen === 'access' ? (
           <AccessPreview api={api} projects={projects} operator={operator} />
         ) : screen === 'grants' && operator.role === 'admin' ? (
@@ -271,7 +360,7 @@ export function Console({
                   api={api}
                   path={tenantPath(project.id, tenantId)}
                   section="Operations"
-                  preferredEnvironment={environment}
+                  preferredEnvironment={effectiveEnvironment}
                   onEnvironmentChange={setEnvironment}
                 />
               </>
@@ -287,6 +376,7 @@ export function Console({
             operator={operator}
             projectId={project?.id}
             initialGroup={catalogInitialGroup}
+            openTeams={() => setScreen('teams')}
           />
         ) : screen === 'project' ? (
           <>
@@ -354,7 +444,7 @@ export function Console({
             project={project}
             tenantId={tenantId}
             operator={operator}
-            preferredEnvironment={environment}
+            preferredEnvironment={effectiveEnvironment}
             onEnvironmentChange={setEnvironment}
           />
         ) : (

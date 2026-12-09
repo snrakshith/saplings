@@ -12,6 +12,17 @@ import {
 } from 'node:crypto';
 import { IdentityError, validateRealmConfig, loadRealmConfig, period } from './config.js';
 import { MemoryIdentityStore } from './store.js';
+import { invalidateOrganizationMemberCredentials } from './organization-member-credentials.js';
+import { organizationAuditCorrelation, withOrganizationAuditCorrelation } from './organization-audit-context.js';
+import { activeProjectBindings, isProjectBindingAction, projectBindingOperation } from './organization-project-bindings.js';
+import { isOrganizationServiceAccountAction, organizationServiceAccountOperation, verifyOrganizationServiceAccount, organizationHasActiveServiceAccounts } from './organization-service-accounts.js';
+import { enqueueInvitationDelivery, flushInvitationDeliveries, type InvitationDeliveryState } from './organization-invitation-delivery.js';
+import {
+  isOrganizationTeamAction,
+  organizationHasActiveTeams,
+  organizationTeamOperation,
+  removeOrganizationTeamMember,
+} from './organization-teams.js';
 import { KingsmanRuntimeAdmin, type RuntimeClient } from './runtime-admin.js';
 export { KingsmanRuntimeAdmin } from './runtime-admin.js';
 import type {
@@ -25,6 +36,9 @@ import type {
   AuthPrincipal,
 } from './types.js';
 export type * from './types.js';
+export type { OrganizationInvitationDelivery } from './organization-invitation-delivery.js';
+export { startOrganizationInvitationWorker } from './organization-invitation-delivery.js';
+export { platformRealmStore } from './platform-realm-store.js';
 export { IdentityError, validateRealmConfig, loadRealmConfig, MemoryIdentityStore };
 export { validateRedirectUris } from './config.js';
 const digest = (v: string) => createHash('sha256').update(v).digest('hex');
@@ -51,8 +65,21 @@ interface Session {
   idleUntil: number;
   expiresAt: number;
   idleMs?: number;
+  /** Set only after a verified second factor; never refreshed by session renewal. */
+  mfaAt?: number;
   revoked?: boolean;
 }
+type OrganizationActor = {
+  session: Session;
+  userId: string;
+  proof?: {
+    digest: string;
+    expiresAt: number;
+    clientId: string;
+    revision: number;
+    requireMfa: boolean;
+  };
+};
 interface Credential {
   id: string;
   hash: string;
@@ -89,12 +116,23 @@ interface Refresh {
   clientRevision?: number;
   used?: boolean;
 }
+interface OrgInvitation {
+  id: string;
+  publicId?: string;
+  orgId: string;
+  email: string;
+  expiresAt: number;
+  createdBy?: string;
+  delivery?: InvitationDeliveryState;
+}
 interface Org {
   id: string;
   name: string;
   ownerId: string;
   domains: string[];
   members: Record<string, string>;
+  suspendedMembers?: Record<string, string>;
+  archived?: boolean;
   revision?: number;
   createdAt: number;
 }
@@ -354,6 +392,70 @@ export class IdentityPlatform {
     if (r.verifyEmail) await this.issueAction(id, 'VERIFY_EMAIL', period('12h', 43200000));
     return this.publicUser(user);
   }
+  /**
+   * Trusted platform host entry point for invitation-only account enrollment.
+   * Independent email proof is mandatory: the organization admin may also know
+   * the invitation code. Never expose a caller-supplied verified-email flag.
+   * This does not enable public registration or issue a session.
+   */
+  async provisionInvitedUser(input: {
+    code: string;
+    username: string;
+    password: string;
+    emailProof: string;
+  }) {
+    this.checkActive();
+    const verify = this.deps.verifyInvitedEmail;
+    if (!this.config.spec.organizations?.enabled ||
+        !this.config.spec.organizations.invitations?.enabled || !verify)
+      throw new IdentityError('PROVISIONING_DISABLED', 'Invited user provisioning not configured', 503);
+    const invalid = () => new IdentityError('INVALID_INVITE', 'Invitation invalid', 401);
+    if (typeof input.code !== 'string' || !/^[A-Za-z0-9_-]{43}$/.test(input.code) ||
+        typeof input.emailProof !== 'string' || !input.emailProof || input.emailProof.length > 8192 ||
+        typeof input.password !== 'string' || input.password.length > 1024)
+      throw invalid();
+    const key = digest(input.code);
+    const invite = await this.store.get<OrgInvitation>(this.realm, 'org-invitations', key);
+    if (!invite || invite.expiresAt <= this.now()) throw invalid();
+    const email = invite.email.toLowerCase();
+    const username = asStr(input.username, 'username', 150).trim().toLowerCase();
+    if (!username) throw invalid();
+    if (!(await verify({ realm: this.realm, organizationId: invite.orgId, email, proof: input.emailProof })))
+      throw invalid();
+    const hash = await this.hashPassword(input.password, username, email);
+    return this.store.transaction(this.realm, async (tx) => {
+      const current = await tx.get<OrgInvitation>(this.realm, 'org-invitations', key);
+      const org = await tx.get<Org>(this.realm, 'organizations', invite.orgId);
+      const domain = email.split('@')[1] ?? '';
+      const allowed = this.config.spec.registration?.allowedEmailDomains;
+      if (!current || current.email.toLowerCase() !== email || current.orgId !== invite.orgId ||
+          current.expiresAt <= this.now() || !org || org.archived ||
+          (allowed?.length && !allowed.includes(domain)) ||
+          (this.config.spec.organizations?.invitations?.allowedEmailDomainsFromOrg &&
+            !org.domains.some((entry) => entry.toLowerCase() === domain)) ||
+          Object.keys(org.members).length + Object.keys(org.suspendedMembers ?? {}).length >= 500)
+        throw invalid();
+      for (const value of [username, email])
+        if (await tx.get(this.realm, 'user-index', digest(value)))
+          throw new IdentityError('ACCOUNT_EXISTS', 'Account exists', 409);
+      const user: RealmUser = {
+        id: randomUUID(), username, email, emailVerified: true, enabled: true,
+        roles: [], groups: [], createdAt: this.now(),
+      };
+      await tx.put(this.realm, 'users', user);
+      await tx.put(this.realm, 'credentials', { id: user.id, hash, history: [], changedAt: this.now() });
+      for (const value of [username, email])
+        await tx.put(this.realm, 'user-index', { id: digest(value), userId: user.id });
+      await tx.put(this.realm, 'organizations', {
+        ...org, revision: (org.revision ?? 0) + 1,
+        members: { ...org.members, [user.id]: 'org-member' },
+      });
+      await tx.delete(this.realm, 'org-invitations', key);
+      await this.organizationAudit(tx, org.id, user.id, 'invitation.provision', user.id);
+      return { user: this.publicUser(user), organizationId: org.id, role: 'org-member' as const };
+    });
+  }
+
   private publicUser(user: RealmUser) {
     const allowed = new Set(
       (this.config.spec.userProfile?.attributes ?? [])
@@ -514,7 +616,7 @@ export class IdentityPlatform {
               roles.includes(String(step.condition.role)))),
       ),
     );
-    if (!required) return;
+    if (!required) return false;
     const p = this.config.spec.security.otpPolicy,
       digits = p?.digits ?? 6,
       lookAhead = p?.lookAhead ?? 1,
@@ -565,6 +667,7 @@ export class IdentityPlatform {
         throw new IdentityError('MFA_REPLAY', 'One-time code was already used', 401);
       await tx.put(this.realm, 'mfa-replays', { id: user.id, step });
     });
+    return true;
   }
   /** Privileged enrollment requires caller to verify identity/step-up before using this API. Secret must be protected by the store. */
   async configureTotp(userId: string, secret: string) {
@@ -677,8 +780,9 @@ export class IdentityPlatform {
       }
       if (this.config.spec.registration?.verifyEmail && !user.emailVerified)
         throw new IdentityError('VERIFY_EMAIL_REQUIRED', 'Email verification required', 403);
+      let mfaVerified: boolean;
       try {
-        await this.verifyTotp(user, input.otp);
+        mfaVerified = await this.verifyTotp(user, input.otp);
       } catch (error) {
         if (
           input.otp !== undefined &&
@@ -689,14 +793,24 @@ export class IdentityPlatform {
         throw error;
       }
       outcome = 'success';
-      const session = await this.openSession(user.id, input.rememberMe ?? false);
+      const session = await this.openSession(
+        user.id,
+        input.rememberMe ?? false,
+        undefined,
+        mfaVerified ? this.now() : undefined,
+      );
       await this.emit('LOGIN', { userId: user.id });
       return { sessionId: session.id, user: this.publicUser(user) };
     } finally {
       await this.finishLoginAttempt(key, reservation, outcome);
     }
   }
-  private async openSession(userId: string, remember: boolean, attemptKey?: string) {
+  private async openSession(
+    userId: string,
+    remember: boolean,
+    attemptKey?: string,
+    mfaAt?: number,
+  ) {
     const now = this.now(),
       settings =
         remember && this.config.spec.sessions.rememberMe?.enabled
@@ -708,6 +822,7 @@ export class IdentityPlatform {
         id: this.sessionId(id),
         userId,
         createdAt: now,
+        ...(mfaAt !== undefined && { mfaAt }),
         idleMs,
         idleUntil: now + idleMs,
         expiresAt: now + period(settings.max, 36000000),
@@ -857,8 +972,18 @@ export class IdentityPlatform {
       (await this.runtimeAdmin.client(client.clientId)).runtimeRevision !== client.runtimeRevision
     )
       throw new IdentityError('INVALID_CLIENT', 'Client revision changed', 401);
+    const session = sessionId
+      ? await this.store.get<Session>(this.realm, 'sessions', sessionId)
+      : undefined;
+    const verifiedMfa =
+      session?.userId === user.id &&
+      !session.revoked &&
+      typeof session.mfaAt === 'number' &&
+      session.mfaAt <= this.now()
+        ? session.mfaAt
+        : undefined;
     const orgs = (await this.store.list<Org>(this.realm, 'organizations'))
-      .filter((o) => o.members[user.id])
+      .filter((o) => !o.archived && Object.hasOwn(o.members, user.id))
       .slice(0, 100)
       .map((o) => ({ id: o.id, name: o.name, roles: [o.members[user.id]] }));
     const now = Math.floor(this.now() / 1000),
@@ -886,7 +1011,7 @@ export class IdentityPlatform {
         organizations: orgs,
         scope,
       },
-      aud = ['school-platform', client.clientId],
+      aud = client.clientAudienceOnly ? [client.clientId] : ['school-platform', client.clientId],
       access = this.jwt({
         ...base,
         aud,
@@ -902,6 +1027,10 @@ export class IdentityPlatform {
         email: user.email,
         email_verified: user.emailVerified,
         preferred_username: user.username,
+        ...(verifiedMfa !== undefined && {
+          auth_time: Math.floor(verifiedMfa / 1000),
+          amr: ['pwd', 'otp', 'mfa'],
+        }),
         nonce,
         token_use: 'id',
       }),
@@ -1146,11 +1275,11 @@ export class IdentityPlatform {
       throw new IdentityError('INVALID_AUDIENCE', 'Invalid JWT audience', 401);
     if (await this.store.get<{ id: string }>(this.realm, 'access-revocations', digest(token)))
       throw new IdentityError('TOKEN_REVOKED', 'Access token revoked', 401);
-    if (
-      (await this.runtimeAdmin.client(payload.client_id)).runtimeRevision !==
-      (payload.client_revision ?? 0)
-    )
+    const tokenClient = await this.runtimeAdmin.client(payload.client_id);
+    if (tokenClient.runtimeRevision !== (payload.client_revision ?? 0))
       throw new IdentityError('INVALID_CLIENT', 'Token client is disabled', 401);
+    if (tokenClient.clientAudienceOnly && (aud.length !== 1 || aud[0] !== tokenClient.clientId))
+      throw new IdentityError('INVALID_AUDIENCE', 'Exact client audience required', 401);
     if (payload.sid) {
       const s = await this.store.get<Session>(this.realm, 'sessions', String(payload.sid));
       if (
@@ -1166,6 +1295,110 @@ export class IdentityPlatform {
       if (!user?.enabled) throw new IdentityError('SESSION_EXPIRED', 'Account disabled', 401);
     }
     return payload;
+  }
+  /** Native realm session inventory. Session handles are not bearer tokens. */
+  async listMySessions(sessionToken: string, after?: string) {
+    if (after !== undefined && (typeof after !== 'string' || after.length > 200))
+      throw new IdentityError('INVALID_INPUT', 'Invalid session cursor');
+    const { session, user } = await this.sessionUser(sessionToken);
+    return this.store.transaction(this.realm, async (tx) => {
+      const current = await tx.get<Session>(this.realm, 'sessions', session.id);
+      const account = await tx.get<RealmUser>(this.realm, 'users', user.id);
+      const now = this.now();
+      if (
+        !current ||
+        current.userId !== user.id ||
+        current.revoked ||
+        current.expiresAt <= now ||
+        current.idleUntil <= now ||
+        !account?.enabled
+      )
+        throw new IdentityError('SESSION_EXPIRED', 'Session invalid', 401);
+      const rows = (await tx.list<Session>(this.realm, 'sessions'))
+        .filter(
+          (item) =>
+            item.userId === user.id &&
+            item.id.startsWith(this.sessionPrefix) &&
+            !item.revoked &&
+            item.expiresAt > now &&
+            item.idleUntil > now &&
+            (!after || item.id > after),
+        )
+        .sort((a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0))
+        .slice(0, 51);
+      const items = rows.slice(0, 50).map((item) => ({
+        id: item.id,
+        current: item.id === current.id,
+        createdAt: item.createdAt,
+        expiresAt: item.expiresAt,
+        idleUntil: item.idleUntil,
+      }));
+      return { items, next: rows.length > 50 ? items[49]!.id : null };
+    });
+  }
+  /** Revoke another session belonging to the same currently authenticated realm user. */
+  async revokeMySession(sessionToken: string, sessionId: string) {
+    if (
+      typeof sessionId !== 'string' ||
+      sessionId.length > 200 ||
+      !sessionId.startsWith(this.sessionPrefix)
+    )
+      throw new IdentityError('INVALID_INPUT', 'Invalid session handle');
+    const { session, user } = await this.sessionUser(sessionToken);
+    if (session.id === sessionId)
+      throw new IdentityError('INVALID_INPUT', 'Use sign out for the current session');
+    return this.store.transaction(this.realm, async (tx) => {
+      const current = await tx.get<Session>(this.realm, 'sessions', session.id);
+      const account = await tx.get<RealmUser>(this.realm, 'users', user.id);
+      const now = this.now();
+      if (
+        !current ||
+        current.userId !== user.id ||
+        current.revoked ||
+        current.expiresAt <= now ||
+        current.idleUntil <= now ||
+        !account?.enabled
+      )
+        throw new IdentityError('SESSION_EXPIRED', 'Session invalid', 401);
+      const target = await tx.get<Session>(this.realm, 'sessions', sessionId);
+      if (!target || target.userId !== user.id)
+        throw new IdentityError('FORBIDDEN', 'Session unavailable', 403);
+      if (!target.revoked) await tx.put(this.realm, 'sessions', { ...target, revoked: true });
+      return { revoked: true };
+    });
+  }
+
+  /** Only memberships of the authenticated native realm user, never a host-wide directory. */
+  async listMyOrganizations(sessionToken: string, after?: string) {
+    if (!this.config.spec.organizations?.enabled)
+      throw new IdentityError('ORGANIZATIONS_DISABLED', 'Organizations disabled', 403);
+    if (after !== undefined && (typeof after !== 'string' || after.length > 200))
+      throw new IdentityError('INVALID_INPUT', 'Invalid organization cursor');
+    const { user, session } = await this.sessionUser(sessionToken);
+    return this.store.transaction(this.realm, async (tx) => {
+      const current = await tx.get<Session>(this.realm, 'sessions', session.id);
+      const account = await tx.get<RealmUser>(this.realm, 'users', user.id);
+      if (
+        !current ||
+        current.userId !== user.id ||
+        current.revoked ||
+        current.expiresAt <= this.now() ||
+        current.idleUntil <= this.now() ||
+        !account?.enabled
+      )
+        throw new IdentityError('SESSION_EXPIRED', 'Session invalid', 401);
+      const rows = (await tx.list<Org>(this.realm, 'organizations'))
+        .filter((org) => !org.archived && Object.hasOwn(org.members, user.id) && (!after || org.id > after))
+        .sort((a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0))
+        .slice(0, 51);
+      const items = rows.slice(0, 50).map((org) => ({
+        id: org.id,
+        name: org.name,
+        role: org.members[user.id]!,
+        revision: org.revision ?? 0,
+      }));
+      return { items, next: rows.length > 50 ? items[49]!.id : null };
+    });
   }
   async createOrganization(ownerSession: string, name: string) {
     const { user } = await this.sessionUser(ownerSession);
@@ -1183,44 +1416,739 @@ export class IdentityPlatform {
     await this.store.put(this.realm, 'organizations', row);
     return { id, name: row.name };
   }
+  private async assertOrganizationActor(
+    tx: IdentityStore,
+    session: Session,
+    userId: string,
+    proof?: OrganizationActor['proof'],
+  ) {
+    if (!this.config.spec.organizations?.enabled)
+      throw new IdentityError('ORGANIZATIONS_DISABLED', 'Organizations disabled', 403);
+    const current = await tx.get<Session>(this.realm, 'sessions', session.id);
+    const account = await tx.get<RealmUser>(this.realm, 'users', userId);
+    const now = this.now();
+    if (
+      !current ||
+      current.userId !== userId ||
+      current.revoked ||
+      current.expiresAt <= now ||
+      current.idleUntil <= now ||
+      !account?.enabled
+    )
+      throw new IdentityError('SESSION_EXPIRED', 'Session invalid', 401);
+    if (
+      proof &&
+      (proof.expiresAt <= now ||
+        (await tx.get(this.realm, 'access-revocations', proof.digest)) ||
+        (await this.runtimeAdmin.client(proof.clientId, tx)).runtimeRevision !== proof.revision)
+    )
+      throw new IdentityError('SESSION_EXPIRED', 'Access token invalid', 401);
+    if (
+      proof?.requireMfa &&
+      (typeof current.mfaAt !== 'number' || current.mfaAt > now || now - current.mfaAt > 300000)
+    )
+      throw new IdentityError('MFA_REQUIRED', 'Fresh native MFA required', 403);
+    return current;
+  }
+  private async organizationAdministrator(
+    tx: IdentityStore,
+    session: Session,
+    userId: string,
+    orgId: string,
+    proof?: OrganizationActor['proof'],
+    requireAdmin = true,
+  ) {
+    await this.assertOrganizationActor(tx, session, userId, proof);
+    const org = await tx.get<Org>(this.realm, 'organizations', asStr(orgId, 'organization id'));
+    if (
+      !org ||
+      org.archived ||
+      !Object.hasOwn(org.members, userId) ||
+      (requireAdmin && !['org-owner', 'org-admin'].includes(org.members[userId]!))
+    )
+      throw new IdentityError('FORBIDDEN', 'Organization administration denied', 403);
+    return org;
+  }
+  /** Admin-only, bounded native organization directory. Never returns realm-wide users. */
+  async listOrganizationMembers(
+    sessionToken: string,
+    orgId: string,
+    after?: string,
+    search?: string,
+  ) {
+    const { user, session } = await this.sessionUser(sessionToken);
+    return this.organizationMembers({ session, userId: user.id }, orgId, after, search);
+  }
+  private async organizationMembers(
+    actor: OrganizationActor,
+    orgId: string,
+    after?: string,
+    search?: string,
+  ) {
+    if (after !== undefined && (typeof after !== 'string' || after.length > 200))
+      throw new IdentityError('INVALID_INPUT', 'Invalid member cursor');
+    if (search !== undefined && (typeof search !== 'string' || search.length > 100))
+      throw new IdentityError('INVALID_INPUT', 'Invalid member search');
+    const term = search?.trim().toLowerCase() ?? '';
+    return this.store.transaction(this.realm, async (tx) => {
+      const org = await this.organizationAdministrator(
+        tx,
+        actor.session,
+        actor.userId,
+        orgId,
+        actor.proof,
+      );
+      const suspended = org.suspendedMembers ?? {};
+      const ids = [...new Set([...Object.keys(org.members), ...Object.keys(suspended)])]
+        .filter((id) => !after || id > after)
+        .sort();
+      const items = [];
+      for (const id of ids) {
+        const member = await tx.get<RealmUser>(this.realm, 'users', id);
+        const role = Object.hasOwn(org.members, id) ? org.members[id]! : suspended[id]!;
+        if (
+          term &&
+          ![id, role, member?.username, member?.email].some((value) =>
+            value?.toLowerCase().includes(term),
+          )
+        )
+          continue;
+        items.push({
+          id,
+          role,
+          suspended: Object.hasOwn(suspended, id),
+          owner: org.ownerId === id,
+          username: member?.username ?? null,
+          email: member?.email ?? null,
+          emailVerified: member?.emailVerified === true,
+          enabled: member?.enabled === true,
+        });
+        if (items.length === 51) break;
+      }
+      return {
+        items: items.slice(0, 50),
+        revision: org.revision ?? 0,
+        next: items.length > 50 ? items[49]!.id : null,
+        invitationDomains: this.config.spec.organizations?.invitations?.allowedEmailDomainsFromOrg
+          ? (org.domains ?? [])
+          : null,
+      };
+    });
+  }
   async inviteOrganization(ownerSession: string, orgId: string, email: string) {
-    const { user } = await this.sessionUser(ownerSession),
-      org = await this.store.get<Org>(this.realm, 'organizations', orgId);
-    if (!org || !['org-owner', 'org-admin'].includes(org.members[user.id]))
-      throw new IdentityError('FORBIDDEN', 'Cannot invite to organization', 403);
+    const { user, session } = await this.sessionUser(ownerSession);
+    return this.organizationInvite({ session, userId: user.id }, orgId, email);
+  }
+  private async organizationInvite(actor: OrganizationActor, orgId: string, email: string) {
+    if (
+      typeof email !== 'string' ||
+      email.length > 254 ||
+      !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)
+    )
+      throw new IdentityError('INVALID_INPUT', 'Invalid invitation email');
+    const recipient = email.toLowerCase();
     if (!this.config.spec.organizations?.invitations?.enabled)
       throw new IdentityError('FORBIDDEN', 'Invitations disabled', 403);
-    const code = opaque();
-    await this.store.put(this.realm, 'org-invitations', {
-      id: digest(code),
-      orgId,
-      email: email.toLowerCase(),
-      expiresAt: this.now() + period(this.config.spec.organizations.invitations.ttl, 259200000),
+    return this.store.transaction(this.realm, async (tx) => {
+      const org = await this.organizationAdministrator(
+        tx,
+        actor.session,
+        actor.userId,
+        orgId,
+        actor.proof,
+      );
+      if (
+        this.config.spec.organizations?.invitations?.allowedEmailDomainsFromOrg &&
+        !(org.domains ?? []).some((domain) => domain.toLowerCase() === recipient.split('@')[1])
+      )
+        throw new IdentityError('FORBIDDEN', 'Invitation domain not allowed', 403);
+      const now = this.now();
+      const invites = (await tx.list<OrgInvitation>(this.realm, 'org-invitations')).filter(
+        (invite) => invite.orgId === org.id,
+      );
+      // Reissue atomically invalidates any previous token for this email and organization.
+      for (const invite of invites)
+        if (invite.email === recipient || invite.expiresAt <= now)
+          await tx.delete(this.realm, 'org-invitations', invite.id);
+      if (
+        invites.filter((invite) => invite.email !== recipient && invite.expiresAt > now).length >=
+        500
+      )
+        throw new IdentityError('LIMIT', 'Organization invitation limit reached', 429);
+      const code = opaque();
+      const invitationId = randomUUID();
+      const expiresAt = now + period(this.config.spec.organizations?.invitations?.ttl, 259200000);
+      await tx.put(this.realm, 'org-invitations', {
+        id: digest(code),
+        publicId: invitationId,
+        orgId: org.id,
+        email: recipient,
+        expiresAt,
+        createdBy: actor.userId,
+        ...(this.deps.organizationInvitationDelivery && {
+          delivery: enqueueInvitationDelivery(
+            this.deps.organizationInvitationDelivery,
+            this.realm,
+            invitationId,
+            code,
+            now,
+          ),
+        }),
+      });
+      await this.organizationAudit(tx, org.id, actor.userId, 'invitation.issue', invitationId);
+      return { token: code, invitationId, expiresAt };
     });
-    return { token: code };
+  }
+  /** Trusted host worker entry point; never expose this method to browser clients. */
+  async flushOrganizationInvitationDelivery() {
+    const port = this.deps.organizationInvitationDelivery;
+    if (!port) throw new IdentityError('DELIVERY_REQUIRED', 'Invitation delivery not configured', 503);
+    return flushInvitationDeliveries(this.store, this.realm, port, this.now);
+  }
+  /** List revocable invitation handles, not bearer tokens or token digests. */
+  async listOrganizationInvitations(sessionToken: string, orgId: string, after?: string) {
+    const { user, session } = await this.sessionUser(sessionToken);
+    return this.organizationInvitations({ session, userId: user.id }, orgId, after);
+  }
+  private async organizationInvitations(actor: OrganizationActor, orgId: string, after?: string) {
+    if (after !== undefined && (typeof after !== 'string' || after.length > 200))
+      throw new IdentityError('INVALID_INPUT', 'Invalid invitation cursor');
+    return this.store.transaction(this.realm, async (tx) => {
+      const org = await this.organizationAdministrator(
+        tx,
+        actor.session,
+        actor.userId,
+        orgId,
+        actor.proof,
+      );
+      const now = this.now();
+      const rows = (await tx.list<OrgInvitation>(this.realm, 'org-invitations'))
+        .filter(
+          (invite) =>
+            invite.orgId === org.id &&
+            invite.expiresAt > now &&
+            invite.publicId &&
+            (!after || invite.publicId > after),
+        )
+        .sort((a, b) => (a.publicId! < b.publicId! ? -1 : a.publicId! > b.publicId! ? 1 : 0))
+        .slice(0, 51);
+      const items = rows.slice(0, 50).map((invite) => ({
+        id: invite.publicId!,
+        email: invite.email,
+        expiresAt: invite.expiresAt,
+        ...(invite.delivery && { deliveryStatus: invite.delivery.status }),
+      }));
+      return { items, next: rows.length > 50 ? items[49]!.id : null };
+    });
+  }
+  async revokeOrganizationInvitation(sessionToken: string, orgId: string, invitationId: string) {
+    const { user, session } = await this.sessionUser(sessionToken);
+    return this.organizationRevokeInvite({ session, userId: user.id }, orgId, invitationId);
+  }
+  private async organizationRevokeInvite(
+    actor: OrganizationActor,
+    orgId: string,
+    invitationId: string,
+  ) {
+    if (typeof invitationId !== 'string' || !/^[0-9a-f-]{36}$/.test(invitationId))
+      throw new IdentityError('INVALID_INPUT', 'Invalid invitation handle');
+    return this.store.transaction(this.realm, async (tx) => {
+      const org = await this.organizationAdministrator(
+        tx,
+        actor.session,
+        actor.userId,
+        orgId,
+        actor.proof,
+      );
+      const invite = (await tx.list<OrgInvitation>(this.realm, 'org-invitations')).find(
+        (item) => item.orgId === org.id && item.publicId === invitationId,
+      );
+      if (!invite) throw new IdentityError('NOT_FOUND', 'Invitation unavailable', 404);
+      await tx.delete(this.realm, 'org-invitations', invite.id);
+      await this.organizationAudit(tx, org.id, actor.userId, 'invitation.revoke', invitationId);
+      return { revoked: true };
+    });
+  }
+  private async organizationAudit(
+    tx: IdentityStore,
+    organizationId: string,
+    actor: string,
+    action: string,
+    target: string,
+  ) {
+    await tx.put(this.realm, 'organization-admin-audit', {
+      id: randomUUID(),
+      organizationId,
+      actor,
+      action,
+      target,
+      at: this.now(),
+      ...organizationAuditCorrelation(),
+    });
+  }
+  private async organizationChangeMember(
+    actor: OrganizationActor,
+    orgId: string,
+    input: Record<string, unknown>,
+  ) {
+    const target = asStr(input.userId, 'member id');
+    const expected = input.revision;
+    if (typeof expected !== 'number' || !Number.isSafeInteger(expected) || expected < 0)
+      throw new IdentityError('INVALID_INPUT', 'Invalid organization revision');
+    const action = input.action;
+    const nextRole = input.role;
+    if (
+      !['member-remove', 'member-role', 'member-suspend', 'member-reactivate'].includes(
+        String(action),
+      ) ||
+      (action === 'member-role' && nextRole !== 'org-member' && nextRole !== 'org-admin')
+    )
+      throw new IdentityError('INVALID_INPUT', 'Invalid membership action');
+    return this.store.transaction(this.realm, async (tx) => {
+      const org = await this.organizationAdministrator(
+        tx,
+        actor.session,
+        actor.userId,
+        orgId,
+        actor.proof,
+      );
+      if ((org.revision ?? 0) !== expected)
+        throw new IdentityError('CONFLICT', 'Organization changed', 409);
+      const suspended = { ...org.suspendedMembers };
+      const isSuspended = Object.hasOwn(suspended, target);
+      const activeRole = Object.hasOwn(org.members, target) ? org.members[target] : undefined;
+      const currentRole = isSuspended ? suspended[target] : activeRole;
+      if (
+        !currentRole ||
+        target === org.ownerId ||
+        target === actor.userId ||
+        (currentRole !== 'org-member' && currentRole !== 'org-admin') ||
+        ((action === 'member-role' || currentRole === 'org-admin') && org.ownerId !== actor.userId)
+      )
+        throw new IdentityError('FORBIDDEN', 'Protected organization membership', 403);
+      if (
+        (action === 'member-suspend' && isSuspended) ||
+        (action === 'member-reactivate' && !isSuspended) ||
+        (action === 'member-role' && isSuspended)
+      )
+        throw new IdentityError('CONFLICT', 'Membership status changed', 409);
+      const account = await tx.get<RealmUser>(this.realm, 'users', target);
+      if (
+        !account ||
+        ((action === 'member-role' || action === 'member-reactivate') && !account.enabled)
+      )
+        throw new IdentityError('NOT_FOUND', 'Member unavailable', 404);
+      const members = { ...org.members };
+      if (action === 'member-remove' || action === 'member-suspend') {
+        delete members[target];
+        if (action === 'member-remove') delete suspended[target];
+        else
+          Object.defineProperty(suspended, target, {
+            value: currentRole,
+            enumerable: true,
+            writable: true,
+            configurable: true,
+          });
+      } else {
+        Object.defineProperty(members, target, {
+          value: action === 'member-reactivate' ? currentRole : nextRole,
+          enumerable: true,
+          writable: true,
+          configurable: true,
+        });
+        delete suspended[target];
+      }
+      const revision = expected + 1;
+      await tx.put(this.realm, 'organizations', {
+        ...org,
+        members,
+        suspendedMembers: suspended,
+        revision,
+      });
+      if (action === 'member-remove' || action === 'member-suspend')
+        await removeOrganizationTeamMember(tx, this.realm, org.id, target);
+      await invalidateOrganizationMemberCredentials(tx, this.realm, {
+        organizationId: org.id,
+        userId: target,
+        email: account.email,
+        cancelIssuedInvites: action === 'member-remove' || action === 'member-suspend',
+      });
+      await this.organizationAudit(tx, org.id, actor.userId, String(action), target);
+      return {
+        revision,
+        userId: target,
+        role: Object.hasOwn(members, target) ? members[target] : null,
+        suspended: Object.hasOwn(suspended, target),
+      };
+    });
+  }
+  /**
+   * Host-managed confidential delegation for platform admin requests. The access token
+   * must belong to an explicitly named singleton-audience public client and live user session.
+   * No caller-supplied principal or native session handle is trusted.
+   */
+  async platformOrganizationOperation(input: {
+    clientId: string;
+    clientSecret?: string;
+    token: string;
+    organizationId: string;
+    operation: Record<string, unknown>;
+    /** Server-derived grant ceiling from the trusted confidential console host. */
+    allowedProjects?: string[];
+    /** Trusted host audit correlation only; never used to authorize a request. */
+    requestId?: string;
+  }) {
+    return withOrganizationAuditCorrelation(input.requestId, () => this.executePlatformOrganizationOperation(input));
+  }
+
+  private async executePlatformOrganizationOperation(input: {
+    clientId: string;
+    clientSecret?: string;
+    token: string;
+    organizationId: string;
+    operation: Record<string, unknown>;
+    allowedProjects?: string[];
+  }) {
+    this.checkActive();
+    const client = await this.runtimeAdmin.client(asStr(input.clientId, 'clientId'));
+    if (client.accessType !== 'confidential' || client.administerOrganizations !== true)
+      throw new IdentityError('FORBIDDEN', 'Platform administration not delegated', 403);
+    await this.checkClient(client, input.clientSecret);
+    const token = asStr(input.token, 'token', 16384);
+    const principal = await this.verifyAccessToken(token, {
+      audiences: client.introspectAccessFor,
+    });
+    if (
+      !client.introspectAccessFor?.includes(principal.client_id) ||
+      !Array.isArray(principal.aud) ||
+      principal.aud.length !== 1 ||
+      principal.aud[0] !== principal.client_id ||
+      typeof principal.sid !== 'string'
+    )
+      throw new IdentityError('FORBIDDEN', 'Delegated user token required', 403);
+    const session = await this.store.get<Session>(this.realm, 'sessions', principal.sid);
+    if (!session || !session.id.startsWith(this.sessionPrefix))
+      throw new IdentityError('SESSION_EXPIRED', 'Session invalid', 401);
+    const actor: OrganizationActor = {
+      session,
+      userId: principal.sub,
+      proof: {
+        digest: digest(token),
+        expiresAt: principal.exp * 1000,
+        clientId: principal.client_id,
+        revision: Number(principal.client_revision ?? 0),
+        requireMfa: ![
+          'members',
+          'invitations',
+          'audit',
+          'teams',
+          'roles',
+          'access-list',
+          'ownership-list',
+          'ownership-detail',
+          'team-search',
+          'team-access-review',
+          'project-access',
+          'project-access-review',
+          'project-role-list',
+          'project-permission-list',
+          'service-account-list',
+          'project-binding-list',
+          'invite-accept',
+        ].includes(String(input.operation?.action)),
+      },
+    };
+    const orgId = asStr(input.organizationId, 'organization id');
+    const op = input.operation;
+    if (!op || typeof op !== 'object' || Array.isArray(op))
+      throw new IdentityError('INVALID_INPUT', 'Invalid organization operation');
+    if (isOrganizationTeamAction(op.action) || isOrganizationServiceAccountAction(op.action) || isProjectBindingAction(op.action)) {
+      const allowedProjects = input.allowedProjects;
+      if (
+        !Array.isArray(allowedProjects) ||
+        allowedProjects.length > 100 ||
+        allowedProjects.some(
+          (project) => typeof project !== 'string' || !/^[a-z0-9][a-z0-9-]{0,39}$/.test(project),
+        ) ||
+        new Set(allowedProjects).size !== allowedProjects.length
+      )
+        throw new IdentityError('INVALID_INPUT', 'Invalid project ceiling');
+      return this.store.transaction(this.realm, async (tx) => {
+        const org = await this.organizationAdministrator(
+          tx,
+          session,
+          actor.userId,
+          orgId,
+          actor.proof,
+          false,
+        );
+        if (isProjectBindingAction(op.action)) {
+          if (org.ownerId !== actor.userId)
+            throw new IdentityError('FORBIDDEN', 'Organization owner required', 403);
+          const current = await this.runtimeAdmin.client(client.clientId, tx);
+          if (current.runtimeRevision !== client.runtimeRevision || !current.administerOrganizations ||
+              !current.introspectAccessFor?.includes(principal.client_id))
+            throw new IdentityError('FORBIDDEN', 'Project binding delegation changed', 403);
+          return projectBindingOperation({ tx, realm: this.realm, organizationId: org.id,
+            actor: actor.userId, allowedProjects, op, now: this.now() });
+        }
+        const activeBindings = await activeProjectBindings(tx, this.realm, [org.id]);
+        const activeProjects = allowedProjects.filter((project) => activeBindings.some((binding) => binding.id === project && binding.environments.includes('shared')));
+        const bindingRevisions = Object.fromEntries(activeBindings.map((binding) => [binding.id, binding.revision]));
+        if (isOrganizationServiceAccountAction(op.action)) {
+          if (!['org-owner', 'org-admin'].includes(org.members[actor.userId]!))
+            throw new IdentityError('FORBIDDEN', 'Organization administrator required', 403);
+          const current = await this.runtimeAdmin.client(client.clientId, tx);
+          if (current.runtimeRevision !== client.runtimeRevision || !current.administerOrganizations || !current.introspectAccessFor?.includes(principal.client_id))
+            throw new IdentityError('FORBIDDEN', 'Platform service account delegation changed', 403);
+          const ceiling = op.ceiling as { role?: unknown; projects?: Record<string, unknown> } | undefined;
+          if (!ceiling || !ceiling.projects || typeof ceiling.projects !== 'object' || Array.isArray(ceiling.projects))
+            throw new IdentityError('INVALID_INPUT', 'Invalid service account ceiling');
+          const liveCeiling = { role: ceiling.role, projects: Object.fromEntries(activeProjects.map((project) => {
+            const scopes = ceiling.projects![project];
+            const live = activeBindings.find((binding) => binding.id === project)!;
+            return [project, Array.isArray(scopes) ? scopes.filter((scope) => typeof scope === 'string' && live.environments.includes(scope)) : []];
+          })) };
+          return organizationServiceAccountOperation({ tx, realm: this.realm, organizationId: org.id, actor: actor.userId,
+            client: { id: current.clientId, revision: current.runtimeRevision, audience: principal.client_id }, allowedProjects: activeProjects, op: { ...op, ceiling: liveCeiling }, now: this.now() });
+        }
+        return organizationTeamOperation({
+          tx,
+          realm: this.realm,
+          org,
+          actor: actor.userId,
+          allowedProjects: activeProjects,
+          bindingRevisions,
+          op,
+          now: this.now(),
+        });
+      });
+    }
+    const exact = (...keys: string[]) => {
+      if (Object.keys(op).some((key) => !keys.includes(key)))
+        throw new IdentityError('INVALID_INPUT', 'Unexpected organization operation field');
+    };
+    const cursor = () => (op.after === undefined ? undefined : asStr(op.after, 'cursor'));
+    switch (op.action) {
+      case 'organization-create':
+        exact('action', 'name');
+        return this.store.transaction(this.realm, async (tx) => {
+          await this.assertOrganizationActor(tx, session, actor.userId, actor.proof);
+          const configured = await this.runtimeAdmin.client(client.clientId, tx);
+          const slot = configured.organizationProvisioners?.find(
+            (binding) => binding.organizationId === orgId && binding.subject === actor.userId,
+          );
+          if (!slot)
+            throw new IdentityError('FORBIDDEN', 'Organization provisioning not delegated', 403);
+          if (await tx.get(this.realm, 'organizations', orgId))
+            throw new IdentityError('CONFLICT', 'Organization already exists or is archived', 409);
+          if ((await tx.list<Org>(this.realm, 'organizations')).length >= 200)
+            throw new IdentityError('LIMIT', 'Organization capacity reached', 429);
+          const row: Org = {
+            id: orgId,
+            name: asStr(op.name, 'organization name', 100).trim(),
+            ownerId: actor.userId,
+            members: { [actor.userId]: 'org-owner' },
+            domains: (slot.domains ?? []).map((domain) => domain.toLowerCase()),
+            revision: 1,
+            createdAt: this.now(),
+          };
+          await tx.put(this.realm, 'organizations', row);
+          await this.organizationAudit(tx, orgId, actor.userId, 'organization.create', orgId);
+          return { id: row.id, name: row.name, revision: row.revision };
+        });
+      case 'organization-archive':
+        exact('action', 'revision');
+        return this.store.transaction(this.realm, async (tx) => {
+          const org = await this.organizationAdministrator(tx, session, actor.userId, orgId, actor.proof);
+          const configured = await this.runtimeAdmin.client(client.clientId, tx);
+          if (
+            org.ownerId !== actor.userId ||
+            !configured.organizationArchiveIds?.includes(orgId) ||
+            !Array.isArray(input.allowedProjects) ||
+            input.allowedProjects.length !== 0
+          )
+            throw new IdentityError('FORBIDDEN', 'Detached organization archive not delegated', 403);
+          if (
+            typeof op.revision !== 'number' ||
+            !Number.isSafeInteger(op.revision) ||
+            op.revision !== (org.revision ?? 0)
+          )
+            throw new IdentityError('CONFLICT', 'Organization changed', 409);
+          if (
+            Object.keys(org.members).length !== 1 ||
+            Object.keys(org.suspendedMembers ?? {}).length !== 0 ||
+            (await tx.list<OrgInvitation>(this.realm, 'org-invitations')).some(
+              (invite) => invite.orgId === orgId && invite.expiresAt > this.now(),
+            ) ||
+            (await organizationHasActiveTeams(tx, this.realm, orgId)) ||
+            (await organizationHasActiveServiceAccounts(tx, this.realm, orgId, this.now())) ||
+            (await activeProjectBindings(tx, this.realm, [orgId])).length > 0
+          )
+            throw new IdentityError('CONFLICT', 'Remove active members, invitations, teams, service accounts and project bindings first', 409);
+          const revision = op.revision + 1;
+          await tx.put(this.realm, 'organizations', {
+            ...org,
+            members: {},
+            suspendedMembers: {},
+            archived: true,
+            revision,
+          });
+          await this.organizationAudit(tx, org.id, actor.userId, 'organization.archive', org.id);
+          return { id: org.id, archived: true, revision };
+        });
+      case 'invite-accept':
+        exact('action', 'code');
+        return this.acceptOrganizationInvitation(
+          actor,
+          asStr(op.code, 'invitation code', 200),
+          orgId,
+        );
+      case 'organization-rename':
+        exact('action', 'name', 'revision');
+        return this.store.transaction(this.realm, async (tx) => {
+          const org = await this.organizationAdministrator(
+            tx,
+            session,
+            actor.userId,
+            orgId,
+            actor.proof,
+          );
+          if (org.ownerId !== actor.userId)
+            throw new IdentityError('FORBIDDEN', 'Organization owner required', 403);
+          if (
+            typeof op.revision !== 'number' ||
+            !Number.isSafeInteger(op.revision) ||
+            op.revision !== (org.revision ?? 0)
+          )
+            throw new IdentityError('CONFLICT', 'Organization changed', 409);
+          const name = asStr(op.name, 'organization name', 100).trim();
+          const revision = op.revision + 1;
+          await tx.put(this.realm, 'organizations', { ...org, name, revision });
+          await this.organizationAudit(tx, org.id, actor.userId, 'organization.rename', org.id);
+          return { id: org.id, name, revision };
+        });
+      case 'members':
+        exact('action', 'after', 'search');
+        return this.organizationMembers(
+          actor,
+          orgId,
+          cursor(),
+          op.search === undefined ? undefined : asStr(op.search, 'member search', 100),
+        );
+      case 'invitations':
+        exact('action', 'after');
+        return this.organizationInvitations(actor, orgId, cursor());
+      case 'invite':
+        exact('action', 'email');
+        return this.organizationInvite(actor, orgId, asStr(op.email, 'email', 254));
+      case 'invite-revoke':
+        exact('action', 'invitationId');
+        return this.organizationRevokeInvite(actor, orgId, asStr(op.invitationId, 'invitation id'));
+      case 'member-remove':
+      case 'member-suspend':
+      case 'member-reactivate':
+      case 'member-role':
+        exact('action', 'userId', 'revision', 'role');
+        return this.organizationChangeMember(actor, orgId, op);
+      case 'audit': {
+        exact('action', 'before');
+        let before: { at: number; id: string } | undefined;
+        if (op.before !== undefined) {
+          try {
+            if (typeof op.before !== 'string' || op.before.length > 256 || !/^[A-Za-z0-9_-]+$/.test(op.before))
+              throw Error('Invalid cursor');
+            const decoded = JSON.parse(Buffer.from(op.before, 'base64url').toString('utf8'));
+            if (!decoded || Object.keys(decoded).length !== 2 || !Number.isSafeInteger(decoded.at) ||
+                decoded.at < 0 || typeof decoded.id !== 'string' || !/^[a-f0-9-]{36}$/.test(decoded.id))
+              throw Error('Invalid cursor');
+            before = { at: decoded.at, id: decoded.id };
+          } catch {
+            throw new IdentityError('INVALID_INPUT', 'Invalid audit cursor');
+          }
+        }
+        return this.store.transaction(this.realm, async (tx) => {
+          await this.organizationAdministrator(tx, session, actor.userId, orgId, actor.proof);
+          const events = (
+            await tx.list<{
+              id: string;
+              organizationId: string;
+              actor: string;
+              action: string;
+              target: string;
+              at: number;
+              requestId?: string;
+            }>(this.realm, 'organization-admin-audit')
+          )
+            .filter((event) => event.organizationId === orgId &&
+              (!before || event.at < before.at ||
+                (event.at === before.at && event.id > before.id)))
+            .sort((a, b) => b.at - a.at || (a.id < b.id ? -1 : a.id > b.id ? 1 : 0))
+            .slice(0, 101);
+          const items = events.slice(0, 100);
+          const last = items.at(-1);
+          return { items, next: events.length > 100 && last
+            ? Buffer.from(JSON.stringify({ at: last.at, id: last.id })).toString('base64url')
+            : null };
+        });
+      }
+      default:
+        throw new IdentityError('INVALID_INPUT', 'Unknown organization operation');
+    }
   }
   async acceptInvitation(session: string, code: string) {
-    const { user } = await this.sessionUser(session),
-      id = digest(code);
+    const { user, session: current } = await this.sessionUser(session);
+    return this.acceptOrganizationInvitation({ session: current, userId: user.id }, code);
+  }
+  private async acceptOrganizationInvitation(
+    actor: OrganizationActor,
+    code: string,
+    expectedOrg?: string,
+  ) {
+    if (
+      !this.config.spec.organizations?.enabled ||
+      !this.config.spec.organizations.invitations?.enabled
+    )
+      throw new IdentityError('FORBIDDEN', 'Invitations disabled', 403);
+    const userId = actor.userId;
+    const id = digest(asStr(code, 'invitation code', 200));
     return this.store.transaction(this.realm, async (tx) => {
-      const current = await tx.get<Session>(this.realm, 'sessions', this.sessionId(session));
+      const current = await tx.get<Session>(this.realm, 'sessions', actor.session.id);
       if (
         !current ||
-        current.userId !== user.id ||
+        current.userId !== userId ||
         current.revoked ||
         current.expiresAt <= this.now() ||
         current.idleUntil <= this.now()
       )
         throw new IdentityError('SESSION_EXPIRED', 'Session invalid', 401);
-      const invite = await tx.get<{ id: string; orgId: string; email: string; expiresAt: number }>(
-        this.realm,
-        'org-invitations',
-        id,
-      );
-      if (!invite || invite.expiresAt <= this.now() || invite.email !== user.email)
+      if (
+        actor.proof &&
+        (actor.proof.expiresAt <= this.now() ||
+          (await tx.get(this.realm, 'access-revocations', actor.proof.digest)) ||
+          (await this.runtimeAdmin.client(actor.proof.clientId, tx)).runtimeRevision !==
+            actor.proof.revision)
+      )
+        throw new IdentityError('SESSION_EXPIRED', 'Access token invalid', 401);
+      const account = await tx.get<RealmUser>(this.realm, 'users', userId);
+      const invite = await tx.get<OrgInvitation>(this.realm, 'org-invitations', id);
+      if (
+        !account?.enabled ||
+        account.emailVerified !== true ||
+        !invite ||
+        invite.expiresAt <= this.now() ||
+        invite.email !== account.email.toLowerCase() ||
+        (expectedOrg !== undefined && invite.orgId !== expectedOrg)
+      )
         throw new IdentityError('INVALID_INVITE', 'Invitation invalid', 401);
       const org = await tx.get<Org>(this.realm, 'organizations', invite.orgId);
-      if (!org || Object.hasOwn(org.members, user.id))
+      if (
+        !org ||
+        org.archived ||
+        Object.hasOwn(org.members, userId) ||
+        Object.hasOwn(org.suspendedMembers ?? {}, userId) ||
+        Object.keys(org.members).length + Object.keys(org.suspendedMembers ?? {}).length >= 500
+      )
         throw new IdentityError(
           'INVALID_INVITE',
           'Organization unavailable or already joined',
@@ -1231,12 +2159,15 @@ export class IdentityPlatform {
         revision: (org.revision ?? 0) + 1,
         members: {
           ...org.members,
-          [user.id]: this.config.spec.organizations?.defaultRole ?? 'org-member',
+          [userId]: expectedOrg
+            ? 'org-member'
+            : (this.config.spec.organizations?.defaultRole ?? 'org-member'),
         },
       };
       await tx.put(this.realm, 'organizations', updated);
       await tx.delete(this.realm, 'org-invitations', id);
-      return { organizationId: org.id, role: updated.members[user.id] };
+      await this.organizationAudit(tx, org.id, userId, 'invitation.accept', userId);
+      return { organizationId: org.id, role: updated.members[userId] };
     });
   }
 
@@ -1309,8 +2240,25 @@ export class IdentityPlatform {
     if (client.accessType !== 'confidential')
       throw new IdentityError('CLIENT_AUTH_REQUIRED', 'Confidential client required', 401);
     await this.checkClient(client, input.clientSecret);
-    const token = asStr(input.token, 'token', 16384),
-      row = await this.store.get<Refresh>(this.realm, 'refresh-tokens', digest(token));
+    const token = asStr(input.token, 'token', 16384);
+    if (token.startsWith('sop_')) {
+      if (!client.administerOrganizations) return { active: false };
+      return this.store.transaction(this.realm, async (tx) => {
+        const current = await this.runtimeAdmin.client(client.clientId, tx);
+        if (!current.administerOrganizations || current.runtimeRevision !== client.runtimeRevision) return { active: false };
+        const result = await verifyOrganizationServiceAccount(tx, this.realm, token, {
+          id: current.clientId, revision: current.runtimeRevision, audiences: current.introspectAccessFor ?? [],
+        }, this.now());
+        if (!result) return { active: false };
+        const account = result.account;
+        const bindings = (await activeProjectBindings(tx, this.realm, [account.organizationId])).filter((binding) => account.projects.includes(binding.id));
+        if (!bindings.length) return { active: false };
+        return { active: true, platform_project_bindings: bindings, iss: this.issuer, aud: [result.audience], sub: 'platform-machine:' + account.id,
+          exp: Math.floor(account.expiresAt / 1000), token_type: 'Bearer', client_id: current.clientId,
+          platform_service_account: { id: account.id, organizationId: account.organizationId, role: account.role, projects: account.projects, environments: account.environments } };
+      });
+    }
+    const row = await this.store.get<Refresh>(this.realm, 'refresh-tokens', digest(token));
     if (row) {
       const family = await this.store.get<{ revoked: boolean }>(
         this.realm,
@@ -1341,8 +2289,48 @@ export class IdentityPlatform {
         : { active: false };
     }
     try {
-      const payload = await this.verifyAccessToken(token, { audiences: [client.clientId] });
-      return payload.client_id === client.clientId
+      const targets = client.introspectAccessFor ?? [];
+      const payload = await this.verifyAccessToken(token, {
+        audiences: [client.clientId, ...targets],
+      });
+      const aud = Array.isArray(payload.aud) ? payload.aud : [payload.aud];
+      const delegated =
+        targets.includes(payload.client_id) &&
+        aud.length === 1 &&
+        aud[0] === payload.client_id &&
+        typeof payload.sid === 'string' &&
+        (await this.runtimeAdmin.client(payload.client_id)).clientAudienceOnly === true;
+      // Never use the organization claim embedded in an old access token for this view.
+      // Only the explicitly delegated platform introspector receives current membership metadata.
+      const memberships = delegated
+        ? await this.store.transaction(this.realm, async (tx) => {
+            const session = await tx.get<Session>(this.realm, 'sessions', String(payload.sid));
+            const user = await tx.get<RealmUser>(this.realm, 'users', payload.sub);
+            const at = this.now();
+            if (
+              !session ||
+              session.revoked ||
+              session.userId !== payload.sub ||
+              session.idleUntil <= at ||
+              session.expiresAt <= at ||
+              payload.exp * 1000 <= at ||
+              !user?.enabled ||
+              (await tx.get(this.realm, 'access-revocations', digest(token)))
+            )
+              throw new IdentityError('SESSION_EXPIRED', 'Session invalid', 401);
+            if (!this.config.spec.organizations?.enabled) return { memberships: [], bindings: [] };
+            const rows = (await tx.list<Org>(this.realm, 'organizations')).filter((org) =>
+              !org.archived && Object.hasOwn(org.members, user.id),
+            );
+            // Omit the entire membership claim if it cannot be returned safely within the bound.
+            if (rows.length > 50) return undefined;
+            return {
+              memberships: rows.map((org) => ({ id: org.id, name: org.name, role: org.members[user.id]! })),
+              bindings: client.administerOrganizations ? await activeProjectBindings(tx, this.realm, rows.map((org) => org.id)) : [],
+            };
+          })
+        : undefined;
+      return payload.client_id === client.clientId || delegated
         ? {
             active: true,
             client_id: payload.client_id,
@@ -1351,7 +2339,9 @@ export class IdentityPlatform {
             exp: payload.exp,
             iss: payload.iss,
             aud: payload.aud,
-            token_type: 'access_token',
+            token_type: delegated || client.clientAudienceOnly ? 'Bearer' : 'access_token',
+            ...(memberships !== undefined && { organization_memberships: memberships.memberships }),
+            ...(memberships !== undefined && client.administerOrganizations && { platform_project_bindings: memberships.bindings }),
           }
         : { active: false };
     } catch {

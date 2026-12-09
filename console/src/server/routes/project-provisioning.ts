@@ -229,6 +229,14 @@ export function projectProvisioningRoutes(
     background.grant(actor, op);
     res.status(202).json(op);
   });
+  router.post(base + '/operations/:id/background-revoke', (req, res) => {
+    if (!background) throw new InputError('Background live execution is disabled.', 503);
+    if (Object.keys(object(req.body)).length) throw new InputError('Expected empty request.');
+    const actor = currentOperator(res).id;
+    const op = store.live.status(actor, param(req.params.id));
+    background.revoke(actor, op);
+    res.json(op);
+  });
   router.post(base + '/operations/:id/advance', async (req, res) =>
     trackRequest(req, async () => {
       if (!provider) throw new InputError('Live project provisioning is disabled.', 503);

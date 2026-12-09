@@ -319,7 +319,9 @@ test('password reset revokes sessions and rejects password history reuse', async
 });
 test('organization invitation is one-time and email-bound', async () => {
   actions.length = 0;
-  const idp = new IdentityPlatform(rc(), deps());
+  const config = rc();
+  config.spec.organizations.invitations.allowedEmailDomainsFromOrg = false;
+  const idp = new IdentityPlatform(config, deps());
   await register(idp);
   const owner = await idp.authenticatePassword({ login: email, password });
   const o = await idp.createOrganization(owner.sessionId, 'School Org');
@@ -727,5 +729,18 @@ test('wrong OTP guesses are limited but an MFA prompt is not counted', async () 
     );
   await assert.rejects(identity.authenticatePassword({ login: email, password }), {
     code: 'ACCOUNT_LOCKED',
+  });
+});
+
+test('domain-restricted organizations without approved domains reject invitations', async () => {
+  actions.length = 0;
+  const config = rc();
+  config.spec.organizations.invitations.allowedEmailDomainsFromOrg = true;
+  const idp = new IdentityPlatform(config, deps());
+  await register(idp);
+  const owner = await idp.authenticatePassword({ login: email, password });
+  const org = await idp.createOrganization(owner.sessionId, 'Restricted organization');
+  await assert.rejects(idp.inviteOrganization(owner.sessionId, org.id, 'invitee@school.com'), {
+    code: 'FORBIDDEN',
   });
 });

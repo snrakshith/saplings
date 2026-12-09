@@ -83,6 +83,81 @@ test('team HTTP routes bind authenticated principals and enforce project, role, 
       (await request(member, team + '/member-remove', { principal: 'owner', revision: 3 })).status,
       403,
     );
+    const change = {
+      roleId: 'inviter',
+      revision: 1,
+      rules: { allow: ['read'], deny: ['invite'] },
+    };
+    assert.equal((await request(member, team + '/role-preview', change)).status, 403);
+    assert.equal((await request(foreign, team + '/role-preview', change)).status, 403);
+    const preview = await request(owner, team + '/role-preview', change);
+    assert.equal(preview.status, 200);
+    const review = await preview.json();
+    assert.deepEqual(review.affected, ['member']);
+    assert.equal(
+      (await request(owner, team + '/role-update', { ...change, reviewDigest: 'invalid' })).status,
+      409,
+    );
+    assert.equal(
+      (await request(owner, team + '/role-update', { ...change, reviewDigest: review.digest }))
+        .status,
+      200,
+    );
+    assert.equal(
+      (await request(owner, team + '/role-update', { ...change, reviewDigest: review.digest }))
+        .status,
+      409,
+    );
+    assert.equal(
+      (await request(member, team + '/invite', { recipient: 'foreign', ttlHours: 1 })).status,
+      403,
+    );
+    assert.equal(
+      (await request(owner, team + '/role-archive', { roleId: 'inviter', revision: 2 })).status,
+      409,
+    );
+    assert.equal(
+      (
+        await request(owner, team + '/role-assign', {
+          principal: 'member',
+          roleId: null,
+          revision: 3,
+        })
+      ).status,
+      200,
+    );
+    assert.equal(
+      (await request(owner, team + '/role-archive', { roleId: 'inviter', revision: 2 })).status,
+      200,
+    );
+    assert.equal(
+      (await request(member, team + '/rename', { name: 'Renamed', revision: 4 })).status,
+      403,
+    );
+    assert.equal(
+      (await request(foreign, team + '/rename', { name: 'Renamed', revision: 4 })).status,
+      403,
+    );
+    const beforeRename = await (await request(owner, team)).json();
+    const renamed = await request(owner, team + '/rename', {
+      name: 'Platform Engineering',
+      revision: beforeRename.team.revision,
+    });
+    assert.equal(renamed.status, 200);
+    const next = await renamed.json();
+    assert.equal(next.id, 'platform');
+    assert.equal(next.name, 'Platform Engineering');
+    assert.equal(next.owner, 'owner');
+    assert.equal(next.revision, beforeRename.team.revision + 1);
+    assert.equal(
+      (
+        await request(owner, team + '/rename', {
+          name: 'Stale',
+          revision: beforeRename.team.revision,
+        })
+      ).status,
+      409,
+    );
     assert.ok(
       store
         .consoleAudit({ project: 'alpha' })
