@@ -73,3 +73,7 @@ Acceptance: run existing Starter browser flow and Miner behavior report tests; v
 ## Miner advanced analytics — Batch 1
 
 Verify multi-event series, formula arithmetic (including zero denominator), allowlisted property filtering and rejected private dimensions; timed funnels with restart/repeated-step behavior and cohort comparison; first-anchor multi-step journeys; complete-day retention matrix with immature cells blank; daily/weekly lifecycle relative to observed history. Verify save/read permissions, canonical identity, tenant/project/environment scope, low-count suppression, cancellation and retained-window limits. The new builder supports all contracts, with no raw event/profile exposure. Add unit and Starter browser assertions. Final acceptance is pending execution.
+
+## Miner Batches 2 and 3
+
+Verify distinct analytics views, existing targeting/experiment and KPI operations, chart selection, preceding-window comparison, board composition/reordering, private/shared visibility, cross-scope access denial, revision conflicts, CSV export, scheduled-rule creation and manual evaluation. Durable worker tests cover current-grant revalidation, due occurrence fencing, privacy suppression and authorized report regeneration. External notification delivery and raw person exploration are not implemented. Final browser and deployment acceptance remain pending.

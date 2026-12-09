@@ -47,3 +47,20 @@ This assessment describes source-level implementation, not verified production r
 All use the existing report endpoint, scoped storage, query budget, consented event stream, canonical identity, permissions and aggregate cache. Advanced reports and timed funnel counts apply the host minimum-subject policy; filter matches and excluded populations are checked. This is threshold-based suppression, not formal differential privacy or a guarantee against arbitrary differencing. Current deployment retention and row budgets still constrain analysis. Partial or immature intervals are not represented as zero. The report UI supports saving, editing, running without saving and exporting aggregate results, including a retention heatmap and series charts.
 
 Batch 1 source implementation and regression coverage are complete; final-head test execution and visual acceptance remain pending. Batch 2 custom dashboards/workspaces and Batch 3 sharing/alerts/scaling are not included here.
+
+## Consolidated Batches 2 and 3
+
+| Capability | Source status | Boundary |
+| --- | --- | --- |
+| Dedicated overview and analytics pages | Implemented | In-console page state, no separate URL routing |
+| Custom saved-insight boards | Implemented | Up to six ordered reports, one/two columns, responsive layout |
+| Board sharing and permissions | Implemented | Private or workspace read-only; owner revision-checked writes |
+| Chart controls and comparison periods | Implemented | Trend line/bar/table, preceding equal-length period for single reports |
+| Governed event exploration and dictionary | Implemented, limited | Registered names and approved enum metadata, aggregate activity; no raw event stream or person profiles |
+| Threshold alerts | Implemented, limited | First advanced trend series, latest complete UTC day, durable worker status receipts |
+| Scheduled subscriptions | Implemented, limited | Recurring report check and authorized on-demand regeneration of last successful period; no external delivery or immutable historical snapshots |
+| Export formats | Implemented | JSON and flattened CSV, spreadsheet injection escaping |
+| Governed custom queries | Implemented, limited | Existing validated report builder, not SQL |
+| Query scalability | Improved, limited | Six-card board cap, shared deadline, sequential execution, 100 boards/rules per scope, four due checks per tick; no warehouse benchmark |
+
+The worker revalidates owner grants and uses revision/next-run compare-and-set before recording one scheduled receipt. It stores no report payload or numeric alert value. The console supports manual checks, schedule editing and deletion. The local profile supports manual checks only. External notification transport, individual profiles, unrestricted SQL, arbitrary dashboard layouts and distributed analytics load certification remain open. Source changes and tests are committed; final-head CI, durable-worker integration and manual visual acceptance remain required.
