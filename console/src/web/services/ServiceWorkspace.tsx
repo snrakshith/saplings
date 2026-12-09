@@ -54,6 +54,7 @@ export function ServiceWorkspace({
   useEffect(() => {
     setConnection(undefined);
     setInput('');
+    setOperationView('workspaces');
     setSession((current) => current + 1);
   }, [path, environment]);
   const request = useCallback(

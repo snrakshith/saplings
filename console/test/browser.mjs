@@ -157,12 +157,20 @@ try {
   await page.getByLabel('Workspace environment', { exact: true }).selectOption('shared');
   await button('Platform overview').click();
   await page.getByRole('main').getByRole('button', { name: 'North', exact: true }).click();
+  await button('Overview').click();
+  await page.getByRole('heading', { name: 'Project workspace overview', exact: true }).waitFor();
+  await page.getByRole('heading', { name: 'Get your application ready' }).waitFor();
   await button('Manage identity').click();
+  await page.getByRole('heading', { name: 'Kingsman identity', exact: true }).waitFor();
   await button('Add client').click();
   await fill('Client ID', 'portal-web');
   await fill('Redirect URIs', 'https://portal.example.com/callback');
   await button('Save client').click();
   await page.getByText('Configuration saved at revision 2.').waitFor();
+  await fill('Search OIDC clients', 'missing-client');
+  await page.getByRole('heading', { name: 'No matching clients' }).waitFor();
+  await fill('Search OIDC clients', 'portal-web');
+  await button('Edit portal-web').waitFor();
 
   await button('Harbor').click();
   await button('Add route').click();
@@ -173,6 +181,10 @@ try {
   await fill('HTTP methods', 'GET');
   await button('Save route').click();
   await page.getByText('Configuration saved at revision 3.').waitFor();
+  await fill('Search routes', 'missing-route');
+  await page.getByRole('heading', { name: 'No matching routes' }).waitFor();
+  await fill('Search routes', '/api/customers');
+  await button('Edit customers').waitFor();
 
   await button('Configuration').click();
   await fill('Kingsman RealmConfig', '{}');
@@ -314,8 +326,13 @@ try {
     assert.equal(await page.getByLabel(oldLabel, { exact: true }).count(), 0);
     assert.equal(await draftEnvironment.inputValue(), 'staging');
   }
-  await button('Onboarding').click();
+  await button('Guardian').click();
+  await page.getByRole('heading', { name: 'Security evidence and remediation', exact: true }).waitFor();
+  assert.equal(await draftEnvironment.inputValue(), 'staging');
+  assert.equal(await page.getByLabel('Runtime tenant', { exact: true }).count(), 0);
   await draftEnvironment.selectOption('shared');
+  await page.getByRole('heading', { name: 'Select a security evidence environment' }).waitFor();
+  await button('North').click();
 
   await button('Console audit').click();
   await button('Load audit events').click();

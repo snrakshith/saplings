@@ -50,6 +50,11 @@ export function RemoteConfig({ request }: { request: Request }) {
   }>();
   useEffect(() => {
     let active = true;
+    setLoadingDocuments(true);
+    setDocuments([]);
+    setSelected('');
+    setHistory(undefined);
+    setError('');
     request<{ documents: typeof documents }>('/config').then(
       ({ documents }) => {
         if (!active) return;

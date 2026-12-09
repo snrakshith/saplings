@@ -19,3 +19,23 @@ This change responds to the December 9 console feedback: cramped actions, an unw
 - Check the onboarding quick-start links and catalog search before long tool workspaces.
 
 Status: implementation proposed; browser screenshots and live service validation are required before declaring acceptance.
+
+## Batch 2 — feature-level redesign
+
+Implemented on the same PR:
+- Tenant/project workspace Overview with saved-draft metrics, setup cards and application tool shortcuts. Onboarding remains the default to preserve existing first-time setup flow.
+- Kingsman issuer/client sections and client search; Harbor route inventory and route search.
+- Guardian entry in the main navigation and catalog access retained; both use the global project/tenant/environment scope. Scanner evidence metrics, severity filtering and page-local search are separate from live runtime findings.
+- Teams directory, separate creation and invitation forms, selected-team summary.
+- Runtime service overview, explicit target refresh and credential status (not a claim of authorization); operator subnavigation and searchable operation groups.
+- Remote Config revision overview and empty state; Miner inventory metrics, report forms and chart/result spacing.
+
+Additional acceptance:
+- Navigate Overview -> identity and routing; search existing and missing entries; edit and remove saved clients/routes.
+- Guardian: select staging, verify selected scope, then Shared draft and verify no runtime/evidence fallback. Verify scanner page counts and filters, redaction of secret reports and runtime authorization remain intact.
+- Verify team invitations, membership and ownership operations; all previous controls remain reachable.
+- Verify operator workspace, API explorer and machine credentials navigation with a configured service; verify operation search and refresh, and service disconnect on scope changes.
+- Verify Remote Config publication, review, rollout and restore; Miner reports, experiments, export and cancellation.
+- Check responsive visual layout and keyboard navigation for all above screens.
+
+Batch 2 source changes and regression assertions are committed. Build, typecheck, browser execution and visual acceptance remain pending.
