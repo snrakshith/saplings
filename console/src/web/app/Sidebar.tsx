@@ -16,7 +16,9 @@ export function Sidebar({
   openGuardian,
   guardianActive,
   openAudit,
+  auditActive,
   openGrants,
+  grantsActive,
   openOperator,
   operatorActive,
   project,
@@ -41,7 +43,9 @@ export function Sidebar({
   openGuardian: () => void;
   guardianActive: boolean;
   openAudit: () => void;
+  auditActive: boolean;
   openGrants: () => void;
+  grantsActive: boolean;
   openOperator: () => void;
   operatorActive: boolean;
   project?: ProjectSummary;
@@ -108,10 +112,10 @@ export function Sidebar({
         </button>
         {operator.role === 'admin' && (
           <>
-            <button type="button" className="project-link" onClick={openAudit}>
+            <button type="button" className="project-link" aria-current={auditActive ? 'page' : undefined} onClick={openAudit}>
               Console audit
             </button>
-            <button type="button" className="project-link" onClick={openGrants}>
+            <button type="button" className="project-link" aria-current={grantsActive ? 'page' : undefined} onClick={openGrants}>
               Managed operator grants
             </button>
           </>

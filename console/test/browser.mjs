@@ -226,7 +226,7 @@ try {
   await button('Edit customers').click();
   await button('Remove route from draft').click();
   await page.getByText('Configuration saved at revision 7.').waitFor();
-  await page.getByText('No routes saved.', { exact: false }).waitFor();
+  await page.getByRole('heading', { name: 'No routes saved', exact: true }).waitFor();
 
   await button('Onboarding').click();
   await button('Continue with Project and workspace setup').click();

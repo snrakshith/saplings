@@ -39,3 +39,16 @@ Additional acceptance:
 - Check responsive visual layout and keyboard navigation for all above screens.
 
 Batch 2 source changes and regression assertions are committed. Build, typecheck, browser execution and visual acceptance remain pending.
+
+## Batch 3 — UX quality and verification
+
+- Harden project environment restoration and prune revoked or invalid preferences; do not reuse a removed project's environment or show a revoked tenant.
+- Synchronize Murphi theme and CSS variables, add a session-only light/dark preview for local credential sessions, improve focus visibility, reduced motion, scroll offsets, narrow layouts and loading/retry feedback.
+- Fix two browser assertions observed failing on Batch 2: Harbor empty-state heading and Starter service target selection. Preserve the underlying route-removal and product-service assertions.
+- Add a dedicated browser suite to the existing acceptance runner: per-project selection, lock/unlock restoration, keyboard skip link, desktop/tablet/mobile reflow, dark theme, feature navigation, catalog interaction and missing target behavior. Unit tests cover project grant ceilings and invalid stored preferences.
+
+### Verification evidence before Batch 3
+
+Commit `157b5769c7fd95838687e81a54c19b1ddc15e226`: GitHub typecheck, documentation build and DevSecOps passed; console acceptance failed at the two selectors above. Repository-wide formatter reported 86 files; the UX PR's 23 affected files were corrected from the CI formatter diff in isolated style commits. Unrelated baseline formatting remains outside this scope.
+
+Batch 3 verification must use the final head commit. Do not treat prior-commit checks or added tests as evidence of a passing final build. Visual review and live service acceptance are still required.

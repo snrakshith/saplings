@@ -1,4 +1,6 @@
 import { useEffect, useState } from 'react';
+import { Button } from '@saplings/murphi-ui';
+import { LoadingFeature } from '../components/FeatureOverview.js';
 import type { ConsoleSession, Project, Tenant } from '../../contracts.js';
 import { type consoleApi, message, tenantPath } from '../api.js';
 import { FormError } from '../forms/FormError.js';
@@ -19,8 +21,11 @@ export function TenantLoader({
 }) {
   const [tenant, setTenant] = useState<Tenant>();
   const [error, setError] = useState('');
+  const [attempt, setAttempt] = useState(0);
   useEffect(() => {
     let active = true;
+    setError('');
+    setTenant(undefined);
     api<Tenant>(tenantPath(project.id, tenantId)).then(
       (result) => {
         if (active) setTenant(result);
@@ -32,10 +37,17 @@ export function TenantLoader({
     return () => {
       active = false;
     };
-  }, [api, project.id, tenantId]);
+  }, [api, project.id, tenantId, attempt]);
 
-  if (error) return <FormError error={error} />;
-  if (!tenant) return <p role="status">Loading the tenant draft…</p>;
+  if (error)
+    return (
+      <section className="panel">
+        <h2>Unable to load tenant</h2>
+        <FormError error={error} />
+        <Button type="button" onClick={() => setAttempt((value) => value + 1)}>Retry loading tenant</Button>
+      </section>
+    );
+  if (!tenant) return <LoadingFeature label="Loading the tenant draft…" />;
   return (
     <TenantWorkspace
       api={api}

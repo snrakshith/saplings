@@ -1,4 +1,4 @@
-import { FeatureOverview } from '../components/FeatureOverview.js';
+import { FeatureOverview, LoadingFeature } from '../components/FeatureOverview.js';
 import { useCallback, useEffect, useState } from 'react';
 import { Button } from '@saplings/murphi-ui';
 import { type consoleApi, message } from '../api.js';
@@ -115,7 +115,8 @@ export function ServiceWorkspace({
         className="panel feature-panel"
         onSubmit={(event) => {
           event.preventDefault();
-          if (!environment || !input.trim()) return;
+          if (loadingTargets || !environment || !input.trim()) return;
+          setOperationView('workspaces');
           setConnection({ scope, token: input.trim() });
           setSession((session) => session + 1);
           setInput('');
@@ -130,6 +131,9 @@ export function ServiceWorkspace({
             onClick={() => {
               setConnection(undefined);
               setInput('');
+              setOperationView('workspaces');
+              setLoadingTargets(true);
+              setTargets([]);
               setRefreshTargets((value) => value + 1);
             }}
           >
@@ -141,7 +145,7 @@ export function ServiceWorkspace({
         </p>
         <FormError error={targetError} />
         {loadingTargets ? (
-          <p role="status">Loading service targets…</p>
+          <LoadingFeature label="Loading service targets…" />
         ) : (
           !targetError &&
           (!targets.length ? (

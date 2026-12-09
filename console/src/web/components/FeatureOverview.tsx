@@ -48,3 +48,12 @@ export function EmptyFeature({ title, children }: { title: string; children: Rea
     </div>
   );
 }
+
+export function LoadingFeature({ label }: { label: string }) {
+  return (
+    <div className="feature-loading" role="status" aria-live="polite">
+      <span>{label}</span>
+      <div aria-hidden="true" className="feature-loading-lines"><span /><span /><span /></div>
+    </div>
+  );
+}

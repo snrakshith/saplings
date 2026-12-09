@@ -6,9 +6,10 @@ export async function verifyProductServices({ browser, page, webUrl, apiUrl, cre
   await page.setViewportSize({ width: 1280, height: 900 });
   const button = (name) => page.getByRole('button', { name, exact: true });
   async function operator(token, name) {
-    const target = page.getByLabel('Target environment', { exact: true });
+    const target = page.getByLabel('Workspace environment', { exact: true });
     await target.locator('option[value="default"]').waitFor({ state: 'attached' });
-    await target.selectOption('default');
+    if ((await target.inputValue()) !== 'default') await target.selectOption('default');
+    assert.equal(await page.getByLabel('Target environment', { exact: true }).count(), 0);
     if (name === 'Switch operator') {
       await button('Disconnect service').waitFor();
     }
@@ -21,6 +22,11 @@ export async function verifyProductServices({ browser, page, webUrl, apiUrl, cre
   await operator(credentials.author, 'Connect service');
   await button('Refresh live data').click();
   await page.getByText('Target environment:', { exact: false }).waitFor();
+  await button('Machine credentials').click();
+  await page.getByRole('heading', { name: 'Application machine credentials' }).waitFor();
+  await button('API explorer').click();
+  await page.getByText('Runtime API explorer', { exact: true }).waitFor();
+  await button('Operations workspaces').click();
   await button('Durable jobs').click();
   const schedule = page.getByLabel('Schedule time (local)');
   const localTime = (offset) => {

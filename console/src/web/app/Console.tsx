@@ -1,6 +1,6 @@
 import { SecurityEvidenceWorkspace } from '../catalog/quality/SecurityEvidenceWorkspace.js';
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { Button } from '@saplings/murphi-ui';
+import { Button, useTheme } from '@saplings/murphi-ui';
 import type { ConsoleSession, Project, ProjectSummary, Tenant } from '../../contracts.js';
 import { consoleApi, tenantPath } from '../api.js';
 import { ConsoleAudit } from './ConsoleAudit.js';
@@ -22,7 +22,12 @@ import { PlatformOverview } from './PlatformOverview.js';
 import { AccessPreview } from './AccessPreview.js';
 import { OperatorGrants } from './OperatorGrants.js';
 import { ServiceWorkspace } from '../services/ServiceWorkspace.js';
-import { restoreWorkspaceContext, workspaceEnvironments } from './workspace-context.js';
+import {
+  projectEnvironment,
+  restoreWorkspaceContext,
+  validProjectPreferences,
+  workspaceEnvironments,
+} from './workspace-context.js';
 
 type Selection = { projectId: string; tenantId?: string };
 type Screen =
@@ -53,6 +58,13 @@ export function Console({
   const api = useMemo(() => consoleApi(token), [token]);
   const [personal, setPersonal] = useState<PersonalSettingsView>();
   const [personalError, setPersonalError] = useState('');
+  const [previewTheme, setPreviewTheme] = useState<'light' | 'dark'>('light');
+  const themeMode = personal?.settings.theme ?? previewTheme;
+  const { setMode } = useTheme();
+  useEffect(() => {
+    setMode(themeMode);
+    return () => setMode('light');
+  }, [setMode, themeMode]);
   useEffect(() => {
     const controller = new AbortController();
     setPersonal(undefined);
@@ -86,39 +98,33 @@ export function Console({
   const [projectEnvironments, setProjectEnvironments] = useState<Record<string, string>>(() => {
     try {
       const saved = JSON.parse(sessionStorage.getItem(storageKey + ':projects') ?? '{}');
-      const result: Record<string, string> = { [restored.projectId]: restored.environment };
-      for (const [key, value] of Object.entries(saved ?? {})) {
-        if (
-          initial.some((item) => item.id === key) &&
-          typeof value === 'string' &&
-          workspaceEnvironments(operator, key).includes(value)
-        ) {
-          Object.defineProperty(result, key, {
-            value,
-            enumerable: true,
-            configurable: true,
-            writable: true,
-          });
-        }
-      }
-      return result;
+      return validProjectPreferences(initial, operator, {
+        [restored.projectId]: restored.environment,
+        ...saved,
+      });
     } catch {
-      return { [restored.projectId]: restored.environment };
+      return validProjectPreferences(initial, operator, {
+        [restored.projectId]: restored.environment,
+      });
     }
   });
-  const activeProjectId = selection.projectId || projects[0]?.id || '';
-  const allowedEnvironments = workspaceEnvironments(
-    operator,
-    selection.projectId || projects[0]?.id,
+  const project = selection.projectId
+    ? projects.find((item) => item.id === selection.projectId)
+    : projects[0];
+  const tenantId = selection.projectId
+    ? project?.tenants.find((item) => item.id === selection.tenantId)?.id
+    : project?.tenants[0]?.id;
+  const activeProjectId = project?.id ?? '';
+  const allowedEnvironments = activeProjectId ? workspaceEnvironments(operator, activeProjectId) : [];
+  const effectiveEnvironment = projectEnvironment(
+    projects, operator, activeProjectId, projectEnvironments,
   );
-  const savedEnvironment = Object.hasOwn(projectEnvironments, activeProjectId)
-    ? projectEnvironments[activeProjectId]
-    : '';
-  const effectiveEnvironment = allowedEnvironments.includes(savedEnvironment)
-    ? savedEnvironment
-    : allowedEnvironments.includes('shared')
-      ? 'shared'
-      : '';
+  useEffect(() => {
+    setProjectEnvironments((current) => {
+      const next = validProjectPreferences(projects, operator, current);
+      return Object.keys(next).length === Object.keys(current).length ? current : next;
+    });
+  }, [projects, operator]);
   const setEnvironment = (value: string) => {
     if (!activeProjectId || (value && !allowedEnvironments.includes(value))) return;
     setProjectEnvironments((current) => ({ ...current, [activeProjectId]: value }));
@@ -127,13 +133,16 @@ export function Console({
     try {
       sessionStorage.setItem(
         storageKey,
-        JSON.stringify({ ...selection, environment: effectiveEnvironment }),
+        JSON.stringify({ projectId: activeProjectId, tenantId, environment: effectiveEnvironment }),
       );
-      sessionStorage.setItem(storageKey + ':projects', JSON.stringify(projectEnvironments));
+      sessionStorage.setItem(
+        storageKey + ':projects',
+        JSON.stringify(validProjectPreferences(projects, operator, projectEnvironments)),
+      );
     } catch {
       // Non-secret preference persistence is optional.
     }
-  }, [storageKey, selection, effectiveEnvironment, projectEnvironments]);
+  }, [storageKey, activeProjectId, tenantId, effectiveEnvironment, projectEnvironments, projects, operator]);
   const [screen, setScreen] = useState<Screen>('overview');
   const [catalogInitialGroup, setCatalogInitialGroup] = useState<'packages' | 'scaffolds'>(
     'packages',
@@ -179,17 +188,13 @@ export function Console({
     window.addEventListener('hashchange', openJourney);
     return () => window.removeEventListener('hashchange', openJourney);
   }, [projects, operator]);
-  const project = selection.projectId
-    ? projects.find((item) => item.id === selection.projectId)
-    : projects[0];
-  const tenantId = selection.projectId ? selection.tenantId : project?.tenants[0]?.id;
   const open = (projectId: string, tenantId?: string) => {
     select({ projectId, tenantId });
     setScreen('workspace');
   };
   return (
-    <div className="console-layout" style={tokensFor(personal?.settings.theme ?? 'light')}>
-      <a className="skip-link" href="#workspace">
+    <div className="console-layout" data-theme={themeMode} style={tokensFor(themeMode)}>
+      <a className="skip-link" href="#workspace" onClick={() => document.getElementById('workspace')?.focus()}>
         Skip to workspace
       </a>
       <Sidebar
@@ -206,7 +211,9 @@ export function Console({
         openGuardian={() => setScreen('guardian')}
         guardianActive={screen === 'guardian'}
         openAudit={() => setScreen('audit')}
+        auditActive={screen === 'audit'}
         openGrants={() => setScreen('grants')}
+        grantsActive={screen === 'grants'}
         openOperator={() => {
           if (!tenantId) {
             const available = projects.find((item) => item.tenants.length > 0);
@@ -232,6 +239,11 @@ export function Console({
           <div className="context-heading">
             <strong>Workspace context</strong>
             <span className="muted">Applies across project tools</span>
+            {token !== '' && (
+              <Button type="button" variant="outlined" onClick={() => setPreviewTheme((mode) => mode === 'light' ? 'dark' : 'light')}>
+                {themeMode === 'light' ? 'Use dark theme' : 'Use light theme'}
+              </Button>
+            )}
           </div>
           <div className="fields">
             <label className="field">
@@ -239,13 +251,14 @@ export function Console({
               <select
                 aria-label="Workspace project"
                 value={project?.id ?? ''}
+                disabled={!projects.length}
                 onChange={(event) => {
                   const selected = projects.find((item) => item.id === event.target.value);
                   if (selected)
                     select({ projectId: selected.id, tenantId: selected.tenants[0]?.id });
                 }}
               >
-                {!projects.length && <option value="">No projects</option>}
+                {!project && <option value="">{projects.length ? 'Choose a project' : 'No projects'}</option>}
                 {projects.map((item) => (
                   <option key={item.id} value={item.id}>
                     {item.name}
@@ -258,6 +271,7 @@ export function Console({
               <select
                 aria-label="Workspace tenant"
                 value={tenantId ?? ''}
+                disabled={!project}
                 onChange={(event) => {
                   if (project)
                     select({ projectId: project.id, tenantId: event.target.value || undefined });
@@ -276,6 +290,7 @@ export function Console({
               <select
                 aria-label="Workspace environment"
                 value={effectiveEnvironment}
+                disabled={!allowedEnvironments.length}
                 onChange={(event) => setEnvironment(event.target.value)}
               >
                 <option value="" disabled={allowedEnvironments.includes('shared')}>
