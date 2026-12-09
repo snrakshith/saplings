@@ -27,6 +27,10 @@ console/
       app.ts                       HTTP composition root
       index.ts                     Runtime entry point
       adapters/                    Adapter governance and probes
+      catalog/                     Component catalog, discovery and reference feedback
+      governance/                  Access policy, managed grants and resource ownership
+      teams/                       Developer teams and team scorecards
+      settings/                    Personal settings
       applications/                Application lifecycle and project governance
       customers/                   Customer accounts and runtime
       infrastructure/              Inventory, deployment and governance
@@ -37,7 +41,15 @@ console/
       setup/                       Setup drafts and previews
       tenants/                     Tenant configuration
     web/
-      app/                         Application shell
+      app/                         Stable application and console composition roots
+        auth/                      Console unlock and sign-in UI
+        navigation/                Sidebar, navigation groups and branding
+        overview/                  Platform overview and directory/reference search
+        workspace/                 Project/environment scope resolution
+        organizations/             Organization administration
+        governance/                Access preview, managed grants and console audit
+        settings/                  User preferences and sessions
+        customer/                  Customer-facing portal and runtime controls
       catalog/
         adapters/
         design/
@@ -58,11 +70,17 @@ console/
         support/
       forms/                       Shared form primitives
       gateway/                     Gateway administration
+        runtime/                   Harbor runtime management
       identity/                    Identity administration
+        runtime/                   Kingsman runtime administration and redirects
       onboarding/                  Setup and onboarding
       projects/                    Project administration
-      tenants/                     Tenant administration
-      styles/                      Shared styles
+      tenants/                     Tenant administration and tenant creation
+        workspace/                 Tenant shell, loading and shared tool navigation
+        configuration/             Native configuration, environment drafts and promotion
+        runtime/                   Runtime directory, inspection and tenant lifecycle
+      components/                  Shared feature-level presentation primitives
+      styles/                      Shared styles, including sidebar layout
 ```
 
 The previous `ops/`, `storage-broker/` and `template-governance/`
@@ -107,3 +125,30 @@ node --experimental-strip-types --test console/test/batch-8-*.test.mjs
 Run the existing browser and PostgreSQL contract suites using their established
 environment setup. Compare API behavior and authorization with the main branch;
 a structural change does not by itself prove runtime equivalence.
+
+## Finding a feature quickly
+
+| Feature | Canonical frontend location | Backend location |
+| --- | --- | --- |
+| Sidebar | `src/web/app/navigation/` | Application composition and existing policy |
+| Workspace scope | `src/web/app/workspace/`, `src/web/tenants/workspace/` | Existing project and tenant routes |
+| Kingsman | `src/web/identity/` | Existing identity and tenant routes |
+| Harbor | `src/web/gateway/` | Existing Harbor runtime and tenant routes |
+| Environments | `src/web/tenants/configuration/` | `src/server/tenants/` |
+| Guardian | `src/web/catalog/quality/` | Existing security evidence and scorecard routes |
+| Teams | `src/web/catalog/teams/`, `src/web/app/organizations/` | `src/server/teams/` |
+| Access and grants | `src/web/app/governance/` | `src/server/governance/` |
+| Catalog | `src/web/catalog/` | `src/server/catalog/` |
+| User settings | `src/web/app/settings/` | `src/server/settings/` |
+| Customer portal | `src/web/app/customer/` | `src/server/customers/` |
+| Remote Config, Miner, Operations | `src/web/services/` | Existing application service routes |
+
+Sidebar and tenant tab destinations share one typed navigation registry. The
+sidebar does not grant authorization. The top-level workspace selection remains
+the source of truth for project, tenant and environment. Compatibility entry
+points deliberately remain; do not put new implementations in them.
+
+The current reorganization moves 43 frontend modules and 12 server modules
+into capability folders. HTTP route registration, database migrations, build
+entry points, operational scripts and the existing independent storage/template
+packages are unchanged. Some server root modules remain intentionally stable.

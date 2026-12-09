@@ -52,3 +52,14 @@ Batch 2 source changes and regression assertions are committed. Build, typecheck
 Commit `157b5769c7fd95838687e81a54c19b1ddc15e226`: GitHub typecheck, documentation build and DevSecOps passed; console acceptance failed at the two selectors above. Repository-wide formatter reported 86 files; the UX PR's 23 affected files were corrected from the CI formatter diff in isolated style commits. Unrelated baseline formatting remains outside this scope.
 
 Batch 3 verification must use the final head commit. Do not treat prior-commit checks or added tests as evidence of a passing final build. Visual review and live service acceptance are still required.
+
+## Sidebar and source organization follow-up
+
+- Group developer tools, project and tenant directories, direct project tools, security/governance, SaaS operations and account actions.
+- Add searchable project/tenant lists, collapsible project-tool groups, a hide/show navigation control, independent desktop sidebar scrolling, and responsive mobile navigation.
+- Use one typed tenant destination registry for the sidebar and tenant tabs. Existing tab names, onboarding default, workspace scope and role-gated controls are retained.
+- Move frontend application/tenant and selected backend modules to capability folders. Keep original imports as compatibility re-exports. See `console/STRUCTURE.md`.
+- Extend the browser suite to assert sidebar direct navigation, current-page state, search and disclosure. Replace invalid empty native configuration fixtures with tenant creation through the normal UI: the Batch 3 acceptance run failed when an empty configuration reached the tenant workspace.
+- Add a source structure regression test for all moved modules and compatibility entry points.
+
+Verification: Batch 3 head `4d5cf7bece4431fa090f67f1bfb131be191726ad` passed typecheck, build-and-test, documentation and DevSecOps. The developer/customer browser suite passed; the new UX suite timed out at the tenant Overview button with invalid fixture configuration. The fixture is corrected in this follow-up. Final-head browser, build and visual acceptance remain required.

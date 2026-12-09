@@ -20,7 +20,7 @@ import { PlatformSummary } from './PlatformSummary.js';
 import { KingsmanRedirectValidation } from '../../identity/runtime/KingsmanRedirectValidation.js';
 import { RuntimeInspection } from '../runtime/RuntimeInspection.js';
 import { KingsmanRuntimeAdmin } from '../../identity/runtime/KingsmanRuntimeAdmin.js';
-import { AdapterGovernanceWorkspace } from '../../catalog/AdapterGovernanceWorkspace.js';
+import { AdapterGovernanceWorkspace } from '../../catalog/adapters/AdapterGovernanceWorkspace.js';
 
 import { tenantTabs as tabs, type TenantTab as Tab } from './workspace-navigation.js';
 

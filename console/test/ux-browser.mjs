@@ -10,7 +10,6 @@ const store = new ConsoleStore(':memory:');
 const token = randomBytes(32).toString('base64url');
 for (const project of ['alpha', 'beta']) {
   store.addProject({ id: project, name: project === 'alpha' ? 'Alpha workspace' : 'Beta workspace' });
-
 }
 const server = createConsoleApp({
   store,
@@ -72,7 +71,7 @@ try {
   await button('Use dark theme').click();
   assert.equal(await page.locator('.console-layout').getAttribute('data-theme'), 'dark');
   assert.equal(await page.locator('.console-layout').evaluate((el) => getComputedStyle(el).colorScheme), 'dark');
-  await overflow('dark platform overview');
+  await overflow('dark workspace');
   await button('Use light theme').click();
   await page.getByRole('navigation', { name: 'Tenants' }).getByRole('button', { name: 'North', exact: true }).click();
   await page.getByRole('button', { name: 'Open Overview in workspace' }).click();
