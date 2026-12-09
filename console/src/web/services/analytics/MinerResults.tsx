@@ -95,6 +95,41 @@ function Bars({ label, rows, max }: { label: string; rows: { name: string; value
     {rows.map((row, index) => <div key={index} className="miner-bar-row"><span>{row.name}</span><div className="miner-bar-track" aria-hidden="true"><div style={{ width: (row.value / ceiling * 100) + '%' }} /></div><strong>{row.value.toLocaleString()}</strong></div>)}
   </section>;
 }
+function LineChart({ label, rows, ceiling, percentage = false }: {
+  label: string;
+  rows: { name: string; value: number | null }[];
+  ceiling?: number;
+  percentage?: boolean;
+}) {
+  const max = Math.max(1, ceiling ?? Math.max(0, ...rows.map((row) => row.value ?? 0)));
+  const width = 640, height = 230, left = 58, right = 20, top = 18, bottom = 34;
+  const x = (index: number) => left + (width - left - right) * index / Math.max(1, rows.length - 1);
+  const y = (value: number) => top + (height - top - bottom) * (1 - value / max);
+  const format = (value: number) => percentage ? (value * 100).toFixed(0) + '%' : Number(value.toFixed(1)).toLocaleString();
+  let previous: number | null = null;
+  const segments: string[] = [];
+  for (let i = 0; i < rows.length; i++) {
+    const value = rows[i].value;
+    if (value === null) { previous = null; continue; }
+    if (previous !== null) segments.push('M ' + x(i - 1) + ' ' + y(previous) + ' L ' + x(i) + ' ' + y(value));
+    previous = value;
+  }
+  if (!rows.some((row) => row.value !== null)) return <p>No observed values in this period.</p>;
+  return (
+    <figure className="miner-line-chart" aria-label={label}>
+      <figcaption>{label}</figcaption>
+      <svg viewBox={`0 0 ${width} ${height}`} role="img" aria-label={label + '; exact values are listed in the accompanying table'}>
+        {[0, 0.25, 0.5, 0.75, 1].map((fraction) => <g key={fraction}>
+          <line x1={left} x2={width - right} y1={y(max * fraction)} y2={y(max * fraction)} className="miner-grid-line" />
+          <text x={left - 8} y={y(max * fraction) + 4} textAnchor="end">{format(max * fraction)}</text>
+        </g>)}
+        <path d={segments.join(' ')} className="miner-series-line" fill="none" />
+        {rows.map((row, i) => row.value !== null && <circle key={i} cx={x(i)} cy={y(row.value)} r={rows.length > 40 ? 2 : 3.5} className="miner-series-dot"><title>{row.name}: {format(row.value)}</title></circle>)}
+        {rows.map((row, i) => (i === 0 || i === rows.length - 1 || (rows.length > 3 && i === Math.floor(rows.length / 2))) && <text key={i} x={x(i)} y={height - 10} textAnchor={i === 0 ? 'start' : i === rows.length - 1 ? 'end' : 'middle'}>{row.name}</text>)}
+      </svg>
+    </figure>
+  );
+}
 function ResultTable({ result }: { result: Result }) {
   switch (result.kind) {
     case 'trends':
@@ -104,7 +139,9 @@ function ResultTable({ result }: { result: Result }) {
             {result.data.total} {result.data.total === 1 ? 'event' : 'events'} ·{' '}
             {result.data.unique} unique {result.data.unique === 1 ? 'subject' : 'subjects'}
           </p>
-          <Bars label="Event volume chart" rows={result.data.groups.map((row) => ({ name: row.key, value: row.count }))} />
+          {result.data.groups.length > 0 && result.data.groups.every((row) => /^\d{4}-\d{2}-\d{2}$/.test(row.key))
+            ? <LineChart label="Event volume over observed days" rows={result.data.groups.map((row) => ({ name: row.key, value: row.count }))} />
+            : <Bars label="Event volume chart" rows={result.data.groups.map((row) => ({ name: row.key, value: row.count }))} />}
           <Table
             columns={['Day or property value', 'Events']}
             rows={result.data.groups.map((row) => [row.key, row.count])}
@@ -131,7 +168,7 @@ function ResultTable({ result }: { result: Result }) {
       return (
         <>
           <p>{result.data.cohort} subjects reached the first event.</p>
-          <Bars label="Retention curve" max={result.data.cohort} rows={result.data.days.map((row) => ({ name: 'Day ' + row.day, value: row.users }))} />
+          <LineChart label="Return rate by day" ceiling={1} percentage rows={result.data.days.map((row) => ({ name: 'Day ' + row.day, value: row.rate }))} />
           <Table
             columns={['Days since first event', 'Returned', 'Retention']}
             rows={result.data.days.map((row) => [row.day, row.users, percent(row.rate)])}

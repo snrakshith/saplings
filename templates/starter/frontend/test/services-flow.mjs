@@ -18,7 +18,7 @@ export async function verifyProductServices({ browser, page, webUrl, apiUrl, cre
   }
 
   await button('SaaS Operator Console').click();
-  await page.getByRole('heading', { name: 'SaaS Operator Console' }).waitFor();
+  await page.getByRole('heading', { name: 'SaaS Operator Console', level: 1 }).waitFor();
   await operator(credentials.author, 'Connect service');
   await button('Refresh live data').click();
   await page.getByText('Target environment:', { exact: false }).waitFor();

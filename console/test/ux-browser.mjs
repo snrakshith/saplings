@@ -49,7 +49,7 @@ try {
   for (const id of ['alpha', 'beta']) {
     await project.selectOption(id);
     for (const [key, name] of [['north', 'North'], ['south', 'South']]) {
-      await button('Add tenant').click();
+      await page.getByRole('navigation', { name: 'Tenants', exact: true }).getByRole('button', { name: 'Add tenant', exact: true }).click();
       await page.getByLabel('Name', { exact: true }).fill(name);
       await page.getByLabel('Key', { exact: true }).fill(key);
       await page.getByLabel('Kingsman issuer base URL').fill('https://auth.example.invalid');
