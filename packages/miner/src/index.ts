@@ -29,6 +29,7 @@ import type {
   Schema,
   Window,
 } from './types.js';
+import { createAnalyticsWorkspace } from './analytics-workspace.js';
 import { collection, key, permission, reject, window } from './validation.js';
 
 export { campaignSchemas, campaignReport, cleanCampaignEvent } from './campaigns.js';
@@ -168,7 +169,7 @@ export function createMiner(options: {
         return reject('Unknown report type.');
     }
   }
-  return {
+  const core = {
     track: (actor: Actor, input: EventInput) =>
       engine.track(
         actor,
@@ -291,4 +292,5 @@ export function createMiner(options: {
       return store.list<SavedReport>(actor.tenantId, collection(actor, 'reports'));
     },
   };
+  return { ...core, workspace: createAnalyticsWorkspace(store, core.report, now, retentionDays) };
 }
