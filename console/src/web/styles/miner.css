@@ -1,0 +1,16 @@
+/* Miner: analytics navigation, report cards, and aggregate visualizations. */
+.miner-workspace { min-width: 0; }
+.miner-workspace [id^='miner-'] { scroll-margin-top: 13rem; }
+.miner-navigation { display: flex; flex-wrap: wrap; gap: 0.5rem; margin: 1rem 0; border-bottom: 1px solid var(--sapling-border); padding-bottom: 0.75rem; }
+.miner-navigation a { color: var(--sapling-text); font-weight: 550; font-size: 0.85rem; padding: 0.6rem; border-radius: var(--corner); text-decoration: none; background: var(--sapling-background); }
+.miner-navigation a:hover { text-decoration: underline; }
+.miner-report-types { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 9rem), 1fr)); gap: 0.65rem; margin-block: 1rem; }
+.miner-report-types button { display: grid; gap: 0.4rem; text-align: start; padding: 0.85rem; color: var(--sapling-text); background: var(--sapling-surface); border: 1px solid var(--sapling-border); border-radius: var(--corner); font: inherit; cursor: pointer; }
+.miner-report-types button[aria-pressed='true'] { border-color: var(--sapling-primary); box-shadow: inset 0 -3px var(--sapling-primary); }
+.miner-report-types button span { color: var(--sapling-text-muted); font-size: 0.78rem; }
+.miner-library { margin-block: 1.5rem; }
+.miner-bars { display: grid; gap: 0.6rem; padding: 1rem 0; }
+.miner-bar-row { display: grid; grid-template-columns: minmax(6rem, 1fr) minmax(3rem, 2fr) auto; align-items: center; gap: 0.65rem; font-size: 0.8rem; overflow-wrap: anywhere; }
+.miner-bar-track { height: 1rem; border-radius: 0.25rem; background: var(--sapling-background); overflow: hidden; }
+.miner-bar-track > div { height: 100%; background: var(--sapling-primary); border-radius: 0.25rem; }
+@media (max-width: 720px) { .miner-workspace [id^='miner-'] { scroll-margin-top: 1rem; } .miner-bar-row { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto; } }

@@ -8,6 +8,10 @@ export function MinerTargeting({ inventory, apply }: { inventory: Inventory; app
   return (
     <section className="panel">
       <h3>Cohorts and targeting</h3>
+      <p className="muted">{inventory.cohorts.length} saved cohorts · {inventory.flags.length} feature flags</p>
+      <h4>Cohort directory</h4>
+      <ul className="rows feature-inventory">{inventory.cohorts.map(({ id }) => <li key={id}>{id}</li>)}</ul>
+      <h4>Create or update cohort</h4>
       <form
         onSubmit={cohortForm.submit(async (form) => {
           await apply(
@@ -55,6 +59,7 @@ export function MinerTargeting({ inventory, apply }: { inventory: Inventory; app
           </Button>
         </fieldset>
       </form>
+      <h4>Feature flags</h4>
       <form
         onSubmit={flagForm.submit(async (form) => {
           await apply(

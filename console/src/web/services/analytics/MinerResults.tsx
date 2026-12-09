@@ -4,6 +4,8 @@ export type Result =
       kind: 'trends';
       data: { total: number; unique: number; groups: { key: string; count: number }[] };
     }
+  | { kind: 'paths'; data: { anchor: string; subjects: number; withNextEvent: number; withoutNextEvent: number; transitions: { event: string; users: number }[]; truncated: boolean } }
+  | { kind: 'stickiness'; data: { event: string; subjects: number; distribution: { days: number; users: number; rate: number }[] } }
   | { kind: 'funnel'; data: { name: string; users: number }[] }
   | {
       kind: 'comparison';
@@ -30,7 +32,7 @@ const percent = (rate: number | null) => (rate === null ? '—' : (rate * 100).t
 function Table({ columns, rows }: { columns: string[]; rows: Cell[][] }) {
   if (!rows.length) return <p>No activity in the selected period.</p>;
   return (
-    <table className="miner-results-table">
+    <div className="feature-table-scroll" role="region" aria-label="Insight data table" tabIndex={0}><table className="miner-results-table">
       <thead>
         <tr>
           {columns.map((column) => (
@@ -50,7 +52,7 @@ function Table({ columns, rows }: { columns: string[]; rows: Cell[][] }) {
           </tr>
         ))}
       </tbody>
-    </table>
+    </table></div>
   );
 }
 
@@ -87,6 +89,12 @@ function FunnelChart({
   );
 }
 
+function Bars({ label, rows, max }: { label: string; rows: { name: string; value: number }[]; max?: number }) {
+  const ceiling = Math.max(1, max ?? Math.max(0, ...rows.map((row) => row.value)));
+  return <section className="miner-bars" aria-label={label}>
+    {rows.map((row, index) => <div key={index} className="miner-bar-row"><span>{row.name}</span><div className="miner-bar-track" aria-hidden="true"><div style={{ width: (row.value / ceiling * 100) + '%' }} /></div><strong>{row.value.toLocaleString()}</strong></div>)}
+  </section>;
+}
 function ResultTable({ result }: { result: Result }) {
   switch (result.kind) {
     case 'trends':
@@ -96,12 +104,17 @@ function ResultTable({ result }: { result: Result }) {
             {result.data.total} {result.data.total === 1 ? 'event' : 'events'} ·{' '}
             {result.data.unique} unique {result.data.unique === 1 ? 'subject' : 'subjects'}
           </p>
+          <Bars label="Event volume chart" rows={result.data.groups.map((row) => ({ name: row.key, value: row.count }))} />
           <Table
             columns={['Day or property value', 'Events']}
             rows={result.data.groups.map((row) => [row.key, row.count])}
           />
         </>
       );
+    case 'paths':
+      return <><p>{result.data.subjects} anchor subjects · {result.data.withNextEvent} with a next event · {result.data.withoutNextEvent} without one observed</p><Bars label="Next event transitions" max={result.data.subjects} rows={result.data.transitions.map((row) => ({ name: row.event, value: row.users }))} /><Table columns={['Next event', 'Distinct subjects']} rows={result.data.transitions.map((row) => [row.event, row.users])} /><p>Subjects can follow multiple transitions. Counts are not additive. {result.data.truncated && 'Showing the top 20 transitions.'}</p></>;
+    case 'stickiness':
+      return <><p>{result.data.subjects} subjects performed {result.data.event}.</p><Bars label="Active days distribution" max={result.data.subjects} rows={result.data.distribution.map((row) => ({ name: row.days + ' days', value: row.users }))} /><Table columns={['Active days', 'Subjects', 'Share']} rows={result.data.distribution.map((row) => [row.days, row.users, percent(row.rate)])} /></>;
     case 'funnel':
       return <FunnelChart label="Selected population" steps={result.data} />;
     case 'comparison':
@@ -118,6 +131,7 @@ function ResultTable({ result }: { result: Result }) {
       return (
         <>
           <p>{result.data.cohort} subjects reached the first event.</p>
+          <Bars label="Retention curve" max={result.data.cohort} rows={result.data.days.map((row) => ({ name: 'Day ' + row.day, value: row.users }))} />
           <Table
             columns={['Days since first event', 'Returned', 'Retention']}
             rows={result.data.days.map((row) => [row.day, row.users, percent(row.rate)])}

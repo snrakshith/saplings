@@ -14,6 +14,7 @@ import {
 } from './product-analytics.js';
 import { createExperiments } from './experiments.js';
 import { funnel, retention, trends } from './reports.js';
+import { paths, stickiness } from './behavior-reports.js';
 import type {
   Actor,
   Scope,
@@ -87,6 +88,12 @@ export function createMiner(options: {
   ) {
     if (segmented) enforceSmallGroups([new Set(rows.map((row) => row.subject)).size], minimum);
     switch (report.type) {
+      case 'paths':
+      case 'stickiness': {
+        const event = key(report.event);
+        if (!Object.hasOwn(schemas, event)) return reject('Event is not registered.');
+        return report.type === 'paths' ? paths(rows, event, minimum) : stickiness(rows, event, minimum);
+      }
       case 'trend': {
         if (report.property === undefined) {
           const selected = rows.filter((row) => row.name === report.event);
@@ -199,7 +206,9 @@ export function createMiner(options: {
           ? [report.type, report.event, report.property ?? null]
           : report.type === 'funnel'
             ? [report.type, report.steps]
-            : [report.type, report.first, report.returning, report.days];
+            : report.type === 'retention'
+              ? [report.type, report.first, report.returning, report.days]
+              : [report.type, report.event];
       return boundedReport(budget, () =>
         cached(actor, range, definition, budget, async () =>
           query(await engine.events(actor, range, budget), report, Boolean(range.cohort)),

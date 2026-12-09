@@ -1,4 +1,4 @@
-import { FeatureOverview } from '../../components/FeatureOverview.js';
+import { FeatureOverview, LoadingFeature } from '../../components/FeatureOverview.js';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Button } from '@saplings/murphi-ui';
 import { message } from '../../api.js';
@@ -24,6 +24,11 @@ export function Miner({ request }: { request: Request }) {
   const [through, setThrough] = useState(() => readDate(Date.now()));
   const [cohort, setCohort] = useState('');
   const [type, setType] = useState('trend');
+  const [reportSearch, setReportSearch] = useState('');
+  const [eventSearch, setEventSearch] = useState('');
+  const [editing, setEditing] = useState<Record<string, unknown>>();
+  const [editorRevision, setEditorRevision] = useState(0);
+  const [resultWindow, setResultWindow] = useState<{ from: string; through: string; cohort: string }>();
   const [segments, setSegments] = useState<string[]>([]);
   const [experimentId, setExperimentId] = useState<string>();
   const reportForm = useForm();
@@ -48,6 +53,7 @@ export function Miner({ request }: { request: Request }) {
       setReportRunning(true);
     }
     try {
+      if (!Number.isFinite(Date.parse(from)) || !Number.isFinite(Date.parse(through)) || Date.parse(through) < Date.parse(from) || Date.parse(through) - Date.parse(from) >= 90 * day) throw Error('Choose a valid reporting window of up to 90 UTC days.');
       const data = await request(
         '/miner',
         {
@@ -59,6 +65,7 @@ export function Miner({ request }: { request: Request }) {
         controller?.signal,
       );
       if (controller?.signal.aborted) return;
+      if (['report', 'compare-funnel', 'results'].includes(String(input.action))) setResultWindow({ from, through, cohort: input.action === 'compare-funnel' ? 'All subjects and selected cohorts' : cohort || 'All subjects' });
       if (input.action === 'compare-funnel') {
         setExperimentId(undefined);
         setResult({ kind: 'comparison', data } as Result);
@@ -92,9 +99,26 @@ export function Miner({ request }: { request: Request }) {
     void apply(input, refresh).catch((error) => setError(message(error)));
   }
 
+  function preset(days: number) {
+    setFrom(readDate(Date.now() - (days - 1) * day));
+    setThrough(readDate(Date.now()));
+  }
+  function editReport(report?: Record<string, unknown>) {
+    setEditing(report);
+    setType(String(report?.type ?? 'trend'));
+    setSegments([]);
+    setEditorRevision((current) => current + 1);
+  }
+  const reportKinds = [
+    ['trend', 'Trends', 'Measure event volume and unique subjects.'],
+    ['funnel', 'Funnels', 'Measure conversion through ordered steps.'],
+    ['retention', 'Retention', 'Measure return behavior after an event.'],
+    ['paths', 'Paths', 'Explore immediate next events after an anchor.'],
+    ['stickiness', 'Stickiness', 'Measure the distribution of active days.'],
+  ];
   return (
-    <>
-      <section className="panel">
+    <div className="miner-workspace">
+      <section className="panel" id="miner-insights">
         <FeatureOverview
           title="Miner"
           scope="Product intelligence"
@@ -105,11 +129,20 @@ export function Miner({ request }: { request: Request }) {
             { label: 'Saved reports', value: inventory?.reports.length ?? '—' },
           ]}
         />
+        <nav className="miner-navigation" aria-label="Miner workspaces">
+          <a href="#miner-insights">Insights</a>
+          <a href="#miner-library">Saved reports</a>
+          <a href="#miner-events-catalog">Events</a>
+          {inventory?.events.includes('product.active.v1') && <a href="#miner-dashboards">Dashboards</a>}
+          <a href="#miner-audiences">Cohorts & flags</a>
+          <a href="#miner-experiments">Experiments</a>
+          <a href="#miner-growth">Growth</a>
+        </nav>
         <h3>Report filters</h3>
         {error && <p role="alert">{error}</p>}
         {notice && <p role="status">{notice}</p>}
         {!inventory ? (
-          <p role="status">Loading product intelligence…</p>
+          error ? <Button type="button" onClick={() => { setError(''); void load().catch((cause) => setError(message(cause))); }}>Retry loading Miner</Button> : <LoadingFeature label="Loading product intelligence…" />
         ) : (
           <>
             <datalist id="miner-events">
@@ -117,6 +150,9 @@ export function Miner({ request }: { request: Request }) {
                 <option key={name} value={name} />
               ))}
             </datalist>
+            <div className="actions miner-presets" aria-label="Date range presets">
+              {[7, 14, 30, 90].map((days) => <Button key={days} type="button" variant="outlined" onClick={() => preset(days)}>Last {days} days</Button>)}
+            </div>
             <div className="fields">
               <label className="field">
                 Start day (UTC)
@@ -140,9 +176,15 @@ export function Miner({ request }: { request: Request }) {
                 </select>
               </label>
             </div>
+            <div className="miner-report-types" aria-label="Insight types">
+              {reportKinds.map(([id, label, description]) => <button key={id} type="button" aria-pressed={type === id} onClick={() => setType(id)}><strong>{label}</strong><span>{description}</span></button>)}
+            </div>
             <form
-              className="feature-form"
-              onSubmit={reportForm.submit(async (form) => {
+              key={editorRevision}
+              className="feature-form miner-builder"
+              onSubmit={(event) => {
+                const preview = (event.nativeEvent as SubmitEvent).submitter?.getAttribute('value') === 'preview';
+                return reportForm.submit(async (form) => {
                 const report = {
                   id: text(form, 'id'),
                   type,
@@ -155,7 +197,7 @@ export function Miner({ request }: { request: Request }) {
                   returning: text(form, 'returning'),
                   days: Number(form.get('days')),
                 };
-                await apply({ action: 'save-report', report }, true);
+                if (!preview) await apply({ action: 'save-report', report }, true);
                 if (report.type === 'funnel') {
                   await apply({
                     action: 'compare-funnel',
@@ -165,14 +207,15 @@ export function Miner({ request }: { request: Request }) {
                 } else {
                   await apply({ action: 'report', report });
                 }
-              })}
+              })(event);
+              }}
             >
               <fieldset disabled={reportForm.busy || reportRunning}>
                 <h3>Build a report</h3>
                 <div className="fields">
                   <label className="field">
                     Report ID
-                    <input name="id" required defaultValue="onboarding" />
+                    <input name="id" required defaultValue={String(editing?.id ?? "onboarding")} />
                   </label>
                   <label className="field">
                     Report type
@@ -180,25 +223,29 @@ export function Miner({ request }: { request: Request }) {
                       <option value="trend">Trends</option>
                       <option value="funnel">Funnel</option>
                       <option value="retention">Retention</option>
+                      <option value="paths">Paths</option>
+                      <option value="stickiness">Stickiness</option>
                     </select>
                   </label>
-                  {type === 'trend' && (
+                  {(type === 'trend' || type === 'paths' || type === 'stickiness') && (
                     <>
                       <label className="field">
                         Event
-                        <input name="event" list="miner-events" required />
+                        <input name="event" list="miner-events" defaultValue={String(editing?.event ?? "")} required />
                       </label>
-                      <label className="field">
+                      {type === 'trend' && <label className="field">
                         Approved public breakdown property (optional)
-                        <input name="property" />
-                      </label>
+                        <input name="property" defaultValue={String(editing?.property ?? "")} />
+                      </label>}
+                      {type === 'paths' && <p>Immediate next event per subject within 30 minutes, not a full session journey.</p>}
+                      {type === 'stickiness' && <p>Exact number of distinct UTC days each subject performed the event.</p>}
                     </>
                   )}
                   {type === 'funnel' && (
                     <>
                       <label className="field">
                         Ordered events, separated by commas
-                        <input name="steps" required />
+                        <input name="steps" defaultValue={Array.isArray(editing?.steps) ? editing.steps.join(", ") : ""} required />
                       </label>
                       <fieldset>
                         <legend>Compare up to four cohorts (all subjects is the baseline)</legend>
@@ -226,11 +273,11 @@ export function Miner({ request }: { request: Request }) {
                     <>
                       <label className="field">
                         First event
-                        <input name="first" list="miner-events" required />
+                        <input name="first" list="miner-events" defaultValue={String(editing?.first ?? "")} required />
                       </label>
                       <label className="field">
                         Return event
-                        <input name="returning" list="miner-events" required />
+                        <input name="returning" list="miner-events" defaultValue={String(editing?.returning ?? "")} required />
                       </label>
                       <label className="field">
                         Retention days
@@ -239,7 +286,7 @@ export function Miner({ request }: { request: Request }) {
                           type="number"
                           min="1"
                           max="90"
-                          defaultValue={7}
+                          defaultValue={Number(editing?.days ?? 7)}
                           required
                         />
                       </label>
@@ -247,35 +294,37 @@ export function Miner({ request }: { request: Request }) {
                   )}
                 </div>
                 {reportForm.error && <p role="alert">{reportForm.error}</p>}
-                <Button type="submit">Save and run report</Button>
+                <div className="actions"><Button type="submit" value="preview" variant="outlined">Run insight</Button><Button type="submit">Save and run report</Button><Button type="button" variant="text" onClick={() => editReport()}>New insight</Button></div>
               </fieldset>
             </form>
-            <h3>Saved reports</h3>
+            <section id="miner-library" className="miner-library"><h3>Saved reports</h3>
+            <label className="field">Search saved reports<input type="search" value={reportSearch} onChange={(event) => setReportSearch(event.target.value)} /></label>
             {!inventory.reports.length && (
               <p className="muted">No saved reports yet. Build a report above.</p>
             )}
             <ul className="rows feature-inventory">
-              {inventory.reports.map((report) => (
+              {inventory.reports.filter((report) => [report.id, report.type].some((value) => String(value).toLowerCase().includes(reportSearch.trim().toLowerCase()))).map((report) => (
                 <li key={String(report.id)}>
                   <span>
                     {String(report.id)} · {String(report.type)}
                   </span>
-                  <Button
+                  <div className="actions"><Button type="button" variant="outlined" disabled={reportRunning} onClick={() => editReport(report)}>Edit report</Button><Button
                     disabled={reportRunning}
                     variant="outlined"
                     onClick={() => run({ action: 'report', report })}
                   >
                     Run report
-                  </Button>
+                  </Button></div>
                 </li>
               ))}
-            </ul>
+            </ul></section>
+            <section id="miner-events-catalog" className="miner-library"><h3>Event definitions</h3><p>Registered event names, not a live event stream or user profiles.</p><label className="field">Search event definitions<input type="search" value={eventSearch} onChange={(event) => setEventSearch(event.target.value)} /></label><ul className="rows feature-inventory">{inventory.events.filter((name) => name.toLowerCase().includes(eventSearch.trim().toLowerCase())).map((name) => <li key={name}><code>{name}</code><Button type="button" variant="outlined" onClick={() => editReport({ type: 'trend', event: name })}>Explore event</Button></li>)}</ul></section>
           </>
         )}
         {reportRunning && (
           <Button onClick={() => activeReport.current?.abort()}>Cancel running report</Button>
         )}
-        {result && <MinerResults result={result} />}
+        {result && <><p className="muted">Result window: {resultWindow?.from} – {resultWindow?.through} UTC · {resultWindow?.cohort}</p><MinerResults result={result} /><Button type="button" variant="outlined" onClick={() => downloadAnalytics('miner-insight.json', { window: resultWindow, ...result })}>Export aggregate insight</Button></>}
         {result?.kind === 'experiment' && experimentId && (
           <Button onClick={() => run({ action: 'experiment-export', id: experimentId })}>
             Export aggregate experiment results for selected window
@@ -284,12 +333,12 @@ export function Miner({ request }: { request: Request }) {
       </section>
       {inventory && (
         <>
-          {inventory.events.includes('product.active.v1') && <ProductAnalytics request={request} />}
-          <MinerTargeting inventory={inventory} apply={apply} />
-          <MinerExperiments inventory={inventory} apply={apply} run={run} />
-          <GrowthManagement request={request} />
+          {inventory.events.includes('product.active.v1') && <div id="miner-dashboards"><ProductAnalytics request={request} /></div>}
+          <div id="miner-audiences"><MinerTargeting inventory={inventory} apply={apply} /></div>
+          <div id="miner-experiments"><MinerExperiments inventory={inventory} apply={apply} run={run} /></div>
+          <div id="miner-growth"><GrowthManagement request={request} /></div>
         </>
       )}
-    </>
+    </div>
   );
 }

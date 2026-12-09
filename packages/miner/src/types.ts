@@ -75,4 +75,6 @@ export type ExperimentRecord = Experiment & {
 export type SavedReport =
   | { id: string; type: 'trend'; event: string; property?: string }
   | { id: string; type: 'funnel'; steps: string[] }
-  | { id: string; type: 'retention'; first: string; returning: string; days: number };
+  | { id: string; type: 'retention'; first: string; returning: string; days: number }
+  | { id: string; type: 'paths'; event: string }
+  | { id: string; type: 'stickiness'; event: string };
