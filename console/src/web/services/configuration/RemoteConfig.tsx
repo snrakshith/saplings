@@ -1,3 +1,4 @@
+import { EmptyFeature, FeatureOverview } from '../../components/FeatureOverview.js';
 import { useEffect, useState } from 'react';
 import { Button } from '@saplings/murphi-ui';
 import { message, parseJson } from '../../api.js';
@@ -34,6 +35,7 @@ type History = {
 };
 
 export function RemoteConfig({ request }: { request: Request }) {
+  const [loadingDocuments, setLoadingDocuments] = useState(true);
   const [documents, setDocuments] = useState<{ key: string; audience: string }[]>([]);
   const [selected, setSelected] = useState('');
   const [history, setHistory] = useState<History>();
@@ -52,10 +54,11 @@ export function RemoteConfig({ request }: { request: Request }) {
       ({ documents }) => {
         if (!active) return;
         setDocuments(documents);
+        setLoadingDocuments(false);
         setSelected(documents[0]?.key ?? '');
       },
       (error) => {
-        if (active) setError(message(error));
+        if (active) { setError(message(error)); setLoadingDocuments(false); }
       },
     );
     return () => {
@@ -136,9 +139,16 @@ export function RemoteConfig({ request }: { request: Request }) {
     }
   }
   return (
-    <section className="panel">
-      <h2>Remote Config</h2>
-      <p>Review and publish a versioned JSON document for this application.</p>
+    <section className="panel feature-panel">
+      <FeatureOverview title="Remote Config" scope="Versioned application configuration" description="Review and publish a versioned JSON document for this application."
+        metrics={[
+          { label: 'Documents', value: loadingDocuments ? '—' : documents.length },
+          { label: 'Latest revision', value: history?.latest ?? '—' },
+          { label: 'Published revision', value: history?.published ?? '—' },
+          { label: 'Editor', value: dirty ? 'Unsaved changes' : history ? 'Saved revision' : 'Not loaded' },
+        ]} />
+      {loadingDocuments && <p role="status">Loading configuration documents…</p>}
+      {!loadingDocuments && !error && !documents.length && <EmptyFeature title="No configuration documents">Register a configuration document in the application before managing its revisions.</EmptyFeature>}
       <label className="field">
         Document
         <select
@@ -164,7 +174,7 @@ export function RemoteConfig({ request }: { request: Request }) {
             Published revision {history.published ?? 'none'} · Latest {latest?.number ?? 0} (
             {latest?.state ?? 'empty'})
           </p>
-          <div className="fields">
+          <div className="fields config-editor-grid">
             <section>
               <h3>Published JSON</h3>
               <pre className="setup-example">{JSON.stringify(published?.value ?? {}, null, 2)}</pre>

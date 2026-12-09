@@ -11,22 +11,28 @@ export function RuntimeSecurityWorkspace({
   api,
   projectId,
   environment,
+  selectedTenantId,
+  fixedScope = false,
 }: {
   api: ReturnType<typeof consoleApi>;
   projectId: string;
   environment: string;
+  selectedTenantId?: string;
+  fixedScope?: boolean;
 }) {
   const [tenants, setTenants] = useState<{ id: string; name: string }[]>([]);
-  const [tenant, setTenant] = useState('');
+  const [localTenant, setTenant] = useState('');
+  const tenant = fixedScope ? selectedTenantId ?? '' : localTenant;
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
   return (
-    <section>
+    <section className="feature-form">
       <h3>Tenant runtime security remediation</h3>
       <p>
         Live runtime findings use the existing application operator permissions. Runtime status and
         project scanner evidence are separate records.
       </p>
+      {fixedScope ? <p className="scope-banner">{tenant ? 'Using the selected workspace tenant.' : 'Select a tenant in Workspace context to inspect runtime findings.'}</p> : <>
       <Button
         type="button"
         disabled={busy}
@@ -58,7 +64,7 @@ export function RuntimeSecurityWorkspace({
             </option>
           ))}
         </select>
-      </label>
+      </label></>}
       {tenant && (
         <RuntimeFindingControls
           key={projectId + ':' + tenant + ':' + environment}

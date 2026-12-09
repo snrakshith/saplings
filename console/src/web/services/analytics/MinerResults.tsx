@@ -63,7 +63,7 @@ function FunnelChart({
 }) {
   const initial = steps[0]?.users ?? 0;
   return (
-    <section aria-label={label}>
+    <section className="feature-chart" aria-label={label}>
       <h4>{label}</h4>
       {steps.map((step, index) => {
         const previous = index ? steps[index - 1].users : initial;
@@ -154,7 +154,7 @@ function ResultTable({ result }: { result: Result }) {
 
 export function MinerResults({ result }: { result: Result }) {
   return (
-    <section aria-label="Miner results" aria-live="polite">
+    <section className="feature-results" aria-label="Miner results" aria-live="polite">
       <h3>Results</h3>
       <ResultTable result={result} />
     </section>

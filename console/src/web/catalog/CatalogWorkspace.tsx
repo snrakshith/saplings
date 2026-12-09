@@ -38,12 +38,16 @@ export function CatalogWorkspace({
   projectId,
   initialGroup,
   openTeams,
+  environment,
+  tenantId,
 }: {
   api: ReturnType<typeof consoleApi>;
   operator: ConsoleSession;
   projectId?: string;
   initialGroup?: 'packages' | 'scaffolds';
   openTeams: () => void;
+  environment?: string;
+  tenantId?: string;
 }) {
   const [groupId, setGroupId] = useState<string>(
     () => initialGroup ?? (readJourneyLink(location.hash) ? 'scaffolds' : 'packages'),
@@ -270,10 +274,12 @@ export function CatalogWorkspace({
       )}
       {group.id === 'readiness' && projectId && (
         <SecurityEvidenceWorkspace
-          key={projectId}
+          key={JSON.stringify([projectId, tenantId, environment])}
           api={api}
           operator={operator}
           projectId={projectId}
+          tenantId={tenantId}
+          environment={environment}
         />
       )}
       {group.id === 'readiness' && <QualityEvidence />}

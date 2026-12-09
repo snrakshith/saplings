@@ -1,3 +1,4 @@
+import { SecurityEvidenceWorkspace } from '../catalog/quality/SecurityEvidenceWorkspace.js';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Button } from '@saplings/murphi-ui';
 import type { ConsoleSession, Project, ProjectSummary, Tenant } from '../../contracts.js';
@@ -35,7 +36,8 @@ type Screen =
   | 'access'
   | 'grants'
   | 'settings'
-  | 'teams';
+  | 'teams'
+  | 'guardian';
 
 export function Console({
   token,
@@ -183,6 +185,8 @@ export function Console({
         settingsActive={screen === 'settings'}
         openTeams={() => setScreen('teams')}
         teamsActive={screen === 'teams'}
+        openGuardian={() => setScreen('guardian')}
+        guardianActive={screen === 'guardian'}
         openAudit={() => setScreen('audit')}
         openGrants={() => setScreen('grants')}
         openOperator={() => {
@@ -342,6 +346,11 @@ export function Console({
               <p role="status">Select an accessible project to manage its teams.</p>
             )}
           </>
+        ) : screen === 'guardian' ? (
+          <>
+            <header className="page-heading"><h1>Guardian</h1><p>Security evidence, runtime findings and remediation for the selected workspace.</p></header>
+            {project ? <SecurityEvidenceWorkspace key={JSON.stringify([project.id, tenantId, effectiveEnvironment])} api={api} operator={operator} projectId={project.id} tenantId={tenantId} environment={effectiveEnvironment} /> : <section className="panel empty"><h2>Select a project</h2><p>Choose an accessible project to review security evidence.</p></section>}
+          </>
         ) : screen === 'access' ? (
           <AccessPreview
             key={JSON.stringify([project?.id, tenantId, effectiveEnvironment])}
@@ -380,6 +389,8 @@ export function Console({
             operator={operator}
             projectId={project?.id}
             initialGroup={catalogInitialGroup}
+            environment={effectiveEnvironment}
+            tenantId={tenantId}
             openTeams={() => setScreen('teams')}
             key={catalogInitialGroup}
           />

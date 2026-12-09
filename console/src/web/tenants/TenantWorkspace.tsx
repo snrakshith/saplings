@@ -1,3 +1,4 @@
+import { FeatureOverview } from '../components/FeatureOverview.js';
 import { useState } from 'react';
 import { Button } from '@saplings/murphi-ui';
 import { environments } from '../../environments.js';
@@ -22,6 +23,7 @@ import { KingsmanRuntimeAdmin } from './KingsmanRuntimeAdmin.js';
 import { AdapterGovernanceWorkspace } from '../catalog/AdapterGovernanceWorkspace.js';
 
 const tabs = [
+  'Overview',
   'Onboarding',
   'Kingsman',
   'Harbor',
@@ -61,6 +63,8 @@ export function TenantWorkspace({
   const scopeReady = Boolean(draftEnvironment || sharedSelected);
   const path = tenantPath(project.id, tenant.id);
   const { kingsman, harbor } = tenant;
+  const routeCount = harbor.spec.services.reduce((total, service) => total + service.routes.length, 0);
+  const clientCount = kingsman.spec.clients.length;
   const save = async (config: unknown) => {
     setNotice('');
     const updated = await api<Tenant>(path, 'PUT', { revision: tenant.revision, config });
@@ -104,8 +108,51 @@ export function TenantWorkspace({
       <div className="notice" role="status">
         {notice}
       </div>
+      {tab === 'Overview' && (
+        <>
+          <FeatureOverview
+            title="Project workspace overview"
+            description="Configure identity, routing and application capabilities, then connect a trusted runtime."
+            scope="Saved tenant draft · not live health"
+            metrics={[
+              { label: 'OIDC clients', value: clientCount },
+              { label: 'Gateway routes', value: routeCount },
+              { label: 'Draft revision', value: tenant.revision },
+              { label: 'Selected scope', value: preferredEnvironment || 'Not selected' },
+            ]}
+          />
+          <section className="panel">
+            <h2>Get your application ready</h2>
+            <p>Follow the setup sequence or open any tool directly. Saved drafts do not prove deployment.</p>
+            <div className="feature-card-grid">
+              {([
+                ['Onboarding', 'SDK capabilities', 'Create and validate setup drafts for application capabilities.', 'Open setup checklist'],
+                ['Kingsman', 'Identity and access', 'Configure the issuer and OIDC clients. Inspect runtime identity when connected.', 'Manage identity'],
+                ['Harbor', 'API gateway', 'Define routes and upstreams, then inspect runtime routing and policies.', 'Manage routes'],
+                ['Environment platform', 'Environment configuration', 'Review independent native drafts and promote revisions.', 'Manage environment'],
+                ['Adapters', 'Provider integrations', 'Review binding metadata and provider compatibility.', 'Manage adapters'],
+                ['Operations', 'Application operations', 'Connect the application service to inspect and manage runtime capabilities.', 'Open operations'],
+              ] as const).map(([destination, title, description, action], index) => (
+                <article className="feature-card" key={destination}>
+                  <span className="feature-eyebrow">Step {index + 1}</span><h3>{title}</h3><p>{description}</p>
+                  <Button type="button" variant="outlined" onClick={() => setTab(destination)}>{action}</Button>
+                </article>
+              ))}
+            </div>
+          </section>
+          <section className="panel">
+            <h2>Application tools</h2>
+            <div className="feature-card-grid">
+              {(['Remote Config', 'Miner', 'Configuration', 'Export'] as const).map((destination) => (
+                <button className="feature-shortcut" key={destination} type="button" onClick={() => setTab(destination)}>{destination} <span aria-hidden="true">→</span></button>
+              ))}
+            </div>
+          </section>
+        </>
+      )}
       {tab === 'Onboarding' && (
         <>
+          <FeatureOverview title="Application setup" description="Start with the SDK checklist. Open Overview for the full project journey." scope="Draft setup" actions={<Button type="button" variant="outlined" onClick={() => setTab('Overview')}>Open workspace overview</Button>} />
           {draftEnvironment && (
             <RuntimeTenant
               key={draftEnvironment}

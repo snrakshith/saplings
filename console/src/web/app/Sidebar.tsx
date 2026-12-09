@@ -13,6 +13,8 @@ export function Sidebar({
   settingsActive,
   openTeams,
   teamsActive,
+  openGuardian,
+  guardianActive,
   openAudit,
   openGrants,
   openOperator,
@@ -36,6 +38,8 @@ export function Sidebar({
   settingsActive: boolean;
   openTeams: () => void;
   teamsActive: boolean;
+  openGuardian: () => void;
+  guardianActive: boolean;
   openAudit: () => void;
   openGrants: () => void;
   openOperator: () => void;
@@ -86,6 +90,7 @@ export function Sidebar({
         >
           Teams
         </button>
+        <button type="button" className="project-link" aria-current={guardianActive ? 'page' : undefined} onClick={openGuardian}>Guardian</button>
         <button
           type="button"
           className="project-link"

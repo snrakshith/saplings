@@ -1,3 +1,4 @@
+import { FeatureOverview } from '../../components/FeatureOverview.js';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Button } from '@saplings/murphi-ui';
 import { message } from '../../api.js';
@@ -94,7 +95,13 @@ export function Miner({ request }: { request: Request }) {
   return (
     <>
       <section className="panel">
-        <h2>Miner</h2>
+        <FeatureOverview title="Miner" scope="Product intelligence" description="Choose a reporting window, build an analysis and explore the results. Counts below reflect the loaded inventory, not event volume."
+          metrics={[
+            { label: 'Event definitions', value: inventory?.events.length ?? '—' },
+            { label: 'Cohorts', value: inventory?.cohorts.length ?? '—' },
+            { label: 'Saved reports', value: inventory?.reports.length ?? '—' },
+          ]} />
+        <h3>Report filters</h3>
         {error && <p role="alert">{error}</p>}
         {notice && <p role="status">{notice}</p>}
         {!inventory ? (
@@ -129,7 +136,7 @@ export function Miner({ request }: { request: Request }) {
                 </select>
               </label>
             </div>
-            <form
+            <form className="feature-form"
               onSubmit={reportForm.submit(async (form) => {
                 const report = {
                   id: text(form, 'id'),
@@ -238,7 +245,9 @@ export function Miner({ request }: { request: Request }) {
                 <Button type="submit">Save and run report</Button>
               </fieldset>
             </form>
-            <ul className="rows">
+            <h3>Saved reports</h3>
+            {!inventory.reports.length && <p className="muted">No saved reports yet. Build a report above.</p>}
+            <ul className="rows feature-inventory">
               {inventory.reports.map((report) => (
                 <li key={String(report.id)}>
                   <span>

@@ -1,3 +1,4 @@
+import { FeatureOverview } from '../components/FeatureOverview.js';
 import { useState } from 'react';
 import { Button } from '@saplings/murphi-ui';
 import type { GatewayConfig } from '@saplings/harbor';
@@ -16,9 +17,18 @@ export function Gateway({
   const [destination, setDestination] = useState('');
   const selected = editing === 'new' ? undefined : editing;
   return (
-    <section className="panel">
+    <>
+      <FeatureOverview title="Harbor routing" scope="Shared native draft"
+        description="Manage incoming paths, HTTP services and upstream targets. Live traffic and applied policies are separate."
+        metrics={[
+          { label: 'Routes', value: config.spec.services.reduce((total, service) => total + service.routes.length, 0) },
+          { label: 'Services', value: config.spec.services.length },
+          { label: 'Upstreams', value: config.spec.upstreams.length },
+        ]}
+      />
+      <section className="panel feature-panel">
       <div className="section-head top">
-        <h2>Harbor routing</h2>
+        <h2>Route inventory</h2>
         <Button
           type="button"
           onClick={() => {
@@ -46,6 +56,7 @@ export function Gateway({
           close={() => setEditing(undefined)}
         />
       )}
-    </section>
+      </section>
+    </>
   );
 }

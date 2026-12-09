@@ -1,3 +1,4 @@
+import { EmptyFeature } from '../../components/FeatureOverview.js';
 import { GovernedStorageActions, type StorageActions } from '../GovernedStorageActions.js';
 import { StorageUploadRequest } from '../StorageUploadRequest.js';
 import { useState } from 'react';
@@ -116,6 +117,8 @@ export function Operations({
   api?: ReturnType<typeof consoleApi>;
 }) {
   const [section, setSection] = useState<string>('health');
+  const [operationQuery, setOperationQuery] = useState('');
+  const visibleGroups = operationGroups.map((group) => ({ ...group, ids: group.ids.filter((id) => (group.label + ' ' + operationLabel(id) + ' ' + id).toLowerCase().includes(operationQuery.trim().toLowerCase())) })).filter((group) => group.ids.length);
   const [snapshot, setSnapshot] = useState<Snapshot>();
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
@@ -180,8 +183,10 @@ export function Operations({
         Live target data, not onboarding drafts. Access depends on your application operator
         permissions.
       </p>
-      <nav className="operation-groups" aria-label="Operations workspaces">
-        {operationGroups.map((group) => (
+      <label className="field">Search operations<input type="search" value={operationQuery} onChange={(event) => setOperationQuery(event.target.value)} /></label>
+      {!visibleGroups.length && <EmptyFeature title="No matching operations">Try health, billing, storage or notifications.</EmptyFeature>}
+      <nav className="operation-groups feature-operation-groups" aria-label="Operations workspaces">
+        {visibleGroups.map((group) => (
           <section key={group.label}>
             <h3>{group.label}</h3>
             {group.ids.map((id) => (
@@ -207,10 +212,11 @@ export function Operations({
           </section>
         ))}
       </nav>
-      <h3>{operationLabel(section)}</h3>
+      <div className="section-head"><h3>{operationLabel(section)}</h3>
       <Button type="button" disabled={busy} onClick={() => void load()}>
         Refresh live data
-      </Button>
+      </Button></div>
+      {!snapshot && !busy && !error && <EmptyFeature title="No live data loaded">Select an operation or refresh live data to inspect the authorized target.</EmptyFeature>}
       {busy && <p role="status">Loading application data…</p>}
       <FormError error={error} />
       {operationResult && (

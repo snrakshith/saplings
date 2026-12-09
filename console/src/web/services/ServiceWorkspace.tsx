@@ -1,3 +1,4 @@
+import { FeatureOverview } from '../components/FeatureOverview.js';
 import { useCallback, useEffect, useState } from 'react';
 import { Button } from '@saplings/murphi-ui';
 import { type consoleApi, message } from '../api.js';
@@ -29,6 +30,8 @@ export function ServiceWorkspace({
   const scope = JSON.stringify([path, environment]);
   const operator = connection?.scope === scope ? connection.token : '';
   const [targetError, setTargetError] = useState('');
+  const [refreshTargets, setRefreshTargets] = useState(0);
+  const [operationView, setOperationView] = useState<'workspaces' | 'credentials' | 'api'>('workspaces');
   useEffect(() => {
     let active = true;
     setLoadingTargets(true);
@@ -47,7 +50,7 @@ export function ServiceWorkspace({
     return () => {
       active = false;
     };
-  }, [api, path]);
+  }, [api, path, refreshTargets]);
   useEffect(() => {
     setConnection(undefined);
     setInput('');
@@ -67,8 +70,18 @@ export function ServiceWorkspace({
   );
   return (
     <>
+      <FeatureOverview
+        title={section === 'Operations' ? 'Application service workspace' : section === 'Miner' ? 'Product intelligence workspace' : 'Remote configuration workspace'}
+        scope="Runtime service"
+        description={section === 'Operations' ? 'Operate application health, commerce, communication and governance from one workspace.' : section === 'Miner' ? 'Build reports, explore events and manage experiments with application-scoped data.' : 'Review and publish configuration revisions and controlled rollouts.'}
+        metrics={[
+          { label: 'Workspace environment', value: preferredEnvironment || 'Not selected' },
+          { label: 'Service target', value: loadingTargets ? 'Checking…' : targetError ? 'Unavailable' : environment ? 'Configured' : 'Not configured' },
+          { label: 'Operator credential', value: operator ? 'Provided' : 'Not provided', note: 'Authorization is checked by runtime requests.' },
+        ]}
+      />
       <form
-        className="panel"
+        className="panel feature-panel"
         onSubmit={(event) => {
           event.preventDefault();
           if (!environment || !input.trim()) return;
@@ -77,7 +90,7 @@ export function ServiceWorkspace({
           setInput('');
         }}
       >
-        <h2>Connect application service</h2>
+        <div className="section-head top"><h2>Connect application service</h2><Button type="button" variant="outlined" disabled={loadingTargets} onClick={() => { setConnection(undefined); setInput(''); setRefreshTargets((value) => value + 1); }}>Refresh targets</Button></div>
         <p className="scope-banner">Selected environment: <strong>{preferredEnvironment || 'Not selected'}</strong></p>
         <FormError error={targetError} />
         {loadingTargets ? <p role="status">Loading service targets…</p> : !targetError && (
@@ -118,9 +131,14 @@ export function ServiceWorkspace({
           <RemoteConfig key={session} request={request} />
         ) : section === 'Operations' ? (
           <>
-            <RuntimeApiExplorer key={'api-' + session} request={request} />
-            <MachineCredentials key={'machine-' + session} request={request} />
-            <Operations
+            <nav className="tabs" aria-label="Application service tools">
+              {([['workspaces', 'Operations workspaces'], ['credentials', 'Machine credentials'], ['api', 'API explorer']] as const).map(([id, label]) => (
+                <button type="button" key={id} aria-current={operationView === id ? 'page' : undefined} onClick={() => setOperationView(id)}>{label}</button>
+              ))}
+            </nav>
+            <div hidden={operationView !== 'api'}><RuntimeApiExplorer key={'api-' + session} request={request} /></div>
+            <div hidden={operationView !== 'credentials'}><MachineCredentials key={'machine-' + session} request={request} /></div>
+            <div hidden={operationView !== 'workspaces'}><Operations
               key={session}
               request={request}
               api={api}
@@ -134,7 +152,7 @@ export function ServiceWorkspace({
                     }
                   : undefined;
               })()}
-            />
+            /></div>
           </>
         ) : (
           <Miner key={session} request={request} />

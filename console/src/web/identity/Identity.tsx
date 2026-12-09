@@ -1,3 +1,4 @@
+import { FeatureOverview } from '../components/FeatureOverview.js';
 import { useState } from 'react';
 import { Button } from '@saplings/murphi-ui';
 import type { RealmClient, RealmConfig } from '@saplings/kingsman';
@@ -17,16 +18,24 @@ export function Identity({
   const [editing, setEditing] = useState<{ client?: RealmClient }>();
   const removal = useForm();
   return (
-    <section className="panel">
-      <h2>Kingsman identity</h2>
-      <p>
-        Set the HTTPS issuer and register OIDC clients for this tenant. Use Configuration to edit
-        roles, organizations, confidential client credentials, and other realm settings.
-      </p>
-      <IssuerForm config={config} save={save} />
+    <>
+      <FeatureOverview title="Kingsman identity" scope="Shared native draft"
+        description="Manage application sign-in, issuer settings and OIDC clients. Runtime status is shown separately."
+        metrics={[
+          { label: 'Registered clients', value: config.spec.clients.length },
+          { label: 'Enabled clients', value: config.spec.clients.filter((client) => client.enabled !== false).length },
+          { label: 'Realm', value: config.metadata.name },
+        ]}
+      />
+      <section className="panel feature-panel">
+        <h2>Issuer configuration</h2>
+        <p>Set the HTTPS issuer. Use Configuration for advanced roles, organizations and confidential client credentials.</p>
+        <IssuerForm config={config} save={save} />
+      </section>
+      <section className="panel feature-panel">
 
-      <div className="section-head">
-        <h3>OIDC clients</h3>
+      <div className="section-head top">
+        <h2>OIDC clients</h2>
         <Button type="button" onClick={() => setEditing({})}>
           Add client
         </Button>
@@ -64,6 +73,7 @@ export function Identity({
           </Button>
         </form>
       )}
-    </section>
+      </section>
+    </>
   );
 }
