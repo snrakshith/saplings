@@ -186,7 +186,12 @@ export interface IdentityDependencies {
   resolveSecret?: (ref: string) => Promise<string>;
   organizationInvitationDelivery?: import('./organization-invitation-delivery.js').OrganizationInvitationDelivery;
   /** Host verifies independent, fresh, single-use email proof bound to realm, org and recipient. */
-  verifyInvitedEmail?: (input: { realm: string; organizationId: string; email: string; proof: string }) => Promise<boolean>;
+  verifyInvitedEmail?: (input: {
+    realm: string;
+    organizationId: string;
+    email: string;
+    proof: string;
+  }) => Promise<boolean>;
   sendAction?: (event: {
     type: 'VERIFY_EMAIL' | 'RESET_PASSWORD' | 'INVITE';
     userId: string;

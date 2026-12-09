@@ -56,8 +56,13 @@ export function operatorGrantRoutes(grants: ManagedGrantRepository) {
     trackRequest(req, async () => {
       admin(res);
       const input = object(req.body);
-      if (!/^[a-f0-9-]{36}$/.test(req.params.id) || Object.keys(input).length !== 1 ||
-        typeof input.revision !== 'number' || !Number.isSafeInteger(input.revision) || input.revision < 1)
+      if (
+        !/^[a-f0-9-]{36}$/.test(req.params.id) ||
+        Object.keys(input).length !== 1 ||
+        typeof input.revision !== 'number' ||
+        !Number.isSafeInteger(input.revision) ||
+        input.revision < 1
+      )
         throw new InputError('Invalid grant rotation.');
       res.json(await grants.rotate(req.params.id, input.revision));
     }),

@@ -187,9 +187,7 @@ test('mapped subjects can be provisioned without project grants and cannot bypas
     clientId: 'console-introspection',
     clientSecret: 'fixture-client-secret',
     grants: [{ subject: 'owner', id: 'owner', role: 'viewer', projects: [] }],
-    platformOrganizations: [
-      { id: 'org-a', name: 'A', projects: [], provisionerSubject: 'owner' },
-    ],
+    platformOrganizations: [{ id: 'org-a', name: 'A', projects: [], provisionerSubject: 'owner' }],
     platformOrganizationAdmin: true,
   };
   const authenticate = enterpriseAuthenticator(settings, async () =>
@@ -258,25 +256,50 @@ test('project environment ceilings intersect subject grants and never widen anot
       enterpriseAuthenticator({
         ...settings,
         platformOrganizations: [
-          { ...settings.platformOrganizations[0], projectEnvironments: { foreign: ['production'] } },
+          {
+            ...settings.platformOrganizations[0],
+            projectEnvironments: { foreign: ['production'] },
+          },
         ],
       }),
     /environment scope/,
   );
 });
 
-
 test('mapped machine credentials require explicit organization authority and intersect every ceiling', () => {
   const machineId = 'managed:11111111-1111-4111-8111-111111111111';
   const settings = {
-    endpoint: 'https://identity.example.test/introspect', issuer: 'https://identity.example.test',
-    audience: 'console', clientId: 'console', clientSecret: 'fixture-secret',
+    endpoint: 'https://identity.example.test/introspect',
+    issuer: 'https://identity.example.test',
+    audience: 'console',
+    clientId: 'console',
+    clientSecret: 'fixture-secret',
     grants: [{ subject: 'owner', id: 'owner', role: 'viewer', projects: [] }],
-    platformOrganizations: [{ id: 'org-a', name: 'A', projects: ['a', 'b'], projectEnvironments: { a: ['staging'], b: ['production'] } }],
-    platformMachines: [{ id: machineId, organizationId: 'org-a', role: 'operator', projects: ['a', 'b'], environments: ['staging'] }],
+    platformOrganizations: [
+      {
+        id: 'org-a',
+        name: 'A',
+        projects: ['a', 'b'],
+        projectEnvironments: { a: ['staging'], b: ['production'] },
+      },
+    ],
+    platformMachines: [
+      {
+        id: machineId,
+        organizationId: 'org-a',
+        role: 'operator',
+        projects: ['a', 'b'],
+        environments: ['staging'],
+      },
+    ],
   };
   const auth = enterpriseAuthenticator(settings);
-  const raw = { id: machineId, role: 'operator', projects: ['a', 'b', 'foreign'], environments: ['staging', 'production'] };
+  const raw = {
+    id: machineId,
+    role: 'operator',
+    projects: ['a', 'b', 'foreign'],
+    environments: ['staging', 'production'],
+  };
   const grant = auth.scopeMachineGrant(raw);
   assert.deepEqual(grant.projects, ['a']);
   assert.equal(grant.machinePrincipal, true);
@@ -286,22 +309,55 @@ test('mapped machine credentials require explicit organization authority and int
   assert.equal(auth.scopeMachineGrant({ ...raw, id: 'unbound' }), undefined);
   assert.equal(auth.scopeMachineGrant({ ...raw, role: 'editor' }), undefined);
   assert.equal(auth.scopeMachineGrant({ ...raw, environments: ['production'] }), undefined);
-  assert.throws(() => enterpriseAuthenticator({ ...settings, platformMachines: [{ ...settings.platformMachines[0], projects: ['foreign'] }] }), /machine binding/);
+  assert.throws(
+    () =>
+      enterpriseAuthenticator({
+        ...settings,
+        platformMachines: [{ ...settings.platformMachines[0], projects: ['foreign'] }],
+      }),
+    /machine binding/,
+  );
 });
 
 test('native platform machine claims are narrowed by current host bindings', async () => {
   const id = '11111111-1111-4111-8111-111111111111';
   const settings = {
-    endpoint: 'https://identity.example.test/introspect', issuer: 'https://identity.example.test',
-    audience: 'console-browser', clientId: 'console', clientSecret: 'fixture-secret',
+    endpoint: 'https://identity.example.test/introspect',
+    issuer: 'https://identity.example.test',
+    audience: 'console-browser',
+    clientId: 'console',
+    clientSecret: 'fixture-secret',
     grants: [{ subject: 'owner', id: 'owner', role: 'editor', projects: ['a'] }],
-    platformOrganizations: [{ id: 'org-a', name: 'A', projects: ['a'], projectEnvironments: { a: ['staging'] } }],
+    platformOrganizations: [
+      { id: 'org-a', name: 'A', projects: ['a'], projectEnvironments: { a: ['staging'] } },
+    ],
     platformOrganizationAdmin: true,
   };
-  let claims = { active: true, iss: settings.issuer, aud: [settings.audience], exp: Math.floor(Date.now()/1000)+60,
-    sub: 'platform-machine:' + id, client_id: settings.clientId, token_type: 'Bearer',
-    platform_project_bindings: [{ id: 'a', organizationId: 'org-a', active: true, revision: 1, environments: ['staging', 'production'] }],
-    platform_service_account: { id, organizationId: 'org-a', role: 'editor', projects: ['a', 'foreign'], environments: ['staging', 'production'] } };
+  let claims = {
+    active: true,
+    iss: settings.issuer,
+    aud: [settings.audience],
+    exp: Math.floor(Date.now() / 1000) + 60,
+    sub: 'platform-machine:' + id,
+    client_id: settings.clientId,
+    token_type: 'Bearer',
+    platform_project_bindings: [
+      {
+        id: 'a',
+        organizationId: 'org-a',
+        active: true,
+        revision: 1,
+        environments: ['staging', 'production'],
+      },
+    ],
+    platform_service_account: {
+      id,
+      organizationId: 'org-a',
+      role: 'editor',
+      projects: ['a', 'foreign'],
+      environments: ['staging', 'production'],
+    },
+  };
   const auth = enterpriseAuthenticator(settings, async () => Response.json(claims));
   const token = 'Bearer sop_' + id + '.' + 'a'.repeat(43);
   const grant = await auth(token);
@@ -312,24 +368,60 @@ test('native platform machine claims are narrowed by current host bindings', asy
   assert.equal(await auth(token, 'owner'), undefined);
   claims = { ...claims, client_id: 'other' };
   assert.equal(await auth(token), undefined);
-  assert.equal(auth.scopeMachineGrant({ id: 'managed:' + id, role: 'editor', projects: ['a'], environments: ['staging'] }), undefined);
+  assert.equal(
+    auth.scopeMachineGrant({
+      id: 'managed:' + id,
+      role: 'editor',
+      projects: ['a'],
+      environments: ['staging'],
+    }),
+    undefined,
+  );
 });
 
 test('native mapping requires persistent active bindings while keeping owner provisioning ceilings separate', async () => {
   const settings = {
-    endpoint: 'https://identity.example.test/introspect', issuer: 'https://identity.example.test',
-    audience: 'console-browser', clientId: 'console', clientSecret: 'fixture-secret',
+    endpoint: 'https://identity.example.test/introspect',
+    issuer: 'https://identity.example.test',
+    audience: 'console-browser',
+    clientId: 'console',
+    clientSecret: 'fixture-secret',
     grants: [{ subject: 'owner', id: 'owner', role: 'editor', projects: ['a', 'b'] }],
-    platformOrganizations: [{ id: 'org', name: 'Org', projects: ['a', 'b'], projectEnvironments: { a: ['shared', 'staging'], b: ['shared'] } }],
+    platformOrganizations: [
+      {
+        id: 'org',
+        name: 'Org',
+        projects: ['a', 'b'],
+        projectEnvironments: { a: ['shared', 'staging'], b: ['shared'] },
+      },
+    ],
     platformOrganizationAdmin: true,
   };
-  let claims = { active: true, iss: settings.issuer, aud: [settings.audience], exp: Math.floor(Date.now()/1000)+60,
-    sub: 'owner', organization_memberships: [{ id: 'org', role: 'org-owner' }], platform_project_bindings: [] };
+  let claims = {
+    active: true,
+    iss: settings.issuer,
+    aud: [settings.audience],
+    exp: Math.floor(Date.now() / 1000) + 60,
+    sub: 'owner',
+    organization_memberships: [{ id: 'org', role: 'org-owner' }],
+    platform_project_bindings: [],
+  };
   const auth = enterpriseAuthenticator(settings, async () => Response.json(claims));
   const token = 'Bearer fixture-access-token';
   assert.deepEqual((await auth(token, 'owner')).projects, []);
-  assert.deepEqual(auth.organizationProjectCeiling('owner', 'org'), { a: ['shared', 'staging'], b: ['shared'] });
-  claims.platform_project_bindings = [{ id: 'a', organizationId: 'org', active: true, revision: 1, environments: ['shared', 'production'] }];
+  assert.deepEqual(auth.organizationProjectCeiling('owner', 'org'), {
+    a: ['shared', 'staging'],
+    b: ['shared'],
+  });
+  claims.platform_project_bindings = [
+    {
+      id: 'a',
+      organizationId: 'org',
+      active: true,
+      revision: 1,
+      environments: ['shared', 'production'],
+    },
+  ];
   const grant = await auth(token, 'owner');
   assert.deepEqual(grant.projects, ['a']);
   assert.deepEqual(grant.projectEnvironments.a, ['shared']);

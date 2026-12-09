@@ -241,24 +241,42 @@ export function createConsoleApp({
   api.use(auditRequests(auditRepository));
   api.get('/session', (_req, res) => {
     const { id, role, environments, projectEnvironments } = currentOperator(res);
-    res.json({ id, role, ...(environments && { environments }), ...(projectEnvironments && { projectEnvironments }) });
+    res.json({
+      id,
+      role,
+      ...(environments && { environments }),
+      ...(projectEnvironments && { projectEnvironments }),
+    });
   });
   api.get('/platform-organizations', async (req, res) => {
     const actor = currentOperator(res);
     if (req.get('authorization') || !actor.id.startsWith('sso:'))
       throw new InputError('Verified browser identity required.', 403);
     const organizations = actor.platformOrganizations;
-    const enabled = enterprise?.organizationAdminEnabled === true && actor.organizationEnforced === true;
+    const enabled =
+      enterprise?.organizationAdminEnabled === true && actor.organizationEnforced === true;
     const identity = enabled ? await browser?.identityAuthorization(req) : undefined;
     res.json({
       available: organizations !== undefined,
       ...(actor.projectEnvironments && { projectEnvironments: actor.projectEnvironments }),
       administrationEnabled:
         enterprise?.organizationAdminEnabled === true && actor.organizationEnforced === true,
-      organizations: (organizations ?? []).map((org) => ({ ...org,
-        ...(identity && org.role === 'org-owner' && { bindingCeilings: enterprise?.organizationProjectCeiling(identity.subject, org.id) ?? {} }),
-        ...(enabled && org.role === 'org-owner' && enterprise?.organizationCanArchive(org.id) && { canArchive: true }) })),
-      ...(identity && { creationSlots: enterprise?.organizationCreationSlots(identity.subject).filter((slot) => !organizations?.some((org) => org.id === slot.id)) ?? [] }),
+      organizations: (organizations ?? []).map((org) => ({
+        ...org,
+        ...(identity &&
+          org.role === 'org-owner' && {
+            bindingCeilings: enterprise?.organizationProjectCeiling(identity.subject, org.id) ?? {},
+          }),
+        ...(enabled &&
+          org.role === 'org-owner' &&
+          enterprise?.organizationCanArchive(org.id) && { canArchive: true }),
+      })),
+      ...(identity && {
+        creationSlots:
+          enterprise
+            ?.organizationCreationSlots(identity.subject)
+            .filter((slot) => !organizations?.some((org) => org.id === slot.id)) ?? [],
+      }),
     });
   });
   api.get('/ci-evidence', async (req, res) =>
@@ -347,7 +365,15 @@ export function createConsoleApp({
   );
   api.get('/directory-search', async (req, res) =>
     trackRequest(req, async () => {
-      res.json(await searchConsoleDirectory(store, currentOperator(res), req.query, res.locals.nativeResourceAllowed, res.locals.nativeDirectory));
+      res.json(
+        await searchConsoleDirectory(
+          store,
+          currentOperator(res),
+          req.query,
+          res.locals.nativeResourceAllowed,
+          res.locals.nativeDirectory,
+        ),
+      );
     }),
   );
   api.get('/access-preview', (req, res) => {
@@ -364,8 +390,11 @@ export function createConsoleApp({
           throw new InputError('Invalid audit filter.');
         return value;
       };
-      if (status !== undefined && status !== 'intent' &&
-          (typeof status !== 'string' || !/^[1-5][0-9]{2}$/.test(status)))
+      if (
+        status !== undefined &&
+        status !== 'intent' &&
+        (typeof status !== 'string' || !/^[1-5][0-9]{2}$/.test(status))
+      )
         throw new InputError('Invalid audit status.');
       const cursor = before === undefined ? undefined : Number(before);
       if (
@@ -392,22 +421,37 @@ export function createConsoleApp({
     trackRequest(req, async () => {
       const actor = currentOperator(res);
       if (
-        req.get('authorization') || !actor.organizationEnforced ||
-        !enterprise?.organizationAdminEnabled || !browser || !(await browser.freshMfa(req))
+        req.get('authorization') ||
+        !actor.organizationEnforced ||
+        !enterprise?.organizationAdminEnabled ||
+        !browser ||
+        !(await browser.freshMfa(req))
       )
         throw new InputError('Verified browser identity with fresh MFA required.', 403);
       const identity = await browser.identityAuthorization(req);
       const body = object(req.body);
       if (
-        !identity || Object.keys(body).length !== 2 || typeof body.organizationId !== 'string' ||
-        typeof body.name !== 'string' || !body.name.trim() || body.name.length > 100 ||
-        !enterprise.organizationCreationSlots(identity.subject).some((slot) => slot.id === body.organizationId)
+        !identity ||
+        Object.keys(body).length !== 2 ||
+        typeof body.organizationId !== 'string' ||
+        typeof body.name !== 'string' ||
+        !body.name.trim() ||
+        body.name.length > 100 ||
+        !enterprise
+          .organizationCreationSlots(identity.subject)
+          .some((slot) => slot.id === body.organizationId)
       )
         throw new InputError('Organization provisioning not authorized.', 403);
-      const result = await enterprise.organizationOperation(identity.authorization, body.organizationId, {
-        action: 'organization-create',
-        name: body.name,
-      }, [], res.locals.auditRequestId);
+      const result = await enterprise.organizationOperation(
+        identity.authorization,
+        body.organizationId,
+        {
+          action: 'organization-create',
+          name: body.name,
+        },
+        [],
+        res.locals.auditRequestId,
+      );
       res.status(result.status).json(result.data);
     }),
   );
@@ -458,10 +502,26 @@ export function createConsoleApp({
       const operation = object(req.body);
       const action = String(operation.action);
       const admin = ['org-owner', 'org-admin'].includes(org.role);
-      const delegated = ['teams', 'team-rename', 'access-list', 'access-request', 'access-revoke', 'ownership-list', 'project-permission-list', 'project-permission-request', 'project-permission-revoke'].includes(action);
+      const delegated = [
+        'teams',
+        'team-rename',
+        'access-list',
+        'access-request',
+        'access-revoke',
+        'ownership-list',
+        'project-permission-list',
+        'project-permission-request',
+        'project-permission-revoke',
+      ].includes(action);
       if (!admin && !delegated) throw new InputError('Organization administrator required.', 403);
-      if (action === 'organization-archive' && (org.role !== 'org-owner' || !enterprise.organizationCanArchive(orgId)))
-        throw new InputError('Detach every host project binding and authorize archival first.', 403);
+      if (
+        action === 'organization-archive' &&
+        (org.role !== 'org-owner' || !enterprise.organizationCanArchive(orgId))
+      )
+        throw new InputError(
+          'Detach every host project binding and authorize archival first.',
+          403,
+        );
       if (
         ![
           'members',
@@ -514,44 +574,104 @@ export function createConsoleApp({
       )
         throw new InputError('Unsupported organization operation.');
       if (
-        !['members', 'invitations', 'audit', 'teams', 'roles', 'access-list', 'ownership-list', 'project-role-list', 'service-account-list', 'project-binding-list', 'project-permission-list', 'team-access-review', 'project-access-review'].includes(action) &&
+        ![
+          'members',
+          'invitations',
+          'audit',
+          'teams',
+          'roles',
+          'access-list',
+          'ownership-list',
+          'project-role-list',
+          'service-account-list',
+          'project-binding-list',
+          'project-permission-list',
+          'team-access-review',
+          'project-access-review',
+        ].includes(action) &&
         !(await browser.freshMfa(req))
       )
         throw new InputError('Fresh MFA required for organization administration.', 403);
       const identity = await browser.identityAuthorization(req);
       if (!identity) throw new InputError('Verified browser session required.', 401);
-      if (['ownership-assign', 'project-role-list', 'project-role-set', 'project-permission-request', 'project-access-review'].includes(action)) {
-        if (typeof operation.projectId !== 'string' || !org.projects.includes(operation.projectId) || !environmentAllowed(scopeForProject(actor, operation.projectId), 'shared'))
+      if (
+        [
+          'ownership-assign',
+          'project-role-list',
+          'project-role-set',
+          'project-permission-request',
+          'project-access-review',
+        ].includes(action)
+      ) {
+        if (
+          typeof operation.projectId !== 'string' ||
+          !org.projects.includes(operation.projectId) ||
+          !environmentAllowed(scopeForProject(actor, operation.projectId), 'shared')
+        )
           throw new InputError('Project ownership scope denied.', 403);
         await store.project(operation.projectId);
       }
       if (action === 'project-binding-list' || action === 'project-binding-set') {
         if (org.role !== 'org-owner') throw new InputError('Organization owner required.', 403);
         const ceilings = enterprise.organizationProjectCeiling(identity.subject, orgId);
-        const permittedProjects = Object.keys(ceilings).filter((project) => ceilings[project]!.includes('shared'));
+        const permittedProjects = Object.keys(ceilings).filter((project) =>
+          ceilings[project]!.includes('shared'),
+        );
         if (action === 'project-binding-set') {
-          if (Object.hasOwn(operation, 'ceiling') || typeof operation.projectId !== 'string' || !permittedProjects.includes(operation.projectId))
+          if (
+            Object.hasOwn(operation, 'ceiling') ||
+            typeof operation.projectId !== 'string' ||
+            !permittedProjects.includes(operation.projectId)
+          )
             throw new InputError('Project binding outside host ceiling.', 403);
           await store.project(operation.projectId);
           operation.ceiling = ceilings[operation.projectId];
         }
-        const result = await enterprise.organizationOperation(identity.authorization, orgId, operation, permittedProjects, res.locals.auditRequestId);
+        const result = await enterprise.organizationOperation(
+          identity.authorization,
+          orgId,
+          operation,
+          permittedProjects,
+          res.locals.auditRequestId,
+        );
         res.status(result.status).json(result.data);
         return;
       }
-      const allowedProjects = org.projects.filter((project) => environmentAllowed(scopeForProject(actor, project), 'shared'));
+      const allowedProjects = org.projects.filter((project) =>
+        environmentAllowed(scopeForProject(actor, project), 'shared'),
+      );
       if (action === 'service-account-create') {
-        if (!Array.isArray(operation.projects) || operation.projects.some((project) => typeof project !== 'string' || !allowedProjects.includes(project)))
+        if (
+          !Array.isArray(operation.projects) ||
+          operation.projects.some(
+            (project) => typeof project !== 'string' || !allowedProjects.includes(project),
+          )
+        )
           throw new InputError('Service account project scope denied.', 403);
         for (const project of operation.projects) await store.project(project as string);
       }
       if (action.startsWith('service-account-')) {
-        if (Object.hasOwn(operation, 'ceiling')) throw new InputError('Unexpected service account field.');
-        operation.ceiling = { role: actor.role, projects: Object.fromEntries(allowedProjects.map((project) => [
-          project, [...environments, 'shared', 'default'].filter((environment) => environmentAllowed(scopeForProject(actor, project), environment)),
-        ])) };
+        if (Object.hasOwn(operation, 'ceiling'))
+          throw new InputError('Unexpected service account field.');
+        operation.ceiling = {
+          role: actor.role,
+          projects: Object.fromEntries(
+            allowedProjects.map((project) => [
+              project,
+              [...environments, 'shared', 'default'].filter((environment) =>
+                environmentAllowed(scopeForProject(actor, project), environment),
+              ),
+            ]),
+          ),
+        };
       }
-      const result = await enterprise.organizationOperation(identity.authorization, orgId, operation, allowedProjects, res.locals.auditRequestId);
+      const result = await enterprise.organizationOperation(
+        identity.authorization,
+        orgId,
+        operation,
+        allowedProjects,
+        res.locals.auditRequestId,
+      );
       res.status(result.status).json(result.data);
     }),
   );

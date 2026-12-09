@@ -207,7 +207,9 @@ export async function verifyProductServices({ browser, page, webUrl, apiUrl, cre
     await page.getByLabel('First event', { exact: true }).fill('starter.viewed');
     await page.getByLabel('Return event', { exact: true }).fill('starter.viewed');
     await button('Run insight').click();
-    await results.getByText('No qualifying cohorts in complete observed periods.', { exact: true }).waitFor();
+    await results
+      .getByText('No qualifying cohorts in complete observed periods.', { exact: true })
+      .waitFor();
     await page.getByLabel('Report type').selectOption('lifecycle');
     await page.getByLabel('Event', { exact: true }).fill('starter.viewed');
     await button('Run insight').click();

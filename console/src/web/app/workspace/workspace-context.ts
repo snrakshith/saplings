@@ -7,7 +7,9 @@ import { environments } from '../../../environments.js';
 
 export function workspaceEnvironments(operator: ConsoleSession, projectId?: string): string[] {
   const scoped =
-    projectId && operator.projectEnvironments && Object.hasOwn(operator.projectEnvironments, projectId)
+    projectId &&
+    operator.projectEnvironments &&
+    Object.hasOwn(operator.projectEnvironments, projectId)
       ? operator.projectEnvironments[projectId]
       : undefined;
   return [...environments, 'shared', 'default'].filter(

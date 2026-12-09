@@ -58,14 +58,22 @@ test('admin issues scoped credentials once and revocation applies to subsequent 
     assert.equal(list[0].id, grant.id);
     assert.ok(!JSON.stringify(list).includes(token));
     assert.ok(!JSON.stringify(list).includes('digest'));
-    assert.equal((await call('/operator-grants/' + grant.id + '/rotate', token, { revision: 1 })).status, 403);
-    const rotated = await (await call('/operator-grants/' + grant.id + '/rotate', admin, { revision: grant.revision })).json();
+    assert.equal(
+      (await call('/operator-grants/' + grant.id + '/rotate', token, { revision: 1 })).status,
+      403,
+    );
+    const rotated = await (
+      await call('/operator-grants/' + grant.id + '/rotate', admin, { revision: grant.revision })
+    ).json();
     assert.equal(rotated.grant.id, grant.id);
     assert.equal(rotated.grant.revision, 2);
     assert.equal(rotated.grant.expiresAt, grant.expiresAt);
     assert.equal((await call('/projects', token)).status, 401);
     assert.equal((await call('/projects', rotated.token)).status, 200);
-    assert.equal((await call('/operator-grants/' + grant.id + '/rotate', admin, { revision: 1 })).status, 409);
+    assert.equal(
+      (await call('/operator-grants/' + grant.id + '/rotate', admin, { revision: 1 })).status,
+      409,
+    );
     assert.equal((await call('/operator-grants/' + grant.id + '/revoke', admin, {})).status, 200);
     assert.equal((await call('/projects', rotated.token)).status, 401);
   } finally {

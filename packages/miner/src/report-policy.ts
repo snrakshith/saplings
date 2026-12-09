@@ -162,11 +162,13 @@ export function createReportAdmission(globalLimit = 16, scopeLimit = 4) {
   return async <T>(actor: Actor, task: () => Promise<T>): Promise<T> => {
     const scope = JSON.stringify([actor.tenantId, actor.projectId, actor.environment]);
     const count = scopes.get(scope) ?? 0;
-    if (active >= globalLimit || count >= scopeLimit) return reject('Analytics is busy; retry shortly.', 429);
+    if (active >= globalLimit || count >= scopeLimit)
+      return reject('Analytics is busy; retry shortly.', 429);
     active++;
     scopes.set(scope, count + 1);
-    try { return await task(); }
-    finally {
+    try {
+      return await task();
+    } finally {
       active--;
       const next = (scopes.get(scope) ?? 1) - 1;
       if (next) scopes.set(scope, next);

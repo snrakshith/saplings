@@ -2,7 +2,11 @@ import { test } from 'vitest';
 import assert from 'node:assert/strict';
 import { randomBytes } from 'node:crypto';
 import { MemoryIdentityStore } from '../packages/kingsman/src/store.ts';
-import { enqueueInvitationDelivery, flushInvitationDeliveries, startOrganizationInvitationWorker } from '../packages/kingsman/src/organization-invitation-delivery.ts';
+import {
+  enqueueInvitationDelivery,
+  flushInvitationDeliveries,
+  startOrganizationInvitationWorker,
+} from '../packages/kingsman/src/organization-invitation-delivery.ts';
 
 test('invitation delivery is encrypted, retryable, deduplicated and removed on revocation', async () => {
   const store = new MemoryIdentityStore();
@@ -10,12 +14,19 @@ test('invitation delivery is encrypted, retryable, deduplicated and removed on r
   const attempts = [];
   let now = 100;
   const token = 'test-invitation-token';
-  const port = { key: randomBytes(32), async send(input) {
-    attempts.push(input);
-    if (attempts.length === 1) throw Error('ambiguous receipt');
-  }};
+  const port = {
+    key: randomBytes(32),
+    async send(input) {
+      attempts.push(input);
+      if (attempts.length === 1) throw Error('ambiguous receipt');
+    },
+  };
   const make = (id) => ({
-    id, publicId: id, orgId: 'org', email: 'member@example.test', expiresAt: now + 600_000,
+    id,
+    publicId: id,
+    orgId: 'org',
+    email: 'member@example.test',
+    expiresAt: now + 600_000,
     delivery: enqueueInvitationDelivery(port, realm, id, token, now),
   });
   await store.put(realm, 'org-invitations', make('one'));
@@ -36,10 +47,19 @@ test('invitation delivery is encrypted, retryable, deduplicated and removed on r
 
 test('expired queued invitations are removed without calling the email provider', async () => {
   const store = new MemoryIdentityStore();
-  const port = { key: randomBytes(32), async send() { assert.fail('expired invitation dispatched'); } };
+  const port = {
+    key: randomBytes(32),
+    async send() {
+      assert.fail('expired invitation dispatched');
+    },
+  };
   await store.put('platform', 'org-invitations', {
-    id: 'expired', publicId: 'expired', orgId: 'org', email: 'member@example.test',
-    expiresAt: 100, delivery: enqueueInvitationDelivery(port, 'platform', 'expired', 'secret', 1),
+    id: 'expired',
+    publicId: 'expired',
+    orgId: 'org',
+    email: 'member@example.test',
+    expiresAt: 100,
+    delivery: enqueueInvitationDelivery(port, 'platform', 'expired', 'secret', 1),
   });
   assert.equal(await flushInvitationDeliveries(store, 'platform', port, () => 100), 0);
   assert.equal(await store.get('platform', 'org-invitations', 'expired'), undefined);
@@ -48,7 +68,9 @@ test('expired queued invitations are removed without calling the email provider'
 test('invitation worker drains in-flight work on shutdown and does not overlap', async () => {
   let finish;
   let calls = 0;
-  const pending = new Promise((resolve) => { finish = resolve; });
+  const pending = new Promise((resolve) => {
+    finish = resolve;
+  });
   const worker = startOrganizationInvitationWorker(async () => {
     calls++;
     await pending;
@@ -57,7 +79,9 @@ test('invitation worker drains in-flight work on shutdown and does not overlap',
   await Promise.resolve();
   assert.equal(calls, 1);
   let stopped = false;
-  const stop = worker.stop().then(() => { stopped = true; });
+  const stop = worker.stop().then(() => {
+    stopped = true;
+  });
   await Promise.resolve();
   assert.equal(stopped, false);
   finish();
@@ -69,19 +93,31 @@ test('invitation worker drains in-flight work on shutdown and does not overlap',
 
 test('worker reports a generic failure without leaking the provider error', async () => {
   const errors = [];
-  const worker = startOrganizationInvitationWorker(async () => {
-    throw Error('sensitive provider response');
-  }, { onFailure: (...args) => errors.push(args) });
+  const worker = startOrganizationInvitationWorker(
+    async () => {
+      throw Error('sensitive provider response');
+    },
+    { onFailure: (...args) => errors.push(args) },
+  );
   await worker.stop();
   assert.deepEqual(errors, [[]]);
 });
 
 test('provider acknowledgement persists without the encrypted invitation payload', async () => {
   const store = new MemoryIdentityStore();
-  const port = { key: randomBytes(32), async send() { return { id: 'provider-123', status: 'queued' }; } };
+  const port = {
+    key: randomBytes(32),
+    async send() {
+      return { id: 'provider-123', status: 'queued' };
+    },
+  };
   await store.put('platform', 'org-invitations', {
-    id: 'receipt-row', publicId: 'receipt-row', orgId: 'org', email: 'member@example.test',
-    expiresAt: 60000, delivery: enqueueInvitationDelivery(port, 'platform', 'receipt-row', 'secret', 1),
+    id: 'receipt-row',
+    publicId: 'receipt-row',
+    orgId: 'org',
+    email: 'member@example.test',
+    expiresAt: 60000,
+    delivery: enqueueInvitationDelivery(port, 'platform', 'receipt-row', 'secret', 1),
   });
   assert.equal(await flushInvitationDeliveries(store, 'platform', port, () => 2), 1);
   const row = await store.get('platform', 'org-invitations', 'receipt-row');

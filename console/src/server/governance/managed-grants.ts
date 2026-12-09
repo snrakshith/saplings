@@ -68,7 +68,10 @@ export class ManagedGrants {
       commitHook?.(id);
       this.db.exec('COMMIT');
       const { ttlHours: _ttlHours, ...metadata } = input;
-      return { grant: { ...metadata, id, createdAt, expiresAt, revokedAt: null, revision: 1 }, token };
+      return {
+        grant: { ...metadata, id, createdAt, expiresAt, revokedAt: null, revision: 1 },
+        token,
+      };
     } catch (error) {
       this.db.exec('ROLLBACK');
       throw error;
@@ -205,15 +208,20 @@ export class ManagedGrants {
     }
   }
   rotate(id: string, revision: number) {
-    if (!Number.isSafeInteger(revision) || revision < 1) throw new InputError('Invalid grant revision.');
+    if (!Number.isSafeInteger(revision) || revision < 1)
+      throw new InputError('Invalid grant revision.');
     const { token, digest } = issueManagedCredential();
     this.db.exec('BEGIN IMMEDIATE');
     try {
-      const result = this.db.prepare(
-        'UPDATE console_operator_grants SET digest=?,revision=revision+1 WHERE id=? AND revision=? AND revoked_at IS NULL AND expires_at>? AND NOT EXISTS(SELECT 1 FROM console_emergency_requests WHERE grant_id=?)',
-      ).run(digest, id, revision, this.now(), id);
+      const result = this.db
+        .prepare(
+          'UPDATE console_operator_grants SET digest=?,revision=revision+1 WHERE id=? AND revision=? AND revoked_at IS NULL AND expires_at>? AND NOT EXISTS(SELECT 1 FROM console_emergency_requests WHERE grant_id=?)',
+        )
+        .run(digest, id, revision, this.now(), id);
       if (!result.changes) throw new InputError('Grant unavailable or changed.', 409);
-      const row = this.db.prepare('SELECT ' + projection + ' FROM console_operator_grants WHERE id=?').get(id) as Row;
+      const row = this.db
+        .prepare('SELECT ' + projection + ' FROM console_operator_grants WHERE id=?')
+        .get(id) as Row;
       this.db.exec('COMMIT');
       return { grant: decode(row), token };
     } catch (error) {

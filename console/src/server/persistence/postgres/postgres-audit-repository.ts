@@ -69,7 +69,14 @@ export function postgresAuditRepository(
     async consoleAudit(filters = {}) {
       const predicates: string[] = [],
         values: unknown[] = [];
-      for (const field of ['actor', 'project', 'tenant', 'environment', 'action', 'requestId'] as const) {
+      for (const field of [
+        'actor',
+        'project',
+        'tenant',
+        'environment',
+        'action',
+        'requestId',
+      ] as const) {
         const v = filters[field];
         if (v !== undefined) {
           if (!key.test(v)) throw Error('Invalid audit filter');

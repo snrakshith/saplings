@@ -57,22 +57,33 @@ export function createResendOrganizationInvitationDelivery(
 ) {
   const url = new URL(options.consoleUrl);
   if (
-    url.protocol !== 'https:' || url.username || url.password || url.search || url.hash ||
-    !/^[a-zA-Z0-9_.-]{1,128}$/.test(options.realm) || options.encryptionKey.length !== 32
+    url.protocol !== 'https:' ||
+    url.username ||
+    url.password ||
+    url.search ||
+    url.hash ||
+    !/^[a-zA-Z0-9_.-]{1,128}$/.test(options.realm) ||
+    options.encryptionKey.length !== 32
   )
     throw Error('Invalid platform invitation delivery configuration');
-  const provider = createResendAdapter({ ...options, timeoutMs: Math.min(options.timeoutMs ?? 8000, 8000) });
+  const provider = createResendAdapter({
+    ...options,
+    timeoutMs: Math.min(options.timeoutMs ?? 8000, 8000),
+  });
   const key = new Uint8Array(options.encryptionKey);
   return {
     key,
-    async send(input: {
-      realm: string;
-      organizationId: string;
-      email: string;
-      token: string;
-      expiresAt: number;
-      idempotencyKey: string;
-    }, signal: AbortSignal) {
+    async send(
+      input: {
+        realm: string;
+        organizationId: string;
+        email: string;
+        token: string;
+        expiresAt: number;
+        idempotencyKey: string;
+      },
+      signal: AbortSignal,
+    ) {
       signal.throwIfAborted();
       if (
         input.realm !== options.realm ||
@@ -99,7 +110,10 @@ export function createResendOrganizationInvitationDelivery(
       });
       if (!receipt.id || !['queued', 'sent'].includes(receipt.status))
         throw Error('Invitation provider acknowledgement unavailable');
-      return { id: receipt.id, status: receipt.status } as { id: string; status: 'queued' | 'sent' };
+      return { id: receipt.id, status: receipt.status } as {
+        id: string;
+        status: 'queued' | 'sent';
+      };
     },
   };
 }

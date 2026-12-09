@@ -188,6 +188,7 @@ test('web categories default to the mature starter runtime without duplicating i
     assert.match(files.get('apps/web/src/features/category/dashboard-profile.ts'), /primary/);
     assert.ok(files.has('packages/domain/dashboard.mjs'));
     assert.ok(files.has('apps/api/src/services/miner-routes.ts'));
+    assert.ok(files.has('apps/api/src/services/miner-notice-handler.ts'));
     assert.ok(files.has('deploy/compose.yaml'));
     assert.ok(files.has('deploy/helm/saplings-app/Chart.yaml'));
     assert.ok(files.has('scripts/deploy-helm.sh'));

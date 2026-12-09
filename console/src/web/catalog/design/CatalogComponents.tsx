@@ -319,12 +319,19 @@ export function CatalogComponents({
                 Ownership:{' '}
                 {details.ownership.team
                   ? details.ownership.team.name +
-                    (details.ownership.team.owner ? ' · owner ' + details.ownership.team.owner : '') +
+                    (details.ownership.team.owner
+                      ? ' · owner ' + details.ownership.team.owner
+                      : '') +
                     ' · revision ' +
                     (details.ownership.ownershipRevision ?? details.ownership.team.revision)
                   : 'Unverified or inaccessible'}
               </p>
-              {details.ownership.source === 'organization-project' && <p>Inherited from the current organization project owner; member details are available in Teams.</p>}
+              {details.ownership.source === 'organization-project' && (
+                <p>
+                  Inherited from the current organization project owner; member details are
+                  available in Teams.
+                </p>
+              )}
               {details.ownership.team && details.ownership.source !== 'organization-project' && (
                 <ul>
                   {details.ownership.members.map((m) => (

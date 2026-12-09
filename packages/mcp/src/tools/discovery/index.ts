@@ -8,13 +8,17 @@ export function discoveryTools(catalog: Catalog): ToolDefinition[] {
   return [
     {
       name: 'search_reference',
-      description: 'Search bundled package README references or adapter metadata. No project files, credentials or live provider calls.',
-      inputSchema: schema({
-        query: text(100),
-        kind: { type: 'string', enum: ['documentation', 'integration'] },
-        limit: { type: 'integer', minimum: 1, maximum: 50 },
-        offset: { type: 'integer', minimum: 0, maximum: 1000 },
-      }, ['query', 'kind']),
+      description:
+        'Search bundled package README references or adapter metadata. No project files, credentials or live provider calls.',
+      inputSchema: schema(
+        {
+          query: text(100),
+          kind: { type: 'string', enum: ['documentation', 'integration'] },
+          limit: { type: 'integer', minimum: 1, maximum: 50 },
+          offset: { type: 'integer', minimum: 0, maximum: 1000 },
+        },
+        ['query', 'kind'],
+      ),
       run: (args) => {
         const query = string(args, 'query', 100).trim().toLowerCase();
         if (!query) throw Error('Search term required');
@@ -22,22 +26,59 @@ export function discoveryTools(catalog: Catalog): ToolDefinition[] {
         const kind = string(args, 'kind', 20);
         const take = Math.min(50, limit(args));
         const offset = typeof args.offset === 'number' ? args.offset : 0;
-        const matches = (value: string) => terms.every((term) => value.toLowerCase().includes(term));
-        const rows = kind === 'documentation'
-          ? catalog.list().flatMap((item) => {
-            const entry = catalog.get(item.name);
-            const heading = [item.name, item.description, ...item.exports].join(' ');
-            if (!matches(heading + '\n' + entry.readme)) return [];
-            const index = entry.readme.toLowerCase().indexOf(terms[0]!);
-            const start = Math.max(0, index - 80);
-            const snippet = index < 0 ? entry.readme.slice(0, 240) : entry.readme.slice(start, start + 240);
-            return [{ id: item.name, name: item.name, description: item.description.slice(0, 300), snippet, version: item.version, kind: 'documentation' }];
-          })
-          : catalog.adapters().filter((item) => matches([item.id, item.category, item.scope, item.package ?? '', item.entry ?? '', item.status].join(' ')))
-            .map((item) => ({ id: item.id, name: item.id, description: item.category + ' · ' + item.scope, status: item.status, liveVerified: item.liveVerified, kind: 'integration' }));
+        const matches = (value: string) =>
+          terms.every((term) => value.toLowerCase().includes(term));
+        const rows =
+          kind === 'documentation'
+            ? catalog.list().flatMap((item) => {
+                const entry = catalog.get(item.name);
+                const heading = [item.name, item.description, ...item.exports].join(' ');
+                if (!matches(heading + '\n' + entry.readme)) return [];
+                const index = entry.readme.toLowerCase().indexOf(terms[0]!);
+                const start = Math.max(0, index - 80);
+                const snippet =
+                  index < 0 ? entry.readme.slice(0, 240) : entry.readme.slice(start, start + 240);
+                return [
+                  {
+                    id: item.name,
+                    name: item.name,
+                    description: item.description.slice(0, 300),
+                    snippet,
+                    version: item.version,
+                    kind: 'documentation',
+                  },
+                ];
+              })
+            : catalog
+                .adapters()
+                .filter((item) =>
+                  matches(
+                    [
+                      item.id,
+                      item.category,
+                      item.scope,
+                      item.package ?? '',
+                      item.entry ?? '',
+                      item.status,
+                    ].join(' '),
+                  ),
+                )
+                .map((item) => ({
+                  id: item.id,
+                  name: item.id,
+                  description: item.category + ' · ' + item.scope,
+                  status: item.status,
+                  liveVerified: item.liveVerified,
+                  kind: 'integration',
+                }));
         rows.sort((a, b) => a.id.localeCompare(b.id));
         const items = rows.slice(offset, offset + take);
-        return { items, next: offset + take < rows.length && offset + take <= 1000 ? offset + take : null, source: 'bundled-catalog', total: rows.length };
+        return {
+          items,
+          next: offset + take < rows.length && offset + take <= 1000 ? offset + take : null,
+          source: 'bundled-catalog',
+          total: rows.length,
+        };
       },
     },
     {

@@ -2,7 +2,12 @@ import { trackRequest } from '../hosting-security.js';
 import type { RequestHandler, Response } from 'express';
 import type { enterpriseAuthenticator } from './enterprise-auth.js';
 import type { browserAuthentication } from '../browser-auth.js';
-import { consoleGrants, operatorMayAccess, scopeForPath, type ConsoleGrant } from './operator-policy.js';
+import {
+  consoleGrants,
+  operatorMayAccess,
+  scopeForPath,
+  type ConsoleGrant,
+} from './operator-policy.js';
 import { nativeDirectory, nativeResourceAllowed } from './native-resource-policy.js';
 
 export const localRequestsOnly: RequestHandler = (req, res, next) => {
@@ -64,7 +69,8 @@ export function authorizeConsole(
           ));
       if (
         sensitive &&
-        (grant.machinePrincipal || grant.id.startsWith('emergency:') ||
+        (grant.machinePrincipal ||
+          grant.id.startsWith('emergency:') ||
           (grant.id.startsWith('sso:') && (header || !(await browser?.freshMfa(req)))))
       ) {
         res
@@ -76,7 +82,15 @@ export function authorizeConsole(
         res.status(415).json({ error: 'Send JSON with Content-Type application/json.' });
         return;
       }
-      if (!(await nativeResourceAllowed(enterprise, grant, identity?.authorization, req.method, req.path))) {
+      if (
+        !(await nativeResourceAllowed(
+          enterprise,
+          grant,
+          identity?.authorization,
+          req.method,
+          req.path,
+        ))
+      ) {
         res.status(403).json({ error: 'Native resource permission required.' });
         return;
       }

@@ -9,7 +9,14 @@ import { OrganizationProjectBindings } from './OrganizationProjectBindings.js';
 type Directory = {
   available: boolean;
   administrationEnabled?: boolean;
-  organizations: { id: string; name: string; role: string; projects: string[]; canArchive?: boolean; bindingCeilings?: Record<string, string[]> }[];
+  organizations: {
+    id: string;
+    name: string;
+    role: string;
+    projects: string[];
+    canArchive?: boolean;
+    bindingCeilings?: Record<string, string[]>;
+  }[];
   creationSlots?: { id: string; name: string }[];
   projectEnvironments?: Record<string, string[]>;
 };
@@ -66,19 +73,39 @@ export function PlatformOrganizationDirectory({
       {directory && !directory.available && (
         <p role="status">No verified platform organization binding is available.</p>
       )}
-      {directory?.administrationEnabled && directory.creationSlots?.map((slot) => (
-        <section key={slot.id} className="panel">
-          <h3>Provision {slot.name}</h3>
-          <p>Host-approved organization slot. Creation does not add project grants. Fresh MFA is required.</p>
-          <Button type="button" disabled={accepting} onClick={async () => {
-            setAccepting(true); setError(''); setNotice('');
-            try {
-              await api('/platform-organizations/create', 'POST', { organizationId: slot.id, name: slot.name });
-              setNotice('Organization created.'); setRefresh((value) => value + 1);
-            } catch (cause) { setError(message(cause)); } finally { setAccepting(false); }
-          }}>Create organization</Button>
-        </section>
-      ))}
+      {directory?.administrationEnabled &&
+        directory.creationSlots?.map((slot) => (
+          <section key={slot.id} className="panel">
+            <h3>Provision {slot.name}</h3>
+            <p>
+              Host-approved organization slot. Creation does not add project grants. Fresh MFA is
+              required.
+            </p>
+            <Button
+              type="button"
+              disabled={accepting}
+              onClick={async () => {
+                setAccepting(true);
+                setError('');
+                setNotice('');
+                try {
+                  await api('/platform-organizations/create', 'POST', {
+                    organizationId: slot.id,
+                    name: slot.name,
+                  });
+                  setNotice('Organization created.');
+                  setRefresh((value) => value + 1);
+                } catch (cause) {
+                  setError(message(cause));
+                } finally {
+                  setAccepting(false);
+                }
+              }}
+            >
+              Create organization
+            </Button>
+          </section>
+        ))}
       {directory?.administrationEnabled && (
         <form
           onSubmit={async (event) => {
@@ -149,7 +176,13 @@ export function PlatformOrganizationDirectory({
               />
             )}
             {directory.administrationEnabled && org.role === 'org-owner' && org.bindingCeilings && (
-              <OrganizationProjectBindings key={org.id} api={api} organizationId={org.id} ceilings={org.bindingCeilings} onChanged={() => setRefresh((value) => value + 1)} />
+              <OrganizationProjectBindings
+                key={org.id}
+                api={api}
+                organizationId={org.id}
+                ceilings={org.bindingCeilings}
+                onChanged={() => setRefresh((value) => value + 1)}
+              />
             )}
             {directory.administrationEnabled && (
               <OrganizationTeams

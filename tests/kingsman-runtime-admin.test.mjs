@@ -83,7 +83,11 @@ test('ordinary membership mutation is revision fenced and atomically revokes ses
   });
   await store.put(realm, 'sessions', { id: 's', userId: 'user', revoked: false });
   await store.put(realm, 'authorization-codes', { id: 'old-code', userId: 'user' });
-  await store.put(realm, 'refresh-tokens', { id: 'old-refresh', userId: 'user', family: 'old-family' });
+  await store.put(realm, 'refresh-tokens', {
+    id: 'old-refresh',
+    userId: 'user',
+    family: 'old-family',
+  });
   await store.put(realm, 'org-invitations', { id: 'i', orgId: 'org', email: 'u@example.invalid' });
   await p.runtimeAdmin.mutate('operator', 'add', {
     action: 'member-add',
@@ -355,14 +359,28 @@ test('client revision invalidates already issued authorization codes, access and
       operation,
       requestId,
     });
-  const provision = await admin('new-org', { action: 'organization-create', name: 'New organization' });
+  const provision = await admin('new-org', {
+    action: 'organization-create',
+    name: 'New organization',
+  });
   assert.equal(provision.id, 'new-org');
-  assert.deepEqual((await admin('new-org', { action: 'members' })).invitationDomains, ['example.invalid']);
-  await assert.rejects(admin('new-org', { action: 'invite', email: 'other@foreign.invalid' }), /domain not allowed/);
+  assert.deepEqual((await admin('new-org', { action: 'members' })).invitationDomains, [
+    'example.invalid',
+  ]);
+  await assert.rejects(
+    admin('new-org', { action: 'invite', email: 'other@foreign.invalid' }),
+    /domain not allowed/,
+  );
   const domainInvite = await admin('new-org', { action: 'invite', email: 'other@example.invalid' });
   await admin('new-org', { action: 'invite-revoke', invitationId: domainInvite.invitationId });
-  await assert.rejects(admin('foreign-new', { action: 'organization-create', name: 'Foreign' }), /not delegated/);
-  await assert.rejects(admin('new-org', { action: 'organization-create', name: 'Again' }), /already exists/);
+  await assert.rejects(
+    admin('foreign-new', { action: 'organization-create', name: 'Foreign' }),
+    /not delegated/,
+  );
+  await assert.rejects(
+    admin('new-org', { action: 'organization-create', name: 'Again' }),
+    /already exists/,
+  );
   const archive = await p.platformOrganizationOperation({
     clientId: 'console-introspection',
     clientSecret: 'console-secret-ref',
@@ -373,18 +391,38 @@ test('client revision invalidates already issued authorization codes, access and
   });
   assert.equal(archive.archived, true);
   await assert.rejects(admin('new-org', { action: 'members' }), /administration denied/);
-  await assert.rejects(admin('new-org', { action: 'organization-create', name: 'Again' }), /already exists/);
+  await assert.rejects(
+    admin('new-org', { action: 'organization-create', name: 'Again' }),
+    /already exists/,
+  );
   const initialDirectory = await admin(ownOrg.id, { action: 'members' });
-  assert.deepEqual((await admin(ownOrg.id, { action: 'members', search: 'other@example.invalid' })).items.map((item) => item.id), ['other']);
+  assert.deepEqual(
+    (await admin(ownOrg.id, { action: 'members', search: 'other@example.invalid' })).items.map(
+      (item) => item.id,
+    ),
+    ['other'],
+  );
   assert.deepEqual((await admin(ownOrg.id, { action: 'members', search: 'no-match' })).items, []);
   const correlation = '01234567-89ab-4def-8123-456789abcdef';
-  await assert.rejects(admin(ownOrg.id, { action: 'members' }, 'bad\nrequest'), /Invalid audit request ID/);
-  const rename = await admin(ownOrg.id, {
-    action: 'organization-rename',
-    name: 'Renamed organization',
-    revision: initialDirectory.revision,
-  }, correlation);
-  assert.equal((await admin(ownOrg.id, { action: 'audit' })).items.find((event) => event.action === 'organization.rename').requestId, correlation);
+  await assert.rejects(
+    admin(ownOrg.id, { action: 'members' }, 'bad\nrequest'),
+    /Invalid audit request ID/,
+  );
+  const rename = await admin(
+    ownOrg.id,
+    {
+      action: 'organization-rename',
+      name: 'Renamed organization',
+      revision: initialDirectory.revision,
+    },
+    correlation,
+  );
+  assert.equal(
+    (await admin(ownOrg.id, { action: 'audit' })).items.find(
+      (event) => event.action === 'organization.rename',
+    ).requestId,
+    correlation,
+  );
   assert.equal(rename.name, 'Renamed organization');
   assert.ok(
     (await inspect(platformToken.access_token)).organization_memberships.some(
@@ -407,9 +445,25 @@ test('client revision invalidates already issued authorization codes, access and
   await store.put(realm, 'sessions', originalSession);
   await store.put(realm, 'authorization-codes', { id: 'offboard-code', userId: 'other' });
   await store.put(realm, 'authorization-codes', { id: 'unrelated-code', userId: 'user' });
-  await store.put(realm, 'refresh-tokens', { id: 'offboard-refresh', userId: 'other', family: 'offboard-family' });
-  await store.put(realm, 'org-invitations', { id: 'issued-by-member', orgId: ownOrg.id, email: 'pending@example.invalid', createdBy: 'other', expiresAt: now + 60000 });
-  await store.put(realm, 'org-invitations', { id: 'other-org-invite', orgId: 'foreign-org', email: 'pending@example.invalid', createdBy: 'other', expiresAt: now + 60000 });
+  await store.put(realm, 'refresh-tokens', {
+    id: 'offboard-refresh',
+    userId: 'other',
+    family: 'offboard-family',
+  });
+  await store.put(realm, 'org-invitations', {
+    id: 'issued-by-member',
+    orgId: ownOrg.id,
+    email: 'pending@example.invalid',
+    createdBy: 'other',
+    expiresAt: now + 60000,
+  });
+  await store.put(realm, 'org-invitations', {
+    id: 'other-org-invite',
+    orgId: 'foreign-org',
+    email: 'pending@example.invalid',
+    createdBy: 'other',
+    expiresAt: now + 60000,
+  });
   const suspended = await admin(ownOrg.id, {
     action: 'member-suspend',
     userId: 'other',
@@ -483,21 +537,37 @@ test('client revision invalidates already issued authorization codes, access and
   for (let i = 0; i < 105; i++) {
     await store.put(realm, 'organization-admin-audit', {
       id: '00000000-0000-4000-8000-' + String(i).padStart(12, '0'),
-      organizationId: ownOrg.id, actor: 'user', action: 'fixture', target: ownOrg.id, at: now,
+      organizationId: ownOrg.id,
+      actor: 'user',
+      action: 'fixture',
+      target: ownOrg.id,
+      at: now,
     });
   }
   await store.put(realm, 'organization-admin-audit', {
-    id: 'ffffffff-ffff-4fff-8fff-ffffffffffff', organizationId: 'foreign-org',
-    actor: 'other', action: 'foreign', target: 'foreign-org', at: now,
+    id: 'ffffffff-ffff-4fff-8fff-ffffffffffff',
+    organizationId: 'foreign-org',
+    actor: 'other',
+    action: 'foreign',
+    target: 'foreign-org',
+    at: now,
   });
   const auditFirst = await admin(ownOrg.id, { action: 'audit' });
   assert.equal(auditFirst.items.length, 100);
   assert.ok(auditFirst.next);
   const auditSecond = await admin(ownOrg.id, { action: 'audit', before: auditFirst.next });
   assert.ok(auditSecond.items.length > 0);
-  assert.ok(auditSecond.items.every((event) => event.organizationId === ownOrg.id &&
-    !auditFirst.items.some((first) => first.id === event.id)));
-  await assert.rejects(admin(ownOrg.id, { action: 'audit', before: 'invalid' }), /Invalid audit cursor/);
+  assert.ok(
+    auditSecond.items.every(
+      (event) =>
+        event.organizationId === ownOrg.id &&
+        !auditFirst.items.some((first) => first.id === event.id),
+    ),
+  );
+  await assert.rejects(
+    admin(ownOrg.id, { action: 'audit', before: 'invalid' }),
+    /Invalid audit cursor/,
+  );
   assert.equal((await store.get(realm, 'sessions', foreignId)).revoked, true);
   assert.ok(claims.organization_memberships.some((entry) => entry.id === ownOrg.id));
   await store.put(realm, 'organizations', {
@@ -549,28 +619,59 @@ test('trusted invited account provisioning requires independent email proof and 
   cfg.spec.organizations.invitations = { enabled: true, allowedEmailDomainsFromOrg: true };
   const store = new MemoryIdentityStore();
   const p = new IdentityPlatform(cfg, {
-    store, now: () => now,
-    passwordHasher: { algorithm: 'argon2id', hash: async () => 'fixture-hash', verify: async () => false },
+    store,
+    now: () => now,
+    passwordHasher: {
+      algorithm: 'argon2id',
+      hash: async () => 'fixture-hash',
+      verify: async () => false,
+    },
     verifyInvitedEmail: async ({ realm, organizationId, email, proof }) =>
-      realm === 'test-realm' && organizationId === 'org' && email === 'new@example.invalid' && proof === 'verified-fixture',
+      realm === 'test-realm' &&
+      organizationId === 'org' &&
+      email === 'new@example.invalid' &&
+      proof === 'verified-fixture',
   });
   const code = randomBytes(32).toString('base64url');
   const id = createHash('sha256').update(code).digest('hex');
   await store.put(p.realm, 'organizations', {
-    id: 'org', name: 'Org', domains: ['example.invalid'], ownerId: 'owner',
-    members: { owner: 'org-owner' }, revision: 1,
+    id: 'org',
+    name: 'Org',
+    domains: ['example.invalid'],
+    ownerId: 'owner',
+    members: { owner: 'org-owner' },
+    revision: 1,
   });
-  await store.put(p.realm, 'org-invitations', { id, orgId: 'org', email: 'new@example.invalid', expiresAt: now + 60000 });
-  const input = { code, username: 'new-user', password: 'fixture-password', emailProof: 'verified-fixture' };
-  await assert.rejects(p.provisionInvitedUser({ ...input, emailProof: 'wrong' }), /Invitation invalid/);
-  const results = await Promise.allSettled([p.provisionInvitedUser(input), p.provisionInvitedUser(input)]);
+  await store.put(p.realm, 'org-invitations', {
+    id,
+    orgId: 'org',
+    email: 'new@example.invalid',
+    expiresAt: now + 60000,
+  });
+  const input = {
+    code,
+    username: 'new-user',
+    password: 'fixture-password',
+    emailProof: 'verified-fixture',
+  };
+  await assert.rejects(
+    p.provisionInvitedUser({ ...input, emailProof: 'wrong' }),
+    /Invitation invalid/,
+  );
+  const results = await Promise.allSettled([
+    p.provisionInvitedUser(input),
+    p.provisionInvitedUser(input),
+  ]);
   const successes = results.filter((r) => r.status === 'fulfilled');
   assert.equal(successes.length, 1);
   const result = successes[0].value;
   assert.equal(result.user.emailVerified, true);
   assert.deepEqual(result.user.roles, []);
   assert.equal(result.role, 'org-member');
-  assert.equal((await store.get(p.realm, 'organizations', 'org')).members[result.user.id], 'org-member');
+  assert.equal(
+    (await store.get(p.realm, 'organizations', 'org')).members[result.user.id],
+    'org-member',
+  );
   assert.equal(await store.get(p.realm, 'org-invitations', id), undefined);
   assert.equal((await store.list(p.realm, 'sessions')).length, 0);
 });
