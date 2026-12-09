@@ -22,3 +22,14 @@
 .miner-grid-line { stroke: var(--sapling-border); stroke-width: 1; }
 .miner-series-line { stroke: var(--sapling-primary); stroke-width: 2.5; stroke-linejoin: round; }
 .miner-series-dot { fill: var(--sapling-primary); stroke: var(--sapling-surface); stroke-width: 1; }
+
+.miner-series-builder { min-width: 0; margin-block: 1rem; }
+.miner-series-card { margin-block: 0.75rem; padding: 1rem; border: 1px solid var(--sapling-border); border-radius: var(--corner); min-width: 0; }
+.miner-filter { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 12rem), 1fr)); align-items: end; gap: 0.75rem; padding-block: 0.5rem; }
+.miner-matrix th, .miner-matrix td { white-space: nowrap; text-align: center; }
+.miner-matrix [data-intensity='unknown'] { color: var(--sapling-text-muted); }
+.miner-matrix [data-intensity='1'] { background: color-mix(in srgb, var(--sapling-primary) 10%, var(--sapling-surface)); }
+.miner-matrix [data-intensity='2'] { background: color-mix(in srgb, var(--sapling-primary) 20%, var(--sapling-surface)); }
+.miner-matrix [data-intensity='3'] { background: color-mix(in srgb, var(--sapling-primary) 30%, var(--sapling-surface)); }
+.miner-matrix [data-intensity='4'] { background: color-mix(in srgb, var(--sapling-primary) 40%, var(--sapling-surface)); }
+.miner-matrix [data-intensity] { color: var(--sapling-text); }

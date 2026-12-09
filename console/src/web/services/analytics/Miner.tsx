@@ -9,6 +9,7 @@ import { MinerExperiments } from './MinerExperiments.js';
 import { ProductAnalytics } from './ProductAnalytics.js';
 import { MinerResults, type Result } from './MinerResults.js';
 import { MinerTargeting } from './MinerTargeting.js';
+import { AdvancedTrendFields } from './AdvancedTrendFields.js';
 import { text, type Inventory } from '../miner-model.js';
 import type { Request } from '../RemoteConfig.js';
 
@@ -116,6 +117,10 @@ export function Miner({ request }: { request: Request }) {
     ['retention', 'Retention', 'Measure return behavior after an event.'],
     ['paths', 'Paths', 'Explore immediate next events after an anchor.'],
     ['stickiness', 'Stickiness', 'Measure the distribution of active days.'],
+    ['multi-trend', 'Multi-event trends', 'Compare series, measures and public property filters.'],
+    ['journey', 'Journeys', 'Explore ordered multi-step paths after an anchor.'],
+    ['retention-matrix', 'Retention matrix', 'Compare daily acquisition cohorts.'],
+    ['lifecycle', 'Lifecycle', 'Track new, returning, dormant and resurrected activity.'],
   ];
   return (
     <div className="miner-workspace">
@@ -198,6 +203,10 @@ export function Miner({ request }: { request: Request }) {
                   first: text(form, 'first'),
                   returning: text(form, 'returning'),
                   days: Number(form.get('days')),
+                  ...(type === 'multi-trend' ? { series: JSON.parse(text(form, 'series')), formula: text(form, 'formula') || undefined } : {}),
+                  ...(type === 'journey' ? { depth: Number(form.get('depth')), withinMinutes: Number(form.get('withinMinutes')) } : {}),
+                  ...(type === 'funnel' && text(form, 'withinMinutes') ? { withinMinutes: Number(form.get('withinMinutes')) } : {}),
+                  ...(type === 'lifecycle' ? { interval: text(form, 'interval') } : {}),
                 };
                 if (!preview) await apply({ action: 'save-report', report }, true);
                 if (report.type === 'funnel') {
@@ -205,6 +214,7 @@ export function Miner({ request }: { request: Request }) {
                     action: 'compare-funnel',
                     steps: report.steps,
                     segments: segments.length ? segments : cohort ? [cohort] : [],
+                    withinMinutes: report.withinMinutes,
                   });
                 } else {
                   await apply({ action: 'report', report });
@@ -227,9 +237,13 @@ export function Miner({ request }: { request: Request }) {
                       <option value="retention">Retention</option>
                       <option value="paths">Paths</option>
                       <option value="stickiness">Stickiness</option>
+                      <option value="multi-trend">Multi-event trends</option>
+                      <option value="journey">Journeys</option>
+                      <option value="retention-matrix">Retention matrix</option>
+                      <option value="lifecycle">Lifecycle</option>
                     </select>
                   </label>
-                  {(type === 'trend' || type === 'paths' || type === 'stickiness') && (
+                  {(type === 'trend' || type === 'paths' || type === 'stickiness' || type === 'journey' || type === 'lifecycle') && (
                     <>
                       <label className="field">
                         Event
@@ -241,6 +255,8 @@ export function Miner({ request }: { request: Request }) {
                       </label>}
                       {type === 'paths' && <p>Immediate next event per subject within 30 minutes, not a full session journey.</p>}
                       {type === 'stickiness' && <p>Exact number of distinct UTC days each subject performed the event.</p>}
+                      {type === 'journey' && <><label className="field">Maximum journey events (including anchor)<input name="depth" type="number" min="2" max="5" defaultValue={Number(editing?.depth ?? 4)} required /></label><label className="field">Journey window (minutes)<input name="withinMinutes" type="number" min="1" max="1440" defaultValue={Number(editing?.withinMinutes ?? 30)} required /></label><p>One sequence per subject from the first observed anchor. Short sequences can be right-censored.</p></>}
+                      {type === 'lifecycle' && <><label className="field">Lifecycle interval<select name="interval" defaultValue={String(editing?.interval ?? 'day')}><option value="day">Daily UTC</option><option value="week">Weekly UTC (Monday)</option></select></label><p>New means first observed in the selected complete periods, not lifetime acquisition.</p></>}
                     </>
                   )}
                   {type === 'funnel' && (
@@ -249,6 +265,7 @@ export function Miner({ request }: { request: Request }) {
                         Ordered events, separated by commas
                         <input name="steps" defaultValue={Array.isArray(editing?.steps) ? editing.steps.join(", ") : ""} required />
                       </label>
+                      <label className="field">Conversion window (minutes, optional)<input name="withinMinutes" type="number" min="1" max="129600" defaultValue={typeof editing?.withinMinutes === 'number' ? editing.withinMinutes : ''} placeholder="Entire report window" /></label>
                       <fieldset>
                         <legend>Compare up to four cohorts (all subjects is the baseline)</legend>
                         {inventory.cohorts.map(({ id }) => (
@@ -271,7 +288,7 @@ export function Miner({ request }: { request: Request }) {
                       </fieldset>
                     </>
                   )}
-                  {type === 'retention' && (
+                  {(type === 'retention' || type === 'retention-matrix') && (
                     <>
                       <label className="field">
                         First event
@@ -287,7 +304,7 @@ export function Miner({ request }: { request: Request }) {
                           name="days"
                           type="number"
                           min="1"
-                          max="90"
+                          max={type === 'retention-matrix' ? 30 : 90}
                           defaultValue={Number(editing?.days ?? 7)}
                           required
                         />
@@ -295,6 +312,7 @@ export function Miner({ request }: { request: Request }) {
                     </>
                   )}
                 </div>
+                {type === 'multi-trend' && <AdvancedTrendFields inventory={inventory} editing={editing} />}
                 {reportForm.error && <p role="alert">{reportForm.error}</p>}
                 <div className="actions"><Button type="submit" value="preview" variant="outlined">Run insight</Button><Button type="submit">Save and run report</Button><Button type="button" variant="text" onClick={() => editReport()}>New insight</Button></div>
               </fieldset>
