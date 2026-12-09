@@ -243,8 +243,15 @@ export function createEngine(
         ))
           if (related.has(row.subject))
             await tx.delete(actor.tenantId, collection(actor, section), row.id);
-      await tx.put(actor.tenantId, collection(actor, 'snapshot-privacy'), { id: 'current', token: randomUUID() });
-      for (const row of await tx.list<{ id: string }>(actor.tenantId, collection(actor, 'workspace-snapshots'))) await tx.delete(actor.tenantId, collection(actor, 'workspace-snapshots'), row.id);
+      await tx.put(actor.tenantId, collection(actor, 'snapshot-privacy'), {
+        id: 'current',
+        token: randomUUID(),
+      });
+      for (const row of await tx.list<{ id: string }>(
+        actor.tenantId,
+        collection(actor, 'workspace-snapshots'),
+      ))
+        await tx.delete(actor.tenantId, collection(actor, 'workspace-snapshots'), row.id);
       await invalidateReports(tx, actor);
     });
   }
@@ -257,7 +264,12 @@ export function createEngine(
         for (const row of await tx.list<{ id: string; time: number }>(actor.tenantId, name))
           if (row.time < cutoff) await tx.delete(actor.tenantId, name, row.id);
       }
-      for (const row of await tx.list<{ id: string; range: Window }>(actor.tenantId, collection(actor, 'workspace-snapshots'))) if (row.range.from < cutoff) await tx.delete(actor.tenantId, collection(actor, 'workspace-snapshots'), row.id);
+      for (const row of await tx.list<{ id: string; range: Window }>(
+        actor.tenantId,
+        collection(actor, 'workspace-snapshots'),
+      ))
+        if (row.range.from < cutoff)
+          await tx.delete(actor.tenantId, collection(actor, 'workspace-snapshots'), row.id);
       await invalidateReports(tx, actor);
     });
   }

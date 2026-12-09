@@ -50,7 +50,10 @@ export async function runManagedGrantContract(pool, secondPool) {
     assert.equal(rotated.grant.revision, 2);
     assert.equal(rotated.grant.expiresAt, ordinary.grant.expiresAt);
     assert.equal(await b.authenticate('Bearer ' + ordinary.token), undefined);
-    assert.equal((await b.authenticate('Bearer ' + rotated.token)).id, 'managed:' + ordinary.grant.id);
+    assert.equal(
+      (await b.authenticate('Bearer ' + rotated.token)).id,
+      'managed:' + ordinary.grant.id,
+    );
     await assert.rejects(b.rotate(ordinary.grant.id, ordinary.grant.revision), /changed/);
     await a.revoke(ordinary.grant.id);
     assert.equal(await b.authenticate('Bearer ' + rotated.token), undefined);

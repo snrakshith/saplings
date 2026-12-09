@@ -19,7 +19,12 @@ type MemberPage = {
   invitationDomains: string[] | null;
 };
 type InvitationPage = {
-  items: { id: string; email: string; expiresAt: number; deliveryStatus?: 'manual' | 'queued' | 'sending' | 'sent' | 'failed' }[];
+  items: {
+    id: string;
+    email: string;
+    expiresAt: number;
+    deliveryStatus?: 'manual' | 'queued' | 'sending' | 'sent' | 'failed';
+  }[];
   next: string | null;
 };
 export function OrganizationMembers({
@@ -43,7 +48,14 @@ export function OrganizationMembers({
   const [email, setEmail] = useState('');
   const [token, setToken] = useState<string>();
   const [audit, setAudit] = useState<{
-    items: { id: string; actor: string; action: string; target: string; at: number; requestId?: string }[];
+    items: {
+      id: string;
+      actor: string;
+      action: string;
+      target: string;
+      at: number;
+      requestId?: string;
+    }[];
     next: string | null;
   }>();
   const [busy, setBusy] = useState(false);
@@ -116,13 +128,25 @@ export function OrganizationMembers({
               </Button>
             )}
             {canArchive && owner && (
-              <Button type="button" onClick={() => {
-                if (window.confirm('Archive this detached organization permanently? Export its audit and remove active members, invitations and teams first.'))
-                  void run(async () => {
-                    await api(path, 'POST', { action: 'organization-archive', revision: members.revision });
-                    onOrganizationChanged();
-                  });
-              }}>Archive organization</Button>
+              <Button
+                type="button"
+                onClick={() => {
+                  if (
+                    window.confirm(
+                      'Archive this detached organization permanently? Export its audit and remove active members, invitations and teams first.',
+                    )
+                  )
+                    void run(async () => {
+                      await api(path, 'POST', {
+                        action: 'organization-archive',
+                        revision: members.revision,
+                      });
+                      onOrganizationChanged();
+                    });
+                }}
+              >
+                Archive organization
+              </Button>
             )}
             <label className="field">
               Search organization members
@@ -132,7 +156,10 @@ export function OrganizationMembers({
                 maxLength={100}
               />
             </label>
-            <Button type="button" onClick={() => void run(() => loadMembers(undefined, query.trim()))}>
+            <Button
+              type="button"
+              onClick={() => void run(() => loadMembers(undefined, query.trim()))}
+            >
               Search members
             </Button>
             {members.invitationDomains !== null && (
@@ -146,96 +173,94 @@ export function OrganizationMembers({
             {members.items.length === 0 && <p>No matching members.</p>}
             <ul>
               {members.items.map((member) => (
-                  <li key={member.id}>
-                    {member.username ?? member.id} · {member.email ?? 'No email'} · {member.role} ·{' '}
-                    {member.suspended
-                      ? 'Suspended in organization'
-                      : member.enabled
-                        ? 'Enabled'
-                        : 'Disabled'}
-                    {member.emailVerified ? ' · Verified' : ' · Unverified'}
-                    {!member.owner &&
-                      !member.suspended &&
-                      member.enabled &&
-                      owner &&
-                      ['org-member', 'org-admin'].includes(member.role) && (
-                        <Button
-                          type="button"
-                          onClick={() => {
-                            const role = member.role === 'org-member' ? 'org-admin' : 'org-member';
-                            if (
-                              window.confirm(
-                                'Change organization role and revoke the member’s sessions?',
-                              )
+                <li key={member.id}>
+                  {member.username ?? member.id} · {member.email ?? 'No email'} · {member.role} ·{' '}
+                  {member.suspended
+                    ? 'Suspended in organization'
+                    : member.enabled
+                      ? 'Enabled'
+                      : 'Disabled'}
+                  {member.emailVerified ? ' · Verified' : ' · Unverified'}
+                  {!member.owner &&
+                    !member.suspended &&
+                    member.enabled &&
+                    owner &&
+                    ['org-member', 'org-admin'].includes(member.role) && (
+                      <Button
+                        type="button"
+                        onClick={() => {
+                          const role = member.role === 'org-member' ? 'org-admin' : 'org-member';
+                          if (
+                            window.confirm(
+                              'Change organization role and revoke the member’s sessions?',
                             )
-                              void run(async () => {
-                                await api(path, 'POST', {
-                                  action: 'member-role',
-                                  userId: member.id,
-                                  role,
-                                  revision: members.revision,
-                                });
-                                await loadMembers();
+                          )
+                            void run(async () => {
+                              await api(path, 'POST', {
+                                action: 'member-role',
+                                userId: member.id,
+                                role,
+                                revision: members.revision,
                               });
-                          }}
-                        >
-                          {member.role === 'org-member' ? 'Make organization admin' : 'Make member'}
-                        </Button>
-                      )}
-                    {!member.owner &&
-                      (member.role === 'org-member' || (owner && member.role === 'org-admin')) && (
-                        <Button
-                          type="button"
-                          disabled={member.suspended && !member.enabled}
-                          onClick={() => {
-                            const action = member.suspended
-                              ? 'member-reactivate'
-                              : 'member-suspend';
-                            if (
-                              window.confirm(
-                                member.suspended
-                                  ? 'Reactivate organization membership? Team assignments must be restored separately.'
-                                  : 'Suspend organization access, remove team assignments and revoke native sessions?',
-                              )
+                              await loadMembers();
+                            });
+                        }}
+                      >
+                        {member.role === 'org-member' ? 'Make organization admin' : 'Make member'}
+                      </Button>
+                    )}
+                  {!member.owner &&
+                    (member.role === 'org-member' || (owner && member.role === 'org-admin')) && (
+                      <Button
+                        type="button"
+                        disabled={member.suspended && !member.enabled}
+                        onClick={() => {
+                          const action = member.suspended ? 'member-reactivate' : 'member-suspend';
+                          if (
+                            window.confirm(
+                              member.suspended
+                                ? 'Reactivate organization membership? Team assignments must be restored separately.'
+                                : 'Suspend organization access, remove team assignments and revoke native sessions?',
                             )
-                              void run(async () => {
-                                await api(path, 'POST', {
-                                  action,
-                                  userId: member.id,
-                                  revision: members.revision,
-                                });
-                                await loadMembers();
+                          )
+                            void run(async () => {
+                              await api(path, 'POST', {
+                                action,
+                                userId: member.id,
+                                revision: members.revision,
                               });
-                          }}
-                        >
-                          {member.suspended ? 'Reactivate member' : 'Suspend member'}
-                        </Button>
-                      )}
-                    {!member.owner &&
-                      (member.role === 'org-member' || (owner && member.role === 'org-admin')) && (
-                        <Button
-                          type="button"
-                          onClick={() => {
-                            if (
-                              window.confirm(
-                                'Remove this membership and revoke the member’s sessions?',
-                              )
+                              await loadMembers();
+                            });
+                        }}
+                      >
+                        {member.suspended ? 'Reactivate member' : 'Suspend member'}
+                      </Button>
+                    )}
+                  {!member.owner &&
+                    (member.role === 'org-member' || (owner && member.role === 'org-admin')) && (
+                      <Button
+                        type="button"
+                        onClick={() => {
+                          if (
+                            window.confirm(
+                              'Remove this membership and revoke the member’s sessions?',
                             )
-                              void run(async () => {
-                                await api(path, 'POST', {
-                                  action: 'member-remove',
-                                  userId: member.id,
-                                  revision: members.revision,
-                                });
-                                await loadMembers();
+                          )
+                            void run(async () => {
+                              await api(path, 'POST', {
+                                action: 'member-remove',
+                                userId: member.id,
+                                revision: members.revision,
                               });
-                          }}
-                        >
-                          Remove member
-                        </Button>
-                      )}
-                  </li>
-                ))}
+                              await loadMembers();
+                            });
+                        }}
+                      >
+                        Remove member
+                      </Button>
+                    )}
+                </li>
+              ))}
             </ul>
             {members.next && (
               <Button type="button" onClick={() => void run(() => loadMembers(members.next!))}>
@@ -280,7 +305,8 @@ export function OrganizationMembers({
           <ul>
             {invites.items.map((invite) => (
               <li key={invite.id}>
-                {invite.email} · Expires {new Date(invite.expiresAt).toLocaleString()} · Delivery: {invite.deliveryStatus ?? 'manual'}
+                {invite.email} · Expires {new Date(invite.expiresAt).toLocaleString()} · Delivery:{' '}
+                {invite.deliveryStatus ?? 'manual'}
                 <Button
                   type="button"
                   onClick={() =>
@@ -316,14 +342,22 @@ export function OrganizationMembers({
               {audit.items.map((event) => (
                 <li key={event.id}>
                   {new Date(event.at).toLocaleString()} · {event.actor} · {event.action} ·{' '}
-                  {event.target}{event.requestId && <> · request {event.requestId}</>}
+                  {event.target}
+                  {event.requestId && <> · request {event.requestId}</>}
                 </li>
               ))}
             </ul>
             {audit.next && (
-              <Button type="button" onClick={() => void run(async () => {
-                setAudit(await api(path, 'POST', { action: 'audit', before: audit.next }));
-              })}>Next audit page</Button>
+              <Button
+                type="button"
+                onClick={() =>
+                  void run(async () => {
+                    setAudit(await api(path, 'POST', { action: 'audit', before: audit.next }));
+                  })
+                }
+              >
+                Next audit page
+              </Button>
             )}
             <Button type="button" onClick={() => download('organization-audit.json', audit)}>
               Export audit page

@@ -19,7 +19,13 @@ type Settings = {
     allowArchive?: boolean;
   }[];
   /** Explicit host authorization of dedicated managed machine identities; never inferred from project labels. */
-  platformMachines?: { id: string; organizationId: string; role: Exclude<ConsoleGrant['role'], 'admin'>; projects: string[]; environments: string[] }[];
+  platformMachines?: {
+    id: string;
+    organizationId: string;
+    role: Exclude<ConsoleGrant['role'], 'admin'>;
+    projects: string[];
+    environments: string[];
+  }[];
   /** Enables the native Kingsman administration port; requires enforced membership. */
   platformOrganizationAdmin?: boolean;
 };
@@ -65,7 +71,9 @@ export function enterpriseAuthenticator(settings: Settings, send: typeof fetch =
         new Set(org.projects).size !== org.projects.length ||
         org.projects.some((project) => boundProjects.has(project)) ||
         (org.provisionerSubject !== undefined &&
-          (typeof org.provisionerSubject !== 'string' || !org.provisionerSubject || org.provisionerSubject.length > 512)) ||
+          (typeof org.provisionerSubject !== 'string' ||
+            !org.provisionerSubject ||
+            org.provisionerSubject.length > 512)) ||
         (org.allowArchive !== undefined && typeof org.allowArchive !== 'boolean') ||
         (org.allowArchive === true && org.projects.length !== 0)
       )
@@ -112,17 +120,34 @@ export function enterpriseAuthenticator(settings: Settings, send: typeof fetch =
     throw Error('Platform administration requires enforced organization membership.');
   const machines = new Map<string, NonNullable<Settings['platformMachines']>[number]>();
   if (settings.platformMachines !== undefined) {
-    if (!strict || !Array.isArray(settings.platformMachines) || settings.platformMachines.length > 100)
+    if (
+      !strict ||
+      !Array.isArray(settings.platformMachines) ||
+      settings.platformMachines.length > 100
+    )
       throw Error('Platform machines require explicit organization bindings.');
     for (const machine of settings.platformMachines) {
       const organization = machine && bindings.get(machine.organizationId);
-      if (!organization || !/^managed:[a-f0-9-]{36}$/.test(machine.id) || machines.has(machine.id) || !['viewer', 'editor', 'operator'].includes(machine.role) ||
-          !Array.isArray(machine.projects) || !machine.projects.length || new Set(machine.projects).size !== machine.projects.length ||
-          machine.projects.some((project) => !organization.projects.includes(project)) ||
-          !Array.isArray(machine.environments) || !machine.environments.length || new Set(machine.environments).size !== machine.environments.length ||
-          machine.environments.some((environment) => !allowed.includes(environment)))
+      if (
+        !organization ||
+        !/^managed:[a-f0-9-]{36}$/.test(machine.id) ||
+        machines.has(machine.id) ||
+        !['viewer', 'editor', 'operator'].includes(machine.role) ||
+        !Array.isArray(machine.projects) ||
+        !machine.projects.length ||
+        new Set(machine.projects).size !== machine.projects.length ||
+        machine.projects.some((project) => !organization.projects.includes(project)) ||
+        !Array.isArray(machine.environments) ||
+        !machine.environments.length ||
+        new Set(machine.environments).size !== machine.environments.length ||
+        machine.environments.some((environment) => !allowed.includes(environment))
+      )
         throw Error('Invalid platform machine binding.');
-      machines.set(machine.id, { ...machine, projects: [...machine.projects], environments: [...machine.environments] });
+      machines.set(machine.id, {
+        ...machine,
+        projects: [...machine.projects],
+        environments: [...machine.environments],
+      });
     }
   }
   const subjects = new Map<string, ConsoleGrant>();
@@ -159,15 +184,26 @@ export function enterpriseAuthenticator(settings: Settings, send: typeof fetch =
     });
   }
   for (const binding of bindings.values()) {
-    if (binding.provisionerSubject && (!strict || !settings.platformOrganizationAdmin || !subjects.has(binding.provisionerSubject)))
+    if (
+      binding.provisionerSubject &&
+      (!strict || !settings.platformOrganizationAdmin || !subjects.has(binding.provisionerSubject))
+    )
       throw Error('Organization provisioner requires an explicit enterprise subject grant.');
   }
   function hostProjectCeiling(subject: string, organizationId: string) {
-    const grant = subjects.get(subject), org = bindings.get(organizationId);
+    const grant = subjects.get(subject),
+      org = bindings.get(organizationId);
     if (!grant || !org) return {} as Record<string, string[]>;
-    return Object.fromEntries(org.projects.filter((project) => grant.projects.includes(project)).map((project) => [
-      project, (org.projectEnvironments?.[project] ?? [...allowed]).filter((environment) => !grant.environments || grant.environments.includes(environment)),
-    ]));
+    return Object.fromEntries(
+      org.projects
+        .filter((project) => grant.projects.includes(project))
+        .map((project) => [
+          project,
+          (org.projectEnvironments?.[project] ?? [...allowed]).filter(
+            (environment) => !grant.environments || grant.environments.includes(environment),
+          ),
+        ]),
+    );
   }
   const authenticate = async (
     authorization: string | undefined,
@@ -244,41 +280,95 @@ export function enterpriseAuthenticator(settings: Settings, send: typeof fetch =
         const rows = claims.platform_project_bindings;
         if (!Array.isArray(rows) || rows.length > 200) return undefined;
         for (const row of rows) {
-          if (!row || typeof row.id !== 'string' || !key.test(row.id) || nativeBindings.has(row.id) ||
-              typeof row.organizationId !== 'string' || !orgKey.test(row.organizationId) || row.active !== true ||
-              !Number.isSafeInteger(row.revision) || row.revision < 1 || !Array.isArray(row.environments) ||
-              !row.environments.length || row.environments.some((environment: unknown) => typeof environment !== 'string' || !allowed.includes(environment)) ||
-              new Set(row.environments).size !== row.environments.length) return undefined;
-          nativeBindings.set(row.id, { organizationId: row.organizationId, environments: [...row.environments] });
+          if (
+            !row ||
+            typeof row.id !== 'string' ||
+            !key.test(row.id) ||
+            nativeBindings.has(row.id) ||
+            typeof row.organizationId !== 'string' ||
+            !orgKey.test(row.organizationId) ||
+            row.active !== true ||
+            !Number.isSafeInteger(row.revision) ||
+            row.revision < 1 ||
+            !Array.isArray(row.environments) ||
+            !row.environments.length ||
+            row.environments.some(
+              (environment: unknown) =>
+                typeof environment !== 'string' || !allowed.includes(environment),
+            ) ||
+            new Set(row.environments).size !== row.environments.length
+          )
+            return undefined;
+          nativeBindings.set(row.id, {
+            organizationId: row.organizationId,
+            environments: [...row.environments],
+          });
         }
       }
       if (authorization.startsWith('Bearer sop_')) {
-        if (!strict || !settings.platformOrganizationAdmin || expectedSubject !== undefined || claims.client_id !== settings.clientId) return undefined;
-        const credentialId = /^Bearer sop_([a-f0-9-]{36})\.[A-Za-z0-9_-]{43}$/.exec(authorization)?.[1];
+        if (
+          !strict ||
+          !settings.platformOrganizationAdmin ||
+          expectedSubject !== undefined ||
+          claims.client_id !== settings.clientId
+        )
+          return undefined;
+        const credentialId = /^Bearer sop_([a-f0-9-]{36})\.[A-Za-z0-9_-]{43}$/.exec(
+          authorization,
+        )?.[1];
         const machine = claims.platform_service_account;
-        if (!credentialId || !machine || machine.id !== credentialId || typeof machine.id !== 'string' || !/^[a-f0-9-]{36}$/.test(machine.id) ||
-            claims.sub !== 'platform-machine:' + machine.id || typeof machine.organizationId !== 'string' ||
-            !['viewer', 'editor', 'operator'].includes(machine.role) ||
-            !Array.isArray(machine.projects) || !machine.projects.length || machine.projects.length > 20 ||
-            machine.projects.some((project: unknown) => typeof project !== 'string' || !key.test(project)) ||
-            new Set(machine.projects).size !== machine.projects.length ||
-            !Array.isArray(machine.environments) || !machine.environments.length ||
-            machine.environments.some((environment: unknown) => typeof environment !== 'string' || !allowed.includes(environment)) ||
-            new Set(machine.environments).size !== machine.environments.length) return undefined;
+        if (
+          !credentialId ||
+          !machine ||
+          machine.id !== credentialId ||
+          typeof machine.id !== 'string' ||
+          !/^[a-f0-9-]{36}$/.test(machine.id) ||
+          claims.sub !== 'platform-machine:' + machine.id ||
+          typeof machine.organizationId !== 'string' ||
+          !['viewer', 'editor', 'operator'].includes(machine.role) ||
+          !Array.isArray(machine.projects) ||
+          !machine.projects.length ||
+          machine.projects.length > 20 ||
+          machine.projects.some(
+            (project: unknown) => typeof project !== 'string' || !key.test(project),
+          ) ||
+          new Set(machine.projects).size !== machine.projects.length ||
+          !Array.isArray(machine.environments) ||
+          !machine.environments.length ||
+          machine.environments.some(
+            (environment: unknown) =>
+              typeof environment !== 'string' || !allowed.includes(environment),
+          ) ||
+          new Set(machine.environments).size !== machine.environments.length
+        )
+          return undefined;
         const binding = bindings.get(machine.organizationId);
         if (!binding) return undefined;
         const projectEnvironments: Record<string, string[]> = Object.create(null);
         const projects = (machine.projects as string[]).filter((project) => {
           const native = nativeBindings.get(project);
-          if (!binding.projects.includes(project) || native?.organizationId !== binding.id) return false;
-          const scope = (machine.environments as string[]).filter((environment) => native.environments.includes(environment) && (!binding.projectEnvironments?.[project] || binding.projectEnvironments[project]!.includes(environment)));
+          if (!binding.projects.includes(project) || native?.organizationId !== binding.id)
+            return false;
+          const scope = (machine.environments as string[]).filter(
+            (environment) =>
+              native.environments.includes(environment) &&
+              (!binding.projectEnvironments?.[project] ||
+                binding.projectEnvironments[project]!.includes(environment)),
+          );
           if (!scope.length) return false;
           projectEnvironments[project] = scope;
           return true;
         });
         if (!projects.length) return undefined;
-        return { id: claims.sub, role: machine.role as ConsoleGrant['role'], projects, environments: [...machine.environments] as string[],
-          projectEnvironments, machinePrincipal: true, organizationEnforced: true };
+        return {
+          id: claims.sub,
+          role: machine.role as ConsoleGrant['role'],
+          projects,
+          environments: [...machine.environments] as string[],
+          projectEnvironments,
+          machinePrincipal: true,
+          organizationEnforced: true,
+        };
       }
       const grant = subjects.get(claims.sub);
       if (!grant || settings.platformOrganizations === undefined) return grant;
@@ -306,14 +396,17 @@ export function enterpriseAuthenticator(settings: Settings, send: typeof fetch =
           const projects = binding.projects.filter((project) => {
             if (!grant.projects.includes(project)) return false;
             const native = nativeBindings.get(project);
-            if (settings.platformOrganizationAdmin && native?.organizationId !== binding.id) return false;
+            if (settings.platformOrganizationAdmin && native?.organizationId !== binding.id)
+              return false;
             const configured =
               binding.projectEnvironments && Object.hasOwn(binding.projectEnvironments, project)
                 ? binding.projectEnvironments[project]
                 : undefined;
             if (!configured && !native) return true;
             const effective = (configured ?? [...allowed]).filter(
-              (environment) => (!native || native.environments.includes(environment)) && (!grant.environments || grant.environments.includes(environment)),
+              (environment) =>
+                (!native || native.environments.includes(environment)) &&
+                (!grant.environments || grant.environments.includes(environment)),
             );
             if (!effective.length) return false;
             projectEnvironments[project] = effective;
@@ -357,20 +450,31 @@ export function enterpriseAuthenticator(settings: Settings, send: typeof fetch =
       const binding = bindings.get(machine.organizationId)!;
       const projectEnvironments: Record<string, string[]> = Object.create(null);
       const projects = grant.projects.filter((project) => {
-        if (!machine.projects.includes(project) || !binding.projects.includes(project)) return false;
+        if (!machine.projects.includes(project) || !binding.projects.includes(project))
+          return false;
         const ceiling = binding.projectEnvironments?.[project] ?? machine.environments;
-        const effective = machine.environments.filter((environment) => grant.environments!.includes(environment) && ceiling.includes(environment));
+        const effective = machine.environments.filter(
+          (environment) =>
+            grant.environments!.includes(environment) && ceiling.includes(environment),
+        );
         if (!effective.length) return false;
         projectEnvironments[project] = effective;
         return true;
       });
       if (!projects.length) return undefined;
-      return { ...grant, projects, projectEnvironments, organizationEnforced: true, machinePrincipal: true };
+      return {
+        ...grant,
+        projects,
+        projectEnvironments,
+        organizationEnforced: true,
+        machinePrincipal: true,
+      };
     },
     organizationIsConfigured: (id: string) => bindings.has(id),
-    organizationCreationSlots: (subject: string) => [...bindings.values()]
-      .filter((binding) => binding.provisionerSubject === subject)
-      .map(({ id, name }) => ({ id, name })),
+    organizationCreationSlots: (subject: string) =>
+      [...bindings.values()]
+        .filter((binding) => binding.provisionerSubject === subject)
+        .map(({ id, name }) => ({ id, name })),
     organizationCanArchive: (id: string) => {
       const binding = bindings.get(id);
       return binding?.allowArchive === true && binding.projects.length === 0;

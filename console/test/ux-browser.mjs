@@ -9,7 +9,10 @@ import { ConsoleStore } from '../dist/server/store.js';
 const store = new ConsoleStore(':memory:');
 const token = randomBytes(32).toString('base64url');
 for (const project of ['alpha', 'beta']) {
-  store.addProject({ id: project, name: project === 'alpha' ? 'Alpha workspace' : 'Beta workspace' });
+  store.addProject({
+    id: project,
+    name: project === 'alpha' ? 'Alpha workspace' : 'Beta workspace',
+  });
 }
 const server = createConsoleApp({
   store,
@@ -48,8 +51,14 @@ try {
   await unlock();
   for (const id of ['alpha', 'beta']) {
     await project.selectOption(id);
-    for (const [key, name] of [['north', 'North'], ['south', 'South']]) {
-      await page.getByRole('navigation', { name: 'Tenants', exact: true }).getByRole('button', { name: 'Add tenant', exact: true }).click();
+    for (const [key, name] of [
+      ['north', 'North'],
+      ['south', 'South'],
+    ]) {
+      await page
+        .getByRole('navigation', { name: 'Tenants', exact: true })
+        .getByRole('button', { name: 'Add tenant', exact: true })
+        .click();
       await page.getByLabel('Name', { exact: true }).fill(name);
       await page.getByLabel('Key', { exact: true }).fill(key);
       await page.getByLabel('Kingsman issuer base URL').fill('https://auth.example.invalid');
@@ -70,19 +79,36 @@ try {
   assert.equal(await page.evaluate(() => document.activeElement?.id), 'workspace');
   await button('Use dark theme').click();
   assert.equal(await page.locator('.console-layout').getAttribute('data-theme'), 'dark');
-  assert.equal(await page.locator('.console-layout').evaluate((el) => getComputedStyle(el).colorScheme), 'dark');
+  assert.equal(
+    await page.locator('.console-layout').evaluate((el) => getComputedStyle(el).colorScheme),
+    'dark',
+  );
   await overflow('dark workspace');
   await button('Use light theme').click();
-  await page.getByRole('navigation', { name: 'Tenants' }).getByRole('button', { name: 'North', exact: true }).click();
+  await page
+    .getByRole('navigation', { name: 'Tenants' })
+    .getByRole('button', { name: 'North', exact: true })
+    .click();
   await page.getByRole('button', { name: 'Open Overview in workspace' }).click();
   await page.getByRole('heading', { name: 'Project workspace overview' }).waitFor();
   await overflow('project overview');
   const tools = page.getByRole('navigation', { name: 'Project tools' });
   await tools.getByRole('button', { name: 'Open Kingsman in workspace' }).click();
   await page.getByRole('heading', { name: 'Kingsman identity', exact: true }).waitFor();
-  assert.equal(await tools.getByRole('button', { name: 'Open Kingsman in workspace' }).getAttribute('aria-current'), 'page');
+  assert.equal(
+    await tools
+      .getByRole('button', { name: 'Open Kingsman in workspace' })
+      .getAttribute('aria-current'),
+    'page',
+  );
   await page.getByLabel('Find project or tenant').fill('beta');
-  assert.equal(await page.getByRole('navigation', { name: 'Projects', exact: true }).getByRole('button', { name: /Alpha workspace/ }).count(), 0);
+  assert.equal(
+    await page
+      .getByRole('navigation', { name: 'Projects', exact: true })
+      .getByRole('button', { name: /Alpha workspace/ })
+      .count(),
+    0,
+  );
   await page.getByLabel('Find project or tenant').clear();
   await button('Hide navigation').click();
   assert.equal(await tools.isVisible(), false);

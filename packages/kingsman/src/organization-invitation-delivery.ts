@@ -7,14 +7,17 @@ import type { IdentityStore } from './types.js';
 export type InvitationProviderReceipt = { id: string; status: 'queued' | 'sent' };
 export interface OrganizationInvitationDelivery {
   key: Uint8Array;
-  send(input: {
-    realm: string;
-    organizationId: string;
-    email: string;
-    token: string;
-    expiresAt: number;
-    idempotencyKey: string;
-  }, signal: AbortSignal): Promise<void | InvitationProviderReceipt>;
+  send(
+    input: {
+      realm: string;
+      organizationId: string;
+      email: string;
+      token: string;
+      expiresAt: number;
+      idempotencyKey: string;
+    },
+    signal: AbortSignal,
+  ): Promise<void | InvitationProviderReceipt>;
 }
 export type InvitationDeliveryState = {
   status: 'queued' | 'sending' | 'sent' | 'failed';
@@ -87,19 +90,39 @@ export async function flushInvitationDeliveries(
         .slice(0, 20);
       for (const invite of expired) await tx.delete(realm, collection, invite.id);
       const row = invitations
-        .filter((r) => r.publicId && r.expiresAt > at && r.delivery?.sealed &&
-          ['queued', 'sending'].includes(r.delivery.status) && r.delivery.dueAt <= at)
+        .filter(
+          (r) =>
+            r.publicId &&
+            r.expiresAt > at &&
+            r.delivery?.sealed &&
+            ['queued', 'sending'].includes(r.delivery.status) &&
+            r.delivery.dueAt <= at,
+        )
         .sort((a, b) => a.delivery!.dueAt - b.delivery!.dueAt || a.id.localeCompare(b.id))[0];
       if (!row?.delivery || !row.publicId) return undefined;
       const delivery = row.delivery;
       if (delivery.attempts >= 8 || at - delivery.queuedAt >= 12 * 3600_000) {
-        await tx.put(realm, collection, { ...row, delivery: { status: 'failed', attempts: delivery.attempts, dueAt: at, queuedAt: delivery.queuedAt } });
+        await tx.put(realm, collection, {
+          ...row,
+          delivery: {
+            status: 'failed',
+            attempts: delivery.attempts,
+            dueAt: at,
+            queuedAt: delivery.queuedAt,
+          },
+        });
         return { exhausted: true } as const;
       }
-      const next: Invitation = { ...row, delivery: {
-        ...delivery, status: 'sending', attempts: delivery.attempts + 1,
-        dueAt: at + 60_000, lease: randomUUID(),
-      }};
+      const next: Invitation = {
+        ...row,
+        delivery: {
+          ...delivery,
+          status: 'sending',
+          attempts: delivery.attempts + 1,
+          dueAt: at + 60_000,
+          lease: randomUUID(),
+        },
+      };
       await tx.put(realm, collection, next);
       return { row: next } as const;
     });
@@ -112,16 +135,29 @@ export async function flushInvitationDeliveries(
     try {
       // Recheck just before dispatch; do not send if the invitation has been removed.
       const current = await store.get<Invitation>(realm, collection, row.id);
-      if (!current || current.delivery?.lease !== delivery.lease || current.expiresAt <= now()) continue;
+      if (!current || current.delivery?.lease !== delivery.lease || current.expiresAt <= now())
+        continue;
       const token = open(port, realm, row.publicId!, delivery.sealed!);
-      const acknowledgement = await port.send({
-        realm, organizationId: row.orgId, email: row.email, token, expiresAt: row.expiresAt,
-        idempotencyKey: createHash('sha256').update(JSON.stringify([realm, row.publicId])).digest('hex'),
-      }, AbortSignal.timeout(10_000));
+      const acknowledgement = await port.send(
+        {
+          realm,
+          organizationId: row.orgId,
+          email: row.email,
+          token,
+          expiresAt: row.expiresAt,
+          idempotencyKey: createHash('sha256')
+            .update(JSON.stringify([realm, row.publicId]))
+            .digest('hex'),
+        },
+        AbortSignal.timeout(10_000),
+      );
       if (acknowledgement !== undefined) {
-        if (!acknowledgement || typeof acknowledgement.id !== 'string' ||
-            !/^[A-Za-z0-9_.:-]{1,200}$/.test(acknowledgement.id) ||
-            !['queued', 'sent'].includes(acknowledgement.status))
+        if (
+          !acknowledgement ||
+          typeof acknowledgement.id !== 'string' ||
+          !/^[A-Za-z0-9_.:-]{1,200}$/.test(acknowledgement.id) ||
+          !['queued', 'sent'].includes(acknowledgement.status)
+        )
           throw Error('Invalid invitation provider acknowledgement');
         receipt = { id: acknowledgement.id, status: acknowledgement.status };
       }
@@ -134,10 +170,27 @@ export async function flushInvitationDeliveries(
       if (!current || current.delivery?.lease !== delivery.lease) return;
       const at = now();
       const next: InvitationDeliveryState = success
-        ? { status: 'sent', attempts: delivery.attempts, dueAt: at, queuedAt: delivery.queuedAt, ...(receipt && { receipt }) }
+        ? {
+            status: 'sent',
+            attempts: delivery.attempts,
+            dueAt: at,
+            queuedAt: delivery.queuedAt,
+            ...(receipt && { receipt }),
+          }
         : delivery.attempts >= 8 || current.expiresAt <= at
-          ? { status: 'failed', attempts: delivery.attempts, dueAt: at, queuedAt: delivery.queuedAt }
-          : { status: 'queued', attempts: delivery.attempts, queuedAt: delivery.queuedAt, dueAt: at + Math.min(3600_000, 30_000 * 2 ** (delivery.attempts - 1)), sealed: delivery.sealed };
+          ? {
+              status: 'failed',
+              attempts: delivery.attempts,
+              dueAt: at,
+              queuedAt: delivery.queuedAt,
+            }
+          : {
+              status: 'queued',
+              attempts: delivery.attempts,
+              queuedAt: delivery.queuedAt,
+              dueAt: at + Math.min(3600_000, 30_000 * 2 ** (delivery.attempts - 1)),
+              sealed: delivery.sealed,
+            };
       await tx.put(realm, collection, { ...current, delivery: next });
     });
     if (success) sent++;

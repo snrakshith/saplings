@@ -383,7 +383,6 @@ test('expired lease is fenced against a late worker commit', () =>
     }
   }));
 
-
 test('application directory search excludes archived and foreign rows, and bounds pages', () =>
   fixture(({ store, create, ready }) => {
     for (let i = 0; i < 51; i++) create('api-' + String(i).padStart(2, '0'));
@@ -399,7 +398,10 @@ test('application directory search excludes archived and foreign rows, and bound
       next: null,
     });
     assert.equal(store.search('alpha', viewer, 'node').items.length, 50);
-    assert.throws(() => store.search('alpha', foreign, 'api'), (e) => e.status === 403);
+    assert.throws(
+      () => store.search('alpha', foreign, 'api'),
+      (e) => e.status === 403,
+    );
     assert.throws(
       () => store.search('alpha', { ...viewer, environments: ['production'] }, 'api'),
       (e) => e.status === 403,

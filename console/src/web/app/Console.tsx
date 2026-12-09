@@ -116,9 +116,14 @@ export function Console({
     ? project?.tenants.find((item) => item.id === selection.tenantId)?.id
     : project?.tenants[0]?.id;
   const activeProjectId = project?.id ?? '';
-  const allowedEnvironments = activeProjectId ? workspaceEnvironments(operator, activeProjectId) : [];
+  const allowedEnvironments = activeProjectId
+    ? workspaceEnvironments(operator, activeProjectId)
+    : [];
   const effectiveEnvironment = projectEnvironment(
-    projects, operator, activeProjectId, projectEnvironments,
+    projects,
+    operator,
+    activeProjectId,
+    projectEnvironments,
   );
   useEffect(() => {
     setProjectEnvironments((current) => {
@@ -143,7 +148,15 @@ export function Console({
     } catch {
       // Non-secret preference persistence is optional.
     }
-  }, [storageKey, activeProjectId, tenantId, effectiveEnvironment, projectEnvironments, projects, operator]);
+  }, [
+    storageKey,
+    activeProjectId,
+    tenantId,
+    effectiveEnvironment,
+    projectEnvironments,
+    projects,
+    operator,
+  ]);
   const [screen, setScreen] = useState<Screen>('overview');
   const [tenantTab, setTenantTab] = useState<TenantTab>('Onboarding');
   const [catalogInitialGroup, setCatalogInitialGroup] = useState<'packages' | 'scaffolds'>(
@@ -197,7 +210,11 @@ export function Console({
   };
   return (
     <div className="console-layout" data-theme={themeMode} style={tokensFor(themeMode)}>
-      <a className="skip-link" href="#workspace" onClick={() => document.getElementById('workspace')?.focus()}>
+      <a
+        className="skip-link"
+        href="#workspace"
+        onClick={() => document.getElementById('workspace')?.focus()}
+      >
         Skip to workspace
       </a>
       <Sidebar
@@ -250,7 +267,11 @@ export function Console({
             <strong>Workspace context</strong>
             <span className="muted">Applies across project tools</span>
             {token !== '' && (
-              <Button type="button" variant="outlined" onClick={() => setPreviewTheme((mode) => mode === 'light' ? 'dark' : 'light')}>
+              <Button
+                type="button"
+                variant="outlined"
+                onClick={() => setPreviewTheme((mode) => (mode === 'light' ? 'dark' : 'light'))}
+              >
                 {themeMode === 'light' ? 'Use dark theme' : 'Use light theme'}
               </Button>
             )}
@@ -270,7 +291,9 @@ export function Console({
                   }
                 }}
               >
-                {!project && <option value="">{projects.length ? 'Choose a project' : 'No projects'}</option>}
+                {!project && (
+                  <option value="">{projects.length ? 'Choose a project' : 'No projects'}</option>
+                )}
                 {projects.map((item) => (
                   <option key={item.id} value={item.id}>
                     {item.name}

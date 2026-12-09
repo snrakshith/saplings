@@ -103,7 +103,16 @@ export async function openDurableRuntime(settings: DurableSettings, telemetry?: 
             notificationRetry: configuredNotificationRetry(store, tenant.id),
             webhookRegistry: configuredWebhookRegistry(),
             eventHandlers: {
-              'miner.analytics.notice': (ctx, payload, signal) => minerNoticeHandler(store, sdk, login, { ...starterScope, environment: settings.environment }, ctx, payload, signal),
+              'miner.analytics.notice': (ctx, payload, signal) =>
+                minerNoticeHandler(
+                  store,
+                  sdk,
+                  login,
+                  { ...starterScope, environment: settings.environment },
+                  ctx,
+                  payload,
+                  signal,
+                ),
               'config.published': configPublicationHandler(store, {
                 ...starterScope,
                 environment: settings.environment,

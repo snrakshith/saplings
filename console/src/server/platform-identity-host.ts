@@ -26,12 +26,14 @@ export async function createPlatformIdentityHost(input: {
   intervalMs?: number;
   onDeliveryFailure?: () => void;
 }) {
-  if (input.config.metadata.environment !== 'production' ||
-      input.config.spec.registration?.enabled !== false ||
-      !input.config.spec.organizations?.enabled ||
-      !input.config.spec.organizations.invitations?.enabled ||
-      !input.dependencies.verifyInvitedEmail ||
-      !input.dependencies.authenticateBrowser)
+  if (
+    input.config.metadata.environment !== 'production' ||
+    input.config.spec.registration?.enabled !== false ||
+    !input.config.spec.organizations?.enabled ||
+    !input.config.spec.organizations.invitations?.enabled ||
+    !input.dependencies.verifyInvitedEmail ||
+    !input.dependencies.authenticateBrowser
+  )
     throw Error('Dedicated platform identity host policy required');
   if (input.store instanceof MemoryIdentityStore || input.store instanceof InMemoryStore)
     throw Error('Persistent platform realm store required');

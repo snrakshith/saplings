@@ -24,11 +24,16 @@ export function paths(events: Event[], anchor: string, minimum: number) {
     previous.set(event.subject, event);
   }
   enforceSmallGroups(
-    [anchors.size, advanced.size, anchors.size - advanced.size,
-      ...[...transitions.values()].flatMap((group) => [group.size, anchors.size - group.size])],
+    [
+      anchors.size,
+      advanced.size,
+      anchors.size - advanced.size,
+      ...[...transitions.values()].flatMap((group) => [group.size, anchors.size - group.size]),
+    ],
     minimum,
   );
-  const ranked = [...transitions].map(([event, subjects]) => ({ event, users: subjects.size }))
+  const ranked = [...transitions]
+    .map(([event, subjects]) => ({ event, users: subjects.size }))
     .sort((a, b) => b.users - a.users || a.event.localeCompare(b.event));
   return {
     anchor,
@@ -60,6 +65,8 @@ export function stickiness(events: Event[], name: string, minimum: number) {
   return {
     event: name,
     subjects: subjects.size,
-    distribution: [...buckets].sort(([a], [b]) => a - b).map(([days, users]) => ({ days, users, rate: users / subjects.size })),
+    distribution: [...buckets]
+      .sort(([a], [b]) => a - b)
+      .map(([days, users]) => ({ days, users, rate: users / subjects.size })),
   };
 }

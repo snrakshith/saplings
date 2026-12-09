@@ -42,25 +42,42 @@ async function fixture(minimum = 1) {
 test('paths count distinct canonical subjects, not repeated transitions or other scopes', async () => {
   const miner = await fixture();
   assert.deepEqual(await miner.report(reader, range, path), {
-    anchor: 'open', subjects: 3, withNextEvent: 2, withoutNextEvent: 1,
-    transitions: [{ event: 'next', users: 1 }, { event: 'other', users: 1 }],
+    anchor: 'open',
+    subjects: 3,
+    withNextEvent: 2,
+    withoutNextEvent: 1,
+    transitions: [
+      { event: 'next', users: 1 },
+      { event: 'other', users: 1 },
+    ],
     truncated: false,
   });
-  assert.equal((await miner.report({ ...reader, environment: 'production' }, range, path)).subjects, 1);
+  assert.equal(
+    (await miner.report({ ...reader, environment: 'production' }, range, path)).subjects,
+    1,
+  );
   assert.equal((await miner.report({ ...reader, projectId: 'other' }, range, path)).subjects, 0);
   assert.equal((await miner.report({ ...reader, tenantId: 'other' }, range, path)).subjects, 0);
 });
 test('stickiness counts distinct UTC days and supports read-only execution and saved reports', async () => {
   const miner = await fixture();
   assert.deepEqual(await miner.report(reader, range, sticky), {
-    event: 'open', subjects: 3,
-    distribution: [{ days: 1, users: 2, rate: 2 / 3 }, { days: 2, users: 1, rate: 1 / 3 }],
+    event: 'open',
+    subjects: 3,
+    distribution: [
+      { days: 1, users: 2, rate: 2 / 3 },
+      { days: 2, users: 1, rate: 1 / 3 },
+    ],
   });
   await assert.rejects(miner.saveReport(reader, sticky), { status: 403 });
   await miner.saveReport(admin, sticky);
   assert.deepEqual((await miner.inventory(reader)).reports, [sticky]);
-  await assert.rejects(miner.report({ ...reader, permissions: [] }, range, sticky), { status: 403 });
-  await assert.rejects(miner.report(reader, range, { ...sticky, event: 'not-registered' }), { status: 400 });
+  await assert.rejects(miner.report({ ...reader, permissions: [] }, range, sticky), {
+    status: 403,
+  });
+  await assert.rejects(miner.report(reader, range, { ...sticky, event: 'not-registered' }), {
+    status: 400,
+  });
   await miner.deleteSubject(admin, 'u:a');
   assert.equal((await miner.report(reader, range, sticky)).subjects, 2);
 });
@@ -69,6 +86,8 @@ test('behavior reports suppress low-count groups rather than leaking identifiers
   await assert.rejects(miner.report(reader, range, path), { status: 403 });
   await assert.rejects(miner.report(reader, range, sticky), { status: 403 });
   assert.deepEqual(await miner.report(reader, { from: start + 2 * day, to: now }, sticky), {
-    event: 'open', subjects: 0, distribution: [],
+    event: 'open',
+    subjects: 0,
+    distribution: [],
   });
 });

@@ -8,7 +8,10 @@ export async function invalidateOrganizationMemberCredentials(
   realm: string,
   input: { organizationId: string; userId: string; email: string; cancelIssuedInvites: boolean },
 ) {
-  for (const session of await tx.list<{ id: string; userId: string; revoked?: boolean }>(realm, 'sessions'))
+  for (const session of await tx.list<{ id: string; userId: string; revoked?: boolean }>(
+    realm,
+    'sessions',
+  ))
     if (session.userId === input.userId && !session.revoked)
       await tx.put(realm, 'sessions', { ...session, revoked: true });
   for (const code of await tx.list<{ id: string; userId: string }>(realm, 'authorization-codes'))
@@ -20,9 +23,16 @@ export async function invalidateOrganizationMemberCredentials(
   );
   for (const family of families)
     await tx.put(realm, 'refresh-families', { id: family, revoked: true });
-  for (const invite of await tx.list<{ id: string; orgId: string; email: string; createdBy?: string }>(realm, 'org-invitations'))
-    if (invite.orgId === input.organizationId &&
-        (invite.email.toLowerCase() === input.email.toLowerCase() ||
-          (input.cancelIssuedInvites && invite.createdBy === input.userId)))
+  for (const invite of await tx.list<{
+    id: string;
+    orgId: string;
+    email: string;
+    createdBy?: string;
+  }>(realm, 'org-invitations'))
+    if (
+      invite.orgId === input.organizationId &&
+      (invite.email.toLowerCase() === input.email.toLowerCase() ||
+        (input.cancelIssuedInvites && invite.createdBy === input.userId))
+    )
       await tx.delete(realm, 'org-invitations', invite.id);
 }

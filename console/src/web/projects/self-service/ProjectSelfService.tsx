@@ -318,7 +318,8 @@ export function ProjectSelfService({
   }, [api, options?.backgroundLiveEnabled, live]);
 
   async function liveAction(
-    action: 'submit' | 'advance' | 'resume' | 'cancel' | 'retry' | 'reconcile' | 'background-revoke',
+    action:
+      'submit' | 'advance' | 'resume' | 'cancel' | 'retry' | 'reconcile' | 'background-revoke',
     operation?: LiveOperation,
   ) {
     if (pending.current || (action !== 'cancel' && !options?.liveEnabled)) return;
@@ -710,7 +711,8 @@ export function ProjectSelfService({
       {options?.backgroundLiveEnabled && (
         <p>
           Host background execution is enabled for local admin with a ten-minute review-bound
-          authorization. Revocation prevents subsequent claims but does not cancel an in-flight provider request. Continue explicitly if approval expires.
+          authorization. Revocation prevents subsequent claims but does not cancel an in-flight
+          provider request. Continue explicitly if approval expires.
         </p>
       )}
       <Button
@@ -817,7 +819,11 @@ export function ProjectSelfService({
             ))}
           </ul>
           {options?.backgroundLiveEnabled && ['queued', 'running'].includes(operation.state) && (
-            <Button type="button" disabled={busy} onClick={() => void liveAction('background-revoke', operation)}>
+            <Button
+              type="button"
+              disabled={busy}
+              onClick={() => void liveAction('background-revoke', operation)}
+            >
               Revoke background authorization
             </Button>
           )}

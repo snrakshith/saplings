@@ -1,13 +1,34 @@
 import assert from 'node:assert/strict';
 import { test } from 'vitest';
 import { MemoryIdentityStore } from '../packages/kingsman/src/store.ts';
-import { activeProjectBindings, projectBindingOperation } from '../packages/kingsman/src/organization-project-bindings.ts';
+import {
+  activeProjectBindings,
+  projectBindingOperation,
+} from '../packages/kingsman/src/organization-project-bindings.ts';
 
 test('native project bindings are revision fenced, environment constrained, and cannot move to a foreign organization', async () => {
-  const store = new MemoryIdentityStore(), realm = 'platform';
-  const call = (op, organizationId = 'org') => store.transaction(realm, (tx) =>
-    projectBindingOperation({ tx, realm, organizationId, actor: 'owner', allowedProjects: ['a'], op, now: 1 }));
-  const input = { action: 'project-binding-set', projectId: 'a', active: true, environments: ['shared'], ceiling: ['shared', 'staging'], revision: 0 };
+  const store = new MemoryIdentityStore(),
+    realm = 'platform';
+  const call = (op, organizationId = 'org') =>
+    store.transaction(realm, (tx) =>
+      projectBindingOperation({
+        tx,
+        realm,
+        organizationId,
+        actor: 'owner',
+        allowedProjects: ['a'],
+        op,
+        now: 1,
+      }),
+    );
+  const input = {
+    action: 'project-binding-set',
+    projectId: 'a',
+    active: true,
+    environments: ['shared'],
+    ceiling: ['shared', 'staging'],
+    revision: 0,
+  };
   await assert.rejects(call({ ...input, projectId: 'foreign' }), /outside/);
   await assert.rejects(call({ ...input, environments: ['production'] }), /ceiling/);
   assert.equal((await call(input)).revision, 1);

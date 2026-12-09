@@ -29,20 +29,29 @@ test('restored scope is constrained by the current grant and inventory', () => {
   );
 });
 
-
 test('workspace preferences intersect project-specific and global environment ceilings', () => {
   const projects = [
     { id: 'alpha', name: 'Alpha', tenants: [] },
     { id: 'beta', name: 'Beta', tenants: [] },
   ];
   const operator = {
-    id: 'editor', role: 'editor', environments: ['staging', 'production'],
+    id: 'editor',
+    role: 'editor',
+    environments: ['staging', 'production'],
     projectEnvironments: { alpha: ['staging'], beta: ['production', 'development'] },
   };
   assert.deepEqual(workspaceEnvironments(operator, 'alpha'), ['staging']);
   assert.deepEqual(workspaceEnvironments(operator, 'beta'), ['production']);
-  assert.equal(restoreWorkspaceContext(projects, operator, { projectId: 'beta', environment: 'staging' }).environment, '');
-  assert.equal(restoreWorkspaceContext(projects, operator, { projectId: 'beta', environment: 'production' }).environment, 'production');
+  assert.equal(
+    restoreWorkspaceContext(projects, operator, { projectId: 'beta', environment: 'staging' })
+      .environment,
+    '',
+  );
+  assert.equal(
+    restoreWorkspaceContext(projects, operator, { projectId: 'beta', environment: 'production' })
+      .environment,
+    'production',
+  );
 });
 
 test('project preferences do not cross scope or survive grant revocation', () => {
@@ -73,7 +82,8 @@ test('project preferences do not cross scope or survive grant revocation', () =>
   assert.equal(projectEnvironment(projects, operator, 'beta', { beta: 'staging' }), '');
   assert.deepEqual(validProjectPreferences(projects, operator, ['staging']), {});
   assert.equal(
-    restoreWorkspaceContext(projects, operator, { projectId: 'removed', environment: 'staging' }).environment,
+    restoreWorkspaceContext(projects, operator, { projectId: 'removed', environment: 'staging' })
+      .environment,
     '',
   );
 });

@@ -9,7 +9,15 @@ test('background authority rejects changed proofs, expiry and revocation across 
   const token = 'fixture-host-admin-credential-with-32-characters';
   const a = backgroundAuthorization(db, token, () => now);
   const b = backgroundAuthorization(db, token, () => now);
-  const op = { id: 'op', actor: 'local-admin', mode: 'live', state: 'queued', digest: 'digest', snapshotDigest: 'snapshot', input: { owner: 'owner', repository: 'repo' } };
+  const op = {
+    id: 'op',
+    actor: 'local-admin',
+    mode: 'live',
+    state: 'queued',
+    digest: 'digest',
+    snapshotDigest: 'snapshot',
+    input: { owner: 'owner', repository: 'repo' },
+  };
   try {
     assert.equal(a.permits(op), false);
     a.grant('local-admin', op);

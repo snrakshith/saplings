@@ -94,13 +94,23 @@ export function createMiner(options: {
     range?: Window,
   ) {
     if (segmented) enforceSmallGroups([new Set(rows.map((row) => row.subject)).size], minimum);
-    if (isAdvanced(report)) return advancedReport(rows, normalizeAdvanced(report, schemas, dimensions), minimum, range, now(), retentionDays);
+    if (isAdvanced(report))
+      return advancedReport(
+        rows,
+        normalizeAdvanced(report, schemas, dimensions),
+        minimum,
+        range,
+        now(),
+        retentionDays,
+      );
     switch (report.type) {
       case 'paths':
       case 'stickiness': {
         const event = key(report.event);
         if (!Object.hasOwn(schemas, event)) return reject('Event is not registered.');
-        return report.type === 'paths' ? paths(rows, event, minimum) : stickiness(rows, event, minimum);
+        return report.type === 'paths'
+          ? paths(rows, event, minimum)
+          : stickiness(rows, event, minimum);
       }
       case 'trend': {
         if (report.property === undefined) {
@@ -218,11 +228,13 @@ export function createMiner(options: {
             : report.type === 'retention'
               ? [report.type, report.first, report.returning, report.days]
               : [report.type, report.event];
-      return admit(actor, () => boundedReport(budget, () =>
-        cached(actor, range, definition, budget, async () =>
-          query(await engine.events(actor, range, budget), report, Boolean(range.cohort), range),
+      return admit(actor, () =>
+        boundedReport(budget, () =>
+          cached(actor, range, definition, budget, async () =>
+            query(await engine.events(actor, range, budget), report, Boolean(range.cohort), range),
+          ),
         ),
-      ));
+      );
     },
     async compareFunnel(
       actor: Actor,
@@ -234,46 +246,57 @@ export function createMiner(options: {
     ) {
       const budget = reportBudget(signal);
       permission(actor, 'miner:read');
-      return admit(actor, () => boundedReport(budget, async () => {
-        permission(actor, 'miner:read');
-        window(range, retentionDays);
-        if (
-          !Array.isArray(segments) ||
-          segments.length > 4 ||
-          new Set(segments).size !== segments.length
-        )
-          return reject('Select at most four distinct cohorts.');
-        segments.forEach(key);
-        funnel([], steps, withinMinutes);
-        const all = await engine.events(actor, { from: range.from, to: range.to }, budget);
-        const baseline = funnel(all, steps, withinMinutes);
-        if (withinMinutes !== undefined) enforceSmallGroups(baseline.flatMap((step, i) => [step.users, i ? baseline[i - 1].users - step.users : 0]), minimum);
-        const cohorts = [];
-        for (const id of segments) {
-          const members = await engine.cohortMembers(actor, id, range.to, budget);
-          const selected = funnel(
-            all.filter((row) => members.has(row.subject)),
-            steps,
-            withinMinutes,
-          );
-          enforceSmallGroups(
-            selected.flatMap((step, n) => [
-              step.users,
-              baseline[n].users - step.users,
-              n ? selected[n - 1].users - step.users : 0,
-            ]),
-            minimum,
-          );
-          cohorts.push({ id, steps: selected });
-        }
-        return { baseline, cohorts };
-      }));
+      return admit(actor, () =>
+        boundedReport(budget, async () => {
+          permission(actor, 'miner:read');
+          window(range, retentionDays);
+          if (
+            !Array.isArray(segments) ||
+            segments.length > 4 ||
+            new Set(segments).size !== segments.length
+          )
+            return reject('Select at most four distinct cohorts.');
+          segments.forEach(key);
+          funnel([], steps, withinMinutes);
+          const all = await engine.events(actor, { from: range.from, to: range.to }, budget);
+          const baseline = funnel(all, steps, withinMinutes);
+          if (withinMinutes !== undefined)
+            enforceSmallGroups(
+              baseline.flatMap((step, i) => [
+                step.users,
+                i ? baseline[i - 1].users - step.users : 0,
+              ]),
+              minimum,
+            );
+          const cohorts = [];
+          for (const id of segments) {
+            const members = await engine.cohortMembers(actor, id, range.to, budget);
+            const selected = funnel(
+              all.filter((row) => members.has(row.subject)),
+              steps,
+              withinMinutes,
+            );
+            enforceSmallGroups(
+              selected.flatMap((step, n) => [
+                step.users,
+                baseline[n].users - step.users,
+                n ? selected[n - 1].users - step.users : 0,
+              ]),
+              minimum,
+            );
+            cohorts.push({ id, steps: selected });
+          }
+          return { baseline, cohorts };
+        }),
+      );
     },
     async saveReport(actor: Actor, report: SavedReport) {
       permission(actor, 'miner:admin');
       key(report.id);
       query([], report);
-      const definition = isAdvanced(report) ? normalizeAdvanced(report, schemas, dimensions) : report;
+      const definition = isAdvanced(report)
+        ? normalizeAdvanced(report, schemas, dimensions)
+        : report;
       await store.put(actor.tenantId, collection(actor, 'reports'), definition);
       return definition;
     },
@@ -290,12 +313,23 @@ export function createMiner(options: {
         const [event, property] = JSON.parse(entry) as [string, string];
         return { event, property, values: [...values] };
       });
-      return { events: Object.keys(schemas), reports, flags, experiments, cohorts, publicDimensions };
+      return {
+        events: Object.keys(schemas),
+        reports,
+        flags,
+        experiments,
+        cohorts,
+        publicDimensions,
+      };
     },
     async reports(actor: Actor) {
       permission(actor, 'miner:read');
       return store.list<SavedReport>(actor.tenantId, collection(actor, 'reports'));
     },
   };
-  return { ...core, workspace: createAnalyticsWorkspace(store, core.report, now, retentionDays), inspectSubject: createSubjectExplorer(store, engine.events, dimensions, now, retentionDays) };
+  return {
+    ...core,
+    workspace: createAnalyticsWorkspace(store, core.report, now, retentionDays),
+    inspectSubject: createSubjectExplorer(store, engine.events, dimensions, now, retentionDays),
+  };
 }

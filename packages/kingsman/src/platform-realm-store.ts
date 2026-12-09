@@ -29,7 +29,7 @@ export function platformRealmStore(store: IdentityStore, realm: string): Identit
       guard(tenant);
       if (!scoped)
         return backend.transaction(realm, (tx) => scope(tx, true).put(tenant, collection, row));
-      if (immutable.has(collection) && await backend.get(tenant, collection, row.id))
+      if (immutable.has(collection) && (await backend.get(tenant, collection, row.id)))
         throw new IdentityError('CONFLICT', 'Platform audit is append-only', 409);
       await backend.put(tenant, collection, row);
     },
@@ -50,11 +50,27 @@ export function platformRealmStore(store: IdentityStore, realm: string): Identit
           if (!active) throw new IdentityError('TRANSACTION_SCOPE', 'Transaction closed', 403);
         };
         const fenced: IdentityStore = {
-          get: async (t, c, id) => { check(); return wrapped.get(t, c, id); },
-          list: async (t, c) => { check(); return wrapped.list(t, c); },
-          put: async (t, c, row) => { check(); return wrapped.put(t, c, row); },
-          delete: async (t, c, id) => { check(); return wrapped.delete(t, c, id); },
-          transaction: async (t, fn) => { check(); guard(t); return fn(fenced); },
+          get: async (t, c, id) => {
+            check();
+            return wrapped.get(t, c, id);
+          },
+          list: async (t, c) => {
+            check();
+            return wrapped.list(t, c);
+          },
+          put: async (t, c, row) => {
+            check();
+            return wrapped.put(t, c, row);
+          },
+          delete: async (t, c, id) => {
+            check();
+            return wrapped.delete(t, c, id);
+          },
+          transaction: async (t, fn) => {
+            check();
+            guard(t);
+            return fn(fenced);
+          },
         };
         try {
           return await work(fenced);

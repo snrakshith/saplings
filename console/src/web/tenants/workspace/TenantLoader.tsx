@@ -49,7 +49,9 @@ export function TenantLoader({
       <section className="panel">
         <h2>Unable to load tenant</h2>
         <FormError error={error} />
-        <Button type="button" onClick={() => setAttempt((value) => value + 1)}>Retry loading tenant</Button>
+        <Button type="button" onClick={() => setAttempt((value) => value + 1)}>
+          Retry loading tenant
+        </Button>
       </section>
     );
   if (!tenant) return <LoadingFeature label="Loading the tenant draft…" />;

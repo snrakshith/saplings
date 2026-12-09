@@ -10,7 +10,13 @@ export function ConsoleAudit({ api }: { api: ReturnType<typeof consoleApi> }) {
   const [busy, setBusy] = useState(false);
   const [actor, setActor] = useState('');
   const [project, setProject] = useState('');
-  const [extra, setExtra] = useState({ tenant: '', environment: '', action: '', requestId: '', status: '' });
+  const [extra, setExtra] = useState({
+    tenant: '',
+    environment: '',
+    action: '',
+    requestId: '',
+    status: '',
+  });
   const [applied, setApplied] = useState('');
   async function refresh(before?: number) {
     setBusy(true);
@@ -22,7 +28,11 @@ export function ConsoleAudit({ api }: { api: ReturnType<typeof consoleApi> }) {
           ? {
               ...(actor.trim() && { actor: actor.trim() }),
               ...(project.trim() && { project: project.trim() }),
-              ...Object.fromEntries(Object.entries(extra).filter(([, value]) => value.trim()).map(([field, value]) => [field, value.trim()])),
+              ...Object.fromEntries(
+                Object.entries(extra)
+                  .filter(([, value]) => value.trim())
+                  .map(([field, value]) => [field, value.trim()]),
+              ),
             }
           : applied,
       );
@@ -57,8 +67,22 @@ export function ConsoleAudit({ api }: { api: ReturnType<typeof consoleApi> }) {
         </label>
         {(['tenant', 'environment', 'action', 'requestId', 'status'] as const).map((field) => (
           <label className="field" key={field}>
-            {{ tenant: 'Tenant ID', environment: 'Environment', action: 'Action', requestId: 'Request correlation ID', status: 'Status (intent or HTTP code)' }[field]}
-            <input maxLength={200} value={extra[field]} onChange={(event) => setExtra((previous) => ({ ...previous, [field]: event.target.value }))} />
+            {
+              {
+                tenant: 'Tenant ID',
+                environment: 'Environment',
+                action: 'Action',
+                requestId: 'Request correlation ID',
+                status: 'Status (intent or HTTP code)',
+              }[field]
+            }
+            <input
+              maxLength={200}
+              value={extra[field]}
+              onChange={(event) =>
+                setExtra((previous) => ({ ...previous, [field]: event.target.value }))
+              }
+            />
           </label>
         ))}
       </div>

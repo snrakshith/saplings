@@ -34,7 +34,10 @@ export function funnel(events: Event[], steps: string[], withinMinutes?: number)
     const limit = withinMinutes * 60_000;
     const attempts = new Map<string, { starts: number[]; reached: number }>();
     for (const event of events) {
-      const state = attempts.get(event.subject) ?? { starts: Array<number>(steps.length).fill(-Infinity), reached: 0 };
+      const state = attempts.get(event.subject) ?? {
+        starts: Array<number>(steps.length).fill(-Infinity),
+        reached: 0,
+      };
       // Latest start for every prefix dominates an older start; update backwards so
       // one event cannot satisfy multiple steps, including repeated event names.
       for (let i = steps.length - 1; i > 0; i--) {

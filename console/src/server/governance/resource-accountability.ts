@@ -13,5 +13,10 @@ export async function resourceAccountability(
   const owner = await directory.owner(project);
   return owner
     ? { state: 'verified' as const, source: 'organization-project' as const, ...owner }
-    : { state: 'unavailable' as const, source: 'organization-project' as const, projectId: project, team: null };
+    : {
+        state: 'unavailable' as const,
+        source: 'organization-project' as const,
+        projectId: project,
+        team: null,
+      };
 }

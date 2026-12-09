@@ -63,14 +63,37 @@ try {
       if (Date.now() >= minerAfter && !controller.signal.aborted) {
         minerAfter = Date.now() + 60_000;
         try {
-          await miner.workspace.tick(scope, async (owner) => {
-            if (!(await tenantIsActive(runtime.store, scope.tenantId))) return undefined;
-            const principal = await runtime.login.currentPrincipal?.(owner.slice(2));
-            if (!principal || principal.tenantId !== scope.tenantId || !principal.permissions.includes('miner:read') || !principal.permissions.includes('miner:admin')) return undefined;
-            return { ...scope, subject: owner, consent: false, permissions: principal.permissions };
-          }, controller.signal, async (tx, scope, notice) => {
-            await tx.put(scope.tenantId, 'outbox', { id: 'miner:' + notice.id, type: 'miner.analytics.notice', payload: { ...notice, projectId: scope.projectId, environment: scope.environment }, status: 'pending', createdAt: new Date().toISOString(), updatedAt: new Date().toISOString() });
-          });
+          await miner.workspace.tick(
+            scope,
+            async (owner) => {
+              if (!(await tenantIsActive(runtime.store, scope.tenantId))) return undefined;
+              const principal = await runtime.login.currentPrincipal?.(owner.slice(2));
+              if (
+                !principal ||
+                principal.tenantId !== scope.tenantId ||
+                !principal.permissions.includes('miner:read') ||
+                !principal.permissions.includes('miner:admin')
+              )
+                return undefined;
+              return {
+                ...scope,
+                subject: owner,
+                consent: false,
+                permissions: principal.permissions,
+              };
+            },
+            controller.signal,
+            async (tx, scope, notice) => {
+              await tx.put(scope.tenantId, 'outbox', {
+                id: 'miner:' + notice.id,
+                type: 'miner.analytics.notice',
+                payload: { ...notice, projectId: scope.projectId, environment: scope.environment },
+                status: 'pending',
+                createdAt: new Date().toISOString(),
+                updatedAt: new Date().toISOString(),
+              });
+            },
+          );
         } catch {
           await telemetry!.log({ level: 'warn', event: 'starter.miner.schedule.tick-failed' });
         }

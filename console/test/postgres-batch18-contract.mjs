@@ -62,7 +62,11 @@ export async function runBatch18PostgresContract(pool, secondPool = pool) {
     const peerSettings = postgresPersonalSettings(secondPool);
     const issuer = 'https://identity.example.invalid/' + scope;
     const profile = await settings.get(issuer, 'profile');
-    const saved = await settings.save(issuer, 'profile', { ...profile, jobTitle: 'Engineer', avatarColor: 'teal' });
+    const saved = await settings.save(issuer, 'profile', {
+      ...profile,
+      jobTitle: 'Engineer',
+      avatarColor: 'teal',
+    });
     assert.equal(saved.revision, 1);
     assert.equal((await peerSettings.get(issuer, 'profile')).avatarColor, 'teal');
     assert.equal((await peerSettings.get(issuer, 'foreign')).revision, 0);

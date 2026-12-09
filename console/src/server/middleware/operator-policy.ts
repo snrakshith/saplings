@@ -112,7 +112,12 @@ export function operatorMayAccess(
   }
   const read = method === 'GET' || method === 'HEAD';
   // Machine credentials cannot invoke global developer tools, organization administration or emergency grants.
-  if (grant.machinePrincipal && !path.startsWith('/projects/') && !(read && ['/session', '/projects', '/directory-search', '/access-preview'].includes(path))) return false;
+  if (
+    grant.machinePrincipal &&
+    !path.startsWith('/projects/') &&
+    !(read && ['/session', '/projects', '/directory-search', '/access-preview'].includes(path))
+  )
+    return false;
   if (path === '/platform-organizations') return read && grant.id.startsWith('sso:');
   if (path === '/platform-organizations/accept' || path === '/platform-organizations/create')
     return method === 'POST' && grant.id.startsWith('sso:');
@@ -184,7 +189,15 @@ export function operatorMayAccess(
       return /^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/.test(parts[5]);
     if (parts.length !== 5) return false;
     if (read)
-      return ['policy', 'report', 'export', 'trend', 'compare', 'checklist', 'team-report'].includes(parts[4]);
+      return [
+        'policy',
+        'report',
+        'export',
+        'trend',
+        'compare',
+        'checklist',
+        'team-report',
+      ].includes(parts[4]);
     return (
       method === 'POST' &&
       ((grant.role === 'editor' && parts[4] === 'draft') ||

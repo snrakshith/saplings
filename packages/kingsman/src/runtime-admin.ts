@@ -82,12 +82,14 @@ export class KingsmanRuntimeAdmin {
     return {
       realm: this.realm,
       clients,
-      organizations: organizations.filter((o) => !o.archived).map((o) => ({
-        id: o.id,
-        name: o.name,
-        revision: o.revision ?? 0,
-        members: Object.entries(o.members).map(([userId, role]) => ({ userId, role })),
-      })),
+      organizations: organizations
+        .filter((o) => !o.archived)
+        .map((o) => ({
+          id: o.id,
+          name: o.name,
+          revision: o.revision ?? 0,
+          members: Object.entries(o.members).map(([userId, role]) => ({ userId, role })),
+        })),
       organizationsEnabled: !!this.config.spec.organizations?.enabled,
     };
   }
@@ -207,7 +209,9 @@ export class KingsmanRuntimeAdmin {
         if (action === 'member-remove')
           await removeOrganizationTeamMember(tx, this.realm, org.id, user.id);
         await invalidateOrganizationMemberCredentials(tx, this.realm, {
-          organizationId: org.id, userId: user.id, email: user.email,
+          organizationId: org.id,
+          userId: user.id,
+          email: user.email,
           cancelIssuedInvites: action === 'member-remove',
         });
         result = { id: org.id, revision };
