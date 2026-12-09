@@ -3,7 +3,7 @@ import { collection, day, key, permission, reject, window } from './validation.j
 import { boundedReport, reportBudget } from './report-policy.js';
 
 type Board = { id: string; name: string; owner: string; revision: number; visibility: 'private' | 'workspace'; reports: string[]; columns: 1 | 2 };
-type Rule = { id: string; owner: string; revision: number; reportId: string; kind: 'subscription' | 'alert'; days: number; everyHours: number; threshold?: number; direction?: 'above' | 'below'; nextAt: number; last?: { at: number; status: 'ready' | 'triggered' | 'not-triggered' | 'unavailable'; value?: number } };
+type Rule = { id: string; owner: string; revision: number; reportId: string; kind: 'subscription' | 'alert'; days: number; everyHours: number; threshold?: number; direction?: 'above' | 'below'; nextAt: number; last?: { at: number; status: 'ready' | 'triggered' | 'not-triggered' | 'unavailable'; value?: number; from?: number; to?: number } };
 type Run = (actor: Actor, range: Window, report: SavedReport, signal?: AbortSignal) => Promise<unknown>;
 const record = (input: unknown) => {
   if (!input || typeof input !== 'object' || Array.isArray(input)) return reject('Expected analytics workspace object.');
@@ -121,7 +121,7 @@ export function createAnalyticsWorkspace(store: MinerStore, run: Run, now: () =>
       const to = Math.floor(at / day) * day;
       const definition = await report(actor, rule.reportId);
       const data = await run(actor, { from: to - rule.days * day, to }, definition, signal);
-      if (rule.kind === 'subscription') return { at, status: 'ready' };
+      if (rule.kind === 'subscription') return { at, status: 'ready', from: to - rule.days * day, to };
       if (definition.type !== 'multi-trend') return { at, status: 'unavailable' };
       const points = (data as { points?: { values: number[] }[] }).points;
       const value = points?.at(-1)?.values[0];
@@ -153,9 +153,19 @@ export function createAnalyticsWorkspace(store: MinerStore, run: Run, now: () =>
         const current = await tx.get<Rule>(scope.tenantId, location, rule.id);
         if (!current || current.revision !== rule.revision || current.nextAt !== rule.nextAt) return;
         // Only one competing worker can publish this scheduled occurrence.
-        await tx.put(scope.tenantId, location, { ...current, last, nextAt: Math.max(now(), current.nextAt) + current.everyHours * 3600000 });
+        const { value: _value, ...receipt } = last;
+        await tx.put(scope.tenantId, location, { ...current, last: receipt, nextAt: Math.max(now(), current.nextAt) + current.everyHours * 3600000 });
       });
     }
   }
-  return { list, saveBoard, saveRule, remove, runBoard, checkRule, tick };
+  async function readSubscription(actor: Actor, id: unknown, signal?: AbortSignal) {
+    permission(actor, 'miner:read');
+    const rule = await store.get<Rule>(actor.tenantId, section(actor, 'rule'), key(id));
+    if (!rule || rule.owner !== actor.subject || rule.kind !== 'subscription' || rule.last?.status !== 'ready' || rule.last.from === undefined || rule.last.to === undefined) return reject('Scheduled report is not available.', 404);
+    const range = { from: rule.last.from, to: rule.last.to };
+    if (range.from < now() - retentionDays * day) return reject('Scheduled report window is outside retention.', 410);
+    const definition = await report(actor, rule.reportId);
+    return { reportId: rule.reportId, range, scheduledAt: rule.last.at, generatedAt: now(), data: await run(actor, range, definition, signal) };
+  }
+  return { list, saveBoard, saveRule, remove, runBoard, checkRule, tick, readSubscription };
 }

@@ -136,7 +136,7 @@ function LineChart({ label, rows, ceiling, percentage = false }: {
     </figure>
   );
 }
-function ResultTable({ result }: { result: Result }) {
+function ResultTable({ result, chartStyle }: { result: Result; chartStyle: 'line' | 'bar' | 'table' }) {
   switch (result.kind) {
     case 'trends':
       return (
@@ -145,9 +145,9 @@ function ResultTable({ result }: { result: Result }) {
             {result.data.total} {result.data.total === 1 ? 'event' : 'events'} ·{' '}
             {result.data.unique} unique {result.data.unique === 1 ? 'subject' : 'subjects'}
           </p>
-          {result.data.groups.length > 0 && result.data.groups.every((row) => /^\d{4}-\d{2}-\d{2}$/.test(row.key))
+          {chartStyle !== 'table' && (chartStyle === 'line' && result.data.groups.length > 0 && result.data.groups.every((row) => /^\d{4}-\d{2}-\d{2}$/.test(row.key))
             ? <LineChart label="Event volume over observed days" rows={result.data.groups.map((row) => ({ name: row.key, value: row.count }))} />
-            : <Bars label="Event volume chart" rows={result.data.groups.map((row) => ({ name: row.key, value: row.count }))} />}
+            : <Bars label="Event volume chart" rows={result.data.groups.map((row) => ({ name: row.key, value: row.count }))} />)}
           <Table
             columns={['Day or property value', 'Events']}
             rows={result.data.groups.map((row) => [row.key, row.count])}
@@ -160,7 +160,8 @@ function ResultTable({ result }: { result: Result }) {
       return <>
         <p>{observedLabel(data.observed)}</p>
         {data.series.map((item, index) => <section key={index}>
-          <LineChart label={labels[index]} rows={data.points.map((point) => ({ name: point.date, value: point.values[index] }))} />
+          {chartStyle === 'line' && <LineChart label={labels[index]} rows={data.points.map((point) => ({ name: point.date, value: point.values[index] }))} />}
+          {chartStyle === 'bar' && <Bars label={labels[index]} rows={data.points.map((point) => ({ name: point.date, value: point.values[index] }))} />}
           {item.filters?.map((filter) => <p key={filter.property} className="muted">{filter.property}: {filter.values.join(', ')}</p>)}
         </section>)}
         {data.formula && <p>Formula: {data.formula === 'sum' ? 'A + B' : data.formula === 'difference' ? 'A − B' : 'A ÷ B'}. Null means undefined.</p>}
@@ -251,11 +252,11 @@ function ResultTable({ result }: { result: Result }) {
   }
 }
 
-export function MinerResults({ result }: { result: Result }) {
+export function MinerResults({ result, chartStyle = 'line' }: { result: Result; chartStyle?: 'line' | 'bar' | 'table' }) {
   return (
     <section className="feature-results" aria-label="Miner results" aria-live="polite">
       <h3>Results</h3>
-      <ResultTable result={result} />
+      <ResultTable result={result} chartStyle={chartStyle} />
     </section>
   );
 }

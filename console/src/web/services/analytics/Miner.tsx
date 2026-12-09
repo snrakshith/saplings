@@ -23,6 +23,7 @@ export function Miner({ request }: { request: Request }) {
   const [inventory, setInventory] = useState<Inventory>();
   const [view, setView] = useState('insights');
   const [compare, setCompare] = useState(false);
+  const [chartStyle, setChartStyle] = useState<'line' | 'bar' | 'table'>('line');
   const [previousResult, setPreviousResult] = useState<Result>();
   const [result, setResult] = useState<Result>();
   const [notice, setNotice] = useState('');
@@ -77,9 +78,14 @@ export function Miner({ request }: { request: Request }) {
         setPreviousResult(undefined);
         if (compare) {
           const start = Date.parse(from), end = Date.parse(through) + day;
-          const previous = await request('/miner', { ...input, from: start - (end - start), to: start, cohort: cohort || undefined }, controller?.signal);
-          if (controller?.signal.aborted) return;
-          setPreviousResult({ kind: (input.report as { type: string }).type === 'trend' ? 'trends' : (input.report as { type: string }).type, data: previous } as Result);
+          try {
+            const previous = await request('/miner', { ...input, from: start - (end - start), to: start, cohort: cohort || undefined }, controller?.signal);
+            if (controller?.signal.aborted) return;
+            setPreviousResult({ kind: (input.report as { type: string }).type === 'trend' ? 'trends' : (input.report as { type: string }).type, data: previous } as Result);
+          } catch (cause) {
+            if (controller?.signal.aborted) return;
+            setNotice('Current report loaded; preceding period unavailable: ' + message(cause));
+          }
         }
       } else if (expensive && input.action !== 'experiment-export') setPreviousResult(undefined);
       if (input.action === 'compare-funnel') {
@@ -340,8 +346,8 @@ export function Miner({ request }: { request: Request }) {
         {reportRunning && (
           <Button onClick={() => activeReport.current?.abort()}>Cancel running report</Button>
         )}
-        {result && <><p className="muted">Result window: {resultWindow?.from} – {resultWindow?.through} UTC · {resultWindow?.cohort}</p><MinerResults result={result} /><Button type="button" variant="outlined" onClick={() => downloadAnalytics('miner-insight.json', { window: resultWindow, ...result })}>Export aggregate insight</Button><Button type="button" variant="outlined" onClick={() => downloadInsightCsv('miner-insight.csv', result)}>Export insight CSV</Button></>}
-        {previousResult && result && <section><h3>Preceding equal-length period</h3><MinerResults result={previousResult} /></section>}
+        {result && <><label className="field">Trend chart style<select value={chartStyle} onChange={(event) => setChartStyle(event.target.value as typeof chartStyle)}><option value="line">Line</option><option value="bar">Bar</option><option value="table">Table only</option></select></label><p className="muted">Result window: {resultWindow?.from} – {resultWindow?.through} UTC · {resultWindow?.cohort}</p><MinerResults result={result} chartStyle={chartStyle} /><Button type="button" variant="outlined" onClick={() => downloadAnalytics('miner-insight.json', { window: resultWindow, ...result })}>Export aggregate insight</Button><Button type="button" variant="outlined" onClick={() => downloadInsightCsv('miner-insight.csv', { window: resultWindow, ...result })}>Export insight CSV</Button></>}
+        {previousResult && result && <section><h3>Preceding equal-length period</h3><MinerResults result={previousResult} chartStyle={chartStyle} /></section>}
         {result?.kind === 'experiment' && experimentId && (
           <Button onClick={() => run({ action: 'experiment-export', id: experimentId })}>
             Export aggregate experiment results for selected window
@@ -372,7 +378,7 @@ export function Miner({ request }: { request: Request }) {
                 </li>
               ))}
             </ul></section>
-            <section hidden={view !== 'events'} id="miner-events-catalog" className="miner-library"><h3>Event definitions</h3><p>Governed event definitions and approved public properties. Explore aggregate activity; raw event payloads and individual profiles are not exposed.</p><label className="field">Search event definitions<input type="search" value={eventSearch} onChange={(event) => setEventSearch(event.target.value)} /></label><ul className="rows feature-inventory">{inventory.events.filter((name) => name.toLowerCase().includes(eventSearch.trim().toLowerCase())).map((name) => <li key={name}><div><code>{name}</code>{(inventory.publicDimensions ?? []).filter((dimension) => dimension.event === name).map((dimension) => <p key={dimension.property}>{dimension.property}: {dimension.values.join(', ')}</p>)}</div><Button type="button" variant="outlined" onClick={() => editReport({ type: 'trend', event: name })}>Explore event</Button></li>)}</ul></section>
+            <section hidden={view !== 'events'} id="miner-events-catalog" className="miner-library"><h3>Event definitions</h3><p>Governed event definitions and approved public properties. Explore aggregate activity; raw event payloads and individual profiles are not exposed.</p><label className="field">Search event definitions<input type="search" value={eventSearch} onChange={(event) => setEventSearch(event.target.value)} /></label><ul className="rows feature-inventory">{inventory.events.filter((name) => name.toLowerCase().includes(eventSearch.trim().toLowerCase())).map((name) => <li key={name}><div><code>{name}</code>{(inventory.publicDimensions ?? []).filter((dimension) => dimension.event === name).map((dimension) => <p key={dimension.property}>{dimension.property}: {dimension.values.join(', ')}</p>)}</div><Button type="button" variant="outlined" onClick={() => editReport({ type: 'multi-trend', series: [{ event: name, measure: 'subjects' }] })}>Explore event</Button></li>)}</ul></section>
           </>}
       </section>
       {inventory && (

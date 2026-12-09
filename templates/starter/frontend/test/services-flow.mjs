@@ -132,7 +132,10 @@ export async function verifyProductServices({ browser, page, webUrl, apiUrl, cre
 
   await button('Miner').click();
   await operator(credentials.author, 'Connect service');
+  const minerNav = page.getByRole('navigation', { name: 'Miner workspaces' });
+  await minerNav.getByRole('button', { name: 'Cohorts & flags', exact: true }).click();
   await button('Save feature flag').click();
+  await minerNav.getByRole('button', { name: 'Experiments', exact: true }).click();
   await page.getByLabel('Experiment flag').selectOption('starter-banner');
   await button('Save experiment draft').click();
   await button('Launch experiment').click();
@@ -232,6 +235,7 @@ export async function verifyProductServices({ browser, page, webUrl, apiUrl, cre
       });
       assert.equal(response.status(), 200, await response.text());
     }
+    await minerNav.getByRole('button', { name: 'Product KPIs', exact: true }).click();
     const product = page.getByRole('region', { name: 'Product analytics' });
     await product.getByLabel('Through day').fill(new Date(anchor).toISOString().slice(0, 10));
     await product.getByRole('button', { name: 'Run product metrics' }).click();
@@ -246,6 +250,7 @@ export async function verifyProductServices({ browser, page, webUrl, apiUrl, cre
       .getByRole('table', { name: 'Coupon telemetry' })
       .getByRole('cell', { name: 'FIXTURE', exact: true })
       .waitFor();
+    await minerNav.getByRole('button', { name: 'Insights', exact: true }).click();
     await page.getByLabel('Report ID').fill('batch24-funnel');
     await page.getByLabel('Report type').selectOption('funnel');
     await page
@@ -255,6 +260,23 @@ export async function verifyProductServices({ browser, page, webUrl, apiUrl, cre
     const funnel = results.getByRole('region', { name: 'All subjects' });
     await funnel.getByText(/^product\.signup\.v1: 1 reached/).waitFor();
     await funnel.getByText(/^product\.activated\.v1: 1 reached/).waitFor();
+    await minerNav.getByRole('button', { name: 'Boards', exact: true }).click();
+    const boards = page.getByRole('region', { name: 'Insight boards' });
+    await boards.getByLabel('Insight board ID').fill('acceptance-board');
+    await boards.getByLabel('Insight board name').fill('Acceptance board');
+    await boards.getByRole('checkbox', { name: 'batch24-funnel', exact: true }).check();
+    await boards.getByRole('button', { name: 'Save insight board' }).click();
+    await boards.getByText('Insight board saved.', { exact: true }).waitFor();
+    await boards.getByRole('button', { name: 'Run board acceptance-board' }).click();
+    await boards.getByRole('button', { name: 'Export board CSV' }).waitFor();
+    await minerNav.getByRole('button', { name: 'Alerts & subscriptions', exact: true }).click();
+    const rules = page.getByRole('region', { name: 'Analytics rules' });
+    await rules.getByLabel('Rule ID').fill('acceptance-rule');
+    await rules.getByLabel('Saved insight').selectOption('batch24-funnel');
+    await rules.getByRole('button', { name: 'Save analytics rule' }).click();
+    await rules.getByText('Analytics rule saved.', { exact: true }).waitFor();
+    await rules.getByRole('button', { name: 'Check rule acceptance-rule' }).click();
+    await rules.getByText('Manual check: ready', { exact: true }).waitFor();
     await visitor.getByRole('button', { name: 'Sign out' }).click();
     await visitor.getByText('Signed out.', { exact: true }).waitFor();
     assert.equal(await visitor.getByText('Private workspace settings', { exact: true }).count(), 0);
