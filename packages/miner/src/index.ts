@@ -1,6 +1,7 @@
 import {
   boundedReport,
   createReportCache,
+  createReportAdmission,
   enforceSmallGroups,
   reportBudget,
 } from './report-policy.js';
@@ -34,6 +35,7 @@ import { createSubjectExplorer } from './subject-explorer.js';
 import { collection, key, permission, reject, window } from './validation.js';
 
 export { campaignSchemas, campaignReport, cleanCampaignEvent } from './campaigns.js';
+export type { AnalyticsNotice } from './analytics-workspace.js';
 export { MinerError } from './validation.js';
 export type * from './types.js';
 export { productSchemas, registerProductSchemas, cleanProductEvent } from './product-analytics.js';
@@ -60,6 +62,7 @@ export function createMiner(options: {
   if (!Number.isSafeInteger(minimum) || minimum < 1 || minimum > 100)
     reject('Invalid report privacy threshold.');
   const cached = createReportCache(store, retentionDays, now);
+  const admit = createReportAdmission();
   const dimensions = new Map<string, ReadonlySet<string>>();
   for (const [event, fields] of Object.entries(options.reportBreakdowns ?? {})) {
     for (const [field, values] of Object.entries(fields)) {
@@ -215,11 +218,11 @@ export function createMiner(options: {
             : report.type === 'retention'
               ? [report.type, report.first, report.returning, report.days]
               : [report.type, report.event];
-      return boundedReport(budget, () =>
+      return admit(actor, () => boundedReport(budget, () =>
         cached(actor, range, definition, budget, async () =>
           query(await engine.events(actor, range, budget), report, Boolean(range.cohort), range),
         ),
-      );
+      ));
     },
     async compareFunnel(
       actor: Actor,
@@ -230,7 +233,8 @@ export function createMiner(options: {
       withinMinutes?: number,
     ) {
       const budget = reportBudget(signal);
-      return boundedReport(budget, async () => {
+      permission(actor, 'miner:read');
+      return admit(actor, () => boundedReport(budget, async () => {
         permission(actor, 'miner:read');
         window(range, retentionDays);
         if (
@@ -263,7 +267,7 @@ export function createMiner(options: {
           cohorts.push({ id, steps: selected });
         }
         return { baseline, cohorts };
-      });
+      }));
     },
     async saveReport(actor: Actor, report: SavedReport) {
       permission(actor, 'miner:admin');

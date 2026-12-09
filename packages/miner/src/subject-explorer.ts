@@ -24,8 +24,11 @@ export function createSubjectExplorer(store: MinerStore, events: EventReader, di
         if (rows.filter((row) => row.at >= now() - retentionDays * day).length >= 10000) return reject('Inspection audit capacity reached.', 429);
         await tx.put(actor.tenantId, section, { id: randomUUID(), at: now(), actor: actor.subject, caseReference: reason, subjectDigest: createHash('sha256').update(JSON.stringify([actor.tenantId, actor.projectId, actor.environment, subject])).digest('hex'), from: range.from, to: range.to });
       });
+      const privacyBefore = (await store.get<{ token: string }>(actor.tenantId, collection(actor, 'snapshot-privacy'), 'current'))?.token ?? null;
       const canonical = (await store.get<{ canonical: string }>(actor.tenantId, collection(actor, 'aliases'), subject))?.canonical ?? subject;
       const rows = (await events(actor, range, budget)).filter((row) => row.subject === canonical);
+      const privacyAfter = (await store.get<{ token: string }>(actor.tenantId, collection(actor, 'snapshot-privacy'), 'current'))?.token ?? null;
+      if (privacyAfter !== privacyBefore) return reject('Subject data changed during inspection; retry.', 409);
       const start = offset as number;
       const page = rows.slice(start, start + 50);
       return {
