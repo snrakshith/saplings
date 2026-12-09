@@ -3,7 +3,8 @@ import type { Actor, MinerStore, Records, SavedReport, Scope, Window } from './t
 import { collection, day, key, permission, reject, window } from './validation.js';
 import { boundedReport, reportBudget } from './report-policy.js';
 
-type Board = { id: string; name: string; owner: string; revision: number; visibility: 'private' | 'workspace'; reports: string[]; columns: 1 | 2 };
+type Widget = { title?: string; span?: 1 | 2; chart?: 'line' | 'bar' | 'table' };
+type Board = { id: string; name: string; owner: string; revision: number; visibility: 'private' | 'workspace'; reports: string[]; columns: 1 | 2; widgets?: Record<string, Widget> };
 type Rule = { id: string; owner: string; revision: number; reportId: string; kind: 'subscription' | 'alert'; days: number; everyHours: number; threshold?: number; direction?: 'above' | 'below'; nextAt: number; last?: { at: number; status: 'ready' | 'triggered' | 'not-triggered' | 'unavailable'; value?: number; from?: number; to?: number; snapshotId?: string } };
 type Snapshot = { id: string; ruleId: string; owner: string; reportId: string; range: Window; scheduledAt: number; generatedAt: number; data: unknown; privacyToken: string | null };
 export type AnalyticsNotice = { id: string; owner: string; status: 'ready' | 'triggered'; ruleId: string; at: number };
@@ -58,13 +59,20 @@ export function createAnalyticsWorkspace(store: MinerStore, run: Run, now: () =>
     const visibility = data.visibility;
     const columns = integer(data.columns, 1, 2) as 1 | 2;
     const title = name(data.name);
+    const widgets: Record<string, Widget> = Object.create(null);
+    if (data.widgets !== undefined) for (const [id, raw] of Object.entries(record(data.widgets))) {
+      if (!reports.includes(id)) return reject('Widget must reference a selected report.');
+      const item = record(raw);
+      if (item.chart !== undefined && !['line', 'bar', 'table'].includes(String(item.chart))) return reject('Invalid widget chart.');
+      widgets[id] = { ...(item.title ? { title: name(item.title) } : {}), ...(item.span !== undefined ? { span: integer(item.span, 1, columns) as 1 | 2 } : {}), ...(item.chart !== undefined ? { chart: item.chart as Widget['chart'] } : {}) };
+    }
     await store.transaction(actor.tenantId, async (tx) => {
       const location = section(actor, 'board');
       const old = await tx.get<Board>(actor.tenantId, location, id);
       if (old) owned(actor, old);
       if (!old && (await tx.list(actor.tenantId, location)).length >= 100) return reject('Board capacity reached.', 409);
       for (const reportId of reports) if (!(await tx.get(actor.tenantId, reportSection(actor), reportId))) return reject('Saved report not found.', 404);
-      await tx.put(actor.tenantId, location, { id, name: title, reports, columns, visibility, owner: actor.subject, revision: revision(old, expected) });
+      await tx.put(actor.tenantId, location, { id, name: title, reports, columns, widgets, visibility, owner: actor.subject, revision: revision(old, expected) });
     });
     return list(actor);
   }
@@ -115,7 +123,7 @@ export function createAnalyticsWorkspace(store: MinerStore, run: Run, now: () =>
       for (const id of board.reports) {
         const definition = await report(actor, id);
         const data = await run(actor, range, definition, budget);
-        cards.push({ id, kind: definition.type === 'trend' ? 'trends' : definition.type, data });
+        cards.push({ id, kind: definition.type === 'trend' ? 'trends' : definition.type, data, widget: board.widgets && Object.hasOwn(board.widgets, id) ? board.widgets[id] : undefined });
       }
       return { id: board.id, name: board.name, columns: board.columns, range, cards };
     });

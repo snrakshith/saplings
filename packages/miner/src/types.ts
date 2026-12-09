@@ -78,7 +78,7 @@ export type TrendSeries = {
   filters?: { property: string; values: string[] }[];
 };
 export type AdvancedReport =
-  | { id: string; type: 'multi-trend'; series: TrendSeries[]; formula?: 'sum' | 'difference' | 'ratio' }
+  | { id: string; type: 'multi-trend'; series: TrendSeries[]; formula?: 'sum' | 'difference' | 'ratio'; expression?: string }
   | { id: string; type: 'journey'; event: string; depth: number; withinMinutes: number }
   | { id: string; type: 'retention-matrix'; first: string; returning: string; days: number }
   | { id: string; type: 'lifecycle'; event: string; interval: 'day' | 'week' };

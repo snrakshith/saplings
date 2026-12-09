@@ -1,3 +1,4 @@
+import { compileExpression } from './query-expression.js';
 import { enforceSmallGroups } from './report-policy.js';
 import type { AdvancedReport, Event, SavedReport, Schema, TrendSeries, Window } from './types.js';
 import { day, key, reject } from './validation.js';
@@ -28,6 +29,10 @@ export function normalizeAdvanced(
         return reject('Select one to five trend series.');
       if (report.formula !== undefined && (!['sum', 'difference', 'ratio'].includes(report.formula) || report.series.length !== 2))
         return reject('A formula requires exactly two series and a supported operation.');
+      if (report.expression !== undefined) {
+        if (report.formula !== undefined) return reject('Choose a formula or an expression, not both.');
+        compileExpression(report.expression, report.series.length);
+      }
       const series: TrendSeries[] = report.series.map((item) => {
         if (!item || typeof item !== 'object' || !['events', 'subjects'].includes(item.measure))
           return reject('Invalid trend series.');
@@ -47,7 +52,7 @@ export function normalizeAdvanced(
         });
         return { event: name, measure: item.measure, ...(filters.length ? { filters } : {}) };
       });
-      return { id, type: report.type, series, ...(report.formula ? { formula: report.formula } : {}) };
+      return { id, type: report.type, series, ...(report.formula ? { formula: report.formula } : {}), ...(report.expression !== undefined ? { expression: report.expression } : {}) };
     }
     case 'journey':
       return { id, type: report.type, event: event(report.event), depth: integer(report.depth, 2, 5), withinMinutes: integer(report.withinMinutes, 1, 1440) };
@@ -79,6 +84,7 @@ function multiTrend(rows: Event[], report: Extract<AdvancedReport, { type: 'mult
     daily.set(bucket, items);
   }
   const formula = report.formula;
+  const expression = report.expression === undefined ? undefined : compileExpression(report.expression, report.series.length);
   const points = [];
   for (let time = observed.from; time < observed.to; time += day) {
     const items = daily.get(time) ?? [];
@@ -94,10 +100,10 @@ function multiTrend(rows: Event[], report: Extract<AdvancedReport, { type: 'mult
       return series.measure === 'events' ? matched.length : people.size;
     });
     const [a, b] = values;
-    const computed = formula === 'sum' ? a + b : formula === 'difference' ? a - b : formula === 'ratio' ? (b ? a / b : null) : null;
+    const computed = expression ? expression(values) : formula === 'sum' ? a + b : formula === 'difference' ? a - b : formula === 'ratio' ? (b ? a / b : null) : null;
     points.push({ date: date(time), values, formula: computed });
   }
-  return { series: report.series, formula: formula ?? null, points, observed };
+  return { series: report.series, formula: formula ?? null, ...(report.expression !== undefined ? { expression: report.expression } : {}), points, observed };
 }
 
 function journey(rows: Event[], report: Extract<AdvancedReport, { type: 'journey' }>, minimum: number) {

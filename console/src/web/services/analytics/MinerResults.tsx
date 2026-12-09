@@ -7,7 +7,7 @@ export type Result =
       kind: 'trends';
       data: { total: number; unique: number; groups: { key: string; count: number }[] };
     }
-  | { kind: 'multi-trend'; data: { series: { event: string; measure: string; filters?: { property: string; values: string[] }[] }[]; formula: string | null; points: { date: string; values: number[]; formula: number | null }[]; observed: Observed } }
+  | { kind: 'multi-trend'; data: { series: { event: string; measure: string; filters?: { property: string; values: string[] }[] }[]; formula: string | null; expression?: string; points: { date: string; values: number[]; formula: number | null }[]; observed: Observed } }
   | { kind: 'journey'; data: { anchor: string; depth: number; withinMinutes: number; subjects: number; paths: { steps: string[]; users: number }[]; truncated: boolean } }
   | { kind: 'retention-matrix'; data: { days: number; matrix: { date: string; subjects: number; cells: { day: number; users: number | null; rate: number | null }[] }[]; observed: Observed } }
   | { kind: 'lifecycle'; data: { event: string; interval: string; points: { date: string; active: number; newToWindow: number; returning: number; resurrected: number; dormant: number }[]; observed: Observed } }
@@ -147,8 +147,9 @@ function ResultTable({ result, chartStyle }: { result: Result; chartStyle: 'line
           {chartStyle === 'bar' && <Bars label={labels[index]} rows={data.points.map((point) => ({ name: point.date, value: point.values[index] }))} />}
           {item.filters?.map((filter) => <p key={filter.property} className="muted">{filter.property}: {filter.values.join(', ')}</p>)}
         </section>)}
+        {data.expression && <p>Expression: {data.expression}. Null means undefined.</p>}
         {data.formula && <p>Formula: {data.formula === 'sum' ? 'A + B' : data.formula === 'difference' ? 'A − B' : 'A ÷ B'}. Null means undefined.</p>}
-        <Table columns={['Day', ...labels, ...(data.formula ? ['Formula'] : [])]} rows={data.points.map((point) => [point.date, ...point.values, ...(data.formula ? [point.formula === null ? '—' : Number(point.formula.toFixed(4))] : [])])} />
+        <Table columns={['Day', ...labels, ...(data.formula || data.expression ? ['Formula'] : [])]} rows={data.points.map((point) => [point.date, ...point.values, ...(data.formula || data.expression ? [point.formula === null ? '—' : Number(point.formula.toFixed(4))] : [])])} />
       </>;
     }
     case 'journey':

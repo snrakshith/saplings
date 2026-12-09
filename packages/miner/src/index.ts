@@ -293,5 +293,5 @@ export function createMiner(options: {
       return store.list<SavedReport>(actor.tenantId, collection(actor, 'reports'));
     },
   };
-  return { ...core, workspace: createAnalyticsWorkspace(store, core.report, now, retentionDays), inspectSubject: createSubjectExplorer(store, engine.events, engine.canonicalSubjects, dimensions, now, retentionDays) };
+  return { ...core, workspace: createAnalyticsWorkspace(store, core.report, now, retentionDays), inspectSubject: createSubjectExplorer(store, engine.events, dimensions, now, retentionDays) };
 }

@@ -12,6 +12,7 @@ import { MinerTargeting } from './MinerTargeting.js';
 import { AdvancedTrendFields } from './AdvancedTrendFields.js';
 import { AnalyticsBoards } from './AnalyticsBoards.js';
 import { AnalyticsRules } from './AnalyticsRules.js';
+import { SubjectExplorer } from './SubjectExplorer.js';
 import { downloadInsightCsv } from '../download-analytics.js';
 import { text, type Inventory } from '../miner-model.js';
 import type { Request } from '../RemoteConfig.js';
@@ -161,7 +162,7 @@ export function Miner({ request }: { request: Request }) {
         <nav className="miner-navigation" aria-label="Miner workspaces">
           {[
             ['overview', 'Overview'], ['insights', 'Insights'], ['library', 'Saved insights'],
-            ['events', 'Event explorer'], ['boards', 'Boards'], ['dashboards', 'Product KPIs'],
+            ['events', 'Event explorer'], ['subjects', 'Subject inspection'], ['boards', 'Boards'], ['dashboards', 'Product KPIs'],
             ['audiences', 'Cohorts & flags'], ['experiments', 'Experiments'], ['growth', 'Growth'],
             ['rules', 'Alerts & subscriptions'],
           ].filter(([id]) => id !== 'dashboards' || inventory?.events.includes('product.active.v1')).map(([id, label]) =>
@@ -229,7 +230,7 @@ export function Miner({ request }: { request: Request }) {
                   first: text(form, 'first'),
                   returning: text(form, 'returning'),
                   days: Number(form.get('days')),
-                  ...(type === 'multi-trend' ? { series: JSON.parse(text(form, 'series')), formula: text(form, 'formula') || undefined } : {}),
+                  ...(type === 'multi-trend' ? { series: JSON.parse(text(form, 'series')), formula: text(form, 'formula') || undefined, expression: text(form, 'expression') || undefined } : {}),
                   ...(type === 'journey' ? { depth: Number(form.get('depth')), withinMinutes: Number(form.get('withinMinutes')) } : {}),
                   ...(type === 'funnel' && text(form, 'withinMinutes') ? { withinMinutes: Number(form.get('withinMinutes')) } : {}),
                   ...(type === 'lifecycle' ? { interval: text(form, 'interval') } : {}),
@@ -378,7 +379,7 @@ export function Miner({ request }: { request: Request }) {
                 </li>
               ))}
             </ul></section>
-            <section hidden={view !== 'events'} id="miner-events-catalog" className="miner-library"><h3>Event definitions</h3><p>Governed event definitions and approved public properties. Explore aggregate activity; raw event payloads and individual profiles are not exposed.</p><label className="field">Search event definitions<input type="search" value={eventSearch} onChange={(event) => setEventSearch(event.target.value)} /></label><ul className="rows feature-inventory">{inventory.events.filter((name) => name.toLowerCase().includes(eventSearch.trim().toLowerCase())).map((name) => <li key={name}><div><code>{name}</code>{(inventory.publicDimensions ?? []).filter((dimension) => dimension.event === name).map((dimension) => <p key={dimension.property}>{dimension.property}: {dimension.values.join(', ')}</p>)}</div><Button type="button" variant="outlined" onClick={() => editReport({ type: 'multi-trend', series: [{ event: name, measure: 'subjects' }] })}>Explore event</Button></li>)}</ul></section>
+            <section hidden={view !== 'events'} id="miner-events-catalog" className="miner-library"><h3>Event definitions</h3><p>Governed event definitions and approved public properties. Explore aggregate activity; raw payloads are not exposed. Authorized privacy operators can use targeted subject inspection separately.</p><label className="field">Search event definitions<input type="search" value={eventSearch} onChange={(event) => setEventSearch(event.target.value)} /></label><ul className="rows feature-inventory">{inventory.events.filter((name) => name.toLowerCase().includes(eventSearch.trim().toLowerCase())).map((name) => <li key={name}><div><code>{name}</code>{(inventory.publicDimensions ?? []).filter((dimension) => dimension.event === name).map((dimension) => <p key={dimension.property}>{dimension.property}: {dimension.values.join(', ')}</p>)}</div><Button type="button" variant="outlined" onClick={() => editReport({ type: 'multi-trend', series: [{ event: name, measure: 'subjects' }] })}>Explore event</Button></li>)}</ul></section>
           </>}
       </section>
       {inventory && (
@@ -389,6 +390,7 @@ export function Miner({ request }: { request: Request }) {
           <div hidden={view !== 'growth'} id="miner-growth"><GrowthManagement request={request} /></div>
           {view === 'boards' && <AnalyticsBoards request={request} inventory={inventory} />}
           {view === 'rules' && <AnalyticsRules request={request} inventory={inventory} />}
+          {view === 'subjects' && <SubjectExplorer request={request} />}
         </>
       )}
     </div>

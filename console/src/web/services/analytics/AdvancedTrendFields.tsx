@@ -14,6 +14,7 @@ export function AdvancedTrendFields({ inventory, editing }: {
     Array.isArray(editing?.series) && editing.series.length ? editing.series as Series[] : [blank(), blank()],
   );
   const [formula, setFormula] = useState(String(editing?.formula ?? ''));
+  const [expression, setExpression] = useState(String(editing?.expression ?? ''));
   const update = (index: number, next: Series) =>
     setSeries((items) => items.map((item, i) => i === index ? next : item));
 
@@ -74,16 +75,19 @@ export function AdvancedTrendFields({ inventory, editing }: {
         <Button type="button" variant="outlined" disabled={series.length >= 5} onClick={() => setSeries((items) => [...items, blank()])}>Add event series</Button>
       </div>
       <label className="field">Formula (optional, two series only)
-        <select aria-label="Formula (optional, two series only)" value={series.length === 2 ? formula : ''} disabled={series.length !== 2} onChange={(event) => setFormula(event.target.value)}>
+        <select aria-label="Formula (optional, two series only)" value={series.length === 2 ? formula : ''} disabled={series.length !== 2 || !!expression.trim()} onChange={(event) => setFormula(event.target.value)}>
           <option value="">None</option>
           <option value="sum">A + B</option>
           <option value="difference">A − B</option>
           <option value="ratio">A ÷ B</option>
         </select>
       </label>
+      <label className="field">Custom aggregate expression<input maxLength={120} value={expression} onChange={(event) => { setExpression(event.target.value); if (event.target.value.trim()) setFormula(''); }} placeholder="(A + B) / C * 100" /></label>
+      <p>Expressions use series A–E, numeric constants, parentheses, and + − × ÷ (type * and /). No arbitrary SQL or property access.</p>
+      <input type="hidden" name="expression" value={expression.trim()} />
       <p className="muted">A ratio with a zero denominator is undefined. Distinct-subject series are counted independently; summing them does not deduplicate overlap.</p>
       <input type="hidden" name="series" value={JSON.stringify(series)} />
-      <input type="hidden" name="formula" value={series.length === 2 ? formula : ''} />
+      <input type="hidden" name="formula" value={series.length === 2 && !expression.trim() ? formula : ''} />
     </section>
   );
 }
