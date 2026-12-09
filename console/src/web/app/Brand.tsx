@@ -1,13 +1,2 @@
-export function Brand() {
-  return (
-    <div className="brand">
-      <span className="brand-mark" aria-hidden="true">
-        S
-      </span>
-      <div>
-        <strong>Saplings</strong>
-        <span>Developer Console</span>
-      </div>
-    </div>
-  );
-}
+// Compatibility entry point; implementation is grouped by console capability.
+export * from './navigation/Brand.js';
