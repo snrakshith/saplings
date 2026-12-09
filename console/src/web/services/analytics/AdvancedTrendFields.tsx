@@ -31,7 +31,7 @@ export function AdvancedTrendFields({ inventory, editing }: {
             <legend>Series {String.fromCharCode(65 + index)}</legend>
             <div className="fields">
               <label className="field">Series {index + 1} event
-                <select required value={item.event} onChange={(event) => update(index, { ...item, event: event.target.value, filters: [] })}>
+                <select aria-label={'Series ' + (index + 1) + ' event'} required value={item.event} onChange={(event) => update(index, { ...item, event: event.target.value, filters: [] })}>
                   <option value="">Select an event</option>
                   {inventory.events.map((name) => <option key={name}>{name}</option>)}
                 </select>
@@ -74,7 +74,7 @@ export function AdvancedTrendFields({ inventory, editing }: {
         <Button type="button" variant="outlined" disabled={series.length >= 5} onClick={() => setSeries((items) => [...items, blank()])}>Add event series</Button>
       </div>
       <label className="field">Formula (optional, two series only)
-        <select value={series.length === 2 ? formula : ''} disabled={series.length !== 2} onChange={(event) => setFormula(event.target.value)}>
+        <select aria-label="Formula (optional, two series only)" value={series.length === 2 ? formula : ''} disabled={series.length !== 2} onChange={(event) => setFormula(event.target.value)}>
           <option value="">None</option>
           <option value="sum">A + B</option>
           <option value="difference">A − B</option>

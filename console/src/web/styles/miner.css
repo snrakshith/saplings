@@ -33,3 +33,10 @@
 .miner-matrix [data-intensity='3'] { background: color-mix(in srgb, var(--sapling-primary) 30%, var(--sapling-surface)); }
 .miner-matrix [data-intensity='4'] { background: color-mix(in srgb, var(--sapling-primary) 40%, var(--sapling-surface)); }
 .miner-matrix [data-intensity] { color: var(--sapling-text); }
+
+.miner-navigation button { font: inherit; padding: .6rem; border-radius: var(--corner); border: 1px solid var(--sapling-border); color: var(--sapling-text); background: var(--sapling-surface); cursor: pointer; }
+.miner-navigation button[aria-current='page'] { border-color: var(--sapling-primary); box-shadow: inset 0 -3px var(--sapling-primary); }
+.miner-board-grid { display: grid; gap: 1rem; grid-template-columns: minmax(0,1fr); }
+.miner-board-grid[data-columns='2'] { grid-template-columns: repeat(2,minmax(0,1fr)); }
+.miner-board-grid .feature-results { width: 100%; min-width: 0; }
+@media (max-width: 900px) { .miner-board-grid[data-columns='2'] { grid-template-columns: minmax(0,1fr); } }
