@@ -24,14 +24,16 @@ export function ServiceWorkspace({
   const [connection, setConnection] = useState<{ scope: string; token: string }>();
   const [session, setSession] = useState(0);
   const [targets, setTargets] = useState<string[]>([]);
-  const environment = preferredEnvironment && targets.includes(preferredEnvironment)
-    ? preferredEnvironment : '';
+  const environment =
+    preferredEnvironment && targets.includes(preferredEnvironment) ? preferredEnvironment : '';
   const [loadingTargets, setLoadingTargets] = useState(true);
   const scope = JSON.stringify([path, environment]);
   const operator = connection?.scope === scope ? connection.token : '';
   const [targetError, setTargetError] = useState('');
   const [refreshTargets, setRefreshTargets] = useState(0);
-  const [operationView, setOperationView] = useState<'workspaces' | 'credentials' | 'api'>('workspaces');
+  const [operationView, setOperationView] = useState<'workspaces' | 'credentials' | 'api'>(
+    'workspaces',
+  );
   useEffect(() => {
     let active = true;
     setLoadingTargets(true);
@@ -44,7 +46,10 @@ export function ServiceWorkspace({
         setLoadingTargets(false);
       },
       (error) => {
-        if (active) { setTargetError(message(error)); setLoadingTargets(false); }
+        if (active) {
+          setTargetError(message(error));
+          setLoadingTargets(false);
+        }
       },
     );
     return () => {
@@ -72,13 +77,38 @@ export function ServiceWorkspace({
   return (
     <>
       <FeatureOverview
-        title={section === 'Operations' ? 'Application service workspace' : section === 'Miner' ? 'Product intelligence workspace' : 'Remote configuration workspace'}
+        title={
+          section === 'Operations'
+            ? 'Application service workspace'
+            : section === 'Miner'
+              ? 'Product intelligence workspace'
+              : 'Remote configuration workspace'
+        }
         scope="Runtime service"
-        description={section === 'Operations' ? 'Operate application health, commerce, communication and governance from one workspace.' : section === 'Miner' ? 'Build reports, explore events and manage experiments with application-scoped data.' : 'Review and publish configuration revisions and controlled rollouts.'}
+        description={
+          section === 'Operations'
+            ? 'Operate application health, commerce, communication and governance from one workspace.'
+            : section === 'Miner'
+              ? 'Build reports, explore events and manage experiments with application-scoped data.'
+              : 'Review and publish configuration revisions and controlled rollouts.'
+        }
         metrics={[
           { label: 'Workspace environment', value: preferredEnvironment || 'Not selected' },
-          { label: 'Service target', value: loadingTargets ? 'Checking…' : targetError ? 'Unavailable' : environment ? 'Configured' : 'Not configured' },
-          { label: 'Operator credential', value: operator ? 'Provided' : 'Not provided', note: 'Authorization is checked by runtime requests.' },
+          {
+            label: 'Service target',
+            value: loadingTargets
+              ? 'Checking…'
+              : targetError
+                ? 'Unavailable'
+                : environment
+                  ? 'Configured'
+                  : 'Not configured',
+          },
+          {
+            label: 'Operator credential',
+            value: operator ? 'Provided' : 'Not provided',
+            note: 'Authorization is checked by runtime requests.',
+          },
         ]}
       />
       <form
@@ -91,12 +121,39 @@ export function ServiceWorkspace({
           setInput('');
         }}
       >
-        <div className="section-head top"><h2>Connect application service</h2><Button type="button" variant="outlined" disabled={loadingTargets} onClick={() => { setConnection(undefined); setInput(''); setRefreshTargets((value) => value + 1); }}>Refresh targets</Button></div>
-        <p className="scope-banner">Selected environment: <strong>{preferredEnvironment || 'Not selected'}</strong></p>
+        <div className="section-head top">
+          <h2>Connect application service</h2>
+          <Button
+            type="button"
+            variant="outlined"
+            disabled={loadingTargets}
+            onClick={() => {
+              setConnection(undefined);
+              setInput('');
+              setRefreshTargets((value) => value + 1);
+            }}
+          >
+            Refresh targets
+          </Button>
+        </div>
+        <p className="scope-banner">
+          Selected environment: <strong>{preferredEnvironment || 'Not selected'}</strong>
+        </p>
         <FormError error={targetError} />
-        {loadingTargets ? <p role="status">Loading service targets…</p> : !targetError && (
-          !targets.length ? <p role="status">No service targets configured for this tenant. Configure a trusted service target before connecting.</p>
-          : !environment ? <p role="status">Choose a configured target in Workspace context. Available: {targets.join(', ')}.</p> : null
+        {loadingTargets ? (
+          <p role="status">Loading service targets…</p>
+        ) : (
+          !targetError &&
+          (!targets.length ? (
+            <p role="status">
+              No service targets configured for this tenant. Configure a trusted service target
+              before connecting.
+            </p>
+          ) : !environment ? (
+            <p role="status">
+              Choose a configured target in Workspace context. Available: {targets.join(', ')}.
+            </p>
+          ) : null)
         )}
         <label className="field">
           Application operator token
@@ -133,27 +190,46 @@ export function ServiceWorkspace({
         ) : section === 'Operations' ? (
           <>
             <nav className="tabs" aria-label="Application service tools">
-              {([['workspaces', 'Operations workspaces'], ['credentials', 'Machine credentials'], ['api', 'API explorer']] as const).map(([id, label]) => (
-                <button type="button" key={id} aria-current={operationView === id ? 'page' : undefined} onClick={() => setOperationView(id)}>{label}</button>
+              {(
+                [
+                  ['workspaces', 'Operations workspaces'],
+                  ['credentials', 'Machine credentials'],
+                  ['api', 'API explorer'],
+                ] as const
+              ).map(([id, label]) => (
+                <button
+                  type="button"
+                  key={id}
+                  aria-current={operationView === id ? 'page' : undefined}
+                  onClick={() => setOperationView(id)}
+                >
+                  {label}
+                </button>
               ))}
             </nav>
-            <div hidden={operationView !== 'api'}><RuntimeApiExplorer key={'api-' + session} request={request} /></div>
-            <div hidden={operationView !== 'credentials'}><MachineCredentials key={'machine-' + session} request={request} /></div>
-            <div hidden={operationView !== 'workspaces'}><Operations
-              key={session}
-              request={request}
-              api={api}
-              reportScope={(() => {
-                const match = /^\/projects\/([^/]+)\/tenants\/([^/]+)$/.exec(path);
-                return match
-                  ? {
-                      projectId: decodeURIComponent(match[1]),
-                      tenantId: decodeURIComponent(match[2]),
-                      environment,
-                    }
-                  : undefined;
-              })()}
-            /></div>
+            <div hidden={operationView !== 'api'}>
+              <RuntimeApiExplorer key={'api-' + session} request={request} />
+            </div>
+            <div hidden={operationView !== 'credentials'}>
+              <MachineCredentials key={'machine-' + session} request={request} />
+            </div>
+            <div hidden={operationView !== 'workspaces'}>
+              <Operations
+                key={session}
+                request={request}
+                api={api}
+                reportScope={(() => {
+                  const match = /^\/projects\/([^/]+)\/tenants\/([^/]+)$/.exec(path);
+                  return match
+                    ? {
+                        projectId: decodeURIComponent(match[1]),
+                        tenantId: decodeURIComponent(match[2]),
+                        environment,
+                      }
+                    : undefined;
+                })()}
+              />
+            </div>
           </>
         ) : (
           <Miner key={session} request={request} />

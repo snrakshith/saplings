@@ -63,7 +63,10 @@ export function RemoteConfig({ request }: { request: Request }) {
         setSelected(documents[0]?.key ?? '');
       },
       (error) => {
-        if (active) { setError(message(error)); setLoadingDocuments(false); }
+        if (active) {
+          setError(message(error));
+          setLoadingDocuments(false);
+        }
       },
     );
     return () => {
@@ -145,15 +148,26 @@ export function RemoteConfig({ request }: { request: Request }) {
   }
   return (
     <section className="panel feature-panel">
-      <FeatureOverview title="Remote Config" scope="Versioned application configuration" description="Review and publish a versioned JSON document for this application."
+      <FeatureOverview
+        title="Remote Config"
+        scope="Versioned application configuration"
+        description="Review and publish a versioned JSON document for this application."
         metrics={[
           { label: 'Documents', value: loadingDocuments ? '—' : documents.length },
           { label: 'Latest revision', value: history?.latest ?? '—' },
           { label: 'Published revision', value: history?.published ?? '—' },
-          { label: 'Editor', value: dirty ? 'Unsaved changes' : history ? 'Saved revision' : 'Not loaded' },
-        ]} />
+          {
+            label: 'Editor',
+            value: dirty ? 'Unsaved changes' : history ? 'Saved revision' : 'Not loaded',
+          },
+        ]}
+      />
       {loadingDocuments && <p role="status">Loading configuration documents…</p>}
-      {!loadingDocuments && !error && !documents.length && <EmptyFeature title="No configuration documents">Register a configuration document in the application before managing its revisions.</EmptyFeature>}
+      {!loadingDocuments && !error && !documents.length && (
+        <EmptyFeature title="No configuration documents">
+          Register a configuration document in the application before managing its revisions.
+        </EmptyFeature>
+      )}
       <label className="field">
         Document
         <select

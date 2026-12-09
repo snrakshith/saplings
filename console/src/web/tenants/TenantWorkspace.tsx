@@ -63,7 +63,10 @@ export function TenantWorkspace({
   const scopeReady = Boolean(draftEnvironment || sharedSelected);
   const path = tenantPath(project.id, tenant.id);
   const { kingsman, harbor } = tenant;
-  const routeCount = harbor.spec.services.reduce((total, service) => total + service.routes.length, 0);
+  const routeCount = harbor.spec.services.reduce(
+    (total, service) => total + service.routes.length,
+    0,
+  );
   const clientCount = kingsman.spec.clients.length;
   const save = async (config: unknown) => {
     setNotice('');
@@ -88,7 +91,10 @@ export function TenantWorkspace({
       </header>
       <section className="scope-banner" aria-label="Tenant configuration scope">
         <strong>{preferredEnvironment || 'No environment selected'}</strong>
-        <span>Change environment in Workspace context. Kingsman, Harbor and Configuration edit the shared native draft; use Environment platform for environment-specific native drafts.</span>
+        <span>
+          Change environment in Workspace context. Kingsman, Harbor and Configuration edit the
+          shared native draft; use Environment platform for environment-specific native drafts.
+        </span>
       </section>
       <nav className="tabs tenant-tabs" aria-label="Tenant settings">
         {tabs.map((name) => (
@@ -123,19 +129,58 @@ export function TenantWorkspace({
           />
           <section className="panel">
             <h2>Get your application ready</h2>
-            <p>Follow the setup sequence or open any tool directly. Saved drafts do not prove deployment.</p>
+            <p>
+              Follow the setup sequence or open any tool directly. Saved drafts do not prove
+              deployment.
+            </p>
             <div className="feature-card-grid">
-              {([
-                ['Onboarding', 'SDK capabilities', 'Create and validate setup drafts for application capabilities.', 'Open setup checklist'],
-                ['Kingsman', 'Identity and access', 'Configure the issuer and OIDC clients. Inspect runtime identity when connected.', 'Manage identity'],
-                ['Harbor', 'API gateway', 'Define routes and upstreams, then inspect runtime routing and policies.', 'Manage routes'],
-                ['Environment platform', 'Environment configuration', 'Review independent native drafts and promote revisions.', 'Manage environment'],
-                ['Adapters', 'Provider integrations', 'Review binding metadata and provider compatibility.', 'Manage adapters'],
-                ['Operations', 'Application operations', 'Connect the application service to inspect and manage runtime capabilities.', 'Open operations'],
-              ] as const).map(([destination, title, description, action], index) => (
+              {(
+                [
+                  [
+                    'Onboarding',
+                    'SDK capabilities',
+                    'Create and validate setup drafts for application capabilities.',
+                    'Open setup checklist',
+                  ],
+                  [
+                    'Kingsman',
+                    'Identity and access',
+                    'Configure the issuer and OIDC clients. Inspect runtime identity when connected.',
+                    'Manage identity',
+                  ],
+                  [
+                    'Harbor',
+                    'API gateway',
+                    'Define routes and upstreams, then inspect runtime routing and policies.',
+                    'Manage routes',
+                  ],
+                  [
+                    'Environment platform',
+                    'Environment configuration',
+                    'Review independent native drafts and promote revisions.',
+                    'Manage environment',
+                  ],
+                  [
+                    'Adapters',
+                    'Provider integrations',
+                    'Review binding metadata and provider compatibility.',
+                    'Manage adapters',
+                  ],
+                  [
+                    'Operations',
+                    'Application operations',
+                    'Connect the application service to inspect and manage runtime capabilities.',
+                    'Open operations',
+                  ],
+                ] as const
+              ).map(([destination, title, description, action], index) => (
                 <article className="feature-card" key={destination}>
-                  <span className="feature-eyebrow">Step {index + 1}</span><h3>{title}</h3><p>{description}</p>
-                  <Button type="button" variant="outlined" onClick={() => setTab(destination)}>{action}</Button>
+                  <span className="feature-eyebrow">Step {index + 1}</span>
+                  <h3>{title}</h3>
+                  <p>{description}</p>
+                  <Button type="button" variant="outlined" onClick={() => setTab(destination)}>
+                    {action}
+                  </Button>
                 </article>
               ))}
             </div>
@@ -143,16 +188,34 @@ export function TenantWorkspace({
           <section className="panel">
             <h2>Application tools</h2>
             <div className="feature-card-grid">
-              {(['Remote Config', 'Miner', 'Configuration', 'Export'] as const).map((destination) => (
-                <button className="feature-shortcut" key={destination} type="button" onClick={() => setTab(destination)}>{destination} <span aria-hidden="true">→</span></button>
-              ))}
+              {(['Remote Config', 'Miner', 'Configuration', 'Export'] as const).map(
+                (destination) => (
+                  <button
+                    className="feature-shortcut"
+                    key={destination}
+                    type="button"
+                    onClick={() => setTab(destination)}
+                  >
+                    {destination} <span aria-hidden="true">→</span>
+                  </button>
+                ),
+              )}
             </div>
           </section>
         </>
       )}
       {tab === 'Onboarding' && (
         <>
-          <FeatureOverview title="Application setup" description="Start with the SDK checklist. Open Overview for the full project journey." scope="Draft setup" actions={<Button type="button" variant="outlined" onClick={() => setTab('Overview')}>Open workspace overview</Button>} />
+          <FeatureOverview
+            title="Application setup"
+            description="Start with the SDK checklist. Open Overview for the full project journey."
+            scope="Draft setup"
+            actions={
+              <Button type="button" variant="outlined" onClick={() => setTab('Overview')}>
+                Open workspace overview
+              </Button>
+            }
+          />
           {draftEnvironment && (
             <RuntimeTenant
               key={draftEnvironment}
@@ -171,7 +234,10 @@ export function TenantWorkspace({
             />
           )}
           {!scopeReady ? (
-            <section className="panel empty"><h2>Choose a workspace environment</h2><p>Select a granted environment or Shared draft above to continue onboarding.</p></section>
+            <section className="panel empty">
+              <h2>Choose a workspace environment</h2>
+              <p>Select a granted environment or Shared draft above to continue onboarding.</p>
+            </section>
           ) : (
             <TenantOnboarding
               key={onboardingRefresh + '/' + draftEnvironment}
@@ -198,7 +264,11 @@ export function TenantWorkspace({
       {tab === 'Kingsman' && (
         <>
           <Identity config={kingsman} save={(config) => save({ kingsman: config, harbor })} />
-          {!draftEnvironment && <p className="scope-banner">Select a runtime environment above to inspect live Kingsman status.</p>}
+          {!draftEnvironment && (
+            <p className="scope-banner">
+              Select a runtime environment above to inspect live Kingsman status.
+            </p>
+          )}
           {draftEnvironment && (
             <RuntimeInspection
               key={'kingsman-' + draftEnvironment}
@@ -226,7 +296,11 @@ export function TenantWorkspace({
       {tab === 'Harbor' && (
         <>
           <Gateway config={harbor} save={(config) => save({ kingsman, harbor: config })} />
-          {!draftEnvironment && <p className="scope-banner">Select a runtime environment above to inspect live Harbor status.</p>}
+          {!draftEnvironment && (
+            <p className="scope-banner">
+              Select a runtime environment above to inspect live Harbor status.
+            </p>
+          )}
           {draftEnvironment && (
             <RuntimeInspection
               key={'harbor-' + draftEnvironment}
@@ -257,7 +331,12 @@ export function TenantWorkspace({
           preferredEnvironment={preferredEnvironment}
         />
       )}
-      {tab === 'Adapters' && !draftEnvironment && <section className="panel empty"><h2>Choose a runtime environment</h2><p>Managed adapter bindings require a specific environment.</p></section>}
+      {tab === 'Adapters' && !draftEnvironment && (
+        <section className="panel empty">
+          <h2>Choose a runtime environment</h2>
+          <p>Managed adapter bindings require a specific environment.</p>
+        </section>
+      )}
       {tab === 'Adapters' && draftEnvironment && (
         <AdapterGovernanceWorkspace
           key={tenant.id + '/' + draftEnvironment}

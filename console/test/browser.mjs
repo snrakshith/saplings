@@ -327,7 +327,9 @@ try {
     assert.equal(await draftEnvironment.inputValue(), 'staging');
   }
   await button('Guardian').click();
-  await page.getByRole('heading', { name: 'Security evidence and remediation', exact: true }).waitFor();
+  await page
+    .getByRole('heading', { name: 'Security evidence and remediation', exact: true })
+    .waitFor();
   assert.equal(await draftEnvironment.inputValue(), 'staging');
   assert.equal(await page.getByLabel('Runtime tenant', { exact: true }).count(), 0);
   await draftEnvironment.selectOption('shared');

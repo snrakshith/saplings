@@ -95,12 +95,16 @@ export function Miner({ request }: { request: Request }) {
   return (
     <>
       <section className="panel">
-        <FeatureOverview title="Miner" scope="Product intelligence" description="Choose a reporting window, build an analysis and explore the results. Counts below reflect the loaded inventory, not event volume."
+        <FeatureOverview
+          title="Miner"
+          scope="Product intelligence"
+          description="Choose a reporting window, build an analysis and explore the results. Counts below reflect the loaded inventory, not event volume."
           metrics={[
             { label: 'Event definitions', value: inventory?.events.length ?? '—' },
             { label: 'Cohorts', value: inventory?.cohorts.length ?? '—' },
             { label: 'Saved reports', value: inventory?.reports.length ?? '—' },
-          ]} />
+          ]}
+        />
         <h3>Report filters</h3>
         {error && <p role="alert">{error}</p>}
         {notice && <p role="status">{notice}</p>}
@@ -136,7 +140,8 @@ export function Miner({ request }: { request: Request }) {
                 </select>
               </label>
             </div>
-            <form className="feature-form"
+            <form
+              className="feature-form"
               onSubmit={reportForm.submit(async (form) => {
                 const report = {
                   id: text(form, 'id'),
@@ -246,7 +251,9 @@ export function Miner({ request }: { request: Request }) {
               </fieldset>
             </form>
             <h3>Saved reports</h3>
-            {!inventory.reports.length && <p className="muted">No saved reports yet. Build a report above.</p>}
+            {!inventory.reports.length && (
+              <p className="muted">No saved reports yet. Build a report above.</p>
+            )}
             <ul className="rows feature-inventory">
               {inventory.reports.map((report) => (
                 <li key={String(report.id)}>

@@ -109,7 +109,11 @@ export function EnvironmentPlatform({
         configuration for review; change environment-specific endpoints and references before
         saving. Saving does not deploy the configuration.
       </p>
-      <p className="scope-banner">{environment ? 'Editing ' + environment : 'Select a granted runtime environment in Workspace context to edit a draft.'}</p>
+      <p className="scope-banner">
+        {environment
+          ? 'Editing ' + environment
+          : 'Select a granted runtime environment in Workspace context to edit a draft.'}
+      </p>
       <EnvironmentComparison api={api} path={path} allowed={allowed} />
       {canEdit && allowed.length > 1 && environment && draft !== undefined && (
         <EnvironmentPromotion
