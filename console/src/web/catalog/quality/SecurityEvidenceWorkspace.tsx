@@ -1,5 +1,5 @@
 import { FeatureOverview, EmptyFeature } from '../../components/FeatureOverview.js';
-import { workspaceEnvironments } from '../../app/workspace-context.js';
+import { workspaceEnvironments } from '../../app/workspace/workspace-context.js';
 import { useState } from 'react';
 import { Button } from '@saplings/murphi-ui';
 import type { ConsoleSession } from '../../../contracts.js';

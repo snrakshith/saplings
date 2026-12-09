@@ -3,32 +3,32 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Button, useTheme } from '@saplings/murphi-ui';
 import type { ConsoleSession, Project, ProjectSummary, Tenant } from '../../contracts.js';
 import { consoleApi, tenantPath } from '../api.js';
-import { ConsoleAudit } from './ConsoleAudit.js';
+import { ConsoleAudit } from './governance/ConsoleAudit.js';
 import { CatalogWorkspace } from '../catalog/CatalogWorkspace.js';
 import { readJourneyLink } from '../catalog/golden-path-links.js';
 import { ProjectSelfService } from '../projects/self-service/ProjectSelfService.js';
 import { ProjectForm } from '../projects/ProjectForm.js';
 import { useProjectRefresh } from '../projects/useProjectRefresh.js';
 import { TenantForm } from '../tenants/TenantForm.js';
-import { TenantLoader } from '../tenants/TenantLoader.js';
-import type { TenantTab } from '../tenants/workspace-navigation.js';
-import { Sidebar } from './Sidebar.js';
+import { TenantLoader } from '../tenants/workspace/TenantLoader.js';
+import type { TenantTab } from '../tenants/workspace/workspace-navigation.js';
+import { Sidebar } from './navigation/Sidebar.js';
 import { TeamAdministration } from '../catalog/teams/TeamAdministration.js';
-import { PlatformOrganizationDirectory } from './PlatformOrganizationDirectory.js';
-import { MySettings } from './MySettings.js';
+import { PlatformOrganizationDirectory } from './organizations/PlatformOrganizationDirectory.js';
+import { MySettings } from './settings/MySettings.js';
 import type { PersonalSettingsView } from '../../personal-settings.js';
-import { personalSettingsRequest } from './personal-settings-api.js';
+import { personalSettingsRequest } from './settings/personal-settings-api.js';
 import { tokensFor } from './theme.js';
-import { PlatformOverview } from './PlatformOverview.js';
-import { AccessPreview } from './AccessPreview.js';
-import { OperatorGrants } from './OperatorGrants.js';
+import { PlatformOverview } from './overview/PlatformOverview.js';
+import { AccessPreview } from './governance/AccessPreview.js';
+import { OperatorGrants } from './governance/OperatorGrants.js';
 import { ServiceWorkspace } from '../services/ServiceWorkspace.js';
 import {
   projectEnvironment,
   restoreWorkspaceContext,
   validProjectPreferences,
   workspaceEnvironments,
-} from './workspace-context.js';
+} from './workspace/workspace-context.js';
 
 type Selection = { projectId: string; tenantId?: string };
 type Screen =
