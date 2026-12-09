@@ -150,6 +150,7 @@ export function minerRoutes(
               input.steps as string[],
               input.segments as string[],
               cancellation.signal,
+              input.withinMinutes as number | undefined,
             ),
           );
           break;

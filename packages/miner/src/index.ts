@@ -15,6 +15,7 @@ import {
 import { createExperiments } from './experiments.js';
 import { funnel, retention, trends } from './reports.js';
 import { paths, stickiness } from './behavior-reports.js';
+import { advancedReport, normalizeAdvanced, isAdvanced } from './advanced-reports.js';
 import type {
   Actor,
   Scope,
@@ -85,8 +86,10 @@ export function createMiner(options: {
     rows: Awaited<ReturnType<typeof engine.events>>,
     report: SavedReport,
     segmented = false,
+    range?: Window,
   ) {
     if (segmented) enforceSmallGroups([new Set(rows.map((row) => row.subject)).size], minimum);
+    if (isAdvanced(report)) return advancedReport(rows, normalizeAdvanced(report, schemas, dimensions), minimum, range, now(), retentionDays);
     switch (report.type) {
       case 'paths':
       case 'stickiness': {
@@ -141,8 +144,8 @@ export function createMiner(options: {
         return trends(projected, report.event, property);
       }
       case 'funnel': {
-        const result = funnel(rows, report.steps);
-        if (segmented)
+        const result = funnel(rows, report.steps, report.withinMinutes);
+        if (segmented || report.withinMinutes !== undefined)
           enforceSmallGroups(
             result.flatMap((step, n) => [step.users, n ? result[n - 1].users - step.users : 0]),
             minimum,
@@ -201,17 +204,18 @@ export function createMiner(options: {
       query([], report);
       const budget = reportBudget(signal);
       // Cache only aggregate output with a validated report definition.
-      const definition =
-        report.type === 'trend'
+      const definition = isAdvanced(report)
+        ? normalizeAdvanced(report, schemas, dimensions)
+        : report.type === 'trend'
           ? [report.type, report.event, report.property ?? null]
           : report.type === 'funnel'
-            ? [report.type, report.steps]
+            ? [report.type, report.steps, report.withinMinutes ?? null]
             : report.type === 'retention'
               ? [report.type, report.first, report.returning, report.days]
               : [report.type, report.event];
       return boundedReport(budget, () =>
         cached(actor, range, definition, budget, async () =>
-          query(await engine.events(actor, range, budget), report, Boolean(range.cohort)),
+          query(await engine.events(actor, range, budget), report, Boolean(range.cohort), range),
         ),
       );
     },
@@ -221,6 +225,7 @@ export function createMiner(options: {
       steps: string[],
       segments: string[],
       signal?: AbortSignal,
+      withinMinutes?: number,
     ) {
       const budget = reportBudget(signal);
       return boundedReport(budget, async () => {
@@ -233,15 +238,17 @@ export function createMiner(options: {
         )
           return reject('Select at most four distinct cohorts.');
         segments.forEach(key);
-        funnel([], steps);
+        funnel([], steps, withinMinutes);
         const all = await engine.events(actor, { from: range.from, to: range.to }, budget);
-        const baseline = funnel(all, steps);
+        const baseline = funnel(all, steps, withinMinutes);
+        if (withinMinutes !== undefined) enforceSmallGroups(baseline.flatMap((step, i) => [step.users, i ? baseline[i - 1].users - step.users : 0]), minimum);
         const cohorts = [];
         for (const id of segments) {
           const members = await engine.cohortMembers(actor, id, range.to, budget);
           const selected = funnel(
             all.filter((row) => members.has(row.subject)),
             steps,
+            withinMinutes,
           );
           enforceSmallGroups(
             selected.flatMap((step, n) => [
@@ -260,8 +267,9 @@ export function createMiner(options: {
       permission(actor, 'miner:admin');
       key(report.id);
       query([], report);
-      await store.put(actor.tenantId, collection(actor, 'reports'), report);
-      return report;
+      const definition = isAdvanced(report) ? normalizeAdvanced(report, schemas, dimensions) : report;
+      await store.put(actor.tenantId, collection(actor, 'reports'), definition);
+      return definition;
     },
     async inventory(actor: Actor) {
       permission(actor, 'miner:read');
@@ -272,7 +280,11 @@ export function createMiner(options: {
         list<ExperimentRecord>('experiments'),
         list<Cohort>('cohorts'),
       ]);
-      return { events: Object.keys(schemas), reports, flags, experiments, cohorts };
+      const publicDimensions = [...dimensions.entries()].map(([entry, values]) => {
+        const [event, property] = JSON.parse(entry) as [string, string];
+        return { event, property, values: [...values] };
+      });
+      return { events: Object.keys(schemas), reports, flags, experiments, cohorts, publicDimensions };
     },
     async reports(actor: Actor) {
       permission(actor, 'miner:read');
