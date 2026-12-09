@@ -137,8 +137,11 @@ export function minerRoutes(
         case 'workspace-delete-rule':
           res.json(await services.miner.workspace.remove(principal, 'rule', input.id, input.revision));
           break;
+        case 'workspace-list-snapshots':
+          res.json(await services.miner.workspace.listSnapshots(principal, input.id));
+          break;
         case 'workspace-read-subscription':
-          res.json(await services.miner.workspace.readSubscription(principal, input.id, cancellation.signal));
+          res.json(await services.miner.workspace.readSubscription(principal, input.id, cancellation.signal, input.snapshotId));
           break;
         case 'workspace-check-rule':
           res.json(await services.miner.workspace.checkRule(principal, input.id, cancellation.signal));

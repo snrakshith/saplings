@@ -17,7 +17,7 @@ export function AnalyticsRules({ request, inventory }: { request: Request; inven
   const [busy, setBusy] = useState(false);
   async function run(task: () => Promise<void>) { setError(''); setNotice(''); setBusy(true); try { await task(); } catch (cause) { setError(message(cause)); } finally { setBusy(false); } }
   return <section className="panel" aria-label="Analytics rules">
-    <h2>Alerts and scheduled subscriptions</h2><p>Scheduled checks run in the durable Starter worker. Results appear here as status receipts; external notification delivery is not configured by these rules. Manual checks do not change the schedule.</p>
+    <h2>Alerts and scheduled subscriptions</h2><p>Scheduled checks run in the durable Starter worker. Results are retained as bounded immutable snapshots, subject to privacy deletion and retention. Inbox notifications are queued automatically; email and webhook destinations require host configuration. Manual checks do not change the schedule.</p>
     {error && <p role="alert">{error}</p>}{notice && <p role="status">{notice}</p>}
     <Button disabled={busy} onClick={() => void run(async () => setRules((await request<{ rules: Rule[] }>('/miner', { action: 'workspace-list' })).rules))}>Refresh analytics rules</Button>
     <form className="feature-form" onSubmit={(event) => { event.preventDefault(); void run(async () => { const next = await request<{ rules: Rule[] }>('/miner', { action: 'workspace-save-rule', rule: draft, revision: draft.revision }); setRules(next.rules); setDraft(next.rules.find((item) => item.id === draft.id) ?? draft); setNotice('Analytics rule saved.'); }); }}>

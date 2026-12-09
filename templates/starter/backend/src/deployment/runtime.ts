@@ -3,6 +3,7 @@ import { disabledDirectStorage } from './providers/storage-cutover.js';
 import { openGovernedStorage } from './providers/governed-storage.js';
 import { createPrivateKey, createPublicKey } from 'node:crypto';
 import { DrizzleStore } from '@saplings/adapters/database/drizzle';
+import { minerNoticeHandler } from '../services/miner-notice-handler.js';
 import { createSapling, defineSaplingConfig, EnvelopeCrypto } from '@saplings/sdk';
 import { drizzle } from 'drizzle-orm/node-postgres';
 import { Pool } from 'pg';
@@ -64,7 +65,7 @@ export async function openDurableRuntime(settings: DurableSettings, telemetry?: 
     };
     const workerActor = { tenantId: tenant.id, actorId: 'starter-worker' };
     let login: ReturnType<typeof durableLogin>;
-    const sdk = createSapling(
+    const sdk: ReturnType<typeof createSapling> = createSapling(
       defineSaplingConfig({
         app: { ...project, environment: 'production' },
         tenancy: { enabled: true, enforceContext: true },
@@ -102,6 +103,7 @@ export async function openDurableRuntime(settings: DurableSettings, telemetry?: 
             notificationRetry: configuredNotificationRetry(store, tenant.id),
             webhookRegistry: configuredWebhookRegistry(),
             eventHandlers: {
+              'miner.analytics.notice': (ctx, payload, signal) => minerNoticeHandler(store, sdk, login, { ...starterScope, environment: settings.environment }, ctx, payload, signal),
               'config.published': configPublicationHandler(store, {
                 ...starterScope,
                 environment: settings.environment,
