@@ -5,6 +5,7 @@ import type { ConsoleSession, Project, Tenant } from '../../contracts.js';
 import { type consoleApi, message, tenantPath } from '../api.js';
 import { FormError } from '../forms/FormError.js';
 import { TenantWorkspace } from './TenantWorkspace.js';
+import type { TenantTab } from './workspace-navigation.js';
 
 export function TenantLoader({
   api,
@@ -12,12 +13,16 @@ export function TenantLoader({
   tenantId,
   operator,
   preferredEnvironment,
+  activeTab,
+  onTabChange,
 }: {
   api: ReturnType<typeof consoleApi>;
   project: Project;
   tenantId: string;
   operator: ConsoleSession;
   preferredEnvironment?: string;
+  activeTab?: TenantTab;
+  onTabChange?: (tab: TenantTab) => void;
 }) {
   const [tenant, setTenant] = useState<Tenant>();
   const [error, setError] = useState('');
@@ -55,6 +60,8 @@ export function TenantLoader({
       initial={tenant}
       operator={operator}
       preferredEnvironment={preferredEnvironment}
+      activeTab={activeTab}
+      onTabChange={onTabChange}
     />
   );
 }

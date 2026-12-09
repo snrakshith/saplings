@@ -1,0 +1,154 @@
+/* Navigation has its own scroll region on desktop; the document scrolls on mobile. */
+.console-layout {
+  grid-template-columns: minmax(15rem, 18rem) minmax(0, 1fr);
+}
+.console-sidebar {
+  position: sticky;
+  top: 0;
+  height: 100dvh;
+  align-self: start;
+  padding: 0;
+  gap: 0;
+}
+.sidebar-top,
+.console-sidebar .sidebar-footer {
+  padding: 1rem;
+  flex-shrink: 0;
+}
+.sidebar-top {
+  display: flex;
+  flex-direction: column;
+  gap: 0.65rem;
+  border-bottom: 1px solid var(--sapling-border);
+}
+.sidebar-toggle {
+  font: inherit;
+  font-size: 0.8rem;
+  padding: 0.45rem 0.6rem;
+  border: 1px solid var(--sapling-border);
+  background: var(--sapling-background);
+  color: var(--sapling-text);
+  border-radius: 0.4rem;
+  cursor: pointer;
+  text-align: start;
+}
+.sidebar-content {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  padding: 0.4rem 0.8rem 1rem;
+  scrollbar-gutter: stable;
+  overscroll-behavior-y: contain;
+}
+.console-sidebar .sidebar-group {
+  margin: 0;
+  padding: 0.8rem 0;
+  border-top: 1px solid var(--sapling-border);
+}
+.console-sidebar .sidebar-group:first-child {
+  border-top: 0;
+}
+.console-sidebar .sidebar-group h2 {
+  font-size: 0.77rem;
+  font-weight: 650;
+  margin: 0 0 0.4rem;
+  color: var(--sapling-text-muted);
+  letter-spacing: 0.02em;
+}
+.console-sidebar .sidebar-heading {
+  gap: 0.35rem;
+  align-items: center;
+}
+.console-sidebar .sidebar-heading > :first-child {
+  flex: 1 1 auto;
+}
+.console-sidebar .sidebar-heading button {
+  font-size: 0.75rem;
+  min-height: 2rem;
+}
+.sidebar-count {
+  font-size: 0.7rem;
+  margin-inline-start: 0.25rem;
+}
+.console-sidebar .sidebar-item {
+  display: flex;
+  align-items: center;
+  gap: 0.55rem;
+  font-size: 0.85rem;
+  padding: 0.5rem 0.6rem;
+  margin-block: 0.12rem;
+  min-height: 2.4rem;
+}
+.sidebar-marker {
+  flex: 0 0 0.45rem;
+  width: 0.45rem;
+  height: 0.45rem;
+  border-radius: 50%;
+  border: 1px solid var(--sapling-text-muted);
+}
+.console-sidebar [aria-current] {
+  background: var(--sapling-background);
+  border-inline-start: 3px solid var(--sapling-primary);
+}
+.console-sidebar [aria-current] .sidebar-marker {
+  background: var(--sapling-primary);
+  border-color: var(--sapling-primary);
+}
+.sidebar-search {
+  display: grid;
+  gap: 0.3rem;
+  font-size: 0.76rem;
+  margin-block: 0.6rem;
+}
+.sidebar-search input {
+  width: 100%;
+  min-width: 0;
+  font: inherit;
+  padding: 0.55rem;
+  border: 1px solid var(--sapling-border);
+  border-radius: 0.4rem;
+  color: var(--sapling-text);
+  background: var(--sapling-background);
+}
+.sidebar-scope {
+  font-size: 0.8rem;
+  color: var(--sapling-text-muted);
+  margin: 0.4rem 0;
+  overflow-wrap: anywhere;
+}
+.sidebar-tools details {
+  margin: 0.5rem 0;
+}
+.sidebar-tools summary {
+  font-size: 0.78rem;
+  padding: 0.45rem 0.35rem;
+  cursor: pointer;
+  font-weight: 600;
+}
+.sidebar-tools .sidebar-item {
+  padding-inline-start: 0.85rem;
+}
+.console-sidebar .sidebar-footer {
+  border-top: 1px solid var(--sapling-border);
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+@media (max-width: 720px) {
+  .console-layout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .console-sidebar {
+    position: static;
+    height: auto;
+  }
+  .sidebar-top {
+    flex-direction: row;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: center;
+  }
+  .sidebar-content {
+    max-height: 55dvh;
+    overflow-y: auto;
+  }
+}

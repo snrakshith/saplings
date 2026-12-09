@@ -22,20 +22,7 @@ import { RuntimeInspection } from './RuntimeInspection.js';
 import { KingsmanRuntimeAdmin } from './KingsmanRuntimeAdmin.js';
 import { AdapterGovernanceWorkspace } from '../catalog/AdapterGovernanceWorkspace.js';
 
-const tabs = [
-  'Overview',
-  'Onboarding',
-  'Kingsman',
-  'Harbor',
-  'Configuration',
-  'Environment platform',
-  'Adapters',
-  'Remote Config',
-  'Miner',
-  'Operations',
-  'Export',
-] as const;
-type Tab = (typeof tabs)[number];
+import { tenantTabs as tabs, type TenantTab as Tab } from './workspace-navigation.js';
 
 export function TenantWorkspace({
   api,
@@ -43,15 +30,24 @@ export function TenantWorkspace({
   initial,
   operator,
   preferredEnvironment,
+  activeTab,
+  onTabChange,
 }: {
   api: ReturnType<typeof consoleApi>;
   project: Project;
   initial: Tenant;
   operator: ConsoleSession;
   preferredEnvironment?: string;
+  activeTab?: Tab;
+  onTabChange?: (tab: Tab) => void;
 }) {
   const [tenant, setTenant] = useState(initial);
-  const [tab, setTab] = useState<Tab>('Onboarding');
+  const [localTab, setLocalTab] = useState<Tab>('Onboarding');
+  const tab = activeTab ?? localTab;
+  const setTab = (next: Tab) => {
+    setLocalTab(next);
+    onTabChange?.(next);
+  };
   const [notice, setNotice] = useState('');
   const [reloadError, setReloadError] = useState('');
   const [onboardingRefresh, refreshOnboarding] = useState(0);

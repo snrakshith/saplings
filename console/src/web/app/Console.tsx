@@ -11,6 +11,7 @@ import { ProjectForm } from '../projects/ProjectForm.js';
 import { useProjectRefresh } from '../projects/useProjectRefresh.js';
 import { TenantForm } from '../tenants/TenantForm.js';
 import { TenantLoader } from '../tenants/TenantLoader.js';
+import type { TenantTab } from '../tenants/workspace-navigation.js';
 import { Sidebar } from './Sidebar.js';
 import { TeamAdministration } from '../catalog/teams/TeamAdministration.js';
 import { PlatformOrganizationDirectory } from './PlatformOrganizationDirectory.js';
@@ -144,6 +145,7 @@ export function Console({
     }
   }, [storageKey, activeProjectId, tenantId, effectiveEnvironment, projectEnvironments, projects, operator]);
   const [screen, setScreen] = useState<Screen>('overview');
+  const [tenantTab, setTenantTab] = useState<TenantTab>('Onboarding');
   const [catalogInitialGroup, setCatalogInitialGroup] = useState<'packages' | 'scaffolds'>(
     'packages',
   );
@@ -190,6 +192,7 @@ export function Console({
   }, [projects, operator]);
   const open = (projectId: string, tenantId?: string) => {
     select({ projectId, tenantId });
+    setTenantTab('Onboarding');
     setScreen('workspace');
   };
   return (
@@ -224,6 +227,13 @@ export function Console({
         operatorActive={screen === 'operator'}
         project={screen === 'project' ? undefined : project}
         activeTenantId={screen === 'workspace' ? tenantId : undefined}
+        selectedTenantId={tenantId}
+        activeTab={screen === 'workspace' ? tenantTab : undefined}
+        openTool={(tab) => {
+          if (!project || !tenantId) return;
+          setTenantTab(tab);
+          setScreen('workspace');
+        }}
         open={open}
         openCatalog={() => {
           setCatalogInitialGroup('packages');
@@ -254,8 +264,10 @@ export function Console({
                 disabled={!projects.length}
                 onChange={(event) => {
                   const selected = projects.find((item) => item.id === event.target.value);
-                  if (selected)
+                  if (selected) {
                     select({ projectId: selected.id, tenantId: selected.tenants[0]?.id });
+                    setTenantTab('Onboarding');
+                  }
                 }}
               >
                 {!project && <option value="">{projects.length ? 'Choose a project' : 'No projects'}</option>}
@@ -273,8 +285,10 @@ export function Console({
                 value={tenantId ?? ''}
                 disabled={!project}
                 onChange={(event) => {
-                  if (project)
+                  if (project) {
                     select({ projectId: project.id, tenantId: event.target.value || undefined });
+                    setTenantTab('Onboarding');
+                  }
                 }}
               >
                 <option value="">No tenant selected</option>
@@ -528,6 +542,8 @@ export function Console({
             tenantId={tenantId}
             operator={operator}
             preferredEnvironment={effectiveEnvironment}
+            activeTab={tenantTab}
+            onTabChange={setTenantTab}
           />
         ) : (
           <>

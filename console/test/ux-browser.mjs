@@ -10,8 +10,7 @@ const store = new ConsoleStore(':memory:');
 const token = randomBytes(32).toString('base64url');
 for (const project of ['alpha', 'beta']) {
   store.addProject({ id: project, name: project === 'alpha' ? 'Alpha workspace' : 'Beta workspace' });
-  store.addTenant(project, { id: 'north', name: 'North' }, {});
-  store.addTenant(project, { id: 'south', name: 'South' }, {});
+
 }
 const server = createConsoleApp({
   store,
@@ -48,6 +47,17 @@ try {
   };
   await page.goto('http://127.0.0.1:' + server.address().port);
   await unlock();
+  for (const id of ['alpha', 'beta']) {
+    await project.selectOption(id);
+    for (const [key, name] of [['north', 'North'], ['south', 'South']]) {
+      await button('Add tenant').click();
+      await page.getByLabel('Name', { exact: true }).fill(name);
+      await page.getByLabel('Key', { exact: true }).fill(key);
+      await page.getByLabel('Kingsman issuer base URL').fill('https://auth.example.invalid');
+      await button('Create tenant draft').click();
+      await page.getByRole('navigation', { name: 'Tenant settings' }).waitFor();
+    }
+  }
   await project.selectOption('alpha');
   await environment.selectOption('staging');
   await tenant.selectOption('south');
@@ -65,9 +75,20 @@ try {
   await overflow('dark platform overview');
   await button('Use light theme').click();
   await page.getByRole('navigation', { name: 'Tenants' }).getByRole('button', { name: 'North', exact: true }).click();
-  await button('Overview').click();
+  await page.getByRole('button', { name: 'Open Overview in workspace' }).click();
   await page.getByRole('heading', { name: 'Project workspace overview' }).waitFor();
   await overflow('project overview');
+  const tools = page.getByRole('navigation', { name: 'Project tools' });
+  await tools.getByRole('button', { name: 'Open Kingsman in workspace' }).click();
+  await page.getByRole('heading', { name: 'Kingsman identity', exact: true }).waitFor();
+  assert.equal(await tools.getByRole('button', { name: 'Open Kingsman in workspace' }).getAttribute('aria-current'), 'page');
+  await page.getByLabel('Find project or tenant').fill('beta');
+  assert.equal(await page.getByRole('navigation', { name: 'Projects', exact: true }).getByRole('button', { name: /Alpha workspace/ }).count(), 0);
+  await page.getByLabel('Find project or tenant').clear();
+  await button('Hide navigation').click();
+  assert.equal(await tools.isVisible(), false);
+  await button('Show navigation').click();
+  assert.equal(await tools.isVisible(), true);
   for (const [tab, heading] of [
     ['Kingsman', 'Kingsman identity'],
     ['Harbor', 'Harbor routing'],
