@@ -64,3 +64,26 @@ Batch 1 source implementation and regression coverage are complete; final-head t
 | Query scalability | Improved, limited | Six-card board cap, shared deadline, sequential execution, 100 boards/rules per scope, four due checks per tick; no warehouse benchmark |
 
 The worker revalidates owner grants and uses revision/next-run compare-and-set before recording one scheduled receipt. It stores no report payload or numeric alert value. The console supports manual checks, schedule editing and deletion. The local profile supports manual checks only. External notification transport, individual profiles, unrestricted SQL, arbitrary dashboard layouts and distributed analytics load certification remain open. Source changes and tests are committed; final-head CI, durable-worker integration and manual visual acceptance remain required.
+
+## Final seven-gap closure and package reuse
+
+| Gap | Implemented | Remaining acceptance/boundary |
+| --- | --- | --- |
+| Governed subject profiles | Exact known subject, canonical identity, first/last observed activity and audited support/privacy case | No unrestricted people directory, traits or raw identifiers in response |
+| Event-level inspection | Scoped retained timeline, approved public properties only, seven-day window, 50/page and bounded scan | No raw event payload export |
+| Notification delivery | Atomic Miner notice outbox, existing SDK inbox writer, existing durable email and registered webhook jobs | Host bindings, verified recipients, provider configuration and live delivery acceptance required |
+| Immutable snapshots | Captured aggregate and original period, up to ten per rule, 128 KiB per snapshot; owner authorization and privacy-deletion fencing | Expired/deleted snapshots are removed; no retention override |
+| Dashboard customization | Reorder cards, title, width, per-widget chart selection, shared charts and Murphi cards | No freeform pixel-based canvas |
+| Governed expressions | Bounded arithmetic over series A–E, constants, precedence and parentheses; null for division by zero | No SQL, eval or arbitrary property access |
+| Distributed analytics | Process-local admission, shared DB mutation fence, replica concurrency regression and opt-in staging load harness | Live PostgreSQL and staging performance measurements required; no production SLO claim |
+
+### Reused packages
+- `@saplings/charts`: BarChart, LineChart and MultiLineChart replace duplicate visualization code; missing observations are never filled with zero. Heatmap and funnel retain their specialized semantic rendering.
+- `@saplings/murphi-ui`: cards and accessible controls for boards and governed subject inspection.
+- `@saplings/sdk/notifications`: canonical idempotent inbox writer. SDK worker reuses durable email and allowlisted signed webhook jobs. Notice payloads are generic and contain no report aggregates or raw events.
+- `@saplings/miner`: bounded query engine, privacy controls, identity mapping, saved-report cache and scope fencing.
+- `@saplings/adapters`: PostgreSQL integration reuses DrizzleStore, RLS and transactions. Existing reporting and data-exchange packages do not supply immutable analytics persistence or an expression evaluator, so those remain inside Miner.
+
+Host setup: optional `SAPLINGS_MINER_NOTICE_BINDINGS` JSON maps a known user ID (without `u:`) to a verified email and/or approved webhook registry ID. Example: `{"operator-id":{"email":"verified@example.invalid","webhook":"approved-endpoint"}}`. Use only real host-verified recipients in deployment; the example is illustrative. Enable `miner.analytics.notice` in the webhook registry and configure the existing notification provider. Inbox notices work without external bindings. SDK jobs are at-least-once; provider-side deduplication and delivery acceptance must be verified.
+
+Source coverage is not final certification. The previous Batches 2/3 head passed typecheck, build-and-test, browser acceptance, documentation and DevSecOps; repository formatting failed. During this follow-up an inferred declaration-type error was found and corrected via explicit Starter service contracts. Final-head checks and staging load/provider evidence remain necessary.

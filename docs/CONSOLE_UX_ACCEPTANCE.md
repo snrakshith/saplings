@@ -77,3 +77,7 @@ Verify multi-event series, formula arithmetic (including zero denominator), allo
 ## Miner Batches 2 and 3
 
 Verify distinct analytics views, existing targeting/experiment and KPI operations, chart selection, preceding-window comparison, board composition/reordering, private/shared visibility, cross-scope access denial, revision conflicts, CSV export, scheduled-rule creation and manual evaluation. Durable worker tests cover current-grant revalidation, due occurrence fencing, privacy suppression and authorized report regeneration. External notification delivery and raw person exploration are not implemented. Final browser and deployment acceptance remain pending.
+
+## Miner seven-gap follow-up
+
+Check shared chart rendering and missing values, subject inspection read/privacy permission, case audit, alias resolution, cross-scope denial and public-only property projection. Check immutable snapshot history, later events not modifying captures, privacy deletion, retained-window expiry, transactional notice publication and owner grant revocation. Check host-only external recipient binding, SDK outbox/worker delivery, per-card chart/title/span and expression grammar. Run the PostgreSQL replica test and authorized staging load harness before setting a production SLO. Verify external email/webhook delivery in a configured environment. No ungoverned user directory, unrestricted SQL or raw payload export.

@@ -265,10 +265,12 @@ export async function verifyProductServices({ browser, page, webUrl, apiUrl, cre
     await boards.getByLabel('Insight board ID').fill('acceptance-board');
     await boards.getByLabel('Insight board name').fill('Acceptance board');
     await boards.getByRole('checkbox', { name: 'batch24-funnel', exact: true }).check();
+    await boards.getByLabel('Widget title for batch24-funnel').fill('Onboarding conversion');
     await boards.getByRole('button', { name: 'Save insight board' }).click();
     await boards.getByText('Insight board saved.', { exact: true }).waitFor();
     await boards.getByRole('button', { name: 'Run board acceptance-board' }).click();
     await boards.getByRole('button', { name: 'Export board CSV' }).waitFor();
+    await boards.getByRole('heading', { name: 'Onboarding conversion', exact: true }).waitFor();
     await minerNav.getByRole('button', { name: 'Alerts & subscriptions', exact: true }).click();
     const rules = page.getByRole('region', { name: 'Analytics rules' });
     await rules.getByLabel('Rule ID').fill('acceptance-rule');
