@@ -67,11 +67,40 @@ export function PlatformOverview({
       </section>
       <section className="panel getting-started" aria-label="My developer workspace">
         <h2>{displayName ? 'Welcome, ' + displayName : 'Get started with Saplings'}</h2>
-        <p>Choose a project, add a tenant, configure identity and routing, then connect a runtime service.</p>
+        <p>
+          Choose a project, add a tenant, configure identity and routing, then connect a runtime
+          service.
+        </p>
         <div className="quick-start-grid">
-          {newProject && <article><h3>01 · Create a project</h3><p>Register an application and its ownership.</p><Button type="button" onClick={newProject}>Start project onboarding</Button></article>}
-          {currentProject && <article><h3>02 · Configure a workspace</h3><p>Continue {currentProject.name}{currentTenant && ' / ' + currentTenant.name}.</p><Button type="button" onClick={() => open(currentProject.id, currentTenant?.id)}>Continue {currentProject.name}{currentTenant && ' / ' + currentTenant.name}</Button></article>}
-          <article><h3>03 · Explore capabilities</h3><p>Discover packages, templates and integrations.</p><Button type="button" variant="outlined" onClick={openCatalog}>Explore capability catalog</Button></article>
+          {newProject && (
+            <article>
+              <h3>01 · Create a project</h3>
+              <p>Register an application and its ownership.</p>
+              <Button type="button" onClick={newProject}>
+                Start project onboarding
+              </Button>
+            </article>
+          )}
+          {currentProject && (
+            <article>
+              <h3>02 · Configure a workspace</h3>
+              <p>
+                Continue {currentProject.name}
+                {currentTenant && ' / ' + currentTenant.name}.
+              </p>
+              <Button type="button" onClick={() => open(currentProject.id, currentTenant?.id)}>
+                Continue {currentProject.name}
+                {currentTenant && ' / ' + currentTenant.name}
+              </Button>
+            </article>
+          )}
+          <article>
+            <h3>03 · Explore capabilities</h3>
+            <p>Discover packages, templates and integrations.</p>
+            <Button type="button" variant="outlined" onClick={openCatalog}>
+              Explore capability catalog
+            </Button>
+          </article>
         </div>
       </section>
       <GlobalDirectorySearch api={api} openResult={openResult} />

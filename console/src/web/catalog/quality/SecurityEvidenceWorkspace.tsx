@@ -46,18 +46,26 @@ export function SecurityEvidenceWorkspace({
   environment?: string;
   tenantId?: string;
 }) {
-  const allowed = ['development', 'staging', 'production'].filter((env) => workspaceEnvironments(operator, projectId).includes(env));
+  const allowed = ['development', 'staging', 'production'].filter((env) =>
+    workspaceEnvironments(operator, projectId).includes(env),
+  );
   const env = environment ?? '';
   if (!allowed.includes(env))
     return (
       <section className="panel">
         <h2>Security evidence</h2>
-        <EmptyFeature title="Select a security evidence environment">Choose an authorized development, staging or production environment in Workspace context.</EmptyFeature>
+        <EmptyFeature title="Select a security evidence environment">
+          Choose an authorized development, staging or production environment in Workspace context.
+        </EmptyFeature>
       </section>
     );
   return (
     <section className="panel" aria-label="Security evidence">
-      <FeatureOverview title="Security evidence and remediation" scope={'Guardian · ' + env} description="Review scanner inventory, remediation, exceptions and release evidence. Runtime findings and imported evidence are separate." />
+      <FeatureOverview
+        title="Security evidence and remediation"
+        scope={'Guardian · ' + env}
+        description="Review scanner inventory, remediation, exceptions and release evidence. Runtime findings and imported evidence are separate."
+      />
       <RuntimeSecurityWorkspace
         key={projectId + ':' + env + ':' + operator.id}
         api={api}
@@ -94,7 +102,14 @@ function ScopedSecurity({
   const [action, setAction] = useState<Action>('assign');
   const [severity, setSeverity] = useState('');
   const [findingQuery, setFindingQuery] = useState('');
-  const visibleFindings = (page?.items ?? []).filter((finding) => (!severity || finding.severity === severity) && [finding.rule, finding.kind, finding.status, finding.owner, finding.package, finding.commit].join(' ').toLowerCase().includes(findingQuery.trim().toLowerCase()));
+  const visibleFindings = (page?.items ?? []).filter(
+    (finding) =>
+      (!severity || finding.severity === severity) &&
+      [finding.rule, finding.kind, finding.status, finding.owner, finding.package, finding.commit]
+        .join(' ')
+        .toLowerCase()
+        .includes(findingQuery.trim().toLowerCase()),
+  );
   const [kind, setKind] = useState('sast');
   const [commit, setCommit] = useState('');
   const [file, setFile] = useState<File>();
@@ -137,9 +152,30 @@ function ScopedSecurity({
       </p>
       {error && <p role="alert">{error}</p>}
       {notice && <p role="status">{notice}</p>}
-      <FeatureOverview title="Scanner inventory" description="Load the current evidence page. Metrics count only the loaded records." metrics={[{ label: 'Findings on page', value: page?.items.length ?? '—' }, { label: 'Critical or high on page', value: page ? page.items.filter((item) => ['critical', 'high'].includes(item.severity.toLowerCase())).length : '—' }, { label: 'Loaded scans', value: page ? scans.length : '—' }]} actions={<Button disabled={busy} type="button" onClick={() => void run(() => load())}>Load security inventory</Button>} />
+      <FeatureOverview
+        title="Scanner inventory"
+        description="Load the current evidence page. Metrics count only the loaded records."
+        metrics={[
+          { label: 'Findings on page', value: page?.items.length ?? '—' },
+          {
+            label: 'Critical or high on page',
+            value: page
+              ? page.items.filter((item) =>
+                  ['critical', 'high'].includes(item.severity.toLowerCase()),
+                ).length
+              : '—',
+          },
+          { label: 'Loaded scans', value: page ? scans.length : '—' },
+        ]}
+        actions={
+          <Button disabled={busy} type="button" onClick={() => void run(() => load())}>
+            Load security inventory
+          </Button>
+        }
+      />
       {canOperate && (
-        <form className="feature-form"
+        <form
+          className="feature-form"
           onSubmit={(e) => {
             e.preventDefault();
             void run(async () => {
@@ -207,59 +243,94 @@ function ScopedSecurity({
       )}
       {page && (
         <>
-          <div className="fields"><label className="field">Search findings<input type="search" value={findingQuery} onChange={(event) => setFindingQuery(event.target.value)} /></label><label className="field">Filter severity<select value={severity} onChange={(event) => setSeverity(event.target.value)}><option value="">All severities</option>{Array.from(new Set(page.items.map((item) => item.severity))).sort().map((item) => <option key={item}>{item}</option>)}</select></label></div>
-          <p role="status">{visibleFindings.length} of {page.items.length} findings on this page</p>
-          {!visibleFindings.length && <EmptyFeature title="No matching findings">No findings match the current page filters.</EmptyFeature>}
-          <div className="feature-table-scroll" role="region" aria-label="Scanner findings table" tabIndex={0}><table>
-            <caption>Findings (50 per page)</caption>
-            <thead>
-              <tr>
-                <th>Scanner / rule</th>
-                <th>Severity</th>
-                <th>Status</th>
-                <th>Owner</th>
-                <th>Evidence</th>
-                <th>Actions</th>
-              </tr>
-            </thead>
-            <tbody>
-              {visibleFindings.map((f) => (
-                <tr key={f.id}>
-                  <td>
-                    {f.kind} / {f.rule}
-                  </td>
-                  <td><span className="feature-tag">{f.severity}</span></td>
-                  <td>
-                    {f.status}
-                    {f.exceptionActive ? ' / exception active' : ''}
-                  </td>
-                  <td>
-                    {f.owner ?? 'Unassigned'}
-                    {f.dueAt ? ' / ' + new Date(f.dueAt).toISOString() : ''}
-                  </td>
-                  <td>
-                    {[
-                      f.package,
-                      f.advisory,
-                      f.version,
-                      f.remediation,
-                      f.imageDigest,
-                      f.resource,
-                      f.endpoint,
-                    ]
-                      .filter(Boolean)
-                      .join(' · ') || '—'}
-                    <p>{f.commit}</p>
-                  </td>
-                  <td>
-                    <Button type="button" onClick={() => setSelected(f)}>
-                      Details
-                    </Button>
-                  </td>
+          <div className="fields">
+            <label className="field">
+              Search findings
+              <input
+                type="search"
+                value={findingQuery}
+                onChange={(event) => setFindingQuery(event.target.value)}
+              />
+            </label>
+            <label className="field">
+              Filter severity
+              <select value={severity} onChange={(event) => setSeverity(event.target.value)}>
+                <option value="">All severities</option>
+                {Array.from(new Set(page.items.map((item) => item.severity)))
+                  .sort()
+                  .map((item) => (
+                    <option key={item}>{item}</option>
+                  ))}
+              </select>
+            </label>
+          </div>
+          <p role="status">
+            {visibleFindings.length} of {page.items.length} findings on this page
+          </p>
+          {!visibleFindings.length && (
+            <EmptyFeature title="No matching findings">
+              No findings match the current page filters.
+            </EmptyFeature>
+          )}
+          <div
+            className="feature-table-scroll"
+            role="region"
+            aria-label="Scanner findings table"
+            tabIndex={0}
+          >
+            <table>
+              <caption>Findings (50 per page)</caption>
+              <thead>
+                <tr>
+                  <th>Scanner / rule</th>
+                  <th>Severity</th>
+                  <th>Status</th>
+                  <th>Owner</th>
+                  <th>Evidence</th>
+                  <th>Actions</th>
                 </tr>
-              ))}
-            </tbody>
-          </table></div>
+              </thead>
+              <tbody>
+                {visibleFindings.map((f) => (
+                  <tr key={f.id}>
+                    <td>
+                      {f.kind} / {f.rule}
+                    </td>
+                    <td>
+                      <span className="feature-tag">{f.severity}</span>
+                    </td>
+                    <td>
+                      {f.status}
+                      {f.exceptionActive ? ' / exception active' : ''}
+                    </td>
+                    <td>
+                      {f.owner ?? 'Unassigned'}
+                      {f.dueAt ? ' / ' + new Date(f.dueAt).toISOString() : ''}
+                    </td>
+                    <td>
+                      {[
+                        f.package,
+                        f.advisory,
+                        f.version,
+                        f.remediation,
+                        f.imageDigest,
+                        f.resource,
+                        f.endpoint,
+                      ]
+                        .filter(Boolean)
+                        .join(' · ') || '—'}
+                      <p>{f.commit}</p>
+                    </td>
+                    <td>
+                      <Button type="button" onClick={() => setSelected(f)}>
+                        Details
+                      </Button>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
           {page.next && (
             <Button disabled={busy} type="button" onClick={() => void run(() => load(page.next!))}>
               Next findings

@@ -184,7 +184,10 @@ export function AdapterGovernanceWorkspace({
     const q = new URLSearchParams({ query, category, verification, implementation });
     setEntries(await api<Entry[]>(base + '?' + q));
   }
-  if (!allowed.length || (fixedScope && (!initialEnvironment || !allowed.includes(initialEnvironment))))
+  if (
+    !allowed.length ||
+    (fixedScope && (!initialEnvironment || !allowed.includes(initialEnvironment)))
+  )
     return (
       <section className="panel">
         <h2>Managed adapters</h2>
@@ -202,53 +205,59 @@ export function AdapterGovernanceWorkspace({
       {notice && <p role="status">{notice}</p>}
       <fieldset disabled={busy}>
         <legend>{fixedScope ? 'Adapter filters' : 'Tenant and environment'}</legend>
-        {fixedScope ? <p className="scope-banner">{initialTenant?.name} · {environment}</p> : <>
-        <Button
-          type="button"
-          onClick={() =>
-            void run(async () => {
-              const projects = await api<ProjectSummary[]>('/projects');
-              const next = projects.find((p) => p.id === projectId)?.tenants ?? [];
-              setTenants(next);
-              setTenant(next.some((item) => item.id === tenant) ? tenant : (next[0]?.id ?? ''));
-              reset();
-            })
-          }
-        >
-          Load project tenants
-        </Button>
-        <label className="field">
-          Tenant
-          <select
-            value={tenant}
-            onChange={(e) => {
-              setTenant(e.target.value);
-              reset();
-            }}
-          >
-            <option value="">Select tenant</option>
-            {tenants.map((t) => (
-              <option key={t.id} value={t.id}>
-                {t.name}
-              </option>
-            ))}
-          </select>
-        </label>
-        <label className="field">
-          Environment
-          <select
-            value={environment}
-            onChange={(e) => {
-              setEnvironment(e.target.value);
-              reset();
-            }}
-          >
-            {allowed.map((e) => (
-              <option key={e}>{e}</option>
-            ))}
-          </select>
-        </label>
-        </>}
+        {fixedScope ? (
+          <p className="scope-banner">
+            {initialTenant?.name} · {environment}
+          </p>
+        ) : (
+          <>
+            <Button
+              type="button"
+              onClick={() =>
+                void run(async () => {
+                  const projects = await api<ProjectSummary[]>('/projects');
+                  const next = projects.find((p) => p.id === projectId)?.tenants ?? [];
+                  setTenants(next);
+                  setTenant(next.some((item) => item.id === tenant) ? tenant : (next[0]?.id ?? ''));
+                  reset();
+                })
+              }
+            >
+              Load project tenants
+            </Button>
+            <label className="field">
+              Tenant
+              <select
+                value={tenant}
+                onChange={(e) => {
+                  setTenant(e.target.value);
+                  reset();
+                }}
+              >
+                <option value="">Select tenant</option>
+                {tenants.map((t) => (
+                  <option key={t.id} value={t.id}>
+                    {t.name}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <label className="field">
+              Environment
+              <select
+                value={environment}
+                onChange={(e) => {
+                  setEnvironment(e.target.value);
+                  reset();
+                }}
+              >
+                {allowed.map((e) => (
+                  <option key={e}>{e}</option>
+                ))}
+              </select>
+            </label>
+          </>
+        )}
         <label className="field">
           Search adapters
           <input maxLength={80} value={query} onChange={(e) => setQuery(e.target.value)} />

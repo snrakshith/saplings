@@ -88,9 +88,17 @@ export function Console({
       const saved = JSON.parse(sessionStorage.getItem(storageKey + ':projects') ?? '{}');
       const result: Record<string, string> = { [restored.projectId]: restored.environment };
       for (const [key, value] of Object.entries(saved ?? {})) {
-        if (initial.some((item) => item.id === key) && typeof value === 'string' &&
-            workspaceEnvironments(operator, key).includes(value)) {
-          Object.defineProperty(result, key, { value, enumerable: true, configurable: true, writable: true });
+        if (
+          initial.some((item) => item.id === key) &&
+          typeof value === 'string' &&
+          workspaceEnvironments(operator, key).includes(value)
+        ) {
+          Object.defineProperty(result, key, {
+            value,
+            enumerable: true,
+            configurable: true,
+            writable: true,
+          });
         }
       }
       return result;
@@ -99,18 +107,28 @@ export function Console({
     }
   });
   const activeProjectId = selection.projectId || projects[0]?.id || '';
-  const allowedEnvironments = workspaceEnvironments(operator, selection.projectId || projects[0]?.id);
+  const allowedEnvironments = workspaceEnvironments(
+    operator,
+    selection.projectId || projects[0]?.id,
+  );
   const savedEnvironment = Object.hasOwn(projectEnvironments, activeProjectId)
-    ? projectEnvironments[activeProjectId] : '';
+    ? projectEnvironments[activeProjectId]
+    : '';
   const effectiveEnvironment = allowedEnvironments.includes(savedEnvironment)
-    ? savedEnvironment : (allowedEnvironments.includes('shared') ? 'shared' : '');
+    ? savedEnvironment
+    : allowedEnvironments.includes('shared')
+      ? 'shared'
+      : '';
   const setEnvironment = (value: string) => {
     if (!activeProjectId || (value && !allowedEnvironments.includes(value))) return;
     setProjectEnvironments((current) => ({ ...current, [activeProjectId]: value }));
   };
   useEffect(() => {
     try {
-      sessionStorage.setItem(storageKey, JSON.stringify({ ...selection, environment: effectiveEnvironment }));
+      sessionStorage.setItem(
+        storageKey,
+        JSON.stringify({ ...selection, environment: effectiveEnvironment }),
+      );
       sessionStorage.setItem(storageKey + ':projects', JSON.stringify(projectEnvironments));
     } catch {
       // Non-secret preference persistence is optional.
@@ -211,7 +229,10 @@ export function Console({
       />
       <main className="workspace" id="workspace" tabIndex={-1}>
         <section className="panel workspace-context" aria-label="Current workspace context">
-          <div className="context-heading"><strong>Workspace context</strong><span className="muted">Applies across project tools</span></div>
+          <div className="context-heading">
+            <strong>Workspace context</strong>
+            <span className="muted">Applies across project tools</span>
+          </div>
           <div className="fields">
             <label className="field">
               Workspace project
@@ -257,18 +278,31 @@ export function Console({
                 value={effectiveEnvironment}
                 onChange={(event) => setEnvironment(event.target.value)}
               >
-                <option value="" disabled={allowedEnvironments.includes('shared')}>Choose an environment</option>
+                <option value="" disabled={allowedEnvironments.includes('shared')}>
+                  Choose an environment
+                </option>
                 {allowedEnvironments.map((item) => (
-                  <option key={item} value={item}>{item === 'shared' ? 'Shared draft' : item === 'default' ? 'Configured default target' : item}</option>
+                  <option key={item} value={item}>
+                    {item === 'shared'
+                      ? 'Shared draft'
+                      : item === 'default'
+                        ? 'Configured default target'
+                        : item}
+                  </option>
                 ))}
               </select>
             </label>
           </div>
-          <p className="context-note">Navigation scope only · runtime credentials are never saved here.</p>
+          <p className="context-note">
+            Navigation scope only · runtime credentials are never saved here.
+          </p>
         </section>
         {screen === 'overview' ? (
           <PlatformOverview
-            openCatalog={() => { setCatalogInitialGroup('packages'); setScreen('catalog'); }}
+            openCatalog={() => {
+              setCatalogInitialGroup('packages');
+              setScreen('catalog');
+            }}
             newProject={operator.role === 'admin' ? () => setScreen('project') : undefined}
             projects={projects}
             displayName={personal?.settings.displayName}
@@ -278,7 +312,8 @@ export function Console({
             openResult={(result) => {
               if (!projects.some((project) => project.id === result.projectId)) return;
               if (result.kind === 'tenant') open(result.projectId, result.id);
-              else if (result.kind === 'project' || result.kind === 'application') open(result.projectId);
+              else if (result.kind === 'project' || result.kind === 'application')
+                open(result.projectId);
               else {
                 select({ projectId: result.projectId });
                 if (result.kind === 'team') setScreen('teams');
@@ -348,8 +383,25 @@ export function Console({
           </>
         ) : screen === 'guardian' ? (
           <>
-            <header className="page-heading"><h1>Guardian</h1><p>Security evidence, runtime findings and remediation for the selected workspace.</p></header>
-            {project ? <SecurityEvidenceWorkspace key={JSON.stringify([project.id, tenantId, effectiveEnvironment])} api={api} operator={operator} projectId={project.id} tenantId={tenantId} environment={effectiveEnvironment} /> : <section className="panel empty"><h2>Select a project</h2><p>Choose an accessible project to review security evidence.</p></section>}
+            <header className="page-heading">
+              <h1>Guardian</h1>
+              <p>Security evidence, runtime findings and remediation for the selected workspace.</p>
+            </header>
+            {project ? (
+              <SecurityEvidenceWorkspace
+                key={JSON.stringify([project.id, tenantId, effectiveEnvironment])}
+                api={api}
+                operator={operator}
+                projectId={project.id}
+                tenantId={tenantId}
+                environment={effectiveEnvironment}
+              />
+            ) : (
+              <section className="panel empty">
+                <h2>Select a project</h2>
+                <p>Choose an accessible project to review security evidence.</p>
+              </section>
+            )}
           </>
         ) : screen === 'access' ? (
           <AccessPreview

@@ -88,7 +88,9 @@ export function CatalogWorkspace({
         />
       )}
       <details className="panel catalog-evidence">
-        <summary><strong>Repository evidence</strong> · {catalog.historicalResult}</summary>
+        <summary>
+          <strong>Repository evidence</strong> · {catalog.historicalResult}
+        </summary>
         <p>
           Historical release result: <strong>{catalog.historicalResult}</strong>. Recorded evidence
           is not proof of acceptance for this build, even when package versions match.
@@ -151,7 +153,11 @@ export function CatalogWorkspace({
         {matches.slice(page * pageSize, (page + 1) * pageSize).map((entry) => (
           <details key={entry.id} className="catalog-entry">
             <summary>
-              <strong>{entry.name}</strong><span className="catalog-meta"> · {entry.category} · {entry.status}</span>
+              <strong>{entry.name}</strong>
+              <span className="catalog-meta">
+                {' '}
+                · {entry.category} · {entry.status}
+              </span>
             </summary>
             <dl className="catalog-details">
               {entry.details.map(({ label, value }) => (

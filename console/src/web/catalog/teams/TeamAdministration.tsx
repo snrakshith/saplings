@@ -94,16 +94,21 @@ export function TeamAdministration({
   const allowed = (p: string) => detail?.permissions.effective.includes(p);
   return (
     <section className="panel" aria-label="Developer team administration">
-      <FeatureOverview title="Developer team administration" scope="Selected project" description="Create teams, manage memberships and review invitations. Team roles do not grant project access."
+      <FeatureOverview
+        title="Developer team administration"
+        scope="Selected project"
+        description="Create teams, manage memberships and review invitations. Team roles do not grant project access."
         metrics={[
           { label: 'Teams on this page', value: page.items.length },
           { label: 'Selected team', value: detail?.team.name ?? 'None' },
           { label: 'Selected team members', value: detail?.members.length ?? '—' },
-        ]} />
+        ]}
+      />
       {error && <p role="alert">{error}</p>}
       <fieldset disabled={busy}>
         {['admin', 'editor'].includes(operator.role) && (
-          <form className="feature-form"
+          <form
+            className="feature-form"
             onSubmit={(e) => {
               e.preventDefault();
               void run(async () => {
@@ -117,23 +122,39 @@ export function TeamAdministration({
           >
             <h3>Create a team</h3>
             <div className="fields">
-            <label className="field">
-              Team key
-              <input required value={id} onChange={(e) => setId(e.target.value)} />
-            </label>
-            <label className="field">
-              Team name
-              <input required value={name} onChange={(e) => setName(e.target.value)} />
-            </label>
+              <label className="field">
+                Team key
+                <input required value={id} onChange={(e) => setId(e.target.value)} />
+              </label>
+              <label className="field">
+                Team name
+                <input required value={name} onChange={(e) => setName(e.target.value)} />
+              </label>
             </div>
             <Button type="submit">Create developer team</Button>
           </form>
         )}
         <h3>Team directory</h3>
-        {!page.items.length && <p className="muted">No teams on this page. Create a team or accept an invitation below.</p>}
-        <ul className="rows feature-inventory">{page.items.map((t) => (
-          <li key={t.id}><div><strong>{t.name}</strong><p>{t.id} · owner {t.owner}</p></div><Button variant="outlined" type="button" onClick={() => void run(() => select(t.id))}>Open team {t.name}</Button></li>
-        ))}</ul>
+        {!page.items.length && (
+          <p className="muted">
+            No teams on this page. Create a team or accept an invitation below.
+          </p>
+        )}
+        <ul className="rows feature-inventory">
+          {page.items.map((t) => (
+            <li key={t.id}>
+              <div>
+                <strong>{t.name}</strong>
+                <p>
+                  {t.id} · owner {t.owner}
+                </p>
+              </div>
+              <Button variant="outlined" type="button" onClick={() => void run(() => select(t.id))}>
+                Open team {t.name}
+              </Button>
+            </li>
+          ))}
+        </ul>
         {page.next && (
           <Button
             type="button"
@@ -405,7 +426,8 @@ export function TeamAdministration({
             ))}
           </section>
         )}
-        <form className="feature-form"
+        <form
+          className="feature-form"
           onSubmit={(e) => {
             e.preventDefault();
             void run(async () => {

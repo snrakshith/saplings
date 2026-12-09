@@ -41,7 +41,11 @@ export function AccessPreview({
           setResult(undefined);
           setError('');
           try {
-            const query = new URLSearchParams({ project: projectId, tenant: tenantId, environment });
+            const query = new URLSearchParams({
+              project: projectId,
+              tenant: tenantId,
+              environment,
+            });
             setResult(await api<Preview>('/access-preview?' + query.toString()));
           } catch (error) {
             setError(message(error));
@@ -51,8 +55,12 @@ export function AccessPreview({
         }}
       >
         <fieldset disabled={busy}>
-          <p className="scope-banner">Evaluating the project, tenant and environment selected above.</p>
-          {!ready && <p role="status">Select a tenant and a runtime environment in Workspace context.</p>}
+          <p className="scope-banner">
+            Evaluating the project, tenant and environment selected above.
+          </p>
+          {!ready && (
+            <p role="status">Select a tenant and a runtime environment in Workspace context.</p>
+          )}
           <Button type="submit" disabled={!ready}>
             Evaluate current grant
           </Button>

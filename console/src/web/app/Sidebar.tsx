@@ -90,7 +90,14 @@ export function Sidebar({
         >
           Teams
         </button>
-        <button type="button" className="project-link" aria-current={guardianActive ? 'page' : undefined} onClick={openGuardian}>Guardian</button>
+        <button
+          type="button"
+          className="project-link"
+          aria-current={guardianActive ? 'page' : undefined}
+          onClick={openGuardian}
+        >
+          Guardian
+        </button>
         <button
           type="button"
           className="project-link"
