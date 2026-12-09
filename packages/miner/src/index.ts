@@ -30,6 +30,7 @@ import type {
   Window,
 } from './types.js';
 import { createAnalyticsWorkspace } from './analytics-workspace.js';
+import { createSubjectExplorer } from './subject-explorer.js';
 import { collection, key, permission, reject, window } from './validation.js';
 
 export { campaignSchemas, campaignReport, cleanCampaignEvent } from './campaigns.js';
@@ -292,5 +293,5 @@ export function createMiner(options: {
       return store.list<SavedReport>(actor.tenantId, collection(actor, 'reports'));
     },
   };
-  return { ...core, workspace: createAnalyticsWorkspace(store, core.report, now, retentionDays) };
+  return { ...core, workspace: createAnalyticsWorkspace(store, core.report, now, retentionDays), inspectSubject: createSubjectExplorer(store, engine.events, engine.canonicalSubjects, dimensions, now, retentionDays) };
 }

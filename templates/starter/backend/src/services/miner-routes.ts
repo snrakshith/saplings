@@ -115,6 +115,10 @@ export function minerRoutes(
     res.once('close', cancel);
     try {
       switch (input.action) {
+        case 'workspace-inspect-subject':
+          await limit(req, 'subject-inspection', 10, principal.subject);
+          res.json(await services.miner.inspectSubject(principal, range, input.subject, input.reason, input.offset, cancellation.signal));
+          break;
         case 'workspace-list':
           res.json(await services.miner.workspace.list(principal));
           break;

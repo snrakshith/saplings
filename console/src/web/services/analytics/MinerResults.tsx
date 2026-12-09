@@ -1,3 +1,4 @@
+import { BarChart, LineChart as SharedLineChart, MultiLineChart } from '@saplings/charts';
 type Cell = string | number | null;
 type Observed = { from: number; to: number };
 const observedLabel = (range: Observed) => range.from >= range.to ? 'No complete observed periods' : 'Complete UTC periods: ' + new Date(range.from).toISOString().slice(0, 10) + ' to ' + new Date(range.to).toISOString().slice(0, 10) + ' (exclusive)';
@@ -95,46 +96,28 @@ function FunnelChart({
   );
 }
 
+// Keep the semantic report table; shared charts supply the accessible visualization.
 function Bars({ label, rows, max }: { label: string; rows: { name: string; value: number }[]; max?: number }) {
-  const ceiling = Math.max(1, max ?? Math.max(0, ...rows.map((row) => row.value)));
-  return <section className="miner-bars" aria-label={label}>
-    {rows.map((row, index) => <div key={index} className="miner-bar-row"><span>{row.name}</span><div className="miner-bar-track" aria-hidden="true"><div style={{ width: (row.value / ceiling * 100) + '%' }} /></div><strong>{row.value.toLocaleString()}</strong></div>)}
+  return <section className="miner-shared-chart" aria-label={label}>
+    {rows.length ? <BarChart title={label} data={rows.map(({ name, value }) => ({ label: name, value }))} width={640} height={200} /> : <p>No activity in the selected period.</p>}
+    {max !== undefined && <p className="muted">Reference population: {max.toLocaleString()}</p>}
   </section>;
 }
-function LineChart({ label, rows, ceiling, percentage = false }: {
-  label: string;
-  rows: { name: string; value: number | null }[];
-  ceiling?: number;
-  percentage?: boolean;
+function LineChart({ label, rows, percentage = false }: {
+  label: string; rows: { name: string; value: number | null }[]; ceiling?: number; percentage?: boolean;
 }) {
-  const max = Math.max(1, ceiling ?? Math.max(0, ...rows.map((row) => row.value ?? 0)));
-  const width = 640, height = 230, left = 58, right = 20, top = 18, bottom = 34;
-  const x = (index: number) => left + (width - left - right) * index / Math.max(1, rows.length - 1);
-  const y = (value: number) => top + (height - top - bottom) * (1 - value / max);
-  const format = (value: number) => percentage ? (value * 100).toFixed(0) + '%' : Number(value.toFixed(1)).toLocaleString();
-  let previous: number | null = null;
-  const segments: string[] = [];
-  for (let i = 0; i < rows.length; i++) {
-    const value = rows[i].value;
-    if (value === null) { previous = null; continue; }
-    if (previous !== null) segments.push('M ' + x(i - 1) + ' ' + y(previous) + ' L ' + x(i) + ' ' + y(value));
-    previous = value;
+  // Never connect across missing values or convert them into zero. Split into observed segments.
+  const segments: { label: string; value: number }[][] = [];
+  let segment: { label: string; value: number }[] = [];
+  for (const row of rows) {
+    if (row.value === null) { if (segment.length) segments.push(segment); segment = []; }
+    else segment.push({ label: row.name, value: percentage ? Math.round(row.value * 10000) / 100 : row.value });
   }
-  if (!rows.some((row) => row.value !== null)) return <p>No observed values in this period.</p>;
-  return (
-    <figure className="miner-line-chart" aria-label={label}>
-      <figcaption>{label}</figcaption>
-      <svg viewBox={`0 0 ${width} ${height}`} role="img" aria-label={label + '; exact values are listed in the accompanying table'}>
-        {[0, 0.25, 0.5, 0.75, 1].map((fraction) => <g key={fraction}>
-          <line x1={left} x2={width - right} y1={y(max * fraction)} y2={y(max * fraction)} className="miner-grid-line" />
-          <text x={left - 8} y={y(max * fraction) + 4} textAnchor="end">{format(max * fraction)}</text>
-        </g>)}
-        <path d={segments.join(' ')} className="miner-series-line" fill="none" />
-        {rows.map((row, i) => row.value !== null && <circle key={i} cx={x(i)} cy={y(row.value)} r={rows.length > 40 ? 2 : 3.5} className="miner-series-dot"><title>{row.name}: {format(row.value)}</title></circle>)}
-        {rows.map((row, i) => (i === 0 || i === rows.length - 1 || (rows.length > 3 && i === Math.floor(rows.length / 2))) && <text key={i} x={x(i)} y={height - 10} textAnchor={i === 0 ? 'start' : i === rows.length - 1 ? 'end' : 'middle'}>{row.name}</text>)}
-      </svg>
-    </figure>
-  );
+  if (segment.length) segments.push(segment);
+  return <section className="miner-shared-chart" aria-label={label}>
+    {!segments.length && <p>No observed values in this period.</p>}
+    {segments.map((data, index) => <SharedLineChart key={index} title={label + (percentage ? ' (%)' : '') + (segments.length > 1 ? ' · segment ' + (index + 1) : '')} data={data} width={640} height={200} />)}
+  </section>;
 }
 function ResultTable({ result, chartStyle }: { result: Result; chartStyle: 'line' | 'bar' | 'table' }) {
   switch (result.kind) {
@@ -159,8 +142,8 @@ function ResultTable({ result, chartStyle }: { result: Result; chartStyle: 'line
       const labels = data.series.map((item, index) => String.fromCharCode(65 + index) + ': ' + item.event + ' (' + item.measure + ')');
       return <>
         <p>{observedLabel(data.observed)}</p>
+        {chartStyle === 'line' && data.points.length > 0 && <div className="miner-shared-chart"><MultiLineChart title="Compared event series" labels={data.points.map((point) => point.date)} series={labels.map((label, index) => ({ id: String(index), label, values: data.points.map((point) => point.values[index]) }))} width={640} height={220} /></div>}
         {data.series.map((item, index) => <section key={index}>
-          {chartStyle === 'line' && <LineChart label={labels[index]} rows={data.points.map((point) => ({ name: point.date, value: point.values[index] }))} />}
           {chartStyle === 'bar' && <Bars label={labels[index]} rows={data.points.map((point) => ({ name: point.date, value: point.values[index] }))} />}
           {item.filters?.map((filter) => <p key={filter.property} className="muted">{filter.property}: {filter.values.join(', ')}</p>)}
         </section>)}

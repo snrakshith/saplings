@@ -40,3 +40,9 @@
 .miner-board-grid[data-columns='2'] { grid-template-columns: repeat(2,minmax(0,1fr)); }
 .miner-board-grid .feature-results { width: 100%; min-width: 0; }
 @media (max-width: 900px) { .miner-board-grid[data-columns='2'] { grid-template-columns: minmax(0,1fr); } }
+
+.miner-shared-chart { min-width: 0; overflow-x: auto; }
+.miner-shared-chart figure { margin: 0.75rem 0; }
+.miner-shared-chart svg { color: var(--sapling-primary); }
+.miner-shared-chart ul { max-height: 10rem; overflow: auto; }
+.miner-board-card { min-width: 0; overflow: hidden; }
