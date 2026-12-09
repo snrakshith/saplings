@@ -98,3 +98,64 @@ Metrics use a half-open UTC window, enforce configured retention, and return agg
 Saved dashboard definitions use private owner identity plus tenant/project/environment scope, a 50-item page limit, approved widgets (`dau`, `wau`, `mau`, `activation`, `volume`), and transactional expected revisions for updates/deletion. Writes require `miner:admin` and reads require `miner:read`. The Starter enables the product schema and exposes metrics and dashboard management via its existing authenticated `/api/services/miner` action endpoint. The Console Miner panel uses that existing host-bound transport. The existing single-event HTTP ingestion route uses canonical product validation; the batch ingestion method is a package API, not a new unauthenticated HTTP route.
 
 Isolated acceptance uses the actual Miner engine and a transactional SQLite test store. Full Starter HTTP/Console browser acceptance and generated application instrumentation are separate follow-up tasks.
+
+### Behavioral reports
+
+The existing `report(actor, range, definition)` and `saveReport` operations also accept:
+
+- `{ id: 'navigation', type: 'paths', event: 'starter.viewed' }`: immediate next event within 30 minutes of an anchor event for the same canonical subject. Each transition counts distinct subjects; groups may overlap. The top 20 transitions are returned with a truncation indicator. An anchor near the end of the observation window can have no observed successor; this is not a churn measure.
+- `{ id: 'engagement', type: 'stickiness', event: 'starter.viewed' }`: distribution of the exact number of distinct UTC days a subject performed the event, with counts and fractions of participating subjects.
+
+Both use the existing bounded, authenticated, tenant/project/environment-scoped event query and aggregate report cache. They apply the minimum distinct-subject policy to totals, buckets and complements, and never return subject identifiers or raw properties. This is not a multi-step session path or arbitrary user-profile query.
+
+### Advanced product analytics reports
+
+The same `report` and `saveReport` methods support the following definitions:
+
+```ts
+await miner.report(actor, range, {
+  id: 'activation-ratio',
+  type: 'multi-trend',
+  series: [
+    { event: 'product.activated.v1', measure: 'subjects' },
+    { event: 'product.signup.v1', measure: 'subjects' },
+  ],
+  formula: 'ratio',
+});
+await miner.report(actor, range, {
+  id: 'timed-conversion',
+  type: 'funnel',
+  steps: ['product.signup.v1', 'product.activated.v1'],
+  withinMinutes: 1440,
+});
+await miner.report(actor, range, {
+  id: 'onboarding-journey',
+  type: 'journey',
+  event: 'product.signup.v1',
+  depth: 5,
+  withinMinutes: 30,
+});
+await miner.report(actor, range, {
+  id: 'signup-retention',
+  type: 'retention-matrix',
+  first: 'product.signup.v1',
+  returning: 'product.active.v1',
+  days: 14,
+});
+await miner.report(actor, range, {
+  id: 'active-lifecycle',
+  type: 'lifecycle',
+  event: 'product.active.v1',
+  interval: 'week',
+});
+```
+
+Multi-event trends accept one to five series, each measured by event count or distinct subjects. Exactly two series can use sum, difference or ratio; division by zero returns null. Per-series filters support up to four host-approved public enum properties, AND across properties and OR across their selected values. Inventory returns only approved dimension metadata. Sum of subject counts is not a deduplicated union. Ratios are not necessarily conversion rates.
+
+Timed funnels accept 1–129600 minutes from the first matched step, support restarted attempts, and count each subject once per reached step. Existing untimed funnels remain compatible. The same optional window can be supplied as the final argument to `compareFunnel`.
+
+Journeys count one sequence per subject starting at their first observed anchor, depth two to five including the anchor and a total window of 1–1440 minutes. The top 30 sequences are returned. A short sequence may be right-censored rather than indicating abandonment.
+
+Retention matrices group subjects by their first qualifying event on a complete UTC day in the report window, with D0–D30 as requested. The initial event is not counted as a return; unobserved cells are null. Lifecycle uses complete UTC days or Monday-start weeks and classifies new-to-window, returning, resurrected and dormant subjects. It cannot infer lifetime acquisition before the observation window.
+
+Advanced reports reuse scoped, bounded queries, aggregate-only outputs, permission checks and minimum distinct-subject suppression. Matching and excluded populations are checked for public filters; this is not differential privacy. Trends, retention matrices and lifecycle exclude incomplete UTC periods, including those cut off by retention. Report definitions do not enable raw event access, arbitrary SQL or unrestricted property filtering.
