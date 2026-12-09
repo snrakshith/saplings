@@ -172,14 +172,26 @@ export async function verifyProductServices({ browser, page, webUrl, apiUrl, cre
     await page.getByLabel('Event', { exact: true }).fill('starter.viewed');
     await button('Save and run report').click();
     await results.getByText('1 event · 1 unique subject', { exact: true }).waitFor();
+    // Starter enforces five distinct subjects. Do not weaken that policy for UI acceptance.
     await page.getByLabel('Report type').selectOption('stickiness');
     await page.getByLabel('Event', { exact: true }).fill('starter.viewed');
+    await button('Run insight').click();
+    await page.getByRole('alert').filter({ hasText: 'minimum distinct-subject policy' }).waitFor();
+    const reportFrom = page.getByLabel('Start day (UTC)', { exact: true });
+    const reportThrough = page.getByLabel('Through day (UTC)', { exact: true });
+    const previousFrom = await reportFrom.inputValue();
+    const previousThrough = await reportThrough.inputValue();
+    const emptyDay = new Date(Date.now() - 2 * 86400000).toISOString().slice(0, 10);
+    await reportFrom.fill(emptyDay);
+    await reportThrough.fill(emptyDay);
     await button('Run insight').click();
     await results.getByRole('region', { name: 'Active days distribution' }).waitFor();
     await page.getByLabel('Report type').selectOption('paths');
     await page.getByLabel('Event', { exact: true }).fill('starter.viewed');
     await button('Run insight').click();
     await results.getByRole('region', { name: 'Next event transitions' }).waitFor();
+    await reportFrom.fill(previousFrom);
+    await reportThrough.fill(previousThrough);
     await page.getByLabel('Report type').selectOption('trend');
     // Batch 24: seed real consented product/campaign events through the Starter HTTP API.
     const anchor = Date.now() - 86400000;
