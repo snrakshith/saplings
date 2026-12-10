@@ -24,17 +24,16 @@ const webDirs = fs
 const webIndex = fs.readFileSync('packages/murphi-ui/src/components/index.ts', 'utf8');
 for (const dir of webDirs)
   if (!webIndex.includes(`./${dir}/index.js`)) throw Error('Web component not exported: ' + dir);
-const nativeSources = fs
-  .readdirSync('packages/murph-appui/src/components')
-  .filter((f) => f.endsWith('.tsx'))
-  .map((f) => fs.readFileSync(`packages/murph-appui/src/components/${f}`, 'utf8'))
-  .join('\n');
+function sourceFiles(dir) {
+  return fs.readdirSync(dir,{withFileTypes:true}).flatMap(e=>{const p=path.join(dir,e.name);return e.isDirectory()?sourceFiles(p):e.name.endsWith('.tsx')?[p]:[];});
+}
+const nativeSources=sourceFiles('packages/murph-appui/src/components').map(f=>fs.readFileSync(f,'utf8')).join('\n');
 const native = webDirs.filter((name) =>
   new RegExp(`export\\s+(?:function|const)\\s+${name}\\b`).test(nativeSources),
 );
 if (
-  webDirs.length !== 39 ||
-  native.length !== 38 ||
+  webDirs.length !== 59 ||
+  native.length !== 58 ||
   webDirs.filter((x) => !native.includes(x)).join(',') !== 'Slider'
 )
   throw Error('Unexpected component inventory/parity drift');

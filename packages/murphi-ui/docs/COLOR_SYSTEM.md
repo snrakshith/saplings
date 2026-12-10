@@ -1,0 +1,3 @@
+# Color system
+
+The shared source has 22 families with 11 shades each (242 values): slate, gray, zinc, neutral, stone, red, orange, amber, yellow, lime, green, emerald, teal, cyan, sky, blue, indigo, violet, purple, fuchsia, pink, rose. Shade keys: 50, 100, 200, 300, 400, 500, 600, 700, 800, 900, 950. Use `colors.blue[500]` or `getColor('blue',500)` for deliberate palette access; use theme semantic roles for UI. Check contrast for actual foreground/background combinations in both modes. Adapted from [Xlox color system](https://github.com/snrakshith/saplings/tree/128185458813f6264cc7ba6d14b0de5fde41d862/packages/xlox-ui/COLOR_SYSTEM.md), correcting the former 23-family count.

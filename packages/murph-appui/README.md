@@ -46,3 +46,7 @@ Compose PageHeader, SettingsRow, MetricCard and EmptyState with Card, Input, But
 ## Style overrides
 
 Pass design overrides and typed componentStyles to MurphAppThemeProvider for global customization. Box, Card and Typography expose root styles. Button exposes root style and labelStyle; Input exposes containerStyle, input style, labelStyle and helperTextStyle. Explicit instance styles take precedence over global slots. Disabled button opacity is enforced after overrides. Keep screen and business-component StyleSheet modules in the consuming app.
+
+## Expansion
+
+See [native component parity](docs/COMPONENT_PARITY.md) for component additions and host/device limitations.

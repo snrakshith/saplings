@@ -1,0 +1,5 @@
+# Component gap analysis
+
+Both source trees had 39 matching component names. Murphi already used shared tokens and improved input labels and focus styling. Xlox contributed roadmap requirements, a demo ScrollToTop concept, button tests/stories and documentation. The 20 new web components are implementations, not copies of a finished Xlox library. The original Xlox package remains unchanged. 
+
+Pending: robust anchored collision positioning and menu keyboard model, native picker adapter wiring and device tests, robust date/number validation, native Slider, advanced table integration and complete existing-component behavioral parity. Further roadmap candidates: Center, Flex, ZStack, Image, Link, Blockquote, Announcement, CheckboxGroup. [Reference requirements](https://github.com/snrakshith/saplings/tree/128185458813f6264cc7ba6d14b0de5fde41d862/packages/xlox-ui/prd/spec/rizzui.md), [historical summary](https://github.com/snrakshith/saplings/tree/128185458813f6264cc7ba6d14b0de5fde41d862/packages/xlox-ui/FINAL_SUMMARY.md).

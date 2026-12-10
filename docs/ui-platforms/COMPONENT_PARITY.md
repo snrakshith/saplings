@@ -43,3 +43,30 @@ Derived from **actual source directories** and native exported functions, not ma
 | Toast | Present | Native component present | Web exports ToastProvider/useToast; native uses controlled Toast |
 | Tooltip | Present | Native component present | Native implementation follows RN semantics, not DOM parity |
 | Typography | Present | Native component present | Native implementation follows RN semantics, not DOM parity |
+
+## Expansion (source status; runtime evidence pending)
+
+| Component | Web | Native | Notes |
+|---|---|---|---|
+| Grid | Source present | Source present | Runtime verification pending |
+| IconButton | Source present | Source present | Runtime verification pending |
+| Skeleton | Source present | Source present | Runtime verification pending |
+| EmptyState | Source present | Existing | Runtime verification pending |
+| FormControl | Source present | Source present | Runtime verification pending |
+| Popover | Source present | Source present | Platform-specific host or interaction contract; verify on device |
+| Menu | Source present | Source present | Runtime verification pending |
+| Pagination | Source present | Source present | Runtime verification pending |
+| ScrollToTop | Source present | Source present | Platform-specific host or interaction contract; verify on device |
+| MultiSelect | Source present | Source present | Runtime verification pending |
+| DatePicker | Source present | Source present | Platform-specific host or interaction contract; verify on device |
+| DateRangePicker | Source present | Source present | Platform-specific host or interaction contract; verify on device |
+| TimePicker | Source present | Source present | Platform-specific host or interaction contract; verify on device |
+| FileInput | Source present | Source present | Platform-specific host or interaction contract; verify on device |
+| NumberInput | Source present | Source present | Runtime verification pending |
+| PasswordInput | Source present | Source present | Runtime verification pending |
+| PinInput | Source present | Source present | Runtime verification pending |
+| Stepper | Source present | Source present | Runtime verification pending |
+| RadialProgress | Source present | Source present | Runtime verification pending |
+| AspectRatio | Source present | Source present | Runtime verification pending |
+
+Web inventory now 59 folders; 58 matching native names, with Slider still outstanding. This supersedes the historical 39/38 inventory above.
