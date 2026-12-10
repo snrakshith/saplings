@@ -11,7 +11,7 @@ test('component exports and individual web/native stories exist',()=>{
     assert.equal(typeof web[name],'function',name);
     const slug=name.replace(/([a-z0-9])([A-Z])/g,'$1-$2').toLowerCase();
     assert.ok(fs.existsSync(new URL('../packages/murph-appui/src/components/'+slug+'.tsx',import.meta.url)),name);
-    for(const platform of ['web','app'])assert.ok(fs.existsSync(new URL('../docs/sites/storybook/stories/'+platform+'/component-'+slug+'.stories.tsx',import.meta.url)),name);
+    for(const platform of ['web','app'])assert.ok(fs.existsSync(new URL('../docs/sites/storybook/stories/'+platform+'/'+slug+'.stories.tsx',import.meta.url)),name);
   }
 });
 test('button loading blocks interaction and preserves custom content',()=>{
@@ -42,7 +42,7 @@ test('component sources and story files use permanent names',()=>{
   for(const platform of ['web','app']){
     const dir=new URL('../docs/sites/storybook/stories/'+platform+'/',import.meta.url);
     for(const file of fs.readdirSync(dir).filter(f=>f.endsWith('.stories.tsx'))){
-      assert.doesNotMatch(file,/^expansion-/i);
+      assert.doesNotMatch(file,/^(?:expansion|component)-/i);
       assert.doesNotMatch(fs.readFileSync(new URL(file,dir),'utf8'),/title:\s*['"]Expansion\//i);
     }
   }
