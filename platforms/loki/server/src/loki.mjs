@@ -12,14 +12,26 @@ const dist = path.resolve(root, '../ui/dist');
 const app = express();
 app.use(rateLimit({ windowMs: 60_000, limit: 300, standardHeaders: 'draft-7', legacyHeaders: false }));
 
+// Governance retains development-only tenant headers: never enable it in production.
+const gatewayHost = process.env.LOKI_HOST || '127.0.0.1';
+const loopback = new Set(['127.0.0.1', '::1', '::ffff:127.0.0.1']);
+const governanceEnabled = process.env.LOKI_ENABLE_DEV_GOVERNANCE === '1' &&
+  process.env.NODE_ENV !== 'production' && loopback.has(gatewayHost);
 const children = new Map();
 const domainEnvKeys = ['MONGODB_URI', 'DATABASE_URL', 'JWT_SECRET', 'S3_ACCESS_KEY', 'S3_SECRET_KEY', 'AWS_ACCESS_KEY_ID', 'AWS_SECRET_ACCESS_KEY', 'AWS_SESSION_TOKEN', 'LOCAL_STORAGE_PATH', 'CORS_ORIGIN', 'CLIENT_URL'];
 for (const domain of domains) {
+  if (domain.developmentOnly && !governanceEnabled) continue;
   const env = { ...process.env, PORT: String(domain.port), HOST: '127.0.0.1', LOKI_INTERNAL: '1' };
   for (const key of domainEnvKeys) {
     delete env[key];
     const value = process.env['LOKI_' + domain.id.replaceAll('-', '_').toUpperCase() + '_' + key];
     if (value !== undefined) env[key] = value;
+  }
+  if (domain.developmentOnly) {
+    delete env.ALLOW_INSECURE_DEV_AUTH;
+    delete env.DEV_TENANT_ID;
+    const tenant = process.env['LOKI_' + domain.id.toUpperCase() + '_DEV_TENANT_ID'];
+    if (tenant !== undefined) env.DEV_TENANT_ID = tenant;
   }
   // Web Builder uses MONGO_URI rather than MONGODB_URI.
   if (domain.id === 'web-builder') {
@@ -44,8 +56,11 @@ function cleanHeaders(headers) {
 app.use((req, res, next) => {
   const match = resolveRoute(req.originalUrl);
   if (!match) {
-    if (/^\/(?:api|typeform\/api|lms\/api|notes\/api|content-studio\/api|web-builder\/api)(?:\/|\?|$)/.test(req.originalUrl)) return res.status(404).json({ error: 'API endpoint not found' });
+    if (/^\/(?:api|typeform\/api|lms\/api|notes\/api|content-studio\/api|web-builder\/api|business-suite\/api|governance\/(?:consent|compliance)\/(?:v1|health))(?:\/|\?|$)/.test(req.originalUrl)) return res.status(404).json({ error: 'API endpoint not found' });
     return next();
+  }
+  if (match.domain.developmentOnly && (!governanceEnabled || !loopback.has(req.socket.remoteAddress))) {
+    return res.status(503).json({ error: 'Governance is disabled: local development only; verified identity is required for production' });
   }
   const headers = cleanHeaders(req.headers);
   for (const key of Object.keys(headers)) if (key === 'forwarded' || key.startsWith('x-forwarded-')) delete headers[key];

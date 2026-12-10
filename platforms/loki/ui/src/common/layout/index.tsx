@@ -7,6 +7,8 @@ const groups = [
   { name: 'Forms and surveys', links: [['Forma','/forma']] },
   { name: 'Productivity', links: [['Task Master','/task-master']] },
   { name: 'Document management', links: [['Vaulta','/vaulta']] },
+  { name: 'Business operations', links: [['Business Suite','/business-suite']] },
+  { name: 'Governance', links: [['Consent & compliance (local dev)','/governance']] },
   { name: 'Website creation', links: [['Web Builder','/web-builder']] },
 ] as const;
 

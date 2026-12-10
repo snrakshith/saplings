@@ -21,6 +21,13 @@ const cases = [
   ['/web-builder/api/auth/me','web-builder','/api/auth/me'],
   ['/web-builder/api/projects?status=draft','web-builder','/api/projects?status=draft'],
   ['/web-builder/api/projects/project1/pages/page1','web-builder','/api/projects/project1/pages/page1'],
+  ['/business-suite/api/v2/catalog','business-suite','/api/v2/catalog'],
+  ['/business-suite/api/me?x=1','business-suite','/api/me?x=1'],
+  ['/business-suite/health','business-suite','/health'],
+  ['/governance/consent/v1/decisions','consent','/v1/decisions'],
+  ['/governance/compliance/v1/control-checks?limit=10','compliance','/v1/control-checks?limit=10'],
+  ['/governance/consent/health','consent','/health'],
+  ['/governance/compliance/health','compliance','/health'],
 ];
 for (const [url,id,path] of cases) test(url, () => {
   const route = resolveRoute(url);
@@ -28,6 +35,9 @@ for (const [url,id,path] of cases) test(url, () => {
   assert.equal(route.path, path);
 });
 test('prefix boundaries and UI routes are not proxied', () => {
-  for (const url of ['/forma','/lms/courses','/vaulta/login','/api/cms-other','/lms/api-other','/f/abc','/web-builder','/web-builder/api-other','/web-builderish/api/health']) assert.equal(resolveRoute(url), undefined);
+  for (const url of ['/forma','/lms/courses','/vaulta/login','/api/cms-other','/lms/api-other','/f/abc','/web-builder','/web-builder/api-other','/web-builderish/api/health','/business-suite','/business-suite/api-other','/governance','/governance/consent/v10','/governance/compliance/health-other']) assert.equal(resolveRoute(url), undefined);
 });
 test('internal ports are unique', () => assert.equal(new Set(domains.map(d => d.port)).size, domains.length));
+test('governance is explicitly development only', () => {
+  assert.deepEqual(domains.filter(d => d.developmentOnly).map(d => d.id), ['consent', 'compliance']);
+});

@@ -17,6 +17,8 @@ Use the [Loki README](../README.md#run) for the unified application startup. Ori
 | Task Master | [UI](../ui/domains/task-master/) | [API](../server/domains/task-master/) | `/task-master` | `/notes/api` |
 | Vaulta | [UI](../ui/domains/vaulta/) | [API](../server/domains/vaulta/) | `/vaulta` | `/api/dm` |
 | Web Builder | [UI](../ui/domains/web-builder/) | [API](../server/domains/web-builder/) | `/web-builder` | `/web-builder/api` |
+| Business Suite | [UI](../ui/domains/business-suite/) | [API](../server/domains/business-suite/) | `/business-suite` | `/business-suite/api` |
+| Governance (local development only) | [UI](../ui/domains/governance/) | [APIs](../server/domains/governance/) | `/governance` | `/governance/consent/v1`, `/governance/compliance/v1` |
 
 Default gateway: `http://127.0.0.1:5000`. Development UI: `http://localhost:3000`. Configure original Postman collection base variables to match the applicable gateway prefix; the collection files themselves are not modified. CMS SDK, Compose, database schema and environment configuration remain in [server/domains/cms](../server/domains/cms/). The CMS README's original `docs/` references now resolve through the CMS section below, and the original standalone instructions are historical.
 
@@ -112,3 +114,11 @@ Baseline: `0f4baeb815cc4ca980c63441e4cf2cf334fb75dc` (`platforms/loki/`). The SH
 | `_prd/teacher.md` | [`docs/prd/teacher.md`](prd/teacher.md) | `bc38a39b4c387ed21586c125166147e6138c02a7` |
 
 The root [SETUP_INSTRUCTIONS.md](../SETUP_INSTRUCTIONS.md) is now a navigation stub; its complete original text is stored in the CMS editor documentation. No domain implementation, configuration, HTML entry point, storage asset, or API behavior was altered by this documentation-only commit.
+
+## Siza consolidation
+
+- [Business Suite original README](domains/business-suite/README.md) and [capability documentation](domains/business-suite/modules/)
+- [Governance original README](domains/governance/README.md) and [original security notes](domains/governance/SECURITY.md)
+- [Current setup and full file inventory](domains/SIZA_CONSOLIDATION.md)
+
+All 132 original Siza Markdown documents are preserved byte-for-byte. Their standalone instructions are historical; use the current consolidation guide for Loki runtime paths.
