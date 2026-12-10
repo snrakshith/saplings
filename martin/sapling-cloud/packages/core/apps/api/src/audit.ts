@@ -1,5 +1,8 @@
+import rateLimit from 'express-rate-limit';
 import {Router} from 'express';import {db,pool} from './db.js';import {auditEvents} from './schema.js';import {auth,admin,wrap,hash} from './common.js';import {eq,desc} from 'drizzle-orm';
 export const audit=Router();
+audit.use(rateLimit({ windowMs: 60_000, limit: 300, standardHeaders: 'draft-7', legacyHeaders: false }));
+
 // Transaction-scoped advisory lock serializes the hash chain per tenant.
 export async function record(tenantId:string,actorId:string|null,action:string,resource:string,payload:unknown){const c=await pool.connect();try{await c.query('BEGIN');await c.query('SELECT pg_advisory_xact_lock(hashtext($1))',[tenantId]);const prev=await c.query('SELECT hash FROM audit_events WHERE tenant_id=$1 ORDER BY created_at DESC,id DESC LIMIT 1',[tenantId]);const prevHash=prev.rows[0]?.hash??'GENESIS';const body=JSON.stringify({tenantId,actorId,action,resource,payload,prevHash});const digest=hash(body);await c.query('INSERT INTO audit_events(id,tenant_id,actor_id,action,resource,payload,prev_hash,hash) VALUES(gen_random_uuid(),$1,$2,$3,$4,$5,$6,$7)',[tenantId,actorId,action,resource,JSON.stringify(payload),prevHash,digest]);await c.query('COMMIT')}catch(e){await c.query('ROLLBACK');throw e}finally{c.release()}}
 audit.get('/events',auth,admin,wrap(async(req,res)=>{const rows=await db.select().from(auditEvents).where(eq(auditEvents.tenantId,req.principal!.tenantId)).orderBy(desc(auditEvents.createdAt)).limit(100);res.json(rows)}));

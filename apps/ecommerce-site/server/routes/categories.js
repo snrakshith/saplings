@@ -1,6 +1,8 @@
+const rateLimit = require('express-rate-limit');
 const express = require('express');
 const Category = require('../models/Category');
 const router = express.Router();
+router.use(rateLimit({ windowMs: 60_000, limit: 300, standardHeaders: 'draft-7', legacyHeaders: false }));
 
 // GET /api/categories - Get all categories
 router.get('/', async (req, res) => {

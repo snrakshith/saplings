@@ -1,3 +1,4 @@
+import rateLimit from 'express-rate-limit';
 import 'dotenv/config';
 import express, {type Request, type Response, type NextFunction} from 'express';
 import cors from 'cors'; import helmet from 'helmet'; import pinoHttp from 'pino-http';
@@ -7,7 +8,9 @@ import {S3Client,PutObjectCommand,GetObjectCommand} from '@aws-sdk/client-s3'; i
 import * as s from './schema.js';
 if (!process.env.DATABASE_URL || !process.env.JWT_SECRET || process.env.JWT_SECRET.length<32) throw new Error('DATABASE_URL and strong JWT_SECRET required');
 const db=drizzle(new Pool({connectionString:process.env.DATABASE_URL}),{schema:s});
-const app=express();if(process.env.LOKI_INTERNAL==='1')app.set('trust proxy','loopback');app.use(helmet());app.use(cors({origin:process.env.CORS_ORIGIN?.split(',')??'http://localhost:5173'}));app.use(express.json({limit:'1mb'}));app.use(pinoHttp());
+const app=express();
+app.use(rateLimit({ windowMs: 60_000, limit: 300, standardHeaders: 'draft-7', legacyHeaders: false }));
+if(process.env.LOKI_INTERNAL==='1')app.set('trust proxy','loopback');app.use(helmet());app.use(cors({origin:process.env.CORS_ORIGIN?.split(',')??'http://localhost:5173'}));app.use(express.json({limit:'1mb'}));app.use(pinoHttp());
 type Actor={id:string;role:string}; type AuthRequest=Request&{actor?:Actor};
 const secret=process.env.JWT_SECRET;
 const auth=(req:AuthRequest,res:Response,next:NextFunction)=>{try{const token=req.headers.authorization?.replace(/^Bearer /,'');if(!token) return res.status(401).json({error:'unauthorized'});req.actor=jwt.verify(token,secret!) as Actor;next();}catch{return res.status(401).json({error:'invalid_token'});}};

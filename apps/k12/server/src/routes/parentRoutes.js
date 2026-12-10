@@ -1,3 +1,4 @@
+import rateLimit from 'express-rate-limit';
 import express from "express";
 import {
   getParents,
@@ -12,6 +13,7 @@ import {
 } from "../controllers/parentController.js";
 
 const router = express.Router();
+router.use(rateLimit({ windowMs: 60_000, limit: 300, standardHeaders: 'draft-7', legacyHeaders: false }));
 
 // Parent CRUD routes (no auth required for v0)
 router.get("/", getParents);

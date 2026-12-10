@@ -1,5 +1,8 @@
+const rateLimit = require('express-rate-limit');
 const express = require('express');
 const router = express.Router();
+router.use(rateLimit({ windowMs: 60_000, limit: 30, standardHeaders: 'draft-7', legacyHeaders: false }));
+
 const authController = require('../../controllers/authController');
 
 // Login endpoint (Basic Auth to JWT)

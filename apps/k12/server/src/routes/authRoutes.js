@@ -1,3 +1,4 @@
+import rateLimit from 'express-rate-limit';
 import express from "express";
 import {
   register,
@@ -16,6 +17,7 @@ import {
 import { dynamicAuth, dynamicRoleAuth, requireVerification } from "../middleware/dynamicAuthMiddleware.js";
 
 const router = express.Router();
+router.use(rateLimit({ windowMs: 60_000, limit: 30, standardHeaders: 'draft-7', legacyHeaders: false }));
 
 // Public routes (no authentication required - handled by dynamic middleware)
 router.post("/register", register);

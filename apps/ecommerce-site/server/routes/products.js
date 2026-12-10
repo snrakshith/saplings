@@ -1,6 +1,8 @@
+const rateLimit = require('express-rate-limit');
 const express = require('express');
 const Product = require('../models/Product');
 const router = express.Router();
+router.use(rateLimit({ windowMs: 60_000, limit: 300, standardHeaders: 'draft-7', legacyHeaders: false }));
 
 // GET /api/products - Get all products with filtering and pagination
 router.get('/', async (req, res) => {

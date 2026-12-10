@@ -1,3 +1,4 @@
+import rateLimit from 'express-rate-limit';
 import { createBusinessRouter } from './business-routes.js';
 import 'dotenv/config';
 import express from 'express';
@@ -13,7 +14,9 @@ if(!secret || secret.length<24) throw new Error('Set a strong JWT_SECRET');
 if(!process.env.DATABASE_URL) throw new Error('DATABASE_URL required');
 const pool=new Pool({connectionString:process.env.DATABASE_URL});
 const db=drizzle(pool,{schema});
-const app=express();app.use(cors());app.use(express.json({limit:'1mb'}));
+const app=express();
+app.use(rateLimit({ windowMs: 60_000, limit: 300, standardHeaders: 'draft-7', legacyHeaders: false }));
+app.use(cors());app.use(express.json({limit:'1mb'}));
 app.get('/health',(_req,res)=>res.json({status:'ok'}));
 const resources=['campaigns','content_assets','audiences','marketing_events','jobs','candidates','employees','leave_requests','performance_reviews','training_courses','training_enrollments','contacts','leads','opportunities','quotes','contracts','customers','onboardings','tickets','sla_policies','feedback','renewals','tasks','activities'] as const;
 const fields:Record<string,string[]>={

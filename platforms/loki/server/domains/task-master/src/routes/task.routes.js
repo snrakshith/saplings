@@ -1,3 +1,4 @@
+import rateLimit from 'express-rate-limit';
 import { Router } from "express";
 import {
   listTasks,
@@ -12,6 +13,8 @@ import {
 } from "../controllers/task.controller.js";
 
 const router = Router();
+router.use(rateLimit({ windowMs: 60_000, limit: 300, standardHeaders: 'draft-7', legacyHeaders: false }));
+
 
 router.get("/", listTasks);
 router.get("/summary", getTaskSummary);

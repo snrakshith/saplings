@@ -1,3 +1,4 @@
+import rateLimit from 'express-rate-limit';
 import { Router } from 'express';
 import {
   addChapter,
@@ -28,6 +29,8 @@ import {
 } from '../validation/course.schema.js';
 
 const router = Router();
+router.use(rateLimit({ windowMs: 60_000, limit: 300, standardHeaders: 'draft-7', legacyHeaders: false }));
+
 
 // router
 //   .route('/')
