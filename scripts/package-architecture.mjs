@@ -27,13 +27,7 @@ export function packageArchitecture(root = '.') {
     )
     .filter(({ name }) => name !== 'xlox-ui')
     .map(({ name }) => name);
-  const nested = readdirSync(join(root, 'packages/uikit'), { withFileTypes: true })
-    .filter(
-      (entry) =>
-        entry.isDirectory() && existsSync(join(root, 'packages/uikit', entry.name, 'package.json')),
-    )
-    .map(({ name }) => 'uikit/' + name);
-  const packages = [...top, ...nested]
+  const packages = top
     .map((path) => {
       const name = path.split('/').at(-1);
       assert.match(name, safeName);

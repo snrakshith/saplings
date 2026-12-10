@@ -9,7 +9,6 @@ const req = (ok, msg) => {
 };
 const pkgDirs = [
   ...fs.readdirSync('packages').filter((d) => d !== 'xlox-ui'),
-  ...fs.readdirSync('packages/uikit').map((d) => 'uikit/' + d),
 ].filter((d) => fs.existsSync(`packages/${d}/package.json`));
 req(manifest.version === '0.17.0', 'Unexpected version');
 req(pkgDirs.length >= 26, 'Expected consolidated workspace packages are missing');

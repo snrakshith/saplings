@@ -1,4 +1,4 @@
-import { z } from '@saplings/validations/native';
+import { z } from '@saplings/uikit/validations/native';
 
 const schemas = {
   profile: z

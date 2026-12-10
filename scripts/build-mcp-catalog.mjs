@@ -83,7 +83,7 @@ for (const profile of scaffoldManifest.profiles) {
   if (
     !profile.sources.includes(profile.id) ||
     profile.sources.some((id) => !profileIds.includes(id)) ||
-    profile.packages.some((name) => !packages.some((pkg) => pkg.name === '@saplings/' + (['client', 'forms', 'hooks', 'i18n', 'react', 'remote-config', 'state', 'storage', 'support', 'utils', 'validations'].includes(name) ? 'uikit' : name))) ||
+    profile.packages.some((name) => !packages.some((pkg) => pkg.name === '@saplings/' + name)) ||
     !profile.files.length ||
     new Set(profile.files).size !== profile.files.length ||
     profile.files.some((path) =>

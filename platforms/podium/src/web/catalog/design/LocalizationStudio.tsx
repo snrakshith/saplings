@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Button } from '@saplings/murphi-ui';
-import { auditMessageCatalog, parseMessageCatalog, localize } from '@saplings/i18n';
+import { auditMessageCatalog, parseMessageCatalog, localize } from '@saplings/uikit/i18n';
 import { download, message } from '../../api.js';
 import { FormError } from '../../forms/FormError.js';
 

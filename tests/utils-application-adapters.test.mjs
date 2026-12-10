@@ -15,7 +15,7 @@ test('application adapters are utils subpaths, not another workspace or browser-
   assert.equal(root.SharpTransformer, undefined);
   assert.equal(existsSync(new URL('../packages/adapter-app/package.json', import.meta.url)), false);
   const manifest = JSON.parse(
-    readFileSync(new URL('../packages/utils/package.json', import.meta.url), 'utf8'),
+    readFileSync(new URL('../packages/uikit/package.json', import.meta.url), 'utf8'),
   );
   assert.equal(manifest.peerDependenciesMeta.graphql.optional, true);
   assert.equal(manifest.peerDependenciesMeta.sharp.optional, true);

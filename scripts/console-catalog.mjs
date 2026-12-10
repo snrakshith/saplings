@@ -22,7 +22,7 @@ export function buildConsoleCatalog(
 ) {
   const read = (path) => JSON.parse(readFileSync(join(root, path), 'utf8'));
   const register = read('docs/readiness/core-register.json');
-  const manifests = ['packages', 'packages/uikit']
+  const manifests = ['packages']
     .flatMap((base) =>
       readdirSync(join(root, base), { withFileTypes: true })
         .filter((entry) => entry.isDirectory())
