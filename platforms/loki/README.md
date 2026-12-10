@@ -21,14 +21,14 @@ No CRM implementation was found in the source tree; none was added.
 - `ui/src`: existing platform UI and common shell.
 - `ui/domains`: relocated original UI source trees, including original manifests/configs for reference. The unified build uses `ui/package.json`; do not install each UI separately.
 - `server/src`: public gateway, route registry and original platform backend.
-- `server/domains`: relocated domain APIs with their existing dependencies, middleware, databases and assets; the CMS SDK, Docker Compose and domain documentation remain with CMS.
-- `docs/domains`: relocated domain notes, Postman collection, and former platform UI manifest/lock for provenance.
+- `server/domains`: relocated domain APIs with their existing dependencies, middleware, databases and assets; the CMS SDK and Docker Compose remain with CMS.
+- [`docs/`](docs/README.md): centralized documentation, domain READMEs, PRDs, API collections and historical setup guides.
 
 ## Run
 
 Use Node 22+ and npm. From `platforms/loki`:
 
-1. Configure each domain backend's own environment file in its server directory; CMS API needs `DATABASE_URL` and a strong `JWT_SECRET`. Copy its example from `server/domains/cms/.env.example` into `server/domains/cms/apps/api/.env` and follow the original CMS docs for schema and S3 setup. Configure Vaulta storage and LMS auth using their original settings. Keep MongoDB and PostgreSQL running as appropriate.
+1. Configure each domain backend's own environment file in its server directory; CMS API needs `DATABASE_URL` and a strong `JWT_SECRET`. Copy its example from `server/domains/cms/.env.example` into `server/domains/cms/apps/api/.env` and follow the [CMS documentation](docs/domains/cms/GETTING_STARTED.md) for schema and S3 setup (historical standalone instructions; use the unified paths in the documentation index). Configure Vaulta storage and LMS auth using their original settings. Keep MongoDB and PostgreSQL running as appropriate.
 2. Run `npm run install:all` to install the frontend, platform server and API module dependencies. The consolidated UI lockfile must be generated and committed before release.
 3. Run `npm run build`, then `npm start`; open http://127.0.0.1:5000. For UI development, start the backend and run `npm run dev:ui` in another terminal; open http://localhost:3000.
 4. Run `npm test` for the gateway route mapping tests.
@@ -41,4 +41,4 @@ The domain navigation uses a single React root and one Vite build, with lazy-loa
 
 ## Release checks
 
-The draft requires dependency install/build/typecheck, browser regression checks for all eight sidebar entries and existing public form routes, database/API integration checks, and upload/download and cookie verification. Compare moved blobs against the baseline and review routing changes before merge. Historical documentation and standalone manifests may still reference former paths; update references as part of validation, without dropping original material.
+The draft requires dependency install/build/typecheck, browser regression checks for all eight sidebar entries and existing public form routes, database/API integration checks, and upload/download and cookie verification. Compare moved blobs against the baseline and review routing changes before merge. Historical documents retain their original content. See the [documentation index](docs/README.md) for current source locations, setup caveats and the original-to-current path inventory.
