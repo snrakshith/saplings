@@ -1,6 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { createRoot } from 'react-dom/client';
-import { SchemaForm, validateForm } from '@saplings/forms';
+import { SchemaForm, validateForm } from '@saplings/uikit/forms';
 import { DataGrid } from '@saplings/data-grid';
 import { BarChart } from '@saplings/charts';
 
