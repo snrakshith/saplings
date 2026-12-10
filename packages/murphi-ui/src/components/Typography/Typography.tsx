@@ -102,3 +102,7 @@ export const Typography: React.FC<TypographyProps> = ({
 };
 
 Typography.displayName = 'Typography';
+
+export function Heading({level=2,...props}:Omit<TypographyProps,'variant'|'component'>&{level?:1|2|3|4|5|6}){return <Typography {...props} variant={('h'+level) as TypographyProps['variant']}/>;}
+export function Text(props:TypographyProps){return <Typography {...props}/>;}
+export function Code(props:TypographyProps){return <Typography {...props} component="code" style={{fontFamily:'monospace',...props.style}}/>;}

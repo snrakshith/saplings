@@ -46,3 +46,8 @@ export const Card: React.FC<CardProps> = ({
 };
 
 Card.displayName = 'Card';
+
+export const CardHeader=styled.header`padding: 12px 0;`;
+export const CardBody=styled.div`min-width:0;`;
+export const CardFooter=styled.footer`padding: 12px 0;`;
+export const CardActions=styled.div`display:flex;gap:8px;justify-content:flex-end;`;

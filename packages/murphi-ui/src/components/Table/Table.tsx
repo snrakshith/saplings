@@ -7,6 +7,10 @@ export interface TableProps extends React.HTMLAttributes<HTMLTableElement> {
   striped?: boolean;
   hoverable?: boolean;
   bordered?: boolean;
+  loading?: boolean;
+  empty?: boolean;
+  emptyMessage?: string;
+  columns?: number;
 }
 
 const TableContainer = styled.div`
@@ -72,16 +76,18 @@ export const Table: React.FC<TableProps> & {
   Row: typeof TableRow;
   Header: typeof TableHeader;
   Cell: typeof TableCell;
-} = ({ children, striped = false, hoverable = false, bordered = false, ...props }) => {
+} = ({ children, striped = false, hoverable = false, bordered = false, loading = false, empty = false, emptyMessage = 'No rows', columns = 1, ...props }) => {
   return (
     <TableContainer>
-      <StyledTable striped={striped} hoverable={hoverable} bordered={bordered} {...props}>
+      <StyledTable striped={striped} hoverable={hoverable} bordered={bordered} {...props} aria-busy={loading}>
         {React.Children.map(children, (child) => {
+          if ((loading||empty) && React.isValidElement(child) && child.type===TableBody) return null;
           if (React.isValidElement(child) && child.type === TableBody) {
             return React.cloneElement(child, { striped, hoverable } as any);
           }
           return child;
         })}
+        {(loading||empty)&&<TableBody><TableRow><TableCell colSpan={Math.max(1,columns)}>{loading?'Loading…':emptyMessage}</TableCell></TableRow></TableBody>}
       </StyledTable>
     </TableContainer>
   );

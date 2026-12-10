@@ -90,6 +90,8 @@ const CloseButton = styled.button`
 `;
 
 export const ToastProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
+  const timers=React.useRef(new Map<string,ReturnType<typeof setTimeout>>());
+  React.useEffect(()=>()=>{timers.current.forEach(clearTimeout);timers.current.clear();},[]);
   const [toasts, setToasts] = useState<ToastMessage[]>([]);
 
   const showToast = useCallback(
@@ -100,27 +102,29 @@ export const ToastProvider: React.FC<{ children: React.ReactNode }> = ({ childre
       setToasts((prev) => [...prev, toast]);
 
       if (duration > 0) {
-        setTimeout(() => {
+        timers.current.set(id,setTimeout(() => {
+          timers.current.delete(id);
           setToasts((prev) => prev.filter((t) => t.id !== id));
-        }, duration);
+        }, duration));
       }
     },
     [],
   );
 
   const removeToast = (id: string) => {
+    const timer=timers.current.get(id);if(timer!==undefined)clearTimeout(timer);timers.current.delete(id);
     setToasts((prev) => prev.filter((t) => t.id !== id));
   };
 
   return (
     <ToastContext.Provider value={{ showToast }}>
       {children}
-      {createPortal(
-        <ToastContainer>
+      {typeof document!=='undefined' && createPortal(
+        <ToastContainer role="region" aria-label="Notifications" aria-live="polite">
           {toasts.map((toast) => (
             <ToastItem key={toast.id} type={toast.type || 'info'}>
               <ToastMessage>{toast.message}</ToastMessage>
-              <CloseButton onClick={() => removeToast(toast.id)}>
+              <CloseButton type="button" aria-label="Dismiss notification" onClick={() => removeToast(toast.id)}>
                 <svg width="16" height="16" viewBox="0 0 16 16" fill="currentColor">
                   <path d="M8 6.59L13.3 1.3a1 1 0 111.4 1.42L9.42 8l5.3 5.3a1 1 0 01-1.42 1.4L8 9.42l-5.3 5.3a1 1 0 01-1.4-1.42L6.58 8l-5.3-5.3A1 1 0 012.7 1.3L8 6.59z" />
                 </svg>

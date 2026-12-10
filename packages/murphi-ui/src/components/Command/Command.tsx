@@ -8,6 +8,8 @@ export interface CommandItem {
   icon?: React.ReactNode;
   onSelect: () => void;
   keywords?: string[];
+  group?: string;
+  disabled?: boolean;
 }
 
 export interface CommandProps {
@@ -15,6 +17,8 @@ export interface CommandProps {
   placeholder?: string;
   emptyMessage?: string;
   className?: string;
+  onSearchChange?: (query:string)=>void;
+  loading?: boolean;
 }
 
 const CommandContainer = styled.div`
@@ -83,8 +87,11 @@ export const Command: React.FC<CommandProps> = ({
   items,
   placeholder = 'Type a command or search...',
   emptyMessage = 'No results found.',
+  onSearchChange,
+  loading = false,
   ...props
 }) => {
+  const listId=React.useId();
   const [search, setSearch] = useState('');
   const [selectedIndex, setSelectedIndex] = useState(0);
   const inputRef = useRef<HTMLInputElement>(null);
@@ -95,18 +102,17 @@ export const Command: React.FC<CommandProps> = ({
     const keywordMatch = item.keywords?.some((keyword) =>
       keyword.toLowerCase().includes(searchLower),
     );
-    return labelMatch || keywordMatch;
+    return !item.disabled && (labelMatch || keywordMatch);
   });
 
   useEffect(() => {
     setSelectedIndex(0);
-  }, [search]);
+  }, [search,items.length]);
 
-  useEffect(() => {
-    const handleKeyDown = (e: KeyboardEvent) => {
+  const handleKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {
       if (e.key === 'ArrowDown') {
         e.preventDefault();
-        setSelectedIndex((prev) => Math.min(prev + 1, filteredItems.length - 1));
+        setSelectedIndex((prev) => Math.max(0,Math.min(prev + 1, filteredItems.length - 1)));
       } else if (e.key === 'ArrowUp') {
         e.preventDefault();
         setSelectedIndex((prev) => Math.max(prev - 1, 0));
@@ -118,10 +124,6 @@ export const Command: React.FC<CommandProps> = ({
       }
     };
 
-    document.addEventListener('keydown', handleKeyDown);
-    return () => document.removeEventListener('keydown', handleKeyDown);
-  }, [filteredItems, selectedIndex]);
-
   return (
     <CommandContainer {...props}>
       <SearchInput
@@ -129,22 +131,24 @@ export const Command: React.FC<CommandProps> = ({
         type="text"
         placeholder={placeholder}
         value={search}
-        onChange={(e) => setSearch(e.target.value)}
+        onChange={(e) => {setSearch(e.target.value);onSearchChange?.(e.target.value);}}
+        onKeyDown={handleKeyDown}
+        role="combobox" aria-label={placeholder} aria-expanded={true} aria-controls={listId} aria-activedescendant={filteredItems[selectedIndex]?listId+'-'+selectedIndex:undefined}
         autoFocus
       />
-      <CommandList>
-        {filteredItems.length === 0 ? (
+      <CommandList id={listId} role="listbox" aria-busy={loading}>
+        {loading ? <EmptyMessage>Loading…</EmptyMessage> : filteredItems.length === 0 ? (
           <EmptyMessage>{emptyMessage}</EmptyMessage>
         ) : (
           filteredItems.map((item, index) => (
             <CommandItemStyled
-              key={item.id}
+              key={item.id} id={listId+'-'+index} role="option" aria-selected={index===selectedIndex}
               selected={index === selectedIndex}
               onClick={item.onSelect}
               onMouseEnter={() => setSelectedIndex(index)}
             >
               {item.icon && <span>{item.icon}</span>}
-              <span>{item.label}</span>
+              <span>{item.group?item.group+' · ':''}{item.label}</span>
             </CommandItemStyled>
           ))
         )}
