@@ -1,5 +1,5 @@
 import { useQuery } from '@tanstack/react-query';
-import { createJsonClient } from '@saplings/utils/http';
+import { createJsonClient } from '@saplings/uikit/utils/http';
 
 export type Capability = { id: string; title: string; description: string };
 export type CatalogEntry = { featureId: string; kind: string; actions: string[]; note: string };
