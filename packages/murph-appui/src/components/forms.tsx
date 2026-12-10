@@ -24,6 +24,8 @@ export interface InputProps extends TextInputProps {
   labelStyle?: StyleProp<TextStyle>;
   helperTextStyle?: StyleProp<TextStyle>;
   required?: boolean;
+  showCount?: boolean;
+  onClear?:()=>void;
 }
 export function Input({
   label,
@@ -33,16 +35,16 @@ export function Input({
   labelStyle,
   helperTextStyle,
   required,
+  showCount=false,
+  onClear,
   style,
   editable = true,
   ...rest
 }: InputProps) {
   const { theme, componentStyles } = useAppTheme();
-  const id =
-    rest.nativeID ??
-    `input-${String(label ?? 'field')
-      .replace(/[^\w-]/g, '-')
-      .toLowerCase()}`;
+  const generated=React.useId();
+  const id=rest.nativeID??generated;
+  const [count,setCount]=useState(String(rest.defaultValue??'').length);
   return (
     <View style={[componentStyles.input?.container, containerStyle]}>
       {label ? (
@@ -58,9 +60,11 @@ export function Input({
       <TextInput
         {...rest}
         nativeID={id}
+        onChangeText={value=>{setCount(value.length);rest.onChangeText?.(value);}}
         editable={editable}
         accessibilityLabel={rest.accessibilityLabel ?? label}
-        accessibilityLabelledBy={label ? `${id}-label` : undefined}
+        accessibilityLabelledBy={label ? `${id}-label` : rest.accessibilityLabelledBy}
+        accessibilityHint={rest.accessibilityHint??error??helperText}
         accessibilityState={{ disabled: !editable }}
         style={[
           {
@@ -94,6 +98,8 @@ export function Input({
           {helperText}
         </Typography>
       ) : null}
+      {showCount&&<Typography variant="caption">{rest.value!==undefined?rest.value.length:count}{rest.maxLength!==undefined?' / '+rest.maxLength:''}</Typography>}
+      {onClear&&<Pressable accessibilityRole="button" accessibilityLabel="Clear input" disabled={!editable} onPress={onClear}><Typography>Clear</Typography></Pressable>}
     </View>
   );
 }
@@ -109,6 +115,7 @@ export function Textarea(props: InputProps) {
 }
 export interface CheckboxProps {
   checked: boolean;
+  indeterminate?:boolean;
   onChange?: (value: boolean) => void;
   label: string;
   disabled?: boolean;
@@ -116,6 +123,7 @@ export interface CheckboxProps {
 }
 export function Checkbox({
   checked,
+  indeterminate=false,
   onChange,
   label,
   disabled = false,
@@ -125,7 +133,7 @@ export function Checkbox({
   return (
     <Pressable
       accessibilityRole="checkbox"
-      accessibilityState={{ checked, disabled }}
+      accessibilityState={{ checked:indeterminate?'mixed':checked, disabled }}
       accessibilityLabel={accessibilityLabel ?? label}
       disabled={disabled}
       onPress={() => onChange?.(!checked)}
@@ -144,12 +152,12 @@ export function Checkbox({
           borderRadius: 4,
           borderWidth: 2,
           borderColor: theme.colors.primary[500],
-          backgroundColor: checked ? theme.colors.primary[500] : 'transparent',
+          backgroundColor: checked||indeterminate ? theme.colors.primary[500] : 'transparent',
           alignItems: 'center',
           justifyContent: 'center',
         }}
       >
-        {checked ? <Typography style={{ color: '#ffffff', fontSize: 16 }}>✓</Typography> : null}
+        {checked||indeterminate ? <Typography style={{ color: '#ffffff', fontSize: 16 }}>{indeterminate?'−':'✓'}</Typography> : null}
       </View>
       <Typography>{label}</Typography>
     </Pressable>
@@ -209,15 +217,20 @@ export interface RadioGroupProps<T extends string> {
   options: readonly { label: string; value: T; disabled?: boolean }[];
   onChange: (value: T) => void;
   label?: string;
+  error?:string;
+  helperText?:string;
 }
 export function RadioGroup<T extends string>({
   value,
   options,
   onChange,
   label,
+  error,
+  helperText,
 }: RadioGroupProps<T>) {
   return (
     <View accessibilityRole="radiogroup" accessibilityLabel={label}>
+      {label&&<Typography variant="subtitle2">{label}</Typography>}
       {options.map((item) => (
         <Radio
           key={item.value}
@@ -227,6 +240,7 @@ export function RadioGroup<T extends string>({
           onChange={() => onChange(item.value)}
         />
       ))}
+      {(error||helperText)&&<Typography color={error?'error':'muted'} accessibilityRole={error?'alert':undefined}>{error||helperText}</Typography>}
     </View>
   );
 }
@@ -263,6 +277,7 @@ export interface SelectProps<T extends string> {
   label?: string;
   placeholder?: string;
   disabled?: boolean;
+  searchable?:boolean;
 }
 /** Native Modal-backed select with explicit controlled value; no web <select> or DOM. */
 export function Select<T extends string>({
@@ -272,9 +287,11 @@ export function Select<T extends string>({
   label,
   placeholder = 'Select',
   disabled = false,
+  searchable=false,
 }: SelectProps<T>) {
   const { theme } = useAppTheme();
   const [open, setOpen] = useState(false);
+  const [search,setSearch]=useState('');
   const selected = options.find((o) => o.value === value);
   return (
     <View>
@@ -284,7 +301,7 @@ export function Select<T extends string>({
         accessibilityLabel={label ?? placeholder}
         accessibilityState={{ disabled }}
         disabled={disabled}
-        onPress={() => setOpen(true)}
+        onPress={() => {setSearch('');setOpen(true);}}
         style={{
           minHeight: 44,
           justifyContent: 'center',
@@ -318,8 +335,9 @@ export function Select<T extends string>({
             }}
           >
             <Typography variant="h6">{label ?? placeholder}</Typography>
+            {searchable&&<Input label="Search options" value={search} onChangeText={setSearch}/>}
             <ScrollView>
-              {options.map((item) => (
+              {options.filter(item=>!searchable||item.label.toLowerCase().includes(search.toLowerCase())).map((item) => (
                 <Pressable
                   key={item.value}
                   accessibilityRole="radio"

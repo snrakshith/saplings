@@ -1,3 +1,4 @@
+import { useDialogFocus } from '../../hooks/useDialogFocus.js';
 import React from 'react';
 import { createPortal } from 'react-dom';
 import styled from '@emotion/styled';
@@ -183,7 +184,13 @@ export const AlertDialog: React.FC<AlertDialogProps> = ({
   severity = 'info',
   ...props
 }) => {
-  if (!open) return null;
+  const dialogRef=React.useRef<HTMLDivElement>(null);
+  const titleId=React.useId();
+  const descriptionId=React.useId();
+  const [mounted,setMounted]=React.useState(false);
+  React.useEffect(()=>setMounted(true),[]);
+  useDialogFocus(open&&mounted,dialogRef,onClose);
+  if (!open||!mounted) return null;
 
   const handleConfirm = () => {
     onConfirm();
@@ -192,17 +199,17 @@ export const AlertDialog: React.FC<AlertDialogProps> = ({
 
   return createPortal(
     <Backdrop onClick={onClose}>
-      <DialogContainer onClick={(e) => e.stopPropagation()} role="alertdialog" {...props}>
+      <DialogContainer onClick={(e) => e.stopPropagation()} role="alertdialog" aria-modal="true" {...props} ref={dialogRef} tabIndex={-1} aria-labelledby={titleId} aria-describedby={description?descriptionId:undefined}>
         <DialogHeader severity={severity}>
           <IconWrapper severity={severity}>{getIcon(severity)}</IconWrapper>
           <DialogContent>
-            <DialogTitle>{title}</DialogTitle>
-            {description && <DialogDescription>{description}</DialogDescription>}
+            <DialogTitle id={titleId}>{title}</DialogTitle>
+            {description && <DialogDescription id={descriptionId}>{description}</DialogDescription>}
           </DialogContent>
         </DialogHeader>
         <DialogActions>
-          <Button onClick={onClose}>{cancelText}</Button>
-          <Button variant="primary" onClick={handleConfirm}>
+          <Button type="button" onClick={onClose}>{cancelText}</Button>
+          <Button type="button" variant="primary" onClick={handleConfirm}>
             {confirmText}
           </Button>
         </DialogActions>

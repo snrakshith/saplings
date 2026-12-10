@@ -1,28 +1,27 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
-import { Alert, Badge, Card, Progress, Stack, Typography } from '@saplings/murph-appui';
+import { Feedback } from '@saplings/murph-appui';
 
 const meta = {
   tags: ['autodocs'],
-  title: 'Examples/Feedback',
-  id: 'feedback',
-  component: Alert,
-  args: { tone: 'success', title: 'Saved', children: 'Your changes were saved.' },
-  argTypes: {
-    tone: { control: 'select', options: ['success', 'info', 'warning', 'error'] },
+  title: 'Components/Feedback/Feedback',
+  component: Feedback,
+  parameters: {
+    docs: {
+      description: {
+        component:
+          'Use this Alert alias to show a message about an operation. It accepts the same tones and title.',
+      },
+    },
   },
-} satisfies Meta<typeof Alert>;
+} satisfies Meta<typeof Feedback>;
 export default meta;
-type Story = StoryObj<typeof meta>;
 
-export const StatusAlert: Story = {};
-export const Upload: Story = {
-  render: () => (
-    <Card padding={2} style={{ maxWidth: 420 }}>
-      <Stack gap={2}>
-        <Typography variant="h6">File upload</Typography>
-        <Badge tone="info">2 files queued</Badge>
-        <Progress label="Upload progress" value={65} />
-      </Stack>
-    </Card>
-  ),
+export const Example: StoryObj = {
+  render: function Example() {
+    return (
+      <Feedback title="Ready to review" tone="info">
+        Two projects are awaiting review.
+      </Feedback>
+    );
+  },
 };

@@ -57,6 +57,7 @@ const NavbarBrand = styled.div`
 
 const NavbarContent = styled.div`
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   flex: 1;
   gap: ${(props) => (props.theme as MurphUITheme).spacing(2)};
@@ -69,10 +70,13 @@ const NavbarActions = styled.div`
   margin-left: auto;
 `;
 
+const NavbarMobileMenu = ({ label='Navigation', children }: {label?:string;children:React.ReactNode}) => <details><summary>{label}</summary>{children}</details>;
+
 export const Navbar: React.FC<NavbarProps> & {
   Brand: typeof NavbarBrand;
   Content: typeof NavbarContent;
   Actions: typeof NavbarActions;
+  MobileMenu: typeof NavbarMobileMenu;
 } = ({ children, position = 'static', elevation = 2, color = 'default', ...props }) => {
   return (
     <StyledNavbar position={position} elevation={elevation} color={color} {...props}>
@@ -84,6 +88,7 @@ export const Navbar: React.FC<NavbarProps> & {
 Navbar.Brand = NavbarBrand;
 Navbar.Content = NavbarContent;
 Navbar.Actions = NavbarActions;
+Navbar.MobileMenu = NavbarMobileMenu;
 
 Navbar.displayName = 'Navbar';
 NavbarBrand.displayName = 'Navbar.Brand';

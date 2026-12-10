@@ -51,6 +51,7 @@ export interface CommandOption {
   id: string;
   label: string;
   keywords?: string;
+  group?:string;
   disabled?: boolean;
 }
 export function Command({
@@ -58,11 +59,15 @@ export function Command({
   onSelect,
   placeholder = 'Search commands',
   emptyText = 'No commands',
+  onSearchChange,
+  loading=false,
 }: {
   options: readonly CommandOption[];
   onSelect: (id: string) => void;
   placeholder?: string;
   emptyText?: string;
+  onSearchChange?:(query:string)=>void;
+  loading?:boolean;
 }) {
   const [query, setQuery] = useState('');
   const matches = useMemo(
@@ -76,12 +81,12 @@ export function Command({
     <Stack gap={1}>
       <Input
         value={query}
-        onChangeText={setQuery}
+        onChangeText={q=>{setQuery(q);onSearchChange?.(q);}}
         accessibilityLabel="Search commands"
         placeholder={placeholder}
       />
       <ScrollView keyboardShouldPersistTaps="handled" style={{ maxHeight: 300 }}>
-        {matches.length ? (
+        {loading?<Typography>Loading…</Typography>:matches.length ? (
           matches.map((o) => (
             <Pressable
               key={o.id}
@@ -92,7 +97,7 @@ export function Command({
               onPress={() => onSelect(o.id)}
               style={{ padding: 12, minHeight: 44 }}
             >
-              <Typography>{o.label}</Typography>
+              <Typography>{o.group?o.group+' · ':''}{o.label}</Typography>
             </Pressable>
           ))
         ) : (
@@ -188,12 +193,16 @@ export function Toast({
   message,
   tone = 'info',
   onDismiss,
+  duration=0,
 }: {
   visible: boolean;
   message: string;
   tone?: 'info' | 'success' | 'warning' | 'error';
   onDismiss?: () => void;
+  duration?:number;
 }) {
+  const dismiss=React.useRef(onDismiss);dismiss.current=onDismiss;
+  React.useEffect(()=>{if(!visible||duration<=0)return;const timer=setTimeout(()=>dismiss.current?.(),duration);return()=>clearTimeout(timer);},[visible,duration,message]);
   if (!visible) return null;
   return (
     <View accessibilityRole="alert">
@@ -237,3 +246,5 @@ export function ColorShowcase() {
     </ScrollView>
   );
 }
+
+export function SidebarGroup({label,children,defaultOpen=true}:{label:string;children:React.ReactNode;defaultOpen?:boolean}){const [open,setOpen]=useState(defaultOpen);return <View><Pressable accessibilityRole="button" accessibilityState={{expanded:open}} onPress={()=>setOpen(v=>!v)}><Typography>{label}</Typography></Pressable>{open?children:null}</View>;}

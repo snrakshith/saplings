@@ -1,4 +1,5 @@
-import React, { useEffect } from 'react';
+import { useDialogFocus } from '../../hooks/useDialogFocus.js';
+import React from 'react';
 import { createPortal } from 'react-dom';
 import styled from '@emotion/styled';
 import { MurphUITheme } from '../../theme/types.js';
@@ -114,30 +115,13 @@ export const Modal: React.FC<ModalProps> = ({
   disableBackdropClick = false,
   ...props
 }) => {
-  useEffect(() => {
-    if (open) {
-      document.body.style.overflow = 'hidden';
-    } else {
-      document.body.style.overflow = '';
-    }
+  const dialogRef=React.useRef<HTMLDivElement>(null);
+  const [mounted,setMounted]=React.useState(false);
+  React.useEffect(()=>setMounted(true),[]);
+  useDialogFocus(open&&mounted,dialogRef,onClose);
+  const titleId=React.useId();
 
-    return () => {
-      document.body.style.overflow = '';
-    };
-  }, [open]);
-
-  useEffect(() => {
-    const handleEscape = (e: KeyboardEvent) => {
-      if (e.key === 'Escape' && open) {
-        onClose();
-      }
-    };
-
-    document.addEventListener('keydown', handleEscape);
-    return () => document.removeEventListener('keydown', handleEscape);
-  }, [open, onClose]);
-
-  if (!open) return null;
+  if (!open||!mounted) return null;
 
   const handleBackdropClick = (e: React.MouseEvent) => {
     if (e.target === e.currentTarget && !disableBackdropClick) {
@@ -147,11 +131,11 @@ export const Modal: React.FC<ModalProps> = ({
 
   return createPortal(
     <Backdrop onClick={handleBackdropClick}>
-      <ModalContainer maxWidth={maxWidth} role="dialog" aria-modal="true" {...props}>
+      <ModalContainer maxWidth={maxWidth} role="dialog" aria-modal="true" {...props} ref={dialogRef} tabIndex={-1} aria-labelledby={title?titleId:props['aria-labelledby']}>
         {title && (
           <ModalHeader>
-            <ModalTitle>{title}</ModalTitle>
-            <CloseButton onClick={onClose} aria-label="Close">
+            <ModalTitle id={titleId}>{title}</ModalTitle>
+            <CloseButton type="button" onClick={onClose} aria-label="Close">
               <svg width="24" height="24" viewBox="0 0 24 24" fill="currentColor">
                 <path d="M19 6.41L17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z" />
               </svg>

@@ -7,6 +7,7 @@ export interface TabsProps extends Omit<React.HTMLAttributes<HTMLDivElement>, 'o
   onChange?: (value: number) => void;
   children: React.ReactNode;
   variant?: 'standard' | 'fullWidth';
+  defaultValue?: number;
 }
 
 export interface TabProps {
@@ -84,9 +85,11 @@ export const Tabs: React.FC<TabsProps> = ({
   onChange,
   children,
   variant = 'standard',
+  defaultValue = 0,
   ...props
 }) => {
-  const [internalValue, setInternalValue] = useState(0);
+  const [internalValue, setInternalValue] = useState(defaultValue);
+  const groupId=React.useId();
   const value = controlledValue !== undefined ? controlledValue : internalValue;
 
   const handleChange = (newValue: number) => {
@@ -100,7 +103,7 @@ export const Tabs: React.FC<TabsProps> = ({
 
   return (
     <TabsContainer {...props}>
-      <TabsList variant={variant}>
+      <TabsList variant={variant} role="tablist" onKeyDown={e=>{const enabled=childrenArray.flatMap((child,i)=>React.isValidElement<TabProps>(child)&&!child.props.disabled?[i]:[]);if(!enabled.length)return;const at=enabled.indexOf(value);let next:number|undefined;if(e.key==='Home')next=enabled[0];if(e.key==='End')next=enabled.at(-1);if(e.key==='ArrowRight')next=enabled[(at+1)%enabled.length];if(e.key==='ArrowLeft')next=enabled[(at-1+enabled.length)%enabled.length];if(next!==undefined){e.preventDefault();handleChange(next);document.getElementById(groupId+'-tab-'+next)?.focus();}}}>
         {childrenArray.map((child, index) => {
           if (React.isValidElement<TabProps>(child)) {
             return (
@@ -109,7 +112,7 @@ export const Tabs: React.FC<TabsProps> = ({
                 active={value === index}
                 disabled={child.props.disabled}
                 onClick={() => !child.props.disabled && handleChange(index)}
-                role="tab"
+                type="button" role="tab" id={groupId+'-tab-'+index} aria-controls={groupId+'-panel-'+index} tabIndex={value===index?0:-1}
                 aria-selected={value === index}
               >
                 {child.props.icon}
@@ -121,7 +124,7 @@ export const Tabs: React.FC<TabsProps> = ({
         })}
       </TabsList>
       {childrenArray.map((child, index) => (
-        <TabPanel key={index} active={value === index} role="tabpanel">
+        <TabPanel key={index} active={value === index} role="tabpanel" id={groupId+'-panel-'+index} aria-labelledby={groupId+'-tab-'+index} hidden={value!==index}>
           {React.isValidElement<{ children?: React.ReactNode }>(child)
             ? child.props.children
             : null}

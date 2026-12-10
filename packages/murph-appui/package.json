@@ -10,6 +10,7 @@
   "files": [
     "dist",
     "README.md",
+    "docs",
     "ATTRIBUTION.md",
     "CHANGELOG.md"
   ],

@@ -1,0 +1,6 @@
+import React,{useState} from 'react';
+import type {Meta,StoryObj} from '@storybook/react-vite';
+import {Button,Modal,Drawer,AlertDialog,Tooltip,Input,Toast,Stack,Typography} from '@saplings/murph-appui';
+const meta={title:'Examples/Overlay interactions',tags:['autodocs']} satisfies Meta;
+export default meta;
+export const Controls:StoryObj={render:function Example(){const [open,setOpen]=useState(false);const [drawer,setDrawer]=useState(false);const [confirm,setConfirm]=useState(false);const [toast,setToast]=useState(false);return <Stack gap={1}><Button onPress={()=>setOpen(true)}>Open dialog</Button><Modal visible={open} onClose={()=>setOpen(false)} title="Edit"><Input label="Name"/></Modal><Button onPress={()=>setDrawer(true)}>Drawer</Button><Drawer visible={drawer} onClose={()=>setDrawer(false)} width={320}><Typography>Navigation</Typography></Drawer><Button onPress={()=>setConfirm(true)}>Confirm</Button><AlertDialog visible={confirm} title="Save?" onConfirm={()=>setConfirm(false)} onCancel={()=>setConfirm(false)}/><Tooltip content="Help"><Typography>Information</Typography></Tooltip><Button onPress={()=>setToast(true)}>Notify</Button><Toast visible={toast} message="Saved" duration={1500} onDismiss={()=>setToast(false)}/></Stack>;}};

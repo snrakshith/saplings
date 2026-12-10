@@ -57,10 +57,11 @@ export const RadioGroup: React.FC<RadioGroupProps> = ({
     onChange?.(optionValue);
   };
 
+  const groupId=React.useId();
   return (
-    <RadioGroupWrapper {...props}>
-      {label && <Label>{label}</Label>}
-      <RadioContainer direction={direction} role="radiogroup">
+    <RadioGroupWrapper {...props} role="radiogroup" aria-labelledby={label?groupId+'-label':props['aria-labelledby']} aria-describedby={error||helperText?groupId+'-help':props['aria-describedby']} aria-invalid={Boolean(error)}>
+      {label && <Label id={groupId+'-label'}>{label}</Label>}
+      <RadioContainer direction={direction}>
         {options.map((option) => (
           <Radio
             key={option.value}
@@ -74,7 +75,7 @@ export const RadioGroup: React.FC<RadioGroupProps> = ({
           />
         ))}
       </RadioContainer>
-      {(error || helperText) && <HelperText isError={!!error}>{error || helperText}</HelperText>}
+      {(error || helperText) && <HelperText id={groupId+'-help'} isError={!!error}>{error || helperText}</HelperText>}
     </RadioGroupWrapper>
   );
 };

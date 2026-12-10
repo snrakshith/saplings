@@ -41,3 +41,7 @@
 - cf8fe00: Prepare the reusable Sapling packages for their first release under the `@saplings` npm scope. Include package license notices and publish installable tarballs with resolved internal dependencies.
 - Updated dependencies [cf8fe00]
   - @saplings/ui-core@0.17.1
+
+## Unreleased
+
+- Add 20 component folders and typed root exports, extend 20 existing component implementations, and add consolidated documentation and stories. Runtime verification remains pending.

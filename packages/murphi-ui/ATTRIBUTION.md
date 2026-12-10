@@ -1,1 +1,3 @@
 Adapted from user-provided `murphui.zip` (`src/components`, `src/utils`, `src/theme/theme-provider`). Original archive README labels the project MIT, but the ZIP lacks a standalone LICENSE notice. Validate the originating author's license before redistributing. Xlox UI provides the package folder architecture and public export organization, not copied component implementations.
+
+The expansion adapts documentation concepts and the demo scroll-to-top behavior from the repository's Xlox source. Original source paths are recorded in the package documentation. No third-party icon catalog or standalone Xlox theme has been copied. Existing redistribution-rights verification remains open.

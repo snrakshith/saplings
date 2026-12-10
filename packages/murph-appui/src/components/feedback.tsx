@@ -26,6 +26,8 @@ import { Box, Typography } from './primitives.js';
 export interface ButtonProps extends Omit<PressableProps, 'children' | 'style'> {
   children: string;
   startIcon?: React.ReactNode;
+  endIcon?: React.ReactNode;
+  loadingContent?: string;
   variant?: ButtonVariant;
   size?: ComponentSize;
   loading?: boolean;
@@ -37,6 +39,8 @@ export interface ButtonProps extends Omit<PressableProps, 'children' | 'style'> 
 export function Button({
   children,
   startIcon,
+  endIcon,
+  loadingContent,
   variant = 'primary',
   size = 'medium',
   loading = false,
@@ -93,8 +97,9 @@ export function Button({
           labelStyle,
         ]}
       >
-        {children}
+        {loading&&loadingContent!==undefined?loadingContent:children}
       </RNText>
+      {!loading&&endIcon}
     </Pressable>
   );
 }

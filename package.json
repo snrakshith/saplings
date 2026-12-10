@@ -65,7 +65,7 @@
     "build:murph-appui": "pnpm run build:ui-core && tsc -p packages/murph-appui",
     "build:ui": "pnpm run build:ui-core && tsc -p packages/murphi-ui && tsc -p packages/murph-appui && pnpm run build:icons",
     "typecheck:ui": "pnpm run build:ui-core && tsc --noEmit -p packages/murphi-ui && tsc --noEmit -p packages/murph-appui",
-    "test:ui": "vitest run --config vitest.config.mts tests/ui014.test.mjs tests/ui014-native.test.mjs",
+    "test:ui": "vitest run --config vitest.config.mts tests/ui014.test.mjs tests/ui014-native.test.mjs tests/murphi-components.test.mjs",
     "test:ui:native": "vitest run --config vitest.config.mts tests/ui014-native.test.mjs",
     "ui:verify": "node scripts/verify-ui-platforms.mjs",
     "verify:sdk-layout": "node scripts/verify-sdk-root-refactor.mjs",

@@ -20,11 +20,13 @@ export interface ModalProps {
   title?: string;
   children: React.ReactNode;
   dismissOnBackdrop?: boolean;
+  onShow?:()=>void;
+  onDismiss?:()=>void;
 }
-export function Modal({ visible, onClose, title, children, dismissOnBackdrop = true }: ModalProps) {
+export function Modal({ visible, onClose, title, children, dismissOnBackdrop = true, onShow, onDismiss }: ModalProps) {
   const { theme } = useAppTheme();
   return (
-    <RNModal visible={visible} transparent animationType="fade" onRequestClose={onClose}>
+    <RNModal visible={visible} transparent animationType="fade" onRequestClose={onClose} onShow={onShow} onDismiss={onDismiss}>
       <Pressable
         accessibilityLabel="Modal backdrop"
         onPress={() => dismissOnBackdrop && onClose()}
@@ -69,13 +71,14 @@ export function Modal({ visible, onClose, title, children, dismissOnBackdrop = t
 }
 export interface DrawerProps extends ModalProps {
   side?: 'bottom' | 'left' | 'right';
+  width?:number;
 }
-export function Drawer({ side = 'bottom', visible, onClose, title, children }: DrawerProps) {
+export function Drawer({ side = 'bottom', visible, onClose, title, children, dismissOnBackdrop=true, width=400, onShow, onDismiss }: DrawerProps) {
   const { theme } = useAppTheme();
   return (
-    <RNModal visible={visible} transparent animationType="slide" onRequestClose={onClose}>
+    <RNModal visible={visible} transparent animationType="slide" onRequestClose={onClose} onShow={onShow} onDismiss={onDismiss}>
       <Pressable
-        onPress={onClose}
+        onPress={()=>dismissOnBackdrop&&onClose()}
         accessibilityLabel="Close drawer"
         style={{
           flex: 1,
@@ -92,7 +95,7 @@ export function Drawer({ side = 'bottom', visible, onClose, title, children }: D
             padding: 20,
             ...(side === 'bottom'
               ? { maxHeight: '80%', borderTopLeftRadius: 16, borderTopRightRadius: 16 }
-              : { height: '100%', width: '85%', maxWidth: 400 }),
+              : { height: '100%', width: '85%', maxWidth: width }),
           }}
         >
           <Stack direction="row" align="center" justify="space-between">
@@ -116,17 +119,22 @@ export interface AccordionProps {
   title: string;
   children: React.ReactNode;
   defaultOpen?: boolean;
+  expanded?:boolean;
+  onChange?:(expanded:boolean)=>void;
+  disabled?:boolean;
 }
-export function Accordion({ title, children, defaultOpen = false }: AccordionProps) {
+export function Accordion({ title, children, defaultOpen = false, expanded,onChange,disabled }: AccordionProps) {
   const { theme } = useAppTheme();
-  const [open, setOpen] = useState(defaultOpen);
+  const [local, setOpen] = useState(defaultOpen);
+  const open=expanded??local;
   return (
     <View style={{ borderBottomWidth: 1, borderColor: theme.colors.neutral[200] }}>
       <Pressable
         accessibilityRole="button"
         accessibilityLabel={title}
-        accessibilityState={{ expanded: open }}
-        onPress={() => setOpen(!open)}
+        accessibilityState={{ expanded: open, disabled }}
+        disabled={disabled}
+        onPress={() => {if(expanded===undefined)setOpen(!open);onChange?.(!open);}}
         style={{ paddingVertical: 12, flexDirection: 'row', justifyContent: 'space-between' }}
       >
         <Typography variant="subtitle1">{title}</Typography>
@@ -246,8 +254,9 @@ export interface NavbarProps {
   title: string;
   left?: React.ReactNode;
   right?: React.ReactNode;
+  menu?:React.ReactNode;
 }
-export function Navbar({ title, left, right }: NavbarProps) {
+export function Navbar({ title, left, right, menu }: NavbarProps) {
   return (
     <Card>
       <Stack direction="row" align="center" justify="space-between">
@@ -255,6 +264,7 @@ export function Navbar({ title, left, right }: NavbarProps) {
         <Typography variant="h6">{title}</Typography>
         <View>{right}</View>
       </Stack>
+      {menu}
     </Card>
   );
 }
@@ -268,9 +278,10 @@ export interface TableProps<T> {
   rows: readonly T[];
   keyFor: (row: T) => string;
   emptyText?: string;
+  loading?:boolean;
 }
 /** Bounded small data tables; large datasets should use a virtualized FlatList in the app. */
-export function Table<T>({ columns, rows, keyFor, emptyText = 'No rows' }: TableProps<T>) {
+export function Table<T>({ columns, rows, keyFor, emptyText = 'No rows', loading=false }: TableProps<T>) {
   return (
     <ScrollView horizontal accessibilityLabel="Data table">
       <View style={{ minWidth: columns.length * 120 }}>
@@ -281,7 +292,7 @@ export function Table<T>({ columns, rows, keyFor, emptyText = 'No rows' }: Table
             </View>
           ))}
         </Stack>
-        {rows.length ? (
+        {loading?<Typography accessibilityLiveRegion="polite">Loading…</Typography>:rows.length ? (
           rows.map((row) => (
             <Stack key={keyFor(row)} direction="row" gap={2} padding={1}>
               {columns.map((c) => (
@@ -298,3 +309,5 @@ export function Table<T>({ columns, rows, keyFor, emptyText = 'No rows' }: Table
     </ScrollView>
   );
 }
+
+export function AccordionGroup({items,multiple=false,value,onChange}:{items:readonly {id:string;title:string;content:React.ReactNode;disabled?:boolean}[];multiple?:boolean;value?:readonly string[];onChange?:(value:string[])=>void}){const [local,setLocal]=React.useState<string[]>([]);const expanded=value??local;return <View>{items.map(item=><Accordion key={item.id} title={item.title} disabled={item.disabled} expanded={expanded.includes(item.id)} onChange={open=>{const next=open?(multiple?[...expanded,item.id]:[item.id]):expanded.filter(v=>v!==item.id);if(value===undefined)setLocal(next);onChange?.(next);}}>{item.content}</Accordion>)}</View>;}

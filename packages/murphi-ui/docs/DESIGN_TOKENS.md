@@ -1,0 +1,3 @@
+# Design tokens
+
+Use `createTheme(mode, overrides)`, `getSemanticColors`, `spacingPx`, `resolveResponsive` and typography from `@saplings/ui-core`. Semantic colors are for status and surfaces; raw palette shades are for explicit design work. Spacing is 8 px per unit (6 px compact), and breakpoints are xs 0, sm 640, md 768, lg 1024, xl 1280. Radius, density, direction and fontScale are shared overrides. Native typography uses `toNativeTypography`; do not apply CSS strings to native styles. Adapted from [Xlox token R&D](https://github.com/snrakshith/saplings/tree/128185458813f6264cc7ba6d14b0de5fde41d862/packages/xlox-ui/prd/uikit-docs.md).

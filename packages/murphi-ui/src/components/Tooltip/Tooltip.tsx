@@ -13,7 +13,7 @@ export interface TooltipProps {
 }
 
 const TooltipContent = styled.div<{ placement: string }>`
-  position: absolute;
+  position: fixed;
   background-color: ${(props) => (props.theme as MurphUITheme).colors.neutral[800]};
   color: white;
   padding: ${(props) => `${(props.theme as MurphUITheme).spacing(0.5)} ${(props.theme as MurphUITheme).spacing(1)}`};
@@ -78,6 +78,7 @@ export const Tooltip: React.FC<TooltipProps> = ({
   open: controlledOpen,
   ...props
 }) => {
+  const tooltipId=React.useId();
   const [internalOpen, setInternalOpen] = useState(false);
   const [position, setPosition] = useState({ top: 0, left: 0 });
   const childRef = useRef<HTMLElement>(null);
@@ -114,7 +115,7 @@ export const Tooltip: React.FC<TooltipProps> = ({
         break;
     }
 
-    setPosition({ top, left });
+    setPosition({ top:Math.max(8,Math.min(top,window.innerHeight-tooltipRect.height-8)), left:Math.max(8,Math.min(left,window.innerWidth-tooltipRect.width-8)) });
   };
 
   useEffect(() => {
@@ -128,7 +129,7 @@ export const Tooltip: React.FC<TooltipProps> = ({
         window.removeEventListener('resize', updatePosition);
       };
     }
-  }, [isOpen]);
+  }, [isOpen, placement]);
 
   const handleMouseEnter = () => {
     if (controlledOpen === undefined) {
@@ -144,12 +145,16 @@ export const Tooltip: React.FC<TooltipProps> = ({
 
   const childWithRef = React.cloneElement(
     children as React.ReactElement<
-      React.RefAttributes<HTMLElement> & React.DOMAttributes<HTMLElement>
+      React.RefAttributes<HTMLElement> & React.DOMAttributes<HTMLElement> & React.AriaAttributes
     >,
     {
       ref: childRef,
-      onMouseEnter: handleMouseEnter,
-      onMouseLeave: handleMouseLeave,
+      onMouseEnter: e=>{(children.props as React.DOMAttributes<HTMLElement>).onMouseEnter?.(e);handleMouseEnter();},
+      onMouseLeave: e=>{(children.props as React.DOMAttributes<HTMLElement>).onMouseLeave?.(e);handleMouseLeave();},
+      onFocus: e=>{(children.props as React.DOMAttributes<HTMLElement>).onFocus?.(e);handleMouseEnter();},
+      onBlur: e=>{(children.props as React.DOMAttributes<HTMLElement>).onBlur?.(e);handleMouseLeave();},
+      onKeyDown: e=>{(children.props as React.DOMAttributes<HTMLElement>).onKeyDown?.(e);if(e.key==='Escape')handleMouseLeave();},
+      'aria-describedby': [(children.props as React.AriaAttributes)['aria-describedby'],isOpen?tooltipId:undefined].filter(Boolean).join(' ')||undefined,
     },
   );
 
@@ -157,6 +162,7 @@ export const Tooltip: React.FC<TooltipProps> = ({
     <>
       {childWithRef}
       {isOpen &&
+        typeof document !== 'undefined' &&
         title &&
         createPortal(
           <TooltipContent
@@ -164,6 +170,7 @@ export const Tooltip: React.FC<TooltipProps> = ({
             placement={placement}
             className={isOpen ? 'visible' : ''}
             style={{ top: `${position.top}px`, left: `${position.left}px` }}
+            id={tooltipId}
             role="tooltip"
             {...props}
           >

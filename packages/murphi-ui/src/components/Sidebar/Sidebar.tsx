@@ -70,11 +70,14 @@ const SidebarItem = styled.div<{ active?: boolean }>`
   }
 `;
 
+const SidebarGroup = ({ label,children,defaultOpen=true }: {label:string;children:React.ReactNode;defaultOpen?:boolean}) => <details open={defaultOpen?true:undefined}><summary>{label}</summary>{children}</details>;
+
 export const Sidebar: React.FC<SidebarProps> & {
   Header: typeof SidebarHeader;
   Content: typeof SidebarContent;
   Footer: typeof SidebarFooter;
   Item: typeof SidebarItem;
+  Group: typeof SidebarGroup;
 } = ({ children, width = '250px', position = 'left', collapsed = false, ...props }) => {
   return (
     <StyledSidebar width={width} position={position} collapsed={collapsed} {...props}>
@@ -87,6 +90,7 @@ Sidebar.Header = SidebarHeader;
 Sidebar.Content = SidebarContent;
 Sidebar.Footer = SidebarFooter;
 Sidebar.Item = SidebarItem;
+Sidebar.Group = SidebarGroup;
 
 Sidebar.displayName = 'Sidebar';
 SidebarHeader.displayName = 'Sidebar.Header';

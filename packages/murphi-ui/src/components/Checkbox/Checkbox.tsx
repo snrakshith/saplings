@@ -76,16 +76,21 @@ const Label = styled.span<{ disabled?: boolean }>`
 
 export const Checkbox = forwardRef<HTMLInputElement, CheckboxProps>(
   ({ label, error, indeterminate, checked, disabled, ...props }, ref) => {
+    const input=React.useRef<HTMLInputElement>(null);
+    const [local,setLocal]=React.useState(Boolean(props.defaultChecked));
+    React.useEffect(()=>{if(input.current)input.current.indeterminate=Boolean(indeterminate);},[indeterminate,checked,local]);
     return (
       <CheckboxWrapper>
         <HiddenCheckbox
           type="checkbox"
-          ref={ref}
+          ref={node=>{input.current=node;if(typeof ref==='function')ref(node);else if(ref)ref.current=node;}}
           checked={checked}
           disabled={disabled}
           {...props}
+          aria-checked={indeterminate?'mixed':undefined}
+          onChange={e=>{setLocal(e.target.checked);props.onChange?.(e);}}
         />
-        <StyledCheckbox checked={checked} error={error} disabled={disabled}>
+        <StyledCheckbox checked={indeterminate || (checked??local)} error={error} disabled={disabled}>
           {indeterminate ? (
             <svg viewBox="0 0 24 24">
               <line x1="6" y1="12" x2="18" y2="12" />
