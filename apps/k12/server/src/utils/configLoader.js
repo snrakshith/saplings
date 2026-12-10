@@ -8,6 +8,15 @@ const __dirname = path.dirname(__filename);
 // Path to the API access config file
 const configFilePath = path.join(__dirname, "../config/api-access-config.json");
 
+// Configuration supports exact paths or a single trailing wildcard segment.
+const matchesEndpointPath = (pattern, requestPath) => {
+  if (pattern === requestPath) return true;
+  if (typeof pattern !== 'string' || !pattern.endsWith('/*')) return false;
+  const prefix = pattern.slice(0, -1);
+  if (prefix.includes('*')) return false;
+  return requestPath.startsWith(prefix);
+};
+
 let configCache = null;
 let lastModified = null;
 
@@ -65,8 +74,7 @@ export const isPublicEndpoint = (path, method) => {
   if (!apiAccess || !apiAccess.public) return false;
 
   return apiAccess.public.endpoints.some(endpoint => {
-    const pathMatches = endpoint.path === path || 
-                       (endpoint.path.includes('*') && path.startsWith(endpoint.path.replace('*', '')));
+    const pathMatches = matchesEndpointPath(endpoint.path, path);
     const methodMatches = endpoint.methods.includes(method.toUpperCase());
     return pathMatches && methodMatches;
   });
@@ -85,8 +93,7 @@ export const requiresAuth = (path, method) => {
   // Check protected endpoints
   if (apiAccess.protected) {
     const isProtected = apiAccess.protected.endpoints.some(endpoint => {
-      const pathMatches = endpoint.path === path || 
-                         (endpoint.path.includes('*') && path.startsWith(endpoint.path.replace('*', '')));
+      const pathMatches = matchesEndpointPath(endpoint.path, path);
       const methodMatches = endpoint.methods.includes(method.toUpperCase());
       return pathMatches && methodMatches && endpoint.requiredAuth;
     });
@@ -96,8 +103,7 @@ export const requiresAuth = (path, method) => {
   // Check role-based endpoints
   if (apiAccess.roleBased) {
     const isRoleBased = apiAccess.roleBased.endpoints.some(endpoint => {
-      const pathMatches = endpoint.path === path || 
-                         (endpoint.path.includes('*') && path.startsWith(endpoint.path.replace('*', '')));
+      const pathMatches = matchesEndpointPath(endpoint.path, path);
       const methodMatches = endpoint.methods.includes(method.toUpperCase());
       return pathMatches && methodMatches && endpoint.requiredAuth;
     });
@@ -118,8 +124,7 @@ export const getAllowedRoles = (path, method) => {
   if (!apiAccess || !apiAccess.roleBased) return [];
 
   const endpoint = apiAccess.roleBased.endpoints.find(endpoint => {
-    const pathMatches = endpoint.path === path || 
-                       (endpoint.path.includes('*') && path.startsWith(endpoint.path.replace('*', '')));
+    const pathMatches = matchesEndpointPath(endpoint.path, path);
     const methodMatches = endpoint.methods.includes(method.toUpperCase());
     return pathMatches && methodMatches;
   });
@@ -143,8 +148,7 @@ export const getRequiredMiddleware = (path, method) => {
   for (const type of endpointTypes) {
     if (apiAccess[type] && apiAccess[type].endpoints) {
       const endpoint = apiAccess[type].endpoints.find(endpoint => {
-        const pathMatches = endpoint.path === path || 
-                           (endpoint.path.includes('*') && path.startsWith(endpoint.path.replace('*', '')));
+        const pathMatches = matchesEndpointPath(endpoint.path, path);
         const methodMatches = endpoint.methods.includes(method.toUpperCase());
         return pathMatches && methodMatches;
       });

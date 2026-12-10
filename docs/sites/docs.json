@@ -102,7 +102,6 @@
           "packages/observability",
           "packages/remote-config",
           "packages/miner",
-          "packages/realtime",
           "packages/security",
           "packages/adapters"
         ]
@@ -129,10 +128,7 @@
           "packages/data-grid",
           "packages/charts",
           "packages/search",
-          "packages/documents",
-          "packages/offline",
           "packages/ai",
-          "packages/collaboration",
           "packages/plugins"
         ]
       },
@@ -150,21 +146,30 @@
       {
         "group": "SaaS domain packages",
         "pages": [
-          "packages/tenancy",
-          "packages/billing",
-          "packages/metering",
-          "packages/entitlements",
-          "packages/workflows",
-          "packages/webhooks",
-          "packages/notifications",
-          "packages/governance",
-          "packages/authorization",
           "packages/storage",
-          "packages/data-exchange",
-          "packages/branding",
-          "packages/growth",
-          "packages/support",
-          "packages/reporting"
+          "packages/support"
+        ]
+      },
+      {
+        "group": "SDK domains",
+        "pages": [
+          "sdk-domains/authorization",
+          "sdk-domains/billing",
+          "sdk-domains/branding",
+          "sdk-domains/collaboration",
+          "sdk-domains/data-exchange",
+          "sdk-domains/documents",
+          "sdk-domains/entitlements",
+          "sdk-domains/governance",
+          "sdk-domains/growth",
+          "sdk-domains/metering",
+          "sdk-domains/notifications",
+          "sdk-domains/offline",
+          "sdk-domains/realtime",
+          "sdk-domains/reporting",
+          "sdk-domains/tenancy",
+          "sdk-domains/webhooks",
+          "sdk-domains/workflows"
         ]
       }
     ]

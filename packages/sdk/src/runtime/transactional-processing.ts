@@ -1,5 +1,5 @@
 import type { ActorContext, JsonRecord, Store } from '../types.js';
-import type { EventJournal, RealtimeEvent } from '@saplings/realtime';
+import type { EventJournal, RealtimeEvent } from '../realtime/index.js';
 import { atomic, fail, hash, integer, scope, text, requireActiveTenant } from './primitives.js';
 /** Canonical, bounded JSON; no getters, functions, non-finite numbers, undefined or cyclic values. */
 function canonical(value: unknown, maxBytes = 1_000_000) {

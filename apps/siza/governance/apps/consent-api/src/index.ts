@@ -25,4 +25,4 @@ app.get('/v1/decisions/:subjectId',wrap(async(req,res)=>{const rows=await db.sel
 app.get('/v1/decisions/:subjectId/latest',wrap(async(req,res)=>{const [row]=await db.select().from(decisions).where(and(eq(decisions.tenantId,tenant(req)),eq(decisions.subjectId,req.params.subjectId))).orderBy(desc(decisions.createdAt)).limit(1);res.json(row??null);}));
 
 app.use((err:unknown,_req:express.Request,res:express.Response,_next:express.NextFunction)=>{if(err instanceof z.ZodError)return void res.status(400).json({error:'Validation failed',issues:err.issues});console.error(err);res.status(500).json({error:'Internal server error'});});
-app.listen(Number(process.env.4101||4101),()=>console.log('consent listening'));
+app.listen(Number(process.env.PORT||4101),()=>console.log('consent listening'));

@@ -24,4 +24,4 @@ app.post('/v1/control-checks',wrap(async(req,res)=>{const input=z.object({contro
 app.get('/v1/control-checks',wrap(async(req,res)=>{const rows=await db.select().from(jobs).where(eq(jobs.tenantId,tenant(req))).orderBy(desc(jobs.createdAt)).limit(200);res.json({items:rows});}));
 
 app.use((err:unknown,_req:express.Request,res:express.Response,_next:express.NextFunction)=>{if(err instanceof z.ZodError)return void res.status(400).json({error:'Validation failed',issues:err.issues});console.error(err);res.status(500).json({error:'Internal server error'});});
-app.listen(Number(process.env.4102||4102),()=>console.log('compliance listening'));
+app.listen(Number(process.env.PORT||4102),()=>console.log('compliance listening'));

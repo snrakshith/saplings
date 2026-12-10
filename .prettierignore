@@ -15,3 +15,5 @@ packages/uikit/examples/
 packages/uikit/tsconfig*.json
 packages/uikit/vitest.config.ts
 packages/uikit/docs/
+# Independent npm project; formatting is owned by its own package scripts.
+packages/xlox-ui/

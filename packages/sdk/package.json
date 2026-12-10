@@ -68,28 +68,64 @@
     "./reporting": {
       "types": "./dist/domains/reporting.d.ts",
       "default": "./dist/domains/reporting.js"
+    },
+    "./collaboration": {
+      "types": "./dist/collaboration/index.d.ts",
+      "default": "./dist/collaboration/index.js"
+    },
+    "./documents": {
+      "types": "./dist/documents/index.d.ts",
+      "default": "./dist/documents/index.js"
+    },
+    "./documents/template": {
+      "types": "./dist/documents/template.d.ts",
+      "default": "./dist/documents/template.js"
+    },
+    "./offline": {
+      "types": "./dist/offline/index.d.ts",
+      "default": "./dist/offline/index.js"
+    },
+    "./offline/indexeddb": {
+      "types": "./dist/offline/indexeddb.d.ts",
+      "default": "./dist/offline/indexeddb.js"
+    },
+    "./offline/secure-store": {
+      "types": "./dist/offline/secure-store.d.ts",
+      "default": "./dist/offline/secure-store.js"
+    },
+    "./realtime": {
+      "types": "./dist/realtime/index.d.ts",
+      "default": "./dist/realtime/index.js"
+    },
+    "./realtime/ack": {
+      "types": "./dist/realtime/ack.d.ts",
+      "default": "./dist/realtime/ack.js"
+    },
+    "./realtime/admission": {
+      "types": "./dist/realtime/admission.d.ts",
+      "default": "./dist/realtime/admission.js"
+    },
+    "./realtime/journal": {
+      "types": "./dist/realtime/journal.d.ts",
+      "default": "./dist/realtime/journal.js"
     }
   },
   "files": [
     "dist",
     "README.md",
-    "CHANGELOG.md"
+    "CHANGELOG.md",
+    "docs"
   ],
   "dependencies": {
     "@saplings/types": "workspace:*",
     "@saplings/catalog": "workspace:*",
     "@saplings/security": "workspace:*",
     "@saplings/quality-contracts": "workspace:*",
-    "@saplings/realtime": "workspace:*",
     "@saplings/middleware": "workspace:*",
     "@saplings/harbor": "workspace:*",
     "@saplings/kingsman": "workspace:*",
     "@saplings/observability": "workspace:*",
-    "@saplings/data-exchange": "workspace:*",
-    "@saplings/branding": "workspace:*",
-    "@saplings/growth": "workspace:*",
-    "@saplings/support": "workspace:*",
-    "@saplings/reporting": "workspace:*"
+    "@saplings/support": "workspace:*"
   },
   "license": "MIT",
   "repository": {
@@ -100,5 +136,21 @@
   "publishConfig": {
     "access": "public",
     "registry": "https://registry.npmjs.org/"
+  },
+  "peerDependencies": {
+    "ws": "^8.23.1",
+    "socket.io": "^4.0.0"
+  },
+  "peerDependenciesMeta": {
+    "ws": {
+      "optional": true
+    },
+    "socket.io": {
+      "optional": true
+    }
+  },
+  "devDependencies": {
+    "ws": "^8.23.1",
+    "socket.io": "^4.0.0"
   }
 }

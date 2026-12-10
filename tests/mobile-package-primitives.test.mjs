@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'vitest';
-import { createSecureOfflineStore } from '../packages/offline/src/secure-store.ts';
+import { createSecureOfflineStore } from '../packages/sdk/src/offline/secure-store.ts';
 import { createStore } from '../packages/state/src/store.ts';
 import { persistAsyncStore } from '../packages/state/src/async-persistence.ts';
 import { createBearerClient } from '../packages/client/src/bearer.ts';

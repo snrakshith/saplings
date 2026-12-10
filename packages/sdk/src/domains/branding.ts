@@ -1,2 +1,2 @@
-/** Compatibility import; canonical implementation lives in the domain package. */
-export * from '@saplings/branding';
+/** Public domain entry point; implementation lives in the SDK. */
+export * from '../branding/index.js';

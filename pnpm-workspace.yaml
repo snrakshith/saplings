@@ -1,5 +1,7 @@
 packages:
   - 'packages/*'
+  # Standalone npm project with its own package-lock.json.
+  - '!packages/xlox-ui'
   - 'packages/uikit/*'
   - 'templates/starter'
   - 'templates/starter/backend'
