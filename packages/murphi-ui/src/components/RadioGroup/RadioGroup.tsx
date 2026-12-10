@@ -61,7 +61,7 @@ export const RadioGroup: React.FC<RadioGroupProps> = ({
   return (
     <RadioGroupWrapper {...props} role="radiogroup" aria-labelledby={label?groupId+'-label':props['aria-labelledby']} aria-describedby={error||helperText?groupId+'-help':props['aria-describedby']} aria-invalid={Boolean(error)}>
       {label && <Label id={groupId+'-label'}>{label}</Label>}
-      <RadioContainer direction={direction} role="radiogroup">
+      <RadioContainer direction={direction}>
         {options.map((option) => (
           <Radio
             key={option.value}

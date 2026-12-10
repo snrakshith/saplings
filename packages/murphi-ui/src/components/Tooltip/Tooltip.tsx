@@ -13,7 +13,7 @@ export interface TooltipProps {
 }
 
 const TooltipContent = styled.div<{ placement: string }>`
-  position: absolute;
+  position: fixed;
   background-color: ${(props) => (props.theme as MurphUITheme).colors.neutral[800]};
   color: white;
   padding: ${(props) => `${(props.theme as MurphUITheme).spacing(0.5)} ${(props.theme as MurphUITheme).spacing(1)}`};
@@ -162,6 +162,7 @@ export const Tooltip: React.FC<TooltipProps> = ({
     <>
       {childWithRef}
       {isOpen &&
+        typeof document !== 'undefined' &&
         title &&
         createPortal(
           <TooltipContent
