@@ -2,12 +2,12 @@ import { test } from 'vitest';
 import assert from 'node:assert/strict';
 import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
-import { createClient, ClientError } from '../packages/client/dist/index.js';
-import { SaplingsProvider, usePermission, useFeatureFlag } from '../packages/react/dist/index.js';
+import { createClient, ClientError } from '../packages/uikit/dist/client/index.js';
+import { SaplingsProvider, usePermission, useFeatureFlag } from '../packages/uikit/dist/react/index.js';
 import { createMockFetch, jsonResponse } from '../packages/testing/dist/index.js';
-import { validateForm, SchemaForm } from '../packages/forms/dist/index.js';
-import { createStore, subscribeSelector } from '../packages/state/dist/index.js';
-import { createTranslator, textDirection } from '../packages/i18n/dist/index.js';
+import { validateForm, SchemaForm } from '../packages/uikit/dist/forms/index.js';
+import { createStore, subscribeSelector } from '../packages/uikit/dist/state/standard.js';
+import { createTranslator, textDirection } from '../packages/uikit/dist/i18n/index.js';
 import { DataGrid, paginate } from '../packages/data-grid/dist/index.js';
 import { BarChart } from '../packages/charts/dist/index.js';
 import { search } from '../packages/search/dist/index.js';
@@ -192,8 +192,8 @@ test('form instances have separate accessible error references', () => {
 });
 
 test('forms validate with the Saplings schema package, including absent required fields and async rules', async () => {
-  const { z } = await import('@saplings/validations');
-  const { validateSchema, moveStep } = await import('../packages/forms/dist/index.js');
+  const { z } = await import('@saplings/uikit/validations');
+  const { validateSchema, moveStep } = await import('../packages/uikit/dist/forms/index.js');
   const schema = z.object({
     email: z.string().email(),
     name: z
@@ -272,7 +272,7 @@ test('grid stable sorting and viewport window are bounded', async () => {
 });
 
 test('state persistence validates hydration and can be disposed', async () => {
-  const { persistStore } = await import('../packages/state/dist/index.js');
+  const { persistStore } = await import('../packages/uikit/dist/state/standard.js');
   let value = '{"count":3}';
   const storage = {
     getItem: () => value,
@@ -299,8 +299,8 @@ test('state persistence validates hydration and can be disposed', async () => {
 });
 
 test('locale resolution, query encoding, and mock routing', async () => {
-  const { resolveLocale, formatNumber } = await import('../packages/i18n/dist/index.js');
-  const { withQuery } = await import('../packages/client/dist/index.js');
+  const { resolveLocale, formatNumber } = await import('../packages/uikit/dist/i18n/index.js');
+  const { withQuery } = await import('../packages/uikit/dist/client/index.js');
   const { createMockRouter } = await import('../packages/testing/dist/index.js');
   assert.equal(resolveLocale(['fr-CA'], ['en', 'fr'], 'en'), 'fr');
   assert.equal(formatNumber(1000, 'en-US'), '1,000');
@@ -315,7 +315,7 @@ test('locale resolution, query encoding, and mock routing', async () => {
 
 test('async React resources ignore superseded requests and abort on unmount', async () => {
   const { create, act } = await import('react-test-renderer');
-  const { useAsyncResource } = await import('../packages/react/dist/index.js');
+  const { useAsyncResource } = await import('../packages/uikit/dist/react/index.js');
   globalThis.IS_REACT_ACT_ENVIRONMENT = true;
   let resolveFirst;
   let firstSignal;
@@ -353,7 +353,7 @@ test('async React resources ignore superseded requests and abort on unmount', as
 });
 
 test('invalid persisted state leaves the store intact and reports storage errors', async () => {
-  const { persistStore } = await import('../packages/state/dist/index.js');
+  const { persistStore } = await import('../packages/uikit/dist/state/standard.js');
   const store = createStore({ count: 1 });
   const errors = [];
   const persistence = persistStore(store, {
@@ -391,7 +391,7 @@ test('search ranks records matching a term in multiple fields first and keeps ti
 });
 
 test('auth controller prevents stale refresh from restoring a signed out session', async () => {
-  const { createAuthController } = await import('../packages/react/dist/index.js');
+  const { createAuthController } = await import('../packages/uikit/dist/react/index.js');
   let resolveRefresh;
   const controller = createAuthController({
     current: () =>
@@ -424,7 +424,7 @@ test('server search provider receives authorization context and validates bounds
 });
 
 test('nested validation issues retain indexes and distinct paths', async () => {
-  const { groupIssues } = await import('../packages/forms/dist/index.js');
+  const { groupIssues } = await import('../packages/uikit/dist/forms/index.js');
   const result = groupIssues([
     { path: ['members', 0, 'email'], message: 'invalid' },
     { path: [], message: 'form error' },
@@ -466,7 +466,7 @@ test('client forbids following redirects across its origin boundary', async () =
 });
 
 test('external state synchronization validates incoming updates and unsubscribes', async () => {
-  const { syncExternalState } = await import('../packages/state/dist/index.js');
+  const { syncExternalState } = await import('../packages/uikit/dist/state/standard.js');
   const store = createStore({ count: 0 });
   let listener;
   let closed = false;
@@ -546,8 +546,8 @@ test('memory search isolates tenants, filters unauthorized records before facets
 });
 
 test('schema-backed form controller prevents duplicate submissions and handles failures', async () => {
-  const { z } = await import('@saplings/validations');
-  const { createFormController } = await import('../packages/forms/dist/index.js');
+  const { z } = await import('@saplings/uikit/validations');
+  const { createFormController } = await import('../packages/uikit/dist/forms/index.js');
   let finish;
   let submitted;
   const form = createFormController(
@@ -588,7 +588,7 @@ test('scatter chart and script-aware text direction', async () => {
 
 test('mock identity adapter integrates with the authentication lifecycle controller', async () => {
   const { createMockAuthAdapter } = await import('../packages/testing/dist/index.js');
-  const { createAuthController } = await import('../packages/react/dist/index.js');
+  const { createAuthController } = await import('../packages/uikit/dist/react/index.js');
   const adapter = createMockAuthAdapter({
     authenticate: ({ token }) => (token === 'ok' ? { userId: 'user-1' } : null),
   });

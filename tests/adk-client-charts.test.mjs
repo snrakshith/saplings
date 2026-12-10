@@ -2,7 +2,7 @@ import { test } from 'vitest';
 import assert from 'node:assert/strict';
 import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
-import { createClient } from '../packages/client/dist/index.js';
+import { createClient } from '../packages/uikit/dist/client/index.js';
 import { MultiLineChart } from '../packages/charts/dist/index.js';
 
 test('pre-aborted requests skip dynamic credentials and fetch', async () => {
