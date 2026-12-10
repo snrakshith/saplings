@@ -93,7 +93,9 @@ const HelperText = styled.span<{ isError?: boolean }>`
 export const Select = forwardRef<HTMLSelectElement, SelectProps>(
   ({ label, error, helperText, fullWidth = false, options, placeholder, id, searchable=false, ...props }, ref) => {
     const [query,setQuery]=useState('');
-    const filtered=options.filter(o=>!searchable||o.label.toLowerCase().includes(query.toLowerCase())||String(props.value??'')===o.value);
+    const [localValue,setLocalValue]=useState(props.defaultValue);
+    const active=props.value??localValue;
+    const filtered=options.filter(o=>!searchable||o.label.toLowerCase().includes(query.toLowerCase())||(Array.isArray(active)?active.includes(o.value):String(active??'')===o.value));
     const groups=Array.from(new Set(filtered.flatMap(o=>o.group?[o.group]:[])));
     const renderOption=(option:SelectOption)=><option key={option.value} value={option.value} disabled={option.disabled}>{option.label}</option>;
     const generated = React.useId(); const field=id??generated;
@@ -103,7 +105,7 @@ export const Select = forwardRef<HTMLSelectElement, SelectProps>(
         {label && <Label htmlFor={field}>{label}</Label>}
         {searchable&&<input aria-label={'Search '+(label??'options')} value={query} onChange={e=>setQuery(e.target.value)} disabled={props.disabled}/>}
         <SelectContainer>
-          <StyledSelect ref={ref} hasError={!!error} {...props} id={field} aria-describedby={described} aria-invalid={error?true:props['aria-invalid']}>
+          <StyledSelect ref={ref} hasError={!!error} {...props} id={field} onChange={e=>{setLocalValue(e.currentTarget.multiple?Array.from(e.currentTarget.selectedOptions,o=>o.value):e.currentTarget.value);props.onChange?.(e);}} aria-describedby={described} aria-invalid={error?true:props['aria-invalid']}>
             {placeholder && (
               <option value="" disabled>
                 {placeholder}

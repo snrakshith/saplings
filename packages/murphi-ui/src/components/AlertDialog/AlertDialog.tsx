@@ -187,8 +187,10 @@ export const AlertDialog: React.FC<AlertDialogProps> = ({
   const dialogRef=React.useRef<HTMLDivElement>(null);
   const titleId=React.useId();
   const descriptionId=React.useId();
-  useDialogFocus(open,dialogRef,onClose);
-  if (!open) return null;
+  const [mounted,setMounted]=React.useState(false);
+  React.useEffect(()=>setMounted(true),[]);
+  useDialogFocus(open&&mounted,dialogRef,onClose);
+  if (!open||!mounted) return null;
 
   const handleConfirm = () => {
     onConfirm();

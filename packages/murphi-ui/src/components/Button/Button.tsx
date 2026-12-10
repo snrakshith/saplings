@@ -64,7 +64,7 @@ const StyledButton = styled('button', {
   }}
 `;
 
-export const Button: React.FC<ButtonProps> = ({
+export const Button = React.forwardRef<HTMLButtonElement,ButtonProps>(({
   children,
   startIcon,
   endIcon,
@@ -75,9 +75,10 @@ export const Button: React.FC<ButtonProps> = ({
   loading = false,
   disabled = false,
   ...props
-}) => {
+},ref) => {
   return (
     <StyledButton
+      ref={ref}
       variant={variant}
       size={size}
       fullWidth={fullWidth}
@@ -89,6 +90,6 @@ export const Button: React.FC<ButtonProps> = ({
       {loading ? loadingContent : <>{startIcon}{children}{endIcon}</>}
     </StyledButton>
   );
-};
+});
 
 Button.displayName = 'Button';

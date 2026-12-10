@@ -1,5 +1,5 @@
 import { useDialogFocus } from '../../hooks/useDialogFocus.js';
-import React, { useEffect } from 'react';
+import React from 'react';
 import { createPortal } from 'react-dom';
 import styled from '@emotion/styled';
 import { MurphUITheme } from '../../theme/types.js';
@@ -83,10 +83,12 @@ export const Drawer: React.FC<DrawerProps> = ({
   ...props
 }) => {
   const dialogRef=React.useRef<HTMLDivElement>(null);
-  useDialogFocus(open,dialogRef,onClose);
+  const [mounted,setMounted]=React.useState(false);
+  React.useEffect(()=>setMounted(true),[]);
+  useDialogFocus(open&&mounted,dialogRef,onClose);
   const titleId=React.useId();
 
-  if (!open) return null;
+  if (!open||!mounted) return null;
 
   return createPortal(
     <>

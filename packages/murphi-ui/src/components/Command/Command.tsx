@@ -110,6 +110,7 @@ export const Command: React.FC<CommandProps> = ({
   }, [search,items.length]);
 
   const handleKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {
+      if(loading)return;
       if (e.key === 'ArrowDown') {
         e.preventDefault();
         setSelectedIndex((prev) => Math.max(0,Math.min(prev + 1, filteredItems.length - 1)));
@@ -133,7 +134,7 @@ export const Command: React.FC<CommandProps> = ({
         value={search}
         onChange={(e) => {setSearch(e.target.value);onSearchChange?.(e.target.value);}}
         onKeyDown={handleKeyDown}
-        role="combobox" aria-label={placeholder} aria-expanded={true} aria-controls={listId} aria-activedescendant={filteredItems[selectedIndex]?listId+'-'+selectedIndex:undefined}
+        role="combobox" aria-label={placeholder} aria-expanded={true} aria-controls={listId} aria-activedescendant={!loading&&filteredItems[selectedIndex]?listId+'-'+selectedIndex:undefined}
         autoFocus
       />
       <CommandList id={listId} role="listbox" aria-busy={loading}>
