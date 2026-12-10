@@ -15,6 +15,7 @@ console.log('JWT_SECRET loaded:', process.env.JWT_SECRET ? 'YES' : 'NO');
 console.log('NODE_ENV:', process.env.NODE_ENV);
 
 const app = express();
+if (process.env.LOKI_INTERNAL === '1') app.set('trust proxy', 'loopback');
 
 // Security middleware
 app.use(helmet());
@@ -73,8 +74,8 @@ app.use('*', (req, res) => {
 });
 
 // Start server
-const PORT = process.env.PORT || 4000;
-app.listen(PORT, () => {
+const PORT = Number(process.env.PORT || 4000);
+app.listen(PORT, process.env.HOST || '0.0.0.0', () => {
   console.log(`✅ Document Master API running on port ${PORT}`);
   console.log(`📁 Environment: ${process.env.NODE_ENV || 'development'}`);
   console.log(`💾 Storage: ${process.env.NODE_ENV === 'production' ? 'AWS S3' : 'Local'}`);

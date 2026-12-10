@@ -7,7 +7,7 @@ import {S3Client,PutObjectCommand,GetObjectCommand} from '@aws-sdk/client-s3'; i
 import * as s from './schema.js';
 if (!process.env.DATABASE_URL || !process.env.JWT_SECRET || process.env.JWT_SECRET.length<32) throw new Error('DATABASE_URL and strong JWT_SECRET required');
 const db=drizzle(new Pool({connectionString:process.env.DATABASE_URL}),{schema:s});
-const app=express();app.use(helmet());app.use(cors({origin:process.env.CORS_ORIGIN?.split(',')??'http://localhost:5173'}));app.use(express.json({limit:'1mb'}));app.use(pinoHttp());
+const app=express();if(process.env.LOKI_INTERNAL==='1')app.set('trust proxy','loopback');app.use(helmet());app.use(cors({origin:process.env.CORS_ORIGIN?.split(',')??'http://localhost:5173'}));app.use(express.json({limit:'1mb'}));app.use(pinoHttp());
 type Actor={id:string;role:string}; type AuthRequest=Request&{actor?:Actor};
 const secret=process.env.JWT_SECRET;
 const auth=(req:AuthRequest,res:Response,next:NextFunction)=>{try{const token=req.headers.authorization?.replace(/^Bearer /,'');if(!token) return res.status(401).json({error:'unauthorized'});req.actor=jwt.verify(token,secret!) as Actor;next();}catch{return res.status(401).json({error:'invalid_token'});}};
@@ -43,4 +43,4 @@ app.get('/api/webhooks',auth,allow('admin'),wrap(async(_req,res)=>res.json((awai
 app.post('/api/webhooks',auth,allow('admin'),wrap(async(req,res)=>{const input=z.object({url:z.string().url(),secret:z.string().min(16),events:z.array(z.string())}).parse(req.body);const [hook]=await db.insert(s.webhooks).values(input).returning();res.status(201).json({id:hook.id,url:hook.url,events:hook.events});}));
 app.get('/api/audit',auth,allow('admin'),wrap(async(_req,res)=>res.json(await db.select().from(s.audit).orderBy(desc(s.audit.createdAt)).limit(200))));
 app.use((err:unknown,_req:Request,res:Response,_next:NextFunction)=>{if(err instanceof z.ZodError)return res.status(400).json({error:'validation_failed',details:err.flatten()});const e=err as {status?:number;message?:string};res.status(e.status||500).json({error:e.status?e.message:'internal_error'});});
-app.listen(Number(process.env.PORT)||4000,()=>console.log('Sapling CMS API listening'));
+app.listen(Number(process.env.PORT)||4000,process.env.HOST||'0.0.0.0',()=>console.log('Sapling CMS API listening'));

@@ -8,7 +8,8 @@ import responseRoutes from './routes/responseRoutes';
 dotenv.config();
 
 const app = express();
-const PORT = process.env.PORT || 5000;
+if (process.env.LOKI_INTERNAL === '1') app.set('trust proxy', 'loopback');
+const PORT = Number(process.env.PORT || 5000);
 
 // Middleware
 app.use(cors());
@@ -27,7 +28,7 @@ app.get('/api/health', (req, res) => {
 mongoose.connect(process.env.MONGODB_URI || 'mongodb://localhost:27017/typeform-clone')
   .then(() => {
     console.log('Connected to MongoDB');
-    app.listen(PORT, () => {
+    app.listen(PORT, process.env.HOST || '0.0.0.0', () => {
       console.log(`Server is running on port ${PORT}`);
     });
   })

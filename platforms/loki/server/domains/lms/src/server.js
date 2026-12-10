@@ -12,6 +12,7 @@ import { attachUser } from './middleware/auth.middleware.js';
 dotenv.config();
 
 const app = express();
+if (process.env.LOKI_INTERNAL === '1') app.set('trust proxy', 'loopback');
 // const CLIENT_URL = process.env.CLIENT_URL || 'http://localhost:5173';
 const CLIENT_URL = 'http://localhost:5173';
 
@@ -47,12 +48,12 @@ app.get('/', (_req, res) => {
 app.use(notFoundHandler);
 app.use(errorHandler);
 
-const PORT = process.env.PORT || 5000;
+const PORT = Number(process.env.PORT || 5000);
 
 const startServer = async () => {
   try {
     await connectDB();
-    app.listen(PORT, () => {
+    app.listen(PORT, process.env.HOST || '0.0.0.0', () => {
       console.log(`Server listening on port ${PORT}`);
     });
   } catch (error) {
