@@ -14,3 +14,5 @@ export const Example: StoryObj = {
     <EmptyState title="No tasks" description="Create a task to get started." action={{ label: 'Create task', onPress: () => {} }} />
   ),
 };
+
+export const ProjectAction: StoryObj = { render: function Example() { return <EmptyState title="No projects" description="Create your first project." action={{label:'Create',onPress:()=>{}}}/>; } };

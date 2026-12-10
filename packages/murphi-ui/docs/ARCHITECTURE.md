@@ -12,4 +12,4 @@ flowchart TD
   S --> N
 ```
 
-Runtime code lives under src/components, src/theme, src/core, src/hooks and src/lib. Keep component directories independently exported; tests are outside runtime src. Native implementations group related primitives and expose new components through components/expansion. Neither platform should import the other.
+Runtime code lives under src/components, src/theme, src/core, src/hooks and src/lib. Keep component directories independently exported; tests are outside runtime src. Native implementations group related primitives and expose new components through components. Neither platform should import the other.
