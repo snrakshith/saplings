@@ -7,9 +7,9 @@ const read = (p) => fs.readFileSync(p, 'utf8'),
 const req = (ok, msg) => {
   if (!ok) errors.push(msg);
 };
-const pkgDirs = [
-  ...fs.readdirSync('packages').filter((d) => d !== 'xlox-ui'),
-].filter((d) => fs.existsSync(`packages/${d}/package.json`));
+const pkgDirs = fs
+  .readdirSync('packages')
+  .filter((d) => d !== 'xlox-ui' && fs.existsSync(`packages/${d}/package.json`));
 req(manifest.version === '0.17.0', 'Unexpected version');
 req(pkgDirs.length >= 26, 'Expected consolidated workspace packages are missing');
 const names = pkgDirs.map((d) => JSON.parse(read(`packages/${d}/package.json`)));

@@ -62,14 +62,10 @@ for (const name of packageNames) {
     '',
     // Package-relative links remain valid in README files and point to source from the site.
     visual +
-      packageGuideLinks(
-        sections.join('\n\n'),
-        name,
-        (target) => {
-          if (!existsSync(target)) return undefined;
-          return statSync(target).isDirectory() ? 'tree' : 'blob';
-        },
-      ),
+      packageGuideLinks(sections.join('\n\n'), name, (target) => {
+        if (!existsSync(target)) return undefined;
+        return statSync(target).isDirectory() ? 'tree' : 'blob';
+      }),
     '',
   ].join('\n');
   if (check) {

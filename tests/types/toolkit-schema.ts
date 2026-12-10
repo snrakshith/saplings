@@ -5,7 +5,11 @@ const result = validateSchema(schema, { email: 'a@example.test' });
 void result;
 
 import type { Endpoint, ClientOptions } from '../../packages/uikit/dist/client/index.js';
-import type { SaplingsSession, AsyncState, AuthAdapter } from '../../packages/uikit/dist/react/index.js';
+import type {
+  SaplingsSession,
+  AsyncState,
+  AuthAdapter,
+} from '../../packages/uikit/dist/react/index.js';
 import type { MockRoute, RecordedRequest } from '../../packages/testing/dist/index.js';
 import type { Field, FormErrors, ValidationIssue } from '../../packages/uikit/dist/forms/index.js';
 import type { Store, PersistOptions } from '../../packages/uikit/dist/state/index.js';

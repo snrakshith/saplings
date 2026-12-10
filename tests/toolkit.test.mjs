@@ -3,7 +3,11 @@ import assert from 'node:assert/strict';
 import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { createClient, ClientError } from '../packages/uikit/dist/client/index.js';
-import { SaplingsProvider, usePermission, useFeatureFlag } from '../packages/uikit/dist/react/index.js';
+import {
+  SaplingsProvider,
+  usePermission,
+  useFeatureFlag,
+} from '../packages/uikit/dist/react/index.js';
 import { createMockFetch, jsonResponse } from '../packages/testing/dist/index.js';
 import { validateForm, SchemaForm } from '../packages/uikit/dist/forms/index.js';
 import { createStore, subscribeSelector } from '../packages/uikit/dist/state/standard.js';

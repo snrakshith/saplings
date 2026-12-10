@@ -23,7 +23,8 @@ for (const [key, mapping] of Object.entries(pkg.exports)) {
   if (types) await readFile(new URL('../' + types, import.meta.url));
   if (target.require && typeof target.require === 'object') {
     assert.ok(require(specifier), 'Missing CJS export: ' + key);
-    if (target.require.types) await readFile(new URL('../' + target.require.types, import.meta.url));
+    if (target.require.types)
+      await readFile(new URL('../' + target.require.types, import.meta.url));
   }
   checked++;
 }

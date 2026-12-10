@@ -5,7 +5,19 @@ import { fileURLToPath } from 'node:url';
 
 const root = fileURLToPath(new URL('../', import.meta.url));
 const manifest = JSON.parse(readFileSync(join(root, 'package.json'), 'utf8'));
-const modules = ['client', 'forms', 'hooks', 'i18n', 'react', 'remote-config', 'state', 'storage', 'support', 'utils', 'validation'];
+const modules = [
+  'client',
+  'forms',
+  'hooks',
+  'i18n',
+  'react',
+  'remote-config',
+  'state',
+  'storage',
+  'support',
+  'utils',
+  'validation',
+];
 assert.equal(manifest.name, '@saplings/uikit');
 for (const name of modules) {
   assert.ok(existsSync(join(root, 'src', name)), 'Missing source module: ' + name);
@@ -14,7 +26,11 @@ for (const name of modules) {
 assert.ok(!existsSync(join(root, 'validations', 'package.json')));
 for (const name of ['dependencies', 'devDependencies', 'optionalDependencies']) {
   for (const dependency of Object.keys(manifest[name] ?? {})) {
-    assert.ok(!modules.includes(dependency.replace(/^@saplings\//, '')) && dependency !== '@saplings/validations', 'Old module dependency: ' + dependency);
+    assert.ok(
+      !modules.includes(dependency.replace(/^@saplings\//, '')) &&
+        dependency !== '@saplings/validations',
+      'Old module dependency: ' + dependency,
+    );
   }
 }
 function walk(directory) {
@@ -24,9 +40,15 @@ function walk(directory) {
     else if (entry.name === 'package.json') assert.fail('Nested package manifest: ' + path);
     else if (/\.[cm]?tsx?$/.test(entry.name)) {
       const content = readFileSync(path, 'utf8');
-      assert.doesNotMatch(content, /['"]@saplings\/(?:client|forms|hooks|i18n|react|remote-config|state|storage|support|utils|validations)(?:\/|['"])/, path);
+      assert.doesNotMatch(
+        content,
+        /['"]@saplings\/(?:client|forms|hooks|i18n|react|remote-config|state|storage|support|utils|validations)(?:\/|['"])/,
+        path,
+      );
     }
   }
 }
 walk(join(root, 'src'));
-console.log('Verified one UI kit manifest, eleven source feature folders and no legacy internal workspace imports.');
+console.log(
+  'Verified one UI kit manifest, eleven source feature folders and no legacy internal workspace imports.',
+);
