@@ -1,0 +1,44 @@
+# Loki — consolidated domain workspace
+
+Loki has one frontend entry and one public backend address. Existing domain features are preserved as separate modules; the platform sidebar groups them by purpose. Existing page-level navigation and domain providers are retained. This is an integration refactor, not a feature expansion.
+
+## Domain map
+
+| Group | UI route | Public API prefix | Original backend |
+| --- | --- | --- | --- |
+| Platform administration | /config, /dcs | /api/config, /api/dcs | Express / MongoDB |
+| Content management | /cms | /api/cms | Existing CMS editor / MongoDB |
+| Content management | /content-studio | /content-studio/api | Sapling CMS / PostgreSQL |
+| Learning management | /lms | /lms/api | LMS / MongoDB |
+| Forms and surveys | /forma, /f/:id | /typeform/api | Forma / MongoDB |
+| Productivity | /task-master | /notes/api | Task Master / MongoDB |
+| Document management | /vaulta | /api/dm | Vaulta / MongoDB |
+
+No CRM implementation was found in the source tree; none was added.
+
+## Structure
+
+- `ui/src`: existing platform UI and common shell.
+- `ui/domains`: relocated original UI source trees, including original manifests/configs for reference. The unified build uses `ui/package.json`; do not install each UI separately.
+- `server/src`: public gateway, route registry and original platform backend.
+- `server/domains`: relocated domain APIs with their existing dependencies, middleware, databases and assets; the CMS SDK, Docker Compose and domain documentation remain with CMS.
+- `docs/domains`: relocated domain notes, Postman collection, and former platform UI manifest/lock for provenance.
+
+## Run
+
+Use Node 22+ and npm. From `platforms/loki`:
+
+1. Configure each domain backend's own environment file in its server directory; CMS API needs `DATABASE_URL` and a strong `JWT_SECRET`. Copy its example from `server/domains/cms/.env.example` into `server/domains/cms/apps/api/.env` and follow the original CMS docs for schema and S3 setup. Configure Vaulta storage and LMS auth using their original settings. Keep MongoDB and PostgreSQL running as appropriate.
+2. Run `npm run install:all` to install the frontend, platform server and API module dependencies. The consolidated UI lockfile must be generated and committed before release.
+3. Run `npm run build`, then `npm start`; open http://127.0.0.1:5000. For UI development, start the backend and run `npm run dev:ui` in another terminal; open http://localhost:3000.
+4. Run `npm test` for the gateway route mapping tests.
+
+## Isolation
+
+The backend entry starts six existing API implementations as loopback-only child processes (ports 5101–5106), with one public HTTP gateway on port 5000. This preserves incompatible Express versions, Mongoose default connections, relative Vaulta storage paths and per-domain environment variables. It is not a single-process modular monolith. The API gateway forwards streams without buffering, preserving multipart uploads, response status, and cookies. Set `LOKI_HOST` and `LOKI_PORT` for the public listener; the Vite development proxy assumes port 5000. Domain secrets can be configured in domain-local .env files or with names such as `LOKI_LMS_JWT_SECRET`, `LOKI_CMS_DATABASE_URL` and `LOKI_VAULTA_MONGODB_URI`; unscoped parent values for shared secret/DB names are intentionally not passed through.
+
+The domain navigation uses a single React root and one Vite build, with lazy-loaded views and domain-local router basenames. Switching domains loads a new document to isolate existing global styles and state. Existing public form links remain outside the administrative sidebar. Existing domain auth remains separate; no unified sign-on or cross-domain role changes were introduced.
+
+## Release checks
+
+The draft requires dependency install/build/typecheck, browser regression checks for all eight sidebar entries and existing public form routes, database/API integration checks, and upload/download and cookie verification. Compare moved blobs against the baseline and review routing changes before merge. Historical documentation and standalone manifests may still reference former paths; update references as part of validation, without dropping original material.

@@ -1,5 +1,5 @@
 const API_BASE_URL =
-  import.meta.env.VITE_API_URL || "http://localhost:3000/lms";
+  import.meta.env.VITE_LMS_API_URL || "/lms";
 
 const defaultHeaders = {};
 

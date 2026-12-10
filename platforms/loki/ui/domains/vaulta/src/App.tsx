@@ -86,12 +86,12 @@ const AppRoutes: React.FC = () => {
   );
 };
 
-const App: React.FC = () => {
+const App: React.FC<{ basename?: string }> = ({ basename }) => {
   return (
     <ThemeProvider theme={theme}>
       <GlobalStyles />
       <AuthProvider>
-        <Router>
+        <Router basename={basename}>
           <AppRoutes />
         </Router>
       </AuthProvider>

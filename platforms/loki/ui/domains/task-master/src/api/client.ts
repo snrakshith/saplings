@@ -1,7 +1,7 @@
 import axios from "axios";
 
 const baseURL =
-  import.meta.env.VITE_API_URL ?? "http://localhost:3000/notes/api";
+  import.meta.env.VITE_TASK_MASTER_API_URL ?? "/notes/api";
 
 export const apiClient = axios.create({
   baseURL,

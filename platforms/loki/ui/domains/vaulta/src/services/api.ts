@@ -16,7 +16,7 @@ class ApiService {
   private baseURL: string;
 
   constructor() {
-    this.baseURL = import.meta.env.VITE_API_URL || 'http://localhost:4000/api/dm/';
+    this.baseURL = import.meta.env.VITE_VAULTA_API_URL || '/api/dm/';
     this.api = axios.create({
       baseURL: this.baseURL,
       timeout: 30000,
@@ -41,7 +41,7 @@ class ApiService {
         if (error.response?.status === 401) {
           localStorage.removeItem('token');
           localStorage.removeItem('user');
-          window.location.href = '/login';
+          window.location.href = window.location.pathname.startsWith('/vaulta') ? '/vaulta/login' : '/login';
         }
         return Promise.reject(error);
       }

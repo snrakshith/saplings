@@ -1,31 +1,38 @@
-import React from "react";
-import ReactDOM from "react-dom/client";
-import { BrowserRouter, Routes, Route, Navigate } from "react-router-dom";
-import { AppWrapper } from "./common/layout/index.tsx";
-import { DCSApp } from "./dcs/App.tsx";
-import { CMSApp } from "./editor/App.tsx";
-import { ConfigApp } from "./config/App.tsx";
+import React, { lazy, Suspense } from 'react';
+import ReactDOM from 'react-dom/client';
+import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
+import { AppWrapper } from './common/layout/index';
+const Config = lazy(() => import('./config/App').then(m => ({ default: m.ConfigApp })));
+const DCS = lazy(() => import('./dcs/App').then(m => ({ default: m.DCSApp })));
+const Editor = lazy(() => import('./editor/App').then(m => ({ default: m.CMSApp })));
+const Forma = lazy(() => import('../domains/forma/src/LokiModule'));
+const LMS = lazy(() => import('../domains/lms/src/LokiModule.jsx'));
+const TaskMaster = lazy(() => import('../domains/task-master/src/LokiModule'));
+const Vaulta = lazy(() => import('../domains/vaulta/src/App'));
+const ContentStudio = lazy(() => import('../domains/content-studio/src/App'));
 
-const App: React.FC = () => {
-  return (
-    <BrowserRouter>
-      <AppWrapper>
-        <Routes>
-          {/* Define routes for each sub-app */}
-          <Route path="/config/*" element={<ConfigApp />} />
-          <Route path="/cms/*" element={<CMSApp />} />
-          <Route path="/dcs/*" element={<DCSApp />} />
-
-          {/* Default redirect to ConfigApp or a Dashboard */}
-          <Route path="/" element={<Navigate to="/config" replace />} />
-        </Routes>
-      </AppWrapper>
-    </BrowserRouter>
-  );
-};
-
-ReactDOM.createRoot(document.getElementById("root")!).render(
-  <React.StrictMode>
-    <App />
-  </React.StrictMode>
-);
+function Platform() {
+  return <BrowserRouter><Routes>
+    <Route path="/config/*" element={<Config />} />
+    <Route path="/cms/*" element={<Editor />} />
+    <Route path="/dcs/*" element={<DCS />} />
+    <Route path="/" element={<Navigate to="/config" replace />} />
+    <Route path="*" element={<Navigate to="/config" replace />} />
+  </Routes></BrowserRouter>;
+}
+function App() {
+  const pathname = window.location.pathname;
+  const domain = pathname.split('/')[1];
+  const publicForm = domain === 'f' || (domain === 'forma' && pathname.startsWith('/forma/f/'));
+  const view = domain === 'forma' || domain === 'form' || domain === 'f'
+    ? <Forma basename={domain === 'forma' ? '/forma' : '/'} />
+    : domain === 'lms' ? <LMS />
+    : domain === 'task-master' ? <TaskMaster />
+    : domain === 'vaulta' ? <Vaulta basename="/vaulta" />
+    : domain === 'content-studio' ? <ContentStudio />
+    : <Platform />;
+  return <Suspense fallback={<div>Loading…</div>}>
+    {publicForm ? view : <AppWrapper>{view}</AppWrapper>}
+  </Suspense>;
+}
+ReactDOM.createRoot(document.getElementById('root')!).render(<React.StrictMode><App /></React.StrictMode>);
