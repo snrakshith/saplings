@@ -15,7 +15,7 @@ export function createStore<T extends object>(initialState: T): StoreApi<T> {
     setState(update) {
       const current = engine.getState();
       const next = typeof update === 'function' ? (update as (s: T) => Partial<T> | T)(current) : update;
-      engine.replace({ ...current, ...next });
+      engine.replace({ ...engine.getState(), ...next });
     },
     subscribe: engine.subscribe,
     destroy: engine.destroy,

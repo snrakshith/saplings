@@ -1,6 +1,6 @@
 # Single publishable UI kit
 
-One manifest, one source tree and one build. The eleven former nested module projects have been removed; their source code is now in `src/`, and their complete original documentation, licenses and historical configuration are in `docs/modules/`. Earlier source snapshots remain under `docs/consolidation/`.
+One manifest, one source tree and one build. The eleven former nested module projects have been removed; their source code is now in `src/`, and their complete original documentation, licenses and historical configuration are in `docs/modules/`. Earlier source snapshots remain under `docs/consolidation/`. Changed pre-flattening blobs are archived in `docs/consolidation/pre-flattening/` as text, not build inputs. All 543 pre-refactor files are thus traceable to their original bytes.
 
 | Area | Consolidation |
 | --- | --- |
@@ -19,4 +19,4 @@ One manifest, one source tree and one build. The eleven former nested module pro
 - Other former module roots and subpaths: `@saplings/uikit/<module>[/subpath]`.
 - SDK remains the canonical tenant storage implementation. Install a compatible SDK when consuming /storage.
 
-The build copies checked-in compatibility assets to dist; no nested module is published. Runtime, typecheck, pack and downstream migration must be verified before merge.
+The build copies checked-in compatibility assets to dist; no nested module is published. Runtime, typecheck, pack and complete downstream migration must be verified before merge. Run `pnpm run check:uikit-consumers` in a checked-out repository to identify remaining legacy imports and source paths; this guard has not been executed by the GitHub connector.

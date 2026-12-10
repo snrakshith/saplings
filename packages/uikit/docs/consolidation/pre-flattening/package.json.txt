@@ -1,0 +1,215 @@
+{
+  "name": "@saplings/uikit",
+  "version": "0.2.0",
+  "description": "Consolidated Saplings UI and application toolkit with React hooks, state, query, validation and shared utilities.",
+  "type": "module",
+  "sideEffects": false,
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    },
+    "./hooks": {
+      "types": "./dist/hooks/index.d.ts",
+      "import": "./dist/hooks/index.js"
+    },
+    "./state": {
+      "types": "./dist/state/index.d.ts",
+      "import": "./dist/state/index.js"
+    },
+    "./query": {
+      "types": "./dist/query/index.d.ts",
+      "import": "./dist/query/index.js"
+    },
+    "./validation": {
+      "types": "./dist/validation/index.d.ts",
+      "import": "./dist/validation/index.js"
+    },
+    "./utils": {
+      "types": "./dist/utils/index.d.ts",
+      "import": "./dist/utils/index.js"
+    },
+    "./utils/es-toolkit": {
+      "types": "./dist/utils/es-toolkit.d.ts",
+      "import": "./dist/utils/es-toolkit.js"
+    },
+    "./utils/date": {
+      "types": "./dist/utils/date.d.ts",
+      "import": "./dist/utils/date.js"
+    },
+    "./utils/fp": {
+      "types": "./dist/utils/fp.d.ts",
+      "import": "./dist/utils/fp.js"
+    },
+    "./utils/hooks": {
+      "types": "./dist/utils/hooks.d.ts",
+      "import": "./dist/utils/hooks.js"
+    },
+    "./utils/i18n": {
+      "types": "./dist/utils/i18n.d.ts",
+      "import": "./dist/utils/i18n.js"
+    },
+    "./utils/iterators": {
+      "types": "./dist/utils/iterators.d.ts",
+      "import": "./dist/utils/iterators.js"
+    },
+    "./utils/permissions": {
+      "types": "./dist/utils/permissions.d.ts",
+      "import": "./dist/utils/permissions.js"
+    },
+    "./utils/storage": {
+      "types": "./dist/utils/storage.d.ts",
+      "import": "./dist/utils/storage.js"
+    },
+    "./utils/types": {
+      "types": "./dist/utils/types.d.ts",
+      "import": "./dist/utils/types.js"
+    },
+    "./server": {
+      "node": {
+        "types": "./dist/server/server.d.ts",
+        "import": "./dist/server/server.js"
+      }
+    },
+    "./client": {
+      "types": "./dist/entries/client.d.ts",
+      "import": "./dist/entries/client.js"
+    },
+    "./forms": {
+      "types": "./dist/entries/forms.d.ts",
+      "import": "./dist/entries/forms.js"
+    },
+    "./react": {
+      "types": "./dist/entries/react.d.ts",
+      "import": "./dist/entries/react.js"
+    },
+    "./i18n": {
+      "types": "./dist/entries/i18n.d.ts",
+      "import": "./dist/entries/i18n.js"
+    },
+    "./remote-config": {
+      "node": {
+        "types": "./dist/entries/remote-config.d.ts",
+        "import": "./dist/entries/remote-config.js"
+      }
+    },
+    "./support": {
+      "types": "./dist/entries/support.d.ts",
+      "import": "./dist/entries/support.js"
+    },
+    "./storage": {
+      "node": {
+        "types": "./dist/entries/storage.d.ts",
+        "import": "./dist/entries/storage.js"
+      }
+    },
+    "./validations": {
+      "types": "./dist/entries/validations.d.ts",
+      "import": "./dist/entries/validations.js"
+    },
+    "./validations/native": {
+      "types": "./dist/entries/validations/native.d.ts",
+      "import": "./dist/entries/validations/native.js"
+    },
+    "./hooks/standard": {
+      "types": "./dist/entries/hooks/standard.d.ts",
+      "import": "./dist/entries/hooks/standard.js"
+    },
+    "./state/standard": {
+      "types": "./dist/entries/state/standard.d.ts",
+      "import": "./dist/entries/state/standard.js"
+    },
+    "./remote-config/browser": {
+      "types": "./dist/entries/remote-config/browser.d.ts",
+      "import": "./dist/entries/remote-config/browser.js"
+    },
+    "./utils/id": {
+      "types": "./dist/entries/utils/id.d.ts",
+      "import": "./dist/entries/utils/id.js"
+    },
+    "./utils/http": {
+      "node": {
+        "types": "./dist/entries/utils/http.d.ts",
+        "import": "./dist/entries/utils/http.js"
+      }
+    },
+    "./utils/adapter-app": {
+      "node": {
+        "types": "./dist/entries/utils/adapter-app.d.ts",
+        "import": "./dist/entries/utils/adapter-app.js"
+      }
+    },
+    "./utils/graphql": {
+      "node": {
+        "types": "./dist/entries/utils/graphql.d.ts",
+        "import": "./dist/entries/utils/graphql.js"
+      }
+    },
+    "./utils/image": {
+      "node": {
+        "types": "./dist/entries/utils/image.d.ts",
+        "import": "./dist/entries/utils/image.js"
+      }
+    }
+  },
+  "files": [
+    "dist",
+    "README.md",
+    "CHANGELOG.md",
+    "LICENSE",
+    "docs/validation/LICENSE"
+  ],
+  "scripts": {
+    "build": "tsc -p tsconfig.validation.json && tsc -p tsconfig.json",
+    "typecheck": "tsc --noEmit -p tsconfig.json && tsc -p tsconfig.validation.json",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "test:exports": "pnpm run build && node scripts/check-exports.mjs",
+    "verify": "pnpm run typecheck && pnpm test && pnpm run test:exports"
+  },
+  "peerDependencies": {
+    "react": "^18.2.0 || ^19.0.0"
+  },
+  "devDependencies": {
+    "@types/node": "^26.0.0",
+    "@types/react": "^19.3.0",
+    "@types/react-dom": "^19.3.0",
+    "react": "^19.3.0",
+    "react-dom": "^19.3.0",
+    "typescript": "^5.9.3",
+    "vitest": "5.0.0"
+  },
+  "engines": {
+    "node": ">=22"
+  },
+  "license": "MIT",
+  "peerDependenciesMeta": {
+    "react": {
+      "optional": true
+    }
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/snrakshith/saplings.git",
+    "directory": "packages/uikit"
+  },
+  "publishConfig": {
+    "access": "public",
+    "registry": "https://registry.npmjs.org/"
+  },
+  "dependencies": {
+    "@saplings/client": "workspace:*",
+    "@saplings/forms": "workspace:*",
+    "@saplings/hooks": "workspace:*",
+    "@saplings/i18n": "workspace:*",
+    "@saplings/react": "workspace:*",
+    "@saplings/remote-config": "workspace:*",
+    "@saplings/state": "workspace:*",
+    "@saplings/storage": "workspace:*",
+    "@saplings/support": "workspace:*",
+    "@saplings/utils": "workspace:*",
+    "@saplings/validations": "workspace:*"
+  }
+}

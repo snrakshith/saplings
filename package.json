@@ -105,7 +105,8 @@
     "test:mcp": "vitest run --config vitest.config.mts packages/mcp/tests",
     "test:adapters:stores": "vitest run --config vitest.integration.config.mts tests/integration/adapter-stores.test.mjs",
     "test:toolkit": "pnpm --filter @saplings/uikit test",
-    "build:uikit": "pnpm run build:types && pnpm --filter @saplings/uikit run build"
+    "build:uikit": "pnpm run build:types && pnpm --filter @saplings/uikit run build",
+    "check:uikit-consumers": "node scripts/check-uikit-consumers.mjs"
   },
   "devDependencies": {
     "@aws-sdk/client-s3": "^3.0.0",
