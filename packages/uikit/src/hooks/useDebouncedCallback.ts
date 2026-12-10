@@ -1,4 +1,4 @@
-import { useDebouncedCallback as useStandardDebouncedCallback } from '@saplings/hooks';
+import { useDebouncedCallback as useStandardDebouncedCallback } from './state.js';
 
 /** Preserve the original callable API while sharing the debounce implementation. */
 export function useDebouncedCallback<A extends unknown[]>(callback: (...args: A) => void, delay = 300) {

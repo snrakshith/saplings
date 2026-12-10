@@ -16,12 +16,12 @@ import type {
   ComponentSize as UiSize,
   ResponsiveValue as UiResponsive,
 } from '@saplings/ui-core';
-import type { AsyncState as HookState, StorageCodec as HookCodec } from '@saplings/hooks';
-import type { Result as UtilsResult, DeepPartial as UtilsPartial } from '@saplings/utils';
+import type { AsyncState as HookState, StorageCodec as HookCodec } from '@saplings/uikit/hooks/standard';
+import type { Result as UtilsResult, DeepPartial as UtilsPartial } from '@saplings/uikit/utils';
 import type {
   FormSchema as ExistingSchema,
   ValidationIssue as ExistingIssue,
-} from '../../packages/uikit/forms/dist/index.js';
+} from '../../packages/uikit/dist/forms/index.js';
 import type { WorkloadInput, DeploymentRecord } from '@saplings/types/infra';
 import type {
   WorkloadInput as ExistingWorkload,

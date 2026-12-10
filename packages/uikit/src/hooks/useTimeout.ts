@@ -1,1 +1,1 @@
-export { useTimeout } from '@saplings/hooks';
+export { useTimeout } from './standard.js';

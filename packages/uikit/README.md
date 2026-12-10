@@ -18,11 +18,11 @@ For Node-only helpers use `@saplings/uikit/server`; for framework-free validatio
 
 ## Existing UI kit modules
 
-The existing modules are available through `@saplings/uikit/client`, `/forms`, `/react`, `/i18n`, `/validations`, `/validations/native`, `/hooks/standard`, `/state/standard`, `/remote-config/browser`, and the Node-only `/remote-config`, `/storage`, `/support` (support is also browser-safe), `/server` and server utility entries. The existing nested workspace packages retain their names for repository consumers; this is the consolidated public entry point, not removal of the 11 nested package contracts. See [consolidation decisions](./docs/UIKIT_CONSOLIDATION.md).
+The existing modules are available through `@saplings/uikit/client`, `/forms`, `/react`, `/i18n`, `/validations`, `/validations/native`, `/hooks/standard`, `/state/standard`, `/remote-config/browser`, and the Node-only `/remote-config`, `/storage`, `/support` (support is also browser-safe), `/server` and server utility entries. All implementations now live under one src tree and one package manifest. The former module documentation is retained in docs/modules. The storage entry requires the optional SDK peer. See [consolidation decisions](./docs/UIKIT_CONSOLIDATION.md).
 
 ## Requirements
 - Node.js 22+
-- React 18+ for React hooks, state, query and the root entry; optional for standalone utilities and validation
+- React 18.2+ for React hooks, state, query and the root entry; optional for standalone utilities and validation
 - TypeScript 5.8+ recommended
 
 ## Install locally

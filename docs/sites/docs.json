@@ -100,7 +100,7 @@
           "packages/kingsman",
           "packages/middleware",
           "packages/observability",
-          "packages/remote-config",
+          "uikit/remote-config",
           "packages/miner",
           "packages/security",
           "packages/adapters"
@@ -112,19 +112,19 @@
           "packages/icons-core",
           "packages/icons-web",
           "packages/icons-native",
-          "packages/hooks",
+          "uikit/hooks",
           "packages/murphi-ui",
           "packages/murph-appui",
           "packages/ui-core",
-          "packages/utils",
-          "packages/validations",
-          "packages/client",
-          "packages/react",
+          "uikit/utils",
+          "uikit/validations",
+          "uikit/client",
+          "uikit/react",
           "packages/testing",
           "packages/uikit",
-          "packages/forms",
-          "packages/state",
-          "packages/i18n",
+          "uikit/forms",
+          "uikit/state",
+          "uikit/i18n",
           "packages/data-grid",
           "packages/charts",
           "packages/search",
@@ -146,8 +146,8 @@
       {
         "group": "SaaS domain packages",
         "pages": [
-          "packages/storage",
-          "packages/support"
+          "uikit/storage",
+          "uikit/support"
         ]
       },
       {

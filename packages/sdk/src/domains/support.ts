@@ -1,2 +1,2 @@
 /** Compatibility import; canonical implementation lives in the domain package. */
-export * from '@saplings/support';
+export * from '@saplings/uikit/support';

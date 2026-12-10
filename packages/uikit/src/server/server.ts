@@ -1,1 +1,1 @@
-export * from '@saplings/utils/server';
+export * from '../utils/server.js';

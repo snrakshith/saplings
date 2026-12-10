@@ -1,18 +1,22 @@
-# UI kit consolidation
+# Single publishable UI kit
 
-The former toolkit root is now `packages/uikit`; the 11 existing modules remain under this directory and retain their package identities for existing consumers. New applications can adopt one dependency, `@saplings/uikit`, and import public subpaths. No former toolkit workspace remains.
+One manifest, one source tree and one build. The eleven former nested module projects have been removed; their source code is now in `src/`, and their complete original documentation, licenses and historical configuration are in `docs/modules/`. Earlier source snapshots remain under `docs/consolidation/`.
 
-## Decision register
-
-| Capability | Decision |
+| Area | Consolidation |
 | --- | --- |
-| ES utilities, date, FP, iterators, storage, permissions, localization, framework-neutral hooks, utility types | Re-export the existing UI kit utility modules; exported symbol coverage was compared. Existing hardened implementation wins. |
-| Node helpers | Reuse existing utils/server, exposed behind the Node condition. |
-| React hooks | Reuse shared hooks where signatures match; tuple toggle and callable debounce adapters preserve the earlier return shapes. Standard hooks are also available under /hooks/standard. |
-| Local/session storage, window size, event listener, clipboard, latest, click outside, layout effect | Retain previous implementations where return shapes or event/initialization semantics differ. |
-| State | Keep partial-merge store and React selector; expose replacement-state and persistence/channel/document features through /state/standard. |
-| Validation | Preserve original v schema and issues result at /validation; expose existing Zod compatibility at /validations and native parser at /validations/native. |
-| Query caching | Move original query client, mutation and query hooks without replacement. |
-| Other existing modules | Preserve client, forms, react, i18n, remote-config, storage and support under existing paths and expose facade entries. |
+| Hooks | Standard state, async, browser and storage implementations live in src/hooks. Tuple and callable adapters retain their contracts. |
+| State | One store engine powers partial merges and replacement semantics; persistence, selector, document and channel APIs are exported directly. |
+| Utilities | One canonical utility implementation per family; old server path forwards to the same server module. |
+| Validation | Foundation v, independent native schemas and Zod CJS/ESM compatibility live in src/validation. The 138 former validation export mappings are retained under /validations; foundation remains /validation. |
+| Forms | Accept both foundation issues and Zod-compatible error.issues without losing field mappings. |
+| Other modules | Client, forms, React bindings, i18n, remote config and support are direct source modules. SDK-owned storage is an optional peer integration, not another UI kit workspace. |
 
-Original replaced source files and manifests are retained as text under [original](./consolidation/original/) for review; they are not compiled or published. All source that is not demonstrably redundant is retained. Package version is unchanged; no publication is performed. Runtime parity, install, build and browser tests still require execution.
+## Import mapping
+
+- Former hooks root: `@saplings/uikit/hooks/standard` (object-shaped hooks); toolkit hooks remain `@saplings/uikit/hooks`.
+- Former state root: `@saplings/uikit/state/standard` (replacement semantics); toolkit partial merge stays `@saplings/uikit/state`.
+- Former validations root and all its subpaths: `@saplings/uikit/validations[/subpath]`.
+- Other former module roots and subpaths: `@saplings/uikit/<module>[/subpath]`.
+- SDK remains the canonical tenant storage implementation. Install a compatible SDK when consuming /storage.
+
+The build copies checked-in compatibility assets to dist; no nested module is published. Runtime, typecheck, pack and downstream migration must be verified before merge.

@@ -1,1 +1,1 @@
-export { useMediaQuery } from '@saplings/hooks';
+export { useMediaQuery } from './standard.js';

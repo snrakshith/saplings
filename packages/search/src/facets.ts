@@ -19,4 +19,4 @@ export function facetCounts<T>(
   return counts;
 }
 /** Debounce and throttle are shared with the utils package; cancel pending debounce work on teardown. */
-export { debounce, throttle } from '@saplings/utils/es-toolkit';
+export { debounce, throttle } from '@saplings/uikit/utils/es-toolkit';

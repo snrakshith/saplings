@@ -69,100 +69,715 @@
     },
     "./server": {
       "node": {
-        "types": "./dist/server/server.d.ts",
-        "import": "./dist/server/server.js"
+        "types": "./dist/utils/server.d.ts",
+        "import": "./dist/utils/server.js"
       }
     },
     "./client": {
-      "types": "./dist/entries/client.d.ts",
-      "import": "./dist/entries/client.js"
+      "types": "./dist/client/index.d.ts",
+      "import": "./dist/client/index.js"
     },
     "./forms": {
-      "types": "./dist/entries/forms.d.ts",
-      "import": "./dist/entries/forms.js"
+      "types": "./dist/forms/index.d.ts",
+      "import": "./dist/forms/index.js"
     },
     "./react": {
-      "types": "./dist/entries/react.d.ts",
-      "import": "./dist/entries/react.js"
+      "types": "./dist/react/index.d.ts",
+      "import": "./dist/react/index.js"
     },
     "./i18n": {
-      "types": "./dist/entries/i18n.d.ts",
-      "import": "./dist/entries/i18n.js"
+      "types": "./dist/i18n/index.d.ts",
+      "import": "./dist/i18n/index.js"
     },
     "./remote-config": {
       "node": {
-        "types": "./dist/entries/remote-config.d.ts",
-        "import": "./dist/entries/remote-config.js"
+        "types": "./dist/remote-config/index.d.ts",
+        "import": "./dist/remote-config/index.js"
       }
     },
     "./support": {
-      "types": "./dist/entries/support.d.ts",
-      "import": "./dist/entries/support.js"
+      "types": "./dist/support/index.d.ts",
+      "import": "./dist/support/index.js"
     },
     "./storage": {
       "node": {
-        "types": "./dist/entries/storage.d.ts",
-        "import": "./dist/entries/storage.js"
+        "types": "./dist/storage/index.d.mts",
+        "import": "./dist/storage/index.mjs"
       }
     },
     "./validations": {
-      "types": "./dist/entries/validations.d.ts",
-      "import": "./dist/entries/validations.js"
+      "import": {
+        "types": "./dist/validation/compat/index.d.mts",
+        "default": "./dist/validation/compat/index.mjs"
+      },
+      "require": {
+        "types": "./dist/validation/compat/index.d.cts",
+        "default": "./dist/validation/compat/index.cjs"
+      }
     },
     "./validations/native": {
-      "types": "./dist/entries/validations/native.d.ts",
-      "import": "./dist/entries/validations/native.js"
+      "types": "./dist/validation/native.d.ts",
+      "import": "./dist/validation/native.js"
     },
     "./hooks/standard": {
-      "types": "./dist/entries/hooks/standard.d.ts",
-      "import": "./dist/entries/hooks/standard.js"
+      "types": "./dist/hooks/standard.d.ts",
+      "import": "./dist/hooks/standard.js"
     },
     "./state/standard": {
-      "types": "./dist/entries/state/standard.d.ts",
-      "import": "./dist/entries/state/standard.js"
+      "types": "./dist/state/standard.d.ts",
+      "import": "./dist/state/standard.js"
     },
     "./remote-config/browser": {
-      "types": "./dist/entries/remote-config/browser.d.ts",
-      "import": "./dist/entries/remote-config/browser.js"
+      "types": "./dist/remote-config/browser.d.ts",
+      "import": "./dist/remote-config/browser.js"
     },
     "./utils/id": {
-      "types": "./dist/entries/utils/id.d.ts",
-      "import": "./dist/entries/utils/id.js"
+      "types": "./dist/utils/id.d.ts",
+      "import": "./dist/utils/id.js"
     },
     "./utils/http": {
-      "node": {
-        "types": "./dist/entries/utils/http.d.ts",
-        "import": "./dist/entries/utils/http.js"
-      }
+      "types": "./dist/utils/http.d.ts",
+      "import": "./dist/utils/http.js"
     },
     "./utils/adapter-app": {
       "node": {
-        "types": "./dist/entries/utils/adapter-app.d.ts",
-        "import": "./dist/entries/utils/adapter-app.js"
+        "types": "./dist/utils/adapter-app.d.ts",
+        "import": "./dist/utils/adapter-app.js"
       }
     },
     "./utils/graphql": {
       "node": {
-        "types": "./dist/entries/utils/graphql.d.ts",
-        "import": "./dist/entries/utils/graphql.js"
+        "types": "./dist/utils/graphql.d.ts",
+        "import": "./dist/utils/graphql.js"
       }
     },
     "./utils/image": {
       "node": {
-        "types": "./dist/entries/utils/image.d.ts",
-        "import": "./dist/entries/utils/image.js"
+        "types": "./dist/utils/image.d.ts",
+        "import": "./dist/utils/image.js"
       }
-    }
+    },
+    "./validation/native": {
+      "types": "./dist/validation/native.d.ts",
+      "import": "./dist/validation/native.js"
+    },
+    "./validation/zod": {
+      "types": "./dist/validation/zod.d.ts",
+      "import": "./dist/validation/zod.js"
+    },
+    "./utils/server": {
+      "node": {
+        "types": "./dist/utils/server.d.ts",
+        "import": "./dist/utils/server.js"
+      }
+    },
+    "./validations/mini": {
+      "import": {
+        "types": "./dist/validation/compat/mini.d.mts",
+        "default": "./dist/validation/compat/mini.mjs"
+      },
+      "require": {
+        "types": "./dist/validation/compat/mini.d.cts",
+        "default": "./dist/validation/compat/mini.cjs"
+      }
+    },
+    "./validations/compile": {
+      "import": {
+        "types": "./dist/validation/compat/compile.d.mts",
+        "default": "./dist/validation/compat/compile.mjs"
+      },
+      "require": {
+        "types": "./dist/validation/compat/compile.d.cts",
+        "default": "./dist/validation/compat/compile.cjs"
+      }
+    },
+    "./validations/locales": {
+      "import": {
+        "types": "./dist/validation/compat/locales.d.mts",
+        "default": "./dist/validation/compat/locales.mjs"
+      },
+      "require": {
+        "types": "./dist/validation/compat/locales.d.cts",
+        "default": "./dist/validation/compat/locales.cjs"
+      }
+    },
+    "./validations/v3": {
+      "import": {
+        "types": "./dist/validation/compat/v3.d.mts",
+        "default": "./dist/validation/compat/v3.mjs"
+      },
+      "require": {
+        "types": "./dist/validation/compat/v3.d.cts",
+        "default": "./dist/validation/compat/v3.cjs"
+      }
+    },
+    "./validations/v4": {
+      "import": {
+        "types": "./dist/validation/compat/v4.d.mts",
+        "default": "./dist/validation/compat/v4.mjs"
+      },
+      "require": {
+        "types": "./dist/validation/compat/v4.d.cts",
+        "default": "./dist/validation/compat/v4.cjs"
+      }
+    },
+    "./validations/v4-mini": {
+      "import": {
+        "types": "./dist/validation/compat/v4-mini.d.mts",
+        "default": "./dist/validation/compat/v4-mini.mjs"
+      },
+      "require": {
+        "types": "./dist/validation/compat/v4-mini.d.cts",
+        "default": "./dist/validation/compat/v4-mini.cjs"
+      }
+    },
+    "./validations/v4/mini": {
+      "import": {
+        "types": "./dist/validation/compat/v4/mini.d.mts",
+        "default": "./dist/validation/compat/v4/mini.mjs"
+      },
+      "require": {
+        "types": "./dist/validation/compat/v4/mini.d.cts",
+        "default": "./dist/validation/compat/v4/mini.cjs"
+      }
+    },
+    "./validations/v4/core": {
+      "import": {
+        "types": "./dist/validation/compat/v4-core.d.mts",
+        "default": "./dist/validation/compat/v4-core.mjs"
+      },
+      "require": {
+        "types": "./dist/validation/compat/v4-core.d.cts",
+        "default": "./dist/validation/compat/v4-core.cjs"
+      }
+    },
+    "./validations/v4/locales": {
+      "import": {
+        "types": "./dist/validation/compat/v4-locales.d.mts",
+        "default": "./dist/validation/compat/v4-locales.mjs"
+      },
+      "require": {
+        "types": "./dist/validation/compat/v4-locales.d.cts",
+        "default": "./dist/validation/compat/v4-locales.cjs"
+      }
+    },
+    "./validations/package.json": "./package.json",
+    "./validations/v4/locales/ar.js": {
+      "types": "./dist/validation/compat/locales/ar.d.ts",
+      "default": "./dist/validation/compat/locales/ar.js"
+    },
+    "./validations/v4/locales/ar.cjs": {
+      "types": "./dist/validation/compat/locales/ar.d.cts",
+      "default": "./dist/validation/compat/locales/ar.cjs"
+    },
+    "./validations/v4/locales/az.js": {
+      "types": "./dist/validation/compat/locales/az.d.ts",
+      "default": "./dist/validation/compat/locales/az.js"
+    },
+    "./validations/v4/locales/az.cjs": {
+      "types": "./dist/validation/compat/locales/az.d.cts",
+      "default": "./dist/validation/compat/locales/az.cjs"
+    },
+    "./validations/v4/locales/be.js": {
+      "types": "./dist/validation/compat/locales/be.d.ts",
+      "default": "./dist/validation/compat/locales/be.js"
+    },
+    "./validations/v4/locales/be.cjs": {
+      "types": "./dist/validation/compat/locales/be.d.cts",
+      "default": "./dist/validation/compat/locales/be.cjs"
+    },
+    "./validations/v4/locales/bg.js": {
+      "types": "./dist/validation/compat/locales/bg.d.ts",
+      "default": "./dist/validation/compat/locales/bg.js"
+    },
+    "./validations/v4/locales/bg.cjs": {
+      "types": "./dist/validation/compat/locales/bg.d.cts",
+      "default": "./dist/validation/compat/locales/bg.cjs"
+    },
+    "./validations/v4/locales/bn.js": {
+      "types": "./dist/validation/compat/locales/bn.d.ts",
+      "default": "./dist/validation/compat/locales/bn.js"
+    },
+    "./validations/v4/locales/bn.cjs": {
+      "types": "./dist/validation/compat/locales/bn.d.cts",
+      "default": "./dist/validation/compat/locales/bn.cjs"
+    },
+    "./validations/v4/locales/ca.js": {
+      "types": "./dist/validation/compat/locales/ca.d.ts",
+      "default": "./dist/validation/compat/locales/ca.js"
+    },
+    "./validations/v4/locales/ca.cjs": {
+      "types": "./dist/validation/compat/locales/ca.d.cts",
+      "default": "./dist/validation/compat/locales/ca.cjs"
+    },
+    "./validations/v4/locales/ckb.js": {
+      "types": "./dist/validation/compat/locales/ckb.d.ts",
+      "default": "./dist/validation/compat/locales/ckb.js"
+    },
+    "./validations/v4/locales/ckb.cjs": {
+      "types": "./dist/validation/compat/locales/ckb.d.cts",
+      "default": "./dist/validation/compat/locales/ckb.cjs"
+    },
+    "./validations/v4/locales/cs.js": {
+      "types": "./dist/validation/compat/locales/cs.d.ts",
+      "default": "./dist/validation/compat/locales/cs.js"
+    },
+    "./validations/v4/locales/cs.cjs": {
+      "types": "./dist/validation/compat/locales/cs.d.cts",
+      "default": "./dist/validation/compat/locales/cs.cjs"
+    },
+    "./validations/v4/locales/da.js": {
+      "types": "./dist/validation/compat/locales/da.d.ts",
+      "default": "./dist/validation/compat/locales/da.js"
+    },
+    "./validations/v4/locales/da.cjs": {
+      "types": "./dist/validation/compat/locales/da.d.cts",
+      "default": "./dist/validation/compat/locales/da.cjs"
+    },
+    "./validations/v4/locales/de.js": {
+      "types": "./dist/validation/compat/locales/de.d.ts",
+      "default": "./dist/validation/compat/locales/de.js"
+    },
+    "./validations/v4/locales/de.cjs": {
+      "types": "./dist/validation/compat/locales/de.d.cts",
+      "default": "./dist/validation/compat/locales/de.cjs"
+    },
+    "./validations/v4/locales/el.js": {
+      "types": "./dist/validation/compat/locales/el.d.ts",
+      "default": "./dist/validation/compat/locales/el.js"
+    },
+    "./validations/v4/locales/el.cjs": {
+      "types": "./dist/validation/compat/locales/el.d.cts",
+      "default": "./dist/validation/compat/locales/el.cjs"
+    },
+    "./validations/v4/locales/en.js": {
+      "types": "./dist/validation/compat/locales/en.d.ts",
+      "default": "./dist/validation/compat/locales/en.js"
+    },
+    "./validations/v4/locales/en.cjs": {
+      "types": "./dist/validation/compat/locales/en.d.cts",
+      "default": "./dist/validation/compat/locales/en.cjs"
+    },
+    "./validations/v4/locales/eo.js": {
+      "types": "./dist/validation/compat/locales/eo.d.ts",
+      "default": "./dist/validation/compat/locales/eo.js"
+    },
+    "./validations/v4/locales/eo.cjs": {
+      "types": "./dist/validation/compat/locales/eo.d.cts",
+      "default": "./dist/validation/compat/locales/eo.cjs"
+    },
+    "./validations/v4/locales/es.js": {
+      "types": "./dist/validation/compat/locales/es.d.ts",
+      "default": "./dist/validation/compat/locales/es.js"
+    },
+    "./validations/v4/locales/es.cjs": {
+      "types": "./dist/validation/compat/locales/es.d.cts",
+      "default": "./dist/validation/compat/locales/es.cjs"
+    },
+    "./validations/v4/locales/fa.js": {
+      "types": "./dist/validation/compat/locales/fa.d.ts",
+      "default": "./dist/validation/compat/locales/fa.js"
+    },
+    "./validations/v4/locales/fa.cjs": {
+      "types": "./dist/validation/compat/locales/fa.d.cts",
+      "default": "./dist/validation/compat/locales/fa.cjs"
+    },
+    "./validations/v4/locales/fi.js": {
+      "types": "./dist/validation/compat/locales/fi.d.ts",
+      "default": "./dist/validation/compat/locales/fi.js"
+    },
+    "./validations/v4/locales/fi.cjs": {
+      "types": "./dist/validation/compat/locales/fi.d.cts",
+      "default": "./dist/validation/compat/locales/fi.cjs"
+    },
+    "./validations/v4/locales/fr.js": {
+      "types": "./dist/validation/compat/locales/fr.d.ts",
+      "default": "./dist/validation/compat/locales/fr.js"
+    },
+    "./validations/v4/locales/fr.cjs": {
+      "types": "./dist/validation/compat/locales/fr.d.cts",
+      "default": "./dist/validation/compat/locales/fr.cjs"
+    },
+    "./validations/v4/locales/fr-CA.js": {
+      "types": "./dist/validation/compat/locales/fr-CA.d.ts",
+      "default": "./dist/validation/compat/locales/fr-CA.js"
+    },
+    "./validations/v4/locales/fr-CA.cjs": {
+      "types": "./dist/validation/compat/locales/fr-CA.d.cts",
+      "default": "./dist/validation/compat/locales/fr-CA.cjs"
+    },
+    "./validations/v4/locales/gu.js": {
+      "types": "./dist/validation/compat/locales/gu.d.ts",
+      "default": "./dist/validation/compat/locales/gu.js"
+    },
+    "./validations/v4/locales/gu.cjs": {
+      "types": "./dist/validation/compat/locales/gu.d.cts",
+      "default": "./dist/validation/compat/locales/gu.cjs"
+    },
+    "./validations/v4/locales/he.js": {
+      "types": "./dist/validation/compat/locales/he.d.ts",
+      "default": "./dist/validation/compat/locales/he.js"
+    },
+    "./validations/v4/locales/he.cjs": {
+      "types": "./dist/validation/compat/locales/he.d.cts",
+      "default": "./dist/validation/compat/locales/he.cjs"
+    },
+    "./validations/v4/locales/hi.js": {
+      "types": "./dist/validation/compat/locales/hi.d.ts",
+      "default": "./dist/validation/compat/locales/hi.js"
+    },
+    "./validations/v4/locales/hi.cjs": {
+      "types": "./dist/validation/compat/locales/hi.d.cts",
+      "default": "./dist/validation/compat/locales/hi.cjs"
+    },
+    "./validations/v4/locales/hr.js": {
+      "types": "./dist/validation/compat/locales/hr.d.ts",
+      "default": "./dist/validation/compat/locales/hr.js"
+    },
+    "./validations/v4/locales/hr.cjs": {
+      "types": "./dist/validation/compat/locales/hr.d.cts",
+      "default": "./dist/validation/compat/locales/hr.cjs"
+    },
+    "./validations/v4/locales/hu.js": {
+      "types": "./dist/validation/compat/locales/hu.d.ts",
+      "default": "./dist/validation/compat/locales/hu.js"
+    },
+    "./validations/v4/locales/hu.cjs": {
+      "types": "./dist/validation/compat/locales/hu.d.cts",
+      "default": "./dist/validation/compat/locales/hu.cjs"
+    },
+    "./validations/v4/locales/hy.js": {
+      "types": "./dist/validation/compat/locales/hy.d.ts",
+      "default": "./dist/validation/compat/locales/hy.js"
+    },
+    "./validations/v4/locales/hy.cjs": {
+      "types": "./dist/validation/compat/locales/hy.d.cts",
+      "default": "./dist/validation/compat/locales/hy.cjs"
+    },
+    "./validations/v4/locales/id.js": {
+      "types": "./dist/validation/compat/locales/id.d.ts",
+      "default": "./dist/validation/compat/locales/id.js"
+    },
+    "./validations/v4/locales/id.cjs": {
+      "types": "./dist/validation/compat/locales/id.d.cts",
+      "default": "./dist/validation/compat/locales/id.cjs"
+    },
+    "./validations/v4/locales/is.js": {
+      "types": "./dist/validation/compat/locales/is.d.ts",
+      "default": "./dist/validation/compat/locales/is.js"
+    },
+    "./validations/v4/locales/is.cjs": {
+      "types": "./dist/validation/compat/locales/is.d.cts",
+      "default": "./dist/validation/compat/locales/is.cjs"
+    },
+    "./validations/v4/locales/it.js": {
+      "types": "./dist/validation/compat/locales/it.d.ts",
+      "default": "./dist/validation/compat/locales/it.js"
+    },
+    "./validations/v4/locales/it.cjs": {
+      "types": "./dist/validation/compat/locales/it.d.cts",
+      "default": "./dist/validation/compat/locales/it.cjs"
+    },
+    "./validations/v4/locales/ja.js": {
+      "types": "./dist/validation/compat/locales/ja.d.ts",
+      "default": "./dist/validation/compat/locales/ja.js"
+    },
+    "./validations/v4/locales/ja.cjs": {
+      "types": "./dist/validation/compat/locales/ja.d.cts",
+      "default": "./dist/validation/compat/locales/ja.cjs"
+    },
+    "./validations/v4/locales/ka.js": {
+      "types": "./dist/validation/compat/locales/ka.d.ts",
+      "default": "./dist/validation/compat/locales/ka.js"
+    },
+    "./validations/v4/locales/ka.cjs": {
+      "types": "./dist/validation/compat/locales/ka.d.cts",
+      "default": "./dist/validation/compat/locales/ka.cjs"
+    },
+    "./validations/v4/locales/kh.js": {
+      "types": "./dist/validation/compat/locales/kh.d.ts",
+      "default": "./dist/validation/compat/locales/kh.js"
+    },
+    "./validations/v4/locales/kh.cjs": {
+      "types": "./dist/validation/compat/locales/kh.d.cts",
+      "default": "./dist/validation/compat/locales/kh.cjs"
+    },
+    "./validations/v4/locales/km.js": {
+      "types": "./dist/validation/compat/locales/km.d.ts",
+      "default": "./dist/validation/compat/locales/km.js"
+    },
+    "./validations/v4/locales/km.cjs": {
+      "types": "./dist/validation/compat/locales/km.d.cts",
+      "default": "./dist/validation/compat/locales/km.cjs"
+    },
+    "./validations/v4/locales/kn.js": {
+      "types": "./dist/validation/compat/locales/kn.d.ts",
+      "default": "./dist/validation/compat/locales/kn.js"
+    },
+    "./validations/v4/locales/kn.cjs": {
+      "types": "./dist/validation/compat/locales/kn.d.cts",
+      "default": "./dist/validation/compat/locales/kn.cjs"
+    },
+    "./validations/v4/locales/ko.js": {
+      "types": "./dist/validation/compat/locales/ko.d.ts",
+      "default": "./dist/validation/compat/locales/ko.js"
+    },
+    "./validations/v4/locales/ko.cjs": {
+      "types": "./dist/validation/compat/locales/ko.d.cts",
+      "default": "./dist/validation/compat/locales/ko.cjs"
+    },
+    "./validations/v4/locales/lt.js": {
+      "types": "./dist/validation/compat/locales/lt.d.ts",
+      "default": "./dist/validation/compat/locales/lt.js"
+    },
+    "./validations/v4/locales/lt.cjs": {
+      "types": "./dist/validation/compat/locales/lt.d.cts",
+      "default": "./dist/validation/compat/locales/lt.cjs"
+    },
+    "./validations/v4/locales/mk.js": {
+      "types": "./dist/validation/compat/locales/mk.d.ts",
+      "default": "./dist/validation/compat/locales/mk.js"
+    },
+    "./validations/v4/locales/mk.cjs": {
+      "types": "./dist/validation/compat/locales/mk.d.cts",
+      "default": "./dist/validation/compat/locales/mk.cjs"
+    },
+    "./validations/v4/locales/ms.js": {
+      "types": "./dist/validation/compat/locales/ms.d.ts",
+      "default": "./dist/validation/compat/locales/ms.js"
+    },
+    "./validations/v4/locales/ms.cjs": {
+      "types": "./dist/validation/compat/locales/ms.d.cts",
+      "default": "./dist/validation/compat/locales/ms.cjs"
+    },
+    "./validations/v4/locales/ne.js": {
+      "types": "./dist/validation/compat/locales/ne.d.ts",
+      "default": "./dist/validation/compat/locales/ne.js"
+    },
+    "./validations/v4/locales/ne.cjs": {
+      "types": "./dist/validation/compat/locales/ne.d.cts",
+      "default": "./dist/validation/compat/locales/ne.cjs"
+    },
+    "./validations/v4/locales/nl.js": {
+      "types": "./dist/validation/compat/locales/nl.d.ts",
+      "default": "./dist/validation/compat/locales/nl.js"
+    },
+    "./validations/v4/locales/nl.cjs": {
+      "types": "./dist/validation/compat/locales/nl.d.cts",
+      "default": "./dist/validation/compat/locales/nl.cjs"
+    },
+    "./validations/v4/locales/nn.js": {
+      "types": "./dist/validation/compat/locales/nn.d.ts",
+      "default": "./dist/validation/compat/locales/nn.js"
+    },
+    "./validations/v4/locales/nn.cjs": {
+      "types": "./dist/validation/compat/locales/nn.d.cts",
+      "default": "./dist/validation/compat/locales/nn.cjs"
+    },
+    "./validations/v4/locales/no.js": {
+      "types": "./dist/validation/compat/locales/no.d.ts",
+      "default": "./dist/validation/compat/locales/no.js"
+    },
+    "./validations/v4/locales/no.cjs": {
+      "types": "./dist/validation/compat/locales/no.d.cts",
+      "default": "./dist/validation/compat/locales/no.cjs"
+    },
+    "./validations/v4/locales/ota.js": {
+      "types": "./dist/validation/compat/locales/ota.d.ts",
+      "default": "./dist/validation/compat/locales/ota.js"
+    },
+    "./validations/v4/locales/ota.cjs": {
+      "types": "./dist/validation/compat/locales/ota.d.cts",
+      "default": "./dist/validation/compat/locales/ota.cjs"
+    },
+    "./validations/v4/locales/ps.js": {
+      "types": "./dist/validation/compat/locales/ps.d.ts",
+      "default": "./dist/validation/compat/locales/ps.js"
+    },
+    "./validations/v4/locales/ps.cjs": {
+      "types": "./dist/validation/compat/locales/ps.d.cts",
+      "default": "./dist/validation/compat/locales/ps.cjs"
+    },
+    "./validations/v4/locales/pl.js": {
+      "types": "./dist/validation/compat/locales/pl.d.ts",
+      "default": "./dist/validation/compat/locales/pl.js"
+    },
+    "./validations/v4/locales/pl.cjs": {
+      "types": "./dist/validation/compat/locales/pl.d.cts",
+      "default": "./dist/validation/compat/locales/pl.cjs"
+    },
+    "./validations/v4/locales/pt.js": {
+      "types": "./dist/validation/compat/locales/pt.d.ts",
+      "default": "./dist/validation/compat/locales/pt.js"
+    },
+    "./validations/v4/locales/pt.cjs": {
+      "types": "./dist/validation/compat/locales/pt.d.cts",
+      "default": "./dist/validation/compat/locales/pt.cjs"
+    },
+    "./validations/v4/locales/pt-BR.js": {
+      "types": "./dist/validation/compat/locales/pt-BR.d.ts",
+      "default": "./dist/validation/compat/locales/pt-BR.js"
+    },
+    "./validations/v4/locales/pt-BR.cjs": {
+      "types": "./dist/validation/compat/locales/pt-BR.d.cts",
+      "default": "./dist/validation/compat/locales/pt-BR.cjs"
+    },
+    "./validations/v4/locales/ro.js": {
+      "types": "./dist/validation/compat/locales/ro.d.ts",
+      "default": "./dist/validation/compat/locales/ro.js"
+    },
+    "./validations/v4/locales/ro.cjs": {
+      "types": "./dist/validation/compat/locales/ro.d.cts",
+      "default": "./dist/validation/compat/locales/ro.cjs"
+    },
+    "./validations/v4/locales/ru.js": {
+      "types": "./dist/validation/compat/locales/ru.d.ts",
+      "default": "./dist/validation/compat/locales/ru.js"
+    },
+    "./validations/v4/locales/ru.cjs": {
+      "types": "./dist/validation/compat/locales/ru.d.cts",
+      "default": "./dist/validation/compat/locales/ru.cjs"
+    },
+    "./validations/v4/locales/sk.js": {
+      "types": "./dist/validation/compat/locales/sk.d.ts",
+      "default": "./dist/validation/compat/locales/sk.js"
+    },
+    "./validations/v4/locales/sk.cjs": {
+      "types": "./dist/validation/compat/locales/sk.d.cts",
+      "default": "./dist/validation/compat/locales/sk.cjs"
+    },
+    "./validations/v4/locales/sl.js": {
+      "types": "./dist/validation/compat/locales/sl.d.ts",
+      "default": "./dist/validation/compat/locales/sl.js"
+    },
+    "./validations/v4/locales/sl.cjs": {
+      "types": "./dist/validation/compat/locales/sl.d.cts",
+      "default": "./dist/validation/compat/locales/sl.cjs"
+    },
+    "./validations/v4/locales/sv.js": {
+      "types": "./dist/validation/compat/locales/sv.d.ts",
+      "default": "./dist/validation/compat/locales/sv.js"
+    },
+    "./validations/v4/locales/sv.cjs": {
+      "types": "./dist/validation/compat/locales/sv.d.cts",
+      "default": "./dist/validation/compat/locales/sv.cjs"
+    },
+    "./validations/v4/locales/ta.js": {
+      "types": "./dist/validation/compat/locales/ta.d.ts",
+      "default": "./dist/validation/compat/locales/ta.js"
+    },
+    "./validations/v4/locales/ta.cjs": {
+      "types": "./dist/validation/compat/locales/ta.d.cts",
+      "default": "./dist/validation/compat/locales/ta.cjs"
+    },
+    "./validations/v4/locales/tg.js": {
+      "types": "./dist/validation/compat/locales/tg.d.ts",
+      "default": "./dist/validation/compat/locales/tg.js"
+    },
+    "./validations/v4/locales/tg.cjs": {
+      "types": "./dist/validation/compat/locales/tg.d.cts",
+      "default": "./dist/validation/compat/locales/tg.cjs"
+    },
+    "./validations/v4/locales/th.js": {
+      "types": "./dist/validation/compat/locales/th.d.ts",
+      "default": "./dist/validation/compat/locales/th.js"
+    },
+    "./validations/v4/locales/th.cjs": {
+      "types": "./dist/validation/compat/locales/th.d.cts",
+      "default": "./dist/validation/compat/locales/th.cjs"
+    },
+    "./validations/v4/locales/tk.js": {
+      "types": "./dist/validation/compat/locales/tk.d.ts",
+      "default": "./dist/validation/compat/locales/tk.js"
+    },
+    "./validations/v4/locales/tk.cjs": {
+      "types": "./dist/validation/compat/locales/tk.d.cts",
+      "default": "./dist/validation/compat/locales/tk.cjs"
+    },
+    "./validations/v4/locales/tr.js": {
+      "types": "./dist/validation/compat/locales/tr.d.ts",
+      "default": "./dist/validation/compat/locales/tr.js"
+    },
+    "./validations/v4/locales/tr.cjs": {
+      "types": "./dist/validation/compat/locales/tr.d.cts",
+      "default": "./dist/validation/compat/locales/tr.cjs"
+    },
+    "./validations/v4/locales/ua.js": {
+      "types": "./dist/validation/compat/locales/ua.d.ts",
+      "default": "./dist/validation/compat/locales/ua.js"
+    },
+    "./validations/v4/locales/ua.cjs": {
+      "types": "./dist/validation/compat/locales/ua.d.cts",
+      "default": "./dist/validation/compat/locales/ua.cjs"
+    },
+    "./validations/v4/locales/uk.js": {
+      "types": "./dist/validation/compat/locales/uk.d.ts",
+      "default": "./dist/validation/compat/locales/uk.js"
+    },
+    "./validations/v4/locales/uk.cjs": {
+      "types": "./dist/validation/compat/locales/uk.d.cts",
+      "default": "./dist/validation/compat/locales/uk.cjs"
+    },
+    "./validations/v4/locales/ur.js": {
+      "types": "./dist/validation/compat/locales/ur.d.ts",
+      "default": "./dist/validation/compat/locales/ur.js"
+    },
+    "./validations/v4/locales/ur.cjs": {
+      "types": "./dist/validation/compat/locales/ur.d.cts",
+      "default": "./dist/validation/compat/locales/ur.cjs"
+    },
+    "./validations/v4/locales/uz.js": {
+      "types": "./dist/validation/compat/locales/uz.d.ts",
+      "default": "./dist/validation/compat/locales/uz.js"
+    },
+    "./validations/v4/locales/uz.cjs": {
+      "types": "./dist/validation/compat/locales/uz.d.cts",
+      "default": "./dist/validation/compat/locales/uz.cjs"
+    },
+    "./validations/v4/locales/vi.js": {
+      "types": "./dist/validation/compat/locales/vi.d.ts",
+      "default": "./dist/validation/compat/locales/vi.js"
+    },
+    "./validations/v4/locales/vi.cjs": {
+      "types": "./dist/validation/compat/locales/vi.d.cts",
+      "default": "./dist/validation/compat/locales/vi.cjs"
+    },
+    "./validations/v4/locales/zh-CN.js": {
+      "types": "./dist/validation/compat/locales/zh-CN.d.ts",
+      "default": "./dist/validation/compat/locales/zh-CN.js"
+    },
+    "./validations/v4/locales/zh-CN.cjs": {
+      "types": "./dist/validation/compat/locales/zh-CN.d.cts",
+      "default": "./dist/validation/compat/locales/zh-CN.cjs"
+    },
+    "./validations/v4/locales/zh-TW.js": {
+      "types": "./dist/validation/compat/locales/zh-TW.d.ts",
+      "default": "./dist/validation/compat/locales/zh-TW.js"
+    },
+    "./validations/v4/locales/zh-TW.cjs": {
+      "types": "./dist/validation/compat/locales/zh-TW.d.cts",
+      "default": "./dist/validation/compat/locales/zh-TW.cjs"
+    },
+    "./validations/v4/locales/yo.js": {
+      "types": "./dist/validation/compat/locales/yo.d.ts",
+      "default": "./dist/validation/compat/locales/yo.js"
+    },
+    "./validations/v4/locales/yo.cjs": {
+      "types": "./dist/validation/compat/locales/yo.d.cts",
+      "default": "./dist/validation/compat/locales/yo.cjs"
+    },
+    "./package.json": "./package.json"
   },
   "files": [
     "dist",
     "README.md",
     "CHANGELOG.md",
     "LICENSE",
-    "docs/validation/LICENSE"
+    "docs/validation/LICENSE",
+    "docs/modules"
   ],
   "scripts": {
-    "build": "tsc -p tsconfig.validation.json && tsc -p tsconfig.json",
+    "build": "tsc -p tsconfig.validation.json && tsc -p tsconfig.json && node scripts/copy-assets.mjs",
     "typecheck": "tsc --noEmit -p tsconfig.json && tsc -p tsconfig.validation.json",
     "test": "vitest run",
     "test:watch": "vitest",
@@ -170,7 +785,10 @@
     "verify": "pnpm run typecheck && pnpm test && pnpm run test:exports"
   },
   "peerDependencies": {
-    "react": "^18.2.0 || ^19.0.0"
+    "react": "^18.2.0 || ^19.0.0",
+    "@saplings/sdk": "^0.19.4",
+    "graphql": "^16.11.0",
+    "sharp": "^0.35.6"
   },
   "devDependencies": {
     "@types/node": "^26.0.0",
@@ -179,7 +797,9 @@
     "react": "^19.3.0",
     "react-dom": "^19.3.0",
     "typescript": "^5.9.3",
-    "vitest": "5.0.0"
+    "vitest": "5.0.0",
+    "graphql": "^16.11.0",
+    "sharp": "^0.35.6"
   },
   "engines": {
     "node": ">=22"
@@ -187,6 +807,15 @@
   "license": "MIT",
   "peerDependenciesMeta": {
     "react": {
+      "optional": true
+    },
+    "@saplings/sdk": {
+      "optional": true
+    },
+    "graphql": {
+      "optional": true
+    },
+    "sharp": {
       "optional": true
     }
   },
@@ -200,16 +829,8 @@
     "registry": "https://registry.npmjs.org/"
   },
   "dependencies": {
-    "@saplings/client": "workspace:*",
-    "@saplings/forms": "workspace:*",
-    "@saplings/hooks": "workspace:*",
-    "@saplings/i18n": "workspace:*",
-    "@saplings/react": "workspace:*",
-    "@saplings/remote-config": "workspace:*",
-    "@saplings/state": "workspace:*",
-    "@saplings/storage": "workspace:*",
-    "@saplings/support": "workspace:*",
-    "@saplings/utils": "workspace:*",
-    "@saplings/validations": "workspace:*"
+    "@saplings/types": "workspace:*",
+    "intl-messageformat": "12.2.1",
+    "zod": "4.6.7"
   }
 }

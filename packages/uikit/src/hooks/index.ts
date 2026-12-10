@@ -16,5 +16,5 @@ export { useInterval } from './useInterval.js';
 export { useTimeout } from './useTimeout.js';
 export { useMounted } from './useMounted.js';
 export { useIsomorphicLayoutEffect } from './useIsomorphicLayoutEffect.js';
-export { useEvent, useCounter, useDisclosure, useList, usePagination, useSelection, useDocumentVisible, useWindowEvent, useClickOutside, useKeyPress, useIntersection, useElementSize, useClipboard, useStorage, useAsync, useFetch } from '@saplings/hooks';
-export type { AsyncState, FetchOptions, StorageCodec } from '@saplings/hooks';
+export { useEvent, useCounter, useDisclosure, useList, usePagination, useSelection, useDocumentVisible, useWindowEvent, useClickOutside, useKeyPress, useIntersection, useElementSize, useClipboard, useStorage, useAsync, useFetch } from './standard.js';
+export type { AsyncState, FetchOptions, StorageCodec } from './standard.js';

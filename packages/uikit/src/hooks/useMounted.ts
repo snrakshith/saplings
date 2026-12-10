@@ -1,1 +1,1 @@
-export { useMounted } from '@saplings/hooks';
+export { useMounted } from './standard.js';

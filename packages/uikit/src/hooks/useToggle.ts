@@ -1,5 +1,5 @@
 import { useCallback } from 'react';
-import { useToggle as useStandardToggle } from '@saplings/hooks';
+import { useToggle as useStandardToggle } from './state.js';
 
 /** Tuple adapter for the original toolkit contract. */
 export function useToggle(initial = false): [boolean, (next?: boolean) => void, () => void] {
