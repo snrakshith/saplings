@@ -10,6 +10,9 @@ export interface ButtonProps extends React.ButtonHTMLAttributes<HTMLButtonElemen
   loading?: boolean;
   disabled?: boolean;
   children: React.ReactNode;
+  startIcon?: React.ReactNode;
+  endIcon?: React.ReactNode;
+  loadingContent?: React.ReactNode;
 }
 
 const StyledButton = styled('button', {
@@ -47,6 +50,8 @@ const StyledButton = styled('button', {
   }};
   border-radius: ${(props) => `${(props.theme as MurphUITheme).shape.borderRadius}px`};
   width: ${(props) => (props.fullWidth ? '100%' : 'auto')};
+  gap: 8px;
+  &:focus-visible { outline: 2px solid currentColor; outline-offset: 3px; }
   transition: all 0.2s ease-in-out;
   opacity: ${(props) => (props.disabled || props.loading ? 0.6 : 1)};
   pointer-events: ${(props) => (props.disabled || props.loading ? 'none' : 'auto')};
@@ -61,6 +66,9 @@ const StyledButton = styled('button', {
 
 export const Button: React.FC<ButtonProps> = ({
   children,
+  startIcon,
+  endIcon,
+  loadingContent = 'Loading...',
   variant = 'primary',
   size = 'medium',
   fullWidth = false,
@@ -74,10 +82,11 @@ export const Button: React.FC<ButtonProps> = ({
       size={size}
       fullWidth={fullWidth}
       loading={loading}
-      disabled={disabled || loading}
       {...props}
+      disabled={disabled || loading}
+      aria-busy={loading || props['aria-busy']}
     >
-      {loading ? 'Loading...' : children}
+      {loading ? loadingContent : <>{startIcon}{children}{endIcon}</>}
     </StyledButton>
   );
 };

@@ -89,12 +89,14 @@ const HelperText = styled.span<{ isError?: boolean }>`
 `;
 
 export const Select = forwardRef<HTMLSelectElement, SelectProps>(
-  ({ label, error, helperText, fullWidth = false, options, placeholder, ...props }, ref) => {
+  ({ label, error, helperText, fullWidth = false, options, placeholder, id, ...props }, ref) => {
+    const generated = React.useId(); const field=id??generated;
+    const described=[props['aria-describedby'],error||helperText?field+'-help':undefined].filter(Boolean).join(' ')||undefined;
     return (
       <SelectWrapper fullWidth={fullWidth}>
-        {label && <Label>{label}</Label>}
+        {label && <Label htmlFor={field}>{label}</Label>}
         <SelectContainer>
-          <StyledSelect ref={ref} hasError={!!error} {...props}>
+          <StyledSelect ref={ref} hasError={!!error} {...props} id={field} aria-describedby={described} aria-invalid={error?true:props['aria-invalid']}>
             {placeholder && (
               <option value="" disabled>
                 {placeholder}
@@ -112,7 +114,7 @@ export const Select = forwardRef<HTMLSelectElement, SelectProps>(
             </svg>
           </SelectIcon>
         </SelectContainer>
-        {(error || helperText) && <HelperText isError={!!error}>{error || helperText}</HelperText>}
+        {(error || helperText) && <HelperText id={field+'-help'} isError={!!error}>{error || helperText}</HelperText>}
       </SelectWrapper>
     );
   },

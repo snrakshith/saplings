@@ -1,3 +1,4 @@
+import { useDialogFocus } from '../../hooks/useDialogFocus.js';
 import React, { useEffect } from 'react';
 import { createPortal } from 'react-dom';
 import styled from '@emotion/styled';
@@ -81,35 +82,16 @@ export const Drawer: React.FC<DrawerProps> = ({
   width = '300px',
   ...props
 }) => {
-  useEffect(() => {
-    if (open) {
-      document.body.style.overflow = 'hidden';
-    } else {
-      document.body.style.overflow = '';
-    }
-
-    return () => {
-      document.body.style.overflow = '';
-    };
-  }, [open]);
-
-  useEffect(() => {
-    const handleEscape = (e: KeyboardEvent) => {
-      if (e.key === 'Escape' && open) {
-        onClose();
-      }
-    };
-
-    document.addEventListener('keydown', handleEscape);
-    return () => document.removeEventListener('keydown', handleEscape);
-  }, [open, onClose]);
+  const dialogRef=React.useRef<HTMLDivElement>(null);
+  useDialogFocus(open,dialogRef,onClose);
+  const titleId=React.useId();
 
   if (!open) return null;
 
   return createPortal(
     <>
       <Backdrop open={open} onClick={onClose} />
-      <DrawerContainer anchor={anchor} width={width} open={open} role="dialog" {...props}>
+      <DrawerContainer anchor={anchor} width={width} open={open} role="dialog" aria-modal="true" {...props} ref={dialogRef} tabIndex={-1}>
         {children}
       </DrawerContainer>
     </>,

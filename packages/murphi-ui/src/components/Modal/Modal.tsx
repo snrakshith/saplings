@@ -1,3 +1,4 @@
+import { useDialogFocus } from '../../hooks/useDialogFocus.js';
 import React, { useEffect } from 'react';
 import { createPortal } from 'react-dom';
 import styled from '@emotion/styled';
@@ -114,28 +115,9 @@ export const Modal: React.FC<ModalProps> = ({
   disableBackdropClick = false,
   ...props
 }) => {
-  useEffect(() => {
-    if (open) {
-      document.body.style.overflow = 'hidden';
-    } else {
-      document.body.style.overflow = '';
-    }
-
-    return () => {
-      document.body.style.overflow = '';
-    };
-  }, [open]);
-
-  useEffect(() => {
-    const handleEscape = (e: KeyboardEvent) => {
-      if (e.key === 'Escape' && open) {
-        onClose();
-      }
-    };
-
-    document.addEventListener('keydown', handleEscape);
-    return () => document.removeEventListener('keydown', handleEscape);
-  }, [open, onClose]);
+  const dialogRef=React.useRef<HTMLDivElement>(null);
+  useDialogFocus(open,dialogRef,onClose);
+  const titleId=React.useId();
 
   if (!open) return null;
 
@@ -147,11 +129,11 @@ export const Modal: React.FC<ModalProps> = ({
 
   return createPortal(
     <Backdrop onClick={handleBackdropClick}>
-      <ModalContainer maxWidth={maxWidth} role="dialog" aria-modal="true" {...props}>
+      <ModalContainer maxWidth={maxWidth} role="dialog" aria-modal="true" {...props} ref={dialogRef} tabIndex={-1} aria-labelledby={title?titleId:props['aria-labelledby']}>
         {title && (
           <ModalHeader>
-            <ModalTitle>{title}</ModalTitle>
-            <CloseButton onClick={onClose} aria-label="Close">
+            <ModalTitle id={titleId}>{title}</ModalTitle>
+            <CloseButton type="button" onClick={onClose} aria-label="Close">
               <svg width="24" height="24" viewBox="0 0 24 24" fill="currentColor">
                 <path d="M19 6.41L17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z" />
               </svg>
