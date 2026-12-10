@@ -3,9 +3,9 @@ import { mkdirSync, writeFileSync } from 'node:fs';
 import { performance } from 'node:perf_hooks';
 
 const suites = [
-  ['developer-customer', 'console/test/browser.mjs'],
-  ['console-ux', 'console/test/ux-browser.mjs'],
-  ['browser-identity', 'console/test/browser-identity.mjs'],
+  ['developer-customer', 'platforms/podium/test/browser.mjs'],
+  ['console-ux', 'platforms/podium/test/ux-browser.mjs'],
+  ['browser-identity', 'platforms/podium/test/browser-identity.mjs'],
   ['starter-operator', 'templates/starter/frontend/test/starter-browser.mjs'],
   ['generated-application', 'packages/mcp/tests/browser.mjs'],
   ['offline-recovery', 'tests/offline-browser.mjs'],

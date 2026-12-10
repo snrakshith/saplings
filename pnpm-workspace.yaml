@@ -6,7 +6,7 @@ packages:
   - 'templates/starter'
   - 'templates/starter/backend'
   - 'templates/starter/frontend'
-  - 'console'
+  - 'platforms/podium'
   - 'docs/sites/storybook'
 
 overrides:

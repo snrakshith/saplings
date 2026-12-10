@@ -37,7 +37,7 @@
     "build:types": "tsc -p packages/types",
     "build:infra": "pnpm run build:types && tsc -p packages/infra && node packages/infra/scripts/build-assets.mjs",
     "build:foundation": "pnpm run build:infra && tsc -p packages/observability && tsc -p packages/uikit/utils && tsc -p packages/uikit/validations && tsc -p packages/middleware && tsc -p packages/uikit/remote-config && tsc -p packages/miner && tsc -p packages/uikit/support",
-    "test:console:fixtures": "vitest run --config vitest.config.mts console/fixtures",
+    "test:console:fixtures": "vitest run --config vitest.config.mts platforms/podium/fixtures",
     "test:foundation": "vitest run --config vitest.config.mts tests/foundation.test.mjs",
     "test:foundation:live": "vitest run --config vitest.integration.config.mts tests/integration/foundation-transports.test.mjs",
     "test:validation:compat": "vitest run --config vitest.integration.config.mts tests/integration/zod-compat.test.mjs",

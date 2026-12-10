@@ -50,13 +50,14 @@ app.get('/api/auth/csrf', (req, res) => {
   });
   res.set('Cache-Control', 'no-store').json({ csrfToken });
 });
+function equalCsrfTokens(cookieToken, supplied) {
+  return typeof cookieToken === 'string' && typeof supplied === 'string' &&
+    /^[a-f0-9]{64}$/.test(cookieToken) && /^[a-f0-9]{64}$/.test(supplied) &&
+    timingSafeEqual(Buffer.from(cookieToken), Buffer.from(supplied));
+}
 app.use((req, res, next) => {
   if (['GET', 'HEAD', 'OPTIONS'].includes(req.method)) return next();
-  const csrfToken = req.cookies.lmsCsrfToken;
-  const supplied = req.get('X-CSRF-Token');
-  if (typeof csrfToken !== 'string' || typeof supplied !== 'string' ||
-      !/^[a-f0-9]{64}$/.test(csrfToken) || !/^[a-f0-9]{64}$/.test(supplied) ||
-      !timingSafeEqual(Buffer.from(csrfToken), Buffer.from(supplied))) {
+  if (!equalCsrfTokens(req.cookies.lmsCsrfToken, req.get('X-CSRF-Token'))) {
     return res.status(403).json({ message: 'Invalid CSRF token' });
   }
   return next();

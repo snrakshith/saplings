@@ -1,21 +1,21 @@
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { defineConfig } from 'vite';
-import { saasFeatures, securityScanners } from '../packages/catalog/src/index.ts';
+import { saasFeatures, securityScanners } from '../../packages/catalog/src/index.ts';
 import {
   expansionCandidates,
   expansionProfiles,
   planExpansionProfile,
   packageExpansions,
   crossCuttingExpansions,
-} from '../packages/catalog/src/expansion.ts';
-import { createCatalog } from '../packages/mcp/src/catalog.ts';
-import { infrastructureTools } from '../packages/mcp/src/tools/infrastructure/index.ts';
-import { scaffoldingTools } from '../packages/mcp/src/tools/scaffolding/index.ts';
-import { consoleScaffoldSnapshot } from '../scripts/console-scaffolds.mjs';
-import { buildConsoleCatalog } from '../scripts/console-catalog.mjs';
+} from '../../packages/catalog/src/expansion.ts';
+import { createCatalog } from '../../packages/mcp/src/catalog.ts';
+import { infrastructureTools } from '../../packages/mcp/src/tools/infrastructure/index.ts';
+import { scaffoldingTools } from '../../packages/mcp/src/tools/scaffolding/index.ts';
+import { consoleScaffoldSnapshot } from '../../scripts/console-scaffolds.mjs';
+import { buildConsoleCatalog } from '../../scripts/console-catalog.mjs';
 
-const root = fileURLToPath(new URL('../', import.meta.url));
+const root = fileURLToPath(new URL('../../', import.meta.url));
 
 export default defineConfig({
   build: { outDir: 'dist/web' },
@@ -34,10 +34,10 @@ export default defineConfig({
       async load(id) {
         if (id === '\0virtual:saplings-console-icons') {
           const source = JSON.parse(
-            readFileSync(new URL('../packages/icons-core/src/icons.json', import.meta.url), 'utf8'),
+            readFileSync(new URL('../../packages/icons-core/src/icons.json', import.meta.url), 'utf8'),
           );
           const manifest = JSON.parse(
-            readFileSync(new URL('../packages/icons-core/package.json', import.meta.url), 'utf8'),
+            readFileSync(new URL('../../packages/icons-core/package.json', import.meta.url), 'utf8'),
           );
           const names = [
             'check',
