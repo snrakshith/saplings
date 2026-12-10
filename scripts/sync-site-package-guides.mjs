@@ -34,6 +34,10 @@ assert.equal(new Set(pages).size, pages.length, 'Duplicate Mintlify navigation p
 const packageNames = readdirSync('packages', { withFileTypes: true })
   .filter((entry) => entry.isDirectory() && existsSync(`packages/${entry.name}/package.json`))
   .map(({ name }) => name);
+const nestedUikit = readdirSync('packages/uikit', { withFileTypes: true })
+  .filter((entry) => entry.isDirectory() && existsSync(`packages/uikit/${entry.name}/package.json`))
+  .map(({ name }) => name);
+packageNames.push(...nestedUikit);
 assert.deepEqual(
   pages.filter((page) => page.startsWith('packages/')).sort(),
   packageNames.map((name) => `packages/${name}`).sort(),
@@ -41,7 +45,7 @@ assert.deepEqual(
 );
 
 for (const name of packageNames) {
-  const root = `packages/${name}`;
+  const root = nestedUikit.includes(name) ? `packages/uikit/${name}` : `packages/${name}`;
   const manifest = readJson(`${root}/package.json`);
   const [heading, intro, ...sections] = read(`${root}/README.md`).trim().split('\n\n');
   assert.equal(heading, `# ${manifest.name}`, `Use the npm package name in ${root}/README.md`);
@@ -57,7 +61,7 @@ for (const name of packageNames) {
     '',
     // Package-relative links remain valid in README files and point to source from the site.
     visual +
-      packageGuideLinks(sections.join('\n\n'), name, (target) => {
+      packageGuideLinks(sections.join('\n\n'), nestedUikit.includes(name) ? `uikit/${name}` : name, (target) => {
         if (!existsSync(target)) return undefined;
         return statSync(target).isDirectory() ? 'tree' : 'blob';
       }),
