@@ -1,0 +1,115 @@
+{
+  "name": "@your-org/react-toolkit",
+  "version": "0.2.0",
+  "description": "TypeScript-first application toolkit: React hooks, state, query caching, shared utilities, schema validation and isolated Node.js helpers.",
+  "type": "module",
+  "sideEffects": false,
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    },
+    "./hooks": {
+      "types": "./dist/hooks/index.d.ts",
+      "import": "./dist/hooks/index.js"
+    },
+    "./state": {
+      "types": "./dist/state/index.d.ts",
+      "import": "./dist/state/index.js"
+    },
+    "./query": {
+      "types": "./dist/query/index.d.ts",
+      "import": "./dist/query/index.js"
+    },
+    "./validation": {
+      "types": "./dist/validation/index.d.ts",
+      "import": "./dist/validation/index.js"
+    },
+    "./utils": {
+      "types": "./dist/utils/index.d.ts",
+      "import": "./dist/utils/index.js"
+    },
+    "./utils/es-toolkit": {
+      "types": "./dist/utils/es-toolkit.d.ts",
+      "import": "./dist/utils/es-toolkit.js"
+    },
+    "./utils/date": {
+      "types": "./dist/utils/date.d.ts",
+      "import": "./dist/utils/date.js"
+    },
+    "./utils/fp": {
+      "types": "./dist/utils/fp.d.ts",
+      "import": "./dist/utils/fp.js"
+    },
+    "./utils/hooks": {
+      "types": "./dist/utils/hooks.d.ts",
+      "import": "./dist/utils/hooks.js"
+    },
+    "./utils/i18n": {
+      "types": "./dist/utils/i18n.d.ts",
+      "import": "./dist/utils/i18n.js"
+    },
+    "./utils/iterators": {
+      "types": "./dist/utils/iterators.d.ts",
+      "import": "./dist/utils/iterators.js"
+    },
+    "./utils/permissions": {
+      "types": "./dist/utils/permissions.d.ts",
+      "import": "./dist/utils/permissions.js"
+    },
+    "./utils/storage": {
+      "types": "./dist/utils/storage.d.ts",
+      "import": "./dist/utils/storage.js"
+    },
+    "./utils/types": {
+      "types": "./dist/utils/types.d.ts",
+      "import": "./dist/utils/types.js"
+    },
+    "./server": {
+      "node": {
+        "types": "./dist/server/server.d.ts",
+        "import": "./dist/server/server.js"
+      }
+    }
+  },
+  "files": [
+    "dist",
+    "README.md",
+    "LICENSE",
+    "docs/validation/LICENSE"
+  ],
+  "scripts": {
+    "build": "tsc -p tsconfig.validation.json && tsc -p tsconfig.json",
+    "typecheck": "tsc --noEmit -p tsconfig.json && tsc -p tsconfig.validation.json",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "test:exports": "npm run build && node scripts/check-exports.mjs",
+    "verify": "npm run typecheck && npm test && npm run test:exports"
+  },
+  "peerDependencies": {
+    "react": ">=18.0.0"
+  },
+  "devDependencies": {
+    "@types/react": "^18.3.0",
+    "react": "^18.3.0",
+    "typescript": "^5.8.3",
+    "vitest": "^3.1.1",
+    "jsdom": "^25.0.0",
+    "@testing-library/react": "^16.0.0",
+    "@types/node": "^18.19.0",
+    "react-dom": "^18.3.0",
+    "@types/react-dom": "^18.3.0",
+    "@testing-library/dom": "^10.0.0"
+  },
+  "engines": {
+    "node": ">=18"
+  },
+  "license": "MIT",
+  "peerDependenciesMeta": {
+    "react": {
+      "optional": true
+    }
+  }
+}
