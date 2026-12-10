@@ -1,4 +1,4 @@
-# @your-org/react-toolkit/validation
+# @saplings/toolkit/validation
 
 A TypeScript-first, framework-independent schema validation library for browser UI, Node.js APIs, configuration, and shared data contracts.
 
@@ -11,19 +11,19 @@ A TypeScript-first, framework-independent schema validation library for browser 
 
 ## Install and build
 
-Run these commands from the `react-toolkit/` package root. Validation is framework-independent and does not require React.
+Run these commands from the `packages/toolkit/` package root. Validation is framework-independent and does not require React.
 
 ```bash
-npm install
-npm test
-npm run typecheck
-npm run build
+pnpm install
+pnpm test
+pnpm run typecheck
+pnpm run build
 ```
 
 ## Quick start
 
 ```ts
-import { v, type Infer } from "@your-org/react-toolkit/validation";
+import { v, type Infer } from "@saplings/toolkit/validation";
 
 const UserSchema = v.object({
   name: v.string().min(2).max(80),
@@ -52,7 +52,7 @@ if (result.success) {
 Framework-neutral validation can run in any request handler:
 
 ```ts
-import { v } from "@your-org/react-toolkit/validation";
+import { v } from "@saplings/toolkit/validation";
 
 const CreateAccount = v.object({
   email: v.string().email(),

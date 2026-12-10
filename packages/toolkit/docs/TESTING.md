@@ -2,13 +2,13 @@
 
 ## First run
 ```bash
-npm install
-npm run typecheck
-npm run build
-npm test
+pnpm install
+pnpm run typecheck
+pnpm run build
+pnpm test
 ```
 
-The archive contains the test runner configuration but the initial test suite is intentionally a TODO. Add tests before relying on this package in production.
+The existing core, unified, and validation suites use the Node environment and workspace Vitest version. They do not exercise mounted DOM hooks. The former standalone manifest used jsdom and Testing Library; add DOM test dependencies and a dedicated DOM suite when implementing the hook/browser matrix below. This relocation does not claim browser coverage.
 
 ## Required test matrix
 ### Hooks

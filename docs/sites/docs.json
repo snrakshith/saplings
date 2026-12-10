@@ -122,6 +122,7 @@
           "packages/client",
           "packages/react",
           "packages/testing",
+          "packages/toolkit",
           "packages/forms",
           "packages/state",
           "packages/i18n",

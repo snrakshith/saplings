@@ -8,3 +8,5 @@ packages/catalog/src/index.ts
 packages/sdk/src/capabilities/feature-types.ts
 packages/validations/compat/
 **/helm/**/templates/
+# Preserve imported toolkit formatting during the relocation.
+packages/toolkit/

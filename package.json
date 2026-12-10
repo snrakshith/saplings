@@ -9,7 +9,7 @@
   },
   "scripts": {
     "build": "pnpm run build:foundation && tsc -p packages/quality-contracts && tsc -p packages/catalog && tsc -p packages/security && tsc -p packages/kingsman && tsc -p packages/harbor && tsc -p packages/sdk && pnpm run build:saas-domains && tsc -p packages/adapters && pnpm run build:quality && pnpm run build:toolkit",
-    "test": "vitest run --config vitest.config.mts",
+    "test": "vitest run --config vitest.config.mts && pnpm run test:toolkit",
     "check:catalog": "node packages/cli/dist/index.js catalog",
     "scan": "node packages/cli/dist/index.js scan --path .",
     "doctor": "node packages/cli/dist/index.js doctor",
@@ -99,13 +99,14 @@
     "test:icons": "vitest run --config vitest.config.mts tests/icons.test.mjs",
     "typecheck:icons": "tsc --noEmit --strict --skipLibCheck --module NodeNext --moduleResolution NodeNext --jsx react-jsx --target ES2022 tests/types/icons.tsx",
     "build:affected:plan": "node scripts/affected-packages.mjs",
-    "build:toolkit": "tsc -p packages/client && tsc -p packages/react && tsc -p packages/testing && tsc -p packages/forms && tsc -p packages/state && tsc -p packages/i18n && tsc -p packages/data-grid && tsc -p packages/charts && tsc -p packages/search && tsc -p packages/documents && tsc -p packages/offline && tsc -p packages/ai && tsc -p packages/collaboration && tsc -p packages/plugins && node scripts/build-mcp-catalog.mjs",
-    "typecheck:toolkit": "tsc --noEmit --strict --skipLibCheck --module NodeNext --moduleResolution NodeNext --target ES2022 --jsx react-jsx tests/types/toolkit-schema.ts",
+    "build:toolkit": "tsc -p packages/client && tsc -p packages/react && tsc -p packages/testing && tsc -p packages/forms && tsc -p packages/state && tsc -p packages/i18n && tsc -p packages/data-grid && tsc -p packages/charts && tsc -p packages/search && tsc -p packages/documents && tsc -p packages/offline && tsc -p packages/ai && tsc -p packages/collaboration && tsc -p packages/plugins && pnpm --filter @saplings/toolkit run build && node scripts/build-mcp-catalog.mjs",
+    "typecheck:toolkit": "tsc --noEmit --strict --skipLibCheck --module NodeNext --moduleResolution NodeNext --target ES2022 --jsx react-jsx tests/types/toolkit-schema.ts && pnpm --filter @saplings/toolkit run typecheck",
     "build:mcp": "pnpm run build:infra && tsc -p packages/mcp && node scripts/build-mcp-catalog.mjs",
     "test:mcp": "vitest run --config vitest.config.mts packages/mcp/tests",
     "test:adapters:stores": "vitest run --config vitest.integration.config.mts tests/integration/adapter-stores.test.mjs",
     "build:saas-primitives": "tsc -p packages/data-exchange && tsc -p packages/branding && tsc -p packages/growth && tsc -p packages/support && tsc -p packages/reporting",
-    "build:saas-domains": "tsc -p packages/tenancy && tsc -p packages/billing && tsc -p packages/metering && tsc -p packages/entitlements && tsc -p packages/workflows && tsc -p packages/webhooks && tsc -p packages/notifications && tsc -p packages/governance && tsc -p packages/authorization && tsc -p packages/storage"
+    "build:saas-domains": "tsc -p packages/tenancy && tsc -p packages/billing && tsc -p packages/metering && tsc -p packages/entitlements && tsc -p packages/workflows && tsc -p packages/webhooks && tsc -p packages/notifications && tsc -p packages/governance && tsc -p packages/authorization && tsc -p packages/storage",
+    "test:toolkit": "pnpm --filter @saplings/toolkit test"
   },
   "devDependencies": {
     "typescript": "^5.9.3",
