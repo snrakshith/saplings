@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { randomUUID } from 'node:crypto';
-import { createOfflineQueue } from '@saplings/offline';
+import { createOfflineQueue } from '@saplings/sdk/offline';
 import { createSecureQueueStore } from './secure-queue.mjs';
 
 test('encrypted queue adapter survives reopen, isolates accounts and retries acknowledged IDs', async () => {

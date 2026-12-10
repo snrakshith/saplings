@@ -13,7 +13,7 @@ import {
 } from '../runtime.mjs';
 import { apiOrigin, demoEnabled } from './config';
 import { secureStorage } from './native-storage';
-import { createScopedConfigReader } from '@saplings/remote-config/browser';
+import { createScopedConfigReader } from '@saplings/uikit/remote-config/browser';
 
 const call = createMobileClient({ origin: apiOrigin, allowLocal: demoEnabled });
 type MobileConfig = { taskCapture: boolean; simulatedPush: boolean };

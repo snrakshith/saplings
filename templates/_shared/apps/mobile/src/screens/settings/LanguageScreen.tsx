@@ -1,7 +1,7 @@
 import React from 'react';
 import { PageHeader, Card, RadioGroup, Typography } from '@saplings/murph-appui';
 import { useLocalWorkspace } from '../../data/context';
-import { createTranslator } from '@saplings/i18n';
+import { createTranslator } from '@saplings/uikit/i18n';
 import type { ScreenProps } from '../../navigation/types';
 
 export function LanguageScreen(_props: ScreenProps) {
