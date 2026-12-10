@@ -3,7 +3,7 @@ title: "Package architecture directory"
 description: "Source-derived context and component diagrams for every Saplings package."
 ---
 
-All 59 package guides lead with a curated component and integration architecture SVG. Each diagram identifies consumers, package-owned components, downstream integrations or outputs, labeled flows, and an explicit ownership boundary. The number of logical blocks is proportional to the documented package scope: 25 packages use five, 21 use six, six use eight, one uses nine, and six use ten. Major platform diagrams therefore show dedicated subsystems instead of repeating a generic three-column diagram. Numbered directional connectors correspond to the labeled flow reference beneath the component map, keeping longer relationships readable. Solid arrows show conceptual data or operation relationships; dashed arrows show configuration, control or compile-time contracts. Group counts describe logical boundaries, not a count of deployed services. The illustrations use neutral backgrounds and pastel component groups. They are not observed runtime traces, deployed topologies or production certification. The SVG source assets retain their existing paths in `docs/sites/assets/capabilities/`.
+The package and retained module guides lead with a curated component and integration architecture SVG. Each diagram identifies consumers, package-owned components, downstream integrations or outputs, labeled flows, and an explicit ownership boundary. The number of logical blocks is proportional to the documented package scope: 25 packages use five, 21 use six, six use eight, one uses nine, and six use ten. Major platform diagrams therefore show dedicated subsystems instead of repeating a generic three-column diagram. Numbered directional connectors correspond to the labeled flow reference beneath the component map, keeping longer relationships readable. Solid arrows show conceptual data or operation relationships; dashed arrows show configuration, control or compile-time contracts. Group counts describe logical boundaries, not a count of deployed services. The illustrations use neutral backgrounds and pastel component groups. They are not observed runtime traces, deployed topologies or production certification. The SVG source assets retain their existing paths in `docs/sites/assets/capabilities/`.
 
 Each package guide includes two technical SVGs near the end: a package-context view of declared dependency relationships and a source-component inventory. The diagrams and complete dependency table are generated from package manifests and source directories at site preparation. This includes newly added packages automatically; no separate architecture inventory is required.
 
@@ -30,55 +30,55 @@ Open any package guide to see its architecture overview before workflow explanat
 | --- | --- |
 | [@saplings/adapters](/packages/adapters) | 1 |
 | [@saplings/ai](/packages/ai) | 1 |
-| [@saplings/authorization](/packages/authorization) | 1 |
+| [@saplings/authorization](/sdk-domains/authorization) | 1 |
 | [@saplings/backend-quality](/packages/backend-quality) | 1 |
-| [@saplings/billing](/packages/billing) | 1 |
+| [@saplings/billing](/sdk-domains/billing) | 1 |
 | [@saplings/catalog](/packages/catalog) | 1 |
 | [@saplings/charts](/packages/charts) | 1 |
 | [@saplings/cli](/packages/cli) | 1 |
-| [@saplings/client](/packages/client) | 1 |
-| [@saplings/collaboration](/packages/collaboration) | 1 |
-| [@saplings/data-exchange](/packages/data-exchange) | 1 |
+| [@saplings/client](/uikit/client) | 1 |
+| [@saplings/collaboration](/sdk-domains/collaboration) | 1 |
+| [@saplings/data-exchange](/sdk-domains/data-exchange) | 1 |
 | [@saplings/data-grid](/packages/data-grid) | 1 |
-| [@saplings/documents](/packages/documents) | 1 |
-| [@saplings/entitlements](/packages/entitlements) | 1 |
-| [@saplings/forms](/packages/forms) | 1 |
+| [@saplings/documents](/sdk-domains/documents) | 1 |
+| [@saplings/entitlements](/sdk-domains/entitlements) | 1 |
+| [@saplings/forms](/uikit/forms) | 1 |
 | [@saplings/frontend-quality](/packages/frontend-quality) | 1 |
-| [@saplings/governance](/packages/governance) | 1 |
+| [@saplings/governance](/sdk-domains/governance) | 1 |
 | [@saplings/harbor](/packages/harbor) | 3 |
-| [@saplings/hooks](/packages/hooks) | 1 |
+| [@saplings/hooks](/uikit/hooks) | 1 |
 | [@saplings/infra](/architecture/infrastructure) | 8 |
 | [@saplings/kingsman](/packages/kingsman) | 3 |
 | [@saplings/mcp](/packages/mcp) | 1 |
-| [@saplings/metering](/packages/metering) | 1 |
+| [@saplings/metering](/sdk-domains/metering) | 1 |
 | [@saplings/middleware](/packages/middleware) | 1 |
 | [@saplings/miner](/packages/miner) | 3 |
 | [@saplings/murph-appui](/packages/murph-appui) | 1 |
 | [@saplings/murphi-ui](/packages/murphi-ui) | 1 |
-| [@saplings/notifications](/packages/notifications) | 1 |
+| [@saplings/notifications](/sdk-domains/notifications) | 1 |
 | [@saplings/observability](/packages/observability) | 1 |
-| [@saplings/offline](/packages/offline) | 1 |
+| [@saplings/offline](/sdk-domains/offline) | 1 |
 | [@saplings/plugins](/packages/plugins) | 1 |
 | [@saplings/quality-browser-runtime](/packages/quality-browser-runtime) | 1 |
 | [@saplings/quality-contracts](/packages/quality-contracts) | 1 |
 | [@saplings/quality-core](/packages/quality-core) | 1 |
 | [@saplings/quality-node-diagnostics](/packages/quality-node-diagnostics) | 1 |
-| [@saplings/react](/packages/react) | 1 |
-| [@saplings/realtime](/packages/realtime) | 1 |
-| [@saplings/remote-config](/packages/remote-config) | 1 |
+| [@saplings/react](/uikit/react) | 1 |
+| [@saplings/realtime](/sdk-domains/realtime) | 1 |
+| [@saplings/remote-config](/uikit/remote-config) | 1 |
 | [@saplings/sdk](/packages/sdk) | 1 |
 | [@saplings/search](/packages/search) | 1 |
 | [@saplings/security](/packages/security) | 1 |
-| [@saplings/state](/packages/state) | 1 |
-| [@saplings/storage](/packages/storage) | 1 |
-| [@saplings/tenancy](/packages/tenancy) | 1 |
+| [@saplings/state](/uikit/state) | 1 |
+| [@saplings/storage](/uikit/storage) | 1 |
+| [@saplings/tenancy](/sdk-domains/tenancy) | 1 |
 | [@saplings/testing](/packages/testing) | 1 |
 | [@saplings/types](/packages/types) | 1 |
 | [@saplings/ui-core](/packages/ui-core) | 1 |
-| [@saplings/validations](/packages/validations) | 1 |
-| [@saplings/webhooks](/packages/webhooks) | 1 |
-| [@saplings/workflows](/packages/workflows) | 1 |
+| [@saplings/validations](/uikit/validations) | 1 |
+| [@saplings/webhooks](/sdk-domains/webhooks) | 1 |
+| [@saplings/workflows](/sdk-domains/workflows) | 1 |
 
-The nine smaller packages (`branding`, `growth`, `i18n`, `icons-core`, `icons-native`, `icons-web`, `reporting`, `support`, `utils`) also have dedicated architecture overviews. Their diagrams focus on the actual helper, renderer or contract boundary without inventing runtime services. They do not require separate operational workflow figures.
+The smaller package and module guides (`branding`, `growth`, `i18n`, `icons-core`, `icons-native`, `icons-web`, `reporting`, `support`, `utils`) also have dedicated architecture overviews. Their diagrams focus on the actual helper, renderer or contract boundary without inventing runtime services. They do not require separate operational workflow figures.
 
 Use lowercase package-prefixed SVG names, accessible titles and descriptions, explicit host prerequisites and meaningful Markdown alt text. Update the visual and its guide together when the integration changes.
