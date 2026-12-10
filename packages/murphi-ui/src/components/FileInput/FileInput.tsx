@@ -1,0 +1,3 @@
+import React from 'react';
+export interface FileInputProps { label:string; accept?:string; multiple?:boolean; disabled?:boolean; onChange:(files:File[])=>void; }
+export function FileInput({label,accept,multiple,disabled,onChange}:FileInputProps){const id=React.useId();return <div><label htmlFor={id}>{label}</label><input id={id} type="file" accept={accept} multiple={multiple} disabled={disabled} onChange={e=>onChange(Array.from(e.target.files??[]))}/><div onDragOver={e=>{if(!disabled)e.preventDefault();}} onDrop={e=>{e.preventDefault();if(!disabled){const files=Array.from(e.dataTransfer.files);onChange(multiple?files:files.slice(0,1));}}}>Or drop files here</div></div>;}
