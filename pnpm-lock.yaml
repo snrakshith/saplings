@@ -51,7 +51,7 @@ importers:
         version: link:packages/harbor
       '@saplings/hooks':
         specifier: workspace:*
-        version: link:packages/hooks
+        version: link:packages/uikit/hooks
       '@saplings/kingsman':
         specifier: workspace:*
         version: link:packages/kingsman
@@ -93,10 +93,10 @@ importers:
         version: link:packages/ui-core
       '@saplings/utils':
         specifier: workspace:*
-        version: link:packages/utils
+        version: link:packages/uikit/utils
       '@saplings/validations':
         specifier: workspace:*
-        version: link:packages/validations
+        version: link:packages/uikit/validations
       '@types/node':
         specifier: ^26.0.0
         version: 26.6.11
@@ -207,7 +207,7 @@ importers:
         version: link:../packages/harbor
       '@saplings/i18n':
         specifier: workspace:*
-        version: link:../packages/i18n
+        version: link:../packages/uikit/i18n
       '@saplings/infra':
         specifier: workspace:*
         version: link:../packages/infra
@@ -246,7 +246,7 @@ importers:
         version: link:../packages/ui-core
       '@saplings/validations':
         specifier: workspace:*
-        version: link:../packages/validations
+        version: link:../packages/uikit/validations
       express:
         specifier: ^5.1.0
         version: 5.3.0
@@ -430,7 +430,7 @@ importers:
     dependencies:
       '@saplings/types':
         specifier: workspace:*
-        version: link:../types
+        version: link:../../types
 
   packages/data-grid:
     devDependencies:
@@ -445,7 +445,7 @@ importers:
     dependencies:
       '@saplings/types':
         specifier: workspace:*
-        version: link:../types
+        version: link:../../types
     devDependencies:
       '@types/react':
         specifier: ^19.2.0
@@ -505,7 +505,7 @@ importers:
     dependencies:
       '@saplings/types':
         specifier: workspace:*
-        version: link:../types
+        version: link:../../types
     devDependencies:
       '@types/react':
         specifier: ^19.2.0
@@ -710,7 +710,7 @@ importers:
     dependencies:
       '@saplings/types':
         specifier: workspace:*
-        version: link:../types
+        version: link:../../types
     devDependencies:
       '@types/react':
         specifier: ^19.2.0
@@ -762,7 +762,7 @@ importers:
     dependencies:
       '@saplings/utils':
         specifier: workspace:*
-        version: link:../utils
+        version: link:../uikit/utils
 
   packages/security:
     dependencies:
@@ -777,13 +777,13 @@ importers:
     dependencies:
       '@saplings/types':
         specifier: workspace:*
-        version: link:../types
+        version: link:../../types
 
   packages/uikit/storage:
     dependencies:
       '@saplings/sdk':
         specifier: workspace:*
-        version: link:../sdk
+        version: link:../../sdk
 
   packages/uikit/support: {}
 
@@ -859,7 +859,7 @@ importers:
     dependencies:
       '@saplings/types':
         specifier: workspace:*
-        version: link:../types
+        version: link:../../types
     devDependencies:
       graphql:
         specifier: ^16.11.0
@@ -935,7 +935,7 @@ importers:
         version: link:../../../packages/quality-node-diagnostics
       '@saplings/remote-config':
         specifier: workspace:*
-        version: link:../../../packages/remote-config
+        version: link:../../../packages/uikit/remote-config
       '@saplings/sdk':
         specifier: workspace:*
         version: link:../../../packages/sdk
@@ -950,10 +950,10 @@ importers:
         version: link:../../../packages/types
       '@saplings/utils':
         specifier: workspace:*
-        version: link:../../../packages/utils
+        version: link:../../../packages/uikit/utils
       '@saplings/validations':
         specifier: workspace:*
-        version: link:../../../packages/validations
+        version: link:../../../packages/uikit/validations
       drizzle-orm:
         specifier: ^0.45.2
         version: 0.45.4(@opentelemetry/api@1.10.0)(@types/pg@8.23.1)(pg@8.23.1)
@@ -990,13 +990,13 @@ importers:
     dependencies:
       '@saplings/client':
         specifier: workspace:*
-        version: link:../../../packages/client
+        version: link:../../../packages/uikit/client
       '@saplings/data-grid':
         specifier: workspace:*
         version: link:../../../packages/data-grid
       '@saplings/hooks':
         specifier: workspace:*
-        version: link:../../../packages/hooks
+        version: link:../../../packages/uikit/hooks
       '@saplings/miner':
         specifier: workspace:*
         version: link:../../../packages/miner
@@ -1008,16 +1008,16 @@ importers:
         version: link:../../../packages/quality-browser-runtime
       '@saplings/react':
         specifier: workspace:*
-        version: link:../../../packages/react
+        version: link:../../../packages/uikit/react
       '@saplings/remote-config':
         specifier: workspace:*
-        version: link:../../../packages/remote-config
+        version: link:../../../packages/uikit/remote-config
       '@saplings/ui-core':
         specifier: workspace:*
         version: link:../../../packages/ui-core
       '@saplings/utils':
         specifier: workspace:*
-        version: link:../../../packages/utils
+        version: link:../../../packages/uikit/utils
       '@tanstack/react-query':
         specifier: ^5.108.4
         version: 5.108.6(@types/react@19.3.3)(react@19.3.1)
