@@ -7,7 +7,7 @@ import {
   useWindowEvent,
   useElementSize,
   useEvent,
-} from '@saplings/hooks';
+} from '@saplings/uikit/hooks/standard';
 function useFixture() {
   const n = useCounter();
   n.increment(2);

@@ -1,4 +1,4 @@
-import { z } from '@saplings/validations/native';
+import { z } from '@saplings/uikit/validations/native';
 const user = z.object({
   name: z.string(),
   age: z.coerce.number().int(),

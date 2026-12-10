@@ -13,7 +13,7 @@ import {
   useOnlineStatus,
   usePagination,
   useDebouncedCallback,
-} from '@saplings/hooks';
+} from '@saplings/uikit/hooks/standard';
 globalThis.IS_REACT_ACT_ENVIRONMENT = true;
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 test('SSR has no browser access and deterministic fallback', () => {

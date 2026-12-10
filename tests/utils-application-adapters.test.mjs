@@ -3,10 +3,10 @@ import { existsSync, readFileSync } from 'node:fs';
 import { buildSchema } from 'graphql';
 import sharp from 'sharp';
 import { test } from 'vitest';
-import { graphqlExecutor } from '@saplings/utils/graphql';
-import { SharpTransformer } from '@saplings/utils/image';
-import * as legacy from '@saplings/utils/adapter-app';
-import * as root from '@saplings/utils';
+import { graphqlExecutor } from '@saplings/uikit/utils/graphql';
+import { SharpTransformer } from '@saplings/uikit/utils/image';
+import * as legacy from '@saplings/uikit/utils/adapter-app';
+import * as root from '@saplings/uikit/utils';
 
 test('application adapters are utils subpaths, not another workspace or browser-root export', () => {
   assert.equal(legacy.graphqlExecutor, graphqlExecutor);
