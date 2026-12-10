@@ -8,7 +8,7 @@ router.use(rateLimit({ windowMs: 60_000, limit: 300, standardHeaders: 'draft-7',
 
 // Configure multer with file validation
 const upload = multer({ 
-  dest: "uploads/",
+  storage: multer.memoryStorage(),
   fileFilter: (req, file, cb) => {
     // Accept Excel files
     if (file.mimetype === 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' ||
@@ -21,7 +21,7 @@ const upload = multer({
     }
   },
   limits: {
-    fileSize: 10 * 1024 * 1024 // 10MB limit
+    fileSize: 10 * 1024 * 1024, files: 1, fields: 10, parts: 11
   }
 });
 

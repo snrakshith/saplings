@@ -7,7 +7,7 @@ export type Experiment = {id:string; flagKey:string; name:string; status:'draft'
 export type ErrorInput = {message:string; stack?:string; name?:string; release?:string; distinctId?:string; sessionId?:string; context?:Record<string,Json>};
 export type ApiError = {error:string; code:string; requestId?:string};
 export const uid = () => crypto.randomUUID();
-export function bucket(seed:string):number { let h=2166136261; for(let i=0;i<seed.length;i++){h^=seed.charCodeAt(i);h=Math.imul(h,16777619)}return (h>>>0)%10000; }
+export function bucket(seed:string):number { let h=2166136261; for(let i=0;i<Math.min(seed.length,4096);i++){h^=seed.charCodeAt(i);h=Math.imul(h,16777619)}return (h>>>0)%10000; }
 export function evaluate(flag:Flag, distinctId:string, attributes:Record<string,Json>={}):Evaluation {
   const result=(value:Json,reason:string,variant?:string):Evaluation=>({key:flag.key,value,reason,variant,version:flag.version});
   if(!flag.enabled)return result(flag.defaultValue,'disabled');

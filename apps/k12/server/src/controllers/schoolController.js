@@ -389,14 +389,14 @@ export const searchSchools = async (req, res) => {
   try {
     const { query, page = 1, limit = 10 } = req.query;
     
-    if (!query) {
+    if (typeof query !== 'string' || !query.trim() || query.length > 128) {
       return res.status(400).json({
         success: false,
         message: "Search query is required"
       });
     }
 
-    const searchRegex = new RegExp(query, 'i');
+    const searchRegex = new RegExp(query.replace(/[.*+?^${}()|[\]\\]/g, '\\new RegExp(query, 'i')'), 'i');
     const schools = await School.find({
       $or: [
         { school_code: searchRegex },

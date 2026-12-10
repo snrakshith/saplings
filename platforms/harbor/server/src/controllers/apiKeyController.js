@@ -106,7 +106,6 @@ class ApiKeyController {
 
       const apiKey = new ApiKey({
         keyHash: apiKeyValue,
-        keyPrefix,
         consumer: {
           consumerId: consumer._id,
           name: consumer.name
@@ -123,7 +122,6 @@ class ApiKeyController {
       logger.info('API key created', {
         apiKeyId: apiKey._id,
         consumerId: consumer._id,
-        keyPrefix,
         correlationId: req.correlationId
       });
 
@@ -166,7 +164,6 @@ class ApiKeyController {
 
       logger.info('API key revoked', {
         apiKeyId: apiKey._id,
-        keyPrefix: apiKey.keyPrefix,
         correlationId: req.correlationId
       });
 
@@ -199,7 +196,6 @@ class ApiKeyController {
 
       logger.info('API key deleted', {
         apiKeyId: id,
-        keyPrefix: apiKey.keyPrefix,
         correlationId: req.correlationId
       });
 

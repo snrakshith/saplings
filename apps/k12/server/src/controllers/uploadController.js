@@ -1,5 +1,4 @@
 import XLSX from "xlsx";
-import fs from "fs";
 import { Student } from "../models/studentModel.js";
 import { parseExcelSheet } from "../utils/excelParser.js";
 
@@ -16,12 +15,6 @@ const CSIDENTIFIER = {
 
 export const handleExcelUpload = async (req, res) => {
   try {
-    // Debug: Log request details
-    console.log("📁 Upload request received");
-    console.log("📋 Request body:", req.body);
-    console.log("📁 Request file:", req.file);
-    console.log("📁 Request files:", req.files);
-
     // Check if file was uploaded
     if (!req.file) {
       return res.status(400).json({ 
@@ -31,47 +24,24 @@ export const handleExcelUpload = async (req, res) => {
     }
 
     console.log("✅ File uploaded successfully:", req.file.originalname);
-    const filePath = req.file.path;
-    const workbook = XLSX.readFile(filePath);
+    const workbook = XLSX.read(req.file.buffer, { type: 'buffer' });
     const allData = [];
 
     for (const sheetName of workbook.SheetNames) {
       console.log(`📊 Processing sheet: ${sheetName}`);
       const sheet = workbook.Sheets[sheetName];
       const jsonData = XLSX.utils.sheet_to_json(sheet, { header: 1 });
-      console.log(`📋 Raw data from ${sheetName} (${jsonData.length} rows):`, jsonData.slice(0, 5)); // Show first 5 rows
-      
-      // Log the structure of the first few rows to understand the format
-      if (jsonData.length >= 2) {
-        console.log(`🔍 Row 1 (Group Row):`, jsonData[0]);
-        console.log(`🔍 Row 2 (Field Row):`, jsonData[1]);
-        if (jsonData.length >= 3) {
-          console.log(`🔍 Row 3 (Data Row):`, jsonData[2]);
-        }
-      }
-      
-      // Log metadata rows that will be filtered out
-      const metadataRows = jsonData.filter(row => 
-        row && row.some(cell => cell && typeof cell === 'object' && cell.meta)
-      );
-      if (metadataRows.length > 0) {
-        console.log(`🚫 Filtering out ${metadataRows.length} metadata rows:`, metadataRows);
-      }
-      
       const parsed = parseExcelSheet(jsonData);
-      console.log(`✅ Parsed data from ${sheetName} (${parsed.length} valid records):`, parsed.slice(0, 2)); // Show first 2 parsed records
       allData.push(...parsed);
     }
 
     console.log(`📊 Total records to be saved: ${allData.length}`);
-    console.log(`📋 Sample record structure:`, allData[0] ? JSON.stringify(allData[0], null, 2) : "No data");
 
     if (allData.length > 0) {
       const result = await Student.insertMany(allData);
       console.log(`✅ Successfully saved ${result.length} records to database`);
     }
 
-    fs.unlinkSync(filePath);
     res.json({
       success: true,
       message: "✅ Data appended successfully",
@@ -234,7 +204,6 @@ export const updateStudent = async (req, res) => {
     const { id } = req.params;
     const updateData = req.body;
     
-    console.log(`📝 Updating student ${id}:`, JSON.stringify(updateData, null, 2));
     
     // Remove fields that shouldn't be updated directly
     delete updateData._id;
