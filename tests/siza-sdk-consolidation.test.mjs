@@ -22,12 +22,14 @@ const domains = [
   "workflows"
 ];
 
+test('retired Siza Core has no workspace', () => {
+  assert.equal(existsSync(new URL('../packages/siza-core', import.meta.url)), false);
+});
+
 for (const domain of domains) {
-  test(`SDK owns ${domain} and preserves legacy exports`, async () => {
+  test(`SDK exposes ${domain} and preserves documentation`, async () => {
     const canonical = await import(`@saplings/sdk/${domain}`);
-    const legacy = await import(`../packages/${domain}/dist/index.js`);
-    assert.deepEqual(Object.keys(legacy).sort(), Object.keys(canonical).sort());
-    for (const key of Object.keys(legacy)) assert.equal(legacy[key], canonical[key], key);
+    assert.ok(Object.keys(canonical).length > 0);
     for (const file of ['README.md', 'CHANGELOG.md', 'LICENSE']) {
       assert.ok(existsSync(new URL(`../packages/sdk/docs/domains/${domain}/${file}`, import.meta.url)));
     }

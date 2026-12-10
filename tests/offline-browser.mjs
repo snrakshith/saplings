@@ -5,9 +5,9 @@ import { readFile } from 'node:fs/promises';
 import { chromium } from 'playwright';
 
 const modules = new Map([
-  ['/index.js', new URL('../packages/offline/dist/index.js', import.meta.url)],
-  ['/indexeddb.js', new URL('../packages/offline/dist/indexeddb.js', import.meta.url)],
-  ['/secure-store.js', new URL('../packages/offline/dist/secure-store.js', import.meta.url)],
+  ['/index.js', new URL('../packages/sdk/dist/offline/index.js', import.meta.url)],
+  ['/indexeddb.js', new URL('../packages/sdk/dist/offline/indexeddb.js', import.meta.url)],
+  ['/secure-store.js', new URL('../packages/sdk/dist/offline/secure-store.js', import.meta.url)],
 ]);
 const server = createServer(async (req, res) => {
   try {

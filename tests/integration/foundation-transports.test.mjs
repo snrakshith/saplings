@@ -4,7 +4,7 @@ import { test } from 'vitest';
 import assert from 'node:assert/strict';
 import { createServer } from 'node:http';
 import { once } from 'node:events';
-import { RealtimeHub, attachWebSocket, attachSocketIO } from '@saplings/realtime';
+import { RealtimeHub, attachWebSocket, attachSocketIO } from '@saplings/sdk/realtime';
 import { compressionMiddleware, uploadSingle, errorHandler } from '@saplings/middleware';
 import WebSocket from 'ws';
 import { io as socketClient } from 'socket.io-client';

@@ -14,7 +14,7 @@ import {
 } from '@saplings/utils';
 import { randomId, safeEqual, resolveWithin } from '@saplings/utils/server';
 import { z, ValidationError } from '@saplings/validations/native';
-import { RealtimeHub, LocalBroker, RedisBroker } from '@saplings/realtime';
+import { RealtimeHub, LocalBroker, RedisBroker } from '@saplings/sdk/realtime';
 import {
   createMiddleware,
   validate,

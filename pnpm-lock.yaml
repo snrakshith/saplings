@@ -79,9 +79,6 @@ importers:
       '@saplings/quality-node-diagnostics':
         specifier: workspace:*
         version: link:packages/quality-node-diagnostics
-      '@saplings/realtime':
-        specifier: workspace:*
-        version: link:packages/realtime
       '@saplings/sdk':
         specifier: workspace:*
         version: link:packages/sdk
@@ -226,9 +223,6 @@ importers:
       '@saplings/observability':
         specifier: workspace:*
         version: link:../packages/observability
-      '@saplings/offline':
-        specifier: workspace:*
-        version: link:../packages/offline
       '@saplings/plugins':
         specifier: workspace:*
         version: link:../packages/plugins
@@ -369,12 +363,6 @@ importers:
 
   packages/ai: {}
 
-  packages/authorization:
-    dependencies:
-      '@saplings/sdk':
-        specifier: workspace:*
-        version: link:../sdk
-
   packages/backend-quality:
     dependencies:
       '@saplings/quality-core':
@@ -399,21 +387,6 @@ importers:
       '@types/node':
         specifier: ^26.0.0
         version: 26.6.11
-
-  packages/billing:
-    dependencies:
-      '@saplings/sdk':
-        specifier: workspace:*
-        version: link:../sdk
-      '@saplings/types':
-        specifier: workspace:*
-        version: link:../types
-
-  packages/branding:
-    dependencies:
-      '@saplings/sdk':
-        specifier: workspace:*
-        version: link:../sdk
 
   packages/catalog: {}
 
@@ -459,18 +432,6 @@ importers:
         specifier: workspace:*
         version: link:../types
 
-  packages/collaboration:
-    dependencies:
-      '@saplings/sdk':
-        specifier: workspace:*
-        version: link:../sdk
-
-  packages/data-exchange:
-    dependencies:
-      '@saplings/sdk':
-        specifier: workspace:*
-        version: link:../sdk
-
   packages/data-grid:
     devDependencies:
       '@types/react':
@@ -479,18 +440,6 @@ importers:
       react:
         specifier: ^19.2.0
         version: 19.3.1
-
-  packages/documents:
-    dependencies:
-      '@saplings/sdk':
-        specifier: workspace:*
-        version: link:../sdk
-
-  packages/entitlements:
-    dependencies:
-      '@saplings/sdk':
-        specifier: workspace:*
-        version: link:../sdk
 
   packages/forms:
     dependencies:
@@ -538,18 +487,6 @@ importers:
       '@types/react':
         specifier: ^19.2.0
         version: 19.3.3
-
-  packages/governance:
-    dependencies:
-      '@saplings/sdk':
-        specifier: workspace:*
-        version: link:../sdk
-
-  packages/growth:
-    dependencies:
-      '@saplings/sdk':
-        specifier: workspace:*
-        version: link:../sdk
 
   packages/harbor:
     dependencies:
@@ -663,12 +600,6 @@ importers:
         specifier: ^5.0.0
         version: 5.0.6
 
-  packages/metering:
-    dependencies:
-      '@saplings/sdk':
-        specifier: workspace:*
-        version: link:../sdk
-
   packages/middleware:
     devDependencies:
       compression:
@@ -721,15 +652,6 @@ importers:
         specifier: ^19.2.0
         version: 19.3.1(react@19.3.1)
 
-  packages/notifications:
-    dependencies:
-      '@saplings/sdk':
-        specifier: workspace:*
-        version: link:../sdk
-      '@saplings/types':
-        specifier: workspace:*
-        version: link:../types
-
   packages/observability:
     dependencies:
       '@opentelemetry/api':
@@ -751,12 +673,6 @@ importers:
       '@types/node':
         specifier: ^26.0.0
         version: 26.6.11
-
-  packages/offline:
-    dependencies:
-      '@saplings/sdk':
-        specifier: workspace:*
-        version: link:../sdk
 
   packages/plugins: {}
 
@@ -803,26 +719,7 @@ importers:
         specifier: ^19.2.0
         version: 19.3.1
 
-  packages/realtime:
-    dependencies:
-      '@saplings/sdk':
-        specifier: workspace:*
-        version: link:../sdk
-    devDependencies:
-      socket.io:
-        specifier: ^4.0.0
-        version: 4.8.4
-      ws:
-        specifier: ^8.23.1
-        version: 8.23.1
-
   packages/remote-config: {}
-
-  packages/reporting:
-    dependencies:
-      '@saplings/sdk':
-        specifier: workspace:*
-        version: link:../sdk
 
   packages/sdk:
     dependencies:
@@ -890,15 +787,6 @@ importers:
 
   packages/support: {}
 
-  packages/tenancy:
-    dependencies:
-      '@saplings/sdk':
-        specifier: workspace:*
-        version: link:../sdk
-      '@saplings/types':
-        specifier: workspace:*
-        version: link:../types
-
   packages/testing: {}
 
   packages/toolkit:
@@ -951,18 +839,6 @@ importers:
       zod:
         specifier: 4.6.7
         version: 4.6.7
-
-  packages/webhooks:
-    dependencies:
-      '@saplings/sdk':
-        specifier: workspace:*
-        version: link:../sdk
-
-  packages/workflows:
-    dependencies:
-      '@saplings/sdk':
-        specifier: workspace:*
-        version: link:../sdk
 
   templates/starter:
     devDependencies:

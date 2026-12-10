@@ -78,7 +78,7 @@ All package names use the `@saplings/` npm scope. Each link opens installation, 
 
 ### Application platform
 
-[sdk](packages/sdk/README.md) · [harbor](packages/harbor/README.md) · [kingsman](packages/kingsman/README.md) · [middleware](packages/middleware/README.md) · [security](packages/security/README.md) · [adapters](packages/adapters/README.md) · [observability](packages/observability/README.md) · [realtime](packages/realtime/README.md) · [remote-config](packages/remote-config/README.md) · [miner](packages/miner/README.md)
+[sdk](packages/sdk/README.md) · [harbor](packages/harbor/README.md) · [kingsman](packages/kingsman/README.md) · [middleware](packages/middleware/README.md) · [security](packages/security/README.md) · [adapters](packages/adapters/README.md) · [observability](packages/observability/README.md) · [realtime](packages/sdk/docs/domains/realtime/README.md) · [remote-config](packages/remote-config/README.md) · [miner](packages/miner/README.md)
 
 ### Developer tools
 
@@ -90,7 +90,7 @@ All package names use the `@saplings/` npm scope. Each link opens installation, 
 
 ### Application toolkit
 
-[toolkit](packages/toolkit/README.md) · [client](packages/client/README.md) · [react](packages/react/README.md) · [hooks](packages/hooks/README.md) · [forms](packages/forms/README.md) · [state](packages/state/README.md) · [validations](packages/validations/README.md) · [utils](packages/utils/README.md) · [i18n](packages/i18n/README.md) · [data-grid](packages/data-grid/README.md) · [charts](packages/charts/README.md) · [search](packages/search/README.md) · [documents](packages/documents/README.md) · [offline](packages/offline/README.md) · [ai](packages/ai/README.md) · [collaboration](packages/collaboration/README.md) · [plugins](packages/plugins/README.md)
+[toolkit](packages/toolkit/README.md) · [client](packages/client/README.md) · [react](packages/react/README.md) · [hooks](packages/hooks/README.md) · [forms](packages/forms/README.md) · [state](packages/state/README.md) · [validations](packages/validations/README.md) · [utils](packages/utils/README.md) · [i18n](packages/i18n/README.md) · [data-grid](packages/data-grid/README.md) · [charts](packages/charts/README.md) · [search](packages/search/README.md) · [documents](packages/sdk/docs/domains/documents/README.md) · [offline](packages/sdk/docs/domains/offline/README.md) · [ai](packages/ai/README.md) · [collaboration](packages/sdk/docs/domains/collaboration/README.md) · [plugins](packages/plugins/README.md)
 
 ### UI foundations
 
