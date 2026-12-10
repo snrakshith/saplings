@@ -4,7 +4,7 @@ import {
   type Actor,
   type RuntimeSnapshot,
   type Environment,
-} from '@saplings/remote-config';
+} from '@saplings/uikit/remote-config';
 const envs = ['development', 'staging', 'production'];
 const id = /^[a-zA-Z0-9][a-zA-Z0-9_.-]{0,99}$/;
 const hash = /^[a-f0-9]{64}$/;

@@ -1,3 +1,4 @@
+import rateLimit from 'express-rate-limit';
 import express from "express";
 import mongoose from "mongoose";
 import uploadRoutes from "./routes/uploadRoutes.js";
@@ -22,6 +23,7 @@ import {
 import { loadApiAccessConfig } from "./utils/configLoader.js";
 
 const app = express();
+app.use(rateLimit({ windowMs: 60_000, limit: 300, standardHeaders: 'draft-7', legacyHeaders: false }));
 
 // Load configuration on startup
 try {

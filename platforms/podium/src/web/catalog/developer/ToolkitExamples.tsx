@@ -1,9 +1,9 @@
 import { useState, useSyncExternalStore } from 'react';
 import { Button } from '@saplings/murphi-ui';
-import { useCounter, useAsync } from '../../../../../packages/hooks/src/index.js';
-import { createStore } from '../../../../../packages/state/src/store.js';
-import { createFormController } from '../../../../../packages/forms/src/controller.js';
-import { z } from '@saplings/validations/native';
+import { useCounter, useAsync } from '@saplings/uikit/hooks/standard';
+import { createStore } from '@saplings/uikit/state/standard';
+import { createFormController } from '@saplings/uikit/forms';
+import { z } from '@saplings/uikit/validations/native';
 import { createTheme, toNativeTypography, controlMetrics } from '@saplings/ui-core';
 
 const schema = z

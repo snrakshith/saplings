@@ -1,11 +1,11 @@
 import assert from 'node:assert/strict';
 import { test } from 'vitest';
 import { createSecureOfflineStore } from '../packages/sdk/src/offline/secure-store.ts';
-import { createStore } from '../packages/state/src/store.ts';
-import { persistAsyncStore } from '../packages/state/src/async-persistence.ts';
-import { createBearerClient } from '../packages/client/src/bearer.ts';
-import { createTokenSession } from '../packages/client/src/token-session.ts';
-import { createScopedConfigReader } from '../packages/remote-config/src/reader.ts';
+import { createStore } from '../packages/uikit/src/state/store.ts';
+import { persistAsyncStore } from '../packages/uikit/src/state/async-persistence.ts';
+import { createBearerClient } from '../packages/uikit/src/client/bearer.ts';
+import { createTokenSession } from '../packages/uikit/src/client/token-session.ts';
+import { createScopedConfigReader } from '../packages/uikit/src/remote-config/reader.ts';
 
 test('bounded secure queue serializes writes, isolates scopes and preserves failed operations', async () => {
   const values = new Map();

@@ -1,7 +1,7 @@
 import { useCallback, useState, useSyncExternalStore } from 'react';
 import { Button } from '@saplings/murphi-ui';
-import { createStore } from '../../../../../packages/state/src/store.js';
-import { useAsyncResource } from '../../../../../packages/react/src/async.js';
+import { createStore } from '@saplings/uikit/state/standard';
+import { useAsyncResource } from '@saplings/uikit/react';
 
 type Scenario = 'success' | 'empty' | 'error';
 export function StateResourcePlayground() {

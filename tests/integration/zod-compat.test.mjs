@@ -2,13 +2,13 @@ import { test } from 'vitest';
 import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
 import * as upstream from 'zod';
-import * as sapling from '@saplings/validations';
+import * as sapling from '@saplings/uikit/validations';
 const require = createRequire(import.meta.url);
 test('pinned upstream identity and export parity', () => {
   assert.equal(require('zod/package.json').version, '4.6.7');
   assert.deepEqual(Object.keys(sapling).sort(), Object.keys(upstream).sort());
   for (const k of Object.keys(upstream)) assert.equal(sapling[k], upstream[k], k);
-  assert.equal(require('@saplings/validations'), require('zod'));
+  assert.equal(require('@saplings/uikit/validations'), require('zod'));
 });
 for (const sub of [
   'v3',
@@ -22,21 +22,21 @@ for (const sub of [
   'compile',
 ])
   test(`public entry point ${sub}`, async () => {
-    const a = await import('@saplings/validations/' + sub),
+    const a = await import('@saplings/uikit/validations/' + sub),
       b = await import('zod/' + sub);
     assert.deepEqual(Object.keys(a).sort(), Object.keys(b).sort());
     for (const k of Object.keys(b)) assert.equal(a[k], b[k], k);
-    assert.equal(require('@saplings/validations/' + sub), require('zod/' + sub));
+    assert.equal(require('@saplings/uikit/validations/' + sub), require('zod/' + sub));
   });
 test('named locale subpaths', async () => {
-  const names = require('../../packages/validations/compat/locale-names.json');
+  const names = require('../../packages/uikit/src/validation/compat/locale-names.json');
   for (const name of names) {
     const suffix = 'v4/locales/' + name;
-    const a = await import('@saplings/validations/' + suffix + '.js');
+    const a = await import('@saplings/uikit/validations/' + suffix + '.js');
     const b = await import('zod/' + suffix + '.js');
     assert.equal(a.default, b.default);
     assert.equal(
-      require('@saplings/validations/' + suffix + '.cjs'),
+      require('@saplings/uikit/validations/' + suffix + '.cjs'),
       require('zod/' + suffix + '.cjs'),
     );
   }

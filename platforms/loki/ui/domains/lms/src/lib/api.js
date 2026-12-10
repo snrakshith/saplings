@@ -2,16 +2,32 @@ const API_BASE_URL =
   import.meta.env.VITE_LMS_API_URL || "/lms";
 
 const defaultHeaders = {};
+let csrfRequest;
+const csrfToken = () => {
+  if (!csrfRequest) {
+    csrfRequest = fetch(`${API_BASE_URL}/api/auth/csrf`, { credentials: 'include' })
+      .then(async (res) => {
+        if (!res.ok) throw new Error('Unable to obtain CSRF token');
+        return (await res.json()).csrfToken;
+      })
+      .finally(() => { csrfRequest = undefined; });
+  }
+  return csrfRequest;
+};
+let mutationQueue = Promise.resolve();
 
-export const apiRequest = async (path, options = {}) => {
+const request = async (path, options = {}) => {
   const { body, headers, admin = false, signal, ...rest } = options;
 
+  const method = (rest.method || 'GET').toUpperCase();
+  const csrf = ['GET', 'HEAD', 'OPTIONS'].includes(method) ? {} : { 'X-CSRF-Token': await csrfToken() };
   const response = await fetch(`${API_BASE_URL}${path}`, {
     method: "GET",
     ...rest,
     signal,
     headers: {
       ...defaultHeaders,
+      ...csrf,
       ...(headers || {}),
       ...(admin ? { "x-user-role": "admin" } : {}),
       ...(body ? { "Content-Type": "application/json" } : {}),
@@ -43,6 +59,14 @@ export const apiRequest = async (path, options = {}) => {
   }
 
   return response.json();
+};
+
+// Serialize writes in this browser so concurrent token refreshes cannot race.
+export const apiRequest = (path, options = {}) => {
+  if (['GET', 'HEAD', 'OPTIONS'].includes((options.method || 'GET').toUpperCase())) return request(path, options);
+  const result = mutationQueue.then(() => request(path, options));
+  mutationQueue = result.catch(() => {});
+  return result;
 };
 
 export const CourseApi = {

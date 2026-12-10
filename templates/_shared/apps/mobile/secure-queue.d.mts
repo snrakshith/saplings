@@ -1,4 +1,4 @@
-import type { OfflineStore } from '@saplings/offline';
+import type { OfflineStore } from '@saplings/sdk/offline';
 
 export interface Task {
   task: string;

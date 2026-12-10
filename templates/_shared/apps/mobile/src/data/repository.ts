@@ -1,4 +1,4 @@
-import { createAsyncDocumentStore, type AsyncStorageAdapter } from '@saplings/state';
+import { createAsyncDocumentStore, type AsyncStorageAdapter } from '@saplings/uikit/state';
 import type { WorkspaceData } from './types';
 
 function object(value: unknown): Record<string, unknown> {

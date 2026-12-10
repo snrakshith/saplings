@@ -107,12 +107,10 @@ export function categoryTemplates(catalog: Catalog) {
     .filter((category) => {
       try {
         if (category.layout === 'mobile') {
-          catalog.get('@saplings/offline');
+          if (!catalog.get('@saplings/sdk').exports.includes('./offline'))
+            throw Error('SDK offline entry unavailable');
           catalog.get('@saplings/murph-appui');
-          catalog.get('@saplings/client');
-          catalog.get('@saplings/state');
-          catalog.get('@saplings/i18n');
-          catalog.get('@saplings/remote-config');
+          catalog.get('@saplings/uikit');
           catalog.get('@saplings/observability');
           catalog.get('@saplings/adapters');
         }
@@ -176,30 +174,14 @@ export function categoryApplication(
     content: file.content
       .replaceAll('__SAPLINGS_APP_NAME__', name)
       .replaceAll('__SAPLINGS_SDK_VERSION__', version)
-      .replaceAll('__SAPLINGS_MOBILE_ID__', 'app_' + name.replaceAll('-', '_'))
       .replaceAll(
-        '__SAPLINGS_OFFLINE_VERSION__',
-        category.layout === 'mobile' ? catalog.get('@saplings/offline').version : '',
+        '__SAPLINGS_UIKIT_VERSION__',
+        category.layout === 'mobile' ? catalog.get('@saplings/uikit').version : '',
       )
+      .replaceAll('__SAPLINGS_MOBILE_ID__', 'app_' + name.replaceAll('-', '_'))
       .replaceAll(
         '__SAPLINGS_MURPH_VERSION__',
         category.layout === 'mobile' ? catalog.get('@saplings/murph-appui').version : '',
-      )
-      .replaceAll(
-        '__SAPLINGS_CLIENT_VERSION__',
-        category.layout === 'mobile' ? catalog.get('@saplings/client').version : '',
-      )
-      .replaceAll(
-        '__SAPLINGS_STATE_VERSION__',
-        category.layout === 'mobile' ? catalog.get('@saplings/state').version : '',
-      )
-      .replaceAll(
-        '__SAPLINGS_I18N_VERSION__',
-        category.layout === 'mobile' ? catalog.get('@saplings/i18n').version : '',
-      )
-      .replaceAll(
-        '__SAPLINGS_REMOTE_CONFIG_VERSION__',
-        category.layout === 'mobile' ? catalog.get('@saplings/remote-config').version : '',
       )
       .replaceAll(
         '__SAPLINGS_OBSERVABILITY_VERSION__',

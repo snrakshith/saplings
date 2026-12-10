@@ -28,7 +28,7 @@ test('logger preserves bounded error details and handles circular causes', async
 });
 
 test('memoize evicts bounded entries and retries rejected promises', async () => {
-  const { memoize } = await import('@saplings/utils');
+  const { memoize } = await import('@saplings/uikit/utils');
   let calls = 0;
   const cached = memoize(
     (value) => {

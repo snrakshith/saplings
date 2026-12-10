@@ -1,7 +1,7 @@
 import type { ActorContext, JsonRecord, Store } from '@saplings/sdk';
 import { sendInAppNotification } from '@saplings/sdk/notifications';
 import { publicTenantId, starterScope } from './runtime.js';
-import type { Scope } from '@saplings/remote-config';
+import type { Scope } from '@saplings/uikit/remote-config';
 
 export function configPublicationHandler(
   store: Store,

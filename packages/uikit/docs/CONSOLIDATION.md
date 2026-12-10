@@ -1,6 +1,6 @@
 # Unified React Toolkit
 
-The unified facade `@saplings/uikit` exposes the application toolkit while retaining existing nested workspace modules. All existing React subpaths remain stable under the new package name. The two former root projects are relocated into this package, not maintained as independent packages.
+The unified facade `@saplings/uikit` exposes the application toolkit with all former module sources in a single package. All existing React subpaths remain stable under the new package name. The two former root projects are relocated into this package, not maintained as independent packages.
 
 | Entry point (after package name) | Implementation | Runtime |
 | --- | --- | --- |
@@ -31,4 +31,4 @@ The root export retains `hooks`, `state`, `query` and adds `utils`, `validation`
 - Original React source, tests, examples, docs, license and configurations remain, with additive public exports and documentation.
 
 ## Verify
-From the package root: `npm install`, then `pnpm run verify`. Existing tests are retained; utility smoke tests and built-package export checks cover each added entry point. This is a consolidation of MVPs, not a claim that all existing behavior has been exhaustively tested or security-reviewed. Review the original roadmaps; avoid untrusted property paths in existing object helpers, and never treat client authorization as enforcement.
+From the repository root: `pnpm install`, then `pnpm run verify`. Existing tests are retained; utility smoke tests and built-package export checks cover each added entry point. This is a consolidation of MVPs, not a claim that all existing behavior has been exhaustively tested or security-reviewed. Review the original roadmaps; avoid untrusted property paths in existing object helpers, and never treat client authorization as enforcement.

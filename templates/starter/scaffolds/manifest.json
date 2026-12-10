@@ -10,7 +10,7 @@
     {
       "id": "node",
       "description": "Minimal loopback Node HTTP service with executable health test.",
-      "packages": ["client"],
+      "packages": ["uikit"],
       "sources": ["node"],
       "files": ["server.mjs", "health.mjs", "health.test.mjs"]
     },
@@ -18,16 +18,14 @@
       "id": "project-management",
       "description": "Connected React and Node multi-tenant development reference.",
       "packages": [
-        "client",
+        "uikit",
         "data-grid",
         "charts",
-        "forms",
         "sdk",
         "kingsman",
         "harbor",
         "adapters",
-        "observability",
-        "validations"
+        "observability"
       ],
       "sources": ["react", "node", "project-management"],
       "files": [

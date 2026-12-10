@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Button } from '@saplings/murphi-ui';
 
-export type { StarterSession as Session } from '@saplings/client';
+export type { StarterSession as Session } from '@saplings/uikit/client';
 
 export function SessionFields({
   durable,

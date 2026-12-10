@@ -1,8 +1,6 @@
 {
   "extends": "./tsconfig.json",
   "compilerOptions": {
-    "module": "NodeNext",
-    "moduleResolution": "NodeNext",
     "noUncheckedIndexedAccess": true,
     "exactOptionalPropertyTypes": true,
     "noImplicitOverride": true,
@@ -10,6 +8,10 @@
     "noEmit": true
   },
   "include": [
-    "src/validation/**/*.ts"
+    "src/validation/collections.ts",
+    "src/validation/primitives.ts",
+    "src/validation/schema.ts",
+    "src/validation/types.ts",
+    "src/validation/v.ts"
   ]
 }

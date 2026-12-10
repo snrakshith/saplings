@@ -1,1 +1,1 @@
-export { useDebounce } from '@saplings/hooks';
+export { useDebounce } from './standard.js';

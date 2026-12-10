@@ -37,9 +37,7 @@ const rateLimiterMiddleware = (options = {}) => {
       // Check if rate limit exceeded
       if (!result.allowed) {
         logger.warn('Rate limit exceeded', {
-          key,
           correlationId: req.correlationId,
-          ip: req.ip,
         });
 
         return res.status(429).json({

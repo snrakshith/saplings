@@ -50,7 +50,6 @@ try {
 const packages = [];
 const packageDirectories = [
   ...readdirSync('packages').map((name) => join('packages', name)),
-  ...readdirSync('packages/uikit').map((name) => join('packages/uikit', name)),
 ].sort();
 for (const directory of packageDirectories) {
   if (!existsSync(join(directory, 'package.json'))) continue;

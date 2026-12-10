@@ -1,3 +1,4 @@
+import rateLimit from 'express-rate-limit';
 import { spawn } from 'node:child_process';
 import http from 'node:http';
 import path from 'node:path';
@@ -9,6 +10,8 @@ import { domains, resolveRoute } from './domains.mjs';
 const root = fileURLToPath(new URL('../', import.meta.url));
 const dist = path.resolve(root, '../ui/dist');
 const app = express();
+app.use(rateLimit({ windowMs: 60_000, limit: 300, standardHeaders: 'draft-7', legacyHeaders: false }));
+
 const children = new Map();
 const domainEnvKeys = ['MONGODB_URI', 'DATABASE_URL', 'JWT_SECRET', 'S3_ACCESS_KEY', 'S3_SECRET_KEY', 'AWS_ACCESS_KEY_ID', 'AWS_SECRET_ACCESS_KEY', 'AWS_SESSION_TOKEN', 'LOCAL_STORAGE_PATH', 'CORS_ORIGIN', 'CLIENT_URL'];
 for (const domain of domains) {

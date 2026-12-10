@@ -1,5 +1,5 @@
 import { randomBytes } from 'node:crypto';
-import { ConfigError, type ReviewPolicy, type Scope } from '@saplings/remote-config';
+import { ConfigError, type ReviewPolicy, type Scope } from '@saplings/uikit/remote-config';
 import { MinerError } from '@saplings/miner';
 import { GrowthError } from '@saplings/sdk/growth';
 import { IdentityError } from '@saplings/kingsman';

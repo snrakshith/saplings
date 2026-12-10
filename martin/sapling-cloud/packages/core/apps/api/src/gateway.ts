@@ -1,5 +1,8 @@
+import rateLimit from 'express-rate-limit';
 import {Router} from 'express';import {db} from './db.js';import {apiKeys,routes} from './schema.js';import {eq,and} from 'drizzle-orm';import {auth,admin,wrap,hash,token,scope} from './common.js';import {record} from './audit.js';import {z} from 'zod';
 export const gateway=Router();
+gateway.use(rateLimit({ windowMs: 60_000, limit: 300, standardHeaders: 'draft-7', legacyHeaders: false }));
+
 gateway.post('/keys',auth,admin,wrap(async(req,res)=>{const p=z.object({name:z.string().min(1),scopes:z.array(z.string()).max(30)}).parse(req.body);const raw='spk_'+token();const [k]=await db.insert(apiKeys).values({tenantId:req.principal!.tenantId,name:p.name,keyHash:hash(raw),scopes:p.scopes}).returning({id:apiKeys.id,name:apiKeys.name,scopes:apiKeys.scopes});await record(req.principal!.tenantId,req.principal!.userId,'gateway.key_created',k.id,{scopes:k.scopes});res.status(201).json({...k,key:raw,warning:'store securely; key will not be shown again'})}));
 gateway.get('/keys',auth,admin,wrap(async(req,res)=>res.json(await db.select({id:apiKeys.id,name:apiKeys.name,scopes:apiKeys.scopes,revoked:apiKeys.revoked}).from(apiKeys).where(eq(apiKeys.tenantId,req.principal!.tenantId)))));
 gateway.delete('/keys/:id',auth,admin,wrap(async(req,res)=>{await db.update(apiKeys).set({revoked:true}).where(and(eq(apiKeys.id,String(req.params.id)),eq(apiKeys.tenantId,req.principal!.tenantId)));await record(req.principal!.tenantId,req.principal!.userId,'gateway.key_revoked',String(req.params.id),{});res.json({ok:true})}));

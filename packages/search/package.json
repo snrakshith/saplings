@@ -30,6 +30,6 @@
     "registry": "https://registry.npmjs.org/"
   },
   "dependencies": {
-    "@saplings/utils": "workspace:*"
+    "@saplings/uikit": "workspace:*"
   }
 }

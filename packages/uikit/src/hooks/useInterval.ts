@@ -1,1 +1,1 @@
-export { useInterval } from '@saplings/hooks';
+export { useInterval } from './standard.js';

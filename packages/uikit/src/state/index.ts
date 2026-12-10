@@ -1,5 +1,12 @@
 export { createStore } from './createStore.js';
 export type { StoreApi, StoreListener } from './createStore.js';
 export { useStore } from './useStore.js';
-export * as standard from '@saplings/state';
-export { createStore as createReplacementStore } from '@saplings/state';
+export * as standard from './standard.js';
+export { createStore as createReplacementStore } from './store.js';
+export type { Store } from './store.js';
+export * from './persistence.js';
+export * from './selector.js';
+export * from './channel.js';
+export type { StateChannel } from './types.js';
+export * from './async-persistence.js';
+export * from './document-store.js';

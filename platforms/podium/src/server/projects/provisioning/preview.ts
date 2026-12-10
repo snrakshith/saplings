@@ -1,4 +1,4 @@
-import { z } from '@saplings/validations';
+import { z } from '@saplings/uikit/validations';
 import { policyVersion } from './qualification.js';
 import { createHash } from 'node:crypto';
 import {

@@ -71,8 +71,8 @@ export const calculateAge = (dob) => {
  * @returns {boolean} True if valid email format
  */
 export const isValidEmail = (email) => {
-  const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-  return emailRegex.test(email);
+  const emailRegex = /^[^\s@]+@[^\s@.]+(?:\.[^\s@.]+)+$/;
+  return typeof email === 'string' && email.length <= 254 && emailRegex.test(email);
 };
 
 /**

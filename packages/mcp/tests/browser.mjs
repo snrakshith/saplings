@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { randomBytes } from 'node:crypto';
-import { mkdirSync, mkdtempSync, realpathSync, rmSync, symlinkSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, realpathSync, rmSync, symlinkSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
@@ -22,8 +22,11 @@ let browser;
 function linkPackages(workspace, names, external = []) {
   const modules = join(workspace, 'node_modules');
   mkdirSync(join(modules, '@saplings'), { recursive: true });
-  for (const name of names)
-    symlinkSync(join(root, 'packages', name), join(modules, '@saplings', name), 'junction');
+  for (const name of names) {
+    const directory = join(root, 'packages', name);
+    const source = existsSync(directory) ? directory : join(root, 'packages/uikit', name);
+    symlinkSync(source, join(modules, '@saplings', name), 'junction');
+  }
   for (const name of external)
     symlinkSync(join(root, 'node_modules', name), join(modules, name), 'junction');
 }

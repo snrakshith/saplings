@@ -1,5 +1,5 @@
 import { createContext, useCallback, useContext, useMemo, useState, type ReactNode } from 'react';
-import { createI18n } from '@saplings/utils/i18n';
+import { createI18n } from '@saplings/uikit/utils/i18n';
 
 type Locale = 'en' | 'es';
 const messages = {

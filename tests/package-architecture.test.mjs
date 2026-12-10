@@ -32,7 +32,7 @@ test('every workspace package has evidence-derived architecture and valid SVG co
   const shared = packages.find((pkg) => pkg.name === 'types');
   assert.deepEqual(shared.dependencies, []);
   assert.ok(shared.consumers.includes('@saplings/ui-core'));
-  assert.ok(shared.consumers.includes('@saplings/hooks'));
+  assert.ok(shared.consumers.includes('@saplings/uikit'));
   assert.ok(shared.consumers.includes('@saplings/sdk'));
 });
 

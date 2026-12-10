@@ -1,3 +1,4 @@
+import rateLimit from 'express-rate-limit';
 import express from "express";
 import {
   onboardTeacher,
@@ -12,6 +13,7 @@ import {
 import { dynamicAuth, dynamicRoleAuth } from "../middleware/dynamicAuthMiddleware.js";
 
 const router = express.Router();
+router.use(rateLimit({ windowMs: 60_000, limit: 300, standardHeaders: 'draft-7', legacyHeaders: false }));
 
 // Teacher onboarding route (requires teacher or admin role)
 router.post("/onboard", dynamicAuth, dynamicRoleAuth, onboardTeacher);

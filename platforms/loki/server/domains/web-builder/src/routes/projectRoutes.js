@@ -1,3 +1,4 @@
+import rateLimit from 'express-rate-limit';
 import { Router } from 'express';
 import {
   getProjects,
@@ -10,6 +11,8 @@ import {
 import { protect } from '../middleware/authMiddleware.js';
 
 const router = Router();
+router.use(rateLimit({ windowMs: 60_000, limit: 300, standardHeaders: 'draft-7', legacyHeaders: false }));
+
 
 router.use(protect);
 

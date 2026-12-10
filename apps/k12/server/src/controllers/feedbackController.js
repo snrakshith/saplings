@@ -335,11 +335,8 @@ export const searchStudents = async (req, res) => {
     const { query } = req.query;
     const { school_id } = req.user;
 
-    console.log('query', query);
-    console.log('school_id', school_id);
-    console.log('req', req.user);
 
-    if (!query || query.length < 2) {
+    if (typeof query !== 'string' || query.length < 2 || query.length > 128) {
       return res.json({
         success: true,
         data: []
@@ -349,9 +346,9 @@ export const searchStudents = async (req, res) => {
     const students = await Student.find({
       'school_id': school_id,
       $or: [
-        { firstname: { $regex: query, $options: 'i' } },
-        { lastname: { $regex: query, $options: 'i' } },
-        { displayname: { $regex: query, $options: 'i' } }
+        { firstname: { $regex: query.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), $options: 'i' } },
+        { lastname: { $regex: query.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), $options: 'i' } },
+        { displayname: { $regex: query.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), $options: 'i' } }
       ]
     })
     .select('_id firstname lastname displayname profile.photo')

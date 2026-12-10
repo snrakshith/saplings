@@ -39,9 +39,12 @@ try {
     { cwd: root, stdio: 'inherit' },
   );
   const packages = new Map(
-    readdirSync(join(root, 'packages'), { withFileTypes: true })
-      .filter((entry) => entry.isDirectory())
-      .map(({ name }) => join(root, 'packages', name))
+    ['packages', 'packages/uikit']
+      .flatMap((base) =>
+        readdirSync(join(root, base), { withFileTypes: true })
+          .filter((entry) => entry.isDirectory())
+          .map(({ name }) => join(root, base, name)),
+      )
       .filter((directory) => existsSync(join(directory, 'package.json')))
       .map((directory) => {
         const manifest = read(join(directory, 'package.json'));

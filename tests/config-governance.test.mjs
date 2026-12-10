@@ -5,11 +5,11 @@ import { mkdtempSync, rmSync } from 'node:fs';
 import { join } from 'node:path';
 import { tmpdir } from 'node:os';
 import { test } from 'vitest';
-import { createRemoteConfig } from '../packages/remote-config/dist/index.js';
+import { createRemoteConfig } from '../packages/uikit/dist/remote-config/index.js';
 import {
   createConfigReader,
   createScopedConfigReader,
-} from '../packages/remote-config/dist/browser.js';
+} from '../packages/uikit/dist/remote-config/browser.js';
 
 const scope = { tenantId: 'alpha', projectId: 'app', environment: 'production' };
 const author = { ...scope, actorId: 'author', permissions: ['config:read', 'config:edit'] };

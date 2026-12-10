@@ -1,7 +1,7 @@
-import { z, ZodError } from '@saplings/validations';
+import { z, ZodError } from '@saplings/uikit/validations';
 import { z as original } from 'zod';
-import * as v3 from '@saplings/validations/v3';
-import * as mini from '@saplings/validations/mini';
+import * as v3 from '@saplings/uikit/validations/v3';
+import * as mini from '@saplings/uikit/validations/mini';
 import { validate } from '@saplings/middleware';
 const schema = z.object({
   name: z.string(),

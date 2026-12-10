@@ -1,6 +1,6 @@
 import { useRef, useState } from 'react';
 import { v4 as uuid } from 'uuid';
-import { createOfflineQueue, type OfflineOperation } from '@saplings/offline';
+import { createOfflineQueue, type OfflineOperation } from '@saplings/sdk/offline';
 import { createSecureQueueStore, type Task } from '../secure-queue.mjs';
 import {
   createMobileClient,
@@ -13,7 +13,7 @@ import {
 } from '../runtime.mjs';
 import { apiOrigin, demoEnabled } from './config';
 import { secureStorage } from './native-storage';
-import { createScopedConfigReader } from '@saplings/remote-config/browser';
+import { createScopedConfigReader } from '@saplings/uikit/remote-config/browser';
 
 const call = createMobileClient({ origin: apiOrigin, allowLocal: demoEnabled });
 type MobileConfig = { taskCapture: boolean; simulatedPush: boolean };

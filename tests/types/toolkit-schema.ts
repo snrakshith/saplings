@@ -1,15 +1,19 @@
-import { z } from '@saplings/validations';
-import { validateSchema } from '../../packages/forms/dist/index.js';
+import { z } from '@saplings/uikit/validations';
+import { validateSchema } from '../../packages/uikit/dist/forms/index.js';
 const schema = z.object({ email: z.string().email() });
 const result = validateSchema(schema, { email: 'a@example.test' });
 void result;
 
-import type { Endpoint, ClientOptions } from '../../packages/client/dist/index.js';
-import type { SaplingsSession, AsyncState, AuthAdapter } from '../../packages/react/dist/index.js';
+import type { Endpoint, ClientOptions } from '../../packages/uikit/dist/client/index.js';
+import type {
+  SaplingsSession,
+  AsyncState,
+  AuthAdapter,
+} from '../../packages/uikit/dist/react/index.js';
 import type { MockRoute, RecordedRequest } from '../../packages/testing/dist/index.js';
-import type { Field, FormErrors, ValidationIssue } from '../../packages/forms/dist/index.js';
-import type { Store, PersistOptions } from '../../packages/state/dist/index.js';
-import type { Message, Messages } from '../../packages/i18n/dist/index.js';
+import type { Field, FormErrors, ValidationIssue } from '../../packages/uikit/dist/forms/index.js';
+import type { Store, PersistOptions } from '../../packages/uikit/dist/state/index.js';
+import type { Message, Messages } from '../../packages/uikit/dist/i18n/index.js';
 import type { Column, DataGridProps, GridProvider } from '../../packages/data-grid/dist/index.js';
 import type { Point, BarDatum } from '../../packages/charts/dist/index.js';
 import type { SearchOptions, Facet, SearchProvider } from '../../packages/search/dist/index.js';
@@ -41,12 +45,12 @@ export type PublicContracts = [
 
 import type { DatabaseSync } from 'node:sqlite';
 import { createSqliteSearch, type SearchScope } from '../../packages/search/dist/index.js';
-import { createCookieSessionAdapter } from '../../packages/react/dist/index.js';
+import { createCookieSessionAdapter } from '../../packages/uikit/dist/react/index.js';
 import {
   createStarterSessionClient,
   type StarterSession,
   type StarterLogin,
-} from '../../packages/client/dist/index.js';
+} from '../../packages/uikit/dist/client/index.js';
 export function verifySqliteConsumer(database: DatabaseSync) {
   return createSqliteSearch(database, (principal: SearchScope) => principal, String);
 }

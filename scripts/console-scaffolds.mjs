@@ -5,12 +5,16 @@ import { referenceTemplates } from './reference-templates.mjs';
 /** Public build inputs for the same MCP generators. No declarations or runtime configuration. */
 export function consoleScaffoldSnapshot(root) {
   const read = (path) => JSON.parse(readFileSync(join(root, path), 'utf8'));
-  const packages = readdirSync(join(root, 'packages'), { withFileTypes: true })
-    .filter((entry) => entry.isDirectory())
-    .flatMap(({ name }) => {
+  const packages = ['packages', 'packages/uikit']
+    .flatMap((base) =>
+      readdirSync(join(root, base), { withFileTypes: true })
+        .filter((entry) => entry.isDirectory())
+        .map(({ name }) => base + '/' + name),
+    )
+    .flatMap((directory) => {
       let manifest;
       try {
-        manifest = read('packages/' + name + '/package.json');
+        manifest = read(directory + '/package.json');
       } catch (error) {
         if (error.code === 'ENOENT') return [];
         throw error;

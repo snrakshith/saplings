@@ -117,15 +117,15 @@
     "docs"
   ],
   "dependencies": {
-    "@saplings/types": "workspace:*",
     "@saplings/catalog": "workspace:*",
-    "@saplings/security": "workspace:*",
-    "@saplings/quality-contracts": "workspace:*",
-    "@saplings/middleware": "workspace:*",
     "@saplings/harbor": "workspace:*",
     "@saplings/kingsman": "workspace:*",
+    "@saplings/middleware": "workspace:*",
     "@saplings/observability": "workspace:*",
-    "@saplings/support": "workspace:*"
+    "@saplings/quality-contracts": "workspace:*",
+    "@saplings/security": "workspace:*",
+    "@saplings/types": "workspace:*",
+    "@saplings/uikit": "workspace:*"
   },
   "license": "MIT",
   "repository": {

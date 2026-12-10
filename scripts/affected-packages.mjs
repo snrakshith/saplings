@@ -27,7 +27,7 @@ export function affectedPackages(packages, changedPaths) {
 
 export function readWorkspace(root) {
   return readdirSync(resolve(root, 'packages'), { withFileTypes: true })
-    .filter((entry) => entry.isDirectory())
+    .filter((entry) => entry.isDirectory() && entry.name !== 'xlox-ui')
     .map((entry) => {
       const directory = 'packages/' + entry.name;
       const manifest = JSON.parse(readFileSync(resolve(root, directory, 'package.json'), 'utf8'));

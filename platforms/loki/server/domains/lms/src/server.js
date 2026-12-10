@@ -1,6 +1,8 @@
+import rateLimit from 'express-rate-limit';
 import express from 'express';
 import cors from 'cors';
 import cookieParser from 'cookie-parser';
+import { randomBytes, timingSafeEqual } from 'node:crypto';
 import dotenv from 'dotenv';
 
 import { connectDB } from './config/db.js';
@@ -12,14 +14,16 @@ import { attachUser } from './middleware/auth.middleware.js';
 dotenv.config();
 
 const app = express();
+app.use(rateLimit({ windowMs: 60_000, limit: 300, standardHeaders: 'draft-7', legacyHeaders: false }));
+
 if (process.env.LOKI_INTERNAL === '1') app.set('trust proxy', 'loopback');
 // const CLIENT_URL = process.env.CLIENT_URL || 'http://localhost:5173';
-const CLIENT_URL = 'http://localhost:5173';
+const CLIENT_URL = process.env.CLIENT_URL || 'http://localhost:5173';
 
 app.use(cors({
   origin: CLIENT_URL,
   credentials: true,
-  allowedHeaders: ['Content-Type', 'Authorization', 'x-user-role', 'X-Requested-With'],
+  allowedHeaders: ['Content-Type', 'Authorization', 'x-user-role', 'X-Requested-With', 'X-CSRF-Token'],
   methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
 }));
 app.use((req, res, next) => {
@@ -27,7 +31,7 @@ app.use((req, res, next) => {
     res.set({
       'Access-Control-Allow-Origin': CLIENT_URL,
       'Access-Control-Allow-Credentials': 'true',
-      'Access-Control-Allow-Headers': 'Content-Type, Authorization, x-user-role, X-Requested-With',
+      'Access-Control-Allow-Headers': 'Content-Type, Authorization, x-user-role, X-Requested-With, X-CSRF-Token',
       'Access-Control-Allow-Methods': 'GET,POST,PUT,PATCH,DELETE,OPTIONS',
     });
     return res.sendStatus(204);
@@ -36,6 +40,28 @@ app.use((req, res, next) => {
 });
 app.use(express.json());
 app.use(cookieParser());
+// SameSite, host-only cookie plus a random header token: browsers cannot
+// read the token from another origin or send the custom header without CORS.
+app.get('/api/auth/csrf', (req, res) => {
+  const csrfToken = randomBytes(32).toString('hex');
+  res.cookie('lmsCsrfToken', csrfToken, {
+    httpOnly: true, sameSite: 'strict', secure: process.env.NODE_ENV === 'production',
+    maxAge: 60 * 60 * 1000, path: '/',
+  });
+  res.set('Cache-Control', 'no-store').json({ csrfToken });
+});
+function equalCsrfTokens(cookieToken, supplied) {
+  return typeof cookieToken === 'string' && typeof supplied === 'string' &&
+    /^[a-f0-9]{64}$/.test(cookieToken) && /^[a-f0-9]{64}$/.test(supplied) &&
+    timingSafeEqual(Buffer.from(cookieToken), Buffer.from(supplied));
+}
+app.use((req, res, next) => {
+  if (['GET', 'HEAD', 'OPTIONS'].includes(req.method)) return next();
+  if (!equalCsrfTokens(req.cookies.lmsCsrfToken, req.get('X-CSRF-Token'))) {
+    return res.status(403).json({ message: 'Invalid CSRF token' });
+  }
+  return next();
+});
 app.use(attachUser);
 
 app.use('/api/auth', authRoutes);

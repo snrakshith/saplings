@@ -1,8 +1,8 @@
 import assert from 'node:assert/strict';
 import { test } from 'vitest';
 import { InMemoryStore } from '../packages/sdk/dist/index.js';
-import { createRemoteConfig } from '../packages/remote-config/dist/index.js';
-import { createConfigReader } from '../packages/remote-config/dist/browser.js';
+import { createRemoteConfig } from '../packages/uikit/dist/remote-config/index.js';
+import { createConfigReader } from '../packages/uikit/dist/remote-config/browser.js';
 import { createMiner } from '../packages/miner/dist/index.js';
 import { createMinerClient } from '../packages/miner/dist/browser.js';
 

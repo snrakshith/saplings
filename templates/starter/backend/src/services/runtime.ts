@@ -9,7 +9,7 @@ import {
   type ReleaseAuthorization,
   type FlagReferences,
   type Scope,
-} from '@saplings/remote-config';
+} from '@saplings/uikit/remote-config';
 import { tenantIsActive } from '@saplings/sdk';
 import type { ServiceLogin } from './auth.js';
 import { project, tenant } from '../config/sapling.js';

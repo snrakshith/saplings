@@ -3,10 +3,10 @@ import { existsSync, readFileSync } from 'node:fs';
 import { buildSchema } from 'graphql';
 import sharp from 'sharp';
 import { test } from 'vitest';
-import { graphqlExecutor } from '@saplings/utils/graphql';
-import { SharpTransformer } from '@saplings/utils/image';
-import * as legacy from '@saplings/utils/adapter-app';
-import * as root from '@saplings/utils';
+import { graphqlExecutor } from '@saplings/uikit/utils/graphql';
+import { SharpTransformer } from '@saplings/uikit/utils/image';
+import * as legacy from '@saplings/uikit/utils/adapter-app';
+import * as root from '@saplings/uikit/utils';
 
 test('application adapters are utils subpaths, not another workspace or browser-root export', () => {
   assert.equal(legacy.graphqlExecutor, graphqlExecutor);
@@ -15,11 +15,14 @@ test('application adapters are utils subpaths, not another workspace or browser-
   assert.equal(root.SharpTransformer, undefined);
   assert.equal(existsSync(new URL('../packages/adapter-app/package.json', import.meta.url)), false);
   const manifest = JSON.parse(
-    readFileSync(new URL('../packages/utils/package.json', import.meta.url), 'utf8'),
+    readFileSync(new URL('../packages/uikit/package.json', import.meta.url), 'utf8'),
   );
   assert.equal(manifest.peerDependenciesMeta.graphql.optional, true);
   assert.equal(manifest.peerDependenciesMeta.sharp.optional, true);
-  assert.ok(manifest.files.includes('ADAPTER_APP_README.md'));
+  assert.ok(manifest.files.includes('docs/modules'));
+  assert.ok(
+    existsSync(new URL('../packages/uikit/docs/modules/utils/ADAPTER_APP_README.md', import.meta.url)),
+  );
 });
 
 test('GraphQL adapter retains context, sanitizes resolver errors and rejects complexity', async () => {

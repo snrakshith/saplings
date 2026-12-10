@@ -1,4 +1,4 @@
-import { ConfigError, type Actor, type Scope } from '@saplings/remote-config';
+import { ConfigError, type Actor, type Scope } from '@saplings/uikit/remote-config';
 import { Router, type Request, type RequestHandler } from 'express';
 import { RateLimiterMemory } from 'rate-limiter-flexible';
 import type { RateState } from '@saplings/security';

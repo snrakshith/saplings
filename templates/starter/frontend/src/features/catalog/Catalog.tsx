@@ -1,11 +1,11 @@
 import { useMemo, useState } from 'react';
-import { useDebounce } from '@saplings/hooks';
+import { useDebounce } from '@saplings/uikit/hooks/standard';
 import { RemoteDataGrid, type GridQuery, type GridProvider } from '@saplings/data-grid';
 import {
   createClient,
   starterCatalogPage,
   type CatalogRow as CatalogEntry,
-} from '@saplings/client';
+} from '@saplings/uikit/client';
 
 const provider: GridProvider<CatalogEntry> = {
   load(query, signal) {

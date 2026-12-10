@@ -1,1 +1,1 @@
-export { useOnlineStatus } from '@saplings/hooks';
+export { useOnlineStatus } from './standard.js';

@@ -1,6 +1,8 @@
+const rateLimit = require('express-rate-limit');
 const express = require('express');
 const Product = require('../models/Product');
 const router = express.Router();
+router.use(rateLimit({ windowMs: 60_000, limit: 300, standardHeaders: 'draft-7', legacyHeaders: false }));
 
 // GET /api/products - Get all products with filtering and pagination
 router.get('/', async (req, res) => {
@@ -18,6 +20,18 @@ router.get('/', async (req, res) => {
       isFeatured,
       isOnSale
     } = req.query;
+
+    if (Object.values(req.query).some(value => typeof value !== 'string') ||
+        (category && !/^[a-fA-F0-9]{24}$/.test(category)) ||
+        (gender && !['men', 'women', 'kids', 'unisex'].includes(gender)) ||
+        !['createdAt', 'updatedAt', 'name', 'price', 'rating', 'reviewCount', 'discountPercentage'].includes(sortBy) ||
+        !['asc', 'desc'].includes(sortOrder) ||
+        !Number.isSafeInteger(Number(page)) || Number(page) < 1 || Number(page) > 100000 ||
+        !Number.isSafeInteger(Number(limit)) || Number(limit) < 1 || Number(limit) > 100 ||
+        [minPrice, maxPrice].some(value => value !== undefined && (!Number.isFinite(Number(value)) || Number(value) < 0)) ||
+        (search && search.length > 256)) {
+      return res.status(400).json({ message: 'Invalid product query' });
+    }
 
     // Build filter object
     const filter = { isActive: true };

@@ -2,16 +2,16 @@ import { test } from 'vitest';
 import assert from 'node:assert/strict';
 import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
-import { createClient } from '../packages/client/dist/index.js';
+import { createClient } from '../packages/uikit/dist/client/index.js';
 import { createMockFetch, jsonResponse } from '../packages/testing/dist/index.js';
-import { createStore } from '../packages/state/dist/index.js';
+import { createStore } from '../packages/uikit/dist/state/standard.js';
 import { DataGrid } from '../packages/data-grid/dist/index.js';
 
 test('Kingsman-backed cookie session contract works through the React adapter and isolated HTTP fixture', async () => {
-  const { createStarterSessionClient } = await import('../packages/client/dist/index.js');
+  const { createStarterSessionClient } = await import('../packages/uikit/dist/client/index.js');
   const { createSessionFixture } = await import('../packages/testing/dist/index.js');
   const { createCookieSessionAdapter, createAuthController } =
-    await import('../packages/react/dist/index.js');
+    await import('../packages/uikit/dist/react/index.js');
   const anonymous = {
     profile: 'durable',
     signedIn: false,
@@ -55,7 +55,7 @@ test('client retries transient GETs within budget and runs a write only once', a
 });
 
 test('nested wizard validates each step, discards obsolete checks and submits parsed data once', async () => {
-  const { createFormWizard } = await import('../packages/forms/dist/index.js');
+  const { createFormWizard } = await import('../packages/uikit/dist/forms/index.js');
   let release;
   const submitted = [];
   const initial = { people: [{ name: '' }] };
@@ -95,7 +95,7 @@ test('nested wizard validates each step, discards obsolete checks and submits pa
 });
 
 test('replicated state converges on concurrent changes with duplicate and reordered delivery', async () => {
-  const { replicateStore } = await import('../packages/state/dist/index.js');
+  const { replicateStore } = await import('../packages/uikit/dist/state/standard.js');
   const messages = [];
   const listeners = new Set();
   const channel = {
@@ -123,7 +123,7 @@ test('replicated state converges on concurrent changes with duplicate and reorde
 });
 
 test('ICU plural, script negotiation, and fallback catalog grammar', async () => {
-  const { localize, createIcuTranslator } = await import('../packages/i18n/dist/index.js');
+  const { localize, createIcuTranslator } = await import('../packages/uikit/dist/i18n/index.js');
   const catalog = localize(
     ['zh-Hant-HK'],
     { 'zh-Hans': {}, 'zh-Hant': {}, en: { items: { one: 'one item', other: '{count} items' } } },
@@ -226,7 +226,7 @@ test('SQLite index survives reopening, filters ACLs before facets and maintains 
 });
 
 test('typed starter catalog rejects malformed SDK metadata at the HTTP boundary', async () => {
-  const { starterCatalogPage } = await import('../packages/client/dist/index.js');
+  const { starterCatalogPage } = await import('../packages/uikit/dist/client/index.js');
   assert.throws(
     () =>
       starterCatalogPage.parse({
