@@ -1,4 +1,8 @@
-import { BearerRequestError, createBearerClient, resolveBearerEndpoint } from '@saplings/uikit/client';
+import {
+  BearerRequestError,
+  createBearerClient,
+  resolveBearerEndpoint,
+} from '@saplings/uikit/client';
 
 export { BearerRequestError as MobileRequestError };
 const paths = ['/api/session', '/api/schema', '/api/records', '/api/push', '/api/mobile-config'];

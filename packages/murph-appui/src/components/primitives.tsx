@@ -198,11 +198,32 @@ export function Card({ outlined = true, style, ...rest }: CardProps) {
   );
 }
 
-export function HStack(props:Omit<StackProps,'direction'>){return <Stack {...props} direction="row"/>;}
-export function VStack(props:Omit<StackProps,'direction'>){return <Stack {...props} direction="column"/>;}
-export function Heading({level=2,...props}:Omit<TypographyProps,'variant'>&{level?:1|2|3|4|5|6}){return <Typography {...props} accessibilityRole="header" variant={('h'+level) as TextVariant}/>;}
-export function Code(props:TypographyProps){return <Typography {...props} style={[{fontFamily:'monospace'},props.style]}/>;}
-export function CardHeader(props:BoxProps){return <Box {...props} padding={props.padding??1}/>;}
-export function CardBody(props:BoxProps){return <Box {...props}/>;}
-export function CardFooter(props:BoxProps){return <Box {...props} padding={props.padding??1}/>;}
-export function CardActions(props:StackProps){return <Stack {...props} direction="row" justify="flex-end" gap={1}/>;}
+export function HStack(props: Omit<StackProps, 'direction'>) {
+  return <Stack {...props} direction="row" />;
+}
+export function VStack(props: Omit<StackProps, 'direction'>) {
+  return <Stack {...props} direction="column" />;
+}
+export function Heading({
+  level = 2,
+  ...props
+}: Omit<TypographyProps, 'variant'> & { level?: 1 | 2 | 3 | 4 | 5 | 6 }) {
+  return (
+    <Typography {...props} accessibilityRole="header" variant={('h' + level) as TextVariant} />
+  );
+}
+export function Code(props: TypographyProps) {
+  return <Typography {...props} style={[{ fontFamily: 'monospace' }, props.style]} />;
+}
+export function CardHeader(props: BoxProps) {
+  return <Box {...props} padding={props.padding ?? 1} />;
+}
+export function CardBody(props: BoxProps) {
+  return <Box {...props} />;
+}
+export function CardFooter(props: BoxProps) {
+  return <Box {...props} padding={props.padding ?? 1} />;
+}
+export function CardActions(props: StackProps) {
+  return <Stack {...props} direction="row" justify="flex-end" gap={1} />;
+}

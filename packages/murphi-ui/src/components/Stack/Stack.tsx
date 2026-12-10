@@ -47,5 +47,9 @@ export const Stack: React.FC<StackProps> = ({
 
 Stack.displayName = 'Stack';
 
-export function HStack(props:Omit<StackProps,'direction'>){return <Stack {...props} direction="row"/>;}
-export function VStack(props:Omit<StackProps,'direction'>){return <Stack {...props} direction="column"/>;}
+export function HStack(props: Omit<StackProps, 'direction'>) {
+  return <Stack {...props} direction="row" />;
+}
+export function VStack(props: Omit<StackProps, 'direction'>) {
+  return <Stack {...props} direction="column" />;
+}

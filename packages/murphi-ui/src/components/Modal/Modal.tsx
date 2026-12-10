@@ -115,13 +115,13 @@ export const Modal: React.FC<ModalProps> = ({
   disableBackdropClick = false,
   ...props
 }) => {
-  const dialogRef=React.useRef<HTMLDivElement>(null);
-  const [mounted,setMounted]=React.useState(false);
-  React.useEffect(()=>setMounted(true),[]);
-  useDialogFocus(open&&mounted,dialogRef,onClose);
-  const titleId=React.useId();
+  const dialogRef = React.useRef<HTMLDivElement>(null);
+  const [mounted, setMounted] = React.useState(false);
+  React.useEffect(() => setMounted(true), []);
+  useDialogFocus(open && mounted, dialogRef, onClose);
+  const titleId = React.useId();
 
-  if (!open||!mounted) return null;
+  if (!open || !mounted) return null;
 
   const handleBackdropClick = (e: React.MouseEvent) => {
     if (e.target === e.currentTarget && !disableBackdropClick) {
@@ -131,7 +131,15 @@ export const Modal: React.FC<ModalProps> = ({
 
   return createPortal(
     <Backdrop onClick={handleBackdropClick}>
-      <ModalContainer maxWidth={maxWidth} role="dialog" aria-modal="true" {...props} ref={dialogRef} tabIndex={-1} aria-labelledby={title?titleId:props['aria-labelledby']}>
+      <ModalContainer
+        maxWidth={maxWidth}
+        role="dialog"
+        aria-modal="true"
+        {...props}
+        ref={dialogRef}
+        tabIndex={-1}
+        aria-labelledby={title ? titleId : props['aria-labelledby']}
+      >
         {title && (
           <ModalHeader>
             <ModalTitle id={titleId}>{title}</ModalTitle>

@@ -97,9 +97,9 @@ export function Button({
           labelStyle,
         ]}
       >
-        {loading&&loadingContent!==undefined?loadingContent:children}
+        {loading && loadingContent !== undefined ? loadingContent : children}
       </RNText>
-      {!loading&&endIcon}
+      {!loading && endIcon}
     </Pressable>
   );
 }

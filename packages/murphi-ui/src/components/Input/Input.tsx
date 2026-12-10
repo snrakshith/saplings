@@ -85,15 +85,31 @@ const Adornment = styled.div`
 
 export const Input = forwardRef<HTMLInputElement, InputProps>(
   (
-    { label, error, helperText, fullWidth = false, startAdornment, endAdornment, showCount = false, onClear, id, onChange, ...props },
+    {
+      label,
+      error,
+      helperText,
+      fullWidth = false,
+      startAdornment,
+      endAdornment,
+      showCount = false,
+      onClear,
+      id,
+      onChange,
+      ...props
+    },
     ref,
   ) => {
     const generated = useId();
-    const [count,setCount] = React.useState(String(props.defaultValue ?? '').length);
+    const [count, setCount] = React.useState(String(props.defaultValue ?? '').length);
     const inputId = id ?? generated;
     const helpId = inputId + '-help';
     const describedBy =
-      [props['aria-describedby'], error || helperText ? helpId : undefined, showCount ? inputId+'-count' : undefined]
+      [
+        props['aria-describedby'],
+        error || helperText ? helpId : undefined,
+        showCount ? inputId + '-count' : undefined,
+      ]
         .filter(Boolean)
         .join(' ') || undefined;
     return (
@@ -106,19 +122,36 @@ export const Input = forwardRef<HTMLInputElement, InputProps>(
             hasError={!!error}
             {...props}
             id={inputId}
-            onChange={e=>{setCount(e.target.value.length);onChange?.(e);}}
+            onChange={(e) => {
+              setCount(e.target.value.length);
+              onChange?.(e);
+            }}
             aria-describedby={describedBy}
             aria-invalid={error ? true : props['aria-invalid']}
           />
           {endAdornment && <Adornment>{endAdornment}</Adornment>}
-          {onClear && <button type="button" aria-label="Clear input" disabled={props.disabled||props.readOnly} onClick={onClear}>×</button>}
+          {onClear && (
+            <button
+              type="button"
+              aria-label="Clear input"
+              disabled={props.disabled || props.readOnly}
+              onClick={onClear}
+            >
+              ×
+            </button>
+          )}
         </InputContainer>
         {(error || helperText) && (
           <HelperText id={helpId} isError={!!error}>
             {error || helperText}
           </HelperText>
         )}
-        {showCount && <span id={inputId+'-count'}>{props.value!==undefined?String(props.value).length:count}{props.maxLength!==undefined?' / '+props.maxLength:''}</span>}
+        {showCount && (
+          <span id={inputId + '-count'}>
+            {props.value !== undefined ? String(props.value).length : count}
+            {props.maxLength !== undefined ? ' / ' + props.maxLength : ''}
+          </span>
+        )}
       </InputWrapper>
     );
   },

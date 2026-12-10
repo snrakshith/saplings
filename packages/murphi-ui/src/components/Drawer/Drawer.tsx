@@ -82,18 +82,27 @@ export const Drawer: React.FC<DrawerProps> = ({
   width = '300px',
   ...props
 }) => {
-  const dialogRef=React.useRef<HTMLDivElement>(null);
-  const [mounted,setMounted]=React.useState(false);
-  React.useEffect(()=>setMounted(true),[]);
-  useDialogFocus(open&&mounted,dialogRef,onClose);
-  const titleId=React.useId();
+  const dialogRef = React.useRef<HTMLDivElement>(null);
+  const [mounted, setMounted] = React.useState(false);
+  React.useEffect(() => setMounted(true), []);
+  useDialogFocus(open && mounted, dialogRef, onClose);
+  const titleId = React.useId();
 
-  if (!open||!mounted) return null;
+  if (!open || !mounted) return null;
 
   return createPortal(
     <>
       <Backdrop open={open} onClick={onClose} />
-      <DrawerContainer anchor={anchor} width={width} open={open} role="dialog" aria-modal="true" {...props} ref={dialogRef} tabIndex={-1}>
+      <DrawerContainer
+        anchor={anchor}
+        width={width}
+        open={open}
+        role="dialog"
+        aria-modal="true"
+        {...props}
+        ref={dialogRef}
+        tabIndex={-1}
+      >
         {children}
       </DrawerContainer>
     </>,

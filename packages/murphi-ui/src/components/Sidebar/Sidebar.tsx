@@ -70,7 +70,20 @@ const SidebarItem = styled.div<{ active?: boolean }>`
   }
 `;
 
-const SidebarGroup = ({ label,children,defaultOpen=true }: {label:string;children:React.ReactNode;defaultOpen?:boolean}) => <details open={defaultOpen?true:undefined}><summary>{label}</summary>{children}</details>;
+const SidebarGroup = ({
+  label,
+  children,
+  defaultOpen = true,
+}: {
+  label: string;
+  children: React.ReactNode;
+  defaultOpen?: boolean;
+}) => (
+  <details open={defaultOpen ? true : undefined}>
+    <summary>{label}</summary>
+    {children}
+  </details>
+);
 
 export const Sidebar: React.FC<SidebarProps> & {
   Header: typeof SidebarHeader;
