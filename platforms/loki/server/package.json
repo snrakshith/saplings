@@ -4,7 +4,10 @@
   "main": "src/server.js",
   "type": "module",
   "scripts": {
-    "start": "nodemon src/server.js"
+    "start": "node src/loki.mjs",
+    "start:platform": "nodemon src/server.js",
+    "install:domains": "node scripts/install-domains.mjs",
+    "test": "node --test test/*.test.mjs"
   },
   "dependencies": {
     "bcrypt": "^5.1.1",

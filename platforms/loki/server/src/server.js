@@ -6,6 +6,7 @@ import dcsRoutes from "./routes/dcsRoutes.js";
 import cmsRoutes from "./routes/cmsRoutes.js";
 
 const app = express();
+if (process.env.LOKI_INTERNAL === '1') app.set('trust proxy', 'loopback');
 
 // Add CORS middleware
 app.use(cors({
@@ -39,4 +40,4 @@ app.use("/api/config", configRoutes);
 app.use("/api/dcs", dcsRoutes);
 app.use("/api/cms", cmsRoutes);
 
-app.listen(5000, () => console.log("✅ Server running on port 5000"));
+app.listen(Number(process.env.PORT || 5000), process.env.HOST || '0.0.0.0', () => console.log('Platform API running'));
