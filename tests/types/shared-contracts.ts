@@ -21,7 +21,7 @@ import type { Result as UtilsResult, DeepPartial as UtilsPartial } from '@saplin
 import type {
   FormSchema as ExistingSchema,
   ValidationIssue as ExistingIssue,
-} from '../../packages/forms/dist/index.js';
+} from '../../packages/uikit/forms/dist/index.js';
 import type { WorkloadInput, DeploymentRecord } from '@saplings/types/infra';
 import type {
   WorkloadInput as ExistingWorkload,

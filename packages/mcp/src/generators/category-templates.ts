@@ -107,7 +107,8 @@ export function categoryTemplates(catalog: Catalog) {
     .filter((category) => {
       try {
         if (category.layout === 'mobile') {
-          catalog.get('@saplings/offline');
+          if (!catalog.get('@saplings/sdk').exports.includes('./offline'))
+            throw Error('SDK offline entry unavailable');
           catalog.get('@saplings/murph-appui');
           catalog.get('@saplings/client');
           catalog.get('@saplings/state');
@@ -177,10 +178,6 @@ export function categoryApplication(
       .replaceAll('__SAPLINGS_APP_NAME__', name)
       .replaceAll('__SAPLINGS_SDK_VERSION__', version)
       .replaceAll('__SAPLINGS_MOBILE_ID__', 'app_' + name.replaceAll('-', '_'))
-      .replaceAll(
-        '__SAPLINGS_OFFLINE_VERSION__',
-        category.layout === 'mobile' ? catalog.get('@saplings/offline').version : '',
-      )
       .replaceAll(
         '__SAPLINGS_MURPH_VERSION__',
         category.layout === 'mobile' ? catalog.get('@saplings/murph-appui').version : '',

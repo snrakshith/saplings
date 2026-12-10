@@ -24,7 +24,7 @@
     "uuid": "^11.1.0",
     "@react-native-community/netinfo": "^11.4.1",
     "react-native-url-polyfill": "^2.0.0",
-    "@saplings/offline": "__SAPLINGS_OFFLINE_VERSION__",
+    "@saplings/sdk": "__SAPLINGS_SDK_VERSION__",
     "@saplings/murph-appui": "__SAPLINGS_MURPH_VERSION__",
     "@saplings/client": "__SAPLINGS_CLIENT_VERSION__",
     "@saplings/state": "__SAPLINGS_STATE_VERSION__",

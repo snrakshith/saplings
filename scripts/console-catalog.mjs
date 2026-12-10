@@ -22,14 +22,18 @@ export function buildConsoleCatalog(
 ) {
   const read = (path) => JSON.parse(readFileSync(join(root, path), 'utf8'));
   const register = read('docs/readiness/core-register.json');
-  const manifests = readdirSync(join(root, 'packages'), { withFileTypes: true })
-    .filter((entry) => entry.isDirectory())
-    .flatMap(({ name }) => {
+  const manifests = ['packages', 'packages/uikit']
+    .flatMap((base) =>
+      readdirSync(join(root, base), { withFileTypes: true })
+        .filter((entry) => entry.isDirectory())
+        .map(({ name }) => base + '/' + name),
+    )
+    .flatMap((directory) => {
       try {
         return [
           {
-            path: 'packages/' + name + '/package.json',
-            ...read('packages/' + name + '/package.json'),
+            path: directory + '/package.json',
+            ...read(directory + '/package.json'),
           },
         ];
       } catch (error) {

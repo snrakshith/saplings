@@ -1,4 +1,4 @@
-import { createSecureOfflineStore } from '@saplings/offline';
+import { createSecureOfflineStore } from '@saplings/sdk/offline';
 
 export function createSecureQueueStore(storage, key) {
   return createSecureOfflineStore({

@@ -20,14 +20,24 @@ const short = (value, max = 34) => (value.length > max ? value.slice(0, max - 1)
 
 /** Exact workspace declarations, not inferred runtime data flow. */
 export function packageArchitecture(root = '.') {
-  const packages = readdirSync(join(root, 'packages'), { withFileTypes: true })
+  const top = readdirSync(join(root, 'packages'), { withFileTypes: true })
     .filter(
       (entry) =>
         entry.isDirectory() && existsSync(join(root, 'packages', entry.name, 'package.json')),
     )
-    .map(({ name }) => {
+    .filter(({ name }) => name !== 'xlox-ui')
+    .map(({ name }) => name);
+  const nested = readdirSync(join(root, 'packages/uikit'), { withFileTypes: true })
+    .filter(
+      (entry) =>
+        entry.isDirectory() && existsSync(join(root, 'packages/uikit', entry.name, 'package.json')),
+    )
+    .map(({ name }) => 'uikit/' + name);
+  const packages = [...top, ...nested]
+    .map((path) => {
+      const name = path.split('/').at(-1);
       assert.match(name, safeName);
-      const directory = join(root, 'packages', name);
+      const directory = join(root, 'packages', path);
       const manifest = readJson(join(directory, 'package.json'));
       assert.equal(manifest.name, '@saplings/' + name);
       const source = existsSync(join(directory, 'src'))
@@ -52,7 +62,7 @@ export function packageArchitecture(root = '.') {
     .sort((a, b) => a.name.localeCompare(b.name));
   const known = new Map(packages.map((pkg) => [pkg.manifest.name, pkg]));
   const applications = [
-    'console',
+    'platforms/podium',
     'templates/starter',
     'templates/starter/backend',
     'templates/starter/frontend',
