@@ -6,6 +6,7 @@ export const domains = [
   { id: 'task-master', port: 5104, cwd: 'domains/task-master', args: ['-r','dotenv/config','src/index.js'], routes: [['/notes/api','/api']] },
   { id: 'vaulta', port: 5105, cwd: 'domains/vaulta', args: ['-r','dotenv/config','src/server.js'], routes: [['/api/dm','/api/dm']] },
   { id: 'cms', port: 5106, cwd: 'domains/cms/apps/api', args: ['-r','dotenv/config','--import','tsx','src/index.ts'], routes: [['/content-studio/api','/api'], ['/content-studio/health','/health']] },
+  { id: 'web-builder', port: 5107, cwd: 'domains/web-builder', args: ['src/server.js'], routes: [['/web-builder/api','/api']] },
 ];
 
 export function resolveRoute(url) {
