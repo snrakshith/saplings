@@ -15,7 +15,9 @@ export interface FormSchema<T> {
   safeParseAsync(
     value: unknown,
   ): Promise<
-    { success: true; data: T } | { success: false; error: { issues: readonly ValidationIssue[] } }
+    | { success: true; data: T }
+    | { success: false; error: { issues: readonly ValidationIssue[] } }
+    | { success: false; issues: readonly ValidationIssue[] }
   >;
 }
 export interface FormState<T> {

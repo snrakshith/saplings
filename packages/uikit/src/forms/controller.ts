@@ -44,7 +44,7 @@ export function createFormController<T>(
         const result = await schema.safeParseAsync(values);
         if (id !== revision) return false;
         if (!result.success) {
-          update({ ...state, issues: result.error.issues, submitting: false });
+          update({ ...state, issues: 'error' in result ? result.error.issues : result.issues, submitting: false });
           return false;
         }
         await submit(result.data);

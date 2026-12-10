@@ -5,6 +5,7 @@ import { usePrevious as standardPrevious } from '../src/hooks/standard.js';
 import { usePrevious } from '../src/hooks/index.js';
 import { createStore, createReplacementStore } from '../src/state/index.js';
 import { v, native, zod } from '../src/validation/index.js';
+import { createFormController } from '../src/forms/controller.js';
 import { validateSchema } from '../src/forms/schema.js';
 
 describe('single UI kit', () => {
@@ -28,6 +29,14 @@ describe('single UI kit', () => {
     const primitive = createReplacementStore(1);
     primitive.setState(2);
     expect(primitive.getState()).toBe(2);
+  });
+  it('accepts both validation contracts in the form controller', async () => {
+    const schema = v.object({ name: v.string().min(3) });
+    const controller = createFormController({ name: 'x' }, schema, async () => {});
+    expect(await controller.submit()).toBe(false);
+    expect(controller.getSnapshot().issues[0]?.path).toEqual(['name']);
+    controller.setField(['name'], 'valid');
+    expect(await controller.submit()).toBe(true);
   });
   it('accepts foundation and Zod validation failures in forms', async () => {
     const foundation = v.object({ name: v.string().min(3) });

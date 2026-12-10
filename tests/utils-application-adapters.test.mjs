@@ -19,7 +19,8 @@ test('application adapters are utils subpaths, not another workspace or browser-
   );
   assert.equal(manifest.peerDependenciesMeta.graphql.optional, true);
   assert.equal(manifest.peerDependenciesMeta.sharp.optional, true);
-  assert.ok(manifest.files.includes('ADAPTER_APP_README.md'));
+  assert.ok(manifest.files.includes('docs/modules'));
+  assert.ok(existsSync(new URL('../packages/uikit/docs/modules/utils/ADAPTER_APP_README.md', import.meta.url)));
 });
 
 test('GraphQL adapter retains context, sanitizes resolver errors and rejects complexity', async () => {

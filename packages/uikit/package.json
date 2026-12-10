@@ -782,7 +782,8 @@
     "test": "vitest run",
     "test:watch": "vitest",
     "test:exports": "pnpm run build && node scripts/check-exports.mjs",
-    "verify": "pnpm run typecheck && pnpm test && pnpm run test:exports"
+    "verify": "pnpm run verify:layout && pnpm run typecheck && pnpm test && pnpm run test:exports",
+    "verify:layout": "node scripts/verify-layout.mjs"
   },
   "peerDependencies": {
     "react": "^18.2.0 || ^19.0.0",
