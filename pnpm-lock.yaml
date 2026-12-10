@@ -426,7 +426,7 @@ importers:
         specifier: 1.65.1
         version: 1.65.1
 
-  packages/client:
+  packages/uikit/client:
     dependencies:
       '@saplings/types':
         specifier: workspace:*
@@ -441,7 +441,7 @@ importers:
         specifier: ^19.2.0
         version: 19.3.1
 
-  packages/forms:
+  packages/uikit/forms:
     dependencies:
       '@saplings/types':
         specifier: workspace:*
@@ -501,7 +501,7 @@ importers:
         specifier: ^5.9.3
         version: 5.9.3
 
-  packages/hooks:
+  packages/uikit/hooks:
     dependencies:
       '@saplings/types':
         specifier: workspace:*
@@ -514,7 +514,7 @@ importers:
         specifier: ^19.2.0
         version: 19.3.1
 
-  packages/i18n:
+  packages/uikit/i18n:
     dependencies:
       intl-messageformat:
         specifier: 12.2.1
@@ -706,7 +706,7 @@ importers:
         specifier: workspace:*
         version: link:../observability
 
-  packages/react:
+  packages/uikit/react:
     dependencies:
       '@saplings/types':
         specifier: workspace:*
@@ -719,7 +719,7 @@ importers:
         specifier: ^19.2.0
         version: 19.3.1
 
-  packages/remote-config: {}
+  packages/uikit/remote-config: {}
 
   packages/sdk:
     dependencies:
@@ -746,7 +746,7 @@ importers:
         version: link:../security
       '@saplings/support':
         specifier: workspace:*
-        version: link:../support
+        version: link:../uikit/support
       '@saplings/types':
         specifier: workspace:*
         version: link:../types
@@ -773,23 +773,57 @@ importers:
         specifier: workspace:*
         version: link:../types
 
-  packages/state:
+  packages/uikit/state:
     dependencies:
       '@saplings/types':
         specifier: workspace:*
         version: link:../types
 
-  packages/storage:
+  packages/uikit/storage:
     dependencies:
       '@saplings/sdk':
         specifier: workspace:*
         version: link:../sdk
 
-  packages/support: {}
+  packages/uikit/support: {}
 
   packages/testing: {}
 
-  packages/toolkit:
+  packages/uikit:
+    dependencies:
+      '@saplings/client':
+        specifier: workspace:*
+        version: link:client
+      '@saplings/forms':
+        specifier: workspace:*
+        version: link:forms
+      '@saplings/hooks':
+        specifier: workspace:*
+        version: link:hooks
+      '@saplings/i18n':
+        specifier: workspace:*
+        version: link:i18n
+      '@saplings/react':
+        specifier: workspace:*
+        version: link:react
+      '@saplings/remote-config':
+        specifier: workspace:*
+        version: link:remote-config
+      '@saplings/state':
+        specifier: workspace:*
+        version: link:state
+      '@saplings/storage':
+        specifier: workspace:*
+        version: link:storage
+      '@saplings/support':
+        specifier: workspace:*
+        version: link:support
+      '@saplings/utils':
+        specifier: workspace:*
+        version: link:utils
+      '@saplings/validations':
+        specifier: workspace:*
+        version: link:validations
     devDependencies:
       '@types/node':
         specifier: ^26.0.0
@@ -821,7 +855,7 @@ importers:
         specifier: workspace:*
         version: link:../types
 
-  packages/utils:
+  packages/uikit/utils:
     dependencies:
       '@saplings/types':
         specifier: workspace:*
@@ -834,7 +868,7 @@ importers:
         specifier: ^0.35.6
         version: 0.35.6(@types/node@26.6.11)
 
-  packages/validations:
+  packages/uikit/validations:
     dependencies:
       zod:
         specifier: 4.6.7

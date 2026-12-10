@@ -7,6 +7,7 @@ const groups = [
   { name: 'Forms and surveys', links: [['Forma','/forma']] },
   { name: 'Productivity', links: [['Task Master','/task-master']] },
   { name: 'Document management', links: [['Vaulta','/vaulta']] },
+  { name: 'Website creation', links: [['Web Builder','/web-builder']] },
 ] as const;
 
 // Domain navigation deliberately loads a new document to isolate existing global

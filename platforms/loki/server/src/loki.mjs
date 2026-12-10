@@ -18,6 +18,11 @@ for (const domain of domains) {
     const value = process.env['LOKI_' + domain.id.replaceAll('-', '_').toUpperCase() + '_' + key];
     if (value !== undefined) env[key] = value;
   }
+  // Web Builder uses MONGO_URI rather than MONGODB_URI.
+  if (domain.id === 'web-builder') {
+    delete env.MONGO_URI;
+    if (process.env.LOKI_WEB_BUILDER_MONGO_URI !== undefined) env.MONGO_URI = process.env.LOKI_WEB_BUILDER_MONGO_URI;
+  }
   const child = spawn(process.execPath, domain.args, { cwd: path.resolve(root, domain.cwd), env, stdio: 'inherit' });
   children.set(domain.id, child);
   child.on('error', error => console.error('[loki:' + domain.id + ']', error.message));
@@ -36,7 +41,7 @@ function cleanHeaders(headers) {
 app.use((req, res, next) => {
   const match = resolveRoute(req.originalUrl);
   if (!match) {
-    if (/^\/(?:api|typeform\/api|lms\/api|notes\/api|content-studio\/api)(?:\/|\?|$)/.test(req.originalUrl)) return res.status(404).json({ error: 'API endpoint not found' });
+    if (/^\/(?:api|typeform\/api|lms\/api|notes\/api|content-studio\/api|web-builder\/api)(?:\/|\?|$)/.test(req.originalUrl)) return res.status(404).json({ error: 'API endpoint not found' });
     return next();
   }
   const headers = cleanHeaders(req.headers);

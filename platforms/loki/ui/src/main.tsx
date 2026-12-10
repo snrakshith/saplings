@@ -10,6 +10,7 @@ const LMS = lazy(() => import('../domains/lms/src/LokiModule.jsx'));
 const TaskMaster = lazy(() => import('../domains/task-master/src/LokiModule'));
 const Vaulta = lazy(() => import('../domains/vaulta/src/App'));
 const ContentStudio = lazy(() => import('../domains/content-studio/src/App'));
+const WebBuilder = lazy(() => import('../domains/web-builder/src/LokiModule.jsx'));
 
 function Platform() {
   return <BrowserRouter><Routes>
@@ -30,6 +31,7 @@ function App() {
     : domain === 'task-master' ? <TaskMaster />
     : domain === 'vaulta' ? <Vaulta basename="/vaulta" />
     : domain === 'content-studio' ? <ContentStudio />
+    : domain === 'web-builder' ? <WebBuilder />
     : <Platform />;
   return <Suspense fallback={<div>Loading…</div>}>
     {publicForm ? view : <AppWrapper>{view}</AppWrapper>}

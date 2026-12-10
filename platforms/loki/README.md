@@ -13,6 +13,7 @@ Loki has one frontend entry and one public backend address. Existing domain feat
 | Forms and surveys | /forma, /f/:id | /typeform/api | Forma / MongoDB |
 | Productivity | /task-master | /notes/api | Task Master / MongoDB |
 | Document management | /vaulta | /api/dm | Vaulta / MongoDB |
+| Website creation | /web-builder | /web-builder/api | Web Builder / MongoDB |
 
 No CRM implementation was found in the source tree; none was added.
 
@@ -28,17 +29,17 @@ No CRM implementation was found in the source tree; none was added.
 
 Use Node 22+ and npm. From `platforms/loki`:
 
-1. Configure each domain backend's own environment file in its server directory; CMS API needs `DATABASE_URL` and a strong `JWT_SECRET`. Copy its example from `server/domains/cms/.env.example` into `server/domains/cms/apps/api/.env` and follow the [CMS documentation](docs/domains/cms/GETTING_STARTED.md) for schema and S3 setup (historical standalone instructions; use the unified paths in the documentation index). Configure Vaulta storage and LMS auth using their original settings. Keep MongoDB and PostgreSQL running as appropriate.
+1. Configure each domain backend's own environment file in its server directory; CMS API needs `DATABASE_URL` and a strong `JWT_SECRET`. Copy its example from `server/domains/cms/.env.example` into `server/domains/cms/apps/api/.env` and follow the [CMS documentation](docs/domains/cms/GETTING_STARTED.md) for schema and S3 setup (historical standalone instructions; use the unified paths in the documentation index). Configure Vaulta storage and LMS auth using their original settings. Configure Web Builder using its [domain setup notes](docs/domains/web-builder/README.md), including a dedicated JWT secret. Keep MongoDB and PostgreSQL running as appropriate.
 2. Run `npm run install:all` to install the frontend, platform server and API module dependencies. The consolidated UI lockfile must be generated and committed before release.
 3. Run `npm run build`, then `npm start`; open http://127.0.0.1:5000. For UI development, start the backend and run `npm run dev:ui` in another terminal; open http://localhost:3000.
 4. Run `npm test` for the gateway route mapping tests.
 
 ## Isolation
 
-The backend entry starts six existing API implementations as loopback-only child processes (ports 5101–5106), with one public HTTP gateway on port 5000. This preserves incompatible Express versions, Mongoose default connections, relative Vaulta storage paths and per-domain environment variables. It is not a single-process modular monolith. The API gateway forwards streams without buffering, preserving multipart uploads, response status, and cookies. Set `LOKI_HOST` and `LOKI_PORT` for the public listener; the Vite development proxy assumes port 5000. Domain secrets can be configured in domain-local .env files or with names such as `LOKI_LMS_JWT_SECRET`, `LOKI_CMS_DATABASE_URL` and `LOKI_VAULTA_MONGODB_URI`; unscoped parent values for shared secret/DB names are intentionally not passed through.
+The backend entry starts seven existing API implementations as loopback-only child processes (ports 5101–5107), with one public HTTP gateway on port 5000. This preserves incompatible Express versions, Mongoose default connections, relative Vaulta storage paths and per-domain environment variables. It is not a single-process modular monolith. The API gateway forwards streams without buffering, preserving multipart uploads, response status, and cookies. Set `LOKI_HOST` and `LOKI_PORT` for the public listener; the Vite development proxy assumes port 5000. Domain secrets can be configured in domain-local .env files or with names such as `LOKI_LMS_JWT_SECRET`, `LOKI_CMS_DATABASE_URL` and `LOKI_VAULTA_MONGODB_URI`; unscoped parent values for shared secret/DB names are intentionally not passed through.
 
 The domain navigation uses a single React root and one Vite build, with lazy-loaded views and domain-local router basenames. Switching domains loads a new document to isolate existing global styles and state. Existing public form links remain outside the administrative sidebar. Existing domain auth remains separate; no unified sign-on or cross-domain role changes were introduced.
 
 ## Release checks
 
-The draft requires dependency install/build/typecheck, browser regression checks for all eight sidebar entries and existing public form routes, database/API integration checks, and upload/download and cookie verification. Compare moved blobs against the baseline and review routing changes before merge. Historical documents retain their original content. See the [documentation index](docs/README.md) for current source locations, setup caveats and the original-to-current path inventory.
+The draft requires dependency install/build/typecheck, browser regression checks for all nine sidebar entries and existing public form routes, database/API integration checks, and upload/download and cookie verification. Compare moved blobs against the baseline and review routing changes before merge. Historical documents retain their original content. See the [documentation index](docs/README.md) for current source locations, setup caveats and the original-to-current path inventory.

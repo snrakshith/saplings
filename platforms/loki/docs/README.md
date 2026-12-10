@@ -1,6 +1,6 @@
 # Loki documentation
 
-Central index for the original documentation, design notes, PRDs and API collections preserved during the domain consolidation. All 25 original documentation/collection files are retained byte-for-byte. The six original HTML application entry points are source files, not documentation; five remain unchanged in the relocated domain UIs and the common UI entry was updated by the original refactor.
+Central index for the original documentation, design notes, PRDs and API collections preserved during the domain consolidation. All 25 original documentation/collection files from the first consolidation and the subsequently added Web Builder plan are retained byte-for-byte. The six original HTML application entry points are source files, not documentation; five remain unchanged in the relocated domain UIs and the common UI entry was updated by the original refactor.
 
 ## Current setup
 
@@ -16,6 +16,7 @@ Use the [Loki README](../README.md#run) for the unified application startup. Ori
 | LMS | [UI](../ui/domains/lms/) | [API](../server/domains/lms/) | `/lms` | `/lms/api` |
 | Task Master | [UI](../ui/domains/task-master/) | [API](../server/domains/task-master/) | `/task-master` | `/notes/api` |
 | Vaulta | [UI](../ui/domains/vaulta/) | [API](../server/domains/vaulta/) | `/vaulta` | `/api/dm` |
+| Web Builder | [UI](../ui/domains/web-builder/) | [API](../server/domains/web-builder/) | `/web-builder` | `/web-builder/api` |
 
 Default gateway: `http://127.0.0.1:5000`. Development UI: `http://localhost:3000`. Configure original Postman collection base variables to match the applicable gateway prefix; the collection files themselves are not modified. CMS SDK, Compose, database schema and environment configuration remain in [server/domains/cms](../server/domains/cms/). The CMS README's original `docs/` references now resolve through the CMS section below, and the original standalone instructions are historical.
 
@@ -65,6 +66,11 @@ Default gateway: `http://127.0.0.1:5000`. Development UI: `http://localhost:3000
 - [prd.md](domains/vaulta/prd.md)
 - [repo.txt](domains/vaulta/repo.txt)
 - [Document_Master_API.postman_collection.json](domains/vaulta/Document_Master_API.postman_collection.json)
+
+### Web Builder
+
+- [Original plan](domains/web-builder/plan.md)
+- [Integration and preservation inventory](domains/web-builder/README.md)
 
 ### Product requirements (original _prd)
 
