@@ -47,7 +47,7 @@ try {
   linkPackages(backend, ['sdk', 'observability']);
   linkPackages(
     frontend,
-    ['forms', 'data-grid', 'charts', 'client'],
+    ['uikit', 'data-grid', 'charts'],
     ['react', 'react-dom', 'vite'],
   );
 

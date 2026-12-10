@@ -78,8 +78,8 @@ test('native organization account scope, rotation, expiry and host delegation', 
 test('real Kingsman introspection feeds the Console native machine boundary and observes revocation', async () => {
   const { IdentityPlatform } = await import('../packages/kingsman/src/index.ts');
   const { enterpriseAuthenticator } =
-    await import('../console/src/server/middleware/enterprise-auth.ts');
-  const { operatorMayAccess } = await import('../console/src/server/middleware/operator-policy.ts');
+    await import('../platforms/podium/src/server/middleware/enterprise-auth.ts');
+  const { operatorMayAccess } = await import('../platforms/podium/src/server/middleware/operator-policy.ts');
   const store = new MemoryIdentityStore();
   const realm = 'platform',
     issuer = 'https://identity.example.invalid/realms/platform';

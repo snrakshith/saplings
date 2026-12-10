@@ -26,7 +26,7 @@ console.log('Generated ' + diagramCount * 2 + ' package architecture diagrams');
 const configPath = join(destination, 'docs.json');
 const config = json(configPath);
 const packageNames = readdirSync('packages')
-  .filter((name) => existsSync(join('packages', name, 'package.json')))
+  .filter((name) => name !== 'xlox-ui' && existsSync(join('packages', name, 'package.json')))
   .sort();
 const routes = [];
 const index = [];

@@ -124,7 +124,7 @@ test(
             'junction',
           );
           mkdirSync(join(dest, 'apps/mobile/node_modules/@saplings'), { recursive: true });
-          for (const pkg of ['offline', 'client', 'state', 'i18n', 'remote-config']) {
+          for (const pkg of ['sdk', 'uikit']) {
             symlinkSync(
               join(root, 'packages', pkg),
               join(dest, 'apps/mobile/node_modules/@saplings', pkg),
