@@ -2,9 +2,9 @@ import assert from 'node:assert/strict';
 import { once } from 'node:events';
 import { generateKeyPairSync, sign } from 'node:crypto';
 import { test } from 'vitest';
-import { createConsoleApp } from '../console/src/server/app.ts';
-import { ConsoleStore } from '../console/src/server/store.ts';
-import { browserAuthentication } from '../console/src/server/browser-auth.ts';
+import { createConsoleApp } from '../platforms/podium/src/server/app.ts';
+import { ConsoleStore } from '../platforms/podium/src/server/store.ts';
+import { browserAuthentication } from '../platforms/podium/src/server/browser-auth.ts';
 import { authorizationCodeClient } from '../packages/kingsman/src/authorization-code-client.ts';
 
 const settings = {

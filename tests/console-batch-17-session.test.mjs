@@ -2,7 +2,7 @@ import { test } from 'vitest';
 import assert from 'node:assert/strict';
 import { DatabaseSync } from 'node:sqlite';
 import { randomBytes } from 'node:crypto';
-import { memoryBrowserState, sqliteBrowserState } from '../console/src/server/browser-state.ts';
+import { memoryBrowserState, sqliteBrowserState } from '../platforms/podium/src/server/browser-state.ts';
 import { authorizationCodeClient } from '../packages/kingsman/src/authorization-code-client.ts';
 const entry = {
   token: 'access-private',

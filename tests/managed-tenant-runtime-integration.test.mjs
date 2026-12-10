@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'vitest';
 import { createSapling, createLogicalTenantLifecycle } from '../packages/sdk/dist/index.js';
-import { createTenantScenarioFixture } from '../console/fixtures/managed-tenant-scenarios.mjs';
+import { createTenantScenarioFixture } from '../platforms/podium/fixtures/managed-tenant-scenarios.mjs';
 
 test('deterministic scenario fixture, explicit failed readiness, and scoped history', async () => {
   const f = await createTenantScenarioFixture();

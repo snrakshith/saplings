@@ -1,17 +1,17 @@
 import assert from 'node:assert/strict';
 import { test } from 'vitest';
 import { DatabaseSync } from 'node:sqlite';
-import { consoleInfrastructureStore } from '../console/src/server/infrastructure-store.ts';
+import { consoleInfrastructureStore } from '../platforms/podium/src/server/infrastructure-store.ts';
 import {
   InfrastructureGovernanceStore,
   workloadDigest,
-} from '../console/src/server/infrastructure-governance.ts';
+} from '../platforms/podium/src/server/infrastructure-governance.ts';
 import {
   deployedArtifact,
   recoveryArtifact,
   verifiedRollbackLineage,
   assertRecoveryLineage,
-} from '../console/src/server/infrastructure-lineage.ts';
+} from '../platforms/podium/src/server/infrastructure-lineage.ts';
 import {
   createDeploymentController,
   createMockDeploymentProvider,

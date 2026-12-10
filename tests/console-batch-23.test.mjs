@@ -6,7 +6,7 @@ import {
   createGrowthManagement,
   transitionCampaign,
   referralPolicyEligible,
-} from '../packages/growth/dist/index.js';
+} from '../packages/sdk/dist/growth/index.js';
 
 const now = Date.parse('2026-10-10T12:00:00Z');
 const range = { from: now - 10000, to: now + 1 };

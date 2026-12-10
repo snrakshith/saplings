@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'vitest';
 import { DatabaseSync } from 'node:sqlite';
-import { AdapterGovernance } from '../console/src/server/adapter-governance.ts';
+import { AdapterGovernance } from '../platforms/podium/src/server/adapter-governance.ts';
 const scope = { project: 'alpha', tenant: 'acme', environment: 'development' };
 const editor = { id: 'author', role: 'editor', projects: ['alpha'] };
 const operator = { ...editor, id: 'reviewer', role: 'operator' };

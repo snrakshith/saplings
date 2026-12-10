@@ -4,7 +4,7 @@ import {
   operationGroups,
   operationLabel,
   operationSections,
-} from '../console/src/web/services/operation-navigation.ts';
+} from '../platforms/podium/src/web/services/operation-navigation.ts';
 
 test('every existing operation is discoverable exactly once', () => {
   const ids = operationGroups.flatMap((group) => [...group.ids]);

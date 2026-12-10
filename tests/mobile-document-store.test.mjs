@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'vitest';
-import { createAsyncDocumentStore } from '../packages/state/src/document-store.ts';
+import { createAsyncDocumentStore } from '../packages/uikit/src/state/document-store.ts';
 
 test('document writes publish only after storage accepts the new snapshot', async () => {
   let raw = null;

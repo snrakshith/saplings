@@ -1,8 +1,8 @@
 import assert from 'node:assert/strict';
 import { once } from 'node:events';
 import { test } from 'vitest';
-import { createConsoleApp } from '../console/src/server/app.ts';
-import { ConsoleStore } from '../console/src/server/store.ts';
+import { createConsoleApp } from '../platforms/podium/src/server/app.ts';
+import { ConsoleStore } from '../platforms/podium/src/server/store.ts';
 
 test('customer self-service is tenant isolated, revision checked and replay safe', async () => {
   const store = new ConsoleStore(':memory:');

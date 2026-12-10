@@ -2,8 +2,8 @@ import assert from 'node:assert/strict';
 import { randomBytes, createHash, randomUUID } from 'node:crypto';
 import { once } from 'node:events';
 import { test } from 'vitest';
-import { createConsoleApp } from '../console/src/server/app.ts';
-import { ConsoleStore } from '../console/src/server/store.ts';
+import { createConsoleApp } from '../platforms/podium/src/server/app.ts';
+import { ConsoleStore } from '../platforms/podium/src/server/store.ts';
 
 test('self-service API: existing categories, scoped admin, mock-only full path and legacy compatibility', async () => {
   const store = new ConsoleStore(':memory:');

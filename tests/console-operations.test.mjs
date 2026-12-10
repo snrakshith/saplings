@@ -15,8 +15,8 @@ import {
 import { operationRoutes } from '../templates/starter/backend/src/services/operations-routes.ts';
 import { serviceErrors } from '../templates/starter/backend/src/services/routes.ts';
 import { starterScope } from '../templates/starter/backend/src/services/runtime.ts';
-import { createConsoleApp } from '../console/src/server/app.ts';
-import { ConsoleStore } from '../console/src/server/store.ts';
+import { createConsoleApp } from '../platforms/podium/src/server/app.ts';
+import { ConsoleStore } from '../platforms/podium/src/server/store.ts';
 
 const sdk = createSapling({
   app: { id: 'console-operations-test', environment: 'test' },

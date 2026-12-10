@@ -5,8 +5,8 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
 import { test } from 'vitest';
-import { ConsoleStore } from '../console/src/server/store.ts';
-import { validReleaseVersion } from '../console/src/server/software-releases.ts';
+import { ConsoleStore } from '../platforms/podium/src/server/store.ts';
+import { validReleaseVersion } from '../platforms/podium/src/server/software-releases.ts';
 import { createSourceArchive } from '../packages/mcp/src/source-archive.ts';
 
 test('release version grammar rejects ambiguous identities and unbounded numeric segments', () => {

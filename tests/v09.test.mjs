@@ -18,7 +18,7 @@ import {
   RealtimeHub,
   MemoryEventJournal,
   RedisHierarchicalAdmission,
-} from '@saplings/realtime';
+} from '@saplings/sdk/realtime';
 import { evaluateFindings, findingFingerprint } from '@saplings/security';
 const ctx = { tenantId: 'tenant', actorId: 'a' },
   other = { ...ctx, actorId: 'b' },

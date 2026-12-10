@@ -5,7 +5,7 @@ import {
   releaseArchivePreflight,
   assertReleaseArchiveAllowed,
   installReleaseSafety,
-} from '../console/src/server/release-archive-safety.ts';
+} from '../platforms/podium/src/server/release-archive-safety.ts';
 function setup() {
   const db = new DatabaseSync(':memory:');
   db.exec(`CREATE TABLE software_releases(project_id TEXT,id TEXT,name TEXT,owner TEXT,revision INTEGER,status TEXT,PRIMARY KEY(project_id,id));

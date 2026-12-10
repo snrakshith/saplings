@@ -3,7 +3,7 @@ import { once } from 'node:events';
 import express from 'express';
 import { test } from 'vitest';
 import { InMemoryStore } from '../packages/sdk/dist/index.js';
-import { createConfigReader } from '../packages/remote-config/dist/browser.js';
+import { createConfigReader } from '../packages/uikit/dist/remote-config/browser.js';
 import { createServiceAuth } from '../templates/starter/backend/src/services/auth.ts';
 import { configRoutes } from '../templates/starter/backend/src/services/config-routes.ts';
 import {

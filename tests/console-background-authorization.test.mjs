@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'vitest';
 import { DatabaseSync } from 'node:sqlite';
-import { backgroundAuthorization } from '../console/src/server/projects/provisioning/worker-authorization.ts';
+import { backgroundAuthorization } from '../platforms/podium/src/server/projects/provisioning/worker-authorization.ts';
 
 test('background authority rejects changed proofs, expiry and revocation across independent handles', () => {
   const db = new DatabaseSync(':memory:');

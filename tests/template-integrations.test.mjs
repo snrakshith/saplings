@@ -5,7 +5,7 @@ vi.mock('../packages/quality-browser-runtime/node_modules/web-vitals', () => ({
   onINP() {},
   onLCP() {},
 }));
-import { createJsonClient, HttpRequestError } from '../packages/utils/dist/http.js';
+import { createJsonClient, HttpRequestError } from '../packages/uikit/dist/utils/http.js';
 import { createSentryReporter } from '../packages/adapters/dist/observability/sentry.js';
 
 test('JSON client preserves response semantics and rejects off-origin paths', async () => {

@@ -4,7 +4,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
 import { test } from 'vitest';
-import { sqlitePersonalSettings } from '../console/src/server/personal-settings.ts';
+import { sqlitePersonalSettings } from '../platforms/podium/src/server/personal-settings.ts';
 
 test('personal settings persist with issuer/subject isolation and optimistic revisions', () => {
   const dir = mkdtempSync(join(tmpdir(), 'saplings-settings-'));

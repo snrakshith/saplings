@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'vitest';
-import { enterpriseAuthenticator } from '../console/src/server/middleware/enterprise-auth.ts';
-import { operatorMayAccess } from '../console/src/server/middleware/operator-policy.ts';
+import { enterpriseAuthenticator } from '../platforms/podium/src/server/middleware/enterprise-auth.ts';
+import { operatorMayAccess } from '../platforms/podium/src/server/middleware/operator-policy.ts';
 
 test('enterprise introspection checks active issuer audience expiry and explicit subject grants', async () => {
   const settings = {

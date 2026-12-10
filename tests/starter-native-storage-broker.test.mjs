@@ -5,8 +5,8 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { once } from 'node:events';
 import { InMemoryStore } from '../packages/sdk/dist/index.js';
-import { openNativeStorageBroker } from '../console/storage-broker/native-broker.mjs';
-import { createNativeBrokerServer } from '../console/storage-broker/server.mjs';
+import { openNativeStorageBroker } from '../platforms/podium/storage-broker/native-broker.mjs';
+import { createNativeBrokerServer } from '../platforms/podium/storage-broker/server.mjs';
 import { openGovernedStorage } from '../templates/starter/backend/src/deployment/providers/governed-storage.ts';
 import { storageRecovery } from '../templates/starter/backend/src/deployment/providers/storage-recovery.ts';
 

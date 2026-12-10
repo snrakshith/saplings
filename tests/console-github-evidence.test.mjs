@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'vitest';
-import { githubEvidence } from '../console/src/server/github-evidence.ts';
+import { githubEvidence } from '../platforms/podium/src/server/github-evidence.ts';
 
 test('authenticated GitHub inventory binds exact run and commit, and projects only allowlisted artifacts', async () => {
   const commit = 'a'.repeat(40);

@@ -1,4 +1,4 @@
-import { reviewEvidence, snapshotEvidence } from '../console/shared/templates/review-evidence.mjs';
+import { reviewEvidence, snapshotEvidence } from '../platforms/podium/shared/templates/review-evidence.mjs';
 import { test } from 'vitest';
 import assert from 'node:assert/strict';
 import { DatabaseSync } from 'node:sqlite';
@@ -6,7 +6,7 @@ import { createHash } from 'node:crypto';
 import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { Batch11, reviewSummary, targetKey } from '../console/src/server/batch-11.ts';
+import { Batch11, reviewSummary, targetKey } from '../platforms/podium/src/server/batch-11.ts';
 const admin = { id: 'admin', role: 'admin', projects: [] };
 const alice = {
   id: 'alice',

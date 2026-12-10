@@ -1,11 +1,11 @@
 import assert from 'node:assert/strict';
 import { test } from 'vitest';
 import { DatabaseSync } from 'node:sqlite';
-import { consoleInfrastructureStore } from '../console/src/server/infrastructure-store.ts';
+import { consoleInfrastructureStore } from '../platforms/podium/src/server/infrastructure-store.ts';
 import {
   InfrastructureGovernanceStore,
   workloadDigest,
-} from '../console/src/server/infrastructure-governance.ts';
+} from '../platforms/podium/src/server/infrastructure-governance.ts';
 import { deploymentKey } from '../packages/infra/dist/index.js';
 
 test('proposal, immutable artifact link and history commit or roll back together', async () => {

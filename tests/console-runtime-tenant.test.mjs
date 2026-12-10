@@ -2,9 +2,9 @@ import assert from 'node:assert/strict';
 import { createHash, randomBytes } from 'node:crypto';
 import { once } from 'node:events';
 import { test } from 'vitest';
-import { createConsoleApp } from '../console/src/server/app.ts';
-import { ConsoleStore } from '../console/src/server/store.ts';
-import { createMockTenantRuntime } from '../console/src/server/runtime-tenant.ts';
+import { createConsoleApp } from '../platforms/podium/src/server/app.ts';
+import { ConsoleStore } from '../platforms/podium/src/server/store.ts';
+import { createMockTenantRuntime } from '../platforms/podium/src/server/runtime-tenant.ts';
 
 test('mock logical runtime provisioning is idempotent, scope-fenced and revision checked', async () => {
   const admin = randomBytes(32).toString('base64url');

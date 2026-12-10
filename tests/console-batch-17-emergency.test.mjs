@@ -1,6 +1,6 @@
 import { test } from 'vitest';
 import assert from 'node:assert/strict';
-import { ConsoleStore } from '../console/src/server/store.ts';
+import { ConsoleStore } from '../platforms/podium/src/server/store.ts';
 test('emergency access independently approved, single redemption, scoped and revocable', () => {
   const store = new ConsoleStore(':memory:');
   try {

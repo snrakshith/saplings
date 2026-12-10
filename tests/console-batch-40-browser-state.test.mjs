@@ -4,7 +4,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
 import { test } from 'vitest';
-import { memoryBrowserState, sqliteBrowserState } from '../console/src/server/browser-state.ts';
+import { memoryBrowserState, sqliteBrowserState } from '../platforms/podium/src/server/browser-state.ts';
 
 const now = 1000;
 const pending = {

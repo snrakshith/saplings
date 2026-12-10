@@ -4,7 +4,7 @@ import { harborTraffic } from '../templates/starter/backend/src/platform/harbor-
 import {
   runtimeInspectionHost,
   projectInspection,
-} from '../console/src/server/runtime-inspection.ts';
+} from '../platforms/podium/src/server/runtime-inspection.ts';
 const config = {
   spec: {
     services: [

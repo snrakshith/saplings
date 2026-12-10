@@ -1,12 +1,12 @@
 import assert from 'node:assert/strict';
 import { once } from 'node:events';
 import { DatabaseSync } from 'node:sqlite';
-import { ManagedGrants } from '../console/src/server/managed-grants.ts';
-import { operatorMayAccess } from '../console/src/server/middleware/operator-policy.ts';
-import { accessPreview } from '../console/src/server/access-preview.ts';
+import { ManagedGrants } from '../platforms/podium/src/server/managed-grants.ts';
+import { operatorMayAccess } from '../platforms/podium/src/server/middleware/operator-policy.ts';
+import { accessPreview } from '../platforms/podium/src/server/access-preview.ts';
 import { test } from 'vitest';
-import { createConsoleApp } from '../console/src/server/app.ts';
-import { ConsoleStore } from '../console/src/server/store.ts';
+import { createConsoleApp } from '../platforms/podium/src/server/app.ts';
+import { ConsoleStore } from '../platforms/podium/src/server/store.ts';
 import {
   issueManagedCredential,
   managedCredentialDigest,

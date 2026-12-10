@@ -2,10 +2,10 @@ import assert from 'node:assert/strict';
 import { createHash, randomBytes } from 'node:crypto';
 import { once } from 'node:events';
 import { test } from 'vitest';
-import { createConsoleApp } from '../console/src/server/app.ts';
-import { ConsoleStore } from '../console/src/server/store.ts';
-import { installedAdapterCatalog } from '../console/src/server/adapter-catalog.ts';
-import { createAdapterProbeFixture } from '../console/src/server/adapter-probe-fixture.ts';
+import { createConsoleApp } from '../platforms/podium/src/server/app.ts';
+import { ConsoleStore } from '../platforms/podium/src/server/store.ts';
+import { installedAdapterCatalog } from '../platforms/podium/src/server/adapter-catalog.ts';
+import { createAdapterProbeFixture } from '../platforms/podium/src/server/adapter-probe-fixture.ts';
 
 test('managed adapter HTTP routes use installed catalog and enforce project, environment and reviewer grants', async () => {
   const bindings = {

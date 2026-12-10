@@ -5,7 +5,7 @@ import express from 'express';
 import { test } from 'vitest';
 import { createSapling } from '../packages/sdk/dist/index.js';
 import { createGovernedStorage } from '../packages/sdk/dist/domains/storage.js';
-import { signedStorageFixture } from '../console/fixtures/storage-signed-provider-batch-10.mjs';
+import { signedStorageFixture } from '../platforms/podium/fixtures/storage-signed-provider-batch-10.mjs';
 import {
   createLocalLogin,
   createServiceAuth,
@@ -13,8 +13,8 @@ import {
 import { operationRoutes } from '../templates/starter/backend/src/services/operations-routes.ts';
 import { serviceErrors } from '../templates/starter/backend/src/services/routes.ts';
 import { starterScope } from '../templates/starter/backend/src/services/runtime.ts';
-import { createConsoleApp } from '../console/src/server/app.ts';
-import { ConsoleStore } from '../console/src/server/store.ts';
+import { createConsoleApp } from '../platforms/podium/src/server/app.ts';
+import { ConsoleStore } from '../platforms/podium/src/server/store.ts';
 
 test('governed storage is mounted, permission fenced and reconciles signed fixture effects through the console', async () => {
   const sdk = createSapling({ app: { id: 'storage-integration', environment: 'test' } });

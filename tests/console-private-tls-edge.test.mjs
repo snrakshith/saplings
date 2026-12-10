@@ -3,7 +3,7 @@ import { test } from 'vitest';
 import {
   privatePeerAllowlist,
   trustedEdgeHeaders,
-} from '../console/src/server/private-tls-edge.ts';
+} from '../platforms/podium/src/server/private-tls-edge.ts';
 const origin = 'https://console.internal.example.invalid',
   host = new URL(origin).host;
 const req = {

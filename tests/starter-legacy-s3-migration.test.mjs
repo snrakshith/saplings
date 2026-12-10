@@ -5,7 +5,7 @@ import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { InMemoryStore } from '../packages/sdk/dist/index.js';
-import { openNativeStorageBroker } from '../console/storage-broker/native-broker.mjs';
+import { openNativeStorageBroker } from '../platforms/podium/storage-broker/native-broker.mjs';
 import {
   reviewLegacyS3Import,
   applyLegacyS3Import,

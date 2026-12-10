@@ -4,8 +4,8 @@ import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { test } from 'vitest';
-import { memoryBrowserState } from '../console/src/server/browser-state.ts';
-import { ConsoleStore } from '../console/src/server/store.ts';
+import { memoryBrowserState } from '../platforms/podium/src/server/browser-state.ts';
+import { ConsoleStore } from '../platforms/podium/src/server/store.ts';
 
 const scope = 'http://127.0.0.1:4178';
 const entry = { token: 'fixture-access', expires: 1000, subject: 'alice', principalEpoch: 0 };

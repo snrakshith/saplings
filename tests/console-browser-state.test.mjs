@@ -5,8 +5,8 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
 import { test } from 'vitest';
-import { ConsoleStore } from '../console/src/server/store.ts';
-import { memoryBrowserState } from '../console/src/server/browser-state.ts';
+import { ConsoleStore } from '../platforms/podium/src/server/store.ts';
+import { memoryBrowserState } from '../platforms/podium/src/server/browser-state.ts';
 
 test('browser state is encrypted, restart-safe, scoped and consumed atomically', () => {
   const dir = mkdtempSync(join(tmpdir(), 'saplings-browser-state-'));

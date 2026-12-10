@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { mkdtemp, readFile, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { resolveLocale } from '../packages/i18n/dist/index.js';
+import { resolveLocale } from '../packages/uikit/dist/i18n/index.js';
 import { BillingService } from '../packages/sdk/dist/index.js';
 import { createSqsPublisher } from '../packages/adapters/dist/queues/sqs.js';
 import { initializeQualityConfig } from '../packages/cli/dist/init.js';

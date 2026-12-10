@@ -1,12 +1,12 @@
 import assert from 'node:assert/strict';
 import { DatabaseSync } from 'node:sqlite';
 import { test } from 'vitest';
-import { consoleSchema } from '../console/src/server/schema.ts';
+import { consoleSchema } from '../platforms/podium/src/server/schema.ts';
 import {
   auditDelivery,
   mockAuditSink,
   httpsAuditSink,
-} from '../console/src/server/audit-delivery.ts';
+} from '../platforms/podium/src/server/audit-delivery.ts';
 
 test('append-only audit delivery retries failure and lost acknowledgement without duplicate evidence', async () => {
   const db = new DatabaseSync(':memory:');

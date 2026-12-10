@@ -5,7 +5,7 @@ import { DatabaseSync } from 'node:sqlite';
 import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { nativeAdapterProbe } from '../console/src/server/adapter-probe-native.ts';
+import { nativeAdapterProbe } from '../platforms/podium/src/server/adapter-probe-native.ts';
 const scope = { project: 'project', tenant: 'tenant', environment: 'development' },
   signal = new AbortController().signal;
 test('real SQLite read-only health requires exact tenant binding and existing schema', async () => {

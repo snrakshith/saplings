@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'vitest';
-import { customerApi } from '../console/src/web/customer-api.ts';
+import { customerApi } from '../platforms/podium/src/web/customer-api.ts';
 
 test('customer client retries ambiguous failures with the original operation key', async () => {
   const calls = [];

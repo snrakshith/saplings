@@ -1,7 +1,7 @@
 import { test } from 'vitest';
 import assert from 'node:assert/strict';
 import { createDriftMonitor } from '../packages/infra/dist/node.js';
-import { ConsoleStore } from '../console/src/server/store.ts';
+import { ConsoleStore } from '../platforms/podium/src/server/store.ts';
 
 const target = { project: 'portal', environment: 'staging', namespace: 'app', name: 'api' };
 

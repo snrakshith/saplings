@@ -4,7 +4,7 @@ import {
   nativeDirectory,
   nativeResourceAllowed,
   resourcePermission,
-} from '../console/src/server/middleware/native-resource-policy.ts';
+} from '../platforms/podium/src/server/middleware/native-resource-policy.ts';
 
 test('native policy maps resource operations and fails closed on denied or malformed responses', async () => {
   assert.deepEqual(resourcePermission('POST', '/projects/a/catalog-components/c/archive'), {

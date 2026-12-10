@@ -8,7 +8,7 @@ import {
   productSchemas,
   registerProductSchemas,
 } from '../packages/miner/src/product-analytics.ts';
-import { seedProductAnalytics } from '../console/fixtures/product-analytics.mjs';
+import { seedProductAnalytics } from '../platforms/podium/fixtures/product-analytics.mjs';
 const day = 86400000,
   anchor = Date.parse('2026-12-05T00:00:00.000Z');
 const actor = {

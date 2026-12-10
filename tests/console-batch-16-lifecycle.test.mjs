@@ -7,9 +7,9 @@ import { SQLiteStore } from '../packages/adapters/src/database/sqlite.ts';
 import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { createMockTenantRuntime } from '../console/src/server/runtime-tenant.ts';
-import { createConsoleApp } from '../console/src/server/app.ts';
-import { ConsoleStore } from '../console/src/server/store.ts';
+import { createMockTenantRuntime } from '../platforms/podium/src/server/runtime-tenant.ts';
+import { createConsoleApp } from '../platforms/podium/src/server/app.ts';
+import { ConsoleStore } from '../platforms/podium/src/server/store.ts';
 const scope = { projectId: 'alpha', tenantId: 'north', environment: 'development' };
 const request = { operationKey: 'provision-1', reason: 'Fixture acceptance', region: 'default' };
 const key = (target) =>
