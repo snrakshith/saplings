@@ -33,9 +33,14 @@ export function ComponentPlayground() {
       </label>
       <div aria-label="Component state example" aria-busy={scenario === 'loading'}>
         {scenario === 'loading' ? (
-          <Skeleton label="Loading sample records…" height={48} />
+          <div>
+            <Skeleton aria-hidden="true" height={48} />
+            <p role="status">Loading sample records…</p>
+          </div>
         ) : scenario === 'empty' ? (
-          <EmptyState title="No records match the fixture." />
+          <div role="status">
+            <EmptyState title="No records match the fixture." />
+          </div>
         ) : scenario === 'error' ? (
           <Alert severity="error">
             Fixture request failed.{' '}
