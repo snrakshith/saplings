@@ -1,7 +1,10 @@
 import { test } from 'vitest';
 import assert from 'node:assert/strict';
 import { exportCsv } from '../packages/sdk/dist/documents/index.js';
-import { createMemoryOfflineStore, createOfflineQueue } from '../packages/sdk/dist/offline/index.js';
+import {
+  createMemoryOfflineStore,
+  createOfflineQueue,
+} from '../packages/sdk/dist/offline/index.js';
 
 test('CSV escapes quotes, multiline values and formula-like headers and cells', () => {
   assert.equal(

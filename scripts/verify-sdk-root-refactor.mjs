@@ -22,14 +22,42 @@ const domains = {
   tenancy: 'resources.ts',
   workflows: 'worker.ts',
 };
-Object.assign(domains, { branding: 'index.ts', collaboration: 'index.ts', 'data-exchange': 'index.ts', documents: 'index.ts', growth: 'index.ts', offline: 'index.ts', realtime: 'index.ts', reporting: 'index.ts' });
+Object.assign(domains, {
+  branding: 'index.ts',
+  collaboration: 'index.ts',
+  'data-exchange': 'index.ts',
+  documents: 'index.ts',
+  growth: 'index.ts',
+  offline: 'index.ts',
+  realtime: 'index.ts',
+  reporting: 'index.ts',
+});
 const entries = readdirSync(root, { withFileTypes: true });
 const rootFiles = entries
   .filter((entry) => entry.isFile())
   .map((entry) => entry.name)
   .sort();
 const failures = [];
-for (const name of ["siza-core","authorization","billing","branding","collaboration","data-exchange","documents","entitlements","governance","growth","metering","notifications","offline","realtime","reporting","tenancy","webhooks","workflows"]) {
+for (const name of [
+  'siza-core',
+  'authorization',
+  'billing',
+  'branding',
+  'collaboration',
+  'data-exchange',
+  'documents',
+  'entitlements',
+  'governance',
+  'growth',
+  'metering',
+  'notifications',
+  'offline',
+  'realtime',
+  'reporting',
+  'tenancy',
+  'webhooks',
+  'workflows',
+]) {
   if (existsSync(join('packages', name))) failures.push('Retired standalone SDK domain: ' + name);
 }
 if (rootFiles.join(',') !== 'config.ts,index.ts,types.ts')
