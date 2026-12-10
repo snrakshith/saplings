@@ -32,7 +32,7 @@ const pages = navigation.groups.flatMap(({ pages }) => pages);
 assert.equal(new Set(pages).size, pages.length, 'Duplicate Mintlify navigation page');
 
 const packageNames = readdirSync('packages', { withFileTypes: true })
-  .filter((entry) => entry.isDirectory() && existsSync(`packages/${entry.name}/package.json`))
+  .filter((entry) => entry.isDirectory() && entry.name !== 'xlox-ui' && existsSync(`packages/${entry.name}/package.json`))
   .map(({ name }) => name);
 const nestedUikit = readdirSync('packages/uikit', { withFileTypes: true })
   .filter((entry) => entry.isDirectory() && existsSync(`packages/uikit/${entry.name}/package.json`))

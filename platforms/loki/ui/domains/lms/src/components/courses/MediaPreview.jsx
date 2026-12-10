@@ -4,18 +4,20 @@ const getYouTubeEmbedUrl = (url) => {
   try {
     const parsed = new URL(url);
 
-    if (parsed.hostname.includes('youtu.be')) {
-      return `https://www.youtube.com/embed/${parsed.pathname.replace('/', '')}`;
+    if (parsed.protocol !== 'https:' && parsed.protocol !== 'http:') return null;
+
+    if (parsed.hostname === 'youtu.be') {
+      return `https://www.youtube.com/embed/${parsed.pathname.slice(1).split('/')[0]}`;
     }
 
-    if (parsed.hostname.includes('youtube.com')) {
+    if (['youtube.com', 'www.youtube.com', 'm.youtube.com'].includes(parsed.hostname)) {
       const videoId = parsed.searchParams.get('v');
-      if (videoId) {
+      if (videoId && /^[A-Za-z0-9_-]{11}$/.test(videoId)) {
         return `https://www.youtube.com/embed/${videoId}`;
       }
 
-      if (parsed.pathname.startsWith('/embed/')) {
-        return url;
+      if (/^\/embed\/[A-Za-z0-9_-]{11}$/.test(parsed.pathname)) {
+        return `https://www.youtube.com${parsed.pathname}`;
       }
     }
   } catch (_error) {
@@ -38,7 +40,12 @@ export const MediaPreview = ({ url, type }) => {
       }
     }
 
-    return url;
+    try {
+      const parsed = new URL(url, window.location.origin);
+      return ['https:', 'http:'].includes(parsed.protocol) ? parsed.href : null;
+    } catch {
+      return null;
+    }
   }, [type, url]);
 
   if (!sanitizedUrl) {
@@ -46,7 +53,8 @@ export const MediaPreview = ({ url, type }) => {
   }
 
   if (type === 'video') {
-    const isYouTube = sanitizedUrl.includes('youtube.com/embed/');
+    const parsed = new URL(sanitizedUrl);
+    const isYouTube = parsed.hostname === 'www.youtube.com' && parsed.pathname.startsWith('/embed/');
 
     return (
       <div className="mt-4 flex flex-col gap-2">
@@ -67,7 +75,7 @@ export const MediaPreview = ({ url, type }) => {
           )}
         </div>
         <a
-          href={url}
+          href={sanitizedUrl}
           target="_blank"
           rel="noopener noreferrer"
           className="text-xs font-medium text-primary-600 hover:text-primary-700"
@@ -90,7 +98,7 @@ export const MediaPreview = ({ url, type }) => {
           />
         </div>
         <a
-          href={url}
+          href={sanitizedUrl}
           target="_blank"
           rel="noopener noreferrer"
           className="text-xs font-medium text-primary-600 hover:text-primary-700"
