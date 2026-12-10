@@ -1,0 +1,27 @@
+# @saplings/realtime
+
+## 0.17.4
+
+### Patch Changes
+
+- 4abba0b: Harden resource pagination, event listener lifecycle, cache limits, broker subscriptions and cancelled test requests.
+
+## 0.17.3
+
+### Patch Changes
+
+- 98f90ee: Harden required MFA, trusted proxy identity, SDK authorization, SSE backpressure, and native email validation, login attempt limits, concurrent config reads, and memoization of failing requests.
+
+## 0.17.2
+
+### Patch Changes
+
+- 886be53: Publish onboarding guides, API summaries, and examples in each npm package.
+  
+  Use the single sapling executable for catalog, scan, doctor, and quality commands. Install @saplings/cli and replace sapling-quality with sapling quality. Replace sapling-quality-legacy with sapling quality legacy.
+
+## 0.17.1
+
+### Patch Changes
+
+- cf8fe00: Prepare the reusable Sapling packages for their first release under the `@saplings` npm scope. Include package license notices and publish installable tarballs with resolved internal dependencies.

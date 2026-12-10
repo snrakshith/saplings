@@ -1,6 +1,6 @@
 import type { FeatureId, FeatureAction } from './capabilities/feature-types.js';
 export type * from './capabilities/feature-types.js';
-import { RealtimeHub } from '@saplings/realtime';
+import { RealtimeHub } from './realtime/index.js';
 import {
   Gateway,
   GatewayError,

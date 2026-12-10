@@ -116,3 +116,7 @@ The SDK exposes 15 domain entry points under `@saplings/sdk/<domain>`. Existing 
 ## Report schedule lifecycle
 
 `automation.changeSchedule(ctx, input, allowedTypes)` atomically reschedules or cancels an unclaimed queued job only when its expected due date matches and its registered type is explicitly allowed. It rejects outbox jobs, already-started jobs, stale schedules and inactive tenants; changes are audited when an audit service is configured. The trusted host must authorize the request. Explicit enqueue due dates are included in idempotency matching.
+
+## Consolidated SaaS domain modules
+
+The SDK is the implementation owner for the former Siza Core domains. Import individual modules through `@saplings/sdk/<domain>` to avoid loading the full server SDK. Existing standalone domain names are compatibility entry points only; they do not contain independent implementations. See the [domain documentation index](docs/domains/README.md) for the original guides, changelogs and licenses.

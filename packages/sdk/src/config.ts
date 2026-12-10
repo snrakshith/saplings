@@ -3,7 +3,7 @@ import {
   MemoryEventJournal,
   MemoryConnectionAdmission,
   MemoryHierarchicalAdmission,
-} from '@saplings/realtime';
+} from './realtime/index.js';
 import type { SaplingConfig, ResolvedConfig } from './types.js';
 import { InMemoryStore } from './runtime/store.js';
 import { InMemoryStorage } from './storage/storage.js';

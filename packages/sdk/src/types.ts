@@ -82,7 +82,7 @@ export interface PlatformConfig {
 export interface SaplingConfig {
   app: { id: string; environment: Environment; name?: string };
   platforms?: PlatformConfig;
-  realtime?: import('@saplings/realtime').RealtimeConfig;
+  realtime?: import('./realtime/index.js').RealtimeConfig;
   middleware?: import('@saplings/middleware').MiddlewareConfig;
   quality?:
     | import('./quality/quality-config.js').BackendQualityConfig

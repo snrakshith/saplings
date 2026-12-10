@@ -36,7 +36,7 @@
     "build:quality:local": "pnpm run build:types && tsc -p packages/observability && tsc -p packages/quality-contracts && tsc -p packages/quality-node-diagnostics && tsc -p packages/quality-core && tsc -p packages/backend-quality && tsc -p packages/quality-browser-runtime && tsc -p packages/frontend-quality/tsconfig.local.json && pnpm run build:mcp && tsc -p packages/cli",
     "build:types": "tsc -p packages/types",
     "build:infra": "pnpm run build:types && tsc -p packages/infra && node packages/infra/scripts/build-assets.mjs",
-    "build:foundation": "pnpm run build:infra && tsc -p packages/observability && tsc -p packages/utils && tsc -p packages/validations && tsc -p packages/realtime && tsc -p packages/middleware && tsc -p packages/remote-config && tsc -p packages/miner && pnpm run build:saas-primitives",
+    "build:foundation": "pnpm run build:infra && tsc -p packages/observability && tsc -p packages/utils && tsc -p packages/validations && tsc -p packages/middleware && tsc -p packages/remote-config && tsc -p packages/miner && tsc -p packages/support",
     "test:console:fixtures": "vitest run --config vitest.config.mts console/fixtures",
     "test:foundation": "vitest run --config vitest.config.mts tests/foundation.test.mjs",
     "test:foundation:live": "vitest run --config vitest.integration.config.mts tests/integration/foundation-transports.test.mjs",
@@ -104,8 +104,8 @@
     "build:mcp": "pnpm run build:infra && tsc -p packages/mcp && node scripts/build-mcp-catalog.mjs",
     "test:mcp": "vitest run --config vitest.config.mts packages/mcp/tests",
     "test:adapters:stores": "vitest run --config vitest.integration.config.mts tests/integration/adapter-stores.test.mjs",
-    "build:saas-primitives": "tsc -p packages/data-exchange && tsc -p packages/branding && tsc -p packages/growth && tsc -p packages/support && tsc -p packages/reporting",
-    "build:saas-domains": "tsc -p packages/tenancy && tsc -p packages/billing && tsc -p packages/metering && tsc -p packages/entitlements && tsc -p packages/workflows && tsc -p packages/webhooks && tsc -p packages/notifications && tsc -p packages/governance && tsc -p packages/authorization && tsc -p packages/storage",
+    "build:saas-primitives": "tsc -p packages/data-exchange && tsc -p packages/branding && tsc -p packages/growth && tsc -p packages/reporting",
+    "build:saas-domains": "pnpm run build:saas-primitives && tsc -p packages/realtime && tsc -p packages/collaboration && tsc -p packages/documents && tsc -p packages/offline && tsc -p packages/tenancy && tsc -p packages/billing && tsc -p packages/metering && tsc -p packages/entitlements && tsc -p packages/workflows && tsc -p packages/webhooks && tsc -p packages/notifications && tsc -p packages/governance && tsc -p packages/authorization && tsc -p packages/storage",
     "test:toolkit": "pnpm --filter @saplings/toolkit test"
   },
   "devDependencies": {

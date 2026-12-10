@@ -409,7 +409,11 @@ importers:
         specifier: workspace:*
         version: link:../types
 
-  packages/branding: {}
+  packages/branding:
+    dependencies:
+      '@saplings/sdk':
+        specifier: workspace:*
+        version: link:../sdk
 
   packages/catalog: {}
 
@@ -455,9 +459,17 @@ importers:
         specifier: workspace:*
         version: link:../types
 
-  packages/collaboration: {}
+  packages/collaboration:
+    dependencies:
+      '@saplings/sdk':
+        specifier: workspace:*
+        version: link:../sdk
 
-  packages/data-exchange: {}
+  packages/data-exchange:
+    dependencies:
+      '@saplings/sdk':
+        specifier: workspace:*
+        version: link:../sdk
 
   packages/data-grid:
     devDependencies:
@@ -468,7 +480,11 @@ importers:
         specifier: ^19.2.0
         version: 19.3.1
 
-  packages/documents: {}
+  packages/documents:
+    dependencies:
+      '@saplings/sdk':
+        specifier: workspace:*
+        version: link:../sdk
 
   packages/entitlements:
     dependencies:
@@ -529,7 +545,11 @@ importers:
         specifier: workspace:*
         version: link:../sdk
 
-  packages/growth: {}
+  packages/growth:
+    dependencies:
+      '@saplings/sdk':
+        specifier: workspace:*
+        version: link:../sdk
 
   packages/harbor:
     dependencies:
@@ -732,7 +752,11 @@ importers:
         specifier: ^26.0.0
         version: 26.6.11
 
-  packages/offline: {}
+  packages/offline:
+    dependencies:
+      '@saplings/sdk':
+        specifier: workspace:*
+        version: link:../sdk
 
   packages/plugins: {}
 
@@ -780,6 +804,10 @@ importers:
         version: 19.3.1
 
   packages/realtime:
+    dependencies:
+      '@saplings/sdk':
+        specifier: workspace:*
+        version: link:../sdk
     devDependencies:
       socket.io:
         specifier: ^4.0.0
@@ -790,22 +818,17 @@ importers:
 
   packages/remote-config: {}
 
-  packages/reporting: {}
+  packages/reporting:
+    dependencies:
+      '@saplings/sdk':
+        specifier: workspace:*
+        version: link:../sdk
 
   packages/sdk:
     dependencies:
-      '@saplings/branding':
-        specifier: workspace:*
-        version: link:../branding
       '@saplings/catalog':
         specifier: workspace:*
         version: link:../catalog
-      '@saplings/data-exchange':
-        specifier: workspace:*
-        version: link:../data-exchange
-      '@saplings/growth':
-        specifier: workspace:*
-        version: link:../growth
       '@saplings/harbor':
         specifier: workspace:*
         version: link:../harbor
@@ -821,12 +844,6 @@ importers:
       '@saplings/quality-contracts':
         specifier: workspace:*
         version: link:../quality-contracts
-      '@saplings/realtime':
-        specifier: workspace:*
-        version: link:../realtime
-      '@saplings/reporting':
-        specifier: workspace:*
-        version: link:../reporting
       '@saplings/security':
         specifier: workspace:*
         version: link:../security
@@ -836,6 +853,13 @@ importers:
       '@saplings/types':
         specifier: workspace:*
         version: link:../types
+    devDependencies:
+      socket.io:
+        specifier: ^4.0.0
+        version: 4.8.4
+      ws:
+        specifier: ^8.23.1
+        version: 8.23.1
 
   packages/search:
     dependencies:
