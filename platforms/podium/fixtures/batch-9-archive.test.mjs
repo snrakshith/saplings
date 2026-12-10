@@ -1,7 +1,7 @@
 import { test } from 'vitest';
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
-import { createSourceArchive } from '../../packages/mcp/dist/index.js';
+import { createSourceArchive } from '../../../packages/mcp/dist/index.js';
 
 test('IDP-06-018 exact preview source archive, deterministic bytes and safe paths', () => {
   const plan = {

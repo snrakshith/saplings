@@ -1,4 +1,4 @@
-import { SQLiteStore } from '../../packages/adapters/dist/database/sqlite.js';
+import { SQLiteStore } from '../../../packages/adapters/dist/database/sqlite.js';
 import { createMockTenantRuntime } from '../src/server/runtime-tenant.ts';
 
 /** Explicit single-host persistence for logical fixtures, never a live runtime. */

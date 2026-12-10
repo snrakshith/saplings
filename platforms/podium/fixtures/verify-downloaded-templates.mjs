@@ -15,8 +15,8 @@ import {
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { createSourceArchive, createConsoleToolRunner } from '../../packages/mcp/dist/index.js';
-import { consoleScaffoldSnapshot } from '../../scripts/console-scaffolds.mjs';
+import { createSourceArchive, createConsoleToolRunner } from '../../../packages/mcp/dist/index.js';
+import { consoleScaffoldSnapshot } from '../../../scripts/console-scaffolds.mjs';
 
 const root = fileURLToPath(new URL('../../', import.meta.url));
 const profiles = ['node', 'react', 'project-management', 'mobile-saas'];

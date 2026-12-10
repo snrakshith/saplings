@@ -1,5 +1,5 @@
 import { createHash, randomBytes } from 'node:crypto';
-import { authorizationCodeClient } from '../../packages/kingsman/dist/index.js';
+import { authorizationCodeClient } from '../../../packages/kingsman/dist/index.js';
 import { enterpriseAuthenticator } from '../src/server/middleware/enterprise-auth.ts';
 import { createFaultPlan } from './faults.mjs';
 

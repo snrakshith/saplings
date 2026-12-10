@@ -7,7 +7,7 @@ test('external acceptance manifest maps every live-blocked checklist ID without 
     readFileSync(new URL('./external-acceptance.json', import.meta.url), 'utf8'),
   );
   const tracker = readFileSync(
-    new URL('../../docs/CONSOLE_IDP_ENGINEERING_CHECKLIST.md', import.meta.url),
+    new URL('../../../docs/CONSOLE_IDP_ENGINEERING_CHECKLIST.md', import.meta.url),
     'utf8',
   );
   const ids = tracker

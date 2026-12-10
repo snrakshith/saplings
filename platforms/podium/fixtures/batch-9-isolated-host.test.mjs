@@ -4,8 +4,8 @@ import { mkdtemp, writeFile, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
-import { createIsolatedHostOperation } from '../../packages/mcp/dist/isolated-host-operation.js';
-import { createBatch9McpGuard } from '../../packages/mcp/dist/batch-9-guard.js';
+import { createIsolatedHostOperation } from '../../../packages/mcp/dist/isolated-host-operation.js';
+import { createBatch9McpGuard } from '../../../packages/mcp/dist/batch-9-guard.js';
 async function fixture(t) {
   const root = await mkdtemp(join(tmpdir(), 'saplings-isolated-host-'));
   t.onTestFinished(() => rm(root, { recursive: true, force: true }));
