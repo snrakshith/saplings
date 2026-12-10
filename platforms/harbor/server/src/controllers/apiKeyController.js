@@ -106,6 +106,7 @@ class ApiKeyController {
 
       const apiKey = new ApiKey({
         keyHash: apiKeyValue,
+        keyPrefix,
         consumer: {
           consumerId: consumer._id,
           name: consumer.name

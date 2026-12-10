@@ -346,9 +346,9 @@ export const searchStudents = async (req, res) => {
     const students = await Student.find({
       'school_id': school_id,
       $or: [
-        { firstname: { $regex: query.replace(/[.*+?^${}()|[\]\\]/g, '\\$regex: query, $options: 'i''), $options: 'i' } },
-        { lastname: { $regex: query.replace(/[.*+?^${}()|[\]\\]/g, '\\$regex: query, $options: 'i''), $options: 'i' } },
-        { displayname: { $regex: query.replace(/[.*+?^${}()|[\]\\]/g, '\\$regex: query, $options: 'i''), $options: 'i' } }
+        { firstname: { $regex: query.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), $options: 'i' } },
+        { lastname: { $regex: query.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), $options: 'i' } },
+        { displayname: { $regex: query.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), $options: 'i' } }
       ]
     })
     .select('_id firstname lastname displayname profile.photo')

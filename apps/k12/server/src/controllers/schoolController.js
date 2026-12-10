@@ -396,7 +396,7 @@ export const searchSchools = async (req, res) => {
       });
     }
 
-    const searchRegex = new RegExp(query.replace(/[.*+?^${}()|[\]\\]/g, '\\new RegExp(query, 'i')'), 'i');
+    const searchRegex = new RegExp(query.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'i');
     const schools = await School.find({
       $or: [
         { school_code: searchRegex },
