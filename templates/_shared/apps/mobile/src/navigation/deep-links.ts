@@ -1,4 +1,4 @@
-import { createDeepLinkResolver } from '@saplings/client';
+import { createDeepLinkResolver } from '@saplings/uikit/client';
 import type { RouteId } from './routes';
 
 // Replace with an owned HTTPS domain and configure native associated domains/app links.

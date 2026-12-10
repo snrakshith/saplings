@@ -1,10 +1,10 @@
 import { useState } from 'react';
 import { Alert, Button, Input } from '@saplings/murphi-ui';
-import { createPluginRegistry } from '../../../../../packages/plugins/src/index.js';
+import { createPluginRegistry } from '@saplings/plugins';
 import {
   createCollaborationService,
   createMemoryRevisionStore,
-} from '../../../../../packages/collaboration/src/index.js';
+} from '@saplings/sdk/collaboration';
 import { message } from '../../api.js';
 
 export function ComponentPlayground() {

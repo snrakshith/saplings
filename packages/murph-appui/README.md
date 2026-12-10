@@ -49,4 +49,4 @@ Pass design overrides and typed componentStyles to MurphAppThemeProvider for glo
 
 ## Expansion
 
-See [native component parity](docs/COMPONENT_PARITY.md) for component additions and host/device limitations.
+See [native component parity](./docs/COMPONENT_PARITY.md) for component additions and host/device limitations.
