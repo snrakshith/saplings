@@ -139,6 +139,9 @@ if (artifactDir) {
   const destination = mkdtempSync(join(tmpdir(), 'saplings-pack-'));
   try {
     for (const { directory, manifest } of packages) {
+      // Private standalone projects are not release artifacts. Explicit publish plans still
+      // pass through verifyPackage, which rejects private manifests.
+      if (manifest.private === true) continue;
       execFileSync('pnpm', ['pack', '--pack-destination', destination], { cwd: directory });
       verifyPackage(join(destination, archiveName(manifest)), manifest);
     }
