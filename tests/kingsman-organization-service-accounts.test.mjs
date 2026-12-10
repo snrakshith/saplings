@@ -79,7 +79,8 @@ test('real Kingsman introspection feeds the Console native machine boundary and 
   const { IdentityPlatform } = await import('../packages/kingsman/src/index.ts');
   const { enterpriseAuthenticator } =
     await import('../platforms/podium/src/server/middleware/enterprise-auth.ts');
-  const { operatorMayAccess } = await import('../platforms/podium/src/server/middleware/operator-policy.ts');
+  const { operatorMayAccess } =
+    await import('../platforms/podium/src/server/middleware/operator-policy.ts');
   const store = new MemoryIdentityStore();
   const realm = 'platform',
     issuer = 'https://identity.example.invalid/realms/platform';

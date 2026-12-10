@@ -45,11 +45,7 @@ try {
   const backend = join(target, 'backend');
   const frontend = join(target, 'frontend');
   linkPackages(backend, ['sdk', 'observability']);
-  linkPackages(
-    frontend,
-    ['uikit', 'data-grid', 'charts'],
-    ['react', 'react-dom', 'vite'],
-  );
+  linkPackages(frontend, ['uikit', 'data-grid', 'charts'], ['react', 'react-dom', 'vite']);
 
   const variables = {
     NODE_ENV: 'development',

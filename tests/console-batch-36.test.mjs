@@ -14,7 +14,10 @@ import {
   createMemoryRevisionStore,
   RevisionConflict,
 } from '../packages/sdk/dist/collaboration/index.js';
-import { createOfflineQueue, createMemoryOfflineStore } from '../packages/sdk/dist/offline/index.js';
+import {
+  createOfflineQueue,
+  createMemoryOfflineStore,
+} from '../packages/sdk/dist/offline/index.js';
 import { startConsoleFixture } from '../platforms/podium/fixtures/harness.mjs';
 
 test('support comments are scoped, idempotent, and internal notes never enter customer status', async () => {

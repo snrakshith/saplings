@@ -278,9 +278,7 @@ test('authorized HTTP uses only the verified principal for snapshot selection', 
 test('declaration snapshots expose exact files without arbitrary filesystem access', async () => {
   const session = await connect();
   const list = await invoke(session, 1, 'list_packages');
-  const client = JSON.parse(list.content[0].text).find(
-    (entry) => entry.name === '@saplings/uikit',
-  );
+  const client = JSON.parse(list.content[0].text).find((entry) => entry.name === '@saplings/uikit');
   assert.equal(Object.hasOwn(client, 'declarationSnapshot'), false);
   const contract = await invoke(session, 2, 'get_package_contract', {
     package: client.name,

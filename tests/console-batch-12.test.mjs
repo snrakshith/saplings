@@ -14,7 +14,10 @@ import {
   handoff,
   stageMetric,
 } from '../platforms/podium/src/server/application-journey.ts';
-import { journeyLink, readJourneyLink } from '../platforms/podium/src/web/catalog/golden-path-links.ts';
+import {
+  journeyLink,
+  readJourneyLink,
+} from '../platforms/podium/src/web/catalog/golden-path-links.ts';
 
 const owner = {
   id: 'alice',

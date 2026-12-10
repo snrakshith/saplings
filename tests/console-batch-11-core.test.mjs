@@ -1,4 +1,7 @@
-import { reviewEvidence, snapshotEvidence } from '../platforms/podium/shared/templates/review-evidence.mjs';
+import {
+  reviewEvidence,
+  snapshotEvidence,
+} from '../platforms/podium/shared/templates/review-evidence.mjs';
 import { test } from 'vitest';
 import assert from 'node:assert/strict';
 import { DatabaseSync } from 'node:sqlite';

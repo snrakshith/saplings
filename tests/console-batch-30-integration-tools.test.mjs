@@ -98,7 +98,8 @@ test('033–036: scoped index, bounded progress, failure and retry, tenant and l
 });
 
 test('integration ingress policy permits scoped reads and operator actions but denies escalation', async () => {
-  const { operatorMayAccess } = await import('../platforms/podium/src/server/middleware/operator-policy.ts');
+  const { operatorMayAccess } =
+    await import('../platforms/podium/src/server/middleware/operator-policy.ts');
   const base = '/projects/alpha/tenants/acme/environments/development';
   assert.equal(operatorMayAccess(viewer, 'GET', base + '/adapters/primary/resilience'), true);
   assert.equal(operatorMayAccess(viewer, 'POST', base + '/adapters/primary/resilience'), false);

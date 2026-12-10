@@ -5,7 +5,10 @@ import { createServer } from 'node:http';
 import { once } from 'node:events';
 import express from 'express';
 import { test } from 'vitest';
-import { sqliteBrowserState, memoryBrowserState } from '../platforms/podium/src/server/browser-state.ts';
+import {
+  sqliteBrowserState,
+  memoryBrowserState,
+} from '../platforms/podium/src/server/browser-state.ts';
 import {
   externalOrigin,
   hostingConfig,

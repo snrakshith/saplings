@@ -142,7 +142,8 @@ test('reverse compensation removes only owned resources after independent review
 });
 
 test('failed configuration creation is reversed through the real workflow API', async () => {
-  const { identityProvisioning } = await import('../platforms/podium/src/server/identity-provisioning.ts');
+  const { identityProvisioning } =
+    await import('../platforms/podium/src/server/identity-provisioning.ts');
   const store = new InMemoryStore(),
     draft = {
       revision: 1,

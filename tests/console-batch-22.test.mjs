@@ -1,6 +1,9 @@
 import assert from 'node:assert/strict';
 import { test } from 'vitest';
-import { parseMessageCatalog, auditMessageCatalog } from '../packages/uikit/src/i18n/catalog-audit.ts';
+import {
+  parseMessageCatalog,
+  auditMessageCatalog,
+} from '../packages/uikit/src/i18n/catalog-audit.ts';
 import {
   productRetention,
   createProductAnalytics,

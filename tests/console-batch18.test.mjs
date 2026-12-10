@@ -5,7 +5,10 @@ import { randomBytes, createCipheriv, createHash } from 'node:crypto';
 import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { sqliteBrowserState, memoryBrowserState } from '../platforms/podium/src/server/browser-state.ts';
+import {
+  sqliteBrowserState,
+  memoryBrowserState,
+} from '../platforms/podium/src/server/browser-state.ts';
 import {
   browserKeyring,
   sealState,

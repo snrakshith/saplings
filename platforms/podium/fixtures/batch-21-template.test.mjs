@@ -9,7 +9,7 @@ import { fileURLToPath } from 'node:url';
 import { createSourceArchive, createConsoleToolRunner } from '../../../packages/mcp/dist/index.js';
 import { consoleScaffoldSnapshot } from '../../../scripts/console-scaffolds.mjs';
 
-const root = fileURLToPath(new URL('../../', import.meta.url));
+const root = fileURLToPath(new URL('../../../', import.meta.url));
 const hash = (data) => createHash('sha256').update(data).digest('hex');
 const run = createConsoleToolRunner(consoleScaffoldSnapshot(root));
 
