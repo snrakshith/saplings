@@ -1,6 +1,6 @@
 # Unified React Toolkit
 
-One package (`@your-org/react-toolkit`), one build, one test command. Existing React public paths remain stable. The two former root projects are relocated into this package, not maintained as independent packages.
+One package (`@saplings/toolkit`), one build, one test command. All existing React subpaths remain stable under the new package name. The two former root projects are relocated into this package, not maintained as independent packages.
 
 | Entry point (after package name) | Implementation | Runtime |
 | --- | --- | --- |
@@ -20,9 +20,9 @@ One package (`@your-org/react-toolkit`), one build, one test command. Existing R
 The root export retains `hooks`, `state`, `query` and adds `utils`, `validation`. Import individual subpaths to avoid loading React on backend applications. Server code uses a Node export condition and is never imported by browser/shared barrels. Names that overlap remain separate rather than silently overriding implementations.
 
 ## Migration
-- `@foundation/validation` → `@your-org/react-toolkit/validation` (same schema API).
+- `@foundation/validation` → `@saplings/toolkit/validation` (same schema API).
 - Former ES utility source files → `/utils/<original-file-without-extension>` except `server.ts` → `/server`.
-- Original React imports stay the same. The npm scope is unchanged; this is not a registry publication.
+- The former `@your-org/react-toolkit` placeholder becomes `@saplings/toolkit`; every public subpath is unchanged. This move does not publish to the registry.
 
 ## Preserved files
 - Foundation source → `src/validation/`; test → `tests/validation/`; example → `examples/validation/`.
@@ -31,4 +31,4 @@ The root export retains `hooks`, `state`, `query` and adds `utils`, `validation`
 - Original React source, tests, examples, docs, license and configurations remain, with additive public exports and documentation.
 
 ## Verify
-From the package root: `npm install`, then `npm run verify`. Existing tests are retained; utility smoke tests and built-package export checks cover each added entry point. This is a consolidation of MVPs, not a claim that all existing behavior has been exhaustively tested or security-reviewed. Review the original roadmaps; avoid untrusted property paths in existing object helpers, and never treat client authorization as enforcement.
+From the package root: `npm install`, then `pnpm run verify`. Existing tests are retained; utility smoke tests and built-package export checks cover each added entry point. This is a consolidation of MVPs, not a claim that all existing behavior has been exhaustively tested or security-reviewed. Review the original roadmaps; avoid untrusted property paths in existing object helpers, and never treat client authorization as enforcement.

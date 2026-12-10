@@ -1,5 +1,5 @@
 {
-  "name": "@your-org/react-toolkit",
+  "name": "@saplings/toolkit",
   "version": "0.2.0",
   "description": "TypeScript-first application toolkit: React hooks, state, query caching, shared utilities, schema validation and isolated Node.js helpers.",
   "type": "module",
@@ -77,6 +77,7 @@
   "files": [
     "dist",
     "README.md",
+    "CHANGELOG.md",
     "LICENSE",
     "docs/validation/LICENSE"
   ],
@@ -85,23 +86,20 @@
     "typecheck": "tsc --noEmit -p tsconfig.json && tsc -p tsconfig.validation.json",
     "test": "vitest run",
     "test:watch": "vitest",
-    "test:exports": "npm run build && node scripts/check-exports.mjs",
-    "verify": "npm run typecheck && npm test && npm run test:exports"
+    "test:exports": "pnpm run build && node scripts/check-exports.mjs",
+    "verify": "pnpm run typecheck && pnpm test && pnpm run test:exports"
   },
   "peerDependencies": {
     "react": ">=18.0.0"
   },
   "devDependencies": {
-    "@types/react": "^18.3.0",
-    "react": "^18.3.0",
-    "typescript": "^5.8.3",
-    "vitest": "^3.1.1",
-    "jsdom": "^25.0.0",
-    "@testing-library/react": "^16.0.0",
-    "@types/node": "^18.19.0",
-    "react-dom": "^18.3.0",
-    "@types/react-dom": "^18.3.0",
-    "@testing-library/dom": "^10.0.0"
+    "@types/node": "^26.0.0",
+    "@types/react": "^19.3.0",
+    "@types/react-dom": "^19.3.0",
+    "react": "^19.3.0",
+    "react-dom": "^19.3.0",
+    "typescript": "^5.9.3",
+    "vitest": "5.0.0"
   },
   "engines": {
     "node": ">=18"
@@ -111,5 +109,14 @@
     "react": {
       "optional": true
     }
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/snrakshith/saplings.git",
+    "directory": "packages/toolkit"
+  },
+  "publishConfig": {
+    "access": "public",
+    "registry": "https://registry.npmjs.org/"
   }
 }

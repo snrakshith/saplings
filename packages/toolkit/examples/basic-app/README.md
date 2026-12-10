@@ -3,7 +3,7 @@
 Create a React + TypeScript app, install this package locally or via npm, then paste the examples from the root README into `src/App.tsx`.
 
 ```tsx
-import { QueryClient, QueryClientProvider, useQuery } from "@your-org/react-toolkit/query";
+import { QueryClient, QueryClientProvider, useQuery } from "@saplings/toolkit/query";
 const client = new QueryClient({ staleTime: 15_000, retry: 1 });
 
 function Ping() {
