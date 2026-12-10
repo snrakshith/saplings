@@ -13,7 +13,6 @@ const ContentStudio = lazy(() => import('../domains/content-studio/src/App'));
 const WebBuilder = lazy(() => import('../domains/web-builder/src/LokiModule.jsx'));
 
 const BusinessSuite = lazy(() => import('../domains/business-suite/src/App'));
-const Governance = lazy(() => import('../domains/governance/src/App'));
 
 function Platform() {
   return <BrowserRouter><Routes>
@@ -36,7 +35,6 @@ function App() {
     : domain === 'content-studio' ? <ContentStudio />
     : domain === 'web-builder' ? <WebBuilder />
     : domain === 'business-suite' ? <BusinessSuite />
-    : domain === 'governance' ? <Governance />
     : <Platform />;
   return <Suspense fallback={<div>Loading…</div>}>
     {publicForm ? view : <AppWrapper>{view}</AppWrapper>}

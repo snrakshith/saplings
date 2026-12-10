@@ -56,7 +56,7 @@ function cleanHeaders(headers) {
 app.use((req, res, next) => {
   const match = resolveRoute(req.originalUrl);
   if (!match) {
-    if (/^\/(?:api|typeform\/api|lms\/api|notes\/api|content-studio\/api|web-builder\/api|business-suite\/api|governance\/(?:consent|compliance)\/(?:v1|health))(?:\/|\?|$)/.test(req.originalUrl)) return res.status(404).json({ error: 'API endpoint not found' });
+    if (/^\/(?:api|typeform\/api|lms\/api|notes\/api|content-studio\/api|web-builder\/api|business-suite\/api|(?:business-suite\/)?governance\/(?:consent|compliance)\/(?:v1|health))(?:\/|\?|$)/.test(req.originalUrl)) return res.status(404).json({ error: 'API endpoint not found' });
     return next();
   }
   if (match.domain.developmentOnly && (!governanceEnabled || !loopback.has(req.socket.remoteAddress))) {

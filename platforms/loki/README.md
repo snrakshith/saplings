@@ -15,9 +15,9 @@ Loki has one frontend entry and one public backend address. Existing domain feat
 | Document management | /vaulta | /api/dm | Vaulta / MongoDB |
 | Website creation | /web-builder | /web-builder/api | Web Builder / MongoDB |
 | Business operations | /business-suite | /business-suite/api | Siza Business Suite / PostgreSQL |
-| Governance (local development only) | /governance | /governance/consent/v1, /governance/compliance/v1 | Siza ConsentOS and ComplianceOS / PostgreSQL |
+| Business operations — Governance (local development only) | /business-suite/governance | /business-suite/governance/consent/v1, /business-suite/governance/compliance/v1 | Siza ConsentOS and ComplianceOS / PostgreSQL |
 
-Siza's existing CRM and other Business Suite capabilities now live in Loki. The separate Governance console preserves its 18 modules and SDKs. Neither is promoted to production maturity by this move.
+Siza's existing CRM and other Business Suite capabilities now live in Loki. Business Suite now includes Governance in its own sidebar, preserving the 18 modules and SDKs in the same workspace. Neither is promoted to production maturity by this move.
 
 ## Structure
 

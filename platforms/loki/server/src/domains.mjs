@@ -8,8 +8,8 @@ export const domains = [
   { id: 'cms', port: 5106, cwd: 'domains/cms/apps/api', args: ['-r','dotenv/config','--import','tsx','src/index.ts'], routes: [['/content-studio/api','/api'], ['/content-studio/health','/health']] },
   { id: 'web-builder', port: 5107, cwd: 'domains/web-builder', args: ['src/server.js'], routes: [['/web-builder/api','/api']] },
   { id: 'business-suite', port: 5108, cwd: 'domains/business-suite/apps/api', args: ['--import','tsx','src/index.ts'], routes: [['/business-suite/api','/api'], ['/business-suite/health','/health']] },
-  { id: 'consent', port: 5109, cwd: 'domains/governance/apps/consent-api', args: ['--import','tsx','src/index.ts'], developmentOnly: true, routes: [['/governance/consent/v1','/v1'], ['/governance/consent/health','/health']] },
-  { id: 'compliance', port: 5110, cwd: 'domains/governance/apps/compliance-api', args: ['--import','tsx','src/index.ts'], developmentOnly: true, routes: [['/governance/compliance/v1','/v1'], ['/governance/compliance/health','/health']] },
+  { id: 'consent', port: 5109, cwd: 'domains/business-suite/apps/consent-api', args: ['--import','tsx','src/index.ts'], developmentOnly: true, routes: [['/business-suite/governance/consent/v1','/v1'], ['/business-suite/governance/consent/health','/health']] },
+  { id: 'compliance', port: 5110, cwd: 'domains/business-suite/apps/compliance-api', args: ['--import','tsx','src/index.ts'], developmentOnly: true, routes: [['/business-suite/governance/compliance/v1','/v1'], ['/business-suite/governance/compliance/health','/health']] },
 ];
 
 export function resolveRoute(url) {
