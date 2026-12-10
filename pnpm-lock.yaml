@@ -630,6 +630,9 @@ importers:
 
   packages/uikit:
     dependencies:
+      '@saplings/sdk':
+        specifier: workspace:^
+        version: link:../sdk
       '@saplings/types':
         specifier: workspace:*
         version: link:../types
