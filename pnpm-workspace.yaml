@@ -1,5 +1,6 @@
 packages:
   - 'packages/*'
+  - 'packages/uikit/*'
   - 'templates/starter'
   - 'templates/starter/backend'
   - 'templates/starter/frontend'

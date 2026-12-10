@@ -6,7 +6,12 @@ docs/
 pnpm-lock.yaml
 packages/catalog/src/index.ts
 packages/sdk/src/capabilities/feature-types.ts
-packages/validations/compat/
+packages/uikit/validations/compat/
 **/helm/**/templates/
 # Preserve imported toolkit formatting during the relocation.
-packages/toolkit/
+packages/uikit/src/
+packages/uikit/tests/
+packages/uikit/examples/
+packages/uikit/tsconfig*.json
+packages/uikit/vitest.config.ts
+packages/uikit/docs/
