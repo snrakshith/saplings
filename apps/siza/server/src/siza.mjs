@@ -22,6 +22,7 @@ const domainEnvKeys = ['MONGODB_URI', 'DATABASE_URL', 'JWT_SECRET', 'S3_ACCESS_K
 for (const domain of domains) {
   if (domain.developmentOnly && !governanceEnabled) continue;
   const env = { ...process.env, PORT: String(domain.port), HOST: '127.0.0.1', SIZA_INTERNAL: '1' };
+  if(domain.id!=='business-suite')for(const key of Object.keys(env))if(key.startsWith('SIZA_IDENTITY_')||key==='SIZA_ALLOW_LOCAL_IDENTITY')delete env[key];
   for (const key of domainEnvKeys) {
     delete env[key];
     const value = process.env['SIZA_' + domain.id.replaceAll('-', '_').toUpperCase() + '_' + key];

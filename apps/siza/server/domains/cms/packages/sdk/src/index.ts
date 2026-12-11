@@ -7,6 +7,7 @@ export class SaplingCMS {
     if (!res.ok) throw new Error(`CMS ${res.status}: ${await res.text()}`);
     return res.json() as Promise<T>;
   }
+  delivery(organizationId:string,model:string,locale?:string){const params=new URLSearchParams({organizationId,...(locale?{locale}:{})});return this.request<Entry[]>(`/api/delivery/${encodeURIComponent(model)}?${params}`);}
   models() { return this.request<Model[]>('/api/models'); }
   createModel(model: Model) { return this.request<Model>('/api/models', {method:'POST',body:JSON.stringify(model)}); }
   entries(model: string, params: Record<string,string>={}) { return this.request<Entry[]>(`/api/content/${encodeURIComponent(model)}?${new URLSearchParams(params)}`); }

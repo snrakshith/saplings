@@ -66,6 +66,7 @@ app.use((req, res, next) => {
 app.use(attachUser);
 
 app.get('/api/workspace/me',workspaceAuth,(req,res)=>res.json({user:req.user}));
+// Legacy local account routes are not a workspace authorization source.
 app.use('/api/auth', authRoutes);
 app.use('/api/courses', courseRoutes);
 
