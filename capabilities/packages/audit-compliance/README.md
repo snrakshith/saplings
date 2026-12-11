@@ -1,6 +1,6 @@
 # M. Audit Compliance
 
-**npm package:** `@platform/audit-compliance`  
+**Package subpath:** `@saplings/capabilities/audit-compliance`  
 **Suggested module:** Audit + Compliance Platform
 
 See `src/index.ts` for implemented code; `docs/` for four design/onboarding documents; `../../references/M_Auditability_Compliance_Evidence.pdf` for the supplied PDF.

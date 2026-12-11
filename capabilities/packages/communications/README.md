@@ -1,6 +1,6 @@
 # L. Communications
 
-**npm package:** `@platform/communications`  
+**Package subpath:** `@saplings/capabilities/communications`  
 **Suggested module:** Communications Platform
 
 See `src/index.ts` for implemented code; `docs/` for four design/onboarding documents; `../../references/L_Notifications_Communications_Templates.pdf` for the supplied PDF.

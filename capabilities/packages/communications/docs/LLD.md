@@ -1,7 +1,7 @@
 # Low-Level Design — Communications
 
 ## Package identity
-`@platform/communications` · `packages/communications/src/index.ts` · ESM/TypeScript.
+`@saplings/capabilities/communications` · `packages/communications/src/index.ts` · ESM/TypeScript.
 
 ## Implementation map
 The exported interfaces, functions, and classes in `src/index.ts` are the **current executable contract**. Read that file before integrating; this document describes responsibilities rather than claiming unimplemented APIs exist.
