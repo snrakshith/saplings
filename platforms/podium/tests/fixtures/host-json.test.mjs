@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'vitest';
-import { hostJson } from '../src/server/host-json.ts';
+import { hostJson } from '../../src/server/host-json.ts';
 const token = 'x'.repeat(32),
   endpoint = 'https://provider.example/scope';
 test('host credentials and fixed endpoint never come from request body', async () => {

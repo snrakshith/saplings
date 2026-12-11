@@ -3,7 +3,7 @@ import { once } from 'node:events';
 import { createServer, request } from 'node:http';
 import { randomBytes } from 'node:crypto';
 import { test } from 'vitest';
-import { hostingStartup, lifecycle, trackRequest } from '../src/server/hosting-security.ts';
+import { hostingStartup, lifecycle, trackRequest } from '../../src/server/hosting-security.ts';
 
 const key = () => randomBytes(32).toString('hex');
 const env = () => ({

@@ -1,5 +1,5 @@
 import { createHash } from 'node:crypto';
-import { createMockTenantRuntime, fixtureTenantSetup } from '../src/server/runtime-tenant.ts';
+import { createMockTenantRuntime, fixtureTenantSetup } from '../../src/server/runtime-tenant.ts';
 
 /** Development-only exact-scope seed. No real identity, billing or cloud provider. */
 export async function createTenantScenarioFixture(store) {

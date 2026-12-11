@@ -4,7 +4,7 @@ import { once } from 'node:events';
 import { createServer } from 'node:http';
 import { DatabaseSync } from 'node:sqlite';
 import { performance } from 'node:perf_hooks';
-import { sharedIngress } from '../src/server/shared-ingress.ts';
+import { sharedIngress } from '../../src/server/shared-ingress.ts';
 
 test(
   'bounded concurrent HTTP load exhausts one ingress budget without unbounded state',

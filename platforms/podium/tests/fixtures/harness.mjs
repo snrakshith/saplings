@@ -1,8 +1,8 @@
 import { createHash, randomBytes } from 'node:crypto';
 import { once } from 'node:events';
-import { ConsoleStore } from '../src/server/store.ts';
-import { createConsoleApp } from '../src/server/app.ts';
-import { createSdkCustomerAccounts } from '../src/server/customer-accounts.ts';
+import { ConsoleStore } from '../../src/server/store.ts';
+import { createConsoleApp } from '../../src/server/app.ts';
+import { createSdkCustomerAccounts } from '../../src/server/customer-accounts.ts';
 import { createSdkFixture } from './sdk-providers.mjs';
 import { createPlatformFixture } from './platform.mjs';
 
