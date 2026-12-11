@@ -54,4 +54,4 @@ See the [Siza consolidation guide](docs/domains/SIZA_CONSOLIDATION.md) for datab
 
 ## Batch 01 foundation
 
-See [implementation and setup notes](docs/BATCH_01_FOUNDATION.md) for the new Business Suite identity settings, Forms access and verification gaps. Batch 01 is partial; do not deploy as a multi-tenant production service yet.
+See [implementation and setup notes](docs/BATCH_01_FOUNDATION.md) for the new Business Suite identity settings, Forms access and verification gaps. Batch 01 now integrates the root SDK and shared Kingsman membership adapter; build the root workspace first. Acceptance checks remain outstanding; do not deploy as a multi-tenant production service yet.

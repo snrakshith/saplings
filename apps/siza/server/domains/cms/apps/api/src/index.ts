@@ -6,6 +6,7 @@ import {z} from 'zod';
 import {drizzle} from 'drizzle-orm/node-postgres'; import {Pool} from 'pg'; import {eq,and,desc} from 'drizzle-orm';
 import {S3Client,PutObjectCommand,GetObjectCommand} from '@aws-sdk/client-s3'; import {getSignedUrl} from '@aws-sdk/s3-request-presigner';
 import * as s from './schema.js';
+import {resolveWorkspaceActor,mayAccess,WorkspaceIdentityError} from '../../../../../src/workspace-identity.cjs';
 if (!process.env.DATABASE_URL) throw new Error('DATABASE_URL required');
 const db=drizzle(new Pool({connectionString:process.env.DATABASE_URL}),{schema:s});
 const app=express();
@@ -13,18 +14,11 @@ app.use(rateLimit({ windowMs: 60_000, limit: 300, standardHeaders: 'draft-7', le
 if(process.env.SIZA_INTERNAL==='1')app.set('trust proxy','loopback');app.use(helmet());app.use(cors({origin:process.env.CORS_ORIGIN?.split(',')??'http://localhost:5173'}));app.use(express.json({limit:'1mb'}));app.use(pinoHttp());
 type Actor={id:string;org:string;role:string}; type AuthRequest=Request&{actor?:Actor};
 const auth=async(req:AuthRequest,res:Response,next:NextFunction)=>{
- const token=req.get('authorization');
- if(!token||!/^Bearer \S+$/.test(token))return res.status(401).json({error:'unauthorized'});
  try{
-  const response=await fetch('http://127.0.0.1:5108/api/me',{headers:{authorization:token},signal:AbortSignal.timeout(4000),redirect:'error'});
-  if(!response.ok)return res.status(response.status===401?401:response.status===403?403:503).json({error:'identity_unavailable_or_denied'});
-  const a=await response.json() as {sub:string;org:string;role:string;grants?:Record<string,string>};
-  if(!z.string().uuid().safeParse(a.org).success||!z.string().uuid().safeParse(a.sub).success||!['admin','editor','viewer'].includes(a.role))return res.status(403).json({error:'forbidden'});
-  const grant=a.grants?.cms;
-  if(a.role!=='admin'&&!['read','write'].includes(grant??''))return res.status(403).json({error:'forbidden'});
-  req.actor={id:a.sub,org:a.org,role:a.role==='admin'?'admin':a.role==='editor'&&grant==='write'?'editor':'viewer'};
+  const a=await resolveWorkspaceActor(req.get('authorization'),'cms','read');
+  req.actor={id:a.sub,org:a.org,role:a.role==='admin'?'admin':mayAccess(a,'cms','write')?'editor':'viewer'};
   next();
- }catch{return res.status(503).json({error:'identity_unavailable'});}
+ }catch(error){return res.status(error instanceof WorkspaceIdentityError?error.status:503).json({error:'identity_unavailable_or_denied'});}
 };
 const org=(req:AuthRequest)=>{if(!req.actor)throw Object.assign(Error('unauthorized'),{status:401});return req.actor.org;};
 const allow=(...roles:string[])=>(req:AuthRequest,res:Response,next:NextFunction)=>roles.includes(req.actor?.role??'')?next():res.status(403).json({error:'forbidden'});

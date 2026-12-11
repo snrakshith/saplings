@@ -1,8 +1,9 @@
 import { Router } from 'express';
 import { drizzle } from 'drizzle-orm/node-postgres';
 import type { Pool } from 'pg';
-import { and, eq, desc } from 'drizzle-orm';
+import { and, eq, desc, ilike, sql, gte, lt } from 'drizzle-orm';
 import { z } from 'zod';
+import {reportingWindow} from '@saplings/sdk/reporting';
 import * as legacy from './schema.js';
 import * as tables from './business-schema.js';
 import { registry, legacyFields, canResource, ownedResources, canAccessAllRecords, employeePublicFields, can, businessInput, businessPatch, extractReferences, type Actor } from './foundation-policy.js';
@@ -61,6 +62,59 @@ export function createBusinessRouter(pool:Pool){
   router.get('/catalog',(_req,res)=>{
     const actor=res.locals.actor as Actor;
     res.json(Object.fromEntries(Object.entries(registry).filter(([r])=>canResource(actor,r,'read'))));
+  });
+  // Bounded, authorization-filtered search, reporting and export. No private
+  // metadata is indexed, and the same record scope is used as ordinary reads.
+  router.get('/:resource/search',async(req,res)=>{
+    const resource=req.params.resource,table=tableFor(resource),actor=res.locals.actor as Actor;
+    if(!table)return res.status(404).json({error:'unknown_resource'});
+    if(!canResource(actor,resource,'read'))return res.status(403).json({error:'forbidden'});
+    const query=z.string().trim().min(1).max(120).safeParse(req.query.q);
+    if(!query.success)return res.status(400).json({error:'invalid_query'});
+    try{
+      const field=table.name??table.title??table.subject??sql`coalesce(${table.metadata}->>'displayName','')`;
+      const rows=await db.select().from(table).where(and(recordWhere(actor,resource,table,'read'),ilike(field,'%'+query.data+'%'))).orderBy(desc(table.createdAt),desc(table.id)).limit(100);
+      res.json(rows.map(row=>toRecord(resource,row,actor)));
+    }catch{res.status(500).json({error:'internal_error'});}
+  });
+  router.get('/:resource/report',async(req,res)=>{
+    const resource=req.params.resource,table=tableFor(resource),actor=res.locals.actor as Actor;
+    if(!table)return res.status(404).json({error:'unknown_resource'});
+    if(!canResource(actor,resource,'read'))return res.status(403).json({error:'forbidden'});
+    try{
+      const start=z.coerce.number().int().nonnegative().parse(req.query.start),end=z.coerce.number().int().positive().parse(req.query.end);
+      const window=reportingWindow(start,end);
+      const status=table.status??table.stage??sql`coalesce(${table.metadata}->>'lifecycleStatus','draft')`;
+      const rows=await db.select({status,count:sql<number>`count(*)::integer`}).from(table).where(and(recordWhere(actor,resource,table,'read'),gte(table.createdAt,new Date(window.start)),lt(table.createdAt,new Date(window.end)))).groupBy(status);
+      res.json({start,end,rows});
+    }catch{res.status(400).json({error:'invalid_report'});}
+  });
+  router.get('/:resource/export',async(req,res)=>{
+    const resource=req.params.resource,table=tableFor(resource),actor=res.locals.actor as Actor;
+    if(!table)return res.status(404).json({error:'unknown_resource'});
+    if(!canResource(actor,resource,'read')||!can(actor,'export','read'))return res.status(403).json({error:'forbidden'});
+    try{
+      const rows=await db.select().from(table).where(recordWhere(actor,resource,table,'read')).orderBy(desc(table.createdAt),desc(table.id)).limit(1001);
+      if(rows.length>1000)return res.status(409).json({error:'export_limit_exceeded'});
+      res.set('Cache-Control','no-store').attachment(resource+'.json').json(rows.map(row=>toRecord(resource,row,actor)));
+    }catch{res.status(500).json({error:'internal_error'});}
+  });
+  router.patch('/:resource/:id/owner',async(req,res)=>{
+    const resource=req.params.resource,table=tableFor(resource),actor=res.locals.actor as Actor;
+    if(!table||!ownedResources.has(resource))return res.status(404).json({error:'unknown_resource'});
+    if(actor.role!=='admin')return res.status(403).json({error:'forbidden'});
+    try{
+      const id=z.string().uuid().parse(req.params.id),owner=z.object({ownerId:z.string().uuid()}).strict().parse(req.body).ownerId;
+      const row=await db.transaction(async tx=>{
+        const members=await tx.select({id:legacy.users.id}).from(legacy.users).where(and(eq(legacy.users.id,owner),eq(legacy.users.organizationId,actor.org),eq(legacy.users.disabled,false))).limit(1);
+        if(!members.length)throw Error('invalid owner');
+        const [updated]=await tx.update(table).set({recordOwnerId:owner}).where(and(eq(table.id,id),eq(table.organizationId,actor.org))).returning() as any[];
+        if(updated)await appendEvent(tx,actor,resource,id,'update');
+        return updated;
+      });
+      if(!row)return res.status(404).json({error:'not_found'});
+      res.json(toRecord(resource,row,actor));
+    }catch{res.status(400).json({error:'invalid_owner'});}
   });
   router.get('/:resource',async(req,res)=>{
     const resource=req.params.resource,table=tableFor(resource),actor=res.locals.actor as Actor;

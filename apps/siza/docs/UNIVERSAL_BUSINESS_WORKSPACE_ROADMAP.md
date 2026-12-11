@@ -32,18 +32,18 @@ Evidence files: `server/src/domains.mjs`, `ui/src/common/layout/index.tsx`, `ui/
 
 ## Batch roadmap and closure tracker
 
-72 planned engineering work packages across 12 batches (6 each). Each row includes implementation scope and acceptance evidence; initially Planned; Batch 01 has partial implementation evidence. P0 = security/core prerequisites; P1 = business-complete workflows; P2 = optional advanced/provider-specific functionality. A mixed-priority batch ships P0 gates before dependent P1/P2 work. Batch 01 and security/build checks in Batch 12 are continuous prerequisites; Batches 02–10 can be developed independently after foundation, with Batch 11 integration as contracts stabilize. Mock providers are not live verification.
+72 planned engineering work packages across 12 batches (6 each). Each row includes implementation scope and acceptance evidence; initially Planned; Batch 01 has expanded implementation evidence in [BATCH_01_FOUNDATION.md](BATCH_01_FOUNDATION.md). P0 = security/core prerequisites; P1 = business-complete workflows; P2 = optional advanced/provider-specific functionality. A mixed-priority batch ships P0 gates before dependent P1/P2 work. Batch 01 and security/build checks in Batch 12 are continuous prerequisites; Batches 02–10 can be developed independently after foundation, with Batch 11 integration as contracts stabilize. Mock providers are not live verification.
 
 ### Batch 01 — Shared foundation (P0)
 
 | ID | Work package | Scope and acceptance criteria | Status |
 | --- | --- | --- | --- |
-| SIZA-01-01 | Identity and organization | Use verified identity and tenant membership across all nine domains; deny invalid or cross-tenant access, including LMS/CMS/Form administration. | Partial — implementation started |
-| SIZA-01-02 | Permission model | Define domain action scopes and record ownership; negative tests cover employee private data, support queues, drafts and sales records. | Partial — implementation started |
-| SIZA-01-03 | Workspace navigation | Add nine domain entry points with deep links, entitlement-aware navigation and shared loading/error/empty states; retain all existing routes. | Partial — implementation started |
-| SIZA-01-04 | Business data contracts | Establish canonical customer, contact, employee, campaign and content references; typed schemas, tenant-scoped FKs or validated service references; reconcile v1/v2 duplicate table mappings. | Partial — implementation started |
-| SIZA-01-05 | Workflow and event foundation | Add durable outbox, typed events, idempotent consumers, retry and replay; demonstrate duplicate delivery has one effect. | Partial — implementation started |
-| SIZA-01-06 | Shared services | Integrate existing notification, file, search, audit, reporting and UI primitives through adapters; authorization applies to exports and signed links. | Partial — implementation started |
+| SIZA-01-01 | Identity and organization | Use verified identity and tenant membership across all nine domains; deny invalid or cross-tenant access, including LMS/CMS/Form administration. | Partial — foundation expanded; acceptance pending |
+| SIZA-01-02 | Permission model | Define domain action scopes and record ownership; negative tests cover employee private data, support queues, drafts and sales records. | Partial — foundation expanded; acceptance pending |
+| SIZA-01-03 | Workspace navigation | Add nine domain entry points with deep links, entitlement-aware navigation and shared loading/error/empty states; retain all existing routes. | Partial — foundation expanded; acceptance pending |
+| SIZA-01-04 | Business data contracts | Establish canonical customer, contact, employee, campaign and content references; typed schemas, tenant-scoped FKs or validated service references; reconcile v1/v2 duplicate table mappings. | Partial — foundation expanded; acceptance pending |
+| SIZA-01-05 | Workflow and event foundation | Add durable outbox, typed events, idempotent consumers, retry and replay; demonstrate duplicate delivery has one effect. | Partial — foundation expanded; acceptance pending |
+| SIZA-01-06 | Shared services | Integrate existing notification, file, search, audit, reporting and UI primitives through adapters; authorization applies to exports and signed links. | Partial — foundation expanded; acceptance pending |
 
 ### Batch 02 — LMS (P0/P1)
 
