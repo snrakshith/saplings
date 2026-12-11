@@ -4,7 +4,7 @@ import { test } from 'vitest';
 import { createReferralClaims } from '../packages/sdk/src/growth/index.ts';
 import { createMiner } from '../packages/miner/src/index.ts';
 import { createRemoteConfig } from '../packages/uikit/src/remote-config/index.ts';
-import { seedCampaignAnalytics } from '../platforms/podium/fixtures/campaign-analytics.mjs';
+import { seedCampaignAnalytics } from '../platforms/podium/tests/fixtures/campaign-analytics.mjs';
 
 const day = 86400000,
   now = Date.parse('2026-12-05T00:00:00.000Z');
