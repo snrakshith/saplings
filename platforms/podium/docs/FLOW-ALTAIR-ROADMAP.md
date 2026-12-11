@@ -26,7 +26,7 @@ Status: **implemented** = code/documentation present, not runtime-verified; **pa
 | PFA-01-04 | Relocate Flow implementation intact | Implemented |
 | PFA-01-05 | Relocate Altair implementation intact | Implemented |
 | PFA-01-06 | Preserve documentation, examples and manifests | Implemented |
-| PFA-01-07 | Verify exact Git tree identity | Partial |
+| PFA-01-07 | Verify exact Git tree identity | Implemented |
 | PFA-01-08 | Update Podium architecture and ownership documentation | Implemented |
 | PFA-01-09 | Audit external references and old paths | Planned |
 | PFA-01-10 | Unify root dependency management | Planned |
@@ -255,6 +255,10 @@ Status: **implemented** = code/documentation present, not runtime-verified; **pa
 | PFA-12-13 | SLO and alert runbooks | Planned |
 | PFA-12-14 | Production rollout checklist | Planned |
 | PFA-12-15 | Release evidence and signoff | Planned |
+
+## Evidence and remaining development
+
+GitHub comparison against pinned main: 75 exact file renames (37 Flow, 38 Altair); relocated tree SHA matches original for Flow (`c3d049ab1ec6d625d1559b985ee143c6ea5b60db`) and Altair (`1a02e8155dbf38bc788dc4c9f8707c9268d489ae`). Initial code search returned no matches for the old directory names but is not a comprehensive tracked-file path audit. Native organization access for discovery reuses `applications:read` and the existing native policy requires a shared grant in addition to the selected environment. Build, runtime and browser tests have not been executed in this connector environment.
 
 ## Acceptance and remaining development
 
