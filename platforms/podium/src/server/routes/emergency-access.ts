@@ -1,5 +1,5 @@
 import { Router } from 'express';
-import type { ManagedGrantRepository } from '../managed-grant-repository.js';
+import type { ManagedGrantRepository } from '../governance/managed-grant-repository.js';
 import { trackRequest } from '../hosting-security.js';
 import type { browserAuthentication } from '../browser-auth.js';
 import { currentOperator } from '../middleware/access.js';
