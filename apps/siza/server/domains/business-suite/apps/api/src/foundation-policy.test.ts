@@ -33,3 +33,9 @@ test('ownership and restricted HR projection',()=>{
  assert.equal(canResource({...actor,grants:{presales:'read'}},'quotes','read'),true);
  assert.equal(canResource({...actor,grants:{presales:'read'}},'contacts','read'),false);
 });
+
+test('plan entitlement gates even administrators and private subgrants',()=>{
+ const member={...actor,role:'admin',enabledDomains:['lms','hrms']};
+ assert.equal(can(member,'lms','read'),true);assert.equal(can(member,'crm','read'),false);assert.equal(can(member,'hrms-private','write'),true);
+ assert.equal(canResource(member,'tickets','read'),false);
+});

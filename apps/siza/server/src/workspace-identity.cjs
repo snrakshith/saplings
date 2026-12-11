@@ -6,6 +6,7 @@ class WorkspaceIdentityError extends Error {
 }
 function mayAccess(actor,domain,action){
  if(!actor||!domains.has(domain)||!['read','write'].includes(action)||!roles.has(actor.role))return false;
+ if(actor.enabledDomains!==undefined&&(!Array.isArray(actor.enabledDomains)||!actor.enabledDomains.includes(domain)))return false;
  if(actor.role==='admin')return true;
  const grant=actor.grants&&Object.hasOwn(actor.grants,domain)?actor.grants[domain]:undefined;
  return action==='read'?['read','write'].includes(grant):actor.role==='editor'&&grant==='write';

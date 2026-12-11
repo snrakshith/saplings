@@ -20,7 +20,7 @@ export const Sidebar: React.FC = () => {
   const pathname = window.location.pathname;
   const [token,setToken]=useState(sessionStorage.getItem('sapling_token')||'');
   const [draft,setDraft]=useState('');
-  const [actor,setActor]=useState<{role:string;grants:Record<string,string>}|null>(null);
+  const [actor,setActor]=useState<{role:string;grants:Record<string,string>;enabledDomains?:string[];planKey?:string}|null>(null);
   const [authStatus,setAuthStatus]=useState('Sign in with a workspace token');
   useEffect(()=>{
     const abort=new AbortController();
@@ -46,7 +46,7 @@ export const Sidebar: React.FC = () => {
     return ()=>abort.abort();
   },[actor,token,inboxOpen]);
   const protectedLinks:Record<string,string>={Ads:'ads',CRM:'crm','Pre-sales':'crm',Support:'support',HRMS:'hrms',WFM:'wfm',Forms:'forms',LMS:'lms',CMS:'cms','CMS Editor':'cms'};
-  const visible=(label:string)=>!protectedLinks[label]||actor?.role==='admin'||['read','write'].includes(actor?.grants?.[protectedLinks[label]]||'')||(label==='Pre-sales'&&['read','write'].includes(actor?.grants?.presales||''));
+  const visible=(label:string)=>{const domain=protectedLinks[label];if(!domain)return true;if(!actor)return false;const allowed=(d:string)=>(!actor.enabledDomains||actor.enabledDomains.includes(d))&&(actor.role==='admin'||['read','write'].includes(actor.grants[d]||''));return allowed(domain)||(label==='Pre-sales'&&allowed('presales'));};
   return <nav aria-label="Siza domains" style={{flex:'0 0 230px',width:230,boxSizing:'border-box',height:'100vh',position:'sticky',top:0,overflowY:'auto',padding:'16px',background:'#fff',borderRight:'1px solid #ddd',fontFamily:'system-ui,sans-serif',fontSize:14,color:'#222'}}>
     <div style={{fontWeight:700,fontSize:20,marginBottom:24}}>Siza</div>
     <form onSubmit={e=>{e.preventDefault();sessionStorage.setItem('sapling_token',draft.trim());setToken(draft.trim());window.location.reload();}} style={{marginBottom:16}}>

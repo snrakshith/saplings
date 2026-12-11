@@ -456,9 +456,11 @@ export const domainFor = (resource:string):string|undefined => {
   return application;
 };
 export const actorClaims=z.object({sub:z.string().uuid(),org:z.string().uuid(),exp:z.number().int().positive()});
-export type Actor={sub:string;org:string;role:string;grants:Record<string,string>};
+export type Actor={sub:string;org:string;role:string;grants:Record<string,string>;enabledDomains?:string[];planKey?:string};
 export function can(actor:Actor,domain:string|undefined,action:'read'|'write'):boolean {
   if(!domain||!actor)return false;
+  const base=domain==='hrms-private'?'hrms':domain==='crm-all'?'crm':domain==='support-all'?'support':domain;
+  if(actor.enabledDomains!==undefined&&base!=='export'&&!actor.enabledDomains.includes(base))return false;
   if(actor.role==='admin')return true;
   if(!['editor','viewer'].includes(actor.role))return false;
   const grant=Object.hasOwn(actor.grants,domain)?actor.grants[domain]:undefined;
@@ -490,4 +492,4 @@ export function canResource(actor:Actor,resource:string,action:'read'|'write'){
   const domainAllowed=can(actor,domainFor(resource),action)||(['quotes','contracts'].includes(resource)&&can(actor,'presales',action));
   return domainAllowed&&(!restrictedResources.has(resource)||can(actor,'hrms-private',action));
 }
-export function canViewInboxEvent(actor:Actor,resource:string){return canResource(actor,resource,'read');}
+export function canViewInboxEvent(actor:Actor,resource:string){return ['lms','cms','forms'].includes(resource)?can(actor,resource,'read'):canResource(actor,resource,'read');}
