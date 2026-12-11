@@ -6,7 +6,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { test } from 'vitest';
 import { Scorecards } from '../platforms/podium/src/server/scorecards.ts';
-import { evidenceFixture } from '../platforms/podium/fixtures/scorecard-fixture.mjs';
+import { evidenceFixture } from '../platforms/podium/tests/fixtures/scorecard-fixture.mjs';
 const now = 1800000000000,
   day = 86400000,
   commit = 'a'.repeat(40),

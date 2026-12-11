@@ -96,7 +96,7 @@ test('browser diagnostics collect only while consent is granted', async () => {
 });
 
 test('starter consent refresh cannot override a newer consent decision', async () => {
-  const consent = await import('../templates/starter/frontend/src/core/telemetry-consent.ts');
+  const consent = await import('../platforms/podium/templates/starter/frontend/src/core/telemetry-consent.ts');
   let resolveFetch;
   vi.stubGlobal(
     'fetch',

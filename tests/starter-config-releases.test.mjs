@@ -7,8 +7,8 @@ import {
   publicTenantId,
   releaseAuthorizationFor,
   advanceConfigReleases,
-} from '../templates/starter/backend/src/services/runtime.ts';
-import { configPublicationHandler } from '../templates/starter/backend/src/services/config-release-events.ts';
+} from '../platforms/podium/templates/starter/backend/src/services/runtime.ts';
+import { configPublicationHandler } from '../platforms/podium/templates/starter/backend/src/services/config-release-events.ts';
 
 const scope = { ...starterScope, environment: 'production' };
 const author = {

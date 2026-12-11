@@ -1,8 +1,8 @@
 # Saplings Developer Console
 
-For source layout, domain ownership and the compatibility policy, see [Console source structure](STRUCTURE.md).
+For source layout, domain ownership and the compatibility policy, see [Console source structure](docs/STRUCTURE.md) and [canonical layout closure](docs/LAYOUT-CLOSURE.md).
 
-Batch acceptance records, historical integration patches and handoff runbooks are consolidated in [BATCHES.md](BATCHES.md). Executable template governance and production evidence tooling live in `shared/templates/` and `tools/acceptance/production-evidence/` respectively. The standalone native storage broker lives in `runtime/storage/`.
+Batch acceptance records, historical integration patches and handoff runbooks are consolidated in [BATCHES.md](docs/BATCHES.md). The application template library is maintained in [templates/](templates/README.md). Executable template governance and production evidence tooling live in `shared/templates/` and `tools/acceptance/production-evidence/` respectively. The standalone native storage broker lives in `runtime/storage/`.
 
 The console guides onboarding for applications that embed [Kingsman](../../packages/kingsman/README.md) for identity and [Harbor](../../packages/harbor/README.md) for ingress. Each project can hold multiple tenant drafts. A draft pairs native realm and gateway documents and is saved locally with a revision number.
 
@@ -42,7 +42,7 @@ From the repository root, install dependencies and run `pnpm run build:all`. Sta
 | Starter web | `Started with the API | `http://localhost:5173` |
 | Developer console | `pnpm run start:console` | `http://127.0.0.1:4178` |
 
-Unlock the console and look for **Saplings Starter → Local workspace**. The starter appears in either startup order. The console imports the Kingsman and Harbor configuration and all eleven SDK drafts from the starter's [`sapling.config.ts`](../../templates/starter/backend/src/config/sapling.ts).
+Unlock the console and look for **Saplings Starter → Local workspace**. The starter appears in either startup order. The console imports the Kingsman and Harbor configuration and all eleven SDK drafts from the starter's [`sapling.config.ts`](templates/starter/backend/src/config/sapling.ts).
 
 The starter publishes a credential-free loopback manifest during development. Set `SAPLINGS_STARTER_PORT` on the console if the starter API uses a custom `PORT`. Changing the starter project key allows another starter project to be discovered. The console refreshes source-managed drafts and preserves operator edits. Use **Reload saved draft** to inspect changes in an open workspace. See the [starter guide](../starter/README.md) for the workflow and provider coverage.
 

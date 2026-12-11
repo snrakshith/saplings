@@ -2,9 +2,9 @@ packages:
   - 'packages/*'
   # Standalone npm project with its own package-lock.json.
   - '!packages/xlox-ui'
-  - 'templates/starter'
-  - 'templates/starter/backend'
-  - 'templates/starter/frontend'
+  - 'platforms/podium/templates/starter'
+  - 'platforms/podium/templates/starter/backend'
+  - 'platforms/podium/templates/starter/frontend'
   - 'platforms/podium'
   - 'docs/sites/storybook'
 

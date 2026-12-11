@@ -8,7 +8,7 @@ import {
   readActions,
   writeActions,
   type InfrastructureOperations,
-} from '../infrastructure-operations.js';
+} from '../infrastructure/infrastructure-operations.js';
 import type { ConsoleStore } from '../store.js';
 
 export function infrastructureOperationsRoutes(

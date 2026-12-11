@@ -4,7 +4,9 @@ import { readInfrastructureAssets } from '../packages/infra/scripts/assets.mjs';
 
 /** Canonical checked-in reference assets shared by the MCP and console builds. */
 export function referenceTemplates(root) {
-  const categoryManifest = JSON.parse(readFileSync(join(root, 'templates/manifest.json'), 'utf8'));
+  const categoryManifest = JSON.parse(
+    readFileSync(join(root, 'platforms/podium/templates/manifest.json'), 'utf8'),
+  );
   const safePath = (path) => {
     if (
       typeof path !== 'string' ||
@@ -22,7 +24,9 @@ export function referenceTemplates(root) {
       return ['category-' + id, files.map((file) => 'templates/' + id + '/' + safePath(file))];
     }),
   );
-  const starter = JSON.parse(readFileSync(join(root, 'templates/starter-assets.json'), 'utf8'));
+  const starter = JSON.parse(
+    readFileSync(join(root, 'platforms/podium/templates/starter-assets.json'), 'utf8'),
+  );
   if (starter.schemaVersion !== 1 || !Array.isArray(starter.files) || starter.files.length > 160)
     throw Error('Invalid starter asset manifest');
   const starterFiles = starter.files.map((path) => {
@@ -70,12 +74,27 @@ export function referenceTemplates(root) {
               : path.startsWith('templates/starter/deploy/helm/')
                 ? path.replace('templates/starter/deploy/helm/', 'packages/infra/helm/')
                 : path.startsWith('starter/')
-                  ? 'templates/' + path
-                  : path,
+                  ? 'platforms/podium/templates/' + path
+                  : path.startsWith('templates/')
+                    ? 'platforms/podium/' + path
+                    : path,
           ),
           'utf8',
         );
         // Preserve the logical path of exported legacy reference bundles.
+        content = content.replaceAll('platforms/podium/templates/', 'templates/');
+        if (
+          path === 'templates/starter/backend/tsconfig.json' ||
+          path === 'templates/starter/frontend/tsconfig.json'
+        )
+          content = content.replace(
+            '../../../../../tsconfig.base.json',
+            '../../../tsconfig.base.json',
+          );
+        if (path === 'templates/starter/scripts/deploy-helm.sh')
+          content = content.replace('../../../../../packages/infra/', '../../../packages/infra/');
+        if (path === 'templates/starter/scripts/compose.mjs')
+          content = content.replace("new URL('../../../../../',", "new URL('../../../',");
         if (path.startsWith('starter/examples/'))
           content = content.replaceAll('templates/starter/examples/', 'starter/examples/');
         if (Buffer.byteLength(content) > 65536) throw Error('MCP template too large: ' + path);

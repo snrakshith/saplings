@@ -6,7 +6,7 @@ export default defineConfig({
     name: 'sapling-sdk',
     include: [
       'tests/*.test.mjs',
-      'platforms/podium/fixtures/*.test.mjs',
+      'platforms/podium/tests/fixtures/*.test.mjs',
       'packages/mcp/tests/*.test.mjs',
       'packages/observability/tests/*.test.mjs',
     ],

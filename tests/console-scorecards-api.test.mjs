@@ -4,7 +4,7 @@ import { once } from 'node:events';
 import { test } from 'vitest';
 import { ConsoleStore } from '../platforms/podium/src/server/store.ts';
 import { createConsoleApp } from '../platforms/podium/src/server/app.ts';
-import { evidenceFixture } from '../platforms/podium/fixtures/scorecard-fixture.mjs';
+import { evidenceFixture } from '../platforms/podium/tests/fixtures/scorecard-fixture.mjs';
 
 test('scorecard routes enforce scoped grants and independent policy approval', async () => {
   const fixture = evidenceFixture(),

@@ -4,7 +4,7 @@ import { configuredReleaseHeadHost, type ReleaseHeadHost } from '../release-qual
 import { InputError } from '../input.js';
 import { currentOperator } from '../middleware/access.js';
 import { operatorMayAccess } from '../middleware/operator-policy.js';
-import { teamScorecardSummary } from '../team-scorecard.js';
+import { teamScorecardSummary } from '../teams/team-scorecard.js';
 import type { nativeDirectory } from '../middleware/native-resource-policy.js';
 import type { ConsoleStore } from '../store.js';
 

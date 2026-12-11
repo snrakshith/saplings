@@ -10,7 +10,7 @@ import {
   validateSnapshot,
   retentionPolicy,
   pruneSnapshots,
-} from '../platforms/podium/ops/backup.mjs';
+} from '../platforms/podium/tools/backup/backup.mjs';
 
 test('encrypted SQLite snapshot validates integrity and refuses wrong key, tampering and incompatible schema', async () => {
   const dir = await mkdtemp(join(tmpdir(), 'batch20-'));

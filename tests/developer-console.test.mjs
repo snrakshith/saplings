@@ -1,4 +1,4 @@
-import { preflightOnboardingManifest } from '../templates/starter/backend/src/deployment/onboarding-manifest.ts';
+import { preflightOnboardingManifest } from '../platforms/podium/templates/starter/backend/src/deployment/onboarding-manifest.ts';
 import assert from 'node:assert/strict';
 import { mkdtemp, readFile, rm } from 'node:fs/promises';
 import { once } from 'node:events';
@@ -7,10 +7,10 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, beforeEach, test } from 'vitest';
 
-import { capabilities } from '../templates/starter/backend/src/starter/checks.ts';
+import { capabilities } from '../platforms/podium/templates/starter/backend/src/starter/checks.ts';
 import { domains } from '../platforms/podium/src/onboarding.ts';
 import { adapterStage, readiness } from '../platforms/podium/src/onboarding/readiness.ts';
-import { startStarterSdk } from '../templates/starter/backend/src/starter/runtime.ts';
+import { startStarterSdk } from '../platforms/podium/templates/starter/backend/src/starter/runtime.ts';
 import { createSapling } from '../packages/sdk/dist/index.js';
 import { createConsoleApp } from '../platforms/podium/src/server/app.ts';
 import { ConsoleStore } from '../platforms/podium/src/server/store.ts';

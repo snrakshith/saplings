@@ -3,9 +3,9 @@ import { Router, json } from 'express';
 import type { CustomerSession } from '../../contracts.js';
 import { InputError, object } from '../input.js';
 import { requestOrigin } from '../hosting-security.js';
-import type { CustomerService } from '../customer-service.js';
-import { CustomerRuntime, type CustomerRuntimeResolver } from '../customer-runtime.js';
-import type { CustomerAccountProvider, AccountSection } from '../customer-accounts.js';
+import type { CustomerService } from '../customers/customer-service.js';
+import { CustomerRuntime, type CustomerRuntimeResolver } from '../customers/customer-runtime.js';
+import type { CustomerAccountProvider, AccountSection } from '../customers/customer-accounts.js';
 
 /** Host verifies customer token audience, tenant membership, permission and revocation. */
 export type CustomerAuthenticator = (token: string) => Promise<CustomerSession | undefined>;

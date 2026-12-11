@@ -7,7 +7,7 @@ import { currentOperator } from '../middleware/access.js';
 import type { ConsoleStore } from '../store.js';
 import type { ReleaseRepository } from '../release-repository.js';
 import { validReleaseVersion } from '../software-releases.js';
-import { resourceAccountability } from '../resource-accountability.js';
+import { resourceAccountability } from '../governance/resource-accountability.js';
 
 const uuid = /^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/;
 

@@ -2,11 +2,11 @@ import { test } from 'vitest';
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
 import { InMemoryStore } from '../packages/sdk/dist/index.js';
-import { openNativeStorageBroker } from '../platforms/podium/storage-broker/native-broker.mjs';
+import { openNativeStorageBroker } from '../platforms/podium/runtime/storage/native-broker.mjs';
 import {
   reviewNativeInventoryMigration,
   applyNativeInventoryMigration,
-} from '../templates/starter/backend/src/deployment/providers/storage-inventory-migration.ts';
+} from '../platforms/podium/templates/starter/backend/src/deployment/providers/storage-inventory-migration.ts';
 
 const scope = { projectId: 'portal', tenantId: 'tenant-a', environment: 'staging' },
   tenant = scope.tenantId,

@@ -20,8 +20,8 @@ import {
   KingsmanMembership,
 } from '@saplings/kingsman';
 import { Gateway, GatewayHttpPolicies as OwnedHttp, GatewayTlsPolicy } from '@saplings/harbor';
-import { createProjectAuthorizer } from '../templates/starter/scaffolds/project-management/backend/authorization.mjs';
-import { createBrowserSession } from '../templates/starter/scaffolds/project-management/backend/browser-session.mjs';
+import { createProjectAuthorizer } from '../platforms/podium/templates/starter/scaffolds/project-management/backend/authorization.mjs';
+import { createBrowserSession } from '../platforms/podium/templates/starter/scaffolds/project-management/backend/browser-session.mjs';
 const ctx = { tenantId: 'school-a', actorId: 'owner', permissions: ['*'] },
   other = { ...ctx, tenantId: 'school-b' };
 const app = { id: 'consolidation-test', environment: 'test' };
@@ -228,7 +228,7 @@ export const cases = [
     name: 'Kingsman realm config uses new property and SDK legacy getter views same realm',
     run: async () => {
       const realm = JSON.parse(
-        readFileSync('templates/starter/examples/platform/RealmConfig-full.json', 'utf8'),
+        readFileSync('platforms/podium/templates/starter/examples/platform/RealmConfig-full.json', 'utf8'),
       );
       realm.metadata.environment = 'test';
       const s = createSapling({ app, platforms: { kingsman: { config: realm } } });
@@ -248,7 +248,7 @@ export const cases = [
     name: 'SAAS-007 verifies a real Kingsman-issued authorization-code JWT and tenant binding',
     run: async () => {
       const realm = JSON.parse(
-        readFileSync('templates/starter/examples/platform/RealmConfig-full.json', 'utf8'),
+        readFileSync('platforms/podium/templates/starter/examples/platform/RealmConfig-full.json', 'utf8'),
       );
       realm.metadata.environment = 'test';
       const origin = 'https://projects.school.com';

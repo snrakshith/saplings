@@ -5,14 +5,14 @@ import express from 'express';
 import { test } from 'vitest';
 import { createSapling } from '../packages/sdk/dist/index.js';
 import { createGovernedStorage } from '../packages/sdk/dist/domains/storage.js';
-import { signedStorageFixture } from '../platforms/podium/fixtures/storage-signed-provider-batch-10.mjs';
+import { signedStorageFixture } from '../platforms/podium/tests/fixtures/storage-signed-provider-batch-10.mjs';
 import {
   createLocalLogin,
   createServiceAuth,
-} from '../templates/starter/backend/src/services/auth.ts';
-import { operationRoutes } from '../templates/starter/backend/src/services/operations-routes.ts';
-import { serviceErrors } from '../templates/starter/backend/src/services/routes.ts';
-import { starterScope } from '../templates/starter/backend/src/services/runtime.ts';
+} from '../platforms/podium/templates/starter/backend/src/services/auth.ts';
+import { operationRoutes } from '../platforms/podium/templates/starter/backend/src/services/operations-routes.ts';
+import { serviceErrors } from '../platforms/podium/templates/starter/backend/src/services/routes.ts';
+import { starterScope } from '../platforms/podium/templates/starter/backend/src/services/runtime.ts';
 import { createConsoleApp } from '../platforms/podium/src/server/app.ts';
 import { ConsoleStore } from '../platforms/podium/src/server/store.ts';
 

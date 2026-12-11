@@ -1,9 +1,9 @@
 import assert from 'node:assert/strict';
 import { once } from 'node:events';
 import { DatabaseSync } from 'node:sqlite';
-import { ManagedGrants } from '../platforms/podium/src/server/managed-grants.ts';
+import { ManagedGrants } from '../platforms/podium/src/server/governance/managed-grants.ts';
 import { operatorMayAccess } from '../platforms/podium/src/server/middleware/operator-policy.ts';
-import { accessPreview } from '../platforms/podium/src/server/access-preview.ts';
+import { accessPreview } from '../platforms/podium/src/server/governance/access-preview.ts';
 import { test } from 'vitest';
 import { createConsoleApp } from '../platforms/podium/src/server/app.ts';
 import { ConsoleStore } from '../platforms/podium/src/server/store.ts';

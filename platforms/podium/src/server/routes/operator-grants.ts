@@ -2,7 +2,7 @@ import { Router, type Response } from 'express';
 import type { ManagedConsoleGrantInput } from '@saplings/types/console';
 import { environments } from '../../environments.js';
 import { InputError, object } from '../input.js';
-import type { ManagedGrantRepository } from '../managed-grant-repository.js';
+import type { ManagedGrantRepository } from '../governance/managed-grant-repository.js';
 import { trackRequest } from '../hosting-security.js';
 import { currentOperator } from '../middleware/access.js';
 

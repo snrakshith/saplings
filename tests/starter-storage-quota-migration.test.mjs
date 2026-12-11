@@ -2,11 +2,11 @@ import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
 import { test } from 'vitest';
 import { InMemoryStore } from '../packages/sdk/dist/index.js';
-import { storageQuotaDigest } from '../templates/starter/backend/src/deployment/providers/storage-policy.ts';
+import { storageQuotaDigest } from '../platforms/podium/templates/starter/backend/src/deployment/providers/storage-policy.ts';
 import {
   reviewStorageQuotaMigration,
   applyStorageQuotaMigration,
-} from '../templates/starter/backend/src/deployment/providers/storage-quota-migration.ts';
+} from '../platforms/podium/templates/starter/backend/src/deployment/providers/storage-quota-migration.ts';
 const tenant = 'tenant-a',
   identity = 'exclusive-namespace',
   now = 1700000000000;

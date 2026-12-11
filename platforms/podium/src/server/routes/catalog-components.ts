@@ -4,9 +4,9 @@ import { randomUUID } from 'node:crypto';
 import type { Store } from '@saplings/sdk';
 import { InputError } from '../input.js';
 import { currentOperator } from '../middleware/access.js';
-import type { CatalogRouteRepositories } from '../catalog-team-repositories.js';
+import type { CatalogRouteRepositories } from '../catalog/catalog-team-repositories.js';
 import { trackRequest } from '../hosting-security.js';
-import { resourceAccountability } from '../resource-accountability.js';
+import { resourceAccountability } from '../governance/resource-accountability.js';
 
 export function catalogComponentRoutes(store: CatalogRouteRepositories, decisionStore?: Store) {
   const router = Router();

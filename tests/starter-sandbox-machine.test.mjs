@@ -10,10 +10,10 @@ import {
   simulateSubscription,
   simulateCheckout,
   sandboxAI,
-} from '../templates/starter/backend/src/services/sandbox.ts';
-import { machineRoutes } from '../templates/starter/backend/src/features/machine-routes.ts';
-import { createServiceAuth } from '../templates/starter/backend/src/services/auth.ts';
-import { serviceErrors } from '../templates/starter/backend/src/services/routes.ts';
+} from '../platforms/podium/templates/starter/backend/src/services/sandbox.ts';
+import { machineRoutes } from '../platforms/podium/templates/starter/backend/src/features/machine-routes.ts';
+import { createServiceAuth } from '../platforms/podium/templates/starter/backend/src/services/auth.ts';
+import { serviceErrors } from '../platforms/podium/templates/starter/backend/src/services/routes.ts';
 
 test('mock provider workflows run against isolated SDK ledgers, never real tenant records', async () => {
   assert.equal(sandboxEnabled('local', undefined, {}), false);

@@ -3,18 +3,18 @@ import {
   remediationPreview,
   rollbackVerification,
   type createKubernetesDiagnostics,
-} from '../infrastructure-batch8.js';
+} from '../infrastructure/infrastructure-batch8.js';
 import {
   artifactInput,
   workloadDigest,
   type GovernanceHost,
-} from '../infrastructure-governance.js';
+} from '../infrastructure/infrastructure-governance.js';
 import {
   deployedArtifact,
   recoveryArtifact,
   verifiedRollbackLineage,
   assertRecoveryLineage,
-} from '../infrastructure-lineage.js';
+} from '../infrastructure/infrastructure-lineage.js';
 import { trackRequest } from '../hosting-security.js';
 import { Router } from 'express';
 import {

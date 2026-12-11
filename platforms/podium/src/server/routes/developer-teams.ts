@@ -1,7 +1,7 @@
 import { Router } from 'express';
 import { InputError, object } from '../input.js';
 import { currentOperator } from '../middleware/access.js';
-import type { TeamRouteRepositories } from '../catalog-team-repositories.js';
+import type { TeamRouteRepositories } from '../catalog/catalog-team-repositories.js';
 import { trackRequest } from '../hosting-security.js';
 
 type PublicGrant = {

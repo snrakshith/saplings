@@ -15,11 +15,11 @@ import {
   remediationPreview,
   rollbackVerification,
   readinessRunner,
-} from '../platforms/podium/src/server/infrastructure-batch8.ts';
+} from '../platforms/podium/src/server/infrastructure/infrastructure-batch8.ts';
 import {
   createBatch8AwsFixture,
   createBatch8DeploymentFixture,
-} from '../platforms/podium/fixtures/infrastructure-batch8.mjs';
+} from '../platforms/podium/tests/fixtures/infrastructure-batch8.mjs';
 
 const target = {
   project: 'portal',

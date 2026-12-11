@@ -4,11 +4,11 @@ import { InMemoryStore } from '../packages/sdk/dist/index.js';
 import {
   consoleAI,
   configuredConsoleAI,
-} from '../templates/starter/backend/src/services/console-ai.ts';
+} from '../platforms/podium/templates/starter/backend/src/services/console-ai.ts';
 import {
   searchDiagnostics,
   searchObservationFresh,
-} from '../templates/starter/backend/src/services/search-diagnostics.ts';
+} from '../platforms/podium/templates/starter/backend/src/services/search-diagnostics.ts';
 const ctx = { tenantId: 'alpha', actorId: 'reviewer', permissions: ['console:ai:reconcile'] };
 const input = { model: 'm', prompt: 'hello', maxOutputTokens: 8, key: 'batch31-request-00001' };
 test('IDP-11-037: empty, stale, provider error and timeout observations', async () => {

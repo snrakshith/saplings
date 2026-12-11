@@ -18,8 +18,8 @@ import type { DeploymentProvider, createInfisicalStatusReader } from '@saplings/
 import type { githubEvidence } from './github-evidence.js';
 import { InputError, object } from './input.js';
 import { createConsoleToolRunner, type createReviewedScaffoldInstaller } from '@saplings/mcp';
-import { accessPreview } from './access-preview.js';
-import { searchConsoleDirectory } from './directory-search.js';
+import { accessPreview } from './governance/access-preview.js';
+import { searchConsoleDirectory } from './catalog/directory-search.js';
 import type { browserAuthentication } from './browser-auth.js';
 import { starterDiscovery } from './discovery/starter.js';
 import { authorizeConsole, currentOperator, localRequestsOnly } from './middleware/access.js';

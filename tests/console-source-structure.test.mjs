@@ -1,8 +1,9 @@
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
-import { dirname, resolve } from 'node:path';
+import { existsSync, readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { test } from 'vitest';
+import { sourceAliases } from '../scripts/podium-source-aliases.mjs';
 
 const source = fileURLToPath(new URL('../platforms/podium/src/', import.meta.url));
 const moves = [
@@ -81,19 +82,29 @@ const moves = [
   ['server/personal-settings.ts', 'server/settings/personal-settings.ts'],
 ];
 
-test('console capability modules retain their original import entry points', () => {
+test('console capability modules own one canonical implementation', () => {
   for (const [legacy, canonical] of moves) {
-    const old = readFileSync(resolve(source, legacy), 'utf8');
     const actual = readFileSync(resolve(source, canonical), 'utf8');
-    const statement = old.match(/export \* from '([^']+)';/);
-    assert.ok(statement, legacy + ' must be a compatibility re-export');
-    assert.equal(
-      resolve(source, dirname(legacy), statement[1]),
-      resolve(source, canonical.replace(/\.(tsx|ts)$/, '.js')),
-    );
+    assert.ok(!existsSync(resolve(source, legacy)), legacy + ' must be absent');
     assert.ok(
       !/^\s*\/\/[^\n]*\nexport \* from /.test(actual),
       canonical + ' must own implementation',
     );
+  }
+});
+
+test('Podium regression and simulation suites use one tests tree', () => {
+  const root = resolve(source, '..');
+  assert.ok(!existsSync(resolve(root, 'test')));
+  assert.ok(!existsSync(resolve(root, 'fixtures')));
+  assert.ok(existsSync(resolve(root, 'tests/fixtures/harness.mjs')));
+  assert.ok(existsSync(resolve(root, 'tests/fixtures/project-self-service-crash.mjs')));
+});
+
+test('all hash-verified retired source aliases are absent and their owners remain', () => {
+  const root = resolve(source, '..');
+  for (const [legacy, canonical] of Object.entries(sourceAliases)) {
+    assert.ok(!existsSync(resolve(root, legacy)), legacy + ' must be absent');
+    assert.ok(existsSync(resolve(root, canonical)), canonical + ' must exist');
   }
 });

@@ -4,7 +4,7 @@ import { mkdtempSync, rmSync } from 'node:fs';
 import { join } from 'node:path';
 import { tmpdir } from 'node:os';
 import { test } from 'vitest';
-import { DeveloperTeams } from '../platforms/podium/src/server/developer-teams.ts';
+import { DeveloperTeams } from '../platforms/podium/src/server/teams/developer-teams.ts';
 
 const grant = (id, role = 'editor', projects = ['alpha'], environments = ['shared']) => ({
   id,

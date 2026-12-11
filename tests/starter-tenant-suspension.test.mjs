@@ -3,7 +3,7 @@ import { test } from 'vitest';
 import {
   createServiceAuth,
   createLocalLogin,
-} from '../templates/starter/backend/src/services/auth.ts';
+} from '../platforms/podium/templates/starter/backend/src/services/auth.ts';
 
 test('Starter cookie, bearer and session issuance reject suspended tenants', async () => {
   const { login, credentials } = createLocalLogin('alpha');

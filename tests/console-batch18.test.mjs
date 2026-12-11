@@ -23,8 +23,8 @@ import {
   createPostgresConsoleRepository,
   pgTransaction,
   postgresRateLimit,
-} from '../platforms/podium/src/server/postgres-repository.ts';
-import { DeveloperTeams } from '../platforms/podium/src/server/developer-teams.ts';
+} from '../platforms/podium/src/server/persistence/postgres/postgres-repository.ts';
+import { DeveloperTeams } from '../platforms/podium/src/server/teams/developer-teams.ts';
 import { enterpriseAuthenticator } from '../platforms/podium/src/server/middleware/enterprise-auth.ts';
 const sessionSchema =
   'CREATE TABLE console_browser_state(scope TEXT,kind TEXT,id TEXT,expires INTEGER,payload TEXT,PRIMARY KEY(scope,kind,id))';

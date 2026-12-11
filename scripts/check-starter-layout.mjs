@@ -4,16 +4,16 @@ import assert from 'node:assert/strict';
 
 for (const legacy of ['starter', 'examples', 'deploy', 'infra'])
   assert.throws(() => lstatSync(legacy), { code: 'ENOENT' });
-assert.ok(lstatSync('templates/starter').isDirectory());
-assert.ok(lstatSync('templates/starter/examples').isDirectory());
+assert.ok(lstatSync('platforms/podium/templates/starter').isDirectory());
+assert.ok(lstatSync('platforms/podium/templates/starter/examples').isDirectory());
 assert.ok(lstatSync('packages/infra').isDirectory());
-const manifest = JSON.parse(readFileSync('templates/starter-assets.json', 'utf8'));
+const manifest = JSON.parse(readFileSync('platforms/podium/templates/starter-assets.json', 'utf8'));
 for (const path of manifest.files)
   assert.ok(
     lstatSync(
       path.startsWith('deploy/helm/')
         ? 'packages/infra/' + path.slice('deploy/'.length)
-        : 'templates/starter/' + path,
+        : 'platforms/podium/templates/starter/' + path,
     ).isFile(),
     'Missing canonical asset: ' + path,
   );
@@ -28,4 +28,22 @@ for (const path of [
 ])
   assert.ok(tracked.includes(path), 'Missing infrastructure asset: ' + path);
 assert.ok(!tracked.includes('packages/infra/kubernetes/runner-cronjob.yaml'));
-console.log('Canonical Starter exists; root aliases and duplicate infrastructure are absent.');
+assert.ok(!tracked.some((path) => path.startsWith('templates/')));
+assert.throws(() => lstatSync('templates'), { code: 'ENOENT' });
+assert.ok(!tracked.includes('templates'));
+assert.ok(tracked.includes('platforms/podium/templates/manifest.json'));
+assert.ok(tracked.includes('platforms/podium/templates/starter/package.json'));
+for (const old of [
+  'platforms/podium/test',
+  'platforms/podium/fixtures',
+  'platforms/podium/ops',
+  'platforms/podium/storage-broker',
+  'platforms/podium/template-governance',
+]) {
+  assert.throws(() => lstatSync(old), { code: 'ENOENT' });
+  assert.ok(!tracked.some((path) => path === old || path.startsWith(old + '/')));
+}
+assert.ok(lstatSync('platforms/podium/tests').isDirectory());
+assert.ok(lstatSync('platforms/podium/tests/fixtures').isDirectory());
+assert.ok(tracked.includes('platforms/podium/tests/fixtures/project-self-service-crash.mjs'));
+console.log('Canonical Podium Starter and consolidated test directories verified.');

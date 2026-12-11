@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'vitest';
-import { integrationBindings } from '../templates/starter/backend/src/services/integration-bindings.ts';
+import { integrationBindings } from '../platforms/podium/templates/starter/backend/src/services/integration-bindings.ts';
 const ctx = { tenantId: 'tenant-a', actorId: 'operator' };
 const host = integrationBindings([
   {

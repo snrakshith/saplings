@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'vitest';
-import { nativeAwsInventory } from '../platforms/podium/src/server/native-aws-inventory.ts';
+import { nativeAwsInventory } from '../platforms/podium/src/server/infrastructure/native-aws-inventory.ts';
 test('native AWS provider binds real caller account, pages and projects only resource identities', async () => {
   const scope = { account: '123456789012', region: 'us-east-1' },
     calls = [];

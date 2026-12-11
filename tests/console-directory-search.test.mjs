@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'vitest';
-import { searchConsoleDirectory } from '../platforms/podium/src/server/directory-search.ts';
+import { searchConsoleDirectory } from '../platforms/podium/src/server/catalog/directory-search.ts';
 
 test('directory search rechecks grant, environment, team and cursor scope on every page', async () => {
   const seen = [];

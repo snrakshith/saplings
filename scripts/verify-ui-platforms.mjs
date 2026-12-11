@@ -59,7 +59,7 @@ if (
   throw Error('React Native imported web runtime');
 if (
   !fs
-    .readFileSync('templates/starter/frontend/src/app/Providers.tsx', 'utf8')
+    .readFileSync('platforms/podium/templates/starter/frontend/src/app/Providers.tsx', 'utf8')
     .includes('@saplings/murphi-ui')
 )
   throw Error('Web reference app not integrated');

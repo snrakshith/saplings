@@ -5,10 +5,10 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { once } from 'node:events';
 import { InMemoryStore } from '../packages/sdk/dist/index.js';
-import { openNativeStorageBroker } from '../platforms/podium/storage-broker/native-broker.mjs';
-import { createNativeBrokerServer } from '../platforms/podium/storage-broker/server.mjs';
-import { openGovernedStorage } from '../templates/starter/backend/src/deployment/providers/governed-storage.ts';
-import { storageRecovery } from '../templates/starter/backend/src/deployment/providers/storage-recovery.ts';
+import { openNativeStorageBroker } from '../platforms/podium/runtime/storage/native-broker.mjs';
+import { createNativeBrokerServer } from '../platforms/podium/runtime/storage/server.mjs';
+import { openGovernedStorage } from '../platforms/podium/templates/starter/backend/src/deployment/providers/governed-storage.ts';
+import { storageRecovery } from '../platforms/podium/templates/starter/backend/src/deployment/providers/storage-recovery.ts';
 
 test('actual Starter SDK client and native broker preserve quota, exact bytes and deletion evidence', async () => {
   const root = await mkdtemp(join(tmpdir(), 'saplings-starter-native-'));

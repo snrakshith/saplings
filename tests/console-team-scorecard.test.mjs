@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'vitest';
-import { teamScorecardSummary } from '../platforms/podium/src/server/team-scorecard.ts';
+import { teamScorecardSummary } from '../platforms/podium/src/server/teams/team-scorecard.ts';
 import { operatorMayAccess } from '../platforms/podium/src/server/middleware/operator-policy.ts';
 
 test('team summary retains current owner revision, exact commit, missing and stale evidence', () => {

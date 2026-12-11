@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'vitest';
 import { InMemoryStore } from '../packages/sdk/dist/index.js';
-import { consoleAI } from '../templates/starter/backend/src/services/console-ai.ts';
+import { consoleAI } from '../platforms/podium/templates/starter/backend/src/services/console-ai.ts';
 
 test('live AI ledger reserves atomically, settles usage, and rejects duplicate requests', async () => {
   const store = new InMemoryStore();

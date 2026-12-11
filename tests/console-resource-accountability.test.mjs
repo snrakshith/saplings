@@ -1,6 +1,6 @@
 import { test } from 'vitest';
 import assert from 'node:assert/strict';
-import { resourceAccountability } from '../platforms/podium/src/server/resource-accountability.ts';
+import { resourceAccountability } from '../platforms/podium/src/server/governance/resource-accountability.ts';
 
 test('resource inventory shares current organization ownership without fallback', async () => {
   let binding = {
