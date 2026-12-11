@@ -15,7 +15,7 @@ import {
   remediationPreview,
   rollbackVerification,
   readinessRunner,
-} from '../platforms/podium/src/server/infrastructure-batch8.ts';
+} from '../platforms/podium/src/server/infrastructure/infrastructure-batch8.ts';
 import {
   createBatch8AwsFixture,
   createBatch8DeploymentFixture,

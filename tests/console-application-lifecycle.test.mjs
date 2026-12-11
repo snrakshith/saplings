@@ -4,7 +4,7 @@ import { DatabaseSync } from 'node:sqlite';
 import { mkdtempSync, rmSync } from 'node:fs';
 import { join } from 'node:path';
 import { tmpdir } from 'node:os';
-import { ApplicationLifecycle } from '../platforms/podium/src/server/application-lifecycle.ts';
+import { ApplicationLifecycle } from '../platforms/podium/src/server/applications/application-lifecycle.ts';
 const owner = { id: 'alice', role: 'editor', projects: ['alpha'], environments: ['shared'] };
 const viewer = { ...owner, role: 'viewer' };
 const other = { ...owner, id: 'bob' };
