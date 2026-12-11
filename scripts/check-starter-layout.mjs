@@ -5,7 +5,7 @@ import assert from 'node:assert/strict';
 for (const legacy of ['starter', 'examples', 'deploy', 'infra'])
   assert.throws(() => lstatSync(legacy), { code: 'ENOENT' });
 assert.ok(lstatSync('platforms/podium/templates/starter').isDirectory());
-assert.ok(lstatSync('platforms/podium/platforms/podium/templates/starter/examples').isDirectory());
+assert.ok(lstatSync('platforms/podium/templates/starter/examples').isDirectory());
 assert.ok(lstatSync('packages/infra').isDirectory());
 const manifest = JSON.parse(readFileSync('platforms/podium/templates/starter-assets.json', 'utf8'));
 for (const path of manifest.files)
@@ -13,7 +13,7 @@ for (const path of manifest.files)
     lstatSync(
       path.startsWith('deploy/helm/')
         ? 'packages/infra/' + path.slice('deploy/'.length)
-        : 'platforms/podium/platforms/podium/templates/starter/' + path,
+        : 'platforms/podium/templates/starter/' + path,
     ).isFile(),
     'Missing canonical asset: ' + path,
   );

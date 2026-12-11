@@ -3,7 +3,9 @@ import fs from 'node:fs';
 import { validateGatewayConfig } from '../packages/harbor/dist/index.js';
 import { validateRealmConfig } from '../packages/kingsman/dist/index.js';
 const gateway = validateGatewayConfig(
-    JSON.parse(fs.readFileSync('platforms/podium/templates/starter/examples/platform/GatewayConfig.json', 'utf8')),
+    JSON.parse(
+      fs.readFileSync('platforms/podium/templates/starter/examples/platform/GatewayConfig.json', 'utf8'),
+    ),
   ),
   realm = validateRealmConfig(
     JSON.parse(
