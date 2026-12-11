@@ -53,7 +53,7 @@ Run `pnpm run qualify:podium-layout` from a clean checkout with browser prerequi
 | Batch | Implementation status | Verification / remaining work |
 | --- | --- | --- |
 | 6 | Partial | Canonical test tree migration, selected repository regression callers and audit rules updated. Thirteen additional regression suites now import canonical modules directly. Full repository content audit remains outstanding. |
-| 7 | Partial | Old test and fixture directories removed. Root templates symlink and other compatibility re-exports retained until internal references are qualified. |
+| 7 | Partial | Old test and fixture directories removed. Standalone storage-broker wrappers deleted and canonical executable guard simplified; root templates symlink and other compatibility re-exports remain. Repository-wide caller and runtime verification pending. |
 | 8 | Implemented | All 123 original test/fixture files relocated under tests/; nested crash fixture preserved. Package scripts, Vitest discovery, browser acceptance and Starter PostgreSQL contract imports updated. Full suite execution pending. |
 | 9 | Partial | Shared scaffold loading and selected canonical imports implemented. Additional settings, governance, frontend, infrastructure and adapter regression callers migrated; remaining re-exports require full caller reconciliation. |
 | 10 | Verification pending | Frozen-lockfile installation, TypeScript builds, lint/format, browser, engineering and fixture regressions remain unexecuted in this connector session. |

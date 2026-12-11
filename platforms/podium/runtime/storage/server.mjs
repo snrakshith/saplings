@@ -109,12 +109,7 @@ export function createNativeBrokerServer(broker, controlToken) {
   server.maxConnections = 32;
   return server;
 }
-if (
-  process.argv[1] &&
-  (pathToFileURL(process.argv[1]).href === import.meta.url ||
-    pathToFileURL(process.argv[1]).href ===
-      new URL('../../storage-broker/server.mjs', import.meta.url).href)
-) {
+if (process.argv[1] && pathToFileURL(process.argv[1]).href === import.meta.url) {
   const raw = JSON.parse(process.env.SAPLINGS_NATIVE_BROKER_CONFIG ?? 'null');
   const secret = process.env.SAPLINGS_NATIVE_BROKER_SIGNING_KEY ?? '';
   if (
