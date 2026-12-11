@@ -1,8 +1,8 @@
 import assert from 'node:assert/strict';
 import { test } from 'vitest';
 import { DatabaseSync } from 'node:sqlite';
-import { CatalogComponentStore } from '../platforms/podium/src/server/catalog-components.ts';
-import { DeveloperTeams } from '../platforms/podium/src/server/developer-teams.ts';
+import { CatalogComponentStore } from '../platforms/podium/src/server/catalog/catalog-components.ts';
+import { DeveloperTeams } from '../platforms/podium/src/server/teams/developer-teams.ts';
 
 test('catalog version and registered-team filters compose without crossing projects', () => {
   const db = new DatabaseSync(':memory:');

@@ -9,7 +9,7 @@ import { createHash } from 'node:crypto';
 import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { Batch11, reviewSummary, targetKey } from '../platforms/podium/src/server/batch-11.ts';
+import { Batch11, reviewSummary, targetKey } from '../platforms/podium/src/server/applications/batch-11.ts';
 const admin = { id: 'admin', role: 'admin', projects: [] };
 const alice = {
   id: 'alice',
