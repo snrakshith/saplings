@@ -3,7 +3,7 @@ import { randomUUID } from 'node:crypto';
 import { test } from 'vitest';
 import { createSapling, InMemoryStore } from '@saplings/sdk';
 import { onboardingFields, validateOnboardingValues } from '@saplings/types/console';
-import { runtimeOnboarding } from '../templates/starter/backend/src/services/onboarding-runtime.ts';
+import { runtimeOnboarding } from '../platforms/podium/templates/starter/backend/src/services/onboarding-runtime.ts';
 
 const scope = { projectId: 'portal', tenantId: 'north', environment: 'test' };
 const ctx = {
@@ -181,7 +181,7 @@ test('workspace and billing provisioning reuse existing resources and reject con
   }
 });
 
-import { onboardingFixture } from '../templates/starter/backend/src/services/onboarding-fixtures.ts';
+import { onboardingFixture } from '../platforms/podium/templates/starter/backend/src/services/onboarding-fixtures.ts';
 import { parsePending } from '../platforms/podium/src/web/onboarding/execution-journal.ts';
 
 test('isolated onboarding fixtures execute SDK adapters without live credentials or destinations', async () => {
