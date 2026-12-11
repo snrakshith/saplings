@@ -1,12 +1,12 @@
 import {Router} from 'express';
 import type {Pool,PoolClient} from 'pg';
 import {z} from 'zod';
-import {createHash} from 'node:crypto';
+import {integrationFingerprint,sameSourceScope,replayReceipt} from './integration-policy.mjs';
 import {can,type Actor} from './foundation-policy.js';
 import {supportDeadline} from '@saplings/sdk/support';
 const uuid=z.string().uuid(),oid=z.string().regex(/^[a-f0-9]{24}$/i),question=z.string().regex(/^[A-Za-z0-9_-]{1,100}$/);
 const fail=(status:number,message:string)=>Object.assign(Error(message),{status});
-const fingerprint=(v:unknown)=>createHash('sha256').update(JSON.stringify(v)).digest('hex');
+
 async function source(req:any,base:string,path:string,method='GET'){
  const headers:Record<string,string>={authorization:req.get('authorization')??''};
  if(method==='POST'&&base==='http://127.0.0.1:5103'){
@@ -17,7 +17,7 @@ async function source(req:any,base:string,path:string,method='GET'){
  }
  const response=await fetch(base+path,{method,headers,signal:AbortSignal.timeout(5000),redirect:'error'});
  if(!response.ok)throw fail(response.status===404?404:response.status===409?409:503,'source_unavailable_or_denied');
- const v=await response.json();if(v.organizationId!==req.resActor.org)throw fail(403,'source_scope_mismatch');return v;
+ const v=await response.json();if(!sameSourceScope(v,req.resActor.org))throw fail(403,'source_scope_mismatch');return v;
 }
 async function atomic<T>(pool:Pool,a:Actor,fn:(c:PoolClient)=>Promise<T>){const c=await pool.connect();try{await c.query('BEGIN');await c.query('SELECT id FROM organizations WHERE id=$1 FOR UPDATE',[a.org]);const v=await fn(c);await c.query('COMMIT');return v;}catch(e){await c.query('ROLLBACK');throw e;}finally{c.release();}}
 async function audit(c:PoolClient,a:Actor,resource:string,id:string,action:string){
@@ -25,8 +25,8 @@ async function audit(c:PoolClient,a:Actor,resource:string,id:string,action:strin
  await c.query('INSERT INTO siza_outbox(organization_id,actor_id,resource,resource_id,event_type) VALUES($1,$2,$3,$4,$5)',[a.org,a.sub,resource,id,action]);
 }
 async function once(c:PoolClient,a:Actor,kind:string,key:string,input:unknown,fn:()=>Promise<Record<string,unknown>>){
- const digest=fingerprint(input),old=(await c.query('SELECT fingerprint,result FROM siza_integration_receipts WHERE organization_id=$1 AND kind=$2 AND source_key=$3',[a.org,kind,key])).rows[0];
- if(old){if(old.fingerprint!==digest)throw fail(409,'source_already_processed_with_different_input');return {...old.result,replayed:true};}
+ const digest=integrationFingerprint(input),old=(await c.query('SELECT fingerprint,result FROM siza_integration_receipts WHERE organization_id=$1 AND kind=$2 AND source_key=$3',[a.org,kind,key])).rows[0];
+ const replay=replayReceipt(old,digest);if(replay)return replay;
  const result=await fn();await c.query('INSERT INTO siza_integration_receipts(organization_id,kind,source_key,fingerprint,result,actor_id) VALUES($1,$2,$3,$4,$5,$6)',[a.org,kind,key,digest,JSON.stringify(result),a.sub]);return {...result,replayed:false};
 }
 export function createIntegrationRouter(pool:Pool){

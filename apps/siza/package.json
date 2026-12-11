@@ -6,6 +6,9 @@
     "build": "npm --prefix ui run build",
     "start": "npm --prefix server start",
     "dev:ui": "npm --prefix ui run dev",
-    "test": "npm --prefix server test"
+    "test": "npm --prefix server test",
+    "verify:release": "node scripts/verify-release.mjs",
+    "verify:browser": "node scripts/browser-smoke.mjs",
+    "verify:inventory": "node scripts/verify-inventory.mjs"
   }
 }

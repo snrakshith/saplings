@@ -27,7 +27,7 @@ app.use('/api/responses', responseRoutes);
 
 // Health check
 app.get('/api/health', (req, res) => {
-  res.json({ message: 'Server is running!' });
+  res.set('Cache-Control','no-store').status(mongoose.connection.readyState===1?200:503).json({ok:mongoose.connection.readyState===1});
 });
 
 // Connect to MongoDB

@@ -1,5 +1,6 @@
 import rateLimit from 'express-rate-limit';
 import express from 'express';
+import mongoose from 'mongoose';
 import cors from 'cors';
 import cookieParser from 'cookie-parser';
 import { randomBytes, timingSafeEqual } from 'node:crypto';
@@ -78,6 +79,7 @@ app.use('/api/auth', authRoutes);
 app.use('/api/courses', workspaceAuth, learningRoutes);
 app.use('/api/courses', courseRoutes);
 
+app.get('/health',(_req,res)=>res.set('Cache-Control','no-store').status(mongoose.connection.readyState===1?200:503).json({ok:mongoose.connection.readyState===1}));
 app.get('/', (_req, res) => {
   res.json({ message: 'LMS API is running' });
 });

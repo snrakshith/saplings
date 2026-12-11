@@ -13,7 +13,8 @@ import * as s from './schema.js';
 import {event,startDrain} from '../../../../../src/workspace-events.cjs';
 import {resolveWorkspaceActor,mayAccess,WorkspaceIdentityError} from '../../../../../src/workspace-identity.cjs';
 if (!process.env.DATABASE_URL) throw new Error('DATABASE_URL required');
-const db=drizzle(new Pool({connectionString:process.env.DATABASE_URL}),{schema:s});
+const pool=new Pool({connectionString:process.env.DATABASE_URL,connectionTimeoutMillis:2000,query_timeout:2000});
+const db=drizzle(pool,{schema:s});
 const app=express();
 app.use(rateLimit({ windowMs: 60_000, limit: 300, standardHeaders: 'draft-7', legacyHeaders: false }));
 if(process.env.SIZA_INTERNAL==='1')app.set('trust proxy','loopback');app.use(helmet());app.use(cors({origin:process.env.CORS_ORIGIN?.split(',')??'http://localhost:5173'}));app.use(express.json({limit:'1mb'}));app.use(pinoHttp());
@@ -58,7 +59,7 @@ async function validate(fields:Record<string,any>,data:Record<string,unknown>,or
 }
 const entryScope=(organizationId:string,model:string,id:string)=>and(eq(s.entries.organizationId,organizationId),eq(s.entries.model,model),eq(s.entries.id,id),eq(s.entries.archived,false));
 const pagination=z.object({limit:z.coerce.number().int().min(1).max(100).default(50),offset:z.coerce.number().int().min(0).max(10000).default(0),locale:localeInput.optional(),status:z.enum(['draft','review','approved','scheduled','published']).optional(),q:z.string().max(120).optional()});
-app.get('/health',(_req,res)=>res.json({ok:true}));
+app.get('/health',async(_req,res)=>{try{await pool.query('SELECT 1 FROM cms_models LIMIT 1');res.set('Cache-Control','no-store').json({ok:true});}catch{res.status(503).json({ok:false});}});
 app.post('/api/auth/bootstrap',(_req,res)=>res.status(410).json({error:'use_workspace_identity'}));
 app.post('/api/auth/login',(_req,res)=>res.status(410).json({error:'use_workspace_identity'}));
 app.get('/api/models',auth,wrap(async(req,res)=>res.json(await db.select().from(s.models).where(eq(s.models.organizationId,org(req))))));

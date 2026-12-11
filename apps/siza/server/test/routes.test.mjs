@@ -22,6 +22,8 @@ const cases = [
   ['/web-builder/api/projects?status=draft','web-builder','/api/projects?status=draft'],
   ['/web-builder/api/projects/project1/pages/page1','web-builder','/api/projects/project1/pages/page1'],
   ['/business-suite/api/v2/catalog','business-suite','/api/v2/catalog'],
+  ['/business-suite/api/integrations/receipts','business-suite','/api/integrations/receipts'],
+  ['/typeform/api/responses/integration/123','forma','/api/responses/integration/123'],
   ['/business-suite/api/me?x=1','business-suite','/api/me?x=1'],
   ['/business-suite/health','business-suite','/health'],
   ['/business-suite/governance/consent/v1/decisions','consent','/v1/decisions'],
@@ -35,7 +37,7 @@ for (const [url,id,path] of cases) test(url, () => {
   assert.equal(route.path, path);
 });
 test('prefix boundaries and UI routes are not proxied', () => {
-  for (const url of ['/forma','/lms/courses','/vaulta/login','/api/cms-other','/lms/api-other','/f/abc','/web-builder','/web-builder/api-other','/web-builderish/api/health','/business-suite','/business-suite/api-other','/governance','/governance/consent/v1/decisions','/governance/compliance/health','/business-suite/governance','/business-suite/governance/consent/banners','/business-suite/governance/consent/v10','/business-suite/governance/compliance/health-other']) assert.equal(resolveRoute(url), undefined);
+  for (const url of ['/forma','/lms/courses','/vaulta/login','/api/cms-other','/lms/api-other','/f/abc','/web-builder','/web-builder/api-other','/web-builderish/api/health','/business-suite','/business-suite/api-other','/internal/workspace-events','/business-suite/internal/workspace-events','/governance','/governance/consent/v1/decisions','/governance/compliance/health','/business-suite/governance','/business-suite/governance/consent/banners','/business-suite/governance/consent/v10','/business-suite/governance/compliance/health-other']) assert.equal(resolveRoute(url), undefined);
 });
 test('internal ports are unique', () => assert.equal(new Set(domains.map(d => d.port)).size, domains.length));
 test('governance is explicitly development only', () => {
