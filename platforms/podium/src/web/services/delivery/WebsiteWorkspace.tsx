@@ -12,6 +12,7 @@ export function WebsiteWorkspace({api,path,environment}: {api: ReturnType<typeof
   const [commit,setCommit] = useState('');
   const [framework,setFramework] = useState('vite');
   const [preview,setPreview] = useState('');
+  const [domain,setDomain] = useState('');
   const [root,setRoot] = useState('.');
   const [output,setOutput] = useState('');
   const [error,setError] = useState('');
@@ -37,6 +38,11 @@ export function WebsiteWorkspace({api,path,environment}: {api: ReturnType<typeof
     try{await api(path+'/'+id+'/approve','POST',{},undefined,environment);refresh(v=>v+1);}
     catch(cause){setError(message(cause));}finally{setBusy(false);}
   }
+  async function domainAction(value:string,verify:boolean) {
+    setBusy(true);setError('');
+    try{await api(path+'/domains'+(verify?'/verify':''),'POST',{domain:value},undefined,environment);setDomain('');refresh(v=>v+1);}
+    catch(cause){setError(message(cause));}finally{setBusy(false);}
+  }
   return <section className="panel"><h2>Static website release requests</h2>
     <p>Requests and approvals are durable. No hosting provider is connected; queued does not mean deployed.</p>
     <FormError error={error}/>
@@ -52,5 +58,15 @@ export function WebsiteWorkspace({api,path,environment}: {api: ReturnType<typeof
     <Button type="button" disabled={busy} onClick={()=>refresh(v=>v+1)}>Refresh history</Button>
     {inventory ? <ul>{inventory.releases.map(r=><li key={r.id}><strong>{r.plan.repository}</strong> · {r.plan.commit.slice(0,12)} · {r.status}{r.plan.preview?' · '+r.plan.preview:''}
       {r.status==='awaiting-approval'&&r.requestedBy!==actor&&['admin','operator'].includes(role)&&<Button type="button" disabled={busy} onClick={()=>void approve(r.id)}>Approve release</Button>}</li>)}</ul>:<p role="status">Loading release history…</p>}
+    <h3>Custom domain ownership</h3>
+    <p>Verified DNS ownership does not configure routing or TLS.</p>
+    {['admin','editor'].includes(role)&&<form onSubmit={e=>{e.preventDefault();void domainAction(domain,false);}}>
+      <label>Custom domain<input required value={domain} placeholder="site.example.org" onChange={e=>setDomain(e.target.value)}/></label>
+      <Button type="submit" disabled={busy}>Request domain proof</Button>
+    </form>}
+    {inventory?.domains.map(d=><div key={d.domain}><strong>{d.domain}</strong> · {d.status}
+      <p>TXT name: <code>{d.challenge.name}</code></p><p>TXT value: <code>{d.challenge.value}</code></p>
+      {['admin','operator'].includes(role)&&<Button type="button" disabled={busy} onClick={()=>void domainAction(d.domain,true)}>Verify DNS ownership</Button>}
+    </div>)}
   </section>;
 }

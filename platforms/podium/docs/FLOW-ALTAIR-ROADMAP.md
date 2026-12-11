@@ -28,13 +28,13 @@ Status: **implemented** = code/documentation present, not runtime-verified; **pa
 | PFA-01-06 | Preserve documentation, examples and manifests | Implemented |
 | PFA-01-07 | Verify exact Git tree identity | Implemented |
 | PFA-01-08 | Update Podium architecture and ownership documentation | Implemented |
-| PFA-01-09 | Audit external references and old paths | Partial |
-| PFA-01-10 | Unify root dependency management | Partial |
-| PFA-01-11 | Migrate Flow and Altair contracts into owning domains | Partial |
-| PFA-01-12 | Merge existing dashboard functionality into Podium | Partial |
-| PFA-01-13 | Integrate existing API operations into Podium | Implemented |
+| PFA-01-09 | Audit external references and old paths | Planned |
+| PFA-01-10 | Unify root dependency management | Planned |
+| PFA-01-11 | Migrate Flow and Altair contracts into owning domains | Planned |
+| PFA-01-12 | Merge existing dashboard functionality into Podium | Planned |
+| PFA-01-13 | Integrate existing API operations into Podium | Planned |
 | PFA-01-14 | Keep workers independently executable | Partial |
-| PFA-01-15 | Run build and functional parity regression | Implemented |
+| PFA-01-15 | Run build and functional parity regression | Planned |
 
 ## Batch 2 — Shared identity, tenancy and project scope
 
@@ -103,7 +103,7 @@ Status: **implemented** = code/documentation present, not runtime-verified; **pa
 | PFA-05-01 | Preview deployments | Partial |
 | PFA-05-02 | PR lifecycle cleanup | Planned |
 | PFA-05-03 | Generated subdomains | Partial |
-| PFA-05-04 | Custom domain ownership validation | Partial |
+| PFA-05-04 | Custom domain ownership validation | Implemented |
 | PFA-05-05 | Route 53 integration | Planned |
 | PFA-05-06 | ACM certificate issuance | Planned |
 | PFA-05-07 | HTTPS enforcement | Planned |
@@ -113,7 +113,7 @@ Status: **implemented** = code/documentation present, not runtime-verified; **pa
 | PFA-05-11 | Atomic rollback | Partial |
 | PFA-05-12 | CDN invalidation | Planned |
 | PFA-05-13 | Deployment approval | Implemented |
-| PFA-05-14 | Domain and rollback UI | Planned |
+| PFA-05-14 | Domain and rollback UI | Partial |
 | PFA-05-15 | Preview and TLS integration tests | Partial |
 
 ## Batch 6 — Backend and container deployment
@@ -275,3 +275,7 @@ See [website delivery foundations](FLOW-WEBSITE-DELIVERY.md). New website reques
 ### Worker and provider boundary follow-up
 
 Added an isolated runner port, one-job lease-aware worker primitive and verified artifact upload/read-back through the existing `@saplings/sdk` StorageAdapter contract (compatible with the existing AWS S3 adapter). No runner process or S3 credentials are wired by default. Added DNS TXT ownership verification helper, not a persisted domain workflow or Route 53 integration. Build and browser execution remain unverified. Status rows are scoped to actual code; a helper does not close an end-to-end provider task.
+
+### Domain ownership and artifact receipts
+
+Scoped domain challenge creation and DNS verification now persist in the active local store, with a unique verified owner across scopes. Domain UI and role checks are included; no DNS zone writes, certificate issuance or traffic activation. Artifact prefix is persisted by the verified worker. Batch 1 statuses retain the original baseline; no unrelated closure is claimed. New schema is SQLite-only; PostgreSQL parity for domains and artifact receipts remains pending. `pnpm --filter @saplings/console test:website-delivery` is available after the build.

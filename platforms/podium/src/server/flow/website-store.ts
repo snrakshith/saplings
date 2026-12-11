@@ -1,8 +1,8 @@
-import { randomUUID } from 'node:crypto';
+import { randomUUID, randomBytes } from 'node:crypto';
 import type { DatabaseSync } from 'node:sqlite';
-import type { WebsiteScope, WebsiteRelease, WebsiteInventory, WebsitePlan, WebsiteTarget } from '../../shared/website-delivery.js';
+import type { WebsiteScope, WebsiteRelease, WebsiteInventory, WebsitePlan, WebsiteTarget, WebsiteDomain } from '../../shared/website-delivery.js';
 import { InputError } from '../input.js';
-import { artifactManifest, sha256, websitePlan } from './website-plan.js';
+import { artifactManifest, sha256, websitePlan, domainChallenge, validDomain } from './website-plan.js';
 
 export const websiteSchema = `
 CREATE TABLE IF NOT EXISTS podium_website_releases (
@@ -10,11 +10,18 @@ CREATE TABLE IF NOT EXISTS podium_website_releases (
  id TEXT NOT NULL, idem TEXT NOT NULL, request_hash TEXT NOT NULL, plan TEXT NOT NULL CHECK(json_valid(plan)),
  status TEXT NOT NULL CHECK(status IN ('awaiting-approval','queued','running','ready','dead')),
  requested_by TEXT NOT NULL, approved_by TEXT, created_at INTEGER NOT NULL,
- attempts INTEGER NOT NULL DEFAULT 0, lease_token TEXT, lease_until INTEGER, manifest TEXT CHECK(manifest IS NULL OR json_valid(manifest)),
+ attempts INTEGER NOT NULL DEFAULT 0, lease_token TEXT, lease_until INTEGER, manifest TEXT CHECK(manifest IS NULL OR json_valid(manifest)), artifact_prefix TEXT,
  PRIMARY KEY(project_id,tenant_id,environment,id),
  UNIQUE(project_id,tenant_id,environment,requested_by,idem),
  FOREIGN KEY(project_id,tenant_id) REFERENCES tenants(project_id,id)
 ) STRICT;
+CREATE TABLE IF NOT EXISTS podium_website_domains (
+ project_id TEXT NOT NULL, tenant_id TEXT NOT NULL, environment TEXT NOT NULL CHECK(environment IN ('development','staging','production','test')),
+ domain TEXT NOT NULL, token TEXT NOT NULL, status TEXT NOT NULL CHECK(status IN ('pending','verified')),
+ PRIMARY KEY(project_id,tenant_id,environment,domain),
+ FOREIGN KEY(project_id,tenant_id) REFERENCES tenants(project_id,id)
+) STRICT;
+CREATE UNIQUE INDEX IF NOT EXISTS podium_website_domain_owner ON podium_website_domains(domain) WHERE status='verified';
 CREATE INDEX IF NOT EXISTS podium_website_queue ON podium_website_releases(status,lease_until,created_at);
 CREATE TABLE IF NOT EXISTS podium_website_targets (
  project_id TEXT NOT NULL, tenant_id TEXT NOT NULL, environment TEXT NOT NULL,
@@ -37,6 +44,7 @@ const decode = (row: Record<string, unknown>): WebsiteRelease => ({
  approvedBy: row.approved_by === null ? null : String(row.approved_by),
  createdAt: Number(row.created_at), attempts: Number(row.attempts),
  manifest: row.manifest ? JSON.parse(String(row.manifest)) : null,
+ artifactPrefix: row.artifact_prefix === null ? null : String(row.artifact_prefix),
 });
 export class WebsiteStore {
   constructor(private readonly db: DatabaseSync, private readonly now = Date.now) { db.exec(websiteSchema); }
@@ -52,7 +60,40 @@ export class WebsiteStore {
   }
   inventory(scope: WebsiteScope): WebsiteInventory {
     const releases = this.db.prepare('SELECT * FROM podium_website_releases WHERE '+scopeWhere+' ORDER BY created_at DESC,id DESC LIMIT 100').all(...keys(scope)).map(decode);
-    return { releases, target: this.target(scope) };
+    return { releases, target: this.target(scope), domains: this.domains(scope) };
+  }
+  private domainView(row: Record<string,unknown>): WebsiteDomain {
+    const domain = String(row.domain);
+    return {domain,status:row.status as WebsiteDomain['status'],challenge:domainChallenge(domain,String(row.token))};
+  }
+  domains(scope: WebsiteScope): WebsiteDomain[] {
+    return this.db.prepare('SELECT domain,token,status FROM podium_website_domains WHERE '+scopeWhere+' ORDER BY domain LIMIT 100').all(...keys(scope)).map(row=>this.domainView(row));
+  }
+  requestDomain(scope: WebsiteScope, value: unknown) {
+    if (typeof value !== 'string' || !validDomain(value)) throw new InputError('Provide a lowercase fully qualified domain.');
+    return this.transaction(()=>{
+      const old=this.db.prepare('SELECT domain,token,status FROM podium_website_domains WHERE '+scopeWhere+' AND domain=?').get(...keys(scope),value);
+      if(old) return this.domainView(old);
+      if(Number(this.db.prepare('SELECT count(*) AS n FROM podium_website_domains WHERE '+scopeWhere).get(...keys(scope))?.n)>=100)
+        throw new InputError('Domain quota exceeded.',409);
+      const token=randomBytes(32).toString('hex');
+      this.db.prepare('INSERT INTO podium_website_domains(project_id,tenant_id,environment,domain,token,status) VALUES(?,?,?,?,?,?)').run(...keys(scope),value,token,'pending');
+      return this.domainView({domain:value,token,status:'pending'});
+    });
+  }
+  async verifyDomain(scope: WebsiteScope, value: unknown, verify: (domain:string,token:string)=>Promise<boolean>) {
+    if(typeof value!=='string'||!validDomain(value)) throw new InputError('Invalid domain.');
+    const row=this.db.prepare('SELECT domain,token,status FROM podium_website_domains WHERE '+scopeWhere+' AND domain=?').get(...keys(scope),value);
+    if(!row) throw new InputError('Domain not found.',404);
+    const token=String(row.token);
+    if(!await verify(value,token)) throw new InputError('DNS TXT proof not found.',409);
+    return this.transaction(()=>{
+      const existing=this.db.prepare("SELECT project_id,tenant_id,environment FROM podium_website_domains WHERE domain=? AND status='verified'").get(value);
+      if(existing&&(existing.project_id!==scope.projectId||existing.tenant_id!==scope.tenantId||existing.environment!==scope.environment)) throw new InputError('Domain already assigned.',409);
+      const changed=this.db.prepare("UPDATE podium_website_domains SET status='verified' WHERE "+scopeWhere+" AND domain=? AND token=?").run(...keys(scope),value,token).changes;
+      if(!changed)throw new InputError('Domain challenge changed.',409);
+      return this.domainView({domain:value,token,status:'verified'});
+    });
   }
   private target(scope: WebsiteScope): WebsiteTarget {
     const row = this.db.prepare('SELECT revision,release_id FROM podium_website_targets WHERE '+scopeWhere).get(...keys(scope));
@@ -98,9 +139,10 @@ export class WebsiteStore {
     return this.db.prepare("UPDATE podium_website_releases SET lease_until=? WHERE "+scopeWhere+" AND id=? AND status='running' AND lease_token=? AND lease_until>?").run(now+60000,...keys(scope),id,token,now).changes === 1;
   }
   /** Called only after trusted artifact verification; no browser route exposes this operation. */
-  finish(scope: WebsiteScope,id: string,token: string,files: unknown) {
+  finish(scope: WebsiteScope,id: string,token: string,files: unknown, artifactPrefix?: string) {
     const manifest = artifactManifest(files);
-    const changed = this.db.prepare("UPDATE podium_website_releases SET status='ready',manifest=?,lease_token=NULL,lease_until=NULL WHERE "+scopeWhere+" AND id=? AND status='running' AND lease_token=? AND lease_until>?").run(JSON.stringify(manifest),...keys(scope),id,token,this.now()).changes;
+    if(artifactPrefix !== undefined && artifactPrefix !== 'flow/'+id+'/'+token+'/'+manifest.digest+'/') throw new InputError('Invalid artifact prefix.');
+    const changed = this.db.prepare("UPDATE podium_website_releases SET status='ready',manifest=?,artifact_prefix=?,lease_token=NULL,lease_until=NULL WHERE "+scopeWhere+" AND id=? AND status='running' AND lease_token=? AND lease_until>?").run(JSON.stringify(manifest),artifactPrefix ?? null,...keys(scope),id,token,this.now()).changes;
     if (!changed) throw new InputError('Worker lease expired or fenced.',409);
     return decode(this.row(scope,id));
   }

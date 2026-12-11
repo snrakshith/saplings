@@ -1,4 +1,5 @@
 import { Router, type Response } from 'express';
+import { verifyDomainOwnership } from '../flow/website-domain.js';
 import type { WebsiteStore } from '../flow/website-store.js';
 import type { WebsiteScope } from '../../shared/website-delivery.js';
 
@@ -69,6 +70,18 @@ export function deliveryPlatformRoutes(store: DraftRepository, websites?: Websit
     const actor = await authorize(req.params,res,['admin','operator']);
     if (Object.keys(object(req.body)).length) throw new InputError('No approval payload expected.');
     res.json(repository().approve(req.params,req.params.releaseId,actor.id));
+  }));
+  router.post('/projects/:projectId/tenants/:tenantId/environments/:environment/delivery-platform/websites/domains', (req,res) => trackRequest(req, async () => {
+    await authorize(req.params,res,['admin','editor']);
+    const body=object(req.body);
+    if(Object.keys(body).length!==1)throw new InputError('Provide a domain only.');
+    res.status(201).json(repository().requestDomain(req.params,body.domain));
+  }));
+  router.post('/projects/:projectId/tenants/:tenantId/environments/:environment/delivery-platform/websites/domains/verify', (req,res) => trackRequest(req, async () => {
+    await authorize(req.params,res,['admin','operator']);
+    const body=object(req.body);
+    if(Object.keys(body).length!==1)throw new InputError('Provide a domain only.');
+    res.json(await repository().verifyDomain(req.params,body.domain,verifyDomainOwnership));
   }));
   return router;
 }

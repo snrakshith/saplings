@@ -16,7 +16,8 @@
     "test:engineering:integration-fixtures": "node --experimental-strip-types --test tests/fixtures/batch-9.test.mjs tests/fixtures/batch-9-mcp.test.mjs tests/batch-9-reviewed-evidence.test.mjs tests/batch-9-compatibility-matrix.test.mjs tests/fixtures/batch-9-isolated-host.test.mjs tests/fixtures/batch-9-archive.test.mjs tests/fixtures/storage-governance-batch-10.test.mjs tests/fixtures/storage-cursor-batch-10.test.mjs tests/batch-10-storage-policy.test.mjs tests/fixtures/storage-signed-provider-batch-10.test.mjs tests/fixtures/batch-26-governance.test.mjs",
     "backup:snapshot": "node tools/backup/backup.mjs snapshot",
     "backup:validate": "node tools/backup/backup.mjs validate",
-    "backup:recover": "node tools/backup/backup.mjs recover"
+    "backup:recover": "node tools/backup/backup.mjs recover",
+    "test:website-delivery": "node --test tests/delivery-scope.test.mjs tests/website-delivery.test.mjs"
   },
   "dependencies": {
     "@opentelemetry/sdk-node": "0.301.2",

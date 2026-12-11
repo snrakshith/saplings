@@ -28,6 +28,8 @@ Connect approved GitHub App installation/repository grants and signed webhook ro
 
 ## Worker integration increment
 
-`runWebsiteJob` accepts a trusted isolated runner and the existing Saplings StorageAdapter put/get interface. It checks the pinned checkout receipt, verifies artifact hashes, uploads to a scope/attempt/digest prefix and reads each object back before marking the release ready. The artifact location is returned to the host but is not yet durably persisted for traffic activation. No production build runner or storage client is automatically started. Static secret injection explicitly fails closed. The DNS helper verifies a generated TXT token against DNS, but domain ownership records, Route 53 and certificate issuance are still outstanding.
+`runWebsiteJob` accepts a trusted isolated runner and the existing Saplings StorageAdapter put/get interface. It checks the pinned checkout receipt, verifies artifact hashes, uploads to a scope/attempt/digest prefix and reads each object back before marking the release ready. The artifact prefix is persisted in the SQLite release row and returned to the host; traffic activation is still not enabled. No production build runner or storage client is automatically started. Static secret injection explicitly fails closed. The DNS helper verifies a generated TXT token against DNS, but scope-owned domain records and UI are now implemented; Route 53 and certificate issuance are still outstanding.
 
 Run `pnpm --filter @saplings/console build` then `node --test platforms/podium/tests/delivery-scope.test.mjs platforms/podium/tests/website-delivery.test.mjs`. No tests executed here.
+
+Scoped domain challenge requests are durable, verification rechecks the TXT value, and a unique index prevents cross-scope ownership. No routing or certificate is created. PostgreSQL migration parity for the new domain and artifact columns remains outstanding.

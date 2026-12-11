@@ -20,7 +20,9 @@ export type WebsiteRelease = {
   createdAt: number;
   attempts: number;
   manifest: ArtifactManifest | null;
+  artifactPrefix: string | null;
 };
 export type ArtifactManifest = { files: { path: string; bytes: number; sha256: string }[]; digest: string };
 export type WebsiteTarget = { revision: number; releaseId: string | null };
-export type WebsiteInventory = { releases: WebsiteRelease[]; target: WebsiteTarget };
+export type WebsiteDomain = { domain: string; status: 'pending' | 'verified'; challenge: { name: string; value: string } };
+export type WebsiteInventory = { releases: WebsiteRelease[]; target: WebsiteTarget; domains: WebsiteDomain[] };

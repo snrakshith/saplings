@@ -355,6 +355,7 @@ export function operatorMayAccess(
     if (parts.length === 7) return read;
     if (parts[7] !== 'websites') return false;
     if (parts.length === 8) return read || (method === 'POST' && grant.role === 'editor');
+    if (parts[8] === 'domains') return method === 'POST' && ((parts.length === 9 && grant.role === 'editor') || (parts.length === 10 && parts[9] === 'verify' && grant.role === 'operator'));
     return method === 'POST' && grant.role === 'operator' && parts.length === 10 &&
       /^[a-f0-9-]{36}$/.test(parts[8] ?? '') && parts[9] === 'approve';
   }

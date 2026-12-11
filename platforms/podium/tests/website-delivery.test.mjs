@@ -75,3 +75,17 @@ test('isolated runner port verifies commit and storage bytes before settling', a
  assert.equal(await verifyDomainOwnership('example.org',proof.token,async()=>[['wrong']]),false);
  }finally{db.close();}
 });
+
+test('persisted DNS claims cannot be verified into another tenant scope',async()=>{
+ const db=new DatabaseSync(':memory:');
+ try{
+ db.exec("CREATE TABLE tenants(project_id TEXT,id TEXT,PRIMARY KEY(project_id,id)); INSERT INTO tenants VALUES('alpha','one'),('alpha','two');");
+ const store=new WebsiteStore(db),other={...scope,tenantId:'two'};
+ const a=store.requestDomain(scope,'example.org'),b=store.requestDomain(other,'example.org');
+ assert.notEqual(a.challenge.value,b.challenge.value);
+ await assert.rejects(store.verifyDomain(scope,'example.org',async()=>false));
+ assert.equal((await store.verifyDomain(scope,'example.org',async()=>true)).status,'verified');
+ await assert.rejects(store.verifyDomain(other,'example.org',async()=>true));
+ assert.equal(store.inventory(other).domains[0].status,'pending');
+ }finally{db.close();}
+});

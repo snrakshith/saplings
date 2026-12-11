@@ -69,7 +69,7 @@ export async function runWebsiteJob(store: WebsiteStore, scope: WebsiteScope, ru
     if (!alive() || result.checkedOutCommit !== release.plan.commit) throw Error('Unverified build commit.');
     const published = await publishStaticArtifacts(storage,scope,release,token,result.files,alive);
     if (!alive() || !store.heartbeat(scope,release.id,token)) throw Error('Lease lost.');
-    const settled = store.finish(scope,release.id,token,published.manifest.files);
+    const settled = store.finish(scope,release.id,token,published.manifest.files,published.prefix);
     return {release:settled, artifact:published};
   } catch {
     // Never persist raw runner output, provider errors or credentials. Stale workers cannot settle a newer lease.
