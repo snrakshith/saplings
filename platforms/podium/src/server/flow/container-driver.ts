@@ -10,6 +10,8 @@ type Dispatch = { scope:RuntimeScope; operation:RuntimeOperation; target:Deploym
 export interface ContainerHost {
  authorize(scope:RuntimeScope,operation:RuntimeOperation):Promise<boolean>;
  provider:DeploymentProvider;
+ /** Explicitly acknowledge renderer's actual fixed requests/limits; never infer from the requested intent. */
+ acceptResourceProfile(input:{scope:RuntimeScope;operation:RuntimeOperation;requests:{cpu:string;memory:string};limits:{cpu:string;memory:string}}):Promise<boolean>;
  dispatch(input:Dispatch, apply:()=>Promise<void>):Promise<'submitted'|'rejected-before-write'|'unknown'>;
 }
 function desired(scope:RuntimeScope,operation:RuntimeOperation){
@@ -28,12 +30,13 @@ function desired(scope:RuntimeScope,operation:RuntimeOperation){
  * Binding identity must be stable across apply and observation. No automatic retries. */
 export function createEksRuntimeDriver(host:ContainerHost):RuntimeDriver {
  const bindings=new Map<string,string>();
+ const profile=(scope:RuntimeScope,operation:RuntimeOperation)=>host.acceptResourceProfile({scope,operation,requests:{cpu:'100m',memory:'128Mi'},limits:{cpu:'1',memory:'512Mi'}});
  const key=(scope:RuntimeScope,op:RuntimeOperation)=>createHash('sha256').update(JSON.stringify([scope.projectId,scope.tenantId,scope.environment,op.id])).digest('hex');
  return {
-  async authorize(scope,operation){return desired(scope,operation)!==null&&!!host.provider.bindingIdentity&&await host.authorize(scope,operation);},
+  async authorize(scope,operation){return desired(scope,operation)!==null&&!!host.provider.bindingIdentity&&await profile(scope,operation)&&await host.authorize(scope,operation);},
   async execute({scope,operation,fence,signal}){
    const d=desired(scope,operation);
-   if(!d||signal.aborted||!host.provider.bindingIdentity||!await host.authorize(scope,operation))return 'rejected-before-write';
+   if(!d||signal.aborted||!host.provider.bindingIdentity||!await profile(scope,operation)||!await host.authorize(scope,operation))return 'rejected-before-write';
    const binding=await host.provider.bindingIdentity(d.target);
    if(!binding)return 'rejected-before-write';
    await host.provider.validate(d.target,d.workload);
@@ -41,7 +44,7 @@ export function createEksRuntimeDriver(host:ContainerHost):RuntimeDriver {
    const k=key(scope,operation);
    if(bindings.size>=1000)return 'rejected-before-write';
    const result=await host.dispatch({scope,operation,...d,binding,fence,signal},async()=>{
-    if(signal.aborted||!await host.authorize(scope,operation)||await host.provider.bindingIdentity!(d.target)!==binding)throw Error('Dispatch authorization or binding changed.');
+    if(signal.aborted||!await profile(scope,operation)||!await host.authorize(scope,operation)||await host.provider.bindingIdentity!(d.target)!==binding)throw Error('Dispatch authorization or binding changed.');
     await host.provider.apply(d.target,d.workload,k,binding);
    });
    if(result==='submitted')bindings.set(k,binding);

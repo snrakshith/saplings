@@ -33,9 +33,22 @@ test('EKS driver requires stable host binding and dispatch gate',async()=>{
  let binding='fixture-binding',applies=0;
  const operation=op({kind:'container',name:'api',spec:{image:'registry.example.org/app@sha256:'+'a'.repeat(64),port:8080,target:'eks',runtime:'node'}});
  const provider={async bindingIdentity(){return binding;},async validate(){},async apply(){applies++;},async matches(){return true;}};
- const host={provider,async authorize(){return true;},async dispatch(_input,apply){await apply();return 'submitted';}};
+ const host={provider,async authorize(){return true;},async acceptResourceProfile(){return true;},async dispatch(_input,apply){await apply();return 'submitted';}};
  const driver=createEksRuntimeDriver(host),input={scope,operation,signal,fence:'fixture-fence'};
  assert.equal(await driver.execute(input),'submitted');assert.equal(applies,1);
  binding='other-binding';assert.equal(await driver.observe(input),'unknown');
  const denied=createEksRuntimeDriver({...host,async authorize(){return false;}});assert.equal(await denied.execute(input),'rejected-before-write');assert.equal(applies,1);
+});
+
+test('artifact evidence rejects wrong scope, digest, expired statements and tampering',async()=>{
+ const {generateKeyPairSync,sign}=await import('node:crypto');
+ const {artifactEvidenceBytes,verifyArtifactEvidence}=await import('../dist/server/delivery/artifact-evidence.js');
+ const {publicKey,privateKey}=generateKeyPairSync('ed25519');
+ const pem=publicKey.export({type:'spki',format:'pem'});
+ const now=Date.now(),e={scope,operationId:'fixture-op',sourceCommit:'a'.repeat(40),artifactDigest:'b'.repeat(64),builderId:'runner-1',issuedAt:now};
+ const signature=sign(null,artifactEvidenceBytes(e),privateKey).toString('base64url');
+ assert.equal(verifyArtifactEvidence(e,signature,e,pem,now),true);
+ assert.equal(verifyArtifactEvidence(e,signature,{...e,scope:{...scope,tenantId:'other'}},pem,now),false);
+ assert.equal(verifyArtifactEvidence({...e,artifactDigest:'c'.repeat(64)},signature,e,pem,now),false);
+ assert.equal(verifyArtifactEvidence(e,signature,e,pem,now+86400001),false);
 });

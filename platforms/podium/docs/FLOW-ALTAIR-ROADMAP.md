@@ -240,21 +240,21 @@ Status: **implemented** = code/documentation present, not runtime-verified; **pa
 
 | ID | Task | Development status |
 | --- | --- | --- |
-| PFA-12-01 | Threat model | Planned |
+| PFA-12-01 | Threat model | Implemented |
 | PFA-12-02 | OIDC production qualification | Planned |
 | PFA-12-03 | Cross-tenant adversarial tests | Partial |
 | PFA-12-04 | Secrets redaction | Partial |
 | PFA-12-05 | Build sandbox penetration testing | Planned |
 | PFA-12-06 | Supply chain SBOM | Planned |
 | PFA-12-07 | Artifact attestations | Partial |
-| PFA-12-08 | Provider IAM least privilege | Planned |
-| PFA-12-09 | Operator compatibility matrix | Planned |
+| PFA-12-08 | Provider IAM least privilege | Partial |
+| PFA-12-09 | Operator compatibility matrix | Partial |
 | PFA-12-10 | CI regression gates | Partial |
 | PFA-12-11 | Backup/restore qualification | Planned |
 | PFA-12-12 | Performance and capacity testing | Planned |
-| PFA-12-13 | SLO and alert runbooks | Planned |
-| PFA-12-14 | Production rollout checklist | Planned |
-| PFA-12-15 | Release evidence and signoff | Planned |
+| PFA-12-13 | SLO and alert runbooks | Implemented |
+| PFA-12-14 | Production rollout checklist | Implemented |
+| PFA-12-15 | Release evidence and signoff | Partial |
 
 ## Evidence and remaining development
 
@@ -295,3 +295,7 @@ Added non-applied ECS Fargate task-definition previews with supported CPU/memory
 ## Batches 6, 7, 11 and 12 increment
 
 Opt-in EKS driver reuses the existing infrastructure provider with host-owned binding, authorization and dispatch gate. Native mobile driver composition requires verified checkout, platform runner and signing receipt; frozen output artifact discovery now hashes Android APK/AAB and iOS IPA files and rejects symlinks. No concrete native runner, registry or store client is enabled. Shared operation totals, filters, details and explicit scope labels added to existing workspaces. Runtime telemetry uses the existing observability package with enum-only attributes. Added contract tests and a combined delivery qualification script; tests not run in connector environment. Production evidence and threat-model follow-up remain open.
+
+### Qualification increment
+
+See [qualification and threat model](FLOW-ALTAIR-QUALIFICATION.md) for security boundaries, proposed SLOs, release checklist and evidence requirements. Added scope-bound Ed25519 artifact evidence verification and negative test code; no full signing pipeline or actual qualification run. EKS host must explicitly accept fixed resource profile, and custom sizing remains unsupported. No provider/CI/browser verification executed.
