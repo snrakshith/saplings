@@ -108,7 +108,8 @@
     "build:uikit": "pnpm run build:types && pnpm --filter @saplings/uikit run build",
     "check:uikit-consumers": "node scripts/check-uikit-consumers.mjs",
     "build:capabilities": "tsc -p capabilities/tsconfig.json",
-    "typecheck:capabilities": "tsc --noEmit -p capabilities/tsconfig.json"
+    "typecheck:capabilities": "tsc --noEmit -p capabilities/tsconfig.json",
+    "audit:podium-layout": "node scripts/podium-layout-audit.mjs"
   },
   "devDependencies": {
     "@aws-sdk/client-s3": "^3.0.0",
