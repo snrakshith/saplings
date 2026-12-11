@@ -1,6 +1,6 @@
 # Saplings Developer Console
 
-For source layout, domain ownership and the compatibility policy, see [Console source structure](docs/STRUCTURE.md).
+For source layout, domain ownership and the compatibility policy, see [Console source structure](docs/STRUCTURE.md) and [canonical layout closure](docs/LAYOUT-CLOSURE.md).
 
 Batch acceptance records, historical integration patches and handoff runbooks are consolidated in [BATCHES.md](docs/BATCHES.md). The application template library is maintained in [templates/](templates/README.md). Executable template governance and production evidence tooling live in `shared/templates/` and `tools/acceptance/production-evidence/` respectively. The standalone native storage broker lives in `runtime/storage/`.
 

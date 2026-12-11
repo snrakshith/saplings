@@ -29,8 +29,14 @@ for (const path of [
   assert.ok(tracked.includes(path), 'Missing infrastructure asset: ' + path);
 assert.ok(!tracked.includes('packages/infra/kubernetes/runner-cronjob.yaml'));
 assert.ok(!tracked.some((path) => path.startsWith('templates/')));
-assert.ok(lstatSync('templates').isSymbolicLink());
-assert.equal(readlinkSync('templates'), 'platforms/podium/templates');
+// During the internal migration the only permitted old entry is the relative symlink.
+// The final layout audit requires it to be absent.
+if (tracked.includes('templates')) {
+  assert.ok(lstatSync('templates').isSymbolicLink());
+  assert.equal(readlinkSync('templates'), 'platforms/podium/templates');
+} else {
+  assert.throws(() => lstatSync('templates'), { code: 'ENOENT' });
+}
 assert.ok(tracked.includes('platforms/podium/templates/manifest.json'));
 assert.ok(tracked.includes('platforms/podium/templates/starter/package.json'));
 console.log('Canonical Podium Starter exists; no duplicate template source is tracked.');

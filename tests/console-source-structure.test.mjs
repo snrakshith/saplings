@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { test } from 'vitest';
@@ -81,16 +81,19 @@ const moves = [
   ['server/personal-settings.ts', 'server/settings/personal-settings.ts'],
 ];
 
-test('console capability modules retain their original import entry points', () => {
+test('console capability modules own one canonical implementation', () => {
   for (const [legacy, canonical] of moves) {
-    const old = readFileSync(resolve(source, legacy), 'utf8');
     const actual = readFileSync(resolve(source, canonical), 'utf8');
-    const statement = old.match(/export \* from '([^']+)';/);
-    assert.ok(statement, legacy + ' must be a compatibility re-export');
-    assert.equal(
-      resolve(source, dirname(legacy), statement[1]),
-      resolve(source, canonical.replace(/\.(tsx|ts)$/, '.js')),
-    );
+    // Existing wrappers are transitional; do not require them to be retained.
+    if (existsSync(resolve(source, legacy))) {
+      const old = readFileSync(resolve(source, legacy), 'utf8');
+      const statement = old.match(/^\/\/[^\n]*\nexport \* from '([^']+)';\s*$/);
+      assert.ok(statement, legacy + ' must not contain another implementation');
+      assert.equal(
+        resolve(source, dirname(legacy), statement[1]),
+        resolve(source, canonical.replace(/\.(tsx|ts)$/, '.js')),
+      );
+    }
     assert.ok(
       !/^\s*\/\/[^\n]*\nexport \* from /.test(actual),
       canonical + ' must own implementation',

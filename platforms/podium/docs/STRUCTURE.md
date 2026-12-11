@@ -2,8 +2,9 @@
 
 The console is organized by business capability, rather than by delivery batch. The
 implementation modules below are the canonical location for maintenance. Existing
-flat import paths are compatibility entry points (re-exports only); do not add
-business logic to them. New code should import the domain implementation directly.
+flat import paths are temporary compatibility entry points (re-exports only).
+Use canonical domain implementations and remove wrappers after internal callers migrate.
+See [layout closure](LAYOUT-CLOSURE.md) for the repository-wide reconciliation procedure.
 
 ```text
 platforms/podium/
@@ -86,8 +87,8 @@ platforms/podium/
 ```
 
 The previous `ops/`, `storage-broker/` and `template-governance/`
-paths contain compatibility entry points only. Direct CLI invocations and imports
-remain supported while new scripts use the canonical locations. The storage
+paths contain compatibility entry points only. Migrate all internal CLI invocations and imports to the canonical locations before
+removing the compatibility paths. No external compatibility requirement exists. The storage
 broker is independent of the console HTTP process; template governance stays
 outside the TypeScript output tree so both emitted server code and source tests
 can load the same ESM implementation. Standalone Node test suites use the
@@ -102,8 +103,8 @@ running a second copy of the same suite.
 - Place capability-specific implementations in the owning domain; shared
   contracts and genuinely cross-domain utilities remain outside feature folders.
 - Do not introduce new batch-numbered implementation directories.
-- Keep legacy module entry points until their consumers, including compiled
-  integration tests and external scripts, have been verified. They do not
+- Remove legacy module entry points once their internal callers, including compiled
+  integration tests and operational scripts, have been migrated. They do not
   contain a second implementation.
 - The existing fixture, operational, deployment, and build entry points are
   intentionally unchanged. Remaining flat server utilities and source-tested
@@ -148,7 +149,7 @@ a structural change does not by itself prove runtime equivalence.
 Sidebar and tenant tab destinations share one typed navigation registry. The
 sidebar does not grant authorization. The top-level workspace selection remains
 the source of truth for project, tenant and environment. Compatibility entry
-points deliberately remain; do not put new implementations in them.
+points remain only during the internal migration; do not add new aliases.
 
 The current reorganization moves 43 frontend modules and 12 server modules
 into capability folders. HTTP route registration, database migrations, build
@@ -157,4 +158,4 @@ packages are unchanged. Some server root modules remain intentionally stable.
 
 ## Template ownership
 
-The canonical template source is `platforms/podium/templates/`. Its internal scaffold layout and public package names are unchanged. The repository-root `templates` symbolic link is a temporary compatibility path for older callers, not a second source tree. Keep independent runtime, deployment, fixture and test entry points stable until their consumers are verified.
+The canonical template source is `platforms/podium/templates/`. Its internal scaffold layout and public package names are unchanged. The repository-root `templates` symbolic link is a temporary internal migration path, not a second source tree. Keep independent runtime, deployment, fixture and test entry points stable until their consumers are verified.
