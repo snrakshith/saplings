@@ -9,7 +9,7 @@ Podium is a greenfield application without live downstream consumers. Keep one i
 - `shared/templates/`: governance contracts, not copies of scaffold source.
 - `runtime/storage/`: standalone broker.
 - `tools/`: operational tooling.
-- `tests/` (future move): regression and fixture suites with existing discovery and invocation semantics preserved.
+- `tests/`: regression and fixture suites with existing discovery and invocation semantics preserved.
 - `docs/`: current architecture, runbooks and retained historical acceptance material.
 
 The old root template symlink and explicitly marked re-export modules are temporary internal migration aids. Do not create additional aliases. A duplicate implementation is different from a re-export; inspect and preserve the actual canonical code before removing any wrapper.

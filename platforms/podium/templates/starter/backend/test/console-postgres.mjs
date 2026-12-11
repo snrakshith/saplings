@@ -1,13 +1,13 @@
 // Disposable database only. Resolve pg from the existing Starter workspace, no new dependency.
 import pg from 'pg';
-import { runConfigMigrationContract } from '../../../../test/postgres-config-migration-contract.mjs';
-import { runBatch18PostgresContract } from '../../../../test/postgres-batch18-contract.mjs';
-import { runInfrastructureDispatchContract } from '../../../../test/postgres-infrastructure-dispatch-contract.mjs';
-import { runManagedGrantContract } from '../../../../test/postgres-managed-grants-contract.mjs';
-import { runReleaseRepositoryContract } from '../../../../test/postgres-release-repository-contract.mjs';
-import { runHostCoordinationContract } from '../../../../test/postgres-host-coordination-contract.mjs';
-import { runAuditRepositoryContract } from '../../../../test/postgres-audit-repository-contract.mjs';
-import { runAuditMigrationContract } from '../../../../test/postgres-audit-migration-contract.mjs';
+import { runConfigMigrationContract } from '../../../../tests/postgres-config-migration-contract.mjs';
+import { runBatch18PostgresContract } from '../../../../tests/postgres-batch18-contract.mjs';
+import { runInfrastructureDispatchContract } from '../../../../tests/postgres-infrastructure-dispatch-contract.mjs';
+import { runManagedGrantContract } from '../../../../tests/postgres-managed-grants-contract.mjs';
+import { runReleaseRepositoryContract } from '../../../../tests/postgres-release-repository-contract.mjs';
+import { runHostCoordinationContract } from '../../../../tests/postgres-host-coordination-contract.mjs';
+import { runAuditRepositoryContract } from '../../../../tests/postgres-audit-repository-contract.mjs';
+import { runAuditMigrationContract } from '../../../../tests/postgres-audit-migration-contract.mjs';
 const raw = process.env.SAPLINGS_CONSOLE_TEST_DATABASE_URL;
 if (process.env.SAPLINGS_CONSOLE_POSTGRES_TEST !== '1' || !raw)
   throw Error('Explicit disposable PostgreSQL acceptance opt-in required.');

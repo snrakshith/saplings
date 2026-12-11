@@ -11,7 +11,6 @@ platforms/podium/
   docs/                           Architecture and acceptance records
   templates/                      Application templates and starter/scaffold library
   deploy/                         Helm and deployment assets
-  fixtures/                       Mock providers and acceptance fixtures
   tools/
     backup/                      Database snapshot and recovery tooling
     identity/                    Host-only native configuration export
@@ -21,7 +20,8 @@ platforms/podium/
     storage/                     Independently deployable native storage broker
   shared/
     templates/                   Build-independent template governance and contracts
-  test/                           Browser and engineering regression suites
+  tests/                          Browser and engineering regression suites
+    fixtures/                     Mock providers and acceptance fixtures
   src/
     contracts.ts                   Shared API contracts
     environments.ts               Environment definitions
@@ -122,7 +122,7 @@ pnpm run test:console:fixtures
 pnpm --filter @saplings/console run test:engineering:node
 pnpm --filter @saplings/console run test:engineering:integration-fixtures
 pnpm --filter @saplings/console run test:storage-broker
-node --experimental-strip-types --test platforms/podium/test/batch-8-*.test.mjs
+node --experimental-strip-types --test platforms/podium/tests/batch-8-*.test.mjs
 ```
 
 Run the existing browser and PostgreSQL contract suites using their established
