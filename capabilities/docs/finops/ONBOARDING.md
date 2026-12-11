@@ -8,9 +8,9 @@
 ## First steps
 1. From `capabilities/`, run `npm install`.
 2. Run `npm run build` to compile all capability modules.
-3. Read `references/O_Cost_Management_Resource_Accounting.pdf` and this package's `docs/HLD.md` / `docs/LLD.md`.
+3. Read [O_Cost_Management_Resource_Accounting.pdf](../O_Cost_Management_Resource_Accounting.pdf) and [HLD](HLD.md) / [LLD](LLD.md).
 4. Import exports from `@saplings/capabilities/finops` in a consumer that has installed the built capabilities package.
-5. Check source in `src/index.ts` for the actual exported interfaces.
+5. Check source at [`src/finops/index.ts`](../../src/finops/index.ts) for the actual exported interfaces.
 
 ## Development workflow
 - Extend the typed contract with backwards compatibility in mind.

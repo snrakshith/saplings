@@ -1,10 +1,10 @@
 # Low-Level Design — Finops
 
 ## Package identity
-`@saplings/capabilities/finops` · `packages/finops/src/index.ts` · ESM/TypeScript.
+`@saplings/capabilities/finops` · `src/finops/index.ts` · ESM/TypeScript.
 
 ## Implementation map
-The exported interfaces, functions, and classes in `src/index.ts` are the **current executable contract**. Read that file before integrating; this document describes responsibilities rather than claiming unimplemented APIs exist.
+The exported interfaces, functions, and classes in [`src/finops/index.ts`](../../src/finops/index.ts) are the **current executable contract**. Read that file before integrating; this document describes responsibilities rather than claiming unimplemented APIs exist.
 
 ## Implemented mechanics
 - Input is represented by typed objects, with validation performed in the public entry points.

@@ -1,7 +1,7 @@
 # High-Level Design — Finops
 
 ## Source of truth
-`references/O_Cost_Management_Resource_Accounting.pdf` (original supplied capability PDF, preserved verbatim).
+[O_Cost_Management_Resource_Accounting.pdf](../O_Cost_Management_Resource_Accounting.pdf) (original supplied capability PDF, preserved verbatim).
 
 ## Intent and boundary
 Attribute shared infrastructure consumption to the tenants, projects, services, and environments that cause it, then make cost, budget, and capacity signals actionable.
@@ -11,7 +11,7 @@ Usage attribution Capture resource consumption with stable resource IDs, ownersh
 
 ## Proposed architecture
 - **Package subpath:** `@saplings/capabilities/finops`.
-- **Entry point:** `src/index.ts`; typed public API, with a local/reference implementation.
+- **Entry point:** [`src/finops/index.ts`](../../src/finops/index.ts); typed public API, with a local/reference implementation.
 - **Consumers:** domain services and shared infrastructure that need this capability.
 - **Authority:** domain services continue to own product-specific business decisions.
 - **Deployment:** this package is a library/contract, **not automatically a standalone microservice**. Persistent/shared concerns will need external adapters and an owner-operated control plane when productionized.

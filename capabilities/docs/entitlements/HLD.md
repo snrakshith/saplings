@@ -1,7 +1,7 @@
 # High-Level Design — Entitlements
 
 ## Source of truth
-`references/F_Entitlements_Plans_Commercial_Controls.pdf` (original supplied capability PDF, preserved verbatim).
+[F_Entitlements_Plans_Commercial_Controls.pdf](../F_Entitlements_Plans_Commercial_Controls.pdf) (original supplied capability PDF, preserved verbatim).
 
 ## Intent and boundary
 Give product domains a single, reliable way to evaluate plan capabilities, quotas, trials, subscription states, and billable usage without duplicating commercial policy.
@@ -11,7 +11,7 @@ Plans and entitlements Represent plans, feature capabilities, limits, add-ons, a
 
 ## Proposed architecture
 - **Package subpath:** `@saplings/capabilities/entitlements`.
-- **Entry point:** `src/index.ts`; typed public API, with a local/reference implementation.
+- **Entry point:** [`src/entitlements/index.ts`](../../src/entitlements/index.ts); typed public API, with a local/reference implementation.
 - **Consumers:** domain services and shared infrastructure that need this capability.
 - **Authority:** domain services continue to own product-specific business decisions.
 - **Deployment:** this package is a library/contract, **not automatically a standalone microservice**. Persistent/shared concerns will need external adapters and an owner-operated control plane when productionized.
