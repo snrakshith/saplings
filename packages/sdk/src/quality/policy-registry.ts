@@ -2,7 +2,7 @@ import type { ActorContext, Store } from '../types.js';
 import { atomic, fail, integer, scope, text } from '../runtime/primitives.js';
 export type GateKind='contract'|'security'|'isolation'|'performance'|'accessibility'|'localization'|'release';
 export interface QualityGate {id:string;kind:GateKind;owner:string;severity:'blocker'|'warning';threshold:number;metric:string;direction:'min'|'max'}
-export interface GateObservation {gateId:string;value:number;recordedAt:string;revision:number}
+export interface GateObservation {gateId:string;value:number;recordedAt:string;revision:number;runnerFailed?:boolean}
 type StoredGate=QualityGate&{revision:number};
 type StoredObservation=GateObservation&{id:string};
 export class QualityPolicyRegistry {
@@ -20,7 +20,7 @@ export class QualityPolicyRegistry {
   async evaluate(ctx:ActorContext,limit=100,after?:string){
     scope(ctx);await this.authorize(ctx,'quality:read');integer(limit,'limit',1,500);
     return atomic(this.store,ctx.tenantId,async tx=>{if(!tx.page)throw Error('Cursor pagination required');const batch=await tx.page<StoredGate>(ctx.tenantId,'quality-gates',limit,after);
-      const items=await Promise.all(batch.items.map(async g=>{const o=await tx.get<StoredObservation>(ctx.tenantId,'quality-observations',g.id);const pass=o&&(g.direction==='min'?o.value>=g.threshold:o.value<=g.threshold);return {gateId:g.id,kind:g.kind,status:!o||o.revision!==g.revision?'unknown':pass?'pass':'fail',blocker:g.severity==='blocker',owner:g.owner};}));return {items,next:batch.next};
+      const items=await Promise.all(batch.items.map(async g=>{const o=await tx.get<StoredObservation>(ctx.tenantId,'quality-observations',g.id);const pass=o&&!o.runnerFailed&&(g.direction==='min'?o.value>=g.threshold:o.value<=g.threshold);return {gateId:g.id,kind:g.kind,status:!o||o.revision!==g.revision?'unknown':pass?'pass':'fail',blocker:g.severity==='blocker',owner:g.owner};}));return {items,next:batch.next};
     });
   }
 }
@@ -32,9 +32,10 @@ export async function ingestQualityReport(registry:QualityPolicyRegistry,ctx:Act
   const observations:GateObservation[]=[];
   for(const m of mappings){
     const matches=report.results.filter(r=>r.suite===m.suite);
-    if(matches.length!==1||matches[0].status!=='passed')continue;
+    if(matches.length!==1||matches[0].status==='skipped')continue;
     const suite=matches[0],metric=suite.metrics&&Object.hasOwn(suite.metrics,m.metric)?suite.metrics[m.metric]:undefined;
-    if(!metric||!Number.isFinite(metric.value))continue;
+    if(suite.status==='failed'){observations.push({gateId:m.gateId,revision:m.revision,value:0,recordedAt:suite.finishedAt,runnerFailed:true});continue;}
+    if(suite.status!=='passed'||!metric||!Number.isFinite(metric.value))continue;
     observations.push({gateId:m.gateId,revision:m.revision,value:metric.value,recordedAt:suite.finishedAt});
   }
   for(const o of observations)await registry.record(ctx,o);

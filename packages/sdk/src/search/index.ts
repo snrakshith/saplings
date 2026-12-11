@@ -10,6 +10,7 @@ export class TenantSearchIndex {
     if (!Number.isSafeInteger(doc.version) || doc.version < 1 || !Number.isFinite(Date.parse(doc.updatedAt))) throw new Error('Invalid document revision');
     return atomic(this.store, ctx.tenantId, async tx => {
       const previous = await tx.get<SearchDocument>(ctx.tenantId, 'search-documents', doc.id);
+      if(previous?.version===doc.version&&JSON.stringify(previous)===JSON.stringify(doc))return;
       if (previous && previous.version >= doc.version) throw new Error('Stale search document');
       await tx.put(ctx.tenantId, 'search-documents', structuredClone(doc));
     });

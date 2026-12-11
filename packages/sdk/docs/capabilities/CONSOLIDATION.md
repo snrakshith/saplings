@@ -15,7 +15,7 @@ Greenfield: no standalone capabilities package or compatibility layer. The SDK o
 | I Data lifecycle | Tenant-scoped assets and shared legal hold enforcement; physical erasure via GovernanceService | Pending |
 | J Coordination | Transactional compare-and-set, idempotency and leases | Pending |
 | K Execution | Automation, jobs, worker runtime and drain gate | Pending |
-| L Communications | Published template and preference resolution, retry exports; durable communication queue and worker dispatch with idempotent driver | Pending |
+| L Communications | Published template and preference resolution, retry exports; durable communication queue, native inbox delivery and external idempotent driver boundary | Pending |
 | M Audit compliance | Transactional tenant hash chain with canonical audit events; Store and PostgreSQL append-only guard | Pending |
 | N Control plane | Desired-state persistence and ProviderOperations; persisted provider-kind binding and explicit retry revision | Pending |
 | O FinOps | Tenant ledger and budgets; replay-safe provider page ingestion and AWS Cost Explorer adapter for finalized USD costs | Pending |
@@ -30,7 +30,7 @@ Greenfield: no standalone capabilities package or compatibility layer. The SDK o
 | 1 Inventory and ownership | Implementation complete | Automated runtime reference/export/document inventory check added; execution pending |
 | 2 Commercial/runtime | Implementation complete (subscription-aware API) | Validate plan quota behavior and worker orchestration in CI; hosts must use meterSubscription for plan limits |
 | 3 Context/security/data/audit | Implementation complete for scoped protections | Apply PostgreSQL migration 0007 and run live non-owner mutation tests; external anchoring remains deployment work |
-| 4 Communications/control-plane/developer/quality | Implementation substantially complete; external delivery pending | Podium ADR UI and quality publisher wired, failed provisioning retry reset; external delivery driver configuration and verification pending |
+| 4 Communications/control-plane/developer/quality | Implementation substantially complete; external delivery pending | Podium ADR UI and quality publisher wired, failed provisioning retry reset, native inbox delivery wired; external delivery driver configuration and verification pending |
 | 5 Globalization/accessibility/search/FinOps/AI | Implementation substantially complete; adoption and validation pending | Indexed search lifecycle, AWS cost adapter and AI factory implemented; broader UI adoption and live provider configuration pending |
 | 6 Documentation/package cleanup | Structural implementation complete | Historical examples explicitly archived; npm pack and current guide verification pending |
 | 7 Verification | Partial | Added integration regression cases and static gate; build, typecheck, test, pack and CI execution pending |
@@ -60,8 +60,8 @@ No closure percentage implies production qualification. Do not merge until requi
 ## Batches 4–5 host integration notes
 
 - Podium catalog stays authoritative; SDK decisions use a separate project-scoped SQLiteStore in the default console process, or an injected Store in createConsoleApp. Decision records cite the observed component revision; the two stores do not share an atomic transaction. Do not infer tenant identity from a component ID. Multi-replica hosts must configure a shared durable Store.
-- QualityOrchestrator.run accepts publishReport: qualityReportPublisher(registry, context, mappings). Only passed suites contribute metric observations; skipped and failed suites do not create passing evidence. A release gate must also evaluate the actual report status and freshness.
+- QualityOrchestrator.run accepts publishReport: qualityReportPublisher(registry, context, mappings). Passed suites contribute metric observations; failed suites explicitly fail the mapped gate; skipped suites provide no new evidence. A release gate must also evaluate the actual report status and freshness.
 - IndexedTenantSearch accepts the existing @saplings/search SQLite adapter. Store is authoritative; index update failures can be repaired with rebuild pages; serialize index writes and rebuilds per tenant. Search rejects stale revisions and rechecks ACLs. No external provider credentials are required for fixture tests.
 - createAwsCostProvider accepts a credentialed Cost Explorer aggregate client and a fixed tenant/project/tag/date binding. Only finalized nonnegative USD UnblendedCost is imported; per-service daily values round to cents. Conflicting corrections fail instead of silently changing historical costs; refunds, overlapping tags and adjustments require reconciliation by the host.
 - configureModelGateway accepts the existing @saplings/ai createGenerationClient, configured provider and budget. No external provider call is executed as part of this change.
-- External notifications still require a durable provider-specific idempotency implementation. Live provider verification and browser tests are not claimed complete.
+- Native in-app delivery reuses sendInAppNotification and its transactional event key. External notifications still require a durable provider-specific idempotency implementation. Live provider verification and browser tests are not claimed complete.

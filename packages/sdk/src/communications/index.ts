@@ -65,3 +65,18 @@ export async function deliverCommunication(store:Store,ctx:ActorContext,id:strin
     return {status};
   });
 }
+
+import { sendInAppNotification } from '../domains/notifications.js';
+/** Uses the existing SDK inbox, not a parallel notification collection. */
+export function communicationDriver(store:Store,ctx:ActorContext,external?:CommunicationDeliveryDriver):CommunicationDeliveryDriver{
+  return async(input,signal)=>{
+    scope(ctx);signal.throwIfAborted();
+    if(input.tenantId!==ctx.tenantId)return fail('Delivery tenant mismatch','FORBIDDEN',403);
+    if(input.channel==='inapp'){
+      const row=await sendInAppNotification(store,ctx,{to:input.subjectId,body:input.body,eventKey:input.idempotencyKey});
+      return {id:row.id};
+    }
+    if(!external)return fail('External notification driver required','CONFIG_REQUIRED',503);
+    return external(input,signal);
+  };
+}

@@ -1,4 +1,4 @@
-import { deliverCommunication, type CommunicationDeliveryDriver } from '../communications/index.js';
+import { deliverCommunication, communicationDriver, type CommunicationDeliveryDriver } from '../communications/index.js';
 import type { SaplingSDK } from '../index.js';
 import { executeSupportEscalation } from '../platform/support-operations.js';
 import type { ActorContext, JsonRecord } from '../types.js';
@@ -68,8 +68,7 @@ export class WorkerRuntime {
       }
     });
     w.register('communication.deliver', async (c,i,signal) => {
-      if (!this.settings.communicationDelivery) return fail('Idempotent communication driver required','CONFIG_REQUIRED',503);
-      return deliverCommunication(sdk.store,c,text(i.intentId,'intent',200),this.settings.communicationDelivery,signal);
+      return deliverCommunication(sdk.store,c,text(i.intentId,'intent',200),communicationDriver(sdk.store,c,this.settings.communicationDelivery),signal);
     });
     w.register('notification.retry', async (c, i, signal) =>
       new NotificationRetry(sdk.store, this.settings.notificationRetry).execute(
