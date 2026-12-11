@@ -1,0 +1,37 @@
+/** Host-supplied disposable PostgreSQL pools only. */
+import assert from 'node:assert/strict';
+import { randomUUID } from 'node:crypto';
+import { migratePostgres } from '../dist/server/persistence/postgres/postgres-repository.js';
+import { PostgresWebsiteRepository } from '../dist/server/persistence/postgres/postgres-website-repository.js';
+export async function runWebsitePostgresContract(pool,peerPool=pool) {
+ await migratePostgres(pool);
+ const project='flow-'+randomUUID(), scope={projectId:project,tenantId:'one',environment:'staging'}, other={...scope,tenantId:'two'};
+ const a=new PostgresWebsiteRepository(pool), b=new PostgresWebsiteRepository(peerPool);
+ try {
+ await pool.query('INSERT INTO console_pg_projects(id,name) VALUES($1,$2)',[project,'Flow fixture']);
+ for(const tenant of ['one','two']) await pool.query("INSERT INTO console_pg_tenants(project_id,id,name,config) VALUES($1,$2,$2,'{}'::jsonb)",[project,tenant]);
+ const plan={repository:'owner/repo',commit:'a'.repeat(40),framework:'vite'};
+ const [first,repeat]=await Promise.all([a.request(scope,'editor','fixture-request-12345',plan),b.request(scope,'editor','fixture-request-12345',plan)]);
+ assert.equal(first.id,repeat.id);
+ assert.equal((await a.inventory(other)).releases.length,0);
+ await assert.rejects(a.approve(scope,first.id,'editor'));
+ await a.approve(scope,first.id,'operator');
+ const claims=await Promise.all([a.claim(scope),b.claim(scope)]), winner=claims.find(Boolean);
+ assert.equal(claims.filter(Boolean).length,1);
+ await pool.query('UPDATE console_pg_website_releases SET lease_until=0 WHERE project_id=$1',[project]);
+ const recovered=await b.claim(scope);assert.ok(recovered);
+ await assert.rejects(a.finish(scope,first.id,winner.token,[{path:'index.html',bytes:1,sha256:'b'.repeat(64)}]));
+ assert.equal(await b.heartbeat(scope,first.id,recovered.token),true);
+ await b.finish(scope,first.id,recovered.token,[{path:'index.html',bytes:1,sha256:'b'.repeat(64)}]);
+ assert.equal((await a.selectRelease(scope,first.id,0,'operator')).revision,1);
+ await assert.rejects(b.selectRelease(scope,first.id,0,'operator'));
+ const domain='fixture-'+randomUUID()+'.example.org';
+ await a.requestDomain(scope,domain);await b.requestDomain(other,domain);
+ await a.verifyDomain(scope,domain,async()=>true);
+ await assert.rejects(b.verifyDomain(other,domain,async()=>true));
+ } finally {
+ for(const table of ['console_pg_website_promotions','console_pg_website_targets','console_pg_website_releases','console_pg_website_domains','console_pg_tenants'])
+  await pool.query('DELETE FROM '+table+' WHERE project_id=$1',[project]);
+ await pool.query('DELETE FROM console_pg_projects WHERE id=$1',[project]);
+ }
+}

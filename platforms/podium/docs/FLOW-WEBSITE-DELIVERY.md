@@ -33,3 +33,7 @@ Connect approved GitHub App installation/repository grants and signed webhook ro
 Run `pnpm --filter @saplings/console build` then `node --test platforms/podium/tests/delivery-scope.test.mjs platforms/podium/tests/website-delivery.test.mjs`. No tests executed here.
 
 Scoped domain challenge requests are durable, verification rechecks the TXT value, and a unique index prevents cross-scope ownership. No routing or certificate is created. PostgreSQL migration parity for the new domain and artifact columns remains outstanding.
+
+## PostgreSQL parity increment
+
+Migration 10 is registered in the canonical migration ledger. `PostgresWebsiteRepository` supports the website queue, scope, domains and release selection; it is not wired into the active HTTP host. The opt-in `tests/postgres-website-delivery-contract.mjs` exercises two pools with an isolated database, including stale worker fencing and duplicate domain claims. The runtime still refuses mixed persistence; coordinated cutover and all legacy Flow/Altair schemas remain outstanding. No PostgreSQL contract was run here.

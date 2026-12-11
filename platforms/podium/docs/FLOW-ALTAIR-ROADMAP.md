@@ -279,3 +279,7 @@ Added an isolated runner port, one-job lease-aware worker primitive and verified
 ### Domain ownership and artifact receipts
 
 Scoped domain challenge creation and DNS verification now persist in the active local store, with a unique verified owner across scopes. Domain UI and role checks are included; no DNS zone writes, certificate issuance or traffic activation. Artifact prefix is persisted by the verified worker. Batch 1 statuses retain the original baseline; no unrelated closure is claimed. New schema is SQLite-only; PostgreSQL parity for domains and artifact receipts remains pending. `pnpm --filter @saplings/console test:website-delivery` is available after the build.
+
+### PostgreSQL repository increment
+
+Migration 10 now registers the scoped website, domain, target and promotion tables in the existing checksum-verified PostgreSQL migration ledger. Added an opt-in PostgreSQL website repository for idempotent requests, independent approval, SKIP LOCKED queue claims, database-clock leases, artifact settlement, domain ownership and revisioned selection. Added a disposable two-pool contract suite. Podium still runs SQLite; the PostgreSQL host cutover, legacy mobile/Altair schema migration, review and live integration tests remain outstanding. This supersedes the earlier draft-only migration note.

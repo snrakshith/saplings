@@ -47,7 +47,12 @@ const decode = (row: Record<string, unknown>): WebsiteRelease => ({
  artifactPrefix: row.artifact_prefix === null ? null : String(row.artifact_prefix),
 });
 export class WebsiteStore {
-  constructor(private readonly db: DatabaseSync, private readonly now = Date.now) { db.exec(websiteSchema); }
+  constructor(private readonly db: DatabaseSync, private readonly now = Date.now) {
+    db.exec(websiteSchema);
+    // An intermediate development checkout may have created the release table before artifact receipts.
+    if (!db.prepare('PRAGMA table_info(podium_website_releases)').all().some(row => row.name === 'artifact_prefix'))
+      db.exec('ALTER TABLE podium_website_releases ADD COLUMN artifact_prefix TEXT');
+  }
   private transaction<T>(fn: () => T): T {
     this.db.exec('BEGIN IMMEDIATE');
     try { const value = fn(); this.db.exec('COMMIT'); return value; }

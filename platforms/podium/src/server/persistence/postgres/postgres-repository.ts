@@ -25,6 +25,7 @@ import {
   validatePersonalSettings,
   type PersonalSettingsRepository,
 } from '../../personal-settings.js';
+import { postgresWebsiteMigration } from './postgres-website-migration.js';
 import { postgresReleaseRepository } from './postgres-release-repository.js';
 
 export interface PgQuery {
@@ -154,6 +155,7 @@ CREATE TRIGGER console_pg_audit_immutable BEFORE UPDATE OR DELETE ON console_pg_
 CREATE TABLE console_pg_personal_settings(identity_key text PRIMARY KEY,revision bigint NOT NULL CHECK(revision>0),settings jsonb NOT NULL CHECK(jsonb_typeof(settings)='object'));
 `,
   },
+  { version: 10, sql: postgresWebsiteMigration },
 ];
 export async function migratePostgres(pool: PgPool, migrations = postgresMigrations) {
   await pgTransaction(pool, async (c) => {

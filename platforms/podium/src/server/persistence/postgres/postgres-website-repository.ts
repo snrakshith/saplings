@@ -1,0 +1,127 @@
+import { randomUUID, randomBytes } from 'node:crypto';
+import { pgTransaction, type PgPool, type PgQuery } from './postgres-repository.js';
+import type { WebsiteScope, WebsiteRelease, WebsitePlan, WebsiteInventory, WebsiteDomain, WebsiteTarget } from '../../../shared/website-delivery.js';
+import { InputError } from '../../input.js';
+import { artifactManifest, sha256, websitePlan, validDomain, domainChallenge } from '../../flow/website-plan.js';
+
+const where = 'project_id=$1 AND tenant_id=$2 AND environment=$3';
+const keys = (scope: WebsiteScope) => [scope.projectId, scope.tenantId, scope.environment];
+const table = 'console_pg_website_releases';
+const clock = 'floor(extract(epoch FROM clock_timestamp())*1000)::bigint';
+const decode = (row: Record<string, unknown>): WebsiteRelease => ({
+  id:String(row.id), plan:row.plan as WebsitePlan, status:row.status as WebsiteRelease['status'],
+  requestedBy:String(row.requested_by), approvedBy:row.approved_by === null ? null : String(row.approved_by),
+  createdAt:Number(row.created_at), attempts:Number(row.attempts), manifest:row.manifest as WebsiteRelease['manifest'],
+  artifactPrefix:row.artifact_prefix === null ? null : String(row.artifact_prefix),
+});
+const domainView = (row: Record<string, unknown>): WebsiteDomain => ({
+  domain:String(row.domain), status:row.status as WebsiteDomain['status'],
+  challenge:domainChallenge(String(row.domain),String(row.token)),
+});
+async function release(c: PgQuery, scope: WebsiteScope, id: string, lock = false) {
+  const row=(await c.query('SELECT * FROM '+table+' WHERE '+where+' AND id=$4'+(lock?' FOR UPDATE':''),[...keys(scope),id])).rows[0];
+  if(!row)throw new InputError('Release not found.',404);
+  return row;
+}
+async function target(c:PgQuery,scope:WebsiteScope):Promise<WebsiteTarget>{
+  const row=(await c.query('SELECT revision,release_id FROM console_pg_website_targets WHERE '+where,keys(scope))).rows[0];
+  return row?{revision:Number(row.revision),releaseId:String(row.release_id)}:{revision:0,releaseId:null};
+}
+async function lockScope(c:PgQuery,scope:WebsiteScope) {
+  const row=(await c.query('SELECT id FROM console_pg_tenants WHERE project_id=$1 AND id=$2 FOR UPDATE',keys(scope).slice(0,2))).rows[0];
+  if(!row)throw new InputError('Tenant not found.',404);
+}
+
+/** Opt-in PostgreSQL repository; the Podium HTTP host still refuses mixed persistence.
+ * Authorization must be performed by the caller using the canonical Podium policies. */
+export class PostgresWebsiteRepository {
+  constructor(private readonly pool:PgPool){}
+  async inventory(scope:WebsiteScope):Promise<WebsiteInventory>{
+    const releases=(await this.pool.query('SELECT * FROM '+table+' WHERE '+where+' ORDER BY created_at DESC,id DESC LIMIT 100',keys(scope))).rows.map(decode);
+    const domains=(await this.pool.query('SELECT domain,token,status FROM console_pg_website_domains WHERE '+where+' ORDER BY domain LIMIT 100',keys(scope))).rows.map(domainView);
+    return {releases,domains,target:await target(this.pool,scope)};
+  }
+  async request(scope:WebsiteScope,actor:string,idem:unknown,raw:unknown):Promise<WebsiteRelease>{
+    if(typeof idem!=='string'||!/^[a-zA-Z0-9_-]{16,100}$/.test(idem))throw new InputError('Valid idempotency key required.');
+    const plan=websitePlan(raw), hash=sha256(JSON.stringify(plan));
+    if(scope.environment==='production'&&plan.preview!==null)throw new InputError('Preview requires a non-production environment.');
+    return pgTransaction(this.pool,async c=>{
+      const id=randomUUID();
+      const inserted=(await c.query('INSERT INTO '+table+'(project_id,tenant_id,environment,id,idem,request_hash,plan,status,requested_by,created_at) VALUES($1,$2,$3,$4,$5,$6,$7::jsonb,\'awaiting-approval\',$8,'+clock+') ON CONFLICT(project_id,tenant_id,environment,requested_by,idem) DO NOTHING RETURNING *',[...keys(scope),id,idem,hash,JSON.stringify(plan),actor])).rows[0];
+      if(inserted)return decode(inserted);
+      const old=(await c.query('SELECT * FROM '+table+' WHERE '+where+' AND requested_by=$4 AND idem=$5',[...keys(scope),actor,idem])).rows[0];
+      if(!old||old.request_hash!==hash)throw new InputError('Idempotency conflict.',409);
+      return decode(old);
+    });
+  }
+  async approve(scope:WebsiteScope,id:string,actor:string):Promise<WebsiteRelease>{
+    const row=(await this.pool.query("UPDATE "+table+" SET status='queued',approved_by=$5 WHERE "+where+" AND id=$4 AND status='awaiting-approval' AND requested_by<>$5 RETURNING *",[...keys(scope),id,actor])).rows[0];
+    if(!row)throw new InputError('Independent approval of a pending release required.',409);
+    return decode(row);
+  }
+  async claim(scope:WebsiteScope){
+    return pgTransaction(this.pool,async c=>{
+      await c.query("UPDATE "+table+" SET status='dead',lease_token=NULL,lease_until=NULL WHERE "+where+" AND status='running' AND attempts>=3 AND lease_until<="+clock,keys(scope));
+      const row=(await c.query("SELECT id FROM "+table+" WHERE "+where+" AND attempts<3 AND (status='queued' OR (status='running' AND lease_until<="+clock+")) ORDER BY created_at,id LIMIT 1 FOR UPDATE SKIP LOCKED",keys(scope))).rows[0];
+      if(!row)return null;
+      const token=randomUUID();
+      const updated=(await c.query("UPDATE "+table+" SET status='running',attempts=attempts+1,lease_token=$5,lease_until="+clock+"+60000 WHERE "+where+" AND id=$4 RETURNING *",[...keys(scope),row.id,token])).rows[0];
+      if(!updated)throw Error('Claim failed.');
+      return {release:decode(updated),token};
+    });
+  }
+  async heartbeat(scope:WebsiteScope,id:string,token:string){
+    return (await this.pool.query("UPDATE "+table+" SET lease_until="+clock+"+60000 WHERE "+where+" AND id=$4 AND status='running' AND lease_token=$5 AND lease_until>"+clock,[...keys(scope),id,token])).rowCount===1;
+  }
+  async finish(scope:WebsiteScope,id:string,token:string,files:unknown,artifactPrefix?:string){
+    const manifest=artifactManifest(files);
+    if(artifactPrefix!==undefined&&artifactPrefix!=='flow/'+id+'/'+token+'/'+manifest.digest+'/')throw new InputError('Invalid artifact prefix.');
+    const row=(await this.pool.query("UPDATE "+table+" SET status='ready',manifest=$6::jsonb,artifact_prefix=$7,lease_token=NULL,lease_until=NULL WHERE "+where+" AND id=$4 AND status='running' AND lease_token=$5 AND lease_until>"+clock+" RETURNING *",[...keys(scope),id,token,JSON.stringify(manifest),artifactPrefix??null])).rows[0];
+    if(!row)throw new InputError('Worker lease expired or fenced.',409);
+    return decode(row);
+  }
+  async fail(scope:WebsiteScope,id:string,token:string){
+    const result=await this.pool.query("UPDATE "+table+" SET status=CASE WHEN attempts>=3 THEN 'dead' ELSE 'queued' END,lease_token=NULL,lease_until=NULL WHERE "+where+" AND id=$4 AND status='running' AND lease_token=$5 AND lease_until>"+clock,[...keys(scope),id,token]);
+    if(result.rowCount!==1)throw new InputError('Worker lease expired or fenced.',409);
+  }
+  async selectRelease(scope:WebsiteScope,id:string,expected:number,actor:string){
+    return pgTransaction(this.pool,async c=>{
+      await lockScope(c,scope);
+      const row=await release(c,scope,id,true), current=await target(c,scope);
+      if(!Number.isSafeInteger(expected)||current.revision!==expected||row.status!=='ready'||!row.manifest||decode(row).plan.preview!==null||row.requested_by===actor)
+        throw new InputError('Ready non-preview release, independent operator and current revision required.',409);
+      const next=expected+1;
+      await c.query('INSERT INTO console_pg_website_targets(project_id,tenant_id,environment,revision,release_id) VALUES($1,$2,$3,$4,$5) ON CONFLICT(project_id,tenant_id,environment) DO UPDATE SET revision=excluded.revision,release_id=excluded.release_id',[...keys(scope),next,id]);
+      await c.query('INSERT INTO console_pg_website_promotions(project_id,tenant_id,environment,revision,release_id,actor,at) VALUES($1,$2,$3,$4,$5,$6,'+clock+')',[...keys(scope),next,id,actor]);
+      return {revision:next,releaseId:id};
+    });
+  }
+  async requestDomain(scope:WebsiteScope,value:unknown){
+    if(typeof value!=='string'||!validDomain(value))throw new InputError('Provide a lowercase fully qualified domain.');
+    return pgTransaction(this.pool,async c=>{
+      await lockScope(c,scope);
+      const old=(await c.query('SELECT domain,token,status FROM console_pg_website_domains WHERE '+where+' AND domain=$4',[...keys(scope),value])).rows[0];
+      if(old)return domainView(old);
+      const count=(await c.query('SELECT count(*) AS n FROM console_pg_website_domains WHERE '+where,keys(scope))).rows[0]?.n;
+      if(Number(count)>=100)throw new InputError('Domain quota exceeded.',409);
+      const token=randomBytes(32).toString('hex');
+      await c.query("INSERT INTO console_pg_website_domains(project_id,tenant_id,environment,domain,token,status) VALUES($1,$2,$3,$4,$5,'pending')",[...keys(scope),value,token]);
+      return domainView({domain:value,token,status:'pending'});
+    });
+  }
+  async verifyDomain(scope:WebsiteScope,value:unknown,verify:(domain:string,token:string)=>Promise<boolean>){
+    if(typeof value!=='string'||!validDomain(value))throw new InputError('Invalid domain.');
+    const row=(await this.pool.query('SELECT token FROM console_pg_website_domains WHERE '+where+' AND domain=$4',[...keys(scope),value])).rows[0];
+    if(!row)throw new InputError('Domain not found.',404);
+    const token=String(row.token);
+    if(!await verify(value,token))throw new InputError('DNS TXT proof not found.',409);
+    try{
+      const updated=(await this.pool.query("UPDATE console_pg_website_domains SET status='verified' WHERE "+where+" AND domain=$4 AND token=$5 RETURNING domain,token,status",[...keys(scope),value,token])).rows[0];
+      if(!updated)throw new InputError('Domain challenge changed.',409);
+      return domainView(updated);
+    }catch(error){
+      if(error&&typeof error==='object'&&'code' in error&&error.code==='23505')throw new InputError('Domain already assigned.',409);
+      throw error;
+    }
+  }
+}
