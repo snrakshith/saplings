@@ -1,6 +1,7 @@
 import { readFileSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { referenceTemplates } from './reference-templates.mjs';
+import { readScaffoldManifest, readScaffoldAssets } from './scaffold-assets.mjs';
 
 /** Public build inputs for the same MCP generators. No declarations or runtime configuration. */
 export function consoleScaffoldSnapshot(root) {
@@ -32,22 +33,7 @@ export function consoleScaffoldSnapshot(root) {
       ];
     })
     .sort((a, b) => a.name.localeCompare(b.name));
-  const scaffolds = read('platforms/podium/templates/starter/scaffolds/manifest.json').profiles;
-  const templates = Object.fromEntries(
-    scaffolds.map((profile) => {
-      if (!/^[a-z][a-z0-9-]*$/.test(profile.id)) throw new Error('Invalid scaffold profile');
-      return [
-        'scaffold-' + profile.id,
-        profile.files.map((file) => {
-          if (file.split('/').some((part) => !/^[a-zA-Z0-9_-][a-zA-Z0-9_.-]*$/.test(part)))
-            throw new Error('Invalid scaffold file');
-          const path = 'starter/scaffolds/' + profile.id + '/' + file;
-          const content = readFileSync(join(root, 'platforms/podium/templates', path), 'utf8');
-          if (Buffer.byteLength(content) > 65536) throw new Error('Scaffold asset exceeds limit');
-          return { path, content };
-        }),
-      ];
-    }),
-  );
+  const scaffolds = readScaffoldManifest(root).profiles;
+  const templates = readScaffoldAssets(root, scaffolds);
   return { packages, templates: { ...templates, ...referenceTemplates(root) }, scaffolds };
 }

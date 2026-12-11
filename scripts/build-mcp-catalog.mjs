@@ -2,6 +2,7 @@ import { execFileSync } from 'node:child_process';
 import { readdirSync, readFileSync, existsSync, writeFileSync } from 'node:fs';
 import { join, relative, sep } from 'node:path';
 import { referenceTemplates } from './reference-templates.mjs';
+import { readScaffoldManifest, readScaffoldAssets } from './scaffold-assets.mjs';
 
 function declarationSnapshot(directory) {
   const root = join(directory, 'dist');
@@ -70,9 +71,7 @@ for (const directory of packageDirectories) {
     })(),
   });
 }
-const scaffoldManifest = JSON.parse(
-  readFileSync('platforms/podium/templates/starter/scaffolds/manifest.json', 'utf8'),
-);
+const scaffoldManifest = readScaffoldManifest('.');
 const profileIds = scaffoldManifest.profiles.map(({ id }) => id);
 if (
   new Set(profileIds).size !== profileIds.length ||
@@ -92,23 +91,8 @@ for (const profile of scaffoldManifest.profiles) {
   )
     throw Error('Invalid scaffold profile: ' + profile.id);
 }
-const scaffoldGroups = Object.fromEntries(
-  scaffoldManifest.profiles.map(({ id, files }) => [
-    'scaffold-' + id,
-    files.map((file) => 'starter/scaffolds/' + id + '/' + file),
-  ]),
-);
 const templates = {
-  ...Object.fromEntries(
-    Object.entries(scaffoldGroups).map(([name, paths]) => [
-      name,
-      paths.map((path) => {
-        const content = readFileSync('platforms/podium/templates/' + path, 'utf8');
-        if (Buffer.byteLength(content) > 65536) throw Error('MCP template too large: ' + path);
-        return { path, content };
-      }),
-    ]),
-  ),
+  ...readScaffoldAssets('.', scaffoldManifest.profiles),
   ...referenceTemplates('.'),
 };
 const adapters = JSON.parse(readFileSync('packages/adapters/expansion-catalog.json', 'utf8'));
