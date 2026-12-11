@@ -1,7 +1,7 @@
 # Low-Level Design — Security Privacy
 
 ## Package identity
-`@platform/security-privacy` · `packages/security-privacy/src/index.ts` · ESM/TypeScript.
+`@saplings/capabilities/security-privacy` · `packages/security-privacy/src/index.ts` · ESM/TypeScript.
 
 ## Implementation map
 The exported interfaces, functions, and classes in `src/index.ts` are the **current executable contract**. Read that file before integrating; this document describes responsibilities rather than claiming unimplemented APIs exist.
