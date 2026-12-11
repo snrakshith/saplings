@@ -1,7 +1,7 @@
 # High-Level Design — Search
 
 ## Source of truth
-`references/H_Search_Discovery_Indexing.pdf` (original supplied capability PDF, preserved verbatim).
+[H_Search_Discovery_Indexing.pdf](../H_Search_Discovery_Indexing.pdf) (original supplied capability PDF, preserved verbatim).
 
 ## Intent and boundary
 Offer reusable indexing and search mechanics while allowing each domain to retain ownership of its business semantics, ranking, and permission model.
@@ -11,7 +11,7 @@ Search interfaces Provide consistent full-text and optional semantic search inte
 
 ## Proposed architecture
 - **Package subpath:** `@saplings/capabilities/search`.
-- **Entry point:** `src/index.ts`; typed public API, with a local/reference implementation.
+- **Entry point:** [`src/search/index.ts`](../../src/search/index.ts); typed public API, with a local/reference implementation.
 - **Consumers:** domain services and shared infrastructure that need this capability.
 - **Authority:** domain services continue to own product-specific business decisions.
 - **Deployment:** this package is a library/contract, **not automatically a standalone microservice**. Persistent/shared concerns will need external adapters and an owner-operated control plane when productionized.

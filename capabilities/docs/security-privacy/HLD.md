@@ -1,7 +1,7 @@
 # High-Level Design — Security Privacy
 
 ## Source of truth
-`references/E_Security_Privacy_Engineering.pdf` (original supplied capability PDF, preserved verbatim).
+[E_Security_Privacy_Engineering.pdf](../E_Security_Privacy_Engineering.pdf) (original supplied capability PDF, preserved verbatim).
 
 ## Intent and boundary
 Provide reusable secure defaults and enforceable privacy and security controls without allowing shared tooling to replace domain accountability or server-side authorization.
@@ -11,7 +11,7 @@ Cryptography and key lifecycle Standardize encryption, hashing, signing, key rot
 
 ## Proposed architecture
 - **Package subpath:** `@saplings/capabilities/security-privacy`.
-- **Entry point:** `src/index.ts`; typed public API, with a local/reference implementation.
+- **Entry point:** [`src/security-privacy/index.ts`](../../src/security-privacy/index.ts); typed public API, with a local/reference implementation.
 - **Consumers:** domain services and shared infrastructure that need this capability.
 - **Authority:** domain services continue to own product-specific business decisions.
 - **Deployment:** this package is a library/contract, **not automatically a standalone microservice**. Persistent/shared concerns will need external adapters and an owner-operated control plane when productionized.
