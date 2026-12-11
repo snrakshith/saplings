@@ -27,3 +27,25 @@ export function projectCatalogOwnership(component:{id:string;name:string;owner:s
   integer(revision,'revision',1);
   return {id,name,owner,kind,revision,lifecycle:status==='archived'?'retired' as const:'active' as const,documentation:documentation??null,ownershipEvidence:'declared' as const};
 }
+
+export type CatalogDecision = ArchitectureDecision & { componentRevision:number };
+/** The host owns the catalog. Decisions reference a verified current component revision; no parallel catalog inventory. */
+export class ProjectCatalogDecisions {
+  constructor(private readonly store:Store,private readonly authorize:(ctx:ActorContext,permission:string)=>Promise<void>){}
+  async record(ctx:ActorContext,component:Parameters<typeof projectCatalogOwnership>[0],input:{id:string;title:string;decision:string;expectedRevision:number}){
+    scope(ctx);await this.authorize(ctx,'catalog:write');const projection=projectCatalogOwnership(component);
+    if(projection.lifecycle!=='active'||projection.revision!==input.expectedRevision)return fail('Stale or retired component','CONFLICT',409);
+    const row:CatalogDecision={id:text(input.id,'decision id',200),serviceId:projection.id,title:text(input.title,'title',200),decision:text(input.decision,'decision',4096),owner:ctx.actorId,recordedAt:new Date().toISOString(),componentRevision:projection.revision};
+    return atomic(this.store,ctx.tenantId,async tx=>{
+      await requireActiveTenant(tx,ctx.tenantId);
+      if(await tx.get(ctx.tenantId,'developer-decisions',row.id))return fail('Immutable ADR ID','CONFLICT',409);
+      await tx.put(ctx.tenantId,'developer-decisions',row);return row;
+    });
+  }
+  async list(ctx:ActorContext,componentId:string,after?:string){
+    scope(ctx);await this.authorize(ctx,'catalog:read');text(componentId,'component',200);
+    if(!this.store.page)throw Error('Cursor pagination required');
+    const page=await this.store.page<CatalogDecision>(ctx.tenantId,'developer-decisions',100,after);
+    return {...page,items:page.items.filter(row=>row.serviceId===componentId&&Number.isSafeInteger(row.componentRevision))};
+  }
+}

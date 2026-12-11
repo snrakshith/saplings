@@ -31,6 +31,8 @@ export class QualityOrchestrator {
       allowDestructive?: boolean;
       dryRun?: boolean;
       verbose?: boolean;
+      /** Host-controlled report publishing, after the report is persisted. */
+      publishReport?: (report: RunReport) => Promise<void>;
     } = {},
   ): Promise<RunReport> {
     validateConfig(config);
@@ -120,6 +122,7 @@ export class QualityOrchestrator {
       artifacts: [],
     };
     report.artifacts = await writeReports(report, outputDir);
+    if (options.publishReport && !ctx.dryRun) await options.publishReport(report);
     return report;
   }
 }

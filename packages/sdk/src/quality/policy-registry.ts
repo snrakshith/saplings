@@ -32,11 +32,16 @@ export async function ingestQualityReport(registry:QualityPolicyRegistry,ctx:Act
   const observations:GateObservation[]=[];
   for(const m of mappings){
     const matches=report.results.filter(r=>r.suite===m.suite);
-    if(matches.length!==1||matches[0].status==='skipped')continue;
+    if(matches.length!==1||matches[0].status!=='passed')continue;
     const suite=matches[0],metric=suite.metrics&&Object.hasOwn(suite.metrics,m.metric)?suite.metrics[m.metric]:undefined;
     if(!metric||!Number.isFinite(metric.value))continue;
     observations.push({gateId:m.gateId,revision:m.revision,value:metric.value,recordedAt:suite.finishedAt});
   }
   for(const o of observations)await registry.record(ctx,o);
   return {recorded:observations.length};
+}
+
+/** Pass to QualityOrchestrator.run({publishReport}) with a verified host context. */
+export function qualityReportPublisher(registry:QualityPolicyRegistry,ctx:ActorContext,mappings:Parameters<typeof ingestQualityReport>[3]){
+  return async(report:RunReport)=>{await ingestQualityReport(registry,ctx,report,mappings);};
 }
