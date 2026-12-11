@@ -1,3 +1,4 @@
+import { WebsiteStore } from './flow/website-store.js';
 import { ProjectProvisioningStore } from './projects/provisioning/store.js';
 import { batch9Registry } from './routes/batch-9.js';
 import { createHash } from 'node:crypto';
@@ -46,6 +47,7 @@ type TenantRow = TenantSummary & { revision: number; config: string };
 
 export class ConsoleStore {
   private readonly db: DatabaseSync;
+  readonly websites: WebsiteStore;
   readonly customer: CustomerService;
   readonly personalSettings: ReturnType<typeof sqlitePersonalSettings>;
   readonly ingress: ReturnType<typeof sharedIngress>;
@@ -89,6 +91,7 @@ export class ConsoleStore {
         sql: 'ALTER TABLE console_operator_grants ADD COLUMN revision INTEGER NOT NULL DEFAULT 1 CHECK(revision > 0)',
       },
     ]);
+    this.websites = new WebsiteStore(this.db);
     this.customer = new CustomerService(this.db);
     this.personalSettings = sqlitePersonalSettings(this.db);
     this.softwareReleases = new SoftwareReleaseStore(this.db);

@@ -1,0 +1,26 @@
+export type WebsiteScope = { projectId: string; tenantId: string; environment: string };
+export type StaticFramework = 'static' | 'vite' | 'astro';
+export type WebsitePlan = {
+  repository: string;
+  commit: string;
+  framework: StaticFramework;
+  root: string;
+  output: string;
+  preview: string | null;
+  variables: Record<string, string>;
+  secrets: Record<string, string>;
+};
+export type WebsiteStatus = 'awaiting-approval' | 'queued' | 'running' | 'ready' | 'dead';
+export type WebsiteRelease = {
+  id: string;
+  plan: WebsitePlan;
+  status: WebsiteStatus;
+  requestedBy: string;
+  approvedBy: string | null;
+  createdAt: number;
+  attempts: number;
+  manifest: ArtifactManifest | null;
+};
+export type ArtifactManifest = { files: { path: string; bytes: number; sha256: string }[]; digest: string };
+export type WebsiteTarget = { revision: number; releaseId: string | null };
+export type WebsiteInventory = { releases: WebsiteRelease[]; target: WebsiteTarget };

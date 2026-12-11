@@ -1,0 +1,51 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { DatabaseSync } from 'node:sqlite';
+import { WebsiteStore } from '../dist/server/flow/website-store.js';
+import { artifactManifest, websitePlan, detectStaticFramework, verifyGithubSignature, previewHostname, domainChallenge } from '../dist/server/flow/website-plan.js';
+import { createHmac } from 'node:crypto';
+const scope = {projectId:'alpha',tenantId:'one',environment:'staging'};
+const plan = {repository:'owner/repo',commit:'a'.repeat(40),framework:'vite'};
+const files = [{path:'index.html',bytes:10,sha256:'b'.repeat(64)}];
+test('validated static build plans and artifact metadata',()=>{
+ assert.equal(websitePlan(plan).output,'dist');
+ assert.equal(detectStaticFramework({dependencies:{vite:'1'}}),'vite');
+ assert.throws(()=>websitePlan({...plan,commit:'main'}));
+ assert.throws(()=>websitePlan({...plan,root:'../outside'}));
+ assert.throws(()=>websitePlan({...plan,variables:{API_KEY:'secret'}}));
+ assert.throws(()=>artifactManifest([{...files[0],path:'../index.html'}]));
+ assert.equal(artifactManifest(files).digest.length,64);
+ assert.match(previewHostname('alpha/one','pr-1','example.org'),/^pr-1-[a-f0-9]{24}\.example\.org$/);
+ assert.equal(domainChallenge('example.org','a'.repeat(64)).name,'_saplings-verification.example.org');
+ const body=Buffer.from('{}'),secret='x'.repeat(32),sig='sha256='+createHmac('sha256',secret).update(body).digest('hex');
+ assert.equal(verifyGithubSignature(body,sig,secret),true);
+ assert.equal(verifyGithubSignature(Buffer.from('changed'),sig,secret),false);
+});
+test('scope, idempotency, independent approval, fenced retry and revisioned rollback metadata',()=>{
+ const db=new DatabaseSync(':memory:');
+ try{
+ db.exec("CREATE TABLE tenants(project_id TEXT,id TEXT,PRIMARY KEY(project_id,id)); INSERT INTO tenants VALUES('alpha','one'),('alpha','two');");
+ let now=1;
+ const store=new WebsiteStore(db,()=>now), key='request-key-123456';
+ const first=store.request(scope,'editor',key,plan);
+ assert.equal(store.request(scope,'editor',key,plan).id,first.id);
+ assert.throws(()=>store.request(scope,'editor',key,{...plan,commit:'c'.repeat(40)}));
+ assert.equal(store.inventory({...scope,tenantId:'two'}).releases.length,0);
+ assert.throws(()=>store.approve({...scope,tenantId:'two'},first.id,'operator'));
+ assert.throws(()=>store.approve(scope,first.id,'editor'));
+ store.approve(scope,first.id,'operator');
+ const a=store.claim(scope);assert.ok(a);
+ now+=60001;const b=store.claim(scope);assert.ok(b);
+ assert.throws(()=>store.finish(scope,first.id,a.token,files));
+ assert.equal(store.heartbeat(scope,first.id,b.token),true);
+ assert.equal(store.finish(scope,first.id,b.token,files).status,'ready');
+ assert.equal(store.selectRelease(scope,first.id,0,'operator').revision,1);
+ assert.throws(()=>store.selectRelease(scope,first.id,0,'operator'));
+ const second=store.request(scope,'editor','request-key-654321',{...plan,commit:'c'.repeat(40)});
+ store.approve(scope,second.id,'operator');
+ const c=store.claim(scope);assert.ok(c);
+ store.finish(scope,second.id,c.token,files);
+ assert.equal(store.selectRelease(scope,second.id,1,'operator').revision,2);
+ assert.equal(store.selectRelease(scope,first.id,2,'operator').releaseId,first.id);
+ }finally{db.close();}
+});

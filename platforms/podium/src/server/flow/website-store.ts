@@ -1,0 +1,124 @@
+import { randomUUID } from 'node:crypto';
+import type { DatabaseSync } from 'node:sqlite';
+import type { WebsiteScope, WebsiteRelease, WebsiteInventory, WebsitePlan, WebsiteTarget } from '../../shared/website-delivery.js';
+import { InputError } from '../input.js';
+import { artifactManifest, sha256, websitePlan } from './website-plan.js';
+
+export const websiteSchema = `
+CREATE TABLE IF NOT EXISTS podium_website_releases (
+ project_id TEXT NOT NULL, tenant_id TEXT NOT NULL, environment TEXT NOT NULL CHECK(environment IN ('development','staging','production','test')),
+ id TEXT NOT NULL, idem TEXT NOT NULL, request_hash TEXT NOT NULL, plan TEXT NOT NULL,
+ status TEXT NOT NULL CHECK(status IN ('awaiting-approval','queued','running','ready','dead')),
+ requested_by TEXT NOT NULL, approved_by TEXT, created_at INTEGER NOT NULL,
+ attempts INTEGER NOT NULL DEFAULT 0, lease_token TEXT, lease_until INTEGER, manifest TEXT,
+ PRIMARY KEY(project_id,tenant_id,environment,id),
+ UNIQUE(project_id,tenant_id,environment,requested_by,idem),
+ FOREIGN KEY(project_id,tenant_id) REFERENCES tenants(project_id,id)
+) STRICT;
+CREATE INDEX IF NOT EXISTS podium_website_queue ON podium_website_releases(status,lease_until,created_at);
+CREATE TABLE IF NOT EXISTS podium_website_targets (
+ project_id TEXT NOT NULL, tenant_id TEXT NOT NULL, environment TEXT NOT NULL,
+ revision INTEGER NOT NULL CHECK(revision > 0), release_id TEXT NOT NULL,
+ PRIMARY KEY(project_id,tenant_id,environment),
+ FOREIGN KEY(project_id,tenant_id,environment,release_id) REFERENCES podium_website_releases(project_id,tenant_id,environment,id)
+) STRICT;
+CREATE TABLE IF NOT EXISTS podium_website_promotions (
+ project_id TEXT NOT NULL, tenant_id TEXT NOT NULL, environment TEXT NOT NULL,
+ revision INTEGER NOT NULL, release_id TEXT NOT NULL, actor TEXT NOT NULL, at INTEGER NOT NULL,
+ PRIMARY KEY(project_id,tenant_id,environment,revision),
+ FOREIGN KEY(project_id,tenant_id,environment,release_id) REFERENCES podium_website_releases(project_id,tenant_id,environment,id)
+) STRICT;
+`;
+const scopeWhere = 'project_id=? AND tenant_id=? AND environment=?';
+const keys = (scope: WebsiteScope) => [scope.projectId,scope.tenantId,scope.environment] as const;
+const decode = (row: Record<string, unknown>): WebsiteRelease => ({
+ id: String(row.id), plan: JSON.parse(String(row.plan)) as WebsitePlan,
+ status: row.status as WebsiteRelease['status'], requestedBy: String(row.requested_by),
+ approvedBy: row.approved_by === null ? null : String(row.approved_by),
+ createdAt: Number(row.created_at), attempts: Number(row.attempts),
+ manifest: row.manifest ? JSON.parse(String(row.manifest)) : null,
+});
+export class WebsiteStore {
+  constructor(private readonly db: DatabaseSync, private readonly now = Date.now) { db.exec(websiteSchema); }
+  private transaction<T>(fn: () => T): T {
+    this.db.exec('BEGIN IMMEDIATE');
+    try { const value = fn(); this.db.exec('COMMIT'); return value; }
+    catch(error) { this.db.exec('ROLLBACK'); throw error; }
+  }
+  private row(scope: WebsiteScope, id: string) {
+    const row = this.db.prepare('SELECT * FROM podium_website_releases WHERE '+scopeWhere+' AND id=?').get(...keys(scope),id);
+    if (!row) throw new InputError('Release not found.',404);
+    return row;
+  }
+  inventory(scope: WebsiteScope): WebsiteInventory {
+    const releases = this.db.prepare('SELECT * FROM podium_website_releases WHERE '+scopeWhere+' ORDER BY created_at DESC,id DESC LIMIT 100').all(...keys(scope)).map(decode);
+    return { releases, target: this.target(scope) };
+  }
+  private target(scope: WebsiteScope): WebsiteTarget {
+    const row = this.db.prepare('SELECT revision,release_id FROM podium_website_targets WHERE '+scopeWhere).get(...keys(scope));
+    return row ? { revision: Number(row.revision), releaseId: String(row.release_id) } : { revision: 0, releaseId: null };
+  }
+  request(scope: WebsiteScope, actor: string, idem: unknown, raw: unknown): WebsiteRelease {
+    if (typeof idem !== 'string' || !/^[a-zA-Z0-9_-]{16,100}$/.test(idem)) throw new InputError('Valid idempotency key required.');
+    const plan = websitePlan(raw), hash = sha256(JSON.stringify(plan));
+    if (scope.environment === 'production' && plan.preview !== null) throw new InputError('Preview requires a non-production environment.');
+    return this.transaction(() => {
+      const old = this.db.prepare('SELECT * FROM podium_website_releases WHERE '+scopeWhere+' AND requested_by=? AND idem=?').get(...keys(scope),actor,idem);
+      if (old) {
+        if (old.request_hash !== hash) throw new InputError('Idempotency conflict.',409);
+        return decode(old);
+      }
+      const id = randomUUID();
+      this.db.prepare('INSERT INTO podium_website_releases(project_id,tenant_id,environment,id,idem,request_hash,plan,status,requested_by,created_at) VALUES(?,?,?,?,?,?,?,?,?,?)').run(...keys(scope),id,idem,hash,JSON.stringify(plan),'awaiting-approval',actor,this.now());
+      return decode(this.row(scope,id));
+    });
+  }
+  approve(scope: WebsiteScope, id: string, actor: string): WebsiteRelease {
+    return this.transaction(() => {
+      const row = this.row(scope,id);
+      if (row.requested_by === actor || row.status !== 'awaiting-approval') throw new InputError('Independent approval of a pending release required.',409);
+      this.db.prepare("UPDATE podium_website_releases SET status='queued',approved_by=? WHERE "+scopeWhere+" AND id=?").run(actor,...keys(scope),id);
+      return decode(this.row(scope,id));
+    });
+  }
+  /** The release row is the durable queue: enqueue and business state are one transaction. Only isolated workers may call this. */
+  claim(scope: WebsiteScope) {
+    return this.transaction(() => {
+      const now = this.now();
+      this.db.prepare("UPDATE podium_website_releases SET status='dead',lease_token=NULL,lease_until=NULL WHERE "+scopeWhere+" AND status='running' AND lease_until<=? AND attempts>=3").run(...keys(scope),now);
+      const row = this.db.prepare("SELECT * FROM podium_website_releases WHERE "+scopeWhere+" AND attempts<3 AND (status='queued' OR (status='running' AND lease_until<=?)) ORDER BY created_at,id LIMIT 1").get(...keys(scope),now);
+      if (!row) return null;
+      const token = randomUUID();
+      this.db.prepare("UPDATE podium_website_releases SET status='running',attempts=attempts+1,lease_token=?,lease_until=? WHERE "+scopeWhere+" AND id=?").run(token,now+60000,...keys(scope),String(row.id));
+      return { release: decode(this.row(scope,String(row.id))), token };
+    });
+  }
+  heartbeat(scope: WebsiteScope,id: string,token: string) {
+    const now = this.now();
+    return this.db.prepare("UPDATE podium_website_releases SET lease_until=? WHERE "+scopeWhere+" AND id=? AND status='running' AND lease_token=? AND lease_until>?").run(now+60000,...keys(scope),id,token,now).changes === 1;
+  }
+  /** Called only after trusted artifact verification; no browser route exposes this operation. */
+  finish(scope: WebsiteScope,id: string,token: string,files: unknown) {
+    const manifest = artifactManifest(files);
+    const changed = this.db.prepare("UPDATE podium_website_releases SET status='ready',manifest=?,lease_token=NULL,lease_until=NULL WHERE "+scopeWhere+" AND id=? AND status='running' AND lease_token=? AND lease_until>?").run(JSON.stringify(manifest),...keys(scope),id,token,this.now()).changes;
+    if (!changed) throw new InputError('Worker lease expired or fenced.',409);
+    return decode(this.row(scope,id));
+  }
+  fail(scope: WebsiteScope,id: string,token: string) {
+    const changed = this.db.prepare("UPDATE podium_website_releases SET status=CASE WHEN attempts>=3 THEN 'dead' ELSE 'queued' END,lease_token=NULL,lease_until=NULL WHERE "+scopeWhere+" AND id=? AND status='running' AND lease_token=? AND lease_until>?").run(...keys(scope),id,token,this.now()).changes;
+    if (!changed) throw new InputError('Worker lease expired or fenced.',409);
+  }
+  /** Metadata CAS only; a separate provider must verify traffic before activation is exposed. */
+  selectRelease(scope: WebsiteScope,id: string,expected: number,actor: string) {
+    return this.transaction(() => {
+      const row = this.row(scope,id), target = this.target(scope);
+      if (!Number.isSafeInteger(expected) || target.revision !== expected || row.status !== 'ready' ||
+          !row.manifest || decode(row).plan.preview !== null || row.requested_by === actor)
+        throw new InputError('Ready non-preview release, independent operator and current revision required.',409);
+      const next = expected+1;
+      this.db.prepare('INSERT INTO podium_website_targets(project_id,tenant_id,environment,revision,release_id) VALUES(?,?,?,?,?) ON CONFLICT(project_id,tenant_id,environment) DO UPDATE SET revision=excluded.revision,release_id=excluded.release_id').run(...keys(scope),next,id);
+      this.db.prepare('INSERT INTO podium_website_promotions(project_id,tenant_id,environment,revision,release_id,actor,at) VALUES(?,?,?,?,?,?,?)').run(...keys(scope),next,id,actor,this.now());
+      return this.target(scope);
+    });
+  }
+}

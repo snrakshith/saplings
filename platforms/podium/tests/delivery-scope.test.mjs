@@ -14,3 +14,15 @@ test('delivery discovery is read-only and scoped', () => {
   assert.equal(operatorMayAccess({...grant, id: 'emergency:test'}, 'GET', path), false);
   assert.deepEqual(resourcePermission('GET', path), { project: 'alpha', permission: 'applications:read' });
 });
+
+test('website mutations require explicit scoped roles',()=>{
+ const website = path + '/websites';
+ assert.equal(operatorMayAccess(grant,'GET',website),true);
+ assert.equal(operatorMayAccess(grant,'POST',website),false);
+ assert.equal(operatorMayAccess({...grant,role:'editor'},'POST',website),true);
+ const approval = website + '/00000000-0000-0000-0000-000000000000/approve';
+ assert.equal(operatorMayAccess({...grant,role:'editor'},'POST',approval),false);
+ assert.equal(operatorMayAccess({...grant,role:'operator'},'POST',approval),true);
+ assert.equal(operatorMayAccess({...grant,role:'operator'},'POST',approval.replace('staging','production')),false);
+ assert.deepEqual(resourcePermission('POST',approval),{project:'alpha',permission:'applications:write'});
+});

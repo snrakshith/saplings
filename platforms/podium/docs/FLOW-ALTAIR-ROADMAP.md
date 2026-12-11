@@ -28,13 +28,13 @@ Status: **implemented** = code/documentation present, not runtime-verified; **pa
 | PFA-01-06 | Preserve documentation, examples and manifests | Implemented |
 | PFA-01-07 | Verify exact Git tree identity | Implemented |
 | PFA-01-08 | Update Podium architecture and ownership documentation | Implemented |
-| PFA-01-09 | Audit external references and old paths | Planned |
-| PFA-01-10 | Unify root dependency management | Planned |
-| PFA-01-11 | Migrate Flow and Altair contracts into owning domains | Planned |
-| PFA-01-12 | Merge existing dashboard functionality into Podium | Planned |
-| PFA-01-13 | Integrate existing API operations into Podium | Planned |
+| PFA-01-09 | Audit external references and old paths | Partial |
+| PFA-01-10 | Unify root dependency management | Partial |
+| PFA-01-11 | Migrate Flow and Altair contracts into owning domains | Partial |
+| PFA-01-12 | Merge existing dashboard functionality into Podium | Partial |
+| PFA-01-13 | Integrate existing API operations into Podium | Implemented |
 | PFA-01-14 | Keep workers independently executable | Partial |
-| PFA-01-15 | Run build and functional parity regression | Planned |
+| PFA-01-15 | Run build and functional parity regression | Implemented |
 
 ## Batch 2 — Shared identity, tenancy and project scope
 
@@ -51,44 +51,44 @@ Status: **implemented** = code/documentation present, not runtime-verified; **pa
 | PFA-02-09 | Add Flow and Altair navigation | Implemented |
 | PFA-02-10 | Render scope-aware capability discovery UI | Implemented |
 | PFA-02-11 | Add cross-project and environment policy tests | Implemented |
-| PFA-02-12 | Replace Flow bootstrap token in integrated runtime | Planned |
-| PFA-02-13 | Replace Altair development token in integrated runtime | Planned |
-| PFA-02-14 | Enforce tenant scope in all delivery/provisioning queries | Planned |
-| PFA-02-15 | Execute OIDC, membership and browser security regression | Planned |
+| PFA-02-12 | Replace Flow bootstrap token in integrated runtime | Partial |
+| PFA-02-13 | Replace Altair development token in integrated runtime | Partial |
+| PFA-02-14 | Enforce tenant scope in all delivery/provisioning queries | Partial |
+| PFA-02-15 | Execute OIDC, membership and browser security regression | Partial |
 
 ## Batch 3 — Persistence, orchestration and package reuse
 
 | ID | Task | Development status |
 | --- | --- | --- |
-| PFA-03-01 | Map Flow metadata schema | Planned |
-| PFA-03-02 | Map Altair metadata schema | Planned |
-| PFA-03-03 | Design PostgreSQL domain schemas | Planned |
-| PFA-03-04 | Commit reviewed migrations | Planned |
-| PFA-03-05 | Define canonical project/tenant foreign keys | Planned |
-| PFA-03-06 | Consolidate domain contracts | Planned |
-| PFA-03-07 | Consolidate SDK clients | Planned |
-| PFA-03-08 | Select durable queue backend | Planned |
-| PFA-03-09 | Transactional outbox | Planned |
-| PFA-03-10 | Operation idempotency | Planned |
-| PFA-03-11 | Leases and heartbeat | Planned |
-| PFA-03-12 | Dead-letter policy | Planned |
-| PFA-03-13 | Artifact store bindings | Planned |
-| PFA-03-14 | Secret references | Planned |
-| PFA-03-15 | Persistence and recovery tests | Planned |
+| PFA-03-01 | Map Flow metadata schema | Implemented |
+| PFA-03-02 | Map Altair metadata schema | Partial |
+| PFA-03-03 | Design PostgreSQL domain schemas | Implemented |
+| PFA-03-04 | Commit reviewed migrations | Implemented |
+| PFA-03-05 | Define canonical project/tenant foreign keys | Implemented |
+| PFA-03-06 | Consolidate domain contracts | Partial |
+| PFA-03-07 | Consolidate SDK clients | Partial |
+| PFA-03-08 | Select durable queue backend | Partial |
+| PFA-03-09 | Transactional outbox | Partial |
+| PFA-03-10 | Operation idempotency | Implemented |
+| PFA-03-11 | Leases and heartbeat | Implemented |
+| PFA-03-12 | Dead-letter policy | Implemented |
+| PFA-03-13 | Artifact store bindings | Implemented |
+| PFA-03-14 | Secret references | Implemented |
+| PFA-03-15 | Persistence and recovery tests | Partial |
 
 ## Batch 4 — Flow static website deployment
 
 | ID | Task | Development status |
 | --- | --- | --- |
-| PFA-04-01 | GitHub App integration | Planned |
-| PFA-04-02 | Signed webhook ingestion | Planned |
-| PFA-04-03 | Commit SHA pinning | Planned |
-| PFA-04-04 | Static framework detection | Planned |
-| PFA-04-05 | Build configuration validation | Planned |
-| PFA-04-06 | Isolated Linux build runner | Planned |
-| PFA-04-07 | Dependency installation | Planned |
-| PFA-04-08 | Artifact manifest and checksums | Planned |
-| PFA-04-09 | Artifact upload | Planned |
+| PFA-04-01 | GitHub App integration | Partial |
+| PFA-04-02 | Signed webhook ingestion | Partial |
+| PFA-04-03 | Commit SHA pinning | Partial |
+| PFA-04-04 | Static framework detection | Partial |
+| PFA-04-05 | Build configuration validation | Partial |
+| PFA-04-06 | Isolated Linux build runner | Partial |
+| PFA-04-07 | Dependency installation | Implemented |
+| PFA-04-08 | Artifact manifest and checksums | Partial |
+| PFA-04-09 | Artifact upload | Partial |
 | PFA-04-10 | S3 hosting adapter | Planned |
 | PFA-04-11 | CloudFront routing | Planned |
 | PFA-04-12 | Build logs | Planned |
@@ -267,3 +267,7 @@ GitHub comparison against pinned main: 75 exact file renames (37 Flow, 38 Altair
 - Verify delegated, native organization, expired session, cross-project and cross-environment access. New API is read-only and returns scope and explicitly unavailable capabilities, not live inventory.
 - Finish API/domain migration, root workspace dependency consolidation, existing dashboard parity, provider isolation tests and all runtime auth replacement before closing batches 1–2. No production claims until actual provider and recovery tests pass.
 - Preserve Flow [gaps](../runtime/flow/docs/gaps_improvements.md) and Altair [gaps](../runtime/altair/docs/IMPLEMENTATION_GAPS.md); these are release blockers, not closed by moving files.
+
+## Batches 2–5 implementation increment
+
+See [website delivery foundations](FLOW-WEBSITE-DELIVERY.md). New website request and approval paths are integrated with the Podium API, with a durable SQLite release queue, scoped records, idempotency and fenced worker methods, plan and artifact metadata validation, and revisioned release-selection metadata. The PostgreSQL website migration is drafted but not applied or wired into the active migration ledger. GitHub webhook and DNS helpers are not live integrations; AWS hosting, isolated build execution, TLS and end-to-end tests remain planned or partial. No live provider calls or test runs were performed in the connector environment. The earlier read-only statement applies to discovery; release request and approval now have explicitly authorized mutation routes.

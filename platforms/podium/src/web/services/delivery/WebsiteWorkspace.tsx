@@ -1,0 +1,52 @@
+import { useEffect, useState } from 'react';
+import { Button } from '@saplings/murphi-ui';
+import type { WebsiteInventory, WebsiteRelease } from '../../../shared/website-delivery.js';
+import { type consoleApi, message } from '../../api.js';
+import { FormError } from '../../forms/FormError.js';
+
+export function WebsiteWorkspace({api,path,environment}: {api: ReturnType<typeof consoleApi>;path:string;environment:string}) {
+  const [inventory,setInventory] = useState<WebsiteInventory>();
+  const [role,setRole] = useState('');
+  const [actor,setActor] = useState('');
+  const [repo,setRepo] = useState('');
+  const [commit,setCommit] = useState('');
+  const [framework,setFramework] = useState('vite');
+  const [preview,setPreview] = useState('');
+  const [error,setError] = useState('');
+  const [busy,setBusy] = useState(false);
+  const [version,refresh] = useState(0);
+  const [idem,setIdem] = useState(() => crypto.randomUUID());
+  useEffect(() => {
+    const controller = new AbortController();
+    Promise.all([api<WebsiteInventory>(path,'GET',undefined,undefined,environment,controller.signal),api<{id:string;role:string}>('/session','GET',undefined,undefined,undefined,controller.signal)]).then(([result,session])=>{
+      if(!controller.signal.aborted){setInventory(result);setRole(session.role);setActor(session.id);}
+    }).catch((cause:unknown)=>{if(!controller.signal.aborted)setError(message(cause));});
+    return ()=>controller.abort();
+  },[api,path,environment,version]);
+  async function submit() {
+    setBusy(true);setError('');
+    try {
+      await api<WebsiteRelease>(path,'POST',{idempotencyKey:idem,plan:{repository:repo,commit,framework,preview:preview||null}},undefined,environment);
+      setIdem(crypto.randomUUID());refresh(v=>v+1);
+    } catch(cause){setError(message(cause));} finally{setBusy(false);}
+  }
+  async function approve(id:string) {
+    setBusy(true);setError('');
+    try{await api(path+'/'+id+'/approve','POST',{},undefined,environment);refresh(v=>v+1);}
+    catch(cause){setError(message(cause));}finally{setBusy(false);}
+  }
+  return <section className="panel"><h2>Static website release requests</h2>
+    <p>Requests and approvals are durable. No hosting provider is connected; queued does not mean deployed.</p>
+    <FormError error={error}/>
+    {['admin','editor'].includes(role)&&<form onSubmit={e=>{e.preventDefault();void submit();}}>
+      <label>GitHub repository<input required value={repo} placeholder="owner/repository" onChange={e=>setRepo(e.target.value)}/></label>
+      <label>Commit SHA<input required pattern="[a-f0-9]{40}" value={commit} onChange={e=>setCommit(e.target.value)}/></label>
+      <label>Static framework<select value={framework} onChange={e=>setFramework(e.target.value)}><option value="vite">Vite</option><option value="astro">Astro static</option><option value="static">Static HTML</option></select></label>
+      {environment!=='production'&&<label>Preview (optional)<input value={preview} placeholder="pr-123" onChange={e=>setPreview(e.target.value)}/></label>}
+      <Button type="submit" disabled={busy}>Request release</Button>
+    </form>}
+    <Button type="button" disabled={busy} onClick={()=>refresh(v=>v+1)}>Refresh history</Button>
+    {inventory ? <ul>{inventory.releases.map(r=><li key={r.id}><strong>{r.plan.repository}</strong> · {r.plan.commit.slice(0,12)} · {r.status}{r.plan.preview?' · '+r.plan.preview:''}
+      {r.status==='awaiting-approval'&&r.requestedBy!==actor&&['admin','operator'].includes(role)&&<Button type="button" disabled={busy} onClick={()=>void approve(r.id)}>Approve release</Button>}</li>)}</ul>:<p role="status">Loading release history…</p>}
+  </section>;
+}

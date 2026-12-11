@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { WebsiteWorkspace } from './WebsiteWorkspace.js';
 import type { DeliveryPlatform } from '../../../shared/delivery-platform.js';
 import { type consoleApi, message } from '../../api.js';
 import { FormError } from '../../forms/FormError.js';
@@ -36,6 +37,7 @@ export function DeliveryWorkspace({ api, path, projectId, tenantId, environment,
       {error ? <FormError error={error} /> : !data ? <p role="status">Loading capabilities…</p> : (
         <ul>{data[domain].map((capability) => <li key={capability.name}>{capability.name}: {capability.status === 'planned' ? 'Planned' : 'Integration pending'}</li>)}</ul>
       )}
+      {data && domain === 'flow' && <WebsiteWorkspace api={api} path={path + '/websites'} environment={environment} />}
     </section>
   );
 }

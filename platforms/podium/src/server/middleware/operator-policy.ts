@@ -350,9 +350,14 @@ export function operatorMayAccess(
   if (parts[0] !== 'projects' || !grant.projects.includes(parts[1]) || parts[2] !== 'tenants')
     return false;
   if (parts[4] === 'environments' && !environmentAllowed(grant, parts[5])) return false;
-  if (parts[4] === 'environments' && parts[6] === 'delivery-platform')
-    return read && parts.length === 7 && environments.some((item) => item === parts[5]) &&
-      !grant.machinePrincipal && !grant.id.startsWith('emergency:');
+  if (parts[4] === 'environments' && parts[6] === 'delivery-platform') {
+    if (!environments.some((item) => item === parts[5]) || grant.machinePrincipal || grant.id.startsWith('emergency:')) return false;
+    if (parts.length === 7) return read;
+    if (parts[7] !== 'websites') return false;
+    if (parts.length === 8) return read || (method === 'POST' && grant.role === 'editor');
+    return method === 'POST' && grant.role === 'operator' && parts.length === 10 &&
+      /^[a-f0-9-]{36}$/.test(parts[8] ?? '') && parts[9] === 'approve';
+  }
   if (parts[4] === 'environments' && parts[6] === 'kingsman-admin')
     return (
       parts.length === 7 &&
