@@ -3,6 +3,7 @@ import { createBusinessRouter, verifyReferences } from './business-routes.js';
 import 'dotenv/config';
 import express from 'express';
 import cors from 'cors';
+import { makeIdentityVerifier } from './foundation-identity.js';
 import { membershipAuth } from './foundation-auth.js';
 import { canResource, canViewInboxEvent } from './foundation-policy.js';
 import { appendEvent, startOutbox, replayDeadEvent } from './foundation-events.js';
@@ -26,7 +27,7 @@ const resources=['campaigns','content_assets','audiences','marketing_events','jo
 const fields:Record<string,string[]>={
  campaigns:['name','channel','status','budget'],content_assets:['title','kind','status','url'],audiences:['name','description','segment'],marketing_events:['contactId','campaignId','eventType','value'],jobs:['title','department','status','location'],candidates:['name','email','jobId','stage'],employees:['name','email','department','status','managerId'],leave_requests:['employeeId','startDate','endDate','status'],performance_reviews:['employeeId','period','rating','notes'],training_courses:['title','description','status'],training_enrollments:['employeeId','courseId','status'],contacts:['name','email','company','source'],leads:['contactId','source','status','score'],opportunities:['leadId','name','stage','amount'],quotes:['opportunityId','status','amount','validUntil'],contracts:['opportunityId','status','signedAt'],customers:['name','email','company','status'],onboardings:['customerId','status','ownerId'],tickets:['customerId','subject','priority','status'],sla_policies:['name','priority','responseHours','resolutionHours'],feedback:['customerId','rating','comment'],renewals:['customerId','dueDate','amount','status'],tasks:['title','ownerId','status','dueDate'],activities:['entityType','entityId','description','actorId']};
 type Actor=import('./foundation-policy.js').Actor;
-app.use('/api',membershipAuth(pool,secret,issuer,audience));
+app.use('/api',membershipAuth(pool,verifyIdentity));
 app.use('/api/v2',createBusinessRouter(pool));
 app.get('/api/me',(_req,res)=>{res.set('Cache-Control','no-store').json(res.locals.actor);});
 app.get('/api/workspace/notifications',async(_req,res)=>{

@@ -9,6 +9,7 @@ import { connectDB } from './config/db.js';
 import courseRoutes from './routes/course.routes.js';
 import authRoutes from './routes/auth.routes.js';
 import { errorHandler, notFoundHandler } from './middleware/error.middleware.js';
+import { workspaceAuth } from './middleware/workspace-auth.js';
 import { attachUser } from './middleware/auth.middleware.js';
 
 dotenv.config();
@@ -64,6 +65,7 @@ app.use((req, res, next) => {
 });
 app.use(attachUser);
 
+app.get('/api/workspace/me',workspaceAuth,(req,res)=>res.json({user:req.user}));
 app.use('/api/auth', authRoutes);
 app.use('/api/courses', courseRoutes);
 

@@ -33,7 +33,7 @@ export const courseCreateSchema = z.object({
   category: z.string().min(1, 'Category is required'),
   subCategory: z.string().optional().default(''),
   tags: z.array(z.string().min(1)).optional().default([]),
-  instructors: z.array(objectId).optional().default([]),
+  instructors: z.array(z.string().uuid()).optional().default([]),
   status: z.enum(['published', 'draft', 'unpublish']).optional().default('draft'),
   chapters: z.array(chapterSchema).optional().default([]),
 });
@@ -45,7 +45,7 @@ export const courseStatusSchema = z.object({
 });
 
 export const courseEnrollSchema = z.object({
-  studentId: objectId.optional(),
+  studentId: z.string().uuid().optional(),
 });
 
 export const chapterCreateSchema = chapterSchema;

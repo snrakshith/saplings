@@ -15,7 +15,7 @@ import {
   updateCourseStatus,
   updateSection,
 } from '../controllers/course.controller.js';
-import { requireAdmin, requireAuth } from '../middleware/auth.middleware.js';
+import { workspaceAuth, workspaceAuthor } from '../middleware/workspace-auth.js';
 import { validateBody } from '../utils/validate.js';
 import {
   chapterCreateSchema,
@@ -32,14 +32,15 @@ const router = Router();
 router.use(rateLimit({ windowMs: 60_000, limit: 300, standardHeaders: 'draft-7', legacyHeaders: false }));
 
 
-router.route('/').get(getCourses).post(requireAdmin, validateBody(courseCreateSchema), createCourse);
-router.route('/:id').get(getCourseById).put(requireAdmin, validateBody(courseUpdateSchema), updateCourse).delete(requireAdmin, deleteCourse);
-router.patch('/:id/status', requireAdmin, validateBody(courseStatusSchema), updateCourseStatus);
-router.post('/:id/enroll', requireAuth, validateBody(courseEnrollSchema), enrollInCourse);
-router.post('/:id/chapters', requireAdmin, validateBody(chapterCreateSchema), addChapter);
-router.patch('/:id/chapters/:chapterId', requireAdmin, validateBody(chapterUpdateSchema), updateChapter);
-router.delete('/:id/chapters/:chapterId', requireAdmin, deleteChapter);
-router.post('/:id/chapters/:chapterId/sections', requireAdmin, validateBody(sectionCreateSchema), addSection);
-router.patch('/:id/chapters/:chapterId/sections/:sectionId', requireAdmin, validateBody(sectionUpdateSchema), updateSection);
-router.delete('/:id/chapters/:chapterId/sections/:sectionId', requireAdmin, deleteSection);
+router.use(workspaceAuth);
+router.route('/').get(getCourses).post(workspaceAuthor, validateBody(courseCreateSchema), createCourse);
+router.route('/:id').get(getCourseById).put(workspaceAuthor, validateBody(courseUpdateSchema), updateCourse).delete(workspaceAuthor, deleteCourse);
+router.patch('/:id/status', workspaceAuthor, validateBody(courseStatusSchema), updateCourseStatus);
+router.post('/:id/enroll', validateBody(courseEnrollSchema), enrollInCourse);
+router.post('/:id/chapters', workspaceAuthor, validateBody(chapterCreateSchema), addChapter);
+router.patch('/:id/chapters/:chapterId', workspaceAuthor, validateBody(chapterUpdateSchema), updateChapter);
+router.delete('/:id/chapters/:chapterId', workspaceAuthor, deleteChapter);
+router.post('/:id/chapters/:chapterId/sections', workspaceAuthor, validateBody(sectionCreateSchema), addSection);
+router.patch('/:id/chapters/:chapterId/sections/:sectionId', workspaceAuthor, validateBody(sectionUpdateSchema), updateSection);
+router.delete('/:id/chapters/:chapterId/sections/:sectionId', workspaceAuthor, deleteSection);
 export default router;

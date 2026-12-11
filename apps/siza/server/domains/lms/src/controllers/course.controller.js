@@ -5,6 +5,8 @@ import { Course } from '../models/course.model.js';
 function publicCourse(doc){
   const course=doc.toObject();
   delete course.students;
+  delete course.reviews;
+  delete course.organizationId;
   // Never expose unpublished sections or other learners' enrollment identifiers.
   course.chapters=(course.chapters??[]).map(chapter=>({...chapter,sections:(chapter.sections??[]).filter(section=>section.status==='published')}));
   return course;
@@ -19,7 +21,7 @@ const parsePaginationParams = (req) => {
 
 export const createCourse = async (req, res, next) => {
   try {
-    const course = await Course.create(req.validatedBody ?? req.body);
+    const course = await Course.create({...req.validatedBody,organizationId:req.workspaceActor.org,instructors:[req.workspaceActor.sub]});
     res.status(201).json(course);
   } catch (error) {
     next(error);
@@ -29,7 +31,7 @@ export const createCourse = async (req, res, next) => {
 export const getCourses = async (req, res, next) => {
   try {
     const { skip, limit, page } = parsePaginationParams(req);
-    const filters = { deletedAt: { $exists: false } };
+    const filters = { organizationId:req.workspaceActor.org, deletedAt: { $exists: false } };
     if ((req.query.status !== undefined && typeof req.query.status !== 'string') || (req.query.search !== undefined && typeof req.query.search !== 'string') || (req.query.category !== undefined && typeof req.query.category !== 'string')) return res.status(400).json({ message: 'Invalid course query' });
 
     if (req.user?.role !== 'admin') {
@@ -67,7 +69,7 @@ export const getCourses = async (req, res, next) => {
 
 export const getCourseById = async (req, res, next) => {
   try {
-    const course = await Course.findOne({ _id: req.params.id, deletedAt: { $exists: false }, ...(req.user?.role === 'admin' ? {} : {status:'published'}) });
+    const course = await Course.findOne({ _id: req.params.id, organizationId:req.workspaceActor.org, deletedAt: { $exists: false }, ...(req.user?.role === 'admin' ? {} : {status:'published'}) });
 
     if (!course) {
       return res.status(404).json({ message: 'Course not found' });
@@ -87,7 +89,7 @@ export const addChapter = async (req, res, next) => {
       return res.status(400).json({ message: 'Invalid course ID' });
     }
 
-    const course = await Course.findOne({ _id: courseId, deletedAt: { $exists: false } });
+    const course = await Course.findOne({ _id: courseId, organizationId:req.workspaceActor.org, deletedAt: { $exists: false } });
 
     if (!course) {
       return res.status(404).json({ message: 'Course not found' });
@@ -117,7 +119,7 @@ export const updateChapter = async (req, res, next) => {
       return res.status(400).json({ message: 'Invalid chapter ID' });
     }
 
-    const course = await Course.findOne({ _id: courseId, 'chapters._id': chapterId, deletedAt: { $exists: false } });
+    const course = await Course.findOne({ _id: courseId, organizationId:req.workspaceActor.org, 'chapters._id': chapterId, deletedAt: { $exists: false } });
 
     if (!course) {
       return res.status(404).json({ message: 'Chapter not found' });
@@ -142,7 +144,7 @@ export const deleteChapter = async (req, res, next) => {
       return res.status(400).json({ message: 'Invalid course ID' });
     }
 
-    const course = await Course.findOne({ _id: courseId, 'chapters._id': chapterId, deletedAt: { $exists: false } });
+    const course = await Course.findOne({ _id: courseId, organizationId:req.workspaceActor.org, 'chapters._id': chapterId, deletedAt: { $exists: false } });
 
     if (!course) {
       return res.status(404).json({ message: 'Chapter not found' });
@@ -165,7 +167,7 @@ export const addSection = async (req, res, next) => {
       return res.status(400).json({ message: 'Invalid course ID' });
     }
 
-    const course = await Course.findOne({ _id: courseId, 'chapters._id': chapterId, deletedAt: { $exists: false } });
+    const course = await Course.findOne({ _id: courseId, organizationId:req.workspaceActor.org, 'chapters._id': chapterId, deletedAt: { $exists: false } });
 
     if (!course) {
       return res.status(404).json({ message: 'Chapter not found' });
@@ -190,7 +192,7 @@ export const updateSection = async (req, res, next) => {
       return res.status(400).json({ message: 'Invalid course ID' });
     }
 
-    const course = await Course.findOne({ _id: courseId, 'chapters._id': chapterId, deletedAt: { $exists: false } });
+    const course = await Course.findOne({ _id: courseId, organizationId:req.workspaceActor.org, 'chapters._id': chapterId, deletedAt: { $exists: false } });
 
     if (!course) {
       return res.status(404).json({ message: 'Chapter not found' });
@@ -220,7 +222,7 @@ export const deleteSection = async (req, res, next) => {
       return res.status(400).json({ message: 'Invalid course ID' });
     }
 
-    const course = await Course.findOne({ _id: courseId, 'chapters._id': chapterId, deletedAt: { $exists: false } });
+    const course = await Course.findOne({ _id: courseId, organizationId:req.workspaceActor.org, 'chapters._id': chapterId, deletedAt: { $exists: false } });
 
     if (!course) {
       return res.status(404).json({ message: 'Chapter not found' });
@@ -245,8 +247,8 @@ export const deleteSection = async (req, res, next) => {
 export const updateCourse = async (req, res, next) => {
   try {
     const updatedCourse = await Course.findOneAndUpdate(
-      { _id: req.params.id, deletedAt: { $exists: false } },
-      req.validatedBody ?? req.body,
+      { _id: req.params.id, organizationId:req.workspaceActor.org, deletedAt: { $exists: false } },
+      Object.fromEntries(Object.entries(req.validatedBody??{}).filter(([key])=>key!=='instructors')),
       { new: true, runValidators: true }
     );
 
@@ -263,7 +265,7 @@ export const updateCourse = async (req, res, next) => {
 export const deleteCourse = async (req, res, next) => {
   try {
     const deletedCourse = await Course.findOneAndUpdate(
-      { _id: req.params.id, deletedAt: { $exists: false } },
+      { _id: req.params.id, organizationId:req.workspaceActor.org, deletedAt: { $exists: false } },
       { deletedAt: new Date() },
       { new: true }
     );
@@ -284,7 +286,7 @@ export const updateCourseStatus = async (req, res, next) => {
     if (typeof status !== 'string') return res.status(400).json({ message: 'Invalid course status' });
 
     const course = await Course.findOneAndUpdate(
-      { _id: req.params.id, deletedAt: { $exists: false } },
+      { _id: req.params.id, organizationId:req.workspaceActor.org, deletedAt: { $exists: false } },
       { status },
       { new: true }
     );
@@ -303,22 +305,23 @@ export const enrollInCourse = async (req, res, next) => {
   try {
     const { studentId: payloadStudentId } = req.validatedBody ?? req.body;
     const ownId=req.user?._id?.toString();
-    if(!ownId || (payloadStudentId && payloadStudentId!==ownId && req.user.role!=='admin'))return res.status(403).json({message:'Cannot enroll another learner'});
+    if(!ownId || (payloadStudentId && payloadStudentId!==ownId))return res.status(403).json({message:'Cannot enroll another learner'});
     const studentObjectId = payloadStudentId || ownId;
 
     if (!studentObjectId) {
       return res.status(400).json({ message: 'studentId is required' });
     }
 
-    const course = await Course.findOne({ _id: req.params.id, deletedAt: { $exists: false } });
+    const course = await Course.findOne({ _id: req.params.id, organizationId:req.workspaceActor.org,status:'published', deletedAt: { $exists: false } });
 
     if (!course) {
       return res.status(404).json({ message: 'Course not found' });
     }
 
-    const updated=await Course.findOneAndUpdate({_id:course._id,status:'published',students:{$ne:studentObjectId},deletedAt:{$exists:false}},{$addToSet:{students:studentObjectId},$inc:{enrollments:1}},{new:true});
-    if(!updated && course.status!=='published')return res.status(404).json({message:'Course not found'});
-    res.json(req.user?.role==='admin'?(updated??course):publicCourse(updated??course));
+    const updated=await Course.findOneAndUpdate({_id:course._id,organizationId:req.workspaceActor.org,status:'published',students:{$ne:studentObjectId},deletedAt:{$exists:false}},{$addToSet:{students:studentObjectId},$inc:{enrollments:1}},{new:true});
+    const current=updated??await Course.findOne({_id:course._id,organizationId:req.workspaceActor.org,status:'published',deletedAt:{$exists:false}});
+    if(!current)return res.status(404).json({message:'Course not found'});
+    res.json(req.user?.role==='admin'?current:publicCourse(current));
   } catch (error) {
     next(error);
   }

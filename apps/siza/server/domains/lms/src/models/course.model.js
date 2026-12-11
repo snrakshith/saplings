@@ -30,7 +30,7 @@ const chapterSchema = new mongoose.Schema(
 
 const reviewSchema = new mongoose.Schema(
   {
-    user: { type: mongoose.Schema.Types.ObjectId, ref: 'User', required: true },
+    user: { type: String, required: true },
     rating: { type: Number, min: 1, max: 5, required: true },
     comment: { type: String },
   },
@@ -39,6 +39,7 @@ const reviewSchema = new mongoose.Schema(
 
 const courseSchema = new mongoose.Schema(
   {
+    organizationId:{type:String,required:true,index:true,immutable:true},
     title: { type: String, required: true, trim: true },
     description: { type: String, required: true },
     prerequisites: { type: [String], default: [] },
@@ -49,8 +50,8 @@ const courseSchema = new mongoose.Schema(
     category: { type: String, index: true },
     subCategory: { type: String },
     tags: { type: [String], default: [] },
-    instructors: { type: [mongoose.Schema.Types.ObjectId], ref: 'User', default: [] },
-    students: { type: [mongoose.Schema.Types.ObjectId], ref: 'User', default: [] },
+    instructors: { type: [String], default: [] },
+    students: { type: [String], default: [] },
     rating: { type: Number, default: 0 },
     reviews: [reviewSchema],
     enrollments: { type: Number, default: 0 },

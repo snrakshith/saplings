@@ -58,6 +58,7 @@ export const AuthProvider = ({ children }) => {
     handleAuthRequest(() => AuthApi.register(payload), 'Account created successfully');
 
   const logout = async () => {
+    if(sessionStorage.getItem('sapling_token')){sessionStorage.removeItem('sapling_token');window.location.reload();return;}
     try {
       await AuthApi.logout();
       setUser(null);

@@ -17,8 +17,9 @@ const csrfToken = () => {
 let mutationQueue = Promise.resolve();
 
 const request = async (path, options = {}) => {
-  const { body, headers, admin = false, signal, ...rest } = options;
+  const { body, headers, admin: _admin, signal, ...rest } = options;
 
+  const workspaceToken=sessionStorage.getItem('sapling_token');
   const method = (rest.method || 'GET').toUpperCase();
   const csrf = ['GET', 'HEAD', 'OPTIONS'].includes(method) ? {} : { 'X-CSRF-Token': await csrfToken() };
   const response = await fetch(`${API_BASE_URL}${path}`, {
@@ -29,7 +30,7 @@ const request = async (path, options = {}) => {
       ...defaultHeaders,
       ...csrf,
       ...(headers || {}),
-      ...(admin ? { "x-user-role": "admin" } : {}),
+      ...(workspaceToken ? {Authorization:'Bearer '+workspaceToken} : {}),
       ...(body ? { "Content-Type": "application/json" } : {}),
     },
     credentials: "include",
@@ -140,5 +141,5 @@ export const AuthApi = {
   login: (payload) =>
     apiRequest("/api/auth/login", { method: "POST", body: payload }),
   logout: () => apiRequest("/api/auth/logout", { method: "POST" }),
-  me: (options) => apiRequest("/api/auth/me", options),
+  me: (options) => apiRequest("/api/workspace/me", options),
 };

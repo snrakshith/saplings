@@ -1,5 +1,6 @@
 import { createContext, useContext, useEffect, useMemo, useReducer } from 'react';
 
+import { useAuth } from './AuthContext.jsx';
 import { CourseApi } from '../lib/api.js';
 
 const initialState = {
@@ -45,31 +46,11 @@ const lmsReducer = (state, action) => {
 
 const LmsContext = createContext(null);
 
-const FALLBACK_COURSES = [
-  {
-    _id: 'placeholder-1',
-    title: 'Intro to MERN Stack',
-    description: 'Learn to build full-stack applications using MongoDB, Express, React, and Node.js.',
-    category: 'Development',
-    status: 'published',
-    price: 99,
-    duration: 12,
-    enrollments: 120,
-  },
-  {
-    _id: 'placeholder-2',
-    title: 'Advanced React Patterns',
-    description: 'Dive into hooks, context, performance optimizations, and scalable component architectures.',
-    category: 'Frontend',
-    status: 'draft',
-    price: 49,
-    duration: 8,
-    enrollments: 45,
-  },
-];
 
 export const LmsProvider = ({ children }) => {
   const [state, dispatch] = useReducer(lmsReducer, initialState);
+  const {user}=useAuth();
+  useEffect(()=>{dispatch({type:ActionTypes.SET_ROLE,payload:user?.role==='admin'?'admin':'student'});},[user]);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -77,14 +58,14 @@ export const LmsProvider = ({ children }) => {
     const loadCourses = async () => {
       dispatch({ type: ActionTypes.SET_LOADING, payload: true });
       try {
-        const payload = await CourseApi.list();
+        const payload = await CourseApi.list(undefined,{signal:controller.signal});
         const courses = Array.isArray(payload?.data) ? payload.data : payload;
 
         dispatch({ type: ActionTypes.SET_COURSES, payload: courses || [] });
       } catch (error) {
         if (error.name !== 'AbortError') {
           dispatch({ type: ActionTypes.SET_ERROR, payload: error.message });
-          dispatch({ type: ActionTypes.SET_COURSES, payload: FALLBACK_COURSES });
+
         }
       }
     };
@@ -97,7 +78,7 @@ export const LmsProvider = ({ children }) => {
   const value = useMemo(
     () => ({
       state,
-      setRole: (role) => dispatch({ type: ActionTypes.SET_ROLE, payload: role }),
+      setRole: () => dispatch({ type: ActionTypes.SET_ROLE, payload: user?.role==='admin'?'admin':'student' }),
       reloadCourses: async () => {
         dispatch({ type: ActionTypes.SET_LOADING, payload: true });
         try {
@@ -217,7 +198,7 @@ export const LmsProvider = ({ children }) => {
         }
       },
     }),
-    [state]
+    [state,user]
   );
 
   return <LmsContext.Provider value={value}>{children}</LmsContext.Provider>;
