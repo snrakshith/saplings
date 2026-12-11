@@ -1,6 +1,6 @@
 # Q. Quality Engineering
 
-**npm package:** `@platform/quality-engineering`  
+**Package subpath:** `@saplings/capabilities/quality-engineering`  
 **Suggested module:** Quality Engineering Platform
 
 See `src/index.ts` for implemented code; `docs/` for four design/onboarding documents; `../../references/Q_Testing_Quality_Engineering.pdf` for the supplied PDF.
