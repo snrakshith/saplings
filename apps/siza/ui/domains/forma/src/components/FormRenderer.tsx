@@ -62,23 +62,25 @@ const EmailInput = styled.input`
 
 interface FormRendererProps {
   form: Form;
-  onSubmit: (answers: Answer[], userEmail?: string) => void;
+  onSubmit: (answers: Answer[], userEmail?: string) => void | Promise<void>;
 }
 
 const FormRenderer: React.FC<FormRendererProps> = ({ form, onSubmit }) => {
   const [userEmail, setUserEmail] = useState('');
-  const methods = useForm();
+  const methods = useForm({shouldUnregister:true});
+  const watched=methods.watch();
+  const visible=(values:Record<string,any>)=>{const active=new Map<string,unknown>();return form.questions.filter(q=>{if(q.visibleIf&&active.get(q.visibleIf.questionId)!==q.visibleIf.equals)return false;const value=values[q.id];active.set(q.id,q.type==='number'&&value!==undefined&&value!==''?Number(value):q.type==='checkbox'&&typeof value==='string'?[value]:value);return true;});};
+  const activeQuestions=visible(watched);
 
-  const onFormSubmit = (data: any) => {
-    const answers: Answer[] = form.questions.map(question => {
-      const value = data[question.id];
-      return {
-        questionId: question.id,
-        value: value || '',
-      };
+  const onFormSubmit = async (data: Record<string,any>) => {
+    const answers: Answer[] = visible(data).flatMap(question => {
+      let value=data[question.id];
+      if(value===undefined||value===null||value===''||value===false)return [];
+      if(question.type==='number'||question.type==='rating')value=Number(value);
+      if(question.type==='checkbox'&&!Array.isArray(value))value=[value];
+      return [{questionId:question.id,value}];
     });
-
-    onSubmit(answers, form.settings.collectEmail ? userEmail : undefined);
+    await onSubmit(answers, form.settings.collectEmail ? userEmail : undefined);
   };
 
   return (
@@ -86,9 +88,9 @@ const FormRenderer: React.FC<FormRendererProps> = ({ form, onSubmit }) => {
       <FormContainer onSubmit={methods.handleSubmit(onFormSubmit)}>
         {form.settings.collectEmail && (
           <EmailField>
-            <EmailLabel>Email Address (Optional)</EmailLabel>
+            <EmailLabel>Email Address</EmailLabel>
             <EmailInput
-              type="email"
+              type="email" required
               value={userEmail}
               onChange={(e) => setUserEmail(e.target.value)}
               placeholder="Enter your email address"
@@ -96,14 +98,14 @@ const FormRenderer: React.FC<FormRendererProps> = ({ form, onSubmit }) => {
           </EmailField>
         )}
 
-        {form.questions.map((question, index) => (
+        {activeQuestions.map((question, index) => (<React.Fragment key={question.id}>{question.section&&(index===0||activeQuestions[index-1].section!==question.section)&&<h2>{question.section}</h2>}
           <QuestionRenderer
             key={question.id}
             question={question}
             questionNumber={index + 1}
-            totalQuestions={form.questions.length}
+            totalQuestions={activeQuestions.length}
             showProgressBar={form.settings.showProgressBar}
-          />
+          /></React.Fragment>
         ))}
 
         <SubmitButton type="submit" disabled={methods.formState.isSubmitting}>

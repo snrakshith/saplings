@@ -45,6 +45,7 @@ const FormBuilder: React.FC = () => {
   const navigate = useNavigate();
   const [form, setForm] = useState<Form | null>(null);
   const [selectedQuestion, setSelectedQuestion] = useState<Question | null>(null);
+  const [saveError,setSaveError]=useState('');
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
@@ -70,9 +71,9 @@ const FormBuilder: React.FC = () => {
 
     try {
       const updatedForm = await formAPI.update(form._id, { ...form, ...updates });
-      setForm(updatedForm);
+      setForm(updatedForm);setSaveError('');
     } catch (error) {
-      console.error('Failed to update form:', error);
+      setSaveError('Invalid or concurrent change. Reload before retrying.');console.error('Failed to update form:', error);
     }
   };
 
@@ -191,6 +192,16 @@ const FormBuilder: React.FC = () => {
             onPublish={handlePublish}
           />
 
+          {saveError&&<p role="alert">{saveError}</p>}
+          <section style={{padding:16,background:'white'}}><h3>Publication controls</h3>
+          <label>Access mode <select value={form.settings.accessMode??'public'} onChange={e=>{const mode=e.target.value as 'public'|'private'|'embed';void updateForm({settings:{...form.settings,accessMode:mode,...(mode!=='private'?{allowMultipleResponses:true}:{})}});}}><option value="public">Public</option><option value="private">Private workspace</option><option value="embed">Embeddable public</option></select></label>
+          <label> Opens (ISO date/time) <input key={'opens-'+form._id} defaultValue={form.settings.opensAt??''} placeholder="2026-12-12T09:00:00+05:30" onBlur={e=>void updateForm({settings:{...form.settings,opensAt:e.target.value||null}})}/></label>
+          <label> Closes (ISO date/time) <input key={'closes-'+form._id} defaultValue={form.settings.closesAt??''} placeholder="2027-01-01T00:00:00+05:30" onBlur={e=>void updateForm({settings:{...form.settings,closesAt:e.target.value||null}})}/></label>
+          <button onClick={async()=>{try{setForm(await formAPI.publish(form._id,true));setSaveError('');}catch{setSaveError('Publication failed. Check draft validation.');}}}>Publish current revision</button>
+          {selectedQuestion&&<div><h4>Question section and conditional display</h4><label>Section <input key={selectedQuestion.id+'-section'} defaultValue={selectedQuestion.section??''} onBlur={e=>updateQuestion(selectedQuestion.id,{section:e.target.value})}/></label>
+          <label>Show only after <select value={selectedQuestion.visibleIf?.questionId??''} onChange={e=>{const q=form.questions.find(x=>x.id===e.target.value);updateQuestion(selectedQuestion.id,{visibleIf:q?{questionId:q.id,equals:q.type==='number'||q.type==='rating'?0:q.options?.[0]??''}:undefined});}}><option value="">Always visible</option>{form.questions.slice(0,form.questions.findIndex(q=>q.id===selectedQuestion.id)).filter(q=>q.type!=='checkbox').map(q=><option key={q.id} value={q.id}>{q.title}</option>)}</select></label>
+          {selectedQuestion.visibleIf&&<label>Equals <input key={selectedQuestion.id+'-equals'} defaultValue={String(selectedQuestion.visibleIf.equals)} onBlur={e=>{const rule=selectedQuestion.visibleIf!;const q=form.questions.find(x=>x.id===rule.questionId);updateQuestion(selectedQuestion.id,{visibleIf:{...rule,equals:q?.type==='number'||q?.type==='rating'?Number(e.target.value):e.target.value}});}}/></label>}</div>}
+          </section>
           <FormPreview>
             <QuestionList
               questions={form.questions}

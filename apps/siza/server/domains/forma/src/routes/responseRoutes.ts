@@ -29,6 +29,20 @@ router.post('/',async(req,res)=>{
  catch(e){if((e as {code?:number}).code!==11000)throw e;const row=await Response.findOne(key).select('+fingerprint');if(row?.fingerprint===fingerprint)return res.json(project(row));return res.status(409).json({error:'duplicate_response'});}
  }catch{return res.status(400).json({error:'invalid_response'});}
 });
+// Dedicated export grant; stable question IDs preserve historical response columns.
+router.get('/export/:formId',requireForms('read'),async(req,res)=>{
+ try{
+ const actor=res.locals.workspaceActor;
+ if(actor.role!=='admin'&&!['read','write'].includes(actor.grants?.export))return res.status(403).json({error:'export_denied'});
+ if(!await ownsForm(req.params.formId,res.locals.organizationId))return res.status(404).json({error:'not_found'});
+ const rows=await Response.find({formId:req.params.formId,organizationId:res.locals.organizationId}).sort({submittedAt:1,_id:1}).limit(1001).lean();
+ if(rows.length>1000)return res.status(409).json({error:'export_limit'});
+ const safe=(v:unknown)=>{let s=typeof v==='string'?v:JSON.stringify(v??'');if(/^[\s\u0000-\u001f]*[=+@-]/.test(s))s="'"+s;return '"'+s.replaceAll('"','""')+'"';};
+ const lines=['response_id,version,submitted_at,email,question_id,value'];
+ for(const row of rows)for(const answer of row.answers)lines.push([String(row._id),row.version,row.submittedAt.toISOString(),row.userEmail??'',answer.questionId,answer.value].map(safe).join(','));
+ res.set('Cache-Control','no-store').type('text/csv').attachment('responses.csv').send(lines.join('\r\n'));
+ }catch{return res.status(503).json({error:'export_unavailable'});}
+});
 // Get responses for a specific form
 router.get('/form/:formId', requireForms('read'), async (req, res) => {
   try {

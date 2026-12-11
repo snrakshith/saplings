@@ -50,6 +50,7 @@ export const formAPI = {
 
 // Response API
 export const responseAPI = {
+  exportCsv:async(formId:string):Promise<string>=>(await api.get('/responses/export/'+encodeURIComponent(formId),{responseType:'text'})).data,
   submit: async (
     formId: string,
     answers: any[],

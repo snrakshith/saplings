@@ -111,6 +111,7 @@ const Responses: React.FC = () => {
   const [form, setForm] = useState<Form | null>(null);
   const [responses, setResponses] = useState<Response[]>([]);
   const [stats, setStats] = useState<ResponseStats | null>(null);
+  const [exportError,setExportError]=useState('');
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
@@ -137,37 +138,10 @@ const Responses: React.FC = () => {
     }
   };
 
-  const handleExport = () => {
-    if (!form || !responses.length) return;
-
-    const csvData = responses.map((response, index) => {
-      const row: any = { 'Response #': index + 1, 'Submitted At': response.submittedAt };
-      
-      if (response.userEmail) {
-        row['Email'] = response.userEmail;
-      }
-
-      form.questions.forEach(question => {
-        const answer = response.answers.find(a => a.questionId === question.id);
-        row[question.title] = answer ? answer.value : '';
-      });
-
-      return row;
-    });
-
-    const headers = Object.keys(csvData[0]);
-    const csvContent = [
-      headers.join(','),
-      ...csvData.map(row => headers.map(header => `"${row[header]}"`).join(','))
-    ].join('\n');
-
-    const blob = new Blob([csvContent], { type: 'text/csv' });
-    const url = window.URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = `${form.title.replace(/[^a-z0-9]/gi, '_').toLowerCase()}_responses.csv`;
-    a.click();
-    window.URL.revokeObjectURL(url);
+  const handleExport = async () => {
+    if (!form) return;
+    try {const csv=await responseAPI.exportCsv(form._id);const url=URL.createObjectURL(new Blob([csv],{type:'text/csv'}));const a=document.createElement('a');a.href=url;a.download='responses-'+form._id+'.csv';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);}
+    catch {setExportError('Export denied or unavailable.');}
   };
 
   if (loading) {
@@ -209,6 +183,7 @@ const Responses: React.FC = () => {
         </ActionButtons>
       </Header>
 
+      {exportError&&<p role="alert">{exportError}</p>}
       <Content>
         <Sidebar>
           <ResponseStatsComponent stats={stats} />

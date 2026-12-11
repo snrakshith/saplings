@@ -174,6 +174,7 @@ const QuestionRenderer: React.FC<QuestionRendererProps> = ({
   const renderInput = () => {
     const commonProps = {
       ...register(question.id, { required: question.required }),
+      'aria-label':question.title,
       placeholder: question.placeholder,
     };
 
@@ -232,7 +233,7 @@ const QuestionRenderer: React.FC<QuestionRendererProps> = ({
                 <OptionInput
                   type="checkbox"
                   value={option}
-                  {...register(`${question.id}.${index}`, { required: question.required })}
+                  {...register(question.id, { required: question.required })}
                 />
                 <OptionText>{option}</OptionText>
               </OptionLabel>
@@ -241,7 +242,7 @@ const QuestionRenderer: React.FC<QuestionRendererProps> = ({
         );
       
       case 'rating':
-        const maxRating = question.max || 5;
+        const maxRating = Math.min(10,question.max || 5);
         return (
           <RatingContainer>
             {Array.from({ length: maxRating }, (_, index) => {
@@ -250,8 +251,8 @@ const QuestionRenderer: React.FC<QuestionRendererProps> = ({
                 <StarButton
                   key={index}
                   type="button"
-                  filled={rating <= (watchedValue || 0)}
-                  onClick={() => setValue(question.id, rating)}
+                  aria-label={'Rate '+rating} aria-pressed={rating===watchedValue} filled={rating <= (watchedValue || 0)}
+                  onClick={() => setValue(question.id, rating,{shouldValidate:true,shouldDirty:true})}
                 >
                   ★
                 </StarButton>
