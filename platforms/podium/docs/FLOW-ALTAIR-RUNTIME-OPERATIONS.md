@@ -17,3 +17,7 @@ SQLite is the active runtime. PostgreSQL parity, full service integration, provi
 ## Verification
 
 After workspace dependency build, run `pnpm --filter @saplings/console build` and `pnpm --filter @saplings/console test:runtime-delivery`. Tests cover plan validation, scope, idempotency, independent approval, cancellation, expiry, simulated driver observation and role rules. No tests executed in the connector environment.
+
+### Preview and journal hardening
+
+Fargate previews validate supported CPU/memory pairs and explicitly list host binding prerequisites. CloudNativePG has a render-only manifest; other engines show desired settings and unresolved operator/cluster requirements. Operation history is visible in the UI. Duplicate active/uncertain resource requests are rejected; lifecycle requests serialize per resource and prevent storage shrink or operations after confirmed deletion. This is local journal protection, not a provider resource lock. No provider execution was enabled.

@@ -34,7 +34,8 @@ test('durable operations scope, idempotency, approval, cancellation and unknown 
  assert.equal(store.claim(scope,'flow','worker2'),null);
  assert.throws(()=>store.settle(scope,'flow',first.id,claim.token,'worker','succeeded'));
  assert.equal(store.list(scope,'flow')[0].status,'unknown');
- const second=store.request(scope,'flow','editor','request-key-654321',container);
+ assert.throws(()=>store.request(scope,'flow','editor','request-key-654321',container));
+ const second=store.request(scope,'flow','editor','request-key-654321',{...container,name:'api-two'});
  assert.equal(store.transition(scope,'flow',second.id,1,'operator','cancel').status,'cancelled');
  assert.equal(store.history(scope,'flow',first.id).length,4);
  }finally{db.close();}
@@ -61,4 +62,16 @@ test('runtime routes have narrow role and environment gates',()=>{
  assert.equal(operatorMayAccess(grant,'POST',path+'/00000000-0000-0000-0000-000000000000/approve'),false);
  assert.equal(operatorMayAccess({...grant,role:'operator'},'POST',path+'/00000000-0000-0000-0000-000000000000/approve'),true);
  assert.equal(operatorMayAccess({...grant,machinePrincipal:true},'GET',path),false);
+});
+
+test('provider preview is not a deployment and validates Fargate sizing',async()=>{
+ const {ecsPreview,databasePreview}=await import('../dist/server/delivery/runtime-plans.js');
+ const ecs=runtimePlan({...container,spec:{...container.spec,target:'ecs',cpu:512,memoryMiB:1024}},scope);
+ assert.equal(ecsPreview(scope,ecs).applied,false);
+ assert.throws(()=>runtimePlan({...container,spec:{...container.spec,target:'ecs',cpu:256,memoryMiB:16384}},scope));
+ const postgres=databasePreview(scope,runtimePlan(database,scope));
+ assert.equal(postgres.manifest.kind,'Cluster');
+ assert.equal(postgres.applied,false);
+ const valkey=databasePreview(scope,runtimePlan({...database,spec:{engine:'valkey',plan:'dev'}},scope));
+ assert.equal(valkey.manifest,null);
 });

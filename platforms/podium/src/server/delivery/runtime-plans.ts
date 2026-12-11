@@ -58,6 +58,11 @@ export function runtimePlan(raw:unknown,scope:RuntimeScope):RuntimePlan {
   spec={image:string(s.image,image,'immutable image'),port:number(s.port,1024,65535,'port'),healthPath,replicas,target,runtime,
     cpu:number(s.cpu??512,256,4096,'CPU units'),memoryMiB:number(s.memoryMiB??1024,512,16384,'memory'),
     maxReplicas:number(s.maxReplicas??replicas,replicas,20,'maximum replicas')};
+  if(target==='ecs'){
+   const cpu=Number(spec.cpu),memory=Number(spec.memoryMiB);
+   const valid=cpu===256?[512,1024,2048].includes(memory):cpu===512?memory>=1024&&memory<=4096&&memory%1024===0:cpu===1024?memory>=2048&&memory<=8192&&memory%1024===0:cpu===2048?memory>=4096&&memory<=16384&&memory%1024===0:cpu===4096?memory>=8192&&memory<=16384&&memory%1024===0:false;
+   if(!valid)throw new InputError('Unsupported Fargate CPU/memory pair.');
+  }
   break;
  }
  case 'mobile': {
@@ -123,4 +128,26 @@ export function scheduledJobPreview(scope:RuntimeScope,plan:RuntimePlan) {
  restartPolicy:'Never',automountServiceAccountToken:false,securityContext:{runAsNonRoot:true,seccompProfile:{type:'RuntimeDefault'}},
  containers:[{name:'job',image:plan.spec.image,resources:{requests:{cpu:'100m',memory:'128Mi'},limits:{cpu:'500m',memory:'512Mi'}},securityContext:{allowPrivilegeEscalation:false,readOnlyRootFilesystem:true,capabilities:{drop:['ALL']}}}]
  }}}}}};
+}
+
+/** Provider previews deliberately omit account, cluster and IAM binding. They are not apply-ready. */
+export function ecsPreview(scope:RuntimeScope,plan:RuntimePlan){
+ if(plan.kind!=='container'||plan.spec.target!=='ecs')throw new InputError('ECS container plan required.');
+ return {applied:false,target:'ecs',namespace:scopedNamespace(scope),requirements:['trusted task execution role','private subnets','security groups','approved registry','load balancer and health checks'],taskDefinition:{
+ family:scopedNamespace(scope)+'-'+plan.name,requiresCompatibilities:['FARGATE'],networkMode:'awsvpc',cpu:String(plan.spec.cpu),memory:String(plan.spec.memoryMiB),
+ containerDefinitions:[{name:plan.name,image:plan.spec.image,essential:true,readonlyRootFilesystem:true,portMappings:[{containerPort:plan.spec.port,protocol:'tcp'}]}]
+ },service:{desiredCount:plan.spec.replicas,maximumCount:plan.spec.maxReplicas,healthPath:plan.spec.healthPath}};
+}
+export function databasePreview(scope:RuntimeScope,plan:RuntimePlan){
+ if(plan.kind!=='database')throw new InputError('Database plan required.');
+ const {engine,plan:tier,storageGiB,partitions,replicas,retentionHours}=plan.spec;
+ const metadata={name:plan.name,namespace:scopedNamespace(scope),labels:{'app.kubernetes.io/managed-by':'podium'}};
+ const instances=tier==='critical'?3:tier==='standard'?2:1;
+ const requirements=['dedicated namespace','operator compatibility','network policy','verified TLS','credential secret binding','readiness verification'];
+ switch(engine){
+ case 'postgres':return {applied:false,engine,requirements,manifest:{apiVersion:'postgresql.cnpg.io/v1',kind:'Cluster',metadata,spec:{instances,storage:{size:String(storageGiB)+'Gi'}}}};
+ case 'mongodb':return {applied:false,engine,requirements:[...requirements,'approved MongoDB version and SCRAM user configuration'],manifest:null,desired:{members:tier==='critical'?3:1,storageGiB}};
+ case 'kafka':return {applied:false,engine,requirements:[...requirements,'approved Strimzi cluster and principal binding'],manifest:null,desired:{partitions,replicas,retentionMs:Number(retentionHours)*3600000}};
+ default:return {applied:false,engine,requirements:[...requirements,'select and qualify a Valkey operator'],manifest:null,desired:{storageGiB}};
+ }
 }

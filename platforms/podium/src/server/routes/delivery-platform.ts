@@ -1,6 +1,6 @@
 import { Router, type Response } from 'express';
 import type { RuntimeOperationStore } from '../delivery/runtime-store.js';
-import { runtimePlan, databaseOfferings, containerPreview, scheduledJobPreview } from '../delivery/runtime-plans.js';
+import { runtimePlan, databaseOfferings, containerPreview, scheduledJobPreview, ecsPreview, databasePreview } from '../delivery/runtime-plans.js';
 import { runtimeDomain } from '../../shared/runtime-operations.js';
 import { verifyDomainOwnership } from '../flow/website-domain.js';
 import type { WebsiteStore } from '../flow/website-store.js';
@@ -105,7 +105,7 @@ export function deliveryPlatformRoutes(store: DraftRepository, websites?: Websit
     await authorize(req.params,res,['admin','editor']);
     const plan=runtimePlan(req.body,req.params);
     if(runtimeDomain(plan.kind)!==domain(req.params.domain))throw new InputError('Wrong domain.');
-    const rendered=plan.kind==='container'&&plan.spec.target==='eks'&&req.params.environment!=='test'?containerPreview(req.params,plan):plan.kind==='scheduled-job'?scheduledJobPreview(req.params,plan):null;
+    const rendered=plan.kind==='container'?(plan.spec.target==='ecs'?ecsPreview(req.params,plan):req.params.environment!=='test'?containerPreview(req.params,plan):null):plan.kind==='database'?databasePreview(req.params,plan):plan.kind==='scheduled-job'?scheduledJobPreview(req.params,plan):null;
     res.json({plan,rendered,applied:false});
   }));
   router.get('/projects/:projectId/tenants/:tenantId/environments/:environment/delivery-platform/runtime/:domain/:id/history',(req,res)=>trackRequest(req,async()=>{

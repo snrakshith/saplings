@@ -287,3 +287,7 @@ Migration 10 now registers the scoped website, domain, target and promotion tabl
 ## Batches 6–10: scoped runtime operation foundation
 
 See [runtime delivery implementation](FLOW-ALTAIR-RUNTIME-OPERATIONS.md). Adds durable scoped proposal/approval/cancellation, immutable container and mobile plans, database offering/configuration validation, backup/restore/resize/rotation/deletion proposals, suspended CronJob preview, operation history, queue admission and fenced worker primitives. Provider submission and observation remain a host-supplied boundary; no live drivers or automatic workers are enabled. PostgreSQL parity for these new operations and runtime tests remain outstanding. Partial means proposal, validation, or adapter boundary only, not actual provider completion.
+
+### Runtime preview and safety increment
+
+Added non-applied ECS Fargate task-definition previews with supported CPU/memory pairing, CloudNativePG preview and explicit unresolved operator/cluster requirements for MongoDB, Kafka and Valkey. Operation history is available from the UI. Duplicate active/uncertain resource requests are blocked; lifecycle requests reject deleted databases, overlapping operations and storage shrink. These changes do not establish live provider readiness or close cloud execution tasks.
