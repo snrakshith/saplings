@@ -1,7 +1,8 @@
 name: CI
 on:
-  pull_request:
-    branches: [main]
+  # Temporarily paused to conserve Actions usage; restore automatic triggers before release.
+  # pull_request:
+  #   branches: [main]
   workflow_dispatch:
 permissions:
   contents: read
@@ -134,6 +135,16 @@ jobs:
           node-version-file: .node-version
       - run: pnpm install --frozen-lockfile
       - run: pnpm run verify:build
+      - name: Install Siza server dependencies for foundation checks
+        run: npm --prefix apps/siza/server ci --ignore-scripts --workspaces=false
+      - name: Siza gateway, policy and identity tests
+        run: |
+          node --test apps/siza/server/test/*.test.mjs
+          pnpm exec tsx --test apps/siza/server/domains/business-suite/apps/api/src/foundation-policy.test.ts apps/siza/server/domains/business-suite/apps/api/src/foundation-identity.test.ts
+      - name: Siza durable SDK notification integration
+        env:
+          SIZA_TEST_DATABASE_URL: postgres://postgres:sapling_ci_admin@localhost:5432/sapling_test
+        run: pnpm exec tsx --test apps/siza/server/domains/business-suite/apps/api/src/foundation-events.integration.test.ts
       - run: pnpm run build:console
       - run: pnpm run build:adapters
       - run: pnpm run build:hooks

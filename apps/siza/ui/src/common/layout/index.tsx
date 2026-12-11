@@ -1,0 +1,82 @@
+import React, {useEffect,useState} from 'react';
+
+const groups = [
+  { name: 'Platform administration', links: [['Configuration','/config'],['DCS feature flags','/dcs']] },
+  { name: 'Content management', links: [['CMS Editor','/cms'],['CMS','/content-studio']] },
+  { name: 'Learning management', links: [['LMS','/lms']] },
+  { name: 'Marketing & sales', links: [['Ads','/business-suite/ReachOS/Marketing/campaigns'],['CRM','/business-suite/DealOS/CRM/contacts'],['Pre-sales','/business-suite/DealOS/PreSales/quotes']] },
+  { name: 'Customer experience', links: [['Support','/business-suite/CareOS/CareOS/tickets']] },
+  { name: 'People & workforce', links: [['HRMS','/business-suite/PeopleOS/PeopleOS/employees'],['WFM','/business-suite/PeopleOS/WorkforceOS/capacity_plans']] },
+  { name: 'Forms and surveys', links: [['Forms','/forma']] },
+  { name: 'Productivity', links: [['Task Master','/task-master']] },
+  { name: 'Document management', links: [['Vaulta','/vaulta']] },
+  { name: 'Business operations', links: [['Business Suite','/business-suite']] },
+  { name: 'Website creation', links: [['Web Builder','/web-builder']] },
+] as const;
+
+// Domain navigation deliberately loads a new document to isolate existing global
+// styles, router basenames and provider state without rewriting domain components.
+export const Sidebar: React.FC = () => {
+  const pathname = window.location.pathname;
+  const [token,setToken]=useState(sessionStorage.getItem('sapling_token')||'');
+  const [draft,setDraft]=useState('');
+  const [actor,setActor]=useState<{role:string;grants:Record<string,string>;enabledDomains?:string[];planKey?:string}|null>(null);
+  const [authStatus,setAuthStatus]=useState('Sign in with a workspace token');
+  useEffect(()=>{
+    const abort=new AbortController();
+    setActor(null);
+    if(!token){setAuthStatus('Sign in with a workspace token');return;}
+    setAuthStatus('Verifying membership…');
+    fetch('/business-suite/api/me',{headers:{Authorization:'Bearer '+token},signal:abort.signal})
+      .then(async r=>{if(!r.ok)throw Error('Membership denied');return r.json();})
+      .then(a=>{if(!abort.signal.aborted){setActor(a);setAuthStatus('Workspace membership verified');}})
+      .catch(()=>{if(!abort.signal.aborted)setAuthStatus('Workspace identity unavailable or denied');});
+    return ()=>abort.abort();
+  },[token]);
+  const [inbox,setInbox]=useState<{id:string;resource:string;event_type:string;created_at:string}[]>([]);
+  const [inboxError,setInboxError]=useState('');
+  const [inboxOpen,setInboxOpen]=useState(false);
+  useEffect(()=>{
+    const abort=new AbortController();setInbox([]);setInboxError('');
+    if(!actor||!token||!inboxOpen)return;
+    fetch('/business-suite/api/workspace/notifications',{headers:{Authorization:'Bearer '+token},signal:abort.signal})
+      .then(async r=>{if(!r.ok)throw Error('Inbox unavailable');return r.json();})
+      .then(rows=>{if(!abort.signal.aborted)setInbox(rows);})
+      .catch(()=>{if(!abort.signal.aborted)setInboxError('Inbox unavailable');});
+    return ()=>abort.abort();
+  },[actor,token,inboxOpen]);
+  const protectedLinks:Record<string,string>={Ads:'ads',CRM:'crm','Pre-sales':'crm',Support:'support',HRMS:'hrms',WFM:'wfm',Forms:'forms',LMS:'lms',CMS:'cms','CMS Editor':'cms'};
+  const visible=(label:string)=>{const domain=protectedLinks[label];if(!domain)return true;if(!actor)return false;const allowed=(d:string)=>(!actor.enabledDomains||actor.enabledDomains.includes(d))&&(actor.role==='admin'||['read','write'].includes(actor.grants[d]||''));return allowed(domain)||(label==='Pre-sales'&&allowed('presales'));};
+  return <nav aria-label="Siza domains" style={{flex:'0 0 230px',width:230,boxSizing:'border-box',height:'100vh',position:'sticky',top:0,overflowY:'auto',padding:'16px',background:'#fff',borderRight:'1px solid #ddd',fontFamily:'system-ui,sans-serif',fontSize:14,color:'#222'}}>
+    <div style={{fontWeight:700,fontSize:20,marginBottom:24}}>Siza</div>
+    <form onSubmit={e=>{e.preventDefault();sessionStorage.setItem('sapling_token',draft.trim());setToken(draft.trim());window.location.reload();}} style={{marginBottom:16}}>
+      <label htmlFor="siza-token">Workspace token</label>
+      <input id="siza-token" type="password" autoComplete="off" value={draft} onChange={e=>setDraft(e.target.value)} style={{width:'100%',boxSizing:'border-box'}}/>
+      <button type="submit" disabled={!draft.trim()}>Connect</button>
+      {token&&<button type="button" onClick={()=>{sessionStorage.removeItem('sapling_token');setToken('');window.location.reload();}}>Disconnect</button>}
+      <p role="status" style={{fontSize:11}}>{authStatus}</p>
+    </form>
+    {actor&&(!actor.enabledDomains||actor.enabledDomains.includes('support'))&&['read','write'].includes(actor.grants['support-portal']||'')&&<a href="/business-suite/support-portal" style={{display:'block',padding:'8px 10px'}}>Customer support portal</a>}
+    {actor?.role==='admin'&&<a href="/workspace/integrations" style={{display:'block',padding:'8px 10px'}}>Business integrations</a>}
+    {actor?.role==='admin'&&<a href="/workspace/recovery" style={{display:'block',padding:'8px 10px'}}>Event recovery</a>}
+    {actor?.role==='admin'&&<a href="/workspace/members" style={{display:'block',padding:'8px 10px'}}>Workspace members</a>}
+    {actor&&<div style={{marginBottom:16}}>
+      <button type="button" aria-expanded={inboxOpen} onClick={()=>setInboxOpen(v=>!v)}>Workspace inbox</button>
+      {inboxOpen&&<section aria-label="Workspace notifications">
+        {inboxError?<p role="alert">{inboxError}</p>:!inbox.length?<p>No recent notifications.</p>:<ul style={{paddingLeft:16}}>{inbox.map(n=><li key={n.id}>{n.resource.replaceAll('_',' ')} · {n.event_type.replace('business.','')}<br/><small>{new Date(n.created_at).toLocaleString()}</small></li>)}</ul>}
+      </section>}
+    </div>}
+    {groups.filter(group=>group.links.some(([label])=>visible(label))).map(group => <div key={group.name} style={{marginBottom:20}}>
+      <div style={{fontSize:11,fontWeight:700,textTransform:'uppercase',letterSpacing:'.04em',color:'#666',marginBottom:6}}>{group.name}</div>
+      {group.links.filter(([label])=>visible(label)).map(([label, href]) => {
+        const active = pathname === href || (href!=='/business-suite' && pathname.startsWith(href + '/')) || (pathname === '/' && href === '/config');
+        return <a key={href} href={href} aria-current={active ? 'page' : undefined} style={{display:'block',padding:'8px 10px',margin:'2px 0',borderRadius:4,textDecoration:'none',color:active?'#1976d2':'#333',background:active?'#e3f2fd':'transparent',fontWeight:active?600:400}}>{label}</a>;
+      })}
+    </div>)}
+  </nav>;
+};
+export const AppWrapper: React.FC<{children: React.ReactNode}> = ({children}) =>
+  <div style={{display:'flex',minHeight:'100vh',width:'100%',alignItems:'flex-start'}}>
+    <Sidebar />
+    <div style={{flex:1,minWidth:0,overflow:'auto'}}>{children}</div>
+  </div>;

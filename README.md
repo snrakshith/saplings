@@ -134,3 +134,7 @@ Read the [security guide](docs/sites/sdk/security.mdx), [deployment guide](docs/
 Follow [SETUP.md](SETUP.md) for verification commands. Keep package README files authoritative and regenerate the website with `pnpm run docs:site:sync`. Include relevant tests for behavior changes and follow the [Changesets release guide](.changeset/README.md) for published package changes.
 
 See [LICENSE](LICENSE) for licensing; third-party assets retain their applicable notices.
+
+## Siza application
+
+[Siza](apps/siza/README.md) is the consolidated business and domain application, with a shared frontend and public API gateway. It replaces the former Loki application. See the [domain documentation](apps/siza/docs/README.md) for setup and retained documentation.
