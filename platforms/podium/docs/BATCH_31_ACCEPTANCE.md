@@ -29,7 +29,7 @@ Base: `6879b4fb366dfad1e34ceac45166f999d1cd0ced`. Scope: 15 assigned IDs only. N
 
 ## Follow-up engineering
 
-AI alternate provider settings are documented in `templates/starter/.env.example`. Only explicitly approved logical-to-provider model mappings are eligible. Provider-level model-list readiness is not proof of generation access. No live keys or calls were used. The follow-up mock HTTP and mapping regression tests have been added but not executed.
+AI alternate provider settings are documented in `platforms/podium/templates/starter/.env.example`. Only explicitly approved logical-to-provider model mappings are eligible. Provider-level model-list readiness is not proof of generation access. No live keys or calls were used. The follow-up mock HTTP and mapping regression tests have been added but not executed.
 
 ## Design decisions and limits
 

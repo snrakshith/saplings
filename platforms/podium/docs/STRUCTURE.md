@@ -6,7 +6,9 @@ flat import paths are compatibility entry points (re-exports only); do not add
 business logic to them. New code should import the domain implementation directly.
 
 ```text
-console/
+platforms/podium/
+  docs/                           Architecture and acceptance records
+  templates/                      Application templates and starter/scaffold library
   deploy/                         Helm and deployment assets
   fixtures/                       Mock providers and acceptance fixtures
   tools/
@@ -119,7 +121,7 @@ pnpm run test:console:fixtures
 pnpm --filter @saplings/console run test:engineering:node
 pnpm --filter @saplings/console run test:engineering:integration-fixtures
 pnpm --filter @saplings/console run test:storage-broker
-node --experimental-strip-types --test console/test/batch-8-*.test.mjs
+node --experimental-strip-types --test platforms/podium/test/batch-8-*.test.mjs
 ```
 
 Run the existing browser and PostgreSQL contract suites using their established
@@ -152,3 +154,7 @@ The current reorganization moves 43 frontend modules and 12 server modules
 into capability folders. HTTP route registration, database migrations, build
 entry points, operational scripts and the existing independent storage/template
 packages are unchanged. Some server root modules remain intentionally stable.
+
+## Template ownership
+
+The canonical template source is `platforms/podium/templates/`. Its internal scaffold layout and public package names are unchanged. The repository-root `templates` symbolic link is a temporary compatibility path for older callers, not a second source tree. Keep independent runtime, deployment, fixture and test entry points stable until their consumers are verified.
