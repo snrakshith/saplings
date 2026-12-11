@@ -1,6 +1,6 @@
 # Siza — consolidated domain workspace
 
-Siza has one frontend entry and one public backend address. Existing domain features are preserved as separate modules; the platform sidebar groups them by purpose. Existing page-level navigation and domain providers are retained. This is an integration refactor, not a feature expansion.
+Siza has one frontend entry and one public backend address. Existing domain features are preserved as separate modules; the platform sidebar groups them by purpose. Existing page-level navigation and domain providers are retained. The initial consolidation was an integration refactor; planned functional expansion is tracked separately in the [universal business workspace roadmap](docs/UNIVERSAL_BUSINESS_WORKSPACE_ROADMAP.md).
 
 The former `platforms/loki` application was relocated in its entirety to `apps/siza`. Siza is the only active application; there is no legacy runtime or compatibility alias. Domain routes, ports, databases and security restrictions are unchanged.
 
