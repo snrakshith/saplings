@@ -1,11 +1,11 @@
 import assert from 'node:assert/strict';
 import { test } from 'vitest';
 import { createSapling, InMemoryStore } from '@saplings/sdk';
-import { registerStarterReports } from '../../../templates/starter/backend/src/deployment/reports.ts';
+import { registerStarterReports } from '../../templates/starter/backend/src/deployment/reports.ts';
 import {
   createServices,
   starterScope,
-} from '../../../templates/starter/backend/src/services/runtime.ts';
+} from '../../templates/starter/backend/src/services/runtime.ts';
 
 test('scheduled report generates one scoped snapshot, with delivery and replay evidence', async () => {
   const store = new InMemoryStore();

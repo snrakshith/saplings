@@ -5,9 +5,9 @@ import { createHash } from 'node:crypto';
 import {
   createInfrastructureOperations,
   hostInfrastructureOperations,
-} from '../dist/server/infrastructure-operations.js';
-import { createConsoleApp } from '../dist/server/app.js';
-import { ConsoleStore } from '../dist/server/store.js';
+} from '../../dist/server/infrastructure-operations.js';
+import { createConsoleApp } from '../../dist/server/app.js';
+import { ConsoleStore } from '../../dist/server/store.js';
 import {
   fixtureTime,
   fixtureTarget,

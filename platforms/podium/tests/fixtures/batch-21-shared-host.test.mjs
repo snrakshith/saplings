@@ -6,8 +6,8 @@ import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { backup, DatabaseSync } from 'node:sqlite';
-import { ConsoleStore } from '../src/server/store.ts';
-import { createConsoleApp } from '../src/server/app.ts';
+import { ConsoleStore } from '../../src/server/store.ts';
+import { createConsoleApp } from '../../src/server/app.ts';
 import { createIdentityFixture } from './identity.mjs';
 
 test('two loopback Console instances share database, mocked IdP policy, feedback and ingress budget; restore preserves data', async () => {

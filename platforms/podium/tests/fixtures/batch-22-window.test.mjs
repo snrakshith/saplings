@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'vitest';
-import { utcWindow } from '../src/web/services/product-window.mjs';
+import { utcWindow } from '../../src/web/services/product-window.mjs';
 const now = Date.parse('2026-12-05T12:00:00Z');
 test('UTC inclusive calendar selection becomes a half-open interval', () => {
   assert.deepEqual(utcWindow('2026-12-01', '2026-12-04', now), {

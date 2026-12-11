@@ -5,7 +5,7 @@ import { DatabaseSync } from 'node:sqlite';
 import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { sharedIngress } from '../src/server/shared-ingress.ts';
+import { sharedIngress } from '../../src/server/shared-ingress.ts';
 
 test('shared ingress exhaustion keeps one bounded row and reports latency and memory', () => {
   const dir = mkdtempSync(join(tmpdir(), 'ingress-bench-'));

@@ -8,8 +8,8 @@ import {
   planSummary,
   InfrastructureGovernanceStore,
   hostInfrastructureGovernance,
-} from '../dist/server/infrastructure-governance.js';
-import { summarizeTofuJson, localOpenTofu } from '../dist/server/opentofu-host.js';
+} from '../../dist/server/infrastructure-governance.js';
+import { summarizeTofuJson, localOpenTofu } from '../../dist/server/opentofu-host.js';
 import { createInfisicalStatusReader } from '@saplings/infra';
 const target = { project: 'app', environment: 'production', namespace: 'app-prod', name: 'api' };
 const digest = 'a'.repeat(64),

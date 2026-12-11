@@ -1,8 +1,8 @@
 import { test } from 'vitest';
 import assert from 'node:assert/strict';
-import { GovernanceService } from '../../../packages/sdk/dist/data/governance.js';
-import { InMemoryStore } from '../../../packages/sdk/dist/runtime/store.js';
-import { InMemoryStorage, StorageService } from '../../../packages/sdk/dist/storage/storage.js';
+import { GovernanceService } from '../../../../packages/sdk/dist/data/governance.js';
+import { InMemoryStore } from '../../../../packages/sdk/dist/runtime/store.js';
+import { InMemoryStorage, StorageService } from '../../../../packages/sdk/dist/storage/storage.js';
 
 const author = { tenantId: 'alpha', actorId: 'author' };
 const reviewer = { ...author, actorId: 'reviewer' };

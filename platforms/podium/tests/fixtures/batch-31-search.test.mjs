@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {
   searchDiagnostics,
   searchObservationFresh,
-} from '../../../templates/starter/backend/src/services/search-diagnostics.ts';
+} from '../../templates/starter/backend/src/services/search-diagnostics.ts';
 test('empty search healthy', async () => {
   const v = await searchDiagnostics(
     async () => [],

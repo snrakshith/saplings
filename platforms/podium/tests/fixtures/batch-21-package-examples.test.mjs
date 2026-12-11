@@ -7,7 +7,7 @@ import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 test('documented client quick start and query example typecheck against built public declarations', () => {
-  const root = fileURLToPath(new URL('../../../', import.meta.url));
+  const root = fileURLToPath(new URL('../../../../', import.meta.url));
   const guide = readFileSync(join(root, 'packages/uikit/docs/modules/client/README.md'), 'utf8');
   const dir = mkdtempSync(join(tmpdir(), 'saplings-guide-types-'));
   try {

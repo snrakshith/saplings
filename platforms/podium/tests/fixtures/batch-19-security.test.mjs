@@ -13,7 +13,7 @@ import {
   configureTimeouts,
   lifecycle,
   requestLogs,
-} from '../src/server/hosting-security.ts';
+} from '../../src/server/hosting-security.ts';
 const config = hostingConfig('https://console.example', ['127.0.0.1']);
 function fixture(headers = {}, method = 'GET', path = '/api/test', remote = '127.0.0.1') {
   const req = {

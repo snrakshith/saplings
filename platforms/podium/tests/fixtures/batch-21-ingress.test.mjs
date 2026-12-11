@@ -4,7 +4,7 @@ import { DatabaseSync } from 'node:sqlite';
 import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { sharedIngress } from '../src/server/shared-ingress.ts';
+import { sharedIngress } from '../../src/server/shared-ingress.ts';
 
 test('two independent connections share one bounded budget and recover at rollover', () => {
   const root = mkdtempSync(join(tmpdir(), 'console-ingress-'));

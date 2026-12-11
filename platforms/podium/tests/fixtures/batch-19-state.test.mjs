@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { randomBytes } from 'node:crypto';
 import { DatabaseSync } from 'node:sqlite';
 import { test } from 'vitest';
-import { sqliteBrowserState, memoryBrowserState } from '../src/server/browser-state.ts';
+import { sqliteBrowserState, memoryBrowserState } from '../../src/server/browser-state.ts';
 function db() {
   const d = new DatabaseSync(':memory:');
   d.exec(
