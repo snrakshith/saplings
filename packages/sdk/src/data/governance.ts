@@ -58,7 +58,7 @@ export class GovernanceService {
   }
   private retentionRule(collection: string) {
     const reserved =
-      /^(audit|legal-holds|tenant-|billing-|invoices|subscriptions|wallet|payment|provider-|stripe-|outbox|durable-jobs|worker-|transactional-http|http-idempotency|idempotency(?:$|[-:])|realtime-consumer|retention-|console-domain-export-checkpoints|customer-runtime-cursors|customer-subscription-change-requests|customer-membership-effects|tenant-membership-revocations|console-ai-|subscription-requests)/;
+      /^(audit|data-assets|workflow-snapshots|managed-resource-reconciliation|developer-services|developer-decisions|quality-gates|quality-observations|legal-holds|tenant-|billing-|invoices|subscriptions|wallet|payment|provider-|stripe-|outbox|durable-jobs|worker-|transactional-http|http-idempotency|idempotency(?:$|[-:])|realtime-consumer|retention-|console-domain-export-checkpoints|customer-runtime-cursors|customer-subscription-change-requests|customer-membership-effects|tenant-membership-revocations|console-ai-|subscription-requests)/;
     if (reserved.test(collection) || !Object.hasOwn(this.policies, collection))
       return fail('Retention collection not permitted', 'FORBIDDEN', 403);
     return this.policies[collection];

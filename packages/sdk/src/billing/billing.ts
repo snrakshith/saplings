@@ -1,3 +1,5 @@
+import { activateDuePlanMapping } from './commerce.js';
+import type { Row } from '../runtime/primitives.js';
 import { atomic, hash, text, now, scope, requireActiveTenant } from '../runtime/primitives.js';
 import { randomUUID } from 'node:crypto';
 import type { ActorContext, Store } from '../types.js';
@@ -384,6 +386,23 @@ export class BillingService {
     });
   }
 
+  /** Explicit tenant override takes precedence; otherwise resolve the actual subscription plan. */
+  async subscriptionEntitlement(ctx: ActorContext, subscriptionId: string, feature: string) {
+    scope(ctx); await this.access.requireService(ctx,'billing:read'); text(subscriptionId,'subscription',200); text(feature,'feature',200);
+    return atomic(this.store,ctx.tenantId,async tx=>{
+      await requireActiveTenant(tx,ctx.tenantId);
+      const sub=await tx.get<Row>(ctx.tenantId,'subscriptions',subscriptionId);
+      if(!sub||!['active','trialing'].includes(String(sub.status)))return {allowed:false,reason:'inactive-subscription'};
+      if(sub.status==='trialing'&&typeof sub.trialEndsAt==='string'&&Date.parse(sub.trialEndsAt)<=Date.now())return {allowed:false,reason:'expired-trial'};
+      const override=await tx.get<Entitlement>(ctx.tenantId,'entitlements',feature);
+      if(override&&(override.expiresAt===undefined||Date.parse(override.expiresAt)>Date.now()))return {allowed:override.enabled,reason:'explicit-override'};
+      const planId=text(sub.planId,'plan',200);
+      const raw=await tx.get<Row>(ctx.tenantId,'plans',planId);
+      if(!raw)return {allowed:false,reason:'missing-plan'};
+      const plan=await activateDuePlanMapping(tx,ctx,raw);
+      return {allowed:Array.isArray(plan.features)&&plan.features.includes(feature),reason:'plan-policy'};
+    });
+  }
   async hasEntitlement(ctx: ActorContext, feature: string) {
     scope(ctx);
     text(feature, 'feature', 200);

@@ -1,48 +1,42 @@
 # SDK cross-cutting consolidation
 
-Greenfield decision: retire the separate private capabilities package; no compatibility package or downstream migration layer. Existing SDK public subpaths are retained. Scope: 18 A–R modules, their unique behaviors and original documentation. The SDK's existing authorization, billing, transactional processing, automation and notification services remain the primary owners.
+Greenfield: no standalone capabilities package or compatibility layer. The SDK owns all 18 domains. Original architecture documents are preserved; historical APIs are not current SDK contracts.
 
-| Domain | Source | Status |
+| Domain | Implementation status | Verification |
 | --- | --- | --- |
-| accessibility | `src/accessibility/index.ts` | Relocated starter; integration and maturity review pending |
-| ai-governance | `src/ai-governance/index.ts` | Relocated starter; integration and maturity review pending |
-| api-contracts | `src/http/api-contracts.ts` | Relocated starter; integration and maturity review pending |
-| audit-compliance | `src/audit/evidence.ts` | Relocated starter; integration and maturity review pending |
-| communications | `src/communications/index.ts` | Reworked; regression/contract validation pending |
-| control-plane | `src/platform/resource-reconciliation.ts` | Relocated starter; integration and maturity review pending |
-| coordination | `src/runtime/coordination.ts` | Reworked; regression/contract validation pending |
-| data-lifecycle | `src/data/lifecycle.ts` | Relocated starter; integration and maturity review pending |
-| developer-platform | `src/platform/developer-catalog.ts` | Relocated starter; integration and maturity review pending |
-| entitlements | `src/billing/entitlement-policy.ts` | Reworked; regression/contract validation pending |
-| execution | `src/workflows/execution.ts` | Reworked; regression/contract validation pending |
-| finops | `src/finops/index.ts` | Reworked; regression/contract validation pending |
-| globalization | `src/globalization/index.ts` | Relocated starter; integration and maturity review pending |
-| quality-engineering | `src/quality/policy-registry.ts` | Relocated starter; integration and maturity review pending |
-| request-context | `src/identity/request-context.ts` | Reworked; regression/contract validation pending |
-| search | `src/search/index.ts` | Reworked; regression/contract validation pending |
-| security-privacy | `src/security/privacy.ts` | Relocated starter; integration and maturity review pending |
-| workflows | `src/workflows/state-machine.ts` | Relocated starter; integration and maturity review pending |
+| A Globalization | UI Kit I18n delegation; locale context retained | Pending |
+| B Accessibility | Hardened preference and contrast validation; component integration remains | Pending |
+| C Request context | Verified claims boundary | Pending |
+| D API contracts | HTTP metadata registry and existing event contracts; durable API registry remains | Pending |
+| E Security/privacy | Kingsman authorization and shared redaction/hash | Pending |
+| F Entitlements | BillingService subscription resolution and explicit override; plan quota policy remains separate | Pending |
+| G Workflows | Transactional DB checkpoints and independent approval; external effects use ProviderWorkflow | Pending |
+| H Search | Tenant Store and actor filtering; external index integration remains | Pending |
+| I Data lifecycle | Tenant-scoped assets and shared legal hold enforcement; physical erasure via GovernanceService | Pending |
+| J Coordination | Transactional compare-and-set, idempotency and leases | Pending |
+| K Execution | Automation, jobs, worker runtime and drain gate | Pending |
+| L Communications | Published template and preference resolution, retry exports; delivery worker wiring remains | Pending |
+| M Audit compliance | Transactional tenant hash chain with canonical audit events | Pending |
+| N Control plane | Desired-state persistence and ProviderOperations; provider kind binding and failure recovery review remains | Pending |
+| O FinOps | Tenant ledger and budgets; provider ingestion remains | Pending |
+| P Developer platform | Persistent service ownership and ADR registry; Podium catalog integration remains | Pending |
+| Q Quality engineering | Versioned policies, min/max threshold checks and observations; runner ingestion remains | Pending |
+| R AI governance | Inject existing @saplings/ai generation client, guardrails and metadata audit | Pending |
 
-## API decisions
+## Batch closure
 
-- Entitlements: plan/quota policy is pure; persist and meter through BillingService. The former independent in-memory entitlement service is retired.
-- Coordination: transactional compare-and-set, existing HTTP/event idempotency and leases; capacity limiting is process-local.
-- Execution: Automation/WorkerRuntime/JobService are canonical; host drain admission is separate from worker shutdown.
-- Request context: only verified claims can supply identity fields.
-- FinOps and search: tenant-scoped SDK Store; provisional cost accounting and reference search, not external provider integration.
-- Communications: use NotificationService, NotificationGovernance and the pure template renderer. Validate suppression, delivery retries and template ownership end-to-end.
-- Workflow state machine, control-plane resource reconciliation, audit evidence, data lifecycle, developer catalog, quality registry and AI gateway retain starter behavior. Review durable persistence, integration with existing packages and permissions before production use.
+| Batch | Development status | Remaining |
+| --- | --- | --- |
+| 1 Inventory and ownership | Partial | Exhaustive repository reference audit |
+| 2 Commercial/runtime | Partial | Plan quota enforcement integration; worker orchestration verification |
+| 3 Context/security/data/audit | Partial | API registry persistence, DB evidence protection and end-to-end policy verification |
+| 4 Communications/control-plane/developer/quality | Partial | Wire delivery, catalog and quality runner integrations; provider reconciliation failure cases |
+| 5 Globalization/accessibility/search/FinOps/AI | Partial | UI accessibility consumption, search and cost providers, deployed AI client verification |
+| 6 Documentation/package cleanup | Structural implementation complete | Reconcile historical examples and npm pack verification |
+| 7 Verification | Regression tests added | Build, typecheck, tests, CI, database/provider verification pending |
 
-## Engineering closure
+## Runtime contracts
 
-| Batch | Status |
-| --- | --- |
-| 1 Inventory and ownership | Implemented initial mapping; full repository reference audit pending |
-| 2 Commercial/runtime | Partial; canonical primitives wired, workflow state machine and plan/subscription integration pending |
-| 3 Context/security/data/audit | Partial; context hardened; remaining governance/authorization integration pending |
-| 4 Communications/control-plane/developer/quality | Partial; template helper and canonical delivery exports; runtime integration pending |
-| 5 Globalization/accessibility/search/FinOps/AI | Partial; search and FinOps use Store; other starter modules require review |
-| 6 Documentation/package cleanup | Implemented structural move; review historical snippets and public package contents |
-| 7 Verification | Pending execution of build, typecheck, regression, pack, and CI |
+New stateful classes take the SDK Store and an explicit authorization callback. Use verified ActorContext, enforce service-specific permissions and provide durable serialized transactions. Workflow step callbacks are DB-only and must use the supplied transaction; external effects and compensation use ProviderWorkflow. AI uses a host-created @saplings/ai client with its configured provider, authorization and budget; the SDK adds actor-level guardrails and audit. Audit evidence needs database append-only controls and external anchoring. Communication preparation does not send or guarantee suppression after preparation; the worker must recheck before delivery. No live provider validation or production readiness is claimed.
 
-Do not treat this tracker as production certification. No live database/provider or CI verification is implied.
+Globalization now uses UI Kit's double-brace translation interpolation. No old capabilities consumers require compatibility.
