@@ -4,9 +4,9 @@ import { randomBytes } from 'node:crypto';
 import { test } from 'vitest';
 import express from 'express';
 import { createSapling, InMemoryStore, StoreRateState } from '@saplings/sdk';
-import { categoryRoutes } from '../templates/starter/backend/src/features/category.ts';
-import { serviceRoutes, serviceErrors } from '../templates/starter/backend/src/services/routes.ts';
-import { starterScope } from '../templates/starter/backend/src/services/runtime.ts';
+import { categoryRoutes } from '../platforms/podium/templates/starter/backend/src/features/category.ts';
+import { serviceRoutes, serviceErrors } from '../platforms/podium/templates/starter/backend/src/services/routes.ts';
+import { starterScope } from '../platforms/podium/templates/starter/backend/src/services/runtime.ts';
 
 test('starter category routes use verified session, private records and transactional replay', async () => {
   const store = new InMemoryStore();
