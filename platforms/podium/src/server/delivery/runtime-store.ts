@@ -1,6 +1,7 @@
 import { randomUUID, createHash } from 'node:crypto';
 import type { DatabaseSync } from 'node:sqlite';
 import { InputError } from '../input.js';
+import { admitRuntimePlan } from './runtime-admission.js';
 import { runtimePlan } from './runtime-plans.js';
 import { runtimeDomain, type RuntimeScope, type RuntimePlan, type RuntimeOperation, type RuntimeDomain, type RuntimeStatus } from '../../shared/runtime-operations.js';
 
@@ -53,27 +54,8 @@ export class RuntimeOperationStore {
    if(old){if(old.digest!==digest||old.domain!==domain)throw new InputError('Idempotency conflict.',409);return decode(old);}
    const active=Number(this.db.prepare("SELECT count(*) AS n FROM podium_runtime_operations WHERE "+where+" AND status IN ('proposed','approved','running','unknown')").get(...keys(scope))?.n);
    if(active>=50)throw new InputError('Active operation quota exceeded.',409);
-   // A resource with an uncertain outcome cannot be recreated or changed through a new request.
    const existing=this.db.prepare("SELECT * FROM podium_runtime_operations WHERE "+where+" AND domain=? AND status IN ('proposed','approved','running','unknown','succeeded')").all(...keys(scope),domain).map(decode);
-   const lifecycle=['backup','restore','resize','rotate','delete'].includes(plan.kind);
-   if(!lifecycle&&existing.some(op=>op.plan.kind===plan.kind&&op.plan.name===plan.name&&(['proposed','approved','running','unknown'].includes(op.status)||(plan.kind==='database'&&op.status==='succeeded'))))
-    throw new InputError('Resolve the existing resource operation before requesting another.',409);
-   if(lifecycle){
-    const related=existing.filter(op=>op.plan.spec.resourceId===plan.spec.resourceId);
-    if(related.some(op=>['proposed','approved','running','unknown'].includes(op.status)))throw new InputError('Resolve the active or uncertain lifecycle operation first.',409);
-    if(related.some(op=>op.plan.kind==='delete'&&op.status==='succeeded'))throw new InputError('Database has been deleted.',409);
-    const target=this.row(scope,String(plan.spec.resourceId),'altair');
-    if(decode(target).plan.kind!=='database'||target.status!=='succeeded')throw new InputError('A verified provisioned database is required.',409);
-    if(plan.kind==='restore'){
-     const backup=this.row(scope,String(plan.spec.backupId),'altair');
-     const b=decode(backup);
-     if(b.plan.kind!=='backup'||b.status!=='succeeded'||b.plan.spec.resourceId!==plan.spec.resourceId)throw new InputError('A verified backup of this resource is required.',409);
-    }
-    if(plan.kind==='resize'){
-     const minimum=Math.max(Number(decode(target).plan.spec.storageGiB??0),...related.filter(op=>op.plan.kind==='resize'&&op.status==='succeeded').map(op=>Number(op.plan.spec.storageGiB)));
-     if(Number(plan.spec.storageGiB)<minimum)throw new InputError('Storage shrink is not supported.',409);
-    }
-   }
+   admitRuntimePlan(plan,existing,active);
    const id=randomUUID(),now=this.now();
    this.db.prepare('INSERT INTO podium_runtime_operations(project_id,tenant_id,environment,id,domain,idem,digest,plan,status,revision,requested_by,created_at,updated_at) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?)').run(...keys(scope),id,domain,idem,digest,JSON.stringify(plan),'proposed',1,actor,now,now);
    this.event(scope,id,1,'proposed',actor);return decode(this.row(scope,id,domain));

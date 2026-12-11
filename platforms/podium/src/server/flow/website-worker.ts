@@ -2,6 +2,8 @@ import type { StorageAdapter } from '@saplings/sdk';
 import type { WebsiteScope, WebsiteRelease } from '../../shared/website-delivery.js';
 import { artifactManifest, sha256 } from './website-plan.js';
 import type { WebsiteStore } from './website-store.js';
+import type { PostgresWebsiteRepository } from '../persistence/postgres/postgres-website-repository.js';
+type WebsiteWorkerRepository = Pick<WebsiteStore | PostgresWebsiteRepository,'claim'|'heartbeat'|'finish'|'fail'>;
 
 /** A trusted host supplies an isolated runner, never a shell executor in the HTTP process.
  * The runner is responsible for repository authorization, exact checkout and sandbox policy. */
@@ -50,15 +52,15 @@ export async function publishStaticArtifacts(
 
 /** Bounded single-job worker primitive. No implicit worker startup; caller must supply an isolated runner and trusted storage.
  * In-flight runner cancellation is cooperative and cannot substitute for sandbox fencing. */
-export async function runWebsiteJob(store: WebsiteStore, scope: WebsiteScope, runner: StaticBuildRunner, storage: ArtifactStorage) {
-  const claim = store.claim(scope);
+export async function runWebsiteJob(store: WebsiteWorkerRepository, scope: WebsiteScope, runner: StaticBuildRunner, storage: ArtifactStorage) {
+  const claim = await store.claim(scope);
   if (!claim) return null;
   const {release,token} = claim;
   const controller = new AbortController();
   let fenced = false;
   const alive = () => !controller.signal.aborted && !fenced;
-  const tick = setInterval(() => {
-    try { if (!store.heartbeat(scope,release.id,token)) throw Error('Lease lost'); }
+  const tick = setInterval(async () => {
+    try { if (!await store.heartbeat(scope,release.id,token)) throw Error('Lease lost'); }
     catch { fenced=true; controller.abort(); }
   },15000);
   const timeout = setTimeout(()=>controller.abort(),15*60*1000);
@@ -68,12 +70,12 @@ export async function runWebsiteJob(store: WebsiteStore, scope: WebsiteScope, ru
     const result = await runner.build({scope,release,signal:controller.signal});
     if (!alive() || result.checkedOutCommit !== release.plan.commit) throw Error('Unverified build commit.');
     const published = await publishStaticArtifacts(storage,scope,release,token,result.files,alive);
-    if (!alive() || !store.heartbeat(scope,release.id,token)) throw Error('Lease lost.');
-    const settled = store.finish(scope,release.id,token,published.manifest.files,published.prefix);
+    if (!alive() || !await store.heartbeat(scope,release.id,token)) throw Error('Lease lost.');
+    const settled = await store.finish(scope,release.id,token,published.manifest.files,published.prefix);
     return {release:settled, artifact:published};
   } catch {
     // Never persist raw runner output, provider errors or credentials. Stale workers cannot settle a newer lease.
-    if (!fenced) { try { store.fail(scope,release.id,token); } catch { /* expired/fenced */ } }
+    if (!fenced) { try { await store.fail(scope,release.id,token); } catch { /* expired/fenced */ } }
     throw Error('Website job failed or was fenced.');
   } finally { clearInterval(tick); clearTimeout(timeout); controller.abort(); }
 }

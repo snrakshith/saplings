@@ -299,3 +299,7 @@ Opt-in EKS driver reuses the existing infrastructure provider with host-owned bi
 ### Qualification increment
 
 See [qualification and threat model](FLOW-ALTAIR-QUALIFICATION.md) for security boundaries, proposed SLOs, release checklist and evidence requirements. Added scope-bound Ed25519 artifact evidence verification and negative test code; no full signing pipeline or actual qualification run. EKS host must explicitly accept fixed resource profile, and custom sizing remains unsupported. No provider/CI/browser verification executed.
+
+## Closure iteration: shared journal persistence
+
+Added PostgreSQL runtime migration 11, shared admission policy and async repository contract, and PostgreSQL journal implementation with transactional tenant locking, idempotency, independent approval, DB-clock leases, unknown-outcome recovery and scoped history. Website and runtime worker primitives accept asynchronous repositories. Two-pool disposable PostgreSQL contract added. Active HTTP host still uses SQLite: full coordinated PostgreSQL cutover and legacy runtime integration remain open. No task promoted on the basis of unexecuted tests.
