@@ -38,3 +38,16 @@ export class CostLedger {
     });
   }
 }
+
+export interface CostProvider {id:string;read(ctx:ActorContext,cursor?:string,signal?:AbortSignal):Promise<{items:readonly Omit<CostRecord,'tenantId'|'source'>[];next?:string}>}
+/** Replay-safe provider page ingestion. Provider must return stable source IDs and authorized tenant costs. */
+export async function ingestCostPage(store:Store,ctx:ActorContext,provider:CostProvider,authorize:(ctx:ActorContext,permission:string)=>Promise<void>,cursor?:string,signal?:AbortSignal){
+  scope(ctx);await authorize(ctx,'finops:write');text(provider.id,'provider',100);
+  const page=await provider.read(ctx,cursor,signal);signal?.throwIfAborted();
+  if(!Array.isArray(page.items)||page.items.length>500)throw Error('Invalid cost page');
+  return atomic(store,ctx.tenantId,async tx=>{
+    const ledger=new CostLedger(tx);let recorded=0;
+    for(const item of page.items){if(await ledger.record(ctx,{...item,id:JSON.stringify([provider.id,item.id]),source:provider.id}))recorded++;}
+    return {recorded,next:page.next};
+  });
+}

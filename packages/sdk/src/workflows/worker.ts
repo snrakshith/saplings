@@ -1,3 +1,4 @@
+import { deliverCommunication, type CommunicationDeliveryDriver } from '../communications/index.js';
 import type { SaplingSDK } from '../index.js';
 import { executeSupportEscalation } from '../platform/support-operations.js';
 import type { ActorContext, JsonRecord } from '../types.js';
@@ -26,6 +27,7 @@ export type JobHandler = (
 export interface WorkerSettings {
   webhooks?: Record<string, { url: string; secret: string }>;
   notificationRetry?: NotificationRetryDriver;
+  communicationDelivery?: CommunicationDeliveryDriver;
   webhookRegistry?: {
     endpoints: readonly string[];
     secrets: Readonly<Record<string, string>>;
@@ -64,6 +66,10 @@ export class WorkerRuntime {
         await notify(c, { ...i, to, subjectId: to });
         await sdk.store.put(c.tenantId, 'worker-deliveries', { id, at: new Date().toISOString() });
       }
+    });
+    w.register('communication.deliver', async (c,i,signal) => {
+      if (!this.settings.communicationDelivery) return fail('Idempotent communication driver required','CONFIG_REQUIRED',503);
+      return deliverCommunication(sdk.store,c,text(i.intentId,'intent',200),this.settings.communicationDelivery,signal);
     });
     w.register('notification.retry', async (c, i, signal) =>
       new NotificationRetry(sdk.store, this.settings.notificationRetry).execute(

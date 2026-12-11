@@ -24,3 +24,19 @@ export class QualityPolicyRegistry {
     });
   }
 }
+
+import type { RunReport, SuiteId } from '@saplings/quality-contracts';
+/** Trusted runner report ingestion. Missing/skipped metrics do not become passing observations. */
+export async function ingestQualityReport(registry:QualityPolicyRegistry,ctx:ActorContext,report:RunReport,mappings:readonly {gateId:string;revision:number;suite:SuiteId;metric:string}[]){
+  if(!Array.isArray(report.results)||report.results.length>1000||mappings.length>1000)throw Error('Oversized quality report');
+  const observations:GateObservation[]=[];
+  for(const m of mappings){
+    const matches=report.results.filter(r=>r.suite===m.suite);
+    if(matches.length!==1||matches[0].status==='skipped')continue;
+    const suite=matches[0],metric=suite.metrics&&Object.hasOwn(suite.metrics,m.metric)?suite.metrics[m.metric]:undefined;
+    if(!metric||!Number.isFinite(metric.value))continue;
+    observations.push({gateId:m.gateId,revision:m.revision,value:metric.value,recordedAt:suite.finishedAt});
+  }
+  for(const o of observations)await registry.record(ctx,o);
+  return {recorded:observations.length};
+}

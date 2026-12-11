@@ -23,3 +23,18 @@ export class TenantSearchIndex {
       .sort((a,b) => a.id.localeCompare(b.id)).slice(0, limit);
   }
 }
+
+/** Provider returns candidates only; authoritative Store ACL and revision are checked before disclosure. */
+export interface SearchCandidateProvider {search(ctx:ActorContext,query:{text:string;limit:number},signal?:AbortSignal):Promise<{items:readonly {id:string;version:number}[]}>}
+export async function searchWithProvider(store:Store,ctx:ActorContext,provider:SearchCandidateProvider,query:string,limit=20,signal?:AbortSignal){
+  scope(ctx);text(query,'query',200);if(!Number.isSafeInteger(limit)||limit<1||limit>100)throw Error('Invalid limit');
+  const result=await provider.search(ctx,{text:query,limit},signal);signal?.throwIfAborted();
+  if(!Array.isArray(result.items)||result.items.length>100)throw Error('Invalid search candidates');
+  const seen=new Set<string>(),out:SearchDocument[]=[];
+  for(const item of result.items){if(typeof item.id!=='string'||seen.has(item.id))continue;seen.add(item.id);
+    const row=await store.get<SearchDocument>(ctx.tenantId,'search-documents',item.id);
+    if(row&&row.version===item.version&&row.allowedActorIds.includes(ctx.actorId))out.push(row);
+    if(out.length===limit)break;
+  }
+  return out;
+}
