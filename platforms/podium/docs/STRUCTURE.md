@@ -18,6 +18,8 @@ platforms/podium/
       production-evidence/
   runtime/
     storage/                     Independently deployable native storage broker
+    flow/                        Preserved delivery runtime integration input
+    altair/                      Preserved data runtime integration input
   shared/
     templates/                   Build-independent template governance and contracts
   tests/                          Browser and engineering regression suites
@@ -159,3 +161,7 @@ packages are unchanged. Some server root modules remain intentionally stable.
 ## Template ownership
 
 The canonical template source is `platforms/podium/templates/`. Its internal scaffold layout and public package names are unchanged. The repository-root `templates` symbolic link is a temporary internal migration path, not a second source tree. Keep independent runtime, deployment, fixture and test entry points stable until their consumers are verified.
+
+## Delivery and data consolidation
+
+See [engineering roadmap](FLOW-ALTAIR-ROADMAP.md). The scoped discovery API and tenant tabs use the existing Podium authorization and project/tenant/environment selection. The relocated runtimes are not wired for live operations; independent workers remain a required boundary.

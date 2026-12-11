@@ -5,6 +5,7 @@ export const tenantToolGroups = [
     label: 'Platform configuration',
     tools: ['Kingsman', 'Harbor', 'Configuration', 'Environment platform', 'Adapters'],
   },
+  { label: 'Delivery and data', tools: ['Flow', 'Altair'] },
   { label: 'Application runtime', tools: ['Remote Config', 'Miner', 'Operations', 'Export'] },
 ] as const;
 

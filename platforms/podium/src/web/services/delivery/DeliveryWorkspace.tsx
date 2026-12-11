@@ -1,0 +1,41 @@
+import { useEffect, useState } from 'react';
+import type { DeliveryPlatform } from '../../../shared/delivery-platform.js';
+import { type consoleApi, message } from '../../api.js';
+import { FormError } from '../../forms/FormError.js';
+
+export function DeliveryWorkspace({ api, path, projectId, tenantId, environment, domain }: {
+  api: ReturnType<typeof consoleApi>;
+  path: string;
+  projectId: string;
+  tenantId: string;
+  environment: string;
+  domain: 'flow' | 'altair';
+}) {
+  const [data, setData] = useState<DeliveryPlatform>();
+  const [error, setError] = useState('');
+  useEffect(() => {
+    const controller = new AbortController();
+    setData(undefined);
+    setError('');
+    api<DeliveryPlatform>(path, 'GET', undefined, undefined, environment, controller.signal).then((result) => {
+      if (controller.signal.aborted) return;
+      if (result.projectId !== projectId || result.tenantId !== tenantId || result.environment !== environment) {
+        setError('Unexpected workspace scope.');
+        return;
+      }
+      setData(result);
+    }).catch((cause: unknown) => {
+      if (!controller.signal.aborted) setError(message(cause));
+    });
+    return () => controller.abort();
+  }, [api, path, projectId, tenantId, environment]);
+  return (
+    <section className="panel" aria-label={domain === 'flow' ? 'Flow delivery' : 'Altair data services'}>
+      <h2>{domain === 'flow' ? 'Flow — application delivery' : 'Altair — data services'}</h2>
+      <p>Capability discovery for {environment}. No live build, deployment or provisioning operations are enabled.</p>
+      {error ? <FormError error={error} /> : !data ? <p role="status">Loading capabilities…</p> : (
+        <ul>{data[domain].map((capability) => <li key={capability.name}>{capability.name}: {capability.status === 'planned' ? 'Planned' : 'Integration pending'}</li>)}</ul>
+      )}
+    </section>
+  );
+}

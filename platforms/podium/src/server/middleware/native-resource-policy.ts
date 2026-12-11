@@ -3,6 +3,8 @@ import { environmentAllowed, scopeForProject } from './operator-policy.js';
 import type { enterpriseAuthenticator } from './enterprise-auth.js';
 
 export function resourcePermission(method: string, path: string) {
+  const delivery = /^\/projects\/([a-z0-9][a-z0-9-]{0,39})\/tenants\/[^/]+\/environments\/(?:development|staging|production|test)\/delivery-platform\/?$/.exec(path);
+  if (delivery) return { project: delivery[1]!, permission: 'applications:read' };
   const releaseScorecard =
     /^\/projects\/([a-z0-9][a-z0-9-]{0,39})\/scorecards\/(?:development|staging|production)\/release\/[^/]+\/?$/.exec(
       path,

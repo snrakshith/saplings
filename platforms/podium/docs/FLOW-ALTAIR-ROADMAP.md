@@ -1,0 +1,265 @@
+# Podium / Flow / Altair engineering roadmap
+
+Baseline: `13d3cbbd8b991d6eedc891bdfe3511004478d64d` (PR #129, templates and layout consolidation). This is a planning allocation of 180 tasks, not an audited readiness percentage. All new source follows canonical Podium paths; templates remain in `platforms/podium/templates`, tests in `tests`, docs in `docs`.
+
+## Architecture and workstreams
+
+One Podium management UI/API, shared Kingsman identity and project/tenant/environment registry; Flow owns web/mobile/application delivery; Altair owns data provisioning. Build runners, OTA serving, provisioners and customer traffic remain isolated. PostgreSQL metadata cutover is batch 3. No live provisioning or build execution is enabled by batches 1–2.
+
+| Workstream | Batches | Tasks |
+| --- | --- | ---: |
+| Consolidation | 1–3 | 45 |
+| Flow delivery | 4–6 | 45 |
+| Altair and runtime (including mobile delivery) | 7–10 | 60 |
+| Quality and readiness | 11–12 | 30 |
+| Total | 12 | 180 |
+
+Status: **implemented** = code/documentation present, not runtime-verified; **partial** = incomplete; **planned** = not implemented. No item is production-qualified by this change. The original Flow and Altair workspaces are relocated unchanged into `runtime/flow` and `runtime/altair` as temporary integration inputs. They are not root workspace packages or public service endpoints. Preserve their relative paths until their APIs, SDKs and UI have been integrated and verified; retire standalone package manifests and auth only after functional parity. Standalone development tokens must never be accepted by Podium. Do not expose these legacy development services to production networks.
+
+## Batch 1 — Repository consolidation
+
+| ID | Task | Development status |
+| --- | --- | --- |
+| PFA-01-01 | Pin current main and record baseline | Implemented |
+| PFA-01-02 | Inventory Flow tracked files | Implemented |
+| PFA-01-03 | Inventory Altair tracked files | Implemented |
+| PFA-01-04 | Relocate Flow implementation intact | Implemented |
+| PFA-01-05 | Relocate Altair implementation intact | Implemented |
+| PFA-01-06 | Preserve documentation, examples and manifests | Implemented |
+| PFA-01-07 | Verify exact Git tree identity | Partial |
+| PFA-01-08 | Update Podium architecture and ownership documentation | Implemented |
+| PFA-01-09 | Audit external references and old paths | Planned |
+| PFA-01-10 | Unify root dependency management | Planned |
+| PFA-01-11 | Migrate Flow and Altair contracts into owning domains | Planned |
+| PFA-01-12 | Merge existing dashboard functionality into Podium | Planned |
+| PFA-01-13 | Integrate existing API operations into Podium | Planned |
+| PFA-01-14 | Keep workers independently executable | Partial |
+| PFA-01-15 | Run build and functional parity regression | Planned |
+
+## Batch 2 — Shared identity, tenancy and project scope
+
+| ID | Task | Development status |
+| --- | --- | --- |
+| PFA-02-01 | Reuse existing Podium identity/session middleware | Implemented |
+| PFA-02-02 | Use canonical project registry | Implemented |
+| PFA-02-03 | Use canonical tenant registry | Implemented |
+| PFA-02-04 | Validate environment selection | Implemented |
+| PFA-02-05 | Apply server-side project/environment grants | Implemented |
+| PFA-02-06 | Enforce native organization permissions | Implemented |
+| PFA-02-07 | Deny emergency and machine credentials for interactive preview | Implemented |
+| PFA-02-08 | Expose scoped capability discovery API | Implemented |
+| PFA-02-09 | Add Flow and Altair navigation | Implemented |
+| PFA-02-10 | Render scope-aware capability discovery UI | Implemented |
+| PFA-02-11 | Add cross-project and environment policy tests | Implemented |
+| PFA-02-12 | Replace Flow bootstrap token in integrated runtime | Planned |
+| PFA-02-13 | Replace Altair development token in integrated runtime | Planned |
+| PFA-02-14 | Enforce tenant scope in all delivery/provisioning queries | Planned |
+| PFA-02-15 | Execute OIDC, membership and browser security regression | Planned |
+
+## Batch 3 — Persistence, orchestration and package reuse
+
+| ID | Task | Development status |
+| --- | --- | --- |
+| PFA-03-01 | Map Flow metadata schema | Planned |
+| PFA-03-02 | Map Altair metadata schema | Planned |
+| PFA-03-03 | Design PostgreSQL domain schemas | Planned |
+| PFA-03-04 | Commit reviewed migrations | Planned |
+| PFA-03-05 | Define canonical project/tenant foreign keys | Planned |
+| PFA-03-06 | Consolidate domain contracts | Planned |
+| PFA-03-07 | Consolidate SDK clients | Planned |
+| PFA-03-08 | Select durable queue backend | Planned |
+| PFA-03-09 | Transactional outbox | Planned |
+| PFA-03-10 | Operation idempotency | Planned |
+| PFA-03-11 | Leases and heartbeat | Planned |
+| PFA-03-12 | Dead-letter policy | Planned |
+| PFA-03-13 | Artifact store bindings | Planned |
+| PFA-03-14 | Secret references | Planned |
+| PFA-03-15 | Persistence and recovery tests | Planned |
+
+## Batch 4 — Flow static website deployment
+
+| ID | Task | Development status |
+| --- | --- | --- |
+| PFA-04-01 | GitHub App integration | Planned |
+| PFA-04-02 | Signed webhook ingestion | Planned |
+| PFA-04-03 | Commit SHA pinning | Planned |
+| PFA-04-04 | Static framework detection | Planned |
+| PFA-04-05 | Build configuration validation | Planned |
+| PFA-04-06 | Isolated Linux build runner | Planned |
+| PFA-04-07 | Dependency installation | Planned |
+| PFA-04-08 | Artifact manifest and checksums | Planned |
+| PFA-04-09 | Artifact upload | Planned |
+| PFA-04-10 | S3 hosting adapter | Planned |
+| PFA-04-11 | CloudFront routing | Planned |
+| PFA-04-12 | Build logs | Planned |
+| PFA-04-13 | Deployment health check | Planned |
+| PFA-04-14 | Deployment history | Planned |
+| PFA-04-15 | End-to-end static deploy | Planned |
+
+## Batch 5 — Domains, preview and rollback
+
+| ID | Task | Development status |
+| --- | --- | --- |
+| PFA-05-01 | Preview deployments | Planned |
+| PFA-05-02 | PR lifecycle cleanup | Planned |
+| PFA-05-03 | Generated subdomains | Planned |
+| PFA-05-04 | Custom domain ownership validation | Planned |
+| PFA-05-05 | Route 53 integration | Planned |
+| PFA-05-06 | ACM certificate issuance | Planned |
+| PFA-05-07 | HTTPS enforcement | Planned |
+| PFA-05-08 | Environment variables | Planned |
+| PFA-05-09 | Secret injection | Planned |
+| PFA-05-10 | Immutable release promotion | Planned |
+| PFA-05-11 | Atomic rollback | Planned |
+| PFA-05-12 | CDN invalidation | Planned |
+| PFA-05-13 | Deployment approval | Planned |
+| PFA-05-14 | Domain and rollback UI | Planned |
+| PFA-05-15 | Preview and TLS integration tests | Planned |
+
+## Batch 6 — Backend and container deployment
+
+| ID | Task | Development status |
+| --- | --- | --- |
+| PFA-06-01 | Container build contract | Planned |
+| PFA-06-02 | Container image build isolation | Planned |
+| PFA-06-03 | Registry push | Planned |
+| PFA-06-04 | Image signing | Planned |
+| PFA-06-05 | ECS Fargate adapter | Planned |
+| PFA-06-06 | EKS adapter | Planned |
+| PFA-06-07 | SSR runtime adapter | Planned |
+| PFA-06-08 | Node service deployment | Planned |
+| PFA-06-09 | Service discovery | Planned |
+| PFA-06-10 | Health/readiness gates | Planned |
+| PFA-06-11 | Resource sizing | Planned |
+| PFA-06-12 | Autoscaling policies | Planned |
+| PFA-06-13 | Traffic promotion | Planned |
+| PFA-06-14 | Runtime logs | Planned |
+| PFA-06-15 | Container deployment E2E | Planned |
+
+## Batch 7 — Mobile build and release
+
+| ID | Task | Development status |
+| --- | --- | --- |
+| PFA-07-01 | Android runner | Planned |
+| PFA-07-02 | Android signing | Planned |
+| PFA-07-03 | Android artifact discovery | Planned |
+| PFA-07-04 | Play publishing | Planned |
+| PFA-07-05 | macOS runner | Planned |
+| PFA-07-06 | iOS signing | Planned |
+| PFA-07-07 | iOS artifact discovery | Planned |
+| PFA-07-08 | App Store Connect publishing | Planned |
+| PFA-07-09 | Expo manifest protocol | Planned |
+| PFA-07-10 | OTA asset publication | Planned |
+| PFA-07-11 | OTA signing and hashes | Planned |
+| PFA-07-12 | OTA rollback | Planned |
+| PFA-07-13 | Store status reconciliation | Planned |
+| PFA-07-14 | Release approval and staged rollout | Planned |
+| PFA-07-15 | Device/store sandbox tests | Planned |
+
+## Batch 8 — Altair provisioning and connectivity
+
+| ID | Task | Development status |
+| --- | --- | --- |
+| PFA-08-01 | Database offering catalog | Planned |
+| PFA-08-02 | Engine-specific configuration schemas | Planned |
+| PFA-08-03 | Provisioner identity | Planned |
+| PFA-08-04 | PostgreSQL operator adapter | Planned |
+| PFA-08-05 | PostgreSQL readiness | Planned |
+| PFA-08-06 | MongoDB operator adapter | Planned |
+| PFA-08-07 | MongoDB readiness | Planned |
+| PFA-08-08 | Valkey operator selection and adapter | Planned |
+| PFA-08-09 | Kafka topic and principal provisioning | Planned |
+| PFA-08-10 | Network isolation | Planned |
+| PFA-08-11 | TLS and endpoint resolution | Planned |
+| PFA-08-12 | Credential issuance | Planned |
+| PFA-08-13 | Application binding | Planned |
+| PFA-08-14 | Quotas and plan validation | Planned |
+| PFA-08-15 | Native-client connectivity tests | Planned |
+
+## Batch 9 — Altair lifecycle and recovery
+
+| ID | Task | Development status |
+| --- | --- | --- |
+| PFA-09-01 | Backup policy | Planned |
+| PFA-09-02 | Snapshot scheduling | Planned |
+| PFA-09-03 | Encrypted backup storage | Planned |
+| PFA-09-04 | Restore workflow | Planned |
+| PFA-09-05 | PITR support | Planned |
+| PFA-09-06 | Restore drills | Planned |
+| PFA-09-07 | Resize workflows | Planned |
+| PFA-09-08 | Credential rotation | Planned |
+| PFA-09-09 | Failover checks | Planned |
+| PFA-09-10 | Replication status | Planned |
+| PFA-09-11 | Drift reconciliation | Planned |
+| PFA-09-12 | Deletion retention approval | Planned |
+| PFA-09-13 | Finalizer cleanup | Planned |
+| PFA-09-14 | Database lifecycle UI | Planned |
+| PFA-09-15 | Recovery and lifecycle tests | Planned |
+
+## Batch 10 — Workers and resource governance
+
+| ID | Task | Development status |
+| --- | --- | --- |
+| PFA-10-01 | Worker execution boundaries | Planned |
+| PFA-10-02 | Queue admission | Planned |
+| PFA-10-03 | Fair scheduling | Planned |
+| PFA-10-04 | Timeouts and cancellation | Planned |
+| PFA-10-05 | Retry classification | Planned |
+| PFA-10-06 | Worker heartbeat | Planned |
+| PFA-10-07 | Crash recovery | Planned |
+| PFA-10-08 | Scheduled workload validation | Planned |
+| PFA-10-09 | Cron overlap policy | Planned |
+| PFA-10-10 | Job history and logs | Planned |
+| PFA-10-11 | Manual trigger and cancellation | Planned |
+| PFA-10-12 | Quota enforcement | Planned |
+| PFA-10-13 | Cost attribution | Planned |
+| PFA-10-14 | Provider reconciliation | Planned |
+| PFA-10-15 | Chaos and load tests | Planned |
+
+## Batch 11 — Unified UX and observability
+
+| ID | Task | Development status |
+| --- | --- | --- |
+| PFA-11-01 | Unified sidebar refinement | Planned |
+| PFA-11-02 | Project/environment scope UX | Planned |
+| PFA-11-03 | Application inventory | Planned |
+| PFA-11-04 | Build and release detail UI | Planned |
+| PFA-11-05 | Live build logs | Planned |
+| PFA-11-06 | Deployment details | Planned |
+| PFA-11-07 | Domain management UI | Planned |
+| PFA-11-08 | Database inventory | Planned |
+| PFA-11-09 | Backup management UI | Planned |
+| PFA-11-10 | Usage charts | Planned |
+| PFA-11-11 | OpenTelemetry tracing | Planned |
+| PFA-11-12 | Metrics and alerts | Planned |
+| PFA-11-13 | Notification integration | Planned |
+| PFA-11-14 | Developer CLI/MCP integration | Planned |
+| PFA-11-15 | Accessible browser E2E | Planned |
+
+## Batch 12 — Security and production qualification
+
+| ID | Task | Development status |
+| --- | --- | --- |
+| PFA-12-01 | Threat model | Planned |
+| PFA-12-02 | OIDC production qualification | Planned |
+| PFA-12-03 | Cross-tenant adversarial tests | Planned |
+| PFA-12-04 | Secrets redaction | Planned |
+| PFA-12-05 | Build sandbox penetration testing | Planned |
+| PFA-12-06 | Supply chain SBOM | Planned |
+| PFA-12-07 | Artifact attestations | Planned |
+| PFA-12-08 | Provider IAM least privilege | Planned |
+| PFA-12-09 | Operator compatibility matrix | Planned |
+| PFA-12-10 | CI regression gates | Planned |
+| PFA-12-11 | Backup/restore qualification | Planned |
+| PFA-12-12 | Performance and capacity testing | Planned |
+| PFA-12-13 | SLO and alert runbooks | Planned |
+| PFA-12-14 | Production rollout checklist | Planned |
+| PFA-12-15 | Release evidence and signoff | Planned |
+
+## Acceptance and remaining development
+
+- Compare the 37 Flow and 38 Altair tracked blobs and modes with the pinned main trees. Audit repository-wide references before merge (including documentation and workflows).
+- Run root frozen install, Podium typecheck/build, existing test suites and `node --test platforms/podium/tests/delivery-scope.test.mjs` after build. Run browser tests for both tabs and environment switching.
+- Verify delegated, native organization, expired session, cross-project and cross-environment access. New API is read-only and returns scope and explicitly unavailable capabilities, not live inventory.
+- Finish API/domain migration, root workspace dependency consolidation, existing dashboard parity, provider isolation tests and all runtime auth replacement before closing batches 1–2. No production claims until actual provider and recovery tests pass.
+- Preserve Flow [gaps](../runtime/flow/docs/gaps_improvements.md) and Altair [gaps](../runtime/altair/docs/IMPLEMENTATION_GAPS.md); these are release blockers, not closed by moving files.

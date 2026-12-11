@@ -1,3 +1,4 @@
+import { DeliveryWorkspace } from '../../services/delivery/DeliveryWorkspace.js';
 import { FeatureOverview } from '../../components/FeatureOverview.js';
 import { useState } from 'react';
 import { Button } from '@saplings/murphi-ui';
@@ -343,6 +344,24 @@ export function TenantWorkspace({
           initialEnvironment={draftEnvironment}
           fixedScope
         />
+      )}
+      {(tab === 'Flow' || tab === 'Altair') && (
+        draftEnvironment ? (
+          <DeliveryWorkspace
+            key={JSON.stringify([project.id, tenant.id, draftEnvironment, tab])}
+            api={api}
+            path={path + '/environments/' + draftEnvironment + '/delivery-platform'}
+            projectId={project.id}
+            tenantId={tenant.id}
+            environment={draftEnvironment}
+            domain={tab === 'Flow' ? 'flow' : 'altair'}
+          />
+        ) : (
+          <section className="panel empty">
+            <h2>Choose a runtime environment</h2>
+            <p>Delivery and data capabilities require a specific environment.</p>
+          </section>
+        )
       )}
       {tab === 'Configuration' && (
         <ConfigEditor key={tenant.revision} config={{ kingsman, harbor }} save={save} />

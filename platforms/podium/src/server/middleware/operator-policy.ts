@@ -350,6 +350,9 @@ export function operatorMayAccess(
   if (parts[0] !== 'projects' || !grant.projects.includes(parts[1]) || parts[2] !== 'tenants')
     return false;
   if (parts[4] === 'environments' && !environmentAllowed(grant, parts[5])) return false;
+  if (parts[4] === 'environments' && parts[6] === 'delivery-platform')
+    return read && parts.length === 7 && environments.some((item) => item === parts[5]) &&
+      !grant.machinePrincipal && !grant.id.startsWith('emergency:');
   if (parts[4] === 'environments' && parts[6] === 'kingsman-admin')
     return (
       parts.length === 7 &&

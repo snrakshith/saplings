@@ -38,6 +38,7 @@ import { scorecardRoutes } from './routes/scorecards.js';
 import { adapterGovernanceRoutes } from './routes/adapter-governance.js';
 import type { ApplicationDriver } from './applications/application-lifecycle.js';
 import { projectRoutes } from './routes/projects.js';
+import { deliveryPlatformRoutes } from './routes/delivery-platform.js';
 import { sqliteDraftRepository } from './draft-repository.js';
 import { infrastructureOperationsRoutes } from './routes/infrastructure-operations.js';
 import type { InfrastructureOperations } from './infrastructure/infrastructure-operations.js';
@@ -774,6 +775,7 @@ export function createConsoleApp({
     operatorGrantRoutes(store.managedGrants),
     emergencyAccessRoutes(store.managedGrants, browser, emergencyApprovers),
     projectRoutes(drafts, discover),
+    deliveryPlatformRoutes(drafts),
     projectProvisioningRoutes(
       store.projectProvisioning,
       configuredOwners(projectProvisioningOwners),
