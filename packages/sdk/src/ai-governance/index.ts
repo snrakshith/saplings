@@ -22,3 +22,17 @@ export class ModelGateway {
     if(!allowed)throw Error('Output blocked by policy');return result;
   }
 }
+
+export interface GenerationProviderConfig {
+  provider:{generate(request:{tenantId:string;model:string;prompt:string;maxOutputTokens:number},signal:AbortSignal):Promise<ModelResult>};
+  budget:{reserve(tenantId:string,tokens:number):Promise<string>;settle(reservation:string,usage:ModelResult):Promise<void>};
+  authorize(tenantId:string,model:string):boolean|Promise<boolean>;
+  models:readonly string[];
+  maxPromptBytes?:number;maxOutputTokens?:number;timeoutMs?:number;
+}
+/** Pass @saplings/ai createGenerationClient and an existing Bedrock/OpenAI/etc provider.
+ * No second model registry or provider implementation is introduced.
+ */
+export function configureModelGateway(createClient:(options:GenerationProviderConfig)=>GenerationClient,options:GenerationProviderConfig,guards:Guardrails,audit:AuditService,authorize:(ctx:ActorContext,permission:string)=>Promise<void>){
+  return new ModelGateway(createClient(options),guards,audit,authorize,options.maxOutputTokens??2048);
+}

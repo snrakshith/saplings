@@ -15,9 +15,9 @@ export class ControlPlane {
       await requireActiveTenant(tx,ctx.tenantId);
       const old=await tx.get<ManagedResource>(ctx.tenantId,collection,input.id);
       if((old?.version??0)!==expectedVersion||old&&old.owner!==ctx.actorId)return fail('Resource revision conflict','CONFLICT',409);
-      if(old&&old.kind!==input.kind)return fail('Provider kind cannot change','CONFLICT',409);
+      if(old&&(old.kind!==input.kind||old.region!==input.region))return fail('Provider kind cannot change','CONFLICT',409);
       if(old&&old.observedState!==old.desiredState&&old.observedState!=='failed')return fail('Resolve current operation first','CONFLICT',409);
-      const row:ManagedResource={id:input.id,tenantId:ctx.tenantId,owner:ctx.actorId,region:input.region,desiredState:input.desiredState,observedState:old?.observedState??'requested',kind:input.kind,version:integer(expectedVersion+1,'version',1)};
+      const row:ManagedResource={id:input.id,tenantId:ctx.tenantId,owner:ctx.actorId,region:input.region,desiredState:input.desiredState,observedState:old?.observedState==='failed'?'requested':old?.observedState??'requested',kind:input.kind,version:integer(expectedVersion+1,'version',1)};
       await tx.put(ctx.tenantId,collection,row);return row;
     });
   }

@@ -6,6 +6,7 @@ export class TenantSearchIndex {
   constructor(private readonly store: Store) {}
   async upsert(ctx: ActorContext, doc: SearchDocument) {
     scope(ctx); text(doc.id, 'id', 200);
+    if(typeof doc.text!=='string'||doc.text.length>65536||!Array.isArray(doc.allowedActorIds)||doc.allowedActorIds.length>1000||doc.allowedActorIds.some(x=>typeof x!=='string'||!x.trim()||x.length>200))throw Error('Invalid indexed document');
     if (!Number.isSafeInteger(doc.version) || doc.version < 1 || !Number.isFinite(Date.parse(doc.updatedAt))) throw new Error('Invalid document revision');
     return atomic(this.store, ctx.tenantId, async tx => {
       const previous = await tx.get<SearchDocument>(ctx.tenantId, 'search-documents', doc.id);
@@ -37,4 +38,33 @@ export async function searchWithProvider(store:Store,ctx:ActorContext,provider:S
     if(out.length===limit)break;
   }
   return out;
+}
+
+/** Interface implemented by the existing @saplings/search createSqliteSearch index. */
+export interface CandidateIndex {
+  provider:SearchCandidateProvider;
+  upsert(doc:{tenantId:string;id:string;text:string;item:{id:string;version:number};readers:readonly string[]}):void|Promise<void>;
+  remove(tenantId:string,id:string):void|Promise<void>;
+}
+/** Rebuild/repair a derived index from the authoritative Store. Serialize rebuilds per tenant in the host.
+ * Search always revalidates candidates so stale entries cannot disclose deleted or restricted content.
+ */
+export async function rebuildSearchPage(store:Store,ctx:ActorContext,index:CandidateIndex,authorize:(ctx:ActorContext,permission:string)=>Promise<void>,after?:string){
+  scope(ctx);await authorize(ctx,'search:write');if(!store.page)throw Error('Cursor pagination required');
+  const page=await store.page<SearchDocument>(ctx.tenantId,'search-documents',100,after);
+  for(const row of page.items)await index.upsert({tenantId:ctx.tenantId,id:row.id,text:row.text,item:{id:row.id,version:row.version},readers:row.allowedActorIds});
+  return {indexed:page.items.length,next:page.next};
+}
+export class IndexedTenantSearch {
+  private readonly documents:TenantSearchIndex;
+  constructor(private readonly store:Store,private readonly index:CandidateIndex,private readonly authorize:(ctx:ActorContext,permission:string)=>Promise<void>){this.documents=new TenantSearchIndex(store);}
+  async upsert(ctx:ActorContext,doc:SearchDocument){
+    scope(ctx);await this.authorize(ctx,'search:write');
+    await this.documents.upsert(ctx,doc);
+    // A failed projection does not roll back authoritative data. Rebuild repairs it.
+    await this.index.upsert({tenantId:ctx.tenantId,id:doc.id,text:doc.text,item:{id:doc.id,version:doc.version},readers:doc.allowedActorIds});
+  }
+  async delete(ctx:ActorContext,id:string){scope(ctx);await this.authorize(ctx,'search:write');await this.documents.delete(ctx,id);await this.index.remove(ctx.tenantId,id);}
+  async search(ctx:ActorContext,query:string,limit=20,signal?:AbortSignal){scope(ctx);await this.authorize(ctx,'search:read');return searchWithProvider(this.store,ctx,this.index.provider,query,limit,signal);}
+  rebuild(ctx:ActorContext,after?:string){return rebuildSearchPage(this.store,ctx,this.index,this.authorize,after);}
 }
