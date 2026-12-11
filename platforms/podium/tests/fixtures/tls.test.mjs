@@ -1,8 +1,8 @@
 import assert from 'node:assert/strict';
 import { randomBytes } from 'node:crypto';
 import { test } from 'vitest';
-import { createConsoleApp } from '../src/server/app.ts';
-import { ConsoleStore } from '../src/server/store.ts';
+import { createConsoleApp } from '../../src/server/app.ts';
+import { ConsoleStore } from '../../src/server/store.ts';
 import { startTlsFixture } from './tls.mjs';
 
 test('console HTTPS fixture requires certificate trust and preserves authorization', async () => {
