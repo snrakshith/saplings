@@ -1,0 +1,104 @@
+import { randomUUID, createHash } from 'node:crypto';
+import type { DatabaseSync } from 'node:sqlite';
+import { InputError } from '../input.js';
+import { runtimePlan } from './runtime-plans.js';
+import { runtimeDomain, type RuntimeScope, type RuntimePlan, type RuntimeOperation, type RuntimeDomain, type RuntimeStatus } from '../../shared/runtime-operations.js';
+
+export const runtimeSchema = `
+CREATE TABLE IF NOT EXISTS podium_runtime_operations (
+ project_id TEXT NOT NULL, tenant_id TEXT NOT NULL, environment TEXT NOT NULL CHECK(environment IN ('development','staging','production','test')),
+ id TEXT NOT NULL, domain TEXT NOT NULL CHECK(domain IN ('flow','altair')), idem TEXT NOT NULL, digest TEXT NOT NULL,
+ plan TEXT NOT NULL CHECK(json_valid(plan)), status TEXT NOT NULL CHECK(status IN ('proposed','approved','cancelled','running','succeeded','failed','unknown')),
+ revision INTEGER NOT NULL CHECK(revision>0), requested_by TEXT NOT NULL, approved_by TEXT,
+ created_at INTEGER NOT NULL, updated_at INTEGER NOT NULL, outcome TEXT, lease_token TEXT, lease_until INTEGER,
+ PRIMARY KEY(project_id,tenant_id,environment,id), UNIQUE(project_id,tenant_id,environment,requested_by,idem),
+ FOREIGN KEY(project_id,tenant_id) REFERENCES tenants(project_id,id)
+) STRICT;
+CREATE INDEX IF NOT EXISTS podium_runtime_queue ON podium_runtime_operations(status,created_at,id);
+CREATE TABLE IF NOT EXISTS podium_runtime_events (
+ project_id TEXT NOT NULL,tenant_id TEXT NOT NULL,environment TEXT NOT NULL,id TEXT NOT NULL,
+ revision INTEGER NOT NULL,status TEXT NOT NULL,actor TEXT NOT NULL,at INTEGER NOT NULL,
+ PRIMARY KEY(project_id,tenant_id,environment,id,revision),
+ FOREIGN KEY(project_id,tenant_id,environment,id) REFERENCES podium_runtime_operations(project_id,tenant_id,environment,id)
+) STRICT;
+`;
+const where='project_id=? AND tenant_id=? AND environment=?';
+const keys=(s:RuntimeScope)=>[s.projectId,s.tenantId,s.environment] as const;
+const decode=(r:Record<string,unknown>):RuntimeOperation=>({id:String(r.id),plan:JSON.parse(String(r.plan)) as RuntimePlan,status:r.status as RuntimeStatus,revision:Number(r.revision),requestedBy:String(r.requested_by),approvedBy:r.approved_by===null?null:String(r.approved_by),createdAt:Number(r.created_at),updatedAt:Number(r.updated_at),outcome:r.outcome===null?null:String(r.outcome)});
+export class RuntimeOperationStore {
+ constructor(private readonly db:DatabaseSync,private readonly now=Date.now){db.exec(runtimeSchema);}
+ private tx<T>(fn:()=>T):T{this.db.exec('BEGIN IMMEDIATE');try{const result=fn();this.db.exec('COMMIT');return result;}catch(e){this.db.exec('ROLLBACK');throw e;}}
+ private row(scope:RuntimeScope,id:string,domain:RuntimeDomain){
+  const r=this.db.prepare('SELECT * FROM podium_runtime_operations WHERE '+where+' AND id=? AND domain=?').get(...keys(scope),id,domain);
+  if(!r)throw new InputError('Operation not found.',404);return r;
+ }
+ private event(scope:RuntimeScope,id:string,revision:number,status:RuntimeStatus,actor:string){
+  this.db.prepare('INSERT INTO podium_runtime_events VALUES(?,?,?,?,?,?,?,?)').run(...keys(scope),id,revision,status,actor,this.now());
+ }
+ list(scope:RuntimeScope,domain:RuntimeDomain){return this.db.prepare('SELECT * FROM podium_runtime_operations WHERE '+where+' AND domain=? ORDER BY created_at DESC,id DESC LIMIT 100').all(...keys(scope),domain).map(decode);}
+ history(scope:RuntimeScope,domain:RuntimeDomain,id:string){this.row(scope,id,domain);return this.db.prepare('SELECT revision,status,actor,at FROM podium_runtime_events WHERE '+where+' AND id=? ORDER BY revision').all(...keys(scope),id);}
+ request(scope:RuntimeScope,domain:RuntimeDomain,actor:string,idem:unknown,raw:unknown){
+  if(typeof idem!=='string'||!/^[a-zA-Z0-9_-]{16,100}$/.test(idem))throw new InputError('Valid idempotency key required.');
+  const plan=runtimePlan(raw,scope);
+  if(runtimeDomain(plan.kind)!==domain)throw new InputError('Operation does not belong to this domain.');
+  const digest=createHash('sha256').update(JSON.stringify(plan)).digest('hex');
+  return this.tx(()=>{
+   const old=this.db.prepare('SELECT * FROM podium_runtime_operations WHERE '+where+' AND requested_by=? AND idem=?').get(...keys(scope),actor,idem);
+   if(old){if(old.digest!==digest||old.domain!==domain)throw new InputError('Idempotency conflict.',409);return decode(old);}
+   const active=Number(this.db.prepare("SELECT count(*) AS n FROM podium_runtime_operations WHERE "+where+" AND status IN ('proposed','approved','running','unknown')").get(...keys(scope))?.n);
+   if(active>=50)throw new InputError('Active operation quota exceeded.',409);
+   if(['backup','restore','resize','rotate','delete'].includes(plan.kind)){
+    const target=this.row(scope,String(plan.spec.resourceId),'altair');
+    if(decode(target).plan.kind!=='database'||target.status!=='succeeded')throw new InputError('A verified provisioned database is required.',409);
+    if(plan.kind==='restore'){
+     const backup=this.row(scope,String(plan.spec.backupId),'altair');
+     const b=decode(backup);
+     if(b.plan.kind!=='backup'||b.status!=='succeeded'||b.plan.spec.resourceId!==plan.spec.resourceId)throw new InputError('A verified backup of this resource is required.',409);
+    }
+    if(plan.kind==='resize'&&Number(plan.spec.storageGiB)<Number(decode(target).plan.spec.storageGiB??0))throw new InputError('Storage shrink is not supported.',409);
+   }
+   const id=randomUUID(),now=this.now();
+   this.db.prepare('INSERT INTO podium_runtime_operations(project_id,tenant_id,environment,id,domain,idem,digest,plan,status,revision,requested_by,created_at,updated_at) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?)').run(...keys(scope),id,domain,idem,digest,JSON.stringify(plan),'proposed',1,actor,now,now);
+   this.event(scope,id,1,'proposed',actor);return decode(this.row(scope,id,domain));
+  });
+ }
+ transition(scope:RuntimeScope,domain:RuntimeDomain,id:string,expected:unknown,actor:string,action:'approve'|'cancel'){
+  return this.tx(()=>{
+   const row=this.row(scope,id,domain),rev=Number(row.revision);
+   if(!Number.isSafeInteger(expected)||expected!==rev)throw new InputError('Operation revision changed.',409);
+   if(action==='approve'&&(row.status!=='proposed'||row.requested_by===actor))throw new InputError('Independent approval required.',409);
+   if(action==='cancel'&&!['proposed','approved'].includes(String(row.status)))throw new InputError('Only undispatched work can be cancelled.',409);
+   const status=action==='approve'?'approved':'cancelled';
+   this.db.prepare('UPDATE podium_runtime_operations SET status=?,revision=?,approved_by=?,updated_at=? WHERE '+where+' AND id=?').run(status,rev+1,action==='approve'?actor:row.approved_by as string|null,this.now(),...keys(scope),id);
+   this.event(scope,id,rev+1,status,actor);return decode(this.row(scope,id,domain));
+  });
+ }
+ /** Only trusted host workers may claim; never exposed by HTTP. A lost lease is uncertain, not retried. */
+ claim(scope:RuntimeScope,domain:RuntimeDomain,worker:string){
+  return this.tx(()=>{
+   const running=this.db.prepare("SELECT * FROM podium_runtime_operations WHERE "+where+" AND domain=? AND status='running' AND lease_until<=?").all(...keys(scope),domain,this.now());
+   for(const r of running){
+    const id=String(r.id),rev=Number(r.revision)+1;
+    this.db.prepare("UPDATE podium_runtime_operations SET status='unknown',revision=?,outcome='lease-expired',lease_token=NULL,lease_until=NULL,updated_at=? WHERE "+where+' AND id=?').run(rev,this.now(),...keys(scope),id);
+    this.event(scope,id,rev,'unknown',worker);
+   }
+   const r=this.db.prepare("SELECT * FROM podium_runtime_operations WHERE "+where+" AND domain=? AND status='approved' ORDER BY created_at,id LIMIT 1").get(...keys(scope),domain);
+   if(!r)return null;
+   const token=randomUUID(),id=String(r.id),rev=Number(r.revision)+1;
+   this.db.prepare("UPDATE podium_runtime_operations SET status='running',revision=?,lease_token=?,lease_until=?,updated_at=? WHERE "+where+' AND id=?').run(rev,token,this.now()+60000,this.now(),...keys(scope),id);
+   this.event(scope,id,rev,'running',worker);return {operation:decode(this.row(scope,id,domain)),token};
+  });
+ }
+ heartbeat(scope:RuntimeScope,domain:RuntimeDomain,id:string,token:string){
+  const now=this.now();return this.db.prepare("UPDATE podium_runtime_operations SET lease_until=? WHERE "+where+" AND domain=? AND id=? AND status='running' AND lease_token=? AND lease_until>?").run(now+60000,...keys(scope),domain,id,token,now).changes===1;
+ }
+ /** No retries after uncertain provider side effects. A qualified provider must independently verify success. */
+ settle(scope:RuntimeScope,domain:RuntimeDomain,id:string,token:string,worker:string,status:'succeeded'|'failed'|'unknown'){
+  return this.tx(()=>{
+   const r=this.row(scope,id,domain),rev=Number(r.revision)+1;
+   const changed=this.db.prepare("UPDATE podium_runtime_operations SET status=?,revision=?,outcome=?,updated_at=?,lease_token=NULL,lease_until=NULL WHERE "+where+" AND id=? AND status='running' AND lease_token=? AND lease_until>?").run(status,rev,status,this.now(),...keys(scope),id,token,this.now()).changes;
+   if(!changed)throw new InputError('Worker lease expired or fenced.',409);
+   this.event(scope,id,rev,status,worker);return decode(this.row(scope,id,domain));
+  });
+ }
+}

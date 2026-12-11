@@ -17,7 +17,8 @@
     "backup:snapshot": "node tools/backup/backup.mjs snapshot",
     "backup:validate": "node tools/backup/backup.mjs validate",
     "backup:recover": "node tools/backup/backup.mjs recover",
-    "test:website-delivery": "node --test tests/delivery-scope.test.mjs tests/website-delivery.test.mjs"
+    "test:website-delivery": "node --test tests/delivery-scope.test.mjs tests/website-delivery.test.mjs",
+    "test:runtime-delivery": "node --test tests/runtime-delivery.test.mjs"
   },
   "dependencies": {
     "@opentelemetry/sdk-node": "0.301.2",

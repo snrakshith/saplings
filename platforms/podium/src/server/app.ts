@@ -775,7 +775,7 @@ export function createConsoleApp({
     operatorGrantRoutes(store.managedGrants),
     emergencyAccessRoutes(store.managedGrants, browser, emergencyApprovers),
     projectRoutes(drafts, discover),
-    deliveryPlatformRoutes(drafts, store.websites),
+    deliveryPlatformRoutes(drafts, store.websites, store.runtimeOperations),
     projectProvisioningRoutes(
       store.projectProvisioning,
       configuredOwners(projectProvisioningOwners),

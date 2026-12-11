@@ -120,32 +120,32 @@ Status: **implemented** = code/documentation present, not runtime-verified; **pa
 
 | ID | Task | Development status |
 | --- | --- | --- |
-| PFA-06-01 | Container build contract | Planned |
+| PFA-06-01 | Container build contract | Partial |
 | PFA-06-02 | Container image build isolation | Planned |
 | PFA-06-03 | Registry push | Planned |
 | PFA-06-04 | Image signing | Planned |
-| PFA-06-05 | ECS Fargate adapter | Planned |
-| PFA-06-06 | EKS adapter | Planned |
-| PFA-06-07 | SSR runtime adapter | Planned |
-| PFA-06-08 | Node service deployment | Planned |
-| PFA-06-09 | Service discovery | Planned |
-| PFA-06-10 | Health/readiness gates | Planned |
-| PFA-06-11 | Resource sizing | Planned |
-| PFA-06-12 | Autoscaling policies | Planned |
+| PFA-06-05 | ECS Fargate adapter | Partial |
+| PFA-06-06 | EKS adapter | Partial |
+| PFA-06-07 | SSR runtime adapter | Partial |
+| PFA-06-08 | Node service deployment | Partial |
+| PFA-06-09 | Service discovery | Partial |
+| PFA-06-10 | Health/readiness gates | Partial |
+| PFA-06-11 | Resource sizing | Partial |
+| PFA-06-12 | Autoscaling policies | Partial |
 | PFA-06-13 | Traffic promotion | Planned |
 | PFA-06-14 | Runtime logs | Planned |
-| PFA-06-15 | Container deployment E2E | Planned |
+| PFA-06-15 | Container deployment E2E | Partial |
 
 ## Batch 7 — Mobile build and release
 
 | ID | Task | Development status |
 | --- | --- | --- |
-| PFA-07-01 | Android runner | Planned |
-| PFA-07-02 | Android signing | Planned |
+| PFA-07-01 | Android runner | Partial |
+| PFA-07-02 | Android signing | Partial |
 | PFA-07-03 | Android artifact discovery | Planned |
 | PFA-07-04 | Play publishing | Planned |
-| PFA-07-05 | macOS runner | Planned |
-| PFA-07-06 | iOS signing | Planned |
+| PFA-07-05 | macOS runner | Partial |
+| PFA-07-06 | iOS signing | Partial |
 | PFA-07-07 | iOS artifact discovery | Planned |
 | PFA-07-08 | App Store Connect publishing | Planned |
 | PFA-07-09 | Expo manifest protocol | Planned |
@@ -153,68 +153,68 @@ Status: **implemented** = code/documentation present, not runtime-verified; **pa
 | PFA-07-11 | OTA signing and hashes | Planned |
 | PFA-07-12 | OTA rollback | Planned |
 | PFA-07-13 | Store status reconciliation | Planned |
-| PFA-07-14 | Release approval and staged rollout | Planned |
-| PFA-07-15 | Device/store sandbox tests | Planned |
+| PFA-07-14 | Release approval and staged rollout | Partial |
+| PFA-07-15 | Device/store sandbox tests | Partial |
 
 ## Batch 8 — Altair provisioning and connectivity
 
 | ID | Task | Development status |
 | --- | --- | --- |
-| PFA-08-01 | Database offering catalog | Planned |
-| PFA-08-02 | Engine-specific configuration schemas | Planned |
-| PFA-08-03 | Provisioner identity | Planned |
-| PFA-08-04 | PostgreSQL operator adapter | Planned |
+| PFA-08-01 | Database offering catalog | Implemented |
+| PFA-08-02 | Engine-specific configuration schemas | Implemented |
+| PFA-08-03 | Provisioner identity | Partial |
+| PFA-08-04 | PostgreSQL operator adapter | Partial |
 | PFA-08-05 | PostgreSQL readiness | Planned |
-| PFA-08-06 | MongoDB operator adapter | Planned |
+| PFA-08-06 | MongoDB operator adapter | Partial |
 | PFA-08-07 | MongoDB readiness | Planned |
 | PFA-08-08 | Valkey operator selection and adapter | Planned |
-| PFA-08-09 | Kafka topic and principal provisioning | Planned |
-| PFA-08-10 | Network isolation | Planned |
-| PFA-08-11 | TLS and endpoint resolution | Planned |
+| PFA-08-09 | Kafka topic and principal provisioning | Partial |
+| PFA-08-10 | Network isolation | Partial |
+| PFA-08-11 | TLS and endpoint resolution | Partial |
 | PFA-08-12 | Credential issuance | Planned |
 | PFA-08-13 | Application binding | Planned |
-| PFA-08-14 | Quotas and plan validation | Planned |
+| PFA-08-14 | Quotas and plan validation | Partial |
 | PFA-08-15 | Native-client connectivity tests | Planned |
 
 ## Batch 9 — Altair lifecycle and recovery
 
 | ID | Task | Development status |
 | --- | --- | --- |
-| PFA-09-01 | Backup policy | Planned |
-| PFA-09-02 | Snapshot scheduling | Planned |
-| PFA-09-03 | Encrypted backup storage | Planned |
-| PFA-09-04 | Restore workflow | Planned |
-| PFA-09-05 | PITR support | Planned |
+| PFA-09-01 | Backup policy | Implemented |
+| PFA-09-02 | Snapshot scheduling | Partial |
+| PFA-09-03 | Encrypted backup storage | Partial |
+| PFA-09-04 | Restore workflow | Partial |
+| PFA-09-05 | PITR support | Partial |
 | PFA-09-06 | Restore drills | Planned |
-| PFA-09-07 | Resize workflows | Planned |
-| PFA-09-08 | Credential rotation | Planned |
+| PFA-09-07 | Resize workflows | Partial |
+| PFA-09-08 | Credential rotation | Partial |
 | PFA-09-09 | Failover checks | Planned |
 | PFA-09-10 | Replication status | Planned |
 | PFA-09-11 | Drift reconciliation | Planned |
-| PFA-09-12 | Deletion retention approval | Planned |
+| PFA-09-12 | Deletion retention approval | Partial |
 | PFA-09-13 | Finalizer cleanup | Planned |
-| PFA-09-14 | Database lifecycle UI | Planned |
-| PFA-09-15 | Recovery and lifecycle tests | Planned |
+| PFA-09-14 | Database lifecycle UI | Partial |
+| PFA-09-15 | Recovery and lifecycle tests | Partial |
 
 ## Batch 10 — Workers and resource governance
 
 | ID | Task | Development status |
 | --- | --- | --- |
-| PFA-10-01 | Worker execution boundaries | Planned |
-| PFA-10-02 | Queue admission | Planned |
-| PFA-10-03 | Fair scheduling | Planned |
-| PFA-10-04 | Timeouts and cancellation | Planned |
-| PFA-10-05 | Retry classification | Planned |
-| PFA-10-06 | Worker heartbeat | Planned |
-| PFA-10-07 | Crash recovery | Planned |
-| PFA-10-08 | Scheduled workload validation | Planned |
-| PFA-10-09 | Cron overlap policy | Planned |
-| PFA-10-10 | Job history and logs | Planned |
-| PFA-10-11 | Manual trigger and cancellation | Planned |
-| PFA-10-12 | Quota enforcement | Planned |
+| PFA-10-01 | Worker execution boundaries | Partial |
+| PFA-10-02 | Queue admission | Implemented |
+| PFA-10-03 | Fair scheduling | Partial |
+| PFA-10-04 | Timeouts and cancellation | Partial |
+| PFA-10-05 | Retry classification | Partial |
+| PFA-10-06 | Worker heartbeat | Implemented |
+| PFA-10-07 | Crash recovery | Implemented |
+| PFA-10-08 | Scheduled workload validation | Implemented |
+| PFA-10-09 | Cron overlap policy | Implemented |
+| PFA-10-10 | Job history and logs | Partial |
+| PFA-10-11 | Manual trigger and cancellation | Partial |
+| PFA-10-12 | Quota enforcement | Partial |
 | PFA-10-13 | Cost attribution | Planned |
-| PFA-10-14 | Provider reconciliation | Planned |
-| PFA-10-15 | Chaos and load tests | Planned |
+| PFA-10-14 | Provider reconciliation | Partial |
+| PFA-10-15 | Chaos and load tests | Partial |
 
 ## Batch 11 — Unified UX and observability
 
@@ -283,3 +283,7 @@ Scoped domain challenge creation and DNS verification now persist in the active 
 ### PostgreSQL repository increment
 
 Migration 10 now registers the scoped website, domain, target and promotion tables in the existing checksum-verified PostgreSQL migration ledger. Added an opt-in PostgreSQL website repository for idempotent requests, independent approval, SKIP LOCKED queue claims, database-clock leases, artifact settlement, domain ownership and revisioned selection. Added a disposable two-pool contract suite. Podium still runs SQLite; the PostgreSQL host cutover, legacy mobile/Altair schema migration, review and live integration tests remain outstanding. This supersedes the earlier draft-only migration note.
+
+## Batches 6–10: scoped runtime operation foundation
+
+See [runtime delivery implementation](FLOW-ALTAIR-RUNTIME-OPERATIONS.md). Adds durable scoped proposal/approval/cancellation, immutable container and mobile plans, database offering/configuration validation, backup/restore/resize/rotation/deletion proposals, suspended CronJob preview, operation history, queue admission and fenced worker primitives. Provider submission and observation remain a host-supplied boundary; no live drivers or automatic workers are enabled. PostgreSQL parity for these new operations and runtime tests remain outstanding. Partial means proposal, validation, or adapter boundary only, not actual provider completion.

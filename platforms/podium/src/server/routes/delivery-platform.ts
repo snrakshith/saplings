@@ -1,4 +1,7 @@
 import { Router, type Response } from 'express';
+import type { RuntimeOperationStore } from '../delivery/runtime-store.js';
+import { runtimePlan, databaseOfferings, containerPreview, scheduledJobPreview } from '../delivery/runtime-plans.js';
+import { runtimeDomain } from '../../shared/runtime-operations.js';
 import { verifyDomainOwnership } from '../flow/website-domain.js';
 import type { WebsiteStore } from '../flow/website-store.js';
 import type { WebsiteScope } from '../../shared/website-delivery.js';
@@ -11,7 +14,7 @@ import { InputError, object } from '../input.js';
 import { currentOperator } from '../middleware/access.js';
 import { environmentAllowed, scopeForProject } from '../middleware/operator-policy.js';
 
-export function deliveryPlatformRoutes(store: DraftRepository, websites?: WebsiteStore) {
+export function deliveryPlatformRoutes(store: DraftRepository, websites?: WebsiteStore, operations?: RuntimeOperationStore) {
   async function authorize(scope: WebsiteScope, res: Response, roles?: string[]) {
     const actor = scopeForProject(currentOperator(res), scope.projectId);
     if (!isEnvironment(scope.environment)) throw new InputError('Unknown environment.',404);
@@ -42,7 +45,7 @@ export function deliveryPlatformRoutes(store: DraftRepository, websites?: Websit
           { name: 'Mobile builds and releases', status: 'integration-pending' },
           { name: 'OTA updates', status: 'integration-pending' },
           { name: 'Website deployment', status: 'integration-pending' },
-          { name: 'Backend deployment', status: 'planned' },
+          { name: 'Backend deployment', status: 'integration-pending' },
         ],
         altair: [
           { name: 'PostgreSQL', status: 'integration-pending' },
@@ -82,6 +85,38 @@ export function deliveryPlatformRoutes(store: DraftRepository, websites?: Websit
     const body=object(req.body);
     if(Object.keys(body).length!==1)throw new InputError('Provide a domain only.');
     res.json(await repository().verifyDomain(req.params,body.domain,verifyDomainOwnership));
+  }));
+  function runtimeRepository() {
+    if(!operations)throw new InputError('Runtime operation store unavailable.',503);return operations;
+  }
+  function domain(value:string){if(value!=='flow'&&value!=='altair')throw new InputError('Unknown runtime domain.',404);return value;}
+  router.get('/projects/:projectId/tenants/:tenantId/environments/:environment/delivery-platform/runtime/:domain', (req,res)=>trackRequest(req,async()=>{
+    await authorize(req.params,res);
+    const selected=domain(req.params.domain);
+    res.json({operations:runtimeRepository().list(req.params,selected),offerings:selected==='altair'?databaseOfferings:[]});
+  }));
+  router.post('/projects/:projectId/tenants/:tenantId/environments/:environment/delivery-platform/runtime/:domain', (req,res)=>trackRequest(req,async()=>{
+    const actor=await authorize(req.params,res,['admin','editor']);
+    const body=object(req.body);
+    if(Object.keys(body).length!==2||!Object.hasOwn(body,'idempotencyKey')||!Object.hasOwn(body,'plan'))throw new InputError('Provide plan and idempotency key.');
+    res.status(202).json(runtimeRepository().request(req.params,domain(req.params.domain),actor.id,body.idempotencyKey,body.plan));
+  }));
+  router.post('/projects/:projectId/tenants/:tenantId/environments/:environment/delivery-platform/runtime/:domain/preview', (req,res)=>trackRequest(req,async()=>{
+    await authorize(req.params,res,['admin','editor']);
+    const plan=runtimePlan(req.body,req.params);
+    if(runtimeDomain(plan.kind)!==domain(req.params.domain))throw new InputError('Wrong domain.');
+    const rendered=plan.kind==='container'&&plan.spec.target==='eks'&&req.params.environment!=='test'?containerPreview(req.params,plan):plan.kind==='scheduled-job'?scheduledJobPreview(req.params,plan):null;
+    res.json({plan,rendered,applied:false});
+  }));
+  router.get('/projects/:projectId/tenants/:tenantId/environments/:environment/delivery-platform/runtime/:domain/:id/history',(req,res)=>trackRequest(req,async()=>{
+    await authorize(req.params,res);res.json(runtimeRepository().history(req.params,domain(req.params.domain),req.params.id));
+  }));
+  router.post('/projects/:projectId/tenants/:tenantId/environments/:environment/delivery-platform/runtime/:domain/:id/:action',(req,res)=>trackRequest(req,async()=>{
+    const actor=await authorize(req.params,res,['admin','operator']);
+    const action=req.params.action;
+    if(action!=='approve'&&action!=='cancel')throw new InputError('Unknown transition.',404);
+    const body=object(req.body);if(Object.keys(body).length!==1||!Object.hasOwn(body,'revision'))throw new InputError('Provide current revision.');
+    res.json(runtimeRepository().transition(req.params,domain(req.params.domain),req.params.id,body.revision,actor.id,action));
   }));
   return router;
 }

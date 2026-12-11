@@ -64,6 +64,7 @@ export function authorizeConsole(
         (/^\/project-provisioning\/operations(?:\/[^/]+\/(?:advance|cancel|retry|reconcile|background|background-revoke))?$/.test(
           req.path,
         ) ||
+          /\/delivery-platform\/runtime\/(?:flow|altair)(?:\/(?:preview|[a-f0-9-]{36}\/(?:approve|cancel)))?\/?$/.test(req.path) ||
           /\/delivery-platform\/websites(?:\/(?:[a-f0-9-]{36}\/approve|domains(?:\/verify)?))?\/?$/.test(req.path) ||
           /\/(?:runtime-tenant\/offboarding|identity-provisioning|kingsman-admin|harbor-runtime\/approve|services\/operations\/machine-credentials|emergency-access|rotate-secret|configure-slo)$/.test(
             req.path,

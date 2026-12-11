@@ -1,0 +1,64 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { DatabaseSync } from 'node:sqlite';
+import { runtimePlan,containerPreview,scheduledJobPreview,validateSchedule,scopedNamespace } from '../dist/server/delivery/runtime-plans.js';
+import { RuntimeOperationStore } from '../dist/server/delivery/runtime-store.js';
+import { runRuntimeOperation } from '../dist/server/delivery/runtime-worker.js';
+import { operatorMayAccess } from '../dist/server/middleware/operator-policy.js';
+const scope={projectId:'alpha',tenantId:'one',environment:'staging'};
+const other={...scope,tenantId:'two'};
+const image='registry.example.org/app@sha256:'+'a'.repeat(64);
+const container={kind:'container',name:'api',spec:{image,port:8080,target:'eks',runtime:'node'}};
+const database={kind:'database',name:'db',spec:{engine:'postgres',plan:'dev',storageGiB:10}};
+function fixture(){const db=new DatabaseSync(':memory:');db.exec("PRAGMA foreign_keys=ON; CREATE TABLE tenants(project_id TEXT,id TEXT,PRIMARY KEY(project_id,id)); INSERT INTO tenants VALUES('alpha','one'),('alpha','two');");return db;}
+test('plans enforce pinned images, mobile runners, engine fields and cron policy',()=>{
+ const plan=runtimePlan(container,scope);assert.ok(containerPreview(scope,plan).files.length);
+ assert.notEqual(scopedNamespace(scope),scopedNamespace(other));
+ assert.throws(()=>runtimePlan({...container,spec:{...container.spec,image:'app:latest'}},scope));
+ const mobile=runtimePlan({kind:'mobile',name:'app',spec:{repository:'owner/repo',commit:'a'.repeat(40),platform:'ios',framework:'expo',channel:'staging',signingRef:'secret:ios/key'}},scope);
+ assert.equal(mobile.spec.runner,'macos');
+ assert.throws(()=>runtimePlan({...database,spec:{...database.spec,partitions:1}},scope));
+ assert.throws(()=>validateSchedule('99 * * * *'));
+ const job=runtimePlan({kind:'scheduled-job',name:'job',spec:{image,schedule:'0 2 * * *'}},scope);
+ assert.equal(scheduledJobPreview(scope,job).spec.suspend,true);
+});
+test('durable operations scope, idempotency, approval, cancellation and unknown recovery',()=>{
+ const db=fixture();try{let now=1;const store=new RuntimeOperationStore(db,()=>now);
+ const first=store.request(scope,'flow','editor','request-key-123456',container);
+ assert.equal(store.request(scope,'flow','editor','request-key-123456',container).id,first.id);
+ assert.equal(store.list(other,'flow').length,0);
+ assert.throws(()=>store.transition(other,'flow',first.id,1,'operator','approve'));
+ assert.throws(()=>store.transition(scope,'flow',first.id,1,'editor','approve'));
+ store.transition(scope,'flow',first.id,1,'operator','approve');
+ const claim=store.claim(scope,'flow','worker');assert.ok(claim);now+=60001;
+ assert.equal(store.claim(scope,'flow','worker2'),null);
+ assert.throws(()=>store.settle(scope,'flow',first.id,claim.token,'worker','succeeded'));
+ assert.equal(store.list(scope,'flow')[0].status,'unknown');
+ const second=store.request(scope,'flow','editor','request-key-654321',container);
+ assert.equal(store.transition(scope,'flow',second.id,1,'operator','cancel').status,'cancelled');
+ assert.equal(store.history(scope,'flow',first.id).length,4);
+ }finally{db.close();}
+});
+test('provider port requires observation; no retry of uncertain outcomes',async()=>{
+ const db=fixture();try{const store=new RuntimeOperationStore(db);
+ const req=store.request(scope,'altair','editor','request-key-123456',database);
+ store.transition(scope,'altair',req.id,1,'operator','approve');
+ assert.throws(()=>store.request(scope,'altair','editor','backup-key-123456',{kind:'backup',name:'backup',spec:{resourceId:req.id,encryptionRef:'secret:key'}}));
+ const driver={async authorize(){return true;},async execute(){return 'submitted';},async observe(){return 'verified';}};
+ assert.equal((await runRuntimeOperation(store,scope,'altair','worker',driver)).status,'succeeded');
+ const backup=store.request(scope,'altair','editor','backup-key-123456',{kind:'backup',name:'backup',spec:{resourceId:req.id,encryptionRef:'secret:key'}});
+ store.transition(scope,'altair',backup.id,1,'operator','approve');
+ assert.equal((await runRuntimeOperation(store,scope,'altair','worker',{...driver,async observe(){return 'unknown';}})).status,'unknown');
+ assert.equal(store.claim(scope,'altair','worker'),null);
+ }finally{db.close();}
+});
+test('runtime routes have narrow role and environment gates',()=>{
+ const path='/projects/alpha/tenants/one/environments/staging/delivery-platform/runtime/altair';
+ const grant={id:'editor',role:'editor',projects:['alpha'],projectEnvironments:{alpha:['staging']}};
+ assert.equal(operatorMayAccess(grant,'POST',path),true);
+ assert.equal(operatorMayAccess({...grant,role:'viewer'},'POST',path),false);
+ assert.equal(operatorMayAccess(grant,'POST',path.replace('staging','production')),false);
+ assert.equal(operatorMayAccess(grant,'POST',path+'/00000000-0000-0000-0000-000000000000/approve'),false);
+ assert.equal(operatorMayAccess({...grant,role:'operator'},'POST',path+'/00000000-0000-0000-0000-000000000000/approve'),true);
+ assert.equal(operatorMayAccess({...grant,machinePrincipal:true},'GET',path),false);
+});

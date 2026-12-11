@@ -353,6 +353,13 @@ export function operatorMayAccess(
   if (parts[4] === 'environments' && parts[6] === 'delivery-platform') {
     if (!environments.some((item) => item === parts[5]) || grant.machinePrincipal || grant.id.startsWith('emergency:')) return false;
     if (parts.length === 7) return read;
+    if(parts[7]==='runtime'){
+      if(!['flow','altair'].includes(parts[8]??''))return false;
+      if(parts.length===9)return read||(method==='POST'&&grant.role==='editor');
+      if(parts.length===10&&parts[9]==='preview')return method==='POST'&&grant.role==='editor';
+      if(parts.length!==11||!/^[a-f0-9-]{36}$/.test(parts[9]??''))return false;
+      return (read&&parts[10]==='history')||(method==='POST'&&grant.role==='operator'&&['approve','cancel'].includes(parts[10]??''));
+    }
     if (parts[7] !== 'websites') return false;
     if (parts.length === 8) return read || (method === 'POST' && grant.role === 'editor');
     if (parts[8] === 'domains') return method === 'POST' && ((parts.length === 9 && grant.role === 'editor') || (parts.length === 10 && parts[9] === 'verify' && grant.role === 'operator'));
