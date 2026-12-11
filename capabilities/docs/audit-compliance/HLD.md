@@ -1,7 +1,7 @@
 # High-Level Design — Audit Compliance
 
 ## Source of truth
-`references/M_Auditability_Compliance_Evidence.pdf` (original supplied capability PDF, preserved verbatim).
+[M_Auditability_Compliance_Evidence.pdf](../M_Auditability_Compliance_Evidence.pdf) (original supplied capability PDF, preserved verbatim).
 
 ## Intent and boundary
 Create trustworthy records of security-sensitive and business-significant actions and make evidence collection repeatable for audits, access reviews, and regulatory obligations.
@@ -11,7 +11,7 @@ Audit record integrity Use append-oriented, access-controlled, and where needed 
 
 ## Proposed architecture
 - **Package subpath:** `@saplings/capabilities/audit-compliance`.
-- **Entry point:** `src/index.ts`; typed public API, with a local/reference implementation.
+- **Entry point:** [`src/audit-compliance/index.ts`](../../src/audit-compliance/index.ts); typed public API, with a local/reference implementation.
 - **Consumers:** domain services and shared infrastructure that need this capability.
 - **Authority:** domain services continue to own product-specific business decisions.
 - **Deployment:** this package is a library/contract, **not automatically a standalone microservice**. Persistent/shared concerns will need external adapters and an owner-operated control plane when productionized.

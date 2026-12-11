@@ -1,7 +1,7 @@
 # High-Level Design — Communications
 
 ## Source of truth
-`references/L_Notifications_Communications_Templates.pdf` (original supplied capability PDF, preserved verbatim).
+[L_Notifications_Communications_Templates.pdf](../L_Notifications_Communications_Templates.pdf) (original supplied capability PDF, preserved verbatim).
 
 ## Intent and boundary
 Centralize reusable delivery mechanics, template lifecycle, preference handling, and delivery tracking for email, SMS, push, in-product messages, and webhooks.
@@ -11,7 +11,7 @@ Template management Version, review, localize, preview, and publish templates wi
 
 ## Proposed architecture
 - **Package subpath:** `@saplings/capabilities/communications`.
-- **Entry point:** `src/index.ts`; typed public API, with a local/reference implementation.
+- **Entry point:** [`src/communications/index.ts`](../../src/communications/index.ts); typed public API, with a local/reference implementation.
 - **Consumers:** domain services and shared infrastructure that need this capability.
 - **Authority:** domain services continue to own product-specific business decisions.
 - **Deployment:** this package is a library/contract, **not automatically a standalone microservice**. Persistent/shared concerns will need external adapters and an owner-operated control plane when productionized.

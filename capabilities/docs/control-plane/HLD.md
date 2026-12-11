@@ -1,7 +1,7 @@
 # High-Level Design — Control Plane
 
 ## Source of truth
-`references/N_Platform_Operations_Control_Plane.pdf` (original supplied capability PDF, preserved verbatim).
+[N_Platform_Operations_Control_Plane.pdf](../N_Platform_Operations_Control_Plane.pdf) (original supplied capability PDF, preserved verbatim).
 
 ## Intent and boundary
 Manage the lifecycle of platform resources independently from the data-plane traffic that uses them, especially for PaaS products that provision and operate customer environments.
@@ -11,7 +11,7 @@ Provisioning Create, configure, and retire tenants, projects, databases, service
 
 ## Proposed architecture
 - **Package subpath:** `@saplings/capabilities/control-plane`.
-- **Entry point:** `src/index.ts`; typed public API, with a local/reference implementation.
+- **Entry point:** [`src/control-plane/index.ts`](../../src/control-plane/index.ts); typed public API, with a local/reference implementation.
 - **Consumers:** domain services and shared infrastructure that need this capability.
 - **Authority:** domain services continue to own product-specific business decisions.
 - **Deployment:** this package is a library/contract, **not automatically a standalone microservice**. Persistent/shared concerns will need external adapters and an owner-operated control plane when productionized.

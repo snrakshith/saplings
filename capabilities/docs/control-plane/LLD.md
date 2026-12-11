@@ -1,10 +1,10 @@
 # Low-Level Design — Control Plane
 
 ## Package identity
-`@saplings/capabilities/control-plane` · `packages/control-plane/src/index.ts` · ESM/TypeScript.
+`@saplings/capabilities/control-plane` · `src/control-plane/index.ts` · ESM/TypeScript.
 
 ## Implementation map
-The exported interfaces, functions, and classes in `src/index.ts` are the **current executable contract**. Read that file before integrating; this document describes responsibilities rather than claiming unimplemented APIs exist.
+The exported interfaces, functions, and classes in [`src/control-plane/index.ts`](../../src/control-plane/index.ts) are the **current executable contract**. Read that file before integrating; this document describes responsibilities rather than claiming unimplemented APIs exist.
 
 ## Implemented mechanics
 - Input is represented by typed objects, with validation performed in the public entry points.

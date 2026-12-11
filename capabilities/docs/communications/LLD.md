@@ -1,10 +1,10 @@
 # Low-Level Design — Communications
 
 ## Package identity
-`@saplings/capabilities/communications` · `packages/communications/src/index.ts` · ESM/TypeScript.
+`@saplings/capabilities/communications` · `src/communications/index.ts` · ESM/TypeScript.
 
 ## Implementation map
-The exported interfaces, functions, and classes in `src/index.ts` are the **current executable contract**. Read that file before integrating; this document describes responsibilities rather than claiming unimplemented APIs exist.
+The exported interfaces, functions, and classes in [`src/communications/index.ts`](../../src/communications/index.ts) are the **current executable contract**. Read that file before integrating; this document describes responsibilities rather than claiming unimplemented APIs exist.
 
 ## Implemented mechanics
 - Input is represented by typed objects, with validation performed in the public entry points.
