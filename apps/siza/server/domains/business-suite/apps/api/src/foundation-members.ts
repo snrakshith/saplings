@@ -2,7 +2,7 @@ import {Router} from 'express';
 import {z} from 'zod';
 import type {Pool} from 'pg';
 import {registry,domainFor,type Actor} from './foundation-policy.js';
-const known=new Set([...Object.keys(registry).map(r=>domainFor(r)!), 'lms','cms','forms','presales','hrms-private','crm-all','support-all','export']);
+const known=new Set([...Object.keys(registry).map(r=>domainFor(r)!), 'lms','cms','forms','presales','hrms-private','crm-all','support-all','support-portal','export']);
 const grants=z.record(z.string(),z.enum(['read','write'])).refine(g=>Object.keys(g).length<=known.size&&Object.keys(g).every(k=>known.has(k)));
 const input=z.object({userId:z.string().uuid(),email:z.string().email().max(254),role:z.enum(['editor','viewer']),grants}).strict();
 export function createMembershipRouter(pool:Pool){

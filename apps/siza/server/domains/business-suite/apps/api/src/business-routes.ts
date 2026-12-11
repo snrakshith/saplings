@@ -71,6 +71,7 @@ export function createBusinessRouter(pool:Pool){
   // metadata is indexed, and the same record scope is used as ordinary reads.
   router.get('/:resource/search',async(req,res)=>{
     const resource=req.params.resource,table=tableFor(resource),actor=res.locals.actor as Actor;
+    if(!['GET','HEAD'].includes(req.method)&&resource==='tickets')return res.status(409).json({error:'use_support_workflow'});
     if(!table)return res.status(404).json({error:'unknown_resource'});
     if(!canResource(actor,resource,'read'))return res.status(403).json({error:'forbidden'});
     const query=z.string().trim().min(1).max(120).safeParse(req.query.q);
@@ -83,6 +84,7 @@ export function createBusinessRouter(pool:Pool){
   });
   router.get('/:resource/report',async(req,res)=>{
     const resource=req.params.resource,table=tableFor(resource),actor=res.locals.actor as Actor;
+    if(!['GET','HEAD'].includes(req.method)&&resource==='tickets')return res.status(409).json({error:'use_support_workflow'});
     if(!table)return res.status(404).json({error:'unknown_resource'});
     if(!canResource(actor,resource,'read'))return res.status(403).json({error:'forbidden'});
     try{
@@ -95,6 +97,7 @@ export function createBusinessRouter(pool:Pool){
   });
   router.get('/:resource/export',async(req,res)=>{
     const resource=req.params.resource,table=tableFor(resource),actor=res.locals.actor as Actor;
+    if(!['GET','HEAD'].includes(req.method)&&resource==='tickets')return res.status(409).json({error:'use_support_workflow'});
     if(!table)return res.status(404).json({error:'unknown_resource'});
     if(!canResource(actor,resource,'read')||!can(actor,'export','read'))return res.status(403).json({error:'forbidden'});
     try{
@@ -105,6 +108,7 @@ export function createBusinessRouter(pool:Pool){
   });
   router.patch('/:resource/:id/owner',async(req,res)=>{
     const resource=req.params.resource,table=tableFor(resource),actor=res.locals.actor as Actor;
+    if(!['GET','HEAD'].includes(req.method)&&resource==='tickets')return res.status(409).json({error:'use_support_workflow'});
     if(!table||!ownedResources.has(resource))return res.status(404).json({error:'unknown_resource'});
     if(actor.role!=='admin')return res.status(403).json({error:'forbidden'});
     try{
@@ -122,6 +126,7 @@ export function createBusinessRouter(pool:Pool){
   });
   router.get('/:resource',async(req,res)=>{
     const resource=req.params.resource,table=tableFor(resource),actor=res.locals.actor as Actor;
+    if(!['GET','HEAD'].includes(req.method)&&resource==='tickets')return res.status(409).json({error:'use_support_workflow'});
     if(!table)return res.status(404).json({error:'unknown_resource'});
     if(!canResource(actor,resource,'read'))return res.status(403).json({error:'forbidden'});
     try{const rows=await db.select().from(table).where(recordWhere(actor,resource,table,'read')).orderBy(desc(table.createdAt),desc(table.id)).limit(100);
@@ -130,6 +135,7 @@ export function createBusinessRouter(pool:Pool){
   });
   router.post('/:resource',async(req,res)=>{
     const resource=req.params.resource,table=tableFor(resource),actor=res.locals.actor as Actor;
+    if(!['GET','HEAD'].includes(req.method)&&resource==='tickets')return res.status(409).json({error:'use_support_workflow'});
     if(!table)return res.status(404).json({error:'unknown_resource'});
     if(!canResource(actor,resource,'write'))return res.status(403).json({error:'forbidden'});
     try{
@@ -146,6 +152,7 @@ export function createBusinessRouter(pool:Pool){
   });
   router.patch('/:resource/:id',async(req,res)=>{
     const resource=req.params.resource,table=tableFor(resource),actor=res.locals.actor as Actor;
+    if(!['GET','HEAD'].includes(req.method)&&resource==='tickets')return res.status(409).json({error:'use_support_workflow'});
     if(!table)return res.status(404).json({error:'unknown_resource'});
     if(!canResource(actor,resource,'write'))return res.status(403).json({error:'forbidden'});
     try{
