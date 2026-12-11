@@ -25,6 +25,10 @@ export async function guardDomainMutation(tx:any,org:string,resource:string,id:s
  if(resource==='time_entries'){
   const result=await tx.execute(sql`select id from workforce_shifts where organization_id=${org} and id=${data.shiftId} and status in ('approved','completed') and data->>'employeeId'=${data.employeeId} and (data->>'startAt')::timestamptz<=${data.startAt}::timestamptz and (data->>'endAt')::timestamptz>=${data.endAt}::timestamptz`);if(!result.rows.length)throw Error('time must match an approved shift');
  }
+ if(resource==='timesheets'&&['approved','completed'].includes(status)){
+ const entries=await tx.execute(sql`select coalesce(sum(extract(epoch from ((e.data->>'endAt')::timestamptz-(e.data->>'startAt')::timestamptz))/60-(e.data->>'breakMinutes')::int),0) minutes,count(*)::int count from time_entries e join workforce_shifts s on s.organization_id=e.organization_id and s.id::text=e.data->>'shiftId' where e.organization_id=${org} and e.status='completed' and e.data->>'employeeId'=${data.employeeId} and coalesce(s.data->>'projectId','')=${data.projectId??''} and (e.data->>'startAt')::timestamptz >= ${data.startAt}::timestamptz and (e.data->>'endAt')::timestamptz <= ${data.endAt}::timestamptz`);
+ if(!entries.rows[0].count||Number(entries.rows[0].minutes)!==data.minutes)throw Error('timesheet must match completed time entries');
+ }
  if(resource==='leave_requests'&&status==='approved'){
   const start=String(data.startDate),end=String(data.endDate),year=start.slice(0,4);
   if(end.slice(0,4)!==year)throw Error('split requests across years');

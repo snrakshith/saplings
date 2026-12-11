@@ -71,7 +71,8 @@ export function createIntegrationRouter(pool:Pool){
  res.json(await atomic(pool,a,async c=>{
  const found=(await c.query("SELECT e.id FROM employees e JOIN users u ON u.organization_id=e.organization_id AND lower(u.email)=lower(e.email) WHERE e.organization_id=$1 AND e.id=$2 AND u.id=$3 AND e.status='active' AND NOT u.disabled",[a.org,input.employeeId,input.userId])).rows[0];if(!found)throw fail(409,'active_employee_member_email_match_required');
  const old=(await c.query('SELECT user_id FROM siza_employee_members WHERE organization_id=$1 AND employee_id=$2',[a.org,input.employeeId])).rows[0];if(old&&old.user_id!==input.userId)throw fail(409,'existing_link_requires_review');
- await c.query('INSERT INTO siza_employee_members(organization_id,employee_id,user_id) VALUES($1,$2,$3) ON CONFLICT DO NOTHING',[a.org,input.employeeId,input.userId]);
+ if(old)return {linked:true,replayed:true};
+ await c.query('INSERT INTO siza_employee_members(organization_id,employee_id,user_id) VALUES($1,$2,$3)',[a.org,input.employeeId,input.userId]);
  await audit(c,a,'employees',input.employeeId,'integration.member_linked');return {linked:true};
  }));
  }));
@@ -109,6 +110,13 @@ export function createIntegrationRouter(pool:Pool){
  await audit(c,a,'knowledge_articles',row.id,'integration.knowledge_draft');return {articleId:row.id,status:'draft'};
  })));
  }));
- router.get('/receipts',wrap([],async(_req,res,a)=>{const {rows}=await pool.query('SELECT kind,source_key,result,created_at FROM siza_integration_receipts WHERE organization_id=$1 ORDER BY created_at DESC LIMIT 100',[a.org]);res.json(rows);}));
+ router.get('/hrms/payroll-preview',wrap(['hrms','hrms-private','wfm','export'],async(req,res,a)=>{
+ const start=z.string().datetime({offset:true}).parse(req.query.start),end=z.string().datetime({offset:true}).parse(req.query.end);
+ if(Date.parse(end)<=Date.parse(start)||Date.parse(end)-Date.parse(start)>32*86400000)throw fail(400,'invalid_pay_period');
+ const {rows}=await pool.query("SELECT id,data->>'employeeId' employee_id,data->>'projectId' project_id,data->>'startAt' start_at,data->>'endAt' end_at,(data->>'minutes')::int minutes FROM timesheets WHERE organization_id=$1 AND status='completed' AND (data->>'startAt')::timestamptz >= $2 AND (data->>'endAt')::timestamptz <= $3 ORDER BY id LIMIT 1001",[a.org,new Date(start),new Date(end)]);
+ if(rows.length>1000)throw fail(409,'export_limit');
+ res.json({mode:'preview_only',start,end,rows,totalMinutes:rows.reduce((n,r)=>n+r.minutes,0)});
+ }));
+ router.get('/receipts',wrap(['forms','ads','crm','presales','support','hrms','hrms-private','lms','cms'],async(_req,res,a)=>{const {rows}=await pool.query('SELECT kind,source_key,result,created_at FROM siza_integration_receipts WHERE organization_id=$1 ORDER BY created_at DESC LIMIT 100',[a.org]);res.json(rows);}));
  return router;
 }

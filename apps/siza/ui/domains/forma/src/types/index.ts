@@ -17,7 +17,7 @@ export interface FormSettings {
   allowMultipleResponses: boolean;
   collectEmail: boolean;
   showProgressBar: boolean;
-  accessMode?:'public'|'private'|'embed';opensAt?:string|null;closesAt?:string|null;
+  accessMode?:'public'|'private'|'embed';consentQuestionId?:string|null;opensAt?:string|null;closesAt?:string|null;
 }
 
 export interface Form {

@@ -163,7 +163,7 @@ export function createBusinessRouter(pool:Pool){
     try{
       const id=z.string().uuid().parse(req.params.id),input=businessPatch.parse(req.body);
       const record=await db.transaction(async tx=>{
-        if(domainContract(resource))await lockOrganization(tx,actor.org);
+        if(domainContract(resource)||resource==='employees')await lockOrganization(tx,actor.org);
         const where=and(eq(table.id,id),recordWhere(actor,resource,table,'write'));
         const [old]=await tx.select().from(table).where(where).for('update') as any[];
         if(!old)return undefined;

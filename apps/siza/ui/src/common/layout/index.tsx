@@ -57,6 +57,7 @@ export const Sidebar: React.FC = () => {
       <p role="status" style={{fontSize:11}}>{authStatus}</p>
     </form>
     {actor&&(!actor.enabledDomains||actor.enabledDomains.includes('support'))&&['read','write'].includes(actor.grants['support-portal']||'')&&<a href="/business-suite/support-portal" style={{display:'block',padding:'8px 10px'}}>Customer support portal</a>}
+    {actor?.role==='admin'&&<a href="/workspace/integrations" style={{display:'block',padding:'8px 10px'}}>Business integrations</a>}
     {actor?.role==='admin'&&<a href="/workspace/recovery" style={{display:'block',padding:'8px 10px'}}>Event recovery</a>}
     {actor?.role==='admin'&&<a href="/workspace/members" style={{display:'block',padding:'8px 10px'}}>Workspace members</a>}
     {actor&&<div style={{marginBottom:16}}>
