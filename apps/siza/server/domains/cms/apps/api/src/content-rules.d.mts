@@ -1,0 +1,1 @@
+export function validateContent(fields:Record<string,any>,data:Record<string,unknown>):void;export function canPublish(status:string,approvedVersion:number|null,version:number):boolean;export function publicEntry(row:any):{id:string;model:string;locale:string;data:Record<string,unknown>;version:number;publishedAt:Date};
