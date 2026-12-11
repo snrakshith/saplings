@@ -7,10 +7,10 @@ import { artifactManifest, sha256, websitePlan } from './website-plan.js';
 export const websiteSchema = `
 CREATE TABLE IF NOT EXISTS podium_website_releases (
  project_id TEXT NOT NULL, tenant_id TEXT NOT NULL, environment TEXT NOT NULL CHECK(environment IN ('development','staging','production','test')),
- id TEXT NOT NULL, idem TEXT NOT NULL, request_hash TEXT NOT NULL, plan TEXT NOT NULL,
+ id TEXT NOT NULL, idem TEXT NOT NULL, request_hash TEXT NOT NULL, plan TEXT NOT NULL CHECK(json_valid(plan)),
  status TEXT NOT NULL CHECK(status IN ('awaiting-approval','queued','running','ready','dead')),
  requested_by TEXT NOT NULL, approved_by TEXT, created_at INTEGER NOT NULL,
- attempts INTEGER NOT NULL DEFAULT 0, lease_token TEXT, lease_until INTEGER, manifest TEXT,
+ attempts INTEGER NOT NULL DEFAULT 0, lease_token TEXT, lease_until INTEGER, manifest TEXT CHECK(manifest IS NULL OR json_valid(manifest)),
  PRIMARY KEY(project_id,tenant_id,environment,id),
  UNIQUE(project_id,tenant_id,environment,requested_by,idem),
  FOREIGN KEY(project_id,tenant_id) REFERENCES tenants(project_id,id)

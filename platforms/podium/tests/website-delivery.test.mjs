@@ -49,3 +49,29 @@ test('scope, idempotency, independent approval, fenced retry and revisioned roll
  assert.equal(store.selectRelease(scope,first.id,2,'operator').releaseId,first.id);
  }finally{db.close();}
 });
+
+test('isolated runner port verifies commit and storage bytes before settling', async ()=>{
+ const {runWebsiteJob}=await import('../dist/server/flow/website-worker.js');
+ const {verifyDomainOwnership,newDomainChallenge}=await import('../dist/server/flow/website-domain.js');
+ const db=new DatabaseSync(':memory:');
+ try{
+ db.exec("CREATE TABLE tenants(project_id TEXT,id TEXT,PRIMARY KEY(project_id,id)); INSERT INTO tenants VALUES('alpha','one');");
+ const store=new WebsiteStore(db),r=store.request(scope,'editor','worker-key-123456',plan);
+ store.approve(scope,r.id,'operator');
+ const objects=new Map();
+ const storage={
+  async put(tenant,key,data){objects.set(tenant+key,Buffer.from(data));return {key,size:data.length,version:'v1'};},
+  async get(tenant,key){return {data:objects.get(tenant+key),version:'v1',metadata:{}};}
+ };
+ const runner={async build(){return {checkedOutCommit:plan.commit,files:[{path:'index.html',data:Buffer.from('<h1>Hello</h1>')}]};}};
+ const result=await runWebsiteJob(store,scope,runner,storage);
+ assert.equal(result.release.status,'ready');
+ assert.equal(objects.size,1);
+ const next=store.request(scope,'editor','worker-key-654321',plan);store.approve(scope,next.id,'operator');
+ await assert.rejects(runWebsiteJob(store,scope,{async build(){return {...await runner.build(),checkedOutCommit:'c'.repeat(40)};}},storage));
+ assert.equal(store.inventory(scope).releases.find(x=>x.id===next.id).status,'queued');
+ const proof=newDomainChallenge('example.org');
+ assert.equal(await verifyDomainOwnership('example.org',proof.token,async()=>[[proof.value]]),true);
+ assert.equal(await verifyDomainOwnership('example.org',proof.token,async()=>[['wrong']]),false);
+ }finally{db.close();}
+});

@@ -52,69 +52,69 @@ Status: **implemented** = code/documentation present, not runtime-verified; **pa
 | PFA-02-10 | Render scope-aware capability discovery UI | Implemented |
 | PFA-02-11 | Add cross-project and environment policy tests | Implemented |
 | PFA-02-12 | Replace Flow bootstrap token in integrated runtime | Partial |
-| PFA-02-13 | Replace Altair development token in integrated runtime | Partial |
+| PFA-02-13 | Replace Altair development token in integrated runtime | Planned |
 | PFA-02-14 | Enforce tenant scope in all delivery/provisioning queries | Partial |
-| PFA-02-15 | Execute OIDC, membership and browser security regression | Partial |
+| PFA-02-15 | Execute OIDC, membership and browser security regression | Planned |
 
 ## Batch 3 — Persistence, orchestration and package reuse
 
 | ID | Task | Development status |
 | --- | --- | --- |
 | PFA-03-01 | Map Flow metadata schema | Implemented |
-| PFA-03-02 | Map Altair metadata schema | Partial |
-| PFA-03-03 | Design PostgreSQL domain schemas | Implemented |
-| PFA-03-04 | Commit reviewed migrations | Implemented |
-| PFA-03-05 | Define canonical project/tenant foreign keys | Implemented |
+| PFA-03-02 | Map Altair metadata schema | Implemented |
+| PFA-03-03 | Design PostgreSQL domain schemas | Partial |
+| PFA-03-04 | Commit reviewed migrations | Partial |
+| PFA-03-05 | Define canonical project/tenant foreign keys | Partial |
 | PFA-03-06 | Consolidate domain contracts | Partial |
-| PFA-03-07 | Consolidate SDK clients | Partial |
-| PFA-03-08 | Select durable queue backend | Partial |
+| PFA-03-07 | Consolidate SDK clients | Planned |
+| PFA-03-08 | Select durable queue backend | Implemented |
 | PFA-03-09 | Transactional outbox | Partial |
 | PFA-03-10 | Operation idempotency | Implemented |
 | PFA-03-11 | Leases and heartbeat | Implemented |
 | PFA-03-12 | Dead-letter policy | Implemented |
-| PFA-03-13 | Artifact store bindings | Implemented |
-| PFA-03-14 | Secret references | Implemented |
+| PFA-03-13 | Artifact store bindings | Partial |
+| PFA-03-14 | Secret references | Partial |
 | PFA-03-15 | Persistence and recovery tests | Partial |
 
 ## Batch 4 — Flow static website deployment
 
 | ID | Task | Development status |
 | --- | --- | --- |
-| PFA-04-01 | GitHub App integration | Partial |
+| PFA-04-01 | GitHub App integration | Planned |
 | PFA-04-02 | Signed webhook ingestion | Partial |
-| PFA-04-03 | Commit SHA pinning | Partial |
+| PFA-04-03 | Commit SHA pinning | Implemented |
 | PFA-04-04 | Static framework detection | Partial |
-| PFA-04-05 | Build configuration validation | Partial |
+| PFA-04-05 | Build configuration validation | Implemented |
 | PFA-04-06 | Isolated Linux build runner | Partial |
-| PFA-04-07 | Dependency installation | Implemented |
-| PFA-04-08 | Artifact manifest and checksums | Partial |
-| PFA-04-09 | Artifact upload | Partial |
-| PFA-04-10 | S3 hosting adapter | Planned |
+| PFA-04-07 | Dependency installation | Planned |
+| PFA-04-08 | Artifact manifest and checksums | Implemented |
+| PFA-04-09 | Artifact upload | Implemented |
+| PFA-04-10 | S3 hosting adapter | Partial |
 | PFA-04-11 | CloudFront routing | Planned |
 | PFA-04-12 | Build logs | Planned |
 | PFA-04-13 | Deployment health check | Planned |
-| PFA-04-14 | Deployment history | Planned |
-| PFA-04-15 | End-to-end static deploy | Planned |
+| PFA-04-14 | Deployment history | Partial |
+| PFA-04-15 | End-to-end static deploy | Partial |
 
 ## Batch 5 — Domains, preview and rollback
 
 | ID | Task | Development status |
 | --- | --- | --- |
-| PFA-05-01 | Preview deployments | Planned |
+| PFA-05-01 | Preview deployments | Partial |
 | PFA-05-02 | PR lifecycle cleanup | Planned |
-| PFA-05-03 | Generated subdomains | Planned |
-| PFA-05-04 | Custom domain ownership validation | Planned |
+| PFA-05-03 | Generated subdomains | Partial |
+| PFA-05-04 | Custom domain ownership validation | Partial |
 | PFA-05-05 | Route 53 integration | Planned |
 | PFA-05-06 | ACM certificate issuance | Planned |
 | PFA-05-07 | HTTPS enforcement | Planned |
-| PFA-05-08 | Environment variables | Planned |
+| PFA-05-08 | Environment variables | Partial |
 | PFA-05-09 | Secret injection | Planned |
-| PFA-05-10 | Immutable release promotion | Planned |
-| PFA-05-11 | Atomic rollback | Planned |
+| PFA-05-10 | Immutable release promotion | Partial |
+| PFA-05-11 | Atomic rollback | Partial |
 | PFA-05-12 | CDN invalidation | Planned |
-| PFA-05-13 | Deployment approval | Planned |
+| PFA-05-13 | Deployment approval | Implemented |
 | PFA-05-14 | Domain and rollback UI | Planned |
-| PFA-05-15 | Preview and TLS integration tests | Planned |
+| PFA-05-15 | Preview and TLS integration tests | Partial |
 
 ## Batch 6 — Backend and container deployment
 
@@ -271,3 +271,7 @@ GitHub comparison against pinned main: 75 exact file renames (37 Flow, 38 Altair
 ## Batches 2–5 implementation increment
 
 See [website delivery foundations](FLOW-WEBSITE-DELIVERY.md). New website request and approval paths are integrated with the Podium API, with a durable SQLite release queue, scoped records, idempotency and fenced worker methods, plan and artifact metadata validation, and revisioned release-selection metadata. The PostgreSQL website migration is drafted but not applied or wired into the active migration ledger. GitHub webhook and DNS helpers are not live integrations; AWS hosting, isolated build execution, TLS and end-to-end tests remain planned or partial. No live provider calls or test runs were performed in the connector environment. The earlier read-only statement applies to discovery; release request and approval now have explicitly authorized mutation routes.
+
+### Worker and provider boundary follow-up
+
+Added an isolated runner port, one-job lease-aware worker primitive and verified artifact upload/read-back through the existing `@saplings/sdk` StorageAdapter contract (compatible with the existing AWS S3 adapter). No runner process or S3 credentials are wired by default. Added DNS TXT ownership verification helper, not a persisted domain workflow or Route 53 integration. Build and browser execution remain unverified. Status rows are scoped to actual code; a helper does not close an end-to-end provider task.

@@ -12,6 +12,8 @@ export function WebsiteWorkspace({api,path,environment}: {api: ReturnType<typeof
   const [commit,setCommit] = useState('');
   const [framework,setFramework] = useState('vite');
   const [preview,setPreview] = useState('');
+  const [root,setRoot] = useState('.');
+  const [output,setOutput] = useState('');
   const [error,setError] = useState('');
   const [busy,setBusy] = useState(false);
   const [version,refresh] = useState(0);
@@ -26,7 +28,7 @@ export function WebsiteWorkspace({api,path,environment}: {api: ReturnType<typeof
   async function submit() {
     setBusy(true);setError('');
     try {
-      await api<WebsiteRelease>(path,'POST',{idempotencyKey:idem,plan:{repository:repo,commit,framework,preview:preview||null}},undefined,environment);
+      await api<WebsiteRelease>(path,'POST',{idempotencyKey:idem,plan:{repository:repo,commit,framework,root, ...(output ? {output} : {}),preview:preview||null}},undefined,environment);
       setIdem(crypto.randomUUID());refresh(v=>v+1);
     } catch(cause){setError(message(cause));} finally{setBusy(false);}
   }
@@ -42,6 +44,8 @@ export function WebsiteWorkspace({api,path,environment}: {api: ReturnType<typeof
       <label>GitHub repository<input required value={repo} placeholder="owner/repository" onChange={e=>setRepo(e.target.value)}/></label>
       <label>Commit SHA<input required pattern="[a-f0-9]{40}" value={commit} onChange={e=>setCommit(e.target.value)}/></label>
       <label>Static framework<select value={framework} onChange={e=>setFramework(e.target.value)}><option value="vite">Vite</option><option value="astro">Astro static</option><option value="static">Static HTML</option></select></label>
+      <label>Repository root<input required value={root} onChange={e=>setRoot(e.target.value)}/></label>
+      <label>Output directory<input value={output} placeholder={framework==='static'?'.':'dist'} onChange={e=>setOutput(e.target.value)}/></label>
       {environment!=='production'&&<label>Preview (optional)<input value={preview} placeholder="pr-123" onChange={e=>setPreview(e.target.value)}/></label>}
       <Button type="submit" disabled={busy}>Request release</Button>
     </form>}

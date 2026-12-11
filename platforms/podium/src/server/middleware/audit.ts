@@ -54,6 +54,8 @@ export function auditRequests(store: AuditRepository): RequestHandler {
       if (parts[4] === 'environments' && parts[6] === 'runtime-tenant')
         action =
           parts[7] === 'offboarding' ? 'tenant.runtime.offboarding' : 'tenant.runtime.lifecycle';
+      if (parts[4] === 'environments' && parts[6] === 'delivery-platform' && parts[7] === 'websites')
+        action = parts[9] === 'approve' ? 'flow.website.approve' : 'flow.website.request';
       if (parts[4] === 'environments' && parts[6] === 'adapters')
         action =
           'adapter.' +

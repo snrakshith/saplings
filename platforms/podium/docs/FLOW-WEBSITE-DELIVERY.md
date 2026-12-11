@@ -25,3 +25,9 @@ Current runtime remains SQLite. The website release queue shares the existing da
 ## Remaining production integration
 
 Connect approved GitHub App installation/repository grants and signed webhook route with replay protection; do not run arbitrary repositories on the Podium API host. Build runners must be isolated, resolve commit and verify source, enforce egress and resource limits, install pinned dependencies and upload verified artifacts. A manifest digest alone is not artifact verification. Configure S3, CloudFront, Route 53, ACM, domain TXT verification, HTTPS health, preview cleanup and CDN invalidation. Enforce separate production reviewer and live traffic verification. Never inject secret references into public static assets. Integrate full Altair/mobile runtime authorization and queries. Execute root build, node tests, browser, PostgreSQL and AWS sandbox qualification. No external credentials or infrastructure were supplied or used.
+
+## Worker integration increment
+
+`runWebsiteJob` accepts a trusted isolated runner and the existing Saplings StorageAdapter put/get interface. It checks the pinned checkout receipt, verifies artifact hashes, uploads to a scope/attempt/digest prefix and reads each object back before marking the release ready. The artifact location is returned to the host but is not yet durably persisted for traffic activation. No production build runner or storage client is automatically started. Static secret injection explicitly fails closed. The DNS helper verifies a generated TXT token against DNS, but domain ownership records, Route 53 and certificate issuance are still outstanding.
+
+Run `pnpm --filter @saplings/console build` then `node --test platforms/podium/tests/delivery-scope.test.mjs platforms/podium/tests/website-delivery.test.mjs`. No tests executed here.
