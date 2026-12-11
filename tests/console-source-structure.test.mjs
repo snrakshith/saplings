@@ -1,8 +1,9 @@
 import assert from 'node:assert/strict';
 import { existsSync, readFileSync } from 'node:fs';
-import { dirname, resolve } from 'node:path';
+import { resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { test } from 'vitest';
+import { sourceAliases } from '../scripts/podium-source-aliases.mjs';
 
 const source = fileURLToPath(new URL('../platforms/podium/src/', import.meta.url));
 const moves = [
@@ -84,16 +85,7 @@ const moves = [
 test('console capability modules own one canonical implementation', () => {
   for (const [legacy, canonical] of moves) {
     const actual = readFileSync(resolve(source, canonical), 'utf8');
-    // Existing wrappers are transitional; do not require them to be retained.
-    if (existsSync(resolve(source, legacy))) {
-      const old = readFileSync(resolve(source, legacy), 'utf8');
-      const statement = old.match(/^\/\/[^\n]*\nexport \* from '([^']+)';\s*$/);
-      assert.ok(statement, legacy + ' must not contain another implementation');
-      assert.equal(
-        resolve(source, dirname(legacy), statement[1]),
-        resolve(source, canonical.replace(/\.(tsx|ts)$/, '.js')),
-      );
-    }
+    assert.ok(!existsSync(resolve(source, legacy)), legacy + ' must be absent');
     assert.ok(
       !/^\s*\/\/[^\n]*\nexport \* from /.test(actual),
       canonical + ' must own implementation',
@@ -108,4 +100,12 @@ test('Podium regression and simulation suites use one tests tree', () => {
   assert.ok(!existsSync(resolve(root, 'fixtures')));
   assert.ok(existsSync(resolve(root, 'tests/fixtures/harness.mjs')));
   assert.ok(existsSync(resolve(root, 'tests/fixtures/project-self-service-crash.mjs')));
+});
+
+test('all hash-verified retired source aliases are absent and their owners remain', () => {
+  const root = resolve(source, '..');
+  for (const [legacy, canonical] of Object.entries(sourceAliases)) {
+    assert.ok(!existsSync(resolve(root, legacy)), legacy + ' must be absent');
+    assert.ok(existsSync(resolve(root, canonical)), canonical + ' must exist');
+  }
 });

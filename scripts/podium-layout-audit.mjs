@@ -2,12 +2,18 @@ import { execFileSync } from 'node:child_process';
 import { lstatSync, readFileSync, writeFileSync } from 'node:fs';
 import { posix, resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
+import { sourceAliases } from './podium-source-aliases.mjs';
 
 const podium = 'platforms/podium/';
 const templatePath = /^templates(?:\/(?:starter|_shared|mobile-saas|api-as-a-service|internal-enterprise-tools|manifest\.json|starter-assets\.json|README\.md)(?:\/|$)|\/$|$)/;
 const textDecoder = new TextDecoder('utf-8', { fatal: true });
 const legacyDirectories = ['ops', 'storage-broker', 'template-governance', 'test', 'fixtures'];
-const ignored = new Set(['scripts/podium-layout-audit.mjs', 'tests/podium-layout-audit.test.mjs']);
+const ignored = new Set([
+  'scripts/podium-layout-audit.mjs',
+  'scripts/podium-source-aliases.mjs',
+  'tests/podium-layout-audit.test.mjs',
+  'tests/console-source-structure.test.mjs',
+]);
 const relativeTo = (file, target) => {
   const result = posix.relative(posix.dirname(file), target);
   return result.startsWith('.') ? result : './' + result;
@@ -46,14 +52,15 @@ const retiredPaths = {
 
 function retiredAliases() {
   const aliases = new Map();
-  for (const [from, to] of Object.entries(retiredPaths)) {
+  for (const [from, to] of Object.entries({ ...retiredPaths, ...sourceAliases })) {
     aliases.set(podium + from, podium + to);
-    if (!from.endsWith('.ts')) continue;
-    aliases.set(podium + from.replace(/\.ts$/, '.js'), podium + to.replace(/\.ts$/, '.js'));
+    if (!/\.tsx?$/.test(from)) continue;
+    aliases.set(podium + from.replace(/\.tsx?$/, '.js'), podium + to.replace(/\.tsx?$/, '.js'));
     if (from.startsWith('src/web/')) {
-      aliases.set(podium + from.slice(0, -3), podium + to.slice(0, -3));
+      const extensionless = (path) => path.replace(/\.tsx?$/, '');
+      aliases.set(podium + extensionless(from), podium + extensionless(to));
     } else if (from.startsWith('src/server/')) {
-      const dist = (path) => podium + path.replace(/^src\//, 'dist/').replace(/\.ts$/, '.js');
+      const dist = (path) => podium + path.replace(/^src\//, 'dist/').replace(/\.tsx?$/, '.js');
       aliases.set(dist(from), dist(to));
     }
   }
@@ -66,7 +73,7 @@ export function discoverWrappers(files) {
   for (const [file, content] of files) {
     if (!file.startsWith(podium) || file.includes('/templates/')) continue;
     const match = content.match(
-      /^\/\/ (?:Compatibility|Stable module) entry point;[^\n]*\n(?:export \* from |import )['"](\.\.?\/[^'"\n]+)['"];\s*$/,
+      /^\/\/ (?:Compatibility|Stable module) entry point(?:;| for)[^\n]*\n(?:export \* from |import )['"](\.\.?\/[^'"\n]+)['"];\s*$/,
     );
     if (!match) continue;
     const target = posix.normalize(posix.join(posix.dirname(file), match[1]));
@@ -186,6 +193,9 @@ export function audit(root, { rewrite = false } = {}) {
     scannedTextFiles: files.size,
     skipped,
     rootTemplateAlias: tracked.includes('templates'),
+    retiredSourceEntries: tracked.filter((file) =>
+      Object.hasOwn(sourceAliases, file.slice(podium.length)) && file.startsWith(podium),
+    ),
     legacyEntries: tracked.filter((file) =>
       legacyDirectories.some((directory) =>
         file === podium + directory || file.startsWith(podium + directory + '/'),
@@ -208,6 +218,7 @@ if (process.argv[1] && import.meta.url === pathToFileURL(resolve(process.argv[1]
     args.includes('--check') &&
     (report.rootTemplateAlias ||
       report.legacyEntries.length ||
+      report.retiredSourceEntries.length ||
       report.wrappers.length ||
       report.findings.some(({ kind }) => kind === 'rewrite'))
   )
