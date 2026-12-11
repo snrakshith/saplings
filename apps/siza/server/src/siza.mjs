@@ -19,7 +19,7 @@ const loopback = new Set(['127.0.0.1', '::1', '::ffff:127.0.0.1']);
 const governanceEnabled = process.env.SIZA_ENABLE_DEV_GOVERNANCE === '1' &&
   process.env.NODE_ENV !== 'production' && loopback.has(gatewayHost);
 const children = new Map();
-const domainEnvKeys = ['MONGODB_URI', 'DATABASE_URL', 'JWT_SECRET', 'S3_ACCESS_KEY', 'S3_SECRET_KEY', 'AWS_ACCESS_KEY_ID', 'AWS_SECRET_ACCESS_KEY', 'AWS_SESSION_TOKEN', 'LOCAL_STORAGE_PATH', 'CORS_ORIGIN', 'CLIENT_URL'];
+const domainEnvKeys = ['MONGODB_URI', 'MONGO_URI', 'DATABASE_URL', 'JWT_SECRET', 'S3_ACCESS_KEY', 'S3_SECRET_KEY', 'AWS_ACCESS_KEY_ID', 'AWS_SECRET_ACCESS_KEY', 'AWS_SESSION_TOKEN', 'LOCAL_STORAGE_PATH', 'CORS_ORIGIN', 'CLIENT_URL'];
 for (const domain of domains) {
   if (domain.developmentOnly && !governanceEnabled) continue;
   const env = {...scopedEnvironment(process.env,domain.id,domainEnvKeys),PORT:String(domain.port),HOST:'127.0.0.1',SIZA_INTERNAL:'1'};
@@ -28,11 +28,6 @@ for (const domain of domains) {
     delete env.DEV_TENANT_ID;
     const tenant = process.env['SIZA_' + domain.id.toUpperCase() + '_DEV_TENANT_ID'];
     if (tenant !== undefined) env.DEV_TENANT_ID = tenant;
-  }
-  // Web Builder uses MONGO_URI rather than MONGODB_URI.
-  if (domain.id === 'web-builder') {
-    delete env.MONGO_URI;
-    if (process.env.SIZA_WEB_BUILDER_MONGO_URI !== undefined) env.MONGO_URI = process.env.SIZA_WEB_BUILDER_MONGO_URI;
   }
   const child = spawn(process.execPath, domain.args, { cwd: path.resolve(root, domain.cwd), env, stdio: 'inherit' });
   children.set(domain.id, child);

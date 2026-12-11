@@ -62,7 +62,7 @@ export function createIntegrationRouter(pool:Pool){
  const op=(await c.query("SELECT o.id,c.name,c.email,c.company FROM opportunities o JOIN leads l ON l.organization_id=o.organization_id AND l.id::text=o.lead_id JOIN contacts c ON c.organization_id=l.organization_id AND c.id::text=l.contact_id WHERE o.organization_id=$1 AND o.id=$2 AND o.stage='won'",[a.org,input.opportunityId])).rows[0];if(!op||!op.email)throw fail(409,'won_opportunity_with_contact_required');
  const existing=(await c.query('SELECT id FROM customers WHERE organization_id=$1 AND lower(email)=lower($2) LIMIT 2',[a.org,op.email])).rows;if(existing.length>1)throw fail(409,'ambiguous_customer');
  const customer=existing[0]??(await c.query("INSERT INTO customers(organization_id,name,email,company,status) VALUES($1,$2,$3,$4,'active') RETURNING id",[a.org,op.name,op.email,op.company])).rows[0];
- const onboarding=(await c.query("INSERT INTO onboardings(organization_id,record_owner_id,customer_id,status,owner_id) VALUES($1,$2,$3,'pending',$2) RETURNING id",[a.org,a.sub,customer.id])).rows[0];
+ const onboarding=(await c.query("INSERT INTO onboardings(organization_id,record_owner_id,customer_id,status,owner_id) VALUES($1,$2,$3,'pending',$2::text) RETURNING id",[a.org,a.sub,customer.id])).rows[0];
  await audit(c,a,'onboardings',onboarding.id,'integration.customer_handoff');return {customerId:customer.id,onboardingId:onboarding.id};
  })));
  }));

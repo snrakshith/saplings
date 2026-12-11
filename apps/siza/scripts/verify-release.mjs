@@ -17,6 +17,7 @@ const steps=[
  ['CMS build','npm',['run','build'],path.join(root,'server/domains/cms/apps/api')],
  ['CMS rules','node',['--test','src/content-rules.test.mjs'],path.join(root,'server/domains/cms/apps/api')],
  ['LMS rules','node',['--test','test/learning-rules.test.mjs'],path.join(root,'server/domains/lms')],
+ ['Lockfile inventory','node',['scripts/check-lockfiles.mjs'],root],
  ['Browser smoke','node',['scripts/browser-smoke.mjs'],root]
 ];
 let failed=0;

@@ -20,7 +20,7 @@ import { and, eq } from 'drizzle-orm';
 import * as schema from './schema.js';
 const verifyIdentity=makeIdentityVerifier();
 if(!process.env.DATABASE_URL) throw new Error('DATABASE_URL required');
-const pool=new Pool({connectionString:process.env.DATABASE_URL});
+const pool=new Pool({connectionString:process.env.DATABASE_URL,connectionTimeoutMillis:3000,query_timeout:15000});
 const db=drizzle(pool,{schema});
 const app=express();
 app.use(rateLimit({ windowMs: 60_000, limit: 300, standardHeaders: 'draft-7', legacyHeaders: false }));
