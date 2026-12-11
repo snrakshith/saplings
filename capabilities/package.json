@@ -24,76 +24,76 @@
       "default": "./dist/index.js"
     },
     "./accessibility": {
-      "types": "./dist/accessibility/src/index.d.ts",
-      "default": "./dist/accessibility/src/index.js"
+      "types": "./dist/accessibility/index.d.ts",
+      "default": "./dist/accessibility/index.js"
     },
     "./ai-governance": {
-      "types": "./dist/ai-governance/src/index.d.ts",
-      "default": "./dist/ai-governance/src/index.js"
+      "types": "./dist/ai-governance/index.d.ts",
+      "default": "./dist/ai-governance/index.js"
     },
     "./api-contracts": {
-      "types": "./dist/api-contracts/src/index.d.ts",
-      "default": "./dist/api-contracts/src/index.js"
+      "types": "./dist/api-contracts/index.d.ts",
+      "default": "./dist/api-contracts/index.js"
     },
     "./audit-compliance": {
-      "types": "./dist/audit-compliance/src/index.d.ts",
-      "default": "./dist/audit-compliance/src/index.js"
+      "types": "./dist/audit-compliance/index.d.ts",
+      "default": "./dist/audit-compliance/index.js"
     },
     "./communications": {
-      "types": "./dist/communications/src/index.d.ts",
-      "default": "./dist/communications/src/index.js"
+      "types": "./dist/communications/index.d.ts",
+      "default": "./dist/communications/index.js"
     },
     "./control-plane": {
-      "types": "./dist/control-plane/src/index.d.ts",
-      "default": "./dist/control-plane/src/index.js"
+      "types": "./dist/control-plane/index.d.ts",
+      "default": "./dist/control-plane/index.js"
     },
     "./coordination": {
-      "types": "./dist/coordination/src/index.d.ts",
-      "default": "./dist/coordination/src/index.js"
+      "types": "./dist/coordination/index.d.ts",
+      "default": "./dist/coordination/index.js"
     },
     "./data-lifecycle": {
-      "types": "./dist/data-lifecycle/src/index.d.ts",
-      "default": "./dist/data-lifecycle/src/index.js"
+      "types": "./dist/data-lifecycle/index.d.ts",
+      "default": "./dist/data-lifecycle/index.js"
     },
     "./developer-platform": {
-      "types": "./dist/developer-platform/src/index.d.ts",
-      "default": "./dist/developer-platform/src/index.js"
+      "types": "./dist/developer-platform/index.d.ts",
+      "default": "./dist/developer-platform/index.js"
     },
     "./entitlements": {
-      "types": "./dist/entitlements/src/index.d.ts",
-      "default": "./dist/entitlements/src/index.js"
+      "types": "./dist/entitlements/index.d.ts",
+      "default": "./dist/entitlements/index.js"
     },
     "./execution": {
-      "types": "./dist/execution/src/index.d.ts",
-      "default": "./dist/execution/src/index.js"
+      "types": "./dist/execution/index.d.ts",
+      "default": "./dist/execution/index.js"
     },
     "./finops": {
-      "types": "./dist/finops/src/index.d.ts",
-      "default": "./dist/finops/src/index.js"
+      "types": "./dist/finops/index.d.ts",
+      "default": "./dist/finops/index.js"
     },
     "./globalization": {
-      "types": "./dist/globalization/src/index.d.ts",
-      "default": "./dist/globalization/src/index.js"
+      "types": "./dist/globalization/index.d.ts",
+      "default": "./dist/globalization/index.js"
     },
     "./quality-engineering": {
-      "types": "./dist/quality-engineering/src/index.d.ts",
-      "default": "./dist/quality-engineering/src/index.js"
+      "types": "./dist/quality-engineering/index.d.ts",
+      "default": "./dist/quality-engineering/index.js"
     },
     "./request-context": {
-      "types": "./dist/request-context/src/index.d.ts",
-      "default": "./dist/request-context/src/index.js"
+      "types": "./dist/request-context/index.d.ts",
+      "default": "./dist/request-context/index.js"
     },
     "./search": {
-      "types": "./dist/search/src/index.d.ts",
-      "default": "./dist/search/src/index.js"
+      "types": "./dist/search/index.d.ts",
+      "default": "./dist/search/index.js"
     },
     "./security-privacy": {
-      "types": "./dist/security-privacy/src/index.d.ts",
-      "default": "./dist/security-privacy/src/index.js"
+      "types": "./dist/security-privacy/index.d.ts",
+      "default": "./dist/security-privacy/index.js"
     },
     "./workflows": {
-      "types": "./dist/workflows/src/index.d.ts",
-      "default": "./dist/workflows/src/index.js"
+      "types": "./dist/workflows/index.d.ts",
+      "default": "./dist/workflows/index.js"
     }
   },
   "files": [
@@ -101,8 +101,6 @@
     "README.md",
     "capabilities.json",
     "docs",
-    "packages/*/README.md",
-    "packages/*/docs",
     "references"
   ]
 }

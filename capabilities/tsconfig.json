@@ -15,17 +15,15 @@
       "node"
     ],
     "forceConsistentCasingInFileNames": true,
-    "rootDir": "packages",
+    "rootDir": "src",
     "outDir": "dist",
     "composite": false
   },
   "include": [
-    "packages/index.ts",
-    "packages/*/src/**/*.ts"
+    "src/**/*.ts"
   ],
   "exclude": [
     "dist",
-    "node_modules",
-    "packages/*/dist"
+    "node_modules"
   ]
 }
