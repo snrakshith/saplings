@@ -80,6 +80,12 @@ export function referenceTemplates(root) {
         // Preserve the logical path of exported legacy reference bundles.
         // Preserve reference bundle path conventions while the repository source moves.
         content = content.replaceAll('platforms/podium/templates/', 'templates/');
+        if (path === 'templates/starter/backend/tsconfig.json' || path === 'templates/starter/frontend/tsconfig.json')
+          content = content.replace('../../../../../tsconfig.base.json', '../../../tsconfig.base.json');
+        if (path === 'templates/starter/scripts/deploy-helm.sh')
+          content = content.replace('../../../../../packages/infra/', '../../../packages/infra/');
+        if (path === 'templates/starter/scripts/compose.mjs')
+          content = content.replace("new URL('../../../../../',", "new URL('../../../',");
         if (path.startsWith('starter/examples/'))
           content = content.replaceAll('templates/starter/examples/', 'starter/examples/');
         if (Buffer.byteLength(content) > 65536) throw Error('MCP template too large: ' + path);

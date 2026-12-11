@@ -4,8 +4,8 @@ import pg from 'pg';
 import {
   inspectReleaseReferences,
   importReleaseReferences,
-} from '../../../../console/dist/server/postgres-release-reference-migration.js';
-import { migratePostgres } from '../../../../console/dist/server/postgres-repository.js';
+} from '../../../../dist/server/postgres-release-reference-migration.js';
+import { migratePostgres } from '../../../../dist/server/postgres-repository.js';
 const [action, file, digest] = process.argv.slice(2);
 if (!file || !['inspect', 'rehearse'].includes(action))
   throw Error(

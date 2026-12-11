@@ -3,8 +3,8 @@ import pg from 'pg';
 import {
   inspectConsoleConfigMigration,
   importConsoleConfigSnapshot,
-} from '../../../../console/dist/server/postgres-config-migration.js';
-import { migratePostgres } from '../../../../console/dist/server/postgres-repository.js';
+} from '../../../../dist/server/postgres-config-migration.js';
+import { migratePostgres } from '../../../../dist/server/postgres-repository.js';
 const [action, file, digest] = process.argv.slice(2);
 if (!file || !['inspect', 'rehearse'].includes(action))
   throw Error(

@@ -1,4 +1,4 @@
-import { lstatSync, readFileSync } from 'node:fs';
+import { lstatSync, readFileSync, readlinkSync } from 'node:fs';
 import { execFileSync } from 'node:child_process';
 import assert from 'node:assert/strict';
 
@@ -30,4 +30,7 @@ for (const path of [
 assert.ok(!tracked.includes('packages/infra/kubernetes/runner-cronjob.yaml'));
 assert.ok(!tracked.some((path) => path.startsWith('templates/')));
 assert.ok(lstatSync('templates').isSymbolicLink());
+assert.equal(readlinkSync('templates'), 'platforms/podium/templates');
+assert.ok(tracked.includes('platforms/podium/templates/manifest.json'));
+assert.ok(tracked.includes('platforms/podium/templates/starter/package.json'));
 console.log('Canonical Podium Starter exists; no duplicate template source is tracked.');

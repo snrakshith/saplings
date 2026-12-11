@@ -9,7 +9,7 @@ import { verifyWorkerRetry } from './durable-worker-retry.mjs';
 const origin = process.env.SAPLINGS_TEST_ORIGIN ?? 'https://localhost:8443';
 const accounts = JSON.parse(
   await readFile(
-    process.env.SAPLINGS_TEST_ACCOUNTS ?? 'templates/starter/.starter/accounts.json',
+    process.env.SAPLINGS_TEST_ACCOUNTS ?? 'platforms/podium/templates/starter/.starter/accounts.json',
     'utf8',
   ),
 );
@@ -217,9 +217,9 @@ try {
         '--project-directory',
         '.',
         '--env-file',
-        'templates/starter/.starter/compose.env',
+        'platforms/podium/templates/starter/.starter/compose.env',
         '-f',
-        'templates/starter/deploy/compose.yaml',
+        'platforms/podium/templates/starter/deploy/compose.yaml',
         '--profile',
         'starter',
         ...args,
