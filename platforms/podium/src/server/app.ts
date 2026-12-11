@@ -69,6 +69,7 @@ import {
 export function createConsoleApp({
   store,
   auditRepository = store,
+  catalogDecisionStore,
   sharedIngressBudget = () => store.ingress(ingressMaximum),
   token,
   webRoot,
@@ -108,6 +109,7 @@ export function createConsoleApp({
   log,
 }: {
   store: ConsoleStore;
+  catalogDecisionStore?: import('@saplings/sdk').Store;
   auditRepository?: import('./audit-repository.js').AuditRepository;
   sharedIngressBudget?: () =>
     { allowed: boolean; retryAfter: number } | Promise<{ allowed: boolean; retryAfter: number }>;
@@ -786,7 +788,7 @@ export function createConsoleApp({
       catalogComponents: store.catalogComponents,
       developerTeams: store.developerTeams,
       appendConsoleAudit: (event) => auditRepository.appendConsoleAudit(event),
-    }),
+    }, catalogDecisionStore),
     developerTeamRoutes(
       {
         project: drafts.project,

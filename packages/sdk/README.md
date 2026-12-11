@@ -120,3 +120,7 @@ The SDK exposes 15 domain entry points under `@saplings/sdk/<domain>`. Existing 
 ## Consolidated SaaS domain modules
 
 The SDK is the implementation owner for the former Siza Core domains. Import individual modules through `@saplings/sdk/<domain>` to avoid loading the full server SDK. The former standalone packages and `packages/siza-core` have been retired. There are no compatibility packages. Install only `@saplings/sdk` and use its domain subpaths. Browser/mobile code should import `@saplings/sdk/offline`, `@saplings/sdk/collaboration`, or other platform-appropriate subpaths rather than the Node.js root entry point. See the [domain documentation index](./docs/domains/README.md) for the original guides, changelogs and licenses.
+
+## Cross-cutting capabilities
+
+The 18 A–R capabilities are consolidated into this SDK. Import domain entry points such as `@saplings/sdk/globalization`, `@saplings/sdk/coordination`, `@saplings/sdk/finops` and `@saplings/sdk/ai-governance`. See the [capability map](./docs/capabilities/CAPABILITY-MAP.md) and [consolidation tracker](./docs/capabilities/CONSOLIDATION.md). Existing SDK services remain authoritative; relocated starter modules are not production-certified.

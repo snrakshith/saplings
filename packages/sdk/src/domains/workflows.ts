@@ -8,3 +8,4 @@ export {
   type OperationDriver,
   type ProviderObservation,
 } from '../platform/provider-operations.js';
+export * from '../workflows/state-machine.js';

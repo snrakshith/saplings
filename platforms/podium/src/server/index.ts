@@ -448,8 +448,10 @@ const liveWorker =
         (op) => projectBackground.permits(op),
       )
     : undefined;
+const catalogDecisionStore = new SQLiteStore(database + '.catalog-decisions.sqlite');
 const server = createConsoleApp({
   store,
+  catalogDecisionStore,
   token,
   webRoot,
   starterPort,
@@ -554,6 +556,7 @@ server.once('close', () => {
     await telemetrySdk?.shutdown().catch(() => console.error('Console telemetry shutdown failed.'));
     await tenantFixtureStore?.close();
     await identityStore?.close();
+    await catalogDecisionStore.close();
     edge?.closeAllConnections();
     store.close();
     // Keep the writer descriptor until process exit.

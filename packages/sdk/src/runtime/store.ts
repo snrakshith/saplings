@@ -42,7 +42,7 @@ export class InMemoryStore implements Store {
       put: async (t, c, r) => {
         guard(t);
         const k = this.key(t, c, r.id);
-        if (c === 'audit' && staged.has(k))
+        if ((c === 'audit' || c === 'audit-evidence') && staged.has(k))
           throw new SaplingError('CONFLICT', 'Audit is append-only', 409);
         staged.set(k, structuredClone(r));
       },
@@ -50,7 +50,7 @@ export class InMemoryStore implements Store {
       list,
       delete: async (t, c, id) => {
         guard(t);
-        if (c === 'audit') throw new SaplingError('FORBIDDEN', 'Audit is append-only', 403);
+        if ((c === 'audit' || c === 'audit-evidence')) throw new SaplingError('FORBIDDEN', 'Audit is append-only', 403);
         return staged.delete(this.key(t, c, id));
       },
       page: async <T>(t: string, c: string, l: number, a?: string) => {

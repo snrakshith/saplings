@@ -1,3 +1,6 @@
+import { evaluatePlanQuota } from './entitlement-policy.js';
+import { activateDuePlanMapping } from './commerce.js';
+import type { Row } from '../runtime/primitives.js';
 import { atomic, hash, text, now, scope, requireActiveTenant } from '../runtime/primitives.js';
 import { randomUUID } from 'node:crypto';
 import type { ActorContext, Store } from '../types.js';
@@ -211,6 +214,21 @@ export class BillingService {
   }
 
   /** All-or-nothing metering for bounded batches with mandatory replay identifiers. */
+  async meterSubscription(ctx: ActorContext, subscriptionId: string, metric: string, quantity: number, eventId: string, period = 'monthly') {
+    scope(ctx); await this.access.requireService(ctx,'billing:meter'); text(subscriptionId,'subscription',200); text(eventId,'event ID',200);
+    if(!Number.isSafeInteger(quantity)||quantity<1)throw new SaplingError('BAD_USAGE','Invalid usage increment');
+    return atomic(this.store,ctx.tenantId,async tx=>{
+      await requireActiveTenant(tx,ctx.tenantId);
+      const sub=await tx.get<Row>(ctx.tenantId,'subscriptions',subscriptionId);
+      if(!sub||!['active','trialing'].includes(String(sub.status))||(sub.status==='trialing'&&(!Number.isFinite(Date.parse(String(sub.trialEndsAt)))||Date.parse(String(sub.trialEndsAt))<=Date.now())))throw new SaplingError('FORBIDDEN','Active subscription required',403);
+      const plan=await tx.get<Row>(ctx.tenantId,'plans',text(sub.planId,'plan',200));
+      if(!plan)throw new SaplingError('NOT_FOUND','Plan not found',404);
+      const quotas=plan.quotas;
+      if(!quotas||typeof quotas!=='object'||Array.isArray(quotas))throw new SaplingError('CONFIG_REQUIRED','Plan quotas required',503);
+      const limit=evaluatePlanQuota({capabilities:{},quotas:quotas as Record<string,number>},metric,0).max;
+      return this.meterInTransaction(tx,ctx,metric,quantity,period,hash(JSON.stringify([subscriptionId,eventId])),limit);
+    });
+  }
   async meterBatch(
     ctx: ActorContext,
     events: readonly {
@@ -258,6 +276,7 @@ export class BillingService {
     quantity: number,
     period: string,
     eventId?: string,
+    planLimit?: number,
   ) {
     await requireActiveTenant(tx, ctx.tenantId);
     const id = usageKey(period, metric);
@@ -276,7 +295,7 @@ export class BillingService {
           metric,
           period,
           quantity: old.quantity,
-          limit: quota?.limit ?? null,
+          limit: (planLimit === undefined ? quota?.limit : Math.min(planLimit, quota?.limit ?? planLimit)) ?? null,
           replayed: true,
         };
       }
@@ -285,7 +304,8 @@ export class BillingService {
     const quota = await tx.get<Quota>(ctx.tenantId, 'quotas', id);
     const next = (usage?.quantity ?? 0) + quantity;
     if (!Number.isSafeInteger(next)) throw new SaplingError('BAD_USAGE', 'Usage counter overflow');
-    if (quota && next > quota.limit)
+    const effectiveLimit = planLimit === undefined ? quota?.limit : Math.min(planLimit, quota?.limit ?? planLimit);
+    if (effectiveLimit !== undefined && next > effectiveLimit)
       throw new SaplingError('QUOTA_EXCEEDED', `Quota exceeded for ${metric}`, 429);
     await tx.put(ctx.tenantId, 'usage', {
       id,
@@ -304,11 +324,11 @@ export class BillingService {
         createdAt: now(),
       });
     await this.audit.record(ctx, 'usage.metered', 'usage', id, { quantity }, tx);
-    return { metric, period, quantity: next, limit: quota?.limit ?? null };
+    return { metric, period, quantity: next, limit: effectiveLimit ?? null };
   }
   async createPlan(
     ctx: ActorContext,
-    input: { name: string; priceMinor: number; currency: string; features: string[] },
+    input: { name: string; priceMinor: number; currency: string; features: string[]; quotas?: Record<string, number> },
   ) {
     await this.access.requireService(ctx, 'plans:write');
     if (!Number.isSafeInteger(input.priceMinor) || input.priceMinor < 0)
@@ -319,12 +339,18 @@ export class BillingService {
     if (!Array.isArray(input.features) || input.features.length > 1000)
       throw new SaplingError('INVALID_INPUT', 'Invalid plan features');
     for (const feature of input.features) text(feature, 'feature', 200);
+    const quotas = Object.fromEntries(Object.entries(input.quotas ?? {}).map(([metric, limit]) => {
+      text(metric, 'metric', 100);
+      if (!Number.isSafeInteger(limit) || limit < 0) throw new SaplingError('BAD_QUOTA', 'Invalid plan quota');
+      return [metric, limit];
+    }));
     const plan = {
       id: randomUUID(),
       name: input.name,
       priceMinor: input.priceMinor,
       currency: input.currency,
       features: [...new Set(input.features)],
+      ...(input.quotas === undefined ? {} : { quotas }),
       createdAt: new Date().toISOString(),
     };
     await this.store.put(ctx.tenantId, 'plans', plan);
@@ -384,6 +410,23 @@ export class BillingService {
     });
   }
 
+  /** Explicit tenant override takes precedence; otherwise resolve the actual subscription plan. */
+  async subscriptionEntitlement(ctx: ActorContext, subscriptionId: string, feature: string) {
+    scope(ctx); await this.access.requireService(ctx,'billing:read'); text(subscriptionId,'subscription',200); text(feature,'feature',200);
+    return atomic(this.store,ctx.tenantId,async tx=>{
+      await requireActiveTenant(tx,ctx.tenantId);
+      const sub=await tx.get<Row>(ctx.tenantId,'subscriptions',subscriptionId);
+      if(!sub||!['active','trialing'].includes(String(sub.status)))return {allowed:false,reason:'inactive-subscription'};
+      if(sub.status==='trialing'&&(typeof sub.trialEndsAt!=='string'||!Number.isFinite(Date.parse(sub.trialEndsAt))||Date.parse(sub.trialEndsAt)<=Date.now()))return {allowed:false,reason:'expired-trial'};
+      const override=await tx.get<Entitlement>(ctx.tenantId,'entitlements',feature);
+      if(override&&(override.expiresAt===undefined||Date.parse(override.expiresAt)>Date.now()))return {allowed:override.enabled,reason:'explicit-override'};
+      const planId=text(sub.planId,'plan',200);
+      const raw=await tx.get<Row>(ctx.tenantId,'plans',planId);
+      if(!raw)return {allowed:false,reason:'missing-plan'};
+      const plan=await activateDuePlanMapping(tx,ctx,raw);
+      return {allowed:Array.isArray(plan.features)&&plan.features.includes(feature),reason:'plan-policy'};
+    });
+  }
   async hasEntitlement(ctx: ActorContext, feature: string) {
     scope(ctx);
     text(feature, 'feature', 200);
