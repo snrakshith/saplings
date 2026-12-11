@@ -1,6 +1,6 @@
 # SaaS / PaaS Cross-Cutting Capabilities
 
-One TypeScript package, `@saplings/capabilities`, with 18 capability modules (A–R), derived from the 18 user-provided architecture PDF briefs. Each module contains working starter code plus HLD, LLD, onboarding, and gaps/improvements documents. Original A–R PDFs are available directly in `docs/`; the pre-existing identical copies in `references/` remain for compatibility.
+One TypeScript package, `@saplings/capabilities`, with 18 capability modules (A–R), derived from the 18 user-provided architecture PDF briefs. Each module has working starter code in `src/<domain>/` and HLD, LLD, onboarding, and gaps/improvements documents in `docs/<domain>/`. Original A–R PDFs are available directly in `docs/`; the pre-existing identical copies in `references/` remain for compatibility.
 
 ## Start
 
@@ -16,20 +16,25 @@ For standalone development, run `npm install`, `npm run build`, and `npm run typ
 
 ## Package layout and imports
 
-All 18 modules share one manifest, one TypeScript configuration and one output directory. Existing source and documentation directories remain in place.
+All 18 modules share one manifest, one TypeScript configuration and one output directory. The single `src/` tree holds only code, and the single `docs/` tree holds the existing architecture briefs and domain documentation.
 
 ```text
 capabilities/
   package.json
   tsconfig.json
-  packages/
+  src/
     index.ts
-    accessibility/src/index.ts
+    accessibility/index.ts
     ... (18 capability modules)
+  docs/
+    CAPABILITY-MAP.md
+    accessibility/README.md
+    accessibility/HLD.md
+    ... (18 domain documentation folders and existing architecture briefs)
   dist/
     index.js
     index.d.ts
-    accessibility/src/index.js
+    accessibility/index.js
     ...
 ```
 
