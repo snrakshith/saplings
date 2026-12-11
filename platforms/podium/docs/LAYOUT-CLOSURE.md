@@ -12,7 +12,7 @@ Podium is a greenfield application without live downstream consumers. Keep one i
 - `tests/`: regression and fixture suites with existing discovery and invocation semantics preserved.
 - `docs/`: current architecture, runbooks and retained historical acceptance material.
 
-The old root template symlink and explicitly marked re-export modules are temporary internal migration aids. Do not create additional aliases. A duplicate implementation is different from a re-export; inspect and preserve the actual canonical code before removing any wrapper.
+The root template symlink and the old operational, storage and template-governance directories have been removed. Remaining marked source re-exports are temporary internal migration aids. Do not create additional aliases. A duplicate implementation is different from a re-export; inspect and preserve the actual canonical code before removing any wrapper.
 
 ## Reconciliation
 
@@ -42,20 +42,33 @@ pnpm run verify:starter
 pnpm test
 ```
 
-The strict audit is a structural check, not proof of behavioral equivalence. The strict check now rejects any tracked entry in the old operational, storage, governance, test and fixture directories, including non-code redirect files. It also discovers side-effect test wrappers and extensionless frontend imports. Full checkout audit and wrapper deletion remain pending; the connector session cannot execute Git commands against the repository. Preserve the intentionally paused CI triggers; manual validation is required before merge.
+The strict audit is a structural check, not proof of behavioral equivalence. The strict check now rejects any tracked entry in the old operational, storage, governance, test and fixture directories, including non-code redirect files. It also discovers side-effect test wrappers and extensionless frontend imports. The four P0 path deletions have been committed; audit-only retired path mappings preserve detection after deletion. Full checkout audit and remaining source-wrapper deletion are pending; the connector session cannot execute Git commands against the repository. Preserve the intentionally paused CI triggers; manual validation is required before merge.
 
 ## Local qualification entry point
 
-Run `pnpm run qualify:podium-layout` from a clean checkout with browser prerequisites installed. It stops on the first failed command and includes the strict path audit, frozen install, builds, formatting, lint and the documented regression commands. It does not modify CI triggers or substitute for a successful run. The strict gate is expected to fail while the legacy entries remain. The existing CI workflow also exposes the optional `podium_layout` manual input on the selected branch. This runs the same qualification command and uploads the read-only audit report even when qualification fails. No automatic triggers have been enabled. A successful run has not been observed.
+Run `pnpm run qualify:podium-layout` from a clean checkout with browser prerequisites installed. It stops on the first failed command and includes the strict path audit, frozen install, builds, formatting, lint and the documented regression commands. It does not modify CI triggers or substitute for a successful run. The strict gate is expected to fail while any remaining source wrappers or stale physical callers remain. The existing CI workflow also exposes the optional `podium_layout` manual input on the selected branch. This runs the same qualification command and uploads the read-only audit report even when qualification fails. No automatic triggers have been enabled. A successful run has not been observed.
+
+## Eight development priorities
+
+| Priority | Activity | Implementation | Verification |
+| --- | --- | --- | --- |
+| P0 | Remove root templates symlink | Removed | Full caller audit pending |
+| P0 | Remove ops compatibility wrappers | Removed (10 files) | Full caller audit pending |
+| P0 | Remove storage-broker compatibility wrappers | Removed (3 files) | Full caller audit pending |
+| P0 | Remove template-governance compatibility wrappers | Removed (8 files) | Full caller audit pending |
+| P1 | Remove redundant server re-exports | Partial (3 removed) | Full caller audit pending |
+| P1 | Remove redundant frontend re-exports | Partial (2 removed) | Full caller audit pending |
+| P1 | Repository-wide physical path verification | Partial | Full checkout unavailable |
+| P1 | Build, formatting and regression qualification | Command implemented | Not executed |
 
 ## Engineering closure tracker — PR #129
 
 | Batch | Implementation status | Verification / remaining work |
 | --- | --- | --- |
-| 6 | Partial | Canonical test tree migration, selected repository regression callers and audit rules updated. Thirteen additional regression suites now import canonical modules directly. Full repository content audit remains outstanding. |
-| 7 | Partial | Old test and fixture directories removed. Standalone storage-broker wrappers deleted and canonical executable guard simplified; root templates symlink and other compatibility re-exports remain. Repository-wide caller and runtime verification pending. |
+| 6 | Partial | Canonical test tree migration, selected repository regression callers and audit rules updated. Thirteen additional regression suites plus three template-governance suites and physical template callers have been migrated. Full repository content audit remains outstanding. |
+| 7 | Partial | Old test and fixture directories removed. Root templates symlink, all 21 legacy ops/storage-broker/template-governance files, and six redundant executable alias guards removed. Remaining server/web re-exports and repository-wide caller qualification are pending. |
 | 8 | Implemented | All 123 original test/fixture files relocated under tests/; nested crash fixture preserved. Package scripts, Vitest discovery, browser acceptance and Starter PostgreSQL contract imports updated. Full suite execution pending. |
-| 9 | Partial | Shared scaffold loading and selected canonical imports implemented. Additional settings, governance, frontend, infrastructure and adapter regression callers migrated; remaining re-exports require full caller reconciliation. |
+| 9 | Partial | Shared scaffold loading and selected canonical imports implemented. Five source wrappers removed (two frontend, three backend), and the application-lifecycle route now imports its owning implementation. Other re-exports require full caller reconciliation. |
 | 10 | Verification pending | Frozen-lockfile installation, TypeScript builds, lint/format, browser, engineering and fixture regressions remain unexecuted in this connector session. |
 
 The checkout could not be retrieved from the local execution environment (GitHub DNS resolution failed). GitHub tree-level inventory checks are not a substitute for executing the application and regression suites. Do not merge based on relocation counts alone.

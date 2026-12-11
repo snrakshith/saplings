@@ -90,3 +90,24 @@ test('declaration wrappers require a canonical declaration, not only a runtime m
   map.set(prefix + 'shared/templates/core.d.mts', 'export declare const value: boolean;');
   assert.equal(discoverWrappers(map).aliases.get(old), prefix + 'shared/templates/core.d.mts');
 });
+
+test('retired physical aliases remain detectable without their former files', () => {
+  const { aliases, wrappers } = discoverWrappers(new Map());
+  assert.equal(wrappers.length, 0);
+  assert.equal(
+    inspectFile(
+      'tests/a.test.mjs',
+      "import { broker } from '../platforms/podium/storage-broker/native-broker.mjs';",
+      aliases,
+    ).updated,
+    "import { broker } from '../platforms/podium/runtime/storage/native-broker.mjs';",
+  );
+  assert.equal(
+    inspectFile(
+      'tests/a.test.mjs',
+      "import { preflight } from '../platforms/podium/dist/server/native-deployment-preflight.js';",
+      aliases,
+    ).updated,
+    "import { preflight } from '../platforms/podium/dist/server/infrastructure/native-deployment-preflight.js';",
+  );
+});

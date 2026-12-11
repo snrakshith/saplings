@@ -13,8 +13,55 @@ const relativeTo = (file, target) => {
   return result.startsWith('.') ? result : './' + result;
 };
 
-export function discoverWrappers(files) {
+// Audit-only mapping: retired paths remain detectable after their files are deleted.
+const retiredPaths = {
+  'ops/BATCH_38_LIVE_ACCEPTANCE.md': 'tools/acceptance/BATCH_38_LIVE_ACCEPTANCE.md',
+  'ops/backup.mjs': 'tools/backup/backup.mjs',
+  'ops/batch-38-acceptance.mjs': 'tools/acceptance/batch-38-acceptance.mjs',
+  'ops/batch-38-acceptance.test.mjs': 'tools/acceptance/batch-38-acceptance.suite.mjs',
+  'ops/native-identity-export.mjs': 'tools/identity/native-identity-export.mjs',
+  'ops/production-evidence/policy.mjs': 'tools/acceptance/production-evidence/policy.mjs',
+  'ops/production-evidence/prepare.mjs': 'tools/acceptance/production-evidence/prepare.mjs',
+  'ops/production-evidence/probes.mjs': 'tools/acceptance/production-evidence/probes.mjs',
+  'ops/production-evidence/verify.mjs': 'tools/acceptance/production-evidence/verify.mjs',
+  'ops/production-evidence/verify.test.mjs': 'tools/acceptance/production-evidence/verify.suite.mjs',
+  'storage-broker/native-broker.mjs': 'runtime/storage/native-broker.mjs',
+  'storage-broker/native-broker.test.mjs': 'runtime/storage/native-broker.suite.mjs',
+  'storage-broker/server.mjs': 'runtime/storage/server.mjs',
+  'template-governance/compatibility-matrix.mjs': 'shared/templates/compatibility-matrix.mjs',
+  'template-governance/compatibility-matrix.d.mts': 'shared/templates/compatibility-matrix.d.mts',
+  'template-governance/core.mjs': 'shared/templates/core.mjs',
+  'template-governance/core.d.mts': 'shared/templates/core.d.mts',
+  'template-governance/review-evidence.mjs': 'shared/templates/review-evidence.mjs',
+  'template-governance/review-evidence.d.mts': 'shared/templates/review-evidence.d.mts',
+  'template-governance/wizard-binding.mjs': 'shared/templates/wizard-binding.mjs',
+  'template-governance/wizard-binding.d.mts': 'shared/templates/wizard-binding.d.mts',
+  'src/web/app/workspace-context.ts': 'src/web/app/workspace/workspace-context.ts',
+  'src/web/tenants/environment-comparison.ts':
+    'src/web/tenants/configuration/environment-comparison.ts',
+  'src/server/application-lifecycle.ts': 'src/server/applications/application-lifecycle.ts',
+  'src/server/native-aws-inventory.ts': 'src/server/infrastructure/native-aws-inventory.ts',
+  'src/server/native-deployment-preflight.ts': 'src/server/infrastructure/native-deployment-preflight.ts',
+};
+
+function retiredAliases() {
   const aliases = new Map();
+  for (const [from, to] of Object.entries(retiredPaths)) {
+    aliases.set(podium + from, podium + to);
+    if (!from.endsWith('.ts')) continue;
+    aliases.set(podium + from.replace(/\.ts$/, '.js'), podium + to.replace(/\.ts$/, '.js'));
+    if (from.startsWith('src/web/')) {
+      aliases.set(podium + from.slice(0, -3), podium + to.slice(0, -3));
+    } else if (from.startsWith('src/server/')) {
+      const dist = (path) => podium + path.replace(/^src\//, 'dist/').replace(/\.ts$/, '.js');
+      aliases.set(dist(from), dist(to));
+    }
+  }
+  return aliases;
+}
+
+export function discoverWrappers(files) {
+  const aliases = retiredAliases();
   const wrappers = [];
   for (const [file, content] of files) {
     if (!file.startsWith(podium) || file.includes('/templates/')) continue;
