@@ -3,7 +3,7 @@ import { Router } from 'express';
 import { InputError, object } from '../input.js';
 import { currentOperator } from '../middleware/access.js';
 import type { ConsoleStore } from '../store.js';
-import type { ApplicationDriver } from '../application-lifecycle.js';
+import type { ApplicationDriver } from '../applications/application-lifecycle.js';
 import type { DeploymentTarget } from '@saplings/infra';
 import { handoff, type ReviewedPlan } from '../application-journey.js';
 import { resourceAccountability } from '../resource-accountability.js';
