@@ -58,6 +58,7 @@ export function runtimePlan(raw:unknown,scope:RuntimeScope):RuntimePlan {
   spec={image:string(s.image,image,'immutable image'),port:number(s.port,1024,65535,'port'),healthPath,replicas,target,runtime,
     cpu:number(s.cpu??512,256,4096,'CPU units'),memoryMiB:number(s.memoryMiB??1024,512,16384,'memory'),
     maxReplicas:number(s.maxReplicas??replicas,replicas,20,'maximum replicas')};
+  if(target==='eks'&&Number(spec.cpu)%128!==0)throw new InputError('EKS CPU units must be multiples of 128 (125 millicores).');
   if(target==='ecs'){
    const cpu=Number(spec.cpu),memory=Number(spec.memoryMiB);
    const valid=cpu===256?[512,1024,2048].includes(memory):cpu===512?memory>=1024&&memory<=4096&&memory%1024===0:cpu===1024?memory>=2048&&memory<=8192&&memory%1024===0:cpu===2048?memory>=4096&&memory<=16384&&memory%1024===0:cpu===4096?memory>=8192&&memory<=16384&&memory%1024===0:false;
@@ -116,9 +117,15 @@ export function runtimePlan(raw:unknown,scope:RuntimeScope):RuntimePlan {
  return {kind,name,spec};
 }
 /** Render-only preview, using existing infra package for EKS workload plans. */
+/** CPU units use 1024 per vCPU across the delivery UI. Kubernetes uses millicores. */
+export function eksResources(plan:RuntimePlan){
+ const cpu=Number(plan.spec.cpu),memoryMiB=Number(plan.spec.memoryMiB);
+ if(plan.kind!=='container'||plan.spec.target!=='eks'||!Number.isSafeInteger(cpu)||cpu<256||cpu>4096||cpu%128!==0||!Number.isSafeInteger(memoryMiB)||memoryMiB<512||memoryMiB>16384)throw new InputError('Invalid EKS sizing.');
+ return {cpuMillis:cpu*1000/1024,memoryMiB};
+}
 export function containerPreview(scope:RuntimeScope,plan:RuntimePlan) {
  if(plan.kind!=='container'||plan.spec.target!=='eks'||scope.environment==='test')throw new InputError('EKS preview requires development, staging or production.');
- return createWorkloadPlan({name:plan.name,namespace:scopedNamespace(scope),environment:scope.environment,image:plan.spec.image,port:plan.spec.port,healthPath:plan.spec.healthPath,replicas:plan.spec.replicas,restrictIngress:true});
+ return createWorkloadPlan({name:plan.name,namespace:scopedNamespace(scope),environment:scope.environment,image:plan.spec.image,port:plan.spec.port,healthPath:plan.spec.healthPath,replicas:plan.spec.replicas,restrictIngress:true,resources:eksResources(plan)});
 }
 export function scheduledJobPreview(scope:RuntimeScope,plan:RuntimePlan) {
  if(plan.kind!=='scheduled-job')throw new InputError('Scheduled job required.');

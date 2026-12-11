@@ -130,7 +130,7 @@ Status: **implemented** = code/documentation present, not runtime-verified; **pa
 | PFA-06-08 | Node service deployment | Partial |
 | PFA-06-09 | Service discovery | Partial |
 | PFA-06-10 | Health/readiness gates | Partial |
-| PFA-06-11 | Resource sizing | Partial |
+| PFA-06-11 | Resource sizing | Implemented |
 | PFA-06-12 | Autoscaling policies | Partial |
 | PFA-06-13 | Traffic promotion | Planned |
 | PFA-06-14 | Runtime logs | Planned |
@@ -315,3 +315,7 @@ Added opt-in create-only CloudNativePG driver using the existing Kubernetes runn
 ### Evidence and qualification follow-up
 
 GitHub recursive tree inspection at `2859757906be868697d920b0ff3ebfc2ef70c524` was complete (9,771 entries, not truncated), with zero tracked paths under old `martin/flow` or `platforms/altair`. This confirms relocation, not a repository-wide content reference audit. The fair round-robin scheduler is implemented for explicit host bindings; automatic host startup remains partial. Added mocked GitHub App/blob integrity and CloudNativePG tests, native connectivity gate, and disposable PostgreSQL contracts in the manually selected CI job. No test execution or live provider evidence available.
+
+### Pending-task closure: resource sizing
+
+Extended the shared infra WorkloadInput and renderer with validated explicit CPU millicores and memory MiB. Existing consumers without resources retain previous defaults. Flow EKS plans convert 1024 CPU units per vCPU to millicores and pass the exact requests/limits into preview, provider apply and observation. Host accepts the actual quantities; autoscaling still fails closed. Added regression code; live provider and compilation verification remain pending.

@@ -15,6 +15,7 @@ const keys = new Set([
   'existingSecret',
   'restrictIngress',
   'infisicalReload',
+  'resources',
 ]);
 
 export function validateWorkload(input: unknown): WorkloadInput & { replicas: number } {
@@ -65,6 +66,14 @@ export function validateWorkload(input: unknown): WorkloadInput & { replicas: nu
     (typeof infisicalReload !== 'boolean' || (infisicalReload && !existingSecret))
   )
     throw Error('Infisical reload requires a managed Secret reference');
+  let resources: WorkloadInput['resources'];
+  if (value.resources !== undefined) {
+    const r = value.resources as Record<string, unknown>;
+    if (!r || typeof r !== 'object' || Array.isArray(r) || Object.keys(r).sort().join(',') !== 'cpuMillis,memoryMiB' ||
+        typeof r.cpuMillis !== 'number' || !Number.isSafeInteger(r.cpuMillis) || r.cpuMillis < 100 || r.cpuMillis > 4000 ||
+        typeof r.memoryMiB !== 'number' || !Number.isSafeInteger(r.memoryMiB) || r.memoryMiB < 128 || r.memoryMiB > 16384) throw Error('Invalid workload resource sizing');
+    resources = {cpuMillis:r.cpuMillis,memoryMiB:r.memoryMiB};
+  }
   return {
     name,
     namespace,
@@ -76,6 +85,7 @@ export function validateWorkload(input: unknown): WorkloadInput & { replicas: nu
     existingSecret,
     restrictIngress,
     infisicalReload,
+    ...(resources && {resources}),
   };
 }
 
@@ -87,6 +97,10 @@ export function createWorkloadPlan(input: unknown): InfrastructurePlan {
   const labels = { 'app.kubernetes.io/name': name, 'saplings.io/environment': environment };
   const metadata = { name, namespace, labels };
   const probe = { httpGet: { path: healthPath, port }, periodSeconds: 10, timeoutSeconds: 3 };
+  const resources = config.resources ? {
+    requests: {cpu: String(config.resources.cpuMillis) + 'm', memory: String(config.resources.memoryMiB) + 'Mi'},
+    limits: {cpu: String(config.resources.cpuMillis) + 'm', memory: String(config.resources.memoryMiB) + 'Mi'},
+  } : { requests: {cpu:'100m',memory:'128Mi'},limits:{cpu:'1',memory:'512Mi'} };
   const objects: object[] = [
     {
       apiVersion: 'apps/v1',
@@ -116,10 +130,7 @@ export function createWorkloadPlan(input: unknown): InfrastructurePlan {
                   readOnlyRootFilesystem: true,
                   capabilities: { drop: ['ALL'] },
                 },
-                resources: {
-                  requests: { cpu: '100m', memory: '128Mi' },
-                  limits: { cpu: '1', memory: '512Mi' },
-                },
+                resources,
                 readinessProbe: probe,
                 ...(existingSecret && { envFrom: [{ secretRef: { name: existingSecret } }] }),
               },

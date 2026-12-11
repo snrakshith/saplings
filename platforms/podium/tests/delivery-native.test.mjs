@@ -52,3 +52,18 @@ test('artifact evidence rejects wrong scope, digest, expired statements and tamp
  assert.equal(verifyArtifactEvidence({...e,artifactDigest:'c'.repeat(64)},signature,e,pem,now),false);
  assert.equal(verifyArtifactEvidence(e,signature,e,pem,now+86400001),false);
 });
+
+test('EKS requested resources are actually rendered and observed by the provider',async()=>{
+ const {containerPreview}=await import('../dist/server/delivery/runtime-plans.js');
+ const plan=runtimePlan({kind:'container',name:'api',spec:{image:'registry.example.org/app@sha256:'+'a'.repeat(64),port:8080,target:'eks',runtime:'node',cpu:1024,memoryMiB:2048}},scope);
+ const rendered=JSON.parse(containerPreview(scope,plan).files[0].content);
+ assert.deepEqual(rendered.items[0].spec.template.spec.containers[0].resources,{requests:{cpu:'1000m',memory:'2048Mi'},limits:{cpu:'1000m',memory:'2048Mi'}});
+ assert.throws(()=>runtimePlan({kind:'container',name:'api',spec:{...plan.spec,cpu:333}},scope));
+ let seen;
+ const provider={async bindingIdentity(){return 'bound';},async validate(_target,workload){seen=workload.resources;},async apply(){},async matches(){return true;}};
+ const driver=createEksRuntimeDriver({provider,async authorize(){return true;},async acceptResourceProfile(profile){return profile.requests.cpu==='1000m'&&profile.requests.memory==='2048Mi';},async dispatch(_input,apply){await apply();return 'submitted';}});
+ const operation=op({kind:'container',name:'api',spec:{...plan.spec}});
+ const input={scope,operation,signal,fence:'fixture-fence'};
+ assert.equal(await driver.execute(input),'submitted');assert.deepEqual(seen,{cpuMillis:1000,memoryMiB:2048});
+ assert.equal(await driver.observe(input),'verified');
+});

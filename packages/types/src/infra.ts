@@ -20,6 +20,8 @@ export interface WorkloadInput {
   existingSecret?: string;
   restrictIngress?: boolean;
   infisicalReload?: boolean;
+  /** Explicit workload resources, in millicores and MiB. Omitted preserves generic defaults. */
+  resources?: { cpuMillis: number; memoryMiB: number };
 }
 
 export interface DeploymentTarget {
