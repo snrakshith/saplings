@@ -1,4 +1,4 @@
-import { reviewedWizardBinding } from '../template-governance/wizard-binding.mjs';
+import { reviewedWizardBinding } from '../shared/templates/wizard-binding.mjs';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
@@ -7,7 +7,7 @@ import {
   verifyReviewEvidence,
   eligibleReviewedVersion,
   runtimeRequirements,
-} from '../template-governance/review-evidence.mjs';
+} from '../shared/templates/review-evidence.mjs';
 import { createBatch9McpGuard } from '../../packages/mcp/src/batch-9-guard.ts';
 
 const source = snapshotEvidence({ sourceCommit: 'a'.repeat(40), packages: [] });

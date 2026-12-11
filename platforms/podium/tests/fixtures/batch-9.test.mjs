@@ -1,5 +1,5 @@
 import { test } from 'vitest';
-import * as api from '../../template-governance/core.mjs';
+import * as api from '../../shared/templates/core.mjs';
 
 async function runCases(api, check) {
   const {
