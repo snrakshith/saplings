@@ -8,6 +8,7 @@ class BotRuleController {
       const { routeId, enabled, active } = req.query;
       const query = {};
 
+      if (routeId !== undefined && typeof routeId !== 'string') return res.status(400).json({ error: 'Invalid route ID' });
       if (routeId) query.routeId = routeId;
       if (enabled !== undefined) query.enabled = enabled === 'true';
       if (active !== undefined) query.active = active === 'true';

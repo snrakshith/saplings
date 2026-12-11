@@ -8,6 +8,7 @@ class TerminationRuleController {
       const { routeId, active } = req.query;
       const query = {};
 
+      if (routeId !== undefined && typeof routeId !== 'string') return res.status(400).json({ error: 'Invalid route ID' });
       if (routeId) query.routeId = routeId;
       if (active !== undefined) query.active = active === 'true';
 
