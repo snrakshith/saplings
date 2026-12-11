@@ -3,12 +3,12 @@ import { DatabaseSync } from 'node:sqlite';
 import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { migratePostgres } from '../dist/server/postgres-repository.js';
+import { migratePostgres } from '../dist/server/persistence/postgres/postgres-repository.js';
 import {
   inspectAuditMigration,
   importAuditSnapshot,
-} from '../dist/server/postgres-audit-migration.js';
-import { postgresAuditRepository } from '../dist/server/postgres-audit-repository.js';
+} from '../dist/server/persistence/postgres/postgres-audit-migration.js';
+import { postgresAuditRepository } from '../dist/server/persistence/postgres/postgres-audit-repository.js';
 import { durableAuditDelivery, mockAuditSink } from '../dist/server/audit-delivery.js';
 
 // Use a fresh dedicated disposable database. Never clear audit history.

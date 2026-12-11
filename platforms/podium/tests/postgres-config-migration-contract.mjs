@@ -7,11 +7,11 @@ import { consoleSchema } from '../dist/server/schema.js';
 import {
   inspectConsoleConfigMigration,
   importConsoleConfigSnapshot,
-} from '../dist/server/postgres-config-migration.js';
+} from '../dist/server/persistence/postgres/postgres-config-migration.js';
 import {
   migratePostgres,
   createPostgresConsoleRepository,
-} from '../dist/server/postgres-repository.js';
+} from '../dist/server/persistence/postgres/postgres-repository.js';
 
 /** Requires a fresh, dedicated disposable PostgreSQL database. No production credentials. */
 export async function runConfigMigrationContract(pool) {

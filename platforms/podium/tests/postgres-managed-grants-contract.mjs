@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { randomUUID } from 'node:crypto';
-import { migratePostgres } from '../dist/server/postgres-repository.js';
-import { postgresManagedGrants } from '../dist/server/postgres-managed-grants.js';
+import { migratePostgres } from '../dist/server/persistence/postgres/postgres-repository.js';
+import { postgresManagedGrants } from '../dist/server/persistence/postgres/postgres-managed-grants.js';
 /** Two actual pools connected to one disposable database. Do not run against live data. */
 export async function runManagedGrantContract(pool, secondPool) {
   await migratePostgres(pool);

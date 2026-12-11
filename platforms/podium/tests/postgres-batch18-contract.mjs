@@ -9,7 +9,7 @@ import {
   cleanupPostgresRateLimit,
   postgresMigrations,
   postgresPersonalSettings,
-} from '../dist/server/postgres-repository.js';
+} from '../dist/server/persistence/postgres/postgres-repository.js';
 export async function runBatch18PostgresContract(pool, secondPool = pool) {
   await migratePostgres(pool);
   const scope = 'batch18:' + randomUUID(),

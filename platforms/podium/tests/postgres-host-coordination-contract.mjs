@@ -1,11 +1,11 @@
 import assert from 'node:assert/strict';
 import { randomUUID } from 'node:crypto';
-import { migratePostgres } from '../dist/server/postgres-repository.js';
+import { migratePostgres } from '../dist/server/persistence/postgres/postgres-repository.js';
 import {
   postgresWorkerLeases,
   postgresIngressBudget,
   runFencedDatabaseTick,
-} from '../dist/server/postgres-host-coordination.js';
+} from '../dist/server/persistence/postgres/postgres-host-coordination.js';
 export async function runHostCoordinationContract(pool, secondPool) {
   await migratePostgres(pool);
   const scope = 'fixture-' + randomUUID(),

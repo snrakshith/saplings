@@ -8,15 +8,15 @@ import { consoleSchema } from '../dist/server/schema.js';
 import {
   migratePostgres,
   createPostgresConsoleRepository,
-} from '../dist/server/postgres-repository.js';
+} from '../dist/server/persistence/postgres/postgres-repository.js';
 import {
   inspectConsoleConfigMigration,
   importConsoleConfigSnapshot,
-} from '../dist/server/postgres-config-migration.js';
+} from '../dist/server/persistence/postgres/postgres-config-migration.js';
 import {
   inspectConsoleControlMigration,
   importConsoleControlSnapshot,
-} from '../dist/server/postgres-control-migration.js';
+} from '../dist/server/persistence/postgres/postgres-control-migration.js';
 /** Fresh, disposable database only. */
 export async function runControlMigrationContract(pool) {
   const dir = mkdtempSync(join(tmpdir(), 'console-control-')),

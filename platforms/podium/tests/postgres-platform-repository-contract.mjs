@@ -3,8 +3,8 @@ import { randomUUID } from 'node:crypto';
 import {
   migratePostgres,
   createPostgresConsoleRepository,
-} from '../dist/server/postgres-repository.js';
-import { createPostgresPlatformRepository } from '../dist/server/postgres-platform-repository.js';
+} from '../dist/server/persistence/postgres/postgres-repository.js';
+import { createPostgresPlatformRepository } from '../dist/server/persistence/postgres/postgres-platform-repository.js';
 /** Disposable PG only. Provide actual canonical ConfigPair fixtures for development/test. */
 export async function runPlatformRepositoryContract(pool, secondPool, development, test) {
   await migratePostgres(pool);

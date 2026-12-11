@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { randomUUID } from 'node:crypto';
-import { migratePostgres } from '../dist/server/postgres-repository.js';
-import { postgresDraftRepository } from '../dist/server/postgres-draft-repository.js';
+import { migratePostgres } from '../dist/server/persistence/postgres/postgres-repository.js';
+import { postgresDraftRepository } from '../dist/server/persistence/postgres/postgres-draft-repository.js';
 /** Opt-in disposable PostgreSQL database. Requires canonical ConfigPair and setup fixture. */
 export async function runDraftRepositoryContract(pool, secondPool, config, domain, values) {
   await migratePostgres(pool);

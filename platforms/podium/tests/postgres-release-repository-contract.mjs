@@ -1,10 +1,10 @@
 import assert from 'node:assert/strict';
 import { createHash, randomUUID } from 'node:crypto';
-import { migratePostgres, pgTransaction } from '../dist/server/postgres-repository.js';
+import { migratePostgres, pgTransaction } from '../dist/server/persistence/postgres/postgres-repository.js';
 import {
   postgresReleaseRepository,
   lockReleaseAuthority,
-} from '../dist/server/postgres-release-repository.js';
+} from '../dist/server/persistence/postgres/postgres-release-repository.js';
 /** Disposable DB contract. Manually established authoritative fixture scope is
  * not a production cutover or a migration readiness certificate. */
 export async function runReleaseRepositoryContract(pool, secondPool) {

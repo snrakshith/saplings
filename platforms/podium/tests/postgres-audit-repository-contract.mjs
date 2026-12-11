@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { randomUUID } from 'node:crypto';
-import { migratePostgres } from '../dist/server/postgres-repository.js';
-import { postgresAuditRepository } from '../dist/server/postgres-audit-repository.js';
+import { migratePostgres } from '../dist/server/persistence/postgres/postgres-repository.js';
+import { postgresAuditRepository } from '../dist/server/persistence/postgres/postgres-audit-repository.js';
 import { durableAuditDelivery, mockAuditSink } from '../dist/server/audit-delivery.js';
 export async function runAuditRepositoryContract(pool, secondPool) {
   await migratePostgres(pool);
