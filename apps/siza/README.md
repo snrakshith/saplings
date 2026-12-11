@@ -63,3 +63,7 @@ See [LMS implementation and acceptance tracker](docs/BATCH_02_LMS.md). Automatic
 ## Batches 05–10
 
 See [Business domain implementation](docs/BATCHES_05_10_BUSINESS_DOMAINS.md) for the Forms, Ads, CRM, Pre-sales, HRMS and workforce additions and remaining gaps. Use Node 22 and build the root workspace packages first. No live advertising spend, payroll settlement or automatic workflow execution is enabled by this work.
+
+## Batches 11 and 12
+
+Use `/workspace/integrations` for administrator-mediated cross-domain handoffs. See [integration contracts](docs/BATCH_11_INTEGRATIONS.md) and [release readiness](docs/BATCH_12_RELEASE_READINESS.md). PR #126 contains the full consolidation and all batches; PR #125 is superseded. From `apps/siza`, run `npm run verify:release` only against a dedicated test environment after installing/building dependencies. The `healthz` and `readyz` endpoints distinguish launcher liveness from service readiness. The three automatic workflow triggers remain paused; manual dispatch is retained. 100% development coverage does not mean acceptance or release completion.

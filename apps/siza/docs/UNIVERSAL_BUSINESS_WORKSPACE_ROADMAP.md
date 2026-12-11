@@ -1,6 +1,6 @@
 # Siza universal business workspace — product and engineering roadmap
 
-Status: implementation underway (Batches 01–10). Scope: PRs #125 and #126; acceptance closure is tracked separately from code changes. Baseline: `54f83379a74e820f7b0a83295155b2a3d6dd798e`.
+Status: development started in all 12 batches (72/72 work packages). Scope: consolidated PR #126 against main; #125 is superseded and its entire ancestry is retained. Acceptance closure is tracked separately from code changes. Baseline: `54f83379a74e820f7b0a83295155b2a3d6dd798e`.
 
 ## Product intent
 
@@ -32,7 +32,7 @@ Evidence files: `server/src/domains.mjs`, `ui/src/common/layout/index.tsx`, `ui/
 
 ## Batch roadmap and closure tracker
 
-72 planned engineering work packages across 12 batches (6 each). Each row includes implementation scope and acceptance evidence; initially Planned; Batches 01–04 have implementation evidence in [Batch 01](BATCH_01_FOUNDATION.md), [Batch 02](BATCH_02_LMS.md), [Batch 03](BATCH_03_SUPPORT.md) and [Batch 04](BATCH_04_CMS.md). Batches 05–10 are tracked in [Batches 05–10](BATCHES_05_10_BUSINESS_DOMAINS.md). Automated CI, DevSecOps and Documentation Pages triggers are temporarily paused; this does not waive the acceptance criteria. P0 = security/core prerequisites; P1 = business-complete workflows; P2 = optional advanced/provider-specific functionality. A mixed-priority batch ships P0 gates before dependent P1/P2 work. Batch 01 and security/build checks in Batch 12 are continuous prerequisites; Batches 02–10 can be developed independently after foundation, with Batch 11 integration as contracts stabilize. Mock providers are not live verification.
+72 planned engineering work packages across 12 batches (6 each). Each row includes implementation scope and acceptance evidence; initially Planned; Batches 01–04 have implementation evidence in [Batch 01](BATCH_01_FOUNDATION.md), [Batch 02](BATCH_02_LMS.md), [Batch 03](BATCH_03_SUPPORT.md) and [Batch 04](BATCH_04_CMS.md). Batches 05–10 are tracked in [Batches 05–10](BATCHES_05_10_BUSINESS_DOMAINS.md). Batches 11–12 are tracked in [Cross-domain integration](BATCH_11_INTEGRATIONS.md) and [Production readiness](BATCH_12_RELEASE_READINESS.md). Automated CI, DevSecOps and Documentation Pages triggers are temporarily paused; this does not waive the acceptance criteria. P0 = security/core prerequisites; P1 = business-complete workflows; P2 = optional advanced/provider-specific functionality. A mixed-priority batch ships P0 gates before dependent P1/P2 work. Batch 01 and security/build checks in Batch 12 are continuous prerequisites; Batches 02–10 can be developed independently after foundation, with Batch 11 integration as contracts stabilize. Mock providers are not live verification.
 
 ### Batch 01 — Shared foundation (P0)
 
@@ -148,23 +148,23 @@ Evidence files: `server/src/domains.mjs`, `ui/src/common/layout/index.tsx`, `ui/
 
 | ID | Work package | Scope and acceptance criteria | Status |
 | --- | --- | --- | --- |
-| SIZA-11-01 | Ads to CRM | Campaign and UTM events plus form submission create a deduplicated, consent-aware CRM lead. | Planned |
-| SIZA-11-02 | CRM to pre-sales | Qualified opportunity triggers discovery/POC; approved proposal updates CRM and creates handoff. | Planned |
-| SIZA-11-03 | CRM to support | Closed-won customer record enables onboarding and support context without exposing sales-private data. | Planned |
-| SIZA-11-04 | HRMS to LMS | Employee onboarding assigns courses; completion returns verified training status. | Planned |
-| SIZA-11-05 | HRMS to WFM | Approved leave and employee availability update roster constraints; approved timesheets feed payroll interface. | Planned |
-| SIZA-11-06 | CMS/Forms to Support and Ads | Published knowledge content powers helpdesk; approved assets feed campaigns; form intake links to ticket/lead through typed events. | Planned |
+| SIZA-11-01 | Ads to CRM | Campaign and UTM events plus form submission create a deduplicated, consent-aware CRM lead. | Partial — implementation and verification tooling; acceptance pending |
+| SIZA-11-02 | CRM to pre-sales | Qualified opportunity triggers discovery/POC; approved proposal updates CRM and creates handoff. | Partial — implementation and verification tooling; acceptance pending |
+| SIZA-11-03 | CRM to support | Closed-won customer record enables onboarding and support context without exposing sales-private data. | Partial — implementation and verification tooling; acceptance pending |
+| SIZA-11-04 | HRMS to LMS | Employee onboarding assigns courses; completion returns verified training status. | Partial — implementation and verification tooling; acceptance pending |
+| SIZA-11-05 | HRMS to WFM | Approved leave and employee availability update roster constraints; approved timesheets feed payroll interface. | Partial — implementation and verification tooling; acceptance pending |
+| SIZA-11-06 | CMS/Forms to Support and Ads | Published knowledge content powers helpdesk; approved assets feed campaigns; form intake links to ticket/lead through typed events. | Partial — implementation and verification tooling; acceptance pending |
 
 ### Batch 12 — Verification and release (P0/P1)
 
 | ID | Work package | Scope and acceptance criteria | Status |
 | --- | --- | --- | --- |
-| SIZA-12-01 | Regression and parity | Inventory prior routes, assets and docs; run existing gateway tests plus end-to-end domain workflows. | Planned |
-| SIZA-12-02 | Database and API verification | Fresh-install schemas, constraints, pagination, concurrency, idempotency, tenant and RBAC integration tests for every batch. | Planned |
-| SIZA-12-03 | UI verification | Playwright coverage for admin/operator/end-user journeys, navigation and accessibility; no placeholder actions. | Planned |
-| SIZA-12-04 | Security and privacy | Threat model, negative access tests, upload/webhook validation, secret handling, retention and SCA/SAST; governance remains dev-only until identity gate closes. | Planned |
-| SIZA-12-05 | Build and operations | Reproducible lockfiles, builds, health checks, structured telemetry, backup/restore and CI coverage for standalone Siza. | Planned |
-| SIZA-12-06 | Release evidence | Record tests, provider mock/live boundaries, unresolved blockers and docs; no completion status without reproducible evidence. | Planned |
+| SIZA-12-01 | Regression and parity | Inventory prior routes, assets and docs; run existing gateway tests plus end-to-end domain workflows. | Partial — implementation and verification tooling; acceptance pending |
+| SIZA-12-02 | Database and API verification | Fresh-install schemas, constraints, pagination, concurrency, idempotency, tenant and RBAC integration tests for every batch. | Partial — implementation and verification tooling; acceptance pending |
+| SIZA-12-03 | UI verification | Playwright coverage for admin/operator/end-user journeys, navigation and accessibility; no placeholder actions. | Partial — implementation and verification tooling; acceptance pending |
+| SIZA-12-04 | Security and privacy | Threat model, negative access tests, upload/webhook validation, secret handling, retention and SCA/SAST; governance remains dev-only until identity gate closes. | Partial — implementation and verification tooling; acceptance pending |
+| SIZA-12-05 | Build and operations | Reproducible lockfiles, builds, health checks, structured telemetry, backup/restore and CI coverage for standalone Siza. | Partial — implementation and verification tooling; acceptance pending |
+| SIZA-12-06 | Release evidence | Record tests, provider mock/live boundaries, unresolved blockers and docs; no completion status without reproducible evidence. | Partial — implementation and verification tooling; acceptance pending |
 
 ## Metrics and definition of done
 
@@ -173,9 +173,13 @@ Evidence files: `server/src/domains.mjs`, `ui/src/common/layout/index.tsx`, `ui/
 | Batches | 12 |
 | Planned work packages | 72 |
 | Implemented and verified | 0 |
-| Partial | 60 |
-| Planned, not yet started | 12 |
+| Partial | 72 |
+| Planned, not yet started | 0 |
 
 These metrics track new roadmap work, not total existing Siza maturity. A row closes only with working UI where applicable, typed API and persistence, authorization and negative tests, automated unit/integration/browser evidence, operational docs and passing relevant CI. Use Partial, Implemented / verification pending, Blocked or Closed with links to evidence. Never count a schema or static form alone as complete.
 
 External dependencies: ad provider credentials and platform approvals, mail/webhook infrastructure, production identity setup, storage and databases, payroll jurisdiction and provider verification. Local mocks should unblock development but must not be represented as live integrations. No new production exposure of Governance is authorized.
+
+## Consolidated development coverage
+
+72 of 72 planned work packages now have implementation or verification tooling started (100% development coverage). This is not 100% completed functionality, 100% test coverage, or a release approval. All 72 remain partial until their individual acceptance criteria and residual development priorities are satisfied. Batches 11–12 add six integration work packages and six release-readiness work packages. The locally verified dependency-free suite passed 36/36 tests at commit `65f442efaa959126e8c1372db9e02e8293721a88`. Full build, database and browser results are not available. See the individual trackers for evidence and remaining work.

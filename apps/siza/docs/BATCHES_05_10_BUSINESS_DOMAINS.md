@@ -1,6 +1,6 @@
 # Batches 05–10 — Business domain implementation
 
-PR #126 is stacked on PR #125 because main does not yet contain Siza. Merge the foundation first, then retarget this PR to main. These are initial/extended implementations, not acceptance closure. All 36 work packages have partial code coverage; no production readiness certification is claimed.
+PR #126 is now the consolidated PR against main. PR #125 was closed as superseded after verifying all its commits are ancestors of #126; the original branch remains. These are initial/extended implementations, not acceptance closure. All 36 work packages have partial code coverage; no production readiness certification is claimed.
 
 | ID | Implemented | Remaining development / acceptance |
 | --- | --- | --- |
