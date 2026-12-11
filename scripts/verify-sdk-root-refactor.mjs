@@ -38,6 +38,8 @@ const rootFiles = entries
   .map((entry) => entry.name)
   .sort();
 const failures = [];
+if (existsSync('capabilities')) failures.push('Retired root capabilities package exists');
+Object.assign(domains, { accessibility: 'index.ts', 'ai-governance': 'index.ts', communications: 'index.ts', finops: 'index.ts', globalization: 'index.ts', search: 'index.ts' });
 for (const name of [
   'siza-core',
   'authorization',

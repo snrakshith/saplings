@@ -52,25 +52,25 @@ The former private `@platform/<module>` package names are replaced by `@saplings
 - Provider interfaces are intentionally unbound until infrastructure, credentials, ownership and security review are selected.
 - No automated tests/test scripts/frameworks were created, per request. The Q package is a quality-policy registry, not a test harness.
 
-See [capability map](docs/CAPABILITY-MAP.md) and [architecture](docs/architecture.md).
+See [capability map](CAPABILITY-MAP.md) and [architecture](architecture.md).
 
 ## A–R architecture PDF briefs
 
-- [A_Internationalization_Localization_Regional_Behavior.pdf](docs/A_Internationalization_Localization_Regional_Behavior.pdf)
-- [B_Accessibility_Inclusive_Design.pdf](docs/B_Accessibility_Inclusive_Design.pdf)
-- [C_Context_Propagation_Request_Lifecycle.pdf](docs/C_Context_Propagation_Request_Lifecycle.pdf)
-- [D_API_Contract_Governance.pdf](docs/D_API_Contract_Governance.pdf)
-- [E_Security_Privacy_Engineering.pdf](docs/E_Security_Privacy_Engineering.pdf)
-- [F_Entitlements_Plans_Commercial_Controls.pdf](docs/F_Entitlements_Plans_Commercial_Controls.pdf)
-- [G_Workflow_State_Machine_Infrastructure.pdf](docs/G_Workflow_State_Machine_Infrastructure.pdf)
-- [H_Search_Discovery_Indexing.pdf](docs/H_Search_Discovery_Indexing.pdf)
-- [I_Data_Lifecycle_Schema_Evolution.pdf](docs/I_Data_Lifecycle_Schema_Evolution.pdf)
-- [J_Concurrency_Coordination.pdf](docs/J_Concurrency_Coordination.pdf)
-- [K_Background_Processing_Resource_Lifecycle.pdf](docs/K_Background_Processing_Resource_Lifecycle.pdf)
-- [L_Notifications_Communications_Templates.pdf](docs/L_Notifications_Communications_Templates.pdf)
-- [M_Auditability_Compliance_Evidence.pdf](docs/M_Auditability_Compliance_Evidence.pdf)
-- [N_Platform_Operations_Control_Plane.pdf](docs/N_Platform_Operations_Control_Plane.pdf)
-- [O_Cost_Management_Resource_Accounting.pdf](docs/O_Cost_Management_Resource_Accounting.pdf)
-- [P_Developer_Experience_Platform_Governance.pdf](docs/P_Developer_Experience_Platform_Governance.pdf)
-- [Q_Testing_Quality_Engineering.pdf](docs/Q_Testing_Quality_Engineering.pdf)
-- [R_AI_Model_Governance.pdf](docs/R_AI_Model_Governance.pdf)
+- [A_Internationalization_Localization_Regional_Behavior.pdf](A_Internationalization_Localization_Regional_Behavior.pdf)
+- [B_Accessibility_Inclusive_Design.pdf](B_Accessibility_Inclusive_Design.pdf)
+- [C_Context_Propagation_Request_Lifecycle.pdf](C_Context_Propagation_Request_Lifecycle.pdf)
+- [D_API_Contract_Governance.pdf](D_API_Contract_Governance.pdf)
+- [E_Security_Privacy_Engineering.pdf](E_Security_Privacy_Engineering.pdf)
+- [F_Entitlements_Plans_Commercial_Controls.pdf](F_Entitlements_Plans_Commercial_Controls.pdf)
+- [G_Workflow_State_Machine_Infrastructure.pdf](G_Workflow_State_Machine_Infrastructure.pdf)
+- [H_Search_Discovery_Indexing.pdf](H_Search_Discovery_Indexing.pdf)
+- [I_Data_Lifecycle_Schema_Evolution.pdf](I_Data_Lifecycle_Schema_Evolution.pdf)
+- [J_Concurrency_Coordination.pdf](J_Concurrency_Coordination.pdf)
+- [K_Background_Processing_Resource_Lifecycle.pdf](K_Background_Processing_Resource_Lifecycle.pdf)
+- [L_Notifications_Communications_Templates.pdf](L_Notifications_Communications_Templates.pdf)
+- [M_Auditability_Compliance_Evidence.pdf](M_Auditability_Compliance_Evidence.pdf)
+- [N_Platform_Operations_Control_Plane.pdf](N_Platform_Operations_Control_Plane.pdf)
+- [O_Cost_Management_Resource_Accounting.pdf](O_Cost_Management_Resource_Accounting.pdf)
+- [P_Developer_Experience_Platform_Governance.pdf](P_Developer_Experience_Platform_Governance.pdf)
+- [Q_Testing_Quality_Engineering.pdf](Q_Testing_Quality_Engineering.pdf)
+- [R_AI_Model_Governance.pdf](R_AI_Model_Governance.pdf)
