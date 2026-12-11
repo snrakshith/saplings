@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'vitest';
 import { InMemoryStore } from '../packages/sdk/dist/index.js';
-import { configuredNotificationRetry } from '../templates/starter/backend/src/services/notification-provider-config.ts';
+import { configuredNotificationRetry } from '../platforms/podium/templates/starter/backend/src/services/notification-provider-config.ts';
 test('durable production retry binding, unknown outcome, restart and receipt replay', async () => {
   const store = new InMemoryStore(),
     env = {

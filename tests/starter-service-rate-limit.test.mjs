@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'vitest';
-import { serviceRateLimit } from '../templates/starter/backend/src/services/service-rate-limit.ts';
+import { serviceRateLimit } from '../platforms/podium/templates/starter/backend/src/services/service-rate-limit.ts';
 
 const scope = { projectId: 'alpha', tenantId: 'tenant-a', environment: 'staging' };
 

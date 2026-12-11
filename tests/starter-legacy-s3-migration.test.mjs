@@ -5,12 +5,12 @@ import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { InMemoryStore } from '../packages/sdk/dist/index.js';
-import { openNativeStorageBroker } from '../platforms/podium/storage-broker/native-broker.mjs';
+import { openNativeStorageBroker } from '../platforms/podium/runtime/storage/native-broker.mjs';
 import {
   reviewLegacyS3Import,
   applyLegacyS3Import,
-} from '../templates/starter/backend/src/deployment/providers/storage-legacy-import.ts';
-import { extractLegacyStarterInventory } from '../templates/starter/backend/src/deployment/providers/storage-legacy-s3.ts';
+} from '../platforms/podium/templates/starter/backend/src/deployment/providers/storage-legacy-import.ts';
+import { extractLegacyStarterInventory } from '../platforms/podium/templates/starter/backend/src/deployment/providers/storage-legacy-s3.ts';
 const tenantId = 'tenant-a',
   actor = 'actor-a',
   bucket = 'legacy-bucket',

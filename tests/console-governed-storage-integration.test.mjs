@@ -9,10 +9,10 @@ import { signedStorageFixture } from '../platforms/podium/fixtures/storage-signe
 import {
   createLocalLogin,
   createServiceAuth,
-} from '../templates/starter/backend/src/services/auth.ts';
-import { operationRoutes } from '../templates/starter/backend/src/services/operations-routes.ts';
-import { serviceErrors } from '../templates/starter/backend/src/services/routes.ts';
-import { starterScope } from '../templates/starter/backend/src/services/runtime.ts';
+} from '../platforms/podium/templates/starter/backend/src/services/auth.ts';
+import { operationRoutes } from '../platforms/podium/templates/starter/backend/src/services/operations-routes.ts';
+import { serviceErrors } from '../platforms/podium/templates/starter/backend/src/services/routes.ts';
+import { starterScope } from '../platforms/podium/templates/starter/backend/src/services/runtime.ts';
 import { createConsoleApp } from '../platforms/podium/src/server/app.ts';
 import { ConsoleStore } from '../platforms/podium/src/server/store.ts';
 

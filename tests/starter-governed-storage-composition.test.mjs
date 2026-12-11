@@ -5,8 +5,8 @@ import {
   openGovernedStorage,
   governedStorageBinding,
   governedStorageBroker,
-} from '../templates/starter/backend/src/deployment/providers/governed-storage.ts';
-import { storageRecovery } from '../templates/starter/backend/src/deployment/providers/storage-recovery.ts';
+} from '../platforms/podium/templates/starter/backend/src/deployment/providers/governed-storage.ts';
+import { storageRecovery } from '../platforms/podium/templates/starter/backend/src/deployment/providers/storage-recovery.ts';
 
 const scope = { projectId: 'portal', tenantId: 'tenant-a', environment: 'staging' };
 const raw = {

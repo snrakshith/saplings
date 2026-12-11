@@ -1,7 +1,7 @@
 import { test } from 'vitest';
 import assert from 'node:assert/strict';
 import express from 'express';
-import { minerRoutes } from '../templates/starter/backend/src/services/miner-routes.ts';
+import { minerRoutes } from '../platforms/podium/templates/starter/backend/src/services/miner-routes.ts';
 
 test('anonymous Miner consent and events are rate limited before writing', async () => {
   const counts = new Map();

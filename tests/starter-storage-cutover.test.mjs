@@ -6,8 +6,8 @@ import {
   disabledDirectStorage,
   validateStorageMode,
   assertLegacyStorageAvailable,
-} from '../templates/starter/backend/src/deployment/providers/storage-cutover.ts';
-import { openGovernedStorage } from '../templates/starter/backend/src/deployment/providers/governed-storage.ts';
+} from '../platforms/podium/templates/starter/backend/src/deployment/providers/storage-cutover.ts';
+import { openGovernedStorage } from '../platforms/podium/templates/starter/backend/src/deployment/providers/governed-storage.ts';
 const tenant = 'tenant-a',
   scope = { tenantId: tenant, projectId: 'portal', environment: 'staging' };
 const binding = { id: 'binding', identity: 'native', quotaDigest: 'reviewed' };
