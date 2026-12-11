@@ -1,4 +1,4 @@
-import { lstatSync, readFileSync, readlinkSync } from 'node:fs';
+import { lstatSync, readFileSync } from 'node:fs';
 import { execFileSync } from 'node:child_process';
 import assert from 'node:assert/strict';
 
@@ -29,17 +29,17 @@ for (const path of [
   assert.ok(tracked.includes(path), 'Missing infrastructure asset: ' + path);
 assert.ok(!tracked.includes('packages/infra/kubernetes/runner-cronjob.yaml'));
 assert.ok(!tracked.some((path) => path.startsWith('templates/')));
-// During the internal migration the only permitted old entry is the relative symlink.
-// The final layout audit requires it to be absent.
-if (tracked.includes('templates')) {
-  assert.ok(lstatSync('templates').isSymbolicLink());
-  assert.equal(readlinkSync('templates'), 'platforms/podium/templates');
-} else {
-  assert.throws(() => lstatSync('templates'), { code: 'ENOENT' });
-}
+assert.throws(() => lstatSync('templates'), { code: 'ENOENT' });
+assert.ok(!tracked.includes('templates'));
 assert.ok(tracked.includes('platforms/podium/templates/manifest.json'));
 assert.ok(tracked.includes('platforms/podium/templates/starter/package.json'));
-for (const old of ['platforms/podium/test', 'platforms/podium/fixtures']) {
+for (const old of [
+  'platforms/podium/test',
+  'platforms/podium/fixtures',
+  'platforms/podium/ops',
+  'platforms/podium/storage-broker',
+  'platforms/podium/template-governance',
+]) {
   assert.throws(() => lstatSync(old), { code: 'ENOENT' });
   assert.ok(!tracked.some((path) => path === old || path.startsWith(old + '/')));
 }
