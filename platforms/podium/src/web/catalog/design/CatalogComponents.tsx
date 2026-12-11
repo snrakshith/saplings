@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { requiredAriaAttributes } from '@saplings/sdk/accessibility';
 import { Button } from '@saplings/murphi-ui';
 import type { ConsoleSession } from '../../../contracts.js';
 import { message, type consoleApi } from '../../api.js';
@@ -55,6 +56,9 @@ export function CatalogComponents({
     evidence: Evidence | null;
     ownership: Ownership;
   }>();
+  const [decisionPage,setDecisionPage]=useState<{componentId:string;items:{id:string;title:string;decision:string;owner:string;recordedAt:string;componentRevision:number}[];next?:string}>();
+  const [decisionTitle,setDecisionTitle]=useState('');
+  const [decisionBody,setDecisionBody]=useState('');
   const [name, setName] = useState('');
   const [owner, setOwner] = useState('');
   const [kind, setKind] = useState('service');
@@ -117,6 +121,7 @@ export function CatalogComponents({
     setPage(await api<Page<Component>>(base + '?' + params.toString()));
     setGraph(undefined);
     setDetails(undefined);
+    setDecisionPage(undefined);
   }
 
   async function inspect(id: string) {
@@ -313,6 +318,29 @@ export function CatalogComponents({
           >
             Inspect ownership and repository
           </Button>
+          <Button type="button" disabled={busy} {...requiredAriaAttributes({name:'Architecture decisions for '+component.name,accessibleName:true,keyboardActions:['Enter','Space'],focusStrategy:'native button',knownLimitations:[]})} onClick={()=>void run(async()=>{
+            const result=await api<{items:NonNullable<typeof decisionPage>['items'];next?:string}>(base+'/'+encodeURIComponent(component.id)+'/decisions');
+            setDecisionPage({componentId:component.id,...result});setDecisionTitle('');setDecisionBody('');
+          })}>Architecture decisions</Button>
+          {decisionPage?.componentId===component.id && <section aria-label={'Architecture decisions for '+component.name}>
+            <h4>Architecture decisions</h4>
+            {!decisionPage.items.length&&<p>No decisions on this page.</p>}
+            {decisionPage.items.map(item=><article key={item.id}><h5>{item.title}</h5><p>{item.decision}</p><p>Recorded by {item.owner} · revision {item.componentRevision} · {item.recordedAt}</p></article>)}
+            {decisionPage.next&&<Button type="button" disabled={busy} onClick={()=>void run(async()=>{
+              const result=await api<{items:NonNullable<typeof decisionPage>['items'];next?:string}>(base+'/'+encodeURIComponent(component.id)+'/decisions?after='+encodeURIComponent(decisionPage.next!));
+              setDecisionPage({componentId:component.id,...result});
+            })}>Next decisions page</Button>}
+            {canEdit&&component.status==='active'&&<form onSubmit={event=>{event.preventDefault();void run(async()=>{
+              const path=base+'/'+encodeURIComponent(component.id)+'/decisions';
+              await api(path,'POST',{id:crypto.randomUUID(),title:decisionTitle,decision:decisionBody,expectedRevision:component.revision});
+              const result=await api<{items:NonNullable<typeof decisionPage>['items'];next?:string}>(path);
+              setDecisionPage({componentId:component.id,...result});setDecisionTitle('');setDecisionBody('');
+            });}}>
+              <label className="field">Decision title<input required maxLength={200} value={decisionTitle} onChange={e=>setDecisionTitle(e.target.value)}/></label>
+              <label className="field">Decision<textarea required maxLength={4096} value={decisionBody} onChange={e=>setDecisionBody(e.target.value)}/></label>
+              <Button type="submit" disabled={busy}>Record decision</Button>
+            </form>}
+          </section>}
           {details?.id === component.id && (
             <section aria-label="Catalog ownership and repository">
               <p>

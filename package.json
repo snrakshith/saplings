@@ -8,7 +8,7 @@
     "pnpm": ">=10 <11"
   },
   "scripts": {
-    "build": "pnpm run build:foundation && tsc -p packages/quality-contracts && tsc -p packages/catalog && tsc -p packages/security && tsc -p packages/kingsman && tsc -p packages/harbor && tsc -p packages/sdk && tsc -p packages/adapters && pnpm run build:quality && pnpm run build:toolkit && pnpm run build:capabilities",
+    "build": "pnpm run build:foundation && tsc -p packages/quality-contracts && tsc -p packages/catalog && tsc -p packages/security && tsc -p packages/kingsman && tsc -p packages/harbor && tsc -p packages/sdk && tsc -p packages/adapters && pnpm run build:quality && pnpm run build:toolkit",
     "test": "vitest run --config vitest.config.mts && pnpm run test:toolkit",
     "check:catalog": "node packages/cli/dist/index.js catalog",
     "scan": "node packages/cli/dist/index.js scan --path .",
@@ -106,9 +106,7 @@
     "test:adapters:stores": "vitest run --config vitest.integration.config.mts tests/integration/adapter-stores.test.mjs",
     "test:toolkit": "pnpm --filter @saplings/uikit test",
     "build:uikit": "pnpm run build:types && pnpm --filter @saplings/uikit run build",
-    "check:uikit-consumers": "node scripts/check-uikit-consumers.mjs",
-    "build:capabilities": "tsc -p capabilities/tsconfig.json",
-    "typecheck:capabilities": "tsc --noEmit -p capabilities/tsconfig.json"
+    "check:uikit-consumers": "node scripts/check-uikit-consumers.mjs"
   },
   "devDependencies": {
     "@aws-sdk/client-s3": "^3.0.0",

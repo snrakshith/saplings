@@ -289,13 +289,13 @@ export function operatorMayAccess(
         parts.length === 3 ||
         parts.length === 4 ||
         (parts.length === 5 &&
-          ['incoming', 'outgoing', 'ownership', 'repository-evidence'].includes(parts[4]))
+          ['incoming', 'outgoing', 'ownership', 'repository-evidence', 'sdk-summary', 'decisions'].includes(parts[4]))
       );
     return (
       method === 'POST' &&
       ((parts.length === 3 && grant.role === 'editor') ||
         (parts.length === 5 &&
-          ['dependencies', 'repository-refresh'].includes(parts[4]) &&
+          ['dependencies', 'repository-refresh', 'decisions'].includes(parts[4]) &&
           grant.role === 'editor') ||
         (parts.length === 5 && parts[4] === 'archive' && grant.role === 'operator'))
     );

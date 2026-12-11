@@ -230,7 +230,7 @@ export class DrizzleStore implements Store {
       const q = db
         .insert(saplingRecords)
         .values({ tenantId, collection, id: record.id, body: record as Record<string, unknown> });
-      if (collection === 'audit') {
+      if ((collection === 'audit' || collection === 'audit-evidence')) {
         await q;
         return;
       }
@@ -268,7 +268,7 @@ export class DrizzleStore implements Store {
     });
   }
   async delete(tenantId: string, collection: string, id: string) {
-    if (collection === 'audit') throw Error('Audit is append-only');
+    if ((collection === 'audit' || collection === 'audit-evidence')) throw Error('Audit is append-only');
     return this.scoped(tenantId, async (db) => {
       const rows = await db
         .delete(saplingRecords)

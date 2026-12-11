@@ -1,3 +1,4 @@
+import { requiredAriaAttributes, accessibleField } from '@saplings/sdk/accessibility';
 import { useState } from 'react';
 import { Button } from '@saplings/murphi-ui';
 import type { PersonalSettingsView } from '../../../personal-settings.js';
@@ -28,7 +29,7 @@ export function PersonalSettingsForm({
     }
   }
   return (
-    <section className="panel" aria-label="Personal presentation settings">
+    <section className="panel" aria-label="Personal presentation settings" aria-busy={busy}>
       <h2>Personal profile and preferences</h2>
       <p>These local presentation fields never change identity-provider claims or permissions.</p>
       <form
@@ -70,13 +71,14 @@ export function PersonalSettingsForm({
           <label className="field">
             Contact email (local, unverified)
             <input
+              {...accessibleField('personal-contact-email',{descriptionId:'personal-contact-email-help'})}
               type="email"
               maxLength={254}
               value={draft.contactEmail}
               onChange={(event) => setDraft({ ...draft, contactEmail: event.target.value })}
             />
           </label>
-          <p>
+          <p id="personal-contact-email-help">
             Contact email is never used for sign-in, recovery, invitation verification or delivery.
           </p>
           <label className="field">
@@ -133,7 +135,7 @@ export function PersonalSettingsForm({
             />
             Prefer email notifications (delivery integration not enabled by this setting)
           </label>
-          <Button type="submit">Save personal settings</Button>
+          <Button type="submit" {...requiredAriaAttributes({name:'Save personal settings',accessibleName:true,keyboardActions:['Enter','Space'],focusStrategy:'native button',knownLimitations:[]})}>Save personal settings</Button>
           <Button
             type="button"
             onClick={() =>

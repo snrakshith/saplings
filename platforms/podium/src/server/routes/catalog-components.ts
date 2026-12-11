@@ -1,12 +1,14 @@
+import { projectCatalogOwnership, ProjectCatalogDecisions } from '@saplings/sdk/developer-platform';
 import { Router } from 'express';
 import { randomUUID } from 'node:crypto';
+import type { Store } from '@saplings/sdk';
 import { InputError } from '../input.js';
 import { currentOperator } from '../middleware/access.js';
 import type { CatalogRouteRepositories } from '../catalog-team-repositories.js';
 import { trackRequest } from '../hosting-security.js';
 import { resourceAccountability } from '../resource-accountability.js';
 
-export function catalogComponentRoutes(store: CatalogRouteRepositories) {
+export function catalogComponentRoutes(store: CatalogRouteRepositories, decisionStore?: Store) {
   const router = Router();
   const base = '/projects/:projectId/catalog-components';
   router.get(base, async (req, res) =>
@@ -40,6 +42,20 @@ export function catalogComponentRoutes(store: CatalogRouteRepositories) {
         throw new InputError('Invalid catalog scope or direction.');
       const project = await store.project(projectId),
         actor = currentOperator(res);
+      if (direction === 'decisions') {
+        if (!decisionStore) throw new InputError('Catalog decision store not configured.', 503);
+        const component = await store.catalogComponents.get(project.id, componentId);
+        const after = req.query.after;
+        if (after !== undefined && (typeof after !== 'string' || after.length > 200)) throw new InputError('Invalid decision cursor.');
+        const service = new ProjectCatalogDecisions(decisionStore, async () => {});
+        res.json(await service.list({tenantId: 'podium-project:'+project.id,actorId:actor.id}, component.id, after));
+        return;
+      }
+      if (direction === 'sdk-summary') {
+        const component = await store.catalogComponents.get(project.id, componentId);
+        res.json(projectCatalogOwnership(component));
+        return;
+      }
       if (direction === 'repository-evidence') {
         res.json({
           evidence: await store.catalogComponents.repositoryEvidence(project.id, componentId),
@@ -109,7 +125,23 @@ export function catalogComponentRoutes(store: CatalogRouteRepositories) {
         throw new InputError('Invalid catalog scope.');
       const project = await store.project(projectId);
       const role = currentOperator(res).role;
-      if (action === 'dependencies') {
+      if (action === 'decisions') {
+        if (!['admin','editor'].includes(role)) throw new InputError('Catalog editor required.',403);
+        if (!decisionStore) throw new InputError('Catalog decision store not configured.',503);
+        const component = await store.catalogComponents.get(project.id,componentId);
+        const input = req.body;
+        if (!input || typeof input !== 'object' || Object.keys(input).sort().join(',') !== 'decision,expectedRevision,id,title' ||
+            typeof input.id !== 'string' || !input.id.trim() || input.id.length > 200 ||
+            typeof input.title !== 'string' || !input.title.trim() || input.title.length > 200 ||
+            typeof input.decision !== 'string' || !input.decision.trim() || input.decision.length > 4096 ||
+            input.expectedRevision !== component.revision || component.status !== 'active')
+          throw new InputError('Invalid or stale architecture decision.',409);
+        const actor = currentOperator(res);
+        const service = new ProjectCatalogDecisions(decisionStore,async()=>{});
+        const result = await service.record({tenantId:'podium-project:'+project.id,actorId:actor.id},component,input);
+        await store.appendConsoleAudit({actor:actor.id,method:'POST',action:'catalog.component.decision',project:project.id,tenant:null,environment:null,requestId:randomUUID(),status:201});
+        res.status(201).json(result);
+      } else if (action === 'dependencies') {
         if (!['admin', 'editor'].includes(role))
           throw new InputError('Catalog editor required.', 403);
         res.json(await store.catalogComponents.setDependencies(project.id, componentId, req.body));

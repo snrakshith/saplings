@@ -108,6 +108,70 @@
     "./realtime/journal": {
       "types": "./dist/realtime/journal.d.ts",
       "default": "./dist/realtime/journal.js"
+    },
+    "./accessibility": {
+      "types": "./dist/accessibility/index.d.ts",
+      "default": "./dist/accessibility/index.js"
+    },
+    "./ai-governance": {
+      "types": "./dist/ai-governance/index.d.ts",
+      "default": "./dist/ai-governance/index.js"
+    },
+    "./api-contracts": {
+      "types": "./dist/http/api-contracts.d.ts",
+      "default": "./dist/http/api-contracts.js"
+    },
+    "./audit-compliance": {
+      "types": "./dist/audit/evidence.d.ts",
+      "default": "./dist/audit/evidence.js"
+    },
+    "./communications": {
+      "types": "./dist/communications/index.d.ts",
+      "default": "./dist/communications/index.js"
+    },
+    "./control-plane": {
+      "types": "./dist/platform/resource-reconciliation.d.ts",
+      "default": "./dist/platform/resource-reconciliation.js"
+    },
+    "./coordination": {
+      "types": "./dist/runtime/coordination.d.ts",
+      "default": "./dist/runtime/coordination.js"
+    },
+    "./data-lifecycle": {
+      "types": "./dist/data/lifecycle.d.ts",
+      "default": "./dist/data/lifecycle.js"
+    },
+    "./developer-platform": {
+      "types": "./dist/platform/developer-catalog.d.ts",
+      "default": "./dist/platform/developer-catalog.js"
+    },
+    "./execution": {
+      "types": "./dist/workflows/execution.d.ts",
+      "default": "./dist/workflows/execution.js"
+    },
+    "./finops": {
+      "types": "./dist/finops/index.d.ts",
+      "default": "./dist/finops/index.js"
+    },
+    "./globalization": {
+      "types": "./dist/globalization/index.d.ts",
+      "default": "./dist/globalization/index.js"
+    },
+    "./quality-engineering": {
+      "types": "./dist/quality/policy-registry.d.ts",
+      "default": "./dist/quality/policy-registry.js"
+    },
+    "./request-context": {
+      "types": "./dist/identity/request-context.d.ts",
+      "default": "./dist/identity/request-context.js"
+    },
+    "./search": {
+      "types": "./dist/search/index.d.ts",
+      "default": "./dist/search/index.js"
+    },
+    "./security-privacy": {
+      "types": "./dist/security/privacy.d.ts",
+      "default": "./dist/security/privacy.js"
     }
   },
   "files": [
