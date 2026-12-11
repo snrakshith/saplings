@@ -42,7 +42,7 @@ const contracts:Record<string,z.ZodTypeAny>={
  shift_swap_requests:z.object({shiftId:id,employeeId:id,targetEmployeeId:id,reason:long}).strict().refine(v=>v.employeeId!==v.targetEmployeeId),
  field_assignments:z.object({employeeId:id,projectId:id.optional(),description:long,dueAt:time}).strict()
 };
-const approval=new Set(['campaigns','quotes','proposals','leave_requests','workforce_shifts','timesheets','shift_swap_requests','compensation_records']);
+const approval=new Set(['campaigns','quotes','proposals','leave_requests','workforce_shifts','time_entries','timesheets','shift_swap_requests','compensation_records']);
 export function domainContract(resource:string){return Object.hasOwn(contracts,resource);}
 export function validateDomainData(resource:string,data:Record<string,unknown>){return domainContract(resource)?contracts[resource].parse(Object.fromEntries(Object.entries(data).filter(([,v])=>v!==''&&v!==undefined))) as Record<string,unknown>:data;}
 export function initialState(resource:string){return resource==='leads'?'new':resource==='opportunities'?'qualification':'draft';}
@@ -54,6 +54,7 @@ export function allowedState(resource:string,from:string,to:string,admin:boolean
  }
  if(resource==='leads')return ({new:['qualified','disqualified'],qualified:['disqualified'],disqualified:[],converted:[]} as Record<string,string[]>)[from]?.includes(to)??false;
  if(resource==='opportunities')return ({qualification:['discovery','lost'],discovery:['proposal','lost'],proposal:['negotiation','lost'],negotiation:['won','lost'],won:[],lost:[]} as Record<string,string[]>)[from]?.includes(to)??false;
+ if(resource==='proposals'&&to==='completed')return false;
  if(approval.has(resource))return (from==='draft'&&to==='pending')||(from==='pending'&&admin&&['approved','rejected'].includes(to))||(from==='rejected'&&to==='draft')||(from==='approved'&&admin&&to==='completed');
  return ({draft:['active','cancelled'],active:['completed','cancelled'],completed:[],cancelled:[]} as Record<string,string[]>)[from]?.includes(to)??false;
 }

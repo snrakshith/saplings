@@ -28,6 +28,35 @@ export function createDomainActions(pool:Pool){
   await event(c,a,'opportunities',op.id,'crm.lead_converted');return {id:op.id,replayed:false};
  });res.json(row);
  }));
+ router.post('/presales/proposals/:id/handoff',wrap('presales','write',async(req,res,a)=>{
+ const id=uuid.parse(req.params.id);
+ if(a.role!=='admin'||!can(a,'crm','write'))throw fail(403,'commercial_approval_required');
+ const row=await atomic(pool,async c=>{
+  await c.query('SELECT id FROM organizations WHERE id=$1 FOR UPDATE',[a.org]);
+  const proposal=(await c.query('SELECT * FROM proposals WHERE organization_id=$1 AND id=$2 FOR UPDATE',[a.org,id])).rows[0];
+  if(!proposal)throw fail(404,'proposal_not_found');
+  if(proposal.status==='completed'&&proposal.data?.handoffAt)return {id,opportunityId:proposal.data.opportunityId,replayed:true};
+  if(proposal.status!=='approved')throw fail(409,'approved_proposal_required');
+  const opportunity=(await c.query('SELECT * FROM opportunities WHERE organization_id=$1 AND id=$2 FOR UPDATE',[a.org,proposal.data.opportunityId])).rows[0];
+  if(!opportunity||opportunity.stage!=='negotiation')throw fail(409,'negotiation_required');
+  if(opportunity.metadata?.data?.currency!==proposal.data.currency||Number(opportunity.metadata?.data?.amountMinor)!==Number(proposal.data.amountMinor))throw fail(409,'commercial_terms_mismatch');
+  const data={...proposal.data,handoffAt:new Date().toISOString(),handoffBy:a.sub};
+  await c.query("UPDATE proposals SET status='completed',data=$3,updated_at=now() WHERE organization_id=$1 AND id=$2",[a.org,id,JSON.stringify(data)]);
+  await c.query("UPDATE opportunities SET stage='won',metadata=jsonb_set(coalesce(metadata,'{}'::jsonb),'{lifecycleStatus}','\"won\"'::jsonb) WHERE organization_id=$1 AND id=$2",[a.org,opportunity.id]);
+  await event(c,a,'proposals',id,'presales.handoff');await event(c,a,'opportunities',opportunity.id,'crm.won');
+  return {id,opportunityId:opportunity.id,replayed:false};
+ });res.json(row);
+ }));
+ router.get('/wfm/coverage',wrap('wfm','read',async(req,res,a)=>{
+ const end=Date.now()+7*86400000,w=reportingWindow(Number(req.query.start??Date.now()),Number(req.query.end??end));
+ const {rows}=await pool.query("SELECT r.id,r.name,r.data, (SELECT count(DISTINCT s.data->>'employeeId')::int FROM workforce_shifts s WHERE s.organization_id=r.organization_id AND s.status IN ('approved','completed') AND (s.data->>'startAt')::timestamptz<=(r.data->>'startAt')::timestamptz AND (s.data->>'endAt')::timestamptz>=(r.data->>'endAt')::timestamptz) assigned_count FROM coverage_requirements r WHERE r.organization_id=$1 AND r.status='active' AND (r.data->>'startAt')::timestamptz >= $2 AND (r.data->>'startAt')::timestamptz < $3 ORDER BY (r.data->>'startAt')::timestamptz LIMIT 100",[a.org,new Date(w.start),new Date(w.end)]);
+ res.json(rows.map(r=>({id:r.id,name:r.name,startAt:r.data.startAt,endAt:r.data.endAt,requiredCount:r.data.requiredCount,assignedCount:r.assigned_count,shortfall:Math.max(0,Number(r.data.requiredCount)-r.assigned_count),skillConstraintNotEvaluated:!!r.data.skill})));
+ }));
+ router.get('/hrms/leave-summary',wrap('hrms','read',async(req,res,a)=>{
+ if(!can(a,'hrms-private','read'))throw fail(403,'private_hr_scope_required');
+ const year=z.coerce.number().int().min(2000).max(2100).parse(req.query.year??new Date().getUTCFullYear());
+ const {rows}=await pool.query("SELECT employee_id,metadata->'data'->>'leaveType' leave_type,sum((end_date::date-start_date::date)+1)::int used_days FROM leave_requests WHERE organization_id=$1 AND status IN ('approved','completed') AND start_date >= $2 AND end_date <= $3 GROUP BY employee_id,metadata->'data'->>'leaveType' LIMIT 500",[a.org,year+'-01-01',year+'-12-31']);res.json(rows);
+ }));
  router.get('/crm/forecast',wrap('crm','read',async(_req,res,a)=>{
  const {rows}=await pool.query("SELECT stage,metadata->'data'->>'currency' currency,count(*)::int count,sum((metadata->'data'->>'amountMinor')::numeric) amount_minor,sum((metadata->'data'->>'amountMinor')::numeric*(metadata->'data'->>'probability')::numeric/100) weighted_minor FROM opportunities WHERE organization_id=$1 AND ($2::boolean OR record_owner_id=$3) AND stage NOT IN ('won','lost') GROUP BY stage,metadata->'data'->>'currency'",[a.org,canAccessAllRecords(a,'opportunities','read'),a.sub]);res.json(rows);
  }));

@@ -169,6 +169,7 @@ export function createBusinessRouter(pool:Pool){
         if(!old)return undefined;
         if(domainContract(resource)){
           const previous=toRecord(resource,old,actor),current=previous.status;
+          if(current==='completed'&&isApprovalResource(resource)&&(input.data||input.name!==undefined&&input.name!==previous.name))throw Error('terminal record immutable');
           if(input.status!==undefined&&!allowedState(resource,current,input.status,actor.role==='admin'))throw Error('invalid transition');
           if((input.name!==undefined&&input.name!==previous.name||input.data&&Object.keys(input.data).length)&&isApprovalResource(resource)&&!['draft','rejected'].includes(current))throw Error('approved data immutable');
           const merged={...previous.data,...input.data};
