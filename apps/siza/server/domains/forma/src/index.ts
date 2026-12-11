@@ -2,6 +2,9 @@ import express from 'express';
 import cors from 'cors';
 import mongoose from 'mongoose';
 import dotenv from 'dotenv';
+import {startMongoDrain} from '../../../src/workspace-events.cjs';
+import Form from './models/Form';
+import Response from './models/Response';
 import formRoutes from './routes/formRoutes';
 import responseRoutes from './routes/responseRoutes';
 
@@ -28,6 +31,7 @@ app.get('/api/health', (req, res) => {
 mongoose.connect(process.env.MONGODB_URI || 'mongodb://localhost:27017/typeform-clone')
   .then(() => {
     console.log('Connected to MongoDB');
+    startMongoDrain(Form);startMongoDrain(Response);
     app.listen(PORT, process.env.HOST || '0.0.0.0', () => {
       console.log(`Server is running on port ${PORT}`);
     });

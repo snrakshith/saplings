@@ -1,14 +1,21 @@
 import mongoose from 'mongoose';
 
+import {event,pending} from '../../../../src/workspace-events.cjs';
 import { Course } from '../models/course.model.js';
 
-function publicCourse(doc){
+function publicCourse(doc,actor){
   const course=doc.toObject();
+  const enrolled=(course.students??[]).includes(actor.sub);
+  course.enrolled=enrolled;
+  course.enrollmentPending=(course.pendingStudents??[]).includes(actor.sub);
+  delete course.pendingStudents;
+  delete course.assessment;
+  delete course.workspaceEvents;
   delete course.students;
   delete course.reviews;
   delete course.organizationId;
   // Never expose unpublished sections or other learners' enrollment identifiers.
-  course.chapters=(course.chapters??[]).map(chapter=>({...chapter,sections:(chapter.sections??[]).filter(section=>section.status==='published')}));
+  course.chapters=(course.chapters??[]).filter(chapter=>!chapter.deletedAt).map(chapter=>({...chapter,sections:(chapter.sections??[]).filter(section=>section.status==='published'&&!section.deletedAt).map(section=>{if(enrolled||section.isPreview)return section;const {video,pdf,image,...meta}=section;return meta;})}));
   return course;
 }
 const parsePaginationParams = (req) => {
@@ -21,7 +28,7 @@ const parsePaginationParams = (req) => {
 
 export const createCourse = async (req, res, next) => {
   try {
-    const course = await Course.create({...req.validatedBody,organizationId:req.workspaceActor.org,instructors:[req.workspaceActor.sub]});
+    const course = await Course.create({...req.validatedBody,organizationId:req.workspaceActor.org,instructors:[req.workspaceActor.sub],status:'draft',reviewStatus:'draft'});
     res.status(201).json(course);
   } catch (error) {
     next(error);
@@ -54,7 +61,7 @@ export const getCourses = async (req, res, next) => {
     ]);
 
     res.json({
-      data: req.user?.role==='admin'?courses:courses.map(publicCourse),
+      data: req.user?.role==='admin'?courses:courses.map(c=>publicCourse(c,req.workspaceActor)),
       pagination: {
         page,
         limit,
@@ -75,7 +82,7 @@ export const getCourseById = async (req, res, next) => {
       return res.status(404).json({ message: 'Course not found' });
     }
 
-    res.json(req.user?.role==='admin'?course:publicCourse(course));
+    res.json(req.user?.role==='admin'?course:publicCourse(course,req.workspaceActor));
   } catch (error) {
     next(error);
   }
@@ -99,6 +106,7 @@ export const addChapter = async (req, res, next) => {
     const nextOrder = typeof chapterPayload.order === 'number' ? chapterPayload.order : course.chapters.length;
 
     course.chapters.push({ ...chapterPayload, order: nextOrder });
+    course.status='draft';course.reviewStatus='draft';course.contentRevision+=1;
     await course.save();
 
     res.status(201).json(course);
@@ -128,6 +136,7 @@ export const updateChapter = async (req, res, next) => {
     const chapter = course.chapters.id(chapterId);
 
     Object.assign(chapter, req.validatedBody ?? req.body);
+    course.status='draft';course.reviewStatus='draft';course.contentRevision+=1;
     await course.save();
 
     res.json(course);
@@ -150,7 +159,8 @@ export const deleteChapter = async (req, res, next) => {
       return res.status(404).json({ message: 'Chapter not found' });
     }
 
-    course.chapters.id(chapterId)?.remove();
+    course.chapters.id(chapterId)?.deleteOne();
+    course.status='draft';course.reviewStatus='draft';course.contentRevision+=1;
     await course.save();
 
     res.json(course);
@@ -176,6 +186,7 @@ export const addSection = async (req, res, next) => {
     const chapter = course.chapters.id(chapterId);
     chapter.sections.push(req.validatedBody ?? req.body);
 
+    course.status='draft';course.reviewStatus='draft';course.contentRevision+=1;
     await course.save();
 
     res.status(201).json(course);
@@ -206,6 +217,7 @@ export const updateSection = async (req, res, next) => {
     }
 
     Object.assign(section, req.validatedBody ?? req.body);
+    course.status='draft';course.reviewStatus='draft';course.contentRevision+=1;
     await course.save();
 
     res.json(course);
@@ -235,7 +247,8 @@ export const deleteSection = async (req, res, next) => {
       return res.status(404).json({ message: 'Section not found' });
     }
 
-    section.remove();
+    section.deleteOne();
+    course.status='draft';course.reviewStatus='draft';course.contentRevision+=1;
     await course.save();
 
     res.json(course);
@@ -248,7 +261,7 @@ export const updateCourse = async (req, res, next) => {
   try {
     const updatedCourse = await Course.findOneAndUpdate(
       { _id: req.params.id, organizationId:req.workspaceActor.org, deletedAt: { $exists: false } },
-      Object.fromEntries(Object.entries(req.validatedBody??{}).filter(([key])=>key!=='instructors')),
+      {$set:{...Object.fromEntries(Object.entries(req.validatedBody??{}).filter(([key])=>!['instructors','status'].includes(key))),status:'draft',reviewStatus:'draft'},$inc:{contentRevision:1,__v:1}},
       { new: true, runValidators: true }
     );
 
@@ -287,8 +300,8 @@ export const updateCourseStatus = async (req, res, next) => {
 
     const course = await Course.findOneAndUpdate(
       { _id: req.params.id, organizationId:req.workspaceActor.org, deletedAt: { $exists: false } },
-      { status },
-      { new: true }
+      {$set:{status:status==='published'?'draft':status,reviewStatus:status==='published'?'pending':'draft'},$inc:{__v:1}},
+      { new: true,runValidators:true }
     );
 
     if (!course) {
@@ -318,10 +331,16 @@ export const enrollInCourse = async (req, res, next) => {
       return res.status(404).json({ message: 'Course not found' });
     }
 
-    const updated=await Course.findOneAndUpdate({_id:course._id,organizationId:req.workspaceActor.org,status:'published',students:{$ne:studentObjectId},deletedAt:{$exists:false}},{$addToSet:{students:studentObjectId},$inc:{enrollments:1}},{new:true});
+    if(course.enrollmentMode==='approval'||course.price>0){
+      if(course.students.includes(studentObjectId))return res.json(publicCourse(course,req.workspaceActor));
+      const requested=await Course.findOneAndUpdate({_id:course._id,organizationId:req.workspaceActor.org,status:'published',students:{$ne:studentObjectId},deletedAt:{$exists:false}},{$addToSet:{pendingStudents:studentObjectId},$inc:{__v:1}},{new:true});
+      if(!requested)return res.status(409).json({message:'Enrollment changed; retry'});
+      return res.status(202).json(publicCourse(requested,req.workspaceActor));
+    }
+    const updated=await Course.findOneAndUpdate({_id:course._id,organizationId:req.workspaceActor.org,status:'published',students:{$ne:studentObjectId},deletedAt:{$exists:false},enrollmentMode:'open',price:{$lte:0}},{$addToSet:{students:studentObjectId},$inc:{enrollments:1,__v:1},$push:{workspaceEvents:pending(event('lms',req.workspaceActor.org,studentObjectId,course._id,'course.enrolled'))}},{new:true});
     const current=updated??await Course.findOne({_id:course._id,organizationId:req.workspaceActor.org,status:'published',deletedAt:{$exists:false}});
     if(!current)return res.status(404).json({message:'Course not found'});
-    res.json(req.user?.role==='admin'?current:publicCourse(current));
+    res.json(req.user?.role==='admin'?current:publicCourse(current,req.workspaceActor));
   } catch (error) {
     next(error);
   }

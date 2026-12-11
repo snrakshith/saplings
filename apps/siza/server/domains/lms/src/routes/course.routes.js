@@ -15,7 +15,7 @@ import {
   updateCourseStatus,
   updateSection,
 } from '../controllers/course.controller.js';
-import { workspaceAuth, workspaceAuthor } from '../middleware/workspace-auth.js';
+import { workspaceAuthor } from '../middleware/workspace-auth.js';
 import { validateBody } from '../utils/validate.js';
 import {
   chapterCreateSchema,
@@ -32,7 +32,7 @@ const router = Router();
 router.use(rateLimit({ windowMs: 60_000, limit: 300, standardHeaders: 'draft-7', legacyHeaders: false }));
 
 
-router.use(workspaceAuth);
+
 router.route('/').get(getCourses).post(workspaceAuthor, validateBody(courseCreateSchema), createCourse);
 router.route('/:id').get(getCourseById).put(workspaceAuthor, validateBody(courseUpdateSchema), updateCourse).delete(workspaceAuthor, deleteCourse);
 router.patch('/:id/status', workspaceAuthor, validateBody(courseStatusSchema), updateCourseStatus);

@@ -3,9 +3,10 @@ import 'dotenv/config';
 import express, {type Request, type Response, type NextFunction} from 'express';
 import cors from 'cors'; import helmet from 'helmet'; import pinoHttp from 'pino-http';
 import {z} from 'zod';
-import {drizzle} from 'drizzle-orm/node-postgres'; import {Pool} from 'pg'; import {eq,and,desc} from 'drizzle-orm';
+import {drizzle} from 'drizzle-orm/node-postgres'; import {Pool} from 'pg'; import {eq,and,desc,ne,lt,lte,sql} from 'drizzle-orm';
 import {S3Client,PutObjectCommand,GetObjectCommand} from '@aws-sdk/client-s3'; import {getSignedUrl} from '@aws-sdk/s3-request-presigner';
 import * as s from './schema.js';
+import {event,startDrain} from '../../../../../src/workspace-events.cjs';
 import {resolveWorkspaceActor,mayAccess,WorkspaceIdentityError} from '../../../../../src/workspace-identity.cjs';
 if (!process.env.DATABASE_URL) throw new Error('DATABASE_URL required');
 const db=drizzle(new Pool({connectionString:process.env.DATABASE_URL}),{schema:s});
@@ -40,7 +41,18 @@ app.get('/api/content/:model',auth,wrap(async(req,res)=>{await getModel(req.para
 app.get('/api/delivery/:model',wrap(async(req,res)=>{const organizationId=z.string().uuid().parse(req.query.organizationId);await getModel(req.params.model,organizationId);const conditions=[eq(s.entries.model,req.params.model),eq(s.entries.status,'published'),eq(s.entries.organizationId,organizationId)];if(req.query.locale)conditions.push(eq(s.entries.locale,String(req.query.locale)));res.setHeader('Cache-Control','public, max-age=30');res.json(await db.select().from(s.entries).where(and(...conditions)).limit(100));}));
 app.post('/api/content/:model',auth,allow('admin','editor'),wrap(async(req,res)=>{const m=await getModel(req.params.model,org(req));const input=z.object({data:z.record(z.unknown()),locale:z.string().default('en')}).parse(req.body);validate(m.fields,input.data);if(m.kind==='single'){const existing=await db.select().from(s.entries).where(and(eq(s.entries.model,m.slug),eq(s.entries.locale,input.locale),eq(s.entries.organizationId,org(req)))).limit(1);if(existing.length)return res.status(409).json({error:'single_type_exists'});}const [entry]=await db.insert(s.entries).values({organizationId:org(req),model:m.slug,data:input.data,locale:input.locale}).returning();await db.insert(s.revisions).values({organizationId:org(req),entryId:entry.id,version:1,snapshot:entry});await record(req,'entry.created',entry.id);await emit(org(req),'entry.created',entry);res.status(201).json(entry);}));
 app.patch('/api/content/:model/:id',auth,allow('admin','editor'),wrap(async(req,res)=>{const m=await getModel(req.params.model,org(req));const input=z.object({data:z.record(z.unknown())}).parse(req.body);const [old]=await db.select().from(s.entries).where(and(eq(s.entries.id,req.params.id),eq(s.entries.model,m.slug),eq(s.entries.organizationId,org(req))));if(!old)return res.status(404).json({error:'not_found'});const data={...old.data,...input.data};validate(m.fields,data);const [entry]=await db.update(s.entries).set({data,status:'draft',version:old.version+1,updatedAt:new Date()}).where(and(eq(s.entries.id,old.id),eq(s.entries.organizationId,org(req)))).returning();await db.insert(s.revisions).values({organizationId:org(req),entryId:entry.id,version:entry.version,snapshot:entry});await record(req,'entry.updated',entry.id);await emit(org(req),'entry.updated',entry);res.json(entry);}));
-app.post('/api/content/:model/:id/publish',auth,allow('admin','editor'),wrap(async(req,res)=>{const [entry]=await db.update(s.entries).set({status:'published',updatedAt:new Date()}).where(and(eq(s.entries.id,req.params.id),eq(s.entries.model,req.params.model),eq(s.entries.organizationId,org(req)))).returning();if(!entry)return res.status(404).json({error:'not_found'});await record(req,'entry.published',entry.id);await emit(org(req),'entry.published',entry);res.json(entry);}));
+app.post('/api/content/:model/:id/publish',auth,allow('admin','editor'),wrap(async(req,res)=>{
+ const entry=await db.transaction(async tx=>{
+  const [updated]=await tx.update(s.entries).set({status:'published',updatedAt:new Date()}).where(and(eq(s.entries.id,req.params.id),eq(s.entries.model,req.params.model),eq(s.entries.organizationId,org(req)),ne(s.entries.status,'published'))).returning();
+  if(!updated)return undefined;
+  const e=event('cms',org(req),req.actor!.id,updated.id,'entry.published');
+  await tx.insert(s.workspaceEvents).values({id:e.id,organizationId:e.organizationId,actorId:e.actorId,resourceId:e.resourceId,type:e.type});
+  await tx.insert(s.audit).values({organizationId:org(req),actor:req.actor!.id,action:'entry.published',entity:updated.id});
+  return updated;
+ });
+ if(!entry){const [existing]=await db.select().from(s.entries).where(and(eq(s.entries.id,req.params.id),eq(s.entries.model,req.params.model),eq(s.entries.organizationId,org(req))));if(existing?.status==='published')return res.json(existing);return res.status(404).json({error:'not_found'});}
+ await emit(org(req),'entry.published',entry);res.json(entry);
+}));
 app.post('/api/content/:model/:id/unpublish',auth,allow('admin','editor'),wrap(async(req,res)=>{const [entry]=await db.update(s.entries).set({status:'draft'}).where(and(eq(s.entries.id,req.params.id),eq(s.entries.model,req.params.model),eq(s.entries.organizationId,org(req)))).returning();if(!entry)return res.status(404).json({error:'not_found'});await record(req,'entry.unpublished',entry.id);res.json(entry);}));
 app.delete('/api/content/:model/:id',auth,allow('admin','editor'),wrap(async(req,res)=>{await db.delete(s.entries).where(and(eq(s.entries.id,req.params.id),eq(s.entries.model,req.params.model),eq(s.entries.organizationId,org(req))));await record(req,'entry.deleted',req.params.id);res.status(204).end();}));
 app.get('/api/revisions/:id',auth,wrap(async(req,res)=>res.json(await db.select().from(s.revisions).where(and(eq(s.revisions.entryId,req.params.id),eq(s.revisions.organizationId,org(req)))).orderBy(desc(s.revisions.version)))));
@@ -55,4 +67,7 @@ app.get('/api/webhooks',auth,allow('admin'),wrap(async(req,res)=>res.json((await
 app.post('/api/webhooks',auth,allow('admin'),wrap(async(req,res)=>{const input=z.object({url:z.string().url(),secret:z.string().min(16),events:z.array(z.string())}).parse(req.body);if(!allowedHook(input.url))return res.status(400).json({error:'webhook_destination_not_allowed'});const [hook]=await db.insert(s.webhooks).values({...input,organizationId:org(req)}).returning();res.status(201).json({id:hook.id,url:hook.url,events:hook.events});}));
 app.get('/api/audit',auth,allow('admin'),wrap(async(req,res)=>res.json(await db.select().from(s.audit).where(eq(s.audit.organizationId,org(req))).orderBy(desc(s.audit.createdAt)).limit(200))));
 app.use((err:unknown,_req:Request,res:Response,_next:NextFunction)=>{if(err instanceof z.ZodError)return res.status(400).json({error:'validation_failed',details:err.flatten()});const e=err as {status?:number;message?:string};res.status(e.status||500).json({error:e.status?e.message:'internal_error'});});
+startDrain(async()=> (await db.select().from(s.workspaceEvents).where(and(lt(s.workspaceEvents.attempts,8),lte(s.workspaceEvents.availableAt,new Date()))).limit(25)).map(row=>({...row,source:'cms' as const,version:1 as const})),
+ e=>db.delete(s.workspaceEvents).where(eq(s.workspaceEvents.id,e.id)),
+ e=>db.update(s.workspaceEvents).set({attempts:sql`${s.workspaceEvents.attempts}+1`,availableAt:new Date(Date.now()+Math.min(300000,1000*2**(e.attempts+1)))}).where(and(eq(s.workspaceEvents.id,e.id),eq(s.workspaceEvents.attempts,e.attempts))));
 app.listen(Number(process.env.PORT)||4000,process.env.HOST||'0.0.0.0',()=>console.log('Sapling CMS API listening'));

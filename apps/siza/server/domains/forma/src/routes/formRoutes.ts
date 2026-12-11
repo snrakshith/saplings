@@ -1,6 +1,7 @@
 import rateLimit from 'express-rate-limit';
 import express from 'express';
 import Form, { IForm } from '../models/Form';
+import {event,pending} from '../../../../src/workspace-events.cjs';
 import { requireForms } from '../workspace-auth';
 
 const router = express.Router();
@@ -44,7 +45,7 @@ router.post('/', requireForms('write'), async (req, res) => {
     const { title, description, questions, settings } = req.body;
     
     const form = new Form({
-      organizationId:res.locals.organizationId,
+      organizationId:res.locals.organizationId,ownerId:res.locals.actorId,
       title,
       description,
       questions: questions || [],
@@ -97,15 +98,16 @@ router.patch('/:id/publish', requireForms('write'), async (req, res) => {
     if (typeof isPublished !== 'boolean') return res.status(400).json({ error: 'Invalid publication status' });
     
     const form = await Form.findOneAndUpdate(
-      {_id:req.params.id,organizationId:res.locals.organizationId},
-      { 'settings.isPublished': isPublished },
+      {_id:req.params.id,organizationId:res.locals.organizationId,'settings.isPublished':{$ne:isPublished}},
+      {$set:{'settings.isPublished':isPublished},...(isPublished?{$push:{workspaceEvents:pending(event('forms',res.locals.organizationId,res.locals.actorId,req.params.id,'form.published'))}}:{})},
       { new: true, runValidators:true }
     );
 
     if (!form) {
-      return res.status(404).json({ error: 'Form not found' });
+      const existing=await Form.findOne({_id:req.params.id,organizationId:res.locals.organizationId});
+      if(existing)return res.json(existing);
+      return res.status(404).json({error:'Form not found'});
     }
-
     res.json(form);
   } catch (error) {
     res.status(500).json({ error: 'Failed to update form status' });

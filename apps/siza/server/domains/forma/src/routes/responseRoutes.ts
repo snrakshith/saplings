@@ -2,6 +2,7 @@ import rateLimit from 'express-rate-limit';
 import express from 'express';
 import Response, { IResponse } from '../models/Response';
 import Form from '../models/Form';
+import {event,pending} from '../../../../src/workspace-events.cjs';
 import {requireForms,ownsForm} from '../workspace-auth';
 
 const router = express.Router();
@@ -36,11 +37,12 @@ router.post('/', async (req, res) => {
       formId,
       organizationId:form.organizationId,
       answers,
+      workspaceEvents:[pending(event('forms',form.organizationId,form.ownerId,form._id,'response.submitted'))],
       userEmail: form.settings.collectEmail ? userEmail : undefined
     });
 
     await response.save();
-    res.status(201).json(response);
+    res.status(201).json({_id:response._id,formId:response.formId,answers:response.answers,submittedAt:response.submittedAt,userEmail:response.userEmail});
   } catch (error) {
     res.status(500).json({ error: 'Failed to submit response' });
   }

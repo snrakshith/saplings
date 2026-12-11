@@ -4,7 +4,7 @@ import Form from './models/Form';
 import {resolveWorkspaceActor,WorkspaceIdentityError} from '../../../src/workspace-identity.cjs';
 export function requireForms(action:'read'|'write'):RequestHandler{
  return async(req,res,next)=>{
-  try{const actor=await resolveWorkspaceActor(req.header('authorization'),'forms',action);res.locals.organizationId=actor.org;next();}
+  try{const actor=await resolveWorkspaceActor(req.header('authorization'),'forms',action);res.locals.organizationId=actor.org;res.locals.actorId=actor.sub;next();}
   catch(error){res.status(error instanceof WorkspaceIdentityError?error.status:503).json({error:'identity_unavailable_or_denied'});}
  };
 }

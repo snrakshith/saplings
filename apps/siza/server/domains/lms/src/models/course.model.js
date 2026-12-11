@@ -7,6 +7,7 @@ const sectionSchema = new mongoose.Schema(
     video: { type: String },
     pdf: { type: String },
     duration: { type: Number, default: 0 },
+    isPreview:{type:Boolean,default:false},
     status: {
       type: String,
       enum: ['published', 'draft', 'unpublish'],
@@ -52,6 +53,14 @@ const courseSchema = new mongoose.Schema(
     tags: { type: [String], default: [] },
     instructors: { type: [String], default: [] },
     students: { type: [String], default: [] },
+    pendingStudents:{type:[String],default:[]},
+    enrollmentMode:{type:String,enum:['open','approval'],default:'open'},
+    reviewStatus:{type:String,enum:['draft','pending','approved','rejected'],default:'draft'},
+    reviewedBy:{type:String},
+    contentRevision:{type:Number,default:1},
+    certificateValidityDays:{type:Number,min:1,max:3650,default:365},
+    assessment:{type:mongoose.Schema.Types.Mixed,default:null},
+    workspaceEvents:{type:[mongoose.Schema.Types.Mixed],default:[],select:false},
     rating: { type: Number, default: 0 },
     reviews: [reviewSchema],
     enrollments: { type: Number, default: 0 },
@@ -66,6 +75,7 @@ const courseSchema = new mongoose.Schema(
   },
   {
     timestamps: { createdAt: 'createdAt', updatedAt: 'updatedAt' },
+    optimisticConcurrency:true,
   }
 );
 

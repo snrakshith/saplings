@@ -23,7 +23,7 @@ function startDrain(read,ack,failed){
 }
 function startMongoDrain(Model){
  return startDrain(async()=>{
-  const docs=await Model.find({'workspaceEvents.availableAt':{$lte:new Date()}}).select('+workspaceEvents').limit(10).lean();
+  const docs=await Model.find({workspaceEvents:{$elemMatch:{availableAt:{$lte:new Date()},attempts:{$lt:8}}}}).select('+workspaceEvents').limit(10).lean();
   return docs.flatMap(d=>(d.workspaceEvents??[]).filter(e=>new Date(e.availableAt)<=new Date()&&(e.attempts??0)<8).map(e=>({...e,documentId:d._id}))).slice(0,25);
  },e=>Model.updateOne({_id:e.documentId},{$pull:{workspaceEvents:{id:e.id}}}),e=>Model.updateOne({_id:e.documentId,workspaceEvents:{$elemMatch:{id:e.id,attempts:e.attempts??0}}},{$inc:{'workspaceEvents.$.attempts':1},$set:{'workspaceEvents.$.availableAt':new Date(Date.now()+Math.min(300000,1000*2**((e.attempts??0)+1)))}}));
 }

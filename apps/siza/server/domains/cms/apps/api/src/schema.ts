@@ -9,3 +9,5 @@ export const assets = pgTable('cms_assets',{id:id(),organizationId:uuid('organiz
 export const locales = pgTable('cms_locales',{organizationId:uuid('organization_id').notNull(),code:varchar('code',{length:20}).notNull(),name:text('name').notNull()},t=>[primaryKey({columns:[t.organizationId,t.code]})]);
 export const webhooks = pgTable('cms_webhooks',{id:id(),organizationId:uuid('organization_id').notNull(),url:text('url').notNull(),secret:text('secret').notNull(),events:jsonb('events').$type<string[]>().notNull(),createdAt:created()});
 export const audit = pgTable('cms_audit',{id:id(),organizationId:uuid('organization_id').notNull(),actor:text('actor').notNull(),action:text('action').notNull(),entity:text('entity').notNull(),payload:jsonb('payload').notNull().default({}),createdAt:created()});
+
+export const workspaceEvents=pgTable('cms_workspace_events',{id:uuid('id').primaryKey(),organizationId:uuid('organization_id').notNull(),actorId:uuid('actor_id').notNull(),resourceId:uuid('resource_id').notNull(),type:text('type').notNull(),attempts:integer('attempts').notNull().default(0),availableAt:timestamp('available_at',{withTimezone:true}).defaultNow().notNull()});

@@ -13,6 +13,7 @@ const sectionSchema = z.object({
   pdf: z.string().url().optional().or(z.literal('')),
   duration: z.number().int().nonnegative().optional().default(0),
   status: z.enum(['published', 'draft', 'unpublish']).optional().default('draft'),
+  isPreview:z.boolean().optional().default(false),
 });
 
 const chapterSchema = z.object({
@@ -36,6 +37,8 @@ export const courseCreateSchema = z.object({
   instructors: z.array(z.string().uuid()).optional().default([]),
   status: z.enum(['published', 'draft', 'unpublish']).optional().default('draft'),
   chapters: z.array(chapterSchema).optional().default([]),
+  enrollmentMode:z.enum(['open','approval']).optional(),
+  certificateValidityDays:z.number().int().min(1).max(3650).optional(),
 });
 
 export const courseUpdateSchema = courseCreateSchema.partial();

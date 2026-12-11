@@ -2,6 +2,7 @@ import mongoose, { Document, Schema } from 'mongoose';
 
 export interface IResponse extends Document {
   organizationId: string;
+  workspaceEvents?:unknown[];
   formId: string;
   answers: IAnswer[];
   submittedAt: Date;
@@ -20,6 +21,7 @@ const AnswerSchema = new Schema<IAnswer>({
 
 const ResponseSchema = new Schema<IResponse>({
   organizationId:{type:String,required:true,index:true},
+  workspaceEvents:{type:[Schema.Types.Mixed],default:[],select:false},
   formId: { type: String, required: true },
   answers: [AnswerSchema],
   submittedAt: { type: Date, default: Date.now },
