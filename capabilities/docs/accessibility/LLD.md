@@ -1,10 +1,10 @@
 # Low-Level Design — Accessibility
 
 ## Package identity
-`@saplings/capabilities/accessibility` · `packages/accessibility/src/index.ts` · ESM/TypeScript.
+`@saplings/capabilities/accessibility` · `src/accessibility/index.ts` · ESM/TypeScript.
 
 ## Implementation map
-The exported interfaces, functions, and classes in `src/index.ts` are the **current executable contract**. Read that file before integrating; this document describes responsibilities rather than claiming unimplemented APIs exist.
+The exported interfaces, functions, and classes in [`src/accessibility/index.ts`](../../src/accessibility/index.ts) are the **current executable contract**. Read that file before integrating; this document describes responsibilities rather than claiming unimplemented APIs exist.
 
 ## Implemented mechanics
 - Input is represented by typed objects, with validation performed in the public entry points.

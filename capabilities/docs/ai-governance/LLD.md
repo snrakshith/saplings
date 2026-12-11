@@ -1,10 +1,10 @@
 # Low-Level Design — Ai Governance
 
 ## Package identity
-`@saplings/capabilities/ai-governance` · `packages/ai-governance/src/index.ts` · ESM/TypeScript.
+`@saplings/capabilities/ai-governance` · `src/ai-governance/index.ts` · ESM/TypeScript.
 
 ## Implementation map
-The exported interfaces, functions, and classes in `src/index.ts` are the **current executable contract**. Read that file before integrating; this document describes responsibilities rather than claiming unimplemented APIs exist.
+The exported interfaces, functions, and classes in [`src/ai-governance/index.ts`](../../src/ai-governance/index.ts) are the **current executable contract**. Read that file before integrating; this document describes responsibilities rather than claiming unimplemented APIs exist.
 
 ## Implemented mechanics
 - Input is represented by typed objects, with validation performed in the public entry points.

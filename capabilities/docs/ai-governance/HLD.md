@@ -1,7 +1,7 @@
 # High-Level Design — Ai Governance
 
 ## Source of truth
-`references/R_AI_Model_Governance.pdf` (original supplied capability PDF, preserved verbatim).
+[R_AI_Model_Governance.pdf](../R_AI_Model_Governance.pdf) (original supplied capability PDF, preserved verbatim).
 
 ## Intent and boundary
 Offer optional, governed AI capabilities with consistent provider routing, evaluation, cost visibility, privacy controls, safety policies, and operational reliability.
@@ -11,7 +11,7 @@ Provider and model abstraction Route requests across approved models and provide
 
 ## Proposed architecture
 - **Package subpath:** `@saplings/capabilities/ai-governance`.
-- **Entry point:** `src/index.ts`; typed public API, with a local/reference implementation.
+- **Entry point:** [`src/ai-governance/index.ts`](../../src/ai-governance/index.ts); typed public API, with a local/reference implementation.
 - **Consumers:** domain services and shared infrastructure that need this capability.
 - **Authority:** domain services continue to own product-specific business decisions.
 - **Deployment:** this package is a library/contract, **not automatically a standalone microservice**. Persistent/shared concerns will need external adapters and an owner-operated control plane when productionized.

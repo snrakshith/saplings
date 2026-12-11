@@ -1,7 +1,7 @@
 # High-Level Design — Api Contracts
 
 ## Source of truth
-`references/D_API_Contract_Governance.pdf` (original supplied capability PDF, preserved verbatim).
+[D_API_Contract_Governance.pdf](../D_API_Contract_Governance.pdf) (original supplied capability PDF, preserved verbatim).
 
 ## Intent and boundary
 Make APIs and events predictable, discoverable, testable, and evolvable across product teams and external consumers.
@@ -11,7 +11,7 @@ Schema registry Store and discover API, event, and message schemas with ownershi
 
 ## Proposed architecture
 - **Package subpath:** `@saplings/capabilities/api-contracts`.
-- **Entry point:** `src/index.ts`; typed public API, with a local/reference implementation.
+- **Entry point:** [`src/api-contracts/index.ts`](../../src/api-contracts/index.ts); typed public API, with a local/reference implementation.
 - **Consumers:** domain services and shared infrastructure that need this capability.
 - **Authority:** domain services continue to own product-specific business decisions.
 - **Deployment:** this package is a library/contract, **not automatically a standalone microservice**. Persistent/shared concerns will need external adapters and an owner-operated control plane when productionized.

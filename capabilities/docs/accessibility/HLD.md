@@ -1,7 +1,7 @@
 # High-Level Design — Accessibility
 
 ## Source of truth
-`references/B_Accessibility_Inclusive_Design.pdf` (original supplied capability PDF, preserved verbatim).
+[B_Accessibility_Inclusive_Design.pdf](../B_Accessibility_Inclusive_Design.pdf) (original supplied capability PDF, preserved verbatim).
 
 ## Intent and boundary
 Make accessible behavior a platform default, so product teams can deliver usable experiences for keyboard users, screen-reader users, people with low vision, and people sensitive to motion or other interaction patterns.
@@ -11,7 +11,7 @@ Keyboard navigation Provide predictable tab order, visible focus, keyboard-opera
 
 ## Proposed architecture
 - **Package subpath:** `@saplings/capabilities/accessibility`.
-- **Entry point:** `src/index.ts`; typed public API, with a local/reference implementation.
+- **Entry point:** [`src/accessibility/index.ts`](../../src/accessibility/index.ts); typed public API, with a local/reference implementation.
 - **Consumers:** domain services and shared infrastructure that need this capability.
 - **Authority:** domain services continue to own product-specific business decisions.
 - **Deployment:** this package is a library/contract, **not automatically a standalone microservice**. Persistent/shared concerns will need external adapters and an owner-operated control plane when productionized.

@@ -1,10 +1,10 @@
 # Low-Level Design — Api Contracts
 
 ## Package identity
-`@saplings/capabilities/api-contracts` · `packages/api-contracts/src/index.ts` · ESM/TypeScript.
+`@saplings/capabilities/api-contracts` · `src/api-contracts/index.ts` · ESM/TypeScript.
 
 ## Implementation map
-The exported interfaces, functions, and classes in `src/index.ts` are the **current executable contract**. Read that file before integrating; this document describes responsibilities rather than claiming unimplemented APIs exist.
+The exported interfaces, functions, and classes in [`src/api-contracts/index.ts`](../../src/api-contracts/index.ts) are the **current executable contract**. Read that file before integrating; this document describes responsibilities rather than claiming unimplemented APIs exist.
 
 ## Implemented mechanics
 - Input is represented by typed objects, with validation performed in the public entry points.
