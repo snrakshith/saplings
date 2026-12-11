@@ -23,6 +23,7 @@ export const getCourses = async (req, res, next) => {
   try {
     const { skip, limit, page } = parsePaginationParams(req);
     const filters = { deletedAt: { $exists: false } };
+    if ((req.query.status !== undefined && typeof req.query.status !== 'string') || (req.query.search !== undefined && typeof req.query.search !== 'string') || (req.query.category !== undefined && typeof req.query.category !== 'string')) return res.status(400).json({ message: 'Invalid course query' });
 
     if (req.query.status) {
       filters.status = req.query.status;
@@ -271,6 +272,7 @@ export const deleteCourse = async (req, res, next) => {
 export const updateCourseStatus = async (req, res, next) => {
   try {
     const { status } = req.validatedBody ?? req.body;
+    if (typeof status !== 'string') return res.status(400).json({ message: 'Invalid course status' });
 
     const course = await Course.findOneAndUpdate(
       { _id: req.params.id, deletedAt: { $exists: false } },
