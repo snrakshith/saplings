@@ -13,7 +13,7 @@ import {
   fixtureBinding,
   fixtureTarget,
   secretSentinel,
-} from '../fixtures/infrastructure-batch27.mjs';
+} from './fixtures/infrastructure-batch27.mjs';
 
 const store = new ConsoleStore(':memory:');
 const admin = randomBytes(32).toString('base64url'),

@@ -5,7 +5,7 @@ import { fileURLToPath } from 'node:url';
 import { chromium } from 'playwright';
 import { createConsoleApp } from '../dist/server/app.js';
 import { ConsoleStore } from '../dist/server/store.js';
-import { evidenceFixture } from '../fixtures/scorecard-fixture.mjs';
+import { evidenceFixture } from './fixtures/scorecard-fixture.mjs';
 
 const fixture = evidenceFixture(),
   now = Date.now();
