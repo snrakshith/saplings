@@ -5,7 +5,7 @@ import { currentOperator } from '../middleware/access.js';
 import { environmentAllowed } from '../middleware/operator-policy.js';
 import { InputError, object } from '../input.js';
 import type { ConsoleStore } from '../store.js';
-import type { GovernanceHost } from '../infrastructure-governance.js';
+import type { GovernanceHost } from '../infrastructure/infrastructure-governance.js';
 
 export function infrastructureGovernanceRoutes(store: ConsoleStore, host?: GovernanceHost) {
   const router = Router(),
