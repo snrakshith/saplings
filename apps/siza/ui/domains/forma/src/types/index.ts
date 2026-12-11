@@ -8,6 +8,7 @@ export interface Question {
   placeholder?: string;
   min?: number;
   max?: number;
+  section?:string;visibleIf?:{questionId:string;equals:string|number};
   step?: number;
 }
 
@@ -16,10 +17,12 @@ export interface FormSettings {
   allowMultipleResponses: boolean;
   collectEmail: boolean;
   showProgressBar: boolean;
+  accessMode?:'public'|'private'|'embed';opensAt?:string|null;closesAt?:string|null;
 }
 
 export interface Form {
   _id: string;
+  version?:number;
   title: string;
   description?: string;
   questions: Question[];

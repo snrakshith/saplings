@@ -1,3 +1,7 @@
+import {createHash} from 'node:crypto';
+import {z} from 'zod';
+import {draftSchema,available,validateAnswers} from '../form-rules';
+import {resolveWorkspaceActor} from '../../../../src/workspace-identity.cjs';
 import rateLimit from 'express-rate-limit';
 import express from 'express';
 import Response, { IResponse } from '../models/Response';
@@ -9,50 +13,27 @@ const router = express.Router();
 router.use(rateLimit({ windowMs: 60_000, limit: 300, standardHeaders: 'draft-7', legacyHeaders: false }));
 
 
-// Submit a response to a form
-router.post('/', async (req, res) => {
-  try {
-    const { formId, answers, userEmail } = req.body;
-    if (typeof formId !== 'string' || (userEmail !== undefined && typeof userEmail !== 'string')) return res.status(400).json({ error: 'Invalid response details' });
-
-    // Check if form exists and is published
-    const form = await Form.findOne({_id:formId,'settings.isPublished':true,organizationId:{$type:'string'},archived:{$ne:true}});
-    if (!form) {
-      return res.status(404).json({ error: 'Form not found' });
-    }
-
-    if (!form.settings.isPublished) {
-      return res.status(400).json({ error: 'Form is not published' });
-    }
-
-    // Check if multiple responses are allowed
-    if (!form.settings.allowMultipleResponses) {
-      const existingResponse = await Response.findOne({ formId, organizationId:form.organizationId, userEmail });
-      if (existingResponse) {
-        return res.status(400).json({ error: 'Multiple responses not allowed for this form' });
-      }
-    }
-
-    const response = new Response({
-      formId,
-      organizationId:form.organizationId,
-      answers,
-      workspaceEvents:[pending(event('forms',form.organizationId,form.ownerId,form._id,'response.submitted'))],
-      userEmail: form.settings.collectEmail ? userEmail : undefined
-    });
-
-    await response.save();
-    res.status(201).json({_id:response._id,formId:response.formId,answers:response.answers,submittedAt:response.submittedAt,userEmail:response.userEmail});
-  } catch (error) {
-    res.status(500).json({ error: 'Failed to submit response' });
-  }
+router.post('/',async(req,res)=>{
+ try{
+ const input=z.object({formId:z.string().regex(/^[a-f0-9]{24}$/i),version:z.number().int().positive(),requestId:z.string().uuid(),answers:z.unknown(),userEmail:z.string().email().max(254).optional()}).strict().parse(req.body);
+ const form=await Form.findOne({_id:input.formId,'settings.isPublished':true,archived:{$ne:true}});if(!form?.publication)return res.status(404).json({error:'not_found'});
+ const draft=draftSchema.parse(form.publication.draft);
+ if(!available(draft.settings)||form.publication.version!==input.version)return res.status(409).json({error:'publication_changed'});
+ let actorId:string|undefined;
+ if(draft.settings.accessMode==='private'){const actor=await resolveWorkspaceActor(req.get('authorization'),'forms','read');if(actor.org!==form.organizationId)return res.status(403).json({error:'forbidden'});actorId=actor.sub;}
+ if(draft.settings.collectEmail&&!input.userEmail)return res.status(400).json({error:'email_required'});
+ const answers=validateAnswers(draft,input.answers),fingerprint=createHash('sha256').update(JSON.stringify([input.version,answers,input.userEmail??null,actorId??null])).digest('hex');
+ const key={organizationId:form.organizationId,formId:input.formId,requestId:input.requestId};
+ const project=(row:any)=>({_id:row.id,formId:row.formId,version:row.version,submittedAt:row.submittedAt});
+ try{const row=await Response.create({...key,version:input.version,fingerprint,answers,...(!draft.settings.allowMultipleResponses?{respondentKey:actorId}:{}),userEmail:draft.settings.collectEmail?input.userEmail:undefined,workspaceEvents:[pending(event('forms',form.organizationId,form.ownerId,form.id,'response.submitted'))]});return res.status(201).json(project(row));}
+ catch(e){if((e as {code?:number}).code!==11000)throw e;const row=await Response.findOne(key).select('+fingerprint');if(row?.fingerprint===fingerprint)return res.json(project(row));return res.status(409).json({error:'duplicate_response'});}
+ }catch{return res.status(400).json({error:'invalid_response'});}
 });
-
 // Get responses for a specific form
 router.get('/form/:formId', requireForms('read'), async (req, res) => {
   try {
     if(!await ownsForm(req.params.formId,res.locals.organizationId))return res.status(404).json({error:'Form not found'});
-    const responses = await Response.find({ formId: req.params.formId,organizationId:res.locals.organizationId }).sort({ submittedAt: -1 });
+    const responses = await Response.find({ formId: req.params.formId,organizationId:res.locals.organizationId }).sort({ submittedAt: -1 }).limit(100);
     res.json(responses);
   } catch (error) {
     res.status(500).json({ error: 'Failed to fetch responses' });

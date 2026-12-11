@@ -32,7 +32,8 @@ app.get('/api/health', (req, res) => {
 
 // Connect to MongoDB
 mongoose.connect(process.env.MONGODB_URI || 'mongodb://localhost:27017/typeform-clone')
-  .then(() => {
+  .then(async () => {
+    await Promise.all([Form.init(),Response.init()]);
     console.log('Connected to MongoDB');
     startMongoDrain(Form);startMongoDrain(Response);
     app.listen(PORT, process.env.HOST || '0.0.0.0', () => {

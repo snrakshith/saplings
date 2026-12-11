@@ -1,138 +1,25 @@
 import rateLimit from 'express-rate-limit';
 import express from 'express';
-import Form, { IForm } from '../models/Form';
+import Form from '../models/Form';
 import {event,pending} from '../../../../src/workspace-events.cjs';
-import { requireForms } from '../workspace-auth';
-
-const router = express.Router();
-router.use(rateLimit({ windowMs: 60_000, limit: 300, standardHeaders: 'draft-7', legacyHeaders: false }));
-
-
-// Get all forms
-router.get('/', requireForms('read'), async (req, res) => {
-  try {
-    const forms = await Form.find({organizationId:res.locals.organizationId,archived:{$ne:true}}).sort({ createdAt: -1 });
-    res.json(forms);
-  } catch (error) {
-    res.status(500).json({ error: 'Failed to fetch forms' });
-  }
+import {resolveWorkspaceActor} from '../../../../src/workspace-identity.cjs';
+import {requireForms} from '../workspace-auth';
+import {draftSchema,available} from '../form-rules';
+const router=express.Router();
+router.use(rateLimit({windowMs:60000,limit:300,standardHeaders:'draft-7',legacyHeaders:false}));
+const scope=(res:any,id?:string)=>({organizationId:res.locals.organizationId,archived:{$ne:true},...(id?{_id:id}:{})});
+const parse=(body:unknown)=>draftSchema.parse(body);
+router.get('/',requireForms('read'),async(_req,res)=>{try{res.json(await Form.find(scope(res)).sort({createdAt:-1}).limit(100));}catch{res.status(500).json({error:'forms_unavailable'});}});
+router.get('/public/:id',async(req,res)=>{
+ try{const form=await Form.findOne({_id:req.params.id,'settings.isPublished':true,archived:{$ne:true}});if(!form?.publication)return res.status(404).json({error:'not_found'});const draft=parse(form.publication.draft);if(!available(draft.settings))return res.status(404).json({error:'not_found'});
+ if(draft.settings.accessMode==='private'){const actor=await resolveWorkspaceActor(req.get('authorization'),'forms','read');if(actor.org!==form.organizationId)return res.status(404).json({error:'not_found'});}
+ res.set('Cache-Control','no-store').json({_id:form.id,...draft,version:form.publication.version,settings:{...draft.settings,isPublished:true}});
+ }catch{return res.status(404).json({error:'not_found'});}
 });
-
-// Explicit public read never exposes draft content or tenant metadata.
-router.get('/public/:id', async(req,res)=>{
-  try{
-    const form=await Form.findOne({_id:req.params.id,'settings.isPublished':true,organizationId:{$type:'string'},archived:{$ne:true}}).select('title description questions settings');
-    if(!form)return res.status(404).json({error:'Form not found'});
-    res.json(form);
-  }catch{return res.status(404).json({error:'Form not found'});}
-});
-router.get('/references/:id',requireForms('read'),async(req,res)=>{
- try{
-  if(!/^[a-f0-9]{24}$/i.test(req.params.id))return res.status(400).json({error:'invalid_reference'});
-  const form=await Form.findOne({_id:req.params.id,organizationId:res.locals.organizationId,archived:{$ne:true},'settings.isPublished':true}).select('_id organizationId').lean();
-  if(!form)return res.status(404).json({error:'reference_not_found'});
-  res.json({id:String(form._id),organizationId:form.organizationId});
- }catch{return res.status(503).json({error:'reference_unavailable'});}
-});
-// Get a specific form by ID
-router.get('/:id', requireForms('read'), async (req, res) => {
-  try {
-    const form = await Form.findOne({_id:req.params.id,organizationId:res.locals.organizationId,archived:{$ne:true}});
-    if (!form) {
-      return res.status(404).json({ error: 'Form not found' });
-    }
-    res.json(form);
-  } catch (error) {
-    res.status(500).json({ error: 'Failed to fetch form' });
-  }
-});
-
-// Create a new form
-router.post('/', requireForms('write'), async (req, res) => {
-  try {
-    const { title, description, questions, settings } = req.body;
-    
-    const form = new Form({
-      organizationId:res.locals.organizationId,ownerId:res.locals.actorId,
-      title,
-      description,
-      questions: questions || [],
-      settings: {
-        allowMultipleResponses: true,
-        collectEmail: false,
-        showProgressBar: true,
-        ...settings,
-        isPublished: false
-      }
-    });
-
-    await form.save();
-    res.status(201).json(form);
-  } catch (error) {
-    res.status(500).json({ error: 'Failed to create form' });
-  }
-});
-
-// Update a form
-router.put('/:id', requireForms('write'), async (req, res) => {
-  try {
-    const { title, description, questions, settings } = req.body;
-    
-    const form = await Form.findOneAndUpdate(
-      {_id:req.params.id,organizationId:res.locals.organizationId,archived:{$ne:true}},
-      {
-        title,
-        description,
-        questions,
-        ...(settings ? Object.fromEntries(Object.entries(settings).filter(([key])=>['allowMultipleResponses','collectEmail','showProgressBar'].includes(key)).map(([key,value])=>['settings.'+key,value])) : {})
-      },
-      { new: true, runValidators:true }
-    );
-
-    if (!form) {
-      return res.status(404).json({ error: 'Form not found' });
-    }
-
-    res.json(form);
-  } catch (error) {
-    res.status(500).json({ error: 'Failed to update form' });
-  }
-});
-
-// Publish/unpublish a form
-router.patch('/:id/publish', requireForms('write'), async (req, res) => {
-  try {
-    const { isPublished } = req.body;
-    if (typeof isPublished !== 'boolean') return res.status(400).json({ error: 'Invalid publication status' });
-    
-    const form = await Form.findOneAndUpdate(
-      {_id:req.params.id,organizationId:res.locals.organizationId,'settings.isPublished':{$ne:isPublished}},
-      {$set:{'settings.isPublished':isPublished},...(isPublished?{$push:{workspaceEvents:pending(event('forms',res.locals.organizationId,res.locals.actorId,req.params.id,'form.published'))}}:{})},
-      { new: true, runValidators:true }
-    );
-
-    if (!form) {
-      const existing=await Form.findOne({_id:req.params.id,organizationId:res.locals.organizationId,archived:{$ne:true}});
-      if(existing)return res.json(existing);
-      return res.status(404).json({error:'Form not found'});
-    }
-    res.json(form);
-  } catch (error) {
-    res.status(500).json({ error: 'Failed to update form status' });
-  }
-});
-
-// Delete a form
-router.delete('/:id', requireForms('write'), async (req, res) => {
-  try {
-    const form = await Form.findOneAndUpdate({_id:req.params.id,organizationId:res.locals.organizationId,archived:{$ne:true}},{$set:{archived:true,'settings.isPublished':false}},{new:true});
-    if (!form) {
-      return res.status(404).json({ error: 'Form not found' });
-    }
-    res.json({ message: 'Form deleted successfully' });
-  } catch (error) {
-    res.status(500).json({ error: 'Failed to delete form' });
-  }
-});
-
+router.get('/references/:id',requireForms('read'),async(req,res)=>{try{const form=await Form.findOne({...scope(res,req.params.id),'settings.isPublished':true});if(!form?.publication||!available(parse(form.publication.draft).settings))return res.status(404).json({error:'not_found'});res.json({id:form.id,organizationId:form.organizationId});}catch{res.status(404).json({error:'not_found'});}});
+router.get('/:id',requireForms('read'),async(req,res)=>{try{const form=await Form.findOne(scope(res,req.params.id));if(!form)return res.status(404).json({error:'not_found'});res.json(form);}catch{res.status(404).json({error:'not_found'});}});
+router.post('/',requireForms('write'),async(req,res)=>{try{const draft=parse({...req.body,questions:req.body.questions??[],settings:req.body.settings??{}});const row=await Form.create({...draft,organizationId:res.locals.organizationId,ownerId:res.locals.actorId,settings:{...draft.settings,isPublished:false}});res.status(201).json(row);}catch{res.status(400).json({error:'invalid_form'});}});
+router.put('/:id',requireForms('write'),async(req,res)=>{try{const old=await Form.findOne(scope(res,req.params.id));if(!old)return res.status(404).json({error:'not_found'});const draft=parse({...old.toObject(),...req.body,settings:{...old.settings,...req.body.settings}});const row=await Form.findOneAndUpdate({...scope(res,req.params.id),revision:old.revision},{$set:{...draft,settings:{...draft.settings,isPublished:old.settings.isPublished}},$inc:{revision:1}},{new:true,runValidators:true});if(!row)return res.status(409).json({error:'form_changed'});res.json(row);}catch{res.status(400).json({error:'invalid_form'});}});
+router.patch('/:id/publish',requireForms('write'),async(req,res)=>{try{if(typeof req.body.isPublished!=='boolean')return res.status(400).json({error:'invalid_status'});const old=await Form.findOne(scope(res,req.params.id));if(!old)return res.status(404).json({error:'not_found'});const draft=parse(old.toObject());if(req.body.isPublished&&!draft.questions.length)return res.status(400).json({error:'questions_required'});const row=await Form.findOneAndUpdate({...scope(res,req.params.id),revision:old.revision},{$set:{'settings.isPublished':req.body.isPublished,...(req.body.isPublished?{publication:{version:old.revision,draft}}:{})},$inc:{revision:1},...(req.body.isPublished?{$push:{workspaceEvents:pending(event('forms',old.organizationId,res.locals.actorId,old.id,'form.published'))}}:{})},{new:true});if(!row)return res.status(409).json({error:'form_changed'});res.json(row);}catch{res.status(400).json({error:'invalid_publication'});}});
+router.delete('/:id',requireForms('write'),async(req,res)=>{try{const row=await Form.findOneAndUpdate(scope(res,req.params.id),{$set:{archived:true,'settings.isPublished':false},$inc:{revision:1}});if(!row)return res.status(404).json({error:'not_found'});res.json({message:'Archived'});}catch{res.status(500).json({error:'archive_failed'});}});
 export default router;

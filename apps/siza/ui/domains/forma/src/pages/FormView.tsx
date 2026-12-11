@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { useParams } from 'react-router-dom';
 import styled from 'styled-components';
 import { formAPI, responseAPI } from '../services/api';
@@ -72,9 +72,11 @@ const LoadingContainer = styled.div`
 
 const FormView: React.FC = () => {
   const { id } = useParams<{ id: string }>();
+  const request=useRef<{id:string;fingerprint:string}|null>(null);
   const [form, setForm] = useState<Form | null>(null);
   const [loading, setLoading] = useState(true);
   const [submitted, setSubmitted] = useState(false);
+  const [submitError,setSubmitError]=useState('');
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
@@ -99,11 +101,12 @@ const FormView: React.FC = () => {
     if (!form || !id) return;
 
     try {
-      await responseAPI.submit(id, answers, userEmail);
+      const fingerprint=JSON.stringify([id,form.version,answers,userEmail]);if(request.current?.fingerprint!==fingerprint)request.current={id:crypto.randomUUID(),fingerprint};
+      if(!form.version)throw Error('Missing publication version');await responseAPI.submit(id,answers,userEmail,form.version,request.current.id);
       setSubmitted(true);
     } catch (error) {
       console.error('Failed to submit response:', error);
-      setError('Failed to submit response. Please try again.');
+      setSubmitError('Failed to submit response. Check your answers or reload if publication changed.');
     }
   };
 
@@ -170,6 +173,7 @@ const FormView: React.FC = () => {
         </FormHeader>
 
         <FormContent>
+          {submitError&&<p role="alert">{submitError}</p>}
           <FormRenderer
             form={form}
             onSubmit={handleSubmit}

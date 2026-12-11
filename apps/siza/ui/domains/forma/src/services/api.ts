@@ -11,9 +11,8 @@ const api = axios.create({
 });
 
 api.interceptors.request.use(config=>{
-  const publicRequest=config.url?.startsWith('/forms/public/')||(config.method==='post'&&config.url==='/responses');
   const token=sessionStorage.getItem('sapling_token');
-  if(!publicRequest&&token)config.headers.Authorization='Bearer '+token;
+  if(token)config.headers.Authorization='Bearer '+token;
   return config;
 });
 // Form API
@@ -54,12 +53,12 @@ export const responseAPI = {
   submit: async (
     formId: string,
     answers: any[],
-    userEmail?: string
+    userEmail: string|undefined, version:number, requestId:string
   ): Promise<Response> => {
     const response = await api.post("/responses", {
       formId,
       answers,
-      userEmail,
+      userEmail,version,requestId,
     });
     return response.data;
   },
