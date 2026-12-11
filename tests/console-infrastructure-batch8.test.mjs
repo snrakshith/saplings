@@ -15,11 +15,11 @@ import {
   remediationPreview,
   rollbackVerification,
   readinessRunner,
-} from '../console/src/server/infrastructure-batch8.ts';
+} from '../platforms/podium/src/server/infrastructure-batch8.ts';
 import {
   createBatch8AwsFixture,
   createBatch8DeploymentFixture,
-} from '../console/fixtures/infrastructure-batch8.mjs';
+} from '../platforms/podium/fixtures/infrastructure-batch8.mjs';
 
 const target = {
   project: 'portal',
@@ -360,7 +360,7 @@ test('IDP-09-046 concurrent worker CAS and active fencing guard', async () => {
 });
 
 test('AWS host graph validates cluster links and includes only bound workloads', async () => {
-  const { hostAwsInventory } = await import('../console/src/server/host-providers.ts');
+  const { hostAwsInventory } = await import('../platforms/podium/src/server/host-providers.ts');
   const fixture = createBatch8AwsFixture();
   const send = async (_url, options) => {
     const { scope, service, limit, cursor } = JSON.parse(options.body);

@@ -1,8 +1,8 @@
 import assert from 'node:assert/strict';
 import { test } from 'vitest';
 import { InMemoryStore } from '../packages/sdk/dist/index.js';
-import { identityProvisioning } from '../console/src/server/identity-provisioning.ts';
-import { operatorMayAccess } from '../console/src/server/middleware/operator-policy.ts';
+import { identityProvisioning } from '../platforms/podium/src/server/identity-provisioning.ts';
+import { operatorMayAccess } from '../platforms/podium/src/server/middleware/operator-policy.ts';
 const target = { projectId: 'portal', tenantId: 'tenant-a', environment: 'test' };
 const config = [
   {

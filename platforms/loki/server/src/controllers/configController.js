@@ -21,6 +21,7 @@ export const createConfig = async (req, res) => {
       return res.status(400).json({ message: "name and data are required" });
     }
 
+    if (typeof name !== 'string' || !name.trim()) return res.status(400).json({ message: 'Invalid config name' });
     // Get latest config by name
     const latestConfig = await config.findOne({ name }).sort({ createdAt: -1 });
 

@@ -1,6 +1,6 @@
 import { useState, useRef } from 'react';
 import { Button } from '@saplings/murphi-ui';
-import { createMemoryOfflineStore, createOfflineQueue } from '@saplings/offline';
+import { createMemoryOfflineStore, createOfflineQueue } from '@saplings/sdk/offline';
 import { ConsoleError, message } from '../../api.js';
 import type { customerApi, CustomerOverview } from '../../customer-api.js';
 

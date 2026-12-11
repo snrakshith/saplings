@@ -1,10 +1,10 @@
 import assert from 'node:assert/strict';
 import { DatabaseSync } from 'node:sqlite';
 import { test } from 'vitest';
-import { createReferralClaims } from '../packages/growth/src/index.ts';
+import { createReferralClaims } from '../packages/sdk/src/growth/index.ts';
 import { createMiner } from '../packages/miner/src/index.ts';
-import { createRemoteConfig } from '../packages/remote-config/src/index.ts';
-import { seedCampaignAnalytics } from '../console/fixtures/campaign-analytics.mjs';
+import { createRemoteConfig } from '../packages/uikit/src/remote-config/index.ts';
+import { seedCampaignAnalytics } from '../platforms/podium/fixtures/campaign-analytics.mjs';
 
 const day = 86400000,
   now = Date.parse('2026-12-05T00:00:00.000Z');

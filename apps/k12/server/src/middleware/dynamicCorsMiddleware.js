@@ -20,7 +20,7 @@ export const dynamicCors = (req, res, next) => {
     // Handle preflight requests
     if (method === 'OPTIONS') {
       // Check if origin is allowed
-      const isAllowedOrigin = isOriginAllowed(origin, corsConfig.allowedOrigins);
+      const isAllowedOrigin = isOriginAllowed(origin, corsConfig.allowedOrigins, corsConfig.allowCredentials);
       
       if (!isAllowedOrigin) {
         if (loggingConfig.enabled) {
@@ -55,7 +55,7 @@ export const dynamicCors = (req, res, next) => {
     }
     
     // Handle actual requests
-    const isAllowedOrigin = isOriginAllowed(origin, corsConfig.allowedOrigins);
+    const isAllowedOrigin = isOriginAllowed(origin, corsConfig.allowedOrigins, corsConfig.allowCredentials);
     const isAllowedMethod = corsConfig.allowedMethods.includes(method);
     
     if (!isAllowedOrigin) {
@@ -102,23 +102,20 @@ export const dynamicCors = (req, res, next) => {
  * @param {Array} allowedOrigins - Array of allowed origins
  * @returns {boolean} True if origin is allowed
  */
-const isOriginAllowed = (origin, allowedOrigins) => {
-  if (!origin) {
-    // Allow requests without origin (e.g., from Postman, curl)
-    return true;
-  }
-  
-  return allowedOrigins.includes(origin) || 
-         allowedOrigins.includes('*') ||
-         allowedOrigins.some(allowed => {
-           // Support for wildcard subdomains
-           if (allowed.includes('*')) {
-             const pattern = allowed.replace(/\*/g, '.*');
-             const regex = new RegExp(`^${pattern}$`);
-             return regex.test(origin);
-           }
-           return false;
-         });
+const isOriginAllowed = (origin, allowedOrigins, allowCredentials = false) => {
+  if (!origin) return true;
+  if (typeof origin !== 'string' || origin === 'null') return false;
+  // Credentialed cross-origin requests require an explicit, exact origin.
+  if (allowedOrigins.includes(origin)) return true;
+  if (allowCredentials) return false;
+  if (allowedOrigins.includes('*')) return true;
+  return allowedOrigins.some(allowed => {
+    if (!allowed.includes('*')) return false;
+    const pattern = allowed.split('*').map(part =>
+      part.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
+    ).join('[^./:]+');
+    return new RegExp(`^${pattern}$`).test(origin);
+  });
 };
 
 /**
@@ -128,24 +125,21 @@ const isOriginAllowed = (origin, allowedOrigins) => {
  * @param {string} origin - Request origin
  */
 const setCorsHeaders = (res, corsConfig, origin) => {
-  // Set Access-Control-Allow-Origin
-  if (corsConfig.allowedOrigins.includes('*')) {
-    res.set('Access-Control-Allow-Origin', '*');
-  } else {
-    res.set('Access-Control-Allow-Origin', origin || corsConfig.allowedOrigins[0]);
+  res.vary('Origin');
+  if (origin && corsConfig.allowedOrigins.includes(origin)) {
+    res.set('Access-Control-Allow-Origin', origin);
+    if (corsConfig.allowCredentials) res.set('Access-Control-Allow-Credentials', 'true');
+  } else if (!corsConfig.allowCredentials && origin &&
+      isOriginAllowed(origin, corsConfig.allowedOrigins, false)) {
+    res.set('Access-Control-Allow-Origin', corsConfig.allowedOrigins.includes('*') ? '*' : origin);
   }
-  
+
   // Set Access-Control-Allow-Methods
   res.set('Access-Control-Allow-Methods', corsConfig.allowedMethods.join(', '));
   
   // Set Access-Control-Allow-Headers
   if (corsConfig.allowedHeaders) {
     res.set('Access-Control-Allow-Headers', corsConfig.allowedHeaders.join(', '));
-  }
-  
-  // Set Access-Control-Allow-Credentials if needed
-  if (corsConfig.allowCredentials) {
-    res.set('Access-Control-Allow-Credentials', 'true');
   }
   
   // Set Access-Control-Max-Age for preflight caching
@@ -177,7 +171,7 @@ export const routeSpecificCors = (allowedOrigins) => {
       
       // Handle preflight requests
       if (method === 'OPTIONS') {
-        const isAllowedOrigin = isOriginAllowed(origin, originsToCheck);
+        const isAllowedOrigin = isOriginAllowed(origin, originsToCheck, corsConfig.allowCredentials);
         
         if (!isAllowedOrigin) {
           if (loggingConfig.enabled) {
@@ -195,7 +189,7 @@ export const routeSpecificCors = (allowedOrigins) => {
       }
       
       // Handle actual requests
-      const isAllowedOrigin = isOriginAllowed(origin, originsToCheck);
+      const isAllowedOrigin = isOriginAllowed(origin, originsToCheck, corsConfig.allowCredentials);
       
       if (!isAllowedOrigin) {
         if (loggingConfig.enabled) {
@@ -265,22 +259,19 @@ export const corsWithErrorHandler = (errorHandler) => {
  * Use this only in development environment
  */
 export const devCors = (req, res, next) => {
-  // Allow all origins in development
+  if (process.env.NODE_ENV === 'production') return dynamicCors(req, res, next);
+  const config = getCorsConfig();
   const origin = req.headers.origin;
-  
-  if (req.method === 'OPTIONS') {
-    res.set({
-      'Access-Control-Allow-Origin': origin || '*',
-      'Access-Control-Allow-Methods': 'GET, POST, PUT, DELETE, OPTIONS, PATCH',
-      'Access-Control-Allow-Headers': 'Content-Type, Authorization, X-Requested-With',
-      'Access-Control-Allow-Credentials': 'true',
-      'Access-Control-Max-Age': '86400'
-    });
-    return res.status(200).end();
-  }
-  
-  res.set('Access-Control-Allow-Origin', origin || '*');
-  res.set('Access-Control-Allow-Credentials', 'true');
-  
+  const allowed = config.allowedOrigins ?? [];
+  const credentialed = Boolean(config.allowCredentials && origin && allowed.includes(origin));
+  setCorsHeaders(res, {
+    ...config,
+    allowedOrigins: credentialed ? allowed : ['*'],
+    allowCredentials: credentialed,
+    allowedMethods: ['GET', 'POST', 'PUT', 'DELETE', 'OPTIONS', 'PATCH'],
+    allowedHeaders: ['Content-Type', 'Authorization', 'X-Requested-With'],
+    maxAge: 86400,
+  }, origin);
+  if (req.method === 'OPTIONS') return res.status(200).end();
   next();
 };

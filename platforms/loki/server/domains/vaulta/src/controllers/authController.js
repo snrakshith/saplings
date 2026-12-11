@@ -55,6 +55,7 @@ export const login = async (req, res) => {
   try {
     const { email, password } = req.body;
 
+    if (typeof email !== 'string' || typeof password !== 'string') return res.status(400).json({ success: false, message: 'Invalid credentials' });
     // Find user by email
     const user = await User.findOne({ email });
     if (!user) {

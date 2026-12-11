@@ -1,7 +1,7 @@
 import { test } from 'vitest';
 import assert from 'node:assert/strict';
-import { createDeepLinkResolver } from '../packages/client/src/deep-links.ts';
-import { evaluateRollout, releaseSupported } from '../packages/remote-config/src/rollout.ts';
+import { createDeepLinkResolver } from '../packages/uikit/src/client/deep-links.ts';
+import { evaluateRollout, releaseSupported } from '../packages/uikit/src/remote-config/rollout.ts';
 import { createLocalTelemetry } from '../packages/observability/src/native.ts';
 
 test('links are exact and cannot bypass session gates', () => {

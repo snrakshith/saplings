@@ -6,7 +6,7 @@ import generateToken from '../utils/generateToken.js';
 export const registerUser = asyncHandler(async (req, res) => {
   const { name, email, password } = req.body;
 
-  if (!name || !email || !password) {
+  if (typeof name !== 'string' || !name || typeof email !== 'string' || !email || typeof password !== 'string' || !password) {
     res.status(400);
     throw new Error('Please provide name, email, and password');
   }
@@ -40,6 +40,10 @@ export const registerUser = asyncHandler(async (req, res) => {
 
 export const loginUser = asyncHandler(async (req, res) => {
   const { email, password } = req.body;
+  if (typeof email !== 'string' || typeof password !== 'string') {
+    res.status(401);
+    throw new Error('Invalid credentials');
+  }
 
   const user = await User.findOne({ email }).select('+password');
 

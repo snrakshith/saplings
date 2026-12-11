@@ -8,6 +8,7 @@ import { HTTP_STATUS } from '../../config/constants.js';
 export const shareItem = async (req, res) => {
   try {
     const { itemId, itemType, sharedWith, permissions, expiresAt } = req.body;
+    if (typeof itemId !== 'string' || typeof sharedWith !== 'string' || (itemType !== 'File' && itemType !== 'Folder')) return res.status(400).json({ success: false, message: 'Invalid share details' });
     const userId = req.user._id;
 
     // Validate item exists and user owns it

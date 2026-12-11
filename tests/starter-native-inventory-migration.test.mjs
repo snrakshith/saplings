@@ -2,7 +2,7 @@ import { test } from 'vitest';
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
 import { InMemoryStore } from '../packages/sdk/dist/index.js';
-import { openNativeStorageBroker } from '../console/storage-broker/native-broker.mjs';
+import { openNativeStorageBroker } from '../platforms/podium/storage-broker/native-broker.mjs';
 import {
   reviewNativeInventoryMigration,
   applyNativeInventoryMigration,

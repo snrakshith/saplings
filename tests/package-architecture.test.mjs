@@ -86,8 +86,17 @@ test('checked-in operational diagrams are accessible, linked and preserved by pa
       writeFileSync(join(destination, 'assets', 'architecture', name), svg);
     }
     const priority = new Set(['kingsman', 'harbor', 'miner']);
-    for (const { name } of packages) {
-      const path = join('packages', name + '.mdx');
+    const moduleGuides = ['uikit', 'sdk-domains'].flatMap((group) =>
+      readdirSync(join(source, group))
+        .filter((file) => file.endsWith('.mdx'))
+        .map((file) => ({ name: file.slice(0, -4), path: join(group, file) })),
+    );
+    const guides = [
+      ...packages.map(({ name }) => ({ name, path: join('packages', name + '.mdx') })),
+      ...moduleGuides,
+    ];
+    for (const group of ['uikit', 'sdk-domains']) mkdirSync(join(destination, group));
+    for (const { name, path } of guides) {
       const guide = readFileSync(join(source, path), 'utf8');
       const links = [
         ...guide.matchAll(/!\[([^\]]+)\]\(\/assets\/architecture\/([a-z0-9-]+\.svg)\)/g),
@@ -136,7 +145,7 @@ test('checked-in operational diagrams are accessible, linked and preserved by pa
     const overviewAssets = readdirSync(join(source, 'assets', 'capabilities'))
       .filter((name) => name.endsWith('.svg'))
       .sort();
-    assert.deepEqual(overviewAssets, packages.map(({ name }) => name + '.svg').sort());
+    assert.deepEqual(overviewAssets, [...new Set(guides.map(({ name }) => name + '.svg'))].sort());
     const infra = readFileSync(join(source, 'architecture/infrastructure.mdx'), 'utf8');
     for (const [, asset] of infra.matchAll(
       /!\[[^\]]+\]\(\/assets\/architecture\/([a-z0-9-]+\.svg)\)/g,

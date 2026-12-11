@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
 import { test } from 'vitest';
 import { InMemoryStore } from '../packages/sdk/dist/index.js';
-import { identityProvisioning } from '../console/src/server/identity-provisioning.ts';
+import { identityProvisioning } from '../platforms/podium/src/server/identity-provisioning.ts';
 test('approved identity artifact is immutable, revision and target scoped and absent from public state', async () => {
   const target = { projectId: 'portal', tenantId: 'tenant-a', environment: 'test' },
     store = new InMemoryStore();

@@ -114,7 +114,7 @@ test('live PostgreSQL: retained transaction handles cannot access pooled connect
 });
 
 import { transactionalHttpOperation, TransactionalEventConsumer } from '@saplings/sdk';
-import { MemoryEventJournal, RealtimeHub } from '@saplings/realtime';
+import { MemoryEventJournal, RealtimeHub } from '@saplings/sdk/realtime';
 test('live PostgreSQL: transactional mutation replay and durable consumer commit', async () => {
   if (!process.env.TEST_DATABASE_URL) throw Error('TEST_DATABASE_URL required');
   const pool = new pg.Pool({ connectionString: process.env.TEST_DATABASE_URL }),
@@ -256,7 +256,7 @@ test('live PostgreSQL: offboarding fences resource access and durable job admiss
 });
 
 test('live PostgreSQL: approvals and indexed Miner queries preserve tenant boundaries', async () => {
-  const { createRemoteConfig } = await import('../../packages/remote-config/dist/index.js');
+  const { createRemoteConfig } = await import('@saplings/uikit/remote-config');
   const { createMiner } = await import('../../packages/miner/dist/index.js');
   const pool = new pg.Pool({ connectionString: process.env.TEST_DATABASE_URL });
   const store = new DrizzleStore(drizzle(pool));

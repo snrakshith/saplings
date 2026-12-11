@@ -29,7 +29,10 @@ const releaseId = (v: unknown): v is string =>
   typeof v === 'string' && /^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/.test(v);
 export function requiredReleaseGates(): string[] {
   const ids: unknown = JSON.parse(
-    readFileSync(new URL('../../../scripts/release/required-gates.json', import.meta.url), 'utf8'),
+    readFileSync(
+      new URL('../../../../scripts/release/required-gates.json', import.meta.url),
+      'utf8',
+    ),
   );
   if (
     !Array.isArray(ids) ||

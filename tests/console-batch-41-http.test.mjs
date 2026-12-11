@@ -2,8 +2,8 @@ import assert from 'node:assert/strict';
 import { once } from 'node:events';
 import { request } from 'node:http';
 import { test } from 'vitest';
-import { createConsoleApp } from '../console/src/server/app.ts';
-import { ConsoleStore } from '../console/src/server/store.ts';
+import { createConsoleApp } from '../platforms/podium/src/server/app.ts';
+import { ConsoleStore } from '../platforms/podium/src/server/store.ts';
 
 test('sensitive responses remain non-cacheable on early rejection and disabled browser auth', async () => {
   const store = new ConsoleStore(':memory:');

@@ -4,7 +4,7 @@ import {
   examples,
   invalidExamples,
   validateExample,
-} from '../console/src/web/catalog/validation-playground.ts';
+} from '../platforms/podium/src/web/catalog/validation-playground.ts';
 test('all fixture schemas accept valid examples and reject invalid inputs', async () => {
   for (const key of Object.keys(examples)) {
     assert.equal((await validateExample(key, examples[key])).success, true, key);

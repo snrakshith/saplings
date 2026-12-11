@@ -4,7 +4,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { test } from 'vitest';
 import { buildEvidenceManifest } from '../scripts/console-evidence-manifest.mjs';
-import { parseQualityEvidence } from '../console/src/web/catalog/quality-evidence.ts';
+import { parseQualityEvidence } from '../platforms/podium/src/web/catalog/quality-evidence.ts';
 
 test('CI manifest binds checkout and bytes, records missing artifacts without claiming acceptance', () => {
   const dir = mkdtempSync(join(tmpdir(), 'console-evidence-'));

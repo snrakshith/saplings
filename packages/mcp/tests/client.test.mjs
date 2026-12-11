@@ -9,8 +9,8 @@ import { createAuthorizedHttpApp, loadSnapshot } from '../dist/index.js';
 test('official clients discover and use only their verified package snapshot', async () => {
   const snapshot = loadSnapshot();
   const visible = new Map([
-    ['first', '@saplings/client'],
-    ['second', '@saplings/forms'],
+    ['first', '@saplings/uikit'],
+    ['second', '@saplings/data-grid'],
   ]);
   const app = createAuthorizedHttpApp({
     authorize: async (token) =>

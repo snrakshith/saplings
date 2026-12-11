@@ -3,7 +3,7 @@ import { test } from 'vitest';
 import {
   searchFixture,
   simulateGeneration,
-} from '../console/src/web/catalog/developer-playground.ts';
+} from '../platforms/podium/src/web/catalog/developer-playground.ts';
 
 test('AI fixture enforces actual generation budget before dispatch and settles usage', async () => {
   const result = await simulateGeneration('hello', 20, 8);

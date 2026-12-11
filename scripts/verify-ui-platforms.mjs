@@ -25,9 +25,14 @@ const webIndex = fs.readFileSync('packages/murphi-ui/src/components/index.ts', '
 for (const dir of webDirs)
   if (!webIndex.includes(`./${dir}/index.js`)) throw Error('Web component not exported: ' + dir);
 function sourceFiles(dir) {
-  return fs.readdirSync(dir,{withFileTypes:true}).flatMap(e=>{const p=path.join(dir,e.name);return e.isDirectory()?sourceFiles(p):e.name.endsWith('.tsx')?[p]:[];});
+  return fs.readdirSync(dir, { withFileTypes: true }).flatMap((e) => {
+    const p = path.join(dir, e.name);
+    return e.isDirectory() ? sourceFiles(p) : e.name.endsWith('.tsx') ? [p] : [];
+  });
 }
-const nativeSources=sourceFiles('packages/murph-appui/src/components').map(f=>fs.readFileSync(f,'utf8')).join('\n');
+const nativeSources = sourceFiles('packages/murph-appui/src/components')
+  .map((f) => fs.readFileSync(f, 'utf8'))
+  .join('\n');
 const native = webDirs.filter((name) =>
   new RegExp(`export\\s+(?:function|const)\\s+${name}\\b`).test(nativeSources),
 );

@@ -1,17 +1,17 @@
-# @saplings/client
+# @saplings/uikit/client
 
 Typed, application-defined JSON endpoints for browser and Node fetch clients.
 
 ## Install
 
 ```bash
-npm install @saplings/client
+npm install @saplings/uikit
 ```
 
 ## Quick start
 
 ```ts
-import { createClient, type Endpoint } from '@saplings/client';
+import { createClient, type Endpoint } from '@saplings/uikit/client';
 
 type Project = { id: string };
 const getProject: Endpoint<string, Project> = {
@@ -38,7 +38,7 @@ Run the workspace build and `pnpm test` after making changes. Confirm applicatio
 ## Query parameters
 
 ```ts
-import { withQuery } from '@saplings/client';
+import { withQuery } from '@saplings/uikit/client';
 const path = withQuery('/api/projects', { query: 'design & research', page: 0 });
 ```
 
@@ -53,7 +53,7 @@ does not automatically retry unsafe operations.
 ## Typed starter session
 
 ```ts
-import { createStarterSessionClient } from '@saplings/client';
+import { createStarterSessionClient } from '@saplings/uikit/client';
 
 const session = createStarterSessionClient({ baseUrl: location.origin, readRetries: 1 });
 await session.change({ login, password });

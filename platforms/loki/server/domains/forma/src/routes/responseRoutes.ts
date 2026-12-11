@@ -11,6 +11,7 @@ router.use(rateLimit({ windowMs: 60_000, limit: 300, standardHeaders: 'draft-7',
 router.post('/', async (req, res) => {
   try {
     const { formId, answers, userEmail } = req.body;
+    if (typeof formId !== 'string' || (userEmail !== undefined && typeof userEmail !== 'string')) return res.status(400).json({ error: 'Invalid response details' });
 
     // Check if form exists and is published
     const form = await Form.findById(formId);

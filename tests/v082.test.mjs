@@ -19,7 +19,7 @@ import {
   RedisStreamJournal,
   RealtimeHub,
   ReplayGapError,
-} from '@saplings/realtime';
+} from '@saplings/sdk/realtime';
 import { runScan } from '@saplings/security';
 const ctx = { tenantId: 'tenant-a', actorId: 'owner', permissions: ['*'] };
 const principal = { tenantId: 'tenant-a', userId: 'owner' };

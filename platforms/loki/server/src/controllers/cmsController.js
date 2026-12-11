@@ -82,6 +82,7 @@ export const saveDocument = async (req, res) => {
       });
     }
 
+    if (typeof type !== 'string' || !type.trim()) return res.status(400).json({ message: 'Invalid document type' });
     // Find existing document
     let document = await CMSDocument.findOne({ type });
     

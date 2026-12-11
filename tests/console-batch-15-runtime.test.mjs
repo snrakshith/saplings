@@ -3,8 +3,8 @@ import { test } from 'vitest';
 import {
   createBoundTenantRuntime,
   projectRuntimeStatus,
-} from '../console/src/server/runtime-tenant-bound.ts';
-import { createHostTenantRuntime } from '../console/src/server/runtime-tenant-host.ts';
+} from '../platforms/podium/src/server/runtime-tenant-bound.ts';
+import { createHostTenantRuntime } from '../platforms/podium/src/server/runtime-tenant-host.ts';
 
 const scope = { projectId: 'alpha', tenantId: 'north', environment: 'development' };
 const record = { name: 'North', region: 'default', status: 'active', revision: 1 };

@@ -90,9 +90,9 @@ test('reference generators return bundled files and no arbitrary path access', a
   assert.ok(preview.files.some((file) => file.path.endsWith('/Chart.yaml')));
   await expectToolError(session, 'configure_auth', { path: '/etc/passwd' });
   const result = await invoke(session, 3, 'analyze_project', {
-    manifest: '{"dependencies":{"@saplings/client":"0.3.0"}}',
+    manifest: '{"dependencies":{"@saplings/uikit":"0.2.0"}}',
   });
-  assert.deepEqual(JSON.parse(result.content[0].text).declared, ['@saplings/client']);
+  assert.deepEqual(JSON.parse(result.content[0].text).declared, ['@saplings/uikit']);
 });
 
 test('observability preview matches the canonical local examples and never executes commands', async () => {
@@ -164,7 +164,7 @@ test('exact-version API lookup and AWS previews are bounded', async () => {
   const session = await connect();
   const list = await invoke(session, 1, 'list_packages');
   const entries = JSON.parse(list.content[0].text);
-  const client = entries.find((entry) => entry.name === '@saplings/client');
+  const client = entries.find((entry) => entry.name === '@saplings/uikit');
   const contract = await invoke(session, 2, 'get_package_contract', {
     package: client.name,
     version: client.version,
@@ -278,28 +278,26 @@ test('authorized HTTP uses only the verified principal for snapshot selection', 
 test('declaration snapshots expose exact files without arbitrary filesystem access', async () => {
   const session = await connect();
   const list = await invoke(session, 1, 'list_packages');
-  const client = JSON.parse(list.content[0].text).find(
-    (entry) => entry.name === '@saplings/client',
-  );
+  const client = JSON.parse(list.content[0].text).find((entry) => entry.name === '@saplings/uikit');
   assert.equal(Object.hasOwn(client, 'declarationSnapshot'), false);
   const contract = await invoke(session, 2, 'get_package_contract', {
     package: client.name,
     version: client.version,
   });
   const metadata = JSON.parse(contract.content[0].text);
-  assert.ok(metadata.declarationFiles.includes('dist/index.d.ts'));
-  const args = { package: client.name, version: client.version, path: 'dist/index.d.ts' };
+  assert.ok(metadata.declarationFiles.includes('dist/client/index.d.ts'));
+  const args = { package: client.name, version: client.version, path: 'dist/client/index.d.ts' };
   const declaration = await invoke(session, 3, 'get_package_declaration', args);
   const root = JSON.parse(declaration.content[0].text);
   assert.equal(
     root.content,
-    readFileSync(new URL('../../client/dist/index.d.ts', import.meta.url), 'utf8'),
+    readFileSync(new URL('../../uikit/dist/client/index.d.ts', import.meta.url), 'utf8'),
   );
   assert.match(root.content, /export \* from ['"]\.\/client\.js['"]/);
-  assert.ok(metadata.declarationFiles.includes('dist/client.d.ts'));
+  assert.ok(metadata.declarationFiles.includes('dist/client/client.d.ts'));
   const module = await invoke(session, 6, 'get_package_declaration', {
     ...args,
-    path: 'dist/client.d.ts',
+    path: 'dist/client/client.d.ts',
   });
   assert.match(JSON.parse(module.content[0].text).content, /function createClient\(/);
   const denied = await invoke(session, 4, 'get_package_declaration', {
@@ -530,7 +528,7 @@ test('materialized React profiles typecheck and build against the actual workspa
       const modules = join(frontend, 'node_modules');
       mkdirSync(join(modules, '@saplings'), { recursive: true });
       mkdirSync(join(modules, '@types'), { recursive: true });
-      for (const name of ['forms', 'data-grid', 'charts', 'client']) {
+      for (const name of ['uikit', 'data-grid', 'charts']) {
         symlinkSync(join(root, 'packages', name), join(modules, '@saplings', name), 'junction');
       }
       for (const name of ['react', 'react-dom', 'vite', '@types/react', '@types/react-dom']) {

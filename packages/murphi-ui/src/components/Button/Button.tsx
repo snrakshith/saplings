@@ -51,7 +51,10 @@ const StyledButton = styled('button', {
   border-radius: ${(props) => `${(props.theme as MurphUITheme).shape.borderRadius}px`};
   width: ${(props) => (props.fullWidth ? '100%' : 'auto')};
   gap: 8px;
-  &:focus-visible { outline: 2px solid currentColor; outline-offset: 3px; }
+  &:focus-visible {
+    outline: 2px solid currentColor;
+    outline-offset: 3px;
+  }
   transition: all 0.2s ease-in-out;
   opacity: ${(props) => (props.disabled || props.loading ? 0.6 : 1)};
   pointer-events: ${(props) => (props.disabled || props.loading ? 'none' : 'auto')};
@@ -64,32 +67,45 @@ const StyledButton = styled('button', {
   }}
 `;
 
-export const Button = React.forwardRef<HTMLButtonElement,ButtonProps>(({
-  children,
-  startIcon,
-  endIcon,
-  loadingContent = 'Loading...',
-  variant = 'primary',
-  size = 'medium',
-  fullWidth = false,
-  loading = false,
-  disabled = false,
-  ...props
-},ref) => {
-  return (
-    <StyledButton
-      ref={ref}
-      variant={variant}
-      size={size}
-      fullWidth={fullWidth}
-      loading={loading}
-      {...props}
-      disabled={disabled || loading}
-      aria-busy={loading || props['aria-busy']}
-    >
-      {loading ? loadingContent : <>{startIcon}{children}{endIcon}</>}
-    </StyledButton>
-  );
-});
+export const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
+  (
+    {
+      children,
+      startIcon,
+      endIcon,
+      loadingContent = 'Loading...',
+      variant = 'primary',
+      size = 'medium',
+      fullWidth = false,
+      loading = false,
+      disabled = false,
+      ...props
+    },
+    ref,
+  ) => {
+    return (
+      <StyledButton
+        ref={ref}
+        variant={variant}
+        size={size}
+        fullWidth={fullWidth}
+        loading={loading}
+        {...props}
+        disabled={disabled || loading}
+        aria-busy={loading || props['aria-busy']}
+      >
+        {loading ? (
+          loadingContent
+        ) : (
+          <>
+            {startIcon}
+            {children}
+            {endIcon}
+          </>
+        )}
+      </StyledButton>
+    );
+  },
+);
 
 Button.displayName = 'Button';

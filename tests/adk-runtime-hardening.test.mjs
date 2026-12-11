@@ -1,6 +1,6 @@
 import { test } from 'vitest';
 import assert from 'node:assert/strict';
-import { LocalBroker } from '../packages/realtime/dist/index.js';
+import { LocalBroker } from '../packages/sdk/dist/realtime/index.js';
 import { MemoryCache } from '../packages/middleware/dist/index.js';
 import { RedisCache } from '../packages/adapters/dist/cache/redis.js';
 import { EventService, ResourceService } from '../packages/sdk/dist/index.js';

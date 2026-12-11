@@ -1,13 +1,16 @@
 import assert from 'node:assert/strict';
 import { test } from 'vitest';
-import { parseMessageCatalog, auditMessageCatalog } from '../packages/i18n/src/catalog-audit.ts';
+import {
+  parseMessageCatalog,
+  auditMessageCatalog,
+} from '../packages/uikit/src/i18n/catalog-audit.ts';
 import {
   productRetention,
   createProductAnalytics,
   registerProductSchemas,
 } from '../packages/miner/src/product-analytics.ts';
 import { createEngine } from '../packages/miner/src/engine.ts';
-import { utcWindow } from '../console/src/web/services/product-window.mjs';
+import { utcWindow } from '../platforms/podium/src/web/services/product-window.mjs';
 const day = 86400000,
   start = Date.parse('2026-12-01'),
   end = start + 3 * day;

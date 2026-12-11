@@ -85,6 +85,7 @@ router.put('/:id', async (req, res) => {
 router.patch('/:id/publish', async (req, res) => {
   try {
     const { isPublished } = req.body;
+    if (typeof isPublished !== 'boolean') return res.status(400).json({ error: 'Invalid publication status' });
     
     const form = await Form.findByIdAndUpdate(
       req.params.id,

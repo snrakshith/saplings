@@ -9,7 +9,7 @@ import {
   Button,
 } from '@saplings/murph-appui';
 import { useLocalWorkspace } from '../../data/context';
-import { evaluateRollout } from '@saplings/remote-config/browser';
+import { evaluateRollout } from '@saplings/uikit/remote-config/browser';
 import { appVersion } from '../../config';
 import type { ScreenProps } from '../../navigation/types';
 

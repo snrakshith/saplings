@@ -3,12 +3,12 @@ import { createHash, randomBytes } from 'node:crypto';
 import { mkdtempSync, writeFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { acquireWriterLock } from '../console/src/server/writer-lock.ts';
+import { acquireWriterLock } from '../platforms/podium/src/server/writer-lock.ts';
 import { createKubectlRunner } from '../packages/infra/dist/node.js';
 import { once } from 'node:events';
 import { test } from 'vitest';
-import { createConsoleApp } from '../console/src/server/app.ts';
-import { ConsoleStore } from '../console/src/server/store.ts';
+import { createConsoleApp } from '../platforms/podium/src/server/app.ts';
+import { ConsoleStore } from '../platforms/podium/src/server/store.ts';
 import {
   createInfisicalStatusReader,
   createMockDeploymentProvider,

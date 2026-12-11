@@ -1,5 +1,5 @@
 import type { Session } from '../auth/SessionFields.js';
-import { useCounter } from '@saplings/hooks';
+import { useCounter } from '@saplings/uikit/hooks';
 import { Button, Card } from '@saplings/murphi-ui';
 
 import { useStarterFetch } from '../../lib/api.js';

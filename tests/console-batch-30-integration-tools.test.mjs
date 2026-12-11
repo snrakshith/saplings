@@ -1,8 +1,8 @@
 import assert from 'node:assert/strict';
 import { test } from 'vitest';
 import { DatabaseSync } from 'node:sqlite';
-import { AdapterGovernance } from '../console/src/server/adapter-governance.ts';
-import { IntegrationTools } from '../console/src/server/integration-tools.ts';
+import { AdapterGovernance } from '../platforms/podium/src/server/adapter-governance.ts';
+import { IntegrationTools } from '../platforms/podium/src/server/integration-tools.ts';
 const scope = { project: 'alpha', tenant: 'acme', environment: 'development' },
   other = { ...scope, tenant: 'other' };
 const editor = { id: 'editor', role: 'editor', projects: ['alpha'] },
@@ -98,7 +98,8 @@ test('033–036: scoped index, bounded progress, failure and retry, tenant and l
 });
 
 test('integration ingress policy permits scoped reads and operator actions but denies escalation', async () => {
-  const { operatorMayAccess } = await import('../console/src/server/middleware/operator-policy.ts');
+  const { operatorMayAccess } =
+    await import('../platforms/podium/src/server/middleware/operator-policy.ts');
   const base = '/projects/alpha/tenants/acme/environments/development';
   assert.equal(operatorMayAccess(viewer, 'GET', base + '/adapters/primary/resilience'), true);
   assert.equal(operatorMayAccess(viewer, 'POST', base + '/adapters/primary/resilience'), false);

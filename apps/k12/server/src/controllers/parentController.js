@@ -7,6 +7,7 @@ import bcrypt from "bcrypt";
 export const getParents = async (req, res) => {
   try {
     const { school_id, status } = req.query;
+    if (school_id !== undefined && typeof school_id !== 'string') return res.status(400).json({ success: false, message: 'Invalid school ID' });
     
     const filter = {};
     if (school_id) filter.school_id = school_id;
@@ -98,6 +99,7 @@ export const getParentChildren = async (req, res) => {
 export const createParent = async (req, res) => {
   try {
     const parentData = req.body;
+    if (typeof parentData?.email !== 'string' || !parentData.email.trim()) return res.status(400).json({ success: false, message: 'Invalid email' });
     
     // Check if parent already exists with same email
     const existingParent = await Parent.findOne({ email: parentData.email });
@@ -111,6 +113,7 @@ export const createParent = async (req, res) => {
     // Validate children if provided
     if (parentData.children && parentData.children.length > 0) {
       for (const child of parentData.children) {
+        if (typeof child?.student_id !== 'string') return res.status(400).json({ success: false, message: 'Invalid student ID' });
         const student = await Student.findById(child.student_id);
         if (!student) {
           return res.status(400).json({
@@ -148,6 +151,7 @@ export const updateParent = async (req, res) => {
     // Validate children if being updated
     if (updateData.children && updateData.children.length > 0) {
       for (const child of updateData.children) {
+        if (typeof child?.student_id !== 'string') return res.status(400).json({ success: false, message: 'Invalid student ID' });
         const student = await Student.findById(child.student_id);
         if (!student) {
           return res.status(400).json({
@@ -225,7 +229,7 @@ export const addChildToParent = async (req, res) => {
     const { id } = req.params;
     const { student_id, relationship } = req.body;
     
-    if (!student_id || !relationship) {
+    if (typeof student_id !== 'string' || !student_id || typeof relationship !== 'string' || !relationship) {
       return res.status(400).json({
         success: false,
         message: "student_id and relationship are required"

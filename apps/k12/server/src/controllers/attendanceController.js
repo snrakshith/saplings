@@ -26,6 +26,7 @@ export const testAttendanceConfig = async (req, res) => {
 export const getAttendanceConfig = async (req, res) => {
   try {
     const school_id = req.params.school_id || req.query.school_id;
+    if (typeof school_id !== 'string' || !school_id.trim()) return res.status(400).json({ success: false, message: 'Invalid school ID' });
     
     let config = await AttendanceConfig.findOne({ school_id });
     
@@ -74,6 +75,7 @@ export const getAttendanceConfig = async (req, res) => {
 export const updateAttendanceConfig = async (req, res) => {
   try {
     const school_id = req.params.school_id || req.query.school_id;
+    if (typeof school_id !== 'string' || !school_id.trim()) return res.status(400).json({ success: false, message: 'Invalid school ID' });
     const updateData = req.body;
     
     const config = await AttendanceConfig.findOneAndUpdate(
@@ -100,6 +102,7 @@ export const updateAttendanceConfig = async (req, res) => {
 export const getStudentAttendance = async (req, res) => {
   try {
     const { type, student_id, school_id, start_date, end_date } = req.query;
+    if ((school_id !== undefined && typeof school_id !== 'string') || (student_id !== undefined && typeof student_id !== 'string') || (start_date !== undefined && typeof start_date !== 'string') || (end_date !== undefined && typeof end_date !== 'string')) return res.status(400).json({ success: false, message: 'Invalid attendance query' });
     const { year, month } = req.query;
     
     // Support both old (month-based) and new (date range) queries
@@ -140,7 +143,7 @@ export const getStudentAttendance = async (req, res) => {
     // Old month-based query (keep for backward compatibility)
     const { school_id: bodySchoolId, teacher_id } = req.body;
     
-    if (!bodySchoolId || !teacher_id) {
+    if (typeof bodySchoolId !== 'string' || !bodySchoolId || typeof teacher_id !== 'string' || !teacher_id) {
       return res.status(400).json({
         success: false,
         message: "School ID and Teacher ID are required in request body, or use query params: student_id, school_id, start_date, end_date"
@@ -243,7 +246,7 @@ export const markAttendance = async (req, res) => {
   try {
     const { school_id, teacher_id, date, students } = req.body;
     
-    if (!school_id || !teacher_id || !date || !students || !Array.isArray(students)) {
+    if (typeof school_id !== 'string' || !school_id || typeof teacher_id !== 'string' || !teacher_id || typeof date !== 'string' || !date || !Array.isArray(students)) {
       return res.status(400).json({
         success: false,
         message: "School ID, Teacher ID, date, and students array are required"
@@ -463,7 +466,7 @@ export const updateAttendanceRecord = async (req, res) => {
     const { school_id, student_id, date } = req.params;
     const { status, remarks, teacher_id } = req.body;
     
-    if (!status || !teacher_id) {
+    if (typeof status !== 'string' || !status || typeof teacher_id !== 'string' || !teacher_id || (remarks !== undefined && typeof remarks !== 'string')) {
       return res.status(400).json({
         success: false,
         message: "Status and Teacher ID are required"

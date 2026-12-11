@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'vitest';
 import { DatabaseSync } from 'node:sqlite';
-import { HarborRuntimeFixture } from '../console/src/server/harbor-runtime.ts';
+import { HarborRuntimeFixture } from '../platforms/podium/src/server/harbor-runtime.ts';
 const scope = { projectId: 'alpha', tenantId: 'north', environment: 'development' },
   editor = { id: 'editor', role: 'editor' },
   operator = { id: 'operator', role: 'operator' },

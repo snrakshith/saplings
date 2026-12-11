@@ -24,6 +24,9 @@ export const Example: StoryObj = {
         <Navbar.Content>
           <Button variant="text">Projects</Button>
         </Navbar.Content>
+        <Navbar.MobileMenu>
+          <Button variant="text">Projects</Button>
+        </Navbar.MobileMenu>
         <Navbar.Actions>
           <Button>New project</Button>
         </Navbar.Actions>

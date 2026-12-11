@@ -1,4 +1,4 @@
-export { BearerRequestError as MobileRequestError } from '@saplings/client';
+export { BearerRequestError as MobileRequestError } from '@saplings/uikit/client';
 
 export type Route =
   '/api/session' | '/api/schema' | '/api/records' | '/api/push' | '/api/mobile-config';

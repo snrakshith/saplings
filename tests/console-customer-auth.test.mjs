@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'vitest';
-import { enterpriseAuthenticator } from '../console/src/server/middleware/enterprise-auth.ts';
-import { customerAuthenticator } from '../console/src/server/middleware/customer-auth.ts';
+import { enterpriseAuthenticator } from '../platforms/podium/src/server/middleware/enterprise-auth.ts';
+import { customerAuthenticator } from '../platforms/podium/src/server/middleware/customer-auth.ts';
 
 test('customer authentication pins audience and explicit tenant membership', async () => {
   const claims = {

@@ -8,12 +8,12 @@ import { join } from 'node:path';
 import { afterEach, beforeEach, test } from 'vitest';
 
 import { capabilities } from '../templates/starter/backend/src/starter/checks.ts';
-import { domains } from '../console/src/onboarding.ts';
-import { adapterStage, readiness } from '../console/src/onboarding/readiness.ts';
+import { domains } from '../platforms/podium/src/onboarding.ts';
+import { adapterStage, readiness } from '../platforms/podium/src/onboarding/readiness.ts';
 import { startStarterSdk } from '../templates/starter/backend/src/starter/runtime.ts';
 import { createSapling } from '../packages/sdk/dist/index.js';
-import { createConsoleApp } from '../console/src/server/app.ts';
-import { ConsoleStore } from '../console/src/server/store.ts';
+import { createConsoleApp } from '../platforms/podium/src/server/app.ts';
+import { ConsoleStore } from '../platforms/podium/src/server/store.ts';
 
 const token = 'test-operator-token-for-console-only';
 let directory;

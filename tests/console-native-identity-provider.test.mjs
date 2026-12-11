@@ -2,8 +2,8 @@ import assert from 'node:assert/strict';
 import { test } from 'vitest';
 import { createHash } from 'node:crypto';
 import { InMemoryStore } from '../packages/sdk/dist/index.js';
-import { nativeIdentityProvider } from '../console/src/server/native-identity-provider.ts';
-import { validatePair } from '../console/src/server/tenants/platform-config.ts';
+import { nativeIdentityProvider } from '../platforms/podium/src/server/native-identity-provider.ts';
+import { validatePair } from '../platforms/podium/src/server/tenants/platform-config.ts';
 const hash = (v) => createHash('sha256').update(JSON.stringify(v)).digest('hex');
 const target = { projectId: 'portal', tenantId: 'tenant', environment: 'development' };
 // Canonical minimum validated configurations, not network calls.
@@ -142,7 +142,8 @@ test('reverse compensation removes only owned resources after independent review
 });
 
 test('failed configuration creation is reversed through the real workflow API', async () => {
-  const { identityProvisioning } = await import('../console/src/server/identity-provisioning.ts');
+  const { identityProvisioning } =
+    await import('../platforms/podium/src/server/identity-provisioning.ts');
   const store = new InMemoryStore(),
     draft = {
       revision: 1,

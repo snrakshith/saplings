@@ -5,16 +5,19 @@ import { createHash } from 'node:crypto';
 import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { ApplicationLifecycle } from '../console/src/server/application-lifecycle.ts';
-import { SoftwareReleaseStore } from '../console/src/server/software-releases.ts';
-import { createGoldenPathMockDriver } from '../console/src/server/application-golden-path-mock.ts';
+import { ApplicationLifecycle } from '../platforms/podium/src/server/application-lifecycle.ts';
+import { SoftwareReleaseStore } from '../platforms/podium/src/server/software-releases.ts';
+import { createGoldenPathMockDriver } from '../platforms/podium/src/server/application-golden-path-mock.ts';
 import {
   runtimeObservation,
   healthView,
   handoff,
   stageMetric,
-} from '../console/src/server/application-journey.ts';
-import { journeyLink, readJourneyLink } from '../console/src/web/catalog/golden-path-links.ts';
+} from '../platforms/podium/src/server/application-journey.ts';
+import {
+  journeyLink,
+  readJourneyLink,
+} from '../platforms/podium/src/web/catalog/golden-path-links.ts';
 
 const owner = {
   id: 'alice',

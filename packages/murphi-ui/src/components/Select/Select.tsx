@@ -6,7 +6,7 @@ export interface SelectOption {
   value: string;
   label: string;
   disabled?: boolean;
-  group?:string;
+  group?: string;
 }
 
 export interface SelectProps extends Omit<React.SelectHTMLAttributes<HTMLSelectElement>, 'size'> {
@@ -16,7 +16,7 @@ export interface SelectProps extends Omit<React.SelectHTMLAttributes<HTMLSelectE
   fullWidth?: boolean;
   options: SelectOption[];
   placeholder?: string;
-  searchable?:boolean;
+  searchable?: boolean;
 }
 
 const SelectWrapper = styled.div<{ fullWidth?: boolean }>`
@@ -91,28 +91,80 @@ const HelperText = styled.span<{ isError?: boolean }>`
 `;
 
 export const Select = forwardRef<HTMLSelectElement, SelectProps>(
-  ({ label, error, helperText, fullWidth = false, options, placeholder, id, searchable=false, ...props }, ref) => {
-    const [query,setQuery]=useState('');
-    const [localValue,setLocalValue]=useState(props.defaultValue);
-    const active=props.value??localValue;
-    const filtered=options.filter(o=>!searchable||o.label.toLowerCase().includes(query.toLowerCase())||(Array.isArray(active)?active.includes(o.value):String(active??'')===o.value));
-    const groups=Array.from(new Set(filtered.flatMap(o=>o.group?[o.group]:[])));
-    const renderOption=(option:SelectOption)=><option key={option.value} value={option.value} disabled={option.disabled}>{option.label}</option>;
-    const generated = React.useId(); const field=id??generated;
-    const described=[props['aria-describedby'],error||helperText?field+'-help':undefined].filter(Boolean).join(' ')||undefined;
+  (
+    {
+      label,
+      error,
+      helperText,
+      fullWidth = false,
+      options,
+      placeholder,
+      id,
+      searchable = false,
+      ...props
+    },
+    ref,
+  ) => {
+    const [query, setQuery] = useState('');
+    const [localValue, setLocalValue] = useState(props.defaultValue);
+    const active = props.value ?? localValue;
+    const filtered = options.filter(
+      (o) =>
+        !searchable ||
+        o.label.toLowerCase().includes(query.toLowerCase()) ||
+        (Array.isArray(active) ? active.includes(o.value) : String(active ?? '') === o.value),
+    );
+    const groups = Array.from(new Set(filtered.flatMap((o) => (o.group ? [o.group] : []))));
+    const renderOption = (option: SelectOption) => (
+      <option key={option.value} value={option.value} disabled={option.disabled}>
+        {option.label}
+      </option>
+    );
+    const generated = React.useId();
+    const field = id ?? generated;
+    const described =
+      [props['aria-describedby'], error || helperText ? field + '-help' : undefined]
+        .filter(Boolean)
+        .join(' ') || undefined;
     return (
       <SelectWrapper fullWidth={fullWidth}>
         {label && <Label htmlFor={field}>{label}</Label>}
-        {searchable&&<input aria-label={'Search '+(label??'options')} value={query} onChange={e=>setQuery(e.target.value)} disabled={props.disabled}/>}
+        {searchable && (
+          <input
+            aria-label={'Search ' + (label ?? 'options')}
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
+            disabled={props.disabled}
+          />
+        )}
         <SelectContainer>
-          <StyledSelect ref={ref} hasError={!!error} {...props} id={field} onChange={e=>{setLocalValue(e.currentTarget.multiple?Array.from(e.currentTarget.selectedOptions,o=>o.value):e.currentTarget.value);props.onChange?.(e);}} aria-describedby={described} aria-invalid={error?true:props['aria-invalid']}>
+          <StyledSelect
+            ref={ref}
+            hasError={!!error}
+            {...props}
+            id={field}
+            onChange={(e) => {
+              setLocalValue(
+                e.currentTarget.multiple
+                  ? Array.from(e.currentTarget.selectedOptions, (o) => o.value)
+                  : e.currentTarget.value,
+              );
+              props.onChange?.(e);
+            }}
+            aria-describedby={described}
+            aria-invalid={error ? true : props['aria-invalid']}
+          >
             {placeholder && (
               <option value="" disabled>
                 {placeholder}
               </option>
             )}
-            {filtered.filter(o=>!o.group).map(renderOption)}
-            {groups.map(group=><optgroup key={group} label={group}>{filtered.filter(o=>o.group===group).map(renderOption)}</optgroup>)}
+            {filtered.filter((o) => !o.group).map(renderOption)}
+            {groups.map((group) => (
+              <optgroup key={group} label={group}>
+                {filtered.filter((o) => o.group === group).map(renderOption)}
+              </optgroup>
+            ))}
           </StyledSelect>
           <SelectIcon>
             <svg width="20" height="20" viewBox="0 0 20 20" fill="currentColor">
@@ -120,7 +172,11 @@ export const Select = forwardRef<HTMLSelectElement, SelectProps>(
             </svg>
           </SelectIcon>
         </SelectContainer>
-        {(error || helperText) && <HelperText id={field+'-help'} isError={!!error}>{error || helperText}</HelperText>}
+        {(error || helperText) && (
+          <HelperText id={field + '-help'} isError={!!error}>
+            {error || helperText}
+          </HelperText>
+        )}
       </SelectWrapper>
     );
   },

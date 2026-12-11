@@ -4,6 +4,7 @@ import {DCS} from "../models/dcsModel.js";
 export const getFlagStatus = async (req, res) => {
   try {
     const { tenant: schoolId, flag: flagName } = req.query;
+    if (typeof schoolId !== 'string' || typeof flagName !== 'string') return res.status(400).json({ message: 'Invalid flag query' });
 
     const flag = await DCS.findOne({ name: flagName });
 
@@ -21,6 +22,7 @@ export const getFlagStatus = async (req, res) => {
 export const createOrUpdateFlag = async (req, res) => {
   try {
     const data = req.body;
+    if (typeof data?.name !== 'string' || !data.name.trim()) return res.status(400).json({ message: 'Invalid flag name' });
     const existing = await DCS.findOne({ name: data.name });
 
     if (existing) {
@@ -47,6 +49,7 @@ export const createOrUpdateFlag = async (req, res) => {
 export const mapFlagToAccount = async (req, res) => {
   try {
     const { name, associated_accounts, status } = req.body;
+    if (typeof name !== 'string' || !name.trim()) return res.status(400).json({ message: 'Invalid flag name' });
 
     const flag = await DCS.findOne({ name });
     if (!flag) return res.status(404).json({ message: "Flag not found" });

@@ -6,7 +6,7 @@ import {
   InMemoryStore,
   RazorpayWebhookAdapter,
 } from '../packages/sdk/dist/index.js';
-import { verifyReportSnapshot } from '../console/src/web/services/report-snapshot.ts';
+import { verifyReportSnapshot } from '../platforms/podium/src/web/services/report-snapshot.ts';
 import { registerStarterReports } from '../templates/starter/backend/src/deployment/reports.ts';
 import { starterScope } from '../templates/starter/backend/src/services/runtime.ts';
 import {

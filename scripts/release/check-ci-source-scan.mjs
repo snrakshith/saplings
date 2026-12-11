@@ -37,7 +37,9 @@ for (const { checkId, location, severity, confidence } of report.findings) {
     const line = source.split(/\r?\n/)[number - 1];
     if (
       line !== undefined &&
-      createHash('sha256').update(line).digest('hex') === entry.lineSha256
+      createHash('sha256').update(line).digest('hex') === entry.lineSha256 &&
+      (!entry.sourceSha256 ||
+        createHash('sha256').update(source).digest('hex') === entry.sourceSha256)
     ) {
       console.error(`Reviewed ${checkId} at ${location}: ${entry.reason}`);
       continue;

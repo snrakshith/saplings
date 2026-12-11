@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'vitest';
-import { changedPaths } from '../console/src/web/tenants/environment-comparison.ts';
+import { changedPaths } from '../platforms/podium/src/web/tenants/environment-comparison.ts';
 
 test('environment comparison identifies changed paths without revealing values', () => {
   const a = { spec: { endpoint: 'secret-a', same: true, routes: ['a'], 'a/b': 1 } };

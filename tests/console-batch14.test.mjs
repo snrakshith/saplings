@@ -2,19 +2,19 @@ import assert from 'node:assert/strict';
 import { test } from 'vitest';
 import { randomBytes } from 'node:crypto';
 import { once } from 'node:events';
-import { createConsoleApp } from '../console/src/server/app.ts';
+import { createConsoleApp } from '../platforms/podium/src/server/app.ts';
 import { createHash } from 'node:crypto';
 import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
-import { ConsoleStore } from '../console/src/server/store.ts';
+import { ConsoleStore } from '../platforms/podium/src/server/store.ts';
 import { createSourceArchive } from '../packages/mcp/src/source-archive.ts';
 import {
   createCatalogRepositoryHost,
   validCatalogCommit,
   projectLicense,
-} from '../console/src/server/catalog-repository-evidence.ts';
+} from '../platforms/podium/src/server/catalog-repository-evidence.ts';
 const plan = { files: [{ path: 'src/index.ts', content: 'export const x=1;\n' }] };
 const draft = {
   name: 'api',

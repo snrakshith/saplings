@@ -1,16 +1,17 @@
 import { useState } from 'react';
-import { Alert, Button, Input } from '@saplings/murphi-ui';
-import { createPluginRegistry } from '../../../../../packages/plugins/src/index.js';
+import { Alert, Button, EmptyState, Input, Skeleton } from '@saplings/murphi-ui';
+import { useCounter } from '@saplings/uikit/hooks/standard';
+import { createPluginRegistry } from '@saplings/plugins';
 import {
   createCollaborationService,
   createMemoryRevisionStore,
-} from '../../../../../packages/collaboration/src/index.js';
+} from '@saplings/sdk/collaboration';
 import { message } from '../../api.js';
 
 export function ComponentPlayground() {
   const [variant, setVariant] = useState<'outlined' | 'text'>('outlined');
   const [disabled, setDisabled] = useState(false);
-  const [clicks, setClicks] = useState(0);
+  const clicks = useCounter();
   const [output, setOutput] = useState('');
   const [busy, setBusy] = useState(false);
   const [scenario, setScenario] = useState('ready');
@@ -32,9 +33,14 @@ export function ComponentPlayground() {
       </label>
       <div aria-label="Component state example" aria-busy={scenario === 'loading'}>
         {scenario === 'loading' ? (
-          <p role="status">Loading sample records…</p>
+          <div>
+            <Skeleton aria-hidden="true" height={48} />
+            <p role="status">Loading sample records…</p>
+          </div>
         ) : scenario === 'empty' ? (
-          <p role="status">No records match the fixture.</p>
+          <div role="status">
+            <EmptyState title="No records match the fixture." />
+          </div>
         ) : scenario === 'error' ? (
           <Alert severity="error">
             Fixture request failed.{' '}
@@ -53,7 +59,7 @@ export function ComponentPlayground() {
             <Button
               type="button"
               disabled={scenario === 'disabled'}
-              onClick={() => setClicks((count) => count + 1)}
+              onClick={() => clicks.increment()}
             >
               Sample action
             </Button>
@@ -87,11 +93,11 @@ export function ComponentPlayground() {
         type="button"
         variant={variant}
         disabled={disabled}
-        onClick={() => setClicks((count) => count + 1)}
+        onClick={() => clicks.increment()}
       >
         Component preview
       </Button>
-      <p role="status">Clicks: {clicks}</p>
+      <p role="status">Clicks: {clicks.value}</p>
       <Button
         type="button"
         disabled={busy}

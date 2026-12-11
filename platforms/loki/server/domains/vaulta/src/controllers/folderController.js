@@ -6,6 +6,7 @@ import { HTTP_STATUS, MAX_HIERARCHY_LEVELS, BIN_AUTO_DELETE_DAYS } from '../../c
 export const createFolder = async (req, res) => {
   try {
     const { name, parentFolderId } = req.body;
+    if (typeof name !== 'string' || !name.trim() || (parentFolderId != null && parentFolderId !== '' && typeof parentFolderId !== 'string')) return res.status(400).json({ success: false, message: 'Invalid folder details' });
     const userId = req.user._id;
 
     // Validate parent folder and check hierarchy level
@@ -286,6 +287,7 @@ export const moveFolder = async (req, res) => {
   try {
     const { folderId } = req.params;
     const { destinationFolderId } = req.body;
+    if (destinationFolderId != null && destinationFolderId !== '' && typeof destinationFolderId !== 'string') return res.status(400).json({ success: false, message: 'Invalid destination folder ID' });
     const userId = req.user._id;
 
     const folder = await Folder.findOne({

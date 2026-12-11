@@ -4,7 +4,7 @@ import { mkdtempSync, rmSync } from 'node:fs';
 import { join } from 'node:path';
 import { tmpdir } from 'node:os';
 import { SQLiteStore } from '../packages/adapters/src/database/sqlite.ts';
-import { createMockTenantRuntime } from '../console/src/server/runtime-tenant.ts';
+import { createMockTenantRuntime } from '../platforms/podium/src/server/runtime-tenant.ts';
 
 test('IDP-03-009/013 SDK fixture status, audit and revision survive restart with existing SQLite adapter', async () => {
   const dir = mkdtempSync(join(tmpdir(), 'batch15-tenant-')),

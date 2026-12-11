@@ -4,7 +4,7 @@ import {
   nativeDeploymentPreflight,
   conservativeQuota,
   quotaQuantity,
-} from '../console/src/server/native-deployment-preflight.ts';
+} from '../platforms/podium/src/server/native-deployment-preflight.ts';
 const target = { project: 'app', environment: 'production', namespace: 'app-prod', name: 'api' };
 const workload = {
   name: target.name,

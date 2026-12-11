@@ -78,7 +78,7 @@ export const Tooltip: React.FC<TooltipProps> = ({
   open: controlledOpen,
   ...props
 }) => {
-  const tooltipId=React.useId();
+  const tooltipId = React.useId();
   const [internalOpen, setInternalOpen] = useState(false);
   const [position, setPosition] = useState({ top: 0, left: 0 });
   const childRef = useRef<HTMLElement>(null);
@@ -115,7 +115,10 @@ export const Tooltip: React.FC<TooltipProps> = ({
         break;
     }
 
-    setPosition({ top:Math.max(8,Math.min(top,window.innerHeight-tooltipRect.height-8)), left:Math.max(8,Math.min(left,window.innerWidth-tooltipRect.width-8)) });
+    setPosition({
+      top: Math.max(8, Math.min(top, window.innerHeight - tooltipRect.height - 8)),
+      left: Math.max(8, Math.min(left, window.innerWidth - tooltipRect.width - 8)),
+    });
   };
 
   useEffect(() => {
@@ -149,12 +152,33 @@ export const Tooltip: React.FC<TooltipProps> = ({
     >,
     {
       ref: childRef,
-      onMouseEnter: e=>{(children.props as React.DOMAttributes<HTMLElement>).onMouseEnter?.(e);handleMouseEnter();},
-      onMouseLeave: e=>{(children.props as React.DOMAttributes<HTMLElement>).onMouseLeave?.(e);handleMouseLeave();},
-      onFocus: e=>{(children.props as React.DOMAttributes<HTMLElement>).onFocus?.(e);handleMouseEnter();},
-      onBlur: e=>{(children.props as React.DOMAttributes<HTMLElement>).onBlur?.(e);handleMouseLeave();},
-      onKeyDown: e=>{(children.props as React.DOMAttributes<HTMLElement>).onKeyDown?.(e);if(e.key==='Escape')handleMouseLeave();},
-      'aria-describedby': [(children.props as React.AriaAttributes)['aria-describedby'],isOpen?tooltipId:undefined].filter(Boolean).join(' ')||undefined,
+      onMouseEnter: (e) => {
+        (children.props as React.DOMAttributes<HTMLElement>).onMouseEnter?.(e);
+        handleMouseEnter();
+      },
+      onMouseLeave: (e) => {
+        (children.props as React.DOMAttributes<HTMLElement>).onMouseLeave?.(e);
+        handleMouseLeave();
+      },
+      onFocus: (e) => {
+        (children.props as React.DOMAttributes<HTMLElement>).onFocus?.(e);
+        handleMouseEnter();
+      },
+      onBlur: (e) => {
+        (children.props as React.DOMAttributes<HTMLElement>).onBlur?.(e);
+        handleMouseLeave();
+      },
+      onKeyDown: (e) => {
+        (children.props as React.DOMAttributes<HTMLElement>).onKeyDown?.(e);
+        if (e.key === 'Escape') handleMouseLeave();
+      },
+      'aria-describedby':
+        [
+          (children.props as React.AriaAttributes)['aria-describedby'],
+          isOpen ? tooltipId : undefined,
+        ]
+          .filter(Boolean)
+          .join(' ') || undefined,
     },
   );
 

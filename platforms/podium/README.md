@@ -4,11 +4,15 @@ For source layout, domain ownership and the compatibility policy, see [Console s
 
 Batch acceptance records, historical integration patches and handoff runbooks are consolidated in [BATCHES.md](BATCHES.md). Executable template governance and production evidence tooling live in `shared/templates/` and `tools/acceptance/production-evidence/` respectively. The standalone native storage broker lives in `runtime/storage/`.
 
-The console guides onboarding for applications that embed [Kingsman](../packages/kingsman/README.md) for identity and [Harbor](../packages/harbor/README.md) for ingress. Each project can hold multiple tenant drafts. A draft pairs native realm and gateway documents and is saved locally with a revision number.
+The console guides onboarding for applications that embed [Kingsman](../../packages/kingsman/README.md) for identity and [Harbor](../../packages/harbor/README.md) for ingress. Each project can hold multiple tenant drafts. A draft pairs native realm and gateway documents and is saved locally with a revision number.
+
+## Shared package integrations
+
+Podium consumes the workspace packages directly: `@saplings/murphi-ui` for web controls, `@saplings/uikit` subpaths for hooks, state, forms, validation and client services, and `@saplings/sdk` subpaths for SaaS domains such as collaboration and offline queues. The developer playground uses `@saplings/ai` and `@saplings/search` via their public package exports. Native components remain in `@saplings/murph-appui` for native applications; Podium does not need a React Native runtime. The browser fixtures use synthetic data, never live provider credentials.
 
 ## Run the console
 
-Use the repository's [Node version](../.node-version) and pnpm 10.
+Use the repository's [Node version](../../.node-version) and pnpm 10.
 
 ```bash
 pnpm install --frozen-lockfile
@@ -38,7 +42,7 @@ From the repository root, install dependencies and run `pnpm run build:all`. Sta
 | Starter web | `Started with the API | `http://localhost:5173` |
 | Developer console | `pnpm run start:console` | `http://127.0.0.1:4178` |
 
-Unlock the console and look for **Saplings Starter → Local workspace**. The starter appears in either startup order. The console imports the Kingsman and Harbor configuration and all eleven SDK drafts from the starter's [`sapling.config.ts`](../starter/backend/src/config/sapling.ts).
+Unlock the console and look for **Saplings Starter → Local workspace**. The starter appears in either startup order. The console imports the Kingsman and Harbor configuration and all eleven SDK drafts from the starter's [`sapling.config.ts`](../../templates/starter/backend/src/config/sapling.ts).
 
 The starter publishes a credential-free loopback manifest during development. Set `SAPLINGS_STARTER_PORT` on the console if the starter API uses a custom `PORT`. Changing the starter project key allows another starter project to be discovered. The console refreshes source-managed drafts and preserves operator edits. Use **Reload saved draft** to inspect changes in an open workspace. See the [starter guide](../starter/README.md) for the workflow and provider coverage.
 

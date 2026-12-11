@@ -7,7 +7,7 @@ import {
   TenantOffboarding,
   offboardingSteps,
 } from '@saplings/sdk';
-import { MemoryEventJournal, RealtimeHub } from '@saplings/realtime';
+import { MemoryEventJournal, RealtimeHub } from '@saplings/sdk/realtime';
 const ctx = { tenantId: 'tenant-a', actorId: 'actor-a' },
   approver = { ...ctx, actorId: 'actor-b' },
   p = { tenantId: ctx.tenantId, userId: ctx.actorId },

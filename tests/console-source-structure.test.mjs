@@ -4,7 +4,7 @@ import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { test } from 'vitest';
 
-const source = fileURLToPath(new URL('../console/src/', import.meta.url));
+const source = fileURLToPath(new URL('../platforms/podium/src/', import.meta.url));
 const moves = [
   ['web/app/Sidebar.tsx', 'web/app/navigation/Sidebar.tsx'],
   ['web/app/Brand.tsx', 'web/app/navigation/Brand.tsx'],

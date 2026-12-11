@@ -4,7 +4,7 @@ import { mkdtempSync, rmSync } from 'node:fs';
 import { join } from 'node:path';
 import { tmpdir } from 'node:os';
 import { test } from 'vitest';
-import { CatalogComponentStore } from '../console/src/server/catalog-components.ts';
+import { CatalogComponentStore } from '../platforms/podium/src/server/catalog-components.ts';
 
 function setup(run) {
   const dir = mkdtempSync(join(tmpdir(), 'catalog-components-'));

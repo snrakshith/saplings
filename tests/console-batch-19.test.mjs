@@ -5,7 +5,10 @@ import { createServer } from 'node:http';
 import { once } from 'node:events';
 import express from 'express';
 import { test } from 'vitest';
-import { sqliteBrowserState, memoryBrowserState } from '../console/src/server/browser-state.ts';
+import {
+  sqliteBrowserState,
+  memoryBrowserState,
+} from '../platforms/podium/src/server/browser-state.ts';
 import {
   externalOrigin,
   hostingConfig,
@@ -16,7 +19,7 @@ import {
   configureTimeouts,
   lifecycle,
   requestLogs,
-} from '../console/src/server/hosting-security.ts';
+} from '../platforms/podium/src/server/hosting-security.ts';
 
 test('rotation preserves active records, scopes and expiry and audits only aggregate counts', () => {
   const db = new DatabaseSync(':memory:');

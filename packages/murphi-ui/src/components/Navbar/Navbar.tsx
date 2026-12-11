@@ -70,7 +70,18 @@ const NavbarActions = styled.div`
   margin-left: auto;
 `;
 
-const NavbarMobileMenu = ({ label='Navigation', children }: {label?:string;children:React.ReactNode}) => <details><summary>{label}</summary>{children}</details>;
+const NavbarMobileMenu = ({
+  label = 'Navigation',
+  children,
+}: {
+  label?: string;
+  children: React.ReactNode;
+}) => (
+  <details>
+    <summary>{label}</summary>
+    {children}
+  </details>
+);
 
 export const Navbar: React.FC<NavbarProps> & {
   Brand: typeof NavbarBrand;

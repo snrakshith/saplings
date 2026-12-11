@@ -1,7 +1,7 @@
 import { test } from 'vitest';
 import assert from 'node:assert/strict';
 import { createOpenAIProvider } from '../packages/ai/dist/index.js';
-import { renderHtmlTemplate } from '../packages/documents/dist/index.js';
+import { renderHtmlTemplate } from '../packages/sdk/dist/documents/index.js';
 import { Lifecycle } from '../packages/sdk/dist/runtime/reliability.js';
 
 test('OpenAI adapter uses fixed endpoint, disables storage and extracts usage', async () => {

@@ -10,7 +10,7 @@ import { createConsoleToolRunner } from '../packages/mcp/src/console-tools.ts';
 import { infrastructureTools } from '../packages/mcp/src/tools/infrastructure/index.ts';
 import { scaffoldingTools } from '../packages/mcp/src/tools/scaffolding/index.ts';
 import { consoleScaffoldSnapshot } from '../scripts/console-scaffolds.mjs';
-import { adapterPlan } from '../console/src/web/catalog/adapter-plan.ts';
+import { adapterPlan } from '../platforms/podium/src/web/catalog/adapter-plan.ts';
 import { buildConsoleCatalog } from '../scripts/console-catalog.mjs';
 import { saasFeatures, securityScanners } from '../packages/catalog/src/index.ts';
 

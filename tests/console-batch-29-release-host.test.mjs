@@ -3,8 +3,8 @@ import { test } from 'vitest';
 import {
   createReleaseHeadHost,
   requiredReleaseGates,
-} from '../console/src/server/release-quality.ts';
-import { operatorMayAccess } from '../console/src/server/middleware/operator-policy.ts';
+} from '../platforms/podium/src/server/release-quality.ts';
+import { operatorMayAccess } from '../platforms/podium/src/server/middleware/operator-policy.ts';
 const release = {
   id: '11111111-1111-4111-8111-111111111111',
   revision: 1,

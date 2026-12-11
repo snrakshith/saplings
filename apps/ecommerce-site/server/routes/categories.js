@@ -10,7 +10,7 @@ router.get('/', async (req, res) => {
     const { gender } = req.query;
     const filter = { isActive: true };
     
-    if (gender !== undefined && !['men', 'women', 'kids', 'unisex'].includes(gender)) {
+    if (gender !== undefined && (typeof gender !== 'string' || !['men', 'women', 'kids', 'unisex'].includes(gender))) {
       return res.status(400).json({ message: 'Invalid gender' });
     }
     if (gender) {

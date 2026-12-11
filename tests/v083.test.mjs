@@ -4,7 +4,7 @@ import {
   RealtimeHub,
   MemoryConnectionAdmission,
   RedisConnectionAdmission,
-} from '@saplings/realtime';
+} from '@saplings/sdk/realtime';
 import { runScan } from '@saplings/security';
 import { mkdtemp, writeFile, rm } from 'node:fs/promises';
 import { join } from 'node:path';

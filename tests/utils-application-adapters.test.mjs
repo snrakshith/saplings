@@ -21,7 +21,9 @@ test('application adapters are utils subpaths, not another workspace or browser-
   assert.equal(manifest.peerDependenciesMeta.sharp.optional, true);
   assert.ok(manifest.files.includes('docs/modules'));
   assert.ok(
-    existsSync(new URL('../packages/uikit/docs/modules/utils/ADAPTER_APP_README.md', import.meta.url)),
+    existsSync(
+      new URL('../packages/uikit/docs/modules/utils/ADAPTER_APP_README.md', import.meta.url),
+    ),
   );
 });
 

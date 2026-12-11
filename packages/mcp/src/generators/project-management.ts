@@ -9,14 +9,13 @@ export function projectManagementPlan(catalog: Catalog, name: string): Generatio
   const api = generators.application(name + '-api', 'node');
   const version = (pkg: string) => catalog.get('@saplings/' + pkg).version;
   const dependencies = Object.fromEntries(
-    ['sdk', 'kingsman', 'harbor', 'adapters', 'observability', 'validations'].map((pkg) => [
+    ['sdk', 'kingsman', 'harbor', 'adapters', 'observability', 'uikit'].map((pkg) => [
       '@saplings/' + pkg,
       version(pkg),
     ]),
   );
   const webPackage = JSON.parse(web.files.find((file) => file.path === 'package.json')!.content);
-  webPackage.dependencies['@saplings/forms'] = version('forms');
-  webPackage.dependencies['@saplings/client'] = version('client');
+  webPackage.dependencies['@saplings/uikit'] = version('uikit');
   const apiPackage = JSON.parse(api.files.find((file) => file.path === 'package.json')!.content);
   apiPackage.dependencies = {
     ...dependencies,

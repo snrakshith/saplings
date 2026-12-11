@@ -74,7 +74,7 @@ export const Accordion: React.FC<AccordionProps> = ({
   disabled = false,
   ...props
 }) => {
-  const panelId=React.useId();
+  const panelId = React.useId();
   const [internalExpanded, setInternalExpanded] = useState(defaultExpanded);
 
   const expanded = controlledExpanded !== undefined ? controlledExpanded : internalExpanded;
@@ -97,7 +97,9 @@ export const Accordion: React.FC<AccordionProps> = ({
         expanded={expanded}
         disabled={disabled}
         onClick={handleToggle}
-        type="button" aria-controls={panelId} aria-expanded={expanded}
+        type="button"
+        aria-controls={panelId}
+        aria-expanded={expanded}
         aria-disabled={disabled}
       >
         <span>{title}</span>
@@ -116,5 +118,41 @@ export const Accordion: React.FC<AccordionProps> = ({
 
 Accordion.displayName = 'Accordion';
 
-export interface AccordionGroupProps { items: readonly {id:string;title:React.ReactNode;content:React.ReactNode;disabled?:boolean}[];multiple?:boolean;value?:readonly string[];onChange?:(value:string[])=>void; }
-export function AccordionGroup({items,multiple=false,value,onChange}:AccordionGroupProps){const [local,setLocal]=React.useState<string[]>([]);const expanded=value??local;return <div>{items.map(item=><Accordion key={item.id} title={item.title} disabled={item.disabled} expanded={expanded.includes(item.id)} onChange={open=>{const next=open?(multiple?[...expanded,item.id]:[item.id]):expanded.filter(v=>v!==item.id);if(value===undefined)setLocal(next);onChange?.(next);}}>{item.content}</Accordion>)}</div>;}
+export interface AccordionGroupProps {
+  items: readonly {
+    id: string;
+    title: React.ReactNode;
+    content: React.ReactNode;
+    disabled?: boolean;
+  }[];
+  multiple?: boolean;
+  value?: readonly string[];
+  onChange?: (value: string[]) => void;
+}
+export function AccordionGroup({ items, multiple = false, value, onChange }: AccordionGroupProps) {
+  const [local, setLocal] = React.useState<string[]>([]);
+  const expanded = value ?? local;
+  return (
+    <div>
+      {items.map((item) => (
+        <Accordion
+          key={item.id}
+          title={item.title}
+          disabled={item.disabled}
+          expanded={expanded.includes(item.id)}
+          onChange={(open) => {
+            const next = open
+              ? multiple
+                ? [...expanded, item.id]
+                : [item.id]
+              : expanded.filter((v) => v !== item.id);
+            if (value === undefined) setLocal(next);
+            onChange?.(next);
+          }}
+        >
+          {item.content}
+        </Accordion>
+      ))}
+    </div>
+  );
+}

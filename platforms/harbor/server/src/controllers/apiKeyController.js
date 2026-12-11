@@ -10,6 +10,7 @@ class ApiKeyController {
   async getAllApiKeys(req, res) {
     try {
       const { page = 1, limit = 10, active, consumerId } = req.query;
+      if (consumerId !== undefined && typeof consumerId !== 'string') return res.status(400).json({ error: 'Invalid consumer ID' });
       const skip = (page - 1) * limit;
 
       const query = {};
@@ -38,7 +39,7 @@ class ApiKeyController {
         }
       });
     } catch (error) {
-      logger.error('Get all API keys error:', error);
+      logger.error('Get all API keys error', { correlationId: req.correlationId });
       res.status(500).json({
         error: 'Internal Server Error',
         message: 'Failed to retrieve API keys',
@@ -65,7 +66,7 @@ class ApiKeyController {
 
       res.json({ data: apiKey });
     } catch (error) {
-      logger.error('Get API key by ID error:', error);
+      logger.error('Get API key by ID error', { correlationId: req.correlationId });
       res.status(500).json({
         error: 'Internal Server Error',
         message: 'Failed to retrieve API key',
@@ -82,7 +83,7 @@ class ApiKeyController {
       const { consumerId, name, rateLimit, routes, expiresAt } = req.body;
 
       // Validate required fields
-      if (!consumerId) {
+      if (typeof consumerId !== 'string' || !consumerId) {
         return res.status(400).json({
           error: 'Bad Request',
           message: 'Consumer ID is required',
@@ -121,7 +122,6 @@ class ApiKeyController {
       await apiKey.save();
 
       logger.info('API key created', {
-        apiKeyId: apiKey._id,
         consumerId: consumer._id,
         correlationId: req.correlationId
       });
@@ -134,7 +134,7 @@ class ApiKeyController {
         }
       });
     } catch (error) {
-      logger.error('Create API key error:', error);
+      logger.error('Create API key error', { correlationId: req.correlationId });
       res.status(500).json({
         error: 'Internal Server Error',
         message: 'Failed to create API key',
@@ -164,13 +164,12 @@ class ApiKeyController {
       }
 
       logger.info('API key revoked', {
-        apiKeyId: apiKey._id,
         correlationId: req.correlationId
       });
 
       res.json({ data: apiKey });
     } catch (error) {
-      logger.error('Revoke API key error:', error);
+      logger.error('Revoke API key error', { correlationId: req.correlationId });
       res.status(500).json({
         error: 'Internal Server Error',
         message: 'Failed to revoke API key',
@@ -202,7 +201,7 @@ class ApiKeyController {
 
       res.status(204).send();
     } catch (error) {
-      logger.error('Delete API key error:', error);
+      logger.error('Delete API key error', { correlationId: req.correlationId });
       res.status(500).json({
         error: 'Internal Server Error',
         message: 'Failed to delete API key',

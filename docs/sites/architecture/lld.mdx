@@ -274,9 +274,9 @@ See [MCP package](/packages/mcp), [server registration](https://github.com/snrak
 
 ## 12. Frontend and integration boundary
 
-Use the package-specific public types and entry points for [client](/packages/client), [React](/packages/react), [forms](/packages/forms), [state](/packages/state), [UI core](/packages/ui-core), [web components](/packages/murphi-ui) and [native components](/packages/murph-appui). The host controls session transitions, route authorization, cancellation and tenant-specific cache invalidation. Browser-side permission checks only shape UX; server policies remain authoritative.
+Use the package-specific public types and entry points for [client](/uikit/client), [React](/uikit/react), [forms](/uikit/forms), [state](/uikit/state), [UI core](/packages/ui-core), [web components](/packages/murphi-ui) and [native components](/packages/murph-appui). The host controls session transitions, route authorization, cancellation and tenant-specific cache invalidation. Browser-side permission checks only shape UX; server policies remain authoritative.
 
-Use Node-only utils subpaths for GraphQL and image processing; install the appropriate optional peer and validate resource limits and native binaries. The browser-safe utils root does not import either. See [utils](/packages/utils) and [adapter migration](https://github.com/snrakshith/saplings/blob/main/packages/utils/ADAPTER_APP_README.md).
+Use Node-only utils subpaths for GraphQL and image processing; install the appropriate optional peer and validate resource limits and native binaries. The browser-safe utils root does not import either. See [utils](/uikit/utils) and [adapter migration](https://github.com/snrakshith/saplings/blob/main/packages/utils/ADAPTER_APP_README.md).
 
 ## 13. Failure and recovery contract
 

@@ -2,9 +2,9 @@ import { test, vi } from 'vitest';
 import assert from 'node:assert/strict';
 import express from 'express';
 import { RateLimiterMemory } from 'rate-limiter-flexible';
-import { authorizeConsole } from '../console/src/server/middleware/access.ts';
-import { consoleRateLimit } from '../console/src/server/middleware/rate-limit.ts';
-import { projectRoutes } from '../console/src/server/routes/projects.ts';
+import { authorizeConsole } from '../platforms/podium/src/server/middleware/access.ts';
+import { consoleRateLimit } from '../platforms/podium/src/server/middleware/rate-limit.ts';
+import { projectRoutes } from '../platforms/podium/src/server/routes/projects.ts';
 
 test('project listing remains available when starter discovery fails', async () => {
   const app = express();

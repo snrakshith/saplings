@@ -15,6 +15,7 @@ export const createKudos = async (req, res) => {
       });
     }
 
+    if (typeof recipient_id !== 'string') return res.status(400).json({ success: false, message: 'Invalid recipient ID' });
     // Get recipient details
     const recipient = await Student.findById(recipient_id);
     if (!recipient) {

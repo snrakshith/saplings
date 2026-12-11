@@ -690,6 +690,9 @@ importers:
       '@saplings/adapters':
         specifier: workspace:*
         version: link:../../packages/adapters
+      '@saplings/ai':
+        specifier: workspace:*
+        version: link:../../packages/ai
       '@saplings/catalog':
         specifier: workspace:*
         version: link:../../packages/catalog

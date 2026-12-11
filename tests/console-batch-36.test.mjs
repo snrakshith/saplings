@@ -8,14 +8,17 @@ import {
   requestSupportEscalation,
   executeSupportEscalation,
 } from '../packages/sdk/dist/index.js';
-import { RealtimeHub } from '../packages/realtime/dist/index.js';
+import { RealtimeHub } from '../packages/sdk/dist/realtime/index.js';
 import {
   createCollaborationService,
   createMemoryRevisionStore,
   RevisionConflict,
-} from '../packages/collaboration/dist/index.js';
-import { createOfflineQueue, createMemoryOfflineStore } from '../packages/offline/dist/index.js';
-import { startConsoleFixture } from '../console/fixtures/harness.mjs';
+} from '../packages/sdk/dist/collaboration/index.js';
+import {
+  createOfflineQueue,
+  createMemoryOfflineStore,
+} from '../packages/sdk/dist/offline/index.js';
+import { startConsoleFixture } from '../platforms/podium/fixtures/harness.mjs';
 
 test('support comments are scoped, idempotent, and internal notes never enter customer status', async () => {
   const store = new InMemoryStore();

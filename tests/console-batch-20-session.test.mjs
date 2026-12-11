@@ -6,10 +6,10 @@ import { join } from 'node:path';
 import { createServer } from 'node:http';
 import { once } from 'node:events';
 import { test } from 'vitest';
-import { ConsoleStore } from '../console/src/server/store.ts';
-import { browserAuthentication } from '../console/src/server/browser-auth.ts';
-import { asyncBrowserState } from '../console/src/server/postgres-repository.ts';
-import { createConsoleApp } from '../console/src/server/app.ts';
+import { ConsoleStore } from '../platforms/podium/src/server/store.ts';
+import { browserAuthentication } from '../platforms/podium/src/server/browser-auth.ts';
+import { asyncBrowserState } from '../platforms/podium/src/server/postgres-repository.ts';
+import { createConsoleApp } from '../platforms/podium/src/server/app.ts';
 
 test('two Console instances share one-time login and deny revoked cookies across both instances', async () => {
   const dir = mkdtempSync(join(tmpdir(), 'console-two-'));

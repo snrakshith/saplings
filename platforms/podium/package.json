@@ -21,6 +21,7 @@
   "dependencies": {
     "@opentelemetry/sdk-node": "0.301.2",
     "@saplings/adapters": "workspace:*",
+    "@saplings/ai": "workspace:*",
     "@saplings/catalog": "workspace:*",
     "@saplings/charts": "workspace:*",
     "@saplings/harbor": "workspace:*",

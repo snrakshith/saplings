@@ -31,7 +31,7 @@ test('live Valkey: independent clients, atomic rate windows and alert expiry', a
   }
 });
 
-import { RealtimeHub, RedisBroker } from '@saplings/realtime';
+import { RealtimeHub, RedisBroker } from '@saplings/sdk/realtime';
 test('live Valkey pub/sub across replicas, tenant isolation', async () => {
   if (!process.env.TEST_VALKEY_URL) throw Error('TEST_VALKEY_URL required');
   const clients = Array.from({ length: 4 }, () =>
@@ -79,7 +79,7 @@ test('live Valkey pub/sub across replicas, tenant isolation', async () => {
   }
 });
 
-import { RedisStreamJournal, ReplayGapError } from '@saplings/realtime';
+import { RedisStreamJournal, ReplayGapError } from '@saplings/sdk/realtime';
 test('live Valkey stream: reconnect, replay after independent client restart, retention and tenant isolation', async () => {
   if (!process.env.TEST_VALKEY_URL) throw Error('TEST_VALKEY_URL required');
   const a = createClient({ url: process.env.TEST_VALKEY_URL }),
@@ -136,7 +136,7 @@ test('live Valkey stream: reconnect, replay after independent client restart, re
   }
 });
 
-import { RedisConnectionAdmission } from '@saplings/realtime';
+import { RedisConnectionAdmission } from '@saplings/sdk/realtime';
 test('live Valkey admission: independent clients enforce shared tenant cap, release and TTL', async () => {
   if (!process.env.TEST_VALKEY_URL) throw Error('TEST_VALKEY_URL required');
   const a = createClient({ url: process.env.TEST_VALKEY_URL }),
@@ -162,7 +162,7 @@ test('live Valkey admission: independent clients enforce shared tenant cap, rele
   }
 });
 
-import { RedisHierarchicalAdmission } from '@saplings/realtime';
+import { RedisHierarchicalAdmission } from '@saplings/sdk/realtime';
 test('live Valkey hierarchical limits across independent clients', async () => {
   if (!process.env.TEST_VALKEY_URL) throw Error('TEST_VALKEY_URL required');
   const a = createClient({ url: process.env.TEST_VALKEY_URL }),

@@ -21,7 +21,7 @@ export function createGenerators(catalog: Catalog) {
             '@saplings/data-grid': version('data-grid'),
             '@saplings/charts': version('charts'),
           }
-        : { '@saplings/client': version('client') };
+        : { '@saplings/uikit': version('uikit') };
       const pkg = {
         name,
         private: true,
@@ -107,7 +107,7 @@ export function createModule(sdk: SaplingSDK) {
         [
           {
             path: 'src/api/' + name + '.ts',
-            content: `import type { Endpoint } from '@saplings/client';
+            content: `import type { Endpoint } from '@saplings/uikit/client';
 export const read: Endpoint<string, { id: string }> = {
   method: 'GET',
   path: id => '/api/${name}/' + encodeURIComponent(id),
@@ -120,7 +120,7 @@ export const read: Endpoint<string, { id: string }> = {
 `,
           },
         ],
-        ['npm install @saplings/client@' + version('client')],
+        ['npm install @saplings/uikit@' + version('uikit')],
         [
           'Typed client contract only. Implement server authorization, tenant filtering and validation.',
         ],

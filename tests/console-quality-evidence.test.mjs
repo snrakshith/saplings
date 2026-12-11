@@ -3,8 +3,8 @@ import { test } from 'vitest';
 import {
   compareQualityEvidence,
   parseQualityEvidence,
-} from '../console/src/web/catalog/quality-evidence.ts';
-import { validateExample } from '../console/src/web/catalog/validation-playground.ts';
+} from '../platforms/podium/src/web/catalog/quality-evidence.ts';
+import { validateExample } from '../platforms/podium/src/web/catalog/validation-playground.ts';
 
 test('coverage summary recalculates percentages and rejects impossible counts', () => {
   const metric = { covered: 6, total: 10, pct: 99 };

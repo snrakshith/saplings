@@ -393,7 +393,7 @@ test('data import/export/search/pagination honor field/row policies and rollback
   );
 });
 test('all capabilities support action-specific schema, sanitized input and resource policies without bypassing RBAC', async () => {
-  const { z } = await import('@saplings/validations/native');
+  const { z } = await import('@saplings/uikit/validations/native');
   const inputSchema = z
       .object({ resourceId: z.string().min(1), amount: z.number().int().min(1) })
       .strict(),

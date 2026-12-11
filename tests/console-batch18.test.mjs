@@ -5,24 +5,27 @@ import { randomBytes, createCipheriv, createHash } from 'node:crypto';
 import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { sqliteBrowserState, memoryBrowserState } from '../console/src/server/browser-state.ts';
+import {
+  sqliteBrowserState,
+  memoryBrowserState,
+} from '../platforms/podium/src/server/browser-state.ts';
 import {
   browserKeyring,
   sealState,
   openState,
   stateDigest,
-} from '../console/src/server/browser-keyring.ts';
-import { migrateSQLite, rateMigration } from '../console/src/server/storage-migrations.ts';
-import { sqliteRateLimit } from '../console/src/server/shared-rate-limit.ts';
-import { sharedHostingConfig } from '../console/src/server/shared-hosting.ts';
+} from '../platforms/podium/src/server/browser-keyring.ts';
+import { migrateSQLite, rateMigration } from '../platforms/podium/src/server/storage-migrations.ts';
+import { sqliteRateLimit } from '../platforms/podium/src/server/shared-rate-limit.ts';
+import { sharedHostingConfig } from '../platforms/podium/src/server/shared-hosting.ts';
 import {
   asyncBrowserState,
   createPostgresConsoleRepository,
   pgTransaction,
   postgresRateLimit,
-} from '../console/src/server/postgres-repository.ts';
-import { DeveloperTeams } from '../console/src/server/developer-teams.ts';
-import { enterpriseAuthenticator } from '../console/src/server/middleware/enterprise-auth.ts';
+} from '../platforms/podium/src/server/postgres-repository.ts';
+import { DeveloperTeams } from '../platforms/podium/src/server/developer-teams.ts';
+import { enterpriseAuthenticator } from '../platforms/podium/src/server/middleware/enterprise-auth.ts';
 const sessionSchema =
   'CREATE TABLE console_browser_state(scope TEXT,kind TEXT,id TEXT,expires INTEGER,payload TEXT,PRIMARY KEY(scope,kind,id))';
 const key = Buffer.alloc(32, 1),

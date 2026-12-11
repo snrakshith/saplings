@@ -22,8 +22,10 @@ export const Example: StoryObj = {
       <Sidebar aria-label="Project menu">
         <Sidebar.Header>Workspace</Sidebar.Header>
         <Sidebar.Content>
-          <Sidebar.Item>Projects</Sidebar.Item>
-          <Sidebar.Item>Activity</Sidebar.Item>
+          <Sidebar.Group label="Workspace">
+            <Sidebar.Item>Projects</Sidebar.Item>
+            <Sidebar.Item>Activity</Sidebar.Item>
+          </Sidebar.Group>
         </Sidebar.Content>
         <Sidebar.Footer>Settings</Sidebar.Footer>
       </Sidebar>

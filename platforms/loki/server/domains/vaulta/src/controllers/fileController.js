@@ -20,6 +20,7 @@ export const upload = multer({
 export const uploadFile = async (req, res) => {
   try {
     const { parentFolderId } = req.body;
+    if (parentFolderId != null && parentFolderId !== '' && typeof parentFolderId !== 'string') return res.status(400).json({ success: false, message: 'Invalid parent folder ID' });
     const userId = req.user._id;
 
     // Check storage quota
@@ -236,6 +237,7 @@ export const copyFile = async (req, res) => {
   try {
     const { fileId } = req.params;
     const { destinationFolderId } = req.body;
+    if (destinationFolderId != null && destinationFolderId !== '' && typeof destinationFolderId !== 'string') return res.status(400).json({ success: false, message: 'Invalid destination folder ID' });
     const userId = req.user._id;
 
     const sourceFile = await File.findOne({
@@ -325,6 +327,7 @@ export const moveFile = async (req, res) => {
   try {
     const { fileId } = req.params;
     const { destinationFolderId } = req.body;
+    if (destinationFolderId != null && destinationFolderId !== '' && typeof destinationFolderId !== 'string') return res.status(400).json({ success: false, message: 'Invalid destination folder ID' });
     const userId = req.user._id;
 
     const file = await File.findOne({

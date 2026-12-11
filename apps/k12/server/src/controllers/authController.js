@@ -68,6 +68,7 @@ export const register = async (req, res) => {
       });
     }
 
+    if (typeof school_id !== 'string' || !school_id.trim()) return res.status(400).json({ success: false, message: 'Invalid school ID' });
     // Verify school exists and is active
     const school = await School.findOne({ school_code: school_id, school_status: true });
     if (!school) {
@@ -261,7 +262,7 @@ export const verifyEmail = async (req, res) => {
   try {
     const { token } = req.body;
 
-    if (!token) {
+    if (typeof token !== 'string' || !token) {
       return res.status(400).json({
         success: false,
         message: "Verification token is required"

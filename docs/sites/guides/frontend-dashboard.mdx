@@ -8,12 +8,12 @@ description: "Choose the UI, data, state, validation and session packages for a 
 | Need | Package |
 | --- | --- |
 | Theme and controls | [Murphi UI](/packages/murphi-ui), [UI Core](/packages/ui-core) |
-| Session and feature decisions | [React bindings](/packages/react) |
-| Typed HTTP requests | [Client](/packages/client) |
-| Local state | [State](/packages/state), [Hooks](/packages/hooks) |
-| Forms and schemas | [Forms](/packages/forms), [Validations](/packages/validations) |
+| Session and feature decisions | [React bindings](/uikit/react) |
+| Typed HTTP requests | [Client](/uikit/client) |
+| Local state | [State](/uikit/state), [Hooks](/uikit/hooks) |
+| Forms and schemas | [Forms](/uikit/forms), [Validations](/uikit/validations) |
 | Tables and charts | [Data Grid](/packages/data-grid), [Charts](/packages/charts) |
-| Localization and search | [i18n](/packages/i18n), [Search](/packages/search) |
+| Localization and search | [i18n](/uikit/i18n), [Search](/packages/search) |
 
 The backend remains the authorization authority. This tutorial shows a presentation fixture to compose with the application API from [tenant-scoped SDK API](/guides/tenant-api), not a complete authenticated UI.
 
@@ -22,13 +22,13 @@ The backend remains the authorization authority. This tutorial shows a presentat
 In an existing React TypeScript application, install:
 
 ```bash
-npm install @saplings/murphi-ui @saplings/data-grid @saplings/react
+npm install @saplings/murphi-ui @saplings/data-grid @saplings/uikit
 ```
 
 ```tsx
 import { MurphiThemeProvider, Typography, Button } from '@saplings/murphi-ui';
 import { DataGrid } from '@saplings/data-grid';
-import { SaplingsProvider, usePermission } from '@saplings/react';
+import { SaplingsProvider, usePermission } from '@saplings/uikit/react';
 
 type Project = { id: string; name: string };
 

@@ -184,13 +184,13 @@ export const AlertDialog: React.FC<AlertDialogProps> = ({
   severity = 'info',
   ...props
 }) => {
-  const dialogRef=React.useRef<HTMLDivElement>(null);
-  const titleId=React.useId();
-  const descriptionId=React.useId();
-  const [mounted,setMounted]=React.useState(false);
-  React.useEffect(()=>setMounted(true),[]);
-  useDialogFocus(open&&mounted,dialogRef,onClose);
-  if (!open||!mounted) return null;
+  const dialogRef = React.useRef<HTMLDivElement>(null);
+  const titleId = React.useId();
+  const descriptionId = React.useId();
+  const [mounted, setMounted] = React.useState(false);
+  React.useEffect(() => setMounted(true), []);
+  useDialogFocus(open && mounted, dialogRef, onClose);
+  if (!open || !mounted) return null;
 
   const handleConfirm = () => {
     onConfirm();
@@ -199,7 +199,16 @@ export const AlertDialog: React.FC<AlertDialogProps> = ({
 
   return createPortal(
     <Backdrop onClick={onClose}>
-      <DialogContainer onClick={(e) => e.stopPropagation()} role="alertdialog" aria-modal="true" {...props} ref={dialogRef} tabIndex={-1} aria-labelledby={titleId} aria-describedby={description?descriptionId:undefined}>
+      <DialogContainer
+        onClick={(e) => e.stopPropagation()}
+        role="alertdialog"
+        aria-modal="true"
+        {...props}
+        ref={dialogRef}
+        tabIndex={-1}
+        aria-labelledby={titleId}
+        aria-describedby={description ? descriptionId : undefined}
+      >
         <DialogHeader severity={severity}>
           <IconWrapper severity={severity}>{getIcon(severity)}</IconWrapper>
           <DialogContent>
@@ -208,7 +217,9 @@ export const AlertDialog: React.FC<AlertDialogProps> = ({
           </DialogContent>
         </DialogHeader>
         <DialogActions>
-          <Button type="button" onClick={onClose}>{cancelText}</Button>
+          <Button type="button" onClick={onClose}>
+            {cancelText}
+          </Button>
           <Button type="button" variant="primary" onClick={handleConfirm}>
             {confirmText}
           </Button>

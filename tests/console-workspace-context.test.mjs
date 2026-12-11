@@ -5,7 +5,7 @@ import {
   restoreWorkspaceContext,
   validProjectPreferences,
   workspaceEnvironments,
-} from '../console/src/web/app/workspace-context.ts';
+} from '../platforms/podium/src/web/app/workspace-context.ts';
 
 test('restored scope is constrained by the current grant and inventory', () => {
   const projects = [{ id: 'alpha', name: 'Alpha', tenants: [{ id: 'north', name: 'North' }] }];

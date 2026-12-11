@@ -182,7 +182,7 @@ test('workspace and billing provisioning reuse existing resources and reject con
 });
 
 import { onboardingFixture } from '../templates/starter/backend/src/services/onboarding-fixtures.ts';
-import { parsePending } from '../console/src/web/onboarding/execution-journal.ts';
+import { parsePending } from '../platforms/podium/src/web/onboarding/execution-journal.ts';
 
 test('isolated onboarding fixtures execute SDK adapters without live credentials or destinations', async () => {
   for (const domain of ['storage', 'payments', 'notifications', 'workflows', 'operations']) {
