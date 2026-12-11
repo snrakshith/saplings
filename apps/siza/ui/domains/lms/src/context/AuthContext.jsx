@@ -16,15 +16,13 @@ export const AuthProvider = ({ children }) => {
     const loadCurrentUser = async () => {
       try {
         const response = await AuthApi.me({ signal: controller.signal });
-        if (response?.user) {
-          setUser(response.user);
-        }
+        if (!controller.signal.aborted) setUser(response?.user??null);
       } catch (error) {
         if (error.name !== 'AbortError' && error.status !== 401) {
           addToast({ type: 'error', message: error.message || 'Failed to load session' });
         }
       } finally {
-        setIsLoading(false);
+        if(!controller.signal.aborted)setIsLoading(false);
       }
     };
 

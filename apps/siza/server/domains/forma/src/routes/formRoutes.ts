@@ -26,6 +26,14 @@ router.get('/public/:id', async(req,res)=>{
     res.json(form);
   }catch{return res.status(404).json({error:'Form not found'});}
 });
+router.get('/references/:id',requireForms('read'),async(req,res)=>{
+ try{
+  if(!/^[a-f0-9]{24}$/i.test(req.params.id))return res.status(400).json({error:'invalid_reference'});
+  const form=await Form.findOne({_id:req.params.id,organizationId:res.locals.organizationId,'settings.isPublished':true}).select('_id organizationId').lean();
+  if(!form)return res.status(404).json({error:'reference_not_found'});
+  res.json({id:String(form._id),organizationId:form.organizationId});
+ }catch{return res.status(503).json({error:'reference_unavailable'});}
+});
 // Get a specific form by ID
 router.get('/:id', requireForms('read'), async (req, res) => {
   try {

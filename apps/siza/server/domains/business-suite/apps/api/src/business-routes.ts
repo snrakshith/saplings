@@ -3,6 +3,8 @@ import { drizzle } from 'drizzle-orm/node-postgres';
 import type { Pool } from 'pg';
 import { and, eq, desc, ilike, sql, gte, lt } from 'drizzle-orm';
 import { z } from 'zod';
+import {verifyExternalReferences} from './foundation-external-references.js';
+import {previewImport} from '@saplings/sdk/data-exchange';
 import {reportingWindow} from '@saplings/sdk/reporting';
 import * as legacy from './schema.js';
 import * as tables from './business-schema.js';
@@ -49,7 +51,9 @@ export function legacyResponse(actor:Actor,resource:string,row:any){
  const {id,organizationId,createdAt}=row;
  return {id,organizationId,createdAt,...employeePublicFields(row)};
 }
-export async function verifyReferences(tx:any,actor:Actor,resource:string,data:Record<string,unknown>){
+export async function verifyReferences(tx:any,actor:Actor,resource:string,data:Record<string,unknown>,authorization?:string){
+  if(!previewImport([data],row=>row,1).canCommit)throw Error('Invalid business data');
+  await verifyExternalReferences(data,actor.org,authorization);
   for(const ref of extractReferences(resource,data)){
     if(!canResource(actor,ref.resource,'read'))throw Error('reference permission required');
     const table=tableFor(ref.resource);
@@ -132,7 +136,7 @@ export function createBusinessRouter(pool:Pool){
       const input=businessInput.parse(req.body);
       const record=await db.transaction(async tx=>{
         validateEmployeeWrite(actor,resource,input.data??{});
-        await verifyReferences(tx,actor,resource,input.data??{});
+        await verifyReferences(tx,actor,resource,input.data??{},req.get('authorization'));
         const values=isLegacy(resource)?legacyValues(resource,input):input;
         const [row]=await tx.insert(table).values({...values,organizationId:actor.org,...(ownedResources.has(resource)?{recordOwnerId:actor.sub}:{})}).returning() as any[];
         await appendEvent(tx,actor,resource,row.id,'create');return row;
@@ -151,7 +155,7 @@ export function createBusinessRouter(pool:Pool){
         const [old]=await tx.select().from(table).where(where).for('update') as any[];
         if(!old)return undefined;
         validateEmployeeWrite(actor,resource,input.data??{});
-        await verifyReferences(tx,actor,resource,input.data??{});
+        await verifyReferences(tx,actor,resource,input.data??{},req.get('authorization'));
         const values=isLegacy(resource)?legacyValues(resource,input,old):{...input,...(input.data?{data:{...old.data,...input.data}}:{}),updatedAt:new Date()};
         const [row]=await tx.update(table).set(values).where(where).returning() as any[];
         await appendEvent(tx,actor,resource,id,'update');return row;

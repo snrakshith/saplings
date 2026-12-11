@@ -1,4 +1,5 @@
 import rateLimit from 'express-rate-limit';
+import {Course} from '../models/course.model.js';
 import { Router } from 'express';
 import {
   addChapter,
@@ -33,6 +34,14 @@ router.use(rateLimit({ windowMs: 60_000, limit: 300, standardHeaders: 'draft-7',
 
 
 
+router.get('/references/:id',async(req,res,next)=>{
+ try{
+  if(!/^[a-f0-9]{24}$/i.test(req.params.id))return res.status(400).json({message:'Invalid reference'});
+  const course=await Course.findOne({_id:req.params.id,organizationId:req.workspaceActor.org,status:'published',deletedAt:{$exists:false}}).select('_id organizationId').lean();
+  if(!course)return res.status(404).json({message:'Reference not found'});
+  res.json({id:String(course._id),organizationId:course.organizationId});
+ }catch(e){next(e);}
+});
 router.route('/').get(getCourses).post(workspaceAuthor, validateBody(courseCreateSchema), createCourse);
 router.route('/:id').get(getCourseById).put(workspaceAuthor, validateBody(courseUpdateSchema), updateCourse).delete(workspaceAuthor, deleteCourse);
 router.patch('/:id/status', workspaceAuthor, validateBody(courseStatusSchema), updateCourseStatus);

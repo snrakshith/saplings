@@ -1,7 +1,7 @@
 import { lazy, Suspense } from 'react';
 import { Navigate, Route, Routes } from 'react-router-dom';
 
-import { useLms } from './context/LmsContext.jsx';
+import {useAuth} from './context/AuthContext.jsx';
 import { AppLayout } from './components/layout/AppLayout.jsx';
 
 const DashboardPage = lazy(() => import('./pages/DashboardPage.jsx'));
@@ -11,8 +11,9 @@ const CourseCreatePage = lazy(() => import('./pages/CourseCreatePage.jsx'));
 const CourseEditPage = lazy(() => import('./pages/CourseEditPage.jsx'));
 
 export default function App() {
-  const { state } = useLms();
-  const author=state.userRole==='admin';
+  const {isLoading,user}=useAuth();
+  const author=user?.role==='admin';
+  if(isLoading)return <AppLayout><p role="status">Checking workspace access…</p></AppLayout>;
 
   return (
     <AppLayout>
