@@ -89,6 +89,11 @@ export function validateWorkload(input: unknown): WorkloadInput & { replicas: nu
   };
 }
 
+/** Emit Kubernetes canonical quantities so provider read-back does not misclassify equivalent resources. */
+export function workloadResourceQuantities(resources:NonNullable<WorkloadInput['resources']>){
+ return {cpu:resources.cpuMillis%1000===0?String(resources.cpuMillis/1000):String(resources.cpuMillis)+'m',
+ memory:resources.memoryMiB%1024===0?String(resources.memoryMiB/1024)+'Gi':String(resources.memoryMiB)+'Mi'};
+}
 /** Pure, deterministic render. No filesystem, cluster credentials or execution. */
 export function createWorkloadPlan(input: unknown): InfrastructurePlan {
   const config = validateWorkload(input);
@@ -98,8 +103,8 @@ export function createWorkloadPlan(input: unknown): InfrastructurePlan {
   const metadata = { name, namespace, labels };
   const probe = { httpGet: { path: healthPath, port }, periodSeconds: 10, timeoutSeconds: 3 };
   const resources = config.resources ? {
-    requests: {cpu: String(config.resources.cpuMillis) + 'm', memory: String(config.resources.memoryMiB) + 'Mi'},
-    limits: {cpu: String(config.resources.cpuMillis) + 'm', memory: String(config.resources.memoryMiB) + 'Mi'},
+    requests: workloadResourceQuantities(config.resources),
+    limits: workloadResourceQuantities(config.resources),
   } : { requests: {cpu:'100m',memory:'128Mi'},limits:{cpu:'1',memory:'512Mi'} };
   const objects: object[] = [
     {

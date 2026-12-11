@@ -105,3 +105,22 @@ test('website timeline persists every status/attempt transition and is tenant sc
  assert.equal(new WebsiteStore(db).history(scope,r.id).events.length,6);
  }finally{db.close();}
 });
+
+test('artifact integrity detects tampering and wrong scope; API views omit internal bindings',async()=>{
+ const {verifyWebsiteArtifact}=await import('../dist/server/flow/website-integrity.js');
+ const {publicWebsiteRelease,publicRuntimePlan}=await import('../dist/server/delivery/public-views.js');
+ const {sha256}=await import('../dist/server/flow/website-plan.js');
+ const bytes=Buffer.from('hello'),manifest=artifactManifest([{path:'index.html',bytes:bytes.length,sha256:sha256(bytes)}]),id='00000000-0000-0000-0000-000000000000',prefix='flow/'+id+'/'+id+'/'+manifest.digest+'/';
+ const release={id,status:'ready',manifest,artifactPrefix:prefix,plan:{...plan,variables:{PUBLIC_VALUE:'do-not-return'},secrets:{KEY:'secret:fixture/key'}}};
+ let current=bytes;
+ const storage={async get(namespace,key){if(namespace!==JSON.stringify([scope.projectId,scope.tenantId,scope.environment])||key!==prefix+'index.html')return null;return {data:current};}};
+ const signal=new AbortController().signal;
+ assert.equal((await verifyWebsiteArtifact(storage,scope,release,signal)).status,'verified');
+ assert.equal((await verifyWebsiteArtifact(storage,{...scope,tenantId:'two'},release,signal)).status,'mismatch');
+ current=Buffer.from('wrong');
+ assert.equal((await verifyWebsiteArtifact(storage,scope,release,signal)).status,'mismatch');
+ const publicRelease=publicWebsiteRelease(release);
+ assert.deepEqual(publicRelease.plan.variables,{});assert.deepEqual(publicRelease.plan.secrets,{});assert.equal(publicRelease.artifactPrefix,null);
+ assert.equal(release.plan.secrets.KEY,'secret:fixture/key');
+ assert.deepEqual(publicRuntimePlan({kind:'mobile',name:'app',spec:{signingRef:'secret:fixture/sign',channel:'staging'}}).spec,{channel:'staging'});
+});

@@ -25,6 +25,10 @@ export async function runWebsitePostgresContract(pool,peerPool=pool) {
  await b.finish(scope,first.id,recovered.token,[{path:'index.html',bytes:1,sha256:'b'.repeat(64)}]);
  assert.equal((await a.selectRelease(scope,first.id,0,'operator')).revision,1);
  await assert.rejects(b.selectRelease(scope,first.id,0,'operator'));
+ const history=await b.history(scope,first.id);
+ assert.deepEqual(history.events.map(e=>[e.status,e.attempt]),[['awaiting-approval',0],['queued',0],['running',1],['running',2],['ready',2]]);
+ assert.equal(history.promotions[0].revision,1);
+ await assert.rejects(b.history(other,first.id));
  const domain='fixture-'+randomUUID()+'.example.org';
  await a.requestDomain(scope,domain);await b.requestDomain(other,domain);
  await a.verifyDomain(scope,domain,async()=>true);

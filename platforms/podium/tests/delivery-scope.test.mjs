@@ -26,3 +26,12 @@ test('website mutations require explicit scoped roles',()=>{
  assert.equal(operatorMayAccess({...grant,role:'operator'},'POST',approval.replace('staging','production')),false);
  assert.deepEqual(resourcePermission('POST',approval),{project:'alpha',permission:'applications:write'});
 });
+
+test('release timeline is read only and scoped',()=>{
+ const history=path+'/websites/00000000-0000-0000-0000-000000000000/history';
+ assert.equal(operatorMayAccess(grant,'GET',history),true);
+ assert.equal(operatorMayAccess(grant,'POST',history),false);
+ assert.equal(operatorMayAccess(grant,'GET',history.replace('staging','production')),false);
+ assert.equal(operatorMayAccess({...grant,machinePrincipal:true},'GET',history),false);
+ assert.deepEqual(resourcePermission('GET',history),{project:'alpha',permission:'applications:read'});
+});

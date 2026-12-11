@@ -1,5 +1,5 @@
 import { createHash } from 'node:crypto';
-import { validateWorkload, type DeploymentProvider, type DeploymentTarget, type WorkloadInput } from '@saplings/infra';
+import { workloadResourceQuantities, validateWorkload, type DeploymentProvider, type DeploymentTarget, type WorkloadInput } from '@saplings/infra';
 import type { RuntimeDriver } from '../delivery/runtime-worker.js';
 import type { RuntimeScope, RuntimeOperation } from '../../shared/runtime-operations.js';
 import { scopedNamespace,eksResources } from '../delivery/runtime-plans.js';
@@ -29,7 +29,7 @@ function desired(scope:RuntimeScope,operation:RuntimeOperation){
  * Binding identity must be stable across apply and observation. No automatic retries. */
 export function createEksRuntimeDriver(host:ContainerHost):RuntimeDriver {
  const bindings=new Map<string,string>();
- const profile=(scope:RuntimeScope,operation:RuntimeOperation)=>{const r=eksResources(operation.plan);const quantities={cpu:String(r.cpuMillis)+'m',memory:String(r.memoryMiB)+'Mi'};return host.acceptResourceProfile({scope,operation,requests:quantities,limits:quantities});};
+ const profile=(scope:RuntimeScope,operation:RuntimeOperation)=>{const r=eksResources(operation.plan);const quantities=workloadResourceQuantities(r);return host.acceptResourceProfile({scope,operation,requests:quantities,limits:quantities});};
  const key=(scope:RuntimeScope,op:RuntimeOperation)=>createHash('sha256').update(JSON.stringify([scope.projectId,scope.tenantId,scope.environment,op.id])).digest('hex');
  return {
   async authorize(scope,operation){return desired(scope,operation)!==null&&!!host.provider.bindingIdentity&&await profile(scope,operation)&&await host.authorize(scope,operation);},

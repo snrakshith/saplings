@@ -1,4 +1,5 @@
 import { Router, type Response } from 'express';
+import { publicRuntimeOperation,publicRuntimePlan,publicWebsiteInventory,publicWebsiteRelease } from '../delivery/public-views.js';
 import type { RuntimeRepository } from '../delivery/runtime-repository.js';
 import { runtimePlan, databaseOfferings, containerPreview, scheduledJobPreview, ecsPreview, databasePreview } from '../delivery/runtime-plans.js';
 import { runtimeDomain } from '../../shared/runtime-operations.js';
@@ -60,14 +61,14 @@ export function deliveryPlatformRoutes(store: DraftRepository, websites?: Websit
   );
   router.get('/projects/:projectId/tenants/:tenantId/environments/:environment/delivery-platform/websites', (req,res) => trackRequest(req, async () => {
     await authorize(req.params,res);
-    res.json(repository().inventory(req.params));
+    res.json(publicWebsiteInventory(await repository().inventory(req.params)));
   }));
   router.post('/projects/:projectId/tenants/:tenantId/environments/:environment/delivery-platform/websites', (req,res) => trackRequest(req, async () => {
     const actor = await authorize(req.params,res,['admin','editor']);
     const body = object(req.body);
     if (Object.keys(body).length !== 2 || !Object.hasOwn(body,'idempotencyKey') || !Object.hasOwn(body,'plan'))
       throw new InputError('Provide an idempotency key and build plan.');
-    res.status(202).json(repository().request(req.params,actor.id,body.idempotencyKey,body.plan));
+    res.status(202).json(publicWebsiteRelease(await repository().request(req.params,actor.id,body.idempotencyKey,body.plan)));
   }));
   router.get('/projects/:projectId/tenants/:tenantId/environments/:environment/delivery-platform/websites/:releaseId/history', (req,res) => trackRequest(req, async () => {
     await authorize(req.params,res);
@@ -76,7 +77,7 @@ export function deliveryPlatformRoutes(store: DraftRepository, websites?: Websit
   router.post('/projects/:projectId/tenants/:tenantId/environments/:environment/delivery-platform/websites/:releaseId/approve', (req,res) => trackRequest(req, async () => {
     const actor = await authorize(req.params,res,['admin','operator']);
     if (Object.keys(object(req.body)).length) throw new InputError('No approval payload expected.');
-    res.json(repository().approve(req.params,req.params.releaseId,actor.id));
+    res.json(publicWebsiteRelease(await repository().approve(req.params,req.params.releaseId,actor.id)));
   }));
   router.post('/projects/:projectId/tenants/:tenantId/environments/:environment/delivery-platform/websites/domains', (req,res) => trackRequest(req, async () => {
     await authorize(req.params,res,['admin','editor']);
@@ -97,20 +98,20 @@ export function deliveryPlatformRoutes(store: DraftRepository, websites?: Websit
   router.get('/projects/:projectId/tenants/:tenantId/environments/:environment/delivery-platform/runtime/:domain', (req,res)=>trackRequest(req,async()=>{
     await authorize(req.params,res);
     const selected=domain(req.params.domain);
-    res.json({operations:await runtimeRepository().list(req.params,selected),summary:await runtimeRepository().summary(req.params,selected),offerings:selected==='altair'?databaseOfferings:[]});
+    res.json({operations:(await runtimeRepository().list(req.params,selected)).map(publicRuntimeOperation),summary:await runtimeRepository().summary(req.params,selected),offerings:selected==='altair'?databaseOfferings:[]});
   }));
   router.post('/projects/:projectId/tenants/:tenantId/environments/:environment/delivery-platform/runtime/:domain', (req,res)=>trackRequest(req,async()=>{
     const actor=await authorize(req.params,res,['admin','editor']);
     const body=object(req.body);
     if(Object.keys(body).length!==2||!Object.hasOwn(body,'idempotencyKey')||!Object.hasOwn(body,'plan'))throw new InputError('Provide plan and idempotency key.');
-    res.status(202).json(await runtimeRepository().request(req.params,domain(req.params.domain),actor.id,body.idempotencyKey,body.plan));
+    res.status(202).json(publicRuntimeOperation(await runtimeRepository().request(req.params,domain(req.params.domain),actor.id,body.idempotencyKey,body.plan)));
   }));
   router.post('/projects/:projectId/tenants/:tenantId/environments/:environment/delivery-platform/runtime/:domain/preview', (req,res)=>trackRequest(req,async()=>{
     await authorize(req.params,res,['admin','editor']);
     const plan=runtimePlan(req.body,req.params);
     if(runtimeDomain(plan.kind)!==domain(req.params.domain))throw new InputError('Wrong domain.');
     const rendered=plan.kind==='container'?(plan.spec.target==='ecs'?ecsPreview(req.params,plan):req.params.environment!=='test'?containerPreview(req.params,plan):null):plan.kind==='database'?databasePreview(req.params,plan):plan.kind==='scheduled-job'?scheduledJobPreview(req.params,plan):null;
-    res.json({plan,rendered,applied:false});
+    res.json({plan:publicRuntimePlan(plan),rendered,applied:false});
   }));
   router.get('/projects/:projectId/tenants/:tenantId/environments/:environment/delivery-platform/runtime/:domain/:id/history',(req,res)=>trackRequest(req,async()=>{
     await authorize(req.params,res);res.json(await runtimeRepository().history(req.params,domain(req.params.domain),req.params.id));
@@ -120,7 +121,7 @@ export function deliveryPlatformRoutes(store: DraftRepository, websites?: Websit
     const action=req.params.action;
     if(action!=='approve'&&action!=='cancel')throw new InputError('Unknown transition.',404);
     const body=object(req.body);if(Object.keys(body).length!==1||!Object.hasOwn(body,'revision'))throw new InputError('Provide current revision.');
-    res.json(await runtimeRepository().transition(req.params,domain(req.params.domain),req.params.id,body.revision,actor.id,action));
+    res.json(publicRuntimeOperation(await runtimeRepository().transition(req.params,domain(req.params.domain),req.params.id,body.revision,actor.id,action)));
   }));
   return router;
 }

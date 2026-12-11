@@ -92,7 +92,7 @@ Status: **implemented** = code/documentation present, not runtime-verified; **pa
 | PFA-04-10 | S3 hosting adapter | Partial |
 | PFA-04-11 | CloudFront routing | Planned |
 | PFA-04-12 | Build logs | Planned |
-| PFA-04-13 | Deployment health check | Planned |
+| PFA-04-13 | Deployment health check | Partial |
 | PFA-04-14 | Deployment history | Implemented |
 | PFA-04-15 | End-to-end static deploy | Partial |
 
@@ -323,3 +323,7 @@ Extended the shared infra WorkloadInput and renderer with validated explicit CPU
 ### Pending-task closure: website release history
 
 Added durable transactional website status/attempt events in SQLite and migration 12 in PostgreSQL, bounded scoped history API, revision history and release timeline UI. History records state transitions from installation of the trigger onward; older records are not fabricated. Live build stdout/stderr and traffic activation remain pending. Added restart and cross-tenant negative tests. UI children are keyed by scope to avoid stale selection on tenant/environment changes.
+
+### Pending-task closure: artifact health and response security
+
+Host-side artifact integrity probe validates the stored manifest and verifies every current artifact byte hash against the scoped immutable key. It does not claim public endpoint health. Browser inventory/mutation/preview responses remove website configuration values, internal artifact prefixes, and runtime signing/encryption references. Canonical Kubernetes quantities are shared between renderer and EKS policy to prevent false drift. Added PostgreSQL timeline parity and route authorization regression assertions. Full secret-flow audit, public TLS health and actual qualification remain pending.
