@@ -307,3 +307,7 @@ Added PostgreSQL runtime migration 11, shared admission policy and async reposit
 ### Closure iteration: static source and scheduling
 
 Added a repository-ID-bound GitHub App read-only source runner for dedicated static output directories, exact commit/tree/blob integrity verification, signed push ingestion with replay-stable approval proposals, and a round-robin runtime scheduler over explicit host bindings. No public webhook route or default host process is enabled; static source mode does not compile Vite/Astro. Added manually selectable CI qualification without restoring automatic triggers. Tests are authored, not executed; no live cloud or mobile publishing claimed.
+
+### Closure iteration: database provider and reconciliation
+
+Added opt-in create-only CloudNativePG driver using the existing Kubernetes runner and host binding, server dry-run, identity checks, durable dispatch guard and operator Ready observation. Native connection, security and live qualification remain outstanding. Added trusted unknown-outcome reconciliation with independent authorization, read-only observation and revision CAS in both repositories. See [closure iteration](FLOW-ALTAIR-CLOSURE.md). No task is promoted purely because a provider interface or test exists.

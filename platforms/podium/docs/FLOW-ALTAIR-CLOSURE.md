@@ -1,0 +1,21 @@
+# Closure iteration
+
+## Implemented increments
+
+- PostgreSQL migration 11 and repository for the runtime operation journal; async repository contract shared by HTTP routes and workers, shared admission policy. Active Podium runtime remains SQLite; full cutover requires all repositories, migration and coordinated qualification.
+- GitHub App static source integration restricts read token to configured repository ID; validates pinned commit and blob integrity, dedicated public directory. Signed raw push ingestion creates approval proposals with stable body digest idempotency. No automatic approval, public webhook or default build worker. Vite/Astro builds remain pending.
+- Round-robin scheduler for explicit configured scope/domain bindings. Unknown writes are not retried. Trusted reconciliation path requires independent authorization and provider observation; stale revisions are rejected in both databases.
+- Opt-in CloudNativePG create driver uses existing Kubernetes runner. Host supplies namespace UID, identity, authorization and durable dispatch guard. Server dry-run and create-only behavior; read-only observation checks operator readiness. No native client connectivity, credentials, backup or recovery verification.
+- Combined local qualification suite plus manual CI selection `podium_delivery`. Automatic CI triggers remain paused. No dependency was added.
+
+## Remaining work, not closed
+
+| Workstream | Remaining |
+| --- | --- |
+| 1–3 | Repository-wide path/workspace audit, legacy Flow/Altair authentication, complete coordinated PostgreSQL host integration and parity verification |
+| 4–5 | Public webhook, runner host wiring, isolated framework compilation, S3 production qualification, CloudFront/Route53/ACM, verified promotion and rollback |
+| 6–7 | ECS/EKS live qualification, container builds and registry/signing, native runner/store execution and OTA |
+| 8–10 | Real operator bindings, networking/TLS/native connectivity, MongoDB/Valkey/Kafka, backup/restore/PITR/rotation/delete, scheduled worker host, notification delivery and cost metering |
+| 11–12 | Full UX/browser regression, telemetry exporters/alerts, notification and MCP/CLI, actual security, SBOM, capacity and release qualification |
+
+Do not interpret provider contracts as live integrations. The static output directory must be reviewed for accidental publication of private data. The configured GitHub App key and Kubernetes identity stay host-side. No deployment or qualification was executed in this development environment.

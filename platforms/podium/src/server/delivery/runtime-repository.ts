@@ -9,5 +9,6 @@ export interface RuntimeRepository {
  transition(scope:RuntimeScope,domain:RuntimeDomain,id:string,expected:unknown,actor:string,action:'approve'|'cancel'):Maybe<RuntimeOperation>;
  claim(scope:RuntimeScope,domain:RuntimeDomain,worker:string):Maybe<{operation:RuntimeOperation;token:string}|null>;
  heartbeat(scope:RuntimeScope,domain:RuntimeDomain,id:string,token:string):Maybe<boolean>;
+ reconcile(scope:RuntimeScope,domain:RuntimeDomain,id:string,expected:number,actor:string,status:'succeeded'|'failed'):Maybe<RuntimeOperation>;
  settle(scope:RuntimeScope,domain:RuntimeDomain,id:string,token:string,worker:string,status:'succeeded'|'failed'|'unknown'):Maybe<RuntimeOperation>;
 }

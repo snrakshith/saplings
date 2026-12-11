@@ -91,6 +91,15 @@ export class RuntimeOperationStore {
  heartbeat(scope:RuntimeScope,domain:RuntimeDomain,id:string,token:string){
   const now=this.now();return this.db.prepare("UPDATE podium_runtime_operations SET lease_until=? WHERE "+where+" AND domain=? AND id=? AND status='running' AND lease_token=? AND lease_until>?").run(now+60000,...keys(scope),domain,id,token,now).changes===1;
  }
+ /** Trusted host reconciliation only: read-only provider evidence is required by caller. */
+ reconcile(scope:RuntimeScope,domain:RuntimeDomain,id:string,expected:number,actor:string,status:'succeeded'|'failed'){
+  return this.tx(()=>{
+   const r=this.row(scope,id,domain);
+   if(r.status!=='unknown'||Number(r.revision)!==expected||!['succeeded','failed'].includes(status)||r.requested_by===actor)throw new InputError('Current unknown operation and independent reconciler required.',409);
+   this.db.prepare('UPDATE podium_runtime_operations SET status=?,revision=?,outcome=?,updated_at=? WHERE '+where+' AND id=?').run(status,expected+1,'reconciled-'+status,this.now(),...keys(scope),id);
+   this.event(scope,id,expected+1,status,actor);return decode(this.row(scope,id,domain));
+  });
+ }
  /** No retries after uncertain provider side effects. A qualified provider must independently verify success. */
  settle(scope:RuntimeScope,domain:RuntimeDomain,id:string,token:string,worker:string,status:'succeeded'|'failed'|'unknown'){
   return this.tx(()=>{

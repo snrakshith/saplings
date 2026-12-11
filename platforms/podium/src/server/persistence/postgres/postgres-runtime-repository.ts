@@ -70,6 +70,16 @@ export class PostgresRuntimeRepository implements RuntimeRepository {
  async heartbeat(s:RuntimeScope,d:RuntimeDomain,id:string,token:string){
   return (await this.pool.query('UPDATE '+t+' SET lease_until='+clock+'+60000 WHERE '+w+" AND domain=$4 AND id=$5 AND status='running' AND lease_token=$6 AND lease_until>"+clock,[...k(s),d,id,token])).rowCount===1;
  }
+ async reconcile(s:RuntimeScope,d:RuntimeDomain,id:string,expected:number,actor:string,status:'succeeded'|'failed'){
+  if(!['succeeded','failed'].includes(status))throw new InputError('Invalid reconciliation outcome.');
+  return pgTransaction(this.pool,async c=>{
+   await lock(c,s);
+   const r=await row(c,s,d,id,true);
+   if(r.status!=='unknown'||Number(r.revision)!==expected||r.requested_by===actor)throw new InputError('Current unknown operation and independent reconciler required.',409);
+   const result=(await c.query('UPDATE '+t+' SET status=$6,revision=revision+1,outcome=$7,updated_at='+clock+' WHERE '+w+' AND domain=$4 AND id=$5 RETURNING *',[...k(s),d,id,status,'reconciled-'+status])).rows[0];
+   if(!result)throw Error('Reconciliation failed.');const op=decode(result);await event(c,s,op,actor);return op;
+  });
+ }
  async settle(s:RuntimeScope,d:RuntimeDomain,id:string,token:string,worker:string,status:'succeeded'|'failed'|'unknown'){
   return pgTransaction(this.pool,async c=>{
    await lock(c,s);

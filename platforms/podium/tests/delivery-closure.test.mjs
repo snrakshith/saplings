@@ -31,3 +31,18 @@ test('scheduler rotates across explicit scopes and never retries unknown work',a
  assert.deepEqual(order,['one','two']);assert.equal(store.summary(s,'altair').unknown,1);
  }finally{db.close();}
 });
+
+test('unknown reconciliation requires independent provider observation and current revision',async()=>{
+ const {reconcileRuntimeOperation}=await import('../dist/server/delivery/runtime-reconcile.js');
+ const db=dbFixture();try{
+ const store=new RuntimeOperationStore(db),plan={kind:'database',name:'db',spec:{engine:'postgres',plan:'dev'}};
+ const op=store.request(s,'altair','editor','idempotency-key-12345',plan);store.transition(s,'altair',op.id,1,'operator','approve');
+ const claim=store.claim(s,'altair','worker');const unknown=store.settle(s,'altair',op.id,claim.token,'worker','unknown');
+ const host={async authorize(){return true;},async observe(){return 'unknown';}};
+ assert.equal(await reconcileRuntimeOperation(store,s,'altair',unknown,'operator',host),null);
+ await assert.rejects(reconcileRuntimeOperation(store,s,'altair',unknown,'editor',host));
+ const settled=await reconcileRuntimeOperation(store,s,'altair',unknown,'operator',{...host,async observe(){return 'verified-success';}});
+ assert.equal(settled.status,'succeeded');assert.equal(settled.outcome,'reconciled-succeeded');
+ assert.equal(await reconcileRuntimeOperation(store,s,'altair',unknown,'operator',host),null);
+ }finally{db.close();}
+});
