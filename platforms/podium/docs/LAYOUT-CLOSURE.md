@@ -65,10 +65,12 @@ Run `pnpm run qualify:podium-layout` from a clean checkout with browser prerequi
 
 | Batch | Implementation status | Verification / remaining work |
 | --- | --- | --- |
-| 6 | Partial | Canonical test tree migration, selected repository regression callers and audit rules updated. Thirteen additional regression suites plus three template-governance suites and physical template callers have been migrated. Full repository content audit remains outstanding. |
+| 6 | Partial | Canonical test tree migration, selected repository regression callers and audit rules updated. Thirteen additional regression suites plus three template-governance suites and physical template callers have been migrated. In the source-alias deletion iteration, 142 selected file inspections (including overlap) found and migrated 32 source/route/regression files. Full repository content audit remains outstanding. |
 | 7 | Implemented (verification pending) | Old test and fixture directories removed. Root templates symlink, all 21 legacy ops/storage-broker/template-governance files, and six redundant executable alias guards removed. All 160 identified redundant source re-exports removed across both iterations. Repository-wide caller qualification is pending. |
 | 8 | Implemented | All 123 original test/fixture files relocated under tests/; nested crash fixture preserved. Package scripts, Vitest discovery, browser acceptance and Starter PostgreSQL contract imports updated. Full suite execution pending. |
 | 9 | Implemented (verification pending) | Shared scaffold loading and selected canonical imports implemented. All 160 identified redundant source re-exports removed across both iterations; canonical route, regression, middleware and PostgreSQL contract callers migrated. Full caller reconciliation and runtime verification pending. |
 | 10 | Verification pending | Frozen-lockfile installation, TypeScript builds, lint/format, browser, engineering and fixture regressions remain unexecuted in this connector session. |
+
+The final recursive Git tree confirms the 155 additional mapped aliases are absent and every mapped canonical target exists. This is physical-layout evidence only; no claim of a clean exhaustive reference scan or passing tests is made.
 
 The checkout could not be retrieved from the local execution environment (GitHub DNS resolution failed). GitHub tree-level inventory checks are not a substitute for executing the application and regression suites. Do not merge based on relocation counts alone.

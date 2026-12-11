@@ -111,3 +111,13 @@ test('retired physical aliases remain detectable without their former files', ()
     "import { preflight } from '../platforms/podium/dist/server/infrastructure/native-deployment-preflight.js';",
   );
 });
+
+test('all retired TSX paths resolve in source, emitted and extensionless frontend imports', () => {
+  const { aliases } = discoverWrappers(new Map());
+  const file = 'platforms/podium/src/web/app/App.tsx';
+  for (const extension of ['.tsx', '.js', '']) {
+    const old = "import { Sidebar } from './Sidebar" + extension + "';";
+    const expected = "import { Sidebar } from './navigation/Sidebar" + extension + "';";
+    assert.equal(inspectFile(file, old, aliases).updated, expected);
+  }
+});
