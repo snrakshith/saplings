@@ -1,21 +1,108 @@
 {
-  "name": "saas-paas-cross-cutting-platform",
+  "name": "@saplings/capabilities",
   "private": true,
   "version": "0.1.0",
   "type": "module",
-  "workspaces": [
-    "packages/*"
-  ],
   "engines": {
     "node": ">=22"
   },
   "scripts": {
-    "build": "npm run build --workspaces --if-present",
-    "typecheck": "npm run build --workspaces --if-present",
-    "clean": "node scripts/clean.mjs"
+    "build": "tsc -p tsconfig.json",
+    "typecheck": "tsc --noEmit -p tsconfig.json",
+    "clean": "node scripts/clean.mjs",
+    "prepack": "npm run build"
   },
   "devDependencies": {
     "typescript": "^5.8.3",
     "@types/node": "^22.0.0"
-  }
+  },
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    },
+    "./accessibility": {
+      "types": "./dist/accessibility/src/index.d.ts",
+      "default": "./dist/accessibility/src/index.js"
+    },
+    "./ai-governance": {
+      "types": "./dist/ai-governance/src/index.d.ts",
+      "default": "./dist/ai-governance/src/index.js"
+    },
+    "./api-contracts": {
+      "types": "./dist/api-contracts/src/index.d.ts",
+      "default": "./dist/api-contracts/src/index.js"
+    },
+    "./audit-compliance": {
+      "types": "./dist/audit-compliance/src/index.d.ts",
+      "default": "./dist/audit-compliance/src/index.js"
+    },
+    "./communications": {
+      "types": "./dist/communications/src/index.d.ts",
+      "default": "./dist/communications/src/index.js"
+    },
+    "./control-plane": {
+      "types": "./dist/control-plane/src/index.d.ts",
+      "default": "./dist/control-plane/src/index.js"
+    },
+    "./coordination": {
+      "types": "./dist/coordination/src/index.d.ts",
+      "default": "./dist/coordination/src/index.js"
+    },
+    "./data-lifecycle": {
+      "types": "./dist/data-lifecycle/src/index.d.ts",
+      "default": "./dist/data-lifecycle/src/index.js"
+    },
+    "./developer-platform": {
+      "types": "./dist/developer-platform/src/index.d.ts",
+      "default": "./dist/developer-platform/src/index.js"
+    },
+    "./entitlements": {
+      "types": "./dist/entitlements/src/index.d.ts",
+      "default": "./dist/entitlements/src/index.js"
+    },
+    "./execution": {
+      "types": "./dist/execution/src/index.d.ts",
+      "default": "./dist/execution/src/index.js"
+    },
+    "./finops": {
+      "types": "./dist/finops/src/index.d.ts",
+      "default": "./dist/finops/src/index.js"
+    },
+    "./globalization": {
+      "types": "./dist/globalization/src/index.d.ts",
+      "default": "./dist/globalization/src/index.js"
+    },
+    "./quality-engineering": {
+      "types": "./dist/quality-engineering/src/index.d.ts",
+      "default": "./dist/quality-engineering/src/index.js"
+    },
+    "./request-context": {
+      "types": "./dist/request-context/src/index.d.ts",
+      "default": "./dist/request-context/src/index.js"
+    },
+    "./search": {
+      "types": "./dist/search/src/index.d.ts",
+      "default": "./dist/search/src/index.js"
+    },
+    "./security-privacy": {
+      "types": "./dist/security-privacy/src/index.d.ts",
+      "default": "./dist/security-privacy/src/index.js"
+    },
+    "./workflows": {
+      "types": "./dist/workflows/src/index.d.ts",
+      "default": "./dist/workflows/src/index.js"
+    }
+  },
+  "files": [
+    "dist",
+    "README.md",
+    "capabilities.json",
+    "docs",
+    "packages/*/README.md",
+    "packages/*/docs",
+    "references"
+  ]
 }

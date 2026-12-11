@@ -1,12 +1,45 @@
-# SaaS / PaaS Cross-Cutting Capabilities Monorepo
+# SaaS / PaaS Cross-Cutting Capabilities
 
-18 TypeScript capability packages (A–R), derived from the 18 user-provided architecture PDF briefs. Each package contains working starter code plus HLD, LLD, onboarding, and gaps/improvements documents. Original A–R PDFs are available directly in `docs/`; the pre-existing identical copies in `references/` remain for compatibility.
+One TypeScript package, `@saplings/capabilities`, with 18 capability modules (A–R), derived from the 18 user-provided architecture PDF briefs. Each module contains working starter code plus HLD, LLD, onboarding, and gaps/improvements documents. Original A–R PDFs are available directly in `docs/`; the pre-existing identical copies in `references/` remain for compatibility.
 
 ## Start
+
+From the Saplings repository root:
+
 ```bash
-npm install
-npm run build
+pnpm install --frozen-lockfile
+pnpm run build:capabilities
+pnpm run typecheck:capabilities
 ```
+
+For standalone development, run `npm install`, `npm run build`, and `npm run typecheck` from the `capabilities/` directory.
+
+## Package layout and imports
+
+All 18 modules share one manifest, one TypeScript configuration and one output directory. Existing source and documentation directories remain in place.
+
+```text
+capabilities/
+  package.json
+  tsconfig.json
+  packages/
+    index.ts
+    accessibility/src/index.ts
+    ... (18 capability modules)
+  dist/
+    index.js
+    index.d.ts
+    accessibility/src/index.js
+    ...
+```
+
+```ts
+import { createContext } from '@saplings/capabilities';
+import { resolveLocale } from '@saplings/capabilities/globalization';
+import { WorkflowRunner } from '@saplings/capabilities/workflows';
+```
+
+The former private `@platform/<module>` package names are replaced by `@saplings/capabilities/<module>`. The root entry point also re-exports the existing named APIs. This remains a private package; it can be packed or linked for internal consumers, but is not published to a registry. From a consumer, install the built local package using `npm install /path/to/saplings/capabilities`.
 
 ## Scope and important limitations
 - Packages are **implemented starter slices**; the briefs describe target architectures with broader scope.
@@ -14,7 +47,7 @@ npm run build
 - Provider interfaces are intentionally unbound until infrastructure, credentials, ownership and security review are selected.
 - No automated tests/test scripts/frameworks were created, per request. The Q package is a quality-policy registry, not a test harness.
 
-See [capability map](docs/CAPABILITY-MAP.md) and [architecture](docs/ARCHITECTURE.md).
+See [capability map](docs/CAPABILITY-MAP.md) and [architecture](docs/architecture.md).
 
 ## A–R architecture PDF briefs
 
