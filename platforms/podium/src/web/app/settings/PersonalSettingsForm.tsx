@@ -1,3 +1,4 @@
+import { requiredAriaAttributes } from '@saplings/sdk/accessibility';
 import { useState } from 'react';
 import { Button } from '@saplings/murphi-ui';
 import type { PersonalSettingsView } from '../../../personal-settings.js';
@@ -133,7 +134,7 @@ export function PersonalSettingsForm({
             />
             Prefer email notifications (delivery integration not enabled by this setting)
           </label>
-          <Button type="submit">Save personal settings</Button>
+          <Button type="submit" {...requiredAriaAttributes({name:'Save personal settings',accessibleName:true,keyboardActions:['Enter','Space'],focusStrategy:'native button',knownLimitations:[]})}>Save personal settings</Button>
           <Button
             type="button"
             onClick={() =>

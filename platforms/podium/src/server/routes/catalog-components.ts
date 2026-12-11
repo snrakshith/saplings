@@ -1,3 +1,4 @@
+import { projectCatalogOwnership } from '@saplings/sdk/developer-platform';
 import { Router } from 'express';
 import { randomUUID } from 'node:crypto';
 import { InputError } from '../input.js';
@@ -40,6 +41,11 @@ export function catalogComponentRoutes(store: CatalogRouteRepositories) {
         throw new InputError('Invalid catalog scope or direction.');
       const project = await store.project(projectId),
         actor = currentOperator(res);
+      if (direction === 'sdk-summary') {
+        const component = await store.catalogComponents.get(project.id, componentId);
+        res.json(projectCatalogOwnership(component));
+        return;
+      }
       if (direction === 'repository-evidence') {
         res.json({
           evidence: await store.catalogComponents.repositoryEvidence(project.id, componentId),

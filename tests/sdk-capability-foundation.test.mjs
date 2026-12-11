@@ -28,7 +28,7 @@ describe('SDK foundation consolidation',()=>{
   const store=new InMemoryStore();const log=new AppendOnlyAuditLog(store,allow);const input={action:'read',target:'project',outcome:'success',occurredAt:'2026-01-01'};
   const [r]=await Promise.all([log.append(ctx(),input),log.append(ctx(),input)]);
   await log.append(ctx('b'),input);expect(await log.verifyChain(ctx())).toBe(true);expect((await log.list(ctx('b'))).items).toHaveLength(1);
-  await store.put('a','audit-evidence',{...r,target:'changed'});expect(await log.verifyChain(ctx())).toBe(false);
+  await expect(store.put('a','audit-evidence',{...r,target:'changed'})).rejects.toThrow();await expect(store.delete('a','audit-evidence',r.id)).rejects.toThrow();await store.put('a','audit-evidence-head',{id:'head',sequence:2,hash:'changed'});expect(await log.verifyChain(ctx())).toBe(false);
  });
  it('shares tenant legal hold with retention',async()=>{
   const store=new InMemoryStore();const lifecycle=new DataLifecycle(store,allow);const g=new GovernanceService(store,allow);

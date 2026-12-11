@@ -295,7 +295,7 @@ export class BillingService {
           metric,
           period,
           quantity: old.quantity,
-          limit: quota?.limit ?? null,
+          limit: (planLimit === undefined ? quota?.limit : Math.min(planLimit, quota?.limit ?? planLimit)) ?? null,
           replayed: true,
         };
       }

@@ -19,3 +19,11 @@ export class ServiceCatalog {
   async list(ctx:ActorContext,limit=100,after?:string){scope(ctx);await this.authorize(ctx,'catalog:read');integer(limit,'limit',1,500);if(!this.store.page)throw Error('Cursor pagination required');return this.store.page<ServiceEntry>(ctx.tenantId,'developer-services',limit,after);}
   async listDecisions(ctx:ActorContext,serviceId:string,limit=100,after?:string){scope(ctx);await this.authorize(ctx,'catalog:read');text(serviceId,'service',200);integer(limit,'limit',1,500);if(!this.store.page)throw Error('Cursor pagination required');const batch=await this.store.page<ArchitectureDecision>(ctx.tenantId,'developer-decisions',limit,after);return {...batch,items:batch.items.filter(x=>x.serviceId===serviceId)};}
 }
+
+/** Project catalog projection for hosts with their own authoritative component repository. Never infer support routes or runbooks from absent metadata. */
+export function projectCatalogOwnership(component:{id:string;name:string;owner:string;kind:string;status:string;documentation?:string|null;revision:number}){
+  const {id,name,owner,kind,status,documentation,revision}=component;
+  for(const v of [id,name,owner,kind,status])text(v,'component metadata',200);
+  integer(revision,'revision',1);
+  return {id,name,owner,kind,revision,lifecycle:status==='archived'?'retired' as const:'active' as const,documentation:documentation??null,ownershipEvidence:'declared' as const};
+}

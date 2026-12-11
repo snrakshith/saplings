@@ -590,3 +590,21 @@ test('live PostgreSQL: Miner replicas share scope data, cache mutation fences an
     await Promise.all(pools.map((pool) => pool.end()));
   }
 }, 60000);
+
+test('live PostgreSQL: append-only audit evidence rejects adapter and raw SQL mutation',async()=>{
+  if(!process.env.TEST_DATABASE_URL)throw Error('TEST_DATABASE_URL required');
+  const pool=new pg.Pool({connectionString:process.env.TEST_DATABASE_URL}),store=new DrizzleStore(drizzle(pool)),tenant=randomUUID();
+  try{
+    await store.put(tenant,'audit-evidence',{id:'evidence'});
+    await assert.rejects(()=>store.put(tenant,'audit-evidence',{id:'evidence',modified:true}));
+    await assert.rejects(()=>store.delete(tenant,'audit-evidence','evidence'));
+    const client=await pool.connect();
+    try{
+      for(const statement of ["UPDATE sapling_records SET body=body || '{\"changed\":true}'::jsonb WHERE collection='audit-evidence'","DELETE FROM sapling_records WHERE collection='audit-evidence'"]){
+        await client.query('BEGIN');
+        await client.query("SELECT set_config('sapling.tenant_id',$1,true)",[tenant]);
+        try{await assert.rejects(()=>client.query(statement),/append-only/);}finally{await client.query('ROLLBACK');}
+      }
+    }finally{client.release();}
+  }finally{await pool.end();}
+});
