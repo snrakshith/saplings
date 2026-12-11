@@ -18,7 +18,7 @@ import {
   createOfflineQueue,
   createMemoryOfflineStore,
 } from '../packages/sdk/dist/offline/index.js';
-import { startConsoleFixture } from '../platforms/podium/fixtures/harness.mjs';
+import { startConsoleFixture } from '../platforms/podium/tests/fixtures/harness.mjs';
 
 test('support comments are scoped, idempotent, and internal notes never enter customer status', async () => {
   const store = new InMemoryStore();

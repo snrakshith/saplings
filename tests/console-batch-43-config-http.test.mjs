@@ -4,13 +4,13 @@ import express from 'express';
 import { test } from 'vitest';
 import { InMemoryStore } from '../packages/sdk/dist/index.js';
 import { createConfigReader } from '../packages/uikit/dist/remote-config/browser.js';
-import { createServiceAuth } from '../templates/starter/backend/src/services/auth.ts';
-import { configRoutes } from '../templates/starter/backend/src/services/config-routes.ts';
+import { createServiceAuth } from '../platforms/podium/templates/starter/backend/src/services/auth.ts';
+import { configRoutes } from '../platforms/podium/templates/starter/backend/src/services/config-routes.ts';
 import {
   createServices,
   starterScope,
   publicTenantId,
-} from '../templates/starter/backend/src/services/runtime.ts';
+} from '../platforms/podium/templates/starter/backend/src/services/runtime.ts';
 
 test('Batch 43: configuration review, restoration, public ETag and private HTTP isolation', async () => {
   const services = createServices(new InMemoryStore(), { reviewPolicy: 'distinct-reviewer' });

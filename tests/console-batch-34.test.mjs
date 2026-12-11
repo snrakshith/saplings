@@ -7,15 +7,15 @@ import {
   RazorpayWebhookAdapter,
 } from '../packages/sdk/dist/index.js';
 import { verifyReportSnapshot } from '../platforms/podium/src/web/services/report-snapshot.ts';
-import { registerStarterReports } from '../templates/starter/backend/src/deployment/reports.ts';
-import { starterScope } from '../templates/starter/backend/src/services/runtime.ts';
+import { registerStarterReports } from '../platforms/podium/templates/starter/backend/src/deployment/reports.ts';
+import { starterScope } from '../platforms/podium/templates/starter/backend/src/services/runtime.ts';
 import {
   approvedWorkflow,
   changeReportDelivery,
   changeWorkflowRegistry,
   reportDeliveryState,
   workflowRegistry,
-} from '../templates/starter/backend/src/services/workflow-report-governance.ts';
+} from '../platforms/podium/templates/starter/backend/src/services/workflow-report-governance.ts';
 
 test('report snapshot checks exact digest, target and fixed projection before download', async () => {
   const scope = { projectId: 'project', tenantId: 'tenant', environment: 'staging' };
