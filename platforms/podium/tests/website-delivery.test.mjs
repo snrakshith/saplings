@@ -124,3 +124,17 @@ test('artifact integrity detects tampering and wrong scope; API views omit inter
  assert.equal(release.plan.secrets.KEY,'secret:fixture/key');
  assert.deepEqual(publicRuntimePlan({kind:'mobile',name:'app',spec:{signingRef:'secret:fixture/sign',channel:'staging'}}).spec,{channel:'staging'});
 });
+
+test('active website quota is isolated by tenant and preserves idempotent retries',()=>{
+ const db=new DatabaseSync(':memory:');
+ try{
+ db.exec("PRAGMA foreign_keys=ON; CREATE TABLE tenants(project_id TEXT,id TEXT,PRIMARY KEY(project_id,id)); INSERT INTO tenants VALUES('alpha','one'),('alpha','two');");
+ const store=new WebsiteStore(db);
+ for(let i=0;i<50;i++)store.request(scope,'editor','quota-request-'+String(i).padStart(4,'0'),plan);
+ assert.equal(store.inventory(scope).releases.length,50);
+ assert.throws(()=>store.request(scope,'editor','quota-request-0050',plan));
+ assert.equal(store.request(scope,'editor','quota-request-0000',plan).status,'awaiting-approval');
+ assert.equal(store.request({...scope,tenantId:'two'},'editor','quota-request-0050',plan).status,'awaiting-approval');
+ assert.throws(()=>websitePlan({...plan,secrets:{KEY:'secret:fixture/key'}}));
+ }finally{db.close();}
+});

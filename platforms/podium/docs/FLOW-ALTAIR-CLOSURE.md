@@ -23,3 +23,13 @@ Do not interpret provider contracts as live integrations. The static output dire
 ## Verification entry points
 
 Manual Actions CI → Run workflow → branch `feat/podium-flow-altair-batches-1-2` → select `podium_delivery`. It runs the build, delivery regression and both disposable PostgreSQL contracts. No auto-trigger restored. CloudNativePG completion now requires host-supplied native connectivity verification in addition to operator readiness. Git tree inspection confirms the legacy directories are absent, but content reference audit and full workspace build are still unverified.
+
+## Pending-task closure increment
+
+- Shared infra renderer supports exact requested EKS CPU and memory (canonical Kubernetes quantities); live scaling and provider qualification remain pending.
+- Website release timeline: SQLite triggers and PostgreSQL migration 12, bounded scoped read API and UI. No fabricated historical data or raw build stdout.
+- Website integrity probe checks every stored file against the manifest; public DNS, CDN and TLS health are not checked.
+- Browser API projections remove configuration values, secret references and storage prefixes. Workspace changes reset scoped child state.
+- Website active-request quotas and static secret admission guard in both persistence implementations.
+
+Added regression code and expanded PostgreSQL contract tests. No full build/tests run in connector environment. Development closure is recorded only for resource sizing and release history; public deployment health remains partial.

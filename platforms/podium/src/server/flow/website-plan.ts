@@ -42,6 +42,7 @@ export function websitePlan(value: unknown): WebsitePlan {
   if (preview !== null && (typeof preview !== 'string' || !/^pr-[1-9][0-9]{0,9}$/.test(preview)))
     throw new InputError('Preview must be a pull request identifier.');
   const variables = bindings(v.variables, false), secrets = bindings(v.secrets, true);
+  if (Object.keys(secrets).length) throw new InputError('Static websites cannot receive secrets. Use a backend service for private configuration.');
   if (Object.keys(secrets).some(key => Object.hasOwn(variables, key)))
     throw new InputError('Duplicate environment binding.');
   return { repository: v.repository.toLowerCase(), commit: v.commit, framework: v.framework,

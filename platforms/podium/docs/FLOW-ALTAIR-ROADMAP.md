@@ -327,3 +327,7 @@ Added durable transactional website status/attempt events in SQLite and migratio
 ### Pending-task closure: artifact health and response security
 
 Host-side artifact integrity probe validates the stored manifest and verifies every current artifact byte hash against the scoped immutable key. It does not claim public endpoint health. Browser inventory/mutation/preview responses remove website configuration values, internal artifact prefixes, and runtime signing/encryption references. Canonical Kubernetes quantities are shared between renderer and EKS policy to prevent false drift. Added PostgreSQL timeline parity and route authorization regression assertions. Full secret-flow audit, public TLS health and actual qualification remain pending.
+
+### Pending-task closure: website admission guard
+
+SQLite and PostgreSQL now cap active website releases at 50 per project/tenant/environment; replays return existing requests before quota enforcement. PostgreSQL serializes admission through the canonical tenant lock. Static website secrets are rejected during plan validation rather than after worker allocation; private configuration must use an isolated backend. Full resource/provider quota and backend secret injection remain partial/planned.

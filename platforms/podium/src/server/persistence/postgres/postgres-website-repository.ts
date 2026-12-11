@@ -52,6 +52,11 @@ export class PostgresWebsiteRepository {
     const plan=websitePlan(raw), hash=sha256(JSON.stringify(plan));
     if(scope.environment==='production'&&plan.preview!==null)throw new InputError('Preview requires a non-production environment.');
     return pgTransaction(this.pool,async c=>{
+      await lockScope(c,scope);
+      const existing=(await c.query('SELECT * FROM '+table+' WHERE '+where+' AND requested_by=$4 AND idem=$5',[...keys(scope),actor,idem])).rows[0];
+      if(existing){if(existing.request_hash!==hash)throw new InputError('Idempotency conflict.',409);return decode(existing);}
+      const active=Number((await c.query("SELECT count(*) AS n FROM "+table+" WHERE "+where+" AND status IN ('awaiting-approval','queued','running')",keys(scope))).rows[0]?.n);
+      if(active>=50)throw new InputError('Active website release quota exceeded.',409);
       const id=randomUUID();
       const inserted=(await c.query('INSERT INTO '+table+'(project_id,tenant_id,environment,id,idem,request_hash,plan,status,requested_by,created_at) VALUES($1,$2,$3,$4,$5,$6,$7::jsonb,\'awaiting-approval\',$8,'+clock+') ON CONFLICT(project_id,tenant_id,environment,requested_by,idem) DO NOTHING RETURNING *',[...keys(scope),id,idem,hash,JSON.stringify(plan),actor])).rows[0];
       if(inserted)return decode(inserted);

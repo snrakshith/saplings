@@ -136,6 +136,8 @@ export class WebsiteStore {
         if (old.request_hash !== hash) throw new InputError('Idempotency conflict.',409);
         return decode(old);
       }
+      const active=Number(this.db.prepare("SELECT count(*) AS n FROM podium_website_releases WHERE "+scopeWhere+" AND status IN ('awaiting-approval','queued','running')").get(...keys(scope))?.n);
+      if(active>=50)throw new InputError('Active website release quota exceeded.',409);
       const id = randomUUID();
       this.db.prepare('INSERT INTO podium_website_releases(project_id,tenant_id,environment,id,idem,request_hash,plan,status,requested_by,created_at) VALUES(?,?,?,?,?,?,?,?,?,?)').run(...keys(scope),id,idem,hash,JSON.stringify(plan),'awaiting-approval',actor,this.now());
       return decode(this.row(scope,id));
